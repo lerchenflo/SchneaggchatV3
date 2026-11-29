@@ -167,7 +167,7 @@ class NewChatViewModelTest {
     }
 
     @Test
-    fun `tapping a search result opens the unknown-user popup with the known details`() = runViewModelTest(viewModels) {
+    fun `tapping a search result opens the user popup with the known details`() = runViewModelTest(viewModels) {
         val viewModel = createViewModel()
         val ben = AvailableUser(id = "ben", username = "Ben", commonFriendCount = 1)
 
@@ -177,7 +177,7 @@ class NewChatViewModelTest {
             // The popup sends the friend request itself
             assertThat(awaitItem()).isEqualTo(
                 NavigationAction.Navigate(
-                    Route.UnknownUser(userId = "ben", name = "Ben", commonFriendCount = 1),
+                    Route.UserPopup(userId = "ben", name = "Ben", commonFriendCount = 1),
                     Navigator.NavigationOptions(),
                 )
             )

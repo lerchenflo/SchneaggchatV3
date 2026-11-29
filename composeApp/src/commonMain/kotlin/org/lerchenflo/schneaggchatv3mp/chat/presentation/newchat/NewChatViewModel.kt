@@ -143,10 +143,10 @@ class NewChatViewModel (
         }
     }
 
-    /** Opens the unknown-user popup, which sends the request. */
+    /** Opens the user popup, which sends the request. */
     fun onSearchResultClick(user: AvailableUser) {
         viewModelScope.launch {
-            navigator.navigate(Route.UnknownUser(userId = user.id, name = user.username, commonFriendCount = user.commonFriendCount))
+            navigator.navigate(Route.UserPopup(userId = user.id, name = user.username, commonFriendCount = user.commonFriendCount))
         }
     }
 

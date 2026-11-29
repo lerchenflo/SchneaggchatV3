@@ -1,6 +1,9 @@
-package org.lerchenflo.schneaggchatv3mp.chat.presentation.unknownuser
+package org.lerchenflo.schneaggchatv3mp.chat.presentation.userpopup
 
 import androidx.compose.foundation.BorderStroke
+import org.lerchenflo.schneaggchatv3mp.app.navigation.BottomSheetSceneStrategy
+import androidx.compose.foundation.layout.width
+import androidx.compose.material.icons.outlined.PersonAdd
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -60,83 +63,79 @@ import schneaggchatv3mp.composeapp.generated.resources.user_popup_message
 private const val PLACEHOLDER_INSET = 0.15f
 
 @Composable
-fun UnknownUserPopupRoot(route: Route.UnknownUser) {
-    val viewModel = koinViewModel<UnknownUserViewModel> { parametersOf(route) }
+fun UserPopupRoot(route: Route.UserPopup) {
+    val viewModel = koinViewModel<UserPopupViewModel> { parametersOf(route) }
     val state by viewModel.state.collectAsStateWithLifecycle()
 
-    UnknownUserPopup(
+    UserPopup(
         state = state,
         onAction = viewModel::onAction,
     )
 }
 
 /**
- * Card in the middle of the screen (the dialog scene dims the screen behind it): picture, name and
- * the friend request actions for the current [UnknownUserState.requestState].
+ * Content of the bottom sheet ([BottomSheetSceneStrategy] hosts it): picture, name, then one row
+ * of round buttons (friend: Message, Call; anyone else: the friend request) and for a friend a
+ * full-width Info row. The own user only gets picture and name.
  */
 @Composable
-fun UnknownUserPopup(
-    state: UnknownUserState,
-    onAction: (UnknownUserAction) -> Unit,
+fun UserPopup(
+    state: UserPopupState,
+    onAction: (UserPopupAction) -> Unit,
 ) {
-    Surface(
-        shape = RoundedCornerShape(28.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
         modifier = Modifier
-            .padding(horizontal = 32.dp)
-            .widthIn(max = 400.dp)
             .fillMaxWidth()
+            .padding(start = 24.dp, end = 24.dp, bottom = 24.dp)
     ) {
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            modifier = Modifier.padding(start = 24.dp, top = 28.dp, end = 24.dp, bottom = 16.dp)
-        ) {
-            UnknownUserPicture(filePath = state.profilePictureFilePath)
+        UserPopupPicture(filePath = state.profilePictureFilePath)
 
-            Spacer(modifier = Modifier.height(16.dp))
+        Spacer(modifier = Modifier.height(16.dp))
 
+        Text(
+            text = state.name.text(),
+            style = MaterialTheme.typography.headlineSmall,
+            color = MaterialTheme.colorScheme.onSurface,
+            textAlign = TextAlign.Center,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+        )
+
+        state.commonFriendCount?.let { count ->
+            Spacer(modifier = Modifier.height(4.dp))
             Text(
-                text = state.name.text(),
-                style = MaterialTheme.typography.headlineSmall,
-                color = MaterialTheme.colorScheme.onSurface,
-                textAlign = TextAlign.Center,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
+                text = stringResource(Res.string.common_friends, count),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+        }
 
-            state.commonFriendCount?.let { count ->
-                Spacer(modifier = Modifier.height(4.dp))
-                Text(
-                    text = stringResource(Res.string.common_friends, count),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
+        requestStateText(state.requestState)?.let { text ->
+            Spacer(modifier = Modifier.height(8.dp))
+            Text(
+                text = text,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.primary,
+                textAlign = TextAlign.Center,
+            )
+        }
 
-            requestStateText(state.requestState)?.let { text ->
-                Spacer(modifier = Modifier.height(8.dp))
-                Text(
-                    text = text,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.primary,
-                    textAlign = TextAlign.Center,
-                )
-            }
-
+        if (!state.isOwnUser) {
             Spacer(modifier = Modifier.height(24.dp))
+            ActionRow(state = state, onAction = onAction)
+        }
 
-            if (state.isFriend) {
-                FriendActions(phoneNumber = state.phoneNumber, onAction = onAction)
-            } else {
-                PopupActions(requestState = state.requestState, onAction = onAction)
-            }
+        if (state.isFriend) {
+            Spacer(modifier = Modifier.height(16.dp))
+            InfoRow(onClick = { onAction(UserPopupAction.OnInfoClick) })
         }
     }
 }
 
 /** The ringed avatar; a tap opens the picture big. Most users here have no picture, only the placeholder. */
 @Composable
-private fun UnknownUserPicture(filePath: String) {
+private fun UserPopupPicture(filePath: String) {
     Surface(
         shape = CircleShape,
         border = BorderStroke(3.dp, MaterialTheme.colorScheme.primary),
@@ -158,38 +157,51 @@ private fun requestStateText(requestState: FriendRequestState?): String? = when 
     FriendRequestState.NONE, null -> null
 }
 
-/** A friend's row like WhatsApp's: Message, Call (only with a shared phone number), Info. */
+/** Friend: Message and Call (only with a shared phone number); anyone else: the friend request. */
 @Composable
-private fun FriendActions(
-    phoneNumber: String?,
-    onAction: (UnknownUserAction) -> Unit,
+private fun ActionRow(
+    state: UserPopupState,
+    onAction: (UserPopupAction) -> Unit,
 ) {
     Row(
         horizontalArrangement = Arrangement.spacedBy(24.dp, Alignment.CenterHorizontally),
         modifier = Modifier.fillMaxWidth()
     ) {
-        FriendActionButton(
-            icon = Icons.AutoMirrored.Outlined.Chat,
-            label = stringResource(Res.string.user_popup_message),
-            onClick = { onAction(UnknownUserAction.OnMessageClick) }
-        )
-        if (phoneNumber != null) {
-            FriendActionButton(
-                icon = Icons.Outlined.Call,
-                label = stringResource(Res.string.call),
-                onClick = { onAction(UnknownUserAction.OnCallClick) }
+        when {
+            state.isFriend -> {
+                ActionButton(
+                    icon = Icons.AutoMirrored.Outlined.Chat,
+                    label = stringResource(Res.string.user_popup_message),
+                    onClick = { onAction(UserPopupAction.OnMessageClick) }
+                )
+                if (state.phoneNumber != null) {
+                    ActionButton(
+                        icon = Icons.Outlined.Call,
+                        label = stringResource(Res.string.call),
+                        onClick = { onAction(UserPopupAction.OnCallClick) }
+                    )
+                }
+            }
+            // Still loading
+            state.requestState == null -> CircularProgressIndicator(modifier = Modifier.size(32.dp))
+            state.requestState == FriendRequestState.NONE -> ActionButton(
+                icon = Icons.Outlined.PersonAdd,
+                label = stringResource(Res.string.send_friend_request),
+                onClick = { onAction(UserPopupAction.OnSendRequestClick) }
             )
+            state.requestState == FriendRequestState.RECEIVED -> ActionButton(
+                icon = Icons.Outlined.PersonAdd,
+                label = stringResource(Res.string.friend_request_accept),
+                onClick = { onAction(UserPopupAction.OnSendRequestClick) }
+            )
+            // Sent: nothing to do but wait, the text above says so
+            else -> Unit
         }
-        FriendActionButton(
-            icon = Icons.Outlined.Info,
-            label = stringResource(Res.string.user_popup_info),
-            onClick = { onAction(UnknownUserAction.OnInfoClick) }
-        )
     }
 }
 
 @Composable
-private fun FriendActionButton(icon: ImageVector, label: String, onClick: () -> Unit) {
+private fun ActionButton(icon: ImageVector, label: String, onClick: () -> Unit) {
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         FilledTonalIconButton(onClick = onClick, modifier = Modifier.size(56.dp)) {
             Icon(imageVector = icon, contentDescription = null)
@@ -199,49 +211,34 @@ private fun FriendActionButton(icon: ImageVector, label: String, onClick: () -> 
             text = label,
             style = MaterialTheme.typography.labelLarge,
             color = MaterialTheme.colorScheme.onSurface,
+            textAlign = TextAlign.Center,
         )
     }
 }
 
-/** Full-width buttons: the main action on top, closing below it; a spinner while loading. */
+/** Full-width row: the info icon, then "Info"; opens the friend's chat details. */
 @Composable
-private fun PopupActions(
-    requestState: FriendRequestState?,
-    onAction: (UnknownUserAction) -> Unit,
-) {
-    Column(
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(4.dp),
+private fun InfoRow(onClick: () -> Unit) {
+    Surface(
+        onClick = onClick,
+        shape = RoundedCornerShape(16.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerHigh,
         modifier = Modifier.fillMaxWidth()
     ) {
-        val confirmLabel = when (requestState) {
-            null -> {
-                CircularProgressIndicator(modifier = Modifier.size(32.dp))
-                return@Column
-            }
-            FriendRequestState.NONE -> stringResource(Res.string.send_friend_request)
-            FriendRequestState.RECEIVED -> stringResource(Res.string.friend_request_accept)
-            // Nothing to do but wait for the answer
-            FriendRequestState.SENT -> null
-        }
-
-        confirmLabel?.let { label ->
-            Button(
-                onClick = { onAction(UnknownUserAction.OnSendRequestClick) },
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Text(text = label)
-            }
-        }
-
-        TextButton(
-            onClick = { onAction(UnknownUserAction.OnDismissClick) },
-            modifier = Modifier.fillMaxWidth()
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp)
         ) {
+            Icon(
+                imageVector = Icons.Outlined.Info,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Spacer(modifier = Modifier.width(16.dp))
             Text(
-                text = stringResource(
-                    if (requestState == FriendRequestState.SENT) Res.string.close else Res.string.cancel
-                )
+                text = stringResource(Res.string.user_popup_info),
+                style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.onSurface,
             )
         }
     }
@@ -249,10 +246,10 @@ private fun PopupActions(
 
 @Preview
 @Composable
-private fun UnknownUserPopupPreview() {
+private fun UserPopupPreview() {
     SchneaggchatTheme {
-        UnknownUserPopup(
-            state = UnknownUserState(
+        UserPopup(
+            state = UserPopupState(
                 name = UserIdentityName.Known("Max Muster"),
                 commonFriendCount = 3,
                 requestState = FriendRequestState.NONE,

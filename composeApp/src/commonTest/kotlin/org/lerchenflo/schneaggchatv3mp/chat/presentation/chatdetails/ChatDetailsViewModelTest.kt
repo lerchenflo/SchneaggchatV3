@@ -232,15 +232,15 @@ class ChatDetailsViewModelTest {
     }
 
     @Test
-    fun `a group member who is not a friend opens the unknown-user popup`() = runViewModelTest(viewModels) {
+    fun `a group member who is not a friend opens the user popup`() = runViewModelTest(viewModels) {
         val viewModel = createViewModel(GROUP_ID, isGroup = true)
 
         navigator.navigationActions.test {
-            viewModel.onAction(ChatDetailsAction.OnOpenUnknownUser("left-user", "Lena"))
+            viewModel.onAction(ChatDetailsAction.OnOpenUserPopup("left-user", "Lena"))
 
             // The popup sends the friend request itself
             assertThat(awaitItem()).isEqualTo(
-                NavigationAction.Navigate(Route.UnknownUser(userId = "left-user", name = "Lena"), Navigator.NavigationOptions())
+                NavigationAction.Navigate(Route.UserPopup(userId = "left-user", name = "Lena"), Navigator.NavigationOptions())
             )
         }
         assertThat(userRepository.friendRequestsSent.calls).isEmpty()

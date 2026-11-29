@@ -229,7 +229,8 @@ fun NewChat(
                         username = user.username,
                         commonFriendCount = user.commonFriendCount,
                         picture = searchResultPictures[user.id],
-                        onClick = { viewModel.onSearchResultClick(user) }
+                        onClick = { viewModel.onSearchResultClick(user) },
+                        onPictureClick = { searchResultPictures[user.id]?.let(bigPicture::show) }
                     )
                     Spacer(modifier = Modifier.height(8.dp))
                 }
@@ -400,6 +401,8 @@ fun UserResultCard(
     commonFriendCount: Int,
     picture: ByteArray?,
     onClick: () -> Unit,
+    /** A tap on the picture opens it big; the rest of the card opens the user popup. */
+    onPictureClick: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     Card(
@@ -415,6 +418,7 @@ fun UserResultCard(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
+                .clickable(onClick = onClick) // the whole entry opens the user popup
                 .padding(12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -423,7 +427,10 @@ fun UserResultCard(
                 ProfilePictureView(
                     picture = picture,
                     contentDescription = null,
-                    modifier = Modifier.size(48.dp),
+                    modifier = Modifier
+                        .size(48.dp)
+                        .clip(CircleShape)
+                        .clickable(onClick = onPictureClick),
                 )
             } else {
                 Box(

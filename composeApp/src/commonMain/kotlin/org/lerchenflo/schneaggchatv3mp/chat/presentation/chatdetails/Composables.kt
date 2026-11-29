@@ -129,8 +129,8 @@ fun GroupMembersView(
     members: List<GroupMemberWithUser>,
     changeAdminStatus:(groupMember: GroupMember)-> Unit,
     removeMember: (memberId: String)-> Unit,
-    /** Opens the unknown-user popup for a member who is not a friend. */
-    openUnknownUser: (userId: String, name: String) -> Unit,
+    /** Opens the user popup for a member who is not a friend. */
+    openUserPopup: (userId: String, name: String) -> Unit,
 ) {
     val bigPicture = rememberBigPictureState()
 
@@ -144,6 +144,7 @@ fun GroupMembersView(
             val userName = identity.name.text()
             // Null for friends and blocked users: no friend request entry for them
             val friendRequestState = if (me) null else FriendRequestState.of(user, ownId)
+            val isFriend = user?.friendshipStatus == FriendshipStatus.ACCEPTED
 
             // Box so the options menu opens at this row instead of below the list
             Box {
@@ -156,7 +157,13 @@ fun GroupMembersView(
                     },
                     isAdmin = groupMember.admin,
                     onClickText = {
-                        if(!me) userOptionPopupExpanded = true // only show popup for others
+                        val canViewProfile = me || isFriend || friendRequestState != null
+                        when {
+                            // Admins pick from the menu (View profile, admin status, remove)
+                            !me && iAmAdmin -> userOptionPopupExpanded = true
+                            // "View profile" would be the menu's only entry: open the popup right away
+                            canViewProfile -> openUserPopup(groupMember.userId, userName)
+                        }
                     },
                     // Same source as the row: friends and looked-up users who are no friends
                     onClickImage = { bigPicture.show(identity.profilePictureUrl) },
@@ -167,7 +174,7 @@ fun GroupMembersView(
                     expanded = userOptionPopupExpanded,
                     iAmAdmin = iAmAdmin,
                     groupMember = groupMember,
-                    isFriend = user?.friendshipStatus == FriendshipStatus.ACCEPTED,
+                    isFriend = isFriend,
                     friendRequestState = friendRequestState,
                     onDismissRequest = { userOptionPopupExpanded = false },
                     onAdminStatusChange = {
@@ -177,7 +184,7 @@ fun GroupMembersView(
                         showRemoveMemberConfirmation = true  // Show confirmation instead of directly removing
                     },
                     onViewProfile = {
-                        openUnknownUser(groupMember.userId, userName)
+                        openUserPopup(groupMember.userId, userName)
                     }
                 )
             }

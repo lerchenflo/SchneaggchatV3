@@ -546,7 +546,7 @@ class ChatViewModel(
                     ).reportErrorTo(errorChannel)
                 }
             }
-            is MessageAction.OnSenderClick -> openUnknownUserPopup(action.senderId, action.senderName, ownId)
+            is MessageAction.OnSenderClick -> openUserPopup(action.senderId, action.senderName, ownId)
         }
     }
 
@@ -554,10 +554,10 @@ class ChatViewModel(
      * Opens the user popup for a group sender, friends included (user, 2026-11-28); for a blocked
      * user the popup closes itself again.
      */
-    private fun openUnknownUserPopup(userId: String, name: String, ownId: String) {
+    private fun openUserPopup(userId: String, name: String, ownId: String) {
         if (userId == ownId) return
         viewModelScope.launch {
-            navigator.navigate(Route.UnknownUser(userId = userId, name = name))
+            navigator.navigate(Route.UserPopup(userId = userId, name = name))
         }
     }
 

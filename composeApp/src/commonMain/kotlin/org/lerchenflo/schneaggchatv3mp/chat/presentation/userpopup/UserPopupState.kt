@@ -1,9 +1,9 @@
-package org.lerchenflo.schneaggchatv3mp.chat.presentation.unknownuser
+package org.lerchenflo.schneaggchatv3mp.chat.presentation.userpopup
 
 import org.lerchenflo.schneaggchatv3mp.chat.domain.FriendRequestState
 import org.lerchenflo.schneaggchatv3mp.chat.domain.UserIdentityName
 
-data class UnknownUserState(
+data class UserPopupState(
     /** Resolved through the one name path; "Unknown user" until it is known. */
     val name: UserIdentityName = UserIdentityName.Unknown,
     /** Stored picture file (users table or looked-up users); the popup shows a placeholder when empty. */
@@ -14,18 +14,20 @@ data class UnknownUserState(
     val requestState: FriendRequestState? = null,
     /** A friend gets Message, Call and Info instead of the request button. */
     val isFriend: Boolean = false,
+    /** The own user: only picture and name, no buttons (user, 2026-11-29). */
+    val isOwnUser: Boolean = false,
     /** Only a friend shares it; the Call button shows only with a number. */
     val phoneNumber: String? = null,
 )
 
-sealed interface UnknownUserAction {
+sealed interface UserPopupAction {
     /** Sends a request, or accepts the one the other user sent - the same call. */
-    data object OnSendRequestClick : UnknownUserAction
+    data object OnSendRequestClick : UserPopupAction
     /** Friend only: opens the chat with them. */
-    data object OnMessageClick : UnknownUserAction
+    data object OnMessageClick : UserPopupAction
     /** Friend with a shared phone number only: opens the phone dialer. */
-    data object OnCallClick : UnknownUserAction
+    data object OnCallClick : UserPopupAction
     /** Friend only: opens their chat details. */
-    data object OnInfoClick : UnknownUserAction
-    data object OnDismissClick : UnknownUserAction
+    data object OnInfoClick : UserPopupAction
+    data object OnDismissClick : UserPopupAction
 }

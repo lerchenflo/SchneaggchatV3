@@ -213,7 +213,7 @@ private fun GroupMembersSection(
         iAmAdmin = state.iAmAdmin,
         changeAdminStatus = { onAction(ChatDetailsAction.OnChangeAdminStatus(it)) },
         removeMember = { onAction(ChatDetailsAction.OnRemoveMember(it)) },
-        openUnknownUser = { userId, name -> onAction(ChatDetailsAction.OnOpenUnknownUser(userId, name)) },
+        openUserPopup = { userId, name -> onAction(ChatDetailsAction.OnOpenUserPopup(userId, name)) },
     )
     HorizontalDivider()
 }

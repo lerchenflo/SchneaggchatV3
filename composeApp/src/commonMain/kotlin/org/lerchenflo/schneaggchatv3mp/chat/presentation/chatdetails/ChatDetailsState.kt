@@ -149,7 +149,7 @@ sealed interface ChatDetailsAction {
     data class OnOpenChat(val chatId: String, val isGroup: Boolean) : ChatDetailsAction
     data class OnChangeAdminStatus(val member: GroupMember) : ChatDetailsAction
     data class OnRemoveMember(val memberId: String) : ChatDetailsAction
-    data class OnOpenUnknownUser(val userId: String, val name: String) : ChatDetailsAction
+    data class OnOpenUserPopup(val userId: String, val name: String) : ChatDetailsAction
 
     // Add members popup
     data object OnAddMembersClick : ChatDetailsAction

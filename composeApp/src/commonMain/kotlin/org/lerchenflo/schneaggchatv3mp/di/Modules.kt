@@ -66,7 +66,7 @@ import org.lerchenflo.schneaggchatv3mp.chat.presentation.chatdetails.sharedconte
 import org.lerchenflo.schneaggchatv3mp.chat.presentation.chatselector.ChatSelectorViewModel
 import org.lerchenflo.schneaggchatv3mp.chat.presentation.newchat.GroupCreatorViewModel
 import org.lerchenflo.schneaggchatv3mp.chat.presentation.newchat.NewChatViewModel
-import org.lerchenflo.schneaggchatv3mp.chat.presentation.unknownuser.UnknownUserViewModel
+import org.lerchenflo.schneaggchatv3mp.chat.presentation.userpopup.UserPopupViewModel
 import org.lerchenflo.schneaggchatv3mp.datasource.database.AppDatabase
 import org.lerchenflo.schneaggchatv3mp.datasource.database.CreateAppDatabase
 import org.lerchenflo.schneaggchatv3mp.datasource.network.auth.AppAuthEventSink
@@ -460,8 +460,8 @@ val sharedmodule = module{
     }
 
     // Explicit lambda because the runtime route can't be resolved by viewModelOf
-    viewModel { (route: Route.UnknownUser) ->
-        UnknownUserViewModel(
+    viewModel { (route: Route.UserPopup) ->
+        UserPopupViewModel(
             route = route,
             userRepository = get(),
             userIdentityRepository = get(),

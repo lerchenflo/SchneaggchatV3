@@ -155,8 +155,8 @@ class ChatDetailsViewModel(
             }
             is ChatDetailsAction.OnChangeAdminStatus -> changeAdminStatus(action.member)
             is ChatDetailsAction.OnRemoveMember -> changeMember(GroupMemberAction.REMOVE_USER, action.memberId)
-            is ChatDetailsAction.OnOpenUnknownUser -> navigate {
-                navigator.navigate(Route.UnknownUser(userId = action.userId, name = action.name))
+            is ChatDetailsAction.OnOpenUserPopup -> navigate {
+                navigator.navigate(Route.UserPopup(userId = action.userId, name = action.name))
             }
 
             ChatDetailsAction.OnAddMembersClick -> _state.update {

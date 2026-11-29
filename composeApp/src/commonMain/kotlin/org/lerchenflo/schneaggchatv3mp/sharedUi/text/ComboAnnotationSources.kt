@@ -128,11 +128,10 @@ fun rememberComboAnnotationSources(): List<ComboAnnotationSource> {
         // Every user (also one not stored here) gets the user popup: a friend Message / Call /
         // Info, anyone else a friend request (user, 2026-11-28)
         val openUser: (String) -> Unit = { userId ->
-            if (userId != SessionCache.requireLoggedIn()?.userId) { // never the own chat
-                scope.launch {
-                    val user = userRepository.getUserById(userId)
-                    navigator.navigate(Route.UnknownUser(userId = userId, name = user?.displayName))
-                }
+            // The own tag too: then only picture and name (user, 2026-11-29)
+            scope.launch {
+                val user = userRepository.getUserById(userId)
+                navigator.navigate(Route.UserPopup(userId = userId, name = user?.displayName))
             }
         }
         listOf(

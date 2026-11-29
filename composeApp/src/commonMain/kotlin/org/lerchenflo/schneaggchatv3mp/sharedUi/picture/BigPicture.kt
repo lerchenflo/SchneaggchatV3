@@ -23,16 +23,22 @@ import schneaggchatv3mp.composeapp.generated.resources.show_picture_big
  */
 @Stable
 class BigPictureState {
-    var filepath: String? by mutableStateOf(null)
+    /** A stored file path or the picture's bytes (e.g. a search result that is not stored). */
+    var picture: Any? by mutableStateOf(null)
         private set
 
     /** Opens [filepath] big. An empty path means no picture (only the placeholder), so nothing opens. */
     fun show(filepath: String) {
-        if (filepath.isNotBlank()) this.filepath = filepath
+        if (filepath.isNotBlank()) picture = filepath
+    }
+
+    /** Opens a picture that only exists as bytes big. */
+    fun show(bytes: ByteArray) {
+        if (bytes.isNotEmpty()) picture = bytes
     }
 
     fun dismiss() {
-        filepath = null
+        picture = null
     }
 }
 
@@ -45,9 +51,9 @@ fun rememberBigPictureState(): BigPictureState = remember { BigPictureState() }
  */
 @Composable
 fun BigPictureHost(state: BigPictureState, onEdit: (() -> Unit)? = null) {
-    val filepath = state.filepath ?: return
+    val picture = state.picture ?: return
     ProfilePictureBigDialog(
-        filepath = filepath,
+        picture = picture,
         onDismiss = state::dismiss,
         showEditButton = onEdit != null,
         onEdit = {

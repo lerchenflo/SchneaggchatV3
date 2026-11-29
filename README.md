@@ -40,6 +40,7 @@ CMP Multiplatform Chat - App für Android, iOS und Desktop
 - Onboarding: Neue Tour-Schritte
 - App-Icon: Winter-Version, auf iOS mit Dunkel- und Getönt-Variante
 - Android: Mindestens Android 10
+- Userpopup verbessert
 
 #### Bugfixes
 - Profilbild: Anzeige bei Nicht-Freunden behoben, leere Großansicht entfernt

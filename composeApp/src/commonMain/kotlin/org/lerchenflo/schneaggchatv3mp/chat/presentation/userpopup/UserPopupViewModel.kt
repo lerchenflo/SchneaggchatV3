@@ -1,4 +1,4 @@
-package org.lerchenflo.schneaggchatv3mp.chat.presentation.unknownuser
+package org.lerchenflo.schneaggchatv3mp.chat.presentation.userpopup
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -26,12 +26,12 @@ import schneaggchatv3mp.composeapp.generated.resources.Res
 import schneaggchatv3mp.composeapp.generated.resources.friend_request_sent
 
 /**
- * The popup for one user ([Route.UnknownUser]), like WhatsApp's: a friend gets Message, Call (with
- * a shared phone number) and Info; anyone else sends or accepts a friend request. A blocked user
- * or the own user closes it again. Opened from anywhere by navigating to the route.
+ * The popup for one user ([Route.UserPopup]), like WhatsApp's: a friend gets Message, Call (with
+ * a shared phone number) and Info; anyone else sends or accepts a friend request; the own user
+ * only sees picture and name. A blocked user closes it again. Opened from anywhere by navigating to the route.
  */
-class UnknownUserViewModel(
-    private val route: Route.UnknownUser,
+class UserPopupViewModel(
+    private val route: Route.UserPopup,
     private val userRepository: UserRepository,
     private val userIdentityRepository: UserIdentityRepository,
     private val navigator: Navigator,
@@ -41,7 +41,7 @@ class UnknownUserViewModel(
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(
-        UnknownUserState(
+        UserPopupState(
             // The caller's name (e.g. from the search) shows until the one path knows the user
             name = route.name?.let { UserIdentityName.Known(it) } ?: UserIdentityName.Unknown,
             commonFriendCount = route.commonFriendCount,
@@ -64,20 +64,24 @@ class UnknownUserViewModel(
         }
     }
 
-    fun onAction(action: UnknownUserAction) {
+    fun onAction(action: UserPopupAction) {
         when (action) {
-            UnknownUserAction.OnSendRequestClick -> sendRequest()
-            UnknownUserAction.OnMessageClick -> openInsteadOfPopup(Route.Chat(chatId = route.userId, isGroup = false))
-            UnknownUserAction.OnInfoClick -> openInsteadOfPopup(Route.ChatDetails(chatId = route.userId, isGroup = false))
-            UnknownUserAction.OnCallClick -> state.value.phoneNumber?.let { shareUtils.openPhoneDialer(it) }
-            UnknownUserAction.OnDismissClick -> viewModelScope.launch { navigator.navigateBack() }
+            UserPopupAction.OnSendRequestClick -> sendRequest()
+            UserPopupAction.OnMessageClick -> openInsteadOfPopup(Route.Chat(chatId = route.userId, isGroup = false))
+            UserPopupAction.OnInfoClick -> openInsteadOfPopup(Route.ChatDetails(chatId = route.userId, isGroup = false))
+            UserPopupAction.OnCallClick -> state.value.phoneNumber?.let { shareUtils.openPhoneDialer(it) }
+            UserPopupAction.OnDismissClick -> viewModelScope.launch { navigator.navigateBack() }
         }
     }
 
     private suspend fun load() {
         val ownId = SessionCache.requireLoggedIn()?.userId
-        if (ownId == null || route.userId == ownId) {
+        if (ownId == null) {
             navigator.navigateBack()
+            return
+        }
+        if (route.userId == ownId) {
+            _state.update { it.copy(isOwnUser = true) }
             return
         }
 
@@ -100,7 +104,7 @@ class UnknownUserViewModel(
         viewModelScope.launch {
             navigator.navigate(
                 destination,
-                Navigator.NavigationOptions(removeAllScreensByClass = listOf(Route.UnknownUser::class))
+                Navigator.NavigationOptions(removeAllScreensByClass = listOf(Route.UserPopup::class))
             )
         }
     }

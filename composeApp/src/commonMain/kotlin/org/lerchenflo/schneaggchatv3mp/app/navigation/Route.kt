@@ -25,7 +25,7 @@ sealed interface Route : NavKey {
      * group member name), used as long as the user is not stored locally.
      */
     @Serializable
-    data class UnknownUser(val userId: String, val name: String? = null, val commonFriendCount: Int? = null): Route
+    data class UserPopup(val userId: String, val name: String? = null, val commonFriendCount: Int? = null): Route
     @Serializable
     data object GroupCreator: Route
     @Serializable

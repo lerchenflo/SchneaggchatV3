@@ -30,6 +30,7 @@ import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.scene.DialogSceneStrategy
+import org.lerchenflo.schneaggchatv3mp.app.navigation.BottomSheetSceneStrategy
 import androidx.navigation3.ui.NavDisplay
 import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
@@ -80,7 +81,7 @@ import org.lerchenflo.schneaggchatv3mp.chat.presentation.chatselector.Chatauswah
 import org.lerchenflo.schneaggchatv3mp.chat.presentation.chatselector.MessageChatSelector
 import org.lerchenflo.schneaggchatv3mp.chat.presentation.newchat.GroupCreatorScreenRoot
 import org.lerchenflo.schneaggchatv3mp.chat.presentation.newchat.NewChat
-import org.lerchenflo.schneaggchatv3mp.chat.presentation.unknownuser.UnknownUserPopupRoot
+import org.lerchenflo.schneaggchatv3mp.chat.presentation.userpopup.UserPopupRoot
 import org.lerchenflo.schneaggchatv3mp.events.presentation.EventsRoot
 import org.lerchenflo.schneaggchatv3mp.events.presentation.detail.EventDetailScreenRoot
 import org.lerchenflo.schneaggchatv3mp.feedback.presentation.FeedbackScreenRoot
@@ -709,11 +710,11 @@ fun App() {
                                     NewChat()
                                 }
 
-                                // Popup over the current screen, see DialogSceneStrategy below
-                                entry<Route.UnknownUser>(
-                                    metadata = DialogSceneStrategy.dialog(DialogProperties(usePlatformDefaultWidth = false))
+                                // Bottom sheet over the current screen, see BottomSheetSceneStrategy below
+                                entry<Route.UserPopup>(
+                                    metadata = BottomSheetSceneStrategy.bottomSheet()
                                 ) { route ->
-                                    UnknownUserPopupRoot(route = route)
+                                    UserPopupRoot(route = route)
                                 }
 
                                 entry<Route.GroupCreator> {
@@ -998,8 +999,8 @@ fun App() {
                                 NavDisplay(
                                     entries = entries,
                                     onBack = { scope.launch { navigator.navigateBack() } },
-                                    // Routes marked as dialog (e.g. UnknownUser) are drawn as a popup over the screen below
-                                    sceneStrategies = listOf(DialogSceneStrategy()),
+                                    // Routes marked as bottom sheet (UserPopup) or dialog are drawn over the screen below
+                                    sceneStrategies = listOf(BottomSheetSceneStrategy(), DialogSceneStrategy()),
                                     // HorizontalPager centers pages vertically by default; without an explicit
                                     // fillMaxSize, screens shorter than the viewport wrap-size and get centered,
                                     // showing a top gap instead of just filling down to the bottom nav bar.
