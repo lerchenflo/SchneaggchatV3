@@ -36,6 +36,25 @@ Every user can tag themselves with hobbies and add their own note to each one. P
 - Who can read it: the same people who may see the hobbies (see "Privacy" below).
 - **Display (user, 2026-11-29):** a hobby badge with a note shows a small note icon; the note text appears only when the badge is tapped, keeping the badge row short. Show the Note as a Tooltip
 
+### Skill level per hobby (user, 2026-11-29)
+- Every hobby on a profile has exactly one level, **required**. The user picks it when adding the hobby and can change it later. The levels:
+  - **Profi** (professional)
+  - **Fortgeschritten** (advanced)
+  - **Anfänger** (beginner)
+  - **Will es lernen** (wants to learn)
+  - **Interessiert** (interested): interested in the topic, but does not do it and does not want to learn it.
+- The note explains more, e.g. "Anfänger, only supermoto".
+- The level shows with the hobby (badge, user popup). It follows the hobby privacy setting.
+- **Event push by level:** the event creator can choose per event which levels it is for (default: all). Only users who have one of the event's hobbies at one of those levels get the hobby push.
+  - The "matches your hobby" badge and the sort-first in the event list ignore the levels: every holder of the hobby sees them (user, 2026-11-29).
+- Not a filter in the friend search or the chat selector (user's choice: only the event push).
+
+### Favourite hobbies (user, 2026-11-29)
+- A user can star up to **10** of their hobbies as favourites ("we do not want to restrict the user"); the server rejects an 11th.
+- Starred hobbies show first in the badge row and the user popup; the rest follow in the order they were added.
+- Proposal, not asked: the friend search lists users whose matching hobby is starred first.
+- Chosen over a full drag order (many users never reorder) and over no priority at all.
+
 ### Privacy (user, 2026-11-29, replaces "everyone sees them")
 - An own privacy setting for the hobbies and their notes, separate from the profile picture setting, with the same three values: public / friends and groups / friends only (like `C/settings/domain/ProfilePicVisibility.kt`).
 - **Default: public**, for every user (hobbies are for finding people).
@@ -93,7 +112,8 @@ Every user can tag themselves with hobbies and add their own note to each one. P
 - **Later:** location-based push and suggestions (radius); seed / feature quiz entries once built.
 - **Server handover:**
   - Hobby catalog with translations and parent.
-  - User hobbies with notes.
+  - User hobbies with level, note and favourite star (max 10).
+  - Target levels on events for the hobby push.
   - Create endpoint.
   - Hobby filter for the new friend search.
   - The hobby privacy setting.
@@ -102,6 +122,11 @@ Every user can tag themselves with hobbies and add their own note to each one. P
   - Admin page tools.
   
   Hand over only after the user approves the plan; describe behaviour and field names, the server designs its side.
+
+## Follow-ups (user, 2026-11-29; each its own to-do in `plans/Todo.md`)
+
+- **@hobby annotations** (will be built, after the chat-based migration): extends the existing annotations (`utilities/annotations/ComboAnnotationTypes`, `C/sharedUi/text/ComboAnnotationSources.kt`). In a chat, @Motorradfahren mentions every member who has that hobby, with the mention highlight and push, like @user.
+- **Hobby groups** (Next up, after "Send unsent messages" and the chat-based migration): public groups per hobby that everyone with that hobby can join, so e.g. riders find each other.
 
 ## Sync (decided, user 2026-11-29: "Sounds good")
 
@@ -113,7 +138,7 @@ The data splits into three parts that sync differently:
    - Deleted entries come as deletions; a merged one comes as a deletion with `mergedIntoId`, so the client re-points its local references.
    - Pulled at login and app start, and after a socket notification "catalog changed".
    - The picker and the badges work offline.
-2. **A user's hobbies with their notes** (a list of hobby id + note per user). Each user's notes are their own, so they belong to the user's profile, not to the tag.
+2. **A user's hobbies with their levels, notes and stars** (a list of hobby id + level + note + favourite per user). Each user's notes are their own, so they belong to the user's profile, not to the tag.
    - They come with the existing user sync as a new field of the user.
    - An edit on one device goes to the server first (online only, an error popup when it fails, like the status). The server bumps the user's `lastChanged` and sends the existing user socket push, so the user's other devices and their friends update.
    - Non-friends are not stored locally: their hobbies come with the user popup's lookup and with the hobby search.
