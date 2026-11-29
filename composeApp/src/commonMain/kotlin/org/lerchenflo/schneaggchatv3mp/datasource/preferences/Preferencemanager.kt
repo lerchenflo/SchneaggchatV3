@@ -145,6 +145,7 @@ class Preferencemanager(
         /** Board-wide "last seen" from before the per-tab values (2026-11-18); only read as each tab's start value. */
         val FEEDBACK_LAST_SEEN = longPreferencesKey("feedback_last_seen")
         val FEEDBACK_VIEWER_IS_ADMIN = booleanPreferencesKey("feedback_viewer_is_admin")
+        val HOBBY_CATALOG_VERSION = longPreferencesKey("hobby_catalog_version")
     }
 
     // Markdown Format
@@ -371,6 +372,15 @@ class Preferencemanager(
     /** Server time of the last successful feedback sync, null before the first one. */
     suspend fun getFeedbackLastSyncServerTime(): Long? =
         prefs.data.first()[PrefsKeys.FEEDBACK_LAST_SYNC_SERVER_TIME]
+
+    // Catalog version of the last applied hobby catalog sync page
+    suspend fun saveHobbyCatalogVersion(version: Long) {
+        prefs.edit { it[PrefsKeys.HOBBY_CATALOG_VERSION] = version }
+    }
+
+    /** Null before the first hobby catalog sync. */
+    suspend fun getHobbyCatalogVersion(): Long? =
+        prefs.data.first()[PrefsKeys.HOBBY_CATALOG_VERSION]
 
     fun getFeedbackViewerIsAdminFlow(): Flow<Boolean> = prefs.data.map { prefs ->
         prefs[PrefsKeys.FEEDBACK_VIEWER_IS_ADMIN] ?: false
