@@ -1,0 +1,279 @@
+# Hobbies plan
+
+Status: planning (interview rounds 1-8 on 2026-11-29). Nothing built. Next up in `plans/Todo.md`, before "Send unsent messages when the network changes".
+
+## Goal
+
+Every user can tag themselves with hobbies and add their own note to each one. People find common ground through them, and events can carry hobby tags too.
+
+## Decided (user interview, 2026-11-29)
+
+### Hobbies and categories
+- **Hybrid model**, chosen over a flat list and a deep willhaben-like tree:
+  - A hobby has one id, names per language and an optional parent.
+  - Today the parents are only curated categories (starter list below), seeded with their most-used hobbies.
+  - Users pick a hobby by typing; the most-used ones are suggested first.
+  - Searching a category also finds everyone with a hobby below it; the same applies to event tags.
+  - The data allows any depth. A later split ("Motorradfahren" → "Supermoto", "Chopper") is only an admin move, with no migration.
+- **New hobbies:**
+  - A user creates one at once ("Add X") and must pick a curated category for it ("Sonstiges" is one of them).
+  - Users never create categories.
+  - Everyone can use a new hobby right away.
+  - **No automatic translation** (user, 2026-11-29, after comparing DeepL, LibreTranslate and on-device; on-device was checked: Android ML Kit about 30 MB per language model and translates through English, iOS 18 only through a SwiftUI `.translationTask` bridge, nothing on Desktop).
+  - At creation only the **English** name is required (user, 2026-11-29). German and Italian are optional. Austrian (de-AT / Vori) can be entered only after German is filled in. An admin fills the missing names later.
+  - Fallback while a name is missing: de → en, de-AT → de → en, it → en.
+  - Only the hobby name is translated, never the note.
+  - An admin can correct translations on the admin page.
+- **Cleanup only on the server admin page:** an admin translates, merges, moves, splits and deletes hobbies.
+  - A merge keeps every user's tag.
+  - A user who had both hobbies keeps both notes, joined with a line break and kept in full, even over 200 characters. The user's next edit must bring the note under 200.
+- **Per user:** as many hobbies as wanted; the server rejects more than 120.
+
+### Note per hobby
+- A user can write their own note on each of their hobbies, e.g. on "Motorradfahren": "only supermoto, I hate Harley riders". A searcher sees whether they fit, without needing many fine-grained tags.
+- Preferences and dislikes live only in this free text, never as structured data.
+- Max 200 characters.
+- Who can read it: the same people who may see the hobbies (see "Privacy" below).
+- **Display (user, 2026-11-29):** a hobby badge with a note shows a small note icon; the note text appears only when the badge is tapped, keeping the badge row short. Show the Note as a Tooltip
+
+### Privacy (user, 2026-11-29, replaces "everyone sees them")
+- An own privacy setting for the hobbies and their notes, separate from the profile picture setting, with the same three values: public / friends and groups / friends only (like `C/settings/domain/ProfilePicVisibility.kt`).
+- **Default: public**, for every user (hobbies are for finding people).
+- The server applies it everywhere: user sync, user popup lookup and the hobby filter in the new friend search. Someone the setting hides never shows up in that search.
+
+### Where hobbies show
+- Badges in the chat details badge row (`C/chat/presentation/chatdetails/ChatDetailsBadges.kt`, `ChatDetailsBadgeRow`, colors from `BadgeColor`), next to birthday / group timer.
+- Badges in the user popup (`C/chat/presentation/userpopup/UserPopup.kt`).
+- Hobbies the viewer shares with that person are highlighted, like "common friends" in the popup.
+- **Hobby filter in the new friend search** (`C/chat/presentation/newchat/NewChat.kt`, user, 2026-11-29): finds users with that hobby, or with a hobby below a filtered category, among everyone the privacy setting allows. It runs on the server; add them as a friend through the user popup.
+- **Hobby filter in the chat selector:** filters the own chats locally by hobby, showing friends with that hobby. Group chats in this filter are a separate to-do for later (user, 2026-11-29).
+- **The two filters are separate:** each screen has its own, and a filter set in one never applies to the other (user: "I do not want to filter through both at the same time").
+- Users edit their hobbies and notes in the user settings, next to the status (assumed, not asked: functionality first).
+
+### Categories = event types, rebuilt as server data (user, 2026-11-29)
+- The fixed `EventType` enum (13 types, `C/events/domain/EventType.kt`, server `events/eventmodel/EventType.kt`) goes away. Categories and event types become one dynamic catalog on the server, so an admin adds a category without an app release.
+- Chosen over reusing the enum. That costs more:
+  - Icons per category.
+  - Labels coming from the server.
+  - Map markers (`C/events/presentation/uielements/EventTypeBitmap.kt`).
+  - A migration of existing events from the enum names to category ids.
+- **Breaking update, no compatibility for old app versions** (user, 2026-11-29): other features break old clients too, and old apps are forced to update automatically.
+- Each category has two flags: offered for hobbies, offered for events.
+  - Event-only categories (party, meetup, trip) show only in the event type picker. They have no hobbies and never show in the hobby picker, the "Add X" category choice or the hobby filters.
+  - An event of an event-only type can still carry hobby tags of any category (e.g. party + "beer").
+  - All other categories are for both.
+- **Icons:** the app maps known category ids to Material icons (today's `EventType.icon()` becomes a map by id). A category the app doesn't know yet shows a default icon until an app update. The same applies to the map markers.
+- **Only explicit tags match:** the event type is just a category filter. Push and the "matches your hobby" badge come only from the hobby tags the creator set.
+
+### Events
+- **Hobby tags on events:** set only by the event creator, in the create / edit popup.
+- **What they do:**
+  - Badges on the event card and the detail page.
+  - Filter events by hobby.
+  - Matching public events in the normal event list get a "matches your hobby" badge and sort first.
+- **Hobby push:** users with a matching hobby get a push when a public event with it is created. On by default, with a notification setting to turn it off. No rate limit: one push per matching event (user, 2026-11-29).
+- **No distance limit for now.** Location-based pushes and suggestions come later (user: "we will add the location based notifications later on").
+
+### Tour
+- A tag-based tour step, shown once to everyone who hasn't seen it, the first time its screen opens.
+- Needs kmp-taptarget 1.0.5 (see the onboarding item in `plans/Todo.md`).
+
+### Why not the other models
+- **Flat list without parents:** searching "Motorrad" never finds "Supermoto", and duplicates pile up.
+- **Deep tree:**
+  - Large curation and translation work up front.
+  - Users can't add what is missing.
+  - A hobby often fits two parents.
+  - Picking is slower.
+  - The note already carries the fine detail.
+
+## Open
+
+- **Starter list review by the user** (below), then the server handover and the commit.
+- **Later:** location-based push and suggestions (radius); seed / feature quiz entries once built.
+- **Server handover:**
+  - Hobby catalog with translations and parent.
+  - User hobbies with notes.
+  - Create endpoint.
+  - Hobby filter for the new friend search.
+  - The hobby privacy setting.
+  - Event hobby tags.
+  - The push and its setting.
+  - Admin page tools.
+  
+  Hand over only after the user approves the plan; describe behaviour and field names, the server designs its side.
+
+## Sync (decided, user 2026-11-29: "Sounds good")
+
+The data splits into three parts that sync differently:
+
+1. **Catalog** (categories + hobbies, with their translations, parent and flags). One catalog for all users.
+   - Stored in Room and pulled with a delta sync: a version watermark, "changes since version N".
+   - New, renamed, translated and moved entries come as upserts.
+   - Deleted entries come as deletions; a merged one comes as a deletion with `mergedIntoId`, so the client re-points its local references.
+   - Pulled at login and app start, and after a socket notification "catalog changed".
+   - The picker and the badges work offline.
+2. **A user's hobbies with their notes** (a list of hobby id + note per user). Each user's notes are their own, so they belong to the user's profile, not to the tag.
+   - They come with the existing user sync as a new field of the user.
+   - An edit on one device goes to the server first (online only, an error popup when it fails, like the status). The server bumps the user's `lastChanged` and sends the existing user socket push, so the user's other devices and their friends update.
+   - Non-friends are not stored locally: their hobbies come with the user popup's lookup and with the hobby search.
+3. **Event hobby tags** (a list of hobby ids on the event) come with the existing event sync.
+
+- **Hobby filter in the new friend search** runs on the server (paged, only users the privacy setting allows), since non-friends are not stored locally. The **chat selector filter** runs locally on the synced users.
+- **Admin merge:** the server rewrites the user hobbies (joining the notes) and the event tags, and bumps the `lastChanged` of the affected users and events, so the normal syncs pick it up.
+
+## Starter list (draft by Claude, 2026-11-29, for the user to review)
+
+The server seeds this list. The de-AT names stay empty in the seed (they fall back to German) until the `vori-translator` skill fills them for review. Ids are stable English slugs.
+
+| Category id | en | de | it |
+|---|---|---|---|
+| sport | Sport | Sport | Sport |
+| winter-sports | Winter sports | Wintersport | Sport invernali |
+| outdoor | Outdoor & nature | Outdoor & Natur | Outdoor e natura |
+| motor | Motor & vehicles | Motor & Fahrzeuge | Motori e veicoli |
+| music | Music | Musik | Musica |
+| creative | Art & crafts | Kunst & Kreatives | Arte e creatività |
+| games-tech | Games & tech | Spiele & Technik | Giochi e tecnologia |
+| food | Food & drinks | Essen & Trinken | Cibo e bevande |
+| culture | Travel & culture | Reisen & Kultur | Viaggi e cultura |
+| community | Community | Gemeinschaft | Comunità |
+| animals | Animals | Tiere | Animali |
+| other | Other | Sonstiges | Altro |
+| party | Party | Party | Festa |
+| meetup | Meetup | Treffen | Ritrovo |
+| trip | Trip | Ausflug | Gita |
+| work | Work | Arbeit | Lavoro |
+
+Event-only categories (no hobbies): party, meetup, trip. `work` (jobs like car mechanic, user 2026-11-29) and `other` are for both.
+
+Migration of the old `EventType` values (one-time server migration; old apps are not supported):
+
+| Old EventType | New category | Extra hobby tag |
+|---|---|---|
+| SPORT | sport | |
+| FOOD | food | |
+| BEER | food | beer |
+| DRIVING | motor | |
+| HORSE_RIDING | animals | horse-riding |
+| PARTY | party | |
+| GAMING | games-tech | |
+| MOVIE | culture | movies |
+| TRIP | trip | |
+| MEETUP | meetup | |
+| OUTDOOR | outdoor | |
+| WORK | work | |
+| OTHER | other | |
+
+| Category | Hobby id | en | de | it |
+|---|---|---|---|---|
+| sport | football | Football | Fußball | Calcio |
+| sport | basketball | Basketball | Basketball | Pallacanestro |
+| sport | volleyball | Volleyball | Volleyball | Pallavolo |
+| sport | handball | Handball | Handball | Pallamano |
+| sport | tennis | Tennis | Tennis | Tennis |
+| sport | table-tennis | Table tennis | Tischtennis | Ping pong |
+| sport | running | Running | Laufen | Corsa |
+| sport | fitness | Fitness | Fitness | Fitness |
+| sport | yoga | Yoga | Yoga | Yoga |
+| sport | swimming | Swimming | Schwimmen | Nuoto |
+| sport | martial-arts | Martial arts | Kampfsport | Arti marziali |
+| sport | ice-hockey | Ice hockey | Eishockey | Hockey su ghiaccio |
+| sport | road-cycling | Road cycling | Rennradfahren | Ciclismo su strada |
+| winter-sports | skiing | Skiing | Skifahren | Sci |
+| winter-sports | snowboarding | Snowboarding | Snowboarden | Snowboard |
+| winter-sports | ski-touring | Ski touring | Skitouren | Scialpinismo |
+| winter-sports | cross-country-skiing | Cross-country skiing | Langlaufen | Sci di fondo |
+| winter-sports | ice-skating | Ice skating | Eislaufen | Pattinaggio su ghiaccio |
+| winter-sports | sledding | Sledding | Rodeln | Slittino |
+| outdoor | hiking | Hiking | Wandern | Escursionismo |
+| outdoor | climbing | Climbing | Klettern | Arrampicata |
+| outdoor | bouldering | Bouldering | Bouldern | Bouldering |
+| outdoor | mountain-biking | Mountain biking | Mountainbiken | Mountain bike |
+| outdoor | camping | Camping | Camping | Campeggio |
+| outdoor | fishing | Fishing | Fischen | Pesca |
+| outdoor | hunting | Hunting | Jagen | Caccia |
+| outdoor | paragliding | Paragliding | Paragleiten | Parapendio |
+| outdoor | sailing | Sailing | Segeln | Vela |
+| outdoor | diving | Diving | Tauchen | Immersioni |
+| outdoor | stand-up-paddling | Stand-up paddling | Stand-up-Paddeln | Stand up paddle |
+| outdoor | gardening | Gardening | Gärtnern | Giardinaggio |
+| motor | motorcycling | Motorcycling | Motorradfahren | Motociclismo |
+| motor | cars | Cars | Autos | Auto |
+| motor | car-tuning | Car tuning | Tuning | Tuning |
+| motor | motocross | Motocross | Motocross | Motocross |
+| motor | karting | Karting | Kartfahren | Go-kart |
+| motor | vintage-vehicles | Vintage vehicles | Oldtimer | Veicoli d'epoca |
+| motor | tractors | Tractors | Traktoren | Trattori |
+| music | making-music | Making music | Musizieren | Suonare |
+| music | singing | Singing | Singen | Cantare |
+| music | guitar | Guitar | Gitarre | Chitarra |
+| music | piano | Piano | Klavier | Pianoforte |
+| music | drums | Drums | Schlagzeug | Batteria |
+| music | brass-band | Brass band | Blasmusik | Banda musicale |
+| music | djing | DJing | Auflegen | DJ |
+| music | concerts | Concerts | Konzerte | Concerti |
+| music | festivals | Festivals | Festivals | Festival |
+| creative | drawing | Drawing | Zeichnen | Disegno |
+| creative | painting | Painting | Malen | Pittura |
+| creative | photography | Photography | Fotografieren | Fotografia |
+| creative | filmmaking | Filmmaking | Filmen | Video |
+| creative | crafts | Crafts | Basteln | Bricolage |
+| creative | diy | DIY | Heimwerken | Fai da te |
+| creative | woodworking | Woodworking | Holzarbeiten | Lavorazione del legno |
+| creative | knitting | Knitting | Stricken | Lavoro a maglia |
+| creative | sewing | Sewing | Nähen | Cucito |
+| creative | writing | Writing | Schreiben | Scrittura |
+| creative | dancing | Dancing | Tanzen | Ballo |
+| creative | theatre | Theatre | Theater | Teatro |
+| games-tech | video-games | Video games | Videospiele | Videogiochi |
+| games-tech | board-games | Board games | Brettspiele | Giochi da tavolo |
+| games-tech | card-games | Card games | Kartenspiele | Giochi di carte |
+| games-tech | jass | Jass | Jassen | Jass |
+| games-tech | chess | Chess | Schach | Scacchi |
+| games-tech | darts | Darts | Darts | Freccette |
+| games-tech | programming | Programming | Programmieren | Programmazione |
+| games-tech | electronics | Electronics | Elektronik | Elettronica |
+| games-tech | 3d-printing | 3D printing | 3D-Druck | Stampa 3D |
+| games-tech | drones | Drones | Drohnen | Droni |
+| food | cooking | Cooking | Kochen | Cucina |
+| food | baking | Baking | Backen | Pasticceria |
+| food | barbecue | Barbecue | Grillen | Barbecue |
+| food | coffee | Coffee | Kaffee | Caffè |
+| food | wine | Wine | Wein | Vino |
+| food | beer | Beer | Bier | Birra |
+| food | cocktails | Cocktails | Cocktails | Cocktail |
+| culture | travelling | Travelling | Reisen | Viaggiare |
+| culture | reading | Reading | Lesen | Lettura |
+| culture | movies | Movies | Filme | Film |
+| culture | series | TV series | Serien | Serie TV |
+| culture | anime | Anime | Anime | Anime |
+| culture | languages | Languages | Sprachen | Lingue |
+| culture | history | History | Geschichte | Storia |
+| culture | museums | Museums | Museen | Musei |
+| culture | carnival | Carnival | Fasnat | Carnevale |
+| community | fire-brigade | Fire brigade | Feuerwehr | Vigili del fuoco |
+| community | volunteering | Volunteering | Ehrenamt | Volontariato |
+| community | partying | Partying | Feiern | Feste |
+| community | politics | Politics | Politik | Politica |
+| animals | dogs | Dogs | Hunde | Cani |
+| animals | cats | Cats | Katzen | Gatti |
+| animals | horse-riding | Horse riding | Reiten | Equitazione |
+| animals | aquariums | Aquariums | Aquaristik | Acquariofilia |
+| animals | beekeeping | Beekeeping | Imkern | Apicoltura |
+| work | car-mechanic | Car mechanic | Kfz-Mechanik | Meccanico |
+| work | electrician | Electrician | Elektrik | Elettricista |
+| work | carpentry | Carpentry | Tischlerei | Falegnameria |
+| work | plumbing | Plumbing | Installation | Idraulica |
+| work | construction | Construction | Bau | Edilizia |
+| work | metalworking | Metalworking | Metallbau | Lavorazione dei metalli |
+| work | farming | Farming | Landwirtschaft | Agricoltura |
+| work | it | IT | IT | Informatica |
+| work | nursing | Nursing | Pflege | Assistenza sanitaria |
+| work | teaching | Teaching | Unterrichten | Insegnamento |
+| work | gastronomy | Gastronomy | Gastronomie | Ristorazione |
+| work | hairdressing | Hairdressing | Friseur | Parrucchiere |
+| work | retail | Retail | Handel | Commercio |
+| work | logistics | Logistics | Logistik | Logistica |
+
+16 categories, 107 hobbies. "other" starts empty and only holds user-created hobbies until an admin moves them.
