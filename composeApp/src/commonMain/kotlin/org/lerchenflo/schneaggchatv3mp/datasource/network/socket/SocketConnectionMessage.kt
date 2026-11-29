@@ -35,6 +35,7 @@ import org.lerchenflo.schneaggchatv3mp.events.data.remote.dto.toEvent
 import org.lerchenflo.schneaggchatv3mp.events.domain.EventUpdateChange
 import org.lerchenflo.schneaggchatv3mp.groupextensions.data.local.GroupExtensionLocalDataSource
 import org.lerchenflo.schneaggchatv3mp.groupextensions.data.remote.dto.toGroupExtension
+import org.lerchenflo.schneaggchatv3mp.hobbies.domain.HobbyRepository
 import org.lerchenflo.schneaggchatv3mp.schneaggmap.data.local.MapLocalDataSource
 import org.lerchenflo.schneaggchatv3mp.schneaggmap.data.remote.dto.toMapEntry
 import org.lerchenflo.schneaggchatv3mp.schneaggmap.domain.LatLong
@@ -184,6 +185,11 @@ sealed interface SocketConnectionMessage {
     @Serializable
     @SerialName("friendonlinestatussnapshot")
     data class FriendOnlineStatusSnapshot(val onlineFriendIds: List<String> = emptyList()) : SocketConnectionMessage
+
+    /** INBOUND: the hobby catalog changed on the server, broadcast to everyone. Null [newVersion]: always pull. */
+    @Serializable
+    @SerialName("hobbycatalogchange")
+    data class HobbyCatalogChange(val newVersion: Long? = null) : SocketConnectionMessage
 }
 
 /** Wire shape of a friend's live location, pushed over the WebSocket. */
@@ -509,6 +515,22 @@ suspend fun handleSocketConnectionMessage(ownId: String, message: String) {
             //Initial snapshot of all currently-online friends, pushed once on connect
             is SocketConnectionMessage.FriendOnlineStatusSnapshot -> {
                 userLocalDataSource.setOnlineFriendIds(socketMessage.onlineFriendIds.toSet())
+            }
+
+            // In the app scope: a slow catalog pull must not hold up the socket messages behind it
+            is SocketConnectionMessage.HobbyCatalogChange -> {
+                val hobbyRepository = KoinPlatform.getKoin().get<HobbyRepository>()
+                KoinPlatform.getKoin().get<ApplicationScope>().launch {
+                    try {
+                        val newVersion = socketMessage.newVersion
+                        if (newVersion != null) hobbyRepository.syncCatalogIfOutdated(newVersion)
+                        else hobbyRepository.syncCatalog()
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (e: Exception) {
+                        logSocketError("Hobby catalog sync after a catalog change failed", e)
+                    }
+                }
             }
 
             //Outbound-only - we send these ourselves, the server never echoes them back
