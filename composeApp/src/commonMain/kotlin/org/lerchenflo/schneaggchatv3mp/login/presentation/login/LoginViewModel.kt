@@ -66,15 +66,11 @@ class LoginViewModel(
 
     init {
         viewModelScope.launch {
-            val language = languageService.getCurrentLanguage()
+            val followsSystem = languageService.getCurrentLanguage() == LanguageSetting.SYSTEM
+            val appLanguage = languageService.getAppLanguage()
 
-            if (language == LanguageSetting.SYSTEM) {
-                val systemlanguage = languageService.getSystemLanguage()
-                println("system language: $systemlanguage")
-
-                if (systemlanguage.trim().startsWith("de") || systemlanguage.trim().startsWith("DE")) {
-                    showVoriLanguageDialog = true
-                }
+            if (followsSystem && (appLanguage == LanguageSetting.GERMAN || appLanguage == LanguageSetting.VORI)) {
+                showVoriLanguageDialog = true
             }
         }
     }

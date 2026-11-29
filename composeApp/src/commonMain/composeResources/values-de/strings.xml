@@ -2654,4 +2654,14 @@
     <string name="route_loop_make_side_trip">Als Abstecher</string>
     <string name="route_loop_new_point">Neuer Punkt hier</string>
     <string name="route_loop_hint">Die Punkte nach „%1$s“ werden zu diesem Abstecher, die Hauptroute geht bei „%1$s“ weiter.</string>
+
+    <!-- Hobbies -->
+    <string name="hobby_level_pro">Profi</string>
+    <string name="hobby_level_advanced">Fortgeschritten</string>
+    <string name="hobby_level_beginner">Anfänger</string>
+    <string name="hobby_level_wants_to_learn">Will es lernen</string>
+    <string name="hobby_level_interested">Interessiert</string>
+    <string name="hobby_has_note">Hat eine Notiz</string>
+    <string name="hobby_badges_show_all">Alle %1$d Hobbys anzeigen</string>
+    <string name="hobby_list_title">Hobbys</string>
 </resources>

@@ -43,6 +43,15 @@ enum class LanguageSetting {
         ITALIAN -> "it"
     }
 
+    /**
+     * The language the app's texts actually show: this setting, or for [SYSTEM] the language of
+     * [systemLanguageTag] (e.g. "de-AT"). A system language the app has no translation for shows
+     * the default English texts, so it gets English. Never returns [SYSTEM].
+     */
+    fun resolve(systemLanguageTag: String): LanguageSetting =
+        if (this != SYSTEM) this
+        else fromIsoCode(systemLanguageTag).takeIf { it != SYSTEM } ?: ENGLISH
+
     companion object {
         /**
          * Converts a language code string (e.g. "DE", "en", "de-AT") into a LanguageSetting.

@@ -2648,4 +2648,14 @@
     <string name="route_loop_make_side_trip">Come deviazione</string>
     <string name="route_loop_new_point">Nuovo punto qui</string>
     <string name="route_loop_hint">I punti dopo «%1$s» diventano questa deviazione; il percorso principale prosegue da «%1$s».</string>
+
+    <!-- Hobbies -->
+    <string name="hobby_level_pro">Professionista</string>
+    <string name="hobby_level_advanced">Avanzato</string>
+    <string name="hobby_level_beginner">Principiante</string>
+    <string name="hobby_level_wants_to_learn">Vuole imparare</string>
+    <string name="hobby_level_interested">Interessato</string>
+    <string name="hobby_has_note">Ha una nota</string>
+    <string name="hobby_badges_show_all">Mostra tutti i %1$d hobby</string>
+    <string name="hobby_list_title">Hobby</string>
 </resources>

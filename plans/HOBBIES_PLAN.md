@@ -64,7 +64,8 @@ Every user can tag themselves with hobbies and add their own note to each one. P
 - Badges in the chat details badge row (`C/chat/presentation/chatdetails/ChatDetailsBadges.kt`, `ChatDetailsBadgeRow`, colors from `BadgeColor`), next to birthday / group timer.
 - Badges in the user popup (`C/chat/presentation/userpopup/UserPopup.kt`).
 - Hobbies the viewer shares with that person are highlighted, like "common friends" in the popup.
-- **Hobby filter in the new friend search** (`C/chat/presentation/newchat/NewChat.kt`, user, 2026-11-29): finds users with that hobby, or with a hobby below a filtered category, among everyone the privacy setting allows. It runs on the server; add them as a friend through the user popup.
+- **How many show** (user, 2026-11-29): starred ones first, then the rest up to 8 badges in total; a "+N" badge opens the full list in a bottom sheet.
+- **Hobby filter in the new friend search** (`C/chat/presentation/newchat/NewChat.kt`, user, 2026-11-29): finds users with that hobby, or with a hobby below a filtered category, among everyone the privacy setting allows. It runs on the server as part of the normal new-friend search (`GET /users/availableusers` with `hobbyids`, contract change 2026-11-29; every result also carries the user's hobbies); add them as a friend through the user popup.
 - **Hobby filter in the chat selector:** filters the own chats locally by hobby, showing friends with that hobby. Group chats in this filter are a separate to-do for later (user, 2026-11-29).
 - **The two filters are separate:** each screen has its own, and a filter set in one never applies to the other (user: "I do not want to filter through both at the same time").
 - Users edit their hobbies and notes in the user settings, next to the status (assumed, not asked: functionality first).
@@ -86,6 +87,7 @@ Every user can tag themselves with hobbies and add their own note to each one. P
 
 ### Events
 - **Hobby tags on events:** set only by the event creator, in the create / edit popup.
+- **Contract change** (server, user 2026-11-29): `hobbyIds` and `targetLevels` are optional in `EventRequest`: no `hobbyIds` = no tags, no or empty `targetLevels` = all five levels. `EventResponse` always carries both lists.
 - **What they do:**
   - Badges on the event card and the detail page.
   - Filter events by hobby.
@@ -145,7 +147,7 @@ The data splits into three parts that sync differently:
    - Non-friends are not stored locally: their hobbies come with the user popup's lookup and with the hobby search.
 3. **Event hobby tags** (a list of hobby ids on the event) come with the existing event sync.
 
-- **Hobby filter in the new friend search** runs on the server (paged, only users the privacy setting allows), since non-friends are not stored locally. The **chat selector filter** runs locally on the synced users.
+- **Hobby filter in the new friend search** runs on the server inside `/users/availableusers` (unpaged like today, only users the privacy setting allows), since non-friends are not stored locally. The **chat selector filter** runs locally on the synced users.
 - **Admin merge:** the server rewrites the user hobbies (joining the notes) and the event tags, and bumps the `lastChanged` of the affected users and events, so the normal syncs pick it up.
 
 ## Starter list (approved by the user, 2026-11-29)

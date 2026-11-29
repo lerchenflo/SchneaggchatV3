@@ -2654,4 +2654,14 @@
     <string name="route_loop_make_side_trip">Make side trip</string>
     <string name="route_loop_new_point">New point here</string>
     <string name="route_loop_hint">The points after “%1$s” become this side trip; the main route goes on from “%1$s”.</string>
+
+    <!-- Hobbies -->
+    <string name="hobby_level_pro">Pro</string>
+    <string name="hobby_level_advanced">Advanced</string>
+    <string name="hobby_level_beginner">Beginner</string>
+    <string name="hobby_level_wants_to_learn">Wants to learn</string>
+    <string name="hobby_level_interested">Interested</string>
+    <string name="hobby_has_note">Has a note</string>
+    <string name="hobby_badges_show_all">Show all %1$d hobbies</string>
+    <string name="hobby_list_title">Hobbies</string>
 </resources>
