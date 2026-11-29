@@ -53,6 +53,7 @@ import org.lerchenflo.schneaggchatv3mp.chat.domain.NewPoll
 import org.lerchenflo.schneaggchatv3mp.chat.domain.PollMessage
 import org.lerchenflo.schneaggchatv3mp.chat.domain.PollVote
 import org.lerchenflo.schneaggchatv3mp.chat.domain.Reaction
+import org.lerchenflo.schneaggchatv3mp.chat.domain.isInMediaAutoDownloadWindow
 import org.lerchenflo.schneaggchatv3mp.chat.domain.isNewerThan
 import org.lerchenflo.schneaggchatv3mp.chat.domain.optionIdsRemovedBy
 import org.lerchenflo.schneaggchatv3mp.chat.domain.toLocalPollMessage
@@ -175,9 +176,13 @@ class OfflineFirstMessageRepository(
         coroutineScope {
             // Check image messages
             val messages = messageLocalDataSource.getImageMessages()
-            // Expired media is gone on the server (410), so it is never requested again
+            val now = getCurrentTimeMillisLong()
+            // Expired media is gone on the server (410), so it is never requested again; older
+            // than the auto-download window only on a tap
             val missingImageMessageIds = messages.filter { image ->
-                image.id != null && !image.mediaExpired && !pictureManager.checkImageExists(image.pictureUrl ?: "")
+                image.id != null && !image.mediaExpired &&
+                    isInMediaAutoDownloadWindow(image.getSendDateAsLong(), now) &&
+                    !pictureManager.checkImageExists(image.pictureUrl ?: "")
             }.map { it.id!! }
 
             if (missingImageMessageIds.isNotEmpty()) {
@@ -188,8 +193,10 @@ class OfflineFirstMessageRepository(
         coroutineScope {
             // Check audio messages
             val messages = messageLocalDataSource.getAudioMessages()
+            val now = getCurrentTimeMillisLong()
             val missingAudioMessageIds = messages.filter { audio ->
                 if (audio.id == null || audio.mediaExpired) return@filter false
+                if (!isInMediaAutoDownloadWindow(audio.getSendDateAsLong(), now)) return@filter false
                 // A null or empty audioPath means the file was never downloaded; exists() is false for it
                 !voiceFiles.exists(audio.audioPath.orEmpty())
             }.map { it.id!! }
@@ -839,9 +846,13 @@ class OfflineFirstMessageRepository(
 
                         // Only media missing on this device: an update for a reaction or the read
                         // state must not download the file again. Expired media is gone on the
-                        // server; a copy already on this device stays.
+                        // server; a copy already on this device stays. Older than the
+                        // auto-download window: only on a tap (the login sync stays small)
+                        val now = getCurrentTimeMillisLong()
                         sortedUpdates.filter { messageResponse ->
-                            !messageResponse.mediaExpired && existingRows[messageResponse.messageId]?.hasMediaFile() != true
+                            !messageResponse.mediaExpired &&
+                                isInMediaAutoDownloadWindow(messageResponse.sendDate, now) &&
+                                existingRows[messageResponse.messageId]?.hasMediaFile() != true
                         }.forEach { messageResponse ->
                             when (messageResponse.msgType) {
                                 MessageType.IMAGE -> imagesToGet += messageResponse.messageId
