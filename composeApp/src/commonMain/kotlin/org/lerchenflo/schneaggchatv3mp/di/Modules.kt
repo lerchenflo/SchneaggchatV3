@@ -59,6 +59,7 @@ import org.lerchenflo.schneaggchatv3mp.chat.domain.MessageRepository
 import org.lerchenflo.schneaggchatv3mp.chat.domain.UserIdentityRepository
 import org.lerchenflo.schneaggchatv3mp.chat.domain.UserRepository
 import org.lerchenflo.schneaggchatv3mp.chat.presentation.chat.ChatViewModel
+import org.lerchenflo.schneaggchatv3mp.chat.presentation.chat.MediaDownloadTracker
 import org.lerchenflo.schneaggchatv3mp.chat.presentation.chatdetails.ChatDetailsViewModel
 import org.lerchenflo.schneaggchatv3mp.chat.presentation.chatdetails.birthdays.BirthdaysViewModel
 import org.lerchenflo.schneaggchatv3mp.chat.presentation.chatdetails.sharedcontent.SharedContentTab
@@ -272,6 +273,7 @@ val sharedmodule = module{
     }
     singleOf(::RoomMessageDataSource) bind MessageLocalDataSource::class
     singleOf(::ReceivedImageGallerySaver)
+    singleOf(::MediaDownloadTracker)
     // Explicit lambda so the dispatcher keeps its default (Dispatchers.IO); tests pass their own (plan R4).
     // Sends and mark-read run in the app-wide scope, so they outlive the screen that started them (plan R2).
     single<MessageRepository> {
@@ -434,6 +436,7 @@ val sharedmodule = module{
             pictureManager = get(),
             permissionsManager = get(),
             voiceFiles = get(),
+            mediaDownloadTracker = get(),
             chatId = chatId,
             isGroup = isGroup
         )

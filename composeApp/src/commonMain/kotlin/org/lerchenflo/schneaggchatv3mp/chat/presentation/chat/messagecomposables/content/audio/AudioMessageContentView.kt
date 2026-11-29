@@ -1,5 +1,10 @@
 package org.lerchenflo.schneaggchatv3mp.chat.presentation.chat.messagecomposables.content.audio
 
+import schneaggchatv3mp.composeapp.generated.resources.media_tap_to_download_voice
+import org.lerchenflo.schneaggchatv3mp.chat.presentation.chat.messagecomposables.content.MediaDownloadPlaceholder
+import org.lerchenflo.schneaggchatv3mp.chat.presentation.chat.MediaDownloadTracker
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.collectAsState
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.MicOff
@@ -36,7 +41,8 @@ fun AudioMessageContentView(
     myMessage: Boolean = false,
     onAction: (MessageAction) -> Unit = {},
     playbackProgress: StateFlow<VoicePlaybackState>? = null,
-    voiceFiles: VoiceMessageFiles = koinInject()
+    voiceFiles: VoiceMessageFiles = koinInject(),
+    mediaDownloadTracker: MediaDownloadTracker = koinInject(),
 ) {
     val messageId = message.id ?: ""
     // Messages store the bare file name; empty until the file is downloaded
@@ -52,6 +58,19 @@ fun AudioMessageContentView(
             icon = Icons.Outlined.MicOff,
             text = stringResource(Res.string.media_expired_voice),
             color = color,
+            modifier = modifier,
+        )
+        return
+    }
+
+    // Not downloaded yet (older than the auto-download window, or still on its way): a tap loads it
+    if (!hasFile) {
+        val downloadingIds by mediaDownloadTracker.downloading.collectAsState()
+        MediaDownloadPlaceholder(
+            text = stringResource(Res.string.media_tap_to_download_voice),
+            downloading = messageId in downloadingIds,
+            color = color,
+            onClick = { onAction(MessageAction.DownloadMedia(message)) },
             modifier = modifier,
         )
         return

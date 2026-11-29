@@ -528,6 +528,10 @@
     <string name="media_expired_image">Immagine non più disponibile</string>
     <string name="media_expired_voice">Messaggio vocale non più disponibile</string>
     <string name="media_image_unavailable">Immagine non disponibile</string>
+    <string name="media_tap_to_download_image">Tocca per scaricare l\'immagine</string>
+    <string name="media_tap_to_download_voice">Tocca per scaricare il messaggio vocale</string>
+    <string name="media_downloading">Download in corso…</string>
+    <string name="media_download_failed">Download non riuscito. Controlla la connessione e riprova.</string>
     <string name="voice_message_pause">Metti in pausa il messaggio vocale</string>
     <string name="voice_message_position">Posizione del messaggio vocale</string>
     <string name="voice_message_recording_level">Livello di registrazione</string>

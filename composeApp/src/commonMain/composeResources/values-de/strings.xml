@@ -529,6 +529,10 @@
     <string name="media_expired_image">Bild nicht mehr verfügbar</string>
     <string name="media_expired_voice">Sprachnachricht nicht mehr verfügbar</string>
     <string name="media_image_unavailable">Bild nicht verfügbar</string>
+    <string name="media_tap_to_download_image">Tippen, um das Bild zu laden</string>
+    <string name="media_tap_to_download_voice">Tippen, um die Sprachnachricht zu laden</string>
+    <string name="media_downloading">Wird geladen…</string>
+    <string name="media_download_failed">Laden fehlgeschlagen. Prüfe deine Verbindung und versuche es nochmal.</string>
     <string name="voice_message_pause">Sprachnachricht pausieren</string>
     <string name="voice_message_position">Position der Sprachnachricht</string>
     <string name="voice_message_recording_level">Aufnahmepegel</string>

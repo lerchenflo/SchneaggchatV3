@@ -20,6 +20,8 @@ sealed interface MessageAction {
 
     // Image actions
     data class DownloadImage(val pictureUrl: String, val filename: String) : MessageAction
+    /** Tap on an image / voice message older than the auto-download window: load its file now. */
+    data class DownloadMedia(val message: Message) : MessageAction
 
 
     // Message actions (moving existing ones to be consistent)

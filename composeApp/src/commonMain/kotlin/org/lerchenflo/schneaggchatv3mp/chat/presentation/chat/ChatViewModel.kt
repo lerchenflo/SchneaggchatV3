@@ -53,6 +53,7 @@ import org.lerchenflo.schneaggchatv3mp.chat.domain.FriendRequestState
 import org.lerchenflo.schneaggchatv3mp.chat.domain.GroupRepository
 import org.lerchenflo.schneaggchatv3mp.chat.domain.MarkReadGuard
 import org.lerchenflo.schneaggchatv3mp.chat.domain.Message
+import org.lerchenflo.schneaggchatv3mp.chat.domain.MessageType
 import org.lerchenflo.schneaggchatv3mp.chat.domain.MessageContent
 import org.lerchenflo.schneaggchatv3mp.chat.domain.MessageDisplayItem
 import org.lerchenflo.schneaggchatv3mp.chat.domain.MessageRepository
@@ -75,6 +76,7 @@ import org.lerchenflo.schneaggchatv3mp.utilities.media.PictureManager
 import org.lerchenflo.schneaggchatv3mp.utilities.media.fileUriToPath
 import org.lerchenflo.schneaggchatv3mp.utilities.ui.UiText
 import schneaggchatv3mp.composeapp.generated.resources.Res
+import schneaggchatv3mp.composeapp.generated.resources.media_download_failed
 import org.lerchenflo.schneaggchatv3mp.utilities.media.fullQualityImage
 import schneaggchatv3mp.composeapp.generated.resources.image_full_quality_failed
 import schneaggchatv3mp.composeapp.generated.resources.images_could_not_be_loaded
@@ -96,6 +98,7 @@ class ChatViewModel(
     private val pictureManager: PictureManager,
     private val permissionsManager: PermissionManager,
     private val voiceFiles: VoiceMessageFiles,
+    private val mediaDownloadTracker: MediaDownloadTracker,
 
     val chatId: String,
     val isGroup: Boolean,
@@ -409,6 +412,35 @@ class ChatViewModel(
         }
     }
 
+    /**
+     * A tap on an image / voice message older than the auto-download window loads its file now. In
+     * the app scope, so leaving the chat does not cancel it; a failure gets one popup.
+     */
+    private fun downloadMedia(message: Message) {
+        val messageId = message.id ?: return
+        if (!mediaDownloadTracker.start(messageId)) return
+        applicationScope.launchOnMain {
+            try {
+                when (message.msgType) {
+                    MessageType.IMAGE -> messageRepository.getPicturesForMessageIds(listOf(messageId))
+                    MessageType.AUDIO -> messageRepository.getAudiosForMessageIds(listOf(messageId))
+                    else -> return@launchOnMain
+                }
+                val stored = messageRepository.getMessageById(messageId)
+                val loaded = when (message.msgType) {
+                    MessageType.AUDIO -> !stored?.audioPath.isNullOrBlank()
+                    else -> !stored?.pictureUrl.isNullOrBlank()
+                }
+                // Expired (410) shows its own placeholder, no popup for it
+                if (!loaded && stored?.mediaExpired != true) {
+                    errorChannel.sendError(UiText.StringResourceText(Res.string.media_download_failed))
+                }
+            } finally {
+                mediaDownloadTracker.finish(messageId)
+            }
+        }
+    }
+
     private fun createPollMessage(poll: NewPoll) {
 
         val ownId = SessionCache.requireLoggedIn()?.userId ?: return
@@ -517,6 +549,7 @@ class ChatViewModel(
             is MessageAction.PlayAudio -> playAudio(messageId = action.messageId, fileName = action.audioPath)
             is MessageAction.PauseAudio -> voicePlayback.pause()
             is MessageAction.SeekAudio -> voicePlayback.seekTo(action.messageId, action.position)
+            is MessageAction.DownloadMedia -> downloadMedia(action.message)
             is MessageAction.DownloadImage -> {
                 viewModelScope.launch {
                     val savePath = pictureManager.downloadImage(action.pictureUrl, action.filename + ".jpeg")

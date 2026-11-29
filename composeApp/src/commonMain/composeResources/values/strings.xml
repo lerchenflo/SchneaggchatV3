@@ -529,6 +529,10 @@
     <string name="media_expired_image">Image no longer available</string>
     <string name="media_expired_voice">Voice message no longer available</string>
     <string name="media_image_unavailable">Image not available</string>
+    <string name="media_tap_to_download_image">Tap to download image</string>
+    <string name="media_tap_to_download_voice">Tap to download voice message</string>
+    <string name="media_downloading">Downloading…</string>
+    <string name="media_download_failed">Couldn\'t download. Check your connection and try again.</string>
     <string name="voice_message_pause">Pause voice message</string>
     <string name="voice_message_position">Voice message position</string>
     <string name="voice_message_recording_level">Recording level</string>

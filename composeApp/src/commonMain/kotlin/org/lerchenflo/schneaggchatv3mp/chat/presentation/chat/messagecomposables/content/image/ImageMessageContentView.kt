@@ -1,5 +1,10 @@
 package org.lerchenflo.schneaggchatv3mp.chat.presentation.chat.messagecomposables.content.image
 
+import schneaggchatv3mp.composeapp.generated.resources.media_tap_to_download_image
+import org.lerchenflo.schneaggchatv3mp.chat.presentation.chat.messagecomposables.content.MediaDownloadPlaceholder
+import org.lerchenflo.schneaggchatv3mp.chat.presentation.chat.MediaDownloadTracker
+import org.koin.compose.koinInject
+import androidx.compose.runtime.collectAsState
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.aspectRatio
@@ -39,7 +44,8 @@ fun ImageMessageContentView(
     modifier: Modifier = Modifier,
     useMD: Boolean = false,
     myMessage: Boolean = false,
-    onAction: (MessageAction) -> Unit = {}
+    onAction: (MessageAction) -> Unit = {},
+    mediaDownloadTracker: MediaDownloadTracker = koinInject(),
 ) {
     var showFullscreen by remember { mutableStateOf(false) }
 
@@ -71,6 +77,7 @@ fun ImageMessageContentView(
     ) {
         // A stored path whose file is gone or broken: Coil reports it, the placeholder takes over
         var loadFailed by remember(message.pictureUrl) { mutableStateOf(false) }
+        val downloadingIds by mediaDownloadTracker.downloading.collectAsState()
         val placeholderColor = if (myMessage) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant
 
         when {
@@ -96,11 +103,12 @@ fun ImageMessageContentView(
                 text = stringResource(Res.string.media_image_unavailable),
                 color = placeholderColor,
             )
-            // Not downloaded yet
-            else -> MediaPlaceholder(
-                icon = Icons.Outlined.Image,
-                text = stringResource(Res.string.media_image_unavailable),
+            // Not downloaded yet (older than the auto-download window, or still on its way): a tap loads it
+            else -> MediaDownloadPlaceholder(
+                text = stringResource(Res.string.media_tap_to_download_image),
+                downloading = message.id in downloadingIds,
                 color = placeholderColor,
+                onClick = { onAction(MessageAction.DownloadMedia(message)) },
             )
         }
 
