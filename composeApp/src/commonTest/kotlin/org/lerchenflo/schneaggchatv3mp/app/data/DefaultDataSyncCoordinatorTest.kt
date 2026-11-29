@@ -23,6 +23,7 @@ import org.lerchenflo.schneaggchatv3mp.app.domain.DataSyncState
 import org.lerchenflo.schneaggchatv3mp.app.logging.LogType
 import org.lerchenflo.schneaggchatv3mp.fakes.FakeEventRepository
 import org.lerchenflo.schneaggchatv3mp.fakes.FakeFeedbackRepository
+import org.lerchenflo.schneaggchatv3mp.fakes.FakeHobbyRepository
 import org.lerchenflo.schneaggchatv3mp.fakes.FakeGroupExtensionRepository
 import org.lerchenflo.schneaggchatv3mp.fakes.FakeGroupRepository
 import org.lerchenflo.schneaggchatv3mp.fakes.FakeLogger
@@ -75,6 +76,7 @@ class DefaultDataSyncCoordinatorTest {
         eventRepository = eventRepository,
         groupExtensionRepository = FakeGroupExtensionRepository(),
         feedbackRepository = FakeFeedbackRepository(),
+        hobbyRepository = FakeHobbyRepository(),
         userIdentityRepository = FakeUserIdentityRepository(),
         loggingRepository = logger,
         externalScope = backgroundScope,

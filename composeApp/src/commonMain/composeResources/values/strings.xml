@@ -30,8 +30,6 @@
     <string name="messagesync">messages</string>
     <string name="mapsync">map entrys</string>
     <string name="eventssync">events</string>
-    <string name="groupextensionssync">group extensions</string>
-    <string name="feedbacksync">feedback</string>
     <string name="mediasync">media</string>
 
 

@@ -18,7 +18,6 @@ import org.lerchenflo.schneaggchatv3mp.app.domain.DataSyncCoordinator
 import org.lerchenflo.schneaggchatv3mp.app.domain.DataSyncJobStatus
 import org.lerchenflo.schneaggchatv3mp.app.domain.DataSyncJobType
 import org.lerchenflo.schneaggchatv3mp.app.domain.DataSyncJobType.EVENTS
-import org.lerchenflo.schneaggchatv3mp.app.domain.DataSyncJobType.FEEDBACK
 import org.lerchenflo.schneaggchatv3mp.app.domain.DataSyncJobType.GROUPS
 import org.lerchenflo.schneaggchatv3mp.app.domain.DataSyncJobType.MAP
 import org.lerchenflo.schneaggchatv3mp.app.domain.DataSyncJobType.MESSAGES
@@ -32,6 +31,7 @@ import org.lerchenflo.schneaggchatv3mp.chat.domain.UserRepository
 import org.lerchenflo.schneaggchatv3mp.events.domain.EventRepository
 import org.lerchenflo.schneaggchatv3mp.feedback.domain.FeedbackRepository
 import org.lerchenflo.schneaggchatv3mp.groupextensions.domain.GroupExtensionRepository
+import org.lerchenflo.schneaggchatv3mp.hobbies.domain.HobbyRepository
 import org.lerchenflo.schneaggchatv3mp.schneaggmap.domain.MapRepository
 
 /**
@@ -50,6 +50,7 @@ class DefaultDataSyncCoordinator(
     private val eventRepository: EventRepository,
     private val groupExtensionRepository: GroupExtensionRepository,
     private val feedbackRepository: FeedbackRepository,
+    private val hobbyRepository: HobbyRepository,
     private val userIdentityRepository: UserIdentityRepository,
     private val loggingRepository: Logger,
     private val externalScope: CoroutineScope,
@@ -237,57 +238,19 @@ class DefaultDataSyncCoordinator(
                             }
                         }
 
+                        // No line of their own in the sync progress: a failure is only logged
                         val groupExtensionJob = async {
-                            try {
-                                updateSyncJob(
-                                    type = DataSyncJobType.GROUP_EXTENSIONS,
-                                    status = DataSyncJobStatus.RUNNING,
-                                    error = null
-                                )
-                                groupExtensionRepository.syncGroupExtensions()
-                                updateSyncJob(
-                                    type = DataSyncJobType.GROUP_EXTENSIONS,
-                                    status = DataSyncJobStatus.SUCCESS,
-                                    error = null
-                                )
-                            } catch (e: Exception) {
-                                ensureActive()
-                                updateSyncJob(
-                                    type = DataSyncJobType.GROUP_EXTENSIONS,
-                                    status = DataSyncJobStatus.FAILED,
-                                    error = e.message
-                                )
-                                loggingRepository.logWarning("Group extension sync failed: ${e.message}")
-                            }
+                            runQuietSync("Group extension") { groupExtensionRepository.syncGroupExtensions() }
                         }
-
                         val feedbackJob = async {
-                            try {
-                                updateSyncJob(
-                                    type = FEEDBACK,
-                                    status = DataSyncJobStatus.RUNNING,
-                                    error = null
-                                )
-                                // Errors are logged inside, like the map sync
-                                feedbackRepository.syncFeedback()
-                                updateSyncJob(
-                                    type = FEEDBACK,
-                                    status = DataSyncJobStatus.SUCCESS,
-                                    error = null
-                                )
-                            } catch (e: Exception) {
-                                ensureActive()
-                                updateSyncJob(
-                                    type = FEEDBACK,
-                                    status = DataSyncJobStatus.FAILED,
-                                    error = e.message
-                                )
-                                loggingRepository.logWarning("Feedback sync failed: ${e.message}")
-                            }
+                            runQuietSync("Feedback") { feedbackRepository.syncFeedback() }
+                        }
+                        val hobbyCatalogJob = async {
+                            runQuietSync("Hobby catalog") { hobbyRepository.syncCatalog() }
                         }
 
                         // Wait for all to complete (errors are already handled)
-                        awaitAll(userJob, messageJob, groupJob, mapJob, eventJob, groupExtensionJob, feedbackJob)
+                        awaitAll(userJob, messageJob, groupJob, mapJob, eventJob, groupExtensionJob, feedbackJob, hobbyCatalogJob)
 
                         // The message job runs in parallel and may have re-inserted rows just
                         // after groupIdSync's inline purge ran, so repeat it once everything
@@ -330,6 +293,16 @@ class DefaultDataSyncCoordinator(
                 dataSyncLock.unlock()
             }
         }.await()
+    }
+
+    /** Runs a sync that has no line in [dataSyncState]: a failure is only logged. */
+    private suspend fun runQuietSync(name: String, sync: suspend () -> Unit) {
+        try {
+            sync()
+        } catch (e: Exception) {
+            currentCoroutineContext().ensureActive()
+            loggingRepository.logWarning("$name sync failed: ${e.message}")
+        }
     }
 
     /**

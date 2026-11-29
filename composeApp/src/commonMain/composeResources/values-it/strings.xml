@@ -30,8 +30,6 @@
     <string name="messagesync">messaggi</string>
     <string name="mapsync">voci mappa</string>
     <string name="eventssync">eventi</string>
-    <string name="groupextensionssync">estensioni dei gruppi</string>
-    <string name="feedbacksync">feedback</string>
     <string name="mediasync">media</string>
 
 

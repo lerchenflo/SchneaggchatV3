@@ -621,6 +621,9 @@ interface AllDatabaseDao {
     @Query("DELETE FROM looked_up_users")
     suspend fun clearLookedUpUsers()
 
+    @Query("DELETE FROM hobbies")
+    suspend fun clearHobbies()
+
 
     @Transaction
     suspend fun clearAll() {
@@ -637,6 +640,7 @@ interface AllDatabaseDao {
         clearFeedbackEntries()
         clearFeedbackCommentsSeen()
         clearLookedUpUsers()
+        clearHobbies()         // Logout also resets the stored catalog version, so the next sync refills it from 0
     }
 }
 

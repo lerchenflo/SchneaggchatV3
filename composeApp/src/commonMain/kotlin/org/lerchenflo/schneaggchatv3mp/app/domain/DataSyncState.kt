@@ -18,8 +18,6 @@ enum class DataSyncJobType {
     MESSAGES,
     MAP,
     EVENTS,
-    GROUP_EXTENSIONS,
-    FEEDBACK,
 
     MEDIA;
 }
@@ -36,7 +34,6 @@ data class DataSyncState(
     val jobs: List<DataSyncJobState> = listOf(
         DataSyncJobState(type = USERS), DataSyncJobState(type = GROUPS),
         DataSyncJobState(type = MESSAGES), DataSyncJobState(type = MAP),
-        DataSyncJobState(type = EVENTS), DataSyncJobState(type = DataSyncJobType.GROUP_EXTENSIONS),
-        DataSyncJobState(type = DataSyncJobType.FEEDBACK), DataSyncJobState(type = DataSyncJobType.MEDIA)
+        DataSyncJobState(type = EVENTS), DataSyncJobState(type = DataSyncJobType.MEDIA)
     )
 )

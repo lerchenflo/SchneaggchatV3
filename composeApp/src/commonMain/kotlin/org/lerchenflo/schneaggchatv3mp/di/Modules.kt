@@ -100,6 +100,12 @@ import org.lerchenflo.schneaggchatv3mp.feedback.data.remote.FeedbackRemoteDataSo
 import org.lerchenflo.schneaggchatv3mp.feedback.data.remote.KtorFeedbackRemoteDataSource
 import org.lerchenflo.schneaggchatv3mp.feedback.domain.FeedbackRepository
 import org.lerchenflo.schneaggchatv3mp.feedback.presentation.FeedbackViewModel
+import org.lerchenflo.schneaggchatv3mp.hobbies.data.OfflineFirstHobbyRepository
+import org.lerchenflo.schneaggchatv3mp.hobbies.data.local.HobbyLocalDataSource
+import org.lerchenflo.schneaggchatv3mp.hobbies.data.local.RoomHobbyDataSource
+import org.lerchenflo.schneaggchatv3mp.hobbies.data.remote.HobbyRemoteDataSource
+import org.lerchenflo.schneaggchatv3mp.hobbies.data.remote.KtorHobbyRemoteDataSource
+import org.lerchenflo.schneaggchatv3mp.hobbies.domain.HobbyRepository
 import org.lerchenflo.schneaggchatv3mp.games.data.CChallengeStreakRepository
 import org.lerchenflo.schneaggchatv3mp.games.data.GameHighscoreRepository
 import org.lerchenflo.schneaggchatv3mp.games.data.GameSaveRepository
@@ -228,6 +234,7 @@ val sharedmodule = module{
     single<AppInfoRemoteDataSource> { KtorAppInfoRemoteDataSource(get(named(HTTPCLIENTTYPE.NOT_AUTHENTICATED)), get()) }
     single<SettingsRemoteDataSource> { KtorSettingsRemoteDataSource(get(named(HTTPCLIENTTYPE.AUTHENTICATED)), get(), get()) }
     single<EventRemoteDataSource> { KtorEventRemoteDataSource(get(named(HTTPCLIENTTYPE.AUTHENTICATED)), get(), get()) }
+    single<HobbyRemoteDataSource> { KtorHobbyRemoteDataSource(get(named(HTTPCLIENTTYPE.AUTHENTICATED)), get(), get()) }
     single<MapRemoteDataSource> { KtorMapRemoteDataSource(get(named(HTTPCLIENTTYPE.AUTHENTICATED)), get(), get()) }
     single<GroupExtensionRemoteDataSource> { KtorGroupExtensionRemoteDataSource(get(named(HTTPCLIENTTYPE.AUTHENTICATED)), get(), get()) }
     single<FeedbackRemoteDataSource> { KtorFeedbackRemoteDataSource(get(named(HTTPCLIENTTYPE.AUTHENTICATED)), get(), get()) }
@@ -308,6 +315,8 @@ val sharedmodule = module{
     // One per map screen, every map shows the same places, friends and events
     factory { MapLayersSource(get(), get(), get(), get(), ownUserIdFlow = SessionCache.ownUserIdFlow) }
     singleOf(::OfflineFirstEventRepository) bind EventRepository::class
+    singleOf(::RoomHobbyDataSource) bind HobbyLocalDataSource::class
+    singleOf(::OfflineFirstHobbyRepository) bind HobbyRepository::class
     singleOf(::RemoteAppInfoRepository) bind AppInfoRepository::class
     singleOf(::RoomFeedbackDataSource) bind FeedbackLocalDataSource::class
     singleOf(::OfflineFirstFeedbackRepository) bind FeedbackRepository::class
@@ -338,6 +347,7 @@ val sharedmodule = module{
             eventRepository = get(),
             groupExtensionRepository = get(),
             feedbackRepository = get(),
+            hobbyRepository = get(),
             userIdentityRepository = get(),
             loggingRepository = get(),
             externalScope = get<ApplicationScope>(),
