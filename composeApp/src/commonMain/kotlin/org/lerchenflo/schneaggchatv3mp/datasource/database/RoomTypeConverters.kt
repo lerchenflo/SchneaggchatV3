@@ -16,6 +16,7 @@ import org.lerchenflo.schneaggchatv3mp.groupextensions.domain.GroupExtensionItem
 import org.lerchenflo.schneaggchatv3mp.groupextensions.domain.GroupExtensionType
 import org.lerchenflo.schneaggchatv3mp.schneaggmap.domain.LatLong
 import org.lerchenflo.schneaggchatv3mp.schneaggmap.domain.LocationData
+import org.lerchenflo.schneaggchatv3mp.hobbies.domain.UserHobby
 
 class RoomTypeConverters {
 
@@ -155,6 +156,15 @@ class RoomTypeConverters {
     @TypeConverter
     fun stringToGroupDeleteDelay(value: String): GroupDeleteDelay =
         runCatching { GroupDeleteDelay.valueOf(value) }.getOrDefault(GroupDeleteDelay.ONE_DAY)
+
+    @TypeConverter
+    fun fromUserHobbyList(hobbies: List<UserHobby>): String =
+        json.encodeToString(ListSerializer(UserHobby.serializer()), hobbies)
+
+    @TypeConverter
+    fun toUserHobbyList(value: String): List<UserHobby> =
+        // A column that fails to decode shows no hobbies instead of breaking the user row
+        runCatching { json.decodeFromString(ListSerializer(UserHobby.serializer()), value) }.getOrDefault(emptyList())
 
     @TypeConverter
     fun stringListToString(list: List<String>): String =

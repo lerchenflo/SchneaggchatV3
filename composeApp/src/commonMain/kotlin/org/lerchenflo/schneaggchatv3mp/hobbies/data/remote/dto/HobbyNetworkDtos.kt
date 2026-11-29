@@ -1,6 +1,7 @@
 package org.lerchenflo.schneaggchatv3mp.hobbies.data.remote.dto
 
 import kotlinx.serialization.Serializable
+import org.lerchenflo.schneaggchatv3mp.hobbies.domain.HobbyLevel
 
 /** One page of `GET /hobbies/sync`. Pull again with [newVersion] until [moreEntries] is false. */
 @Serializable
@@ -22,6 +23,15 @@ data class HobbyResponse(
     val nameDeAt: String? = null,
     val forHobbies: Boolean? = null,
     val forEvents: Boolean? = null,
+)
+
+/** One hobby on a user's profile, as the server sends and stores it. */
+@Serializable
+data class UserHobbyDto(
+    val hobbyId: String,
+    val level: HobbyLevel,
+    val note: String? = null,
+    val favourite: Boolean = false,
 )
 
 /** A removed catalog entry. [mergedIntoId] is set when an admin merged it into another one. */

@@ -42,6 +42,7 @@ fun UserEntity.toUser(): User = User(
     friendshipStatus = this.frienshipStatus?.toFriendshipStatus(),
     profilePictureUrl = this.profilePictureUrl,
     profilePicUpdatedAt = this.profilePicUpdatedAt,
+    hobbies = this.hobbies,
 )
 
 /** Convert domain User back to UserEntity (for persistence) */
@@ -74,5 +75,6 @@ fun User.toEntity(): UserEntity = UserEntity(
     frienshipStatus = this.friendshipStatus?.toNetworkFriendshipStatus(),
     createdAt = this.createdAt,
     profilePictureUrl = this.profilePictureUrl,
-    profilePicUpdatedAt = this.profilePicUpdatedAt
+    profilePicUpdatedAt = this.profilePicUpdatedAt,
+    hobbies = this.hobbies,
 )

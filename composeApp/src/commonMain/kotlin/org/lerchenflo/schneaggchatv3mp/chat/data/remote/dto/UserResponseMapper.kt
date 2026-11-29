@@ -8,6 +8,7 @@ import org.lerchenflo.schneaggchatv3mp.chat.domain.WakeOutcome
 import org.lerchenflo.schneaggchatv3mp.chat.domain.WakeResult
 import org.lerchenflo.schneaggchatv3mp.datasource.network.dto.NetworkFriendshipStatus
 import org.lerchenflo.schneaggchatv3mp.datasource.network.dto.UserResponse
+import org.lerchenflo.schneaggchatv3mp.hobbies.data.remote.dto.toUserHobby
 
 // ─── Friendship status ───────────────────────────────────────────────────────
 
@@ -123,6 +124,7 @@ fun UserResponse.toUserEntity(existing: UserEntity?, profilePictureUrl: String):
         email = null,
         emailVerifiedAt = null,
         createdAt = null,
+        hobbies = hobbies.map { it.toUserHobby() },
     )
     is UserResponse.SelfUserResponse -> UserEntity(
         id = id,
@@ -151,6 +153,7 @@ fun UserResponse.toUserEntity(existing: UserEntity?, profilePictureUrl: String):
         email = email,
         emailVerifiedAt = emailVerifiedAt,
         createdAt = createdAt,
+        hobbies = hobbies.map { it.toUserHobby() },
     )
     // Not a friend: no profile details and no location
     is UserResponse.SimpleUserResponse -> UserEntity(
@@ -166,5 +169,6 @@ fun UserResponse.toUserEntity(existing: UserEntity?, profilePictureUrl: String):
         notisMuted = false,
         emailVerifiedAt = null,
         createdAt = null,
+        hobbies = hobbies.map { it.toUserHobby() },
     )
 }
