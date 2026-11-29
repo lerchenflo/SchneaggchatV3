@@ -236,317 +236,96 @@ fun EventEditPopup(
                 .fillMaxSize()
                 .clip(RoundedCornerShape(28.dp))
                 .background(MaterialTheme.colorScheme.background)
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 16.dp, vertical = 12.dp)
                 .clearFocusOnTap()
         ) {
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 16.dp, vertical = 12.dp)
+            ) {
 
-            // Only an already-saved event can be deleted
-            if (!isNewEvent) {
-                Box(modifier = Modifier.fillMaxWidth()) {
-                    IconButton(
-                        onClick = { showDeleteWarning = true },
-                        modifier = Modifier.align(Alignment.CenterEnd)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.Delete,
-                            contentDescription = stringResource(Res.string.delete_event),
-                            tint = MaterialTheme.colorScheme.error
-                        )
-                    }
-                }
-
-                Spacer(modifier = Modifier.height(8.dp))
-            }
-
-            // Title
-            OutlinedTextField(
-                value = currentEvent.title,
-                onValueChange = {
-                    // Shortening is always allowed, so a title over the limit can be cut down
-                    if (it.length <= EVENT_TITLE_MAX_LENGTH || it.length < currentEvent.title.length) {
-                        currentEvent = currentEvent.copy(title = it)
-                    }
-                },
-                label = {
-                    Text(text = stringResource(Res.string.event_title_label))
-                },
-                isError = titleError != null,
-                supportingText = {
-                    Text(
-                        text = when (titleError) {
-                            EventTitleError.EMPTY -> stringResource(Res.string.error_event_title_must_not_be_empty)
-                            EventTitleError.TOO_LONG -> stringResource(Res.string.error_event_title_too_long, EVENT_TITLE_MAX_LENGTH)
-                            null -> "${currentEvent.title.length}/$EVENT_TITLE_MAX_LENGTH"
+                // Only an already-saved event can be deleted
+                if (!isNewEvent) {
+                    Box(modifier = Modifier.fillMaxWidth()) {
+                        IconButton(
+                            onClick = { showDeleteWarning = true },
+                            modifier = Modifier.align(Alignment.CenterEnd)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Delete,
+                                contentDescription = stringResource(Res.string.delete_event),
+                                tint = MaterialTheme.colorScheme.error
+                            )
                         }
-                    )
-                },
-                modifier = Modifier.fillMaxWidth()
-            )
+                    }
 
-            Spacer(modifier = Modifier.height(12.dp))
-
-            // Description
-            OutlinedTextField(
-                value = currentEvent.description,
-                onValueChange = {
-                    currentEvent = currentEvent.copy(description = it)
-                },
-                label = {
-                    Text(text = stringResource(Res.string.event_description_label))
-                },
-                modifier = Modifier.fillMaxWidth()
-            )
-
-            Spacer(modifier = Modifier.height(12.dp))
-
-            // Type, labeled and full width like the location below, so it isn't missed
-            Text(
-                text = stringResource(Res.string.event_type_label),
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                style = MaterialTheme.typography.bodyMedium
-            )
-
-            Spacer(modifier = Modifier.height(4.dp))
-
-            Box(modifier = Modifier.fillMaxWidth()) {
-                OutlinedButton(
-                    onClick = { typeDropdownExpanded = true },
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Icon(
-                        imageVector = currentEvent.type.icon(),
-                        contentDescription = null,
-                        modifier = Modifier.size(18.dp)
-                    )
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text(
-                        text = stringResource(currentEvent.type.labelRes()),
-                        modifier = Modifier.weight(1f)
-                    )
-                    Icon(
-                        imageVector = Icons.Default.ArrowDropDown,
-                        contentDescription = null,
-                        modifier = Modifier.size(20.dp)
-                    )
+                    Spacer(modifier = Modifier.height(8.dp))
                 }
 
-                DropdownMenu(
-                    expanded = typeDropdownExpanded,
-                    onDismissRequest = { typeDropdownExpanded = false }
-                ) {
-                    EventType.entries.forEach { entry ->
-                        val isSelected = entry == currentEvent.type
-                        val tint = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
-                        DropdownMenuItem(
-                            leadingIcon = {
-                                Icon(
-                                    imageVector = entry.icon(),
-                                    contentDescription = null,
-                                    tint = tint
-                                )
-                            },
-                            text = {
-                                Text(
-                                    text = stringResource(entry.labelRes()),
-                                    color = tint,
-                                    style = MaterialTheme.typography.bodyMedium
-                                )
-                            },
-                            onClick = {
-                                currentEvent = currentEvent.copy(type = entry)
-                                typeDropdownExpanded = false
+                // Title
+                OutlinedTextField(
+                    value = currentEvent.title,
+                    onValueChange = {
+                        // Shortening is always allowed, so a title over the limit can be cut down
+                        if (it.length <= EVENT_TITLE_MAX_LENGTH || it.length < currentEvent.title.length) {
+                            currentEvent = currentEvent.copy(title = it)
+                        }
+                    },
+                    label = {
+                        Text(text = stringResource(Res.string.event_title_label))
+                    },
+                    isError = titleError != null,
+                    supportingText = {
+                        Text(
+                            text = when (titleError) {
+                                EventTitleError.EMPTY -> stringResource(Res.string.error_event_title_must_not_be_empty)
+                                EventTitleError.TOO_LONG -> stringResource(Res.string.error_event_title_too_long, EVENT_TITLE_MAX_LENGTH)
+                                null -> "${currentEvent.title.length}/$EVENT_TITLE_MAX_LENGTH"
                             }
                         )
-                    }
-                }
-            }
-
-            Spacer(modifier = Modifier.height(12.dp))
-
-            // Location (optional)
-            Text(
-                text = stringResource(Res.string.event_location_label),
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                style = MaterialTheme.typography.bodyMedium
-            )
-
-            Spacer(modifier = Modifier.height(4.dp))
-
-            OutlinedButton(
-                onClick = {
-                    onPickLocation(currentEvent)
-                },
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Icon(
-                    imageVector = Icons.Default.LocationOn,
-                    contentDescription = null,
-                    modifier = Modifier.size(18.dp)
-                )
-                Spacer(modifier = Modifier.width(8.dp))
-                val location = currentEvent.location
-                Text(
-                    text = when {
-                        location != null -> stringResource(Res.string.latlong, location.lat.toString().take(8), location.long.toString().take(8))
-                        else -> stringResource(Res.string.event_no_location_selected)
                     },
-                    modifier = Modifier.weight(1f)
-                )
-                if (location != null) {
-                    IconButton(onClick = { currentEvent = currentEvent.copy(location = null) }) {
-                        Icon(
-                            imageVector = Icons.Default.Close,
-                            contentDescription = null,
-                            modifier = Modifier.size(18.dp)
-                        )
-                    }
-                }
-            }
-
-            // Tap opens the location picker with the unsaved edits, like the button above
-            currentEvent.location?.let { location ->
-                if (mapStyleUrl != null) {
-                    Spacer(modifier = Modifier.height(8.dp))
-                    StaticMapPreview(
-                        focus = listOf(location),
-                        styleUrl = mapStyleUrl,
-                        onClick = { onPickLocation(currentEvent) },
-                        contentDescription = stringResource(Res.string.event_show_on_map),
-                    ) {
-                        // Same pin as on the Schneaggmap; only the creator edits, and they are going
-                        EventMarkerLayer(
-                            eventId = currentEvent.id,
-                            position = location.toPosition(),
-                            icon = currentEvent.type.icon(),
-                            isJoined = true,
-                        )
-                    }
-                }
-            }
-
-            Spacer(modifier = Modifier.height(12.dp))
-
-            // Start date
-            Text(
-                text = stringResource(Res.string.event_starts_label),
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                style = MaterialTheme.typography.bodyMedium
-            )
-
-            Spacer(modifier = Modifier.height(4.dp))
-
-            OutlinedButton(
-                onClick = { showStartDatePicker = true },
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Icon(
-                    imageVector = Icons.Default.CalendarMonth,
-                    contentDescription = null,
-                    modifier = Modifier.size(18.dp)
-                )
-                Spacer(modifier = Modifier.width(8.dp))
-                Text(
-                    text = millisToStringWithWeekday(currentEvent.startDate),
-                    color = MaterialTheme.colorScheme.onSurface
-                )
-            }
-
-            Spacer(modifier = Modifier.height(12.dp))
-
-            // End date (optional)
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Text(
-                    text = stringResource(Res.string.event_has_end_time),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.weight(1f)
-                )
-                Switch(
-                    checked = hasCloseDate,
-                    onCheckedChange = { checked ->
-                        hasCloseDate = checked
-                        if (checked) {
-                            val defaultClose = currentEvent.closeDate ?: (currentEvent.startDate + 60 * 60 * 1000L)
-                            currentEvent = currentEvent.copy(closeDate = defaultClose)
-                            showEndDatePicker = true
-                        } else {
-                            currentEvent = currentEvent.copy(closeDate = null)
-                        }
-                    }
-                )
-            }
-
-            if (hasCloseDate && currentEvent.closeDate != null) {
-                Spacer(modifier = Modifier.height(4.dp))
-
-                OutlinedButton(
-                    onClick = { showEndDatePicker = true },
                     modifier = Modifier.fillMaxWidth()
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.CalendarMonth,
-                        contentDescription = null,
-                        modifier = Modifier.size(18.dp)
-                    )
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text(
-                        text = millisToStringWithWeekday(currentEvent.closeDate!!),
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-                }
-            }
-
-            Spacer(modifier = Modifier.height(12.dp))
-
-            EventReminderSection(
-                reminderMinutes = currentEvent.reminderMinutes,
-                onChange = { currentEvent = currentEvent.copy(reminderMinutes = it) },
-            )
-
-            Spacer(modifier = Modifier.height(12.dp))
-
-            // Only offered while there is no group yet - an existing group can't be removed here,
-            // only detached via the delete dialog.
-            if (currentEvent.groupId == null) {
-                SettingsSwitch(
-                    modifier = Modifier.fillMaxWidth(),
-                    titletext = stringResource(Res.string.event_create_group_label),
-                    infotext = stringResource(Res.string.event_create_group_info),
-                    switchchecked = createGroup,
-                    onSwitchChange = { createGroup = it },
-                    icon = null
                 )
 
                 Spacer(modifier = Modifier.height(12.dp))
-            }
 
-            // Group auto-delete delay (how long after start/end the connected group chat gets deleted)
-            // - meaningless without a group, so hidden unless one exists or is about to be created.
-            if (createGroup || currentEvent.groupId != null) {
+                // Description
+                OutlinedTextField(
+                    value = currentEvent.description,
+                    onValueChange = {
+                        currentEvent = currentEvent.copy(description = it)
+                    },
+                    label = {
+                        Text(text = stringResource(Res.string.event_description_label))
+                    },
+                    modifier = Modifier.fillMaxWidth()
+                )
+
+                Spacer(modifier = Modifier.height(12.dp))
+
+                // Type, labeled and full width like the location below, so it isn't missed
                 Text(
-                    text = stringResource(Res.string.event_group_delete_label),
+                    text = stringResource(Res.string.event_type_label),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     style = MaterialTheme.typography.bodyMedium
                 )
 
                 Spacer(modifier = Modifier.height(4.dp))
 
-                Box {
+                Box(modifier = Modifier.fillMaxWidth()) {
                     OutlinedButton(
-                        onClick = { groupDeleteDelayDropdownExpanded = true },
+                        onClick = { typeDropdownExpanded = true },
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Icon(
-                            imageVector = Icons.Default.Schedule,
+                            imageVector = currentEvent.type.icon(),
                             contentDescription = null,
                             modifier = Modifier.size(18.dp)
                         )
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
-                            text = stringResource(currentEvent.groupDeleteDelay.labelRes()),
+                            text = stringResource(currentEvent.type.labelRes()),
                             modifier = Modifier.weight(1f)
                         )
                         Icon(
@@ -557,13 +336,20 @@ fun EventEditPopup(
                     }
 
                     DropdownMenu(
-                        expanded = groupDeleteDelayDropdownExpanded,
-                        onDismissRequest = { groupDeleteDelayDropdownExpanded = false }
+                        expanded = typeDropdownExpanded,
+                        onDismissRequest = { typeDropdownExpanded = false }
                     ) {
-                        GroupDeleteDelay.entries.forEach { entry ->
-                            val isSelected = entry == currentEvent.groupDeleteDelay
+                        EventType.entries.forEach { entry ->
+                            val isSelected = entry == currentEvent.type
                             val tint = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
                             DropdownMenuItem(
+                                leadingIcon = {
+                                    Icon(
+                                        imageVector = entry.icon(),
+                                        contentDescription = null,
+                                        tint = tint
+                                    )
+                                },
                                 text = {
                                     Text(
                                         text = stringResource(entry.labelRes()),
@@ -572,8 +358,8 @@ fun EventEditPopup(
                                     )
                                 },
                                 onClick = {
-                                    currentEvent = currentEvent.copy(groupDeleteDelay = entry)
-                                    groupDeleteDelayDropdownExpanded = false
+                                    currentEvent = currentEvent.copy(type = entry)
+                                    typeDropdownExpanded = false
                                 }
                             )
                         }
@@ -582,173 +368,394 @@ fun EventEditPopup(
 
                 Spacer(modifier = Modifier.height(12.dp))
 
-                SettingsSwitch(
-                    modifier = Modifier.fillMaxWidth(),
-                    titletext = stringResource(Res.string.event_everyone_can_invite_label),
-                    infotext = stringResource(Res.string.event_everyone_can_invite_info),
-                    switchchecked = membersCanAdd,
-                    onSwitchChange = { membersCanAdd = it },
-                    icon = null,
-                    titleMaxLines = 2
+                // Location (optional)
+                Text(
+                    text = stringResource(Res.string.event_location_label),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = MaterialTheme.typography.bodyMedium
                 )
 
-                Spacer(modifier = Modifier.height(12.dp))
-            }
-
-            // Max participants (optional cap on how many people can join)
-            SettingsSwitch(
-                modifier = Modifier.fillMaxWidth(),
-                titletext = stringResource(Res.string.event_max_users_label),
-                infotext = stringResource(Res.string.event_max_users_info),
-                switchchecked = limitParticipants,
-                onSwitchChange = { checked ->
-                    limitParticipants = checked
-                    currentEvent = currentEvent.copy(maxUsers = if (checked) maxUsersText.toIntOrNull() else null)
-                },
-                icon = null
-            )
-
-            if (limitParticipants) {
                 Spacer(modifier = Modifier.height(4.dp))
 
-                OutlinedTextField(
-                    value = maxUsersText,
-                    onValueChange = { input ->
-                        val digits = input.filter { it.isDigit() }.take(4)
-                        maxUsersText = digits
-                        currentEvent = currentEvent.copy(maxUsers = digits.toIntOrNull())
-                    },
-                    label = { Text(text = stringResource(Res.string.event_max_users_label)) },
-                    placeholder = { Text(text = stringResource(Res.string.event_max_users_hint)) },
-                    singleLine = true,
-                    isError = maxUsersError,
-                    supportingText = if (maxUsersError) {
-                        { Text(text = stringResource(Res.string.error_event_max_users_invalid)) }
-                    } else null,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                    modifier = Modifier.fillMaxWidth()
-                )
-            }
-
-            Spacer(modifier = Modifier.height(12.dp))
-
-            EventEntryFeeSection(
-                chargeEntryFee = chargeEntryFee,
-                amountText = entryFeeText,
-                isError = entryFeeError,
-                onChargeEntryFeeChange = { checked ->
-                    chargeEntryFee = checked
-                    val enteredCents = parseAmountToCents(entryFeeText) ?: 0L
-                    currentEvent = currentEvent.copy(entryFeeCents = if (checked) enteredCents else 0L)
-                },
-                onAmountTextChange = { input ->
-                    if (isValidAmountInput(input)) {
-                        entryFeeText = input
-                        currentEvent = currentEvent.copy(entryFeeCents = parseAmountToCents(input) ?: 0L)
-                    }
-                },
-                modifier = Modifier.fillMaxWidth()
-            )
-
-            Spacer(modifier = Modifier.height(12.dp))
-
-            // Event visibility
-            Box {
                 OutlinedButton(
-                    onClick = { visibilityDropdownExpanded = true },
+                    onClick = {
+                        onPickLocation(currentEvent)
+                    },
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Icon(
-                        imageVector = currentEvent.visibility.icon(),
+                        imageVector = Icons.Default.LocationOn,
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    val location = currentEvent.location
+                    Text(
+                        text = when {
+                            location != null -> stringResource(Res.string.latlong, location.lat.toString().take(8), location.long.toString().take(8))
+                            else -> stringResource(Res.string.event_no_location_selected)
+                        },
+                        modifier = Modifier.weight(1f)
+                    )
+                    if (location != null) {
+                        IconButton(onClick = { currentEvent = currentEvent.copy(location = null) }) {
+                            Icon(
+                                imageVector = Icons.Default.Close,
+                                contentDescription = null,
+                                modifier = Modifier.size(18.dp)
+                            )
+                        }
+                    }
+                }
+
+                // Tap opens the location picker with the unsaved edits, like the button above
+                currentEvent.location?.let { location ->
+                    if (mapStyleUrl != null) {
+                        Spacer(modifier = Modifier.height(8.dp))
+                        StaticMapPreview(
+                            focus = listOf(location),
+                            styleUrl = mapStyleUrl,
+                            onClick = { onPickLocation(currentEvent) },
+                            contentDescription = stringResource(Res.string.event_show_on_map),
+                        ) {
+                            // Same pin as on the Schneaggmap; only the creator edits, and they are going
+                            EventMarkerLayer(
+                                eventId = currentEvent.id,
+                                position = location.toPosition(),
+                                icon = currentEvent.type.icon(),
+                                isJoined = true,
+                            )
+                        }
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(12.dp))
+
+                // Start date
+                Text(
+                    text = stringResource(Res.string.event_starts_label),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = MaterialTheme.typography.bodyMedium
+                )
+
+                Spacer(modifier = Modifier.height(4.dp))
+
+                OutlinedButton(
+                    onClick = { showStartDatePicker = true },
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.CalendarMonth,
                         contentDescription = null,
                         modifier = Modifier.size(18.dp)
                     )
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
-                        text = stringResource(currentEvent.visibility.labelRes()),
-                        modifier = Modifier.weight(1f)
-                    )
-                    Icon(
-                        imageVector = Icons.Default.ArrowDropDown,
-                        contentDescription = null,
-                        modifier = Modifier.size(20.dp)
+                        text = millisToStringWithWeekday(currentEvent.startDate),
+                        color = MaterialTheme.colorScheme.onSurface
                     )
                 }
 
-                DropdownMenu(
-                    expanded = visibilityDropdownExpanded,
-                    onDismissRequest = { visibilityDropdownExpanded = false }
+                Spacer(modifier = Modifier.height(12.dp))
+
+                // End date (optional)
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.fillMaxWidth()
                 ) {
-                    EventVisibility.entries.forEach { entry ->
-                        val isSelected = entry == currentEvent.visibility
-                        val tint = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
-                        DropdownMenuItem(
-                            leadingIcon = {
-                                Icon(
-                                    imageVector = entry.icon(),
-                                    contentDescription = null,
-                                    tint = tint
-                                )
-                            },
-                            text = {
-                                Text(
-                                    text = stringResource(entry.labelRes()),
-                                    color = tint,
-                                    style = MaterialTheme.typography.bodyMedium
-                                )
-                            },
-                            onClick = {
-                                currentEvent = currentEvent.copy(visibility = entry)
-                                if (currentEvent.groupId == null) membersCanAdd = entry.defaultMembersCanAdd()
-                                visibilityDropdownExpanded = false
+                    Text(
+                        text = stringResource(Res.string.event_has_end_time),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.weight(1f)
+                    )
+                    Switch(
+                        checked = hasCloseDate,
+                        onCheckedChange = { checked ->
+                            hasCloseDate = checked
+                            if (checked) {
+                                val defaultClose = currentEvent.closeDate ?: (currentEvent.startDate + 60 * 60 * 1000L)
+                                currentEvent = currentEvent.copy(closeDate = defaultClose)
+                                showEndDatePicker = true
+                            } else {
+                                currentEvent = currentEvent.copy(closeDate = null)
                             }
+                        }
+                    )
+                }
+
+                if (hasCloseDate && currentEvent.closeDate != null) {
+                    Spacer(modifier = Modifier.height(4.dp))
+
+                    OutlinedButton(
+                        onClick = { showEndDatePicker = true },
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.CalendarMonth,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(
+                            text = millisToStringWithWeekday(currentEvent.closeDate!!),
+                            color = MaterialTheme.colorScheme.onSurface
                         )
                     }
                 }
-            }
 
-            // Invited users
-            Spacer(modifier = Modifier.height(12.dp))
-
-            OutlinedButton(
-                onClick = { showInviteFriendsDialog = true },
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Icon(
-                    imageVector = Icons.Default.GroupAdd,
-                    contentDescription = null,
-                    modifier = Modifier.size(18.dp)
-                )
-                Spacer(modifier = Modifier.width(8.dp))
-                Text(text = stringResource(Res.string.event_invite_friends))
-            }
-
-            if (currentEvent.invitedUsers.isNotEmpty()) {
                 Spacer(modifier = Modifier.height(12.dp))
-                EventUserAvatarRow(
-                    label = stringResource(Res.string.event_invited_users),
-                    userIds = currentEvent.invitedUsers,
+
+                EventReminderSection(
+                    reminderMinutes = currentEvent.reminderMinutes,
+                    onChange = { currentEvent = currentEvent.copy(reminderMinutes = it) },
+                )
+
+                Spacer(modifier = Modifier.height(12.dp))
+
+                // Only offered while there is no group yet - an existing group can't be removed here,
+                // only detached via the delete dialog.
+                if (currentEvent.groupId == null) {
+                    SettingsSwitch(
+                        modifier = Modifier.fillMaxWidth(),
+                        titletext = stringResource(Res.string.event_create_group_label),
+                        infotext = stringResource(Res.string.event_create_group_info),
+                        switchchecked = createGroup,
+                        onSwitchChange = { createGroup = it },
+                        icon = null
+                    )
+
+                    Spacer(modifier = Modifier.height(12.dp))
+                }
+
+                // Group auto-delete delay (how long after start/end the connected group chat gets deleted)
+                // - meaningless without a group, so hidden unless one exists or is about to be created.
+                if (createGroup || currentEvent.groupId != null) {
+                    Text(
+                        text = stringResource(Res.string.event_group_delete_label),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        style = MaterialTheme.typography.bodyMedium
+                    )
+
+                    Spacer(modifier = Modifier.height(4.dp))
+
+                    Box {
+                        OutlinedButton(
+                            onClick = { groupDeleteDelayDropdownExpanded = true },
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Schedule,
+                                contentDescription = null,
+                                modifier = Modifier.size(18.dp)
+                            )
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text(
+                                text = stringResource(currentEvent.groupDeleteDelay.labelRes()),
+                                modifier = Modifier.weight(1f)
+                            )
+                            Icon(
+                                imageVector = Icons.Default.ArrowDropDown,
+                                contentDescription = null,
+                                modifier = Modifier.size(20.dp)
+                            )
+                        }
+
+                        DropdownMenu(
+                            expanded = groupDeleteDelayDropdownExpanded,
+                            onDismissRequest = { groupDeleteDelayDropdownExpanded = false }
+                        ) {
+                            GroupDeleteDelay.entries.forEach { entry ->
+                                val isSelected = entry == currentEvent.groupDeleteDelay
+                                val tint = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
+                                DropdownMenuItem(
+                                    text = {
+                                        Text(
+                                            text = stringResource(entry.labelRes()),
+                                            color = tint,
+                                            style = MaterialTheme.typography.bodyMedium
+                                        )
+                                    },
+                                    onClick = {
+                                        currentEvent = currentEvent.copy(groupDeleteDelay = entry)
+                                        groupDeleteDelayDropdownExpanded = false
+                                    }
+                                )
+                            }
+                        }
+                    }
+
+                    Spacer(modifier = Modifier.height(12.dp))
+
+                    SettingsSwitch(
+                        modifier = Modifier.fillMaxWidth(),
+                        titletext = stringResource(Res.string.event_everyone_can_invite_label),
+                        infotext = stringResource(Res.string.event_everyone_can_invite_info),
+                        switchchecked = membersCanAdd,
+                        onSwitchChange = { membersCanAdd = it },
+                        icon = null,
+                        titleMaxLines = 2
+                    )
+
+                    Spacer(modifier = Modifier.height(12.dp))
+                }
+
+                // Max participants (optional cap on how many people can join)
+                SettingsSwitch(
+                    modifier = Modifier.fillMaxWidth(),
+                    titletext = stringResource(Res.string.event_max_users_label),
+                    infotext = stringResource(Res.string.event_max_users_info),
+                    switchchecked = limitParticipants,
+                    onSwitchChange = { checked ->
+                        limitParticipants = checked
+                        currentEvent = currentEvent.copy(maxUsers = if (checked) maxUsersText.toIntOrNull() else null)
+                    },
+                    icon = null
+                )
+
+                if (limitParticipants) {
+                    Spacer(modifier = Modifier.height(4.dp))
+
+                    OutlinedTextField(
+                        value = maxUsersText,
+                        onValueChange = { input ->
+                            val digits = input.filter { it.isDigit() }.take(4)
+                            maxUsersText = digits
+                            currentEvent = currentEvent.copy(maxUsers = digits.toIntOrNull())
+                        },
+                        label = { Text(text = stringResource(Res.string.event_max_users_label)) },
+                        placeholder = { Text(text = stringResource(Res.string.event_max_users_hint)) },
+                        singleLine = true,
+                        isError = maxUsersError,
+                        supportingText = if (maxUsersError) {
+                            { Text(text = stringResource(Res.string.error_event_max_users_invalid)) }
+                        } else null,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+
+                Spacer(modifier = Modifier.height(12.dp))
+
+                EventEntryFeeSection(
+                    chargeEntryFee = chargeEntryFee,
+                    amountText = entryFeeText,
+                    isError = entryFeeError,
+                    onChargeEntryFeeChange = { checked ->
+                        chargeEntryFee = checked
+                        val enteredCents = parseAmountToCents(entryFeeText) ?: 0L
+                        currentEvent = currentEvent.copy(entryFeeCents = if (checked) enteredCents else 0L)
+                    },
+                    onAmountTextChange = { input ->
+                        if (isValidAmountInput(input)) {
+                            entryFeeText = input
+                            currentEvent = currentEvent.copy(entryFeeCents = parseAmountToCents(input) ?: 0L)
+                        }
+                    },
+                    modifier = Modifier.fillMaxWidth()
+                )
+
+                Spacer(modifier = Modifier.height(12.dp))
+
+                // Event visibility
+                Box {
+                    OutlinedButton(
+                        onClick = { visibilityDropdownExpanded = true },
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Icon(
+                            imageVector = currentEvent.visibility.icon(),
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(
+                            text = stringResource(currentEvent.visibility.labelRes()),
+                            modifier = Modifier.weight(1f)
+                        )
+                        Icon(
+                            imageVector = Icons.Default.ArrowDropDown,
+                            contentDescription = null,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
+
+                    DropdownMenu(
+                        expanded = visibilityDropdownExpanded,
+                        onDismissRequest = { visibilityDropdownExpanded = false }
+                    ) {
+                        EventVisibility.entries.forEach { entry ->
+                            val isSelected = entry == currentEvent.visibility
+                            val tint = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
+                            DropdownMenuItem(
+                                leadingIcon = {
+                                    Icon(
+                                        imageVector = entry.icon(),
+                                        contentDescription = null,
+                                        tint = tint
+                                    )
+                                },
+                                text = {
+                                    Text(
+                                        text = stringResource(entry.labelRes()),
+                                        color = tint,
+                                        style = MaterialTheme.typography.bodyMedium
+                                    )
+                                },
+                                onClick = {
+                                    currentEvent = currentEvent.copy(visibility = entry)
+                                    if (currentEvent.groupId == null) membersCanAdd = entry.defaultMembersCanAdd()
+                                    visibilityDropdownExpanded = false
+                                }
+                            )
+                        }
+                    }
+                }
+
+                // Invited users
+                Spacer(modifier = Modifier.height(12.dp))
+
+                OutlinedButton(
+                    onClick = { showInviteFriendsDialog = true },
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.GroupAdd,
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(text = stringResource(Res.string.event_invite_friends))
+                }
+
+                if (currentEvent.invitedUsers.isNotEmpty()) {
+                    Spacer(modifier = Modifier.height(12.dp))
+                    EventUserAvatarRow(
+                        label = stringResource(Res.string.event_invited_users),
+                        userIds = currentEvent.invitedUsers,
+                        usersById = usersById
+                    )
+                }
+
+                Spacer(modifier = Modifier.height(12.dp))
+
+                // Read-only: the creator sees how everyone responded, but never answers their own event
+                EventParticipationOverview(
+                    event = event,
                     usersById = usersById
                 )
+
             }
 
-            Spacer(modifier = Modifier.height(12.dp))
-
-            // Read-only: the creator sees how everyone responded, but never answers their own event
-            EventParticipationOverview(
-                event = event,
-                usersById = usersById
-            )
-
+            // Marks where the scrolling content ends above the pinned buttons
             HorizontalDivider(thickness = 2.dp)
 
-            Spacer(modifier = Modifier.height(12.dp))
-
-            // Cancel / save row
+            // Cancel / save row: pinned under the scrolling content, so it never leaves the dialog
             Row(
                 horizontalArrangement = Arrangement.SpaceEvenly,
                 verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.fillMaxWidth()
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 12.dp)
             ) {
 
                 NormalButton(
