@@ -18,13 +18,14 @@ import org.lerchenflo.schneaggchatv3mp.feedback.data.local.entity.FeedbackCommen
 import org.lerchenflo.schneaggchatv3mp.feedback.data.local.entity.FeedbackEntryEntity
 import org.lerchenflo.schneaggchatv3mp.games.data.PlayerEntity
 import org.lerchenflo.schneaggchatv3mp.groupextensions.data.local.entity.GroupExtensionEntity
+import org.lerchenflo.schneaggchatv3mp.hobbies.data.local.entity.HobbyEntity
 import org.lerchenflo.schneaggchatv3mp.schneaggmap.data.local.entity.MapEntryEntity
 
 
 @Database(
-    entities = [UserEntity::class, MessageEntity::class, MessageReaderEntity::class, GroupEntity::class, GroupMemberEntity::class, LogEntry::class, PlayerEntity::class, MapEntryEntity::class, SnailTrailPointEntity::class, EventEntity::class, GroupExtensionEntity::class, FeedbackEntryEntity::class, FeedbackCommentSeenEntity::class, LookedUpUserEntity::class],
+    entities = [UserEntity::class, MessageEntity::class, MessageReaderEntity::class, GroupEntity::class, GroupMemberEntity::class, LogEntry::class, PlayerEntity::class, MapEntryEntity::class, SnailTrailPointEntity::class, EventEntity::class, GroupExtensionEntity::class, FeedbackEntryEntity::class, FeedbackCommentSeenEntity::class, LookedUpUserEntity::class, HobbyEntity::class],
     exportSchema = true,
-    version = 100
+    version = 101
 )
 
 @ConstructedBy(AppDatabaseConstructor::class)
@@ -53,6 +54,8 @@ abstract class AppDatabase: RoomDatabase() {
     abstract fun feedbackEntryDao(): FeedbackEntryDao
 
     abstract fun lookedUpUserDao(): LookedUpUserDao
+
+    abstract fun hobbyDao(): HobbyDao
 
     abstract fun allDatabaseDao(): AllDatabaseDao
 

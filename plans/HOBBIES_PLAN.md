@@ -1,6 +1,6 @@
 # Hobbies plan
 
-Status: planning (interview rounds 1-8 on 2026-11-29). Nothing built. Next up in `plans/Todo.md`, before "Send unsent messages when the network changes".
+Status: plan approved, starter list approved, server contract agreed (2026-11-29): `SchneaggchatV3server/docs/HOBBIES_SERVER_PLAN.md` section 2 holds the exact endpoints, fields, errors, push and socket names; the client follows it. Nothing built. Next up in `plans/Todo.md`, before "Send unsent messages when the network changes".
 
 ## Goal
 
@@ -12,7 +12,7 @@ Every user can tag themselves with hobbies and add their own note to each one. P
 - **Hybrid model**, chosen over a flat list and a deep willhaben-like tree:
   - A hobby has one id, names per language and an optional parent.
   - Today the parents are only curated categories (starter list below), seeded with their most-used hobbies.
-  - Users pick a hobby by typing; the most-used ones are suggested first.
+  - Users pick a hobby by typing. The server sends no usage numbers (contract change, user 2026-11-29): the client sorts the suggestions itself (e.g. by name or by how many friends have it); decide in the step 3 interview.
   - Searching a category also finds everyone with a hobby below it; the same applies to event tags.
   - The data allows any depth. A later split ("Motorradfahren" → "Supermoto", "Chopper") is only an admin move, with no migration.
 - **New hobbies:**
@@ -108,7 +108,8 @@ Every user can tag themselves with hobbies and add their own note to each one. P
 
 ## Open
 
-- **Starter list review by the user** (below), then the server handover and the commit.
+- **Server contract agreed** (2026-11-29, see the status line). Settled there by the user: "Add X" with an existing name returns the existing entry; merge keeps the higher level and the star if either had it; deleting a hobby removes it from users and events; deleting a category is refused while it has hobbies or events. Visibility values are `PUBLIC / FRIENDS_AND_GROUPS / FRIENDS`.
+- **Client build order** (user, 2026-11-29; each step max 5 files, review stop; starts once the contract is in): 1 catalog (domain models, Room, delta sync) → 2 user hobbies in the user sync + badges in chat details and user popup → 3 editing in user settings (picker, "Add X", level, note, star) → 4 privacy setting → 5 chat selector filter → 6 friend search filter → 7 `EventType` enum → server categories (icons and map markers by id) → 8 event hobby tags, target levels, match badge and sort, push setting → 9 tour step.
 - **Later:** location-based push and suggestions (radius); seed / feature quiz entries once built.
 - **Server handover:**
   - Hobby catalog with translations and parent.
@@ -147,7 +148,7 @@ The data splits into three parts that sync differently:
 - **Hobby filter in the new friend search** runs on the server (paged, only users the privacy setting allows), since non-friends are not stored locally. The **chat selector filter** runs locally on the synced users.
 - **Admin merge:** the server rewrites the user hobbies (joining the notes) and the event tags, and bumps the `lastChanged` of the affected users and events, so the normal syncs pick it up.
 
-## Starter list (draft by Claude, 2026-11-29, for the user to review)
+## Starter list (approved by the user, 2026-11-29)
 
 The server seeds this list. The de-AT names stay empty in the seed (they fall back to German) until the `vori-translator` skill fills them for review. Ids are stable English slugs.
 
@@ -301,4 +302,4 @@ Migration of the old `EventType` values (one-time server migration; old apps are
 | work | retail | Retail | Handel | Commercio |
 | work | logistics | Logistics | Logistik | Logistica |
 
-16 categories, 107 hobbies. "other" starts empty and only holds user-created hobbies until an admin moves them.
+16 categories, 108 hobbies. "other" starts empty and only holds user-created hobbies until an admin moves them.

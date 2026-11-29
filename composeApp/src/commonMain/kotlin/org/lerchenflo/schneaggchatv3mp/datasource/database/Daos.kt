@@ -27,6 +27,7 @@ import org.lerchenflo.schneaggchatv3mp.feedback.data.local.entity.FeedbackCommen
 import org.lerchenflo.schneaggchatv3mp.feedback.data.local.entity.FeedbackEntryEntity
 import org.lerchenflo.schneaggchatv3mp.games.data.PlayerEntity
 import org.lerchenflo.schneaggchatv3mp.groupextensions.data.local.entity.GroupExtensionEntity
+import org.lerchenflo.schneaggchatv3mp.hobbies.data.local.entity.HobbyEntity
 import org.lerchenflo.schneaggchatv3mp.schneaggmap.data.local.entity.MapEntryEntity
 
 @Dao
@@ -729,6 +730,24 @@ interface GroupExtensionDao {
 
     @Query("SELECT * FROM group_extensions WHERE id = :id")
     fun getFlow(id: String): Flow<GroupExtensionEntity?>
+}
+
+@Dao
+interface HobbyDao {
+    @Upsert
+    suspend fun upsertAll(hobbies: List<HobbyEntity>)
+
+    @Query("DELETE FROM hobbies WHERE id IN (:ids)")
+    suspend fun deleteByIds(ids: List<String>)
+
+    @Query("SELECT COUNT(*) FROM hobbies")
+    suspend fun count(): Int
+
+    @Query("SELECT * FROM hobbies")
+    suspend fun getAll(): List<HobbyEntity>
+
+    @Query("SELECT * FROM hobbies")
+    fun getAllAsFlow(): Flow<List<HobbyEntity>>
 }
 
 @Dao
