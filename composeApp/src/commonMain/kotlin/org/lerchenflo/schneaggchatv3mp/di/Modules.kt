@@ -466,6 +466,7 @@ val sharedmodule = module{
             messageRepository = get(),
             groupExtensionRepository = get(),
             settingsRepository = get(),
+            hobbyRepository = get(),
             applicationScope = get(),
             chatId = chatId,
             isGroup = isGroup

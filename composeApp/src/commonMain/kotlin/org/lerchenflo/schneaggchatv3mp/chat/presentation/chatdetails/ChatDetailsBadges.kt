@@ -27,23 +27,28 @@ import schneaggchatv3mp.composeapp.generated.resources.group_expired
 import schneaggchatv3mp.composeapp.generated.resources.group_expires_at
 import schneaggchatv3mp.composeapp.generated.resources.group_timer_label
 import kotlin.time.Clock
+import org.lerchenflo.schneaggchatv3mp.hobbies.domain.ProfileHobbies
+import org.lerchenflo.schneaggchatv3mp.sharedUi.badges.HobbyBadge
+import org.lerchenflo.schneaggchatv3mp.sharedUi.badges.MoreHobbiesBadge
 
 /**
  * The facts of a chat as small two-part badges (label | value, like the badges of a GitHub readme)
  * in one centered row under the profile picture, wrapping onto more lines: the group's delete
- * timer and the friend's birthday. Later hobby tags of a user fit in here too. Nothing is drawn
- * while there is nothing to show.
+ * timer, the friend's birthday and the user's hobbies (the shown ones, then "+N" for the full
+ * list). Nothing is drawn while there is nothing to show.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun ChatDetailsBadgeRow(
     groupExpiresAt: Long?,
     birthDate: String?,
+    hobbies: ProfileHobbies,
     onBirthdayClick: () -> Unit,
+    onShowAllHobbiesClick: () -> Unit,
     modifier: Modifier = Modifier,
     timerModifier: Modifier = Modifier,
 ) {
-    if (groupExpiresAt == null && birthDate == null) return
+    if (groupExpiresAt == null && birthDate == null && hobbies.all.isEmpty()) return
 
     FlowRow(
         modifier = modifier.fillMaxWidth(),
@@ -53,6 +58,16 @@ fun ChatDetailsBadgeRow(
         groupExpiresAt?.let { GroupTimerBadge(expiresAt = it, modifier = timerModifier) }
 
         birthDate?.let { BirthdayBadge(birthDate = it, onClick = onBirthdayClick) }
+
+        hobbies.shown.forEach { HobbyBadge(profileHobby = it) }
+
+        if (hobbies.moreCount > 0) {
+            MoreHobbiesBadge(
+                moreCount = hobbies.moreCount,
+                totalCount = hobbies.all.size,
+                onClick = onShowAllHobbiesClick
+            )
+        }
 
     }
 }

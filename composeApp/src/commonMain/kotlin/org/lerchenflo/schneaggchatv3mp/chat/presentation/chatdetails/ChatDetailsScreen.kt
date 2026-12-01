@@ -104,11 +104,13 @@ fun ChatDetailsScreen(
             )
 
             // Facts as small colored badges: the group's delete timer (every member sees the countdown,
-            // admins set, move or clear it in the ⋮) or the friend's birthday
+            // admins set, move or clear it in the ⋮), or the user's birthday and hobbies
             ChatDetailsBadgeRow(
                 groupExpiresAt = state.groupExpiresAt,
                 birthDate = state.userDetails?.user?.birthDate,
+                hobbies = state.hobbies,
                 onBirthdayClick = { onAction(ChatDetailsAction.OnBirthdayClick) },
+                onShowAllHobbiesClick = { onAction(ChatDetailsAction.OnShowAllHobbiesClick) },
                 modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
                 timerModifier = Modifier.tapTarget("chat_details_group_timer")
             )

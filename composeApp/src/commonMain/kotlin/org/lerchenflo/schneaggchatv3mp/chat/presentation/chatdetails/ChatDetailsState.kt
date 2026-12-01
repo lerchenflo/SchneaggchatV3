@@ -14,6 +14,7 @@ import org.lerchenflo.schneaggchatv3mp.groupextensions.domain.GroupExtension
 import org.lerchenflo.schneaggchatv3mp.groupextensions.domain.GroupExtensionType
 import org.lerchenflo.schneaggchatv3mp.groupextensions.presentation.ExtensionListAction
 import org.lerchenflo.schneaggchatv3mp.utilities.ui.UiText
+import org.lerchenflo.schneaggchatv3mp.hobbies.domain.ProfileHobbies
 
 data class GroupMemberWithUser(
     val groupMember: GroupMember,
@@ -72,6 +73,7 @@ sealed interface ChatDetailsDialog {
     data object DeleteGroup : ChatDetailsDialog
     data object DeleteEvent : ChatDetailsDialog
     data object RemoveFriend : ChatDetailsDialog
+    data object AllHobbies : ChatDetailsDialog
 }
 
 data class ChatDetailsState(
@@ -96,6 +98,8 @@ data class ChatDetailsState(
     /** For each group in [availableNewMembers]: the ids of its member friends in that list. */
     val newMemberIdsByGroup: Map<String, Set<String>> = emptyMap(),
     val selectedNewMembers: List<ChatListItem> = emptyList(),
+    /** The user's hobbies (empty for groups, or when hidden by their privacy setting). */
+    val hobbies: ProfileHobbies = ProfileHobbies(),
 ) {
     val groupDetails: ChatDetailsChat.GroupDetails? get() = chat as? ChatDetailsChat.GroupDetails
     val userDetails: ChatDetailsChat.UserDetails? get() = chat as? ChatDetailsChat.UserDetails
@@ -141,6 +145,7 @@ sealed interface ChatDetailsAction {
     data object OnEditPictureClick : ChatDetailsAction
     data class OnPicturePicked(val photo: GalleryPhotoResult) : ChatDetailsAction
     data object OnBirthdayClick : ChatDetailsAction
+    data object OnShowAllHobbiesClick : ChatDetailsAction
     data object OnEditDescriptionClick : ChatDetailsAction
     data object OnMapPreviewClick : ChatDetailsAction
     data object OnConnectedEventClick : ChatDetailsAction

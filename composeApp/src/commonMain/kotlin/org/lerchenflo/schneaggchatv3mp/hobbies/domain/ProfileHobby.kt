@@ -1,5 +1,9 @@
 package org.lerchenflo.schneaggchatv3mp.hobbies.domain
 
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.map
+
 /** A hobby on someone's profile together with its catalog entry, ready to be shown. */
 data class ProfileHobby(
     val hobby: Hobby,
@@ -46,3 +50,19 @@ fun List<UserHobby>.toProfileHobbies(
         )
     }.sortedByDescending { it.favourite } // Stable sort: the rest keeps the order they were added
 )
+
+/**
+ * [userHobbies] resolved against the [catalog] and marked against the [viewerHobbies], again
+ * whenever one of them changes (e.g. the catalog sync brings a hobby the profile already has).
+ */
+fun profileHobbiesFlow(
+    userHobbies: Flow<List<UserHobby>>,
+    viewerHobbies: Flow<List<UserHobby>>,
+    catalog: Flow<List<Hobby>>,
+): Flow<ProfileHobbies> = combine(
+    userHobbies,
+    viewerHobbies.map { hobbies -> hobbies.mapTo(HashSet()) { it.hobbyId } },
+    catalog.map { entries -> entries.associateBy { it.id } },
+) { hobbies, viewerHobbyIds, catalogById ->
+    hobbies.toProfileHobbies(catalog = catalogById, viewerHobbyIds = viewerHobbyIds)
+}
