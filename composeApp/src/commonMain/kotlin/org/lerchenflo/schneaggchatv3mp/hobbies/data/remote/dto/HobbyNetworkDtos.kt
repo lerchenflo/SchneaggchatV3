@@ -34,6 +34,22 @@ data class UserHobbyDto(
     val favourite: Boolean = false,
 )
 
+/** Body of `POST /hobbies/mine`: the own hobbies, the whole list in showing order. */
+@Serializable
+data class SetUserHobbiesRequest(
+    val hobbies: List<UserHobbyDto>,
+)
+
+/** Body of `POST /hobbies/create`. [parentId] is a category; only [nameEn] is required. */
+@Serializable
+data class HobbyCreateRequest(
+    val parentId: String,
+    val nameEn: String,
+    val nameDe: String? = null,
+    val nameIt: String? = null,
+    val nameDeAt: String? = null,
+)
+
 /** Reply of `GET /hobbies/user/{id}`: empty when the user has none, or hides them from the viewer. */
 @Serializable
 data class UserHobbiesResponse(

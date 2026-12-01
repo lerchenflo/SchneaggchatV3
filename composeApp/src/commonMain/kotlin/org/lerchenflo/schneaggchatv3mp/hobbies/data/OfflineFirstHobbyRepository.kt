@@ -17,6 +17,11 @@ import org.lerchenflo.schneaggchatv3mp.app.domain.DataError
 import org.lerchenflo.schneaggchatv3mp.app.domain.map
 import org.lerchenflo.schneaggchatv3mp.hobbies.data.remote.dto.toUserHobby
 import org.lerchenflo.schneaggchatv3mp.hobbies.domain.UserHobby
+import org.lerchenflo.schneaggchatv3mp.app.domain.onSuccess
+import org.lerchenflo.schneaggchatv3mp.hobbies.data.remote.dto.HobbyCreateRequest
+import org.lerchenflo.schneaggchatv3mp.hobbies.data.remote.dto.SetUserHobbiesRequest
+import org.lerchenflo.schneaggchatv3mp.hobbies.data.remote.dto.toDto
+import org.lerchenflo.schneaggchatv3mp.hobbies.domain.HobbyNames
 
 class OfflineFirstHobbyRepository(
     private val hobbyLocalDataSource: HobbyLocalDataSource,
@@ -68,6 +73,26 @@ class OfflineFirstHobbyRepository(
     override suspend fun fetchUserHobbies(userId: String): DataResult<List<UserHobby>, DataError> =
         hobbyRemoteDataSource.getUserHobbies(userId).trackConnectivity()
             .map { response -> response.hobbies.map { it.toUserHobby() } }
+
+    override suspend fun setOwnHobbies(hobbies: List<UserHobby>): DataResult<List<UserHobby>, DataError> {
+        val result = hobbyRemoteDataSource.setOwnHobbies(SetUserHobbiesRequest(hobbies.map { it.toDto() }))
+            .trackConnectivity()
+        if (result is DataResult.Error && result.error is DataError.Conflict) syncCatalog() // "Catalog outdated"
+        return result.map { stored -> stored.map { it.toUserHobby() } }
+    }
+
+    override suspend fun createHobby(categoryId: String, names: HobbyNames): DataResult<Hobby, DataError> =
+        hobbyRemoteDataSource.createHobby(
+            HobbyCreateRequest(
+                parentId = categoryId,
+                nameEn = names.english,
+                nameDe = names.german,
+                nameIt = names.italian,
+                nameDeAt = names.vori,
+            )
+        ).trackConnectivity()
+            .map { it.toHobby() }
+            .onSuccess { hobby -> hobbyLocalDataSource.upsertHobbies(listOf(hobby)) }
 
     override suspend fun syncCatalogIfOutdated(newVersion: Long) {
         val storedVersion = preferenceManager.getHobbyCatalogVersion() ?: 0L

@@ -69,6 +69,11 @@ Every user can tag themselves with hobbies and add their own note to each one. P
 - **Hobby filter in the chat selector:** filters the own chats locally by hobby, showing friends with that hobby. Group chats in this filter are a separate to-do for later (user, 2026-11-29).
 - **The two filters are separate:** each screen has its own, and a filter set in one never applies to the other (user: "I do not want to filter through both at the same time").
 - Users edit their hobbies and notes in the user settings, next to the status (assumed, not asked: functionality first).
+- **Editing** (user, 2026-11-29): an own screen opened from the user settings.
+  - Every change (add, remove, level, star, note) saves at once, like the status; a failure shows the error popup and the old value comes back.
+  - Picker suggestions: hobbies most of the user's friends have first, then A-Z (works offline from the synced friends).
+  - "Add X": a form with the 4 name fields; the typed text goes into the field of the app's language, English stays required.
+  - Removing: at once, with an Undo snackbar that adds it back with level, note and star.
 
 ### Categories = event types, rebuilt as server data (user, 2026-11-29)
 - The fixed `EventType` enum (13 types, `C/events/domain/EventType.kt`, server `events/eventmodel/EventType.kt`) goes away. Categories and event types become one dynamic catalog on the server, so an admin adds a category without an app release.

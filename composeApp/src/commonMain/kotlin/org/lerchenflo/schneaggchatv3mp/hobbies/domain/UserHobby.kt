@@ -2,6 +2,14 @@ package org.lerchenflo.schneaggchatv3mp.hobbies.domain
 
 import kotlinx.serialization.Serializable
 
+/** Same limits the server enforces. */
+object HobbyLimits {
+    const val MAX_HOBBIES = 120
+    const val MAX_FAVOURITES = 10
+    const val NOTE_MAX_LENGTH = 200
+    const val NAME_MAX_LENGTH = 40
+}
+
 /** How far a user is with a hobby. Every hobby on a profile has exactly one, picked by the user. */
 @Serializable
 enum class HobbyLevel {

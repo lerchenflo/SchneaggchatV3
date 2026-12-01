@@ -11,6 +11,13 @@ fun UserHobbyDto.toUserHobby(): UserHobby = UserHobby(
     favourite = favourite,
 )
 
+fun UserHobby.toDto(): UserHobbyDto = UserHobbyDto(
+    hobbyId = hobbyId,
+    level = level,
+    note = note,
+    favourite = favourite,
+)
+
 fun HobbyResponse.toHobby(): Hobby = Hobby(
     id = id,
     parentId = parentId,
