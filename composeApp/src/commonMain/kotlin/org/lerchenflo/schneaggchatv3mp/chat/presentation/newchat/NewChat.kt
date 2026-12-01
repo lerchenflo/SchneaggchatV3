@@ -72,6 +72,12 @@ import schneaggchatv3mp.composeapp.generated.resources.new_group
 import schneaggchatv3mp.composeapp.generated.resources.pending_friend_requests
 import schneaggchatv3mp.composeapp.generated.resources.search_results
 import schneaggchatv3mp.composeapp.generated.resources.search_user
+import androidx.compose.material.icons.filled.Interests
+import androidx.compose.material3.AssistChip
+import org.lerchenflo.schneaggchatv3mp.chat.presentation.chatselector.HobbyFilterChip
+import org.lerchenflo.schneaggchatv3mp.chat.presentation.chatselector.HobbyFilterPickerDialog
+import org.lerchenflo.schneaggchatv3mp.sharedUi.text.currentAppLanguage
+import schneaggchatv3mp.composeapp.generated.resources.chat_hobby_filter_title
 
 @OptIn(InternalResourceApi::class, ExperimentalFoundationApi::class)
 @Composable
@@ -81,6 +87,10 @@ fun NewChat(
 ){
     val viewModel = koinViewModel<NewChatViewModel>()
     val searchterm by viewModel.searchterm.collectAsStateWithLifecycle()
+    val hobbyFilter by viewModel.hobbyFilter.collectAsStateWithLifecycle()
+    val hobbyFilterPickerShown by viewModel.hobbyFilterPickerShown.collectAsStateWithLifecycle()
+    val hobbyFilterOptions by viewModel.hobbyFilterOptions.collectAsStateWithLifecycle()
+    val appLanguage = currentAppLanguage()
     val newChats by viewModel.availableChats.collectAsStateWithLifecycle()
     val searchResultPictures by viewModel.searchResultPictures.collectAsStateWithLifecycle()
 
@@ -171,6 +181,27 @@ fun NewChat(
                     colors = OutlinedTextFieldDefaults.colors(
                         unfocusedBorderColor = MaterialTheme.colorScheme.outline
                     )
+                )
+
+                // One of the own hobbies (or a category above them), runs on the server
+                val activeHobbyFilter = hobbyFilter
+                if (activeHobbyFilter != null) {
+                    HobbyFilterChip(hobby = activeHobbyFilter, onClear = { viewModel.setHobbyFilter(null) })
+                } else {
+                    AssistChip(
+                        onClick = { viewModel.openHobbyFilterPicker(appLanguage) },
+                        label = { Text(text = stringResource(Res.string.chat_hobby_filter_title)) },
+                        leadingIcon = { Icon(imageVector = Icons.Default.Interests, contentDescription = null) },
+                    )
+                }
+            }
+
+            if (hobbyFilterPickerShown) {
+                HobbyFilterPickerDialog(
+                    options = hobbyFilterOptions,
+                    onSelect = { viewModel.setHobbyFilter(it) },
+                    onDismiss = { viewModel.dismissHobbyFilterPicker() },
+                    showFriendCount = false,
                 )
             }
 

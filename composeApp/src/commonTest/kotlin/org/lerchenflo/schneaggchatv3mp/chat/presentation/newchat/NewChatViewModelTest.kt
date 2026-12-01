@@ -37,6 +37,7 @@ import org.lerchenflo.schneaggchatv3mp.utilities.notifications.NotificationManag
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
+import org.lerchenflo.schneaggchatv3mp.fakes.FakeHobbyRepository
 
 private const val OWN_ID = "me"
 
@@ -84,6 +85,7 @@ class NewChatViewModelTest {
             settingsRepository = settingsRepository,
             notifier = notifier,
             applicationScope = ApplicationScope(),
+            hobbyRepository = FakeHobbyRepository(),
         )
     )
 

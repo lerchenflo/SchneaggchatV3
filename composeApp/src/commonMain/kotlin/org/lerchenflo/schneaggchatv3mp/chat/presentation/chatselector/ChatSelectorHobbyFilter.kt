@@ -57,12 +57,16 @@ fun HobbyFilterChip(
     )
 }
 
-/** Picks one hobby or category; only ones the friends have, most friends first (categories are bold). */
+/**
+ * Picks one hobby or category from [options] (categories are bold). [showFriendCount] shows how
+ * many friends match each one (the chat selector; the friend search offers the own hobbies).
+ */
 @Composable
 fun HobbyFilterPickerDialog(
     options: List<HobbySuggestion>,
     onSelect: (hobbyId: String) -> Unit,
     onDismiss: () -> Unit,
+    showFriendCount: Boolean = true,
 ) {
     val language = currentAppLanguage()
     AlertDialog(
@@ -87,11 +91,13 @@ fun HobbyFilterPickerDialog(
                                 fontWeight = if (option.hobby.isCategory) FontWeight.SemiBold else null,
                                 modifier = Modifier.weight(1f)
                             )
-                            Text(
-                                text = stringResource(Res.string.my_hobbies_friend_count, option.friendCount),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
+                            if (showFriendCount) {
+                                Text(
+                                    text = stringResource(Res.string.my_hobbies_friend_count, option.friendCount),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
                         }
                     }
                 }

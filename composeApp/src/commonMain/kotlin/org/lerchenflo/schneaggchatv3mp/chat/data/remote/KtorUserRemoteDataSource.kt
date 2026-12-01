@@ -48,9 +48,10 @@ class KtorUserRemoteDataSource(
         )
     }
 
-    override suspend fun getAvailableUsers(searchterm: String) : DataResult<List<NewFriendsUserResponse>, DataError> {
+    override suspend fun getAvailableUsers(searchterm: String, hobbyIds: List<String>) : DataResult<List<NewFriendsUserResponse>, DataError> {
+        val hobbyParams = hobbyIds.joinToString(separator = "") { "&hobbyids=$it" }
         return server.safeGet(
-            endpoint = "/users/availableusers?searchterm=$searchterm"
+            endpoint = "/users/availableusers?searchterm=$searchterm$hobbyParams"
         )
     }
 

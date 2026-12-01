@@ -51,8 +51,12 @@ interface UserRepository {
 
     // ─── Friends ──────────────────────────────────────────────────────────────
 
-    /** Users the own user can send a friend request to. */
-    suspend fun getAvailableUsers(searchTerm: String): DataResult<List<AvailableUser>, DataError>
+    /**
+     * Users the own user can send a friend request to. With [hobbyFilterId] (a hobby or category)
+     * only those who have it, or a hobby below it, and show their hobbies to the own user; the
+     * server then puts a starred match first.
+     */
+    suspend fun getAvailableUsers(searchTerm: String, hobbyFilterId: String? = null): DataResult<List<AvailableUser>, DataError>
 
     /** Sends a friend request to [friendId], or accepts theirs. */
     suspend fun sendFriendRequest(friendId: String): EmptyDataResult<DataError>
