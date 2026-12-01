@@ -2659,6 +2659,11 @@
     <string name="hobby_badges_show_all">Mostra tutti i %1$d hobby</string>
     <string name="hobby_list_title">Hobby</string>
     <string name="hobby_removed">“%1$s” rimosso</string>
+    <string name="chat_hobby_filter">Hobby</string>
+    <string name="chat_hobby_filter_title">Filtra per hobby</string>
+    <string name="chat_hobby_filter_active">Hobby: %1$s</string>
+    <string name="chat_hobby_filter_clear">Rimuovi il filtro hobby</string>
+    <string name="chat_hobby_filter_empty">Nessuno dei tuoi amici ha ancora aggiunto hobby</string>
     <string name="hobby_visibility">Chi vede i miei hobby</string>
     <string name="hobby_visibility_info">I tuoi hobby con livello e nota. Chi non può vederli non ti trova nemmeno nella ricerca per hobby.</string>
     <string name="hobby_event_push">Eventi per i miei hobby</string>

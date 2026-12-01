@@ -2665,6 +2665,11 @@
     <string name="hobby_badges_show_all">Show all %1$d hobbies</string>
     <string name="hobby_list_title">Hobbies</string>
     <string name="hobby_removed">“%1$s” removed</string>
+    <string name="chat_hobby_filter">Hobby</string>
+    <string name="chat_hobby_filter_title">Filter by hobby</string>
+    <string name="chat_hobby_filter_active">Hobby: %1$s</string>
+    <string name="chat_hobby_filter_clear">Remove hobby filter</string>
+    <string name="chat_hobby_filter_empty">None of your friends has added hobbies yet</string>
     <string name="hobby_visibility">Who sees my hobbies</string>
     <string name="hobby_visibility_info">Your hobbies with their level and note. Hidden from someone, you also don't show up in their hobby search.</string>
     <string name="hobby_event_push">Events for my hobbies</string>

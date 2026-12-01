@@ -412,6 +412,8 @@ val sharedmodule = module{
             announcementRepository = get(),
             feedbackRepository = get(),
             notifier = get(),
+            userRepository = get(),
+            hobbyRepository = get(),
         )
     }
 

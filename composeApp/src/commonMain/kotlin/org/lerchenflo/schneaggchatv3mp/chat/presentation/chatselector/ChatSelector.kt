@@ -127,6 +127,9 @@ import schneaggchatv3mp.composeapp.generated.resources.ttt_popup
 import schneaggchatv3mp.composeapp.generated.resources.ttt_popup_description
 import schneaggchatv3mp.composeapp.generated.resources.ttt_popup_start
 import schneaggchatv3mp.composeapp.generated.resources.unpin_chat
+import androidx.compose.material.icons.filled.Interests
+import org.lerchenflo.schneaggchatv3mp.sharedUi.text.currentAppLanguage
+import schneaggchatv3mp.composeapp.generated.resources.chat_hobby_filter
 
 @OptIn(ExperimentalMaterial3Api::class) // PullToRefreshBox is experimental
 @Composable
@@ -144,6 +147,10 @@ fun Chatauswahlscreen(
     val feedbackBadgeCount by viewModel.feedbackBadgeCount.collectAsStateWithLifecycle()
 
     val chatFilter by viewModel.filter.collectAsStateWithLifecycle()
+    val hobbyFilter by viewModel.hobbyFilter.collectAsStateWithLifecycle()
+    val hobbyFilterPickerShown by viewModel.hobbyFilterPickerShown.collectAsStateWithLifecycle()
+    val hobbyFilterOptions by viewModel.hobbyFilterOptions.collectAsStateWithLifecycle()
+    val appLanguage = currentAppLanguage()
 
     val bigPicture = rememberBigPictureState()
     val changelogPopup by viewModel.changelogPopup.collectAsStateWithLifecycle()
@@ -541,7 +548,7 @@ fun Chatauswahlscreen(
                         modifier = Modifier
                             .size(30.dp)
                             .clickable { filterDropdownExpanded = true },
-                        tint = if (chatFilter != ChatFilter.NONE)
+                        tint = if (chatFilter != ChatFilter.NONE || hobbyFilter != null)
                             MaterialTheme.colorScheme.primary
                         else
                             MaterialTheme.colorScheme.onSurface
@@ -575,6 +582,27 @@ fun Chatauswahlscreen(
                                 }
                             )
                         }
+                        // One hobby or category on top of the filter above
+                        DropdownMenuItem(
+                            text = {
+                                Row {
+                                    Icon(
+                                        imageVector = Icons.Default.Interests,
+                                        contentDescription = null,
+                                        tint = if (hobbyFilter != null)
+                                            MaterialTheme.colorScheme.primary
+                                        else
+                                            MaterialTheme.colorScheme.onSurface
+                                    )
+                                    Spacer(Modifier.width(5.dp))
+                                    Text(text = stringResource(Res.string.chat_hobby_filter))
+                                }
+                            },
+                            onClick = {
+                                filterDropdownExpanded = false
+                                viewModel.openHobbyFilterPicker(appLanguage)
+                            }
+                        )
                     }
                 }
 
@@ -616,6 +644,22 @@ fun Chatauswahlscreen(
                 }
 
                  */
+            }
+
+            hobbyFilter?.let { hobby ->
+                HobbyFilterChip(
+                    hobby = hobby,
+                    onClear = { viewModel.setHobbyFilter(null) },
+                    modifier = Modifier.padding(horizontal = 16.dp)
+                )
+            }
+
+            if (hobbyFilterPickerShown) {
+                HobbyFilterPickerDialog(
+                    options = hobbyFilterOptions,
+                    onSelect = { viewModel.setHobbyFilter(it) },
+                    onDismiss = { viewModel.dismissHobbyFilterPicker() }
+                )
             }
 
             //HorizontalDivider()

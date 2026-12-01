@@ -38,6 +38,8 @@ import org.lerchenflo.schneaggchatv3mp.testutil.testChatListItem
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
+import org.lerchenflo.schneaggchatv3mp.fakes.FakeHobbyRepository
+import org.lerchenflo.schneaggchatv3mp.fakes.FakeUserRepository
 
 private const val OWN_ID = "me"
 
@@ -95,6 +97,8 @@ class ChatSelectorViewModelTest {
             announcementRepository = FakeAnnouncementRepository(),
             feedbackRepository = FakeFeedbackRepository(),
             notifier = notifier,
+            userRepository = FakeUserRepository(),
+            hobbyRepository = FakeHobbyRepository(),
             defaultDispatcher = mainDispatcher.testDispatcher,
         )
     )
