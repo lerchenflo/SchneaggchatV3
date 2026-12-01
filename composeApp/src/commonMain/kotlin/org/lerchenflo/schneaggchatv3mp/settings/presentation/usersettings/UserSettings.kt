@@ -79,6 +79,9 @@ import schneaggchatv3mp.composeapp.generated.resources.user_settings_group_profi
 import schneaggchatv3mp.composeapp.generated.resources.user_settings_status_empty
 import schneaggchatv3mp.composeapp.generated.resources.user_settings_status_set
 import schneaggchatv3mp.composeapp.generated.resources.user_settings_you_say
+import androidx.compose.material.icons.filled.Interests
+import schneaggchatv3mp.composeapp.generated.resources.my_hobbies_settings_subtext
+import schneaggchatv3mp.composeapp.generated.resources.my_hobbies_title
 
 @Composable
 fun UserSettings(
@@ -204,6 +207,14 @@ fun UserSettings(
                     hint = stringResource(Res.string.user_settings_friends_hint)
                 )
             }
+
+            // Hobbies with level, note and star, shown on the own profile; edited on their own screen
+            SettingsOption(
+                icon = Icons.Default.Interests,
+                text = stringResource(Res.string.my_hobbies_title),
+                subtext = stringResource(Res.string.my_hobbies_settings_subtext),
+                onClick = userSettingsViewModel::openMyHobbies
+            )
 
             HorizontalDivider(Modifier, DividerDefaults.Thickness, DividerDefaults.color)
 

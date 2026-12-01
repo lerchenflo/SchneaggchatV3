@@ -109,6 +109,10 @@ class UserSettingsViewModel(
         }
     }
 
+    fun openMyHobbies() {
+        viewModelScope.launch { navigator.navigate(Route.MyHobbies) }
+    }
+
     fun changeStatus(newStatus: String) {
         applicationScope.launchOnMain {
             val userId = SessionCache.requireLoggedIn()?.userId ?: return@launchOnMain

@@ -152,6 +152,7 @@ import schneaggchatv3mp.composeapp.generated.resources.ttt_show_section
 import schneaggchatv3mp.composeapp.generated.resources.ttt_skip
 import schneaggchatv3mp.composeapp.generated.resources.ttt_skip_section
 import kotlin.time.Duration.Companion.milliseconds
+import org.lerchenflo.schneaggchatv3mp.hobbies.presentation.myhobbies.MyHobbiesRoot
 
 
 @Composable
@@ -771,6 +772,10 @@ fun App() {
                                         sharedSettingsViewmodel = koinViewModel(),
                                         onBackClick = { scope.launch { navigator.navigateBack() } }
                                     )
+                                }
+
+                                entry<Route.MyHobbies> {
+                                    MyHobbiesRoot()
                                 }
 
                                 entry<Route.PrivacyAndSecuritySettings> {

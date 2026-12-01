@@ -131,10 +131,7 @@ class MyHobbiesViewModel(
                 }
             }
             is MyHobbiesAction.OnNoteDraftChange -> updateDialog<MyHobbiesDialog.EditNote> { it.copy(draft = action.draft) }
-            MyHobbiesAction.OnNoteConfirm -> (state.value.dialog as? MyHobbiesDialog.EditNote)?.takeIf { it.canSave }?.let { dialog ->
-                closeDialog()
-                change { it.withNote(dialog.hobbyId, dialog.draft) }
-            }
+            MyHobbiesAction.OnNoteConfirm -> confirmNote()
             is MyHobbiesAction.OnRemoveClick -> removeWithUndo(action.hobbyId)
         }
     }
@@ -183,6 +180,14 @@ class MyHobbiesViewModel(
                 }
                 .onError { updateDialog<MyHobbiesDialog.CreateHobby> { it.copy(isSaving = false) } }
         }
+    }
+
+    /** Saves a changed note; an unchanged one just closes, one over the limit keeps the dialog open. */
+    private fun confirmNote() {
+        val dialog = state.value.dialog as? MyHobbiesDialog.EditNote ?: return
+        if (!OwnHobbies.isNoteAllowed(old = dialog.storedNote, new = dialog.draft)) return
+        closeDialog()
+        if (dialog.canSave) change { it.withNote(dialog.hobbyId, dialog.draft) }
     }
 
     // ---- removing ----------------------------------------------------------------------------

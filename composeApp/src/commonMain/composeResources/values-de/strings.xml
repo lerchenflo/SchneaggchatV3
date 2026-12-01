@@ -2665,4 +2665,27 @@
     <string name="hobby_badges_show_all">Alle %1$d Hobbys anzeigen</string>
     <string name="hobby_list_title">Hobbys</string>
     <string name="hobby_removed">„%1$s“ entfernt</string>
+    <string name="my_hobbies_title">Meine Hobbys</string>
+    <string name="my_hobbies_settings_subtext">Mit Level und Notiz auf deinem Profil</string>
+    <string name="my_hobbies_empty">Noch keine Hobbys. Füge welche hinzu, damit andere Gemeinsamkeiten mit dir finden.</string>
+    <string name="my_hobbies_add">Hobby hinzufügen</string>
+    <string name="my_hobbies_limit_reached">Du hast das Maximum von %1$d Hobbys</string>
+    <string name="my_hobbies_star">Als Favorit markieren</string>
+    <string name="my_hobbies_unstar">Aus den Favoriten entfernen</string>
+    <string name="my_hobbies_star_limit">Höchstens %1$d Favoriten</string>
+    <string name="my_hobbies_favourite">Favorit</string>
+    <string name="my_hobbies_add_note">Notiz hinzufügen</string>
+    <string name="my_hobbies_note_title">Notiz</string>
+    <string name="my_hobbies_note_hint">z. B. nur Supermoto</string>
+    <string name="my_hobbies_note_too_long">Höchstens %1$d Zeichen</string>
+    <string name="my_hobbies_level_title">Level</string>
+    <string name="my_hobbies_search_hint">Hobbys suchen</string>
+    <string name="my_hobbies_friend_count">Freunde: %1$d</string>
+    <string name="my_hobbies_create">„%1$s“ hinzufügen</string>
+    <string name="my_hobbies_create_title">Neues Hobby</string>
+    <string name="my_hobbies_category">Kategorie</string>
+    <string name="my_hobbies_name_english">Englischer Name (Pflicht)</string>
+    <string name="my_hobbies_name_german">Deutscher Name</string>
+    <string name="my_hobbies_name_italian">Italienischer Name</string>
+    <string name="my_hobbies_name_vori">Vorarlbergerischer Name (braucht Deutsch)</string>
 </resources>

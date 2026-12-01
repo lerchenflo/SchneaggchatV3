@@ -41,6 +41,7 @@ CMP Multiplatform Chat - App für Android, iOS und Desktop
 - App-Icon: Winter-Version, auf iOS mit Dunkel- und Getönt-Variante
 - Android: Mindestens Android 10
 - Userpopup verbessert
+- Hobbys: Eigene Hobbys mit Level, Notiz und Favoriten
 
 #### Bugfixes
 - Profilbild: Anzeige bei Nicht-Freunden behoben, leere Großansicht entfernt
