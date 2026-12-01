@@ -36,7 +36,6 @@ import kotlinx.coroutines.delay
 import org.jetbrains.compose.resources.stringResource
 import org.lerchenflo.schneaggchatv3mp.events.domain.Event
 import org.lerchenflo.schneaggchatv3mp.events.domain.EventParticipationStatus
-import org.lerchenflo.schneaggchatv3mp.events.domain.icon
 import org.lerchenflo.schneaggchatv3mp.events.domain.isFree
 import org.lerchenflo.schneaggchatv3mp.events.domain.labelRes
 import org.lerchenflo.schneaggchatv3mp.sharedUi.picture.ProfilePictureView
@@ -50,6 +49,8 @@ import schneaggchatv3mp.composeapp.generated.resources.event_started
 import schneaggchatv3mp.composeapp.generated.resources.event_starts_in
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.milliseconds
+import org.lerchenflo.schneaggchatv3mp.events.domain.EventCategories
+import org.lerchenflo.schneaggchatv3mp.events.domain.icon
 
 @Composable
 fun EventItem(
@@ -95,7 +96,7 @@ fun EventItem(
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
-                    imageVector = event.type.icon(),
+                    imageVector = EventCategories.icon(event.categoryId),
                     contentDescription = null,
                     modifier = Modifier.size(24.dp),
                     tint = if (isOwnEvent) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onPrimaryContainer

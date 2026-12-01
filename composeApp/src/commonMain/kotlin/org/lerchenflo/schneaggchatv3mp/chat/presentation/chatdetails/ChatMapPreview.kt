@@ -7,7 +7,6 @@ import androidx.compose.ui.unit.dp
 import org.jetbrains.compose.resources.stringResource
 import org.lerchenflo.schneaggchatv3mp.chat.domain.User
 import org.lerchenflo.schneaggchatv3mp.events.domain.Event
-import org.lerchenflo.schneaggchatv3mp.events.domain.icon
 import org.lerchenflo.schneaggchatv3mp.schneaggmap.domain.LatLong
 import org.lerchenflo.schneaggchatv3mp.sharedUi.map.EventMarkerLayer
 import org.lerchenflo.schneaggchatv3mp.sharedUi.map.StaticMapPreview
@@ -16,6 +15,7 @@ import org.lerchenflo.schneaggchatv3mp.sharedUi.map.rememberUserMarkers
 import org.lerchenflo.schneaggchatv3mp.sharedUi.map.toPosition
 import schneaggchatv3mp.composeapp.generated.resources.Res
 import schneaggchatv3mp.composeapp.generated.resources.chat_details_show_on_map
+import org.lerchenflo.schneaggchatv3mp.events.domain.EventCategories
 
 /** What the map preview of the chat details shows. */
 data class ChatMapPreviewState(
@@ -59,7 +59,7 @@ fun ChatMapPreview(
             EventMarkerLayer(
                 eventId = event.id,
                 position = location.toPosition(),
-                icon = event.type.icon(),
+                icon = EventCategories.icon(event.categoryId),
                 isJoined = preview.isEventJoined,
             )
         }

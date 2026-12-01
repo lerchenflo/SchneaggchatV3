@@ -8,7 +8,7 @@ import org.lerchenflo.schneaggchatv3mp.events.domain.Event
 fun EventResponse.toEvent(): Event = Event(
     id = id,
     creatorId = creatorId,
-    type = type,
+    categoryId = categoryId,
     title = title,
     description = description,
     groupId = groupId,

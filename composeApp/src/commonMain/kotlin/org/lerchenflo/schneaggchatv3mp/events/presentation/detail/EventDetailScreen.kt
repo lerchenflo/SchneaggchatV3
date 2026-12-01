@@ -58,10 +58,8 @@ import org.lerchenflo.schneaggchatv3mp.chat.domain.UserIdentity
 import org.lerchenflo.schneaggchatv3mp.events.domain.Event
 import org.lerchenflo.schneaggchatv3mp.events.domain.EventParticipationStatus
 import org.lerchenflo.schneaggchatv3mp.events.domain.goingUserIds
-import org.lerchenflo.schneaggchatv3mp.events.domain.icon
 import org.lerchenflo.schneaggchatv3mp.events.domain.isFree
 import org.lerchenflo.schneaggchatv3mp.events.domain.isFullFor
-import org.lerchenflo.schneaggchatv3mp.events.domain.labelRes
 import org.lerchenflo.schneaggchatv3mp.events.presentation.uielements.EventParticipationOverview
 import org.lerchenflo.schneaggchatv3mp.events.presentation.uielements.EventUserAvatar
 import org.lerchenflo.schneaggchatv3mp.events.presentation.uielements.entryFeeText
@@ -90,6 +88,10 @@ import schneaggchatv3mp.composeapp.generated.resources.event_show_on_map
 import schneaggchatv3mp.composeapp.generated.resources.event_starts_label
 import schneaggchatv3mp.composeapp.generated.resources.event_you_are_going
 import schneaggchatv3mp.composeapp.generated.resources.open_chat
+import org.lerchenflo.schneaggchatv3mp.events.domain.EventCategories
+import org.lerchenflo.schneaggchatv3mp.sharedUi.text.currentAppLanguage
+import org.lerchenflo.schneaggchatv3mp.events.domain.labelRes
+import org.lerchenflo.schneaggchatv3mp.events.domain.icon
 
 private const val DATE_FORMAT = "dd.MM.yyyy HH:mm"
 
@@ -181,7 +183,7 @@ private fun EventDetailContent(
                 .background(MaterialTheme.colorScheme.primaryContainer, RoundedCornerShape(20.dp))
         ) {
             Icon(
-                imageVector = event.type.icon(),
+                imageVector = EventCategories.icon(event.categoryId),
                 // The type is read out by the type row below
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.onPrimaryContainer,
@@ -201,7 +203,10 @@ private fun EventDetailContent(
     )
 
     Spacer(modifier = Modifier.height(12.dp))
-    EventInfoRow(icon = event.type.icon(), text = stringResource(event.type.labelRes()))
+    EventInfoRow(
+        icon = EventCategories.icon(event.categoryId),
+        text = state.category?.names?.nameFor(currentAppLanguage()) ?: event.categoryId
+    )
     Spacer(modifier = Modifier.height(8.dp))
     EventInfoRow(icon = event.visibility.icon(), text = stringResource(event.visibility.labelRes()))
     event.maxUsers?.let { maxUsers ->
@@ -244,7 +249,7 @@ private fun EventDetailContent(
             EventMarkerLayer(
                 eventId = event.id,
                 position = location.toPosition(),
-                icon = event.type.icon(),
+                icon = EventCategories.icon(event.categoryId),
                 isJoined = state.ownStatus == EventParticipationStatus.ACCEPTED,
             )
         }

@@ -14,20 +14,19 @@ import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
-import org.lerchenflo.schneaggchatv3mp.events.domain.EventType
-import org.lerchenflo.schneaggchatv3mp.events.domain.icon
+import org.lerchenflo.schneaggchatv3mp.events.domain.EventCategories
 
 /**
- * Renders [type]'s Material icon onto a filled disc, so it can be sent as an event's group
+ * Renders the Material icon of the category [categoryId] onto a filled disc, so it can be sent as an event's group
  * profile picture at creation time - there is no dedicated artwork per event type.
  */
 @Composable
-fun rememberEventTypeIconBitmap(type: EventType, sizePx: Int = 512): ImageBitmap {
-    val painter = rememberVectorPainter(type.icon())
+fun rememberEventTypeIconBitmap(categoryId: String, sizePx: Int = 512): ImageBitmap {
+    val painter = rememberVectorPainter(EventCategories.icon(categoryId))
     val background = MaterialTheme.colorScheme.primaryContainer
     val tint = MaterialTheme.colorScheme.onPrimaryContainer
 
-    return remember(type, background, tint, sizePx) {
+    return remember(categoryId, background, tint, sizePx) {
         val bitmap = ImageBitmap(sizePx, sizePx, ImageBitmapConfig.Argb8888, hasAlpha = true)
         val size = Size(sizePx.toFloat(), sizePx.toFloat())
         val iconSize = size * 0.6f

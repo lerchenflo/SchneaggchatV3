@@ -11,7 +11,8 @@ data class Event(
     val id: String,
     val creatorId: String,
 
-    val type: EventType,
+    /** A catalog category with forEvents (see [EventCategories]). */
+    val categoryId: String,
 
     val title: String,
     val description: String,
@@ -98,7 +99,7 @@ fun newEvent(creatorId: String, location: LatLong? = null): Event {
     return Event(
         id = "",
         creatorId = creatorId,
-        type = EventType.OTHER,
+        categoryId = EventCategories.DEFAULT_ID,
         title = "",
         description = "",
         groupId = null,

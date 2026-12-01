@@ -7,7 +7,6 @@ import org.lerchenflo.schneaggchatv3mp.chat.domain.PollMessage
 import org.lerchenflo.schneaggchatv3mp.chat.domain.Reaction
 import org.lerchenflo.schneaggchatv3mp.chat.domain.SystemEventMessage
 import org.lerchenflo.schneaggchatv3mp.events.domain.EventParticipation
-import org.lerchenflo.schneaggchatv3mp.events.domain.EventType
 import org.lerchenflo.schneaggchatv3mp.events.domain.EventVisibility
 import org.lerchenflo.schneaggchatv3mp.events.domain.GroupDeleteDelay
 import org.lerchenflo.schneaggchatv3mp.groupextensions.domain.ExtensionOwnerType
@@ -135,13 +134,6 @@ class RoomTypeConverters {
     @TypeConverter
     fun stringToLatLong(value: String?): LatLong? =
         value?.let { json.decodeFromString(LatLong.serializer(), it) }
-
-    @TypeConverter
-    fun eventTypeToString(type: EventType): String = type.name
-
-    @TypeConverter
-    fun stringToEventType(value: String): EventType =
-        runCatching { EventType.valueOf(value) }.getOrDefault(EventType.OTHER)
 
     @TypeConverter
     fun eventVisibilityToString(visibility: EventVisibility): String = visibility.name

@@ -9,7 +9,6 @@ import org.lerchenflo.schneaggchatv3mp.app.domain.EmptyDataResult
 import org.lerchenflo.schneaggchatv3mp.events.domain.Event
 import org.lerchenflo.schneaggchatv3mp.events.domain.EventParticipationStatus
 import org.lerchenflo.schneaggchatv3mp.events.domain.EventRepository
-import org.lerchenflo.schneaggchatv3mp.events.domain.EventType
 import org.lerchenflo.schneaggchatv3mp.events.domain.EventVisibility
 import org.lerchenflo.schneaggchatv3mp.events.domain.GroupDeleteDelay
 import org.lerchenflo.schneaggchatv3mp.schneaggmap.domain.LatLong
@@ -52,7 +51,7 @@ class FakeEventRepository : EventRepository {
 
     override suspend fun upsertEvent(
         eventId: String?,
-        type: EventType,
+        categoryId: String,
         title: String,
         description: String,
         createGroup: Boolean,

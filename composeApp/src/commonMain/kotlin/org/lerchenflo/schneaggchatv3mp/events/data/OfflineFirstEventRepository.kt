@@ -22,7 +22,6 @@ import org.lerchenflo.schneaggchatv3mp.events.data.remote.dto.toEvent
 import org.lerchenflo.schneaggchatv3mp.events.domain.Event
 import org.lerchenflo.schneaggchatv3mp.events.domain.EventParticipationStatus
 import org.lerchenflo.schneaggchatv3mp.events.domain.EventRepository
-import org.lerchenflo.schneaggchatv3mp.events.domain.EventType
 import org.lerchenflo.schneaggchatv3mp.events.domain.EventVisibility
 import org.lerchenflo.schneaggchatv3mp.events.domain.GroupDeleteDelay
 import org.lerchenflo.schneaggchatv3mp.events.domain.groupIds
@@ -80,7 +79,7 @@ class OfflineFirstEventRepository(
 
     override suspend fun upsertEvent(
         eventId: String?,
-        type: EventType,
+        categoryId: String,
         title: String,
         description: String,
         createGroup: Boolean,
@@ -99,7 +98,7 @@ class OfflineFirstEventRepository(
         eventRemoteDataSource.upsertEvent(
             EventRequest(
                 eventId = eventId,
-                type = type,
+                categoryId = categoryId,
                 title = title,
                 description = description,
                 location = location,

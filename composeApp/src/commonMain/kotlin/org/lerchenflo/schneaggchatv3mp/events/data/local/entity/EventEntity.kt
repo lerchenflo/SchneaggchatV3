@@ -4,7 +4,6 @@ import androidx.room.Entity
 import androidx.room.Index
 import androidx.room.PrimaryKey
 import org.lerchenflo.schneaggchatv3mp.events.domain.EventParticipation
-import org.lerchenflo.schneaggchatv3mp.events.domain.EventType
 import org.lerchenflo.schneaggchatv3mp.events.domain.EventVisibility
 import org.lerchenflo.schneaggchatv3mp.events.domain.GroupDeleteDelay
 import org.lerchenflo.schneaggchatv3mp.schneaggmap.domain.LatLong
@@ -16,7 +15,7 @@ import org.lerchenflo.schneaggchatv3mp.schneaggmap.domain.LatLong
 data class EventEntity(
     @PrimaryKey val id: String,
     val creatorId: String,
-    val type: EventType,
+    val categoryId: String,
     val title: String,
     val description: String,
     val groupId: String?,

@@ -27,7 +27,6 @@ import org.jetbrains.compose.resources.imageResource
 import org.koin.compose.koinInject
 import org.lerchenflo.schneaggchatv3mp.chat.domain.User
 import org.lerchenflo.schneaggchatv3mp.chat.domain.UserLocation
-import org.lerchenflo.schneaggchatv3mp.events.domain.icon
 import org.lerchenflo.schneaggchatv3mp.schneaggmap.domain.LocationType
 import org.lerchenflo.schneaggchatv3mp.schneaggmap.domain.LocationType.entries
 import org.lerchenflo.schneaggchatv3mp.schneaggmap.domain.MapLayersData
@@ -72,6 +71,7 @@ import schneaggchatv3mp.composeapp.generated.resources.icon_beer
 import schneaggchatv3mp.composeapp.generated.resources.icon_nutzer
 import kotlin.math.roundToInt
 import kotlin.time.Clock
+import org.lerchenflo.schneaggchatv3mp.events.domain.EventCategories
 
 //Radius, in dp, within which nearby friends get merged into one marker - converted to meters via
 //the camera's current scale so it stays a constant on-screen size regardless of zoom level.
@@ -559,7 +559,7 @@ fun MapContentLayers(
     }
 
     //Show events with a location set, gated by the "Events" toggle in the filter dropdown.
-    //Each pin uses the same icon as the event's type (see EventType.icon()).
+    //Each pin uses the same icon as the event's type (see EventCategories.icon).
     //Joined events are drawn in the primary color, all others in the error color.
     if (data.eventsWithLocation.isNotEmpty() && display.showEvents) {
         data.eventsWithLocation.forEach { event ->
@@ -567,7 +567,7 @@ fun MapContentLayers(
             EventMarkerLayer(
                 eventId = event.id,
                 position = Position(longitude = location.long, latitude = location.lat),
-                icon = event.type.icon(),
+                icon = EventCategories.icon(event.categoryId),
                 isJoined = event.id in data.joinedEventIds,
                 onClick = { clickedItems ->
                     if (clickedItems.isNotEmpty()) {

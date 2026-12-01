@@ -31,6 +31,7 @@ import org.lerchenflo.schneaggchatv3mp.events.domain.shownUserIds
 import org.lerchenflo.schneaggchatv3mp.settings.domain.SettingsRepository
 import org.lerchenflo.schneaggchatv3mp.utilities.device.ShareUtils
 import kotlin.time.Clock
+import org.lerchenflo.schneaggchatv3mp.hobbies.domain.HobbyRepository
 
 /** One event, for guests and its creator. Everything comes from the local store and follows it live. */
 class EventDetailViewModel(
@@ -43,6 +44,7 @@ class EventDetailViewModel(
     private val shareUtils: ShareUtils,
     private val navigator: Navigator,
     private val errorChannel: ErrorChannel,
+    private val hobbyRepository: HobbyRepository,
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(EventDetailState())
@@ -86,6 +88,11 @@ class EventDetailViewModel(
     init {
         viewModelScope.launch {
             ownUserIdFlow.collect { ownId -> _state.update { it.copy(ownUserId = ownId) } }
+        }
+        viewModelScope.launch {
+            combine(eventFlow, hobbyRepository.getAllHobbiesFlow()) { event, catalog ->
+                event?.let { catalog.firstOrNull { entry -> entry.id == it.categoryId } }
+            }.collect { category -> _state.update { it.copy(category = category) } }
         }
         // Opening the event is what marks it seen, once. A failed call is silent: the server
         // ignores a repeated SEEN, so the next opening just tries again.

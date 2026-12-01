@@ -608,6 +608,7 @@ val sharedmodule = module{
             shareUtils = get(),
             navigator = get(),
             errorChannel = get(),
+            hobbyRepository = get(),
         )
     }
 
@@ -622,6 +623,7 @@ val sharedmodule = module{
             groupRepository = get(),
             settingsRepository = get(),
             pictureManager = get(),
+            hobbyRepository = get(),
             initialEntryId = initialEntryId,
             initialEntry = initialEntry
         )

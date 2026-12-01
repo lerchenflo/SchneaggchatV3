@@ -2,7 +2,6 @@ package org.lerchenflo.schneaggchatv3mp.datasource.network.dto
 
 import kotlinx.serialization.Serializable
 import org.lerchenflo.schneaggchatv3mp.events.domain.EventParticipation
-import org.lerchenflo.schneaggchatv3mp.events.domain.EventType
 import org.lerchenflo.schneaggchatv3mp.events.domain.EventVisibility
 import org.lerchenflo.schneaggchatv3mp.events.domain.GroupDeleteDelay
 import org.lerchenflo.schneaggchatv3mp.schneaggmap.domain.LatLong
@@ -11,7 +10,7 @@ import org.lerchenflo.schneaggchatv3mp.schneaggmap.domain.LatLong
 data class EventResponse(
     val id: String,
     val creatorId: String,
-    val type: EventType,
+    val categoryId: String,
     val title: String,
     val description: String,
     val groupId: String?,

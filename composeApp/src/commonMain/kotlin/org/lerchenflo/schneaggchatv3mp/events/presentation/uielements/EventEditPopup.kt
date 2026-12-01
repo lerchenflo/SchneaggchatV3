@@ -61,14 +61,11 @@ import org.lerchenflo.schneaggchatv3mp.chat.domain.toChatListItem
 import org.lerchenflo.schneaggchatv3mp.events.domain.EVENT_TITLE_MAX_LENGTH
 import org.lerchenflo.schneaggchatv3mp.events.domain.Event
 import org.lerchenflo.schneaggchatv3mp.events.domain.EventTitleError
-import org.lerchenflo.schneaggchatv3mp.events.domain.EventType
 import org.lerchenflo.schneaggchatv3mp.events.domain.EventVisibility
 import org.lerchenflo.schneaggchatv3mp.events.domain.GroupDeleteDelay
 import org.lerchenflo.schneaggchatv3mp.events.domain.defaultMembersCanAdd
-import org.lerchenflo.schneaggchatv3mp.events.domain.icon
 import org.lerchenflo.schneaggchatv3mp.events.domain.isFree
 import org.lerchenflo.schneaggchatv3mp.events.domain.isValidEntryFee
-import org.lerchenflo.schneaggchatv3mp.events.domain.labelRes
 import org.lerchenflo.schneaggchatv3mp.events.domain.validateEventTitle
 import org.lerchenflo.schneaggchatv3mp.settings.presentation.uiElements.SettingsSwitch
 import org.lerchenflo.schneaggchatv3mp.sharedUi.buttons.NormalButton
@@ -113,6 +110,11 @@ import schneaggchatv3mp.composeapp.generated.resources.save
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
+import org.lerchenflo.schneaggchatv3mp.events.domain.EventCategories
+import org.lerchenflo.schneaggchatv3mp.hobbies.domain.Hobby
+import org.lerchenflo.schneaggchatv3mp.sharedUi.text.currentAppLanguage
+import org.lerchenflo.schneaggchatv3mp.events.domain.icon
+import org.lerchenflo.schneaggchatv3mp.events.domain.labelRes
 
 //Keep in sync with the server-side limit in ValidationUtils.validateEventMaxUsers (schneaggchatv3server)
 private const val EVENT_MAX_USERS_LIMIT = 1000
@@ -133,6 +135,8 @@ fun EventEditPopup(
     onDelete: (deleteGroup: Boolean, deleteEvent: Boolean) -> Unit = { _, _ -> },
     isSaving: Boolean = false,
     mapStyleUrl: String? = null,
+    /** Catalog categories with forEvents, in picker order ([EventCategories.sorted]). */
+    eventCategories: List<Hobby> = emptyList(),
     modifier: Modifier = Modifier
 ) {
 
@@ -150,8 +154,9 @@ fun EventEditPopup(
 
     // Only a brand-new event's group gets created with this picture - an edit must not
     // overwrite a group picture the members may have set manually since.
+    val language = currentAppLanguage()
     val isNewEvent = event.id == ""
-    val typeIconBitmap = if (isNewEvent) rememberEventTypeIconBitmap(currentEvent.type) else null
+    val typeIconBitmap = if (isNewEvent) rememberEventTypeIconBitmap(currentEvent.categoryId) else null
 
     // Only shown while the event has no group yet. Defaults to on for a brand-new event (matches
     // the previous always-create-a-group behavior) and off for an existing event that was
@@ -319,13 +324,14 @@ fun EventEditPopup(
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Icon(
-                            imageVector = currentEvent.type.icon(),
+                            imageVector = EventCategories.icon(currentEvent.categoryId),
                             contentDescription = null,
                             modifier = Modifier.size(18.dp)
                         )
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
-                            text = stringResource(currentEvent.type.labelRes()),
+                            text = eventCategories.firstOrNull { it.id == currentEvent.categoryId }?.names?.nameFor(language)
+                                ?: currentEvent.categoryId,
                             modifier = Modifier.weight(1f)
                         )
                         Icon(
@@ -339,26 +345,26 @@ fun EventEditPopup(
                         expanded = typeDropdownExpanded,
                         onDismissRequest = { typeDropdownExpanded = false }
                     ) {
-                        EventType.entries.forEach { entry ->
-                            val isSelected = entry == currentEvent.type
+                        eventCategories.forEach { entry ->
+                            val isSelected = entry.id == currentEvent.categoryId
                             val tint = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
                             DropdownMenuItem(
                                 leadingIcon = {
                                     Icon(
-                                        imageVector = entry.icon(),
+                                        imageVector = EventCategories.icon(entry.id),
                                         contentDescription = null,
                                         tint = tint
                                     )
                                 },
                                 text = {
                                     Text(
-                                        text = stringResource(entry.labelRes()),
+                                        text = entry.names.nameFor(language),
                                         color = tint,
                                         style = MaterialTheme.typography.bodyMedium
                                     )
                                 },
                                 onClick = {
-                                    currentEvent = currentEvent.copy(type = entry)
+                                    currentEvent = currentEvent.copy(categoryId = entry.id)
                                     typeDropdownExpanded = false
                                 }
                             )
@@ -422,7 +428,7 @@ fun EventEditPopup(
                             EventMarkerLayer(
                                 eventId = currentEvent.id,
                                 position = location.toPosition(),
-                                icon = currentEvent.type.icon(),
+                                icon = EventCategories.icon(currentEvent.categoryId),
                                 isJoined = true,
                             )
                         }
@@ -951,7 +957,7 @@ private fun EventEditPopupPreview() {
             event = Event(
                 id = "",
                 creatorId = "",
-                type = EventType.OTHER,
+                categoryId = EventCategories.DEFAULT_ID,
                 title = "Lets go shopping",
                 description = "bla bla bla",
                 groupId = null,

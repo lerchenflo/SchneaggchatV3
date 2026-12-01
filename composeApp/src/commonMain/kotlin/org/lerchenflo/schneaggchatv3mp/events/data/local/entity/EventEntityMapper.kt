@@ -5,7 +5,7 @@ import org.lerchenflo.schneaggchatv3mp.events.domain.Event
 fun Event.toEntity(): EventEntity = EventEntity(
     id = id,
     creatorId = creatorId,
-    type = type,
+    categoryId = categoryId,
     title = title,
     description = description,
     groupId = groupId,
@@ -27,7 +27,7 @@ fun Event.toEntity(): EventEntity = EventEntity(
 fun EventEntity.toEvent(): Event = Event(
     id = id,
     creatorId = creatorId,
-    type = type,
+    categoryId = categoryId,
     title = title,
     description = description,
     groupId = groupId,

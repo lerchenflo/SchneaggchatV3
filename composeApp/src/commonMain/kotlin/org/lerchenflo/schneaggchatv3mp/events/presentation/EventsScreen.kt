@@ -245,6 +245,7 @@ fun EventsScreen(
                     onDelete = { deleteGroup, deleteEvent -> onAction(EventsAction.OnDeleteEvent(event = selectedEvent, deleteGroup = deleteGroup, deleteEvent = deleteEvent)) },
                     isSaving = state.isSavingEvent,
                     mapStyleUrl = state.mapStyleUrl,
+                    eventCategories = state.eventCategories,
                 )
             }
         }

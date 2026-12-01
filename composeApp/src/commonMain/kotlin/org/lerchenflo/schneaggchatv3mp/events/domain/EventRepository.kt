@@ -26,7 +26,7 @@ interface EventRepository {
     /** Creates ([eventId] null) or updates an event. */
     suspend fun upsertEvent(
         eventId: String?,
-        type: EventType,
+        categoryId: String,
         title: String,
         description: String,
         createGroup: Boolean,

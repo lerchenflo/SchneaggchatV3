@@ -54,6 +54,8 @@ import schneaggchatv3mp.composeapp.generated.resources.event_and_group_created
 import schneaggchatv3mp.composeapp.generated.resources.event_created
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.milliseconds
+import org.lerchenflo.schneaggchatv3mp.hobbies.domain.HobbyRepository
+import org.lerchenflo.schneaggchatv3mp.events.domain.EventCategories
 
 class EventsViewModel(
     private val errorChannel: ErrorChannel,
@@ -65,6 +67,7 @@ class EventsViewModel(
     private val groupRepository: GroupRepository,
     private val settingsRepository: SettingsRepository,
     private val pictureManager: PictureManager,
+    private val hobbyRepository: HobbyRepository,
 
     private val initialEntryId: String? = null,
     private val initialEntry: Event? = null
@@ -206,7 +209,7 @@ class EventsViewModel(
 
                         val saved = eventRepository.upsertEvent(
                             eventId = eventid,
-                            type = event.type,
+                            categoryId = event.categoryId,
                             title = event.title,
                             description = event.description,
                             createGroup = action.createGroup,
@@ -325,6 +328,11 @@ class EventsViewModel(
         eventRepository.setEventParticipation(eventId, status).reportErrorTo(errorChannel).isSuccess
 
     init {
+        viewModelScope.launch {
+            hobbyRepository.getAllHobbiesFlow().collect { catalog ->
+                _state.update { it.copy(eventCategories = EventCategories.sorted(catalog)) }
+            }
+        }
         viewModelScope.launch {
             if (initialEntryId != null) {
                 var tryCount = 0

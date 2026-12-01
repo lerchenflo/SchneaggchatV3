@@ -4,7 +4,6 @@ import kotlinx.serialization.Serializable
 import org.lerchenflo.schneaggchatv3mp.datasource.network.dto.EventResponse
 import org.lerchenflo.schneaggchatv3mp.datasource.network.dto.GroupResponse
 import org.lerchenflo.schneaggchatv3mp.events.domain.EventParticipationStatus
-import org.lerchenflo.schneaggchatv3mp.events.domain.EventType
 import org.lerchenflo.schneaggchatv3mp.events.domain.EventVisibility
 import org.lerchenflo.schneaggchatv3mp.events.domain.GroupDeleteDelay
 import org.lerchenflo.schneaggchatv3mp.schneaggmap.domain.LatLong
@@ -36,7 +35,7 @@ data class EventJoinResponse(
 @Serializable
 data class EventRequest(
     val eventId: String?,
-    val type: EventType,
+    val categoryId: String,
     val title: String,
     val description: String,
     val location: LatLong?,

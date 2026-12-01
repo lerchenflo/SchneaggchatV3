@@ -26,7 +26,7 @@ CMP Multiplatform Chat - App für Android, iOS und Desktop
 
 #### Features
 - Extensions: Gemeinsamer Text, Tourenplaner
-- Events: Erinnerungen im Gruppenchat, Eintrittspreis, Einladen für alle, In Maps öffnen
+- Events: Erinnerungen im Gruppenchat, Eintrittspreis, Einladen für alle, In Maps öffnen, neue Kategorien
 - Chat: Links zu Feedback und Einstellungen, Platzhalter für fehlende Medien, Bilder in voller Qualität, Fotos in der Galerie, ältere Medien per Tippen laden
 - Chatdetails: Neues Design, ⋮-Menü, Gruppeneinstellungen, Mitglieder dürfen einladen
 - Erwähnungen: Hervorgehoben, @-Badge in der Chatliste, Fehler behoben
