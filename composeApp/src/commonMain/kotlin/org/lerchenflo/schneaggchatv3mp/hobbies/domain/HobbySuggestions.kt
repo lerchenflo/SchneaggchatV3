@@ -62,3 +62,17 @@ fun hobbyCategories(catalog: List<Hobby>, language: LanguageSetting): List<Hobby
     catalog
         .filter { it.isCategory && it.forHobbies == true }
         .sortedBy { it.names.nameFor(language).lowercase() }
+
+/**
+ * True when a hobby already has [name] in any of its languages (case-insensitive), the same check
+ * the server makes before it creates one: "Add X" is offered only when this is false.
+ */
+fun hasHobbyNamed(catalog: List<Hobby>, name: String): Boolean {
+    val wanted = name.trim().lowercase()
+    if (wanted.isEmpty()) return false
+    return catalog.any { hobby ->
+        !hobby.isCategory && with(hobby.names) {
+            listOfNotNull(english, german, italian, vori).any { it.lowercase() == wanted }
+        }
+    }
+}

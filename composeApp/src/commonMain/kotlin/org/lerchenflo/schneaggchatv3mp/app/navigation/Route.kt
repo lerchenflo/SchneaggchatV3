@@ -108,6 +108,10 @@ sealed interface Route : NavKey {
     @Serializable
     data object UserSettings: Route
 
+    /** Editing the own hobbies, opened from the user settings. */
+    @Serializable
+    data object MyHobbies: Route
+
     @Serializable
     data object PrivacyAndSecuritySettings: Route
 

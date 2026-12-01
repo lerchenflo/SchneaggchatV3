@@ -2664,4 +2664,5 @@
     <string name="hobby_has_note">Has a note</string>
     <string name="hobby_badges_show_all">Show all %1$d hobbies</string>
     <string name="hobby_list_title">Hobbies</string>
+    <string name="hobby_removed">“%1$s” removed</string>
 </resources>

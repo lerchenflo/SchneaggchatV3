@@ -183,6 +183,7 @@ import org.lerchenflo.schneaggchatv3mp.tools.presentation.fingerpicker.FingerPic
 import org.lerchenflo.schneaggchatv3mp.tools.presentation.fuelcalculator.FuelCalculatorViewModel
 import org.lerchenflo.schneaggchatv3mp.utilities.device.AppVersion
 import org.lerchenflo.schneaggchatv3mp.utilities.device.LanguageService
+import org.lerchenflo.schneaggchatv3mp.hobbies.presentation.myhobbies.MyHobbiesViewModel
 
 enum class HTTPCLIENTTYPE {
     AUTHENTICATED,
@@ -416,6 +417,7 @@ val sharedmodule = module{
 
 
     viewModelOf(::BirthdaysViewModel)
+    viewModelOf(::MyHobbiesViewModel)
 
     viewModelOf(::NewChatViewModel)
 
