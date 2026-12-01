@@ -34,6 +34,13 @@ data class UserHobbyDto(
     val favourite: Boolean = false,
 )
 
+/** Reply of `GET /hobbies/user/{id}`: empty when the user has none, or hides them from the viewer. */
+@Serializable
+data class UserHobbiesResponse(
+    val userId: String,
+    val hobbies: List<UserHobbyDto> = emptyList(),
+)
+
 /** A removed catalog entry. [mergedIntoId] is set when an admin merged it into another one. */
 @Serializable
 data class DeletedHobbyResponse(

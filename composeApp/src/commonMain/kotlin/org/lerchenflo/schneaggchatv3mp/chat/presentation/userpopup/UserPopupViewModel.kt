@@ -24,6 +24,15 @@ import org.lerchenflo.schneaggchatv3mp.utilities.device.ShareUtils
 import org.lerchenflo.schneaggchatv3mp.utilities.ui.SnackbarManager
 import schneaggchatv3mp.composeapp.generated.resources.Res
 import schneaggchatv3mp.composeapp.generated.resources.friend_request_sent
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.launchIn
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onEach
+import org.lerchenflo.schneaggchatv3mp.app.domain.getOrNull
+import org.lerchenflo.schneaggchatv3mp.hobbies.domain.HobbyRepository
+import org.lerchenflo.schneaggchatv3mp.hobbies.domain.UserHobby
+import org.lerchenflo.schneaggchatv3mp.hobbies.domain.profileHobbiesFlow
 
 /**
  * The popup for one user ([Route.UserPopup]), like WhatsApp's: a friend gets Message, Call (with
@@ -34,6 +43,7 @@ class UserPopupViewModel(
     private val route: Route.UserPopup,
     private val userRepository: UserRepository,
     private val userIdentityRepository: UserIdentityRepository,
+    private val hobbyRepository: HobbyRepository,
     private val navigator: Navigator,
     private val errorChannel: ErrorChannel,
     private val applicationScope: ApplicationScope,
@@ -71,6 +81,7 @@ class UserPopupViewModel(
             UserPopupAction.OnInfoClick -> openInsteadOfPopup(Route.ChatDetails(chatId = route.userId, isGroup = false))
             UserPopupAction.OnCallClick -> state.value.phoneNumber?.let { shareUtils.openPhoneDialer(it) }
             UserPopupAction.OnDismissClick -> viewModelScope.launch { navigator.navigateBack() }
+            UserPopupAction.OnShowAllHobbiesClick -> _state.update { it.copy(showAllHobbies = true) }
         }
     }
 
@@ -95,8 +106,32 @@ class UserPopupViewModel(
             }
 
             // Blocked: nothing to offer
-            else -> navigator.navigateBack()
+            else -> {
+                navigator.navigateBack()
+                return
+            }
         }
+        observeHobbies(ownId = ownId, storedLocally = user != null)
+    }
+
+    /**
+     * The user's hobbies, shared ones marked against the own user's. A user this device stores
+     * comes with the user sync; anyone else is fetched once. A failed fetch only leaves the
+     * hobbies out: they are an extra here, not worth an error popup.
+     */
+    private fun observeHobbies(ownId: String, storedLocally: Boolean) {
+        val userHobbies: Flow<List<UserHobby>> = if (storedLocally) {
+            userRepository.getUserByIdFlow(route.userId).map { it?.hobbies.orEmpty() }
+        } else {
+            flow { emit(hobbyRepository.fetchUserHobbies(route.userId).getOrNull().orEmpty()) }
+        }
+        profileHobbiesFlow(
+            userHobbies = userHobbies,
+            viewerHobbies = userRepository.getUserByIdFlow(ownId).map { it?.hobbies.orEmpty() },
+            catalog = hobbyRepository.getAllHobbiesFlow(),
+        )
+            .onEach { hobbies -> _state.update { it.copy(hobbies = hobbies) } }
+            .launchIn(viewModelScope)
     }
 
     /** Replaces the popup with [destination], so back goes to where the popup was opened. */

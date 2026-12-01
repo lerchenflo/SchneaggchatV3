@@ -13,6 +13,10 @@ import org.lerchenflo.schneaggchatv3mp.hobbies.data.remote.HobbyRemoteDataSource
 import org.lerchenflo.schneaggchatv3mp.hobbies.data.remote.dto.toHobby
 import org.lerchenflo.schneaggchatv3mp.hobbies.domain.Hobby
 import org.lerchenflo.schneaggchatv3mp.hobbies.domain.HobbyRepository
+import org.lerchenflo.schneaggchatv3mp.app.domain.DataError
+import org.lerchenflo.schneaggchatv3mp.app.domain.map
+import org.lerchenflo.schneaggchatv3mp.hobbies.data.remote.dto.toUserHobby
+import org.lerchenflo.schneaggchatv3mp.hobbies.domain.UserHobby
 
 class OfflineFirstHobbyRepository(
     private val hobbyLocalDataSource: HobbyLocalDataSource,
@@ -60,6 +64,10 @@ class OfflineFirstHobbyRepository(
             }
         }
     }
+
+    override suspend fun fetchUserHobbies(userId: String): DataResult<List<UserHobby>, DataError> =
+        hobbyRemoteDataSource.getUserHobbies(userId).trackConnectivity()
+            .map { response -> response.hobbies.map { it.toUserHobby() } }
 
     override suspend fun syncCatalogIfOutdated(newVersion: Long) {
         val storedVersion = preferenceManager.getHobbyCatalogVersion() ?: 0L

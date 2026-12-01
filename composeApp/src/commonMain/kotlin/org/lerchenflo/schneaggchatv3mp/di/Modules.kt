@@ -479,6 +479,7 @@ val sharedmodule = module{
             route = route,
             userRepository = get(),
             userIdentityRepository = get(),
+            hobbyRepository = get(),
             navigator = get(),
             errorChannel = get(),
             applicationScope = get(),

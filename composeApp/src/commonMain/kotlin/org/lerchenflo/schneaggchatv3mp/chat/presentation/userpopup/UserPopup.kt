@@ -58,6 +58,13 @@ import schneaggchatv3mp.composeapp.generated.resources.unknown_user_request_rece
 import schneaggchatv3mp.composeapp.generated.resources.unknown_user_request_sent
 import schneaggchatv3mp.composeapp.generated.resources.user_popup_info
 import schneaggchatv3mp.composeapp.generated.resources.user_popup_message
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import org.lerchenflo.schneaggchatv3mp.sharedUi.badges.HobbyBadge
+import org.lerchenflo.schneaggchatv3mp.sharedUi.badges.MoreHobbiesBadge
 
 /** Share of the avatar the placeholder figure stays away from each edge. */
 private const val PLACEHOLDER_INSET = 0.15f
@@ -111,6 +118,11 @@ fun UserPopup(
             )
         }
 
+        if (state.visibleHobbies.isNotEmpty()) {
+            Spacer(modifier = Modifier.height(12.dp))
+            UserPopupHobbies(state = state, onAction = onAction)
+        }
+
         requestStateText(state.requestState)?.let { text ->
             Spacer(modifier = Modifier.height(8.dp))
             Text(
@@ -129,6 +141,32 @@ fun UserPopup(
         if (state.isFriend) {
             Spacer(modifier = Modifier.height(16.dp))
             InfoRow(onClick = { onAction(UserPopupAction.OnInfoClick) })
+        }
+    }
+}
+
+/** The user's hobby badges: the short list with "+N", or all of them (scrolling) once that was tapped. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun UserPopupHobbies(
+    state: UserPopupState,
+    onAction: (UserPopupAction) -> Unit,
+) {
+    FlowRow(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(max = 240.dp)
+            .verticalScroll(rememberScrollState()),
+        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        state.visibleHobbies.forEach { HobbyBadge(profileHobby = it) }
+        if (state.hiddenHobbyCount > 0) {
+            MoreHobbiesBadge(
+                moreCount = state.hiddenHobbyCount,
+                totalCount = state.hobbies.all.size,
+                onClick = { onAction(UserPopupAction.OnShowAllHobbiesClick) }
+            )
         }
     }
 }
