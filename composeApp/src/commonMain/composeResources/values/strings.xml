@@ -2665,6 +2665,10 @@
     <string name="hobby_badges_show_all">Show all %1$d hobbies</string>
     <string name="hobby_list_title">Hobbies</string>
     <string name="hobby_removed">“%1$s” removed</string>
+    <string name="hobby_visibility">Who sees my hobbies</string>
+    <string name="hobby_visibility_info">Your hobbies with their level and note. Hidden from someone, you also don't show up in their hobby search.</string>
+    <string name="hobby_event_push">Events for my hobbies</string>
+    <string name="hobby_event_push_info">A notification when someone creates a public event for one of your hobbies</string>
     <string name="my_hobbies_title">My hobbies</string>
     <string name="my_hobbies_settings_subtext">Shown on your profile with level and note</string>
     <string name="my_hobbies_empty">No hobbies yet. Add some so others find what you have in common.</string>

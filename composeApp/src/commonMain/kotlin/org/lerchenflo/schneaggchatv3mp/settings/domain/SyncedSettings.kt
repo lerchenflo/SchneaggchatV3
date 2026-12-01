@@ -28,4 +28,6 @@ data class SyncedSettings(
     val lastContributePopupShown: Long,
     val lastDismissedAnnouncementId: Long,
     val profilePicVisibility: String,
+    val hobbyVisibility: String,
+    val hobbyEventPush: Boolean,
 )

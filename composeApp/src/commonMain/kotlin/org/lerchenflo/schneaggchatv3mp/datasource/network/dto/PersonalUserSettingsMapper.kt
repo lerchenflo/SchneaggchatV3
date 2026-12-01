@@ -18,4 +18,6 @@ fun PersonalUserSettings.toSyncedSettings(): SyncedSettings = SyncedSettings(
     lastContributePopupShown = lastContributePopupShown,
     lastDismissedAnnouncementId = lastDismissedAnnouncementId,
     profilePicVisibility = profilePicVisibility,
+    hobbyVisibility = hobbyVisibility,
+    hobbyEventPush = hobbyEventPush,
 )

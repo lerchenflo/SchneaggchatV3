@@ -138,6 +138,8 @@ class Preferencemanager(
         val LAST_CONTRIBUTE_POPUP_SHOWN = longPreferencesKey("last_contribute_popup_shown")
         val LAST_DISMISSED_ANNOUNCEMENT_ID = longPreferencesKey("last_dismissed_announcement_id")
         val PROFILE_PIC_VISIBILITY = stringPreferencesKey("profile_pic_visibility")
+        val HOBBY_VISIBILITY = stringPreferencesKey("hobby_visibility")
+        val HOBBY_EVENT_PUSH = booleanPreferencesKey("hobby_event_push")
         val ONBOARDING_SEEN = booleanPreferencesKey("onboarding_seen")
         val ONBOARDING_SEEN_TOUR_TAGS = stringSetPreferencesKey("onboarding_seen_tour_tags")
         val EVENTS_VIEW_MODE = stringPreferencesKey("events_view_mode")
@@ -314,6 +316,24 @@ class Preferencemanager(
 
     fun getProfilePicVisibilityFlow(): Flow<ProfilePicVisibility> = prefs.data.map { prefs ->
         ProfilePicVisibility.fromName(prefs[PrefsKeys.PROFILE_PIC_VISIBILITY])
+    }
+
+    // Who may see the own hobbies. Stored by enum name; only written once the server applied it
+    suspend fun saveHobbyVisibility(visibility: ProfilePicVisibility) {
+        prefs.edit { it[PrefsKeys.HOBBY_VISIBILITY] = visibility.name }
+    }
+
+    fun getHobbyVisibilityFlow(): Flow<ProfilePicVisibility> = prefs.data.map { prefs ->
+        ProfilePicVisibility.fromName(prefs[PrefsKeys.HOBBY_VISIBILITY], default = ProfilePicVisibility.HOBBIES_DEFAULT)
+    }
+
+    // Push for a new public event with one of the own hobbies
+    suspend fun saveHobbyEventPush(value: Boolean) {
+        prefs.edit { it[PrefsKeys.HOBBY_EVENT_PUSH] = value }
+    }
+
+    fun getHobbyEventPushFlow(): Flow<Boolean> = prefs.data.map { prefs ->
+        prefs[PrefsKeys.HOBBY_EVENT_PUSH] ?: true // On by default, same as the server
     }
 
     // Events tab: last selected list/day/upcoming/month view. Stored by enum name (not ordinal) so
@@ -550,6 +570,9 @@ class Preferencemanager(
             // A dismissal made offline is undone here - the announcement simply shows once more
             it[PrefsKeys.LAST_DISMISSED_ANNOUNCEMENT_ID] = settings.lastDismissedAnnouncementId
             it[PrefsKeys.PROFILE_PIC_VISIBILITY] = ProfilePicVisibility.fromName(settings.profilePicVisibility).name
+            it[PrefsKeys.HOBBY_VISIBILITY] =
+                ProfilePicVisibility.fromName(settings.hobbyVisibility, default = ProfilePicVisibility.HOBBIES_DEFAULT).name
+            it[PrefsKeys.HOBBY_EVENT_PUSH] = settings.hobbyEventPush
         }
     }
 

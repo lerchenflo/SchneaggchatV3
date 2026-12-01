@@ -66,6 +66,9 @@ class PrivacyAndSecurityViewModel(
     var profilePicVisibility by mutableStateOf(ProfilePicVisibility.DEFAULT)
         private set
 
+    var hobbyVisibility by mutableStateOf(ProfilePicVisibility.HOBBIES_DEFAULT)
+        private set
+
     init {
         viewModelScope.launch { // Global location sharing status
             val ownId = SessionCache.requireLoggedIn()?.userId ?: return@launch
@@ -79,6 +82,9 @@ class PrivacyAndSecurityViewModel(
                 }
         }
 
+        viewModelScope.launch {
+            settingsRepository.getHobbyVisibilityFlow().collect { value -> hobbyVisibility = value }
+        }
         viewModelScope.launch {
             settingsRepository.getProfilePicVisibilityFlow().collect { value ->
                 profilePicVisibility = value
@@ -121,6 +127,14 @@ class PrivacyAndSecurityViewModel(
         if (visibility == profilePicVisibility) return
         applicationScope.launchOnMain {
             settingsRepository.setProfilePicVisibility(visibility).reportErrorTo(errorChannel)
+        }
+    }
+
+    /** Saves on the server first; on failure the error popup shows and the old value stays. */
+    fun saveHobbyVisibility(visibility: ProfilePicVisibility) {
+        if (visibility == hobbyVisibility) return
+        applicationScope.launchOnMain {
+            settingsRepository.setHobbyVisibility(visibility).reportErrorTo(errorChannel)
         }
     }
 

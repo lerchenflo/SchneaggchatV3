@@ -54,6 +54,10 @@ import schneaggchatv3mp.composeapp.generated.resources.wake_fullscreen_missing
 import schneaggchatv3mp.composeapp.generated.resources.wake_fullscreen_missing_info
 import schneaggchatv3mp.composeapp.generated.resources.wake_settings
 import schneaggchatv3mp.composeapp.generated.resources.wake_settings_info
+import androidx.compose.material.icons.filled.Interests
+import org.lerchenflo.schneaggchatv3mp.settings.presentation.uiElements.SettingsSwitch
+import schneaggchatv3mp.composeapp.generated.resources.hobby_event_push
+import schneaggchatv3mp.composeapp.generated.resources.hobby_event_push_info
 
 @Composable
 fun NotificationSettings(
@@ -135,6 +139,17 @@ fun NotificationSettings(
                         )
                     }
                 }
+            )
+
+            HorizontalDivider(Modifier, DividerDefaults.Thickness, DividerDefaults.color)
+
+            // Push for a new public event with one of the own hobbies, synced because the server sends it
+            SettingsSwitch(
+                titletext = stringResource(Res.string.hobby_event_push),
+                infotext = stringResource(Res.string.hobby_event_push_info),
+                switchchecked = viewModel.hobbyEventPush,
+                onSwitchChange = { viewModel.updateHobbyEventPush(it) },
+                icon = Icons.Default.Interests
             )
 
             HorizontalDivider(Modifier, DividerDefaults.Thickness, DividerDefaults.color)

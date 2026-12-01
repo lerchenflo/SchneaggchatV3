@@ -2659,6 +2659,10 @@
     <string name="hobby_badges_show_all">Mostra tutti i %1$d hobby</string>
     <string name="hobby_list_title">Hobby</string>
     <string name="hobby_removed">“%1$s” rimosso</string>
+    <string name="hobby_visibility">Chi vede i miei hobby</string>
+    <string name="hobby_visibility_info">I tuoi hobby con livello e nota. Chi non può vederli non ti trova nemmeno nella ricerca per hobby.</string>
+    <string name="hobby_event_push">Eventi per i miei hobby</string>
+    <string name="hobby_event_push_info">Una notifica quando qualcuno crea un evento pubblico per uno dei tuoi hobby</string>
     <string name="my_hobbies_title">I miei hobby</string>
     <string name="my_hobbies_settings_subtext">Sul tuo profilo con livello e nota</string>
     <string name="my_hobbies_empty">Ancora nessun hobby. Aggiungine qualcuno, così gli altri trovano cosa avete in comune.</string>

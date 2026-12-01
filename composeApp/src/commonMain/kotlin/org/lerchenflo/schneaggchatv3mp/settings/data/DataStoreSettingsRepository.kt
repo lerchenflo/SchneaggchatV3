@@ -261,6 +261,30 @@ class DataStoreSettingsRepository(
                 .asEmptyDataResult()
         }.await()
 
+    // ─── Hobbies (visibility server first, push like the map sighting push) ────
+
+    override fun getHobbyVisibilityFlow(): Flow<ProfilePicVisibility> {
+        return preferencemanager.getHobbyVisibilityFlow()
+    }
+
+    override suspend fun setHobbyVisibility(visibility: ProfilePicVisibility): EmptyDataResult<DataError> =
+        externalScope.async {
+            settingsRemoteDataSource.updateSettings(UserSettingsRequest(hobbyVisibility = visibility.name)).trackConnectivity()
+                .onSuccess { preferencemanager.saveHobbyVisibility(visibility) }
+                .asEmptyDataResult()
+        }.await()
+
+    override fun getHobbyEventPushFlow(): Flow<Boolean> {
+        return preferencemanager.getHobbyEventPushFlow()
+    }
+
+    override suspend fun setHobbyEventPush(value: Boolean) {
+        outliveCaller {
+            preferencemanager.saveHobbyEventPush(value)
+            settingsRemoteDataSource.updateSettings(UserSettingsRequest(hobbyEventPush = value)).trackConnectivity()
+        }
+    }
+
     // ─── Pinned chats ──────────────────────────────────────────────────────────
     // Local only: ChatListRepository.setPinnedChat pushes the resulting list to the server.
 

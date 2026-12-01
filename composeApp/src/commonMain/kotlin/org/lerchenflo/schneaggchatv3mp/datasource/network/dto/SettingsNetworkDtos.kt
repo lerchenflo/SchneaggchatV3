@@ -44,6 +44,12 @@ data class PersonalUserSettings(
 
     // Who may see the own profile picture: PUBLIC, FRIENDS_AND_GROUPS or FRIENDS
     val profilePicVisibility: String = "FRIENDS_AND_GROUPS",
+
+    // Who may see the own hobbies, same values
+    val hobbyVisibility: String = "PUBLIC",
+
+    // Push for a new public event with one of the own hobbies
+    val hobbyEventPush: Boolean = true,
 )
 
 /**
@@ -71,4 +77,6 @@ data class UserSettingsRequest(
     // The server keeps the higher of its stored and this value
     val lastDismissedAnnouncementId: Long? = null,
     val profilePicVisibility: String? = null,
+    val hobbyVisibility: String? = null,
+    val hobbyEventPush: Boolean? = null,
 )

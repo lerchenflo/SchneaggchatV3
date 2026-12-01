@@ -40,24 +40,27 @@ fun ProfilePicVisibility.labelResource(): StringResource = when (this) {
 }
 
 /**
- * Lets the user pick who may see their profile picture. [onConfirm] gets the picked value; the
- * caller saves it on the server, so the dialog never shows a value as active itself.
+ * Lets the user pick who may see their profile picture (or, with [title] and [info], their
+ * hobbies). [onConfirm] gets the picked value; the caller saves it on the server, so the dialog
+ * never shows a value as active itself.
  */
 @Composable
 fun ProfilePicVisibilityDialog(
     current: ProfilePicVisibility,
     onConfirm: (ProfilePicVisibility) -> Unit,
     onDismiss: () -> Unit,
+    title: String = stringResource(Res.string.profile_pic_visibility),
+    info: String = stringResource(Res.string.profile_pic_visibility_info),
 ) {
     var selected by remember { mutableStateOf(current) }
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(Res.string.profile_pic_visibility)) },
+        title = { Text(title) },
         text = {
             Column {
                 Text(
-                    text = stringResource(Res.string.profile_pic_visibility_info),
+                    text = info,
                     style = MaterialTheme.typography.bodyMedium,
                     modifier = Modifier.padding(bottom = 8.dp)
                 )

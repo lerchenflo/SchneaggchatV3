@@ -81,6 +81,9 @@ import schneaggchatv3mp.composeapp.generated.resources.profile_pic_visibility
 import schneaggchatv3mp.composeapp.generated.resources.share_location_global
 import schneaggchatv3mp.composeapp.generated.resources.share_location_global_info
 import schneaggchatv3mp.composeapp.generated.resources.yes
+import androidx.compose.material.icons.filled.Interests
+import schneaggchatv3mp.composeapp.generated.resources.hobby_visibility
+import schneaggchatv3mp.composeapp.generated.resources.hobby_visibility_info
 
 @Composable
 fun PrivacyAndSecuritySettings(
@@ -100,6 +103,7 @@ fun PrivacyAndSecuritySettings(
     var showLogoutAllDialog by rememberSaveable { mutableStateOf(false) }
     var locationSharingDialogShown by remember { mutableStateOf(false) }
     var profilePicVisibilityDialogShown by remember { mutableStateOf(false) }
+    var hobbyVisibilityDialogShown by remember { mutableStateOf(false) }
 
     Column {
         ActivityTitle(
@@ -194,6 +198,14 @@ fun PrivacyAndSecuritySettings(
                 text = stringResource(Res.string.profile_pic_visibility),
                 subtext = stringResource(viewModel.profilePicVisibility.labelResource()),
                 onClick = { profilePicVisibilityDialogShown = true }
+            )
+
+            // Who can see the own hobbies with their levels and notes
+            SettingsOption(
+                icon = Icons.Default.Interests,
+                text = stringResource(Res.string.hobby_visibility),
+                subtext = stringResource(viewModel.hobbyVisibility.labelResource()),
+                onClick = { hobbyVisibilityDialogShown = true }
             )
 
             // Group 3: Data & Legal
@@ -340,6 +352,19 @@ fun PrivacyAndSecuritySettings(
             onDismiss = {
                 showLogoutAllDialog = false
             }
+        )
+    }
+
+    if (hobbyVisibilityDialogShown) {
+        ProfilePicVisibilityDialog(
+            current = viewModel.hobbyVisibility,
+            onConfirm = { visibility ->
+                hobbyVisibilityDialogShown = false
+                viewModel.saveHobbyVisibility(visibility)
+            },
+            onDismiss = { hobbyVisibilityDialogShown = false },
+            title = stringResource(Res.string.hobby_visibility),
+            info = stringResource(Res.string.hobby_visibility_info),
         )
     }
 

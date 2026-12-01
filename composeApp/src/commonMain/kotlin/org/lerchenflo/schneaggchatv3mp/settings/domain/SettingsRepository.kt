@@ -85,6 +85,14 @@ interface SettingsRepository {
     fun getProfilePicVisibilityFlow(): Flow<ProfilePicVisibility>
     suspend fun setProfilePicVisibility(visibility: ProfilePicVisibility): EmptyDataResult<DataError>
 
+    /** Who may see the own hobbies (and their levels and notes). Saved on the server first. */
+    fun getHobbyVisibilityFlow(): Flow<ProfilePicVisibility>
+    suspend fun setHobbyVisibility(visibility: ProfilePicVisibility): EmptyDataResult<DataError>
+
+    /** Push for a new public event with one of the own hobbies. */
+    fun getHobbyEventPushFlow(): Flow<Boolean>
+    suspend fun setHobbyEventPush(value: Boolean)
+
     // ─── Pinned chats (synced) ─────────────────────────────────────────────────
     // Local reads and writes only, newest pin first. ChatListRepository.setPinnedChat writes
     // here and then pushes the whole list to the server itself.
