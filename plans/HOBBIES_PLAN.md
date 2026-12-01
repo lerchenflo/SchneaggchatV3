@@ -119,6 +119,7 @@ Every user can tag themselves with hobbies and add their own note to each one. P
 
 - **Server contract agreed** (2026-11-29, see the status line). Settled there by the user: "Add X" with an existing name returns the existing entry; merge keeps the higher level and the star if either had it; deleting a hobby removes it from users and events; deleting a category is refused while it has hobbies or events. Visibility values are `PUBLIC / FRIENDS_AND_GROUPS / FRIENDS`.
 - **Client build order** (user, 2026-11-29; each step max 5 files, review stop; starts once the contract is in): 1 catalog (domain models, Room, delta sync) → 2 user hobbies in the user sync + badges in chat details and user popup → 3 editing in user settings (picker, "Add X", level, note, star) → 4 privacy setting → 5 chat selector filter → 6 friend search filter → 7 `EventType` enum → server categories (icons and map markers by id) → 8 event hobby tags, target levels, match badge and sort, push setting → 9 tour step.
+- **Client progress** (2026-12-01): steps 1-7 built and committed (catalog sync, hobbies on users + badges, My hobbies editing, privacy + push settings, chat selector filter, friend search filter, event categories). Open: step 8 (event hobby tags, target levels, match badge + sort, hobby push `hobby_event` + socket `hobbyevent`) and step 9 (tour step).
 - **Later:** location-based push and suggestions (radius); seed / feature quiz entries once built.
 - **Server handover:**
   - Hobby catalog with translations and parent.
