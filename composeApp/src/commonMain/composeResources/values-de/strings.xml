@@ -2654,8 +2654,7 @@
     <string name="tag_removed">„%1$s“ entfernt</string>
     <string name="chat_tag_filter">Tag</string>
     <string name="chat_tag_filter_title">Nach Tag filtern</string>
-    <string name="chat_tag_filter_active">Tag: %1$s</string>
-    <string name="chat_tag_filter_clear">Tag-Filter entfernen</string>
+    <string name="chat_tag_filter_clear">Alle Tag-Filter entfernen</string>
     <string name="chat_tag_filter_empty">Noch keiner deiner Freunde hat Tags eingetragen</string>
     <string name="tag_visibility">Wer sieht meine Tags</string>
     <string name="tag_visibility_info">Deine Tags mit Level und Notiz. Wer sie nicht sehen darf, findet dich auch nicht in der Tag-Suche.</string>
@@ -2676,7 +2675,6 @@
     <string name="about_me_note_too_long">Höchstens %1$d Zeichen</string>
     <string name="about_me_level_title">Level</string>
     <string name="about_me_search_hint">Tags suchen</string>
-    <string name="about_me_friend_count">Freunde: %1$d</string>
     <string name="tag_picker_friends_title">Beliebt bei deinen Freunden</string>
     <string name="tag_picker_for_you">Für dich</string>
     <string name="tag_picker_all_groups">Alle Gruppen</string>
@@ -2686,6 +2684,20 @@
     <string name="tag_picker_no_results">Kein Tag mit „%1$s“ gefunden</string>
     <string name="tag_picker_whole_group">Ganze Gruppe: %1$s</string>
     <string name="tag_picker_clear_search">Suche löschen</string>
+    <string name="tag_filter_and">und</string>
+    <string name="tag_filter_or">oder</string>
+    <string name="tag_filter_group_hint">Mehrere aus einer Gruppe: eines davon reicht</string>
+    <string name="tag_filter_remove">%1$s entfernen</string>
+    <string name="tag_filter_done">Fertig</string>
+    <string name="tag_picker_own_tags_title">Deine Tags</string>
+    <plurals name="chat_tag_filter_show_friends">
+        <item quantity="one">%1$d Freund anzeigen</item>
+        <item quantity="other">%1$d Freunde anzeigen</item>
+    </plurals>
+    <plurals name="new_chat_tag_filter_show_people">
+        <item quantity="one">%1$d Person anzeigen</item>
+        <item quantity="other">%1$d Personen anzeigen</item>
+    </plurals>
     <string name="about_me_create_title">Neues Tag</string>
     <string name="about_me_category">Kategorie</string>
     <string name="about_me_name_english">Englischer Name (Pflicht)</string>

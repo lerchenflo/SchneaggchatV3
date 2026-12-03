@@ -4,6 +4,9 @@ import kotlinx.serialization.Serializable
 
 /** Same limits the server enforces. */
 object TagLimits {
+    /** Most tag filters one friend search may send (server limit). */
+    const val MAX_SEARCH_FILTERS = 20
+
     const val MAX_TAGS = 120
     const val MAX_FAVOURITES = 10
     const val NOTE_MAX_LENGTH = 200

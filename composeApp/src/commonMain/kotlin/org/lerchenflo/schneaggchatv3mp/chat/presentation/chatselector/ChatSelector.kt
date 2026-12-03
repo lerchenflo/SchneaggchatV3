@@ -83,6 +83,11 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.lerchenflo.taptarget.LocalTapTargetController
 import io.github.lerchenflo.taptarget.tapTarget
 import org.jetbrains.compose.resources.stringResource
+import schneaggchatv3mp.composeapp.generated.resources.chat_tag_filter_empty
+import schneaggchatv3mp.composeapp.generated.resources.chat_tag_filter_show_friends
+import schneaggchatv3mp.composeapp.generated.resources.tag_filter_done
+import schneaggchatv3mp.composeapp.generated.resources.tag_picker_friends_title
+import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.vectorResource
 import org.koin.compose.viewmodel.koinViewModel
 import org.lerchenflo.schneaggchatv3mp.app.SessionCache
@@ -147,9 +152,9 @@ fun Chatauswahlscreen(
     val feedbackBadgeCount by viewModel.feedbackBadgeCount.collectAsStateWithLifecycle()
 
     val chatFilter by viewModel.filter.collectAsStateWithLifecycle()
-    val tagFilter by viewModel.tagFilter.collectAsStateWithLifecycle()
-    val tagFilterPickerShown by viewModel.tagFilterPickerShown.collectAsStateWithLifecycle()
-    val tagFilterOptions by viewModel.tagFilterOptions.collectAsStateWithLifecycle()
+    val tagFilterGroups by viewModel.tagFilterGroups.collectAsStateWithLifecycle()
+    val tagPicker by viewModel.tagPicker.collectAsStateWithLifecycle()
+    val tagFilterFriendCount by viewModel.tagFilterFriendCount.collectAsStateWithLifecycle()
     val appLanguage = currentAppLanguage()
 
     val bigPicture = rememberBigPictureState()
@@ -548,7 +553,7 @@ fun Chatauswahlscreen(
                         modifier = Modifier
                             .size(30.dp)
                             .clickable { filterDropdownExpanded = true },
-                        tint = if (chatFilter != ChatFilter.NONE || tagFilter != null)
+                        tint = if (chatFilter != ChatFilter.NONE || tagFilterGroups.isNotEmpty())
                             MaterialTheme.colorScheme.primary
                         else
                             MaterialTheme.colorScheme.onSurface
@@ -589,7 +594,7 @@ fun Chatauswahlscreen(
                                     Icon(
                                         imageVector = Icons.Default.Interests,
                                         contentDescription = null,
-                                        tint = if (tagFilter != null)
+                                        tint = if (tagFilterGroups.isNotEmpty())
                                             MaterialTheme.colorScheme.primary
                                         else
                                             MaterialTheme.colorScheme.onSurface
@@ -646,19 +651,25 @@ fun Chatauswahlscreen(
                  */
             }
 
-            tagFilter?.let { tag ->
-                TagFilterChip(
-                    tag = tag,
-                    onClear = { viewModel.setTagFilter(null) },
-                    modifier = Modifier.padding(horizontal = 16.dp)
-                )
-            }
+            TagFilterSummary(
+                groups = tagFilterGroups,
+                onRemove = viewModel::toggleTagFilter,
+                modifier = Modifier.padding(horizontal = 16.dp)
+            )
 
-            if (tagFilterPickerShown) {
-                TagFilterPickerDialog(
-                    options = tagFilterOptions,
-                    onSelect = { viewModel.setTagFilter(it) },
-                    onDismiss = { viewModel.dismissTagFilterPicker() }
+            tagPicker?.let { picker ->
+                TagFilterPicker(
+                    content = picker,
+                    filterGroups = tagFilterGroups,
+                    quickPicksTitle = stringResource(Res.string.tag_picker_friends_title),
+                    applyText = if (tagFilterGroups.isEmpty()) stringResource(Res.string.tag_filter_done)
+                    else pluralStringResource(Res.plurals.chat_tag_filter_show_friends, tagFilterFriendCount, tagFilterFriendCount),
+                    onQueryChange = viewModel::onTagPickerQueryChange,
+                    onGroupSelect = viewModel::onTagPickerGroupSelect,
+                    onToggle = viewModel::toggleTagFilter,
+                    onClearAll = viewModel::clearTagFilters,
+                    onDismiss = viewModel::dismissTagFilterPicker,
+                    emptyText = stringResource(Res.string.chat_tag_filter_empty),
                 )
             }
 

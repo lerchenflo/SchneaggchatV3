@@ -36,13 +36,21 @@ data class TagPickerContent(
     val selectedGroup: TagCategoryGroup? get() = groups.firstOrNull { it.category.id == selectedGroupId }
 }
 
+/** What a picker was opened with: the app language (it sorts by name), the search and the open tab. */
+data class TagPickerInput(
+    val language: LanguageSetting,
+    val query: String = "",
+    val groupId: String? = null,
+)
+
 /** At most this many quick picks on the "for you" tab, so it stays one glance. */
 const val QUICK_PICKS_MAX = 8
 
 /**
  * Builds the picker content for these [options] (already in A-Z order): the groups as tabs
  * (A-Z), the quick picks, and with a [query] the matching options per group. A
- * [selectedGroupId] that no longer has options falls back to "for you".
+ * [selectedGroupId] that no longer has options falls back to "for you". The quick picks are the
+ * tags friends have most, or exactly [quickPickIds] when given (e.g. the own tags).
  */
 fun tagPickerContent(
     options: List<TagSuggestion>,
@@ -50,6 +58,7 @@ fun tagPickerContent(
     language: LanguageSetting,
     query: String = "",
     selectedGroupId: String? = null,
+    quickPickIds: Set<String>? = null,
 ): TagPickerContent {
     val groups = options.groupedByCategory(catalog, language)
     return TagPickerContent(
@@ -57,7 +66,7 @@ fun tagPickerContent(
         selectedGroupId = selectedGroupId?.takeIf { id -> groups.any { it.category.id == id } },
         groups = groups,
         quickPicks = options
-            .filter { !it.tag.isCategory && !it.selected && it.friendCount > 0 }
+            .filter { !it.tag.isCategory && !it.selected && (quickPickIds?.contains(it.tag.id) ?: (it.friendCount > 0)) }
             .sortedByDescending { it.friendCount }
             .take(QUICK_PICKS_MAX),
         searchResults = if (query.isBlank()) emptyList() else options.matching(query, catalog, language).groupedByCategory(catalog, language),
@@ -87,7 +96,7 @@ fun List<TagSuggestion>.groupedByCategory(catalog: List<Tag>, language: Language
 }
 
 /** The category at the top of [tag]'s parent chain ([tag] itself for a category), null when the chain breaks. */
-private fun Map<String, Tag>.categoryOf(tag: Tag): Tag? {
+internal fun Map<String, Tag>.categoryOf(tag: Tag): Tag? {
     var current = tag
     val seen = mutableSetOf(tag.id) // A broken parent chain must not loop forever
     while (true) {

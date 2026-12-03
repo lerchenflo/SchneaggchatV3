@@ -74,6 +74,8 @@ import schneaggchatv3mp.composeapp.generated.resources.tag_picker_whole_group
  *
  * [onCreateClick] set: an own tag can be added ("Eigenes Tag" at the end of a group, "Add X" in a
  * search); it gets the open group's id, null from a search. [groupHint] shows above a group's chips.
+ * [header] shows under the title (e.g. the active filters), [bottomBar] below the chips (e.g. apply).
+ * [showCounts]: friend counts on the quick picks. [emptyText] shows when there is nothing to pick.
  */
 @Composable
 fun TagPicker(
@@ -86,11 +88,16 @@ fun TagPicker(
     onDismiss: () -> Unit,
     onCreateClick: ((groupId: String?) -> Unit)? = null,
     groupHint: String? = null,
+    header: (@Composable () -> Unit)? = null,
+    bottomBar: (@Composable () -> Unit)? = null,
+    showCounts: Boolean = true,
+    emptyText: String? = null,
 ) {
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
             Column(modifier = Modifier.fillMaxSize()) {
                 ActivityTitle(title = title, onBackClick = onDismiss)
+                header?.invoke()
                 SearchField(query = content.query, onQueryChange = onQueryChange)
                 if (!content.isSearch) {
                     GroupTabs(content = content, onGroupSelect = onGroupSelect)
@@ -107,11 +114,12 @@ fun TagPicker(
                         val selectedGroup = content.selectedGroup
                         when {
                             content.isSearch -> SearchResults(content, onTagClick, onCreateClick)
-                            selectedGroup == null -> ForYou(content, quickPicksTitle, onTagClick, onGroupSelect)
+                            selectedGroup == null -> ForYou(content, quickPicksTitle, showCounts, emptyText, onTagClick, onGroupSelect)
                             else -> GroupChips(selectedGroup, groupHint, onTagClick, onCreateClick)
                         }
                     }
                 }
+                bottomBar?.invoke()
             }
         }
     }
@@ -170,15 +178,20 @@ private fun GroupTabs(content: TagPickerContent, onGroupSelect: (String?) -> Uni
 private fun ForYou(
     content: TagPickerContent,
     quickPicksTitle: String,
+    showCounts: Boolean,
+    emptyText: String?,
     onTagClick: (Tag) -> Unit,
     onGroupSelect: (String?) -> Unit,
 ) {
     val language = currentAppLanguage()
+    if (content.groups.isEmpty() && emptyText != null) {
+        Text(text = emptyText, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
     if (content.quickPicks.isNotEmpty()) {
         SectionLabel(text = quickPicksTitle)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             content.quickPicks.forEach { option ->
-                TagChip(option = option, language = language, onClick = { onTagClick(option.tag) }, suffix = option.friendCount.toString())
+                TagChip(option = option, language = language, onClick = { onTagClick(option.tag) }, suffix = option.friendCount.takeIf { showCounts }?.toString())
             }
         }
     }

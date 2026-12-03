@@ -2654,8 +2654,7 @@
     <string name="tag_removed">“%1$s” removed</string>
     <string name="chat_tag_filter">Tag</string>
     <string name="chat_tag_filter_title">Filter by tag</string>
-    <string name="chat_tag_filter_active">Tag: %1$s</string>
-    <string name="chat_tag_filter_clear">Remove tag filter</string>
+    <string name="chat_tag_filter_clear">Remove all tag filters</string>
     <string name="chat_tag_filter_empty">None of your friends has added tags yet</string>
     <string name="tag_visibility">Who sees my tags</string>
     <string name="tag_visibility_info">Your tags with their level and note. Hidden from someone, you also don\'t show up in their tag search.</string>
@@ -2676,7 +2675,6 @@
     <string name="about_me_note_too_long">At most %1$d characters</string>
     <string name="about_me_level_title">Level</string>
     <string name="about_me_search_hint">Search tags</string>
-    <string name="about_me_friend_count">Friends: %1$d</string>
     <string name="tag_picker_friends_title">Popular with your friends</string>
     <string name="tag_picker_for_you">For you</string>
     <string name="tag_picker_all_groups">All groups</string>
@@ -2686,6 +2684,20 @@
     <string name="tag_picker_no_results">No tag found for “%1$s”</string>
     <string name="tag_picker_whole_group">Whole group: %1$s</string>
     <string name="tag_picker_clear_search">Clear search</string>
+    <string name="tag_filter_and">and</string>
+    <string name="tag_filter_or">or</string>
+    <string name="tag_filter_group_hint">Several from one group: any of them is enough</string>
+    <string name="tag_filter_remove">Remove %1$s</string>
+    <string name="tag_filter_done">Done</string>
+    <string name="tag_picker_own_tags_title">Your tags</string>
+    <plurals name="chat_tag_filter_show_friends">
+        <item quantity="one">Show %1$d friend</item>
+        <item quantity="other">Show %1$d friends</item>
+    </plurals>
+    <plurals name="new_chat_tag_filter_show_people">
+        <item quantity="one">Show %1$d person</item>
+        <item quantity="other">Show %1$d people</item>
+    </plurals>
     <string name="about_me_create_title">New tag</string>
     <string name="about_me_category">Category</string>
     <string name="about_me_name_english">English name (required)</string>

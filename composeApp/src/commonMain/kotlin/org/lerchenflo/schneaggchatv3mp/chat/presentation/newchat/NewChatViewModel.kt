@@ -52,9 +52,13 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import org.lerchenflo.schneaggchatv3mp.tags.domain.Tag
 import org.lerchenflo.schneaggchatv3mp.tags.domain.TagRepository
-import org.lerchenflo.schneaggchatv3mp.tags.domain.TagSuggestion
 import org.lerchenflo.schneaggchatv3mp.tags.domain.UserTag
-import org.lerchenflo.schneaggchatv3mp.tags.domain.tagFilterOptions
+import org.lerchenflo.schneaggchatv3mp.tags.domain.searchTagFilterOptions
+import org.lerchenflo.schneaggchatv3mp.tags.domain.tagFilterGroups
+import org.lerchenflo.schneaggchatv3mp.tags.domain.tagPickerContent
+import org.lerchenflo.schneaggchatv3mp.tags.domain.TagPickerContent
+import org.lerchenflo.schneaggchatv3mp.tags.domain.TagPickerInput
+import org.lerchenflo.schneaggchatv3mp.tags.domain.TagLimits
 import org.lerchenflo.schneaggchatv3mp.settings.domain.LanguageSetting
 
 private val SEARCH_DEBOUNCE = 300.milliseconds
@@ -80,15 +84,13 @@ class NewChatViewModel (
         _searchTerm.value = newValue
     }
 
-    // Tag filter (user, 2026-11-29): one of the own tags or a category above them, so the user
-    // finds people like them. Runs on the server; separate from the chat selector's tag filter.
-    private val _tagFilterId = MutableStateFlow<String?>(null)
+    // Tag filter (user, 2026-12-03): any tags or whole groups, OR within a group and AND across
+    // groups, applied by the server; finds e.g. people who ski and look for a sports partner.
+    // The own tags are the quick picks. Separate from the chat selector's tag filter.
+    private val _tagFilterIds = MutableStateFlow<List<String>>(emptyList())
 
-    /** Set while the picker is open, in the language the picker shows (it sorts by name). */
-    private val _tagFilterPickerLanguage = MutableStateFlow<LanguageSetting?>(null)
-    val tagFilterPickerShown: StateFlow<Boolean> = _tagFilterPickerLanguage
-        .map { it != null }
-        .stateIn(viewModelScope, SharingStarted.Eagerly, false)
+    /** Set while the picker is open: language (it sorts by name), search and open tab. */
+    private val _tagPickerInput = MutableStateFlow<TagPickerInput?>(null)
 
     private val tagCatalog: StateFlow<List<Tag>> = tagRepository.getAllTagsFlow()
         .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
@@ -101,30 +103,51 @@ class NewChatViewModel (
         .map { it?.tags.orEmpty() }
         .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
-    /** The active tag filter's catalog entry, null when there is none. */
-    val tagFilter: StateFlow<Tag?> = combine(_tagFilterId, tagCatalog) { id, catalog ->
-        id?.let { catalog.firstOrNull { entry -> entry.id == it } }
-    }.stateIn(viewModelScope, SharingStarted.Eagerly, null)
-
-    /** What the picker offers: the own tags and the categories above them, A-Z. */
-    val tagFilterOptions: StateFlow<List<TagSuggestion>> = combine(
-        _tagFilterPickerLanguage, tagCatalog, ownTags
-    ) { language, catalog, tags ->
-        if (language == null) emptyList() else tagFilterOptions(catalog, listOf(tags), language)
+    /** The active tag filters, one list per tag group; empty when there are none. */
+    val tagFilterGroups: StateFlow<List<List<Tag>>> = combine(_tagFilterIds, tagCatalog) { ids, catalog ->
+        catalog.tagFilterGroups(ids)
     }.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
+    /** The open picker: every tag and group, the own tags as quick picks; null while closed. */
+    val tagPicker: StateFlow<TagPickerContent?> = combine(
+        _tagPickerInput, tagCatalog, ownTags, _tagFilterIds
+    ) { input, catalog, own, ids ->
+        input?.let {
+            val options = searchTagFilterOptions(catalog, it.language)
+                .map { option -> option.copy(selected = option.tag.id in ids) }
+            tagPickerContent(options, catalog, it.language, it.query, it.groupId, quickPickIds = own.mapTo(mutableSetOf()) { tag -> tag.tagId })
+        }
+    }.stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
     fun openTagFilterPicker(language: LanguageSetting) {
-        _tagFilterPickerLanguage.value = language
+        _tagPickerInput.value = TagPickerInput(language = language)
     }
 
     fun dismissTagFilterPicker() {
-        _tagFilterPickerLanguage.value = null
+        _tagPickerInput.value = null
     }
 
-    /** Null removes the tag filter. */
-    fun setTagFilter(tagId: String?) {
-        _tagFilterId.value = tagId
-        _tagFilterPickerLanguage.value = null
+    fun onTagPickerQueryChange(query: String) {
+        _tagPickerInput.update { it?.copy(query = query) }
+    }
+
+    fun onTagPickerGroupSelect(groupId: String?) {
+        _tagPickerInput.update { it?.copy(groupId = groupId) }
+    }
+
+    /** Adds or removes one tag (or whole group) filter, at most [TagLimits.MAX_SEARCH_FILTERS]. */
+    fun toggleTagFilter(tagId: String) {
+        _tagFilterIds.update { ids ->
+            when {
+                tagId in ids -> ids - tagId
+                ids.size >= TagLimits.MAX_SEARCH_FILTERS -> ids
+                else -> ids + tagId
+            }
+        }
+    }
+
+    fun clearTagFilters() {
+        _tagFilterIds.value = emptyList()
     }
 
     private val _availableChats = MutableStateFlow<List<AvailableUser>>(emptyList())
@@ -153,10 +176,10 @@ class NewChatViewModel (
                 searchterm
                     .debounce(SEARCH_DEBOUNCE) // Warte 300ms nach letzter Eingabe
                     .distinctUntilChanged(), // Nur wenn sich der Wert ändert
-                _tagFilterId,
-            ) { term, tagFilterId -> term to tagFilterId }
-                .collectLatest { (term, tagFilterId) ->
-                    loadAvailableUsers(term, tagFilterId)
+                _tagFilterIds,
+            ) { term, tagFilterIds -> term to tagFilterIds }
+                .collectLatest { (term, tagFilterIds) ->
+                    loadAvailableUsers(term, tagFilterIds)
                 }
         }
 
@@ -173,13 +196,13 @@ class NewChatViewModel (
         }
     }
 
-    private suspend fun loadAvailableUsers(searchTerm: String, tagFilterId: String?) {
+    private suspend fun loadAvailableUsers(searchTerm: String, tagFilterIds: List<String>) {
         try {
-            val response = userRepository.getAvailableUsers(searchTerm, tagFilterId).reportLastingErrorTo(errorChannel)
+            val response = userRepository.getAvailableUsers(searchTerm, tagFilterIds).reportLastingErrorTo(errorChannel)
             println("reloading users: $response")
             val users = response.getOrNull().orEmpty()
             // With a tag filter the server's order counts (a starred match first)
-            _availableChats.value = if (tagFilterId != null) users else users.sortedByDescending { it.commonFriendCount }
+            _availableChats.value = if (tagFilterIds.isNotEmpty()) users else users.sortedByDescending { it.commonFriendCount }
         } catch (e: Exception) {
             currentCoroutineContext().ensureActive()
             // Handle error

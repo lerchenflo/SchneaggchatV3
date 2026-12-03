@@ -52,11 +52,11 @@ interface UserRepository {
     // ─── Friends ──────────────────────────────────────────────────────────────
 
     /**
-     * Users the own user can send a friend request to. With [tagFilterId] (a tag or category)
-     * only those who have it, or a tag below it, and show their tags to the own user; the
-     * server then puts a starred match first.
+     * Users the own user can send a friend request to. With [tagFilterIds] (tags or groups) only
+     * those who match them as the server decides (OR within a group, AND across groups, a tag
+     * below a filtered group counts); the server then puts a starred match first.
      */
-    suspend fun getAvailableUsers(searchTerm: String, tagFilterId: String? = null): DataResult<List<AvailableUser>, DataError>
+    suspend fun getAvailableUsers(searchTerm: String, tagFilterIds: List<String> = emptyList()): DataResult<List<AvailableUser>, DataError>
 
     /** Sends a friend request to [friendId], or accepts theirs. */
     suspend fun sendFriendRequest(friendId: String): EmptyDataResult<DataError>

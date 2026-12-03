@@ -32,6 +32,7 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import org.lerchenflo.schneaggchatv3mp.BASE_SERVER_URL
 import org.lerchenflo.schneaggchatv3mp.announcement.domain.Announcement
@@ -78,10 +79,13 @@ import org.lerchenflo.schneaggchatv3mp.chat.domain.UserRepository
 import org.lerchenflo.schneaggchatv3mp.chat.domain.onlyFriendsIn
 import org.lerchenflo.schneaggchatv3mp.tags.domain.Tag
 import org.lerchenflo.schneaggchatv3mp.tags.domain.TagRepository
-import org.lerchenflo.schneaggchatv3mp.tags.domain.TagSuggestion
 import org.lerchenflo.schneaggchatv3mp.tags.domain.UserTag
 import org.lerchenflo.schneaggchatv3mp.tags.domain.tagFilterOptions
-import org.lerchenflo.schneaggchatv3mp.tags.domain.usersWithTag
+import org.lerchenflo.schneaggchatv3mp.tags.domain.usersMatchingTagFilters
+import org.lerchenflo.schneaggchatv3mp.tags.domain.tagFilterGroups
+import org.lerchenflo.schneaggchatv3mp.tags.domain.tagPickerContent
+import org.lerchenflo.schneaggchatv3mp.tags.domain.TagPickerContent
+import org.lerchenflo.schneaggchatv3mp.tags.domain.TagPickerInput
 import org.lerchenflo.schneaggchatv3mp.settings.domain.LanguageSetting
 
 /** How long the contribute popup stays away between two appearances. */
@@ -318,15 +322,13 @@ class ChatSelectorViewModel(
         _filter.value = newValue
     }
 
-    // Tag filter (user, 2026-11-29): one tag or category on top of [filter]; shows the friends
-    // who have it or a tag below it. Separate from the tag filter of the new friend search.
-    private val _tagFilterId = MutableStateFlow<String?>(null)
+    // Tag filter (user, 2026-12-03): several tags or whole groups on top of [filter], OR within a
+    // group and AND across groups; shows the friends who match. Separate from the new friend
+    // search's filter.
+    private val _tagFilterIds = MutableStateFlow<List<String>>(emptyList())
 
-    /** Set while the picker is open, in the language the picker shows (it sorts by name). */
-    private val _tagFilterPickerLanguage = MutableStateFlow<LanguageSetting?>(null)
-    val tagFilterPickerShown: StateFlow<Boolean> = _tagFilterPickerLanguage
-        .map { it != null }
-        .stateIn(viewModelScope, SharingStarted.Eagerly, false)
+    /** Set while the picker is open: language (it sorts by name), search and open tab. */
+    private val _tagPickerInput = MutableStateFlow<TagPickerInput?>(null)
 
     private val friendsTags: StateFlow<Map<String, List<UserTag>>> = userRepository.getFriendsFlow("")
         .map { friends -> friends.associate { it.id to it.tags } }
@@ -335,36 +337,56 @@ class ChatSelectorViewModel(
     private val tagCatalog: StateFlow<List<Tag>> = tagRepository.getAllTagsFlow()
         .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
-    /** The active tag filter's catalog entry, null when there is none. */
-    val tagFilter: StateFlow<Tag?> = combine(_tagFilterId, tagCatalog) { id, catalog ->
-        id?.let { catalog.firstOrNull { entry -> entry.id == it } }
-    }.stateIn(viewModelScope, SharingStarted.Eagerly, null)
+    /** The active tag filters, one list per tag group; empty when there are none. */
+    val tagFilterGroups: StateFlow<List<List<Tag>>> = combine(_tagFilterIds, tagCatalog) { ids, catalog ->
+        catalog.tagFilterGroups(ids)
+    }.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
-    /** What the picker offers: only tags friends have, with their categories. */
-    val tagFilterOptions: StateFlow<List<TagSuggestion>> = combine(
-        _tagFilterPickerLanguage, tagCatalog, friendsTags
-    ) { language, catalog, friends ->
-        if (language == null) emptyList() else tagFilterOptions(catalog, friends.values.toList(), language)
+    /** The open picker: only tags friends have, with their groups; null while it is closed. */
+    val tagPicker: StateFlow<TagPickerContent?> = combine(
+        _tagPickerInput, tagCatalog, friendsTags, _tagFilterIds
+    ) { input, catalog, friends, ids ->
+        input?.let {
+            val options = tagFilterOptions(catalog, friends.values.toList(), it.language)
+                .map { option -> option.copy(selected = option.tag.id in ids) }
+            tagPickerContent(options, catalog, it.language, it.query, it.groupId)
+        }
     }
         .flowOn(defaultDispatcher)
-        .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+        .stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
-    private val tagFilterFriendIds = combine(_tagFilterId, friendsTags, tagCatalog) { id, friends, catalog ->
-        id?.let { usersWithTag(friends, catalog, it) }
-    }
+    private val tagFilterFriendIds: StateFlow<Set<String>?> = combine(_tagFilterIds, friendsTags, tagCatalog) { ids, friends, catalog ->
+        if (ids.isEmpty()) null else usersMatchingTagFilters(friends, catalog, ids)
+    }.stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
+    /** How many friends the tag filters leave, for the picker's apply button. */
+    val tagFilterFriendCount: StateFlow<Int> = tagFilterFriendIds
+        .map { it?.size ?: 0 }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, 0)
 
     fun openTagFilterPicker(language: LanguageSetting) {
-        _tagFilterPickerLanguage.value = language
+        _tagPickerInput.value = TagPickerInput(language = language)
     }
 
     fun dismissTagFilterPicker() {
-        _tagFilterPickerLanguage.value = null
+        _tagPickerInput.value = null
     }
 
-    /** Null removes the tag filter. */
-    fun setTagFilter(tagId: String?) {
-        _tagFilterId.value = tagId
-        _tagFilterPickerLanguage.value = null
+    fun onTagPickerQueryChange(query: String) {
+        _tagPickerInput.update { it?.copy(query = query) }
+    }
+
+    fun onTagPickerGroupSelect(groupId: String?) {
+        _tagPickerInput.update { it?.copy(groupId = groupId) }
+    }
+
+    /** Adds or removes one tag (or whole group) filter; the picker stays open. */
+    fun toggleTagFilter(tagId: String) {
+        _tagFilterIds.update { ids -> if (tagId in ids) ids - tagId else ids + tagId }
+    }
+
+    fun clearTagFilters() {
+        _tagFilterIds.value = emptyList()
     }
 
     fun pinUnpinChat(chat: ChatListItem) {

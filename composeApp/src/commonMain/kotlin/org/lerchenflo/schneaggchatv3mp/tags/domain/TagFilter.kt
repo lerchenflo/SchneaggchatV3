@@ -15,20 +15,41 @@ fun List<Tag>.idsAtOrBelow(rootId: String): Set<String> {
     return result
 }
 
-/** Ids of the users (id to their tags) who have [filterId] or a tag below it. */
-fun usersWithTag(
-    usersTags: Map<String, List<UserTag>>,
-    catalog: List<Tag>,
-    filterId: String,
-): Set<String> {
-    val matching = catalog.idsAtOrBelow(filterId)
-    return usersTags.filterValues { tags -> tags.any { it.tagId in matching } }.keys
+/**
+ * The active filters as catalog entries, one list per group (the category at the top), in picking
+ * order. Unknown ids (e.g. deleted from the catalog) are left out.
+ */
+fun List<Tag>.tagFilterGroups(filterIds: Collection<String>): List<List<Tag>> {
+    val byId = associateBy { it.id }
+    return filterIds
+        .mapNotNull { byId[it] }
+        .groupBy { byId.categoryOf(it)?.id }
+        .filterKeys { it != null }
+        .values.toList()
 }
 
 /**
- * What the chat selector's tag filter offers (user, 2026-11-29): only tags at least one
- * friend has, plus the categories above them, each with how many friends match it (a friend
- * counts once). Most friends first, then A-Z by the shown name in [language].
+ * Ids of the users (id to their tags) who match the tag filters (user, 2026-12-03): every filter
+ * group needs one match (AND), within a group one of its filters is enough (OR). A filter
+ * matches its tag or category and every tag below it. No filters: everyone.
+ */
+fun usersMatchingTagFilters(
+    usersTags: Map<String, List<UserTag>>,
+    catalog: List<Tag>,
+    filterIds: Collection<String>,
+): Set<String> {
+    val neededPerGroup = catalog.tagFilterGroups(filterIds)
+        .map { group -> group.flatMapTo(mutableSetOf()) { catalog.idsAtOrBelow(it.id) } }
+    return usersTags.filterValues { tags ->
+        val ids = tags.mapTo(mutableSetOf()) { it.tagId }
+        neededPerGroup.all { needed -> needed.any { it in ids } }
+    }.keys
+}
+
+/**
+ * What a tag filter offers (user, 2026-11-29): only tags at least one of [friendsTags] (one list
+ * per person) has, plus the categories above them, each with how many people match it (a person
+ * counts once). A-Z by the shown name in [language]; the picker puts the most common first.
  */
 fun tagFilterOptions(
     catalog: List<Tag>,
@@ -51,8 +72,18 @@ fun tagFilterOptions(
     val friendCounts = entryIdsPerFriend.flatten().groupingBy { it }.eachCount()
 
     return friendCounts.mapNotNull { (id, count) -> byId[id]?.let { TagSuggestion(tag = it, friendCount = count) } }
-        .sortedWith(
-            compareByDescending<TagSuggestion> { it.friendCount }
-                .thenBy { it.tag.names.nameFor(language).lowercase() }
-        )
+        .sortedBy { it.tag.names.nameFor(language).lowercase() }
+}
+
+/**
+ * What the friend search's tag filter offers (user, 2026-12-03): every tag and group users can
+ * have (not the event-only groups), so it finds anyone, e.g. by gender or "looking for".
+ * A-Z by the shown name in [language].
+ */
+fun searchTagFilterOptions(catalog: List<Tag>, language: LanguageSetting): List<TagSuggestion> {
+    val byId = catalog.associateBy { it.id }
+    return catalog
+        .filter { entry -> byId.categoryOf(entry)?.forTags == true }
+        .map { TagSuggestion(tag = it, friendCount = 0) }
+        .sortedBy { it.tag.names.nameFor(language).lowercase() }
 }

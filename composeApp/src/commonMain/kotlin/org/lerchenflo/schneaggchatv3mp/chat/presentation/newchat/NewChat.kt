@@ -47,6 +47,10 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.lerchenflo.taptarget.tapTarget
 import org.jetbrains.compose.resources.InternalResourceApi
 import org.jetbrains.compose.resources.stringResource
+import schneaggchatv3mp.composeapp.generated.resources.new_chat_tag_filter_show_people
+import schneaggchatv3mp.composeapp.generated.resources.tag_filter_done
+import schneaggchatv3mp.composeapp.generated.resources.tag_picker_own_tags_title
+import org.jetbrains.compose.resources.pluralStringResource
 import org.koin.compose.viewmodel.koinViewModel
 import org.lerchenflo.schneaggchatv3mp.app.SessionCache
 import org.lerchenflo.schneaggchatv3mp.chat.domain.FriendRequestState
@@ -74,8 +78,8 @@ import schneaggchatv3mp.composeapp.generated.resources.search_results
 import schneaggchatv3mp.composeapp.generated.resources.search_user
 import androidx.compose.material.icons.filled.Interests
 import androidx.compose.material3.AssistChip
-import org.lerchenflo.schneaggchatv3mp.chat.presentation.chatselector.TagFilterChip
-import org.lerchenflo.schneaggchatv3mp.chat.presentation.chatselector.TagFilterPickerDialog
+import org.lerchenflo.schneaggchatv3mp.chat.presentation.chatselector.TagFilterSummary
+import org.lerchenflo.schneaggchatv3mp.chat.presentation.chatselector.TagFilterPicker
 import org.lerchenflo.schneaggchatv3mp.sharedUi.text.currentAppLanguage
 import schneaggchatv3mp.composeapp.generated.resources.chat_tag_filter_title
 
@@ -87,9 +91,8 @@ fun NewChat(
 ){
     val viewModel = koinViewModel<NewChatViewModel>()
     val searchterm by viewModel.searchterm.collectAsStateWithLifecycle()
-    val tagFilter by viewModel.tagFilter.collectAsStateWithLifecycle()
-    val tagFilterPickerShown by viewModel.tagFilterPickerShown.collectAsStateWithLifecycle()
-    val tagFilterOptions by viewModel.tagFilterOptions.collectAsStateWithLifecycle()
+    val tagFilterGroups by viewModel.tagFilterGroups.collectAsStateWithLifecycle()
+    val tagPicker by viewModel.tagPicker.collectAsStateWithLifecycle()
     val appLanguage = currentAppLanguage()
     val newChats by viewModel.availableChats.collectAsStateWithLifecycle()
     val searchResultPictures by viewModel.searchResultPictures.collectAsStateWithLifecycle()
@@ -183,25 +186,28 @@ fun NewChat(
                     )
                 )
 
-                // One of the own tags (or a category above them), runs on the server
-                val activeTagFilter = tagFilter
-                if (activeTagFilter != null) {
-                    TagFilterChip(tag = activeTagFilter, onClear = { viewModel.setTagFilter(null) })
-                } else {
-                    AssistChip(
-                        onClick = { viewModel.openTagFilterPicker(appLanguage) },
-                        label = { Text(text = stringResource(Res.string.chat_tag_filter_title)) },
-                        leadingIcon = { Icon(imageVector = Icons.Default.Interests, contentDescription = null) },
-                    )
-                }
+                // Any tags or whole groups, applied by the server
+                TagFilterSummary(groups = tagFilterGroups, onRemove = viewModel::toggleTagFilter)
+                AssistChip(
+                    onClick = { viewModel.openTagFilterPicker(appLanguage) },
+                    label = { Text(text = stringResource(Res.string.chat_tag_filter_title)) },
+                    leadingIcon = { Icon(imageVector = Icons.Default.Interests, contentDescription = null) },
+                )
             }
 
-            if (tagFilterPickerShown) {
-                TagFilterPickerDialog(
-                    options = tagFilterOptions,
-                    onSelect = { viewModel.setTagFilter(it) },
-                    onDismiss = { viewModel.dismissTagFilterPicker() },
-                    showFriendCount = false,
+            tagPicker?.let { picker ->
+                TagFilterPicker(
+                    content = picker,
+                    filterGroups = tagFilterGroups,
+                    quickPicksTitle = stringResource(Res.string.tag_picker_own_tags_title),
+                    applyText = if (tagFilterGroups.isEmpty()) stringResource(Res.string.tag_filter_done)
+                    else pluralStringResource(Res.plurals.new_chat_tag_filter_show_people, newChats.size, newChats.size),
+                    onQueryChange = viewModel::onTagPickerQueryChange,
+                    onGroupSelect = viewModel::onTagPickerGroupSelect,
+                    onToggle = viewModel::toggleTagFilter,
+                    onClearAll = viewModel::clearTagFilters,
+                    onDismiss = viewModel::dismissTagFilterPicker,
+                    showCounts = false,
                 )
             }
 
