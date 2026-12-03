@@ -211,7 +211,7 @@ internal fun StarButton(favourite: Boolean, enabled: Boolean, onClick: () -> Uni
 @Composable
 private fun AboutMeScreenPreview() {
     fun tag(id: String, name: String) =
-        Tag(id = id, parentId = "sport", names = TagNames(name, null, null, null), forTags = null, forEvents = null)
+        Tag(id = id, parentId = "sport", names = TagNames(name, null, null, null), group = null)
     val motorcycling = UserTag("motorcycling", TagLevel.BEGINNER, note = "only supermoto", favourite = true)
     val skiing = UserTag("skiing", TagLevel.PRO, note = null, favourite = false)
     SchneaggchatTheme {

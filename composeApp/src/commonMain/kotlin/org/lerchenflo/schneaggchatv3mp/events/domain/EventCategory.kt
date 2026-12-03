@@ -57,7 +57,7 @@ object EventCategories {
     /** The catalog categories an event can have, in picker order: the seed order, then new ones A-Z. */
     fun sorted(catalog: List<Tag>): List<Tag> =
         catalog
-            .filter { it.isCategory && it.forEvents == true }
+            .filter { it.isCategory && it.group?.forEvents == true }
             .sortedWith(compareBy<Tag> { orderById[it.id] ?: Int.MAX_VALUE }.thenBy { it.names.english.lowercase() })
 
     fun icon(categoryId: String): ImageVector = iconById[categoryId] ?: Icons.Default.Event

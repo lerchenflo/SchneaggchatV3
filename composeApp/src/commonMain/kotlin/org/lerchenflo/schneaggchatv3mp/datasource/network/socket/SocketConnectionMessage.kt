@@ -188,7 +188,7 @@ sealed interface SocketConnectionMessage {
 
     /** INBOUND: the tag catalog changed on the server, broadcast to everyone. Null [newVersion]: always pull. */
     @Serializable
-    @SerialName("hobbycatalogchange")
+    @SerialName("tagcatalogchange")
     data class TagCatalogChange(val newVersion: Long? = null) : SocketConnectionMessage
 }
 

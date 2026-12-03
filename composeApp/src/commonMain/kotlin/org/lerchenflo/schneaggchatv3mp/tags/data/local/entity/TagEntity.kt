@@ -1,5 +1,6 @@
 package org.lerchenflo.schneaggchatv3mp.tags.data.local.entity
 
+import androidx.room.Embedded
 import androidx.room.Entity
 import androidx.room.Index
 import androidx.room.PrimaryKey
@@ -16,6 +17,17 @@ data class TagEntity(
     val nameDe: String?,
     val nameIt: String?,
     val nameDeAt: String?,
-    val forTags: Boolean?,
-    val forEvents: Boolean?,
+    /** Groups only; all its columns are null on tags. */
+    @Embedded(prefix = "group_") val group: TagGroupEntity?,
+)
+
+/** A group's rules as stored; the enums by name, see [org.lerchenflo.schneaggchatv3mp.tags.domain.TagGroupRules]. */
+data class TagGroupEntity(
+    val kind: String,
+    val selection: String,
+    val levels: Boolean,
+    val userCreatable: Boolean,
+    val defaultVisibility: String,
+    val forProfile: Boolean,
+    val forEvents: Boolean,
 )

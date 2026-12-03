@@ -180,7 +180,7 @@ fun TagListSheet(
 private fun TagBadgesPreview() {
     fun profileTag(name: String, level: TagLevel, note: String? = null, favourite: Boolean = false, shared: Boolean = false) =
         ProfileTag(
-            tag = Tag(id = name, parentId = "sport", names = TagNames(name, null, null, null), forTags = null, forEvents = null),
+            tag = Tag(id = name, parentId = "sport", names = TagNames(name, null, null, null), group = null),
             level = level,
             note = note,
             favourite = favourite,

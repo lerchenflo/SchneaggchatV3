@@ -13,7 +13,7 @@ data class TagSyncResponse(
     val moreEntries: Boolean = false,
 )
 
-/** A catalog entry: a category (no parentId, both flags set) or a tag (flags null). */
+/** A catalog entry: a group (no parentId, with [group]) or a tag (group null). */
 @Serializable
 data class TagResponse(
     val id: String,
@@ -22,8 +22,23 @@ data class TagResponse(
     val nameDe: String? = null,
     val nameIt: String? = null,
     val nameDeAt: String? = null,
-    @SerialName("forHobbies") val forTags: Boolean? = null,
-    val forEvents: Boolean? = null,
+    val group: TagGroupDto? = null,
+)
+
+/**
+ * A group's rules. Enum values come as text so a value this build doesn't know yet can't drop
+ * the whole sync page: kind NORMAL|RELATIONSHIP|LOOKING_FOR|GENDER, selection ONE|MANY,
+ * defaultVisibility PUBLIC|FRIENDS_AND_GROUPS|FRIENDS.
+ */
+@Serializable
+data class TagGroupDto(
+    val kind: String = "NORMAL",
+    val selection: String = "MANY",
+    val levels: Boolean = true,
+    val userCreatable: Boolean = true,
+    val defaultVisibility: String = "PUBLIC",
+    val forProfile: Boolean = true,
+    val forEvents: Boolean = false,
 )
 
 /** One tag on a user's profile, as the server sends and stores it. */

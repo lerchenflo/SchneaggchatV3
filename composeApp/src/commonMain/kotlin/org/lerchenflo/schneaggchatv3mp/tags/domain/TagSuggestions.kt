@@ -69,10 +69,10 @@ fun List<TagSuggestion>.matching(query: String, catalog: List<Tag>, language: La
     return filter { it.tag.matchesHereOrAbove() }
 }
 
-/** Categories a new tag may go below ("Add X"), A-Z by the shown name. */
+/** Groups a new tag may go below ("Add X": profile groups users may add to), A-Z by the shown name. */
 fun tagCategories(catalog: List<Tag>, language: LanguageSetting): List<Tag> =
     catalog
-        .filter { it.isCategory && it.forTags == true }
+        .filter { it.isCategory && it.group?.forProfile == true && it.group.userCreatable }
         .sortedBy { it.names.nameFor(language).lowercase() }
 
 /**

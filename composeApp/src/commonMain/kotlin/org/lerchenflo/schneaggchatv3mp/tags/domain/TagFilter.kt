@@ -83,7 +83,7 @@ fun tagFilterOptions(
 fun searchTagFilterOptions(catalog: List<Tag>, language: LanguageSetting): List<TagSuggestion> {
     val byId = catalog.associateBy { it.id }
     return catalog
-        .filter { entry -> byId.categoryOf(entry)?.forTags == true }
+        .filter { entry -> byId.categoryOf(entry)?.group?.forProfile == true }
         .map { TagSuggestion(tag = it, friendCount = 0) }
         .sortedBy { it.tag.names.nameFor(language).lowercase() }
 }

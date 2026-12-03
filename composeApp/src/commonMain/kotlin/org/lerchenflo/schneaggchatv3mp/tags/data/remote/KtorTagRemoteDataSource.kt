@@ -23,7 +23,7 @@ class KtorTagRemoteDataSource(
     private val server = ServerClient(httpClient, preferenceManager, loggingRepository)
 
     override suspend fun tagSync(since: Long): DataResult<TagSyncResponse, DataError> {
-        return server.safeGet(endpoint = "/hobbies/sync?since=$since&page_size=500")
+        return server.safeGet(endpoint = "/tags/sync?since=$since&page_size=500")
     }
 
     override suspend fun getUserTags(userId: String): DataResult<UserTagsResponse, DataError> {
@@ -35,6 +35,6 @@ class KtorTagRemoteDataSource(
     }
 
     override suspend fun createTag(request: TagCreateRequest): DataResult<TagResponse, DataError> {
-        return server.safePost(endpoint = "/hobbies/create", body = request)
+        return server.safePost(endpoint = "/tags/create", body = request)
     }
 }
