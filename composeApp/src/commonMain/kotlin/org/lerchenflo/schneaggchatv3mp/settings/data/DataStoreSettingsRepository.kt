@@ -261,27 +261,27 @@ class DataStoreSettingsRepository(
                 .asEmptyDataResult()
         }.await()
 
-    // ─── Hobbies (visibility server first, push like the map sighting push) ────
+    // ─── Tags (visibility server first, push like the map sighting push) ────
 
-    override fun getHobbyVisibilityFlow(): Flow<ProfilePicVisibility> {
-        return preferencemanager.getHobbyVisibilityFlow()
+    override fun getTagVisibilityFlow(): Flow<ProfilePicVisibility> {
+        return preferencemanager.getTagVisibilityFlow()
     }
 
-    override suspend fun setHobbyVisibility(visibility: ProfilePicVisibility): EmptyDataResult<DataError> =
+    override suspend fun setTagVisibility(visibility: ProfilePicVisibility): EmptyDataResult<DataError> =
         externalScope.async {
-            settingsRemoteDataSource.updateSettings(UserSettingsRequest(hobbyVisibility = visibility.name)).trackConnectivity()
-                .onSuccess { preferencemanager.saveHobbyVisibility(visibility) }
+            settingsRemoteDataSource.updateSettings(UserSettingsRequest(tagVisibility = visibility.name)).trackConnectivity()
+                .onSuccess { preferencemanager.saveTagVisibility(visibility) }
                 .asEmptyDataResult()
         }.await()
 
-    override fun getHobbyEventPushFlow(): Flow<Boolean> {
-        return preferencemanager.getHobbyEventPushFlow()
+    override fun getTagEventPushFlow(): Flow<Boolean> {
+        return preferencemanager.getTagEventPushFlow()
     }
 
-    override suspend fun setHobbyEventPush(value: Boolean) {
+    override suspend fun setTagEventPush(value: Boolean) {
         outliveCaller {
-            preferencemanager.saveHobbyEventPush(value)
-            settingsRemoteDataSource.updateSettings(UserSettingsRequest(hobbyEventPush = value)).trackConnectivity()
+            preferencemanager.saveTagEventPush(value)
+            settingsRemoteDataSource.updateSettings(UserSettingsRequest(tagEventPush = value)).trackConnectivity()
         }
     }
 

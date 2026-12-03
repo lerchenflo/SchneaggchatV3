@@ -34,7 +34,7 @@ import kotlin.time.Clock
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
-import org.lerchenflo.schneaggchatv3mp.sharedUi.badges.HobbyListSheet
+import org.lerchenflo.schneaggchatv3mp.sharedUi.badges.TagListSheet
 
 /** The dialog [ChatDetailsState.dialog] names, if any. */
 @Composable
@@ -159,7 +159,7 @@ fun ChatDetailsDialogs(
             onDismiss = dismiss
         )
 
-        ChatDetailsDialog.AllHobbies -> HobbyListSheet(hobbies = state.hobbies.all, onDismiss = dismiss)
+        ChatDetailsDialog.AllTags -> TagListSheet(tags = state.tags.all, onDismiss = dismiss)
     }
 }
 

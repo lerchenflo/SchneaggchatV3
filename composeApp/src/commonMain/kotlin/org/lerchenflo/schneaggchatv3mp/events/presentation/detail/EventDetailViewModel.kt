@@ -31,7 +31,7 @@ import org.lerchenflo.schneaggchatv3mp.events.domain.shownUserIds
 import org.lerchenflo.schneaggchatv3mp.settings.domain.SettingsRepository
 import org.lerchenflo.schneaggchatv3mp.utilities.device.ShareUtils
 import kotlin.time.Clock
-import org.lerchenflo.schneaggchatv3mp.hobbies.domain.HobbyRepository
+import org.lerchenflo.schneaggchatv3mp.tags.domain.TagRepository
 
 /** One event, for guests and its creator. Everything comes from the local store and follows it live. */
 class EventDetailViewModel(
@@ -44,7 +44,7 @@ class EventDetailViewModel(
     private val shareUtils: ShareUtils,
     private val navigator: Navigator,
     private val errorChannel: ErrorChannel,
-    private val hobbyRepository: HobbyRepository,
+    private val tagRepository: TagRepository,
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(EventDetailState())
@@ -90,7 +90,7 @@ class EventDetailViewModel(
             ownUserIdFlow.collect { ownId -> _state.update { it.copy(ownUserId = ownId) } }
         }
         viewModelScope.launch {
-            combine(eventFlow, hobbyRepository.getAllHobbiesFlow()) { event, catalog ->
+            combine(eventFlow, tagRepository.getAllTagsFlow()) { event, catalog ->
                 event?.let { catalog.firstOrNull { entry -> entry.id == it.categoryId } }
             }.collect { category -> _state.update { it.copy(category = category) } }
         }

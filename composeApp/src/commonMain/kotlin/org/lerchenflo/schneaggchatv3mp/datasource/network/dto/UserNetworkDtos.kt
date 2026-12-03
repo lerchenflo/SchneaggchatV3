@@ -2,7 +2,7 @@ package org.lerchenflo.schneaggchatv3mp.datasource.network.dto
 
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
-import org.lerchenflo.schneaggchatv3mp.hobbies.data.remote.dto.UserHobbyDto
+import org.lerchenflo.schneaggchatv3mp.tags.data.remote.dto.UserTagDto
 
 @Serializable
 enum class NetworkFriendshipStatus {
@@ -39,8 +39,8 @@ sealed interface UserResponse {
         val friendShipStatus: NetworkFriendshipStatus?,
         val requesterId: String,
 
-        // Empty when none, or hidden from the own user by their hobby privacy setting
-        val hobbies: List<UserHobbyDto> = emptyList(),
+        // Empty when none, or hidden from the own user by their tag privacy setting
+        @SerialName("hobbies") val tags: List<UserTagDto> = emptyList(),
 
         ) : UserResponse
 
@@ -80,8 +80,8 @@ sealed interface UserResponse {
         //Epoch millis this friend was last seen online, null if unknown/never
         val lastSeen: Long? = null,
 
-        // Empty when none, or hidden from the own user by their hobby privacy setting
-        val hobbies: List<UserHobbyDto> = emptyList(),
+        // Empty when none, or hidden from the own user by their tag privacy setting
+        @SerialName("hobbies") val tags: List<UserTagDto> = emptyList(),
 
     ) : UserResponse
 
@@ -118,7 +118,7 @@ sealed interface UserResponse {
         //Per-user app settings (theme, language, pinned chats, ...), synced across devices
         val settings: PersonalUserSettings = PersonalUserSettings(),
 
-        val hobbies: List<UserHobbyDto> = emptyList(),
+        @SerialName("hobbies") val tags: List<UserTagDto> = emptyList(),
 
     ) : UserResponse
 }

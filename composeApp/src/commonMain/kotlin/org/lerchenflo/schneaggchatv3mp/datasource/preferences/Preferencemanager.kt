@@ -138,8 +138,8 @@ class Preferencemanager(
         val LAST_CONTRIBUTE_POPUP_SHOWN = longPreferencesKey("last_contribute_popup_shown")
         val LAST_DISMISSED_ANNOUNCEMENT_ID = longPreferencesKey("last_dismissed_announcement_id")
         val PROFILE_PIC_VISIBILITY = stringPreferencesKey("profile_pic_visibility")
-        val HOBBY_VISIBILITY = stringPreferencesKey("hobby_visibility")
-        val HOBBY_EVENT_PUSH = booleanPreferencesKey("hobby_event_push")
+        val TAG_VISIBILITY = stringPreferencesKey("tag_visibility")
+        val TAG_EVENT_PUSH = booleanPreferencesKey("tag_event_push")
         val ONBOARDING_SEEN = booleanPreferencesKey("onboarding_seen")
         val ONBOARDING_SEEN_TOUR_TAGS = stringSetPreferencesKey("onboarding_seen_tour_tags")
         val EVENTS_VIEW_MODE = stringPreferencesKey("events_view_mode")
@@ -147,7 +147,7 @@ class Preferencemanager(
         /** Board-wide "last seen" from before the per-tab values (2026-11-18); only read as each tab's start value. */
         val FEEDBACK_LAST_SEEN = longPreferencesKey("feedback_last_seen")
         val FEEDBACK_VIEWER_IS_ADMIN = booleanPreferencesKey("feedback_viewer_is_admin")
-        val HOBBY_CATALOG_VERSION = longPreferencesKey("hobby_catalog_version")
+        val TAG_CATALOG_VERSION = longPreferencesKey("tag_catalog_version")
     }
 
     // Markdown Format
@@ -318,22 +318,22 @@ class Preferencemanager(
         ProfilePicVisibility.fromName(prefs[PrefsKeys.PROFILE_PIC_VISIBILITY])
     }
 
-    // Who may see the own hobbies. Stored by enum name; only written once the server applied it
-    suspend fun saveHobbyVisibility(visibility: ProfilePicVisibility) {
-        prefs.edit { it[PrefsKeys.HOBBY_VISIBILITY] = visibility.name }
+    // Who may see the own tags. Stored by enum name; only written once the server applied it
+    suspend fun saveTagVisibility(visibility: ProfilePicVisibility) {
+        prefs.edit { it[PrefsKeys.TAG_VISIBILITY] = visibility.name }
     }
 
-    fun getHobbyVisibilityFlow(): Flow<ProfilePicVisibility> = prefs.data.map { prefs ->
-        ProfilePicVisibility.fromName(prefs[PrefsKeys.HOBBY_VISIBILITY], default = ProfilePicVisibility.HOBBIES_DEFAULT)
+    fun getTagVisibilityFlow(): Flow<ProfilePicVisibility> = prefs.data.map { prefs ->
+        ProfilePicVisibility.fromName(prefs[PrefsKeys.TAG_VISIBILITY], default = ProfilePicVisibility.TAGS_DEFAULT)
     }
 
-    // Push for a new public event with one of the own hobbies
-    suspend fun saveHobbyEventPush(value: Boolean) {
-        prefs.edit { it[PrefsKeys.HOBBY_EVENT_PUSH] = value }
+    // Push for a new public event with one of the own tags
+    suspend fun saveTagEventPush(value: Boolean) {
+        prefs.edit { it[PrefsKeys.TAG_EVENT_PUSH] = value }
     }
 
-    fun getHobbyEventPushFlow(): Flow<Boolean> = prefs.data.map { prefs ->
-        prefs[PrefsKeys.HOBBY_EVENT_PUSH] ?: true // On by default, same as the server
+    fun getTagEventPushFlow(): Flow<Boolean> = prefs.data.map { prefs ->
+        prefs[PrefsKeys.TAG_EVENT_PUSH] ?: true // On by default, same as the server
     }
 
     // Events tab: last selected list/day/upcoming/month view. Stored by enum name (not ordinal) so
@@ -393,14 +393,14 @@ class Preferencemanager(
     suspend fun getFeedbackLastSyncServerTime(): Long? =
         prefs.data.first()[PrefsKeys.FEEDBACK_LAST_SYNC_SERVER_TIME]
 
-    // Catalog version of the last applied hobby catalog sync page
-    suspend fun saveHobbyCatalogVersion(version: Long) {
-        prefs.edit { it[PrefsKeys.HOBBY_CATALOG_VERSION] = version }
+    // Catalog version of the last applied tag catalog sync page
+    suspend fun saveTagCatalogVersion(version: Long) {
+        prefs.edit { it[PrefsKeys.TAG_CATALOG_VERSION] = version }
     }
 
-    /** Null before the first hobby catalog sync. */
-    suspend fun getHobbyCatalogVersion(): Long? =
-        prefs.data.first()[PrefsKeys.HOBBY_CATALOG_VERSION]
+    /** Null before the first tag catalog sync. */
+    suspend fun getTagCatalogVersion(): Long? =
+        prefs.data.first()[PrefsKeys.TAG_CATALOG_VERSION]
 
     fun getFeedbackViewerIsAdminFlow(): Flow<Boolean> = prefs.data.map { prefs ->
         prefs[PrefsKeys.FEEDBACK_VIEWER_IS_ADMIN] ?: false
@@ -570,9 +570,9 @@ class Preferencemanager(
             // A dismissal made offline is undone here - the announcement simply shows once more
             it[PrefsKeys.LAST_DISMISSED_ANNOUNCEMENT_ID] = settings.lastDismissedAnnouncementId
             it[PrefsKeys.PROFILE_PIC_VISIBILITY] = ProfilePicVisibility.fromName(settings.profilePicVisibility).name
-            it[PrefsKeys.HOBBY_VISIBILITY] =
-                ProfilePicVisibility.fromName(settings.hobbyVisibility, default = ProfilePicVisibility.HOBBIES_DEFAULT).name
-            it[PrefsKeys.HOBBY_EVENT_PUSH] = settings.hobbyEventPush
+            it[PrefsKeys.TAG_VISIBILITY] =
+                ProfilePicVisibility.fromName(settings.tagVisibility, default = ProfilePicVisibility.TAGS_DEFAULT).name
+            it[PrefsKeys.TAG_EVENT_PUSH] = settings.tagEventPush
         }
     }
 

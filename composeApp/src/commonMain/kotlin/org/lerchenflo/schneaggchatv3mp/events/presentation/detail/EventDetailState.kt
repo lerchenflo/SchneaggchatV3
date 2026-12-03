@@ -4,13 +4,13 @@ import org.lerchenflo.schneaggchatv3mp.chat.domain.UserIdentity
 import org.lerchenflo.schneaggchatv3mp.events.domain.Event
 import org.lerchenflo.schneaggchatv3mp.events.domain.EventParticipationStatus
 import org.lerchenflo.schneaggchatv3mp.events.domain.statusOf
-import org.lerchenflo.schneaggchatv3mp.hobbies.domain.Hobby
+import org.lerchenflo.schneaggchatv3mp.tags.domain.Tag
 
 data class EventDetailState(
     /** Null while loading, or when the event is not (or no longer) stored. */
     val event: Event? = null,
     /** The event's category from the catalog (its name), null until the catalog has it. */
-    val category: Hobby? = null,
+    val category: Tag? = null,
     /** True until the local store answered once. */
     val isLoading: Boolean = true,
     val ownUserId: String? = null,

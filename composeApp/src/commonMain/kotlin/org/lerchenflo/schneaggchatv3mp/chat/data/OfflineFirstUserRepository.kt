@@ -173,8 +173,8 @@ class OfflineFirstUserRepository(
      * Get all availavble users from the server
      * @param searchTerm the searchterm which the user entered
      */
-    override suspend fun getAvailableUsers(searchTerm: String, hobbyFilterId: String?): DataResult<List<AvailableUser>, DataError> =
-        userRemoteDataSource.getAvailableUsers(searchTerm, hobbyIds = listOfNotNull(hobbyFilterId)).trackConnectivity()
+    override suspend fun getAvailableUsers(searchTerm: String, tagFilterId: String?): DataResult<List<AvailableUser>, DataError> =
+        userRemoteDataSource.getAvailableUsers(searchTerm, tagIds = listOfNotNull(tagFilterId)).trackConnectivity()
             .map { users -> users.map { it.toAvailableUser() } }
 
     /**

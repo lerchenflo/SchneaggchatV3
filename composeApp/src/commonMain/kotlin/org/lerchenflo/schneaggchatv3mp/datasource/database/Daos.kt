@@ -27,7 +27,7 @@ import org.lerchenflo.schneaggchatv3mp.feedback.data.local.entity.FeedbackCommen
 import org.lerchenflo.schneaggchatv3mp.feedback.data.local.entity.FeedbackEntryEntity
 import org.lerchenflo.schneaggchatv3mp.games.data.PlayerEntity
 import org.lerchenflo.schneaggchatv3mp.groupextensions.data.local.entity.GroupExtensionEntity
-import org.lerchenflo.schneaggchatv3mp.hobbies.data.local.entity.HobbyEntity
+import org.lerchenflo.schneaggchatv3mp.tags.data.local.entity.TagEntity
 import org.lerchenflo.schneaggchatv3mp.schneaggmap.data.local.entity.MapEntryEntity
 
 @Dao
@@ -621,8 +621,8 @@ interface AllDatabaseDao {
     @Query("DELETE FROM looked_up_users")
     suspend fun clearLookedUpUsers()
 
-    @Query("DELETE FROM hobbies")
-    suspend fun clearHobbies()
+    @Query("DELETE FROM tags")
+    suspend fun clearTags()
 
 
     @Transaction
@@ -640,7 +640,7 @@ interface AllDatabaseDao {
         clearFeedbackEntries()
         clearFeedbackCommentsSeen()
         clearLookedUpUsers()
-        clearHobbies()         // Logout also resets the stored catalog version, so the next sync refills it from 0
+        clearTags()         // Logout also resets the stored catalog version, so the next sync refills it from 0
     }
 }
 
@@ -737,21 +737,21 @@ interface GroupExtensionDao {
 }
 
 @Dao
-interface HobbyDao {
+interface TagDao {
     @Upsert
-    suspend fun upsertAll(hobbies: List<HobbyEntity>)
+    suspend fun upsertAll(tags: List<TagEntity>)
 
-    @Query("DELETE FROM hobbies WHERE id IN (:ids)")
+    @Query("DELETE FROM tags WHERE id IN (:ids)")
     suspend fun deleteByIds(ids: List<String>)
 
-    @Query("SELECT COUNT(*) FROM hobbies")
+    @Query("SELECT COUNT(*) FROM tags")
     suspend fun count(): Int
 
-    @Query("SELECT * FROM hobbies")
-    suspend fun getAll(): List<HobbyEntity>
+    @Query("SELECT * FROM tags")
+    suspend fun getAll(): List<TagEntity>
 
-    @Query("SELECT * FROM hobbies")
-    fun getAllAsFlow(): Flow<List<HobbyEntity>>
+    @Query("SELECT * FROM tags")
+    fun getAllAsFlow(): Flow<List<TagEntity>>
 }
 
 @Dao

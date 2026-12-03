@@ -47,13 +47,13 @@ class NotificationSettingsViewModel(
     var friends by mutableStateOf<List<User>>(emptyList())
         private set
 
-    /** Push for a new public event with one of the own hobbies. */
-    var hobbyEventPush by mutableStateOf(true)
+    /** Push for a new public event with one of the own tags. */
+    var tagEventPush by mutableStateOf(true)
         private set
 
     init {
         viewModelScope.launch {
-            settingsRepository.getHobbyEventPushFlow().collect { value -> hobbyEventPush = value }
+            settingsRepository.getTagEventPushFlow().collect { value -> tagEventPush = value }
         }
 
         checkNotificationPermission()
@@ -85,9 +85,9 @@ class NotificationSettingsViewModel(
     var showOpenSettingsDialog by mutableStateOf(false)
         private set
 
-    /** Saved locally at once, the server follows (it skips the hobby push when this is off). */
-    fun updateHobbyEventPush(value: Boolean) {
-        viewModelScope.launch { settingsRepository.setHobbyEventPush(value) }
+    /** Saved locally at once, the server follows (it skips the tag push when this is off). */
+    fun updateTagEventPush(value: Boolean) {
+        viewModelScope.launch { settingsRepository.setTagEventPush(value) }
     }
 
     fun checkNotificationPermission() {

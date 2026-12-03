@@ -111,7 +111,7 @@ import kotlin.time.Clock
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
 import org.lerchenflo.schneaggchatv3mp.events.domain.EventCategories
-import org.lerchenflo.schneaggchatv3mp.hobbies.domain.Hobby
+import org.lerchenflo.schneaggchatv3mp.tags.domain.Tag
 import org.lerchenflo.schneaggchatv3mp.sharedUi.text.currentAppLanguage
 import org.lerchenflo.schneaggchatv3mp.events.domain.icon
 import org.lerchenflo.schneaggchatv3mp.events.domain.labelRes
@@ -136,7 +136,7 @@ fun EventEditPopup(
     isSaving: Boolean = false,
     mapStyleUrl: String? = null,
     /** Catalog categories with forEvents, in picker order ([EventCategories.sorted]). */
-    eventCategories: List<Hobby> = emptyList(),
+    eventCategories: List<Tag> = emptyList(),
     modifier: Modifier = Modifier
 ) {
 

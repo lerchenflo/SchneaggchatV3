@@ -109,8 +109,8 @@ class UserSettingsViewModel(
         }
     }
 
-    fun openMyHobbies() {
-        viewModelScope.launch { navigator.navigate(Route.MyHobbies) }
+    fun openAboutMe() {
+        viewModelScope.launch { navigator.navigate(Route.AboutMe) }
     }
 
     fun changeStatus(newStatus: String) {

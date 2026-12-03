@@ -73,8 +73,8 @@ import schneaggchatv3mp.composeapp.generated.resources.wake_sent_skipped
 import schneaggchatv3mp.composeapp.generated.resources.wake_sent_user
 import schneaggchatv3mp.composeapp.generated.resources.wake_sent_users
 import kotlin.time.Clock
-import org.lerchenflo.schneaggchatv3mp.hobbies.domain.HobbyRepository
-import org.lerchenflo.schneaggchatv3mp.hobbies.domain.profileHobbiesFlow
+import org.lerchenflo.schneaggchatv3mp.tags.domain.TagRepository
+import org.lerchenflo.schneaggchatv3mp.tags.domain.profileTagsFlow
 
 /**
  * Backs the details of one user or group chat: keeps [state] up to date from the database and
@@ -92,7 +92,7 @@ class ChatDetailsViewModel(
     private val messageRepository: MessageRepository,
     private val groupExtensionRepository: GroupExtensionRepository,
     private val settingsRepository: SettingsRepository,
-    private val hobbyRepository: HobbyRepository,
+    private val tagRepository: TagRepository,
     private val applicationScope: ApplicationScope,
 
     private val chatId: String,
@@ -111,7 +111,7 @@ class ChatDetailsViewModel(
         chatFlow().onEach { chat -> _state.update { it.copy(chat = chat) } }.launchIn(viewModelScope)
         observeCounts()
         observeMapPreview()
-        if (isGroup) observeGroupOnly() else observeHobbies()
+        if (isGroup) observeGroupOnly() else observeTags()
     }
 
     fun onAction(action: ChatDetailsAction) {
@@ -136,7 +136,7 @@ class ChatDetailsViewModel(
                 updateGroupPicture(action.photo)
             }
             ChatDetailsAction.OnBirthdayClick -> navigate { navigator.navigate(Route.Birthdays) }
-            ChatDetailsAction.OnShowAllHobbiesClick -> openDialog(ChatDetailsDialog.AllHobbies)
+            ChatDetailsAction.OnShowAllTagsClick -> openDialog(ChatDetailsDialog.AllTags)
             ChatDetailsAction.OnEditDescriptionClick -> _state.update {
                 it.copy(
                     dialog = ChatDetailsDialog.Description,
@@ -219,18 +219,18 @@ class ChatDetailsViewModel(
         }
     }
 
-    /** The user's hobbies for the badge row, shared ones marked against the own user's hobbies. */
-    private fun observeHobbies() {
-        val ownHobbies = ownIdFlow.flatMapLatest { ownId ->
+    /** The user's tags for the badge row, shared ones marked against the own user's tags. */
+    private fun observeTags() {
+        val ownTags = ownIdFlow.flatMapLatest { ownId ->
             if (ownId == null) flowOf(null) else userRepository.getUserByIdFlow(ownId)
-        }.map { it?.hobbies.orEmpty() }
-        profileHobbiesFlow(
-            userHobbies = userRepository.getUserByIdFlow(chatId).map { it?.hobbies.orEmpty() },
-            viewerHobbies = ownHobbies,
-            catalog = hobbyRepository.getAllHobbiesFlow(),
+        }.map { it?.tags.orEmpty() }
+        profileTagsFlow(
+            userTags = userRepository.getUserByIdFlow(chatId).map { it?.tags.orEmpty() },
+            viewerTags = ownTags,
+            catalog = tagRepository.getAllTagsFlow(),
         )
             .flowOn(Dispatchers.Default)
-            .onEach { hobbies -> _state.update { it.copy(hobbies = hobbies) } }
+            .onEach { tags -> _state.update { it.copy(tags = tags) } }
             .launchIn(viewModelScope)
     }
 

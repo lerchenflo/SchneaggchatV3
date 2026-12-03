@@ -41,7 +41,7 @@ fun ProfilePicVisibility.labelResource(): StringResource = when (this) {
 
 /**
  * Lets the user pick who may see their profile picture (or, with [title] and [info], their
- * hobbies). [onConfirm] gets the picked value; the caller saves it on the server, so the dialog
+ * tags). [onConfirm] gets the picked value; the caller saves it on the server, so the dialog
  * never shows a value as active itself.
  */
 @Composable

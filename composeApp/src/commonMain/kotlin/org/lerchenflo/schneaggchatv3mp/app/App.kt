@@ -152,7 +152,7 @@ import schneaggchatv3mp.composeapp.generated.resources.ttt_show_section
 import schneaggchatv3mp.composeapp.generated.resources.ttt_skip
 import schneaggchatv3mp.composeapp.generated.resources.ttt_skip_section
 import kotlin.time.Duration.Companion.milliseconds
-import org.lerchenflo.schneaggchatv3mp.hobbies.presentation.myhobbies.MyHobbiesRoot
+import org.lerchenflo.schneaggchatv3mp.tags.presentation.aboutme.AboutMeRoot
 
 
 @Composable
@@ -774,8 +774,8 @@ fun App() {
                                     )
                                 }
 
-                                entry<Route.MyHobbies> {
-                                    MyHobbiesRoot()
+                                entry<Route.AboutMe> {
+                                    AboutMeRoot()
                                 }
 
                                 entry<Route.PrivacyAndSecuritySettings> {

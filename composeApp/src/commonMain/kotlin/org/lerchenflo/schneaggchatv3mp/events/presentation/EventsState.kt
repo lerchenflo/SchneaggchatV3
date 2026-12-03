@@ -12,7 +12,7 @@ import org.lerchenflo.schneaggchatv3mp.events.domain.Event
 import org.lerchenflo.schneaggchatv3mp.settings.domain.EventsViewMode
 import org.lerchenflo.schneaggchatv3mp.settings.domain.MapStyleSetting
 import kotlin.time.Clock
-import org.lerchenflo.schneaggchatv3mp.hobbies.domain.Hobby
+import org.lerchenflo.schneaggchatv3mp.tags.domain.Tag
 
 @Stable
 data class EventsState(
@@ -33,7 +33,7 @@ data class EventsState(
     val isSavingEvent: Boolean = false,
     val mapStyleUrl: String = MapStyleSetting.LIBERTY.tileUrl,
     /** Catalog categories an event can have, for the create / edit popup. */
-    val eventCategories: List<Hobby> = emptyList(),
+    val eventCategories: List<Tag> = emptyList(),
     val viewMode: EventsViewMode = EventsViewMode.UPCOMING,
     val calendarAnchorDate: LocalDate = Clock.System.now().toLocalDateTime(TimeZone.currentSystemDefault()).date,
     val selectedCalendarDay: LocalDate? = null,

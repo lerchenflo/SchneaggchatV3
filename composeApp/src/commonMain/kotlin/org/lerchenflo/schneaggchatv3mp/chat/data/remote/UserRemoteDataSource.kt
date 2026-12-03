@@ -18,8 +18,8 @@ interface UserRemoteDataSource {
     /** Names and picture visibility of 1 to 100 user ids, also of non-friends; deleted ids are listed apart. */
     suspend fun lookUpUsers(userIds: List<String>) : DataResult<UserLookupResponse, DataError>
 
-    /** [hobbyIds]: only users with one of these hobbies (or one below a category), empty = no filter. */
-    suspend fun getAvailableUsers(searchterm: String, hobbyIds: List<String>) : DataResult<List<NewFriendsUserResponse>, DataError>
+    /** [tagIds]: only users with one of these tags (or one below a category), empty = no filter. */
+    suspend fun getAvailableUsers(searchterm: String, tagIds: List<String>) : DataResult<List<NewFriendsUserResponse>, DataError>
 
     suspend fun sendFriendRequest(friendId: String) : DataResult<Any, DataError>
 

@@ -111,7 +111,7 @@ class FakeUserRepository : UserRepository {
 
     // ─── Friends ──────────────────────────────────────────────────────────────
 
-    override suspend fun getAvailableUsers(searchTerm: String, hobbyFilterId: String?): DataResult<List<AvailableUser>, DataError> {
+    override suspend fun getAvailableUsers(searchTerm: String, tagFilterId: String?): DataResult<List<AvailableUser>, DataError> {
         availableUserSearches.record(searchTerm)
         return DataResult.Success(availableUsers)
     }

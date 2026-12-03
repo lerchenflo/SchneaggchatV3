@@ -41,8 +41,8 @@ class FakeSettingsRepository : SettingsRepository {
     val lastContributePopupShown = MutableStateFlow(0L)
     val lastDismissedAnnouncementId = MutableStateFlow(0L)
     val profilePicVisibility = MutableStateFlow(ProfilePicVisibility.DEFAULT)
-    val hobbyVisibility = MutableStateFlow(ProfilePicVisibility.HOBBIES_DEFAULT)
-    val hobbyEventPush = MutableStateFlow(true)
+    val tagVisibility = MutableStateFlow(ProfilePicVisibility.TAGS_DEFAULT)
+    val tagEventPush = MutableStateFlow(true)
     val pinnedChats = MutableStateFlow<List<PinnedChat>>(emptyList())
     val demoMode = MutableStateFlow(false)
     val onboardingSeen = MutableStateFlow(true)
@@ -144,14 +144,14 @@ class FakeSettingsRepository : SettingsRepository {
         lastDismissedAnnouncementId.value = id
     }
 
-    override fun getHobbyVisibilityFlow(): Flow<ProfilePicVisibility> = hobbyVisibility
-    override suspend fun setHobbyVisibility(visibility: ProfilePicVisibility): EmptyDataResult<DataError> {
-        hobbyVisibility.value = visibility
+    override fun getTagVisibilityFlow(): Flow<ProfilePicVisibility> = tagVisibility
+    override suspend fun setTagVisibility(visibility: ProfilePicVisibility): EmptyDataResult<DataError> {
+        tagVisibility.value = visibility
         return DataResult.Success(Unit)
     }
-    override fun getHobbyEventPushFlow(): Flow<Boolean> = hobbyEventPush
-    override suspend fun setHobbyEventPush(value: Boolean) {
-        hobbyEventPush.value = value
+    override fun getTagEventPushFlow(): Flow<Boolean> = tagEventPush
+    override suspend fun setTagEventPush(value: Boolean) {
+        tagEventPush.value = value
     }
     override fun getProfilePicVisibilityFlow(): Flow<ProfilePicVisibility> = profilePicVisibility
     override suspend fun setProfilePicVisibility(visibility: ProfilePicVisibility): EmptyDataResult<DataError> {

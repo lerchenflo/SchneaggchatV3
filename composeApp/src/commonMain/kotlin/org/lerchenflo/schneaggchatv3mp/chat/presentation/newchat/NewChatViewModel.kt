@@ -50,11 +50,11 @@ import kotlin.time.Duration.Companion.milliseconds
 import org.lerchenflo.schneaggchatv3mp.app.SessionCache
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
-import org.lerchenflo.schneaggchatv3mp.hobbies.domain.Hobby
-import org.lerchenflo.schneaggchatv3mp.hobbies.domain.HobbyRepository
-import org.lerchenflo.schneaggchatv3mp.hobbies.domain.HobbySuggestion
-import org.lerchenflo.schneaggchatv3mp.hobbies.domain.UserHobby
-import org.lerchenflo.schneaggchatv3mp.hobbies.domain.hobbyFilterOptions
+import org.lerchenflo.schneaggchatv3mp.tags.domain.Tag
+import org.lerchenflo.schneaggchatv3mp.tags.domain.TagRepository
+import org.lerchenflo.schneaggchatv3mp.tags.domain.TagSuggestion
+import org.lerchenflo.schneaggchatv3mp.tags.domain.UserTag
+import org.lerchenflo.schneaggchatv3mp.tags.domain.tagFilterOptions
 import org.lerchenflo.schneaggchatv3mp.settings.domain.LanguageSetting
 
 private val SEARCH_DEBOUNCE = 300.milliseconds
@@ -70,7 +70,7 @@ class NewChatViewModel (
     private val settingsRepository: SettingsRepository,
     private val notifier: Notifier,
     private val applicationScope: ApplicationScope,
-    private val hobbyRepository: HobbyRepository,
+    private val tagRepository: TagRepository,
 ): ViewModel() {
 
     private val _searchTerm = MutableStateFlow("")
@@ -80,51 +80,51 @@ class NewChatViewModel (
         _searchTerm.value = newValue
     }
 
-    // Hobby filter (user, 2026-11-29): one of the own hobbies or a category above them, so the user
-    // finds people like them. Runs on the server; separate from the chat selector's hobby filter.
-    private val _hobbyFilterId = MutableStateFlow<String?>(null)
+    // Tag filter (user, 2026-11-29): one of the own tags or a category above them, so the user
+    // finds people like them. Runs on the server; separate from the chat selector's tag filter.
+    private val _tagFilterId = MutableStateFlow<String?>(null)
 
     /** Set while the picker is open, in the language the picker shows (it sorts by name). */
-    private val _hobbyFilterPickerLanguage = MutableStateFlow<LanguageSetting?>(null)
-    val hobbyFilterPickerShown: StateFlow<Boolean> = _hobbyFilterPickerLanguage
+    private val _tagFilterPickerLanguage = MutableStateFlow<LanguageSetting?>(null)
+    val tagFilterPickerShown: StateFlow<Boolean> = _tagFilterPickerLanguage
         .map { it != null }
         .stateIn(viewModelScope, SharingStarted.Eagerly, false)
 
-    private val hobbyCatalog: StateFlow<List<Hobby>> = hobbyRepository.getAllHobbiesFlow()
+    private val tagCatalog: StateFlow<List<Tag>> = tagRepository.getAllTagsFlow()
         .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
-    private val ownHobbies: StateFlow<List<UserHobby>> = SessionCache.authState
+    private val ownTags: StateFlow<List<UserTag>> = SessionCache.authState
         .flatMapLatest { authState ->
             val ownId = (authState as? SessionCache.AuthState.LoggedIn)?.userId
             if (ownId == null) flowOf(null) else userRepository.getUserByIdFlow(ownId)
         }
-        .map { it?.hobbies.orEmpty() }
+        .map { it?.tags.orEmpty() }
         .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
-    /** The active hobby filter's catalog entry, null when there is none. */
-    val hobbyFilter: StateFlow<Hobby?> = combine(_hobbyFilterId, hobbyCatalog) { id, catalog ->
+    /** The active tag filter's catalog entry, null when there is none. */
+    val tagFilter: StateFlow<Tag?> = combine(_tagFilterId, tagCatalog) { id, catalog ->
         id?.let { catalog.firstOrNull { entry -> entry.id == it } }
     }.stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
-    /** What the picker offers: the own hobbies and the categories above them, A-Z. */
-    val hobbyFilterOptions: StateFlow<List<HobbySuggestion>> = combine(
-        _hobbyFilterPickerLanguage, hobbyCatalog, ownHobbies
-    ) { language, catalog, hobbies ->
-        if (language == null) emptyList() else hobbyFilterOptions(catalog, listOf(hobbies), language)
+    /** What the picker offers: the own tags and the categories above them, A-Z. */
+    val tagFilterOptions: StateFlow<List<TagSuggestion>> = combine(
+        _tagFilterPickerLanguage, tagCatalog, ownTags
+    ) { language, catalog, tags ->
+        if (language == null) emptyList() else tagFilterOptions(catalog, listOf(tags), language)
     }.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
-    fun openHobbyFilterPicker(language: LanguageSetting) {
-        _hobbyFilterPickerLanguage.value = language
+    fun openTagFilterPicker(language: LanguageSetting) {
+        _tagFilterPickerLanguage.value = language
     }
 
-    fun dismissHobbyFilterPicker() {
-        _hobbyFilterPickerLanguage.value = null
+    fun dismissTagFilterPicker() {
+        _tagFilterPickerLanguage.value = null
     }
 
-    /** Null removes the hobby filter. */
-    fun setHobbyFilter(hobbyId: String?) {
-        _hobbyFilterId.value = hobbyId
-        _hobbyFilterPickerLanguage.value = null
+    /** Null removes the tag filter. */
+    fun setTagFilter(tagId: String?) {
+        _tagFilterId.value = tagId
+        _tagFilterPickerLanguage.value = null
     }
 
     private val _availableChats = MutableStateFlow<List<AvailableUser>>(emptyList())
@@ -153,10 +153,10 @@ class NewChatViewModel (
                 searchterm
                     .debounce(SEARCH_DEBOUNCE) // Warte 300ms nach letzter Eingabe
                     .distinctUntilChanged(), // Nur wenn sich der Wert ändert
-                _hobbyFilterId,
-            ) { term, hobbyFilterId -> term to hobbyFilterId }
-                .collectLatest { (term, hobbyFilterId) ->
-                    loadAvailableUsers(term, hobbyFilterId)
+                _tagFilterId,
+            ) { term, tagFilterId -> term to tagFilterId }
+                .collectLatest { (term, tagFilterId) ->
+                    loadAvailableUsers(term, tagFilterId)
                 }
         }
 
@@ -173,13 +173,13 @@ class NewChatViewModel (
         }
     }
 
-    private suspend fun loadAvailableUsers(searchTerm: String, hobbyFilterId: String?) {
+    private suspend fun loadAvailableUsers(searchTerm: String, tagFilterId: String?) {
         try {
-            val response = userRepository.getAvailableUsers(searchTerm, hobbyFilterId).reportLastingErrorTo(errorChannel)
+            val response = userRepository.getAvailableUsers(searchTerm, tagFilterId).reportLastingErrorTo(errorChannel)
             println("reloading users: $response")
             val users = response.getOrNull().orEmpty()
-            // With a hobby filter the server's order counts (a starred match first)
-            _availableChats.value = if (hobbyFilterId != null) users else users.sortedByDescending { it.commonFriendCount }
+            // With a tag filter the server's order counts (a starred match first)
+            _availableChats.value = if (tagFilterId != null) users else users.sortedByDescending { it.commonFriendCount }
         } catch (e: Exception) {
             currentCoroutineContext().ensureActive()
             // Handle error

@@ -66,7 +66,7 @@ class PrivacyAndSecurityViewModel(
     var profilePicVisibility by mutableStateOf(ProfilePicVisibility.DEFAULT)
         private set
 
-    var hobbyVisibility by mutableStateOf(ProfilePicVisibility.HOBBIES_DEFAULT)
+    var tagVisibility by mutableStateOf(ProfilePicVisibility.TAGS_DEFAULT)
         private set
 
     init {
@@ -83,7 +83,7 @@ class PrivacyAndSecurityViewModel(
         }
 
         viewModelScope.launch {
-            settingsRepository.getHobbyVisibilityFlow().collect { value -> hobbyVisibility = value }
+            settingsRepository.getTagVisibilityFlow().collect { value -> tagVisibility = value }
         }
         viewModelScope.launch {
             settingsRepository.getProfilePicVisibilityFlow().collect { value ->
@@ -131,10 +131,10 @@ class PrivacyAndSecurityViewModel(
     }
 
     /** Saves on the server first; on failure the error popup shows and the old value stays. */
-    fun saveHobbyVisibility(visibility: ProfilePicVisibility) {
-        if (visibility == hobbyVisibility) return
+    fun saveTagVisibility(visibility: ProfilePicVisibility) {
+        if (visibility == tagVisibility) return
         applicationScope.launchOnMain {
-            settingsRepository.setHobbyVisibility(visibility).reportErrorTo(errorChannel)
+            settingsRepository.setTagVisibility(visibility).reportErrorTo(errorChannel)
         }
     }
 

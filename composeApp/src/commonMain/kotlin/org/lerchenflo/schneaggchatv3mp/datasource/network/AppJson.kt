@@ -46,7 +46,7 @@ object AppJson {
                 subclass(SocketConnectionMessage.MessageAck::class)
                 subclass(SocketConnectionMessage.FriendLocationChange::class)
                 subclass(SocketConnectionMessage.FriendLocationsSnapshot::class)
-                subclass(SocketConnectionMessage.HobbyCatalogChange::class)
+                subclass(SocketConnectionMessage.TagCatalogChange::class)
             }
 
             polymorphic(PollResponse::class) {

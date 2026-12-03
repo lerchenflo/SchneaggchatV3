@@ -82,8 +82,8 @@ import schneaggchatv3mp.composeapp.generated.resources.share_location_global
 import schneaggchatv3mp.composeapp.generated.resources.share_location_global_info
 import schneaggchatv3mp.composeapp.generated.resources.yes
 import androidx.compose.material.icons.filled.Interests
-import schneaggchatv3mp.composeapp.generated.resources.hobby_visibility
-import schneaggchatv3mp.composeapp.generated.resources.hobby_visibility_info
+import schneaggchatv3mp.composeapp.generated.resources.tag_visibility
+import schneaggchatv3mp.composeapp.generated.resources.tag_visibility_info
 
 @Composable
 fun PrivacyAndSecuritySettings(
@@ -103,7 +103,7 @@ fun PrivacyAndSecuritySettings(
     var showLogoutAllDialog by rememberSaveable { mutableStateOf(false) }
     var locationSharingDialogShown by remember { mutableStateOf(false) }
     var profilePicVisibilityDialogShown by remember { mutableStateOf(false) }
-    var hobbyVisibilityDialogShown by remember { mutableStateOf(false) }
+    var tagVisibilityDialogShown by remember { mutableStateOf(false) }
 
     Column {
         ActivityTitle(
@@ -200,12 +200,12 @@ fun PrivacyAndSecuritySettings(
                 onClick = { profilePicVisibilityDialogShown = true }
             )
 
-            // Who can see the own hobbies with their levels and notes
+            // Who can see the own tags with their levels and notes
             SettingsOption(
                 icon = Icons.Default.Interests,
-                text = stringResource(Res.string.hobby_visibility),
-                subtext = stringResource(viewModel.hobbyVisibility.labelResource()),
-                onClick = { hobbyVisibilityDialogShown = true }
+                text = stringResource(Res.string.tag_visibility),
+                subtext = stringResource(viewModel.tagVisibility.labelResource()),
+                onClick = { tagVisibilityDialogShown = true }
             )
 
             // Group 3: Data & Legal
@@ -355,16 +355,16 @@ fun PrivacyAndSecuritySettings(
         )
     }
 
-    if (hobbyVisibilityDialogShown) {
+    if (tagVisibilityDialogShown) {
         ProfilePicVisibilityDialog(
-            current = viewModel.hobbyVisibility,
+            current = viewModel.tagVisibility,
             onConfirm = { visibility ->
-                hobbyVisibilityDialogShown = false
-                viewModel.saveHobbyVisibility(visibility)
+                tagVisibilityDialogShown = false
+                viewModel.saveTagVisibility(visibility)
             },
-            onDismiss = { hobbyVisibilityDialogShown = false },
-            title = stringResource(Res.string.hobby_visibility),
-            info = stringResource(Res.string.hobby_visibility_info),
+            onDismiss = { tagVisibilityDialogShown = false },
+            title = stringResource(Res.string.tag_visibility),
+            info = stringResource(Res.string.tag_visibility_info),
         )
     }
 

@@ -1,5 +1,6 @@
 package org.lerchenflo.schneaggchatv3mp.datasource.network.dto
 
+import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import org.lerchenflo.schneaggchatv3mp.datasource.preferences.PinnedChat
 
@@ -45,11 +46,11 @@ data class PersonalUserSettings(
     // Who may see the own profile picture: PUBLIC, FRIENDS_AND_GROUPS or FRIENDS
     val profilePicVisibility: String = "FRIENDS_AND_GROUPS",
 
-    // Who may see the own hobbies, same values
-    val hobbyVisibility: String = "PUBLIC",
+    // Who may see the own tags, same values
+    @SerialName("hobbyVisibility") val tagVisibility: String = "PUBLIC",
 
-    // Push for a new public event with one of the own hobbies
-    val hobbyEventPush: Boolean = true,
+    // Push for a new public event with one of the own tags
+    @SerialName("hobbyEventPush") val tagEventPush: Boolean = true,
 )
 
 /**
@@ -77,6 +78,6 @@ data class UserSettingsRequest(
     // The server keeps the higher of its stored and this value
     val lastDismissedAnnouncementId: Long? = null,
     val profilePicVisibility: String? = null,
-    val hobbyVisibility: String? = null,
-    val hobbyEventPush: Boolean? = null,
+    @SerialName("hobbyVisibility") val tagVisibility: String? = null,
+    @SerialName("hobbyEventPush") val tagEventPush: Boolean? = null,
 )

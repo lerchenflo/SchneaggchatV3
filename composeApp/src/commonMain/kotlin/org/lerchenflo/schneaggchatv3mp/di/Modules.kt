@@ -100,12 +100,12 @@ import org.lerchenflo.schneaggchatv3mp.feedback.data.remote.FeedbackRemoteDataSo
 import org.lerchenflo.schneaggchatv3mp.feedback.data.remote.KtorFeedbackRemoteDataSource
 import org.lerchenflo.schneaggchatv3mp.feedback.domain.FeedbackRepository
 import org.lerchenflo.schneaggchatv3mp.feedback.presentation.FeedbackViewModel
-import org.lerchenflo.schneaggchatv3mp.hobbies.data.OfflineFirstHobbyRepository
-import org.lerchenflo.schneaggchatv3mp.hobbies.data.local.HobbyLocalDataSource
-import org.lerchenflo.schneaggchatv3mp.hobbies.data.local.RoomHobbyDataSource
-import org.lerchenflo.schneaggchatv3mp.hobbies.data.remote.HobbyRemoteDataSource
-import org.lerchenflo.schneaggchatv3mp.hobbies.data.remote.KtorHobbyRemoteDataSource
-import org.lerchenflo.schneaggchatv3mp.hobbies.domain.HobbyRepository
+import org.lerchenflo.schneaggchatv3mp.tags.data.OfflineFirstTagRepository
+import org.lerchenflo.schneaggchatv3mp.tags.data.local.TagLocalDataSource
+import org.lerchenflo.schneaggchatv3mp.tags.data.local.RoomTagDataSource
+import org.lerchenflo.schneaggchatv3mp.tags.data.remote.TagRemoteDataSource
+import org.lerchenflo.schneaggchatv3mp.tags.data.remote.KtorTagRemoteDataSource
+import org.lerchenflo.schneaggchatv3mp.tags.domain.TagRepository
 import org.lerchenflo.schneaggchatv3mp.games.data.CChallengeStreakRepository
 import org.lerchenflo.schneaggchatv3mp.games.data.GameHighscoreRepository
 import org.lerchenflo.schneaggchatv3mp.games.data.GameSaveRepository
@@ -183,7 +183,7 @@ import org.lerchenflo.schneaggchatv3mp.tools.presentation.fingerpicker.FingerPic
 import org.lerchenflo.schneaggchatv3mp.tools.presentation.fuelcalculator.FuelCalculatorViewModel
 import org.lerchenflo.schneaggchatv3mp.utilities.device.AppVersion
 import org.lerchenflo.schneaggchatv3mp.utilities.device.LanguageService
-import org.lerchenflo.schneaggchatv3mp.hobbies.presentation.myhobbies.MyHobbiesViewModel
+import org.lerchenflo.schneaggchatv3mp.tags.presentation.aboutme.AboutMeViewModel
 
 enum class HTTPCLIENTTYPE {
     AUTHENTICATED,
@@ -235,7 +235,7 @@ val sharedmodule = module{
     single<AppInfoRemoteDataSource> { KtorAppInfoRemoteDataSource(get(named(HTTPCLIENTTYPE.NOT_AUTHENTICATED)), get()) }
     single<SettingsRemoteDataSource> { KtorSettingsRemoteDataSource(get(named(HTTPCLIENTTYPE.AUTHENTICATED)), get(), get()) }
     single<EventRemoteDataSource> { KtorEventRemoteDataSource(get(named(HTTPCLIENTTYPE.AUTHENTICATED)), get(), get()) }
-    single<HobbyRemoteDataSource> { KtorHobbyRemoteDataSource(get(named(HTTPCLIENTTYPE.AUTHENTICATED)), get(), get()) }
+    single<TagRemoteDataSource> { KtorTagRemoteDataSource(get(named(HTTPCLIENTTYPE.AUTHENTICATED)), get(), get()) }
     single<MapRemoteDataSource> { KtorMapRemoteDataSource(get(named(HTTPCLIENTTYPE.AUTHENTICATED)), get(), get()) }
     single<GroupExtensionRemoteDataSource> { KtorGroupExtensionRemoteDataSource(get(named(HTTPCLIENTTYPE.AUTHENTICATED)), get(), get()) }
     single<FeedbackRemoteDataSource> { KtorFeedbackRemoteDataSource(get(named(HTTPCLIENTTYPE.AUTHENTICATED)), get(), get()) }
@@ -316,8 +316,8 @@ val sharedmodule = module{
     // One per map screen, every map shows the same places, friends and events
     factory { MapLayersSource(get(), get(), get(), get(), ownUserIdFlow = SessionCache.ownUserIdFlow) }
     singleOf(::OfflineFirstEventRepository) bind EventRepository::class
-    singleOf(::RoomHobbyDataSource) bind HobbyLocalDataSource::class
-    singleOf(::OfflineFirstHobbyRepository) bind HobbyRepository::class
+    singleOf(::RoomTagDataSource) bind TagLocalDataSource::class
+    singleOf(::OfflineFirstTagRepository) bind TagRepository::class
     singleOf(::RemoteAppInfoRepository) bind AppInfoRepository::class
     singleOf(::RoomFeedbackDataSource) bind FeedbackLocalDataSource::class
     singleOf(::OfflineFirstFeedbackRepository) bind FeedbackRepository::class
@@ -348,7 +348,7 @@ val sharedmodule = module{
             eventRepository = get(),
             groupExtensionRepository = get(),
             feedbackRepository = get(),
-            hobbyRepository = get(),
+            tagRepository = get(),
             userIdentityRepository = get(),
             loggingRepository = get(),
             externalScope = get<ApplicationScope>(),
@@ -413,13 +413,13 @@ val sharedmodule = module{
             feedbackRepository = get(),
             notifier = get(),
             userRepository = get(),
-            hobbyRepository = get(),
+            tagRepository = get(),
         )
     }
 
 
     viewModelOf(::BirthdaysViewModel)
-    viewModelOf(::MyHobbiesViewModel)
+    viewModelOf(::AboutMeViewModel)
 
     viewModelOf(::NewChatViewModel)
 
@@ -470,7 +470,7 @@ val sharedmodule = module{
             messageRepository = get(),
             groupExtensionRepository = get(),
             settingsRepository = get(),
-            hobbyRepository = get(),
+            tagRepository = get(),
             applicationScope = get(),
             chatId = chatId,
             isGroup = isGroup
@@ -483,7 +483,7 @@ val sharedmodule = module{
             route = route,
             userRepository = get(),
             userIdentityRepository = get(),
-            hobbyRepository = get(),
+            tagRepository = get(),
             navigator = get(),
             errorChannel = get(),
             applicationScope = get(),
@@ -608,7 +608,7 @@ val sharedmodule = module{
             shareUtils = get(),
             navigator = get(),
             errorChannel = get(),
-            hobbyRepository = get(),
+            tagRepository = get(),
         )
     }
 
@@ -623,7 +623,7 @@ val sharedmodule = module{
             groupRepository = get(),
             settingsRepository = get(),
             pictureManager = get(),
-            hobbyRepository = get(),
+            tagRepository = get(),
             initialEntryId = initialEntryId,
             initialEntry = initialEntry
         )

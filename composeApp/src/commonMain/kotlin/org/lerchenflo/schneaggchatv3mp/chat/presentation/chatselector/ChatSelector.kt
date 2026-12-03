@@ -129,7 +129,7 @@ import schneaggchatv3mp.composeapp.generated.resources.ttt_popup_start
 import schneaggchatv3mp.composeapp.generated.resources.unpin_chat
 import androidx.compose.material.icons.filled.Interests
 import org.lerchenflo.schneaggchatv3mp.sharedUi.text.currentAppLanguage
-import schneaggchatv3mp.composeapp.generated.resources.chat_hobby_filter
+import schneaggchatv3mp.composeapp.generated.resources.chat_tag_filter
 
 @OptIn(ExperimentalMaterial3Api::class) // PullToRefreshBox is experimental
 @Composable
@@ -147,9 +147,9 @@ fun Chatauswahlscreen(
     val feedbackBadgeCount by viewModel.feedbackBadgeCount.collectAsStateWithLifecycle()
 
     val chatFilter by viewModel.filter.collectAsStateWithLifecycle()
-    val hobbyFilter by viewModel.hobbyFilter.collectAsStateWithLifecycle()
-    val hobbyFilterPickerShown by viewModel.hobbyFilterPickerShown.collectAsStateWithLifecycle()
-    val hobbyFilterOptions by viewModel.hobbyFilterOptions.collectAsStateWithLifecycle()
+    val tagFilter by viewModel.tagFilter.collectAsStateWithLifecycle()
+    val tagFilterPickerShown by viewModel.tagFilterPickerShown.collectAsStateWithLifecycle()
+    val tagFilterOptions by viewModel.tagFilterOptions.collectAsStateWithLifecycle()
     val appLanguage = currentAppLanguage()
 
     val bigPicture = rememberBigPictureState()
@@ -548,7 +548,7 @@ fun Chatauswahlscreen(
                         modifier = Modifier
                             .size(30.dp)
                             .clickable { filterDropdownExpanded = true },
-                        tint = if (chatFilter != ChatFilter.NONE || hobbyFilter != null)
+                        tint = if (chatFilter != ChatFilter.NONE || tagFilter != null)
                             MaterialTheme.colorScheme.primary
                         else
                             MaterialTheme.colorScheme.onSurface
@@ -582,25 +582,25 @@ fun Chatauswahlscreen(
                                 }
                             )
                         }
-                        // One hobby or category on top of the filter above
+                        // One tag or category on top of the filter above
                         DropdownMenuItem(
                             text = {
                                 Row {
                                     Icon(
                                         imageVector = Icons.Default.Interests,
                                         contentDescription = null,
-                                        tint = if (hobbyFilter != null)
+                                        tint = if (tagFilter != null)
                                             MaterialTheme.colorScheme.primary
                                         else
                                             MaterialTheme.colorScheme.onSurface
                                     )
                                     Spacer(Modifier.width(5.dp))
-                                    Text(text = stringResource(Res.string.chat_hobby_filter))
+                                    Text(text = stringResource(Res.string.chat_tag_filter))
                                 }
                             },
                             onClick = {
                                 filterDropdownExpanded = false
-                                viewModel.openHobbyFilterPicker(appLanguage)
+                                viewModel.openTagFilterPicker(appLanguage)
                             }
                         )
                     }
@@ -646,19 +646,19 @@ fun Chatauswahlscreen(
                  */
             }
 
-            hobbyFilter?.let { hobby ->
-                HobbyFilterChip(
-                    hobby = hobby,
-                    onClear = { viewModel.setHobbyFilter(null) },
+            tagFilter?.let { tag ->
+                TagFilterChip(
+                    tag = tag,
+                    onClear = { viewModel.setTagFilter(null) },
                     modifier = Modifier.padding(horizontal = 16.dp)
                 )
             }
 
-            if (hobbyFilterPickerShown) {
-                HobbyFilterPickerDialog(
-                    options = hobbyFilterOptions,
-                    onSelect = { viewModel.setHobbyFilter(it) },
-                    onDismiss = { viewModel.dismissHobbyFilterPicker() }
+            if (tagFilterPickerShown) {
+                TagFilterPickerDialog(
+                    options = tagFilterOptions,
+                    onSelect = { viewModel.setTagFilter(it) },
+                    onDismiss = { viewModel.dismissTagFilterPicker() }
                 )
             }
 

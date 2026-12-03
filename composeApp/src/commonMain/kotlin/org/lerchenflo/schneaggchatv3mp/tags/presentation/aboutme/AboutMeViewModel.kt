@@ -1,0 +1,280 @@
+package org.lerchenflo.schneaggchatv3mp.tags.presentation.aboutme
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.launchIn
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import org.jetbrains.compose.resources.getString
+import org.lerchenflo.schneaggchatv3mp.app.SessionCache
+import org.lerchenflo.schneaggchatv3mp.app.domain.ErrorChannel
+import org.lerchenflo.schneaggchatv3mp.app.domain.onError
+import org.lerchenflo.schneaggchatv3mp.app.domain.onSuccess
+import org.lerchenflo.schneaggchatv3mp.app.domain.reportErrorTo
+import org.lerchenflo.schneaggchatv3mp.app.navigation.Navigator
+import org.lerchenflo.schneaggchatv3mp.chat.domain.UserRepository
+import org.lerchenflo.schneaggchatv3mp.tags.domain.Tag
+import org.lerchenflo.schneaggchatv3mp.tags.domain.TagLimits
+import org.lerchenflo.schneaggchatv3mp.tags.domain.TagNames
+import org.lerchenflo.schneaggchatv3mp.tags.domain.TagRepository
+import org.lerchenflo.schneaggchatv3mp.tags.domain.OwnTags
+import org.lerchenflo.schneaggchatv3mp.tags.domain.UserTag
+import org.lerchenflo.schneaggchatv3mp.tags.domain.friendTagCounts
+import org.lerchenflo.schneaggchatv3mp.tags.domain.hasTagNamed
+import org.lerchenflo.schneaggchatv3mp.tags.domain.tagCategories
+import org.lerchenflo.schneaggchatv3mp.tags.domain.groupedByCategory
+import org.lerchenflo.schneaggchatv3mp.tags.domain.tagSuggestions
+import org.lerchenflo.schneaggchatv3mp.tags.domain.toProfileTags
+import org.lerchenflo.schneaggchatv3mp.settings.domain.LanguageSetting
+import org.lerchenflo.schneaggchatv3mp.utilities.device.LanguageService
+import org.lerchenflo.schneaggchatv3mp.utilities.ui.SnackbarManager
+import schneaggchatv3mp.composeapp.generated.resources.Res
+import schneaggchatv3mp.composeapp.generated.resources.tag_removed
+import schneaggchatv3mp.composeapp.generated.resources.undo
+
+/**
+ * Editing the own tags ([org.lerchenflo.schneaggchatv3mp.app.navigation.Route.AboutMe]).
+ * Every change shows at once and is saved right away (user, 2026-11-29); a failed save shows the
+ * error popup and goes back to what the server stored last.
+ */
+class AboutMeViewModel(
+    private val tagRepository: TagRepository,
+    private val userRepository: UserRepository,
+    private val languageService: LanguageService,
+    private val errorChannel: ErrorChannel,
+    private val navigator: Navigator,
+) : ViewModel() {
+
+    private val _state = MutableStateFlow(AboutMeState())
+    val state = _state.asStateFlow()
+
+    private var catalog: List<Tag> = emptyList()
+    private var friendCounts: Map<String, Int> = emptyMap()
+    private var language: LanguageSetting = LanguageSetting.ENGLISH
+
+    /** What the server stored last; a failed save goes back to it. */
+    private var lastSaved = OwnTags()
+
+    /** One save at a time: the next one sends whatever the list is by then, so the last change wins. */
+    private val saveLock = Mutex()
+
+    init {
+        viewModelScope.launch {
+            language = languageService.getAppLanguage()
+            val ownId = SessionCache.requireLoggedIn()?.userId
+            lastSaved = OwnTags(ownId?.let { userRepository.getUserById(it) }?.tags.orEmpty())
+            _state.update { it.copy(ownTags = lastSaved, isLoading = false) }
+            refreshRows()
+        }
+        tagRepository.getAllTagsFlow()
+            .onEach { entries ->
+                catalog = entries
+                refreshRows()
+                refreshPicker()
+            }
+            .launchIn(viewModelScope)
+        userRepository.getFriendsFlow("")
+            .map { friends -> friendTagCounts(friends.map { it.tags }) }
+            .onEach { counts ->
+                friendCounts = counts
+                refreshPicker()
+            }
+            .launchIn(viewModelScope)
+    }
+
+    fun onAction(action: AboutMeAction) {
+        when (action) {
+            AboutMeAction.OnBackClick -> viewModelScope.launch { navigator.navigateBack() }
+            AboutMeAction.OnDialogDismiss -> closeDialog()
+
+            AboutMeAction.OnAddClick -> if (state.value.canAddMore) {
+                _state.update { it.copy(dialog = AboutMeDialog.Picker()) }
+                refreshPicker()
+            }
+            is AboutMeAction.OnQueryChange -> {
+                updateDialog<AboutMeDialog.Picker> { it.copy(query = action.query) }
+                refreshPicker()
+            }
+            is AboutMeAction.OnSuggestionClick -> _state.update { it.copy(dialog = AboutMeDialog.AddTag(tag = action.tag)) }
+            is AboutMeAction.OnAddLevelSelect -> updateDialog<AboutMeDialog.AddTag> { it.copy(level = action.level) }
+            is AboutMeAction.OnAddNoteChange -> updateDialog<AboutMeDialog.AddTag> {
+                it.copy(note = action.note.take(TagLimits.NOTE_MAX_LENGTH))
+            }
+            AboutMeAction.OnAddFavouriteToggle -> updateDialog<AboutMeDialog.AddTag> {
+                it.copy(favourite = !it.favourite && state.value.canStarMore)
+            }
+            AboutMeAction.OnAddConfirm -> addPickedTag()
+
+            AboutMeAction.OnCreateClick -> openCreateForm()
+            is AboutMeAction.OnCreateCategorySelect -> updateDialog<AboutMeDialog.CreateTag> { it.copy(categoryId = action.categoryId) }
+            is AboutMeAction.OnCreateNameChange -> updateDialog<AboutMeDialog.CreateTag> { form ->
+                form.withName(action.field, action.value.replace("\n", " ").take(TagLimits.NAME_MAX_LENGTH))
+            }
+            AboutMeAction.OnCreateConfirm -> createTag()
+
+            is AboutMeAction.OnFavouriteToggle -> change { it.toggleFavourite(action.tagId) }
+            is AboutMeAction.OnLevelClick -> ownTag(action.tagId)?.let { tag ->
+                _state.update { it.copy(dialog = AboutMeDialog.EditLevel(tagId = tag.tagId, level = tag.level)) }
+            }
+            is AboutMeAction.OnLevelSelect -> (state.value.dialog as? AboutMeDialog.EditLevel)?.let { dialog ->
+                closeDialog()
+                change { it.withLevel(dialog.tagId, action.level) }
+            }
+            is AboutMeAction.OnNoteClick -> ownTag(action.tagId)?.let { tag ->
+                _state.update {
+                    it.copy(dialog = AboutMeDialog.EditNote(tagId = tag.tagId, storedNote = tag.note, draft = tag.note.orEmpty()))
+                }
+            }
+            is AboutMeAction.OnNoteDraftChange -> updateDialog<AboutMeDialog.EditNote> { it.copy(draft = action.draft) }
+            AboutMeAction.OnNoteConfirm -> confirmNote()
+            is AboutMeAction.OnRemoveClick -> removeWithUndo(action.tagId)
+        }
+    }
+
+    // ---- adding ------------------------------------------------------------------------------
+
+    private fun addPickedTag() {
+        val dialog = state.value.dialog as? AboutMeDialog.AddTag ?: return
+        val level = dialog.level ?: return // The level is required
+        closeDialog()
+        change {
+            it.add(UserTag(tagId = dialog.tag.id, level = level, note = dialog.note.trim().ifEmpty { null }, favourite = dialog.favourite))
+        }
+    }
+
+    /** "Add X": the typed text goes into the name field of the app's language (user, 2026-11-29). */
+    private fun openCreateForm() {
+        val query = (state.value.dialog as? AboutMeDialog.Picker)?.query?.trim().orEmpty()
+        val form = AboutMeDialog.CreateTag(categories = tagCategories(catalog, language))
+        val field = when (language) {
+            LanguageSetting.GERMAN -> CreateNameField.GERMAN
+            LanguageSetting.ITALIAN -> CreateNameField.ITALIAN
+            LanguageSetting.VORI -> CreateNameField.VORI
+            LanguageSetting.ENGLISH, LanguageSetting.SYSTEM -> CreateNameField.ENGLISH
+        }
+        _state.update { it.copy(dialog = form.withName(field, query.take(TagLimits.NAME_MAX_LENGTH))) }
+    }
+
+    private fun createTag() {
+        val form = state.value.dialog as? AboutMeDialog.CreateTag ?: return
+        val categoryId = form.categoryId ?: return
+        if (!form.canSave) return
+        updateDialog<AboutMeDialog.CreateTag> { it.copy(isSaving = true) }
+        viewModelScope.launch {
+            val names = TagNames(
+                english = form.nameEnglish.trim(),
+                german = form.nameGerman.trim().ifEmpty { null },
+                italian = form.nameItalian.trim().ifEmpty { null },
+                vori = form.nameVori.trim().ifEmpty { null },
+            )
+            tagRepository.createTag(categoryId, names).reportErrorTo(errorChannel)
+                .onSuccess { tag ->
+                    // A name that already existed answers that tag; one the user has needs no second add
+                    val next = if (tag.id in state.value.ownTags.ids) null else AboutMeDialog.AddTag(tag = tag)
+                    _state.update { it.copy(dialog = next) }
+                }
+                .onError { updateDialog<AboutMeDialog.CreateTag> { it.copy(isSaving = false) } }
+        }
+    }
+
+    /** Saves a changed note; an unchanged one just closes, one over the limit keeps the dialog open. */
+    private fun confirmNote() {
+        val dialog = state.value.dialog as? AboutMeDialog.EditNote ?: return
+        if (!OwnTags.isNoteAllowed(old = dialog.storedNote, new = dialog.draft)) return
+        closeDialog()
+        if (dialog.canSave) change { it.withNote(dialog.tagId, dialog.draft) }
+    }
+
+    // ---- removing ----------------------------------------------------------------------------
+
+    /** Removed and saved at once; the snackbar's Undo puts it back with level, note and star. */
+    private fun removeWithUndo(tagId: String) {
+        val list = state.value.ownTags.list
+        val index = list.indexOfFirst { it.tagId == tagId }
+        if (index < 0) return
+        val removed = list[index]
+        change { it.remove(tagId) }
+        viewModelScope.launch {
+            val name = catalog.firstOrNull { it.id == tagId }?.names?.nameFor(language).orEmpty()
+            SnackbarManager.showMessage(
+                message = getString(Res.string.tag_removed, name),
+                action = SnackbarManager.SnackbarAction(
+                    label = getString(Res.string.undo),
+                    onClick = { change { it.restore(removed, index) } },
+                ),
+            )
+        }
+    }
+
+    // ---- saving ------------------------------------------------------------------------------
+
+    private fun change(transform: (OwnTags) -> OwnTags) {
+        _state.update { it.copy(ownTags = transform(it.ownTags)) }
+        refreshRows()
+        viewModelScope.launch { saveLatest() }
+    }
+
+    private suspend fun saveLatest() = saveLock.withLock {
+        val toSave = state.value.ownTags
+        if (toSave == lastSaved) return@withLock
+        tagRepository.setOwnTags(toSave.list).reportErrorTo(errorChannel)
+            .onSuccess { stored ->
+                lastSaved = OwnTags(stored)
+                // Take the server's copy (trimmed notes) unless the user changed something meanwhile
+                if (state.value.ownTags == toSave) _state.update { it.copy(ownTags = lastSaved) }
+            }
+            .onError { _state.update { it.copy(ownTags = lastSaved) } }
+        refreshRows()
+    }
+
+    // ---- state helpers -----------------------------------------------------------------------
+
+    private fun refreshRows() {
+        val catalogById = catalog.associateBy { it.id }
+        _state.update { it.copy(rows = it.ownTags.list.toProfileTags(catalogById, viewerTagIds = emptySet()).all) }
+    }
+
+    private fun refreshPicker() {
+        updateDialog<AboutMeDialog.Picker> { picker ->
+            val suggestions = tagSuggestions(
+                catalog = catalog,
+                ownTagIds = state.value.ownTags.ids,
+                friendCounts = friendCounts,
+                query = picker.query,
+                language = language,
+            )
+            picker.copy(
+                friendSuggestions = suggestions.filter { it.friendCount > 0 },
+                categories = suggestions.groupedByCategory(catalog, language),
+                canCreate = picker.query.isNotBlank() && !hasTagNamed(catalog, picker.query),
+            )
+        }
+    }
+
+    private fun ownTag(tagId: String): UserTag? =
+        state.value.ownTags.list.firstOrNull { it.tagId == tagId }
+
+    private fun closeDialog() = _state.update { it.copy(dialog = null) }
+
+    /** Changes the open dialog when it is a [D]; any other dialog stays as it is. */
+    private inline fun <reified D : AboutMeDialog> updateDialog(crossinline transform: (D) -> AboutMeDialog) {
+        _state.update { state ->
+            val dialog = state.dialog as? D ?: return@update state
+            state.copy(dialog = transform(dialog))
+        }
+    }
+}
+
+private fun AboutMeDialog.CreateTag.withName(field: CreateNameField, value: String): AboutMeDialog.CreateTag =
+    when (field) {
+        CreateNameField.ENGLISH -> copy(nameEnglish = value)
+        CreateNameField.GERMAN -> copy(nameGerman = value)
+        CreateNameField.ITALIAN -> copy(nameItalian = value)
+        CreateNameField.VORI -> copy(nameVori = value)
+    }

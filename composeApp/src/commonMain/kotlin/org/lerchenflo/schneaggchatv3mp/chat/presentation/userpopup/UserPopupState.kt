@@ -2,8 +2,8 @@ package org.lerchenflo.schneaggchatv3mp.chat.presentation.userpopup
 
 import org.lerchenflo.schneaggchatv3mp.chat.domain.FriendRequestState
 import org.lerchenflo.schneaggchatv3mp.chat.domain.UserIdentityName
-import org.lerchenflo.schneaggchatv3mp.hobbies.domain.ProfileHobbies
-import org.lerchenflo.schneaggchatv3mp.hobbies.domain.ProfileHobby
+import org.lerchenflo.schneaggchatv3mp.tags.domain.ProfileTags
+import org.lerchenflo.schneaggchatv3mp.tags.domain.ProfileTag
 
 data class UserPopupState(
     /** Resolved through the one name path; "Unknown user" until it is known. */
@@ -21,12 +21,12 @@ data class UserPopupState(
     /** Only a friend shares it; the Call button shows only with a number. */
     val phoneNumber: String? = null,
     /** Empty for the own user, while loading, or when hidden by the user's privacy setting. */
-    val hobbies: ProfileHobbies = ProfileHobbies(),
-    /** "+N" was tapped: every hobby shows inside the popup instead of the short list. */
-    val showAllHobbies: Boolean = false,
+    val tags: ProfileTags = ProfileTags(),
+    /** "+N" was tapped: every tag shows inside the popup instead of the short list. */
+    val showAllTags: Boolean = false,
 ) {
-    val visibleHobbies: List<ProfileHobby> get() = if (showAllHobbies) hobbies.all else hobbies.shown
-    val hiddenHobbyCount: Int get() = if (showAllHobbies) 0 else hobbies.moreCount
+    val visibleTags: List<ProfileTag> get() = if (showAllTags) tags.all else tags.shown
+    val hiddenTagCount: Int get() = if (showAllTags) 0 else tags.moreCount
 }
 
 sealed interface UserPopupAction {
@@ -39,6 +39,6 @@ sealed interface UserPopupAction {
     /** Friend only: opens their chat details. */
     data object OnInfoClick : UserPopupAction
     data object OnDismissClick : UserPopupAction
-    /** The "+N" badge: shows every hobby. */
-    data object OnShowAllHobbiesClick : UserPopupAction
+    /** The "+N" badge: shows every tag. */
+    data object OnShowAllTagsClick : UserPopupAction
 }

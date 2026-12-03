@@ -63,8 +63,8 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import org.lerchenflo.schneaggchatv3mp.sharedUi.badges.HobbyBadge
-import org.lerchenflo.schneaggchatv3mp.sharedUi.badges.MoreHobbiesBadge
+import org.lerchenflo.schneaggchatv3mp.sharedUi.badges.TagBadge
+import org.lerchenflo.schneaggchatv3mp.sharedUi.badges.MoreTagsBadge
 
 /** Share of the avatar the placeholder figure stays away from each edge. */
 private const val PLACEHOLDER_INSET = 0.15f
@@ -118,9 +118,9 @@ fun UserPopup(
             )
         }
 
-        if (state.visibleHobbies.isNotEmpty()) {
+        if (state.visibleTags.isNotEmpty()) {
             Spacer(modifier = Modifier.height(12.dp))
-            UserPopupHobbies(state = state, onAction = onAction)
+            UserPopupTags(state = state, onAction = onAction)
         }
 
         requestStateText(state.requestState)?.let { text ->
@@ -145,10 +145,10 @@ fun UserPopup(
     }
 }
 
-/** The user's hobby badges: the short list with "+N", or all of them (scrolling) once that was tapped. */
+/** The user's tag badges: the short list with "+N", or all of them (scrolling) once that was tapped. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun UserPopupHobbies(
+private fun UserPopupTags(
     state: UserPopupState,
     onAction: (UserPopupAction) -> Unit,
 ) {
@@ -160,12 +160,12 @@ private fun UserPopupHobbies(
         horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        state.visibleHobbies.forEach { HobbyBadge(profileHobby = it) }
-        if (state.hiddenHobbyCount > 0) {
-            MoreHobbiesBadge(
-                moreCount = state.hiddenHobbyCount,
-                totalCount = state.hobbies.all.size,
-                onClick = { onAction(UserPopupAction.OnShowAllHobbiesClick) }
+        state.visibleTags.forEach { TagBadge(profileTag = it) }
+        if (state.hiddenTagCount > 0) {
+            MoreTagsBadge(
+                moreCount = state.hiddenTagCount,
+                totalCount = state.tags.all.size,
+                onClick = { onAction(UserPopupAction.OnShowAllTagsClick) }
             )
         }
     }

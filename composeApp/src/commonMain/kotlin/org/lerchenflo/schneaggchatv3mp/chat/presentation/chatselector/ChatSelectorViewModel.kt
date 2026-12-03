@@ -76,12 +76,12 @@ import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.flow.map
 import org.lerchenflo.schneaggchatv3mp.chat.domain.UserRepository
 import org.lerchenflo.schneaggchatv3mp.chat.domain.onlyFriendsIn
-import org.lerchenflo.schneaggchatv3mp.hobbies.domain.Hobby
-import org.lerchenflo.schneaggchatv3mp.hobbies.domain.HobbyRepository
-import org.lerchenflo.schneaggchatv3mp.hobbies.domain.HobbySuggestion
-import org.lerchenflo.schneaggchatv3mp.hobbies.domain.UserHobby
-import org.lerchenflo.schneaggchatv3mp.hobbies.domain.hobbyFilterOptions
-import org.lerchenflo.schneaggchatv3mp.hobbies.domain.usersWithHobby
+import org.lerchenflo.schneaggchatv3mp.tags.domain.Tag
+import org.lerchenflo.schneaggchatv3mp.tags.domain.TagRepository
+import org.lerchenflo.schneaggchatv3mp.tags.domain.TagSuggestion
+import org.lerchenflo.schneaggchatv3mp.tags.domain.UserTag
+import org.lerchenflo.schneaggchatv3mp.tags.domain.tagFilterOptions
+import org.lerchenflo.schneaggchatv3mp.tags.domain.usersWithTag
 import org.lerchenflo.schneaggchatv3mp.settings.domain.LanguageSetting
 
 /** How long the contribute popup stays away between two appearances. */
@@ -104,7 +104,7 @@ class ChatSelectorViewModel(
     private val feedbackRepository: FeedbackRepository,
     private val notifier: Notifier,
     private val userRepository: UserRepository,
-    private val hobbyRepository: HobbyRepository,
+    private val tagRepository: TagRepository,
     private val defaultDispatcher: CoroutineDispatcher = Dispatchers.Default,
 ): ViewModel() {
 
@@ -318,53 +318,53 @@ class ChatSelectorViewModel(
         _filter.value = newValue
     }
 
-    // Hobby filter (user, 2026-11-29): one hobby or category on top of [filter]; shows the friends
-    // who have it or a hobby below it. Separate from the hobby filter of the new friend search.
-    private val _hobbyFilterId = MutableStateFlow<String?>(null)
+    // Tag filter (user, 2026-11-29): one tag or category on top of [filter]; shows the friends
+    // who have it or a tag below it. Separate from the tag filter of the new friend search.
+    private val _tagFilterId = MutableStateFlow<String?>(null)
 
     /** Set while the picker is open, in the language the picker shows (it sorts by name). */
-    private val _hobbyFilterPickerLanguage = MutableStateFlow<LanguageSetting?>(null)
-    val hobbyFilterPickerShown: StateFlow<Boolean> = _hobbyFilterPickerLanguage
+    private val _tagFilterPickerLanguage = MutableStateFlow<LanguageSetting?>(null)
+    val tagFilterPickerShown: StateFlow<Boolean> = _tagFilterPickerLanguage
         .map { it != null }
         .stateIn(viewModelScope, SharingStarted.Eagerly, false)
 
-    private val friendsHobbies: StateFlow<Map<String, List<UserHobby>>> = userRepository.getFriendsFlow("")
-        .map { friends -> friends.associate { it.id to it.hobbies } }
+    private val friendsTags: StateFlow<Map<String, List<UserTag>>> = userRepository.getFriendsFlow("")
+        .map { friends -> friends.associate { it.id to it.tags } }
         .stateIn(viewModelScope, SharingStarted.Eagerly, emptyMap())
 
-    private val hobbyCatalog: StateFlow<List<Hobby>> = hobbyRepository.getAllHobbiesFlow()
+    private val tagCatalog: StateFlow<List<Tag>> = tagRepository.getAllTagsFlow()
         .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
-    /** The active hobby filter's catalog entry, null when there is none. */
-    val hobbyFilter: StateFlow<Hobby?> = combine(_hobbyFilterId, hobbyCatalog) { id, catalog ->
+    /** The active tag filter's catalog entry, null when there is none. */
+    val tagFilter: StateFlow<Tag?> = combine(_tagFilterId, tagCatalog) { id, catalog ->
         id?.let { catalog.firstOrNull { entry -> entry.id == it } }
     }.stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
-    /** What the picker offers: only hobbies friends have, with their categories. */
-    val hobbyFilterOptions: StateFlow<List<HobbySuggestion>> = combine(
-        _hobbyFilterPickerLanguage, hobbyCatalog, friendsHobbies
+    /** What the picker offers: only tags friends have, with their categories. */
+    val tagFilterOptions: StateFlow<List<TagSuggestion>> = combine(
+        _tagFilterPickerLanguage, tagCatalog, friendsTags
     ) { language, catalog, friends ->
-        if (language == null) emptyList() else hobbyFilterOptions(catalog, friends.values.toList(), language)
+        if (language == null) emptyList() else tagFilterOptions(catalog, friends.values.toList(), language)
     }
         .flowOn(defaultDispatcher)
         .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
-    private val hobbyFilterFriendIds = combine(_hobbyFilterId, friendsHobbies, hobbyCatalog) { id, friends, catalog ->
-        id?.let { usersWithHobby(friends, catalog, it) }
+    private val tagFilterFriendIds = combine(_tagFilterId, friendsTags, tagCatalog) { id, friends, catalog ->
+        id?.let { usersWithTag(friends, catalog, it) }
     }
 
-    fun openHobbyFilterPicker(language: LanguageSetting) {
-        _hobbyFilterPickerLanguage.value = language
+    fun openTagFilterPicker(language: LanguageSetting) {
+        _tagFilterPickerLanguage.value = language
     }
 
-    fun dismissHobbyFilterPicker() {
-        _hobbyFilterPickerLanguage.value = null
+    fun dismissTagFilterPicker() {
+        _tagFilterPickerLanguage.value = null
     }
 
-    /** Null removes the hobby filter. */
-    fun setHobbyFilter(hobbyId: String?) {
-        _hobbyFilterId.value = hobbyId
-        _hobbyFilterPickerLanguage.value = null
+    /** Null removes the tag filter. */
+    fun setTagFilter(tagId: String?) {
+        _tagFilterId.value = tagId
+        _tagFilterPickerLanguage.value = null
     }
 
     fun pinUnpinChat(chat: ChatListItem) {
@@ -468,9 +468,9 @@ class ChatSelectorViewModel(
         allChats,
         _searchTerm,
         _filter,
-        hobbyFilterFriendIds,
-    ) { chats, term, filter, hobbyFriendIds ->
-        chats.applySearchAndFilter(searchTerm = term, filter = filter).onlyFriendsIn(hobbyFriendIds)
+        tagFilterFriendIds,
+    ) { chats, term, filter, tagFriendIds ->
+        chats.applySearchAndFilter(searchTerm = term, filter = filter).onlyFriendsIn(tagFriendIds)
     }
         .flowOn(defaultDispatcher)
         .distinctUntilChanged()

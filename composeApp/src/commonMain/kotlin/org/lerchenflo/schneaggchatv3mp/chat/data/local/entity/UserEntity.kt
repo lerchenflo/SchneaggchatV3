@@ -6,7 +6,7 @@ import androidx.room.Entity
 import androidx.room.PrimaryKey
 import org.lerchenflo.schneaggchatv3mp.datasource.network.dto.NetworkFriendshipStatus
 import kotlin.time.ExperimentalTime
-import org.lerchenflo.schneaggchatv3mp.hobbies.domain.UserHobby
+import org.lerchenflo.schneaggchatv3mp.tags.domain.UserTag
 
 @Entity(tableName = "users")
 data class UserEntity(
@@ -72,6 +72,6 @@ data class UserEntity(
 
     var createdAt: Long?,
 
-    // Empty when none, or hidden from the own user by their hobby privacy setting
-    val hobbies: List<UserHobby> = emptyList(),
+    // Empty when none, or hidden from the own user by their tag privacy setting
+    val tags: List<UserTag> = emptyList(),
     )

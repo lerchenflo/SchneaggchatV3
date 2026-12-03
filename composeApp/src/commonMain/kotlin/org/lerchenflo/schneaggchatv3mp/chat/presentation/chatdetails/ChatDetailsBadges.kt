@@ -27,14 +27,14 @@ import schneaggchatv3mp.composeapp.generated.resources.group_expired
 import schneaggchatv3mp.composeapp.generated.resources.group_expires_at
 import schneaggchatv3mp.composeapp.generated.resources.group_timer_label
 import kotlin.time.Clock
-import org.lerchenflo.schneaggchatv3mp.hobbies.domain.ProfileHobbies
-import org.lerchenflo.schneaggchatv3mp.sharedUi.badges.HobbyBadge
-import org.lerchenflo.schneaggchatv3mp.sharedUi.badges.MoreHobbiesBadge
+import org.lerchenflo.schneaggchatv3mp.tags.domain.ProfileTags
+import org.lerchenflo.schneaggchatv3mp.sharedUi.badges.TagBadge
+import org.lerchenflo.schneaggchatv3mp.sharedUi.badges.MoreTagsBadge
 
 /**
  * The facts of a chat as small two-part badges (label | value, like the badges of a GitHub readme)
  * in one centered row under the profile picture, wrapping onto more lines: the group's delete
- * timer, the friend's birthday and the user's hobbies (the shown ones, then "+N" for the full
+ * timer, the friend's birthday and the user's tags (the shown ones, then "+N" for the full
  * list). Nothing is drawn while there is nothing to show.
  */
 @OptIn(ExperimentalLayoutApi::class)
@@ -42,13 +42,13 @@ import org.lerchenflo.schneaggchatv3mp.sharedUi.badges.MoreHobbiesBadge
 fun ChatDetailsBadgeRow(
     groupExpiresAt: Long?,
     birthDate: String?,
-    hobbies: ProfileHobbies,
+    tags: ProfileTags,
     onBirthdayClick: () -> Unit,
-    onShowAllHobbiesClick: () -> Unit,
+    onShowAllTagsClick: () -> Unit,
     modifier: Modifier = Modifier,
     timerModifier: Modifier = Modifier,
 ) {
-    if (groupExpiresAt == null && birthDate == null && hobbies.all.isEmpty()) return
+    if (groupExpiresAt == null && birthDate == null && tags.all.isEmpty()) return
 
     FlowRow(
         modifier = modifier.fillMaxWidth(),
@@ -59,13 +59,13 @@ fun ChatDetailsBadgeRow(
 
         birthDate?.let { BirthdayBadge(birthDate = it, onClick = onBirthdayClick) }
 
-        hobbies.shown.forEach { HobbyBadge(profileHobby = it) }
+        tags.shown.forEach { TagBadge(profileTag = it) }
 
-        if (hobbies.moreCount > 0) {
-            MoreHobbiesBadge(
-                moreCount = hobbies.moreCount,
-                totalCount = hobbies.all.size,
-                onClick = onShowAllHobbiesClick
+        if (tags.moreCount > 0) {
+            MoreTagsBadge(
+                moreCount = tags.moreCount,
+                totalCount = tags.all.size,
+                onClick = onShowAllTagsClick
             )
         }
 

@@ -21,10 +21,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
-import org.lerchenflo.schneaggchatv3mp.hobbies.domain.Hobby
+import org.lerchenflo.schneaggchatv3mp.tags.domain.Tag
 
 /**
- * An event's type is a category of the server's hobby catalog (user, 2026-11-29: the fixed
+ * An event's type is a category of the server's tag catalog (user, 2026-11-29: the fixed
  * `EventType` enum went away). The name comes with the catalog; the icon is the app's, by the
  * category id. A category this build doesn't know yet gets the default icon until an update.
  */
@@ -32,7 +32,7 @@ object EventCategories {
     /** New events start in "other"; it always exists in the catalog. */
     const val DEFAULT_ID = "other"
 
-    // Seed ids (`plans/HOBBIES_PLAN.md` starter list), in a fixed order for the calendar dot color
+    // Seed ids (`plans/TAGS_PLAN.md` starter list), in a fixed order for the calendar dot color
     private val icons: List<Pair<String, ImageVector>> = listOf(
         "sport" to Icons.Default.FitnessCenter,
         "winter-sports" to Icons.Default.DownhillSkiing,
@@ -55,10 +55,10 @@ object EventCategories {
     private val orderById: Map<String, Int> = icons.mapIndexed { index, (id, _) -> id to index }.toMap()
 
     /** The catalog categories an event can have, in picker order: the seed order, then new ones A-Z. */
-    fun sorted(catalog: List<Hobby>): List<Hobby> =
+    fun sorted(catalog: List<Tag>): List<Tag> =
         catalog
             .filter { it.isCategory && it.forEvents == true }
-            .sortedWith(compareBy<Hobby> { orderById[it.id] ?: Int.MAX_VALUE }.thenBy { it.names.english.lowercase() })
+            .sortedWith(compareBy<Tag> { orderById[it.id] ?: Int.MAX_VALUE }.thenBy { it.names.english.lowercase() })
 
     fun icon(categoryId: String): ImageVector = iconById[categoryId] ?: Icons.Default.Event
 

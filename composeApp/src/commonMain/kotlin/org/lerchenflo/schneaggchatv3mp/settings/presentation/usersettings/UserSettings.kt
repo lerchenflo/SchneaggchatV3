@@ -80,8 +80,8 @@ import schneaggchatv3mp.composeapp.generated.resources.user_settings_status_empt
 import schneaggchatv3mp.composeapp.generated.resources.user_settings_status_set
 import schneaggchatv3mp.composeapp.generated.resources.user_settings_you_say
 import androidx.compose.material.icons.filled.Interests
-import schneaggchatv3mp.composeapp.generated.resources.my_hobbies_settings_subtext
-import schneaggchatv3mp.composeapp.generated.resources.my_hobbies_title
+import schneaggchatv3mp.composeapp.generated.resources.about_me_settings_subtext
+import schneaggchatv3mp.composeapp.generated.resources.about_me_title
 
 @Composable
 fun UserSettings(
@@ -208,12 +208,12 @@ fun UserSettings(
                 )
             }
 
-            // Hobbies with level, note and star, shown on the own profile; edited on their own screen
+            // Tags with level, note and star, shown on the own profile; edited on their own screen
             SettingsOption(
                 icon = Icons.Default.Interests,
-                text = stringResource(Res.string.my_hobbies_title),
-                subtext = stringResource(Res.string.my_hobbies_settings_subtext),
-                onClick = userSettingsViewModel::openMyHobbies
+                text = stringResource(Res.string.about_me_title),
+                subtext = stringResource(Res.string.about_me_settings_subtext),
+                onClick = userSettingsViewModel::openAboutMe
             )
 
             HorizontalDivider(Modifier, DividerDefaults.Thickness, DividerDefaults.color)

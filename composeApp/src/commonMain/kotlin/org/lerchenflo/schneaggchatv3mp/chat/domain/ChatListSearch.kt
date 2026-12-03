@@ -30,7 +30,7 @@ fun List<ChatListItem>.applySearchAndFilter(
 }
 
 /**
- * Only the person chats whose id is in [friendIds] (the chat selector's hobby filter, on top of
+ * Only the person chats whose id is in [friendIds] (the chat selector's tag filter, on top of
  * [applySearchAndFilter]); null keeps the list as it is.
  */
 fun List<ChatListItem>.onlyFriendsIn(friendIds: Set<String>?): List<ChatListItem> =

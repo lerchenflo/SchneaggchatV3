@@ -3,7 +3,7 @@ package org.lerchenflo.schneaggchatv3mp.chat.domain
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Instant
-import org.lerchenflo.schneaggchatv3mp.hobbies.domain.UserHobby
+import org.lerchenflo.schneaggchatv3mp.tags.domain.UserTag
 
 data class User(
     val id: String,
@@ -39,8 +39,8 @@ data class User(
     // Null: this user's privacy setting hides their picture from the own user
     val profilePicUpdatedAt: Long?,
 
-    // Empty when none, or hidden from the own user by their hobby privacy setting
-    val hobbies: List<UserHobby> = emptyList(),
+    // Empty when none, or hidden from the own user by their tag privacy setting
+    val tags: List<UserTag> = emptyList(),
 ) {
     fun isEmailVerified() : Boolean {
         return emailVerifiedAt != null

@@ -31,7 +31,7 @@ import org.lerchenflo.schneaggchatv3mp.chat.domain.UserRepository
 import org.lerchenflo.schneaggchatv3mp.events.domain.EventRepository
 import org.lerchenflo.schneaggchatv3mp.feedback.domain.FeedbackRepository
 import org.lerchenflo.schneaggchatv3mp.groupextensions.domain.GroupExtensionRepository
-import org.lerchenflo.schneaggchatv3mp.hobbies.domain.HobbyRepository
+import org.lerchenflo.schneaggchatv3mp.tags.domain.TagRepository
 import org.lerchenflo.schneaggchatv3mp.schneaggmap.domain.MapRepository
 
 /**
@@ -50,7 +50,7 @@ class DefaultDataSyncCoordinator(
     private val eventRepository: EventRepository,
     private val groupExtensionRepository: GroupExtensionRepository,
     private val feedbackRepository: FeedbackRepository,
-    private val hobbyRepository: HobbyRepository,
+    private val tagRepository: TagRepository,
     private val userIdentityRepository: UserIdentityRepository,
     private val loggingRepository: Logger,
     private val externalScope: CoroutineScope,
@@ -245,12 +245,12 @@ class DefaultDataSyncCoordinator(
                         val feedbackJob = async {
                             runQuietSync("Feedback") { feedbackRepository.syncFeedback() }
                         }
-                        val hobbyCatalogJob = async {
-                            runQuietSync("Hobby catalog") { hobbyRepository.syncCatalog() }
+                        val tagCatalogJob = async {
+                            runQuietSync("Tag catalog") { tagRepository.syncCatalog() }
                         }
 
                         // Wait for all to complete (errors are already handled)
-                        awaitAll(userJob, messageJob, groupJob, mapJob, eventJob, groupExtensionJob, feedbackJob, hobbyCatalogJob)
+                        awaitAll(userJob, messageJob, groupJob, mapJob, eventJob, groupExtensionJob, feedbackJob, tagCatalogJob)
 
                         // The message job runs in parallel and may have re-inserted rows just
                         // after groupIdSync's inline purge ran, so repeat it once everything
