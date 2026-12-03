@@ -76,6 +76,7 @@ import schneaggchatv3mp.composeapp.generated.resources.tag_picker_whole_group
  * search); it gets the open group's id, null from a search. [groupHint] shows above a group's chips.
  * [header] shows under the title (e.g. the active filters), [bottomBar] below the chips (e.g. apply).
  * [showCounts]: friend counts on the quick picks. [emptyText] shows when there is nothing to pick.
+ * A group for which [hasGroupContent] is true shows [groupContent] instead of its chips.
  */
 @Composable
 fun TagPicker(
@@ -92,6 +93,8 @@ fun TagPicker(
     bottomBar: (@Composable () -> Unit)? = null,
     showCounts: Boolean = true,
     emptyText: String? = null,
+    hasGroupContent: (TagCategoryGroup) -> Boolean = { false },
+    groupContent: @Composable (TagCategoryGroup) -> Unit = {},
 ) {
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
@@ -115,6 +118,7 @@ fun TagPicker(
                         when {
                             content.isSearch -> SearchResults(content, onTagClick, onCreateClick)
                             selectedGroup == null -> ForYou(content, quickPicksTitle, showCounts, emptyText, onTagClick, onGroupSelect)
+                            hasGroupContent(selectedGroup) -> groupContent(selectedGroup)
                             else -> GroupChips(selectedGroup, groupHint, onTagClick, onCreateClick)
                         }
                     }

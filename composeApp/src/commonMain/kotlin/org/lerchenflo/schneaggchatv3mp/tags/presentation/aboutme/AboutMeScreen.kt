@@ -1,5 +1,9 @@
 package org.lerchenflo.schneaggchatv3mp.tags.presentation.aboutme
 
+import schneaggchatv3mp.composeapp.generated.resources.tag_partner_waiting
+import schneaggchatv3mp.composeapp.generated.resources.tag_partner_with
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.AssistChipDefaults
 import androidx.compose.material.icons.filled.Visibility
@@ -112,8 +116,15 @@ fun AboutMeScreen(
                     item(key = "group_${section.group.id}") {
                         GroupHeader(section = section, canAddMore = state.canAddMore, onAction = onAction)
                     }
+                    val kind = section.group.group?.kind
                     items(section.tags, key = { it.tag.id }) { row ->
-                        MyTagRow(row = row, canStarMore = state.canStarMore, onAction = onAction)
+                        MyTagRow(
+                            row = row,
+                            kind = kind,
+                            partner = state.partner.takeIf { kind == TagGroupKind.RELATIONSHIP },
+                            canStarMore = state.canStarMore,
+                            onAction = onAction,
+                        )
                         HorizontalDivider()
                     }
                 }
@@ -132,6 +143,8 @@ fun AboutMeScreen(
             onTagClick = { onAction(AboutMeAction.OnPickerTagClick(it)) },
             onDismiss = { onAction(AboutMeAction.OnPickerDismiss) },
             onCreateClick = { onAction(AboutMeAction.OnCreateClick(it)) },
+            hasGroupContent = { it.category.group?.selection == TagSelection.ONE },
+            groupContent = { group -> OneChoiceContent(group = group, partner = state.partner, onAction = onAction) },
         )
     }
     // After the picker, so its dialogs show on top of it
@@ -159,10 +172,15 @@ private fun AddTagButton(canAddMore: Boolean, onClick: () -> Unit) {
     }
 }
 
-/** One own tag: star, name, level (tap to change), note (tap to edit) and remove. */
+/**
+ * One own tag: star (normal groups), name, level (tap to change), note (tap to edit; not for
+ * gender) and remove; a relationship shows its [partner].
+ */
 @Composable
 private fun MyTagRow(
     row: ProfileTag,
+    kind: TagGroupKind?,
+    partner: PartnerInfo?,
     canStarMore: Boolean,
     onAction: (AboutMeAction) -> Unit,
 ) {
@@ -171,11 +189,15 @@ private fun MyTagRow(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier.fillMaxWidth().padding(start = 4.dp, end = 4.dp, top = 4.dp, bottom = 8.dp)
     ) {
-        StarButton(
-            favourite = row.favourite,
-            enabled = row.favourite || canStarMore,
-            onClick = { onAction(AboutMeAction.OnFavouriteToggle(tagId)) }
-        )
+        if (kind == TagGroupKind.NORMAL) {
+            StarButton(
+                favourite = row.favourite,
+                enabled = row.favourite || canStarMore,
+                onClick = { onAction(AboutMeAction.OnFavouriteToggle(tagId)) }
+            )
+        } else {
+            Spacer(modifier = Modifier.width(12.dp))
+        }
 
         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(
@@ -184,13 +206,21 @@ private fun MyTagRow(
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
+            partner?.let {
+                Text(
+                    text = stringResource(Res.string.tag_partner_with, it.name) +
+                        if (it.mutual) "" else " · " + stringResource(Res.string.tag_partner_waiting, it.name),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
             row.level?.let { level ->
                 AssistChip(
                     onClick = { onAction(AboutMeAction.OnLevelClick(tagId)) },
                     label = { Text(text = level.label()) },
                 )
             }
-            Text(
+            if (kind != TagGroupKind.GENDER) Text(
                 text = row.note ?: stringResource(Res.string.about_me_add_note),
                 style = MaterialTheme.typography.bodySmall,
                 color = if (row.note == null) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,

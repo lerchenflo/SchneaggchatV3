@@ -16,10 +16,18 @@ data class AboutMeState(
     /** The full-screen tag picker while it is open; the dialogs show on top of it. */
     val picker: TagPickerContent? = null,
     val dialog: AboutMeDialog? = null,
+    /** The partner linked to the own relationship tag, null when there is none. */
+    val partner: PartnerInfo? = null,
 ) {
     val canAddMore: Boolean get() = ownTags.canAddMore
     val canStarMore: Boolean get() = ownTags.canStarMore
 }
+
+/** A linked partner: [mutual] once they link the user too (only then others see the name). */
+data class PartnerInfo(val userId: String, val name: String, val mutual: Boolean)
+
+/** A friend offered as partner. */
+data class PartnerOption(val userId: String, val name: String)
 
 /** The one dialog the screen shows at a time, above the picker when that is open. */
 sealed interface AboutMeDialog {
@@ -34,6 +42,9 @@ sealed interface AboutMeDialog {
     ) : AboutMeDialog
 
     data class EditLevel(val tagId: String, val level: TagLevel) : AboutMeDialog
+
+    /** Pick a friend as partner for the own relationship tag. */
+    data class PartnerPicker(val friends: List<PartnerOption>) : AboutMeDialog
 
     /** Who sees [group] (user, 2026-12-03: one setting per group). */
     data class GroupVisibility(val group: Tag, val current: ProfilePicVisibility) : AboutMeDialog
@@ -72,6 +83,13 @@ sealed interface AboutMeAction {
     data class OnGroupVisibilitySelect(val visibility: ProfilePicVisibility) : AboutMeAction
     /** The "+" of a group: the picker opens on its tab. */
     data class OnGroupAddClick(val groupId: String) : AboutMeAction
+
+    // One-choice groups (relationship, gender) and the partner
+    /** [tagId] null: "no answer", the group's tag is removed. */
+    data class OnOneChoiceSelect(val groupId: String, val tagId: String?) : AboutMeAction
+    data object OnPartnerPickClick : AboutMeAction
+    data class OnPartnerSelect(val userId: String) : AboutMeAction
+    data object OnPartnerUnlink : AboutMeAction
 
     // Picker
     data object OnAddClick : AboutMeAction

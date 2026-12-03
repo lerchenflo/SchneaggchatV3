@@ -24,8 +24,8 @@ fun friendTagCounts(friendsTags: List<List<UserTag>>): Map<String, Int> =
         .eachCount()
 
 /**
- * Every tag the "add tag" picker offers (user, 2026-11-29 / 2026-12-03): only tags of normal
- * profile groups, never groups (relationship, looking for and gender have their own screens).
+ * Every tag the "add tag" picker offers (user, 2026-11-29 / 2026-12-03): the tags of every
+ * profile group, never the groups themselves.
  * The user's own ones stay in, [TagSuggestion.selected] with their level, so the picker shows
  * them checked. A-Z by the shown name in [language] (resolved, never SYSTEM).
  */
@@ -38,7 +38,7 @@ fun tagSuggestions(
     val ownById = ownTags.associateBy { it.tagId }
     val byId = catalog.associateBy { it.id }
     return catalog
-        .filter { !it.isCategory && byId.categoryOf(it)?.group?.let { group -> group.kind == TagGroupKind.NORMAL && group.forProfile } == true }
+        .filter { !it.isCategory && byId.categoryOf(it)?.group?.forProfile == true }
         .map { tag ->
             val own = ownById[tag.id]
             TagSuggestion(tag = tag, friendCount = friendCounts[tag.id] ?: 0, selected = own != null, level = own?.level)

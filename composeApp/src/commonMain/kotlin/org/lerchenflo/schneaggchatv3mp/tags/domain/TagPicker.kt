@@ -61,12 +61,15 @@ fun tagPickerContent(
     quickPickIds: Set<String>? = null,
 ): TagPickerContent {
     val groups = options.groupedByCategory(catalog, language)
+    val byId = catalog.associateBy { it.id }
+    // Friends' popular status tags (relationship, looking for, gender) are no picks for oneself
+    fun isNormal(tag: Tag) = byId.categoryOf(tag)?.group?.kind == TagGroupKind.NORMAL
     return TagPickerContent(
         query = query,
         selectedGroupId = selectedGroupId?.takeIf { id -> groups.any { it.category.id == id } },
         groups = groups,
         quickPicks = options
-            .filter { !it.tag.isCategory && !it.selected && (quickPickIds?.contains(it.tag.id) ?: (it.friendCount > 0)) }
+            .filter { !it.tag.isCategory && !it.selected && (quickPickIds?.contains(it.tag.id) ?: (it.friendCount > 0 && isNormal(it.tag))) }
             .sortedByDescending { it.friendCount }
             .take(QUICK_PICKS_MAX),
         searchResults = if (query.isBlank()) emptyList() else options.matching(query, catalog, language).groupedByCategory(catalog, language),

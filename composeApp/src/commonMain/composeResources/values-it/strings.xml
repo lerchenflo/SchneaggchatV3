@@ -2652,6 +2652,16 @@
     <string name="chat_tag_filter_empty">Nessuno dei tuoi amici ha ancora aggiunto tag</string>
     <string name="tag_visibility_info">I tuoi tag con livello e nota. Chi non può vederli non ti trova nemmeno nella ricerca per tag.</string>
     <string name="tag_group_visibility_title">Chi vede “%1$s”</string>
+    <string name="tag_no_answer">Nessuna risposta</string>
+    <string name="tag_one_choice_hint">Una sola scelta, facoltativa.</string>
+    <string name="tag_partner_title">Partner (facoltativo)</string>
+    <string name="tag_partner_link">Collega il partner</string>
+    <string name="tag_partner_link_info">Solo amici. Il nome si vede solo se vi collegate a vicenda.</string>
+    <string name="tag_partner_mutual">Collegati a vicenda: il nome è visibile</string>
+    <string name="tag_partner_waiting">Visibile appena %1$s ti collega a sua volta</string>
+    <string name="tag_partner_unlink">Scollega</string>
+    <string name="tag_partner_with">con %1$s</string>
+    <string name="tag_partner_no_friends">Ancora nessun amico da collegare.</string>
     <string name="tag_event_push">Eventi per i miei tag</string>
     <string name="tag_event_push_info">Una notifica quando qualcuno crea un evento pubblico per uno dei tuoi tag</string>
     <string name="about_me_title">Su di me</string>

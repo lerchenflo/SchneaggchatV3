@@ -44,6 +44,23 @@ data class OwnTags(
         else tag.copy(note = note.trim().takeIf { it.isNotEmpty() })
     }
 
+    /**
+     * The one tag of a one-choice group (relationship, gender): [tagId] takes the place of any
+     * other tag of [groupTagIds] (keeping its note and, with [keepPartner], its partner); null
+     * removes it.
+     */
+    fun withOnlyChoice(groupTagIds: Set<String>, tagId: String?, keepPartner: Boolean): OwnTags {
+        val old = list.firstOrNull { it.tagId in groupTagIds }
+        if (old?.tagId == tagId) return this
+        if (tagId == null) return copy(list = list.filterNot { it.tagId in groupTagIds })
+        if (old == null && !canAddMore) return this
+        val chosen = UserTag(tagId = tagId, level = null, note = old?.note, favourite = false, partnerId = old?.partnerId?.takeIf { keepPartner })
+        return copy(list = if (old == null) list + chosen else list.map { if (it == old) chosen else it })
+    }
+
+    fun withPartner(tagId: String, partnerId: String?): OwnTags =
+        update(tagId) { it.copy(partnerId = partnerId) }
+
     private fun update(tagId: String, transform: (UserTag) -> UserTag): OwnTags =
         copy(list = list.map { if (it.tagId == tagId) transform(it) else it })
 

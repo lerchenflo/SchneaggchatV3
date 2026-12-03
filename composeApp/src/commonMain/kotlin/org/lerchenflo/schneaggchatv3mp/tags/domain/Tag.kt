@@ -41,6 +41,9 @@ data class Tag(
 /** What a group's tags are about (user, 2026-12-03); the fixed kinds have their own screens. */
 enum class TagGroupKind { NORMAL, RELATIONSHIP, LOOKING_FOR, GENDER }
 
+/** Seed id of the relationship entry "Single": no partner can be linked to it. */
+const val RELATIONSHIP_SINGLE_ID = "single"
+
 /** How many tags of one group a user may have. */
 enum class TagSelection { ONE, MANY }
 

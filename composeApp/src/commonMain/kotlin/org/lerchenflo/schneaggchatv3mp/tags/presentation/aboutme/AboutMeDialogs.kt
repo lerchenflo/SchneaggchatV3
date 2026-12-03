@@ -2,6 +2,9 @@
 
 package org.lerchenflo.schneaggchatv3mp.tags.presentation.aboutme
 
+import schneaggchatv3mp.composeapp.generated.resources.tag_partner_no_friends
+import schneaggchatv3mp.composeapp.generated.resources.tag_partner_link_info
+import schneaggchatv3mp.composeapp.generated.resources.tag_partner_link
 import schneaggchatv3mp.composeapp.generated.resources.tag_visibility_info
 import schneaggchatv3mp.composeapp.generated.resources.tag_group_visibility_title
 import org.lerchenflo.schneaggchatv3mp.sharedUi.popups.VisibilityDialog
@@ -84,6 +87,7 @@ internal fun AboutMeDialogs(
             }
         )
         is AboutMeDialog.CreateTag -> CreateTagDialog(dialog = dialog, onAction = onAction, onDismiss = dismiss)
+        is AboutMeDialog.PartnerPicker -> PartnerPickerDialog(dialog = dialog, onAction = onAction, onDismiss = dismiss)
         is AboutMeDialog.GroupVisibility -> VisibilityDialog(
             current = dialog.current,
             onConfirm = { onAction(AboutMeAction.OnGroupVisibilitySelect(it)) },
@@ -234,5 +238,36 @@ private fun NameField(label: String, value: String, enabled: Boolean = true, onV
         singleLine = true,
         enabled = enabled,
         modifier = Modifier.fillMaxWidth()
+    )
+}
+
+/** Friends to link as partner; the name only shows to others once both link each other. */
+@Composable
+private fun PartnerPickerDialog(
+    dialog: AboutMeDialog.PartnerPicker,
+    onAction: (AboutMeAction) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(text = stringResource(Res.string.tag_partner_link)) },
+        text = {
+            Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
+                Text(
+                    text = stringResource(if (dialog.friends.isEmpty()) Res.string.tag_partner_no_friends else Res.string.tag_partner_link_info),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                dialog.friends.forEach { friend ->
+                    Text(
+                        text = friend.name,
+                        style = MaterialTheme.typography.bodyLarge,
+                        modifier = Modifier.fillMaxWidth().clickable { onAction(AboutMeAction.OnPartnerSelect(friend.userId)) }.padding(vertical = 12.dp)
+                    )
+                }
+            }
+        },
+        confirmButton = {},
+        dismissButton = { TextButton(onClick = onDismiss) { Text(text = stringResource(Res.string.cancel)) } },
     )
 }

@@ -1,5 +1,9 @@
 package org.lerchenflo.schneaggchatv3mp.tags.presentation.aboutme
 
+import org.lerchenflo.schneaggchatv3mp.tags.domain.RELATIONSHIP_SINGLE_ID
+import org.lerchenflo.schneaggchatv3mp.tags.domain.TagGroupKind
+import org.lerchenflo.schneaggchatv3mp.tags.domain.TagSelection
+import org.lerchenflo.schneaggchatv3mp.chat.domain.User
 import org.lerchenflo.schneaggchatv3mp.tags.domain.toSections
 import org.lerchenflo.schneaggchatv3mp.app.launchOnMain
 import org.lerchenflo.schneaggchatv3mp.app.ApplicationScope
@@ -66,6 +70,8 @@ class AboutMeViewModel(
     private var friendCounts: Map<String, Int> = emptyMap()
     private var language: LanguageSetting = LanguageSetting.ENGLISH
     private var visibilityByGroup: Map<String, ProfilePicVisibility> = emptyMap()
+    private var friends: List<User> = emptyList()
+    private var ownId: String? = null
 
     /** What the server stored last; a failed save goes back to it. */
     private var lastSaved = OwnTags()
@@ -77,6 +83,7 @@ class AboutMeViewModel(
         viewModelScope.launch {
             language = languageService.getAppLanguage()
             val ownId = SessionCache.requireLoggedIn()?.userId
+            this@AboutMeViewModel.ownId = ownId
             lastSaved = OwnTags(ownId?.let { userRepository.getUserById(it) }?.tags.orEmpty())
             _state.update { it.copy(ownTags = lastSaved, isLoading = false) }
             refreshRows()
@@ -95,9 +102,10 @@ class AboutMeViewModel(
             }
             .launchIn(viewModelScope)
         userRepository.getFriendsFlow("")
-            .map { friends -> friendTagCounts(friends.map { it.tags }) }
-            .onEach { counts ->
-                friendCounts = counts
+            .onEach { list ->
+                friends = list
+                friendCounts = friendTagCounts(list.map { it.tags })
+                refreshRows()
                 refreshPicker()
             }
             .launchIn(viewModelScope)
@@ -115,6 +123,16 @@ class AboutMeViewModel(
             is AboutMeAction.OnGroupAddClick -> openPicker(groupId = action.groupId)
 
             AboutMeAction.OnAddClick -> openPicker(groupId = null)
+            is AboutMeAction.OnOneChoiceSelect -> selectOneChoice(action.groupId, action.tagId)
+            AboutMeAction.OnPartnerPickClick -> _state.update { state ->
+                val options = friends.map { PartnerOption(userId = it.id, name = it.name) }.sortedBy { it.name.lowercase() }
+                state.copy(dialog = AboutMeDialog.PartnerPicker(options))
+            }
+            is AboutMeAction.OnPartnerSelect -> {
+                closeDialog()
+                relationshipTag()?.let { tag -> change { it.withPartner(tag.tagId, action.userId) } }
+            }
+            AboutMeAction.OnPartnerUnlink -> relationshipTag()?.let { tag -> change { it.withPartner(tag.tagId, null) } }
             AboutMeAction.OnPickerDismiss -> _state.update { it.copy(picker = null) }
             is AboutMeAction.OnQueryChange -> updatePicker { it.copy(query = action.query) }
             is AboutMeAction.OnGroupSelect -> updatePicker { it.copy(selectedGroupId = action.groupId) }
@@ -167,6 +185,26 @@ class AboutMeViewModel(
         }
     }
 
+    /** Relationship and gender hold one tag; a partner stays unless the new one is "single". */
+    private fun selectOneChoice(groupId: String, tagId: String?) {
+        val groupTagIds = catalog.filter { it.parentId == groupId }.mapTo(mutableSetOf()) { it.id }
+        change { it.withOnlyChoice(groupTagIds, tagId, keepPartner = tagId != RELATIONSHIP_SINGLE_ID) }
+    }
+
+    private fun relationshipTag(): UserTag? {
+        val byId = catalog.associateBy { it.id }
+        return state.value.ownTags.list.firstOrNull { own ->
+            byId[own.tagId]?.let { byId.categoryOf(it) }?.group?.kind == TagGroupKind.RELATIONSHIP
+        }
+    }
+
+    /** The partner's name comes from the friends; mutual once their relationship tag names the user. */
+    private fun partnerInfo(): PartnerInfo? {
+        val partnerId = relationshipTag()?.partnerId ?: return null
+        val friend = friends.firstOrNull { it.id == partnerId } ?: return null
+        return PartnerInfo(userId = partnerId, name = friend.name, mutual = friend.tags.any { it.partnerId == ownId })
+    }
+
     // ---- adding ------------------------------------------------------------------------------
 
     /** Opens the picker on [groupId]'s tab, or on "for you" when null. */
@@ -176,8 +214,16 @@ class AboutMeViewModel(
         refreshPicker()
     }
 
-    /** A new tag opens the add dialog over the picker; an own one opens its level (if it has one). */
+    /**
+     * A tag of a one-choice group replaces the group's tag; otherwise a new tag opens the add
+     * dialog over the picker and an own one its level (if it has one).
+     */
     private fun onPickerTagClick(tag: Tag) {
+        val group = catalog.associateBy { it.id }.categoryOf(tag)
+        if (group?.group?.selection == TagSelection.ONE) {
+            selectOneChoice(group.id, tag.id)
+            return
+        }
         val own = ownTag(tag.id)
         val dialog = when {
             own != null -> own.level?.let { AboutMeDialog.EditLevel(tagId = own.tagId, level = it) } ?: return
@@ -308,6 +354,7 @@ class AboutMeViewModel(
             val tags = state.ownTags.list.toProfileTags(catalogById, viewerTagIds = emptySet()).all
             state.copy(sections = tags.toSections(visibilityByGroup, language))
         }
+        _state.update { it.copy(partner = partnerInfo()) }
     }
 
     /** Changes the open picker's query or tab and rebuilds what it shows. */
