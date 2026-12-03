@@ -9,6 +9,8 @@ enum DecodedNotification {
     case event(eventTitle: String, creatorName: String, inviterName: String)
     case mapSighting(entryName: String, sightingType: MapSightingType)
     case eventReminder(eventTitle: String, startDate: Int64, leadMinutes: Int)
+    /// A new public event fits one of the user's tags
+    case tagEvent(eventTitle: String, creatorName: String)
     /// `changes`: START, LOCATION, CANCELLED (unknown names are ignored by the text builder)
     case eventUpdate(eventTitle: String, changes: [String], startDate: Int64, actorName: String)
 }
@@ -65,6 +67,11 @@ enum NotificationPayloadDecoder {
                 eventTitle: payload["eventTitle"] ?? "",
                 creatorName: payload["creatorName"] ?? "",
                 inviterName: payload["inviterName"] ?? ""
+            )
+        case "tag_event":
+            return .tagEvent(
+                eventTitle: payload["eventTitle"] ?? "",
+                creatorName: payload["creatorName"] ?? ""
             )
         case "map_sighting":
             guard let sightingType = MapSightingType(rawValue: payload["sightingType"] ?? "") else { return nil }

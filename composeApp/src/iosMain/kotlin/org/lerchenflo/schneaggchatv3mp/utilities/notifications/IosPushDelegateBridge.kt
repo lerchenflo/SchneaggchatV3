@@ -75,6 +75,7 @@ class IosPushDelegateBridge {
             mapEntryId = (decoded as? DecodedNotification.MapSighting)?.entryId,
             eventId = when (decoded) {
                 is DecodedNotification.Event -> decoded.eventId
+                is DecodedNotification.TagEvent -> decoded.eventId
                 is DecodedNotification.EventReminder -> decoded.eventId
                 is DecodedNotification.EventUpdate -> decoded.eventId
                 else -> null

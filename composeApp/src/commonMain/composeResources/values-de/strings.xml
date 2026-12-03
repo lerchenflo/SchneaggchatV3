@@ -384,6 +384,7 @@
 
     <string name="event_invite_noti_title">%1$s hat dich zu einem Event eingeladen</string>
     <string name="new_event_noti_title">%1$s hat ein neues Event erstellt</string>
+    <string name="tag_event_noti_title">%1$s hat ein Event erstellt, das zu deinen Tags passt</string>
     <string name="map_sighting_noti_police">Polizei gesichtet</string>
     <string name="map_sighting_noti_radar">Mobiles Radar gesichtet</string>
     <string name="events_screen_title">Events</string>

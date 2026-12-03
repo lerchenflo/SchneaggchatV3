@@ -72,6 +72,19 @@ sealed interface DecodedNotification {
         val inviterName: String = "",
     ) : DecodedNotification
 
+    /**
+     * A public event fits one of the user's tags ([tagId]) (user, 2026-11-29). Tapping it opens
+     * the event like [Event].
+     */
+    data class TagEvent(
+        val eventId: String,
+        val eventTitle: String,
+        val creatorId: String,
+        val creatorName: String,
+        val tagId: String,
+        val startDate: Long,
+    ) : DecodedNotification
+
     /** Reminder before an event the user is going to; [leadMinutes] is the configured lead time. */
     data class EventReminder(
         val eventId: String,
@@ -145,6 +158,14 @@ object PayloadDecoder {
                 creatorName = data["creatorName"] ?: "",
                 inviterId = data["inviterId"] ?: "",
                 inviterName = data["inviterName"] ?: "",
+            )
+            "tag_event" -> DecodedNotification.TagEvent(
+                eventId = data["eventId"] ?: return null,
+                eventTitle = data["eventTitle"] ?: "",
+                creatorId = data["creatorId"] ?: "",
+                creatorName = data["creatorName"] ?: "",
+                tagId = data["tagId"] ?: "",
+                startDate = data["startDate"]?.toLongOrNull() ?: 0L,
             )
             "event_reminder" -> DecodedNotification.EventReminder(
                 eventId = data["eventId"] ?: return null,

@@ -1,5 +1,6 @@
 package org.lerchenflo.schneaggchatv3mp.utilities.notifications
 
+import schneaggchatv3mp.composeapp.generated.resources.tag_event_noti_title
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.getString
 import org.lerchenflo.schneaggchatv3mp.app.SessionCache
@@ -41,6 +42,7 @@ suspend fun resolveLocalizedContent(
     //foreground notification, so there is nothing for the Notifier to show.
     is DecodedNotification.Wake          -> null
     is DecodedNotification.Event         -> resolveEvent(decoded)
+    is DecodedNotification.TagEvent      -> tagEventNotificationContent(decoded.eventId, decoded.eventTitle, decoded.creatorId, decoded.creatorName)
     is DecodedNotification.MapSighting   -> resolveMapSighting(decoded)
     is DecodedNotification.EventReminder -> eventReminderNotificationContent(decoded.eventId, decoded.eventTitle, decoded.leadMinutes, decoded.startDate)
     is DecodedNotification.EventUpdate   -> eventUpdateNotificationContent(
@@ -215,6 +217,21 @@ private suspend fun resolveEvent(
     )
 }
 
+/** "X created an event that fits your tags", the event title below; push and socket share it. */
+suspend fun tagEventNotificationContent(
+    eventId: String,
+    eventTitle: String,
+    creatorId: String,
+    creatorName: String,
+): NotificationContent = NotificationContent(
+    id = eventNotificationId(eventId),
+    title = getString(Res.string.tag_event_noti_title, creatorName),
+    body = eventTitle,
+    avatarUserId = creatorId.ifBlank { null },
+    eventId = eventId,
+    kind = NotificationKind.SOCIAL,
+)
+
 private suspend fun resolveMapSighting(
     decoded: DecodedNotification.MapSighting,
 ): NotificationContent = NotificationContent(
@@ -297,6 +314,13 @@ suspend fun resolveFallbackContent(decoded: DecodedNotification): NotificationCo
         is DecodedNotification.Event -> NotificationContent(
             id = eventNotificationId(decoded.eventId),
             title = decoded.inviterName.ifBlank { decoded.creatorName }.ifBlank { NOTIFICATION_FALLBACK_TITLE },
+            body = decoded.eventTitle.ifBlank { fallbackBody },
+            eventId = decoded.eventId,
+            kind = NotificationKind.SOCIAL,
+        )
+        is DecodedNotification.TagEvent -> NotificationContent(
+            id = eventNotificationId(decoded.eventId),
+            title = decoded.creatorName.ifBlank { NOTIFICATION_FALLBACK_TITLE },
             body = decoded.eventTitle.ifBlank { fallbackBody },
             eventId = decoded.eventId,
             kind = NotificationKind.SOCIAL,

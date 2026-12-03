@@ -1,5 +1,6 @@
 package org.lerchenflo.schneaggchatv3mp.datasource.network.socket
 
+import org.lerchenflo.schneaggchatv3mp.utilities.notifications.tagEventNotificationContent
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import kotlinx.serialization.SerialName
@@ -112,6 +113,17 @@ sealed interface SocketConnectionMessage {
         val deleted: Boolean,
         /** The group member who invited this user (only on that user's newEntry frame), else null. */
         val inviterId: String? = null,
+    ) : SocketConnectionMessage
+
+    /**
+     * A new public event fits one of the user's tags ([tagId]): socket twin of the `tag_event`
+     * push. Carries the whole event, since the receiver is usually no friend of the creator.
+     */
+    @Serializable
+    @SerialName("tagevent")
+    data class TagEvent(
+        val event: EventResponse,
+        val tagId: String = "",
     ) : SocketConnectionMessage
 
     /** A reminder before an event the user is going to. The event data itself comes with [EventChange]. */
@@ -457,6 +469,19 @@ suspend fun handleSocketConnectionMessage(ownId: String, message: String) {
                         NotificationManager.showNotification(content)
                     }
                 }
+            }
+
+            is SocketConnectionMessage.TagEvent -> {
+                val event = socketMessage.event
+                eventLocalDataSource.upsertEvent(event.toEvent())
+                val content = try {
+                    tagEventNotificationContent(event.id, event.title, event.creatorId, notificationNameOf(event.creatorId))
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    eventFallbackNotificationContent(event.id, event.title)
+                }
+                NotificationManager.showNotification(content)
             }
 
             // Building the text can fail (resources); the plain fallback still tells the user

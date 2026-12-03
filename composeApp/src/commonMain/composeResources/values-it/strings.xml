@@ -383,6 +383,7 @@
 
     <string name="event_invite_noti_title">%1$s ti ha invitato a un evento</string>
     <string name="new_event_noti_title">%1$s ha creato un nuovo evento</string>
+    <string name="tag_event_noti_title">%1$s ha creato un evento adatto ai tuoi tag</string>
     <string name="map_sighting_noti_police">Polizia avvistata</string>
     <string name="map_sighting_noti_radar">Autovelox mobile avvistato</string>
     <string name="events_screen_title">eventi</string>
