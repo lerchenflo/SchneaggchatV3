@@ -4,10 +4,14 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
 
-/** A tag on someone's profile together with its catalog entry, ready to be shown. */
+/**
+ * A tag on someone's profile together with its catalog entry and [group], ready to be shown.
+ * [level] is null in a group without levels.
+ */
 data class ProfileTag(
     val tag: Tag,
-    val level: TagLevel,
+    val group: Tag?,
+    val level: TagLevel?,
     val note: String?,
     val favourite: Boolean,
     /** The viewer has this tag too. */
@@ -43,6 +47,7 @@ fun List<UserTag>.toProfileTags(
         val tag = catalog[userTag.tagId] ?: return@mapNotNull null
         ProfileTag(
             tag = tag,
+            group = catalog.categoryOf(tag),
             level = userTag.level,
             note = userTag.note,
             favourite = userTag.favourite,

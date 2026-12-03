@@ -23,9 +23,10 @@ data class AboutMeState(
 /** The one dialog the screen shows at a time, above the picker when that is open. */
 sealed interface AboutMeDialog {
 
-    /** Level (required), note and star for a picked [tag] before it is added. */
+    /** Level (required when [needsLevel]: the group has levels), note and star for a picked [tag]. */
     data class AddTag(
         val tag: Tag,
+        val needsLevel: Boolean = true,
         val level: TagLevel? = null,
         val note: String = "",
         val favourite: Boolean = false,

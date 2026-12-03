@@ -170,10 +170,12 @@ private fun MyTagRow(
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
-            AssistChip(
-                onClick = { onAction(AboutMeAction.OnLevelClick(tagId)) },
-                label = { Text(text = row.level.label()) },
-            )
+            row.level?.let { level ->
+                AssistChip(
+                    onClick = { onAction(AboutMeAction.OnLevelClick(tagId)) },
+                    label = { Text(text = level.label()) },
+                )
+            }
             Text(
                 text = row.note ?: stringResource(Res.string.about_me_add_note),
                 style = MaterialTheme.typography.bodySmall,
@@ -219,8 +221,8 @@ private fun AboutMeScreenPreview() {
             state = AboutMeState(
                 ownTags = OwnTags(listOf(motorcycling, skiing)),
                 rows = listOf(
-                    ProfileTag(tag("motorcycling", "Motorcycling"), motorcycling.level, motorcycling.note, favourite = true, sharedWithViewer = false),
-                    ProfileTag(tag("skiing", "Skiing"), skiing.level, skiing.note, favourite = false, sharedWithViewer = false),
+                    ProfileTag(tag("motorcycling", "Motorcycling"), null, motorcycling.level, motorcycling.note, favourite = true, sharedWithViewer = false),
+                    ProfileTag(tag("skiing", "Skiing"), null, skiing.level, skiing.note, favourite = false, sharedWithViewer = false),
                 ),
                 isLoading = false,
             ),

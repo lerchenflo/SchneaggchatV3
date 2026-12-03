@@ -100,14 +100,16 @@ private fun AddTagDialog(
                 verticalArrangement = Arrangement.spacedBy(12.dp),
                 modifier = Modifier.verticalScroll(rememberScrollState())
             ) {
-                Text(text = stringResource(Res.string.about_me_level_title), style = MaterialTheme.typography.labelLarge)
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    TagLevel.entries.forEach { level ->
-                        FilterChip(
-                            selected = dialog.level == level,
-                            onClick = { onAction(AboutMeAction.OnAddLevelSelect(level)) },
-                            label = { Text(text = level.label()) },
-                        )
+                if (dialog.needsLevel) {
+                    Text(text = stringResource(Res.string.about_me_level_title), style = MaterialTheme.typography.labelLarge)
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        TagLevel.entries.forEach { level ->
+                            FilterChip(
+                                selected = dialog.level == level,
+                                onClick = { onAction(AboutMeAction.OnAddLevelSelect(level)) },
+                                label = { Text(text = level.label()) },
+                            )
+                        }
                     }
                 }
                 OutlinedTextField(
@@ -129,7 +131,7 @@ private fun AddTagDialog(
             }
         },
         confirmButton = {
-            Button(onClick = { onAction(AboutMeAction.OnAddConfirm) }, enabled = dialog.level != null) {
+            Button(onClick = { onAction(AboutMeAction.OnAddConfirm) }, enabled = !dialog.needsLevel || dialog.level != null) {
                 Text(text = stringResource(Res.string.add))
             }
         },

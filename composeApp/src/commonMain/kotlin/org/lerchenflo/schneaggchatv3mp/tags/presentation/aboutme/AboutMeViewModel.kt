@@ -29,6 +29,7 @@ import org.lerchenflo.schneaggchatv3mp.tags.domain.friendTagCounts
 import org.lerchenflo.schneaggchatv3mp.tags.domain.tagCategories
 import org.lerchenflo.schneaggchatv3mp.tags.domain.TagPickerContent
 import org.lerchenflo.schneaggchatv3mp.tags.domain.tagPickerContent
+import org.lerchenflo.schneaggchatv3mp.tags.domain.categoryOf
 import org.lerchenflo.schneaggchatv3mp.tags.domain.tagSuggestions
 import org.lerchenflo.schneaggchatv3mp.tags.domain.toProfileTags
 import org.lerchenflo.schneaggchatv3mp.settings.domain.LanguageSetting
@@ -119,7 +120,8 @@ class AboutMeViewModel(
 
             is AboutMeAction.OnFavouriteToggle -> change { it.toggleFavourite(action.tagId) }
             is AboutMeAction.OnLevelClick -> ownTag(action.tagId)?.let { tag ->
-                _state.update { it.copy(dialog = AboutMeDialog.EditLevel(tagId = tag.tagId, level = tag.level)) }
+                val level = tag.level ?: return@let
+                _state.update { it.copy(dialog = AboutMeDialog.EditLevel(tagId = tag.tagId, level = level)) }
             }
             is AboutMeAction.OnLevelSelect -> (state.value.dialog as? AboutMeDialog.EditLevel)?.let { dialog ->
                 closeDialog()
@@ -138,23 +140,36 @@ class AboutMeViewModel(
 
     // ---- adding ------------------------------------------------------------------------------
 
-    /** A new tag opens the add dialog over the picker; an own one opens its level. */
+    /** A new tag opens the add dialog over the picker; an own one opens its level (if it has one). */
     private fun onPickerTagClick(tag: Tag) {
         val own = ownTag(tag.id)
         val dialog = when {
-            own != null -> AboutMeDialog.EditLevel(tagId = own.tagId, level = own.level)
-            state.value.canAddMore -> AboutMeDialog.AddTag(tag = tag)
+            own != null -> own.level?.let { AboutMeDialog.EditLevel(tagId = own.tagId, level = it) } ?: return
+            state.value.canAddMore -> addDialogFor(tag)
             else -> return
         }
         _state.update { it.copy(dialog = dialog) }
     }
 
+    /** The add dialog, with the level step only when [tag]'s group has levels. */
+    private fun addDialogFor(tag: Tag): AboutMeDialog.AddTag {
+        val group = catalog.associateBy { it.id }.categoryOf(tag)?.group
+        return AboutMeDialog.AddTag(tag = tag, needsLevel = group?.levels ?: true)
+    }
+
     private fun addPickedTag() {
         val dialog = state.value.dialog as? AboutMeDialog.AddTag ?: return
-        val level = dialog.level ?: return // The level is required
+        if (dialog.needsLevel && dialog.level == null) return // Required where the group has levels
         closeDialog()
         change {
-            it.add(UserTag(tagId = dialog.tag.id, level = level, note = dialog.note.trim().ifEmpty { null }, favourite = dialog.favourite))
+            it.add(
+                UserTag(
+                    tagId = dialog.tag.id,
+                    level = dialog.level.takeIf { dialog.needsLevel },
+                    note = dialog.note.trim().ifEmpty { null },
+                    favourite = dialog.favourite,
+                )
+            )
         }
     }
 
@@ -190,7 +205,7 @@ class AboutMeViewModel(
             tagRepository.createTag(categoryId, names).reportErrorTo(errorChannel)
                 .onSuccess { tag ->
                     // A name that already existed answers that tag; one the user has needs no second add
-                    val next = if (tag.id in state.value.ownTags.ids) null else AboutMeDialog.AddTag(tag = tag)
+                    val next = if (tag.id in state.value.ownTags.ids) null else addDialogFor(tag)
                     _state.update { it.copy(dialog = next) }
                 }
                 .onError { updateDialog<AboutMeDialog.CreateTag> { it.copy(isSaving = false) } }

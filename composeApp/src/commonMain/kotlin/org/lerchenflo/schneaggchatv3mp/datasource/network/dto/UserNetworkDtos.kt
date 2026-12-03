@@ -40,7 +40,7 @@ sealed interface UserResponse {
         val requesterId: String,
 
         // Empty when none, or hidden from the own user by their tag privacy setting
-        @SerialName("hobbies") val tags: List<UserTagDto> = emptyList(),
+        val tags: List<UserTagDto> = emptyList(),
 
         ) : UserResponse
 
@@ -81,7 +81,7 @@ sealed interface UserResponse {
         val lastSeen: Long? = null,
 
         // Empty when none, or hidden from the own user by their tag privacy setting
-        @SerialName("hobbies") val tags: List<UserTagDto> = emptyList(),
+        val tags: List<UserTagDto> = emptyList(),
 
     ) : UserResponse
 
@@ -118,7 +118,7 @@ sealed interface UserResponse {
         //Per-user app settings (theme, language, pinned chats, ...), synced across devices
         val settings: PersonalUserSettings = PersonalUserSettings(),
 
-        @SerialName("hobbies") val tags: List<UserTagDto> = emptyList(),
+        val tags: List<UserTagDto> = emptyList(),
 
     ) : UserResponse
 }

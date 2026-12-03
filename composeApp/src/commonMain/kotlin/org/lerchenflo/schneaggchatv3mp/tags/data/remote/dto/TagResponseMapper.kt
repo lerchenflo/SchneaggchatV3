@@ -13,13 +13,20 @@ fun UserTagDto.toUserTag(): UserTag = UserTag(
     level = level,
     note = note,
     favourite = favourite,
+    partnerId = partnerId,
+    linkedTagIds = linkedTagIds,
+    expiresAt = expiresAt,
 )
 
-fun UserTag.toDto(): UserTagDto = UserTagDto(
+/** [renew]: a looking-for entry runs another 30 days from now (the server sets [UserTag.expiresAt]). */
+fun UserTag.toDto(renew: Boolean = false): UserTagDto = UserTagDto(
     tagId = tagId,
     level = level,
     note = note,
     favourite = favourite,
+    partnerId = partnerId,
+    linkedTagIds = linkedTagIds,
+    renew = renew,
 )
 
 fun TagResponse.toTag(): Tag = Tag(

@@ -27,11 +27,11 @@ class KtorTagRemoteDataSource(
     }
 
     override suspend fun getUserTags(userId: String): DataResult<UserTagsResponse, DataError> {
-        return server.safeGet(endpoint = "/hobbies/user/$userId")
+        return server.safeGet(endpoint = "/tags/user/$userId")
     }
 
     override suspend fun setOwnTags(request: SetUserTagsRequest): DataResult<List<UserTagDto>, DataError> {
-        return server.safePost(endpoint = "/hobbies/mine", body = request)
+        return server.safePost(endpoint = "/tags/mine", body = request)
     }
 
     override suspend fun createTag(request: TagCreateRequest): DataResult<TagResponse, DataError> {

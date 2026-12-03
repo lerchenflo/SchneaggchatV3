@@ -13,7 +13,7 @@ object TagLimits {
     const val NAME_MAX_LENGTH = 40
 }
 
-/** How far a user is with a tag. Every tag on a profile has exactly one, picked by the user. */
+/** How far a user is with a tag. Tags of a group with levels have exactly one, picked by the user. */
 @Serializable
 enum class TagLevel {
     PRO,
@@ -25,13 +25,19 @@ enum class TagLevel {
 }
 
 /**
- * One tag on a user's profile: the catalog entry [tagId], the user's own [level], an optional
- * free-text [note] (e.g. "only supermoto") and whether they starred it as a [favourite].
+ * One tag on a user's profile: the catalog entry [tagId], the user's own [level] (null in a group
+ * without levels), an optional free-text [note] (e.g. "only supermoto") and whether they starred
+ * it as a [favourite]. Relationship tags may name a [partnerId] (others see it only when both
+ * link each other); looking-for entries carry [linkedTagIds] (up to 5) and end at [expiresAt]
+ * (epoch millis, server clock).
  */
 @Serializable
 data class UserTag(
     val tagId: String,
-    val level: TagLevel,
+    val level: TagLevel?,
     val note: String?,
     val favourite: Boolean,
+    val partnerId: String? = null,
+    val linkedTagIds: List<String> = emptyList(),
+    val expiresAt: Long? = null,
 )

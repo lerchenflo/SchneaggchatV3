@@ -66,8 +66,8 @@ fun TagLevel.label(): String = stringResource(
 )
 
 /**
- * One tag as a two-part badge: name | level. A starred tag has a star, a tag the viewer has
- * too is green. A note shows as a small icon; tapping the badge opens it in a tooltip, so the row
+ * One tag as a two-part badge: name | level, or group | name in a group without levels
+ * (e.g. "Beziehung | Vergeben"). A starred tag has a star, a tag the viewer has too is green. A note shows as a small icon; tapping the badge opens it in a tooltip, so the row
  * stays short.
  */
 @Composable
@@ -76,6 +76,7 @@ fun TagBadge(
     modifier: Modifier = Modifier,
 ) {
     val name = profileTag.tag.names.nameFor(currentAppLanguage())
+    val (label, value) = profileTag.badgeTexts()
     val icon = if (profileTag.favourite) Icons.Default.Star else Icons.Default.Interests
     val valueColor = if (profileTag.sharedWithViewer) BadgeColor.GREEN else BadgeColor.SKY
     val note = profileTag.note
@@ -83,8 +84,8 @@ fun TagBadge(
     if (note == null) {
         InfoBadge(
             icon = icon,
-            label = name,
-            value = profileTag.level.label(),
+            label = label,
+            value = value,
             valueColor = valueColor,
             onClick = null,
             modifier = modifier,
@@ -109,8 +110,8 @@ fun TagBadge(
     ) {
         InfoBadge(
             icon = icon,
-            label = name,
-            value = profileTag.level.label(),
+            label = label,
+            value = value,
             valueColor = valueColor,
             onClick = {
                 scope.launch {
@@ -175,12 +176,25 @@ fun TagListSheet(
     }
 }
 
+/** Left and right text of a [TagBadge]: tag and level, or group and tag when there is no level. */
+@Composable
+private fun ProfileTag.badgeTexts(): Pair<String, String> {
+    val language = currentAppLanguage()
+    val name = tag.names.nameFor(language)
+    return when {
+        level != null -> name to level.label()
+        group != null -> group.names.nameFor(language) to name
+        else -> name to ""
+    }
+}
+
 @Preview(showBackground = true)
 @Composable
 private fun TagBadgesPreview() {
     fun profileTag(name: String, level: TagLevel, note: String? = null, favourite: Boolean = false, shared: Boolean = false) =
         ProfileTag(
             tag = Tag(id = name, parentId = "sport", names = TagNames(name, null, null, null), group = null),
+            group = null,
             level = level,
             note = note,
             favourite = favourite,

@@ -1,6 +1,5 @@
 package org.lerchenflo.schneaggchatv3mp.tags.data.remote.dto
 
-import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import org.lerchenflo.schneaggchatv3mp.tags.domain.TagLevel
 
@@ -41,19 +40,26 @@ data class TagGroupDto(
     val forEvents: Boolean = false,
 )
 
-/** One tag on a user's profile, as the server sends and stores it. */
+/**
+ * One tag on a user's profile, as the server sends and stores it. [expiresAt] only comes from the
+ * server; [renew] only goes to it (a looking-for entry runs another 30 days).
+ */
 @Serializable
 data class UserTagDto(
-    @SerialName("hobbyId") val tagId: String,
-    val level: TagLevel,
+    val tagId: String,
+    val level: TagLevel? = null,
     val note: String? = null,
     val favourite: Boolean = false,
+    val partnerId: String? = null,
+    val linkedTagIds: List<String> = emptyList(),
+    val expiresAt: Long? = null,
+    val renew: Boolean = false,
 )
 
 /** Body of `POST /tags/mine`: the own tags, the whole list in showing order. */
 @Serializable
 data class SetUserTagsRequest(
-    @SerialName("hobbies") val tags: List<UserTagDto>,
+    val tags: List<UserTagDto>,
 )
 
 /** Body of `POST /tags/create`. [parentId] is a category; only [nameEn] is required. */
@@ -70,7 +76,7 @@ data class TagCreateRequest(
 @Serializable
 data class UserTagsResponse(
     val userId: String,
-    @SerialName("hobbies") val tags: List<UserTagDto> = emptyList(),
+    val tags: List<UserTagDto> = emptyList(),
 )
 
 /** A removed catalog entry. [mergedIntoId] is set when an admin merged it into another one. */

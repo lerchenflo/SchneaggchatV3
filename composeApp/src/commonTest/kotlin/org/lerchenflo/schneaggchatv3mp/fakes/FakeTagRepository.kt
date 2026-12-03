@@ -40,7 +40,7 @@ class FakeTagRepository : TagRepository {
     }
 
     override suspend fun createTag(categoryId: String, names: TagNames): DataResult<Tag, DataError> {
-        val tag = Tag(id = names.english, parentId = categoryId, names = names, forTags = null, forEvents = null)
+        val tag = Tag(id = names.english, parentId = categoryId, names = names, group = null)
         tags.value = tags.value + tag
         return DataResult.Success(tag)
     }

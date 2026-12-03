@@ -50,7 +50,7 @@ data class PersonalUserSettings(
     @SerialName("hobbyVisibility") val tagVisibility: String = "PUBLIC",
 
     // Push for a new public event with one of the own tags
-    @SerialName("hobbyEventPush") val tagEventPush: Boolean = true,
+    val tagEventPush: Boolean = true,
 )
 
 /**
@@ -79,5 +79,5 @@ data class UserSettingsRequest(
     val lastDismissedAnnouncementId: Long? = null,
     val profilePicVisibility: String? = null,
     @SerialName("hobbyVisibility") val tagVisibility: String? = null,
-    @SerialName("hobbyEventPush") val tagEventPush: Boolean? = null,
+    val tagEventPush: Boolean? = null,
 )
