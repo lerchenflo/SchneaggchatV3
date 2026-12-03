@@ -1,6 +1,6 @@
 @file:OptIn(ExperimentalLayoutApi::class)
 
-package org.lerchenflo.schneaggchatv3mp.chat.presentation.chatselector
+package org.lerchenflo.schneaggchatv3mp.sharedUi.pickers
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -22,7 +22,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import org.jetbrains.compose.resources.stringResource
 import org.lerchenflo.schneaggchatv3mp.settings.domain.LanguageSetting
-import org.lerchenflo.schneaggchatv3mp.sharedUi.pickers.TagPicker
 import org.lerchenflo.schneaggchatv3mp.sharedUi.text.currentAppLanguage
 import org.lerchenflo.schneaggchatv3mp.tags.domain.Tag
 import org.lerchenflo.schneaggchatv3mp.tags.domain.TagPickerContent

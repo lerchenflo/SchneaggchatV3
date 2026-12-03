@@ -1,11 +1,14 @@
 package org.lerchenflo.schneaggchatv3mp.events.data.local.entity
 
+import org.lerchenflo.schneaggchatv3mp.events.data.remote.dto.toTagLevels
 import org.lerchenflo.schneaggchatv3mp.events.domain.Event
 
 fun Event.toEntity(): EventEntity = EventEntity(
     id = id,
     creatorId = creatorId,
     categoryId = categoryId,
+    tagIds = tagIds,
+    targetLevels = targetLevels.map { it.name },
     title = title,
     description = description,
     groupId = groupId,
@@ -28,6 +31,8 @@ fun EventEntity.toEvent(): Event = Event(
     id = id,
     creatorId = creatorId,
     categoryId = categoryId,
+    tagIds = tagIds,
+    targetLevels = targetLevels.toTagLevels(),
     title = title,
     description = description,
     groupId = groupId,

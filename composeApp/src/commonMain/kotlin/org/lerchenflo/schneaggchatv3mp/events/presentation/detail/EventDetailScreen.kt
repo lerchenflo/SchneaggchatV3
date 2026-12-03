@@ -1,5 +1,6 @@
 package org.lerchenflo.schneaggchatv3mp.events.presentation.detail
 
+import org.lerchenflo.schneaggchatv3mp.events.presentation.uielements.EventTagLine
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -207,6 +208,10 @@ private fun EventDetailContent(
         icon = EventCategories.icon(event.categoryId),
         text = state.category?.names?.nameFor(currentAppLanguage()) ?: event.categoryId
     )
+    state.tagInfo?.let { info ->
+        Spacer(modifier = Modifier.height(8.dp))
+        EventTagLine(info = info, textColor = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
     Spacer(modifier = Modifier.height(8.dp))
     EventInfoRow(icon = event.visibility.icon(), text = stringResource(event.visibility.labelRes()))
     event.maxUsers?.let { maxUsers ->

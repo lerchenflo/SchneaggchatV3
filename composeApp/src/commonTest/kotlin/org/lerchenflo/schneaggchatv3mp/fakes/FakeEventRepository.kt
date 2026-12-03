@@ -1,5 +1,6 @@
 package org.lerchenflo.schneaggchatv3mp.fakes
 
+import org.lerchenflo.schneaggchatv3mp.tags.domain.TagLevel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.map
@@ -52,6 +53,8 @@ class FakeEventRepository : EventRepository {
     override suspend fun upsertEvent(
         eventId: String?,
         categoryId: String,
+        tagIds: List<String>,
+        targetLevels: List<TagLevel>,
         title: String,
         description: String,
         createGroup: Boolean,

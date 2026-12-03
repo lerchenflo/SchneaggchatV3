@@ -1,5 +1,6 @@
 package org.lerchenflo.schneaggchatv3mp.events.presentation.uielements
 
+import org.lerchenflo.schneaggchatv3mp.events.domain.EventTagInfo
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -61,7 +62,9 @@ fun EventItem(
     modifier: Modifier = Modifier,
     ownStatus: EventParticipationStatus? = null,
     isUnseen: Boolean = false,
-    goingCount: Int = 0
+    goingCount: Int = 0,
+    /** The event's tags and the own tag it fits, null without tags. */
+    tagInfo: EventTagInfo? = null,
 ) {
     Card(
         modifier = modifier
@@ -212,6 +215,7 @@ fun EventItem(
                     closeDate = event.closeDate,
                     textColor = secondaryTextColor
                 )
+                tagInfo?.let { EventTagLine(info = it, textColor = secondaryTextColor) }
             }
         }
     }

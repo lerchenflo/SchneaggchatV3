@@ -54,21 +54,34 @@ fun usersMatchingTagFilters(
 
 /**
  * What a tag filter offers (user, 2026-11-29): only tags at least one of [friendsTags] (one list
- * per person, without ended looking-for entries) has or links, plus the categories above them, each with how many people match it (a person
- * counts once). A-Z by the shown name in [language]; the picker puts the most common first.
+ * per person, without ended looking-for entries) has or links, plus the categories above them,
+ * each with how many people match it (a person counts once). A-Z by the shown name in
+ * [language]; the picker puts the most common first.
  */
 fun tagFilterOptions(
     catalog: List<Tag>,
     friendsTags: List<List<UserTag>>,
     language: LanguageSetting,
+): List<TagSuggestion> =
+    // Linked tags of looking-for entries count too: the filter finds them
+    tagFilterOptionsForIds(catalog, friendsTags.map { tags -> tags.flatMap { listOf(it.tagId) + it.linkedTagIds } }, language)
+
+/**
+ * Filter options from [idsPerItem] (the tag ids of each person or event): every entry one of
+ * them has plus the categories above it, with how many items match it (an item counts once).
+ * A-Z by the shown name in [language].
+ */
+fun tagFilterOptionsForIds(
+    catalog: List<Tag>,
+    idsPerItem: List<Collection<String>>,
+    language: LanguageSetting,
 ): List<TagSuggestion> {
     val byId = catalog.associateBy { it.id }
 
-    // Every entry a friend matches: their tags and everything above them
-    val entryIdsPerFriend = friendsTags.map { tags ->
+    // Every entry an item matches: its tags and everything above them
+    val entryIdsPerItem = idsPerItem.map { ids ->
         buildSet {
-            // Linked tags of looking-for entries count too: the filter finds them
-            tags.flatMap { listOf(it.tagId) + it.linkedTagIds }.forEach { id ->
+            ids.forEach { id ->
                 var current = byId[id]
                 while (current != null && add(current.id)) {
                     current = current.parentId?.let { byId[it] }
@@ -76,9 +89,9 @@ fun tagFilterOptions(
             }
         }
     }
-    val friendCounts = entryIdsPerFriend.flatten().groupingBy { it }.eachCount()
+    val counts = entryIdsPerItem.flatten().groupingBy { it }.eachCount()
 
-    return friendCounts.mapNotNull { (id, count) -> byId[id]?.let { TagSuggestion(tag = it, friendCount = count) } }
+    return counts.mapNotNull { (id, count) -> byId[id]?.let { TagSuggestion(tag = it, friendCount = count) } }
         .sortedBy { it.tag.names.nameFor(language).lowercase() }
 }
 

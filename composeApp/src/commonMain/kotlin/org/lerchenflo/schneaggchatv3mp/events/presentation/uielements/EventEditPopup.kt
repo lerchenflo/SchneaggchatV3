@@ -137,6 +137,9 @@ fun EventEditPopup(
     mapStyleUrl: String? = null,
     /** Catalog categories with forEvents, in picker order ([EventCategories.sorted]). */
     eventCategories: List<Tag> = emptyList(),
+    /** The whole tag catalog and the own tags, for the event tags. */
+    tagCatalog: List<Tag> = emptyList(),
+    ownTagIds: Set<String> = emptySet(),
     modifier: Modifier = Modifier
 ) {
 
@@ -371,6 +374,19 @@ fun EventEditPopup(
                         }
                     }
                 }
+
+                Spacer(modifier = Modifier.height(12.dp))
+
+                // Tags (optional), and who gets the tag notification of a public event
+                EventTagsEditor(
+                    tagIds = currentEvent.tagIds,
+                    targetLevels = currentEvent.targetLevels,
+                    isPublic = currentEvent.visibility == EventVisibility.PUBLIC,
+                    catalog = tagCatalog,
+                    ownTagIds = ownTagIds,
+                    onTagIdsChange = { currentEvent = currentEvent.copy(tagIds = it) },
+                    onTargetLevelsChange = { currentEvent = currentEvent.copy(targetLevels = it) },
+                )
 
                 Spacer(modifier = Modifier.height(12.dp))
 

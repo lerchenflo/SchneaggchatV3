@@ -3,6 +3,7 @@ package org.lerchenflo.schneaggchatv3mp.events.domain
 import kotlinx.serialization.Serializable
 import org.lerchenflo.schneaggchatv3mp.MAX_GROUPNAME_LENGTH
 import org.lerchenflo.schneaggchatv3mp.schneaggmap.domain.LatLong
+import org.lerchenflo.schneaggchatv3mp.tags.domain.TagLevel
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.days
 
@@ -13,6 +14,15 @@ data class Event(
 
     /** A catalog category with forEvents (see [EventCategories]). */
     val categoryId: String,
+
+    /**
+     * Event tags (user, 2026-11-29 / 2026-12-03): up to [EVENT_TAGS_MAX] tags or whole groups of
+     * profile groups with forEvents, set by the creator; badges, match and the tag push use them.
+     */
+    val tagIds: List<String> = emptyList(),
+
+    /** Levels the tag push of a public event is for; all of them by default. */
+    val targetLevels: List<TagLevel> = TagLevel.entries,
 
     val title: String,
     val description: String,
@@ -56,6 +66,9 @@ data class Event(
  * without this a single never-opened old event would keep the badge lit for good.
  */
 fun Event.hasEnded(nowMillis: Long): Boolean = (closeDate ?: startDate) <= nowMillis
+
+/** Most tags one event may carry (server limit). */
+const val EVENT_TAGS_MAX: Int = 10
 
 /** Entry fees are always in euro. */
 const val EVENT_ENTRY_FEE_CURRENCY: String = "EUR"

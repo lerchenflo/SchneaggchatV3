@@ -2,6 +2,7 @@
 
 package org.lerchenflo.schneaggchatv3mp.events.presentation.uielements.calendar
 
+import org.lerchenflo.schneaggchatv3mp.events.domain.EventTagInfo
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -35,6 +36,7 @@ fun EventsCalendarDayDetailSheet(
     birthdays: List<CalendarBirthday>,
     usersById: Map<String, UserIdentity>,
     ownId: String?,
+    eventTags: Map<String, EventTagInfo> = emptyMap(),
     onDismiss: () -> Unit,
     onEventClick: (String) -> Unit,
     onBirthdayClick: (String) -> Unit,
@@ -72,7 +74,8 @@ fun EventsCalendarDayDetailSheet(
                     onClick = { onEventClick(event.id) },
                     ownStatus = ownId?.let { event.statusOf(it) },
                     isUnseen = ownId != null && event.isUnseenBy(ownId),
-                    goingCount = event.goingUserIds().size
+                    goingCount = event.goingUserIds().size,
+                    tagInfo = eventTags[event.id]
                 )
             }
             item(key = "bottom_spacer") {

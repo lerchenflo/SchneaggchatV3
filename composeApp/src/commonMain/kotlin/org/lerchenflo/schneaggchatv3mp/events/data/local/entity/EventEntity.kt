@@ -16,6 +16,9 @@ data class EventEntity(
     @PrimaryKey val id: String,
     val creatorId: String,
     val categoryId: String,
+    val tagIds: List<String> = emptyList(),
+    /** Level names, see [org.lerchenflo.schneaggchatv3mp.tags.domain.TagLevel]. */
+    val targetLevels: List<String> = emptyList(),
     val title: String,
     val description: String,
     val groupId: String?,

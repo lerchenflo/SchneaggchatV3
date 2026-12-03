@@ -2680,6 +2680,22 @@
         <item quantity="one">Visible for %d more day</item>
         <item quantity="other">Visible for %d more days</item>
     </plurals>
+    <string name="event_tags_label">Tags (optional)</string>
+    <string name="event_tags_add">Add tags</string>
+    <string name="event_tags_edit">Change tags</string>
+    <string name="event_tags_picker_title">Event tags</string>
+    <string name="event_tags_info">People with these tags find your event. Up to %1$d.</string>
+    <string name="event_tags_count">%1$d of %2$d chosen</string>
+    <string name="event_tags_match">Fits you: %1$s</string>
+    <string name="event_target_levels_label">Who gets a notification?</string>
+    <string name="event_target_levels_info">Public event: people with these tags get a notification. Untick a level to leave it out.</string>
+    <string name="events_tag_filter_popular">Popular at events</string>
+    <string name="events_tag_filter_empty">No event has tags yet</string>
+    <string name="events_tag_filter_none">No event fits these tags</string>
+    <plurals name="events_tag_filter_show">
+        <item quantity="one">Show %d event</item>
+        <item quantity="other">Show %d events</item>
+    </plurals>
     <string name="tag_event_push">Events for my tags</string>
     <string name="tag_event_push_info">A notification when someone creates a public event for one of your tags</string>
     <string name="about_me_title">About me</string>

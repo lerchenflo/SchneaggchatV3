@@ -78,8 +78,8 @@ import schneaggchatv3mp.composeapp.generated.resources.search_results
 import schneaggchatv3mp.composeapp.generated.resources.search_user
 import androidx.compose.material.icons.filled.Interests
 import androidx.compose.material3.AssistChip
-import org.lerchenflo.schneaggchatv3mp.chat.presentation.chatselector.TagFilterSummary
-import org.lerchenflo.schneaggchatv3mp.chat.presentation.chatselector.TagFilterPicker
+import org.lerchenflo.schneaggchatv3mp.sharedUi.pickers.TagFilterSummary
+import org.lerchenflo.schneaggchatv3mp.sharedUi.pickers.TagFilterPicker
 import org.lerchenflo.schneaggchatv3mp.sharedUi.text.currentAppLanguage
 import schneaggchatv3mp.composeapp.generated.resources.chat_tag_filter_title
 

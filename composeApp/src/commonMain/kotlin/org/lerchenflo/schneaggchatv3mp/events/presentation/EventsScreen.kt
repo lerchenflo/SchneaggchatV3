@@ -1,5 +1,19 @@
 package org.lerchenflo.schneaggchatv3mp.events.presentation
 
+import androidx.compose.material.icons.filled.FilterList
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.foundation.layout.size
+import org.jetbrains.compose.resources.pluralStringResource
+import org.lerchenflo.schneaggchatv3mp.sharedUi.pickers.TagFilterPicker
+import org.lerchenflo.schneaggchatv3mp.sharedUi.pickers.TagFilterSummary
+import org.lerchenflo.schneaggchatv3mp.sharedUi.text.currentAppLanguage
+import schneaggchatv3mp.composeapp.generated.resources.chat_tag_filter_title
+import schneaggchatv3mp.composeapp.generated.resources.events_tag_filter_empty
+import schneaggchatv3mp.composeapp.generated.resources.events_tag_filter_none
+import schneaggchatv3mp.composeapp.generated.resources.events_tag_filter_popular
+import schneaggchatv3mp.composeapp.generated.resources.events_tag_filter_show
+import schneaggchatv3mp.composeapp.generated.resources.tag_filter_done
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -104,10 +118,11 @@ fun EventsScreen(
                 unseenEventCount = state.unseenEventCount,
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
             )
+            EventsTagFilterRow(state = state, onAction = onAction)
 
             when (state.viewMode) {
                 EventsViewMode.LIST -> {
-                    if (state.events.isEmpty()) {
+                    if (state.eventDayGroups.isEmpty()) {
                         Box(
                             modifier = Modifier
                                 .fillMaxSize()
@@ -115,7 +130,7 @@ fun EventsScreen(
                             contentAlignment = Alignment.Center
                         ) {
                             Text(
-                                text = stringResource(Res.string.events_empty),
+                                text = stringResource(if (state.tagFilterIds.isEmpty()) Res.string.events_empty else Res.string.events_tag_filter_none),
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -153,7 +168,8 @@ fun EventsScreen(
                                         onClick = { onAction(EventsAction.OnEventClick(event.id)) },
                                         ownStatus = ownId?.let { event.statusOf(it) },
                                         isUnseen = ownId != null && event.isUnseenBy(ownId),
-                                        goingCount = event.goingUserIds().size
+                                        goingCount = event.goingUserIds().size,
+                                        tagInfo = state.eventTags[event.id]
                                     )
                                 }
                             }
@@ -169,6 +185,7 @@ fun EventsScreen(
                         birthdaysByMonthDay = state.birthdaysByMonthDay,
                         usersById = state.usersById,
                         ownId = ownId,
+                        eventTags = state.eventTags,
                         onNavigate = { forward -> onAction(EventsAction.OnCalendarNavigate(forward)) },
                         onJumpToToday = { onAction(EventsAction.OnCalendarJumpToToday) },
                         onEventClick = { onAction(EventsAction.OnEventClick(it)) },
@@ -186,6 +203,7 @@ fun EventsScreen(
                         birthdaysByMonthDay = state.birthdaysByMonthDay,
                         usersById = state.usersById,
                         ownId = ownId,
+                        eventTags = state.eventTags,
                         onEventClick = { onAction(EventsAction.OnEventClick(it)) },
                         onBirthdayClick = { onAction(EventsAction.OnBirthdayClick(it)) },
                         modifier = Modifier
@@ -218,12 +236,29 @@ fun EventsScreen(
                 birthdays = birthdaysOn(state.birthdaysByMonthDay, selectedDay),
                 usersById = state.usersById,
                 ownId = ownId,
+                        eventTags = state.eventTags,
                 onDismiss = { onAction(EventsAction.OnCalendarDayDetailDismiss) },
                 onEventClick = {
                     onAction(EventsAction.OnCalendarDayDetailDismiss)
                     onAction(EventsAction.OnEventClick(it))
                 },
                 onBirthdayClick = { onAction(EventsAction.OnBirthdayClick(it)) }
+            )
+        }
+
+        state.tagFilterPicker?.let { picker ->
+            TagFilterPicker(
+                content = picker,
+                filterGroups = state.tagFilterGroups,
+                quickPicksTitle = stringResource(Res.string.events_tag_filter_popular),
+                applyText = if (state.tagFilterIds.isEmpty()) stringResource(Res.string.tag_filter_done)
+                else pluralStringResource(Res.plurals.events_tag_filter_show, state.tagFilteredEventCount, state.tagFilteredEventCount),
+                onQueryChange = { onAction(EventsAction.OnTagFilterQueryChange(it)) },
+                onGroupSelect = { onAction(EventsAction.OnTagFilterGroupSelect(it)) },
+                onToggle = { onAction(EventsAction.OnTagFilterToggle(it)) },
+                onClearAll = { onAction(EventsAction.OnTagFilterClear) },
+                onDismiss = { onAction(EventsAction.OnTagFilterDismiss) },
+                emptyText = stringResource(Res.string.events_tag_filter_empty),
             )
         }
 
@@ -246,9 +281,30 @@ fun EventsScreen(
                     isSaving = state.isSavingEvent,
                     mapStyleUrl = state.mapStyleUrl,
                     eventCategories = state.eventCategories,
+                    tagCatalog = state.tagCatalog,
+                    ownTagIds = state.ownTagIds,
                 )
             }
         }
+    }
+}
+
+/**
+ * The optional tag filter (user, 2026-11-29: like the chat list's): one chip that opens the
+ * picker, shown once any event has tags, and the active filters, each removable.
+ */
+@Composable
+private fun EventsTagFilterRow(state: EventsState, onAction: (EventsAction) -> Unit) {
+    if (state.eventTags.isEmpty() && state.tagFilterIds.isEmpty()) return
+    val language = currentAppLanguage()
+    Column(modifier = Modifier.padding(horizontal = 16.dp)) {
+        FilterChip(
+            selected = state.tagFilterIds.isNotEmpty(),
+            onClick = { onAction(EventsAction.OnTagFilterClick(language)) },
+            label = { Text(text = stringResource(Res.string.chat_tag_filter_title)) },
+            leadingIcon = { Icon(imageVector = Icons.Default.FilterList, contentDescription = null, modifier = Modifier.size(FilterChipDefaults.IconSize)) },
+        )
+        TagFilterSummary(groups = state.tagFilterGroups, onRemove = { onAction(EventsAction.OnTagFilterToggle(it)) })
     }
 }
 

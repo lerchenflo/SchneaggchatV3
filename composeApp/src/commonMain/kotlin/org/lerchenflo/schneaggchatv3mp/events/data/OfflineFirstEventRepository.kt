@@ -1,5 +1,6 @@
 package org.lerchenflo.schneaggchatv3mp.events.data
 
+import org.lerchenflo.schneaggchatv3mp.tags.domain.TagLevel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
@@ -80,6 +81,8 @@ class OfflineFirstEventRepository(
     override suspend fun upsertEvent(
         eventId: String?,
         categoryId: String,
+        tagIds: List<String>,
+        targetLevels: List<TagLevel>,
         title: String,
         description: String,
         createGroup: Boolean,
@@ -99,6 +102,9 @@ class OfflineFirstEventRepository(
             EventRequest(
                 eventId = eventId,
                 categoryId = categoryId,
+                tagIds = tagIds,
+                // All levels go out as "none": the server's default, and the push matches everyone
+                targetLevels = if (targetLevels.toSet() == TagLevel.entries.toSet()) emptyList() else targetLevels.map { it.name },
                 title = title,
                 description = description,
                 location = location,

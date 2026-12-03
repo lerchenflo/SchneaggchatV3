@@ -11,6 +11,10 @@ data class EventResponse(
     val id: String,
     val creatorId: String,
     val categoryId: String,
+    /** Defaults keep decoding working against a server without event tags. */
+    val tagIds: List<String> = emptyList(),
+    /** Level names; unknown ones are dropped when mapped, empty = all levels. */
+    val targetLevels: List<String> = emptyList(),
     val title: String,
     val description: String,
     val groupId: String?,

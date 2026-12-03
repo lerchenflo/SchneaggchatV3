@@ -609,6 +609,7 @@ val sharedmodule = module{
             navigator = get(),
             errorChannel = get(),
             tagRepository = get(),
+            userRepository = get(),
         )
     }
 

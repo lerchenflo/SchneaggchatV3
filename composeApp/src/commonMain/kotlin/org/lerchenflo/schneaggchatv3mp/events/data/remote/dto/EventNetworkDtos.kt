@@ -36,6 +36,10 @@ data class EventJoinResponse(
 data class EventRequest(
     val eventId: String?,
     val categoryId: String,
+    /** Up to 10 event tags; empty = none. */
+    val tagIds: List<String> = emptyList(),
+    /** Level names the tag push is for; empty = all levels. */
+    val targetLevels: List<String> = emptyList(),
     val title: String,
     val description: String,
     val location: LatLong?,

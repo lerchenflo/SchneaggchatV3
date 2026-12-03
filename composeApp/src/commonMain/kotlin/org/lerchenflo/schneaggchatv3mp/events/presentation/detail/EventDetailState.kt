@@ -5,12 +5,15 @@ import org.lerchenflo.schneaggchatv3mp.events.domain.Event
 import org.lerchenflo.schneaggchatv3mp.events.domain.EventParticipationStatus
 import org.lerchenflo.schneaggchatv3mp.events.domain.statusOf
 import org.lerchenflo.schneaggchatv3mp.tags.domain.Tag
+import org.lerchenflo.schneaggchatv3mp.events.domain.EventTagInfo
 
 data class EventDetailState(
     /** Null while loading, or when the event is not (or no longer) stored. */
     val event: Event? = null,
     /** The event's category from the catalog (its name), null until the catalog has it. */
     val category: Tag? = null,
+    /** The event's tags and the own tag it fits, null without tags. */
+    val tagInfo: EventTagInfo? = null,
     /** True until the local store answered once. */
     val isLoading: Boolean = true,
     val ownUserId: String? = null,

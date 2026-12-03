@@ -13,6 +13,10 @@ import org.lerchenflo.schneaggchatv3mp.settings.domain.EventsViewMode
 import org.lerchenflo.schneaggchatv3mp.settings.domain.MapStyleSetting
 import kotlin.time.Clock
 import org.lerchenflo.schneaggchatv3mp.tags.domain.Tag
+import org.lerchenflo.schneaggchatv3mp.tags.domain.TagPickerContent
+import org.lerchenflo.schneaggchatv3mp.tags.domain.TagPickerInput
+import org.lerchenflo.schneaggchatv3mp.events.domain.EventTagInfo
+import org.lerchenflo.schneaggchatv3mp.settings.domain.LanguageSetting
 
 @Stable
 data class EventsState(
@@ -40,6 +44,24 @@ data class EventsState(
     val birthdaysByMonthDay: Map<Int, List<CalendarBirthday>> = emptyMap(),
     /** Upcoming events the user has not opened yet, for the badge on the list tab. */
     val unseenEventCount: Int = 0,
+
+    // Event tags (user, 2026-12-03)
+    /** The whole tag catalog, for the edit popup's tag picker. */
+    val tagCatalog: List<Tag> = emptyList(),
+    /** The own tags' ids: the edit popup suggests them. */
+    val ownTagIds: Set<String> = emptySet(),
+    /** Tags and the fitting own tag per event id (only events with tags). */
+    val eventTags: Map<String, EventTagInfo> = emptyMap(),
+    /** The active tag filters (ids), applied to every view. */
+    val tagFilterIds: List<String> = emptyList(),
+    /** The active tag filters as entries, one list per group; empty when there are none. */
+    val tagFilterGroups: List<List<Tag>> = emptyList(),
+    /** Set while the filter picker is open: language, search and tab. */
+    val tagPickerInput: TagPickerInput? = null,
+    /** The open filter picker: only tags events have, with their groups. */
+    val tagFilterPicker: TagPickerContent? = null,
+    /** How many events the tag filters leave. */
+    val tagFilteredEventCount: Int = 0,
 )
 
 /**
@@ -77,4 +99,12 @@ sealed interface EventsAction {
     data object OnCalendarDayDetailDismiss: EventsAction
 
     data class OnBirthdayClick(val userId: String): EventsAction
+
+    // Tag filter, like the chat list's
+    data class OnTagFilterClick(val language: LanguageSetting): EventsAction
+    data class OnTagFilterQueryChange(val query: String): EventsAction
+    data class OnTagFilterGroupSelect(val groupId: String?): EventsAction
+    data class OnTagFilterToggle(val tagId: String): EventsAction
+    data object OnTagFilterClear: EventsAction
+    data object OnTagFilterDismiss: EventsAction
 }

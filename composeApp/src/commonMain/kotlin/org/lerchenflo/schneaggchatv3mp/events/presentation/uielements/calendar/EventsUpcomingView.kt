@@ -1,5 +1,6 @@
 package org.lerchenflo.schneaggchatv3mp.events.presentation.uielements.calendar
 
+import org.lerchenflo.schneaggchatv3mp.events.domain.EventTagInfo
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -47,6 +48,7 @@ fun EventsUpcomingView(
     birthdaysByMonthDay: Map<Int, List<CalendarBirthday>>,
     usersById: Map<String, UserIdentity>,
     ownId: String?,
+    eventTags: Map<String, EventTagInfo> = emptyMap(),
     onEventClick: (String) -> Unit,
     onBirthdayClick: (String) -> Unit,
     modifier: Modifier = Modifier
@@ -107,7 +109,8 @@ fun EventsUpcomingView(
                     onClick = { onEventClick(event.id) },
                     ownStatus = ownId?.let { event.statusOf(it) },
                     isUnseen = ownId != null && event.isUnseenBy(ownId),
-                    goingCount = event.goingUserIds().size
+                    goingCount = event.goingUserIds().size,
+                    tagInfo = eventTags[event.id]
                 )
             }
         }

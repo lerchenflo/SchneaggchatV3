@@ -1,5 +1,8 @@
 package org.lerchenflo.schneaggchatv3mp.events.presentation.detail
 
+import org.lerchenflo.schneaggchatv3mp.chat.domain.UserRepository
+import org.lerchenflo.schneaggchatv3mp.events.domain.eventTagInfos
+import kotlinx.coroutines.flow.flowOf
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.CoroutineStart
@@ -45,12 +48,19 @@ class EventDetailViewModel(
     private val navigator: Navigator,
     private val errorChannel: ErrorChannel,
     private val tagRepository: TagRepository,
+    private val userRepository: UserRepository,
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(EventDetailState())
 
     private val ownUserIdFlow = SessionCache.authState.map {
         (it as? SessionCache.AuthState.LoggedIn)?.userId
+    }
+
+    /** The own tags' ids, for "fits you". */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    private val ownTagIdsFlow = ownUserIdFlow.flatMapLatest { ownId ->
+        if (ownId == null) flowOf(emptySet()) else userRepository.getUserByIdFlow(ownId).map { user -> user?.tags.orEmpty().mapTo(HashSet()) { it.tagId } }
     }
 
     private val eventFlow = eventRepository.getAllEventsFlow().map { events -> events.firstOrNull { it.id == eventId } }
@@ -90,9 +100,10 @@ class EventDetailViewModel(
             ownUserIdFlow.collect { ownId -> _state.update { it.copy(ownUserId = ownId) } }
         }
         viewModelScope.launch {
-            combine(eventFlow, tagRepository.getAllTagsFlow()) { event, catalog ->
-                event?.let { catalog.firstOrNull { entry -> entry.id == it.categoryId } }
-            }.collect { category -> _state.update { it.copy(category = category) } }
+            combine(eventFlow, tagRepository.getAllTagsFlow(), ownTagIdsFlow) { event, catalog, ownTagIds ->
+                val category = event?.let { catalog.firstOrNull { entry -> entry.id == it.categoryId } }
+                category to event?.let { eventTagInfos(listOf(it), catalog, ownTagIds)[it.id] }
+            }.collect { (category, tagInfo) -> _state.update { it.copy(category = category, tagInfo = tagInfo) } }
         }
         // Opening the event is what marks it seen, once. A failed call is silent: the server
         // ignores a repeated SEEN, so the next opening just tries again.

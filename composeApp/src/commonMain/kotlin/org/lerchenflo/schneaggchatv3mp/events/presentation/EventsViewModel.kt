@@ -56,6 +56,15 @@ import kotlin.time.Clock
 import kotlin.time.Duration.Companion.milliseconds
 import org.lerchenflo.schneaggchatv3mp.tags.domain.TagRepository
 import org.lerchenflo.schneaggchatv3mp.events.domain.EventCategories
+import org.lerchenflo.schneaggchatv3mp.events.domain.eventTagInfos
+import org.lerchenflo.schneaggchatv3mp.events.domain.matchingFirst
+import org.lerchenflo.schneaggchatv3mp.events.domain.matchingTagFilters
+import org.lerchenflo.schneaggchatv3mp.tags.domain.Tag
+import org.lerchenflo.schneaggchatv3mp.tags.domain.TagLimits
+import org.lerchenflo.schneaggchatv3mp.tags.domain.TagPickerInput
+import org.lerchenflo.schneaggchatv3mp.tags.domain.tagFilterGroups
+import org.lerchenflo.schneaggchatv3mp.tags.domain.tagFilterOptionsForIds
+import org.lerchenflo.schneaggchatv3mp.tags.domain.tagPickerContent
 
 class EventsViewModel(
     private val errorChannel: ErrorChannel,
@@ -81,6 +90,12 @@ class EventsViewModel(
             ?.let { userRepository.getUserByIdFlow(it.userId) }
             ?: flowOf(null)
     }
+
+    /** The catalog and the own tags' ids, for event tags, the match and the filter. */
+    private val tagDataFlow = combine(
+        tagRepository.getAllTagsFlow(),
+        ownUserFlow.map { user -> user?.tags.orEmpty().mapTo(HashSet()) { it.tagId } }.distinctUntilChanged(),
+    ) { catalog, ownTagIds -> catalog to ownTagIds }
 
     private val ownUserIdFlow = SessionCache.authState.map {
         (it as? SessionCache.AuthState.LoggedIn)?.userId
@@ -113,25 +128,15 @@ class EventsViewModel(
             .filter { it.friendshipStatus == FriendshipStatus.ACCEPTED }
             .associateBy { it.id }
 
-        // Events arrive sorted by startDate ASC; groupBy/append below keep that encounter order,
-        // so each day's list stays chronological.
-        val dayGroups = groupEventsByStartDate(events).map { (date, dayEvents) ->
-            EventDayGroup(
-                dayId = "day_$date",
-                dateMillis = dayEvents.first().startDate,
-                events = dayEvents
-            )
-        }
-
         currentState.copy(
             events = events,
-            eventDayGroups = dayGroups,
-            eventsByDate = groupEventsBySpannedDates(events),
             friendsById = friendsMap,
             groups = groups,
             eventGroupIds = events.groupIds(),
             mapStyleUrl = mapStyleUrl
         )
+    }.combine(tagDataFlow) { currentState, (catalog, ownTagIds) ->
+        currentState.withEventTags(catalog, ownTagIds)
     }.combine(ownUserFlow) { currentState, ownUser ->
         currentState.copy(
             birthdaysByMonthDay = buildBirthdaysByMonthDay(currentState.friendsById.values, ownUser)
@@ -210,6 +215,8 @@ class EventsViewModel(
                         val saved = eventRepository.upsertEvent(
                             eventId = eventid,
                             categoryId = event.categoryId,
+                            tagIds = event.tagIds,
+                            targetLevels = event.targetLevels,
                             title = event.title,
                             description = event.description,
                             createGroup = action.createGroup,
@@ -313,6 +320,22 @@ class EventsViewModel(
                 _state.update { it.copy(selectedCalendarDay = null) }
             }
 
+            is EventsAction.OnTagFilterClick -> _state.update { it.copy(tagPickerInput = TagPickerInput(language = action.language)) }
+            is EventsAction.OnTagFilterQueryChange -> _state.update { it.copy(tagPickerInput = it.tagPickerInput?.copy(query = action.query)) }
+            is EventsAction.OnTagFilterGroupSelect -> _state.update { it.copy(tagPickerInput = it.tagPickerInput?.copy(groupId = action.groupId)) }
+            is EventsAction.OnTagFilterToggle -> _state.update { state ->
+                val ids = state.tagFilterIds
+                state.copy(
+                    tagFilterIds = when {
+                        action.tagId in ids -> ids - action.tagId
+                        ids.size >= TagLimits.MAX_SEARCH_FILTERS -> ids
+                        else -> ids + action.tagId
+                    }
+                )
+            }
+            EventsAction.OnTagFilterClear -> _state.update { it.copy(tagFilterIds = emptyList()) }
+            EventsAction.OnTagFilterDismiss -> _state.update { it.copy(tagPickerInput = null) }
+
             is EventsAction.OnBirthdayClick -> {
                 if (action.userId == SessionCache.requireLoggedIn()?.userId) return
                 _state.update { it.copy(selectedCalendarDay = null) }
@@ -329,11 +352,6 @@ class EventsViewModel(
 
     init {
         viewModelScope.launch {
-            tagRepository.getAllTagsFlow().collect { catalog ->
-                _state.update { it.copy(eventCategories = EventCategories.sorted(catalog)) }
-            }
-        }
-        viewModelScope.launch {
             if (initialEntryId != null) {
                 var tryCount = 0
                 while (!state.value.events.any { it.id == initialEntryId } && 25 > tryCount ) {
@@ -346,6 +364,40 @@ class EventsViewModel(
         }
 
     }
+}
+
+/**
+ * The event tags of this state's events against [catalog] and the [ownTagIds]: what each event
+ * carries and fits, the events left by the tag filters, grouped by day with the fitting ones
+ * first in each day (user, 2026-11-29), and the filter picker while it is open.
+ */
+private fun EventsState.withEventTags(catalog: List<Tag>, ownTagIds: Set<String>): EventsState {
+    val infos = eventTagInfos(events, catalog, ownTagIds)
+    val shown = events.matchingTagFilters(catalog, tagFilterIds)
+    // Events arrive sorted by startDate ASC; groupBy/append keep that encounter order, so each
+    // day's list stays chronological before the fitting ones move up.
+    val dayGroups = groupEventsByStartDate(shown).map { (date, dayEvents) ->
+        EventDayGroup(
+            dayId = "day_$date",
+            dateMillis = dayEvents.first().startDate,
+            events = dayEvents.matchingFirst(infos)
+        )
+    }
+    return copy(
+        eventCategories = EventCategories.sorted(catalog),
+        tagCatalog = catalog,
+        ownTagIds = ownTagIds,
+        eventTags = infos,
+        eventDayGroups = dayGroups,
+        eventsByDate = groupEventsBySpannedDates(shown).mapValues { (_, dayEvents) -> dayEvents.matchingFirst(infos) },
+        tagFilterGroups = catalog.tagFilterGroups(tagFilterIds),
+        tagFilterPicker = tagPickerInput?.let { input ->
+            val options = tagFilterOptionsForIds(catalog, events.map { it.tagIds }, input.language)
+                .map { it.copy(selected = it.tag.id in tagFilterIds) }
+            tagPickerContent(options, catalog, input.language, input.query, input.groupId)
+        },
+        tagFilteredEventCount = shown.size,
+    )
 }
 
 /**

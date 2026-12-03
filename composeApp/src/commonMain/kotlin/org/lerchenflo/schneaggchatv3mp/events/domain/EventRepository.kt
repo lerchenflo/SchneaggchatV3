@@ -1,6 +1,7 @@
 package org.lerchenflo.schneaggchatv3mp.events.domain
 
 import kotlinx.coroutines.flow.Flow
+import org.lerchenflo.schneaggchatv3mp.tags.domain.TagLevel
 import org.lerchenflo.schneaggchatv3mp.app.domain.DataError
 import org.lerchenflo.schneaggchatv3mp.app.domain.DataResult
 import org.lerchenflo.schneaggchatv3mp.app.domain.EmptyDataResult
@@ -27,6 +28,8 @@ interface EventRepository {
     suspend fun upsertEvent(
         eventId: String?,
         categoryId: String,
+        tagIds: List<String>,
+        targetLevels: List<TagLevel>,
         title: String,
         description: String,
         createGroup: Boolean,

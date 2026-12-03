@@ -2680,6 +2680,22 @@
         <item quantity="one">Noch %d Tag sichtbar</item>
         <item quantity="other">Noch %d Tage sichtbar</item>
     </plurals>
+    <string name="event_tags_label">Tags (optional)</string>
+    <string name="event_tags_add">Tags hinzufügen</string>
+    <string name="event_tags_edit">Tags ändern</string>
+    <string name="event_tags_picker_title">Event-Tags</string>
+    <string name="event_tags_info">Leute mit diesen Tags finden dein Event. Bis zu %1$d.</string>
+    <string name="event_tags_count">%1$d von %2$d gewählt</string>
+    <string name="event_tags_match">Passt zu dir: %1$s</string>
+    <string name="event_target_levels_label">Wer bekommt eine Benachrichtigung?</string>
+    <string name="event_target_levels_info">Öffentliches Event: Leute mit diesen Tags bekommen eine Benachrichtigung. Nimm ein Level raus, um es auszulassen.</string>
+    <string name="events_tag_filter_popular">Beliebt bei Events</string>
+    <string name="events_tag_filter_empty">Noch kein Event hat Tags</string>
+    <string name="events_tag_filter_none">Kein Event passt zu diesen Tags</string>
+    <plurals name="events_tag_filter_show">
+        <item quantity="one">%d Event anzeigen</item>
+        <item quantity="other">%d Events anzeigen</item>
+    </plurals>
     <string name="tag_event_push">Events zu meinen Tags</string>
     <string name="tag_event_push_info">Eine Benachrichtigung, wenn jemand ein öffentliches Event zu einem deiner Tags erstellt</string>
     <string name="about_me_title">Über mich</string>
