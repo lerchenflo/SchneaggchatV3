@@ -1,6 +1,5 @@
 package org.lerchenflo.schneaggchatv3mp.datasource.network.dto
 
-import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import org.lerchenflo.schneaggchatv3mp.datasource.preferences.PinnedChat
 
@@ -46,8 +45,9 @@ data class PersonalUserSettings(
     // Who may see the own profile picture: PUBLIC, FRIENDS_AND_GROUPS or FRIENDS
     val profilePicVisibility: String = "FRIENDS_AND_GROUPS",
 
-    // Who may see the own tags, same values
-    @SerialName("hobbyVisibility") val tagVisibility: String = "PUBLIC",
+    // Who may see each tag group: group id to PUBLIC, FRIENDS_AND_GROUPS or FRIENDS, only the
+    // user's own choices (a missing group uses its default from the catalog)
+    val tagVisibility: Map<String, String> = emptyMap(),
 
     // Push for a new public event with one of the own tags
     val tagEventPush: Boolean = true,
@@ -78,6 +78,7 @@ data class UserSettingsRequest(
     // The server keeps the higher of its stored and this value
     val lastDismissedAnnouncementId: Long? = null,
     val profilePicVisibility: String? = null,
-    @SerialName("hobbyVisibility") val tagVisibility: String? = null,
+    // Replaced wholesale like pinnedChats; null leaves it unchanged
+    val tagVisibility: Map<String, String>? = null,
     val tagEventPush: Boolean? = null,
 )

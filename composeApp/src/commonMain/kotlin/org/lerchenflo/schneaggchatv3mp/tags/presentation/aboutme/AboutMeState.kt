@@ -4,13 +4,14 @@ import org.lerchenflo.schneaggchatv3mp.tags.domain.Tag
 import org.lerchenflo.schneaggchatv3mp.tags.domain.TagLevel
 import org.lerchenflo.schneaggchatv3mp.tags.domain.TagPickerContent
 import org.lerchenflo.schneaggchatv3mp.tags.domain.OwnTags
-import org.lerchenflo.schneaggchatv3mp.tags.domain.ProfileTag
+import org.lerchenflo.schneaggchatv3mp.tags.domain.ProfileTagSection
+import org.lerchenflo.schneaggchatv3mp.settings.domain.ProfilePicVisibility
 
 data class AboutMeState(
     /** The own tags as edited; every change is saved at once. */
     val ownTags: OwnTags = OwnTags(),
-    /** [ownTags] resolved against the catalog, in showing order (starred first). */
-    val rows: List<ProfileTag> = emptyList(),
+    /** [ownTags] resolved against the catalog, one section per group with who sees it. */
+    val sections: List<ProfileTagSection> = emptyList(),
     val isLoading: Boolean = true,
     /** The full-screen tag picker while it is open; the dialogs show on top of it. */
     val picker: TagPickerContent? = null,
@@ -33,6 +34,9 @@ sealed interface AboutMeDialog {
     ) : AboutMeDialog
 
     data class EditLevel(val tagId: String, val level: TagLevel) : AboutMeDialog
+
+    /** Who sees [group] (user, 2026-12-03: one setting per group). */
+    data class GroupVisibility(val group: Tag, val current: ProfilePicVisibility) : AboutMeDialog
 
     data class EditNote(
         val tagId: String,
@@ -62,6 +66,12 @@ sealed interface AboutMeDialog {
 sealed interface AboutMeAction {
     data object OnBackClick : AboutMeAction
     data object OnDialogDismiss : AboutMeAction
+
+    // Groups
+    data class OnGroupVisibilityClick(val groupId: String) : AboutMeAction
+    data class OnGroupVisibilitySelect(val visibility: ProfilePicVisibility) : AboutMeAction
+    /** The "+" of a group: the picker opens on its tab. */
+    data class OnGroupAddClick(val groupId: String) : AboutMeAction
 
     // Picker
     data object OnAddClick : AboutMeAction

@@ -2,6 +2,9 @@
 
 package org.lerchenflo.schneaggchatv3mp.tags.presentation.aboutme
 
+import schneaggchatv3mp.composeapp.generated.resources.tag_visibility_info
+import schneaggchatv3mp.composeapp.generated.resources.tag_group_visibility_title
+import org.lerchenflo.schneaggchatv3mp.sharedUi.popups.VisibilityDialog
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -81,6 +84,13 @@ internal fun AboutMeDialogs(
             }
         )
         is AboutMeDialog.CreateTag -> CreateTagDialog(dialog = dialog, onAction = onAction, onDismiss = dismiss)
+        is AboutMeDialog.GroupVisibility -> VisibilityDialog(
+            current = dialog.current,
+            onConfirm = { onAction(AboutMeAction.OnGroupVisibilitySelect(it)) },
+            onDismiss = dismiss,
+            title = stringResource(Res.string.tag_group_visibility_title, dialog.group.names.nameFor(currentAppLanguage())),
+            info = stringResource(Res.string.tag_visibility_info),
+        )
     }
 }
 

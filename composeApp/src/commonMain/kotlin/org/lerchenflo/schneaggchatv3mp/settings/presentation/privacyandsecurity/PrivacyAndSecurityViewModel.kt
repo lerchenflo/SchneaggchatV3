@@ -66,9 +66,6 @@ class PrivacyAndSecurityViewModel(
     var profilePicVisibility by mutableStateOf(ProfilePicVisibility.DEFAULT)
         private set
 
-    var tagVisibility by mutableStateOf(ProfilePicVisibility.TAGS_DEFAULT)
-        private set
-
     init {
         viewModelScope.launch { // Global location sharing status
             val ownId = SessionCache.requireLoggedIn()?.userId ?: return@launch
@@ -82,9 +79,6 @@ class PrivacyAndSecurityViewModel(
                 }
         }
 
-        viewModelScope.launch {
-            settingsRepository.getTagVisibilityFlow().collect { value -> tagVisibility = value }
-        }
         viewModelScope.launch {
             settingsRepository.getProfilePicVisibilityFlow().collect { value ->
                 profilePicVisibility = value
@@ -127,14 +121,6 @@ class PrivacyAndSecurityViewModel(
         if (visibility == profilePicVisibility) return
         applicationScope.launchOnMain {
             settingsRepository.setProfilePicVisibility(visibility).reportErrorTo(errorChannel)
-        }
-    }
-
-    /** Saves on the server first; on failure the error popup shows and the old value stays. */
-    fun saveTagVisibility(visibility: ProfilePicVisibility) {
-        if (visibility == tagVisibility) return
-        applicationScope.launchOnMain {
-            settingsRepository.setTagVisibility(visibility).reportErrorTo(errorChannel)
         }
     }
 

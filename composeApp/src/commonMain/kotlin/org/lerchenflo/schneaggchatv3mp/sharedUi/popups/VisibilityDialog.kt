@@ -1,4 +1,4 @@
-package org.lerchenflo.schneaggchatv3mp.settings.presentation.privacyandsecurity
+package org.lerchenflo.schneaggchatv3mp.sharedUi.popups
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -32,7 +32,7 @@ import schneaggchatv3mp.composeapp.generated.resources.profile_pic_visibility_fr
 import schneaggchatv3mp.composeapp.generated.resources.profile_pic_visibility_info
 import schneaggchatv3mp.composeapp.generated.resources.profile_pic_visibility_public
 
-/** Label of a [ProfilePicVisibility] value in the privacy settings. */
+/** Label of a [ProfilePicVisibility] value (profile picture, tag groups). */
 fun ProfilePicVisibility.labelResource(): StringResource = when (this) {
     ProfilePicVisibility.PUBLIC -> Res.string.profile_pic_visibility_public
     ProfilePicVisibility.FRIENDS_AND_GROUPS -> Res.string.profile_pic_visibility_friends_and_groups
@@ -40,12 +40,12 @@ fun ProfilePicVisibility.labelResource(): StringResource = when (this) {
 }
 
 /**
- * Lets the user pick who may see their profile picture (or, with [title] and [info], their
- * tags). [onConfirm] gets the picked value; the caller saves it on the server, so the dialog
+ * Lets the user pick who may see their profile picture (or, with [title] and [info], one of
+ * their tag groups). [onConfirm] gets the picked value; the caller saves it on the server, so the dialog
  * never shows a value as active itself.
  */
 @Composable
-fun ProfilePicVisibilityDialog(
+fun VisibilityDialog(
     current: ProfilePicVisibility,
     onConfirm: (ProfilePicVisibility) -> Unit,
     onDismiss: () -> Unit,

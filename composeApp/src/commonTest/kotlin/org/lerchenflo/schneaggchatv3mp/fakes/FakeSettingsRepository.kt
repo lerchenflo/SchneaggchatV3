@@ -41,7 +41,7 @@ class FakeSettingsRepository : SettingsRepository {
     val lastContributePopupShown = MutableStateFlow(0L)
     val lastDismissedAnnouncementId = MutableStateFlow(0L)
     val profilePicVisibility = MutableStateFlow(ProfilePicVisibility.DEFAULT)
-    val tagVisibility = MutableStateFlow(ProfilePicVisibility.TAGS_DEFAULT)
+    val tagVisibility = MutableStateFlow<Map<String, ProfilePicVisibility>>(emptyMap())
     val tagEventPush = MutableStateFlow(true)
     val pinnedChats = MutableStateFlow<List<PinnedChat>>(emptyList())
     val demoMode = MutableStateFlow(false)
@@ -144,9 +144,9 @@ class FakeSettingsRepository : SettingsRepository {
         lastDismissedAnnouncementId.value = id
     }
 
-    override fun getTagVisibilityFlow(): Flow<ProfilePicVisibility> = tagVisibility
-    override suspend fun setTagVisibility(visibility: ProfilePicVisibility): EmptyDataResult<DataError> {
-        tagVisibility.value = visibility
+    override fun getTagVisibilityFlow(): Flow<Map<String, ProfilePicVisibility>> = tagVisibility
+    override suspend fun setTagVisibility(groupId: String, visibility: ProfilePicVisibility): EmptyDataResult<DataError> {
+        tagVisibility.value = tagVisibility.value + (groupId to visibility)
         return DataResult.Success(Unit)
     }
     override fun getTagEventPushFlow(): Flow<Boolean> = tagEventPush

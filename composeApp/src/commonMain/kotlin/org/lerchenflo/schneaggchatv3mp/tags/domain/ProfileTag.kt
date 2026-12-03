@@ -3,6 +3,8 @@ package org.lerchenflo.schneaggchatv3mp.tags.domain
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
+import org.lerchenflo.schneaggchatv3mp.settings.domain.LanguageSetting
+import org.lerchenflo.schneaggchatv3mp.settings.domain.ProfilePicVisibility
 
 /**
  * A tag on someone's profile together with its catalog entry and [group], ready to be shown.
@@ -71,3 +73,31 @@ fun profileTagsFlow(
 ) { tags, viewerTagIds, catalogById ->
     tags.toProfileTags(catalog = catalogById, viewerTagIds = viewerTagIds)
 }
+
+/** The own tags of one group on "About me", with who sees that group (user, 2026-12-03). */
+data class ProfileTagSection(
+    val group: Tag,
+    val visibility: ProfilePicVisibility,
+    val tags: List<ProfileTag>,
+)
+
+/**
+ * These tags split by their group: the fixed groups first (looking for, relationship, gender),
+ * then the others A-Z by the shown name in [language]; within a group the tags keep their order.
+ * [visibilityByGroup] holds the user's own choices; a group without one uses its default.
+ */
+fun List<ProfileTag>.toSections(
+    visibilityByGroup: Map<String, ProfilePicVisibility>,
+    language: LanguageSetting,
+): List<ProfileTagSection> =
+    groupBy { it.group }
+        .mapNotNull { (group, tags) ->
+            val rules = group?.group ?: return@mapNotNull null // A tag whose group isn't synced yet
+            ProfileTagSection(group = group, visibility = visibilityByGroup[group.id] ?: rules.defaultVisibility, tags = tags)
+        }
+        .sortedWith(
+            compareBy<ProfileTagSection> { SECTION_ORDER.indexOf(it.group.group?.kind) }
+                .thenBy { it.group.names.nameFor(language).lowercase() }
+        )
+
+private val SECTION_ORDER = listOf(TagGroupKind.LOOKING_FOR, TagGroupKind.RELATIONSHIP, TagGroupKind.GENDER, TagGroupKind.NORMAL)

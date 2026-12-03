@@ -28,6 +28,7 @@ data class SyncedSettings(
     val lastContributePopupShown: Long,
     val lastDismissedAnnouncementId: Long,
     val profilePicVisibility: String,
-    val tagVisibility: String,
+    /** Group id to the visibility name the user chose; a missing group uses its default. */
+    val tagVisibility: Map<String, String>,
     val tagEventPush: Boolean,
 )

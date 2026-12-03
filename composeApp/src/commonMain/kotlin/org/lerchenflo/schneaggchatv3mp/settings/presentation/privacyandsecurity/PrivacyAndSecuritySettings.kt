@@ -40,6 +40,8 @@ import androidx.compose.ui.unit.dp
 import io.github.lerchenflo.taptarget.tapTarget
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
+import org.lerchenflo.schneaggchatv3mp.sharedUi.popups.VisibilityDialog
+import org.lerchenflo.schneaggchatv3mp.sharedUi.popups.labelResource
 import org.lerchenflo.schneaggchatv3mp.app.theme.warningColors
 import org.lerchenflo.schneaggchatv3mp.chat.presentation.chatdetails.ConfirmationDialog
 import org.lerchenflo.schneaggchatv3mp.getDeleteAccountUrl
@@ -81,9 +83,6 @@ import schneaggchatv3mp.composeapp.generated.resources.profile_pic_visibility
 import schneaggchatv3mp.composeapp.generated.resources.share_location_global
 import schneaggchatv3mp.composeapp.generated.resources.share_location_global_info
 import schneaggchatv3mp.composeapp.generated.resources.yes
-import androidx.compose.material.icons.filled.Interests
-import schneaggchatv3mp.composeapp.generated.resources.tag_visibility
-import schneaggchatv3mp.composeapp.generated.resources.tag_visibility_info
 
 @Composable
 fun PrivacyAndSecuritySettings(
@@ -103,7 +102,6 @@ fun PrivacyAndSecuritySettings(
     var showLogoutAllDialog by rememberSaveable { mutableStateOf(false) }
     var locationSharingDialogShown by remember { mutableStateOf(false) }
     var profilePicVisibilityDialogShown by remember { mutableStateOf(false) }
-    var tagVisibilityDialogShown by remember { mutableStateOf(false) }
 
     Column {
         ActivityTitle(
@@ -198,14 +196,6 @@ fun PrivacyAndSecuritySettings(
                 text = stringResource(Res.string.profile_pic_visibility),
                 subtext = stringResource(viewModel.profilePicVisibility.labelResource()),
                 onClick = { profilePicVisibilityDialogShown = true }
-            )
-
-            // Who can see the own tags with their levels and notes
-            SettingsOption(
-                icon = Icons.Default.Interests,
-                text = stringResource(Res.string.tag_visibility),
-                subtext = stringResource(viewModel.tagVisibility.labelResource()),
-                onClick = { tagVisibilityDialogShown = true }
             )
 
             // Group 3: Data & Legal
@@ -355,21 +345,9 @@ fun PrivacyAndSecuritySettings(
         )
     }
 
-    if (tagVisibilityDialogShown) {
-        ProfilePicVisibilityDialog(
-            current = viewModel.tagVisibility,
-            onConfirm = { visibility ->
-                tagVisibilityDialogShown = false
-                viewModel.saveTagVisibility(visibility)
-            },
-            onDismiss = { tagVisibilityDialogShown = false },
-            title = stringResource(Res.string.tag_visibility),
-            info = stringResource(Res.string.tag_visibility_info),
-        )
-    }
 
     if (profilePicVisibilityDialogShown) {
-        ProfilePicVisibilityDialog(
+        VisibilityDialog(
             current = viewModel.profilePicVisibility,
             onConfirm = { visibility ->
                 profilePicVisibilityDialogShown = false

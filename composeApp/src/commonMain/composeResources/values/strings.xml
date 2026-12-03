@@ -2656,8 +2656,8 @@
     <string name="chat_tag_filter_title">Filter by tag</string>
     <string name="chat_tag_filter_clear">Remove all tag filters</string>
     <string name="chat_tag_filter_empty">None of your friends has added tags yet</string>
-    <string name="tag_visibility">Who sees my tags</string>
     <string name="tag_visibility_info">Your tags with their level and note. Hidden from someone, you also don\'t show up in their tag search.</string>
+    <string name="tag_group_visibility_title">Who sees “%1$s”</string>
     <string name="tag_event_push">Events for my tags</string>
     <string name="tag_event_push_info">A notification when someone creates a public event for one of your tags</string>
     <string name="about_me_title">About me</string>

@@ -1,5 +1,14 @@
 package org.lerchenflo.schneaggchatv3mp.tags.presentation.aboutme
 
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.AssistChipDefaults
+import androidx.compose.material.icons.filled.Visibility
+import org.lerchenflo.schneaggchatv3mp.sharedUi.popups.labelResource
+import org.lerchenflo.schneaggchatv3mp.settings.domain.ProfilePicVisibility
+import org.lerchenflo.schneaggchatv3mp.tags.domain.TagSelection
+import org.lerchenflo.schneaggchatv3mp.tags.domain.TagGroupRules
+import org.lerchenflo.schneaggchatv3mp.tags.domain.TagGroupKind
+import org.lerchenflo.schneaggchatv3mp.tags.domain.ProfileTagSection
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -88,7 +97,7 @@ fun AboutMeScreen(
                 item {
                     AddTagButton(canAddMore = state.canAddMore, onClick = { onAction(AboutMeAction.OnAddClick) })
                 }
-                if (state.rows.isEmpty()) {
+                if (state.sections.isEmpty()) {
                     item {
                         Text(
                             text = stringResource(Res.string.about_me_empty),
@@ -99,9 +108,14 @@ fun AboutMeScreen(
                         )
                     }
                 }
-                items(state.rows, key = { it.tag.id }) { row ->
-                    MyTagRow(row = row, canStarMore = state.canStarMore, onAction = onAction)
-                    HorizontalDivider()
+                state.sections.forEach { section ->
+                    item(key = "group_${section.group.id}") {
+                        GroupHeader(section = section, canAddMore = state.canAddMore, onAction = onAction)
+                    }
+                    items(section.tags, key = { it.tag.id }) { row ->
+                        MyTagRow(row = row, canStarMore = state.canStarMore, onAction = onAction)
+                        HorizontalDivider()
+                    }
                 }
             }
         }
@@ -193,6 +207,33 @@ private fun MyTagRow(
 }
 
 /** Star toggle; a tag can't be starred once [TagLimits.MAX_FAVOURITES] are. */
+/** A group's name, who sees it (tap to change) and "+" to add more of its tags (normal groups). */
+@Composable
+private fun GroupHeader(section: ProfileTagSection, canAddMore: Boolean, onAction: (AboutMeAction) -> Unit) {
+    val groupId = section.group.id
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp, top = 12.dp)
+    ) {
+        Text(
+            text = section.group.names.nameFor(currentAppLanguage()),
+            style = MaterialTheme.typography.titleMedium,
+            color = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.weight(1f)
+        )
+        AssistChip(
+            onClick = { onAction(AboutMeAction.OnGroupVisibilityClick(groupId)) },
+            label = { Text(text = stringResource(section.visibility.labelResource())) },
+            leadingIcon = { Icon(imageVector = Icons.Default.Visibility, contentDescription = null, modifier = Modifier.size(AssistChipDefaults.IconSize)) },
+        )
+        if (section.group.group?.kind == TagGroupKind.NORMAL) {
+            IconButton(onClick = { onAction(AboutMeAction.OnGroupAddClick(groupId)) }, enabled = canAddMore) {
+                Icon(imageVector = Icons.Default.Add, contentDescription = stringResource(Res.string.about_me_add))
+            }
+        }
+    }
+}
+
 @Composable
 internal fun StarButton(favourite: Boolean, enabled: Boolean, onClick: () -> Unit) {
     val description = when {
@@ -212,6 +253,13 @@ internal fun StarButton(favourite: Boolean, enabled: Boolean, onClick: () -> Uni
 @Preview(showBackground = true)
 @Composable
 private fun AboutMeScreenPreview() {
+    val sport = Tag(
+        id = "sport",
+        parentId = null,
+        names = TagNames("Sport", null, null, null),
+        group = TagGroupRules(TagGroupKind.NORMAL, TagSelection.MANY, levels = true, userCreatable = true,
+            defaultVisibility = ProfilePicVisibility.PUBLIC, forProfile = true, forEvents = true),
+    )
     fun tag(id: String, name: String) =
         Tag(id = id, parentId = "sport", names = TagNames(name, null, null, null), group = null)
     val motorcycling = UserTag("motorcycling", TagLevel.BEGINNER, note = "only supermoto", favourite = true)
@@ -220,9 +268,15 @@ private fun AboutMeScreenPreview() {
         AboutMeScreen(
             state = AboutMeState(
                 ownTags = OwnTags(listOf(motorcycling, skiing)),
-                rows = listOf(
-                    ProfileTag(tag("motorcycling", "Motorcycling"), null, motorcycling.level, motorcycling.note, favourite = true, sharedWithViewer = false),
-                    ProfileTag(tag("skiing", "Skiing"), null, skiing.level, skiing.note, favourite = false, sharedWithViewer = false),
+                sections = listOf(
+                    ProfileTagSection(
+                        group = sport,
+                        visibility = ProfilePicVisibility.PUBLIC,
+                        tags = listOf(
+                            ProfileTag(tag("motorcycling", "Motorcycling"), sport, motorcycling.level, motorcycling.note, favourite = true, sharedWithViewer = false),
+                            ProfileTag(tag("skiing", "Skiing"), sport, skiing.level, skiing.note, favourite = false, sharedWithViewer = false),
+                        ),
+                    )
                 ),
                 isLoading = false,
             ),

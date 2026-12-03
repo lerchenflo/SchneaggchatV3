@@ -1,5 +1,10 @@
 package org.lerchenflo.schneaggchatv3mp.tags.presentation.aboutme
 
+import org.lerchenflo.schneaggchatv3mp.tags.domain.toSections
+import org.lerchenflo.schneaggchatv3mp.app.launchOnMain
+import org.lerchenflo.schneaggchatv3mp.app.ApplicationScope
+import org.lerchenflo.schneaggchatv3mp.settings.domain.ProfilePicVisibility
+import org.lerchenflo.schneaggchatv3mp.settings.domain.SettingsRepository
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -50,6 +55,8 @@ class AboutMeViewModel(
     private val languageService: LanguageService,
     private val errorChannel: ErrorChannel,
     private val navigator: Navigator,
+    private val settingsRepository: SettingsRepository,
+    private val applicationScope: ApplicationScope,
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(AboutMeState())
@@ -58,6 +65,7 @@ class AboutMeViewModel(
     private var catalog: List<Tag> = emptyList()
     private var friendCounts: Map<String, Int> = emptyMap()
     private var language: LanguageSetting = LanguageSetting.ENGLISH
+    private var visibilityByGroup: Map<String, ProfilePicVisibility> = emptyMap()
 
     /** What the server stored last; a failed save goes back to it. */
     private var lastSaved = OwnTags()
@@ -80,6 +88,12 @@ class AboutMeViewModel(
                 refreshPicker()
             }
             .launchIn(viewModelScope)
+        settingsRepository.getTagVisibilityFlow()
+            .onEach { byGroup ->
+                visibilityByGroup = byGroup
+                refreshRows()
+            }
+            .launchIn(viewModelScope)
         userRepository.getFriendsFlow("")
             .map { friends -> friendTagCounts(friends.map { it.tags }) }
             .onEach { counts ->
@@ -94,10 +108,13 @@ class AboutMeViewModel(
             AboutMeAction.OnBackClick -> viewModelScope.launch { navigator.navigateBack() }
             AboutMeAction.OnDialogDismiss -> closeDialog()
 
-            AboutMeAction.OnAddClick -> if (state.value.canAddMore) {
-                _state.update { it.copy(picker = TagPickerContent()) }
-                refreshPicker()
+            is AboutMeAction.OnGroupVisibilityClick -> state.value.sections.firstOrNull { it.group.id == action.groupId }?.let { section ->
+                _state.update { it.copy(dialog = AboutMeDialog.GroupVisibility(group = section.group, current = section.visibility)) }
             }
+            is AboutMeAction.OnGroupVisibilitySelect -> saveGroupVisibility(action.visibility)
+            is AboutMeAction.OnGroupAddClick -> openPicker(groupId = action.groupId)
+
+            AboutMeAction.OnAddClick -> openPicker(groupId = null)
             AboutMeAction.OnPickerDismiss -> _state.update { it.copy(picker = null) }
             is AboutMeAction.OnQueryChange -> updatePicker { it.copy(query = action.query) }
             is AboutMeAction.OnGroupSelect -> updatePicker { it.copy(selectedGroupId = action.groupId) }
@@ -138,7 +155,26 @@ class AboutMeViewModel(
         }
     }
 
+    // ---- groups ------------------------------------------------------------------------------
+
+    /** Saved on the server first; on failure the error popup shows and the old value stays. */
+    private fun saveGroupVisibility(visibility: ProfilePicVisibility) {
+        val dialog = state.value.dialog as? AboutMeDialog.GroupVisibility ?: return
+        closeDialog()
+        if (visibility == dialog.current) return
+        applicationScope.launchOnMain {
+            settingsRepository.setTagVisibility(dialog.group.id, visibility).reportErrorTo(errorChannel)
+        }
+    }
+
     // ---- adding ------------------------------------------------------------------------------
+
+    /** Opens the picker on [groupId]'s tab, or on "for you" when null. */
+    private fun openPicker(groupId: String?) {
+        if (!state.value.canAddMore) return
+        _state.update { it.copy(picker = TagPickerContent(selectedGroupId = groupId)) }
+        refreshPicker()
+    }
 
     /** A new tag opens the add dialog over the picker; an own one opens its level (if it has one). */
     private fun onPickerTagClick(tag: Tag) {
@@ -268,7 +304,10 @@ class AboutMeViewModel(
 
     private fun refreshRows() {
         val catalogById = catalog.associateBy { it.id }
-        _state.update { it.copy(rows = it.ownTags.list.toProfileTags(catalogById, viewerTagIds = emptySet()).all) }
+        _state.update { state ->
+            val tags = state.ownTags.list.toProfileTags(catalogById, viewerTagIds = emptySet()).all
+            state.copy(sections = tags.toSections(visibilityByGroup, language))
+        }
     }
 
     /** Changes the open picker's query or tab and rebuilds what it shows. */

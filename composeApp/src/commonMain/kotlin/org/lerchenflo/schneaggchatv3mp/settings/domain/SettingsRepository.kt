@@ -85,9 +85,14 @@ interface SettingsRepository {
     fun getProfilePicVisibilityFlow(): Flow<ProfilePicVisibility>
     suspend fun setProfilePicVisibility(visibility: ProfilePicVisibility): EmptyDataResult<DataError>
 
-    /** Who may see the own tags (and their levels and notes). Saved on the server first. */
-    fun getTagVisibilityFlow(): Flow<ProfilePicVisibility>
-    suspend fun setTagVisibility(visibility: ProfilePicVisibility): EmptyDataResult<DataError>
+    /**
+     * Who may see each tag group of the own profile (user, 2026-12-03): group id to the user's
+     * own choice; a group missing here uses its default from the catalog.
+     */
+    fun getTagVisibilityFlow(): Flow<Map<String, ProfilePicVisibility>>
+
+    /** Sets who sees [groupId]; the whole map is saved on the server first, then stored here. */
+    suspend fun setTagVisibility(groupId: String, visibility: ProfilePicVisibility): EmptyDataResult<DataError>
 
     /** Push for a new public event with one of the own tags. */
     fun getTagEventPushFlow(): Flow<Boolean>

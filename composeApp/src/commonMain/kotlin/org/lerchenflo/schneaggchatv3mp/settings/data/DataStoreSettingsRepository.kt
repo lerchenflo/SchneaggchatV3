@@ -1,5 +1,8 @@
 package org.lerchenflo.schneaggchatv3mp.settings.data
 
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.Flow
@@ -263,15 +266,22 @@ class DataStoreSettingsRepository(
 
     // ─── Tags (visibility server first, push like the map sighting push) ────
 
-    override fun getTagVisibilityFlow(): Flow<ProfilePicVisibility> {
+    override fun getTagVisibilityFlow(): Flow<Map<String, ProfilePicVisibility>> {
         return preferencemanager.getTagVisibilityFlow()
     }
 
-    override suspend fun setTagVisibility(visibility: ProfilePicVisibility): EmptyDataResult<DataError> =
+    /** One change at a time: each sends the whole map, so a second one must see the first. */
+    private val tagVisibilityLock = Mutex()
+
+    override suspend fun setTagVisibility(groupId: String, visibility: ProfilePicVisibility): EmptyDataResult<DataError> =
         externalScope.async {
-            settingsRemoteDataSource.updateSettings(UserSettingsRequest(tagVisibility = visibility.name)).trackConnectivity()
-                .onSuccess { preferencemanager.saveTagVisibility(visibility) }
-                .asEmptyDataResult()
+            tagVisibilityLock.withLock {
+                val next = preferencemanager.getTagVisibilityFlow().first() + (groupId to visibility)
+                settingsRemoteDataSource.updateSettings(UserSettingsRequest(tagVisibility = next.mapValues { (_, value) -> value.name }))
+                    .trackConnectivity()
+                    .onSuccess { preferencemanager.saveTagVisibility(next) }
+                    .asEmptyDataResult()
+            }
         }.await()
 
     override fun getTagEventPushFlow(): Flow<Boolean> {

@@ -138,7 +138,7 @@ class Preferencemanager(
         val LAST_CONTRIBUTE_POPUP_SHOWN = longPreferencesKey("last_contribute_popup_shown")
         val LAST_DISMISSED_ANNOUNCEMENT_ID = longPreferencesKey("last_dismissed_announcement_id")
         val PROFILE_PIC_VISIBILITY = stringPreferencesKey("profile_pic_visibility")
-        val TAG_VISIBILITY = stringPreferencesKey("tag_visibility")
+        val TAG_VISIBILITY = stringPreferencesKey("tag_visibility_by_group")
         val TAG_EVENT_PUSH = booleanPreferencesKey("tag_event_push")
         val ONBOARDING_SEEN = booleanPreferencesKey("onboarding_seen")
         val ONBOARDING_SEEN_TOUR_TAGS = stringSetPreferencesKey("onboarding_seen_tour_tags")
@@ -318,13 +318,22 @@ class Preferencemanager(
         ProfilePicVisibility.fromName(prefs[PrefsKeys.PROFILE_PIC_VISIBILITY])
     }
 
-    // Who may see the own tags. Stored by enum name; only written once the server applied it
-    suspend fun saveTagVisibility(visibility: ProfilePicVisibility) {
-        prefs.edit { it[PrefsKeys.TAG_VISIBILITY] = visibility.name }
+    // Who may see each tag group (group id to enum name, only the user's own choices). Only
+    // written once the server applied it
+    suspend fun saveTagVisibility(byGroup: Map<String, ProfilePicVisibility>) {
+        prefs.edit { it[PrefsKeys.TAG_VISIBILITY] = json.encodeToString(byGroup.mapValues { (_, visibility) -> visibility.name }) }
     }
 
-    fun getTagVisibilityFlow(): Flow<ProfilePicVisibility> = prefs.data.map { prefs ->
-        ProfilePicVisibility.fromName(prefs[PrefsKeys.TAG_VISIBILITY], default = ProfilePicVisibility.TAGS_DEFAULT)
+    fun getTagVisibilityFlow(): Flow<Map<String, ProfilePicVisibility>> = prefs.data.map { prefs ->
+        decodeTagVisibility(prefs[PrefsKeys.TAG_VISIBILITY])
+    }
+
+    /** Unknown values are dropped, so that group falls back to its default. */
+    private fun decodeTagVisibility(raw: String?): Map<String, ProfilePicVisibility> {
+        val names = raw?.let { runCatching { json.decodeFromString<Map<String, String>>(it) }.getOrNull() }.orEmpty()
+        return names.mapNotNull { (groupId, name) ->
+            ProfilePicVisibility.entries.firstOrNull { it.name == name }?.let { groupId to it }
+        }.toMap()
     }
 
     // Push for a new public event with one of the own tags
@@ -570,8 +579,7 @@ class Preferencemanager(
             // A dismissal made offline is undone here - the announcement simply shows once more
             it[PrefsKeys.LAST_DISMISSED_ANNOUNCEMENT_ID] = settings.lastDismissedAnnouncementId
             it[PrefsKeys.PROFILE_PIC_VISIBILITY] = ProfilePicVisibility.fromName(settings.profilePicVisibility).name
-            it[PrefsKeys.TAG_VISIBILITY] =
-                ProfilePicVisibility.fromName(settings.tagVisibility, default = ProfilePicVisibility.TAGS_DEFAULT).name
+            it[PrefsKeys.TAG_VISIBILITY] = json.encodeToString(settings.tagVisibility)
             it[PrefsKeys.TAG_EVENT_PUSH] = settings.tagEventPush
         }
     }

@@ -2650,8 +2650,8 @@
     <string name="chat_tag_filter_title">Filtra per tag</string>
     <string name="chat_tag_filter_clear">Rimuovi tutti i filtri tag</string>
     <string name="chat_tag_filter_empty">Nessuno dei tuoi amici ha ancora aggiunto tag</string>
-    <string name="tag_visibility">Chi vede i miei tag</string>
     <string name="tag_visibility_info">I tuoi tag con livello e nota. Chi non può vederli non ti trova nemmeno nella ricerca per tag.</string>
+    <string name="tag_group_visibility_title">Chi vede “%1$s”</string>
     <string name="tag_event_push">Eventi per i miei tag</string>
     <string name="tag_event_push_info">Una notifica quando qualcuno crea un evento pubblico per uno dei tuoi tag</string>
     <string name="about_me_title">Su di me</string>
