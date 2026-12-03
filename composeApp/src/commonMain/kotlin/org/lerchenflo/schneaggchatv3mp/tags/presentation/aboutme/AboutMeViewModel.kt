@@ -26,9 +26,9 @@ import org.lerchenflo.schneaggchatv3mp.tags.domain.TagRepository
 import org.lerchenflo.schneaggchatv3mp.tags.domain.OwnTags
 import org.lerchenflo.schneaggchatv3mp.tags.domain.UserTag
 import org.lerchenflo.schneaggchatv3mp.tags.domain.friendTagCounts
-import org.lerchenflo.schneaggchatv3mp.tags.domain.hasTagNamed
 import org.lerchenflo.schneaggchatv3mp.tags.domain.tagCategories
-import org.lerchenflo.schneaggchatv3mp.tags.domain.groupedByCategory
+import org.lerchenflo.schneaggchatv3mp.tags.domain.TagPickerContent
+import org.lerchenflo.schneaggchatv3mp.tags.domain.tagPickerContent
 import org.lerchenflo.schneaggchatv3mp.tags.domain.tagSuggestions
 import org.lerchenflo.schneaggchatv3mp.tags.domain.toProfileTags
 import org.lerchenflo.schneaggchatv3mp.settings.domain.LanguageSetting
@@ -94,14 +94,13 @@ class AboutMeViewModel(
             AboutMeAction.OnDialogDismiss -> closeDialog()
 
             AboutMeAction.OnAddClick -> if (state.value.canAddMore) {
-                _state.update { it.copy(dialog = AboutMeDialog.Picker()) }
+                _state.update { it.copy(picker = TagPickerContent()) }
                 refreshPicker()
             }
-            is AboutMeAction.OnQueryChange -> {
-                updateDialog<AboutMeDialog.Picker> { it.copy(query = action.query) }
-                refreshPicker()
-            }
-            is AboutMeAction.OnSuggestionClick -> _state.update { it.copy(dialog = AboutMeDialog.AddTag(tag = action.tag)) }
+            AboutMeAction.OnPickerDismiss -> _state.update { it.copy(picker = null) }
+            is AboutMeAction.OnQueryChange -> updatePicker { it.copy(query = action.query) }
+            is AboutMeAction.OnGroupSelect -> updatePicker { it.copy(selectedGroupId = action.groupId) }
+            is AboutMeAction.OnPickerTagClick -> onPickerTagClick(action.tag)
             is AboutMeAction.OnAddLevelSelect -> updateDialog<AboutMeDialog.AddTag> { it.copy(level = action.level) }
             is AboutMeAction.OnAddNoteChange -> updateDialog<AboutMeDialog.AddTag> {
                 it.copy(note = action.note.take(TagLimits.NOTE_MAX_LENGTH))
@@ -111,7 +110,7 @@ class AboutMeViewModel(
             }
             AboutMeAction.OnAddConfirm -> addPickedTag()
 
-            AboutMeAction.OnCreateClick -> openCreateForm()
+            is AboutMeAction.OnCreateClick -> openCreateForm(action.groupId)
             is AboutMeAction.OnCreateCategorySelect -> updateDialog<AboutMeDialog.CreateTag> { it.copy(categoryId = action.categoryId) }
             is AboutMeAction.OnCreateNameChange -> updateDialog<AboutMeDialog.CreateTag> { form ->
                 form.withName(action.field, action.value.replace("\n", " ").take(TagLimits.NAME_MAX_LENGTH))
@@ -139,6 +138,17 @@ class AboutMeViewModel(
 
     // ---- adding ------------------------------------------------------------------------------
 
+    /** A new tag opens the add dialog over the picker; an own one opens its level. */
+    private fun onPickerTagClick(tag: Tag) {
+        val own = ownTag(tag.id)
+        val dialog = when {
+            own != null -> AboutMeDialog.EditLevel(tagId = own.tagId, level = own.level)
+            state.value.canAddMore -> AboutMeDialog.AddTag(tag = tag)
+            else -> return
+        }
+        _state.update { it.copy(dialog = dialog) }
+    }
+
     private fun addPickedTag() {
         val dialog = state.value.dialog as? AboutMeDialog.AddTag ?: return
         val level = dialog.level ?: return // The level is required
@@ -148,10 +158,14 @@ class AboutMeViewModel(
         }
     }
 
-    /** "Add X": the typed text goes into the name field of the app's language (user, 2026-11-29). */
-    private fun openCreateForm() {
-        val query = (state.value.dialog as? AboutMeDialog.Picker)?.query?.trim().orEmpty()
-        val form = AboutMeDialog.CreateTag(categories = tagCategories(catalog, language))
+    /**
+     * "Add X": the typed text goes into the name field of the app's language (user, 2026-11-29);
+     * the group the picker had open ([groupId]) is preselected when tags may go there.
+     */
+    private fun openCreateForm(groupId: String?) {
+        val query = state.value.picker?.query?.trim().orEmpty()
+        val categories = tagCategories(catalog, language)
+        val form = AboutMeDialog.CreateTag(categories = categories, categoryId = groupId?.takeIf { id -> categories.any { it.id == id } })
         val field = when (language) {
             LanguageSetting.GERMAN -> CreateNameField.GERMAN
             LanguageSetting.ITALIAN -> CreateNameField.ITALIAN
@@ -217,6 +231,7 @@ class AboutMeViewModel(
     private fun change(transform: (OwnTags) -> OwnTags) {
         _state.update { it.copy(ownTags = transform(it.ownTags)) }
         refreshRows()
+        refreshPicker()
         viewModelScope.launch { saveLatest() }
     }
 
@@ -231,6 +246,7 @@ class AboutMeViewModel(
             }
             .onError { _state.update { it.copy(ownTags = lastSaved) } }
         refreshRows()
+        refreshPicker()
     }
 
     // ---- state helpers -----------------------------------------------------------------------
@@ -240,20 +256,17 @@ class AboutMeViewModel(
         _state.update { it.copy(rows = it.ownTags.list.toProfileTags(catalogById, viewerTagIds = emptySet()).all) }
     }
 
+    /** Changes the open picker's query or tab and rebuilds what it shows. */
+    private fun updatePicker(transform: (TagPickerContent) -> TagPickerContent) {
+        _state.update { state -> state.copy(picker = state.picker?.let(transform)) }
+        refreshPicker()
+    }
+
     private fun refreshPicker() {
-        updateDialog<AboutMeDialog.Picker> { picker ->
-            val suggestions = tagSuggestions(
-                catalog = catalog,
-                ownTagIds = state.value.ownTags.ids,
-                friendCounts = friendCounts,
-                query = picker.query,
-                language = language,
-            )
-            picker.copy(
-                friendSuggestions = suggestions.filter { it.friendCount > 0 },
-                categories = suggestions.groupedByCategory(catalog, language),
-                canCreate = picker.query.isNotBlank() && !hasTagNamed(catalog, picker.query),
-            )
+        _state.update { state ->
+            val picker = state.picker ?: return@update state
+            val options = tagSuggestions(catalog = catalog, ownTags = state.ownTags.list, friendCounts = friendCounts, language = language)
+            state.copy(picker = tagPickerContent(options, catalog, language, picker.query, picker.selectedGroupId))
         }
     }
 

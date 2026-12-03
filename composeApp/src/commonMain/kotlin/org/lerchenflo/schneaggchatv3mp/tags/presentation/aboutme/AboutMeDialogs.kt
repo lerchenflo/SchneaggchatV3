@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -30,17 +29,14 @@ import org.lerchenflo.schneaggchatv3mp.tags.domain.TagLevel
 import org.lerchenflo.schneaggchatv3mp.tags.domain.TagLimits
 import org.lerchenflo.schneaggchatv3mp.tags.domain.OwnTags
 import org.lerchenflo.schneaggchatv3mp.sharedUi.badges.label
-import org.lerchenflo.schneaggchatv3mp.sharedUi.pickers.TagCategoryList
 import org.lerchenflo.schneaggchatv3mp.sharedUi.popups.ChangeStringDialog
 import org.lerchenflo.schneaggchatv3mp.sharedUi.text.currentAppLanguage
 import org.lerchenflo.schneaggchatv3mp.utilities.ui.UiText
 import schneaggchatv3mp.composeapp.generated.resources.Res
 import schneaggchatv3mp.composeapp.generated.resources.add
 import schneaggchatv3mp.composeapp.generated.resources.cancel
-import schneaggchatv3mp.composeapp.generated.resources.tag_picker_friends_title
 import schneaggchatv3mp.composeapp.generated.resources.about_me_add
 import schneaggchatv3mp.composeapp.generated.resources.about_me_category
-import schneaggchatv3mp.composeapp.generated.resources.about_me_create
 import schneaggchatv3mp.composeapp.generated.resources.about_me_create_title
 import schneaggchatv3mp.composeapp.generated.resources.about_me_favourite
 import schneaggchatv3mp.composeapp.generated.resources.about_me_level_title
@@ -51,7 +47,6 @@ import schneaggchatv3mp.composeapp.generated.resources.about_me_name_vori
 import schneaggchatv3mp.composeapp.generated.resources.about_me_note_hint
 import schneaggchatv3mp.composeapp.generated.resources.about_me_note_title
 import schneaggchatv3mp.composeapp.generated.resources.about_me_note_too_long
-import schneaggchatv3mp.composeapp.generated.resources.about_me_search_hint
 import schneaggchatv3mp.composeapp.generated.resources.save
 
 /** The one dialog of [AboutMeScreen] that [AboutMeState.dialog] names. */
@@ -63,7 +58,6 @@ internal fun AboutMeDialogs(
     val dismiss = { onAction(AboutMeAction.OnDialogDismiss) }
     when (val dialog = state.dialog) {
         null -> Unit
-        is AboutMeDialog.Picker -> TagPickerDialog(dialog = dialog, onAction = onAction, onDismiss = dismiss)
         is AboutMeDialog.AddTag -> AddTagDialog(dialog = dialog, canStarMore = state.canStarMore, onAction = onAction, onDismiss = dismiss)
         is AboutMeDialog.EditLevel -> LevelDialog(
             selected = dialog.level,
@@ -88,45 +82,6 @@ internal fun AboutMeDialogs(
         )
         is AboutMeDialog.CreateTag -> CreateTagDialog(dialog = dialog, onAction = onAction, onDismiss = dismiss)
     }
-}
-
-/** Search field, "Add X" when nothing has that name, the friends' tags and the collapsible categories. */
-@Composable
-private fun TagPickerDialog(
-    dialog: AboutMeDialog.Picker,
-    onAction: (AboutMeAction) -> Unit,
-    onDismiss: () -> Unit,
-) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(text = stringResource(Res.string.about_me_add)) },
-        text = {
-            Column {
-                OutlinedTextField(
-                    value = dialog.query,
-                    onValueChange = { onAction(AboutMeAction.OnQueryChange(it)) },
-                    placeholder = { Text(text = stringResource(Res.string.about_me_search_hint)) },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth()
-                )
-                if (dialog.canCreate) {
-                    TextButton(onClick = { onAction(AboutMeAction.OnCreateClick) }) {
-                        Text(text = stringResource(Res.string.about_me_create, dialog.query.trim()))
-                    }
-                }
-                TagCategoryList(
-                    groups = dialog.categories,
-                    onSelect = { onAction(AboutMeAction.OnSuggestionClick(it)) },
-                    topTitle = stringResource(Res.string.tag_picker_friends_title),
-                    topEntries = dialog.friendSuggestions,
-                    expandAll = dialog.query.isNotBlank(),
-                    modifier = Modifier.heightIn(max = 360.dp),
-                )
-            }
-        },
-        confirmButton = {},
-        dismissButton = { TextButton(onClick = onDismiss) { Text(text = stringResource(Res.string.cancel)) } },
-    )
 }
 
 /** Level (required), optional note and star for the picked tag. */

@@ -2,10 +2,15 @@ package org.lerchenflo.schneaggchatv3mp.tags.domain
 
 import org.lerchenflo.schneaggchatv3mp.settings.domain.LanguageSetting
 
-/** A tag the picker offers, with how many of the user's friends have it. */
+/**
+ * A tag a picker offers, with how many of the user's friends have it. [selected]: one of the
+ * user's own tags (adding) or an active filter (filtering); [level]: the own tag's level.
+ */
 data class TagSuggestion(
     val tag: Tag,
     val friendCount: Int,
+    val selected: Boolean = false,
+    val level: TagLevel? = null,
 )
 
 /**
@@ -19,20 +24,34 @@ fun friendTagCounts(friendsTags: List<List<UserTag>>): Map<String, Int> =
         .eachCount()
 
 /**
- * The tags the picker offers for [query] (user, 2026-11-29): only tags, never categories,
- * and none the user already has ([ownTagIds]). A tag matches when its name or the name of a
- * category above it contains the query, in [language] (resolved, never SYSTEM) or in English.
- * Tags most friends have come first, then A-Z by the shown name. A blank query offers all.
+ * Every tag the "add tag" picker offers (user, 2026-11-29 / 2026-12-03): only tags, never
+ * categories. The user's own ones stay in, [TagSuggestion.selected] with their level, so the
+ * picker shows them checked. A-Z by the shown name in [language] (resolved, never SYSTEM).
  */
 fun tagSuggestions(
     catalog: List<Tag>,
-    ownTagIds: Set<String>,
+    ownTags: List<UserTag>,
     friendCounts: Map<String, Int>,
-    query: String,
     language: LanguageSetting,
 ): List<TagSuggestion> {
-    val byId = catalog.associateBy { it.id }
+    val ownById = ownTags.associateBy { it.tagId }
+    return catalog
+        .filter { !it.isCategory }
+        .map { tag ->
+            val own = ownById[tag.id]
+            TagSuggestion(tag = tag, friendCount = friendCounts[tag.id] ?: 0, selected = own != null, level = own?.level)
+        }
+        .sortedBy { it.tag.names.nameFor(language).lowercase() }
+}
+
+/**
+ * The options matching [query]: an option matches when its name or the name of an entry above it
+ * contains the query, in [language] or in English. A blank query keeps all; the order stays.
+ */
+fun List<TagSuggestion>.matching(query: String, catalog: List<Tag>, language: LanguageSetting): List<TagSuggestion> {
     val needle = query.trim().lowercase()
+    if (needle.isEmpty()) return this
+    val byId = catalog.associateBy { it.id }
 
     fun Tag.matches(): Boolean =
         names.nameFor(language).lowercase().contains(needle) || names.english.lowercase().contains(needle)
@@ -47,14 +66,7 @@ fun tagSuggestions(
         return false
     }
 
-    return catalog
-        .filter { !it.isCategory && it.id !in ownTagIds }
-        .filter { needle.isEmpty() || it.matchesHereOrAbove() }
-        .map { TagSuggestion(tag = it, friendCount = friendCounts[it.id] ?: 0) }
-        .sortedWith(
-            compareByDescending<TagSuggestion> { it.friendCount }
-                .thenBy { it.tag.names.nameFor(language).lowercase() }
-        )
+    return filter { it.tag.matchesHereOrAbove() }
 }
 
 /** Categories a new tag may go below ("Add X"), A-Z by the shown name. */

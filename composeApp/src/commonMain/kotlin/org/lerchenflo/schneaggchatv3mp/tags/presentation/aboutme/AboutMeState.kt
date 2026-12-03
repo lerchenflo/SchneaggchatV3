@@ -2,8 +2,7 @@ package org.lerchenflo.schneaggchatv3mp.tags.presentation.aboutme
 
 import org.lerchenflo.schneaggchatv3mp.tags.domain.Tag
 import org.lerchenflo.schneaggchatv3mp.tags.domain.TagLevel
-import org.lerchenflo.schneaggchatv3mp.tags.domain.TagCategoryGroup
-import org.lerchenflo.schneaggchatv3mp.tags.domain.TagSuggestion
+import org.lerchenflo.schneaggchatv3mp.tags.domain.TagPickerContent
 import org.lerchenflo.schneaggchatv3mp.tags.domain.OwnTags
 import org.lerchenflo.schneaggchatv3mp.tags.domain.ProfileTag
 
@@ -13,25 +12,16 @@ data class AboutMeState(
     /** [ownTags] resolved against the catalog, in showing order (starred first). */
     val rows: List<ProfileTag> = emptyList(),
     val isLoading: Boolean = true,
+    /** The full-screen tag picker while it is open; the dialogs show on top of it. */
+    val picker: TagPickerContent? = null,
     val dialog: AboutMeDialog? = null,
 ) {
     val canAddMore: Boolean get() = ownTags.canAddMore
     val canStarMore: Boolean get() = ownTags.canStarMore
 }
 
-/** The one dialog the screen shows at a time. */
+/** The one dialog the screen shows at a time, above the picker when that is open. */
 sealed interface AboutMeDialog {
-
-    /** Search and pick a tag to add. */
-    data class Picker(
-        val query: String = "",
-        /** The offered tags friends have, most friends first: an open block above the categories. */
-        val friendSuggestions: List<TagSuggestion> = emptyList(),
-        /** Every offered tag under its collapsible category. */
-        val categories: List<TagCategoryGroup> = emptyList(),
-        /** Nothing in the catalog has exactly this name: "Add X" is offered. */
-        val canCreate: Boolean = false,
-    ) : AboutMeDialog
 
     /** Level (required), note and star for a picked [tag] before it is added. */
     data class AddTag(
@@ -72,17 +62,23 @@ sealed interface AboutMeAction {
     data object OnBackClick : AboutMeAction
     data object OnDialogDismiss : AboutMeAction
 
-    // Adding
+    // Picker
     data object OnAddClick : AboutMeAction
+    data object OnPickerDismiss : AboutMeAction
     data class OnQueryChange(val query: String) : AboutMeAction
-    data class OnSuggestionClick(val tag: Tag) : AboutMeAction
+    data class OnGroupSelect(val groupId: String?) : AboutMeAction
+    /** A tag in the picker: a new one gets the add dialog, an own one its level. */
+    data class OnPickerTagClick(val tag: Tag) : AboutMeAction
+
+    // Adding
     data class OnAddLevelSelect(val level: TagLevel) : AboutMeAction
     data class OnAddNoteChange(val note: String) : AboutMeAction
     data object OnAddFavouriteToggle : AboutMeAction
     data object OnAddConfirm : AboutMeAction
 
     // "Add X"
-    data object OnCreateClick : AboutMeAction
+    /** [groupId]: the group the picker had open, preselected in the form; null from a search. */
+    data class OnCreateClick(val groupId: String?) : AboutMeAction
     data class OnCreateCategorySelect(val categoryId: String) : AboutMeAction
     data class OnCreateNameChange(val field: CreateNameField, val value: String) : AboutMeAction
     data object OnCreateConfirm : AboutMeAction

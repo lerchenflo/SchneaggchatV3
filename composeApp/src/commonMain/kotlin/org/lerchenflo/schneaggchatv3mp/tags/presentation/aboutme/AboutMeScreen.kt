@@ -44,6 +44,7 @@ import org.lerchenflo.schneaggchatv3mp.tags.domain.ProfileTag
 import org.lerchenflo.schneaggchatv3mp.tags.domain.UserTag
 import org.lerchenflo.schneaggchatv3mp.sharedUi.badges.label
 import org.lerchenflo.schneaggchatv3mp.sharedUi.core.ActivityTitle
+import org.lerchenflo.schneaggchatv3mp.sharedUi.pickers.TagPicker
 import org.lerchenflo.schneaggchatv3mp.sharedUi.text.currentAppLanguage
 import schneaggchatv3mp.composeapp.generated.resources.Res
 import schneaggchatv3mp.composeapp.generated.resources.about_me_add
@@ -53,6 +54,8 @@ import schneaggchatv3mp.composeapp.generated.resources.about_me_limit_reached
 import schneaggchatv3mp.composeapp.generated.resources.about_me_star
 import schneaggchatv3mp.composeapp.generated.resources.about_me_star_limit
 import schneaggchatv3mp.composeapp.generated.resources.about_me_title
+import schneaggchatv3mp.composeapp.generated.resources.tag_picker_friends_title
+import schneaggchatv3mp.composeapp.generated.resources.tag_picker_group_hint
 import schneaggchatv3mp.composeapp.generated.resources.about_me_unstar
 import schneaggchatv3mp.composeapp.generated.resources.remove
 
@@ -104,6 +107,20 @@ fun AboutMeScreen(
         }
     }
 
+    state.picker?.let { picker ->
+        TagPicker(
+            content = picker,
+            title = stringResource(Res.string.about_me_add),
+            quickPicksTitle = stringResource(Res.string.tag_picker_friends_title),
+            groupHint = stringResource(Res.string.tag_picker_group_hint),
+            onQueryChange = { onAction(AboutMeAction.OnQueryChange(it)) },
+            onGroupSelect = { onAction(AboutMeAction.OnGroupSelect(it)) },
+            onTagClick = { onAction(AboutMeAction.OnPickerTagClick(it)) },
+            onDismiss = { onAction(AboutMeAction.OnPickerDismiss) },
+            onCreateClick = { onAction(AboutMeAction.OnCreateClick(it)) },
+        )
+    }
+    // After the picker, so its dialogs show on top of it
     AboutMeDialogs(state = state, onAction = onAction)
 }
 
