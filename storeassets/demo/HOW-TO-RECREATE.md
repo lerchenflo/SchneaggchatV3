@@ -1,8 +1,14 @@
 # Store screenshots: recreate the demo data
 
 Fills the debug app on an emulator with fictional German demo content (friends with locations
-around Vorarlberg, three groups with a poll, direct chats, events), so store screenshots never show
-real people or an empty app.
+around Vorarlberg, three groups with a poll, direct chats, events with tags, everyone's "Über mich"
+tags), so store screenshots never show real people or an empty app. Other content of the test account
+(other friends, test groups and events) is removed from the local database for the shots.
+
+Tags show hobbies, languages and "Ich suche" for sport partners only, never relationship, gender or
+dating (user, 2026-12-03). Exception: Lena has the most a profile can hold (120 tags, every "Ich suche"
+entry with 5 links, 10 stars, 200-character notes, relationship and gender) to review the layout with
+everything filled; she is in no store shot.
 
 ## Automatic (recommended)
 
@@ -15,9 +21,10 @@ real people or an empty app.
      --web-out ../SchneaggchatV3server/src/main/resources/static/web_images/screens
    ```
 
-   It runs every step below by itself, without any check in between, and writes the 7 raw
+   It runs every step below by itself, without any check in between, and writes the 8 raw
    captures to `storeassets/shots/` (clean status bar: 09:41, full battery). `--web-out` also writes
    the 600 px WebP copies the website shows; leave it out if you only need the raw shots.
+   `--out DIR` writes the captures somewhere else (e.g. a test run that must not replace the set).
 3. When done: run it once more with `--restore` (test server, demo mode off), or do both by hand in
    the developer settings. The next sync then replaces the demo data.
 
@@ -30,6 +37,8 @@ Takes about 3 minutes. Needs `adb`, `sqlite3`, `python3`, ImageMagick 7 (`magick
 Limits:
 - The map taps (`MAP_TAPS`) and the tap on Mia's marker are screen coordinates for the Pixel 10 Pro
   AVD. On another device size the map (03) and compass (06) shots need new values.
+- A tour step for something new (e.g. "Neu: Über mich" in the settings of 3.0.20) is skipped with its
+  skip icon ("Tour überspringen") after every tab switch.
 - The C-Challenge (07) shows that day's puzzle. If today's puzzle was already solved on this
   account, the screen shows the result instead.
 
@@ -50,7 +59,8 @@ Limits:
    - `01-chats`: chat list, scrolled to the top
    - `02-chat`: group "Skitour Bödele", poll title near the top, emma's message and reactions below
    - `05-umfrage`: same chat scrolled up, the whole poll with the message above it
-   - `04-events`: Events tab
+   - `04-events`: Events tab (the public demo event that fits one of luca's tags shows "Passt zu dir")
+   - `08-tags`: chat list → "Emmi" → her name in the top bar: emma's chat details with her tags
    - `03-karte`: Karte tab from its default view: tap the friends cluster, tap it again, double-tap
      once more (two clusters, single faces around them)
    - `06-kompass`: tap the "Mia" chip, tap her marker, "Kompass"
@@ -73,7 +83,7 @@ on the machine that made them; rerun the capture and render steps to get them on
 |---|---|
 | `capture_store_shots.py` | Runs all steps above unattended and captures the raw shots (optionally website copies) |
 | `apply_demo_data.sh` | Pulls the DB, seeds it, pushes the DB and the profile/group pictures back, then restarts the app |
-| `seed_demo_data.py` | All demo content: names, positions, messages, poll, events. Times are relative to "now"; the three events fit the current month (no barbecue at the lake in November) and have no location, because event markers would lie on top of the friends cluster the script taps on the map. Written for Room schema v97; if the schema changed, update the inserts |
+| `seed_demo_data.py` | All demo content: names, positions, messages, poll, events. Times are relative to "now"; the three events fit the current month (no barbecue at the lake in November) and have no location, because event markers would lie on top of the friends cluster the script taps on the map. Written for Room schema v106; if the schema changed, update the inserts |
 | `render_store_images.sh` | Renders the store images from `storeassets/shots/` |
 | `avatars/` | AI-generated faces (not real people), one per demo user, named like the user |
 | `../shots/` | The raw captures (1280x2856), kept in git for reuse |

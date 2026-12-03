@@ -7,8 +7,8 @@ What it does, in order (see HOW-TO-RECREATE.md for the background):
   1. Developer settings: turns on Demo-Modus and points the app at a dead server URL, so the map
      tiles still load (internet stays on) but no sync can overwrite the demo data.
   2. Sets the emulator's own GPS position to Dornbirn (the compass and the map's "me" dot).
-  3. Runs apply_demo_data.sh (fictional friends, groups, poll, events) and pins vanessa's chat.
-  4. Captures the 7 screens into storeassets/shots/ with a clean status bar (09:41, full battery).
+  3. Runs apply_demo_data.sh (fictional friends, groups, poll, events, "Über mich" tags) and pins vanessa's chat.
+  4. Captures the 8 screens into storeassets/shots/ with a clean status bar (09:41, full battery).
   5. Optional: --web-out writes 600 px WebP copies for the website (server repo
      src/main/resources/static/web_images/screens), --restore switches back to the test server and turns demo mode off.
 
@@ -27,6 +27,7 @@ import time
 import xml.etree.ElementTree as ET
 
 PKG = "org.lerchenflo.schneaggchatv3mp.debug"
+ACTIVITY = f"{PKG}/org.lerchenflo.androidApp.MainActivity"
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, "..", ".."))
 SHOTS = os.path.join(ROOT, "storeassets", "shots")
@@ -39,6 +40,8 @@ OWN_POSITION = ("9.7435", "47.4118", "430")  # lon, lat, altitude: luca stands i
 MAP_TAPS = [("tap", 543, 1277), ("tap", 543, 1277), ("double", 610, 1300)]
 POLL_TITLE = "Wann starten wir"
 POLL_Y = {"02-chat": 475, "05-umfrage": 980}  # where the poll title sits in each capture
+TOUR_SKIP = "Tour überspringen"  # content description of the tour's skip icon
+TAGS_FRIEND, TAGS_FRIEND_TAG = "Emmi", "Skifahren"  # 08-tags: emma's chat details (nickname in the list)
 
 SDK_ADB = os.path.expanduser("~/Library/Android/sdk/platform-tools/adb")
 ADB = shutil.which("adb") or SDK_ADB
@@ -140,15 +143,25 @@ def screen_height():
 def nav(tab):
     """Tap a bottom navigation tab (the tab row is the bottom ~8% of the screen)."""
     tap_text(tab, exact=True, below=int(screen_height() * 0.9))
+    skip_tour()
+
+
+def skip_tour():
+    """A tour step for something new starts by itself the first time its screen opens (e.g. "Neu:
+    Über mich" in the settings of 3.0.20); its skip icon closes it."""
+    hits = find(TOUR_SKIP, exact=True)
+    if hits:
+        tap(hits[0]["cx"], hits[0]["cy"])
 
 
 # ─── Steps ───────────────────────────────────────────────────────────────────
 
 def launch():
     adb("shell", "am", "force-stop", PKG)
-    adb("shell", "monkey", "-p", PKG, "-c", "android.intent.category.LAUNCHER", "1")
+    adb("shell", "am", "start", "-W", "-n", ACTIVITY)
     wait_for("Chats", exact=True, timeout=30)
     dismiss_popups()
+    skip_tour()
 
 
 def dismiss_popups():
@@ -220,6 +233,7 @@ def seed_demo_data():
     pause(1)
     wait_for("Chats", exact=True, timeout=30)
     dismiss_popups()
+    skip_tour()
 
 
 def pin_vanessa():
@@ -339,8 +353,18 @@ def take_shots():
     back()
 
     nav("Events")
-    wait_for("Spieleabend")  # the one demo event of every season
+    wait_for("Nach Tag filtern")  # shows once events have tags: the demo events are loaded
     capture("04-events")
+
+    # Tags: a friend's chat details with her "Über mich" badges (hobbies, languages, "Ich suche")
+    nav("Chats")
+    scroll_to_top()
+    tap_text(TAGS_FRIEND, exact=True)
+    tap_text(TAGS_FRIEND, exact=True, above=int(screen_height() * 0.1))  # the name in the top bar
+    wait_for(TAGS_FRIEND_TAG)
+    capture("08-tags")
+    back()
+    back()
 
     # The app was just restarted by the seeding, so the map opens in its default view
     nav("Karte")
@@ -386,7 +410,11 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("--web-out", help="also write 600 px WebP copies for the website here")
     parser.add_argument("--restore", action="store_true", help="switch the app back to the test server at the end")
+    parser.add_argument("--out", help="write the raw shots here instead of storeassets/shots (e.g. for a test run)")
     args = parser.parse_args()
+    if args.out:
+        global SHOTS
+        SHOTS = os.path.abspath(args.out)
 
     if "device" not in adb("get-state"):
         sys.exit("no emulator/device attached")

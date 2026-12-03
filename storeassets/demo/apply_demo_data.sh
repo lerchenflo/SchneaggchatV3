@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Fill the debug app on a connected emulator with fictional German demo data for store screenshots
-# (friends with locations around Vorarlberg, three groups with a poll, direct chats, events).
+# (friends with locations around Vorarlberg, three groups with a poll, direct chats, events, tags).
 # Requires adb, sqlite3, python3 and ImageMagick 7.
 #
 # Recreate the store set:
@@ -10,7 +10,7 @@
 #   4. Turn on airplane mode and keep it on - any sync overwrites the demo data.
 #   5. Run this script, then take the screenshots with the store-image-generator skill.
 #
-# Content lives in seed_demo_data.py (written for Room schema v87), faces in avatars/ (AI-generated,
+# Content lives in seed_demo_data.py (written for Room schema v106), faces in avatars/ (AI-generated,
 # not real people). The untouched DB is backed up to .last-backup-database.db next to this script.
 set -euo pipefail
 
@@ -73,5 +73,5 @@ adb shell rm /data/local/tmp/database.db
 
 echo "== starting app (German app locale - an unset device locale falls back to English)"
 adb shell cmd locale set-app-locales "$PKG" --locales de-DE
-adb shell monkey -p "$PKG" -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1
+adb shell am start -n "$PKG/org.lerchenflo.androidApp.MainActivity" >/dev/null 2>&1
 echo "done - keep airplane mode on while taking screenshots"
