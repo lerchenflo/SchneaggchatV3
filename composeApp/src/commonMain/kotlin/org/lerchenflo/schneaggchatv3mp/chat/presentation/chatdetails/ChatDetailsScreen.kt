@@ -76,6 +76,11 @@ fun ChatDetailsScreen(
         ActivityTitle(
             title = chatDetailsTitle(state.chat),
             onBackClick = { onAction(ChatDetailsAction.OnBackClick) },
+            // A second way to the ⋮ entry: a group's name opens the group settings (name), a friend's
+            // the nickname popup (lost in the MVI rebuild, back 2026-12-03)
+            onTitleClick = {
+                onAction(if (state.isGroup) ChatDetailsAction.OnGroupSettingsClick else ChatDetailsAction.OnNicknameClick)
+            },
             menuItems = chatDetailsMenuItems(
                 isGroup = state.isGroup,
                 iAmAdmin = state.iAmAdmin,

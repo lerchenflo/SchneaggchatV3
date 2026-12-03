@@ -17,6 +17,8 @@ data class UserPopupState(
     val isFriend: Boolean = false,
     /** The own user: only picture and name, no buttons (user, 2026-11-29). */
     val isOwnUser: Boolean = false,
+    /** The friend's own short text ("About me" status), shown under the name; null while not set or not a friend. */
+    val status: String? = null,
     /** Only a friend shares it; the Call button shows only with a number. */
     val phoneNumber: String? = null,
     /** Empty for the own user, while loading, or when hidden by the user's privacy setting. */

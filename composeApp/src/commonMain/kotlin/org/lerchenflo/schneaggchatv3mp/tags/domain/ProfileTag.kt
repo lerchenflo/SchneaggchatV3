@@ -58,6 +58,9 @@ data class ProfileTags(
             return (lookingFor + others.filterNot { it.isLookingFor }).take(SHOWN_LIMIT)
         }
 
+    /** Anything below the ones in common: relationship, the short row or "+N". */
+    val hasOthers: Boolean get() = relationship != null || shownOthers.isNotEmpty() || moreCount > 0
+
     /** How many only the full list shows. */
     val moreCount: Int get() = all.size - shownShared.size - shownOthers.size - (if (relationship != null) 1 else 0)
 

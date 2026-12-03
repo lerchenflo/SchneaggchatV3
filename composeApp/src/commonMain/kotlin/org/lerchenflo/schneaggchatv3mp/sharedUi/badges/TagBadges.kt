@@ -187,10 +187,8 @@ fun MoreTagsBadge(
 }
 
 /**
- * A profile's tags in the short form (chat details, user popup; user, 2026-12-03), each block
- * centered with room between them: the ones in common on top, then the [facts] (e.g. the
- * birthday) with the relationship in their own row, then the looking-for entries, the starred
- * tags, the rest and "+N" ([onShowAllClick]). Pass [facts] only when it shows something.
+ * A profile's tags in the short form (chat details; user, 2026-12-03), each block centered with
+ * room between them: [CommonTagBadges] on top, then [OtherTagBadges].
  */
 @Composable
 fun ProfileTagBadges(
@@ -199,26 +197,60 @@ fun ProfileTagBadges(
     modifier: Modifier = Modifier,
     facts: (@Composable FlowRowScope.() -> Unit)? = null,
 ) {
+    Column(
+        modifier = modifier,
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(BLOCK_SPACING),
+    ) {
+        CommonTagBadges(tags = tags)
+        OtherTagBadges(tags = tags, onShowAllClick = onShowAllClick, facts = facts)
+    }
+}
+
+/** The tags the viewer has too, under "In common"; nothing while there are none. */
+@Composable
+fun CommonTagBadges(
+    tags: ProfileTags,
+    modifier: Modifier = Modifier,
+) {
+    if (tags.shownShared.isEmpty()) return
+    Column(modifier = modifier, horizontalAlignment = Alignment.CenterHorizontally) {
+        Text(
+            text = stringResource(Res.string.tag_badges_in_common),
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Spacer(modifier = Modifier.height(6.dp))
+        CenteredBadgeRow { tags.shownShared.forEach { TagBadge(profileTag = it) } }
+    }
+}
+
+/**
+ * Everything below the tags in common: the [facts] (e.g. the birthday; pass them only when they
+ * show something) with the relationship in their own row, then the looking-for entries, the
+ * starred tags, the rest and "+N" ([onShowAllClick]). Nothing while there is nothing to show.
+ */
+@Composable
+fun OtherTagBadges(
+    tags: ProfileTags,
+    onShowAllClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    facts: (@Composable FlowRowScope.() -> Unit)? = null,
+) {
     val relationship = tags.relationship
-    val blocks = buildList<@Composable () -> Unit> {
-        if (tags.shownShared.isNotEmpty()) add {
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(
-                    text = stringResource(Res.string.tag_badges_in_common),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                Spacer(modifier = Modifier.height(6.dp))
-                CenteredBadgeRow { tags.shownShared.forEach { TagBadge(profileTag = it) } }
-            }
-        }
-        if (facts != null || relationship != null) add {
+    if (facts == null && !tags.hasOthers) return
+    Column(
+        modifier = modifier,
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(BLOCK_SPACING),
+    ) {
+        if (facts != null || relationship != null) {
             CenteredBadgeRow {
                 facts?.invoke(this)
                 relationship?.let { TagBadge(profileTag = it) }
             }
         }
-        if (tags.shownOthers.isNotEmpty() || tags.moreCount > 0) add {
+        if (tags.shownOthers.isNotEmpty() || tags.moreCount > 0) {
             CenteredBadgeRow {
                 tags.shownOthers.forEach { TagBadge(profileTag = it, compact = true) }
                 if (tags.moreCount > 0) {
@@ -227,16 +259,9 @@ fun ProfileTagBadges(
             }
         }
     }
-    Column(
-        modifier = modifier,
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(BLOCK_SPACING),
-    ) {
-        blocks.forEach { it() }
-    }
 }
 
-/** Room between the blocks of [ProfileTagBadges], more than between two badge lines (8 dp). */
+/** Room between the blocks of [ProfileTagBadges] and [OtherTagBadges], more than between two badge lines (8 dp). */
 private val BLOCK_SPACING = 24.dp
 
 @Composable
@@ -250,18 +275,20 @@ private fun CenteredBadgeRow(content: @Composable FlowRowScope.() -> Unit) {
 }
 
 /**
- * Every tag of a profile: the ones in common first, then one section per group with its name
- * (fixed groups first, then A-Z). Used by [TagListSheet] and the user popup's full list.
+ * Every tag of a profile: the ones in common first ([includeCommon]), then one section per group
+ * with its name (fixed groups first, then A-Z). Used by [TagListSheet] and the user popup's full
+ * list, which shows the ones in common above already.
  */
 @Composable
 fun ProfileTagSections(
     tags: ProfileTags,
     modifier: Modifier = Modifier,
+    includeCommon: Boolean = true,
 ) {
     val language = currentAppLanguage()
     val list: ProfileTagList = remember(tags, language) { tags.toList(language) }
     Column(modifier = modifier) {
-        if (list.shared.isNotEmpty()) {
+        if (includeCommon && list.shared.isNotEmpty()) {
             TagSection(title = stringResource(Res.string.tag_badges_in_common), tags = list.shared)
         }
         list.groups.forEach { group ->

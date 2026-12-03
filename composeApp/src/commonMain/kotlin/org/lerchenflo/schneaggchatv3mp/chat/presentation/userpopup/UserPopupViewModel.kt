@@ -102,7 +102,11 @@ class UserPopupViewModel(
             requestState != null -> _state.update { it.copy(requestState = requestState) }
 
             user?.friendshipStatus == FriendshipStatus.ACCEPTED -> _state.update {
-                it.copy(isFriend = true, phoneNumber = user.phoneNumber?.takeIf { number -> number.isNotBlank() })
+                it.copy(
+                    isFriend = true,
+                    status = user.status?.takeIf { status -> status.isNotBlank() },
+                    phoneNumber = user.phoneNumber?.takeIf { number -> number.isNotBlank() },
+                )
             }
 
             // Blocked: nothing to offer

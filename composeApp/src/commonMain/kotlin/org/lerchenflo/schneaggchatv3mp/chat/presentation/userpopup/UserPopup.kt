@@ -1,8 +1,9 @@
 package org.lerchenflo.schneaggchatv3mp.chat.presentation.userpopup
 
+import schneaggchatv3mp.composeapp.generated.resources.about_quote
+import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.foundation.BorderStroke
 import org.lerchenflo.schneaggchatv3mp.app.navigation.BottomSheetSceneStrategy
-import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.outlined.PersonAdd
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -14,11 +15,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.Chat
 import androidx.compose.material.icons.outlined.Call
 import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledTonalIconButton
@@ -61,7 +62,8 @@ import schneaggchatv3mp.composeapp.generated.resources.user_popup_message
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import org.lerchenflo.schneaggchatv3mp.sharedUi.badges.ProfileTagBadges
+import org.lerchenflo.schneaggchatv3mp.sharedUi.badges.CommonTagBadges
+import org.lerchenflo.schneaggchatv3mp.sharedUi.badges.OtherTagBadges
 import org.lerchenflo.schneaggchatv3mp.sharedUi.badges.ProfileTagSections
 
 /** Share of the avatar the placeholder figure stays away from each edge. */
@@ -79,9 +81,10 @@ fun UserPopupRoot(route: Route.UserPopup) {
 }
 
 /**
- * Content of the bottom sheet ([BottomSheetSceneStrategy] hosts it): picture, name, then one row
- * of round buttons (friend: Message, Call; anyone else: the friend request) and for a friend a
- * full-width Info row. The own user only gets picture and name.
+ * Content of the bottom sheet ([BottomSheetSceneStrategy] hosts it): picture, name, a friend's
+ * own short text, the tags in common, then one row of round buttons (friend: Message, Call, Info;
+ * anyone else: the friend request), then below a line the other tags (user, 2026-12-03). The own
+ * user only gets picture and name.
  */
 @Composable
 fun UserPopup(
@@ -116,9 +119,22 @@ fun UserPopup(
             )
         }
 
-        if (state.tags.all.isNotEmpty()) {
-            Spacer(modifier = Modifier.height(12.dp))
-            UserPopupTags(state = state, onAction = onAction)
+        state.status?.let { status ->
+            Spacer(modifier = Modifier.height(4.dp))
+            Text(
+                text = stringResource(Res.string.about_quote, status),
+                style = MaterialTheme.typography.bodyMedium,
+                fontStyle = FontStyle.Italic,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+                maxLines = 3,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+
+        if (state.tags.shownShared.isNotEmpty()) {
+            Spacer(modifier = Modifier.height(16.dp))
+            CommonTagBadges(tags = state.tags)
         }
 
         requestStateText(state.requestState)?.let { text ->
@@ -136,19 +152,21 @@ fun UserPopup(
             ActionRow(state = state, onAction = onAction)
         }
 
-        if (state.isFriend) {
+        if (state.tags.hasOthers) {
+            Spacer(modifier = Modifier.height(20.dp))
+            HorizontalDivider()
             Spacer(modifier = Modifier.height(16.dp))
-            InfoRow(onClick = { onAction(UserPopupAction.OnInfoClick) })
+            UserPopupOtherTags(state = state, onAction = onAction)
         }
     }
 }
 
 /**
- * The user's tags like in the chat details: in common on top, then the short row with "+N", or
- * every tag by group (scrolling) once that was tapped.
+ * The user's tags below the buttons (the ones in common are above them): the short row with
+ * "+N", or every other tag by group (scrolling) once that was tapped.
  */
 @Composable
-private fun UserPopupTags(
+private fun UserPopupOtherTags(
     state: UserPopupState,
     onAction: (UserPopupAction) -> Unit,
 ) {
@@ -157,9 +175,9 @@ private fun UserPopupTags(
         .heightIn(max = 240.dp)
         .verticalScroll(rememberScrollState())
     if (state.showAllTags) {
-        ProfileTagSections(tags = state.tags, modifier = scrolling)
+        ProfileTagSections(tags = state.tags, modifier = scrolling, includeCommon = false)
     } else {
-        ProfileTagBadges(
+        OtherTagBadges(
             tags = state.tags,
             onShowAllClick = { onAction(UserPopupAction.OnShowAllTagsClick) },
             modifier = scrolling,
@@ -191,7 +209,7 @@ private fun requestStateText(requestState: FriendRequestState?): String? = when 
     FriendRequestState.NONE, null -> null
 }
 
-/** Friend: Message and Call (only with a shared phone number); anyone else: the friend request. */
+/** Friend: Message, Call (only with a shared phone number) and Info; anyone else: the friend request. */
 @Composable
 private fun ActionRow(
     state: UserPopupState,
@@ -215,6 +233,11 @@ private fun ActionRow(
                         onClick = { onAction(UserPopupAction.OnCallClick) }
                     )
                 }
+                ActionButton(
+                    icon = Icons.Outlined.Info,
+                    label = stringResource(Res.string.user_popup_info),
+                    onClick = { onAction(UserPopupAction.OnInfoClick) }
+                )
             }
             // Still loading
             state.requestState == null -> CircularProgressIndicator(modifier = Modifier.size(32.dp))
@@ -250,34 +273,6 @@ private fun ActionButton(icon: ImageVector, label: String, onClick: () -> Unit) 
     }
 }
 
-/** Full-width row: the info icon, then "Info"; opens the friend's chat details. */
-@Composable
-private fun InfoRow(onClick: () -> Unit) {
-    Surface(
-        onClick = onClick,
-        shape = RoundedCornerShape(16.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerHigh,
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp)
-        ) {
-            Icon(
-                imageVector = Icons.Outlined.Info,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            Spacer(modifier = Modifier.width(16.dp))
-            Text(
-                text = stringResource(Res.string.user_popup_info),
-                style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.onSurface,
-            )
-        }
-    }
-}
-
 @Preview
 @Composable
 private fun UserPopupPreview() {
@@ -285,6 +280,7 @@ private fun UserPopupPreview() {
         UserPopup(
             state = UserPopupState(
                 name = UserIdentityName.Known("Max Muster"),
+                status = "Immer auf der Suche nach dem besten Kaffee",
                 commonFriendCount = 3,
                 requestState = FriendRequestState.NONE,
             ),

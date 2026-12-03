@@ -1,5 +1,6 @@
 package org.lerchenflo.schneaggchatv3mp.sharedUi.core
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.RowScope
@@ -54,7 +55,10 @@ fun ActivityTitle(
     menuButtonModifier = menuButtonModifier,
 )
 
-/** [ActivityTitle] with a styled title, e.g. a name with a smaller italic part. */
+/**
+ * [ActivityTitle] with a styled title, e.g. a name with a smaller italic part. [onTitleClick]
+ * makes the title tappable (e.g. a friend's name opens the nickname popup).
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ActivityTitle(
@@ -66,6 +70,7 @@ fun ActivityTitle(
     actions: @Composable RowScope.() -> Unit = {},
     menuItems: List<TitleMenuItem> = emptyList(),
     menuButtonModifier: Modifier = Modifier,
+    onTitleClick: (() -> Unit)? = null,
 ){
     TopAppBar(
         title = {
@@ -75,7 +80,9 @@ fun ActivityTitle(
                 text = title,
                 maxLines = 1,
                 softWrap = false,
-                modifier = Modifier.horizontalScroll(rememberScrollState())
+                modifier = Modifier
+                    .then(if (onTitleClick != null) Modifier.clickable(onClick = onTitleClick) else Modifier)
+                    .horizontalScroll(rememberScrollState())
             )
         },
         modifier = modifier.fillMaxWidth(),
