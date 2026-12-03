@@ -1,5 +1,8 @@
 package org.lerchenflo.schneaggchatv3mp.settings.presentation
 
+import schneaggchatv3mp.composeapp.generated.resources.about_me_settings_subtext
+import schneaggchatv3mp.composeapp.generated.resources.about_me_title
+import androidx.compose.material.icons.filled.Interests
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.waitForUpOrCancellation
@@ -80,6 +83,7 @@ fun SettingsScreen(
     sharedSettingsViewmodel: SharedSettingsViewmodel,
     onBackClick: () -> Unit,
     navigateUserSettings: () -> Unit,
+    navigateAboutMe: () -> Unit,
     navigatePrivacyAndSecurity: () -> Unit,
     navigateNotificationSettings: () -> Unit,
     navigateDevSettings: () -> Unit,
@@ -164,6 +168,17 @@ fun SettingsScreen(
             subtext = stringResource(Res.string.user_settingsinfo),
             onClick = navigateUserSettings,
             modifier = Modifier.tapTarget("settings_user")
+        )
+
+        HorizontalDivider(Modifier, DividerDefaults.Thickness, DividerDefaults.color)
+
+        // Tags on the own profile (user, 2026-12-03: right in the settings, so nobody has to search for it)
+        SettingsOption(
+            icon = Icons.Default.Interests,
+            text = stringResource(Res.string.about_me_title),
+            subtext = stringResource(Res.string.about_me_settings_subtext),
+            onClick = navigateAboutMe,
+            modifier = Modifier.tapTarget("settings_about_me")
         )
 
         HorizontalDivider(Modifier, DividerDefaults.Thickness, DividerDefaults.color)

@@ -2700,7 +2700,9 @@
     <string name="tag_event_push">Events for my tags</string>
     <string name="tag_event_push_info">A notification when someone creates a public event for one of your tags</string>
     <string name="about_me_title">About me</string>
-    <string name="about_me_settings_subtext">Your tags on your profile, with level and note</string>
+    <string name="ttt_settings_about_me">New: About me</string>
+    <string name="ttt_settings_about_me_description">Tag yourself with hobbies, languages and what you are looking for. Friends see what you have in common, and you find people for your plans.</string>
+    <string name="about_me_settings_subtext">Hobbies, languages, what you are looking for</string>
     <string name="about_me_empty">No tags yet. Add some so others find what you have in common.</string>
     <string name="about_me_add">Add tag</string>
     <string name="about_me_limit_reached">You have the maximum of %1$d tags</string>

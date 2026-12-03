@@ -538,7 +538,7 @@ fun App() {
                     settingsRepository.addSeenTourTags(seenTags)
                 }
             },
-            autoStartTags = pendingTourTags(tour, onboardingSeen, seenTourTags),
+            autoStartTags = pendingTourTags(tour, onboardingSeen, seenTourTags, appVersion.getVersionName()),
             tourSettings = TourSettings(
                 iconPadding = 12.dp,
                 highlightColor = tourHighlightColor(),
@@ -748,6 +748,7 @@ fun App() {
                                              scope.launch { navigator.navigateBack() }
                                         },
                                         navigateUserSettings = { scope.launch { navigator.navigate(Route.UserSettings) } },
+                                        navigateAboutMe = { scope.launch { navigator.navigate(Route.AboutMe) } },
                                         navigatePrivacyAndSecurity = { scope.launch { navigator.navigate(Route.PrivacyAndSecuritySettings) } },
                                         navigateNotificationSettings = { scope.launch { navigator.navigate(Route.NotificationSettings) } },
                                         navigateDevSettings = { scope.launch { navigator.navigate(Route.DeveloperSettings) } },

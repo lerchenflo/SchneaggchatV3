@@ -109,10 +109,6 @@ class UserSettingsViewModel(
         }
     }
 
-    fun openAboutMe() {
-        viewModelScope.launch { navigator.navigate(Route.AboutMe) }
-    }
-
     fun changeStatus(newStatus: String) {
         applicationScope.launchOnMain {
             val userId = SessionCache.requireLoggedIn()?.userId ?: return@launchOnMain

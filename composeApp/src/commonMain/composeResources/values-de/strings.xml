@@ -2700,7 +2700,9 @@
     <string name="tag_event_push">Events zu meinen Tags</string>
     <string name="tag_event_push_info">Eine Benachrichtigung, wenn jemand ein öffentliches Event zu einem deiner Tags erstellt</string>
     <string name="about_me_title">Über mich</string>
-    <string name="about_me_settings_subtext">Deine Tags auf deinem Profil, mit Level und Notiz</string>
+    <string name="ttt_settings_about_me">Neu: Über mich</string>
+    <string name="ttt_settings_about_me_description">Tagge dich mit Hobbys, Sprachen und dem, was du suchst. So sehen Freunde, was ihr gemeinsam habt, und du findest Leute für deine Pläne.</string>
+    <string name="about_me_settings_subtext">Hobbys, Sprachen, was du suchst</string>
     <string name="about_me_empty">Noch keine Tags. Füge welche hinzu, damit andere Gemeinsamkeiten mit dir finden.</string>
     <string name="about_me_add">Tag hinzufügen</string>
     <string name="about_me_limit_reached">Du hast das Maximum von %1$d Tags</string>

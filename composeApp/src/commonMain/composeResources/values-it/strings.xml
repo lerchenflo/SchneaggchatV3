@@ -2694,7 +2694,9 @@
     <string name="tag_event_push">Eventi per i miei tag</string>
     <string name="tag_event_push_info">Una notifica quando qualcuno crea un evento pubblico per uno dei tuoi tag</string>
     <string name="about_me_title">Su di me</string>
-    <string name="about_me_settings_subtext">I tuoi tag sul profilo, con livello e nota</string>
+    <string name="ttt_settings_about_me">Novità: Su di me</string>
+    <string name="ttt_settings_about_me_description">Aggiungi tag con hobby, lingue e quello che cerchi. Così gli amici vedono cosa avete in comune e trovi persone per i tuoi piani.</string>
+    <string name="about_me_settings_subtext">Hobby, lingue, cosa cerchi</string>
     <string name="about_me_empty">Ancora nessun tag. Aggiungine qualcuno, così gli altri trovano cosa avete in comune.</string>
     <string name="about_me_add">Aggiungi tag</string>
     <string name="about_me_limit_reached">Hai raggiunto il massimo di %1$d tag</string>

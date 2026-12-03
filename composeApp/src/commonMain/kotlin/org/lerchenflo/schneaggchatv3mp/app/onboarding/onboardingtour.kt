@@ -1,5 +1,7 @@
 package org.lerchenflo.schneaggchatv3mp.app.onboarding
 
+import schneaggchatv3mp.composeapp.generated.resources.ttt_settings_about_me_description
+import schneaggchatv3mp.composeapp.generated.resources.ttt_settings_about_me
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
@@ -124,14 +126,27 @@ private object TourTags {
     const val GROUP_TIMER = "group_timer"
     const val FEEDBACK_REQUESTS = "feedback_requests"
     const val FEEDBACK_CREATE = "feedback_create"
+    const val ABOUT_ME = "about_me"
 }
 
 /**
- * Tags whose steps start by themselves on their screen. Off until the full tour was finished or
- * skipped once (a new user gets the start popup first) and until the seen tags are loaded.
+ * Tags that start by themselves only in one app version (user, 2026-12-03: "users get this step
+ * if they update to this version and go to the settings"); later updates never show them. The
+ * full tour (retake) still has their steps.
  */
-fun pendingTourTags(tour: TapTargetTour, onboardingSeen: Boolean, seenTags: Set<String>?): Set<String> =
-    if (onboardingSeen && seenTags != null) tour.allTags - seenTags else emptySet()
+private val VERSION_ONLY_TAGS = mapOf(TourTags.ABOUT_ME to "3.0.20")
+
+/**
+ * Tags whose steps start by themselves on their screen. Off until the full tour was finished or
+ * skipped once (a new user gets the start popup first) and until the seen tags are loaded; a
+ * version-only tag ([VERSION_ONLY_TAGS]) only while [appVersion] is its version.
+ */
+fun pendingTourTags(tour: TapTargetTour, onboardingSeen: Boolean, seenTags: Set<String>?, appVersion: String): Set<String> =
+    if (onboardingSeen && seenTags != null) {
+        (tour.allTags - seenTags).filterTo(mutableSetOf()) { tag -> VERSION_ONLY_TAGS[tag]?.let { it == appVersion } ?: true }
+    } else {
+        emptySet()
+    }
 
 /**
  * Color of the tour's spotlight outline and rings: the brightest of primary, tertiary and
@@ -411,6 +426,15 @@ fun rememberOnboardingTour(isAndroid: Boolean, isDesktop: Boolean): TapTargetTou
                     id = "user_settings_back_button",
                     title = Res.string.ttt_user_settings_go_back,
                     route = Route.UserSettings
+                )
+
+                // New in 3.0.20: after the update it starts by itself once on the settings screen
+                highlightStep(
+                    id = "settings_about_me",
+                    title = Res.string.ttt_settings_about_me,
+                    description = Res.string.ttt_settings_about_me_description,
+                    route = Route.SettingsScreen,
+                    tags = setOf(TourTags.ABOUT_ME),
                 )
 
                 highlightStep(
