@@ -66,8 +66,8 @@ fun TagLevel.label(): String = stringResource(
 )
 
 /**
- * One tag as a two-part badge: name | level, or group | name in a group without levels
- * (e.g. "Beziehung | Vergeben"). A starred tag has a star, a tag the viewer has too is green. A note shows as a small icon; tapping the badge opens it in a tooltip, so the row
+ * One tag as a two-part badge: name | level, looking-for entry | linked tags, or group | name in a
+ * group without levels (e.g. "Beziehung | Vergeben"). A starred tag has a star, a tag the viewer has too is green. A note shows as a small icon; tapping the badge opens it in a tooltip, so the row
  * stays short.
  */
 @Composable
@@ -176,13 +176,18 @@ fun TagListSheet(
     }
 }
 
-/** Left and right text of a [TagBadge]: tag and level, or group and tag when there is no level. */
+/**
+ * Left and right text of a [TagBadge]: tag and level, a looking-for entry and its linked tags, or
+ * group and tag otherwise.
+ */
 @Composable
 private fun ProfileTag.badgeTexts(): Pair<String, String> {
     val language = currentAppLanguage()
     val name = tag.names.nameFor(language)
     return when {
         level != null -> name to level.label()
+        // A looking-for entry with what it is about: "Sportpartner | Skifahren, Weiblich"
+        linkedTags.isNotEmpty() -> name to linkedTags.joinToString(", ") { it.names.nameFor(language) }
         group != null -> group.names.nameFor(language) to name
         else -> name to ""
     }

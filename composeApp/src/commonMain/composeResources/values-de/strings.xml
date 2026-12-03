@@ -2668,6 +2668,18 @@
     <string name="tag_partner_unlink">Lösen</string>
     <string name="tag_partner_with">mit %1$s</string>
     <string name="tag_partner_no_friends">Noch keine Freunde zum Verknüpfen.</string>
+    <string name="tag_link_add">Tags verknüpfen, z. B. Skifahren oder Weiblich</string>
+    <string name="tag_link_title">%1$s: Tags verknüpfen</string>
+    <string name="tag_link_info">Bis zu %1$d Tags. Wer nach einem davon sucht, findet dich.</string>
+    <string name="tag_link_count">%1$d von %2$d verknüpft</string>
+    <string name="tag_link_full">Das ist das Maximum von %1$d. Tippe oben auf einen, um ihn zu entfernen.</string>
+    <string name="tag_link_suggestions">Vorschläge</string>
+    <string name="tag_looking_for_expired">Abgelaufen: niemand sieht es mehr</string>
+    <string name="tag_looking_for_renew">Verlängern</string>
+    <plurals name="tag_looking_for_days_left">
+        <item quantity="one">Noch %d Tag sichtbar</item>
+        <item quantity="other">Noch %d Tage sichtbar</item>
+    </plurals>
     <string name="tag_event_push">Events zu meinen Tags</string>
     <string name="tag_event_push_info">Eine Benachrichtigung, wenn jemand ein öffentliches Event zu einem deiner Tags erstellt</string>
     <string name="about_me_title">Über mich</string>

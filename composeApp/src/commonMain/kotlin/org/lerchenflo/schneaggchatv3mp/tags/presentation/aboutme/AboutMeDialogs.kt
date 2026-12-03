@@ -98,7 +98,7 @@ internal fun AboutMeDialogs(
     }
 }
 
-/** Level (required), optional note and star for the picked tag. */
+/** Level (required where the group has levels), optional note and star (normal groups) for the picked tag. */
 @Composable
 private fun AddTagDialog(
     dialog: AboutMeDialog.AddTag,
@@ -134,7 +134,7 @@ private fun AddTagDialog(
                     supportingText = { Text(text = "${dialog.note.length} / ${TagLimits.NOTE_MAX_LENGTH}") },
                     modifier = Modifier.fillMaxWidth()
                 )
-                Row(verticalAlignment = Alignment.CenterVertically) {
+                if (dialog.canStar) Row(verticalAlignment = Alignment.CenterVertically) {
                     StarButton(
                         favourite = dialog.favourite,
                         enabled = dialog.favourite || canStarMore,

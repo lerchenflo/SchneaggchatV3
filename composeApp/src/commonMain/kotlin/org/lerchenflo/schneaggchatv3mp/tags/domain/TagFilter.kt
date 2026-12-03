@@ -32,23 +32,29 @@ fun List<Tag>.tagFilterGroups(filterIds: Collection<String>): List<List<Tag>> {
  * Ids of the users (id to their tags) who match the tag filters (user, 2026-12-03): every filter
  * group needs one match (AND), within a group one of its filters is enough (OR). A filter
  * matches its tag or category and every tag below it. No filters: everyone.
+ * A user also matches when one looking-for entry covers every filter group by itself or its
+ * linked tags (the server's rule). [usersTags] must come without ended entries ([withoutExpired]).
  */
 fun usersMatchingTagFilters(
     usersTags: Map<String, List<UserTag>>,
     catalog: List<Tag>,
     filterIds: Collection<String>,
 ): Set<String> {
+    val byId = catalog.associateBy { it.id }
     val neededPerGroup = catalog.tagFilterGroups(filterIds)
         .map { group -> group.flatMapTo(mutableSetOf()) { catalog.idsAtOrBelow(it.id) } }
+    fun UserTag.coversAll(): Boolean =
+        neededPerGroup.all { needed -> tagId in needed || linkedTagIds.any { it in needed } }
     return usersTags.filterValues { tags ->
         val ids = tags.mapTo(mutableSetOf()) { it.tagId }
-        neededPerGroup.all { needed -> needed.any { it in ids } }
+        neededPerGroup.all { needed -> needed.any { it in ids } } ||
+            tags.any { entry -> byId[entry.tagId]?.let { byId.isLookingFor(it) } == true && entry.coversAll() }
     }.keys
 }
 
 /**
  * What a tag filter offers (user, 2026-11-29): only tags at least one of [friendsTags] (one list
- * per person) has, plus the categories above them, each with how many people match it (a person
+ * per person, without ended looking-for entries) has or links, plus the categories above them, each with how many people match it (a person
  * counts once). A-Z by the shown name in [language]; the picker puts the most common first.
  */
 fun tagFilterOptions(
@@ -61,8 +67,9 @@ fun tagFilterOptions(
     // Every entry a friend matches: their tags and everything above them
     val entryIdsPerFriend = friendsTags.map { tags ->
         buildSet {
-            tags.forEach { userTag ->
-                var current = byId[userTag.tagId]
+            // Linked tags of looking-for entries count too: the filter finds them
+            tags.flatMap { listOf(it.tagId) + it.linkedTagIds }.forEach { id ->
+                var current = byId[id]
                 while (current != null && add(current.id)) {
                     current = current.parentId?.let { byId[it] }
                 }

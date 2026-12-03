@@ -2668,6 +2668,18 @@
     <string name="tag_partner_unlink">Unlink</string>
     <string name="tag_partner_with">with %1$s</string>
     <string name="tag_partner_no_friends">No friends to link yet.</string>
+    <string name="tag_link_add">Link tags, e.g. skiing or female</string>
+    <string name="tag_link_title">%1$s: link tags</string>
+    <string name="tag_link_info">Up to %1$d tags. Whoever searches for one of them finds you.</string>
+    <string name="tag_link_count">%1$d of %2$d linked</string>
+    <string name="tag_link_full">That\'s the maximum of %1$d. Tap one on top to remove it.</string>
+    <string name="tag_link_suggestions">Suggestions</string>
+    <string name="tag_looking_for_expired">Ended: nobody sees it anymore</string>
+    <string name="tag_looking_for_renew">Renew</string>
+    <plurals name="tag_looking_for_days_left">
+        <item quantity="one">Visible for %d more day</item>
+        <item quantity="other">Visible for %d more days</item>
+    </plurals>
     <string name="tag_event_push">Events for my tags</string>
     <string name="tag_event_push_info">A notification when someone creates a public event for one of your tags</string>
     <string name="about_me_title">About me</string>

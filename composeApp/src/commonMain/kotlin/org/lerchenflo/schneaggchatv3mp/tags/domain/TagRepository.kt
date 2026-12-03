@@ -24,10 +24,11 @@ interface TagRepository {
 
     /**
      * Replaces the own tags on the server with [tags] (the whole list, in showing order) and
-     * returns them as stored. When the server says the catalog is outdated (a tag was merged or
-     * deleted meanwhile) the catalog is pulled before the error returns, so a retry can work.
+     * returns them as stored. The looking-for entries in [renewTagIds] get 30 more days from now.
+     * When the server says the catalog is outdated (a tag was merged or deleted meanwhile) the
+     * catalog is pulled before the error returns, so a retry can work.
      */
-    suspend fun setOwnTags(tags: List<UserTag>): DataResult<List<UserTag>, DataError>
+    suspend fun setOwnTags(tags: List<UserTag>, renewTagIds: Set<String> = emptySet()): DataResult<List<UserTag>, DataError>
 
     /**
      * Creates a tag below the category [categoryId], usable by everyone at once, and stores it in

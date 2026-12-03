@@ -13,6 +13,7 @@ import org.lerchenflo.schneaggchatv3mp.tags.domain.TagSelection
 import org.lerchenflo.schneaggchatv3mp.tags.domain.TagGroupRules
 import org.lerchenflo.schneaggchatv3mp.tags.domain.TagGroupKind
 import org.lerchenflo.schneaggchatv3mp.tags.domain.ProfileTagSection
+import org.lerchenflo.schneaggchatv3mp.tags.domain.LookingForStatus
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -122,6 +123,7 @@ fun AboutMeScreen(
                             row = row,
                             kind = kind,
                             partner = state.partner.takeIf { kind == TagGroupKind.RELATIONSHIP },
+                            lookingFor = state.lookingFor[row.tag.id],
                             canStarMore = state.canStarMore,
                             onAction = onAction,
                         )
@@ -147,7 +149,8 @@ fun AboutMeScreen(
             groupContent = { group -> OneChoiceContent(group = group, partner = state.partner, onAction = onAction) },
         )
     }
-    // After the picker, so its dialogs show on top of it
+    state.linkPicker?.let { LinkTagPicker(linkPicker = it, onAction = onAction) }
+    // After the pickers, so their dialogs show on top of them
     AboutMeDialogs(state = state, onAction = onAction)
 }
 
@@ -174,13 +177,15 @@ private fun AddTagButton(canAddMore: Boolean, onClick: () -> Unit) {
 
 /**
  * One own tag: star (normal groups), name, level (tap to change), note (tap to edit; not for
- * gender) and remove; a relationship shows its [partner].
+ * gender) and remove; a relationship shows its [partner], a looking-for entry its linked tags
+ * and end ([lookingFor]).
  */
 @Composable
 private fun MyTagRow(
     row: ProfileTag,
     kind: TagGroupKind?,
     partner: PartnerInfo?,
+    lookingFor: LookingForStatus?,
     canStarMore: Boolean,
     onAction: (AboutMeAction) -> Unit,
 ) {
@@ -219,6 +224,9 @@ private fun MyTagRow(
                     onClick = { onAction(AboutMeAction.OnLevelClick(tagId)) },
                     label = { Text(text = level.label()) },
                 )
+            }
+            if (kind == TagGroupKind.LOOKING_FOR) {
+                LookingForLines(row = row, status = lookingFor, onAction = onAction)
             }
             if (kind != TagGroupKind.GENDER) Text(
                 text = row.note ?: stringResource(Res.string.about_me_add_note),

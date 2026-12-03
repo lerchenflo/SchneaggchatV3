@@ -74,8 +74,8 @@ class OfflineFirstTagRepository(
         tagRemoteDataSource.getUserTags(userId).trackConnectivity()
             .map { response -> response.tags.map { it.toUserTag() } }
 
-    override suspend fun setOwnTags(tags: List<UserTag>): DataResult<List<UserTag>, DataError> {
-        val result = tagRemoteDataSource.setOwnTags(SetUserTagsRequest(tags.map { it.toDto() }))
+    override suspend fun setOwnTags(tags: List<UserTag>, renewTagIds: Set<String>): DataResult<List<UserTag>, DataError> {
+        val result = tagRemoteDataSource.setOwnTags(SetUserTagsRequest(tags.map { it.toDto(renew = it.tagId in renewTagIds) }))
             .trackConnectivity()
         if (result is DataResult.Error && result.error is DataError.Conflict) syncCatalog() // "Catalog outdated"
         return result.map { stored -> stored.map { it.toUserTag() } }

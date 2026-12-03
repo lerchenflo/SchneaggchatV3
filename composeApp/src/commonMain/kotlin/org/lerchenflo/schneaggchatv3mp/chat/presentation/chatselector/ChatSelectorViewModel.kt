@@ -82,6 +82,7 @@ import org.lerchenflo.schneaggchatv3mp.tags.domain.TagRepository
 import org.lerchenflo.schneaggchatv3mp.tags.domain.UserTag
 import org.lerchenflo.schneaggchatv3mp.tags.domain.tagFilterOptions
 import org.lerchenflo.schneaggchatv3mp.tags.domain.usersMatchingTagFilters
+import org.lerchenflo.schneaggchatv3mp.tags.domain.withoutExpired
 import org.lerchenflo.schneaggchatv3mp.tags.domain.tagFilterGroups
 import org.lerchenflo.schneaggchatv3mp.tags.domain.tagPickerContent
 import org.lerchenflo.schneaggchatv3mp.tags.domain.TagPickerContent
@@ -331,7 +332,8 @@ class ChatSelectorViewModel(
     private val _tagPickerInput = MutableStateFlow<TagPickerInput?>(null)
 
     private val friendsTags: StateFlow<Map<String, List<UserTag>>> = userRepository.getFriendsFlow("")
-        .map { friends -> friends.associate { it.id to it.tags } }
+        // Ended looking-for entries count for nobody (user, 2026-12-03)
+        .map { friends -> friends.associate { it.id to it.tags.withoutExpired(Clock.System.now().toEpochMilliseconds()) } }
         .stateIn(viewModelScope, SharingStarted.Eagerly, emptyMap())
 
     private val tagCatalog: StateFlow<List<Tag>> = tagRepository.getAllTagsFlow()

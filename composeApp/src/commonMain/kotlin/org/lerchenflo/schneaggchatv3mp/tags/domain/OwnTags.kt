@@ -61,6 +61,15 @@ data class OwnTags(
     fun withPartner(tagId: String, partnerId: String?): OwnTags =
         update(tagId) { it.copy(partnerId = partnerId) }
 
+    /** Links [linkedId] to the looking-for entry [tagId], or unlinks it; a link over the limit is refused. */
+    fun toggleLinkedTag(tagId: String, linkedId: String): OwnTags = update(tagId) { entry ->
+        when {
+            linkedId in entry.linkedTagIds -> entry.copy(linkedTagIds = entry.linkedTagIds - linkedId)
+            entry.linkedTagIds.size >= TagLimits.MAX_LINKED_TAGS -> entry
+            else -> entry.copy(linkedTagIds = entry.linkedTagIds + linkedId)
+        }
+    }
+
     private fun update(tagId: String, transform: (UserTag) -> UserTag): OwnTags =
         copy(list = list.map { if (it.tagId == tagId) transform(it) else it })
 

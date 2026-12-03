@@ -3,6 +3,7 @@ package org.lerchenflo.schneaggchatv3mp.tags.domain
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
+import kotlin.time.Clock
 import org.lerchenflo.schneaggchatv3mp.settings.domain.LanguageSetting
 import org.lerchenflo.schneaggchatv3mp.settings.domain.ProfilePicVisibility
 
@@ -18,6 +19,10 @@ data class ProfileTag(
     val favourite: Boolean,
     /** The viewer has this tag too. */
     val sharedWithViewer: Boolean,
+    /** A looking-for entry's linked tags (e.g. Skifahren, Weiblich), in the user's order. */
+    val linkedTags: List<Tag> = emptyList(),
+    /** When a looking-for entry ends (epoch millis), null for other tags. */
+    val expiresAt: Long? = null,
 )
 
 /**
@@ -54,13 +59,16 @@ fun List<UserTag>.toProfileTags(
             note = userTag.note,
             favourite = userTag.favourite,
             sharedWithViewer = userTag.tagId in viewerTagIds,
+            linkedTags = userTag.linkedTagIds.mapNotNull { catalog[it] },
+            expiresAt = userTag.expiresAt,
         )
     }.sortedByDescending { it.favourite } // Stable sort: the rest keeps the order they were added
 )
 
 /**
- * [userTags] resolved against the [catalog] and marked against the [viewerTags], again
- * whenever one of them changes (e.g. the catalog sync brings a tag the profile already has).
+ * [userTags] (someone else's) resolved against the [catalog] and marked against the [viewerTags],
+ * again whenever one of them changes (e.g. the catalog sync brings a tag the profile already has).
+ * Looking-for entries that ended are left out, as the server does.
  */
 fun profileTagsFlow(
     userTags: Flow<List<UserTag>>,
@@ -71,7 +79,8 @@ fun profileTagsFlow(
     viewerTags.map { tags -> tags.mapTo(HashSet()) { it.tagId } },
     catalog.map { entries -> entries.associateBy { it.id } },
 ) { tags, viewerTagIds, catalogById ->
-    tags.toProfileTags(catalog = catalogById, viewerTagIds = viewerTagIds)
+    tags.withoutExpired(Clock.System.now().toEpochMilliseconds())
+        .toProfileTags(catalog = catalogById, viewerTagIds = viewerTagIds)
 }
 
 /** The own tags of one group on "About me", with who sees that group (user, 2026-12-03). */

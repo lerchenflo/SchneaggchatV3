@@ -34,7 +34,7 @@ class FakeTagRepository : TagRepository {
 
     val savedOwnTags = CallLog<List<UserTag>>()
 
-    override suspend fun setOwnTags(tags: List<UserTag>): DataResult<List<UserTag>, DataError> {
+    override suspend fun setOwnTags(tags: List<UserTag>, renewTagIds: Set<String>): DataResult<List<UserTag>, DataError> {
         savedOwnTags.record(tags)
         return DataResult.Success(tags)
     }

@@ -1,6 +1,8 @@
 package org.lerchenflo.schneaggchatv3mp.tags.presentation.aboutme
 
 import org.lerchenflo.schneaggchatv3mp.tags.domain.Tag
+import org.lerchenflo.schneaggchatv3mp.tags.domain.TagLimits
+import org.lerchenflo.schneaggchatv3mp.tags.domain.LookingForStatus
 import org.lerchenflo.schneaggchatv3mp.tags.domain.TagLevel
 import org.lerchenflo.schneaggchatv3mp.tags.domain.TagPickerContent
 import org.lerchenflo.schneaggchatv3mp.tags.domain.OwnTags
@@ -18,6 +20,10 @@ data class AboutMeState(
     val dialog: AboutMeDialog? = null,
     /** The partner linked to the own relationship tag, null when there is none. */
     val partner: PartnerInfo? = null,
+    /** The picker for a looking-for entry's linked tags while it is open (instead of [picker]). */
+    val linkPicker: LinkPicker? = null,
+    /** Days left and "renew" per own looking-for entry (tag id), once the server gave it an end. */
+    val lookingFor: Map<String, LookingForStatus> = emptyMap(),
 ) {
     val canAddMore: Boolean get() = ownTags.canAddMore
     val canStarMore: Boolean get() = ownTags.canStarMore
@@ -26,16 +32,25 @@ data class AboutMeState(
 /** A linked partner: [mutual] once they link the user too (only then others see the name). */
 data class PartnerInfo(val userId: String, val name: String, val mutual: Boolean)
 
+/** The linked tags of the looking-for [entry]: [linked] in the user's order, [content] the picker. */
+data class LinkPicker(val entry: Tag, val linked: List<Tag>, val content: TagPickerContent) {
+    val canLinkMore: Boolean get() = linked.size < TagLimits.MAX_LINKED_TAGS
+}
+
 /** A friend offered as partner. */
 data class PartnerOption(val userId: String, val name: String)
 
 /** The one dialog the screen shows at a time, above the picker when that is open. */
 sealed interface AboutMeDialog {
 
-    /** Level (required when [needsLevel]: the group has levels), note and star for a picked [tag]. */
+    /**
+     * Level (required when [needsLevel]: the group has levels), note and star (only when
+     * [canStar]: normal groups) for a picked [tag].
+     */
     data class AddTag(
         val tag: Tag,
         val needsLevel: Boolean = true,
+        val canStar: Boolean = true,
         val level: TagLevel? = null,
         val note: String = "",
         val favourite: Boolean = false,
@@ -90,6 +105,16 @@ sealed interface AboutMeAction {
     data object OnPartnerPickClick : AboutMeAction
     data class OnPartnerSelect(val userId: String) : AboutMeAction
     data object OnPartnerUnlink : AboutMeAction
+
+    // Looking for: linked tags and renewing
+    /** Opens the linked-tags picker of the own looking-for entry [tagId]. */
+    data class OnLinkedTagsClick(val tagId: String) : AboutMeAction
+    data class OnLinkToggle(val tagId: String) : AboutMeAction
+    data class OnLinkQueryChange(val query: String) : AboutMeAction
+    data class OnLinkGroupSelect(val groupId: String?) : AboutMeAction
+    data object OnLinkPickerDismiss : AboutMeAction
+    /** 30 more days for the own looking-for entry [tagId]. */
+    data class OnRenewClick(val tagId: String) : AboutMeAction
 
     // Picker
     data object OnAddClick : AboutMeAction

@@ -11,6 +11,9 @@ object TagLimits {
     const val MAX_FAVOURITES = 10
     const val NOTE_MAX_LENGTH = 200
     const val NAME_MAX_LENGTH = 40
+
+    /** Most tags one looking-for entry may link. */
+    const val MAX_LINKED_TAGS = 5
 }
 
 /** How far a user is with a tag. Tags of a group with levels have exactly one, picked by the user. */

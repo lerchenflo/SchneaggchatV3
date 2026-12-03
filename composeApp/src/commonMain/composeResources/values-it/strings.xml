@@ -2662,6 +2662,18 @@
     <string name="tag_partner_unlink">Scollega</string>
     <string name="tag_partner_with">con %1$s</string>
     <string name="tag_partner_no_friends">Ancora nessun amico da collegare.</string>
+    <string name="tag_link_add">Collega tag, ad es. sci o femmina</string>
+    <string name="tag_link_title">%1$s: collega tag</string>
+    <string name="tag_link_info">Fino a %1$d tag. Chi ne cerca uno ti trova.</string>
+    <string name="tag_link_count">%1$d di %2$d collegati</string>
+    <string name="tag_link_full">È il massimo di %1$d. Tocca uno in alto per toglierlo.</string>
+    <string name="tag_link_suggestions">Suggerimenti</string>
+    <string name="tag_looking_for_expired">Scaduto: nessuno lo vede più</string>
+    <string name="tag_looking_for_renew">Rinnova</string>
+    <plurals name="tag_looking_for_days_left">
+        <item quantity="one">Visibile ancora per %d giorno</item>
+        <item quantity="other">Visibile ancora per %d giorni</item>
+    </plurals>
     <string name="tag_event_push">Eventi per i miei tag</string>
     <string name="tag_event_push_info">Una notifica quando qualcuno crea un evento pubblico per uno dei tuoi tag</string>
     <string name="about_me_title">Su di me</string>

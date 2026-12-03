@@ -41,6 +41,9 @@ import org.lerchenflo.schneaggchatv3mp.tags.domain.tagPickerContent
 import org.lerchenflo.schneaggchatv3mp.tags.domain.categoryOf
 import org.lerchenflo.schneaggchatv3mp.tags.domain.tagSuggestions
 import org.lerchenflo.schneaggchatv3mp.tags.domain.toProfileTags
+import org.lerchenflo.schneaggchatv3mp.tags.domain.linkableTagOptions
+import org.lerchenflo.schneaggchatv3mp.tags.domain.lookingForStatusAt
+import kotlin.time.Clock
 import org.lerchenflo.schneaggchatv3mp.settings.domain.LanguageSetting
 import org.lerchenflo.schneaggchatv3mp.utilities.device.LanguageService
 import org.lerchenflo.schneaggchatv3mp.utilities.ui.SnackbarManager
@@ -79,6 +82,9 @@ class AboutMeViewModel(
     /** One save at a time: the next one sends whatever the list is by then, so the last change wins. */
     private val saveLock = Mutex()
 
+    /** Looking-for entries to renew with the next save. */
+    private val pendingRenewIds = mutableSetOf<String>()
+
     init {
         viewModelScope.launch {
             language = languageService.getAppLanguage()
@@ -93,6 +99,7 @@ class AboutMeViewModel(
                 catalog = entries
                 refreshRows()
                 refreshPicker()
+                refreshLinkPicker()
             }
             .launchIn(viewModelScope)
         settingsRepository.getTagVisibilityFlow()
@@ -133,6 +140,18 @@ class AboutMeViewModel(
                 relationshipTag()?.let { tag -> change { it.withPartner(tag.tagId, action.userId) } }
             }
             AboutMeAction.OnPartnerUnlink -> relationshipTag()?.let { tag -> change { it.withPartner(tag.tagId, null) } }
+
+            is AboutMeAction.OnLinkedTagsClick -> openLinkPicker(action.tagId)
+            is AboutMeAction.OnLinkToggle -> state.value.linkPicker?.let { open ->
+                change { it.toggleLinkedTag(open.entry.id, action.tagId) }
+            }
+            is AboutMeAction.OnLinkQueryChange -> updateLinkPicker { it.copy(query = action.query) }
+            is AboutMeAction.OnLinkGroupSelect -> updateLinkPicker { it.copy(selectedGroupId = action.groupId) }
+            AboutMeAction.OnLinkPickerDismiss -> _state.update { it.copy(linkPicker = null) }
+            is AboutMeAction.OnRenewClick -> {
+                pendingRenewIds += action.tagId
+                viewModelScope.launch { saveLatest() }
+            }
             AboutMeAction.OnPickerDismiss -> _state.update { it.copy(picker = null) }
             is AboutMeAction.OnQueryChange -> updatePicker { it.copy(query = action.query) }
             is AboutMeAction.OnGroupSelect -> updatePicker { it.copy(selectedGroupId = action.groupId) }
@@ -215,13 +234,22 @@ class AboutMeViewModel(
     }
 
     /**
-     * A tag of a one-choice group replaces the group's tag; otherwise a new tag opens the add
-     * dialog over the picker and an own one its level (if it has one).
+     * A tag of a one-choice group replaces the group's tag; a looking-for entry is added at once
+     * and its linked tags open; otherwise a new tag opens the add dialog over the picker and an
+     * own one its level (if it has one).
      */
     private fun onPickerTagClick(tag: Tag) {
         val group = catalog.associateBy { it.id }.categoryOf(tag)
         if (group?.group?.selection == TagSelection.ONE) {
             selectOneChoice(group.id, tag.id)
+            return
+        }
+        if (group?.group?.kind == TagGroupKind.LOOKING_FOR) {
+            if (ownTag(tag.id) == null) {
+                if (!state.value.canAddMore) return
+                change { it.add(UserTag(tagId = tag.id, level = null, note = null, favourite = false)) }
+            }
+            openLinkPicker(tag.id)
             return
         }
         val own = ownTag(tag.id)
@@ -233,10 +261,10 @@ class AboutMeViewModel(
         _state.update { it.copy(dialog = dialog) }
     }
 
-    /** The add dialog, with the level step only when [tag]'s group has levels. */
+    /** The add dialog, with the level step only when [tag]'s group has levels, the star only in normal groups. */
     private fun addDialogFor(tag: Tag): AboutMeDialog.AddTag {
         val group = catalog.associateBy { it.id }.categoryOf(tag)?.group
-        return AboutMeDialog.AddTag(tag = tag, needsLevel = group?.levels ?: true)
+        return AboutMeDialog.AddTag(tag = tag, needsLevel = group?.levels ?: true, canStar = (group?.kind ?: TagGroupKind.NORMAL) == TagGroupKind.NORMAL)
     }
 
     private fun addPickedTag() {
@@ -249,9 +277,42 @@ class AboutMeViewModel(
                     tagId = dialog.tag.id,
                     level = dialog.level.takeIf { dialog.needsLevel },
                     note = dialog.note.trim().ifEmpty { null },
-                    favourite = dialog.favourite,
+                    favourite = dialog.favourite && dialog.canStar,
                 )
             )
+        }
+    }
+
+    // ---- looking for -------------------------------------------------------------------------
+
+    /**
+     * The linked-tags picker of the own looking-for entry [entryId]; it takes the add picker's
+     * place, so closing it leads straight back to the list.
+     */
+    private fun openLinkPicker(entryId: String) {
+        val entry = catalog.firstOrNull { it.id == entryId } ?: return
+        _state.update { it.copy(picker = null, linkPicker = LinkPicker(entry = entry, linked = emptyList(), content = TagPickerContent())) }
+        refreshLinkPicker()
+    }
+
+    private fun updateLinkPicker(transform: (TagPickerContent) -> TagPickerContent) {
+        _state.update { state -> state.copy(linkPicker = state.linkPicker?.let { it.copy(content = transform(it.content)) }) }
+        refreshLinkPicker()
+    }
+
+    /** Suggestions: the own tags and the genders ("Sportpartner · Weiblich"). Closes when the entry is gone. */
+    private fun refreshLinkPicker() {
+        _state.update { state ->
+            val open = state.linkPicker ?: return@update state
+            val entry = state.ownTags.list.firstOrNull { it.tagId == open.entry.id } ?: return@update state.copy(linkPicker = null)
+            val byId = catalog.associateBy { it.id }
+            val genderIds = catalog.filter { !it.isCategory && byId.categoryOf(it)?.group?.kind == TagGroupKind.GENDER }.map { it.id }
+            val options = linkableTagOptions(catalog, entry.linkedTagIds, language)
+            val content = tagPickerContent(
+                options, catalog, language, open.content.query, open.content.selectedGroupId,
+                quickPickIds = state.ownTags.ids + genderIds,
+            )
+            state.copy(linkPicker = open.copy(linked = entry.linkedTagIds.mapNotNull { byId[it] }, content = content))
         }
     }
 
@@ -327,32 +388,42 @@ class AboutMeViewModel(
 
     private fun change(transform: (OwnTags) -> OwnTags) {
         _state.update { it.copy(ownTags = transform(it.ownTags)) }
-        refreshRows()
-        refreshPicker()
+        refreshAll()
         viewModelScope.launch { saveLatest() }
     }
 
     private suspend fun saveLatest() = saveLock.withLock {
         val toSave = state.value.ownTags
-        if (toSave == lastSaved) return@withLock
-        tagRepository.setOwnTags(toSave.list).reportErrorTo(errorChannel)
+        val renewIds = pendingRenewIds.toSet()
+        if (toSave == lastSaved && renewIds.isEmpty()) return@withLock
+        tagRepository.setOwnTags(toSave.list, renewIds).reportErrorTo(errorChannel)
             .onSuccess { stored ->
                 lastSaved = OwnTags(stored)
-                // Take the server's copy (trimmed notes) unless the user changed something meanwhile
+                // Take the server's copy (trimmed notes, new ends) unless the user changed something meanwhile
                 if (state.value.ownTags == toSave) _state.update { it.copy(ownTags = lastSaved) }
             }
             .onError { _state.update { it.copy(ownTags = lastSaved) } }
+        pendingRenewIds -= renewIds
+        refreshAll()
+    }
+
+    private fun refreshAll() {
         refreshRows()
         refreshPicker()
+        refreshLinkPicker()
     }
 
     // ---- state helpers -----------------------------------------------------------------------
 
     private fun refreshRows() {
         val catalogById = catalog.associateBy { it.id }
+        val now = Clock.System.now().toEpochMilliseconds()
         _state.update { state ->
             val tags = state.ownTags.list.toProfileTags(catalogById, viewerTagIds = emptySet()).all
-            state.copy(sections = tags.toSections(visibilityByGroup, language))
+            state.copy(
+                sections = tags.toSections(visibilityByGroup, language),
+                lookingFor = state.ownTags.list.mapNotNull { own -> own.lookingForStatusAt(now)?.let { own.tagId to it } }.toMap(),
+            )
         }
         _state.update { it.copy(partner = partnerInfo()) }
     }
