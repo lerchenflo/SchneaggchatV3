@@ -58,13 +58,11 @@ import schneaggchatv3mp.composeapp.generated.resources.unknown_user_request_rece
 import schneaggchatv3mp.composeapp.generated.resources.unknown_user_request_sent
 import schneaggchatv3mp.composeapp.generated.resources.user_popup_info
 import schneaggchatv3mp.composeapp.generated.resources.user_popup_message
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import org.lerchenflo.schneaggchatv3mp.sharedUi.badges.TagBadge
-import org.lerchenflo.schneaggchatv3mp.sharedUi.badges.MoreTagsBadge
+import org.lerchenflo.schneaggchatv3mp.sharedUi.badges.ProfileTagBadges
+import org.lerchenflo.schneaggchatv3mp.sharedUi.badges.ProfileTagSections
 
 /** Share of the avatar the placeholder figure stays away from each edge. */
 private const val PLACEHOLDER_INSET = 0.15f
@@ -118,7 +116,7 @@ fun UserPopup(
             )
         }
 
-        if (state.visibleTags.isNotEmpty()) {
+        if (state.tags.all.isNotEmpty()) {
             Spacer(modifier = Modifier.height(12.dp))
             UserPopupTags(state = state, onAction = onAction)
         }
@@ -145,29 +143,27 @@ fun UserPopup(
     }
 }
 
-/** The user's tag badges: the short list with "+N", or all of them (scrolling) once that was tapped. */
-@OptIn(ExperimentalLayoutApi::class)
+/**
+ * The user's tags like in the chat details: in common on top, then the short row with "+N", or
+ * every tag by group (scrolling) once that was tapped.
+ */
 @Composable
 private fun UserPopupTags(
     state: UserPopupState,
     onAction: (UserPopupAction) -> Unit,
 ) {
-    FlowRow(
-        modifier = Modifier
-            .fillMaxWidth()
-            .heightIn(max = 240.dp)
-            .verticalScroll(rememberScrollState()),
-        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
-        verticalArrangement = Arrangement.spacedBy(8.dp)
-    ) {
-        state.visibleTags.forEach { TagBadge(profileTag = it) }
-        if (state.hiddenTagCount > 0) {
-            MoreTagsBadge(
-                moreCount = state.hiddenTagCount,
-                totalCount = state.tags.all.size,
-                onClick = { onAction(UserPopupAction.OnShowAllTagsClick) }
-            )
-        }
+    val scrolling = Modifier
+        .fillMaxWidth()
+        .heightIn(max = 240.dp)
+        .verticalScroll(rememberScrollState())
+    if (state.showAllTags) {
+        ProfileTagSections(tags = state.tags, modifier = scrolling)
+    } else {
+        ProfileTagBadges(
+            tags = state.tags,
+            onShowAllClick = { onAction(UserPopupAction.OnShowAllTagsClick) },
+            modifier = scrolling,
+        )
     }
 }
 

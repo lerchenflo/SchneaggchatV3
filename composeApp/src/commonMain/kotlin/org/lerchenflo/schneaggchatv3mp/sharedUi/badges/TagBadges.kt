@@ -6,6 +6,10 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRowScope
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -14,7 +18,10 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Notes
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.Interests
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
@@ -26,6 +33,7 @@ import androidx.compose.material3.TooltipBox
 import androidx.compose.material3.TooltipDefaults
 import androidx.compose.material3.rememberTooltipState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -42,8 +50,20 @@ import org.lerchenflo.schneaggchatv3mp.tags.domain.Tag
 import org.lerchenflo.schneaggchatv3mp.tags.domain.TagLevel
 import org.lerchenflo.schneaggchatv3mp.tags.domain.TagNames
 import org.lerchenflo.schneaggchatv3mp.tags.domain.ProfileTag
+import org.lerchenflo.schneaggchatv3mp.tags.domain.ProfileTagList
+import org.lerchenflo.schneaggchatv3mp.tags.domain.ProfileTags
+import org.lerchenflo.schneaggchatv3mp.tags.domain.TagGroupKind
+import org.lerchenflo.schneaggchatv3mp.tags.domain.TagGroupRules
+import org.lerchenflo.schneaggchatv3mp.tags.domain.TagSelection
+import org.lerchenflo.schneaggchatv3mp.tags.domain.isInCommon
+import org.lerchenflo.schneaggchatv3mp.tags.domain.isLookingFor
+import org.lerchenflo.schneaggchatv3mp.tags.domain.isRelationship
+import org.lerchenflo.schneaggchatv3mp.tags.domain.toList
+import org.lerchenflo.schneaggchatv3mp.settings.domain.ProfilePicVisibility
 import org.lerchenflo.schneaggchatv3mp.sharedUi.text.currentAppLanguage
 import schneaggchatv3mp.composeapp.generated.resources.Res
+import schneaggchatv3mp.composeapp.generated.resources.tag_badge_looking_for
+import schneaggchatv3mp.composeapp.generated.resources.tag_badges_in_common
 import schneaggchatv3mp.composeapp.generated.resources.tag_badges_show_all
 import schneaggchatv3mp.composeapp.generated.resources.tag_has_note
 import schneaggchatv3mp.composeapp.generated.resources.tag_level_advanced
@@ -66,19 +86,34 @@ fun TagLevel.label(): String = stringResource(
 )
 
 /**
- * One tag as a two-part badge: name | level, looking-for entry | linked tags, or group | name in a
- * group without levels (e.g. "Beziehung | Vergeben"). A starred tag has a star, a tag the viewer has too is green. A note shows as a small icon; tapping the badge opens it in a tooltip, so the row
- * stays short.
+ * One tag as a badge (user, 2026-12-03): name | level, "Sucht Sportpartner | Klettern, Bouldern"
+ * in yellow for a looking-for entry, group | name in a fixed group ("Beziehung | Vergeben"), only
+ * the name for a tag without a level ("Kaffee"). One tag in common is green with a check, the
+ * relationship pink with a heart, a starred one has a star. [compact] (the short row) names only the first linked tags of a
+ * looking-for entry, "+N" for the rest. A note shows as a small icon; tapping the badge opens it
+ * in a tooltip, so the row stays short.
  */
 @Composable
 fun TagBadge(
     profileTag: ProfileTag,
     modifier: Modifier = Modifier,
+    compact: Boolean = false,
 ) {
     val name = profileTag.tag.names.nameFor(currentAppLanguage())
-    val (label, value) = profileTag.badgeTexts()
-    val icon = if (profileTag.favourite) Icons.Default.Star else Icons.Default.Interests
-    val valueColor = if (profileTag.sharedWithViewer) BadgeColor.GREEN else BadgeColor.SKY
+    val (label, value) = profileTag.badgeTexts(compact)
+    val icon = when {
+        profileTag.isInCommon -> Icons.Default.Check
+        profileTag.isRelationship -> Icons.Default.Favorite
+        profileTag.isLookingFor -> Icons.Default.Search
+        profileTag.favourite -> Icons.Default.Star
+        else -> Icons.Default.Interests
+    }
+    val valueColor = when {
+        profileTag.isLookingFor -> BadgeColor.AMBER
+        profileTag.isRelationship -> BadgeColor.PINK
+        profileTag.isInCommon -> BadgeColor.GREEN
+        else -> BadgeColor.SKY
+    }
     val note = profileTag.note
 
     if (note == null) {
@@ -151,10 +186,110 @@ fun MoreTagsBadge(
     }
 }
 
+/**
+ * A profile's tags in the short form (chat details, user popup; user, 2026-12-03), each block
+ * centered with room between them: the ones in common on top, then the [facts] (e.g. the
+ * birthday) with the relationship in their own row, then the looking-for entries, the starred
+ * tags, the rest and "+N" ([onShowAllClick]). Pass [facts] only when it shows something.
+ */
+@Composable
+fun ProfileTagBadges(
+    tags: ProfileTags,
+    onShowAllClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    facts: (@Composable FlowRowScope.() -> Unit)? = null,
+) {
+    val relationship = tags.relationship
+    val blocks = buildList<@Composable () -> Unit> {
+        if (tags.shownShared.isNotEmpty()) add {
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Text(
+                    text = stringResource(Res.string.tag_badges_in_common),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Spacer(modifier = Modifier.height(6.dp))
+                CenteredBadgeRow { tags.shownShared.forEach { TagBadge(profileTag = it) } }
+            }
+        }
+        if (facts != null || relationship != null) add {
+            CenteredBadgeRow {
+                facts?.invoke(this)
+                relationship?.let { TagBadge(profileTag = it) }
+            }
+        }
+        if (tags.shownOthers.isNotEmpty() || tags.moreCount > 0) add {
+            CenteredBadgeRow {
+                tags.shownOthers.forEach { TagBadge(profileTag = it, compact = true) }
+                if (tags.moreCount > 0) {
+                    MoreTagsBadge(moreCount = tags.moreCount, totalCount = tags.all.size, onClick = onShowAllClick)
+                }
+            }
+        }
+    }
+    Column(
+        modifier = modifier,
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(BLOCK_SPACING),
+    ) {
+        blocks.forEach { it() }
+    }
+}
+
+/** Room between the blocks of [ProfileTagBadges], more than between two badge lines (8 dp). */
+private val BLOCK_SPACING = 24.dp
+
+@Composable
+private fun CenteredBadgeRow(content: @Composable FlowRowScope.() -> Unit) {
+    FlowRow(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+        content = content,
+    )
+}
+
+/**
+ * Every tag of a profile: the ones in common first, then one section per group with its name
+ * (fixed groups first, then A-Z). Used by [TagListSheet] and the user popup's full list.
+ */
+@Composable
+fun ProfileTagSections(
+    tags: ProfileTags,
+    modifier: Modifier = Modifier,
+) {
+    val language = currentAppLanguage()
+    val list: ProfileTagList = remember(tags, language) { tags.toList(language) }
+    Column(modifier = modifier) {
+        if (list.shared.isNotEmpty()) {
+            TagSection(title = stringResource(Res.string.tag_badges_in_common), tags = list.shared)
+        }
+        list.groups.forEach { group ->
+            TagSection(title = group.group.names.nameFor(language), tags = group.tags)
+        }
+    }
+}
+
+@Composable
+private fun TagSection(title: String, tags: List<ProfileTag>) {
+    Text(
+        text = title,
+        style = MaterialTheme.typography.titleSmall,
+        color = MaterialTheme.colorScheme.primary,
+        modifier = Modifier.padding(top = 16.dp, bottom = 8.dp)
+    )
+    FlowRow(
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        tags.forEach { TagBadge(profileTag = it) }
+    }
+}
+
 /** Every tag of a profile in a bottom sheet, opened from [MoreTagsBadge]. */
 @Composable
 fun TagListSheet(
-    tags: List<ProfileTag>,
+    tags: ProfileTags,
     onDismiss: () -> Unit,
 ) {
     ModalBottomSheet(onDismissRequest = onDismiss) {
@@ -163,58 +298,65 @@ fun TagListSheet(
             style = MaterialTheme.typography.titleMedium,
             modifier = Modifier.padding(horizontal = 16.dp)
         )
-        FlowRow(
+        ProfileTagSections(
+            tags = tags,
             modifier = Modifier
                 .fillMaxWidth()
                 .verticalScroll(rememberScrollState())
-                .padding(16.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            tags.forEach { TagBadge(profileTag = it) }
-        }
+                .padding(start = 16.dp, end = 16.dp, bottom = 24.dp)
+        )
     }
 }
 
+/** Linked tags named in the short row of a looking-for entry; the rest shows as "+N". */
+private const val COMPACT_LINKED_TAGS = 2
+
 /**
- * Left and right text of a [TagBadge]: tag and level, a looking-for entry and its linked tags, or
- * group and tag otherwise.
+ * Left and right text of a [TagBadge]; an empty right text gives a single-part badge.
  */
 @Composable
-private fun ProfileTag.badgeTexts(): Pair<String, String> {
+private fun ProfileTag.badgeTexts(compact: Boolean): Pair<String, String> {
     val language = currentAppLanguage()
     val name = tag.names.nameFor(language)
     return when {
+        isLookingFor -> {
+            val linked = linkedTags.map { it.names.nameFor(language) }
+            val shown = if (compact) linked.take(COMPACT_LINKED_TAGS) else linked
+            val rest = linked.size - shown.size
+            stringResource(Res.string.tag_badge_looking_for, name) to
+                (shown.joinToString(", ") + if (rest > 0) " +$rest" else "")
+        }
         level != null -> name to level.label()
-        // A looking-for entry with what it is about: "Sportpartner | Skifahren, Weiblich"
-        linkedTags.isNotEmpty() -> name to linkedTags.joinToString(", ") { it.names.nameFor(language) }
-        group != null -> group.names.nameFor(language) to name
-        else -> name to ""
+        group?.group?.kind == TagGroupKind.NORMAL || group == null -> name to ""
+        else -> (group?.names?.nameFor(language) ?: name) to name // Relationship, gender: "Beziehung | Vergeben"
     }
 }
 
 @Preview(showBackground = true)
 @Composable
 private fun TagBadgesPreview() {
-    fun profileTag(name: String, level: TagLevel, note: String? = null, favourite: Boolean = false, shared: Boolean = false) =
-        ProfileTag(
-            tag = Tag(id = name, parentId = "sport", names = TagNames(name, null, null, null), group = null),
-            group = null,
-            level = level,
-            note = note,
-            favourite = favourite,
-            sharedWithViewer = shared,
+    fun group(id: String, kind: TagGroupKind) = Tag(
+        id = id, parentId = null, names = TagNames(id, null, null, null),
+        group = TagGroupRules(kind, TagSelection.MANY, levels = kind == TagGroupKind.NORMAL, userCreatable = false,
+            defaultVisibility = ProfilePicVisibility.PUBLIC, forProfile = true, forEvents = false),
+    )
+    val sport = group("Sport", TagGroupKind.NORMAL)
+    fun tag(name: String) = Tag(id = name, parentId = sport.id, names = TagNames(name, null, null, null), group = null)
+    fun profileTag(name: String, level: TagLevel?, note: String? = null, favourite: Boolean = false, shared: Boolean = false) =
+        ProfileTag(tag = tag(name), group = sport, level = level, note = note, favourite = favourite, sharedWithViewer = shared)
+    val tags = ProfileTags(
+        all = listOf(
+            profileTag("Climbing", TagLevel.BEGINNER, shared = true),
+            ProfileTag(
+                tag = tag("Sports partner"), group = group("Looking for", TagGroupKind.LOOKING_FOR), level = null, note = null,
+                favourite = false, sharedWithViewer = false, linkedTags = listOf(tag("Climbing"), tag("Bouldering"), tag("Hiking")),
+            ),
+            profileTag("Motorcycling", TagLevel.ADVANCED, note = "only supermoto", favourite = true),
+            profileTag("Skiing", TagLevel.PRO),
+            profileTag("Coffee", null),
         )
+    )
     SchneaggchatTheme {
-        FlowRow(
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-            modifier = Modifier.padding(16.dp)
-        ) {
-            TagBadge(profileTag("Motorcycling", TagLevel.BEGINNER, note = "only supermoto", favourite = true, shared = true))
-            TagBadge(profileTag("Skiing", TagLevel.PRO))
-            TagBadge(profileTag("Chess", TagLevel.WANTS_TO_LEARN))
-            MoreTagsBadge(moreCount = 4, totalCount = 11, onClick = {})
-        }
+        ProfileTagBadges(tags = tags, onShowAllClick = {}, modifier = Modifier.padding(16.dp))
     }
 }

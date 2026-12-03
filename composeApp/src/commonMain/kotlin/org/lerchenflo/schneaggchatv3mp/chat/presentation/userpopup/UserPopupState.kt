@@ -3,7 +3,6 @@ package org.lerchenflo.schneaggchatv3mp.chat.presentation.userpopup
 import org.lerchenflo.schneaggchatv3mp.chat.domain.FriendRequestState
 import org.lerchenflo.schneaggchatv3mp.chat.domain.UserIdentityName
 import org.lerchenflo.schneaggchatv3mp.tags.domain.ProfileTags
-import org.lerchenflo.schneaggchatv3mp.tags.domain.ProfileTag
 
 data class UserPopupState(
     /** Resolved through the one name path; "Unknown user" until it is known. */
@@ -22,12 +21,9 @@ data class UserPopupState(
     val phoneNumber: String? = null,
     /** Empty for the own user, while loading, or when hidden by the user's privacy setting. */
     val tags: ProfileTags = ProfileTags(),
-    /** "+N" was tapped: every tag shows inside the popup instead of the short list. */
+    /** "+N" was tapped: every tag shows inside the popup (by group) instead of the short list. */
     val showAllTags: Boolean = false,
-) {
-    val visibleTags: List<ProfileTag> get() = if (showAllTags) tags.all else tags.shown
-    val hiddenTagCount: Int get() = if (showAllTags) 0 else tags.moreCount
-}
+)
 
 sealed interface UserPopupAction {
     /** Sends a request, or accepts the one the other user sent - the same call. */

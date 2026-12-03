@@ -1,15 +1,11 @@
 package org.lerchenflo.schneaggchatv3mp.chat.presentation.chatdetails
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Cake
 import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import org.jetbrains.compose.resources.stringResource
@@ -28,16 +24,14 @@ import schneaggchatv3mp.composeapp.generated.resources.group_expires_at
 import schneaggchatv3mp.composeapp.generated.resources.group_timer_label
 import kotlin.time.Clock
 import org.lerchenflo.schneaggchatv3mp.tags.domain.ProfileTags
-import org.lerchenflo.schneaggchatv3mp.sharedUi.badges.TagBadge
-import org.lerchenflo.schneaggchatv3mp.sharedUi.badges.MoreTagsBadge
+import org.lerchenflo.schneaggchatv3mp.sharedUi.badges.ProfileTagBadges
 
 /**
  * The facts of a chat as small two-part badges (label | value, like the badges of a GitHub readme)
- * in one centered row under the profile picture, wrapping onto more lines: the group's delete
- * timer, the friend's birthday and the user's tags (the shown ones, then "+N" for the full
- * list). Nothing is drawn while there is nothing to show.
+ * under the profile picture: the user's tags in common in their own section on top, then one
+ * centered row with the group's delete timer, the friend's birthday and the other tags, then "+N"
+ * for the full list (user, 2026-12-03). Nothing is drawn while there is nothing to show.
  */
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun ChatDetailsBadgeRow(
     groupExpiresAt: Long?,
@@ -50,26 +44,17 @@ fun ChatDetailsBadgeRow(
 ) {
     if (groupExpiresAt == null && birthDate == null && tags.all.isEmpty()) return
 
-    FlowRow(
+    ProfileTagBadges(
+        tags = tags,
+        onShowAllClick = onShowAllTagsClick,
         modifier = modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
-        verticalArrangement = Arrangement.spacedBy(8.dp)
-    ) {
-        groupExpiresAt?.let { GroupTimerBadge(expiresAt = it, modifier = timerModifier) }
-
-        birthDate?.let { BirthdayBadge(birthDate = it, onClick = onBirthdayClick) }
-
-        tags.shown.forEach { TagBadge(profileTag = it) }
-
-        if (tags.moreCount > 0) {
-            MoreTagsBadge(
-                moreCount = tags.moreCount,
-                totalCount = tags.all.size,
-                onClick = onShowAllTagsClick
-            )
-        }
-
-    }
+        facts = if (groupExpiresAt == null && birthDate == null) null else {
+            {
+                groupExpiresAt?.let { GroupTimerBadge(expiresAt = it, modifier = timerModifier) }
+                birthDate?.let { BirthdayBadge(birthDate = it, onClick = onBirthdayClick) }
+            }
+        },
+    )
 }
 
 /**
@@ -99,7 +84,7 @@ private fun GroupTimerBadge(
     )
 }
 
-/** A friend's birthday ([birthDate] in ISO 8601), highlighted on the day itself. */
+/** A friend's birthday ([birthDate] in ISO 8601), coral on the day itself. */
 @Composable
 private fun BirthdayBadge(
     birthDate: String,
@@ -112,7 +97,9 @@ private fun BirthdayBadge(
         icon = Icons.Default.Cake,
         label = stringResource(Res.string.birthday_label),
         value = if (isToday) "$date 🎂" else date,
-        valueColor = if (isToday) BadgeColor.PINK else BadgeColor.SKY,
+        // Its own color, apart from the tag levels (sky), the tags in common (green) and the
+        // relationship (pink) next to it
+        valueColor = if (isToday) BadgeColor.CORAL else BadgeColor.VIOLET,
         onClick = onClick
     )
 }

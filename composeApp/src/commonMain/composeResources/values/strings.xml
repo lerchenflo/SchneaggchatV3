@@ -2652,6 +2652,8 @@
     <string name="tag_has_note">Has a note</string>
     <string name="tag_badges_show_all">Show all %1$d tags</string>
     <string name="tag_list_title">Tags</string>
+    <string name="tag_badges_in_common">In common</string>
+    <string name="tag_badge_looking_for">Looking for %1$s</string>
     <string name="tag_removed">“%1$s” removed</string>
     <string name="chat_tag_filter">Tag</string>
     <string name="chat_tag_filter_title">Filter by tag</string>

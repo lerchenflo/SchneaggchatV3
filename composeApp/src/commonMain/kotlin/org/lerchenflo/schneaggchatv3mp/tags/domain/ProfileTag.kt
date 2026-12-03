@@ -25,21 +25,69 @@ data class ProfileTag(
     val expiresAt: Long? = null,
 )
 
+/** True for an entry of the "looking for" group ("Sucht Sportpartner"). */
+val ProfileTag.isLookingFor: Boolean get() = group?.group?.kind == TagGroupKind.LOOKING_FOR
+
 /**
- * The tags of one profile in showing order: starred ones first, the rest in the order they
- * were added. [shown] is the short list for a badge row (user, 2026-11-29: starred first, then a
- * few, then "+N"), [moreCount] how many only the full list shows.
+ * The viewer has this tag too, in a normal group (hobbies, languages ...): shown in "in common".
+ * Looking-for entries and the fixed groups (relationship, gender) never count as common.
+ */
+val ProfileTag.isInCommon: Boolean get() = sharedWithViewer && group?.group?.kind == TagGroupKind.NORMAL
+
+/** True for the relationship entry ("Single", "Vergeben"). */
+val ProfileTag.isRelationship: Boolean get() = group?.group?.kind == TagGroupKind.RELATIONSHIP
+
+/**
+ * The tags of one profile as someone else sees them (user, 2026-12-03): the ones in common in
+ * their own section on top, below them one row with the [relationship] next to the birthday, the
+ * looking-for entries (at most [LOOKING_FOR_LIMIT] there), then the starred ones, then the rest,
+ * and "+N" for the full list. [all] is starred first, the rest in the order they were added.
  */
 data class ProfileTags(
     val all: List<ProfileTag> = emptyList(),
 ) {
-    val shown: List<ProfileTag> get() = all.take(SHOWN_LIMIT)
-    val moreCount: Int get() = all.size - shown.size
+    val shared: List<ProfileTag> get() = all.filter { it.isInCommon }
+    val shownShared: List<ProfileTag> get() = shared.take(SHARED_LIMIT)
+
+    val relationship: ProfileTag? get() = all.firstOrNull { it.isRelationship }
+
+    val shownOthers: List<ProfileTag>
+        get() {
+            val others = all.filterNot { it.isInCommon || it.isRelationship }
+            val lookingFor = others.filter { it.isLookingFor }.take(LOOKING_FOR_LIMIT)
+            return (lookingFor + others.filterNot { it.isLookingFor }).take(SHOWN_LIMIT)
+        }
+
+    /** How many only the full list shows. */
+    val moreCount: Int get() = all.size - shownShared.size - shownOthers.size - (if (relationship != null) 1 else 0)
 
     companion object {
+        const val SHARED_LIMIT = 6
         const val SHOWN_LIMIT = 8
+        const val LOOKING_FOR_LIMIT = 3
     }
 }
+
+/** One group of a profile's tags, e.g. "Sprachen: Englisch, Italienisch". */
+data class ProfileTagGroup(
+    val group: Tag,
+    val tags: List<ProfileTag>,
+)
+
+/** The full list of a profile's tags: the ones in common first, then the rest by group. */
+data class ProfileTagList(
+    val shared: List<ProfileTag>,
+    val groups: List<ProfileTagGroup>,
+)
+
+/**
+ * The full list for the "+N" sheet: [ProfileTags.shared] on top, every other tag under its group
+ * (fixed groups first, then A-Z by the shown name in [language], like "About me").
+ */
+fun ProfileTags.toList(language: LanguageSetting): ProfileTagList = ProfileTagList(
+    shared = shared,
+    groups = all.filterNot { it.isInCommon }.byGroup(language).map { (group, tags) -> ProfileTagGroup(group, tags) },
+)
 
 /**
  * Resolves a profile's tags against the [catalog] (id to entry) for showing them. Tags the
@@ -98,15 +146,23 @@ data class ProfileTagSection(
 fun List<ProfileTag>.toSections(
     visibilityByGroup: Map<String, ProfilePicVisibility>,
     language: LanguageSetting,
-): List<ProfileTagSection> =
-    groupBy { it.group }
-        .mapNotNull { (group, tags) ->
-            val rules = group?.group ?: return@mapNotNull null // A tag whose group isn't synced yet
-            ProfileTagSection(group = group, visibility = visibilityByGroup[group.id] ?: rules.defaultVisibility, tags = tags)
-        }
+): List<ProfileTagSection> = byGroup(language).mapNotNull { (group, tags) ->
+    val rules = group.group ?: return@mapNotNull null
+    ProfileTagSection(group = group, visibility = visibilityByGroup[group.id] ?: rules.defaultVisibility, tags = tags)
+}
+
+/**
+ * These tags by their group: the fixed groups first (looking for, relationship, gender), then the
+ * others A-Z by the shown name in [language]; within a group the tags keep their order. Tags whose
+ * group isn't synced yet are left out.
+ */
+private fun List<ProfileTag>.byGroup(language: LanguageSetting): List<Pair<Tag, List<ProfileTag>>> =
+    mapNotNull { tag -> tag.group?.takeIf { it.group != null }?.let { group -> group to tag } }
+        .groupBy(keySelector = { it.first }, valueTransform = { it.second })
+        .toList()
         .sortedWith(
-            compareBy<ProfileTagSection> { SECTION_ORDER.indexOf(it.group.group?.kind) }
-                .thenBy { it.group.names.nameFor(language).lowercase() }
+            compareBy<Pair<Tag, List<ProfileTag>>> { SECTION_ORDER.indexOf(it.first.group?.kind) }
+                .thenBy { it.first.names.nameFor(language).lowercase() }
         )
 
 private val SECTION_ORDER = listOf(TagGroupKind.LOOKING_FOR, TagGroupKind.RELATIONSHIP, TagGroupKind.GENDER, TagGroupKind.NORMAL)

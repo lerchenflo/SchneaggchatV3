@@ -2646,6 +2646,8 @@
     <string name="tag_has_note">Ha una nota</string>
     <string name="tag_badges_show_all">Mostra tutti i %1$d tag</string>
     <string name="tag_list_title">Tag</string>
+    <string name="tag_badges_in_common">In comune</string>
+    <string name="tag_badge_looking_for">Cerca %1$s</string>
     <string name="tag_removed">“%1$s” rimosso</string>
     <string name="chat_tag_filter">Tag</string>
     <string name="chat_tag_filter_title">Filtra per tag</string>

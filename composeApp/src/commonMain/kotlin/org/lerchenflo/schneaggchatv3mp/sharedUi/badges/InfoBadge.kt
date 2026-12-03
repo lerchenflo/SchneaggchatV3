@@ -44,7 +44,8 @@ enum class BadgeColor(val container: Color, val content: Color) {
 private val BadgeInk = Color(0xFF121212)
 
 /**
- * Two-part pill: icon and [label] on the neutral left part, [value] on the colored right part.
+ * Two-part pill: icon and [label] on the neutral left part, [value] on the colored right part;
+ * an empty [value] leaves only the left part (e.g. a tag without a level: "Kaffee").
  * [trailingIcon] sits after the label (e.g. "has a note"). Without [onClick] the pill is not
  * clickable. The pill is drawn small; Compose still gives a clickable one the minimum touch
  * target (48 dp).
@@ -96,7 +97,7 @@ fun InfoBadge(
             }
         }
 
-        Box(
+        if (value.isNotEmpty()) Box(
             modifier = Modifier
                 .fillMaxHeight()
                 .background(valueColor.container)
