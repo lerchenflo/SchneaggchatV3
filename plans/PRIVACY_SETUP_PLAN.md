@@ -4,7 +4,7 @@ Written 2026-11-26. Client only (`SchneaggchatV3`); no server change (every card
 
 Paths: `C/` = `composeApp/src/commonMain/kotlin/org/lerchenflo/schneaggchatv3mp/`.
 
-**Status:** plan only. Waiting for the notification areas feature (not built yet); build this together with or after it (user, 2026-11-26).
+**Status:** plan only, all questions answered (user, 2026-12-03). Waits for the location-based notifications, built first (user, 2026-12-03). Ships in the release bundle (tags, chat-based, location notifications, extended onboarding; see `plans/Todo.md` "Release bundle"). Built now with a tags card and a hidden notification areas card that the location notifications feature fills later (user, 2026-12-03).
 
 ---
 
@@ -26,6 +26,9 @@ Sign-up stays as small as it is today (username, email, birthday, profile pictur
 | D6 | Onboarding tour: a tag-based step (own tag) on the settings card, shown once to users who have not seen it when the settings screen opens; also in the full tour. |
 | D7 | Flow has an intro card (what comes, privacy first) and a finish card ("All set" + finish button). |
 | D8 | Own ViewModel for the setup. |
+| D9 | Tags card ("Über mich"): short text + "Tag hinzufügen" opening the same tag picker as the About me screen; added tags show on the card; stays in the setup (user, 2026-12-03). |
+| D10 | Notification areas card: built with a placeholder, no networking, hidden from users until the location notifications feature fills it (user, 2026-12-03). |
+| D11 | Answers to Q1-Q7 (user, 2026-12-03): seen version per device (Q1); "Reset onboarding" also clears it (Q2); cards added since the last visit get a "New" chip, the flow still starts at the beginning (Q3); per-friend location switches are saved when leaving the card, the global switch right away (Q4); desktop hides the notifications card and the gallery card (Q5, Q7); profile picture card only sets the visibility (Q6). Photo permission: as today (asked on the first save). |
 
 ---
 
@@ -33,7 +36,7 @@ Sign-up stays as small as it is today (username, email, birthday, profile pictur
 
 ### 3.1 Domain (`C/settings/domain/`)
 
-- `PrivacySetupCard` enum: `INTRO`, `LOCATION_SHARING`, `MAP_SIGHTING_PUSH`, `PROFILE_PIC_VISIBILITY`, `NOTIFICATIONS`, `SAVE_RECEIVED_IMAGES`, `FINISH` (later `NOTIFICATION_AREAS` as the first step). The order of the enum is the order of the cards.
+- `PrivacySetupCard` enum: `INTRO`, `TAGS`, `NOTIFICATION_AREAS` (hidden, D10), `LOCATION_SHARING`, `MAP_SIGHTING_PUSH`, `PROFILE_PIC_VISIBILITY`, `NOTIFICATIONS` (mobile only), `SAVE_RECEIVED_IMAGES` (mobile only), `FINISH`. The order of the enum is the order of the cards.
 - `PrivacySetupRevision(version: String, addedCards: Set<PrivacySetupCard>)` and the hardcoded list `PRIVACY_SETUP_REVISIONS` (first entry: the version this ships in, all setting cards). Adding a card later = append an entry with the new version.
 - `isPrivacySetupHighlighted(seenVersion: String?): Boolean` = `seenVersion != PRIVACY_SETUP_REVISIONS.last().version`. Plain string equality, no version compare needed (no compare helper exists in the code), because the list only holds versions up to the running build. Never opened (`null`) = highlighted.
 - Optional: `newCardsSince(seenVersion)` so the setup can mark cards added since the last visit with a "New" chip (see open question Q3).
@@ -42,7 +45,7 @@ Sign-up stays as small as it is today (username, email, birthday, profile pictur
 
 - `SettingsRepository` + `DataStoreSettingsRepository`: `getPrivacySetupSeenVersionFlow(): Flow<String?>`, `setPrivacySetupSeenVersion(version: String)`; key `privacy_setup_seen_version` in `C/datasource/preferences/Preferencemanager.kt`.
 - Local per device (like `onboarding_seen_tour_tags`), see Q1.
-- "Reset onboarding" in the misc settings does not clear it (see Q2).
+- "Reset onboarding" in the misc settings clears it too (D11).
 
 ### 3.3 Structure first: shared setting content and save logic
 
@@ -92,7 +95,7 @@ The setup must not copy the settings screens. Before the setup is built:
 
 ---
 
-## 5. Open questions (ask before building)
+## 5. Open questions (answered 2026-12-03, see D11)
 
 - **Q1** Seen version per device (DataStore) or per account (server, same on every device)? Plan assumes per device.
 - **Q2** Should "Reset onboarding" (misc settings) also clear the seen version, so the setup is highlighted again?
