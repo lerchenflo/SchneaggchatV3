@@ -1,6 +1,31 @@
 # Hobbies plan
 
-Status: plan approved, starter list approved, server contract agreed (2026-11-29): `SchneaggchatV3server/docs/HOBBIES_SERVER_PLAN.md` section 2 holds the exact endpoints, fields, errors, push and socket names; the client follows it. Nothing built. Next up in `plans/Todo.md`, before "Send unsent messages when the network changes".
+Status (2026-12-03): **being reworked into unified tags** (section below). Client steps 1-7 are built on hobby names; step 8 waits for the server's tags contract (handover sent 2026-12-03). The old contract in `SchneaggchatV3server/docs/HOBBIES_SERVER_PLAN.md` section 2 is superseded where the tags contract differs.
+
+## Unified tags (user interview, 2026-12-03; replaces the hobby-only model wherever it differs)
+
+- **Hobbies become tags:** one profile system ("just how it is currently, but a bit more unified"). Rename hobby → tag in client and server code, API and catalog now, while unreleased (hard cut as before). In the app the screen is **"Über mich"** and the entries are **"Tags"** ("Tag hinzufügen", "Nach Tag filtern").
+- **Groups** = today's categories, each with rules as catalog data: one or many per user, levels on/off, whether users may create tags in it, kind (normal / relationship / looking for / gender), default visibility, forEvents as today.
+- **Normal groups:** all of today's categories, incl. "Arbeit" ("keep as normal group"), plus a new "Sprachen". Users may create tags in every normal group: "whatever they like, they can tag themselves with; I do not want to constrain them in any way".
+- **Levels:** one shared scale (Profi, Fortgeschritten, Anfänger, Will es lernen, Interessiert), no per-group texts or subsets. A group either has levels, and then one is required as today, or has none at all ("remove it completely if not usable", e.g. food likes). Sprachen uses the levels.
+  - Open: which seed groups lose levels. "Essen & Trinken" mixes activities (Kochen) and likes (Wein); it stays on until the user decides, admin-switchable per group.
+- **Relationship** (fixed list, one, no levels, default visible to friends): Single, Vergeben, Verheiratet, Kompliziert.
+  - Optional partner, picked from friends.
+  - The name shows only when both link each other; one-sided only the status shows.
+- **Looking for** (fixed list, many, no levels): e.g. Neue Freunde, Sportpartner, Leute zum Feiern, Fahrgemeinschaft.
+  - Each entry carries up to 5 tags from other groups, gender included (e.g. "Sportpartner · Skifahren, Weiblich").
+  - Ends 30 days after it was added or renewed.
+- **Gender** (fixed: Männlich, Weiblich only, users can never add values; one; optional): usable in looking-for entries and as a friend-search filter.
+- **Privacy per group:** one "who sees it" per group with a default per group; replaces the single hobby visibility.
+- **Events:** tags, match badge and tag push come only from forEvents groups, never from relationship, looking for or gender.
+- **Friend search:** filtering by a tag also finds looking-for entries that carry it.
+- **Picker:** tiles that open in place (A + C merged, interactive prototype approved 2026-12-02). It shows quick picks on top and categories as tiles; a tile opens its entries under its row; search shows the matches under category headers. Owned tags stay visible, checked. Used in all pickers.
+- **Decided (user, 2026-12-03):**
+  - Gender is visible to everyone by default (user can change it), so strangers can search by it.
+  - Friend-search filters combine with AND across groups and OR within one group (Skifahren AND Weiblich; Skifahren OR Snowboarden).
+  - The client rename hobby → tag runs as one big step (about 86 files) once the server contract is in, with one review stop.
+- **Server:** handover sent 2026-12-03 (live session); the client builds on its contract reply.
+- **Tour step** (user, 2026-12-03): only in version 3.0.20 ("users get this step if they update to this version and go to the settings"), on the settings screen, pointing at "Über mich".
 
 ## Goal
 

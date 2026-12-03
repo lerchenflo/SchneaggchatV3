@@ -297,14 +297,18 @@ fun EventsScreen(
 private fun EventsTagFilterRow(state: EventsState, onAction: (EventsAction) -> Unit) {
     if (state.eventTags.isEmpty() && state.tagFilterIds.isEmpty()) return
     val language = currentAppLanguage()
-    Column(modifier = Modifier.padding(horizontal = 16.dp)) {
-        FilterChip(
-            selected = state.tagFilterIds.isNotEmpty(),
-            onClick = { onAction(EventsAction.OnTagFilterClick(language)) },
-            label = { Text(text = stringResource(Res.string.chat_tag_filter_title)) },
-            leadingIcon = { Icon(imageVector = Icons.Default.FilterList, contentDescription = null, modifier = Modifier.size(FilterChipDefaults.IconSize)) },
-        )
-        TagFilterSummary(groups = state.tagFilterGroups, onRemove = { onAction(EventsAction.OnTagFilterToggle(it)) })
-    }
+    TagFilterSummary(
+        groups = state.tagFilterGroups,
+        onRemove = { onAction(EventsAction.OnTagFilterToggle(it)) },
+        modifier = Modifier.padding(horizontal = 16.dp),
+        leading = {
+            FilterChip(
+                selected = state.tagFilterIds.isNotEmpty(),
+                onClick = { onAction(EventsAction.OnTagFilterClick(language)) },
+                label = { Text(text = stringResource(Res.string.chat_tag_filter_title)) },
+                leadingIcon = { Icon(imageVector = Icons.Default.FilterList, contentDescription = null, modifier = Modifier.size(FilterChipDefaults.IconSize)) },
+            )
+        },
+    )
 }
 

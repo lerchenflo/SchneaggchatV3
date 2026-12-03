@@ -95,14 +95,27 @@ class EventDetailViewModel(
         initialValue = EventDetailState(),
     )
 
+    /** One answer at a time: a second tap while [send] runs (or a join) does nothing. */
+    private fun respond(send: suspend () -> Unit) {
+        viewModelScope.launch {
+            if (_state.value.isResponding || _state.value.isJoining) return@launch
+            _state.update { it.copy(isResponding = true) }
+            try {
+                send()
+            } finally {
+                _state.update { it.copy(isResponding = false) }
+            }
+        }
+    }
+
     init {
         viewModelScope.launch {
             ownUserIdFlow.collect { ownId -> _state.update { it.copy(ownUserId = ownId) } }
         }
         viewModelScope.launch {
-            combine(eventFlow, tagRepository.getAllTagsFlow(), ownTagIdsFlow) { event, catalog, ownTagIds ->
+            combine(eventFlow, tagRepository.getAllTagsFlow(), ownUserIdFlow, ownTagIdsFlow) { event, catalog, ownId, ownTagIds ->
                 val category = event?.let { catalog.firstOrNull { entry -> entry.id == it.categoryId } }
-                category to event?.let { eventTagInfos(listOf(it), catalog, ownTagIds)[it.id] }
+                category to event?.let { eventTagInfos(listOf(it), catalog, ownId, ownTagIds)[it.id] }
             }.collect { (category, tagInfo) -> _state.update { it.copy(category = category, tagInfo = tagInfo) } }
         }
         // Opening the event is what marks it seen, once. A failed call is silent: the server
@@ -136,7 +149,7 @@ class EventDetailViewModel(
                 if (event == null) return
                 viewModelScope.launch {
                     // Guard set before the first suspend call, so a second fast tap can't join twice
-                    if (_state.value.isJoining) return@launch
+                    if (_state.value.isJoining || _state.value.isResponding) return@launch
                     _state.update { it.copy(isJoining = true) }
                     try {
                         eventRepository.joinEvent(event.id)
@@ -162,15 +175,12 @@ class EventDetailViewModel(
             // The screen stays open, so the user sees themselves appear in the going list
             EventDetailAction.OnAcceptClick -> {
                 if (event == null) return
-                viewModelScope.launch {
-                    eventRepository.setEventParticipation(event.id, EventParticipationStatus.ACCEPTED)
-                        .reportErrorTo(errorChannel)
-                }
+                respond { eventRepository.setEventParticipation(event.id, EventParticipationStatus.ACCEPTED).reportErrorTo(errorChannel) }
             }
 
             EventDetailAction.OnNotInterestedClick -> {
                 if (event == null) return
-                viewModelScope.launch {
+                respond {
                     eventRepository.setEventParticipation(event.id, EventParticipationStatus.DISMISSED)
                         .reportErrorTo(errorChannel)
                         .onSuccess { navigator.navigateBack() }

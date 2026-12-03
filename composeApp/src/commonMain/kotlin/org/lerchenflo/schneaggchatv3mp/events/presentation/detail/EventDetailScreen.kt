@@ -1,6 +1,7 @@
 package org.lerchenflo.schneaggchatv3mp.events.presentation.detail
 
-import org.lerchenflo.schneaggchatv3mp.events.presentation.uielements.EventTagLine
+import org.lerchenflo.schneaggchatv3mp.events.presentation.uielements.EventMatchBadge
+import androidx.compose.material.icons.filled.Interests
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -209,8 +210,15 @@ private fun EventDetailContent(
         text = state.category?.names?.nameFor(currentAppLanguage()) ?: event.categoryId
     )
     state.tagInfo?.let { info ->
-        Spacer(modifier = Modifier.height(8.dp))
-        EventTagLine(info = info, textColor = MaterialTheme.colorScheme.onSurfaceVariant)
+        val language = currentAppLanguage()
+        if (info.tags.isNotEmpty()) {
+            Spacer(modifier = Modifier.height(8.dp))
+            EventInfoRow(icon = Icons.Default.Interests, text = info.tags.joinToString(", ") { it.names.nameFor(language) })
+        }
+        info.match?.let { match ->
+            Spacer(modifier = Modifier.height(8.dp))
+            EventMatchBadge(match = match)
+        }
     }
     Spacer(modifier = Modifier.height(8.dp))
     EventInfoRow(icon = event.visibility.icon(), text = stringResource(event.visibility.labelRes()))
@@ -439,7 +447,7 @@ private fun EventDetailActionBar(
             NormalButton(
                 text = stringResource(if (isFull) Res.string.event_full else Res.string.event_join),
                 onClick = { onAction(EventDetailAction.OnJoinClick) },
-                disabled = isFull,
+                disabled = isFull || state.isResponding,
                 primary = true,
                 isLoading = state.isJoining,
                 modifier = modifier,
@@ -452,6 +460,7 @@ private fun EventDetailActionBar(
                 onClick = { onAction(EventDetailAction.OnAcceptClick) },
                 disabled = isFull,
                 primary = true,
+                isLoading = state.isResponding,
                 modifier = modifier,
             )
         }
@@ -488,6 +497,7 @@ private fun EventDetailActionBar(
                     if (showNotInterested) {
                         OutlinedButton(
                             onClick = { onAction(EventDetailAction.OnNotInterestedClick) },
+                            enabled = !state.isJoining && !state.isResponding,
                             modifier = Modifier.weight(1f)
                         ) {
                             Text(

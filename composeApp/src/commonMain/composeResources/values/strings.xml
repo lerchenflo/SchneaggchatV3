@@ -2677,9 +2677,10 @@
     <string name="tag_link_suggestions">Suggestions</string>
     <string name="tag_looking_for_expired">Ended: nobody sees it anymore</string>
     <string name="tag_looking_for_renew">Renew</string>
+    <string name="tag_looking_for_renewed">Visible again for 30 days</string>
     <plurals name="tag_looking_for_days_left">
-        <item quantity="one">Visible for %d more day</item>
-        <item quantity="other">Visible for %d more days</item>
+        <item quantity="one">Visible for %1$d more day</item>
+        <item quantity="other">Visible for %1$d more days</item>
     </plurals>
     <string name="event_tags_label">Tags (optional)</string>
     <string name="event_tags_add">Add tags</string>
@@ -2694,8 +2695,8 @@
     <string name="events_tag_filter_empty">No event has tags yet</string>
     <string name="events_tag_filter_none">No event fits these tags</string>
     <plurals name="events_tag_filter_show">
-        <item quantity="one">Show %d event</item>
-        <item quantity="other">Show %d events</item>
+        <item quantity="one">Show %1$d event</item>
+        <item quantity="other">Show %1$d events</item>
     </plurals>
     <string name="tag_event_push">Events for my tags</string>
     <string name="tag_event_push_info">A notification when someone creates a public event for one of your tags</string>
@@ -2720,6 +2721,8 @@
     <string name="tag_picker_for_you">For you</string>
     <string name="tag_picker_all_groups">All groups</string>
     <string name="tag_picker_group_hint">Tap a tag to add it with a level</string>
+    <string name="tag_picker_group_hint_plain">Tap a tag to add it</string>
+    <string name="tag_picker_looking_for_hint">Tap what you are looking for. It stays visible for 30 days, then you can renew it.</string>
     <string name="tag_picker_own_tag">Own tag</string>
     <string name="tag_picker_create">Add “%1$s” as your own tag</string>
     <string name="tag_picker_no_results">No tag found for “%1$s”</string>

@@ -43,11 +43,14 @@ fun TagFilterSummary(
     groups: List<List<Tag>>,
     onRemove: (tagId: String) -> Unit,
     modifier: Modifier = Modifier,
+    /** Shown first in the same row, e.g. the chip that opens the filter. */
+    leading: (@Composable () -> Unit)? = null,
 ) {
-    if (groups.isEmpty()) return
+    if (groups.isEmpty() && leading == null) return
     val language = currentAppLanguage()
     Column(modifier = modifier) {
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            leading?.invoke()
             groups.flatten().forEach { tag ->
                 InputChip(
                     selected = true,

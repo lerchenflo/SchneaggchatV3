@@ -49,6 +49,7 @@ import org.lerchenflo.schneaggchatv3mp.utilities.device.LanguageService
 import org.lerchenflo.schneaggchatv3mp.utilities.ui.SnackbarManager
 import schneaggchatv3mp.composeapp.generated.resources.Res
 import schneaggchatv3mp.composeapp.generated.resources.tag_removed
+import schneaggchatv3mp.composeapp.generated.resources.tag_looking_for_renewed
 import schneaggchatv3mp.composeapp.generated.resources.undo
 
 /**
@@ -148,10 +149,7 @@ class AboutMeViewModel(
             is AboutMeAction.OnLinkQueryChange -> updateLinkPicker { it.copy(query = action.query) }
             is AboutMeAction.OnLinkGroupSelect -> updateLinkPicker { it.copy(selectedGroupId = action.groupId) }
             AboutMeAction.OnLinkPickerDismiss -> _state.update { it.copy(linkPicker = null) }
-            is AboutMeAction.OnRenewClick -> {
-                pendingRenewIds += action.tagId
-                viewModelScope.launch { saveLatest() }
-            }
+            is AboutMeAction.OnRenewClick -> renew(action.tagId)
             AboutMeAction.OnPickerDismiss -> _state.update { it.copy(picker = null) }
             is AboutMeAction.OnQueryChange -> updatePicker { it.copy(query = action.query) }
             is AboutMeAction.OnGroupSelect -> updatePicker { it.copy(selectedGroupId = action.groupId) }
@@ -295,6 +293,14 @@ class AboutMeViewModel(
         refreshLinkPicker()
     }
 
+    /** 30 more days from now; the snackbar confirms it, since the days left may not change visibly. */
+    private fun renew(tagId: String) {
+        pendingRenewIds += tagId
+        viewModelScope.launch {
+            if (saveLatest()) SnackbarManager.showMessage(getString(Res.string.tag_looking_for_renewed))
+        }
+    }
+
     private fun updateLinkPicker(transform: (TagPickerContent) -> TagPickerContent) {
         _state.update { state -> state.copy(linkPicker = state.linkPicker?.let { it.copy(content = transform(it.content)) }) }
         refreshLinkPicker()
@@ -392,12 +398,15 @@ class AboutMeViewModel(
         viewModelScope.launch { saveLatest() }
     }
 
-    private suspend fun saveLatest() = saveLock.withLock {
+    /** Sends the latest list (and pending renewals); true when the server stored it (or nothing was to send). */
+    private suspend fun saveLatest(): Boolean = saveLock.withLock {
         val toSave = state.value.ownTags
         val renewIds = pendingRenewIds.toSet()
-        if (toSave == lastSaved && renewIds.isEmpty()) return@withLock
+        if (toSave == lastSaved && renewIds.isEmpty()) return@withLock true
+        var saved = false
         tagRepository.setOwnTags(toSave.list, renewIds).reportErrorTo(errorChannel)
             .onSuccess { stored ->
+                saved = true
                 lastSaved = OwnTags(stored)
                 // Take the server's copy (trimmed notes, new ends) unless the user changed something meanwhile
                 if (state.value.ownTags == toSave) _state.update { it.copy(ownTags = lastSaved) }
@@ -405,6 +414,7 @@ class AboutMeViewModel(
             .onError { _state.update { it.copy(ownTags = lastSaved) } }
         pendingRenewIds -= renewIds
         refreshAll()
+        saved
     }
 
     private fun refreshAll() {

@@ -24,27 +24,30 @@ data class EventTagInfo(val tags: List<Tag>, val match: Tag?)
  */
 fun eventTagOptions(catalog: List<Tag>, selectedIds: Collection<String>, language: LanguageSetting): List<TagSuggestion> {
     val byId = catalog.associateBy { it.id }
+    val parentIds = catalog.mapNotNullTo(HashSet()) { it.parentId }
     return catalog
         .filter { entry ->
             val group = byId.categoryOf(entry)?.group
-            group != null && group.kind == TagGroupKind.NORMAL && group.forProfile && group.forEvents
+            group != null && group.kind == TagGroupKind.NORMAL && group.forProfile && group.forEvents &&
+                (!entry.isCategory || entry.id in parentIds) // A group without tags says nothing
         }
         .map { TagSuggestion(tag = it, friendCount = 0, selected = it.id in selectedIds) }
         .sortedBy { it.tag.names.nameFor(language).lowercase() }
 }
 
 /**
- * The tag info of every event with tags (event id to info). A public event fits when one of its
- * tags is one of [ownTagIds] or a group above one (the server's push rule, levels ignored);
- * [EventTagInfo.match] is that own tag.
+ * The tag info of every event with tags (event id to info). Someone else's public event fits when
+ * one of its tags is one of [ownTagIds] or a group above one (the server's push rule, levels
+ * ignored); [EventTagInfo.match] is that own tag. The user's own events never "fit".
  */
-fun eventTagInfos(events: List<Event>, catalog: List<Tag>, ownTagIds: Set<String>): Map<String, EventTagInfo> {
+fun eventTagInfos(events: List<Event>, catalog: List<Tag>, ownUserId: String?, ownTagIds: Set<String>): Map<String, EventTagInfo> {
     val byId = catalog.associateBy { it.id }
     return events
         .filter { it.tagIds.isNotEmpty() }
         .associate { event ->
             val tags = event.tagIds.mapNotNull { byId[it] }
-            val matchId = if (event.visibility != EventVisibility.PUBLIC) null else tags.firstNotNullOfOrNull { tag ->
+            val canFit = event.visibility == EventVisibility.PUBLIC && event.creatorId != ownUserId
+            val matchId = if (!canFit) null else tags.firstNotNullOfOrNull { tag ->
                 catalog.idsAtOrBelow(tag.id).firstOrNull { it in ownTagIds }
             }
             event.id to EventTagInfo(tags = tags, match = matchId?.let { byId[it] })

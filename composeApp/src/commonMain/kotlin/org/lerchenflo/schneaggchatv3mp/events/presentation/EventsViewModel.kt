@@ -91,11 +91,11 @@ class EventsViewModel(
             ?: flowOf(null)
     }
 
-    /** The catalog and the own tags' ids, for event tags, the match and the filter. */
+    /** The catalog, the own id and the own tags' ids, for event tags, the match and the filter. */
     private val tagDataFlow = combine(
         tagRepository.getAllTagsFlow(),
-        ownUserFlow.map { user -> user?.tags.orEmpty().mapTo(HashSet()) { it.tagId } }.distinctUntilChanged(),
-    ) { catalog, ownTagIds -> catalog to ownTagIds }
+        ownUserFlow.map { user -> user?.id to user?.tags.orEmpty().mapTo(HashSet()) { it.tagId } }.distinctUntilChanged(),
+    ) { catalog, own -> TagData(catalog, ownUserId = own.first, ownTagIds = own.second) }
 
     private val ownUserIdFlow = SessionCache.authState.map {
         (it as? SessionCache.AuthState.LoggedIn)?.userId
@@ -135,8 +135,8 @@ class EventsViewModel(
             eventGroupIds = events.groupIds(),
             mapStyleUrl = mapStyleUrl
         )
-    }.combine(tagDataFlow) { currentState, (catalog, ownTagIds) ->
-        currentState.withEventTags(catalog, ownTagIds)
+    }.combine(tagDataFlow) { currentState, tagData ->
+        currentState.withEventTags(tagData)
     }.combine(ownUserFlow) { currentState, ownUser ->
         currentState.copy(
             birthdaysByMonthDay = buildBirthdaysByMonthDay(currentState.friendsById.values, ownUser)
@@ -367,12 +367,13 @@ class EventsViewModel(
 }
 
 /**
- * The event tags of this state's events against [catalog] and the [ownTagIds]: what each event
+ * The event tags of this state's events against the catalog and the own tags: what each event
  * carries and fits, the events left by the tag filters, grouped by day with the fitting ones
  * first in each day (user, 2026-11-29), and the filter picker while it is open.
  */
-private fun EventsState.withEventTags(catalog: List<Tag>, ownTagIds: Set<String>): EventsState {
-    val infos = eventTagInfos(events, catalog, ownTagIds)
+private fun EventsState.withEventTags(tagData: TagData): EventsState {
+    val (catalog, ownUserId, ownTagIds) = tagData
+    val infos = eventTagInfos(events, catalog, ownUserId, ownTagIds)
     val shown = events.matchingTagFilters(catalog, tagFilterIds)
     // Events arrive sorted by startDate ASC; groupBy/append keep that encounter order, so each
     // day's list stays chronological before the fitting ones move up.
@@ -460,3 +461,6 @@ private fun User.toCalendarBirthday(isOwn: Boolean): CalendarBirthday? {
         isOwn = isOwn,
     )
 }
+
+/** What the event tags need: the catalog, the own user id and the own tags' ids. */
+private data class TagData(val catalog: List<Tag>, val ownUserId: String?, val ownTagIds: Set<String>)

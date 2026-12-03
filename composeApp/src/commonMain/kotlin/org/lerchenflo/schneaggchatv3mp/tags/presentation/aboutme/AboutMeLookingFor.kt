@@ -47,7 +47,7 @@ import schneaggchatv3mp.composeapp.generated.resources.tag_looking_for_renew
 
 /**
  * The extra lines of an own looking-for entry (user, 2026-12-03): its linked tags (tap to change)
- * and how long others still see it, with "renew" near and after the end.
+ * and how long others still see it, with "renew" (30 days from now).
  */
 @Composable
 internal fun LookingForLines(
@@ -88,10 +88,8 @@ internal fun LookingForLines(
             color = if (status.expired) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.weight(1f, fill = false)
         )
-        if (status.canRenew) {
-            TextButton(onClick = { onAction(AboutMeAction.OnRenewClick(tagId)) }) {
-                Text(text = stringResource(Res.string.tag_looking_for_renew))
-            }
+        TextButton(onClick = { onAction(AboutMeAction.OnRenewClick(tagId)) }) {
+            Text(text = stringResource(Res.string.tag_looking_for_renew))
         }
     }
 }
@@ -116,10 +114,14 @@ internal fun LinkTagPicker(
         onGroupSelect = { onAction(AboutMeAction.OnLinkGroupSelect(it)) },
         onTagClick = { onAction(AboutMeAction.OnLinkToggle(it.id)) },
         onDismiss = close,
-        groupHint = stringResource(Res.string.tag_link_info, TagLimits.MAX_LINKED_TAGS),
         showCounts = false,
         header = {
             Column(modifier = Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                // What linking is for, on every tab (young users read no help pages)
+                Text(
+                    text = stringResource(Res.string.tag_link_info, TagLimits.MAX_LINKED_TAGS),
+                    style = MaterialTheme.typography.bodyMedium,
+                )
                 Text(
                     text = if (linkPicker.canLinkMore) {
                         stringResource(Res.string.tag_link_count, linkPicker.linked.size, TagLimits.MAX_LINKED_TAGS)

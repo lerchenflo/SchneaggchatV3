@@ -23,6 +23,8 @@ data class EventDetailState(
     val isJoined: Boolean = false,
     val mapStyleUrl: String? = null,
     val isJoining: Boolean = false,
+    /** "Accept" or "not interested" is on its way; the buttons wait for it. */
+    val isResponding: Boolean = false,
 ) {
     val isCreator: Boolean get() = event != null && event.creatorId == ownUserId
     val ownStatus: EventParticipationStatus? get() = ownUserId?.let { event?.statusOf(it) }

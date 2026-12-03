@@ -380,12 +380,9 @@ fun EventEditPopup(
                 // Tags (optional), and who gets the tag notification of a public event
                 EventTagsEditor(
                     tagIds = currentEvent.tagIds,
-                    targetLevels = currentEvent.targetLevels,
-                    isPublic = currentEvent.visibility == EventVisibility.PUBLIC,
                     catalog = tagCatalog,
                     ownTagIds = ownTagIds,
                     onTagIdsChange = { currentEvent = currentEvent.copy(tagIds = it) },
-                    onTargetLevelsChange = { currentEvent = currentEvent.copy(targetLevels = it) },
                 )
 
                 Spacer(modifier = Modifier.height(12.dp))
@@ -731,6 +728,15 @@ fun EventEditPopup(
                             )
                         }
                     }
+                }
+
+                // A public event with tags notifies people with them: who, by level
+                if (currentEvent.visibility == EventVisibility.PUBLIC && currentEvent.tagIds.isNotEmpty()) {
+                    Spacer(modifier = Modifier.height(12.dp))
+                    EventTargetLevels(
+                        targetLevels = currentEvent.targetLevels,
+                        onTargetLevelsChange = { currentEvent = currentEvent.copy(targetLevels = it) },
+                    )
                 }
 
                 // Invited users

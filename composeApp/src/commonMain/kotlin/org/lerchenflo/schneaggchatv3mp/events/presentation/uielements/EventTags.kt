@@ -69,22 +69,7 @@ fun EventTagLine(info: EventTagInfo, textColor: Color, modifier: Modifier = Modi
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
         info.match?.let { match ->
             Spacer(modifier = Modifier.height(2.dp))
-            Surface(color = MaterialTheme.colorScheme.tertiaryContainer, shape = MaterialTheme.shapes.small) {
-                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)) {
-                    Icon(
-                        imageVector = Icons.Default.ThumbUp,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onTertiaryContainer,
-                        modifier = Modifier.size(14.dp)
-                    )
-                    Spacer(modifier = Modifier.width(4.dp))
-                    Text(
-                        text = stringResource(Res.string.event_tags_match, match.names.nameFor(language)),
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onTertiaryContainer,
-                    )
-                }
-            }
+            EventMatchBadge(match = match)
         }
         if (info.tags.isNotEmpty()) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -102,21 +87,38 @@ fun EventTagLine(info: EventTagInfo, textColor: Color, modifier: Modifier = Modi
     }
 }
 
+/** "Fits you: Skifahren": an event fits one of the own tags. Strong colors, it is the reason to look. */
+@Composable
+fun EventMatchBadge(match: Tag, modifier: Modifier = Modifier) {
+    Surface(color = MaterialTheme.colorScheme.primary, shape = MaterialTheme.shapes.small, modifier = modifier) {
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)) {
+            Icon(
+                imageVector = Icons.Default.ThumbUp,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onPrimary,
+                modifier = Modifier.size(14.dp)
+            )
+            Spacer(modifier = Modifier.width(4.dp))
+            Text(
+                text = stringResource(Res.string.event_tags_match, match.names.nameFor(currentAppLanguage())),
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onPrimary,
+            )
+        }
+    }
+}
+
 /**
- * The tags part of the event create / edit popup: the chosen tags (tap to remove), a button that
- * opens the full-screen picker (own tags as suggestions, whole groups pickable, at most
- * [EVENT_TAGS_MAX]) and, for a public event with tags, who gets the notification by level
- * (at least one stays picked). The popup keeps the draft, so the picker's search and tab live here.
+ * The tags part of the event create / edit popup: the chosen tags (tap to remove) and a button
+ * that opens the full-screen picker (own tags as suggestions, whole groups pickable, at most
+ * [EVENT_TAGS_MAX]). The popup keeps the draft, so the picker's search and tab live here.
  */
 @Composable
 fun EventTagsEditor(
     tagIds: List<String>,
-    targetLevels: List<TagLevel>,
-    isPublic: Boolean,
     catalog: List<Tag>,
     ownTagIds: Set<String>,
     onTagIdsChange: (List<String>) -> Unit,
-    onTargetLevelsChange: (List<TagLevel>) -> Unit,
 ) {
     val language = currentAppLanguage()
     var pickerOpen by remember { mutableStateOf(false) }
@@ -147,31 +149,6 @@ fun EventTagsEditor(
             text = stringResource(if (chosen.isEmpty()) Res.string.event_tags_add else Res.string.event_tags_edit),
             modifier = Modifier.weight(1f)
         )
-    }
-
-    if (isPublic && chosen.isNotEmpty()) {
-        Spacer(modifier = Modifier.height(8.dp))
-        Text(text = stringResource(Res.string.event_target_levels_label), style = MaterialTheme.typography.labelLarge)
-        Text(
-            text = stringResource(Res.string.event_target_levels_info),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            TagLevel.entries.forEach { level ->
-                val selected = level in targetLevels
-                FilterChip(
-                    selected = selected,
-                    onClick = {
-                        when {
-                            !selected -> onTargetLevelsChange(TagLevel.entries.filter { it in targetLevels || it == level })
-                            targetLevels.size > 1 -> onTargetLevelsChange(targetLevels - level) // One always stays
-                        }
-                    },
-                    label = { Text(text = level.label()) },
-                )
-            }
-        }
     }
 
     if (pickerOpen) {
@@ -225,6 +202,40 @@ private fun ChosenTags(tags: List<Tag>, onRemove: (String) -> Unit) {
                     )
                 },
             )
+        }
+    }
+}
+
+/**
+ * Who gets the tag notification of a public event with tags, by level (all by default, at least
+ * one stays picked). Shown right below the visibility, since only public events send it.
+ */
+@Composable
+fun EventTargetLevels(
+    targetLevels: List<TagLevel>,
+    onTargetLevelsChange: (List<TagLevel>) -> Unit,
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text(text = stringResource(Res.string.event_target_levels_label), style = MaterialTheme.typography.titleSmall)
+        Text(
+            text = stringResource(Res.string.event_target_levels_info),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            TagLevel.entries.forEach { level ->
+                val selected = level in targetLevels
+                FilterChip(
+                    selected = selected,
+                    onClick = {
+                        when {
+                            !selected -> onTargetLevelsChange(TagLevel.entries.filter { it in targetLevels || it == level })
+                            targetLevels.size > 1 -> onTargetLevelsChange(targetLevels - level) // One always stays
+                        }
+                    },
+                    label = { Text(text = level.label()) },
+                )
+            }
         }
     }
 }

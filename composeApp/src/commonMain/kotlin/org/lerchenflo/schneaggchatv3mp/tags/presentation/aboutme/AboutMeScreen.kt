@@ -1,5 +1,9 @@
 package org.lerchenflo.schneaggchatv3mp.tags.presentation.aboutme
 
+import androidx.compose.material.icons.filled.Edit
+import schneaggchatv3mp.composeapp.generated.resources.edit
+import schneaggchatv3mp.composeapp.generated.resources.tag_picker_group_hint_plain
+import schneaggchatv3mp.composeapp.generated.resources.tag_picker_looking_for_hint
 import schneaggchatv3mp.composeapp.generated.resources.tag_partner_waiting
 import schneaggchatv3mp.composeapp.generated.resources.tag_partner_with
 import androidx.compose.foundation.layout.width
@@ -139,7 +143,15 @@ fun AboutMeScreen(
             content = picker,
             title = stringResource(Res.string.about_me_add),
             quickPicksTitle = stringResource(Res.string.tag_picker_friends_title),
-            groupHint = stringResource(Res.string.tag_picker_group_hint),
+            groupHint = picker.selectedGroup?.category?.group?.let { rules ->
+                stringResource(
+                    when {
+                        rules.kind == TagGroupKind.LOOKING_FOR -> Res.string.tag_picker_looking_for_hint
+                        rules.levels -> Res.string.tag_picker_group_hint
+                        else -> Res.string.tag_picker_group_hint_plain
+                    }
+                )
+            },
             onQueryChange = { onAction(AboutMeAction.OnQueryChange(it)) },
             onGroupSelect = { onAction(AboutMeAction.OnGroupSelect(it)) },
             onTagClick = { onAction(AboutMeAction.OnPickerTagClick(it)) },
@@ -245,7 +257,7 @@ private fun MyTagRow(
 }
 
 /** Star toggle; a tag can't be starred once [TagLimits.MAX_FAVOURITES] are. */
-/** A group's name, who sees it (tap to change) and "+" to add more of its tags (normal groups). */
+/** A group's name, who sees it (tap to change) and "+" to add more of its tags, or edit for a one-choice group. */
 @Composable
 private fun GroupHeader(section: ProfileTagSection, canAddMore: Boolean, onAction: (AboutMeAction) -> Unit) {
     val groupId = section.group.id
@@ -264,10 +276,15 @@ private fun GroupHeader(section: ProfileTagSection, canAddMore: Boolean, onActio
             label = { Text(text = stringResource(section.visibility.labelResource())) },
             leadingIcon = { Icon(imageVector = Icons.Default.Visibility, contentDescription = null, modifier = Modifier.size(AssistChipDefaults.IconSize)) },
         )
-        if (section.group.group?.kind == TagGroupKind.NORMAL) {
-            IconButton(onClick = { onAction(AboutMeAction.OnGroupAddClick(groupId)) }, enabled = canAddMore) {
+        when (section.group.group?.selection) {
+            TagSelection.MANY -> IconButton(onClick = { onAction(AboutMeAction.OnGroupAddClick(groupId)) }, enabled = canAddMore) {
                 Icon(imageVector = Icons.Default.Add, contentDescription = stringResource(Res.string.about_me_add))
             }
+            // Relationship and gender: change the one choice on its tab
+            TagSelection.ONE -> IconButton(onClick = { onAction(AboutMeAction.OnGroupAddClick(groupId)) }) {
+                Icon(imageVector = Icons.Default.Edit, contentDescription = stringResource(Res.string.edit))
+            }
+            null -> Spacer(modifier = Modifier.width(12.dp))
         }
     }
 }

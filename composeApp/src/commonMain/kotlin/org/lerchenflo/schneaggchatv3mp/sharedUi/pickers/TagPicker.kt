@@ -226,7 +226,8 @@ private fun GroupChips(
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         group.categoryOption?.let { WholeGroupChip(group = group, option = it, language = language, onTagClick = onTagClick) }
         group.entries.forEach { option -> TagChip(option = option, language = language, onClick = { onTagClick(option.tag) }) }
-        if (onCreateClick != null) {
+        // Only where users may add tags (never relationship, looking for or gender)
+        if (onCreateClick != null && group.category.group?.userCreatable != false) {
             AddOwnChip(text = stringResource(Res.string.tag_picker_own_tag), onClick = { onCreateClick(group.category.id) })
         }
     }

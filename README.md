@@ -17,6 +17,34 @@ CMP Multiplatform Chat - App für Android, iOS und Desktop
 - Weckerfeature (Wecker-ton bei Freunden abspielen, auch wenn das Gerät auf lautlos ist)
 - App kaputt Button
 
+## Projektbeschreibung (zum Weitergeben an KI-Agenten ohne Projektzugriff)
+Schneaggchat ist eine alternative, datenschutzbewusste Chat-App mit vielen Extras rund um Freunde, Gruppen und Treffen, entwickelt in Vorarlberg (Österreich). Sprachen: Englisch, Deutsch, Italienisch und Vorarlbergerisch.
+
+**Technik**
+- App: Kotlin Multiplatform + Compose Multiplatform, ein gemeinsamer Code für Android, iOS und Desktop. Koin, Room (lokale Datenbank, offline-first), Ktor, DataStore, Navigation 3; MVI, jedes Feature getrennt in data / domain / presentation.
+- Server (eigenes Repo `SchneaggchatV3server`): Kotlin + Spring Boot + MongoDB, JWT-Login, Delta-Sync pro Datentyp, Echtzeit über WebSocket, Push über Firebase (Android) und APNs (iOS), Admin-Webseite.
+
+**Was die App kann**
+- Chat: Einzel- und Gruppenchats, Reaktionen (auch mit Text), Sprachnachrichten, Umfragen (eigene Antworten, Unterumfragen, Stimmenbegrenzung), @Erwähnungen für User, Orte, Events und mehr.
+- Freunde: Freundschaftsanfragen, Profilbild mit Sichtbarkeit, Status, Userbeschreibung (Freunde schreiben gemeinsam einen Text über dich), Geburtstage mit Benachrichtigung, Weckerfeature (Weckton bei Freunden, auch auf lautlos).
+- Gruppen-Erweiterungen: Kosten teilen, gemeinsamer Text, Zitate, Tourenplaner (Karte, Etappen, Fahrzeit pro Verkehrsmittel).
+- Schneaggmap: Standort mit Verlauf teilen (pro Freund einstellbar), bearbeitbare Karte mit öffentlichen Orten, Polizei- und Radar-Sichtungen mit Push, Kompass.
+- Events: Kategorie, Ort, Zeit, Teilnehmerlimit, Eintritt, Sichtbarkeit (öffentlich / Freunde / nur Eingeladene), eigener Gruppenchat, Erinnerungen, Listen- und Kalenderansicht, Push bei Änderungen.
+- Spiele: viele Minispiele (z. B. Wordle, Tetris, 2048, Vier gewinnt, Kniffel, Dartcounter, Undercover, Kreuzworträtsel, Morse) mit Bestenlisten.
+- Werkzeuge: Münzwurf, Fingerpicker, Spritrechner.
+- Sonstiges: Feedback-Board mit Feature-Voting, Ankündigungen vom Server, „App kaputt“-Button, Onboarding-Tour, Einstellungen für Darstellung, Benachrichtigungen, Privatsphäre und angemeldete Geräte.
+- In Arbeit (noch nicht veröffentlicht): „Über mich“ mit Tags. Dazu gehören:
+  - Hobbys und andere Interessen, mit Level, Notiz und Favoriten
+  - Beziehung, mit Partner, wenn beide sich verknüpfen
+  - „Ich suche“-Einträge, die nach 30 Tagen ablaufen
+  - Geschlecht
+  - Sichtbarkeit pro Gruppe
+  - Tag-Filter in der Chatliste und der Freundessuche
+  - Events mit Tags und Push an passende User
+
+**Vorlage für eine Feature-Idee**
+> Hier ist meine App Schneaggchat (Beschreibung oben). Meine Feature-Idee: <Idee>. Wie würdest du sie integrieren? Wo passt sie zu den bestehenden Features, was ändert sich in App und Server, welche Datenschutzfragen gibt es, und was wäre ein kleiner erster Schritt?
+
 
 # Changelog
 
@@ -26,7 +54,7 @@ CMP Multiplatform Chat - App für Android, iOS und Desktop
 
 #### Features
 - Extensions: Gemeinsamer Text, Tourenplaner
-- Events: Erinnerungen im Gruppenchat, Eintrittspreis, Einladen für alle, In Maps öffnen, neue Kategorien
+- Events: Erinnerungen im Gruppenchat, Eintrittspreis, Einladen für alle, In Maps öffnen, neue Kategorien, Tags mit Benachrichtigung
 - Chat: Links zu Feedback und Einstellungen, Platzhalter für fehlende Medien, Bilder in voller Qualität, Fotos in der Galerie, ältere Medien per Tippen laden
 - Chatdetails: Neues Design, ⋮-Menü, Gruppeneinstellungen, Mitglieder dürfen einladen
 - Erwähnungen: Hervorgehoben, @-Badge in der Chatliste, Fehler behoben
@@ -41,7 +69,7 @@ CMP Multiplatform Chat - App für Android, iOS und Desktop
 - App-Icon: Winter-Version, auf iOS mit Dunkel- und Getönt-Variante
 - Android: Mindestens Android 10
 - Userpopup verbessert
-- Hobbys: Eigene Hobbys mit Level, Notiz und Favoriten
+- Über mich: Tags für Hobbys, Sprachen, Beziehung und "Ich suche", Filter in Chats und Freundesuche
 
 #### Bugfixes
 - Profilbild: Anzeige bei Nicht-Freunden behoben, leere Großansicht entfernt
