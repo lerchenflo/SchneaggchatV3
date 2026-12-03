@@ -318,7 +318,7 @@ Group extensions keep `ownerType = GROUP` and `ownerId` (D11); `ownerId` is the 
 - `ChatResponse.members`: `{userId, joinedAt, role, color}`, no names (the client resolves them via `/users/lookup`).
 - Socket `chatchange` `{chat, deleted, left}`: `left = true` when the own user left or was removed (same as `leftChats`).
 - Errors: the plain-text body is exactly the code: `CHAT_NOT_FOUND` 404, `CHAT_NOT_MEMBER` 403 (send / settings / backfill / setread / react / vote / edit / delete by a non-member), `CHAT_NOT_FRIENDS` 403 (DIRECT without an ACCEPTED friendship), `CHAT_DIRECT_NOT_ALLOWED` 400, `CHAT_ADMIN_ONLY` 403. Validation errors stay free text.
-- Backfill: `beforeVersion` exclusive on `createdVersion`, omitted = newest; `limit` default 50, max 200; only visible messages; LEFT -> 403 `CHAT_NOT_MEMBER` (follow-up sent: gap for members removed while offline, options accept / `leftAtVersion` backfill / sync; waiting for the user's decision).
+- Backfill: `beforeVersion` exclusive on `createdVersion`, omitted = newest; `limit` default 50, max 200; only visible messages; LEFT -> 403 `CHAT_NOT_MEMBER`. User decision (2026-12-03): the gap is accepted: a LEFT chat's read-only history may miss the messages sent between the last sync and the leave or removal; no `leftAtVersion`, no backfill after leaving.
 - `/messages/sync`: request and paging unchanged; covers only chats I'm a member of at request time.
 - DIRECT with a removed / blocked friend stays in `/chats/sync` (never in `leftChats`); no `canSend`, the client derives it from the friendship.
 - Push `chatName` is `""` for DIRECT, always present.
