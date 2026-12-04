@@ -10,7 +10,7 @@ import org.koin.mp.KoinPlatform
 import org.lerchenflo.schneaggchatv3mp.app.ApplicationScope
 import org.lerchenflo.schneaggchatv3mp.app.domain.DataSyncCoordinator
 import org.lerchenflo.schneaggchatv3mp.app.domain.Logger
-import org.lerchenflo.schneaggchatv3mp.chat.data.InboundMessageProcessor
+import org.lerchenflo.schneaggchatv3mp.chat.data.MessageHandler
 import org.lerchenflo.schneaggchatv3mp.chat.data.notifyNewReactions
 import org.lerchenflo.schneaggchatv3mp.chat.data.showMessageNotification
 import org.lerchenflo.schneaggchatv3mp.chat.data.UserResponseWriter
@@ -241,7 +241,7 @@ suspend fun handleSocketConnectionMessage(ownId: String, message: String) {
     val userRepository = KoinPlatform.getKoin().get<UserRepository>()
     val groupRepository = KoinPlatform.getKoin().get<GroupRepository>()
     val messageRepository = KoinPlatform.getKoin().get<MessageRepository>()
-    val inbound = KoinPlatform.getKoin().get<InboundMessageProcessor>()
+    val messageHandler = KoinPlatform.getKoin().get<MessageHandler>()
     val applicationScope = KoinPlatform.getKoin().get<ApplicationScope>()
 
     try {
@@ -253,9 +253,9 @@ suspend fun handleSocketConnectionMessage(ownId: String, message: String) {
             is SocketConnectionMessage.MessageChange -> {
                 val messageId = socketMessage.message.messageId
                 if (socketMessage.deleted) {
-                    inbound.delete(listOf(messageId))
+                    messageHandler.delete(listOf(messageId))
                 } else {
-                    val result = inbound.applySocket(socketMessage.message, ownId)
+                    val result = messageHandler.applySocket(socketMessage.message, ownId)
                     val message = result.message
                     // SYSTEM messages are server-authored event lines (group renamed, member
                     // added, wake sent, ...) - never worth a notification banner or a media fetch.

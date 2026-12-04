@@ -34,7 +34,7 @@ import org.lerchenflo.schneaggchatv3mp.app.navigation.Navigator
 import org.lerchenflo.schneaggchatv3mp.app.navigation.Route
 import org.lerchenflo.schneaggchatv3mp.chat.data.OfflineFirstChatListRepository
 import org.lerchenflo.schneaggchatv3mp.chat.data.OfflineFirstGroupRepository
-import org.lerchenflo.schneaggchatv3mp.chat.data.InboundMessageProcessor
+import org.lerchenflo.schneaggchatv3mp.chat.data.MessageHandler
 import org.lerchenflo.schneaggchatv3mp.chat.data.MessageContentCodec
 import org.lerchenflo.schneaggchatv3mp.chat.data.OfflineFirstMessageRepository
 import org.lerchenflo.schneaggchatv3mp.chat.data.PlainMessageContentCodec
@@ -285,7 +285,7 @@ val sharedmodule = module{
     singleOf(::RoomMessageDataSource) bind MessageLocalDataSource::class
     // Stage 3 (end-to-end encryption) binds the encrypting codec here
     single<MessageContentCodec> { PlainMessageContentCodec() }
-    singleOf(::InboundMessageProcessor)
+    singleOf(::MessageHandler)
     singleOf(::ReceivedImageGallerySaver)
     singleOf(::MediaDownloadTracker)
     // Explicit lambda so the dispatcher keeps its default (Dispatchers.IO); tests pass their own (plan R4).
@@ -301,8 +301,7 @@ val sharedmodule = module{
             externalScope = get<ApplicationScope>(),
             mediaDownloadThrottle = get(),
             receivedImageGallerySaver = get(),
-            inbound = get(),
-            codec = get(),
+            messageHandler = get(),
         )
     }
     // Explicit lambda so the dispatcher keeps its default (Dispatchers.Default); tests pass their own (plan R4)

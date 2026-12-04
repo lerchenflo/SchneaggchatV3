@@ -5,7 +5,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import org.lerchenflo.schneaggchatv3mp.app.domain.DataError
-import org.lerchenflo.schneaggchatv3mp.chat.data.InboundMessageProcessor
+import org.lerchenflo.schneaggchatv3mp.chat.data.MessageHandler
 import org.lerchenflo.schneaggchatv3mp.chat.data.OfflineFirstMessageRepository
 import org.lerchenflo.schneaggchatv3mp.chat.data.PlainMessageContentCodec
 import org.lerchenflo.schneaggchatv3mp.chat.data.ReceivedImageGallerySaver
@@ -75,8 +75,7 @@ class SendPathFixture(testScope: TestScope, val ownUserId: String = OWN_USER_ID)
             appVersion = FakeAppVersion(),
             logger = logger,
         ),
-        inbound = InboundMessageProcessor(messageLocalDataSource, PlainMessageContentCodec()),
-        codec = PlainMessageContentCodec(),
+        messageHandler = MessageHandler(messageLocalDataSource, PlainMessageContentCodec()),
         ioDispatcher = StandardTestDispatcher(testScope.testScheduler),
     )
 

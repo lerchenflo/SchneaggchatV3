@@ -21,7 +21,8 @@ import org.lerchenflo.schneaggchatv3mp.utilities.notifications.DecodedNotificati
 data class InboundResult(val message: Message, val previous: Message?, val applied: Boolean)
 
 /**
- * The only class that turns a [MessageResponse] or a message push into a stored [Message].
+ * The one door for message data in both directions: every server message or push is stored here,
+ * and every outgoing text is encoded here. The only caller of [MessageContentCodec].
  *
  * Every server message goes through one merge rule: find the stored row (server id, then
  * `clientMessageId`), keep the stored row when its `version` is as new or newer, else build the
@@ -29,11 +30,15 @@ data class InboundResult(val message: Message, val previous: Message?, val appli
  * under one lock, so sync pages, socket frames and HTTP answers never interleave between them.
  * Rows that never came from the server (pending send, push row) have version 0 and always lose.
  */
-class InboundMessageProcessor(
+class MessageHandler(
     private val messageLocalDataSource: MessageLocalDataSource,
     private val codec: MessageContentCodec,
 ) {
     private val writeLock = Mutex()
+
+    /** The text that leaves the client in a send, an edit or a stuck-edit retry. */
+    suspend fun encodeOutgoing(text: String, receiverId: String, isGroup: Boolean): String =
+        codec.encode(text, receiverId, isGroup)
 
     /**
      * One page of `/messages/sync`: deletions, updates and the new cursor in one transaction.

@@ -90,8 +90,7 @@ class OfflineFirstMessageRepository(
     private val externalScope: CoroutineScope,
     private val mediaDownloadThrottle: MediaDownloadThrottle,
     private val receivedImageGallerySaver: ReceivedImageGallerySaver,
-    private val inbound: InboundMessageProcessor,
-    private val codec: MessageContentCodec,
+    private val messageHandler: MessageHandler,
     private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
 ) : MessageRepository {
 
@@ -254,7 +253,7 @@ class OfflineFirstMessageRepository(
         } else {
             val request = messageRemoteDataSource.editMessage(
                 messageId = message.id!!,
-                newContent = codec.encode(newContent, message.receiverId, message.groupMessage)
+                newContent = messageHandler.encodeOutgoing(newContent, message.receiverId, message.groupMessage)
             ).trackConnectivity()
 
             //On an error the message stays as it is: marking a sent message unsent would make the
@@ -275,7 +274,7 @@ class OfflineFirstMessageRepository(
     private suspend fun retryStuckEdit(m: Message): Boolean {
         val result = messageRemoteDataSource.editMessage(
             messageId = m.id!!,
-            newContent = codec.encode(m.content, m.receiverId, m.groupMessage),
+            newContent = messageHandler.encodeOutgoing(m.content, m.receiverId, m.groupMessage),
         ).trackConnectivity()
         if (result is DataResult.Error && result.error.isNetworkerror()) return false
 
@@ -301,7 +300,7 @@ class OfflineFirstMessageRepository(
 
     override suspend fun deleteMessage(messageId: String): EmptyDataResult<DataError> =
         messageRemoteDataSource.deleteMessage(messageId = messageId).trackConnectivity()
-            .onSuccess { inbound.delete(listOf(messageId)) }
+            .onSuccess { messageHandler.delete(listOf(messageId)) }
             .asEmptyDataResult()
 
     override suspend fun reactToMessage(messageId: String, content: String): EmptyDataResult<DataError> =
@@ -311,14 +310,14 @@ class OfflineFirstMessageRepository(
 
     override suspend fun votePoll(ownId: String, pollVote: PollVote): EmptyDataResult<DataError> =
         messageRemoteDataSource.votePoll(pollVote.toPollVoteRequest()).trackConnectivity()
-            .onSuccess { inbound.applyWriteResponse(it, ownId) }
+            .onSuccess { messageHandler.applyWriteResponse(it, ownId) }
             .asEmptyDataResult()
 
     override suspend fun deletePollOption(ownId: String, messageId: String, optionId: String): EmptyDataResult<DataError> =
         messageRemoteDataSource.deletePollOption(
             PollOptionDeleteRequest(messageId = messageId, optionId = optionId)
         ).trackConnectivity()
-            .onSuccess { inbound.applyWriteResponse(it, ownId) }
+            .onSuccess { messageHandler.applyWriteResponse(it, ownId) }
             .asEmptyDataResult()
 
     override suspend fun editPoll(ownId: String, messageId: String, original: PollMessage, edited: NewPoll): EmptyDataResult<DataError> =
@@ -329,13 +328,13 @@ class OfflineFirstMessageRepository(
                 deletedOptionIds = original.optionIdsRemovedBy(edited),
             )
         ).trackConnectivity()
-            .onSuccess { inbound.applyWriteResponse(it, ownId) }
+            .onSuccess { messageHandler.applyWriteResponse(it, ownId) }
             .asEmptyDataResult()
 
     /** Stores the server's answer to an own edit or reaction. Null when nobody is logged in. */
     private suspend fun applyWriteResponse(response: MessageResponse): InboundResult? {
         val ownId = SessionCache.requireLoggedIn()?.userId ?: return null
-        return inbound.applyWriteResponse(response, ownId)
+        return messageHandler.applyWriteResponse(response, ownId)
     }
 
     // ─── Send / offline queue / sync ──────────────────────────────────────────
@@ -503,7 +502,7 @@ class OfflineFirstMessageRepository(
                             messageId = messageId,
                             empfaenger = empfaenger,
                             gruppe = gruppe,
-                            content = codec.encode(content.message, empfaenger, gruppe),
+                            content = messageHandler.encodeOutgoing(content.message, empfaenger, gruppe),
                             answerid = answerid,
                             clientMessageId = clientMessageIdIntern
                         )
@@ -566,7 +565,7 @@ class OfflineFirstMessageRepository(
 
                             //println("Messageid returned from server: ${serverrequest.data.messageId}")
 
-                            inbound.applySendResponse(serverrequest.data, ownId, localpkintern)
+                            messageHandler.applySendResponse(serverrequest.data, ownId, localpkintern)
 
                             if (serverrequest.data.msgType == MessageType.IMAGE) {
                                 getPicturesForMessageIds(listOf(serverrequest.data.messageId))
@@ -737,7 +736,7 @@ class OfflineFirstMessageRepository(
                         // The whole page goes in as one transaction with its cursor: a crash
                         // mid-page keeps the old cursor, and one write re-runs the chat
                         // selector's query chain once instead of per message.
-                        val results = inbound.applySyncPage(messageSyncResponse.data, ownId)
+                        val results = messageHandler.applySyncPage(messageSyncResponse.data, ownId)
 
                         // Only media missing on this device: an update for a reaction or the read
                         // state must not download the file again. Expired media is gone on the
@@ -788,13 +787,13 @@ class OfflineFirstMessageRepository(
 
     /**
      * Instantly stores a message delivered via push notification (FCM/APNs), so a chat opened
-     * before the next sync already shows it ([InboundMessageProcessor.applyPush]). The provisional
+     * before the next sync already shows it ([MessageHandler.applyPush]). The provisional
      * row has version 0, so the caller's follow-up [MessageRepository.syncMessages] replaces it
      * with the real one (readers, reactions, version).
      */
     override suspend fun applyPushMessage(decoded: DecodedNotification.Message) {
         if (SessionCache.requireLoggedIn()?.userId == null) return
-        inbound.applyPush(decoded)
+        messageHandler.applyPush(decoded)
     }
 
     /**
