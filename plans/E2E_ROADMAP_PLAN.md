@@ -495,6 +495,9 @@ New strings go to `values/`, `values-de/`, `values-it/` (never `values-de-rAT`).
 
 ### 3.3 Block C: network
 
+**Built 2026-12-04 (stage 2b step 3).** Field names checked against the server code. `ChatResponse` / `ChatMemberResponse` (`role` MEMBER/ADMIN, `joinedAt` epoch ms, no names), `ChatSyncResponse(updatedChats, leftChats, deletedChats)`, `ChatMemberActionRequest(action, chatId, userId)`, `ChatSettingsRequest` with `muted`. `ChatResponse.toChat(ownId, existing)` finds the DIRECT partner. `InitialMessagesResponse(cursor, messages)`; `initialMessages()` gets its own 120 s timeout (`ServerClient.safeGet(requestTimeoutMillis)`). `getChatMessages(chatId, beforeVersion, limit)` on `GET /chats/{id}/messages`. `deleteMessage` answers the tombstone row (`MessageResponse`). `setread?chatid=&timestamp=`. `PinnedChat(chatId, pinTimePoint)` (class in `Preferencemanager.kt`). `EventJoinResponse(chat, event)`. Socket: `messagechange` with `deleted` carries the tombstone row and is merged (no local delete); `messageschange` -> `MessageHandler.applySocketBatch`; `chatchange` -> `ChatResponseWriter.write / markLeft / delete`. Both new names are block D work (`ChatResponseWriter` in `chat/data`, like `UserResponseWriter`: upsert, member prefetch, picture, edge + first page of a new or rejoined chat). Recap DTOs stay on `groupId` (server unchanged there).
+
+
 - [ ] DTOs: `C/chat/data/remote/dto/MessageNetworkDtos.kt:9-52`, `C/datasource/network/dto/MessageNetworkDtos.kt:7-30`, `C/datasource/network/dto/GroupNetworkDtos.kt` -> `ChatNetworkDtos.kt` (`ChatResponse`, `ChatMemberResponse`), `C/chat/data/remote/dto/GroupNetworkDtos.kt` + `GroupResponseMapper.kt` -> chat versions, `C/chat/data/remote/dto/UserNetworkDtos.kt` (wake request), `C/datasource/network/dto/SettingsNetworkDtos.kt` (`PinnedChat`), `C/datasource/network/dto/EventNetworkDtos.kt` (`chatId`), `C/datasource/network/dto/NotificationNetworkDtos.kt`.
 - [ ] `C/chat/data/remote/dto/MessageResponseMapper.kt:25-31`: `chatId`, `createdVersion`, nullable `senderId` (`myMessage = senderId == ownId`).
 - [ ] `C/chat/data/remote/MessageRemoteDataSource.kt:21-44` + `KtorMessageRemoteDataSource.kt`: `chatId` instead of `empfaenger` + `gruppe`; `setMessagesRead(chatId, timeStamp)`; new `getChatMessages(chatId, beforeVersion, limit)`. Remove the two `println` of requests (`KtorMessageRemoteDataSource.kt:66, :138`, flaw F21).
@@ -515,6 +518,8 @@ New strings go to `values/`, `values-de/`, `values-it/` (never `values-de-rAT`).
 - [ ] `C/di/Modules.kt`: renamed classes (`:241`, `:244-248`), ViewModel parameters (`ChatViewModel` `:388`, `ChatDetailsViewmodel` `:408`, `SharedContentViewModel` `:471`).
 
 ### 3.5 Block E: navigation and presentation
+
+- [ ] `C/schneaggmap/presentation/SchneaggmapViewModel.kt:490`: pinned friends were `pinnedChats.filterNot { it.group }.map { it.chatId }` (user ids); pins are chat ids now, map DIRECT chats to their `partnerUserId`.
 
 - [ ] `C/app/navigation/Route.kt`: `Chat(chatId, highlightMessageId)` (`:18`), `ChatDetails(chatId)` (`:43`), `ChatSharedContent(chatId, …)` (`:47`). `C/app/App.kt` entries, `C/app/OpenChatTracker.kt` (`OpenChat(chatId)`, all four functions lose `isGroup`), `C/app/AppLifecycleManager.kt` (`notifyNotificationOpened(chatId, …)`), `C/app/GlobalViewModel.kt`.
 - [ ] Chat screen: `C/chat/presentation/chat/ChatViewModel.kt`, `ChatScreen.kt`, `ChatState.kt`, `MessageDisplayMapper.kt`, `uielements/ChatTopBar.kt`, `messagecomposables/content/MessageContent.kt`, `messagecomposables/options/RepliedMessagePreview.kt`, `options/ReactionView.kt`, `C/sharedUi/buttons/UserButton.kt`: "is group" comes from `chat.type`. A `LEFT` chat disables the composer (phase 2c).

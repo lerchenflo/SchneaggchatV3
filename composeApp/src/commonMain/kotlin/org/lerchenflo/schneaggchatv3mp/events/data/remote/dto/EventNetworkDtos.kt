@@ -2,7 +2,7 @@ package org.lerchenflo.schneaggchatv3mp.events.data.remote.dto
 
 import kotlinx.serialization.Serializable
 import org.lerchenflo.schneaggchatv3mp.datasource.network.dto.EventResponse
-import org.lerchenflo.schneaggchatv3mp.datasource.network.dto.GroupResponse
+import org.lerchenflo.schneaggchatv3mp.datasource.network.dto.ChatResponse
 import org.lerchenflo.schneaggchatv3mp.events.domain.EventParticipationStatus
 import org.lerchenflo.schneaggchatv3mp.events.domain.EventVisibility
 import org.lerchenflo.schneaggchatv3mp.events.domain.GroupDeleteDelay
@@ -28,7 +28,7 @@ data class EventJoinRequest(
 
 @Serializable
 data class EventJoinResponse(
-    val groupResponse: GroupResponse, //Return the group belonging to the event
+    val chat: ChatResponse, //The event's GROUP chat, as the joiner sees it
     val event: EventResponse? = null, //null only against a server that predates it
 )
 

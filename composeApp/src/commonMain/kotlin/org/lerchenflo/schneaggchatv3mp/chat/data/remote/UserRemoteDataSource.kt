@@ -47,6 +47,6 @@ interface UserRemoteDataSource {
     /** Master switch: while off nobody can wake us, whatever the per-friend toggles say. */
     suspend fun setWakeGlobal(enabled: Boolean): DataResult<Unit, DataError>
 
-    /** Wake a friend or a group - plays an alarm on every consenting Android device. */
-    suspend fun sendWake(targetId: String, isGroup: Boolean, reason: String): DataResult<WakeResponse, DataError>
+    /** Wake the partner of a DIRECT chat or the members of a GROUP chat - plays an alarm on every consenting Android device. */
+    suspend fun sendWake(chatId: String, reason: String): DataResult<WakeResponse, DataError>
 }

@@ -6,9 +6,9 @@ import org.lerchenflo.schneaggchatv3mp.chat.domain.MessageType
 @Serializable
 data class MessageResponse(
     val messageId: String, //Objectid
-    val senderId: String,
-    val receiverId: String,
-    val groupMessage: Boolean,
+    // Null for SYSTEM messages; the actor is in systemEventResponse
+    val senderId: String? = null,
+    val chatId: String,
     val msgType: MessageType,
 
     val content: String,
@@ -24,6 +24,8 @@ data class MessageResponse(
     val readers: List<ReaderResponse>,
     val reactions: List<ReactionResponse> = emptyList(),
     val version: Long = 0L,
+    // The version the message was created with; equals version only for an unchanged new message
+    val createdVersion: Long = 0L,
     // Only non-null when this response is about our own sent message - lets sync/socket
     // reconciliation find a still-pending local row before the send's own response arrives.
     val clientMessageId: String? = null,

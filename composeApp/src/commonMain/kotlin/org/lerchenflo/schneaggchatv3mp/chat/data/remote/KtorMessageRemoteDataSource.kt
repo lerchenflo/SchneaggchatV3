@@ -8,6 +8,7 @@ import org.lerchenflo.schneaggchatv3mp.chat.data.remote.dto.AudioMessageRequest
 import org.lerchenflo.schneaggchatv3mp.chat.data.remote.dto.EditMessageRequest
 import org.lerchenflo.schneaggchatv3mp.chat.data.remote.dto.ImageMessageRequest
 import org.lerchenflo.schneaggchatv3mp.chat.data.remote.dto.MessageRequest
+import org.lerchenflo.schneaggchatv3mp.chat.data.remote.dto.InitialMessagesResponse
 import org.lerchenflo.schneaggchatv3mp.chat.data.remote.dto.MessageSyncResponse
 import org.lerchenflo.schneaggchatv3mp.chat.data.remote.dto.PollCreateRequest
 import org.lerchenflo.schneaggchatv3mp.chat.data.remote.dto.PollEditRequest
@@ -24,6 +25,8 @@ import org.lerchenflo.schneaggchatv3mp.datasource.preferences.Preferencemanager
 import org.lerchenflo.schneaggchatv3mp.utilities.media.ImageFileFormat
 
 /** [MessageRemoteDataSource] over Ktor, against the server URL from [Preferencemanager]. */
+private const val INITIAL_LOAD_TIMEOUT_MILLIS = 120_000L
+
 class KtorMessageRemoteDataSource(
     httpClient: HttpClient,
     preferenceManager: Preferencemanager,
@@ -53,18 +56,15 @@ class KtorMessageRemoteDataSource(
         )
     }
 
-    override suspend fun sendTextMessageToServer(messageId: String?, empfaenger: String, gruppe: Boolean, content: String, answerid: String?, clientMessageId: String) : DataResult<MessageResponse, DataError> {
+    override suspend fun sendTextMessageToServer(messageId: String?, chatId: String, content: String, answerid: String?, clientMessageId: String) : DataResult<MessageResponse, DataError> {
         val messageRequest = MessageRequest(
             messageId = messageId,
-            receiverId = empfaenger,
-            groupMessage = gruppe,
+            chatId = chatId,
             msgType = MessageType.TEXT,
             content = content,
             answerId = answerid,
             clientMessageId = clientMessageId,
         )
-
-        //println("MessageRequest: $messageRequest")
 
         return server.safePost(
             endpoint = "/messages/send/text",
@@ -73,8 +73,7 @@ class KtorMessageRemoteDataSource(
     }
 
     override suspend fun sendImageMessageToServer(
-        empfaenger: String,
-        gruppe: Boolean,
+        chatId: String,
         image: ByteArray,
         text: String,
         answerid: String?,
@@ -83,8 +82,7 @@ class KtorMessageRemoteDataSource(
 
         val messageRequest = ImageMessageRequest(
             messageId = null,
-            receiverId = empfaenger,
-            groupMessage = gruppe,
+            chatId = chatId,
             msgType = MessageType.IMAGE,
             content = text,
             answerId = answerid,
@@ -103,8 +101,7 @@ class KtorMessageRemoteDataSource(
     }
 
     override suspend fun sendAudioMessageToServer(
-        empfaenger: String,
-        gruppe: Boolean,
+        chatId: String,
         audio: ByteArray,
         answerid: String?,
         clientMessageId: String
@@ -112,8 +109,7 @@ class KtorMessageRemoteDataSource(
 
         val messageRequest = AudioMessageRequest(
             messageId = null,
-            receiverId = empfaenger,
-            groupMessage = gruppe,
+            chatId = chatId,
             msgType = MessageType.AUDIO,
             answerId = answerid,
             clientMessageId = clientMessageId,
@@ -128,17 +124,14 @@ class KtorMessageRemoteDataSource(
         )
     }
 
-    override suspend fun sendPollMessageToServer(empfaenger: String, gruppe: Boolean, content: PollCreateRequest, answerid: String?, clientMessageId: String) : DataResult<MessageResponse, DataError> {
+    override suspend fun sendPollMessageToServer(chatId: String, content: PollCreateRequest, answerid: String?, clientMessageId: String) : DataResult<MessageResponse, DataError> {
         val pollRequest = PollMessageRequest(
-            receiverId = empfaenger,
-            groupMessage = gruppe,
+            chatId = chatId,
             msgType = MessageType.POLL,
             answerId = answerid,
             poll = content,
             clientMessageId = clientMessageId,
         )
-
-        println("PollMessageRequest: $pollRequest")
 
         return server.safePost(
             endpoint = "/messages/send/poll",
@@ -152,9 +145,24 @@ class KtorMessageRemoteDataSource(
         )
     }
 
-    override suspend fun setMessagesRead(chatId: String, group: Boolean, timeStamp: Long) : DataResult<String, DataError>{
+    override suspend fun initialMessages(): DataResult<InitialMessagesResponse, DataError> {
+        return server.safeGet(
+            endpoint = "/messages/initial",
+            // Up to 100 messages of every chat in one answer
+            requestTimeoutMillis = INITIAL_LOAD_TIMEOUT_MILLIS,
+        )
+    }
+
+    override suspend fun getChatMessages(chatId: String, beforeVersion: Long?, limit: Int): DataResult<List<MessageResponse>, DataError> {
+        val before = beforeVersion?.let { "&beforeVersion=$it" }.orEmpty()
+        return server.safeGet(
+            endpoint = "/chats/$chatId/messages?limit=$limit$before",
+        )
+    }
+
+    override suspend fun setMessagesRead(chatId: String, timeStamp: Long) : DataResult<String, DataError>{
         return server.safePost(
-            endpoint = "/messages/setread?userid=$chatId&group=$group&timestamp=$timeStamp",
+            endpoint = "/messages/setread?chatid=$chatId&timestamp=$timeStamp",
             body = "",
         )
     }
@@ -169,7 +177,7 @@ class KtorMessageRemoteDataSource(
         )
     }
 
-    override suspend fun deleteMessage(messageId: String): DataResult<Any, DataError> {
+    override suspend fun deleteMessage(messageId: String): DataResult<MessageResponse, DataError> {
         return server.safeDelete(
             endpoint = "/messages/delete?messageid=$messageId"
         )

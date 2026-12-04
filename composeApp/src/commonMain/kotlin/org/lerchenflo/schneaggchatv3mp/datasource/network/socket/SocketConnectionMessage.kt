@@ -14,10 +14,9 @@ import org.lerchenflo.schneaggchatv3mp.chat.data.MessageHandler
 import org.lerchenflo.schneaggchatv3mp.chat.data.notifyNewReactions
 import org.lerchenflo.schneaggchatv3mp.chat.data.showMessageNotification
 import org.lerchenflo.schneaggchatv3mp.chat.data.UserResponseWriter
-import org.lerchenflo.schneaggchatv3mp.chat.data.local.GroupLocalDataSource
+import org.lerchenflo.schneaggchatv3mp.chat.data.ChatResponseWriter
+import org.lerchenflo.schneaggchatv3mp.chat.data.local.ChatLocalDataSource
 import org.lerchenflo.schneaggchatv3mp.chat.data.local.UserLocalDataSource
-import org.lerchenflo.schneaggchatv3mp.chat.data.remote.dto.toGroup
-import org.lerchenflo.schneaggchatv3mp.chat.domain.GroupRepository
 import org.lerchenflo.schneaggchatv3mp.chat.domain.MessageRepository
 import org.lerchenflo.schneaggchatv3mp.chat.domain.MessageType
 import org.lerchenflo.schneaggchatv3mp.chat.domain.UserIdentityRepository
@@ -25,7 +24,7 @@ import org.lerchenflo.schneaggchatv3mp.chat.domain.UserRepository
 import org.lerchenflo.schneaggchatv3mp.datasource.network.AppJson
 import org.lerchenflo.schneaggchatv3mp.datasource.network.dto.EventResponse
 import org.lerchenflo.schneaggchatv3mp.datasource.network.dto.GroupExtensionResponse
-import org.lerchenflo.schneaggchatv3mp.datasource.network.dto.GroupResponse
+import org.lerchenflo.schneaggchatv3mp.datasource.network.dto.ChatResponse
 import org.lerchenflo.schneaggchatv3mp.datasource.network.dto.MapEntryResponse
 import org.lerchenflo.schneaggchatv3mp.datasource.network.dto.MessageResponse
 import org.lerchenflo.schneaggchatv3mp.datasource.network.dto.UserResponse
@@ -60,21 +59,31 @@ import kotlin.time.Duration.Companion.seconds
 @Serializable()
 sealed interface SocketConnectionMessage {
 
+    /** One message row. [deleted]: the row is the tombstone; merged like every row (higher version wins). */
     @Serializable
     @SerialName("messagechange")
     data class MessageChange(
         val message: MessageResponse,
-        val newMessage: Boolean,
-        val deleted: Boolean
+        val newMessage: Boolean = false,
+        val deleted: Boolean = false,
     ) : SocketConnectionMessage
+
+    /** Many changed rows at once (read receipts, tombstones of a deleted account). No alert, no ack. */
+    @Serializable
+    @SerialName("messageschange")
+    data class MessagesChange(val messages: List<MessageResponse> = emptyList()) : SocketConnectionMessage
 
     @Serializable
     @SerialName("userchange")
     data class UserChange(val user: UserResponse, val deleted: Boolean) : SocketConnectionMessage
 
+    /**
+     * A chat of mine changed ([chat] built for me: own mute). [deleted]: gone for everyone.
+     * [left]: I left or was removed, the chat itself still exists (keep it read-only).
+     */
     @Serializable
-    @SerialName("groupchange")
-    data class GroupChange(val group: GroupResponse, val deleted: Boolean) : SocketConnectionMessage
+    @SerialName("chatchange")
+    data class ChatChange(val chat: ChatResponse, val deleted: Boolean = false, val left: Boolean = false) : SocketConnectionMessage
 
     @Serializable
     @SerialName("friendrequest")
@@ -234,12 +243,11 @@ suspend fun handleSocketConnectionMessage(ownId: String, message: String) {
 
     val dataSyncCoordinator = KoinPlatform.getKoin().get<DataSyncCoordinator>()
     val userLocalDataSource = KoinPlatform.getKoin().get<UserLocalDataSource>()
-    val groupLocalDataSource = KoinPlatform.getKoin().get<GroupLocalDataSource>()
+    val chatLocalDataSource = KoinPlatform.getKoin().get<ChatLocalDataSource>()
     val mapLocalDataSource = KoinPlatform.getKoin().get<MapLocalDataSource>()
     val groupExtensionLocalDataSource = KoinPlatform.getKoin().get<GroupExtensionLocalDataSource>()
     val eventLocalDataSource = KoinPlatform.getKoin().get<EventLocalDataSource>()
     val userRepository = KoinPlatform.getKoin().get<UserRepository>()
-    val groupRepository = KoinPlatform.getKoin().get<GroupRepository>()
     val messageRepository = KoinPlatform.getKoin().get<MessageRepository>()
     val messageHandler = KoinPlatform.getKoin().get<MessageHandler>()
     val applicationScope = KoinPlatform.getKoin().get<ApplicationScope>()
@@ -249,19 +257,17 @@ suspend fun handleSocketConnectionMessage(ownId: String, message: String) {
 
         when (socketMessage) {
 
-            //A message got updated
+            //A message got updated (a deleted one arrives as its tombstone row)
             is SocketConnectionMessage.MessageChange -> {
                 val messageId = socketMessage.message.messageId
-                if (socketMessage.deleted) {
-                    messageHandler.delete(listOf(messageId))
-                } else {
-                    val result = messageHandler.applySocket(socketMessage.message, ownId)
+                val result = messageHandler.applySocket(socketMessage.message, ownId)
+                if (!socketMessage.deleted) {
                     val message = result.message
                     // SYSTEM messages are server-authored event lines (group renamed, member
                     // added, wake sent, ...) - never worth a notification banner or a media fetch.
                     val newUserMessage = socketMessage.newMessage && message.msgType != MessageType.SYSTEM
 
-                    if (newUserMessage) showMessageNotification(message, groupLocalDataSource, applicationScope)
+                    if (newUserMessage) showMessageNotification(message, chatLocalDataSource, applicationScope)
 
                     // Stored and notified (or the seen-check scheduled) - tell the server, so it
                     // drops the push it holds back for this message. No ack means it pushes after a
@@ -300,22 +306,19 @@ suspend fun handleSocketConnectionMessage(ownId: String, message: String) {
                 }
             }
 
-            //A group got updated
-            is SocketConnectionMessage.GroupChange -> {
-                if (socketMessage.deleted) {
-                    groupLocalDataSource.deleteGroup(socketMessage.group.id)
-                } else {
+            //Read receipts and tombstones in bulk, merged like every row
+            is SocketConnectionMessage.MessagesChange -> {
+                messageHandler.applySocketBatch(socketMessage.messages, ownId)
+            }
 
-                    val existing = groupLocalDataSource.getGroupById(socketMessage.group.id)
-
-                    groupLocalDataSource.upsertGroup(socketMessage.group.toGroup(existing))
-                    KoinPlatform.getKoin().get<UserIdentityRepository>()
-                        .prefetch(socketMessage.group.members.map { it.userid })
-
-                    //Update profile picture if group is new or the profile pic got updated
-                    if (existing == null || existing.profilePicUpdatedAt < socketMessage.group.profilePicUpdatedAt) {
-                        groupRepository.getProfilePicturesForGroupIds(listOf(socketMessage.group.id))
-                    }
+            //A chat of mine changed, was left (stays read-only) or deleted
+            is SocketConnectionMessage.ChatChange -> {
+                val chatResponseWriter = KoinPlatform.getKoin().get<ChatResponseWriter>()
+                val chatId = socketMessage.chat.id
+                when {
+                    socketMessage.deleted -> chatResponseWriter.delete(chatId)
+                    socketMessage.left -> chatResponseWriter.markLeft(chatId)
+                    else -> chatResponseWriter.write(socketMessage.chat, ownId)
                 }
             }
 

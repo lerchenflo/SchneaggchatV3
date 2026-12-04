@@ -9,8 +9,7 @@ import org.lerchenflo.schneaggchatv3mp.datasource.network.dto.MessageResponse
 data class MessageRequest(
     val messageId: String?, //Objectid
 
-    val receiverId: String,
-    val groupMessage: Boolean,
+    val chatId: String,
     val msgType: MessageType,
     val content: String,
     val answerId: String?,
@@ -21,8 +20,7 @@ data class MessageRequest(
 data class ImageMessageRequest(
     val messageId: String?, //Objectid
 
-    val receiverId: String,
-    val groupMessage: Boolean,
+    val chatId: String,
     val msgType: MessageType,
     val content: String,
     val answerId: String?,
@@ -33,8 +31,7 @@ data class ImageMessageRequest(
 data class AudioMessageRequest(
     val messageId: String?, //Objectid
 
-    val receiverId: String,
-    val groupMessage: Boolean,
+    val chatId: String,
     val msgType: MessageType,
     //val content: String,
     val answerId: String?,
@@ -43,8 +40,7 @@ data class AudioMessageRequest(
 
 @Serializable
 data class PollMessageRequest(
-    val receiverId: String,
-    val groupMessage: Boolean,
+    val chatId: String,
     val msgType: MessageType,
     val answerId: String?,
     val poll: PollCreateRequest,
@@ -118,12 +114,22 @@ data class PollOptionDeleteRequest(
     val optionId: String,
 )
 
+/** One `/messages/sync` page. A deleted message is a tombstone row in [updatedMessages]. */
 @Serializable
 data class MessageSyncResponse(
     val updatedMessages: List<MessageResponse>,
-    val deletedMessages: List<String>,
     val newVersion: Long,
     val moreMessages: Boolean
+)
+
+/**
+ * `GET /messages/initial` (empty database): the newest 100 visible messages of every chat I'm a
+ * member of, tombstones excluded, one flat list; [cursor] is where `/messages/sync` starts.
+ */
+@Serializable
+data class InitialMessagesResponse(
+    val cursor: Long,
+    val messages: List<MessageResponse>,
 )
 
 @Serializable

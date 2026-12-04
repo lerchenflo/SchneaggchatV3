@@ -1,6 +1,7 @@
 package org.lerchenflo.schneaggchatv3mp.datasource.network
 
 import io.ktor.client.HttpClient
+import io.ktor.client.plugins.timeout
 import io.ktor.client.request.delete
 import io.ktor.client.request.forms.FormBuilder
 import io.ktor.client.request.forms.MultiPartFormDataContent
@@ -30,9 +31,12 @@ class ServerClient(
     @PublishedApi internal val logger: Logger,
 ) {
 
-    suspend inline fun <reified T> safeGet(endpoint: String): DataResult<T, DataError> {
+    /** [requestTimeoutMillis]: own limit for a call whose answer can be large; null keeps the client default. */
+    suspend inline fun <reified T> safeGet(endpoint: String, requestTimeoutMillis: Long? = null): DataResult<T, DataError> {
         return safeNetworkCall(logger, "GET $endpoint") {
-            client.get(preferenceManager.buildServerUrl(endpoint))
+            client.get(preferenceManager.buildServerUrl(endpoint)) {
+                if (requestTimeoutMillis != null) timeout { this.requestTimeoutMillis = requestTimeoutMillis }
+            }
         }
     }
 

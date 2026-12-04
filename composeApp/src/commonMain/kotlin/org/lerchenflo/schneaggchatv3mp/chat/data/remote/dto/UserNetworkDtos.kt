@@ -87,8 +87,8 @@ enum class NetworkWakeOutcome {
 
 @Serializable
 data class WakeRequest(
-    val targetId: String,
-    val isGroup: Boolean,
+    /** A DIRECT chat wakes the partner, a GROUP chat its members. */
+    val chatId: String,
     val reason: String,
 )
 

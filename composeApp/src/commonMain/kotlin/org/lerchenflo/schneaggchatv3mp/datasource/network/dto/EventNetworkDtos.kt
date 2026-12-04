@@ -17,7 +17,8 @@ data class EventResponse(
     val targetLevels: List<String> = emptyList(),
     val title: String,
     val description: String,
-    val groupId: String?,
+    /** The event's GROUP chat, null = none. */
+    val chatId: String?,
     val location: LatLong?,
     val startDate: Long,
     val closeDate: Long?,

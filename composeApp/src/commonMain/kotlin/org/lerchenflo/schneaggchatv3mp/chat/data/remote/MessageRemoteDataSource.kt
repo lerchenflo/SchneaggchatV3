@@ -2,6 +2,7 @@ package org.lerchenflo.schneaggchatv3mp.chat.data.remote
 
 import org.lerchenflo.schneaggchatv3mp.app.domain.DataError
 import org.lerchenflo.schneaggchatv3mp.app.domain.DataResult
+import org.lerchenflo.schneaggchatv3mp.chat.data.remote.dto.InitialMessagesResponse
 import org.lerchenflo.schneaggchatv3mp.chat.data.remote.dto.MessageSyncResponse
 import org.lerchenflo.schneaggchatv3mp.chat.data.remote.dto.PollCreateRequest
 import org.lerchenflo.schneaggchatv3mp.chat.data.remote.dto.PollEditRequest
@@ -18,11 +19,10 @@ interface MessageRemoteDataSource {
 
     suspend fun editPoll(request: PollEditRequest) : DataResult<MessageResponse, DataError>
 
-    suspend fun sendTextMessageToServer(messageId: String?, empfaenger: String, gruppe: Boolean, content: String, answerid: String?, clientMessageId: String) : DataResult<MessageResponse, DataError>
+    suspend fun sendTextMessageToServer(messageId: String?, chatId: String, content: String, answerid: String?, clientMessageId: String) : DataResult<MessageResponse, DataError>
 
     suspend fun sendImageMessageToServer(
-        empfaenger: String,
-        gruppe: Boolean,
+        chatId: String,
         image: ByteArray,
         text: String,
         answerid: String?,
@@ -30,22 +30,32 @@ interface MessageRemoteDataSource {
     ): DataResult<MessageResponse, DataError>
 
     suspend fun sendAudioMessageToServer(
-        empfaenger: String,
-        gruppe: Boolean,
+        chatId: String,
         audio: ByteArray,
         answerid: String?,
         clientMessageId: String
     ): DataResult<MessageResponse, DataError>
 
-    suspend fun sendPollMessageToServer(empfaenger: String, gruppe: Boolean, content: PollCreateRequest, answerid: String?, clientMessageId: String) : DataResult<MessageResponse, DataError>
+    suspend fun sendPollMessageToServer(chatId: String, content: PollCreateRequest, answerid: String?, clientMessageId: String) : DataResult<MessageResponse, DataError>
 
     suspend fun messageSync(since: Long) : DataResult<MessageSyncResponse, DataError>
 
-    suspend fun setMessagesRead(chatId: String, group: Boolean, timeStamp: Long) : DataResult<String, DataError>
+    /** Empty database: the newest messages of every chat and the first sync cursor. */
+    suspend fun initialMessages(): DataResult<InitialMessagesResponse, DataError>
+
+    /**
+     * One page of older messages of a chat, newest first by `createdVersion`, all below
+     * [beforeVersion] (exclusive; null = from the newest), tombstones left out. Fewer than [limit]
+     * = start of the history. Server limit 1..200.
+     */
+    suspend fun getChatMessages(chatId: String, beforeVersion: Long?, limit: Int): DataResult<List<MessageResponse>, DataError>
+
+    suspend fun setMessagesRead(chatId: String, timeStamp: Long) : DataResult<String, DataError>
 
     suspend fun editMessage(messageId: String, newContent: String): DataResult<MessageResponse, DataError>
 
-    suspend fun deleteMessage(messageId: String): DataResult<Any, DataError>
+    /** The answer is the tombstone row of the deleted message. */
+    suspend fun deleteMessage(messageId: String): DataResult<MessageResponse, DataError>
 
     suspend fun reactToMessage(messageId: String, content: String): DataResult<MessageResponse, DataError>
 

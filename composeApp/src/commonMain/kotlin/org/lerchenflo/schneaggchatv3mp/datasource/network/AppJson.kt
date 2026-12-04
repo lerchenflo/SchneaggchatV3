@@ -35,6 +35,8 @@ object AppJson {
 
             polymorphic(SocketConnectionMessage::class) {
                 subclass(SocketConnectionMessage.MessageChange::class)
+                subclass(SocketConnectionMessage.MessagesChange::class)
+                subclass(SocketConnectionMessage.ChatChange::class)
                 subclass(SocketConnectionMessage.UserChange::class)
                 subclass(SocketConnectionMessage.EventChange::class)
                 subclass(SocketConnectionMessage.TagEvent::class)

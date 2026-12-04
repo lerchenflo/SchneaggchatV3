@@ -131,10 +131,10 @@ class KtorUserRemoteDataSource(
         )
     }
 
-    override suspend fun sendWake(targetId: String, isGroup: Boolean, reason: String): DataResult<WakeResponse, DataError> {
+    override suspend fun sendWake(chatId: String, reason: String): DataResult<WakeResponse, DataError> {
         return server.safePost(
             endpoint = "/wake/send",
-            body = WakeRequest(targetId, isGroup, reason)
+            body = WakeRequest(chatId, reason)
         )
     }
 }

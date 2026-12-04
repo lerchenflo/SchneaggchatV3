@@ -2,6 +2,7 @@ package org.lerchenflo.schneaggchatv3mp.datasource.network.dto
 
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import org.lerchenflo.schneaggchatv3mp.chat.domain.ChatType
 import org.lerchenflo.schneaggchatv3mp.chat.domain.MessageType
 
 @Serializable
@@ -12,9 +13,11 @@ sealed interface NotificationResponse {
     data class MessageNotificationResponse(
         val msgId: String,
         val senderName: String,
-        val groupMessage: Boolean,
         val messageType: MessageType,
-        val groupName: String,
+        val chatId: String,
+        val chatType: ChatType,
+        /** GROUP: the group name; empty for DIRECT. */
+        val chatName: String,
         val content: String
     ) : NotificationResponse
 
