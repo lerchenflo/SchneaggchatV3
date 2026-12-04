@@ -24,6 +24,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
@@ -73,6 +74,7 @@ import org.lerchenflo.schneaggchatv3mp.app.onboarding.pendingTourTags
 import org.lerchenflo.schneaggchatv3mp.app.onboarding.rememberOnboardingTour
 import org.lerchenflo.schneaggchatv3mp.app.onboarding.tourHighlightColor
 import org.lerchenflo.schneaggchatv3mp.app.theme.SchneaggchatTheme
+import org.lerchenflo.schneaggchatv3mp.app.theme.SystemBarAppearance
 import org.lerchenflo.schneaggchatv3mp.chat.presentation.chat.ChatScreenRoot
 import org.lerchenflo.schneaggchatv3mp.chat.presentation.chatdetails.ChatDetailsScreenRoot
 import org.lerchenflo.schneaggchatv3mp.chat.presentation.chatdetails.birthdays.BirthdaysScreenRoot
@@ -182,6 +184,11 @@ fun App() {
     SchneaggchatTheme(
         themeSetting = themeSetting
     ) {
+        // Status / navigation bar icons follow the app theme, not the system dark mode:
+        // enableEdgeToEdge() picks icon colors from the system setting, so a light app theme on a
+        // dark-mode phone showed white icons on a light background (and the other way round).
+        // Called here at the root because SchneaggaHusScreen nests its own dark SchneaggchatTheme.
+        SystemBarAppearance(lightBackground = MaterialTheme.colorScheme.background.luminance() > 0.5f)
 
         val scope = rememberCoroutineScope()
 
