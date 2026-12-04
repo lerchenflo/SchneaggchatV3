@@ -1,6 +1,5 @@
 package org.lerchenflo.schneaggchatv3mp.sharedUi.text
 
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -106,7 +105,7 @@ fun ComboText(
             }
         }
 
-        // The syntax theme follows the code background, not the system: light text = dark background
+        // Syntax theme and alert colors follow the code background, not the system: light text = dark background
         val darkCode = textColor.luminance() > 0.5f
         val highlightsBuilder = remember(darkCode) {
             Highlights.Builder().theme(SyntaxThemes.default(darkMode = darkCode))
@@ -129,7 +128,7 @@ fun ComboText(
                     dividerColor = textColor.copy(alpha = 0.3f),
                     tableBackground = textColor.copy(alpha = 0.05f),
                     codeBackground = textColor.copy(alpha = 0.12f),
-                    alert = markdownAlertColors(darkTheme = isSystemInDarkTheme()),
+                    alert = markdownAlertColors(darkTheme = darkCode), // follows the bubble, not the system
                     highlightText = MaterialTheme.colorScheme.primary,
                     highlightBackground = MaterialTheme.colorScheme.primaryContainer,
                 ),

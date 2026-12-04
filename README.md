@@ -51,6 +51,7 @@ CMP Multiplatform Chat - App für Android, iOS und Desktop
 - Sprachnachrichten: Musik pausiert und läuft danach weiter
 - Desktop: Doppelte Taskbar Tabs behoben
 - Feedback-Board: Neue Einträge sofort oben sichtbar
+- Themes: Besserer Kontrast, Uhrzeit in Nachrichten lesbar
 
 ### 3.0.19
 

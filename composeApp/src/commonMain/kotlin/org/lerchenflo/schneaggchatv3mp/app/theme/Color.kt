@@ -246,7 +246,7 @@ val etherealMidnightHigh = Color(0xFF141F38)   // surface-container-high
 val etherealMidnightHighest = Color(0xFF1C2844) // surface-container-highest (inferred depth)
 
 val electricViolet = Color(0xFFBA9EFF)         // Primary
-val electricVioletDim = Color(0xFF8455EF)      // Primary Dim / Container
+val electricVioletDim = Color(0xFF6B3FD6)      // Primary Dim / Container, darkened 2026-12-04 so light text on it reaches 4.5:1
 val etherealTeal = Color(0xFF53DDFC)           // Secondary (Status)
 val etherealText = Color(0xFFDEE5FF)           // on-background / on-surface
 
@@ -261,6 +261,7 @@ val etherealOutline = etherealText.copy(alpha = 0.4f) // Stronger than the 15% g
 val curatorPrimary = Color(0xFF6A37D4)          // The active pulse
 val curatorPrimaryContainer = Color(0xFFAE8DFF) // For gradients/hero moments
 val curatorOnPrimary = Color(0xFFF8F0FF)        // Text on primary
+val curatorOnPrimaryContainer = Color(0xFF23005C) // Dark ink on the lilac container (own bubbles), 6.6:1
 
 val curatorSurface = Color(0xFFF5F7FA)          // Foundational "gallery wall"
 val curatorOnSurface = Color(0xFF2C2F32)        // High-contrast "Ink"
@@ -295,6 +296,7 @@ val neonOnPrimary = Color(0xFF5B6400)        // High-contrast label
 val neonSecondary = Color(0xFF2FF801)        // Radioactive signal
 val neonOnSecondary = Color(0xFF0B5800)      // High-contrast secondary label
 val neonSecondaryContainer = Color(0xFF106E00) // Outgoing chat bubble
+val neonOnSecondaryContainer = Color(0xFFD6FFC8) // Light green text on the dark green container, 5.8:1
 
 val neonTertiary = Color(0xFFFFE086)         // Interactive signal elements
 
@@ -317,8 +319,9 @@ val neonInverseSurface = Color(0xFFFCF8F8)   // Light snackbar/tooltip surface
 
 
 // Anna Theme - SchneaggchatV2Android Colors
-val annaPrimary = Color(0xFF7E1030)           // annablau (Deep Wine/Burgundy)
-val annaOnPrimary = Color(0xFFFFFFFF)
+val annaPrimary = Color(0xFFE0679A)           // Light pink, was burgundy #7E1030 (1.5:1 on the dark surface)
+val annaOnPrimary = Color(0xFF141615)
+val annaInversePrimary = Color(0xFF7E1030)    // annablau (Deep Wine/Burgundy), on the light inverse surface
 val annaPrimaryContainer = Color(0xFFC93E7A)  // annaschwarz, brightened to vivid pink for more contrast
 val annaOnPrimaryContainer = Color(0xFFFFFFFF)
 
@@ -327,7 +330,7 @@ val annaOnSecondary = Color(0xFFFFFFFF)
 val annaSecondaryContainer = Color(0xFF7A0F46)
 val annaOnSecondaryContainer = Color(0xFFFFFFFF)
 
-val annaTertiary = Color(0xFF8F52B8)          // lila/purple accent, replaces dusty annaschwarz
+val annaTertiary = Color(0xFF9E62C6)          // lila/purple accent, replaces dusty annaschwarz
 val annaOnTertiary = Color(0xFFFFFFFF)
 
 val annaBackground = Color(0xFF141615)        // Deep dark background
@@ -352,7 +355,7 @@ val annaTertiaryContainer = Color(0xFF5A2D78)  // Darker purple under the lila t
 
 
 // Flos Theme - dark blue + white
-val flosPrimary = Color(0xFF15477E)           // Darker blue
+val flosPrimary = Color(0xFF2E75C4)           // Mid blue, readable on the dark background and under white text
 val flosOnPrimary = Color(0xFFFFFFFF)
 val flosPrimaryContainer = Color(0xFF1F5FA8)
 val flosOnPrimaryContainer = Color(0xFFFFFFFF)
@@ -363,7 +366,8 @@ val flosSecondaryContainer = Color(0xFFE3E7EC)
 val flosOnSecondaryContainer = Color(0xFF15202B)
 
 val flosTertiary = Color(0xFF4A90D9)          // Lighter blue accent
-val flosOnTertiary = Color(0xFFFFFFFF)
+val flosOnTertiary = Color(0xFF05070A)        // Dark text on the light blue tertiary, 6.0:1
+val flosOnTertiaryContainer = Color(0xFFFFFFFF)
 
 val flosBackground = Color(0xFF05070A)        // Dark background, darker than before
 val flosOnBackground = Color(0xFFECEDEE)
@@ -379,7 +383,7 @@ val flosSurfaceContainer = Color(0xFF0B0F14)
 val flosSurfaceContainerHigh = Color(0xFF141A21)
 val flosSurfaceContainerHighest = Color(0xFF1C232C)
 
-val flosOutline = Color(0xFF4A5568)
+val flosOutline = Color(0xFF718096)
 val flosOutlineVariant = Color(0xFF2B333D)
 
 // Filled in 2026-10-17 so no role falls back to the Material defaults

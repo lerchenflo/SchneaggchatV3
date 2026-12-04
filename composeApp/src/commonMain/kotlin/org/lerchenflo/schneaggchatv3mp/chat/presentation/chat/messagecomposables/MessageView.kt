@@ -10,8 +10,10 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.lerp
@@ -71,6 +73,14 @@ fun MessageView(
         MaterialTheme.colorScheme.surfaceVariant
     }
     val bubbleColor = lerp(baseBubbleColor, MaterialTheme.colorScheme.tertiaryContainer, highlightFraction)
+    // Text and icons without their own color (time, read tick, edited icon) follow the bubble,
+    // not the screen behind it, so they stay readable on bright bubbles in dark themes.
+    val baseBubbleContentColor = if (mymessage) {
+        MaterialTheme.colorScheme.onPrimaryContainer
+    } else {
+        MaterialTheme.colorScheme.onSurfaceVariant
+    }
+    val bubbleContentColor = lerp(baseBubbleContentColor, MaterialTheme.colorScheme.onTertiaryContainer, highlightFraction)
     val rowHighlightColor = MaterialTheme.colorScheme.tertiary.copy(alpha = ROW_HIGHLIGHT_ALPHA * highlightFraction)
 
     Column {
@@ -109,33 +119,35 @@ fun MessageView(
             horizontalArrangement = if (mymessage) Arrangement.End else Arrangement.Start
         ) {
 
-            MessageContent(
-                modifier = Modifier
+            CompositionLocalProvider(LocalContentColor provides bubbleContentColor) {
+                MessageContent(
+                    modifier = Modifier
 
-                    //.wrapContentSize()
-                    .background(
-                        color = bubbleColor,
-                        shape = RoundedCornerShape(15.dp)
-                    )
-                    .then(
-                        if (isAboutMe) Modifier.border(
-                            width = ABOUT_ME_BORDER_WIDTH,
-                            color = MaterialTheme.colorScheme.primary,
+                        //.wrapContentSize()
+                        .background(
+                            color = bubbleColor,
                             shape = RoundedCornerShape(15.dp)
-                        ) else Modifier
-                    )
-                    .padding(6.dp),
-                message = message,
-                useMD = useMD,
-                mymessage = mymessage,
-                selectedChatId = selectedChatId,
-                sender = sender,
-                minimal = minimal,
-                voters = voters,
-                onAction = onAction,
-                playbackProgress = playbackProgress,
-                ownId = ownId
-            )
+                        )
+                        .then(
+                            if (isAboutMe) Modifier.border(
+                                width = ABOUT_ME_BORDER_WIDTH,
+                                color = MaterialTheme.colorScheme.primary,
+                                shape = RoundedCornerShape(15.dp)
+                            ) else Modifier
+                        )
+                        .padding(6.dp),
+                    message = message,
+                    useMD = useMD,
+                    mymessage = mymessage,
+                    selectedChatId = selectedChatId,
+                    sender = sender,
+                    minimal = minimal,
+                    voters = voters,
+                    onAction = onAction,
+                    playbackProgress = playbackProgress,
+                    ownId = ownId
+                )
+            }
         }
 
         ReactionView(

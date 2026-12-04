@@ -165,7 +165,7 @@ private val lightVariant2 = lightColorScheme(
     primary = curatorPrimary,
     onPrimary = curatorOnPrimary,
     primaryContainer = curatorPrimaryContainer,
-    onPrimaryContainer = curatorPrimary,
+    onPrimaryContainer = curatorOnPrimaryContainer,
 
     background = curatorSurface,
     onBackground = curatorOnSurface,
@@ -215,7 +215,7 @@ private val neonPulseScheme = darkColorScheme(
     secondary = neonSecondary,
     onSecondary = neonOnSecondary,
     secondaryContainer = neonSecondaryContainer,
-    onSecondaryContainer = neonOnSecondary,
+    onSecondaryContainer = neonOnSecondaryContainer,
 
     tertiary = neonTertiary,
 
@@ -294,7 +294,7 @@ private val annaScheme = darkColorScheme(
     scrim = scrimDark,
     inverseSurface = annaOnBackground,
     inverseOnSurface = annaSurface,
-    inversePrimary = annaPrimary,
+    inversePrimary = annaInversePrimary,
     surfaceDim = annaSurfaceContainerLowest,
     surfaceBright = annaSurfaceContainerHigh,
 )
@@ -332,7 +332,7 @@ private val flosScheme = darkColorScheme(
 
     // Filled in 2026-10-17 so no role falls back to the Material defaults
     tertiaryContainer = flosTertiaryContainer,
-    onTertiaryContainer = flosOnTertiary,
+    onTertiaryContainer = flosOnTertiaryContainer,
     error = errorDark,
     onError = onErrorDark,
     errorContainer = errorContainerDark,
