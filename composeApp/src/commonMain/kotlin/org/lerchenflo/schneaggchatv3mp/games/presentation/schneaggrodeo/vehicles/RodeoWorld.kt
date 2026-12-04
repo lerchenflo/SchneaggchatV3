@@ -21,8 +21,6 @@ internal interface RodeoWorld {
     val horseHeight: Float
     /** Hop height of the riderless horse while the cowboy is away. */
     val riderlessHop: Float
-    /** Where the mountain ahead begins (see RodeoLandscape), or null if there is none. */
-    val mountainX: Float?
     /** The map the track runs through. */
     val map: RodeoMap
 
@@ -30,7 +28,8 @@ internal interface RodeoWorld {
     fun addFence(x: Float, gapAfter: Float): Fence
     /** Fences come back with a normal gap after a ride. */
     fun resumeFences()
-    fun addBonusPoints(points: Int)
+    /** Adds bonus points; the "+N" rises from [x] / [y], or from the cowboy without a place. */
+    fun addBonusPoints(points: Int, x: Float? = null, y: Float? = null)
     /** A snail taken off the track by something other than the lasso (the shopping cart scoops it up): counts as caught. */
     fun eatSnail(snail: Snail)
     /** A horseshoe touched by the rider: stores a lucky charm, gives points, sparkles. */

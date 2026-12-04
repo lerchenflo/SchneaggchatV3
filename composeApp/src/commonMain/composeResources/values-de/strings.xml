@@ -1822,7 +1822,7 @@
     <string name="games_undercover_description">Den Undercover-Spieler durch Umschreibungen entlarven</string>
     <string name="games_schneaggrodeo_title">Schneagg Rodeo</string>
     <string name="games_schneaggrodeo_description">Über die Hindernisse springen, Schnecken mit dem Lasso fangen und den Raben entkommen</string>
-    <string name="games_schneaggrodeo_instructions">Reite so weit du kannst, während dich ein Schwarm Raben verfolgt. Tippe (oder drücke die Leertaste), um über die Zäune zu springen, und wirf das Lasso, um Schnecken zu fangen – damit kaufst du Supersprünge und mehr. Jeder Fehler bringt die Raben näher; erreichen sie dich, stoßen sie herab und picken dir den Hut, dann einen Arm, dann ein Bein ab – der vierte Schnabelhieb beendet den Ritt.</string>
+    <string name="games_schneaggrodeo_instructions">Reite so weit du kannst, während dich ein Schwarm Raben verfolgt. Tippe (oder drücke die Leertaste), um über die Zäune zu springen, und wirf das Lasso, um Schnecken zu fangen – damit kaufst du Supersprünge und mehr. Jeder Fehler bringt die Raben näher, und nach einer Weile holen sie von selbst auf – jede gefangene Schnecke drängt sie zurück. Erreichen sie dich, stoßen sie herab und picken dir den Hut, dann einen Arm, dann ein Bein ab – der vierte Schnabelhieb beendet den Ritt.</string>
     <string name="games_schneaggrodeo_start_easier">Leichter</string>
     <string name="games_schneaggrodeo_start_harder">Schwerer · 1,5× Punkte</string>
     <string name="games_schneaggrodeo_fence_height">%1$d cm</string>
@@ -1855,11 +1855,8 @@
     <string name="games_schneaggrodeo_map_welcome">Willkommen in</string>
     <string name="games_schneaggrodeo_horse_restless">Pferd ist unruhig – nur kleine Sprünge!</string>
     <string name="games_schneaggrodeo_map_cave">Der Höhle</string>
-    <string name="games_schneaggrodeo_map_sea">Dem offenen Meer</string>
     <string name="games_schneaggrodeo_map_rainbow">Dem Regenbogen</string>
     <string name="games_schneaggrodeo_map_fossil">Der Fossilienschicht</string>
-    <string name="games_schneaggrodeo_pirate_ship">Piratenschiff!</string>
-    <string name="games_schneaggrodeo_pirate_ship_controls">Nichts drücken – Haie und Truhen geben Punkte!</string>
     <string name="games_schneaggrodeo_drill">Bohrmaschine!</string>
     <string name="games_schneaggrodeo_drill_controls">Halten: bohren · Loslassen: hoch</string>
     <string name="games_schneaggrodeo_drill_controls_keys">Leertaste / ↓ halten: bohren · Loslassen: hoch</string>
@@ -1881,8 +1878,6 @@
     <string name="games_schneaggrodeo_bull">Muni-Ritt</string>
     <string name="games_schneaggrodeo_bull_controls">Kippt nach vorn? Links halten · Nach hinten? Rechts halten · 6 s oben bleiben!</string>
     <string name="games_schneaggrodeo_bull_controls_keys">Kippt nach vorn? Leertaste halten · Nach hinten? S / ↓ halten · 6 s oben bleiben!</string>
-    <string name="games_schneaggrodeo_cable_car">Seilbahn</string>
-    <string name="games_schneaggrodeo_cable_car_controls">Nichts drücken – genieß die Aussicht!</string>
     <string name="games_schneaggrodeo_candy_bus">Free Candy Bus</string>
     <string name="games_schneaggrodeo_candy_bus_controls">Drück Einfangen!</string>
     <string name="games_schneaggrodeo_candy_bus_controls_keys">L: fang Stanislaus ein!</string>
@@ -1897,17 +1892,6 @@
     <string name="games_schneaggrodeo_balloon_controls_keys">Leertaste / ↑ halten: steigen · ↓: sinken – schnapp die Hufeisen!</string>
     <string name="games_schneaggrodeo_cow">Kuah-Ritt</string>
     <string name="games_schneaggrodeo_cow_controls">Nichts drücken – ihre Glocke verscheucht die Raben!</string>
-    <string name="games_schneaggrodeo_rowboat">Ruderboot</string>
-    <string name="games_schneaggrodeo_rowboat_controls">Fang die Fische mit dem Lasso!</string>
-    <string name="games_schneaggrodeo_rowboat_controls_keys">L: fang die Fische mit dem Lasso!</string>
-    <string name="games_schneaggrodeo_uboat">U-Boot</string>
-    <string name="games_schneaggrodeo_uboat_controls">Halten: auftauchen · Loslassen: abtauchen – weich den Minen aus!</string>
-    <string name="games_schneaggrodeo_uboat_controls_keys">Leertaste / ↑ halten: auftauchen · Loslassen / ↓: abtauchen – weich den Minen aus!</string>
-    <string name="games_schneaggrodeo_oil_tanker">Öltanker</string>
-    <string name="games_schneaggrodeo_oil_tanker_controls">Nichts drücken – volle Kraft voraus!</string>
-    <string name="games_schneaggrodeo_flamingo">Flamingo</string>
-    <string name="games_schneaggrodeo_flamingo_controls">Tippen zum Hüpfen – schnapp die Hufeisen!</string>
-    <string name="games_schneaggrodeo_flamingo_controls_keys">Leertaste zum Hüpfen – schnapp die Hufeisen!</string>
     <string name="games_schneaggrodeo_mine_cart">Grubenhunt</string>
     <string name="games_schneaggrodeo_mine_cart_controls">Nichts drücken – zerschmettere die Tropfsteine!</string>
     <string name="games_schneaggrodeo_friend_joined_title">%1$s reitet mit!</string>

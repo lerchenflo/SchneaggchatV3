@@ -146,22 +146,18 @@ private fun DrawScope.drawShovel(context: RodeoDrawContext, x: Float, y: Float, 
 }
 
 /**
- * A way to another map: the mine entrance into the cave, the beach into the sea - or the way back: a ramp up to daylight out
- * of the cave, the harbour pier out of the sea.
+ * A way to another map: the mine entrance into the cave - or the way back: a ramp up to daylight out
+ * of the cave, or the rainbow's landing.
  */
 internal fun DrawScope.drawMapWay(way: RodeoMapWayUi, context: RodeoDrawContext, distance: Float) {
     if (way.exit) {
         when (way.origin) {
-            RodeoMap.SEA -> drawHarbourPier(way.x + way.width, context)
             RodeoMap.RAINBOW -> drawRainbowLanding(way.x, way.width, context)
             else -> drawRampOut(way.x + way.width, context)
         }
         return
     }
-    when (way.destination) {
-        RodeoMap.SEA -> drawBeach(way.x, context, distance)
-        else -> drawMineEntrance(way, context, distance)
-    }
+    drawMineEntrance(way, context, distance)
 }
 
 /**

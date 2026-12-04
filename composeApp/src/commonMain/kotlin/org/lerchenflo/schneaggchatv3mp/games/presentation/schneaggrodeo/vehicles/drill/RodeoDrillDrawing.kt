@@ -13,7 +13,6 @@ import org.lerchenflo.schneaggchatv3mp.games.presentation.schneaggrodeo.RodeoCow
 import org.lerchenflo.schneaggchatv3mp.games.presentation.schneaggrodeo.render.EARTH_LIGHT
 import org.lerchenflo.schneaggchatv3mp.games.presentation.schneaggrodeo.render.GOLD_NUGGET
 import org.lerchenflo.schneaggchatv3mp.games.presentation.schneaggrodeo.render.GOLD_SHINE
-import org.lerchenflo.schneaggchatv3mp.games.presentation.schneaggrodeo.render.MINE_ROCK
 import org.lerchenflo.schneaggchatv3mp.games.presentation.schneaggrodeo.render.RodeoDrawContext
 import org.lerchenflo.schneaggchatv3mp.games.presentation.schneaggrodeo.render.RodeoLayer
 import org.lerchenflo.schneaggchatv3mp.games.presentation.schneaggrodeo.render.cloudNoise
@@ -33,17 +32,19 @@ private val TUNNEL_DARK = Color(0xFF1B120C)
 private val EARTH_DEEP = Color(0xFF3E2723)
 private val WINDOW = Color(0xFF81D4FA)
 
-/** How deep the earth is drawn below the track. */
-private const val EARTH_DEPTH = 45f
+/** How deep the earth is drawn below the track: past the fossil band, to the bottom of the deepest view. */
+private const val EARTH_DEPTH = DRILL_FOSSIL_DEPTH + 60f
+/** Units between two strata lines in the earth. */
+private const val STRATA_SPACING = 11f
 private const val TUNNEL_RADIUS = 5.2f * DRILL_SCALE
 
 /** A piece of the tunnel dug behind the machine: its middle. */
 @Immutable
 data class RodeoTunnelUi(val x: Float, val y: Float)
 
-/** A gold nugget or a hard rock in the earth; [y] is its middle, below the ground. */
+/** A gold nugget in the earth; [y] is its middle, below the ground. */
 @Immutable
-data class RodeoDrillFindUi(val x: Float, val y: Float, val rock: Boolean, val seed: Int)
+data class RodeoDrillFindUi(val x: Float, val y: Float, val seed: Int)
 
 /** The drill machine, facing right: [x] is its rear, [y] the underside of its tracks. */
 @Immutable
@@ -57,7 +58,7 @@ data class RodeoDrillUi(
     val earthVisible: Boolean,
     val tunnel: List<RodeoTunnelUi>,
     val finds: List<RodeoDrillFindUi>,
-    /** Shaking against a rock. */
+    /** Shaking while breaking through to the fossil layer. */
     val shake: Float,
     override val lassoHint: RodeoLassoHintUi?,
 ) : RodeoVehicleUi {
@@ -71,16 +72,20 @@ data class RodeoDrillUi(
     }
 }
 
-/** The earth below the track with strata, the dug tunnel, nuggets and rocks. */
+/** The earth below the track with strata, the dug tunnel and the nuggets. */
 private fun DrawScope.drawEarth(drill: RodeoDrillUi, context: RodeoDrawContext) {
     val unit = context.unit
     val top = context.p(0f, 0f).y
     // Solid earth, darker than the cave walls, with the track's edge on top
     drawRect(EARTH_DEEP, Offset(0f, top), Size(size.width, EARTH_DEPTH * unit))
     drawLine(EARTH_LIGHT, Offset(0f, top), Offset(size.width, top), 0.6f * unit)
-    listOf(6f, 14f, 25f, 36f).forEachIndexed { index, depth ->
+    var depth = 6f
+    var index = 0
+    while (depth < EARTH_DEPTH) {
         val y = context.p(0f, -depth).y
         drawLine(EARTH_LIGHT, Offset(0f, y), Offset(size.width, y + (index % 2) * unit), 0.8f * unit)
+        depth += STRATA_SPACING + 3f * cloudNoise(index, 7)
+        index++
     }
     drawFossilBand(context)
     // The tunnel stays open behind the machine
@@ -92,16 +97,10 @@ private fun DrawScope.drawEarth(drill: RodeoDrillUi, context: RodeoDrawContext) 
     drill.finds.forEach { find ->
         val center = context.p(find.x, find.y)
         fun q(dx: Float, dy: Float) = center + Offset(dx * unit, -dy * unit)
-        if (find.rock) {
-            val r = ROCK_RADIUS
-            drawPath(polygonPath(::q, -r to -0.4f * r, -0.6f * r to 0.8f * r, 0.3f * r to r, r to 0.3f * r, 0.8f * r to -0.8f * r, -0.3f * r to -r), MINE_ROCK)
-            drawLine(TRACK_DARK.copy(alpha = 0.5f), q(-0.3f * r, 0.4f * r), q(0.4f * r, -0.3f * r), 0.25f * unit)
-        } else {
-            val r = NUGGET_RADIUS
-            drawCircle(GOLD_NUGGET.copy(alpha = 0.25f), radius = r * 2f * unit, center = center)
-            drawPath(polygonPath(::q, -r to -0.3f * r, -0.5f * r to 0.8f * r, 0.6f * r to r, r to 0f, 0.3f * r to -r), GOLD_NUGGET)
-            drawCircle(GOLD_SHINE, radius = 0.35f * unit, center = q(-0.2f * r, 0.3f * r + 0.2f * cloudNoise(find.seed, 1)))
-        }
+        val r = NUGGET_RADIUS
+        drawCircle(GOLD_NUGGET.copy(alpha = 0.25f), radius = r * 2f * unit, center = center)
+        drawPath(polygonPath(::q, -r to -0.3f * r, -0.5f * r to 0.8f * r, 0.6f * r to r, r to 0f, 0.3f * r to -r), GOLD_NUGGET)
+        drawCircle(GOLD_SHINE, radius = 0.35f * unit, center = q(-0.2f * r, 0.3f * r + 0.2f * cloudNoise(find.seed, 1)))
     }
 }
 

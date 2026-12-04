@@ -3,7 +3,6 @@ package org.lerchenflo.schneaggchatv3mp.games.presentation.schneaggrodeo
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.graphics.ImageBitmap
 import org.lerchenflo.schneaggchatv3mp.games.domain.GameDifficulty
-import org.lerchenflo.schneaggchatv3mp.games.presentation.schneaggrodeo.engine.RodeoDeepKind
 import org.lerchenflo.schneaggchatv3mp.games.presentation.schneaggrodeo.engine.RodeoMap
 import org.lerchenflo.schneaggchatv3mp.games.presentation.schneaggrodeo.engine.RodeoStopKind
 import org.lerchenflo.schneaggchatv3mp.games.presentation.schneaggrodeo.engine.RodeoTimeOfDay
@@ -284,13 +283,9 @@ data class RodeoMushroomUi(
     val seed: Int,
 )
 
-/**
- * A stretch of landscape along the track from [x] over [width]: a mountain (with the cable car's
- * cable) or else a forest. [seed] picks the details.
- */
+/** A forest along the track from [x] over [width]. [seed] picks the details. */
 @Immutable
 data class RodeoSectionUi(
-    val isMountain: Boolean,
     val x: Float,
     val width: Float,
     val seed: Int,
@@ -314,8 +309,8 @@ data class RodeoGemUi(
 )
 
 /**
- * A way to another map from [x] over [width]: a shaft into the cave, the beach into the
- * sea, or ([exit]) the ramp back up out of [origin].
+ * A way to another map from [x] over [width]: a shaft into the cave, or ([exit]) the ramp back up
+ * out of [origin].
  */
 @Immutable
 data class RodeoMapWayUi(
@@ -409,15 +404,6 @@ data class RodeoBridgeUi(val x: Float, val dip: Float, val loadAt: Float)
 /** Units between two sampled heights of [RodeoTerrainUi]. */
 private const val SAMPLE_STEP = 1f
 
-/** Something in the deep water of the sea: [time] animates it, [seed] picks its looks. */
-@Immutable
-data class RodeoDeepThingUi(
-    val x: Float,
-    val y: Float,
-    val kind: RodeoDeepKind,
-    val seed: Int,
-    val time: Float,
-)
 
 /** A firefly on a night run; [glow] 0..1 pulses. */
 @Immutable
@@ -437,6 +423,15 @@ data class RodeoWildHorseUi(
     val pose: RodeoHorsePose,
     val friendName: String?,
     val lassoable: Boolean,
+)
+
+/** A "+[points]" floating up from where bonus points came in, fading out as [progress] reaches 1. */
+@Immutable
+data class RodeoPointPopupUi(
+    val points: Int,
+    val x: Float,
+    val y: Float,
+    val progress: Float,
 )
 
 /** Short burst of sparks where a horseshoe was picked up or a lucky charm absorbed a crash. */
@@ -495,6 +490,8 @@ data class SchneaggRodeoFrame(
     /** Stored lucky charms; the horse shows a faint aura while it has any. */
     val luckyCharms: Int = 0,
     val sparkle: RodeoSparkleUi? = null,
+    /** "+N" of the bonus points that just came in. */
+    val pointPopups: List<RodeoPointPopupUi> = emptyList(),
     /** Hits the cowboy took from the ravens (see RodeoCowboyPart). */
     val cowboyWounds: Int = 0,
     val lostPart: RodeoLostPartUi? = null,
@@ -521,8 +518,6 @@ data class SchneaggRodeoFrame(
     val wildHorses: List<RodeoWildHorseUi> = emptyList(),
     val sections: List<RodeoSectionUi> = emptyList(),
     val mushrooms: List<RodeoMushroomUi> = emptyList(),
-    /** Degrees the whole track tilts on the mountain: negative uphill, positive downhill. */
-    val tiltDegrees: Float = 0f,
     /** A slow-motion mushroom: the picture gets a dreamy tint. */
     val slowMotion: Boolean = false,
     /** 0..1 while any mushroom works: the picture's outline wobbles. */
@@ -549,8 +544,6 @@ data class SchneaggRodeoFrame(
     val terrain: RodeoTerrainUi = RodeoTerrainUi(),
     /** Height of the ground under the horse: the picture moves by it, so the horse stays put on screen. */
     val terrainShift: Float = 0f,
-    /** Fish, jellyfish, sharks, a whale and wrecks deep down in the sea. */
-    val deepSea: List<RodeoDeepThingUi> = emptyList(),
     /** Middle of the rainbow's feet after the rain, or null. */
     val rainbowX: Float? = null,
     /** Seconds the points still count double after riding under the rainbow; 0 when they don't. */

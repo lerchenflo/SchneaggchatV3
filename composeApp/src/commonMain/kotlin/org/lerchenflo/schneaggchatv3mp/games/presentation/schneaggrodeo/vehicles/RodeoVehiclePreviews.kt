@@ -17,7 +17,6 @@ import org.jetbrains.compose.resources.imageResource
 import org.jetbrains.compose.resources.stringResource
 import org.lerchenflo.schneaggchatv3mp.app.theme.SchneaggchatTheme
 import org.lerchenflo.schneaggchatv3mp.games.presentation.schneaggrodeo.RodeoBridgeUi
-import org.lerchenflo.schneaggchatv3mp.games.presentation.schneaggrodeo.RodeoDeepThingUi
 import org.lerchenflo.schneaggchatv3mp.games.presentation.schneaggrodeo.RodeoFireflyUi
 import org.lerchenflo.schneaggchatv3mp.games.presentation.schneaggrodeo.RodeoHorsePose
 import org.lerchenflo.schneaggchatv3mp.games.presentation.schneaggrodeo.RodeoMapWayUi
@@ -29,13 +28,10 @@ import org.lerchenflo.schneaggchatv3mp.games.presentation.schneaggrodeo.engine.B
 import org.lerchenflo.schneaggchatv3mp.games.presentation.schneaggrodeo.engine.GROUND_OFFSET_UNITS
 import org.lerchenflo.schneaggchatv3mp.games.presentation.schneaggrodeo.engine.HOOVES_X
 import org.lerchenflo.schneaggchatv3mp.games.presentation.schneaggrodeo.engine.HORSE_X
-import org.lerchenflo.schneaggchatv3mp.games.presentation.schneaggrodeo.engine.RodeoDeepKind
 import org.lerchenflo.schneaggchatv3mp.games.presentation.schneaggrodeo.engine.RodeoMap
 import org.lerchenflo.schneaggchatv3mp.games.presentation.schneaggrodeo.engine.RodeoStopKind
 import org.lerchenflo.schneaggchatv3mp.games.presentation.schneaggrodeo.engine.RodeoTimeOfDay
 import org.lerchenflo.schneaggchatv3mp.games.presentation.schneaggrodeo.engine.RodeoWeather
-import org.lerchenflo.schneaggchatv3mp.games.presentation.schneaggrodeo.engine.SEABED_Y
-import org.lerchenflo.schneaggchatv3mp.games.presentation.schneaggrodeo.engine.SEA_CAMERA_DOWN
 import org.lerchenflo.schneaggchatv3mp.games.presentation.schneaggrodeo.engine.TERRAIN_STEP
 import org.lerchenflo.schneaggchatv3mp.games.presentation.schneaggrodeo.engine.TerrainFeature
 import org.lerchenflo.schneaggchatv3mp.games.presentation.schneaggrodeo.engine.WORLD_HEIGHT_UNITS
@@ -47,7 +43,6 @@ import org.lerchenflo.schneaggchatv3mp.games.presentation.schneaggrodeo.render.R
 import org.lerchenflo.schneaggchatv3mp.games.presentation.schneaggrodeo.render.cave
 import org.lerchenflo.schneaggchatv3mp.games.presentation.schneaggrodeo.render.drawBridge
 import org.lerchenflo.schneaggchatv3mp.games.presentation.schneaggrodeo.render.drawCaveBackdrop
-import org.lerchenflo.schneaggchatv3mp.games.presentation.schneaggrodeo.render.drawDeepThing
 import org.lerchenflo.schneaggchatv3mp.games.presentation.schneaggrodeo.render.drawFirefly
 import org.lerchenflo.schneaggchatv3mp.games.presentation.schneaggrodeo.render.drawGhostly
 import org.lerchenflo.schneaggchatv3mp.games.presentation.schneaggrodeo.render.drawGorge
@@ -58,16 +53,13 @@ import org.lerchenflo.schneaggchatv3mp.games.presentation.schneaggrodeo.render.d
 import org.lerchenflo.schneaggchatv3mp.games.presentation.schneaggrodeo.render.drawPizza
 import org.lerchenflo.schneaggchatv3mp.games.presentation.schneaggrodeo.render.drawPizzaOven
 import org.lerchenflo.schneaggchatv3mp.games.presentation.schneaggrodeo.render.drawRainbow
-import org.lerchenflo.schneaggchatv3mp.games.presentation.schneaggrodeo.render.drawSeaBackdrop
 import org.lerchenflo.schneaggchatv3mp.games.presentation.schneaggrodeo.render.drawTimeOfDay
 import org.lerchenflo.schneaggchatv3mp.games.presentation.schneaggrodeo.render.drawVehicle
 import org.lerchenflo.schneaggchatv3mp.games.presentation.schneaggrodeo.render.drawVehicles
-import org.lerchenflo.schneaggchatv3mp.games.presentation.schneaggrodeo.render.drawWaterOverlay
 import org.lerchenflo.schneaggchatv3mp.games.presentation.schneaggrodeo.render.drawWeather
 import org.lerchenflo.schneaggchatv3mp.games.presentation.schneaggrodeo.render.drawWithGorges
 import org.lerchenflo.schneaggchatv3mp.games.presentation.schneaggrodeo.vehicles.balloon.RodeoBalloonUi
 import org.lerchenflo.schneaggchatv3mp.games.presentation.schneaggrodeo.vehicles.bull.RodeoBullUi
-import org.lerchenflo.schneaggchatv3mp.games.presentation.schneaggrodeo.vehicles.cablecar.RodeoCableCarUi
 import org.lerchenflo.schneaggchatv3mp.games.presentation.schneaggrodeo.vehicles.candybus.RodeoCandyBusUi
 import org.lerchenflo.schneaggchatv3mp.games.presentation.schneaggrodeo.vehicles.candybus.RodeoStanislausUi
 import org.lerchenflo.schneaggchatv3mp.games.presentation.schneaggrodeo.vehicles.carriage.RodeoGoldenCarriageUi
@@ -75,7 +67,6 @@ import org.lerchenflo.schneaggchatv3mp.games.presentation.schneaggrodeo.vehicles
 import org.lerchenflo.schneaggchatv3mp.games.presentation.schneaggrodeo.vehicles.drill.RodeoDrillFindUi
 import org.lerchenflo.schneaggchatv3mp.games.presentation.schneaggrodeo.vehicles.drill.RodeoDrillUi
 import org.lerchenflo.schneaggchatv3mp.games.presentation.schneaggrodeo.vehicles.drill.RodeoTunnelUi
-import org.lerchenflo.schneaggchatv3mp.games.presentation.schneaggrodeo.vehicles.flamingo.RodeoFlamingoUi
 import org.lerchenflo.schneaggchatv3mp.games.presentation.schneaggrodeo.vehicles.fordescort.RodeoBillUi
 import org.lerchenflo.schneaggchatv3mp.games.presentation.schneaggrodeo.vehicles.fordescort.RodeoCarLiftUi
 import org.lerchenflo.schneaggchatv3mp.games.presentation.schneaggrodeo.vehicles.fordescort.RodeoEscortPart
@@ -90,18 +81,12 @@ import org.lerchenflo.schneaggchatv3mp.games.presentation.schneaggrodeo.vehicles
 import org.lerchenflo.schneaggchatv3mp.games.presentation.schneaggrodeo.vehicles.milktruck.RodeoMilkCanUi
 import org.lerchenflo.schneaggchatv3mp.games.presentation.schneaggrodeo.vehicles.milktruck.RodeoMilkTruckUi
 import org.lerchenflo.schneaggchatv3mp.games.presentation.schneaggrodeo.vehicles.minecart.RodeoMineCartUi
-import org.lerchenflo.schneaggchatv3mp.games.presentation.schneaggrodeo.vehicles.oiltanker.RodeoOilTankerUi
-import org.lerchenflo.schneaggchatv3mp.games.presentation.schneaggrodeo.vehicles.pirateship.RodeoCannonballUi
-import org.lerchenflo.schneaggchatv3mp.games.presentation.schneaggrodeo.vehicles.pirateship.RodeoPirateShipUi
-import org.lerchenflo.schneaggchatv3mp.games.presentation.schneaggrodeo.vehicles.pirateship.RodeoTreasureChestUi
 import org.lerchenflo.schneaggchatv3mp.games.presentation.schneaggrodeo.vehicles.plane.RodeoBuildingUi
 import org.lerchenflo.schneaggchatv3mp.games.presentation.schneaggrodeo.vehicles.plane.RodeoPlaneUi
 import org.lerchenflo.schneaggchatv3mp.games.presentation.schneaggrodeo.vehicles.pocketbike.RodeoPocketBikeUi
 import org.lerchenflo.schneaggchatv3mp.games.presentation.schneaggrodeo.vehicles.pocketbike.RodeoSmokePuffUi
 import org.lerchenflo.schneaggchatv3mp.games.presentation.schneaggrodeo.vehicles.rocket.RodeoPlanetUi
 import org.lerchenflo.schneaggchatv3mp.games.presentation.schneaggrodeo.vehicles.rocket.RodeoRocketUi
-import org.lerchenflo.schneaggchatv3mp.games.presentation.schneaggrodeo.vehicles.rowboat.RodeoFishUi
-import org.lerchenflo.schneaggchatv3mp.games.presentation.schneaggrodeo.vehicles.rowboat.RodeoRowboatUi
 import org.lerchenflo.schneaggchatv3mp.games.presentation.schneaggrodeo.vehicles.shoppingcart.RodeoShoppingCartUi
 import org.lerchenflo.schneaggchatv3mp.games.presentation.schneaggrodeo.vehicles.tractor.RodeoTractorUi
 import org.lerchenflo.schneaggchatv3mp.games.presentation.schneaggrodeo.vehicles.trafficjam.JamCarStyle
@@ -109,9 +94,6 @@ import org.lerchenflo.schneaggchatv3mp.games.presentation.schneaggrodeo.vehicles
 import org.lerchenflo.schneaggchatv3mp.games.presentation.schneaggrodeo.vehicles.trafficjam.RodeoTrafficJamUi
 import org.lerchenflo.schneaggchatv3mp.games.presentation.schneaggrodeo.vehicles.train.RodeoSmokeUi
 import org.lerchenflo.schneaggchatv3mp.games.presentation.schneaggrodeo.vehicles.train.RodeoTrainUi
-import org.lerchenflo.schneaggchatv3mp.games.presentation.schneaggrodeo.vehicles.uboat.RodeoSeaThingUi
-import org.lerchenflo.schneaggchatv3mp.games.presentation.schneaggrodeo.vehicles.uboat.RodeoUBoatUi
-import org.lerchenflo.schneaggchatv3mp.games.presentation.schneaggrodeo.vehicles.uboat.UBOAT_CAMERA_DEEPEST
 import schneaggchatv3mp.composeapp.generated.resources.Res
 import schneaggchatv3mp.composeapp.generated.resources.games_schneaggrodeo_candy_bus_sign
 import schneaggchatv3mp.composeapp.generated.resources.games_schneaggrodeo_car_money
@@ -131,16 +113,14 @@ private fun RodeoVehiclePreviewTrack(vararg vehicles: RodeoVehicleUi) = RodeoPre
 
 /**
  * A bare track with a ground line; [content] draws on it in world units through the context. The
- * ground follows [ground] (hills, see engine/RodeoTerrain); the [sea] has no ground but water with the
- * seabed below and its surface over everything. The view looks down by [cameraDown] (negative) like in
- * the game. [backdrop] goes behind the ground, on the flat; [bridges] cut their gorges into it.
+ * ground follows [ground] (hills, see engine/RodeoTerrain). The view looks down by [cameraDown]
+ * (negative) like in the game. [backdrop] goes behind the ground, on the flat; [bridges] cut their gorges into it.
  * Without [groundLine] there is no ground at all (the rainbow draws its own track).
  */
 @Composable
 internal fun RodeoPreviewTrack(
     enclosed: Boolean = false,
     ground: ((Float) -> Float)? = null,
-    sea: Boolean = false,
     cameraDown: Float = 0f,
     backdrop: DrawScope.(RodeoDrawContext) -> Unit = {},
     bridges: List<RodeoBridgeUi> = emptyList(),
@@ -171,7 +151,6 @@ internal fun RodeoPreviewTrack(
                 backdrop(context.flat())
                 when {
                     !groundLine -> Unit
-                    sea -> drawSeaBackdrop(distance = 0f, context = context.flat())
                     ground != null -> {
                         drawWithGorges(bridges, context) { drawGround(context, distance = 0f, enclosed = enclosed) }
                         bridges.forEach {
@@ -185,7 +164,6 @@ internal fun RodeoPreviewTrack(
                     }
                 }
                 content(context)
-                if (sea) drawWaterOverlay(distance = 0f, context = context.flat())
             }
         }
     }
@@ -416,13 +394,6 @@ private fun LawnTractorPreview() = RodeoVehiclePreviewTrack(
 
 @Preview
 @Composable
-private fun CableCarPreview() = RodeoVehiclePreviewTrack(
-    RodeoCableCarUi(x = 60f, floor = 30f, levelCable = true, lassoHint = null)
-)
-
-
-@Preview
-@Composable
 private fun RocketPreview() = RodeoVehiclePreviewTrack(
     RodeoRocketUi(
         x = 70f,
@@ -503,57 +474,6 @@ private fun CowPreview() = RodeoVehiclePreviewTrack(
     RodeoCowUi(x = 120f, gait = 2f, hasRider = false, ring = null, lassoHint = RodeoLassoHintUi(x = 131f, y = 18f)),
 )
 
-/** The boats on the sea's surface: the rowboat with a fish on the line, the U-boat surfaced, the flamingo. */
-@Preview
-@Composable
-private fun SeaVehiclesPreview() = RodeoPreviewTrack(sea = true, cameraDown = SEA_CAMERA_DOWN) { context ->
-    val vehicles = listOf(
-        RodeoRowboatUi(
-            x = 5f,
-            rowPhase = 0.6f,
-            fish = listOf(RodeoFishUi(x = 50f, y = 18f, rotation = -30f)),
-            lassoHint = null,
-        ),
-        RodeoUBoatUi(
-            x = 70f,
-            y = 0f,
-            propeller = 1f,
-            crewAboard = false,
-            boom = null,
-            pearls = emptyList(),
-            mines = emptyList(),
-            lassoHint = null,
-        ),
-        RodeoFlamingoUi(x = 140f, lift = 3f, bob = 0f, lassoHint = null),
-    )
-    drawVehicles(vehicles, context)
-}
-
-/** The U-boat deep down by the seabed: a pearl, mines on their chains and a treasure chest in the sand. */
-@Preview
-@Composable
-private fun UBoatDeepPreview() = RodeoPreviewTrack(sea = true, cameraDown = UBOAT_CAMERA_DEEPEST) { context ->
-    drawDeepThing(RodeoDeepThingUi(x = 60f, y = -8f, kind = RodeoDeepKind.FISH, seed = 1, time = 1f), context)
-    val uBoat = RodeoUBoatUi(
-        x = 8f,
-        y = -22f,
-        propeller = 1f,
-        crewAboard = true,
-        boom = null,
-        pearls = listOf(RodeoSeaThingUi(x = 70f, y = -14f)),
-        mines = listOf(RodeoSeaThingUi(x = 95f, y = -18f), RodeoSeaThingUi(x = 140f, y = -6f)),
-        treasures = listOf(RodeoSeaThingUi(x = 120f, y = SEABED_Y + 1.5f)),
-        lassoHint = null,
-    )
-    drawVehicles(listOf(uBoat), context)
-}
-
-@Preview
-@Composable
-private fun OilTankerPreview() = RodeoVehiclePreviewTrack(
-    RodeoOilTankerUi(x = 10f, smoke = 0.7f, horn = 0.4f, lassoHint = null),
-)
-
 @Preview
 @Composable
 private fun MineCartPreview() = RodeoVehiclePreviewTrack(
@@ -590,19 +510,6 @@ private fun TrafficJamPreview() = RodeoVehiclePreviewTrack(
 
 @Preview
 @Composable
-private fun PirateShipPreview() = RodeoVehiclePreviewTrack(
-    RodeoPirateShipUi(
-        x = 10f,
-        time = 0.4f,
-        muzzleSmoke = 0.3f,
-        cannonballs = listOf(RodeoCannonballUi(x = 95f, y = 16f)),
-        chests = listOf(RodeoTreasureChestUi(x = 110f, y = 18f, seed = 3)),
-        lassoHint = null,
-    )
-)
-
-@Preview
-@Composable
 private fun DrillPreview() = RodeoVehiclePreviewTrack(
     RodeoDrillUi(
         x = 40f, y = 0f, drillPhase = 0.3f, hatInHatch = false, earthVisible = false,
@@ -611,7 +518,7 @@ private fun DrillPreview() = RodeoVehiclePreviewTrack(
     )
 )
 
-/** Digging deep: the view pans down like in the game, showing the tunnel, gold and a rock. */
+/** Digging deep: the view pans down like in the game, showing the tunnel and gold. */
 @Preview
 @Composable
 private fun DrillDiggingPreview() = RodeoPreviewTrack(
@@ -623,9 +530,9 @@ private fun DrillDiggingPreview() = RodeoPreviewTrack(
         x = 20f, y = -26f, drillPhase = 0.6f, hatInHatch = true, earthVisible = true,
         tunnel = List(10) { RodeoTunnelUi(x = 4f + it * 2.5f, y = -10f - it * 0.9f) },
         finds = listOf(
-            RodeoDrillFindUi(x = 70f, y = -12f, rock = false, seed = 1),
-            RodeoDrillFindUi(x = 90f, y = -6f, rock = true, seed = 2),
-            RodeoDrillFindUi(x = 110f, y = -17f, rock = false, seed = 3),
+            RodeoDrillFindUi(x = 70f, y = -12f, seed = 1),
+            RodeoDrillFindUi(x = 90f, y = -6f, seed = 2),
+            RodeoDrillFindUi(x = 110f, y = -17f, seed = 3),
         ),
         shake = 0f,
         lassoHint = null,
@@ -751,13 +658,6 @@ private fun CaveShaftPreview() = RodeoPreviewTrack(ground = previewGround(Terrai
     drawMapWay(RodeoMapWayUi(x = 60f, width = 24f, exit = false, destination = RodeoMap.CAVE), context, distance = 30f)
 }
 
-/** Down the beach into the sea. */
-@Preview
-@Composable
-private fun BeachPreview() = RodeoPreviewTrack(ground = previewGround(TerrainFeature.BEACH, at = 120f), cameraDown = -8f) { context ->
-    drawMapWay(RodeoMapWayUi(x = 120f, width = 24f, exit = false, destination = RodeoMap.SEA), context, distance = 0f)
-}
-
 /** The plank ramp up to daylight, out of the cave. */
 @Preview
 @Composable
@@ -767,17 +667,6 @@ private fun RampOutPreview() = RodeoPreviewTrack(
     backdrop = { drawCaveBackdrop(distance = 40f, context = it) },
 ) { context ->
     drawMapWay(RodeoMapWayUi(x = 126f, width = 24f, exit = true, destination = RodeoMap.SURFACE, origin = RodeoMap.CAVE), context, distance = 0f)
-}
-
-/** The harbour pier out of the sea. */
-@Preview
-@Composable
-private fun HarbourPierPreview() = RodeoPreviewTrack(
-    ground = previewGround(TerrainFeature.RAMP_UP, at = 150f),
-    sea = true,
-    cameraDown = -10f,
-) { context ->
-    drawMapWay(RodeoMapWayUi(x = 126f, width = 24f, exit = true, destination = RodeoMap.SURFACE, origin = RodeoMap.SEA), context, distance = 0f)
 }
 
 /** Vehicles over gentle hills: each one tilts as a whole, resting on the ground at both ends. */

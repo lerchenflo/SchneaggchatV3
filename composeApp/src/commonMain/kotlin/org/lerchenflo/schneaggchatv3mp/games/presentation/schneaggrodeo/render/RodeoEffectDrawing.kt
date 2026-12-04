@@ -10,8 +10,12 @@ import androidx.compose.ui.graphics.PathFillType
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.drawText
+import org.lerchenflo.schneaggchatv3mp.games.presentation.schneaggrodeo.RodeoPointPopupUi
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.max
@@ -21,6 +25,30 @@ import kotlin.math.sin
 // [progress] always runs from 0 (just started) to 1 (gone).
 
 /** Eight short sparks flying outwards and fading. */
+/** Text height of a "+N", in world units. */
+private const val POINTS_TEXT_UNITS = 3.4f
+
+/** A "+N" of bonus points, bold in [color] with a [halo] behind it, fading out as it rises. */
+internal fun DrawScope.drawPointPopup(popup: RodeoPointPopupUi, context: RodeoDrawContext, color: Color, halo: Color) {
+    val textMeasurer = context.assets?.textMeasurer ?: return
+    val unit = context.unit
+    val layout = textMeasurer.measure(
+        "+${popup.points}",
+        TextStyle(
+            fontSize = (POINTS_TEXT_UNITS * unit).toSp(),
+            fontWeight = FontWeight.Bold,
+            shadow = Shadow(color = halo, blurRadius = 0.6f * unit),
+        ),
+    )
+    val center = context.p(popup.x, popup.y)
+    drawText(
+        layout,
+        color = color,
+        topLeft = center - Offset(layout.size.width / 2f, layout.size.height / 2f),
+        alpha = 1f - popup.progress,
+    )
+}
+
 internal fun DrawScope.drawSparkle(center: Offset, unit: Float, progress: Float, color: Color) {
     val alpha = 1f - progress
     repeat(8) { index ->

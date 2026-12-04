@@ -1669,7 +1669,6 @@ Mealds, egal wie klenn.</string>
     <string name="games_undercover_description">Da Undercover entlarva, indeam du din geheims Wort umschriebsch</string>
     <string name="games_schneaggrodeo_title">Schneagg Rodeo</string>
     <string name="games_schneaggrodeo_description">Über d Hindernis jucka, Schneagga mitam Lasso fanga und da Raba davo ritta</string>
-    <string name="games_schneaggrodeo_instructions">Ritt so wit wie du kannsch, während di a Schwarm Raba verfolgt. Tipp (oder druck d Leertaste) zum über d Züh jucka, und wirf s Lasso zum Schneagga fanga – mit dena kofsch du Supersprüng und meh. Jeda Fehler bringt d Raba nöcher; wenn se di erwischand, isch s End vom Ritt.</string>
     <string name="games_schneaggrodeo_start_easier">Leichter</string>
     <string name="games_schneaggrodeo_start_harder">Strenger · 1,5× Punkte</string>
     <string name="games_schneaggrodeo_fence_height">%1$d cm</string>
@@ -1702,11 +1701,8 @@ Mealds, egal wie klenn.</string>
     <string name="games_schneaggrodeo_map_welcome">Willkomma in</string>
     <string name="games_schneaggrodeo_horse_restless">S Pferd isch unruhig – nur klenne Sprüng!</string>
     <string name="games_schneaggrodeo_map_cave">Da Höhle</string>
-    <string name="games_schneaggrodeo_map_sea">Dam offena Meer</string>
     <string name="games_schneaggrodeo_map_rainbow">Dam Regaboga</string>
     <string name="games_schneaggrodeo_map_fossil">Da Fossilienschicht</string>
-    <string name="games_schneaggrodeo_pirate_ship">Pirataschiff!</string>
-    <string name="games_schneaggrodeo_pirate_ship_controls">Nix drucka – Haie und Truha gend Punkte!</string>
     <string name="games_schneaggrodeo_drill">Bohrmaschina!</string>
     <string name="games_schneaggrodeo_drill_controls">Heba: bohra · Loslo: uffe</string>
     <string name="games_schneaggrodeo_drill_controls_keys">Leertaste / ↓ heba: bohra · Loslo: uffe</string>
@@ -1728,8 +1724,6 @@ Mealds, egal wie klenn.</string>
     <string name="games_schneaggrodeo_bull">Muni-Ritt</string>
     <string name="games_schneaggrodeo_bull_controls">Kippt noch vorna? Links heba · Noch hinta? Rechts heba · 6 s oba bliba!</string>
     <string name="games_schneaggrodeo_bull_controls_keys">Kippt noch vorna? Leertaste heba · Noch hinta? S / ↓ heba · 6 s oba bliba!</string>
-    <string name="games_schneaggrodeo_cable_car">Seilbahn</string>
-    <string name="games_schneaggrodeo_cable_car_controls">Nix drucka – gnüß d Ussicht!</string>
     <string name="games_schneaggrodeo_candy_bus">Ghettobus</string>
     <string name="games_schneaggrodeo_candy_bus_controls">Druck Ifanga!</string>
     <string name="games_schneaggrodeo_candy_bus_controls_keys">L: fang da Stanislaus i!</string>
@@ -1744,17 +1738,6 @@ Mealds, egal wie klenn.</string>
     <string name="games_schneaggrodeo_balloon_controls_keys">Leertaste / ↑ heba: stiega · ↓: sinka – schnapp da d Hufeisen!</string>
     <string name="games_schneaggrodeo_cow">Kuah-Ritt</string>
     <string name="games_schneaggrodeo_cow_controls">Nix drucka – ihre Glogga verjagt d Raba!</string>
-    <string name="games_schneaggrodeo_rowboat">Ruderboot</string>
-    <string name="games_schneaggrodeo_rowboat_controls">Fang da Fisch mitam Lasso!</string>
-    <string name="games_schneaggrodeo_rowboat_controls_keys">L: fang da Fisch mitam Lasso!</string>
-    <string name="games_schneaggrodeo_uboat">U-Boot</string>
-    <string name="games_schneaggrodeo_uboat_controls">Heba: uftaucha · Loslo: abtaucha – weich da Mina us!</string>
-    <string name="games_schneaggrodeo_uboat_controls_keys">Leertaste / ↑ heba: uftaucha · Loslo / ↓: abtaucha – weich da Mina us!</string>
-    <string name="games_schneaggrodeo_oil_tanker">Öltanker</string>
-    <string name="games_schneaggrodeo_oil_tanker_controls">Nix drucka – volle Kraft vorus!</string>
-    <string name="games_schneaggrodeo_flamingo">Flamingo</string>
-    <string name="games_schneaggrodeo_flamingo_controls">Tipp zum Jucka – schnapp da d Hufeisen!</string>
-    <string name="games_schneaggrodeo_flamingo_controls_keys">Leertaste zum Jucka – schnapp da d Hufeisen!</string>
     <string name="games_schneaggrodeo_mine_cart">Grubenhunt</string>
     <string name="games_schneaggrodeo_mine_cart_controls">Nix drucka – zerschmetter d Tropfstüa!</string>
     <string name="games_schneaggrodeo_friend_joined_title">%1$s rittat mit!</string>

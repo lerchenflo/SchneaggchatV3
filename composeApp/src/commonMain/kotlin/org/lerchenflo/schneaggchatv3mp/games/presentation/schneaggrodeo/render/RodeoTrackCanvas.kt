@@ -160,18 +160,7 @@ internal fun RodeoTrack(
                 outline = paint.snailOutline
             )
 
-            // In the sea the snails are sharks or ride swim rings
-            fun drawSnailAt(snail: RodeoSnailUi) {
-                when (world.map) {
-                    RodeoMap.SEA -> if (snail.runner) {
-                        drawShark(snail, context)
-                    } else {
-                        drawSwimRing(snail, context)
-                        drawPlainSnail(snail)
-                    }
-                    else -> drawPlainSnail(snail)
-                }
-            }
+            fun drawSnailAt(snail: RodeoSnailUi) = drawPlainSnail(snail)
 
             // Up in space (rocket) the sky turns dark and starry - fixed to the screen
             drawSpace(world.distance, unit, world.space)
@@ -180,18 +169,14 @@ internal fun RodeoTrack(
                 RodeoMap.CAVE -> drawCaveBackdrop(world.distance, screenContext)
                 RodeoMap.FOSSIL -> drawFossilBackdrop(world.distance, screenContext)
                 RodeoMap.RAINBOW -> drawRainbowBackdrop(world.distance, screenContext)
-                // The sea is drawn in the world, so the view can look down into it
-                RodeoMap.SEA -> Unit
                 RodeoMap.SURFACE -> Unit
             }
 
-            // The whole picture rattles while a vehicle races, pans up with the horse and tilts with
-            // the mountain around the horse's hooves
+            // The whole picture rattles while a vehicle races and pans up with the horse
             // At the end of a run the view zooms in on the cowboy carried off by the ravens
             val spotlight = world.spotlight
             fun inWorld(block: DrawScope.() -> Unit) = withTransform({
                 translate(world.shakeX * unit, (world.shakeY + world.cameraY + world.terrainShift) * unit)
-                rotate(world.tiltDegrees, pivot = Offset((HORSE_X + 15f) * unit, context.groundYAt(HORSE_X + 15f)))
                 if (spotlight != null) scale(spotlight.zoom, spotlight.zoom, pivot = context.p(spotlight.x, spotlight.height))
             }, block)
 
@@ -208,23 +193,15 @@ internal fun RodeoTrack(
                     )
                 }
 
-                // The open sea with its life deep down
-                if (world.map == RodeoMap.SEA) {
-                    drawSeaBackdrop(world.distance, context)
-                    world.deepSea.forEach { drawDeepThing(it, context) }
-                }
-
-                // Mountains and forests behind everything on the track
+                // Forests behind everything on the track
                 world.sections.forEach { drawSection(it, context) }
                 // The rainbow after the rain, its feet on the track
                 world.rainbowX?.let { drawRainbow(it, context) }
 
-                // In the sea the horse swims: no ground, the water's surface is drawn over everything.
                 // Gorges are cut out of the ground, a river at their bottom.
                 // On the rainbow the rainbow itself is the track, with gaps in it.
                 val bridges = world.terrain.bridges
                 when (world.map) {
-                    RodeoMap.SEA -> Unit
                     RodeoMap.RAINBOW -> drawRainbowTrack(context, world.gaps)
                     else -> {
                         drawWithGorges(bridges, context) { drawGround(context, world.distance, world.speedBlur, world.enclosed) }
@@ -269,17 +246,15 @@ internal fun RodeoTrack(
                         RodeoStopKind.KIOSK -> drawKiosk(stop, context, world.distance * 0.02f)
                     }
                 }
-                // Mud is an oil slick in the sea
-                world.mud.forEach { if (world.map == RodeoMap.SEA) drawOilSlick(it, context) else drawMud(it, context) }
+                world.mud.forEach { drawMud(it, context) }
                 world.mushrooms.forEach { drawMushroom(it, context) }
                 world.mounds.forEach { drawMound(it, context) }
 
                 world.fences.forEach { fence ->
                     val label = paint.heightLabels.getValue(fence.heightCm)
-                    // On the other maps the fences are stalagmites, buoys or dinosaur bones
+                    // On the other maps the fences are stalagmites or dinosaur bones
                     when (world.map) {
                         RodeoMap.CAVE -> drawStalagmite(fence, context, label)
-                        RodeoMap.SEA -> drawBuoy(fence, context, label)
                         RodeoMap.FOSSIL -> drawBoneFence(fence, context, label)
                         RodeoMap.SURFACE, RodeoMap.RAINBOW -> drawFence(fence, context, colors.onSurface, label)
                     }
@@ -300,7 +275,6 @@ internal fun RodeoTrack(
                 world.carrots.forEach { drawCarrot(it, context) }
                 world.gems.forEach { gem ->
                     when (world.map) {
-                        RodeoMap.SEA -> drawPearl(gem, context)
                         RodeoMap.FOSSIL -> drawAmmonite(gem, context)
                         RodeoMap.RAINBOW -> drawStar(gem, context)
                         else -> drawGem(gem, context)
@@ -374,9 +348,6 @@ internal fun RodeoTrack(
                     }
                 }
 
-                // In the sea the water covers everything below its surface: the horse swims
-                if (world.map == RodeoMap.SEA) drawWaterOverlay(world.distance, context)
-
                 // Planes, debris, smoke, bridge decks and flying cans pass in front of the horse
                 world.vehicles.forEach { drawVehicle(it, RodeoLayer.FRONT, context) }
 
@@ -449,6 +420,7 @@ internal fun RodeoTrack(
                 world.sparkle?.let { sparkle ->
                     drawSparkle(center = context.p(sparkle.x, sparkle.y), unit = unit, progress = sparkle.progress, color = colors.secondary)
                 }
+                world.pointPopups.forEach { drawPointPopup(it, context, color = colors.primary, halo = colors.surface) }
 
                 world.lasso?.let { lasso ->
                     drawLasso(context.p(lasso.handX, lasso.handY), context.p(lasso.tipX, lasso.tipY), unit, colors.tertiary)
@@ -457,7 +429,7 @@ internal fun RodeoTrack(
             }
 
             // The run's weather and time of day, up on the surface
-            if (world.map == RodeoMap.SURFACE || world.map == RodeoMap.SEA) {
+            if (world.map == RodeoMap.SURFACE) {
                 drawWeather(world.weather, world.distance * 0.02f, unit)
                 val lantern = Offset(
                     (HORSE_X + 15f) * unit,

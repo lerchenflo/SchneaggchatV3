@@ -13,7 +13,7 @@ internal object RodeoTest {
      */
     val vehicle: RodeoVehicleKind? = null
 
-    /** The map the run starts on and stays on, e.g. `RodeoMap.SEA`; the vehicle's map wins if both are set. */
+    /** The map the run starts on and stays on, e.g. `RodeoMap.CAVE`; the vehicle's map wins if both are set. */
     val map: RodeoMap? = null
 
     val isActive: Boolean get() = vehicle != null || map != null

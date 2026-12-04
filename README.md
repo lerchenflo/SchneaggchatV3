@@ -36,7 +36,7 @@ CMP Multiplatform Chat - App für Android, iOS und Desktop
 - Profilbild: Großansicht per Tipp
 - Benachrichtigungen: Kürzerer Text
 - Feedback-Board: Neue Sortierung, Beschreibung optional
-- Spiele: Vier in einer Reihe, neue Spielerauswahl, neue Namen, eigene Wortlisten
+- Spiele: Vier in einer Reihe, Schneagg Rodeo überarbeitet
 - Dartcounter: Double In
 - Datumsauswahl: Kalender statt Scrollrad
 - Onboarding: Neue Tour-Schritte

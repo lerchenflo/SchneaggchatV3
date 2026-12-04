@@ -39,7 +39,6 @@ import schneaggchatv3mp.composeapp.generated.resources.games_schneaggrodeo_horse
 import schneaggchatv3mp.composeapp.generated.resources.games_schneaggrodeo_map_cave
 import schneaggchatv3mp.composeapp.generated.resources.games_schneaggrodeo_map_fossil
 import schneaggchatv3mp.composeapp.generated.resources.games_schneaggrodeo_map_rainbow
-import schneaggchatv3mp.composeapp.generated.resources.games_schneaggrodeo_map_sea
 import schneaggchatv3mp.composeapp.generated.resources.games_schneaggrodeo_map_welcome
 
 /** Pops up over the track when the rider boards a vehicle. */
@@ -146,7 +145,6 @@ internal fun RodeoRestlessWarning(visible: Boolean, modifier: Modifier = Modifie
 private fun mapName(map: RodeoMap): StringResource? = when (map) {
     RodeoMap.SURFACE -> null
     RodeoMap.CAVE -> Res.string.games_schneaggrodeo_map_cave
-    RodeoMap.SEA -> Res.string.games_schneaggrodeo_map_sea
     RodeoMap.RAINBOW -> Res.string.games_schneaggrodeo_map_rainbow
     RodeoMap.FOSSIL -> Res.string.games_schneaggrodeo_map_fossil
 }

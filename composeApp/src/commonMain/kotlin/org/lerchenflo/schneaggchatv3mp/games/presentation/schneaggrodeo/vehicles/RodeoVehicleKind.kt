@@ -8,8 +8,6 @@ import schneaggchatv3mp.composeapp.generated.resources.games_schneaggrodeo_ballo
 import schneaggchatv3mp.composeapp.generated.resources.games_schneaggrodeo_bull
 import schneaggchatv3mp.composeapp.generated.resources.games_schneaggrodeo_bull_controls
 import schneaggchatv3mp.composeapp.generated.resources.games_schneaggrodeo_bull_controls_keys
-import schneaggchatv3mp.composeapp.generated.resources.games_schneaggrodeo_cable_car
-import schneaggchatv3mp.composeapp.generated.resources.games_schneaggrodeo_cable_car_controls
 import schneaggchatv3mp.composeapp.generated.resources.games_schneaggrodeo_candy_bus
 import schneaggchatv3mp.composeapp.generated.resources.games_schneaggrodeo_candy_bus_controls
 import schneaggchatv3mp.composeapp.generated.resources.games_schneaggrodeo_candy_bus_controls_keys
@@ -23,9 +21,6 @@ import schneaggchatv3mp.composeapp.generated.resources.games_schneaggrodeo_drill
 import schneaggchatv3mp.composeapp.generated.resources.games_schneaggrodeo_drill_boarding
 import schneaggchatv3mp.composeapp.generated.resources.games_schneaggrodeo_drill_controls
 import schneaggchatv3mp.composeapp.generated.resources.games_schneaggrodeo_drill_controls_keys
-import schneaggchatv3mp.composeapp.generated.resources.games_schneaggrodeo_flamingo
-import schneaggchatv3mp.composeapp.generated.resources.games_schneaggrodeo_flamingo_controls
-import schneaggchatv3mp.composeapp.generated.resources.games_schneaggrodeo_flamingo_controls_keys
 import schneaggchatv3mp.composeapp.generated.resources.games_schneaggrodeo_golden_carriage
 import schneaggchatv3mp.composeapp.generated.resources.games_schneaggrodeo_golden_carriage_controls
 import schneaggchatv3mp.composeapp.generated.resources.games_schneaggrodeo_helicopter
@@ -38,18 +33,11 @@ import schneaggchatv3mp.composeapp.generated.resources.games_schneaggrodeo_milk_
 import schneaggchatv3mp.composeapp.generated.resources.games_schneaggrodeo_milk_truck_controls_keys
 import schneaggchatv3mp.composeapp.generated.resources.games_schneaggrodeo_mine_cart
 import schneaggchatv3mp.composeapp.generated.resources.games_schneaggrodeo_mine_cart_controls
-import schneaggchatv3mp.composeapp.generated.resources.games_schneaggrodeo_oil_tanker
-import schneaggchatv3mp.composeapp.generated.resources.games_schneaggrodeo_oil_tanker_controls
-import schneaggchatv3mp.composeapp.generated.resources.games_schneaggrodeo_pirate_ship
-import schneaggchatv3mp.composeapp.generated.resources.games_schneaggrodeo_pirate_ship_controls
 import schneaggchatv3mp.composeapp.generated.resources.games_schneaggrodeo_plane_controls
 import schneaggchatv3mp.composeapp.generated.resources.games_schneaggrodeo_plane_controls_keys
 import schneaggchatv3mp.composeapp.generated.resources.games_schneaggrodeo_pocket_bike
 import schneaggchatv3mp.composeapp.generated.resources.games_schneaggrodeo_pocket_bike_controls
 import schneaggchatv3mp.composeapp.generated.resources.games_schneaggrodeo_rocket_name
-import schneaggchatv3mp.composeapp.generated.resources.games_schneaggrodeo_rowboat
-import schneaggchatv3mp.composeapp.generated.resources.games_schneaggrodeo_rowboat_controls
-import schneaggchatv3mp.composeapp.generated.resources.games_schneaggrodeo_rowboat_controls_keys
 import schneaggchatv3mp.composeapp.generated.resources.games_schneaggrodeo_shopping_cart
 import schneaggchatv3mp.composeapp.generated.resources.games_schneaggrodeo_shopping_cart_controls
 import schneaggchatv3mp.composeapp.generated.resources.games_schneaggrodeo_traffic_jam
@@ -57,9 +45,6 @@ import schneaggchatv3mp.composeapp.generated.resources.games_schneaggrodeo_traff
 import schneaggchatv3mp.composeapp.generated.resources.games_schneaggrodeo_train
 import schneaggchatv3mp.composeapp.generated.resources.games_schneaggrodeo_train_controls
 import schneaggchatv3mp.composeapp.generated.resources.games_schneaggrodeo_train_controls_keys
-import schneaggchatv3mp.composeapp.generated.resources.games_schneaggrodeo_uboat
-import schneaggchatv3mp.composeapp.generated.resources.games_schneaggrodeo_uboat_controls
-import schneaggchatv3mp.composeapp.generated.resources.games_schneaggrodeo_uboat_controls_keys
 
 /**
  * The vehicles of the game, plus everything the screen needs to know about riding one. Adding a
@@ -146,28 +131,6 @@ enum class RodeoVehicleKind(
         title = Res.string.games_schneaggrodeo_cow,
         rideHint = Res.string.games_schneaggrodeo_cow_controls,
     ),
-    /** The sea's vehicles (see RodeoTraffic). */
-    ROWBOAT(
-        title = Res.string.games_schneaggrodeo_rowboat,
-        rideHint = Res.string.games_schneaggrodeo_rowboat_controls,
-        rideHintKeys = Res.string.games_schneaggrodeo_rowboat_controls_keys,
-        keepsButtons = true,
-    ),
-    U_BOAT(
-        title = Res.string.games_schneaggrodeo_uboat,
-        rideHint = Res.string.games_schneaggrodeo_uboat_controls,
-        rideHintKeys = Res.string.games_schneaggrodeo_uboat_controls_keys,
-        downKey = true,
-    ),
-    OIL_TANKER(
-        title = Res.string.games_schneaggrodeo_oil_tanker,
-        rideHint = Res.string.games_schneaggrodeo_oil_tanker_controls,
-    ),
-    FLAMINGO(
-        title = Res.string.games_schneaggrodeo_flamingo,
-        rideHint = Res.string.games_schneaggrodeo_flamingo_controls,
-        rideHintKeys = Res.string.games_schneaggrodeo_flamingo_controls_keys,
-    ),
     /** The cave's mine cart. */
     MINE_CART(
         title = Res.string.games_schneaggrodeo_mine_cart,
@@ -183,11 +146,6 @@ enum class RodeoVehicleKind(
         rideHint = Res.string.games_schneaggrodeo_helicopter_controls,
         rideHintKeys = Res.string.games_schneaggrodeo_helicopter_controls_keys,
     ),
-    /** The sea's pirate ship. */
-    PIRATE_SHIP(
-        title = Res.string.games_schneaggrodeo_pirate_ship,
-        rideHint = Res.string.games_schneaggrodeo_pirate_ship_controls,
-    ),
     /** The cave's drill machine; drills down to the fossil layer (see RodeoMapSwitch). */
     DRILL(
         title = Res.string.games_schneaggrodeo_drill,
@@ -200,11 +158,6 @@ enum class RodeoVehicleKind(
     GOLDEN_CARRIAGE(
         title = Res.string.games_schneaggrodeo_golden_carriage,
         rideHint = Res.string.games_schneaggrodeo_golden_carriage_controls,
-    ),
-    /** Comes along with a mountain (see RodeoLandscape). */
-    CABLE_CAR(
-        title = Res.string.games_schneaggrodeo_cable_car,
-        rideHint = Res.string.games_schneaggrodeo_cable_car_controls,
     ),
     /** Bought with snails instead of coming along the track. */
     ROCKET(

@@ -24,7 +24,7 @@ private const val DRIFT_IN = 30f
 private const val FALL_BEHIND = 18f
 private const val STRIDE_SPEED = 14f          // hops per second times 2π-ish
 private const val HOP_HEIGHT = 1.5f
-private const val CATCH_POINTS = 150
+private const val CATCH_POINTS = 300
 
 private enum class RunnerState { COMING, ALONGSIDE, LEAVING, CAUGHT }
 

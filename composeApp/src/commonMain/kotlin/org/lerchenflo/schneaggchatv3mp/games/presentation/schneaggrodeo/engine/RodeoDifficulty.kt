@@ -6,12 +6,13 @@ import kotlin.random.Random
 
 // Every knob that makes a run harder over time, in one place - tune the game here.
 //
-// 1. Warm-up: the pace ramps up slowly like the Chrome dino (about two minutes until MAX_SPEED)
-//    while the fences grow from low to high over FENCE_GROWTH_SECONDS.
-// 2. Pressure: once the top pace is reached the ride keeps getting harder for a long time.
-//    Over PRESSURE_RAMP_SECONDS the pace rises further, fences come tighter, higher and wider,
-//    runners come more often, the pack stops falling back on its own and every mistake costs more.
-//    The pack never closes in on a clean ride though - only mistakes bring it nearer.
+// 1. Warm-up: the pace ramps up like the Chrome dino while the fences grow from low to high over
+//    FENCE_GROWTH_SECONDS.
+// 2. Pressure: from PRESSURE_START_SECONDS on the ride gets harder quickly. Over
+//    PRESSURE_RAMP_SECONDS the pace rises further, fences come tighter, higher and wider, runners
+//    come more often and every mistake costs more. Halfway up (about minute 2) the pack stops falling
+//    back and starts creeping in even on a clean ride, so no run goes on forever: a good run on
+//    medium ends after about 2-4 minutes. Lassoed snails push the pack back (CATCH_GAP_BONUS).
 //
 // Every "PRESSURE_" value is what its plain counterpart turns into at full pressure.
 //
@@ -28,17 +29,17 @@ internal const val EASE_MULTIPLIER = 1f
 internal const val START_SPEED = 75f       // u/s
 private const val MAX_SPEED = 180f         // u/s, before pressure
 private const val PRESSURE_MAX_SPEED = 215f
-internal const val ACCELERATION = 0.9f     // u/s per second of riding
+internal const val ACCELERATION = 1.2f     // u/s per second of riding (about 90 s to MAX_SPEED)
 
-private const val PRESSURE_START_SECONDS = 120f
-private const val PRESSURE_RAMP_SECONDS = 480f
+private const val PRESSURE_START_SECONDS = 45f
+private const val PRESSURE_RAMP_SECONDS = 135f
 
 // Fence height range at the start of a run; both ends grow linearly to their final values
 private const val START_MAX_FENCE_CM = 90
 private const val FINAL_MIN_FENCE_CM = 100
 /** Under pressure the low fences die out: the lowest one grows on up to this. */
 private const val PRESSURE_MIN_FENCE_CM = 130
-private const val FENCE_GROWTH_SECONDS = 150f
+private const val FENCE_GROWTH_SECONDS = 90f
 
 // Wide jumps (oxers) only show up once the pace is high enough
 private const val OXER_MIN_SPEED = 110f
@@ -57,12 +58,12 @@ private const val RUNNER_INTERVAL_RANDOM = 7f
 private const val PRESSURE_RUNNER_INTERVAL_MIN = 2.5f
 private const val PRESSURE_RUNNER_INTERVAL_RANDOM = 3f
 
-// u/s the pack falls back while riding clean; under pressure it just holds its distance
+// u/s the pack falls back while riding clean; under full pressure it creeps in at this (negative) rate
 private const val CHASE_GAP_REGAIN = 1.5f
-private const val PRESSURE_CHASE_GAP_REGAIN = 0f
+private const val PRESSURE_CHASE_GAP_REGAIN = -1.5f
 
 // What a mistake (knocked fence, mud, trip on foot) lets the pack gain, times this
-private const val PRESSURE_PENALTY_FACTOR = 2f
+private const val PRESSURE_PENALTY_FACTOR = 3f
 
 /**
  * What the picked level changes on top of the time-based difficulty: the top pace, the highest
@@ -144,9 +145,14 @@ internal object RodeoDifficulty {
                 Random.nextFloat() * lerp(RUNNER_INTERVAL_RANDOM, PRESSURE_RUNNER_INTERVAL_RANDOM, pressure)
     }
 
-    /** u/s the pack falls back while riding clean; never negative, a clean ride never loses ground. */
-    fun chaseGapRegain(elapsed: Float): Float =
-        lerp(CHASE_GAP_REGAIN, PRESSURE_CHASE_GAP_REGAIN, pressure(elapsed)) * level.regainFactor
+    /**
+     * u/s the pack falls back while riding clean; negative under high pressure, when it creeps in. The
+     * level scales the falling back by its regainFactor and the creeping in like a mistake (penaltyFactor).
+     */
+    fun chaseGapRegain(elapsed: Float): Float {
+        val regain = lerp(CHASE_GAP_REGAIN, PRESSURE_CHASE_GAP_REGAIN, pressure(elapsed))
+        return regain * if (regain >= 0f) level.regainFactor else level.penaltyFactor
+    }
 
     /** Mistakes cost more the longer the run (and on a higher level): what the pack gains from one is multiplied by this. */
     fun penaltyFactor(elapsed: Float): Float = lerp(1f, PRESSURE_PENALTY_FACTOR, pressure(elapsed)) * level.penaltyFactor

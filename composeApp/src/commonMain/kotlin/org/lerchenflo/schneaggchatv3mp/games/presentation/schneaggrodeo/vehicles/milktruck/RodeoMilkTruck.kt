@@ -48,7 +48,7 @@ private const val CAN_MIN_VX = 20f                   // u/s forward on screen: t
 private const val CAN_RANDOM_VX = 25f
 private const val CAN_MIN_VY = 55f
 private const val CAN_RANDOM_VY = 17f
-private const val CAN_POINTS = 20
+private const val CAN_POINTS = 50
 
 private enum class CanState { FLYING, CAUGHT, SPILLED }
 

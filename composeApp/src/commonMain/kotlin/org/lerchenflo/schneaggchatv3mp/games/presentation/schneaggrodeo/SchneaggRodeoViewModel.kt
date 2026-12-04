@@ -167,8 +167,9 @@ class SchneaggRodeoViewModel(
     private fun handleEvents() {
         engine.drainEvents().forEach { event ->
             when (event) {
-                is RodeoEvent.FriendJoined -> {
-                    // Paused so the player reads whose highscore the run raises from now on
+                // Paused for the run's first friend, so the player reads whose highscore the run
+                // raises from now on; later friends switch without stopping the run
+                is RodeoEvent.FriendJoined -> if (event.first) {
                     engine.jumpReleased()
                     engine.diveReleased()
                     _state.update { it.copy(isPaused = true, friendJoined = event.friend.username) }

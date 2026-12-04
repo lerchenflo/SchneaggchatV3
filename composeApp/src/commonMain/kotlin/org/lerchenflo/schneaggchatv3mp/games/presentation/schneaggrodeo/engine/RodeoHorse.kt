@@ -54,8 +54,6 @@ internal class RodeoHorse {
     private var airTime = 0f
     /** Hooves in a mud puddle this frame; set by the engine. */
     var inMud = false
-    /** Up or down a mountain this frame; set by the engine. */
-    var slope = Slope.FLAT
     /** Momentum from the hills: > 1 after running downhill, < 1 after uphill. */
     var hillFactor = 1f
         private set
@@ -74,14 +72,9 @@ internal class RodeoHorse {
     val isExhausted: Boolean get() = lives <= 0f
     val stats: RodeoHorseStats get() = RodeoHorseStats(level, lives, coat)
 
-    /** Pace including mud and the mountain. */
+    /** Pace including mud and the hills' momentum. */
     val pace: Float
-        get() = speed * hillFactor * (if (inMud) MUD_SPEED_FACTOR else 1f) *
-                when (slope) {
-                    Slope.FLAT -> 1f
-                    Slope.UPHILL -> UPHILL_SPEED_FACTOR
-                    Slope.DOWNHILL -> DOWNHILL_SPEED_FACTOR
-                }
+        get() = speed * hillFactor * (if (inMud) MUD_SPEED_FACTOR else 1f)
 
     val isOnGround: Boolean get() = height <= 0f
 
@@ -96,7 +89,6 @@ internal class RodeoHorse {
         jumpPeak = 0f
         airTime = 0f
         inMud = false
-        slope = Slope.FLAT
         hillFactor = 1f
         jumpBoost = 1f
         fullSeconds = 0f
@@ -115,14 +107,13 @@ internal class RodeoHorse {
         coat = stats.coat
     }
 
-    /** Riding tires the horse: one heart per secondsPerLifeOf(level), three times as fast uphill. */
+    /** Riding tires the horse: one heart per secondsPerLifeOf(level). */
     fun tire(dt: Float) {
         if (fullSeconds > 0f) {
             fullSeconds = maxOf(0f, fullSeconds - dt)
             return
         }
-        val factor = if (slope == Slope.UPHILL) UPHILL_TIRE_FACTOR else 1f
-        lives = maxOf(0f, lives - factor * dt / secondsPerLifeOf(level))
+        lives = maxOf(0f, lives - dt / secondsPerLifeOf(level))
     }
 
     /** A crash costs half a heart. */

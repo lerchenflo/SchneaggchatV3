@@ -47,9 +47,6 @@ private const val CAVE_MUSHROOM_CHANCE = 0.2f
 /** Dirt mounds with a shovel to lasso, where no mushroom grows; rare, they are the way down. */
 private const val MOUND_CHANCE = 0.15f
 
-// The sea: pearls float in the water, oil slicks slow the swimming horse
-private const val PEARL_CHANCE = 0.55f
-private const val OIL_CHANCE = 0.3f
 
 // The rainbow: gaps in place of the fences, as wide as the horse covers in this many seconds (a jump
 // lasts about half a second), and stars floating over them, caught mid-jump
@@ -167,14 +164,6 @@ internal class RodeoCourse {
                 } else if (Random.nextFloat() < MOUND_CHANCE) {
                     mounds.add(DigMound(x = gapStart + gapAfter * 0.7f))
                 }
-            }
-            RodeoMap.SEA -> {
-                // Pearls count like crystals; oil slicks work like mud
-                if (Random.nextFloat() < PEARL_CHANCE) {
-                    val height = GEM_MIN_HEIGHT + Random.nextFloat() * (GEM_MAX_HEIGHT - GEM_MIN_HEIGHT)
-                    gems.add(Gem(x = gapStart + gapAfter * 0.45f, height = height))
-                }
-                if (Random.nextFloat() < OIL_CHANCE) addPuddle(gapStart, gapAfter)
             }
             RodeoMap.FOSSIL -> if (Random.nextFloat() < AMMONITE_CHANCE) {
                 val height = GEM_MIN_HEIGHT + Random.nextFloat() * (GEM_MAX_HEIGHT - GEM_MIN_HEIGHT)

@@ -1816,7 +1816,7 @@
     <string name="games_undercover_description">Smascherare l'infiltrato descrivendo la parola segreta</string>
     <string name="games_schneaggrodeo_title">Schneagg Rodeo</string>
     <string name="games_schneaggrodeo_description">Salta gli ostacoli, cattura le lumache con il lazo e sfuggi ai corvi</string>
-    <string name="games_schneaggrodeo_instructions">Cavalca il più lontano possibile mentre uno stormo di corvi ti insegue. Tocca (o premi spazio) per saltare le barriere e lancia il lazo per catturare le lumache – con loro compri super salti e altro. Ogni errore avvicina i corvi; quando ti raggiungono piombano giù e ti beccano via il cappello, poi un braccio, poi una gamba – la quarta beccata pone fine alla cavalcata.</string>
+    <string name="games_schneaggrodeo_instructions">Cavalca il più lontano possibile mentre uno stormo di corvi ti insegue. Tocca (o premi spazio) per saltare le barriere e lancia il lazo per catturare le lumache – con loro compri super salti e altro. Ogni errore avvicina i corvi, e dopo un po' recuperano terreno da soli – ogni lumaca catturata li respinge. Quando ti raggiungono piombano giù e ti beccano via il cappello, poi un braccio, poi una gamba – la quarta beccata pone fine alla cavalcata.</string>
     <string name="games_schneaggrodeo_start_easier">Più facile</string>
     <string name="games_schneaggrodeo_start_harder">Più difficile · punti ×1,5</string>
     <string name="games_schneaggrodeo_fence_height">%1$d cm</string>
@@ -1849,11 +1849,8 @@
     <string name="games_schneaggrodeo_map_welcome">Benvenuto</string>
     <string name="games_schneaggrodeo_horse_restless">Il cavallo è agitato – solo salti piccoli!</string>
     <string name="games_schneaggrodeo_map_cave">nella grotta</string>
-    <string name="games_schneaggrodeo_map_sea">in mare aperto</string>
     <string name="games_schneaggrodeo_map_rainbow">sull\'arcobaleno</string>
     <string name="games_schneaggrodeo_map_fossil">nello strato fossile</string>
-    <string name="games_schneaggrodeo_pirate_ship">Nave pirata!</string>
-    <string name="games_schneaggrodeo_pirate_ship_controls">Niente da premere – squali e forzieri danno punti!</string>
     <string name="games_schneaggrodeo_drill">Trivella!</string>
     <string name="games_schneaggrodeo_drill_controls">Tieni premuto: trivella · Rilascia: risali</string>
     <string name="games_schneaggrodeo_drill_controls_keys">Tieni premuto Spazio / ↓: trivella · Rilascia: risali</string>
@@ -1875,8 +1872,6 @@
     <string name="games_schneaggrodeo_bull">Muni-Ritt</string>
     <string name="games_schneaggrodeo_bull_controls">Cadi in avanti? Tieni a sinistra · Indietro? Tieni a destra · Resta su 6 s!</string>
     <string name="games_schneaggrodeo_bull_controls_keys">Cadi in avanti? Tieni spazio · Indietro? Tieni S / ↓ · Resta su 6 s!</string>
-    <string name="games_schneaggrodeo_cable_car">Seilbahn</string>
-    <string name="games_schneaggrodeo_cable_car_controls">Niente da premere – goditi il panorama!</string>
     <string name="games_schneaggrodeo_candy_bus">Free Candy Bus</string>
     <string name="games_schneaggrodeo_candy_bus_controls">Premi Cattura!</string>
     <string name="games_schneaggrodeo_candy_bus_controls_keys">L: cattura Stanislaus!</string>
@@ -1891,17 +1886,6 @@
     <string name="games_schneaggrodeo_balloon_controls_keys">Tieni premuto Spazio / ↑: sali · ↓: scendi – prendi i ferri di cavallo!</string>
     <string name="games_schneaggrodeo_cow">Kuah-Ritt</string>
     <string name="games_schneaggrodeo_cow_controls">Niente da premere – il campanaccio spaventa i corvi!</string>
-    <string name="games_schneaggrodeo_rowboat">Ruderboot</string>
-    <string name="games_schneaggrodeo_rowboat_controls">Prendi i pesci col lazo!</string>
-    <string name="games_schneaggrodeo_rowboat_controls_keys">L: prendi i pesci col lazo!</string>
-    <string name="games_schneaggrodeo_uboat">U-Boot</string>
-    <string name="games_schneaggrodeo_uboat_controls">Tieni premuto: risali · Rilascia: immergiti – evita le mine!</string>
-    <string name="games_schneaggrodeo_uboat_controls_keys">Tieni premuto Spazio / ↑: risali · Rilascia / ↓: immergiti – evita le mine!</string>
-    <string name="games_schneaggrodeo_oil_tanker">Öltanker</string>
-    <string name="games_schneaggrodeo_oil_tanker_controls">Niente da premere – avanti tutta!</string>
-    <string name="games_schneaggrodeo_flamingo">Flamingo</string>
-    <string name="games_schneaggrodeo_flamingo_controls">Tocca per rimbalzare – prendi i ferri di cavallo!</string>
-    <string name="games_schneaggrodeo_flamingo_controls_keys">Spazio per rimbalzare – prendi i ferri di cavallo!</string>
     <string name="games_schneaggrodeo_mine_cart">Grubenhunt</string>
     <string name="games_schneaggrodeo_mine_cart_controls">Niente da premere – distruggi le stalagmiti!</string>
     <string name="games_schneaggrodeo_friend_joined_title">%1$s cavalca con te!</string>

@@ -72,7 +72,7 @@ private const val DRIVE_UP_MIN_SPEED = 15f
 private const val DRIVE_UP_MAX_SPEED = 220f
 private const val DOOR_SECONDS = 0.3f
 private const val PULL_SECONDS = 0.45f
-private const val STANISLAUS_POINTS = 30
+private const val STANISLAUS_POINTS = 80
 
 private enum class CaptureStep { DRIVE_UP, OPEN, PULL, CLOSE }
 

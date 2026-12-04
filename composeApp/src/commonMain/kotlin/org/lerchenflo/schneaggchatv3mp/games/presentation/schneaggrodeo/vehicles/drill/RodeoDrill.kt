@@ -19,8 +19,8 @@ import kotlin.random.Random
 
 // Drill machine (cave): a yellow tracked machine with a huge drill at its front rolls by. Lasso it
 // and horse and rider climb in through the hatch (only the hat sticks out). Hold to drill down into
-// the earth below the track, let go and it comes back up. Gold nuggets down there give points; the
-// hard gray rocks end the ride early (without any harm). Afterwards it surfaces and the horse hops out.
+// the earth below the track, let go and it comes back up. Gold nuggets down there give points, they
+// lie around the depth the machine is at. After the ride it surfaces and the horse hops out.
 // Keep drilling at the very bottom and it breaks through into the fossil layer below the cave: the
 // run goes on down there (see RodeoMapSwitch).
 
@@ -37,9 +37,8 @@ private const val BODY_LENGTH = DRILL_BODY_LENGTH * DRILL_SCALE
 private const val FULL_LENGTH = DRILL_LENGTH * DRILL_SCALE
 private const val BODY_TOP = DRILL_BODY_TOP * DRILL_SCALE
 private const val HATCH_X = DRILL_HATCH_X * DRILL_SCALE
-/** Radius of a nugget and a rock down in the earth. */
+/** Radius of a nugget down in the earth. */
 internal const val NUGGET_RADIUS = 1.3f
-internal const val ROCK_RADIUS = 3f
 
 private const val DRILL_PASS_SPEED = 16f
 private const val DRILL_HITCH_Y = 8f
@@ -48,12 +47,12 @@ private const val DRILL_RIDE_X = HORSE_X + HOOVES_X - HATCH_X - 1f
 private const val BOARD_SECONDS = 0.7f
 private const val UNLOAD_SECONDS = 0.6f
 private const val HOP = 6f
-private const val RIDE_SECONDS = 12f
-private const val DIG_SPEED = 18f
-private const val RISE_SPEED = 15f
-private const val SURFACE_SPEED = 18f
+private const val RIDE_SECONDS = 20f
+private const val DIG_SPEED = 45f
+private const val RISE_SPEED = 40f
+private const val SURFACE_SPEED = 50f
 /** How deep the machine's underside goes. */
-private const val MAX_DEPTH = 34f
+private const val MAX_DEPTH = 340f
 /** The fossil layer's bones show in the earth this deep, just below the deepest the machine gets. */
 internal const val DRILL_FOSSIL_DEPTH = MAX_DEPTH + 3f
 /** Seconds of drilling at the very bottom until it breaks through into the fossil layer. */
@@ -61,19 +60,18 @@ private const val BREAK_SECONDS = 1.2f
 private const val SPEED_FACTOR = 0.75f
 /** The view follows the machine down. */
 private const val CAMERA_FOLLOW = 1f
-private const val CAMERA_MAX_DOWN = 34f
-private const val FIND_GAP_MIN = 10f
-private const val FIND_GAP_RANDOM = 10f
-private const val ROCK_CHANCE = 0.3f
-/** Finds lie between these depths (their middle). */
+private const val CAMERA_MAX_DOWN = MAX_DEPTH
+private const val FIND_GAP_MIN = 8f
+private const val FIND_GAP_RANDOM = 8f
+/** Nuggets lie up to this far above or below the machine's middle, never above [FIND_TOP]. */
+private const val FIND_SPREAD = 20f
 private const val FIND_TOP = 4f
-private const val FIND_BOTTOM = 26f
 private const val NUGGET_POINTS = 20
 private const val TRAIL_SPACING = 1.5f
 private const val LEAVE_SINK_SPEED = 10f
 
-/** A nugget or a rock in the earth; moves with the ground. [y] is its middle (negative: below the ground). */
-private class Find(override var x: Float, val y: Float, val rock: Boolean, val seed: Int) : OnTrack
+/** A nugget in the earth; moves with the ground. [y] is its middle (negative: below the ground). */
+private class Find(override var x: Float, val y: Float, val seed: Int) : OnTrack
 
 internal class RodeoDrill : RodeoVehicle(RodeoVehicleKind.DRILL) {
 
@@ -83,7 +81,7 @@ internal class RodeoDrill : RodeoVehicle(RodeoVehicleKind.DRILL) {
     /** Jump and dive input held: either one drills (the dive is S / arrow down on desktop). */
     private var jumpHeld = false
     private var diveHeld = false
-    /** The ride is over (time up or a rock): the machine comes back up no matter what. */
+    /** The ride is over: the machine comes back up no matter what. */
     private var surfacing = false
     private var lift = 0f
     private val boardingHop = RodeoBoardingHop()
@@ -144,7 +142,7 @@ internal class RodeoDrill : RodeoVehicle(RodeoVehicleKind.DRILL) {
     }
 
     override fun update(world: RodeoWorld, dt: Float, scroll: Float) {
-        finds.scrollAlong(scroll) { it.x < -ROCK_RADIUS }
+        finds.scrollAlong(scroll) { it.x < -NUGGET_RADIUS }
         for (index in trail.indices) {
             val (trailX, trailY) = trail[index]
             trail[index] = trailX - scroll to trailY
@@ -209,14 +207,14 @@ internal class RodeoDrill : RodeoVehicle(RodeoVehicleKind.DRILL) {
             trail += (x + BODY_LENGTH / 2f) to (y + BODY_TOP / 2f)
         }
 
-        // Nuggets and rocks come along in the earth ahead
+        // Nuggets come along in the earth ahead, around the depth the machine is at
         nextFindIn -= scroll
         if (nextFindIn <= 0f && !surfacing) {
             nextFindIn = FIND_GAP_MIN + Random.nextFloat() * FIND_GAP_RANDOM
+            val middle = y + BODY_TOP / 2f + (Random.nextFloat() * 2f - 1f) * FIND_SPREAD
             finds += Find(
-                x = world.worldWidth + ROCK_RADIUS,
-                y = -(FIND_TOP + Random.nextFloat() * (FIND_BOTTOM - FIND_TOP)),
-                rock = Random.nextFloat() < ROCK_CHANCE,
+                x = world.worldWidth + NUGGET_RADIUS,
+                y = middle.coerceIn(-MAX_DEPTH, -FIND_TOP),
                 seed = Random.nextInt(100),
             )
         }
@@ -227,18 +225,12 @@ internal class RodeoDrill : RodeoVehicle(RodeoVehicleKind.DRILL) {
         val bottom = y + 1f
         val top = y + BODY_TOP - 1f
         finds.removeAll { find ->
-            val radius = if (find.rock) ROCK_RADIUS else NUGGET_RADIUS
-            val hit = circleTouchesBox(find.x, find.y, radius, left = tipLeft, right = tipRight, bottom = bottom, top = top)
-            if (hit && find.rock && !surfacing) {
-                // Too hard to drill through: back up to the surface
+            val hit = circleTouchesBox(find.x, find.y, NUGGET_RADIUS, left = tipLeft, right = tipRight, bottom = bottom, top = top)
+            if (hit) {
                 world.sparkle(find.x, find.y)
-                surfacing = true
-                drilling = false
-            } else if (hit && !find.rock) {
-                world.sparkle(find.x, find.y)
-                world.addBonusPoints(NUGGET_POINTS)
+                world.addBonusPoints(NUGGET_POINTS, find.x, find.y)
             }
-            hit && !find.rock
+            hit
         }
 
         if (phaseTime >= RIDE_SECONDS && !brokeThrough) surfacing = true
@@ -259,13 +251,9 @@ internal class RodeoDrill : RodeoVehicle(RodeoVehicleKind.DRILL) {
             hatInHatch = phase == VehiclePhase.RIDING,
             earthVisible = underground,
             tunnel = trail.map { (trailX, trailY) -> RodeoTunnelUi(trailX, trailY) },
-            finds = finds.map { RodeoDrillFindUi(x = it.x, y = it.y, rock = it.rock, seed = it.seed) },
-            // Stuck in a rock, or breaking through at the bottom: the drill shakes
-            shake = when {
-                surfacing && phase == VehiclePhase.RIDING -> 0.3f * sin(drillPhase * 3f)
-                breakTime > 0f || brokeThrough -> 0.5f * sin(drillPhase * 4f)
-                else -> 0f
-            },
+            finds = finds.map { RodeoDrillFindUi(x = it.x, y = it.y, seed = it.seed) },
+            // Breaking through at the bottom: the drill shakes
+            shake = if (breakTime > 0f || brokeThrough) 0.5f * sin(drillPhase * 4f) else 0f,
             lassoHint = lassoHint(x + FULL_LENGTH / 2f, BODY_TOP + 8f),
         )
     }

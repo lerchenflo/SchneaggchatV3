@@ -9,7 +9,6 @@ import org.lerchenflo.schneaggchatv3mp.games.presentation.schneaggrodeo.vehicles
 import org.lerchenflo.schneaggchatv3mp.games.presentation.schneaggrodeo.vehicles.RodeoVehicle
 import org.lerchenflo.schneaggchatv3mp.games.presentation.schneaggrodeo.vehicles.RodeoVehicleKind
 import org.lerchenflo.schneaggchatv3mp.games.presentation.schneaggrodeo.vehicles.RodeoWorld
-import org.lerchenflo.schneaggchatv3mp.games.presentation.schneaggrodeo.vehicles.cablecar.CABLE_CAR_PASS_SPEED
 import org.lerchenflo.schneaggchatv3mp.games.presentation.schneaggrodeo.vehicles.carriage.SNAILS_PER_CARRIAGE
 import org.lerchenflo.schneaggchatv3mp.games.presentation.schneaggrodeo.vehicles.rocket.SNAILS_PER_ROCKET
 import kotlin.math.cos
@@ -38,12 +37,11 @@ import kotlin.math.sin
 //            RodeoMarkers      highscore posts along the track
 //            RodeoHorseStats   level, hearts and coat of a horse; RodeoHorse holds the ridden one's
 //            RodeoWildHorses   other horses on the track: wild ones to switch to, friends to pick up
-//            RodeoLandscape    mountains and forests the track runs through; their vehicles come along
+//            RodeoLandscape    forests the track runs through, full of magic mushrooms
 //            RodeoMushrooms    magic mushrooms: giant, tiny or slow motion for a few seconds
-//            RodeoMapSwitch    the rare way to another map (cave, sea, rainbow, fossil layer) and back
+//            RodeoMapSwitch    the rare way to another map (cave, rainbow, fossil layer) and back
 //            RodeoTerrain      the hills of the ground under the track
 //            RodeoTest         developer toggles to try out one vehicle or map on its own
-//            RodeoDeepSea      fish, whales and wrecks deep down in the open sea
 //            RodeoRunFlavor    the run's weather and time of day
 //            RodeoSkyWonders   rainbow after the rain, fireflies and the ghost horse's spell at night
 //            RodeoPizzaOvens   stops by the roadside: pizza oven and Käsknöpfle kiosk
@@ -66,7 +64,7 @@ private const val LASSO_BUFFER_SECONDS = 0.15f
 
 // Rules: what running into things costs and what catching things gives
 private const val FENCE_CRASH_PENALTY = 12f   // pack gap lost
-private const val CATCH_POINTS = 25           // per lassoed snail
+private const val CATCH_POINTS = 60           // per lassoed snail
 private const val CATCH_GAP_BONUS = 8f        // pack gap won per lassoed snail
 // Lucky horseshoes: jumping through one stores a lucky charm that absorbs the next crash (fence or
 // bridge) - no stumble, no penalty. Collected between the horse's belly and the rider's hat.
@@ -75,7 +73,7 @@ private const val HORSESHOE_REACH_TOP = 30f
 private const val HORSESHOE_POINTS = 10
 private const val MAX_LUCKY_CHARMS = 3
 private const val CARROT_POINTS = 5
-private const val PIZZA_POINTS = 30
+private const val PIZZA_POINTS = 60
 private const val GEM_POINTS = 20
 private const val FIREFLY_POINTS = 5
 /** Where the horse's hooves stand, from HORSE_X: the ground there carries it (and the camera). */
@@ -85,7 +83,9 @@ private const val ROCKET_POINTS = 1000
 private const val CARRIAGE_POINTS = 2500
 /** Seconds a bowl of Käsknöpfle keeps the horse full (no hearts drain). */
 private const val KAESKNOEPFLE_SECONDS = 20f
-private const val KAESKNOEPFLE_POINTS = 20
+private const val KAESKNOEPFLE_POINTS = 50
+/** The "+N" of bonus points starts this far above where they came in. */
+private const val POINTS_ABOVE = 3f
 // Digging through a dirt mound in the cave turns up a find
 // Digging down from the cave: the horse paws the ground with its front hooves, dirt flying, sinks
 // in and the fade takes them down to the fossil layer
@@ -143,18 +143,14 @@ private const val GORGE_LOOK_AHEAD = 90f
 private const val GORGE_LOOK_RESPONSE = 1.5f
 /** Nothing new is placed this close to a bridge (units). */
 private const val BRIDGE_CLEARANCE = 20f
-/** Degrees the picture tilts on the mountain, and how fast it follows. */
-private const val UPHILL_TILT = -8f
-private const val DOWNHILL_TILT = 6f
-private const val TILT_RESPONSE = 4f
 /** Hooves this far inside a rainbow gap's edges drop the horse through; it falls this fast (u/s²). */
 private const val GAP_EDGE = 2f
 private const val GAP_DROP_GRAVITY = 260f
 
 /** What the ViewModel has to act on, collected during a frame (see [SchneaggRodeoEngine.drainEvents]). */
 internal sealed interface RodeoEvent {
-    /** A lassoed friend joined the ride. */
-    data class FriendJoined(val friend: RodeoFriend) : RodeoEvent
+    /** A lassoed friend joined the ride; [first] is the run's first friend (only that one gets the popup). */
+    data class FriendJoined(val friend: RodeoFriend, val first: Boolean) : RodeoEvent
 
     /** The cowboy left the horse with a friend riding along: the run's [score] is now the friend's. */
     data class FriendLeft(val friend: RodeoFriend, val score: Long, val timeMillis: Long) : RodeoEvent
@@ -196,7 +192,6 @@ internal class SchneaggRodeoEngine : RodeoWorld {
     private val stanislaus = RodeoStanislausRunner()
     private val wonders = RodeoSkyWonders()
     private val terrain = RodeoTerrain()
-    private val deepSea = RodeoDeepSea()
 
     // --- Progress of the run
 
@@ -228,14 +223,14 @@ internal class SchneaggRodeoEngine : RodeoWorld {
     /** A lassoed friend sitting behind the cowboy; the run's score becomes theirs once he leaves the horse. */
     var passenger: RodeoFriend? = null
         private set
+    /** A friend got on during this run already; later ones switch without the popup. */
+    private var hadFriend = false
     /**
      * All-time highscores sorted by score; each one is a marker post along the track, and friends
      * come riding in shortly before theirs. Set by the ViewModel once loaded.
      */
     var ghosts: List<RodeoGhostUi> = emptyList()
     private val events = mutableListOf<RodeoEvent>()
-    /** Degrees the picture is tilted on the mountain, easing towards the slope. */
-    private var tilt = 0f
     /** How far the view looks down into a gorge the horse crosses (negative), easing in and out. */
     private var gorgeLook = 0f
     /** Test mode: seconds until the tested vehicle comes (again). */
@@ -343,7 +338,6 @@ internal class SchneaggRodeoEngine : RodeoWorld {
         stanislaus.reset()
         wonders.reset()
         terrain.reset()
-        deepSea.reset()
         testVehicleIn = 0f
         travelling = false
         dropping = false
@@ -353,9 +347,9 @@ internal class SchneaggRodeoEngine : RodeoWorld {
         wasRiding = false
         flavor.roll()
         course.mudFactor = flavor.mudFactor
-        tilt = 0f
         gorgeLook = 0f
         passenger = null
+        hadFriend = false
         events.clear()
         distance = 0f
         elapsed = 0f
@@ -478,7 +472,7 @@ internal class SchneaggRodeoEngine : RodeoWorld {
     fun rocketPressed() {
         if (!rocketReady || inputLocked) return
         snailsCaught -= SNAILS_PER_ROCKET
-        bonusPoints += ROCKET_POINTS
+        award(ROCKET_POINTS)
         traffic.launchRocket(this)
     }
 
@@ -486,7 +480,7 @@ internal class SchneaggRodeoEngine : RodeoWorld {
     fun carriagePressed() {
         if (!carriageReady || inputLocked) return
         snailsCaught -= SNAILS_PER_CARRIAGE
-        bonusPoints += CARRIAGE_POINTS
+        award(CARRIAGE_POINTS)
         traffic.sendCarriage(this)
     }
 
@@ -616,8 +610,6 @@ internal class SchneaggRodeoEngine : RodeoWorld {
 
     private fun stepRiding(dt: Float) {
         elapsed += dt
-        // Up or down the mountain unless something carries the horse over it
-        horse.slope = if (ride == null && !superJump.isActive) landscape.slopeAt(HORSE_X + HITBOX_RIGHT) else Slope.FLAT
         horse.jumpBoost = trip.jumpBoost
         horse.accelerate(dt, RodeoDifficulty.topSpeed(elapsed))
         // Momentum from the hills, unless something carries the horse
@@ -640,11 +632,8 @@ internal class SchneaggRodeoEngine : RodeoWorld {
         horse.lean(dt, leaning = horse.height > 0f || ride?.riderLeans == true)
 
         landscape.scroll(scroll, worldWidth)
-        // Hills only up on the surface, and never under the fast vehicles or the mountain
-        terrain.scroll(
-            scroll, worldWidth, elapsed,
-            keepFlat = traffic.needsFlatTrack || landscape.mountain != null || mapSwitch.isAway,
-        )
+        // Hills only up on the surface, and never under the fast vehicles
+        terrain.scroll(scroll, worldWidth, elapsed, keepFlat = traffic.needsFlatTrack || mapSwitch.isAway)
         // The planks of a bridge bend under the horse standing (or galloping) on them
         terrain.bearBridges(dt, load = if (horseBase < 0.5f) HORSE_X + HOOVES_X else null)
         val gorgeTarget = if (terrain.bridgeWithin(HORSE_X - GORGE_LOOK_BEHIND, HORSE_X + GORGE_LOOK_AHEAD)) GORGE_CAMERA_DOWN else 0f
@@ -652,7 +641,6 @@ internal class SchneaggRodeoEngine : RodeoWorld {
         mapSwitch.scroll(scroll)
         pizzaOvens.scroll(scroll)
         course.map = mapSwitch.map
-        deepSea.step(dt, scroll, worldWidth, active = mapSwitch.map == RodeoMap.SEA)
         // The rain runs out, and once back on the surface a rainbow comes along
         if (flavor.tick(dt)) course.mudFactor = flavor.mudFactor
         if (flavor.rainbowDue && !mapSwitch.isAway && mapSwitch.isClear) {
@@ -663,12 +651,6 @@ internal class SchneaggRodeoEngine : RodeoWorld {
             dt, scroll, ridden * level.pointsFactor, worldWidth,
             firefliesAllowed = flavor.timeOfDay == RodeoTimeOfDay.NIGHT && !mapSwitch.isAway && mapSwitch.isClear,
         )
-        val targetTilt = when (horse.slope) {
-            Slope.FLAT -> 0f
-            Slope.UPHILL -> UPHILL_TILT
-            Slope.DOWNHILL -> DOWNHILL_TILT
-        }
-        tilt += (targetTilt - tilt) * min(1f, dt * TILT_RESPONSE)
         // Mushrooms grow thick in the forest
         course.mushroomChance = if (landscape.inForest(worldWidth, worldWidth + 1f)) FOREST_MUSHROOM_CHANCE else MUSHROOM_CHANCE
 
@@ -714,19 +696,8 @@ internal class SchneaggRodeoEngine : RodeoWorld {
         // Friends come near their highscore no matter what else is going on
         if (regular) sendFriends()
 
-        // A mountain (with its cable car) or a forest (with its magic mushrooms) now and then
-        val section = landscape.tick(
-            dt,
-            worldWidth,
-            pace = horse.pace,
-            passSpeed = CABLE_CAR_PASS_SPEED,
-            allowed = horsesMayCome && wildHorses.isClear && onSurface && regular && !terrain.hasBridge,
-        )
-        when (section) {
-            SectionKind.MOUNTAIN -> traffic.sendCableCar(this)
-            SectionKind.FOREST -> Unit
-            null -> Unit
-        }
+        // A forest (with its magic mushrooms) now and then
+        landscape.tick(dt, worldWidth, allowed = horsesMayCome && wildHorses.isClear && onSurface && regular && !terrain.hasBridge)
 
         // Vehicles: one at a time, sent along while the rider is free
         traffic.step(
@@ -738,7 +709,7 @@ internal class SchneaggRodeoEngine : RodeoWorld {
         )
         sendTestVehicle(dt)
 
-        // Rarely a shaft or the beach opens up, when nothing else is going on; away the way out comes
+        // Rarely a shaft opens up, when nothing else is going on; away the way out comes
         if (regular) mapSwitch.tick(dt, allowed = nothingAround && !terrain.hasBridge, shapeGround = terrain::addFeature)
         // Now and then a stop by the roadside, and very rarely Stanislaus running along
         pizzaOvens.tick(dt, worldWidth, allowed = onSurface && regular && !bridgeComing)
@@ -791,14 +762,7 @@ internal class SchneaggRodeoEngine : RodeoWorld {
         testVehicleIn -= dt
         if (testVehicleIn > 0f) return
         testVehicleIn = TEST_VEHICLE_AGAIN_SECONDS
-        if (kind == RodeoVehicleKind.CABLE_CAR) {
-            // The cable car comes with its mountain
-            landscape.sections.clear()
-            landscape.place(SectionKind.MOUNTAIN, worldWidth, horse.pace, CABLE_CAR_PASS_SPEED)
-            traffic.sendCableCar(this)
-        } else {
-            traffic.sendTest(kind, this)
-        }
+        traffic.sendTest(kind, this)
     }
 
     /**
@@ -835,14 +799,10 @@ internal class SchneaggRodeoEngine : RodeoWorld {
     private fun scrollOnFoot(scroll: Float, dt: Float) {
         groundScroll += scroll
         landscape.scroll(scroll, worldWidth)
-        terrain.scroll(
-            scroll, worldWidth, elapsed,
-            keepFlat = traffic.needsFlatTrack || landscape.mountain != null || mapSwitch.isAway,
-        )
+        terrain.scroll(scroll, worldWidth, elapsed, keepFlat = traffic.needsFlatTrack || mapSwitch.isAway)
         terrain.bearBridges(dt, load = fall.runnerX?.takeIf { fall.runnerHeight < 0.5f })
         mapSwitch.scroll(scroll)
         pizzaOvens.scroll(scroll)
-        deepSea.step(dt, scroll, worldWidth, active = mapSwitch.map == RodeoMap.SEA)
         bonusPoints += wonders.step(dt, scroll, ridden = 0f, worldWidth, firefliesAllowed = false)
         // Fences come at his pace, so they are as far apart in time as on the horse
         val bridgeComing = terrain.bridgeWithin(worldWidth - BRIDGE_CLEARANCE, worldWidth + BRIDGE_CLEARANCE)
@@ -880,7 +840,7 @@ internal class SchneaggRodeoEngine : RodeoWorld {
         horse.stopJumping()
         superJump.start(course, worldWidth, horse.speed, elapsed)
         snailsCaught -= SNAILS_PER_SUPER_JUMP
-        bonusPoints += SUPER_JUMP_POINTS
+        award(SUPER_JUMP_POINTS)
     }
 
     private fun shouldThrowCowboy(): Boolean =
@@ -969,7 +929,7 @@ internal class SchneaggRodeoEngine : RodeoWorld {
                     carrot.height in (base + HORSESHOE_REACH_BOTTOM)..(base + HORSESHOE_REACH_TOP)
             if (eaten) {
                 horse.feed()
-                bonusPoints += CARROT_POINTS
+                award(CARROT_POINTS)
                 effects.sparkle(carrot.x, carrot.height)
             }
             eaten
@@ -984,7 +944,7 @@ internal class SchneaggRodeoEngine : RodeoWorld {
             val eaten = mushroom.x > HORSE_X + HITBOX_LEFT - MUSHROOM_HALF_WIDTH && mushroom.x < HORSE_X + HITBOX_RIGHT + MUSHROOM_HALF_WIDTH
             if (eaten) {
                 trip.start()
-                bonusPoints += MUSHROOM_POINTS
+                award(MUSHROOM_POINTS)
                 effects.sparkle(mushroom.x, 4f)
             }
             eaten
@@ -999,7 +959,7 @@ internal class SchneaggRodeoEngine : RodeoWorld {
             val collected = gem.x > HORSE_X + HITBOX_LEFT && gem.x < HORSE_X + HITBOX_RIGHT + 4f &&
                     gem.height in (base + HORSESHOE_REACH_BOTTOM - 4f)..(base + HORSESHOE_REACH_TOP)
             if (collected) {
-                bonusPoints += GEM_POINTS
+                award(GEM_POINTS)
                 effects.sparkle(gem.x, gem.height)
             }
             collected
@@ -1016,7 +976,7 @@ internal class SchneaggRodeoEngine : RodeoWorld {
             bottom = base + HORSESHOE_REACH_BOTTOM - 4f,
             top = base + HORSESHOE_REACH_TOP,
         ) { firefly ->
-            bonusPoints += FIREFLY_POINTS
+            award(FIREFLY_POINTS)
             effects.sparkle(firefly.x, firefly.height)
         }
     }
@@ -1045,7 +1005,6 @@ internal class SchneaggRodeoEngine : RodeoWorld {
         pizzaOvens.ovens.clear()
         wildHorses.horses.removeAll { it.friend == null }
         horse.inMud = false
-        tilt = 0f
     }
 
     /** Hooves on the ground over a gap in the rainbow: horse and rider drop through, down to the surface. */
@@ -1110,7 +1069,8 @@ internal class SchneaggRodeoEngine : RodeoWorld {
             wildHorses.letGo(caught)
             leaveHorse()
             passenger = friend
-            events += RodeoEvent.FriendJoined(friend)
+            events += RodeoEvent.FriendJoined(friend, first = !hadFriend)
+            hadFriend = true
         } else {
             val rider = passenger
             leaveHorse()
@@ -1130,11 +1090,11 @@ internal class SchneaggRodeoEngine : RodeoWorld {
         when (kind) {
             RodeoStopKind.PIZZA_OVEN -> {
                 horse.eatPizza()
-                bonusPoints += PIZZA_POINTS
+                award(PIZZA_POINTS)
             }
             RodeoStopKind.KIOSK -> {
                 horse.eatKaesknoepfle(KAESKNOEPFLE_SECONDS)
-                bonusPoints += KAESKNOEPFLE_POINTS
+                award(KAESKNOEPFLE_POINTS)
             }
         }
         effects.sparkle(HORSE_X + HAND_X, horseBase + HAND_Y)
@@ -1142,7 +1102,7 @@ internal class SchneaggRodeoEngine : RodeoWorld {
 
     /** The lasso brought Stanislaus in: a big bonus, and the baffled pack falls all the way back. */
     private fun stanislausCaught() {
-        bonusPoints += stanislaus.catchPoints
+        award(stanislaus.catchPoints)
         pack.escape()
         effects.sparkle(HORSE_X + HAND_X, horseBase + HAND_Y)
         effects.splash()
@@ -1218,7 +1178,7 @@ internal class SchneaggRodeoEngine : RodeoWorld {
 
     private fun snailCaught() {
         snailsCaught++
-        bonusPoints += CATCH_POINTS
+        award(CATCH_POINTS)
         pack.fallBack(CATCH_GAP_BONUS)
     }
 
@@ -1229,15 +1189,19 @@ internal class SchneaggRodeoEngine : RodeoWorld {
     override val horseshoes: MutableList<Horseshoe> get() = course.horseshoes
     override val speed: Float get() = horse.speed
     override val horseHeight: Float get() = horse.height
-    override val mountainX: Float? get() = landscape.mountain?.x
     override val map: RodeoMap get() = mapSwitch.map
 
     override fun addFence(x: Float, gapAfter: Float): Fence = course.addFence(x, gapAfter, horse.speed, elapsed)
 
     override fun resumeFences() = course.resumeFences(horse.speed, elapsed)
 
-    override fun addBonusPoints(points: Int) {
+    override fun addBonusPoints(points: Int, x: Float?, y: Float?) = award(points, x, y)
+
+    /** Bonus points with a "+N" rising from [x] / [y], or from the cowboy's head without a place. */
+    private fun award(points: Int, x: Float? = null, y: Float? = null) {
         bonusPoints += points
+        val (headX, headY) = cowboyHead()
+        effects.points(points, x ?: headX, (y ?: headY) + POINTS_ABOVE)
     }
 
     override fun eatSnail(snail: Snail) {
@@ -1248,7 +1212,7 @@ internal class SchneaggRodeoEngine : RodeoWorld {
 
     override fun collectHorseshoe(shoe: Horseshoe) {
         luckyCharms = min(MAX_LUCKY_CHARMS, luckyCharms + 1)
-        bonusPoints += HORSESHOE_POINTS
+        award(HORSESHOE_POINTS)
         effects.sparkle(shoe.x, shoe.height)
     }
 
@@ -1325,6 +1289,7 @@ internal class SchneaggRodeoEngine : RodeoWorld {
             horseshoes = course.horseshoeUis(pack.clock),
             luckyCharms = luckyCharms,
             sparkle = effects.sparkleUi(),
+            pointPopups = effects.pointPopupUis(),
             cowboyWounds = cowboyWounds,
             lostPart = effects.lostPartUi(),
             mudSplash = death.splashUi(),
@@ -1342,7 +1307,6 @@ internal class SchneaggRodeoEngine : RodeoWorld {
             wildHorses = wildHorses.ui(),
             sections = landscape.ui(),
             mushrooms = course.mushroomUis(),
-            tiltDegrees = tilt,
             enclosed = mapSwitch.map.isEnclosed,
             map = mapSwitch.map,
             gaps = course.gapUis(),
@@ -1357,7 +1321,6 @@ internal class SchneaggRodeoEngine : RodeoWorld {
             terrain = terrain.ui(),
             // The banks, not the planks: the camera stays put while the bridge bends
             terrainShift = terrain.baseHeightAt(HORSE_X + HOOVES_X),
-            deepSea = deepSea.ui(),
             rainbowX = wonders.rainbowX,
             doublePointsSeconds = wonders.doublePointsSeconds,
             fireflies = wonders.fireflyUis(),
@@ -1373,8 +1336,7 @@ internal class SchneaggRodeoEngine : RodeoWorld {
         death.camera()?.let { return it }
         traffic.current?.camera()?.let { return it }
         val visibleTop = WORLD_HEIGHT_UNITS - GROUND_OFFSET_UNITS - CAMERA_TOP_MARGIN
-        // In the sea the view looks down into the deep water, unless the horse jumps high
-        val lowest = (if (mapSwitch.map == RodeoMap.SEA) SEA_CAMERA_DOWN else 0f) + gorgeLook
+        val lowest = gorgeLook
         return max(lowest, horseBase + CAMERA_HORSE_TOP - visibleTop)
     }
 }
