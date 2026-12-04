@@ -285,11 +285,14 @@ class GlobalViewModel(
                         dataSyncCoordinator.dataSync(reason = "notificationOpened")
                     }
 
-                    // Navigate to the chat that the notification belongs to. Switch to the chat
-                    // tab first - a bare Route.Chat push lands on whichever tab is currently
-                    // selected (see App.kt's NavigationAction.Navigate handling).
+                    // Navigate to the chat that the notification belongs to. Clear the chat tab
+                    // first, else the chat lands on top of whatever is open there (e.g. Feedback
+                    // with a dialog) and back returns to it instead of to the chat list.
                     data.chatId?.let { chatId ->
-                        navigator.navigate(Route.ChatSelector)
+                        navigator.navigate(
+                            Route.ChatSelector,
+                            Navigator.NavigationOptions(exitAllPreviousScreens = true)
+                        )
                         navigator.navigate(Route.Chat(chatId = chatId, isGroup = data.isGroup))
                     }
 

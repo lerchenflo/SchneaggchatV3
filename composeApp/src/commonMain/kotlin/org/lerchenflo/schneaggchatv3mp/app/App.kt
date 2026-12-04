@@ -68,6 +68,7 @@ import org.lerchenflo.schneaggchatv3mp.app.navigation.decoratedEntriesMap
 import org.lerchenflo.schneaggchatv3mp.app.navigation.getVisibleTopLevelDestinations
 import org.lerchenflo.schneaggchatv3mp.app.navigation.rememberNavigationState
 import org.lerchenflo.schneaggchatv3mp.app.navigation.resetAllTabs
+import org.lerchenflo.schneaggchatv3mp.app.navigation.selectHomeTabFor
 import org.lerchenflo.schneaggchatv3mp.app.navigation.resetTabRoot
 import org.lerchenflo.schneaggchatv3mp.app.navigation.restartAuthFlow
 import org.lerchenflo.schneaggchatv3mp.app.onboarding.pendingTourTags
@@ -416,7 +417,8 @@ fun App() {
                         }
                         navigationState.topLevelRoute = topLevelMatchKey
                     } else {
-                        // Flat sub-route on current tab's backstack
+                        // Flat sub-route on current tab's backstack - a chat switches to the chat tab first
+                        navigationState.selectHomeTabFor(destination)
                         val stack = navigationState.backStacks[navigationState.topLevelRoute]
                         if (stack != null) {
                             if (navigationOptions.exitAllPreviousScreens) {

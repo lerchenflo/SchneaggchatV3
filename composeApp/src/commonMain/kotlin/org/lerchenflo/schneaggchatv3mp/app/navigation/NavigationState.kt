@@ -130,6 +130,18 @@ fun NavigationState.resetAllTabs() {
 }
 
 /**
+ * Selects the home tab (chat list) for a route that only lives there (see [homeTabOnlyRoutes]),
+ * cleared down to its root when it comes from another tab: a chat opened from the map or the
+ * events tab then lands on the chat tab instead of on that tab's own stack, back goes to the
+ * chat list, and the same chat is never open on two tabs at once.
+ */
+fun NavigationState.selectHomeTabFor(destination: NavKey) {
+    if (destination::class !in homeTabOnlyRoutes || topLevelRoute == homeRoute) return
+    resetTabRoot(homeRoute)
+    topLevelRoute = homeRoute
+}
+
+/**
  * Sends the app back through the startup auth flow: the home tab is reset to
  * `AutoLoginCredChecker` and selected, which then routes to login, email verification or the
  * chat selector just like a cold start.
@@ -211,6 +223,11 @@ private val mapRoutes: Set<KClass<out NavKey>> = setOf(
 // The event detail screen has its own bottom action bar
 private val eventRoutes: Set<KClass<out NavKey>> = setOf(
     Route.EventDetail::class
+)
+
+/** Routes that always open on the home (chat) tab, whichever tab is selected, see selectHomeTabFor. */
+private val homeTabOnlyRoutes: Set<KClass<out NavKey>> = setOf(
+    Route.Chat::class
 )
 
 /** Routes shown as a dialog over the screen below (DialogSceneStrategy metadata in App.kt). */

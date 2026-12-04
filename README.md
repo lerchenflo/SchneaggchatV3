@@ -55,6 +55,7 @@ CMP Multiplatform Chat - App für Android, iOS und Desktop
 - Themes: Besserer Kontrast
 - Einstellungen: Lange Schaltertitel umbrechen
 - Chatdetails: Beschreibung auf 200 Zeichen begrenzt
+- Chat: Öffnet immer im Chat-Tab
 
 ### 3.0.19
 
