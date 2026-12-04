@@ -97,6 +97,14 @@ data class FeedbackEntry(
         else -> null
     }
 
+    /**
+     * A feature (wish or implemented one) someone else added after [lastSeen] (a server time): the
+     * only news the home badge counts. Bugs, comments and status changes don't, and an entry
+     * moving to another status keeps its creation time, so it never counts again.
+     */
+    fun isNewFeatureSince(lastSeen: Long): Boolean =
+        type == FeedbackType.FEATURE && !isOwn && createdAt > lastSeen
+
     /** Local vote change, so the buttons react before the server answers. */
     fun withVote(vote: FeedbackVote): FeedbackEntry {
         fun count(current: Int, target: FeedbackVote) =

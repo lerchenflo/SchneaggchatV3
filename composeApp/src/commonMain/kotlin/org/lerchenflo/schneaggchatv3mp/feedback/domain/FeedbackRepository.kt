@@ -21,7 +21,10 @@ interface FeedbackRepository {
     /** Pulls changed and deleted entries from the server into the local store. */
     suspend fun syncFeedback(): EmptyDataResult<DataError>
 
-    /** Home screen badge: the sum of [getTabUnseenCountsFlow], so it stays until every tab with news was opened. */
+    /**
+     * Home screen badge: features others added since the board was last opened (any tab), see
+     * [FeedbackEntry.isNewFeatureSince]. The tabs' own badges ([getTabUnseenCountsFlow]) show more.
+     */
     fun getUnseenCountFlow(): Flow<Int>
 
     /** Per tab: entries with a [FeedbackMark] since the user last opened that tab. */

@@ -155,7 +155,7 @@ class ChatSelectorViewModel(
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
-    /** New and updated feedback entries since the board was last opened, for the badge on its icon. */
+    /** Features others added since the board was last opened, for the badge on its icon. */
     val feedbackBadgeCount: StateFlow<Int> = feedbackRepository.getUnseenCountFlow()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), 0)
 

@@ -120,7 +120,14 @@ class OfflineFirstFeedbackRepository(
     // ─── Badge ────────────────────────────────────────────────────────────────
 
     override fun getUnseenCountFlow(): Flow<Int> =
-        getTabUnseenCountsFlow().map { counts -> counts.values.sum() }.distinctUntilChanged()
+        combine(
+            feedbackLocalDataSource.getAllFeedbackEntriesFlow(),
+            tabsLastSeenFlow(),
+        ) { entries, lastSeen ->
+            // Opening any tab marks it seen after a sync, so the latest tab visit is the last board visit
+            val boardLastSeen = lastSeen.values.maxOrNull() ?: 0L
+            entries.count { it.isNewFeatureSince(boardLastSeen) }
+        }.distinctUntilChanged()
 
     override fun getTabUnseenCountsFlow(): Flow<Map<FeedbackTab, Int>> =
         combine(
