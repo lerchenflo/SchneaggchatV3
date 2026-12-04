@@ -17,6 +17,7 @@ import org.lerchenflo.schneaggchatv3mp.chat.data.local.entity.LookedUpUserEntity
 import org.lerchenflo.schneaggchatv3mp.chat.data.local.entity.MessageEntity
 import org.lerchenflo.schneaggchatv3mp.chat.data.local.entity.MessageReaderEntity
 import org.lerchenflo.schneaggchatv3mp.chat.data.local.entity.SnailTrailPointEntity
+import org.lerchenflo.schneaggchatv3mp.chat.data.local.entity.SyncCursorEntity
 import org.lerchenflo.schneaggchatv3mp.chat.data.local.entity.UserEntity
 import org.lerchenflo.schneaggchatv3mp.chat.data.local.entity.relations.GroupWithMembers
 import org.lerchenflo.schneaggchatv3mp.chat.data.local.entity.relations.MessageWithReaders
@@ -426,6 +427,12 @@ interface MessageDao {
     @Query("SELECT COALESCE(MAX(version), 0) FROM messages")
     suspend fun getLastSyncedMessageVersion(): Long
 
+    @Query("SELECT version FROM sync_cursors WHERE name = :name")
+    suspend fun getSyncCursor(name: String): Long?
+
+    @Upsert
+    suspend fun upsertSyncCursor(cursor: SyncCursorEntity)
+
     @Query("DELETE FROM messages WHERE receiverId = :groupId AND groupMessage = 1")
     suspend fun deleteMessagesForGroup(groupId: String)
 
@@ -591,6 +598,9 @@ interface AllDatabaseDao {
     @Query("DELETE FROM messages")
     suspend fun clearMessages()
 
+    @Query("DELETE FROM sync_cursors")
+    suspend fun clearSyncCursors()
+
     @Query("DELETE FROM users")
     suspend fun clearUsers()
 
@@ -630,6 +640,7 @@ interface AllDatabaseDao {
         // Clear tables in proper order to respect foreign key constraints
         clearMessageReaders()  // Child table first
         clearMessages()        // Then parent table
+        clearSyncCursors()     // A cursor kept past an empty message table would skip the whole history
         clearSnailTrailPoints() // Child of users - clear before users
         clearUsers()           // Finally users table
         clearGroupMembers()

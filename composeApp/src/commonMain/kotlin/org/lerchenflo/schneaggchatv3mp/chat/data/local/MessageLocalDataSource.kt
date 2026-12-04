@@ -37,6 +37,16 @@ interface MessageLocalDataSource {
 
     suspend fun getLastSyncedMessageVersion(): Long
 
+      /** The stored `/messages/sync` cursor, 0 before the first page was written. */
+    suspend fun getMessageSyncCursor(): Long
+
+    /**
+     * Writes one `/messages/sync` page and its cursor in one transaction: [deletedIds] are
+     * removed, [messages] upserted, the cursor set to [newCursor]. A crash mid-page leaves the
+     * old cursor, so the page is fetched again.
+     */
+    suspend fun applySyncPage(deletedIds: List<String>, messages: List<Message>, newCursor: Long)
+
     suspend fun deleteMessagesForGroup(groupId: String)
 
     /** The newest [limit] messages of one chat, newest first, readers included. */

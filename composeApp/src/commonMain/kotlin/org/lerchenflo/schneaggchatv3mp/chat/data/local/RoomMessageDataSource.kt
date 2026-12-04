@@ -6,7 +6,9 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import org.lerchenflo.schneaggchatv3mp.chat.data.local.entity.ChatAggregate
 import org.lerchenflo.schneaggchatv3mp.chat.data.local.entity.MessageEntity
+import org.lerchenflo.schneaggchatv3mp.chat.data.local.entity.MESSAGE_SYNC_CURSOR
 import org.lerchenflo.schneaggchatv3mp.chat.data.local.entity.MessageReaderEntity
+import org.lerchenflo.schneaggchatv3mp.chat.data.local.entity.SyncCursorEntity
 import org.lerchenflo.schneaggchatv3mp.chat.data.local.entity.relations.MessageWithReaders
 import org.lerchenflo.schneaggchatv3mp.chat.data.local.entity.toEntity
 import org.lerchenflo.schneaggchatv3mp.chat.data.local.entity.toMessage
@@ -69,6 +71,20 @@ class RoomMessageDataSource(
 
     override suspend fun getLastSyncedMessageVersion(): Long {
         return database.messageDao().getLastSyncedMessageVersion()
+    }
+
+    override suspend fun getMessageSyncCursor(): Long {
+        return database.messageDao().getSyncCursor(MESSAGE_SYNC_CURSOR) ?: 0L
+    }
+
+    override suspend fun applySyncPage(deletedIds: List<String>, messages: List<Message>, newCursor: Long) {
+        database.useWriterConnection { transactor ->
+            transactor.immediateTransaction {
+                deleteMessages(deletedIds)
+                upsertMessages(messages)
+                database.messageDao().upsertSyncCursor(SyncCursorEntity(MESSAGE_SYNC_CURSOR, newCursor))
+            }
+        }
     }
 
     override suspend fun deleteMessagesForGroup(groupId: String) {
