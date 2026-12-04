@@ -269,7 +269,7 @@ Rules baked in:
 - GROUP chat id = old group id. Events, group pictures and group extensions keep their keys.
 - DIRECT chats are created only by the server (at friendship accept and by the migration), found by `pairKey`. The client never creates one.
 - All SYSTEM messages have `senderId = null`; the actor is in `systemEvent.actorId`.
-- DIRECT chat and friendship: the chat outlives the friendship. Removed / declined / blocked: chat stays, sending is refused by the server (`canSend`), the chat is hidden in the list (D1) and comes back on re-friend with the same id. `membershipVersion` is bumped on these changes too.
+- DIRECT chat and friendship: the chat outlives the friendship. Removed / declined / blocked: chat stays, sending is refused by the server (`CHAT_NOT_FRIENDS`), the chat is hidden in the list (D1) and comes back on re-friend with the same id. `membershipVersion` is not bumped on these changes (contract change 2026-12-04, it stays 0 on DIRECT chats).
 
 Client Room (database `C/datasource/database/Database.kt:26`, version 93 before this plan; destructive migration, the client re-syncs):
 
@@ -279,7 +279,8 @@ ChatEntity (replaces GroupEntity, table "chats")
   name?, profilePictureUrl?, description?, expiresAt?, createDate, updatedAt, profilePicUpdatedAt,
   membershipVersion, historyVisibility, muted (own flag),
   membershipState ACTIVE|LEFT   (LEFT = removed or left: read-only, history kept, D8)
-  backfillDoneBeforeVersion Long?
+ChatHistoryEdgeEntity (table "chat_history_edges", section 2.3)
+  chatId (key), edge (oldest createdVersion of the loaded gap-free range), complete
 ChatMemberEntity (replaces GroupMemberEntity, table "chat_members")  unique {chatId, userId}, index {userId}
   chatId, userId, joinDate, admin, color, memberName
 MessageEntity
@@ -327,21 +328,50 @@ Group extensions keep `ownerType = GROUP` and `ownerId` (D11); `ownerId` is the 
 - DIRECT system messages: `senderId = null`, actor in `systemEventResponse.actorId`; only `FRIENDSHIP_ACCEPTED` (after the `chatchange`) and `WAKE_SENT`.
 - Event chats are `type GROUP`; `EventResponse.chatId` / `previousChatId`; membersCanAdd in an event's chat only invites to the event; admins add directly; joining the event adds to the chat.
 
+**Contract changes (server session, user-approved 2026-12-04; win over everything above):**
+- `historyVisibility` is fixed at create: only `/chats/create` takes it (default `SINCE_JOIN`); `/chats/settings` has no `historyVisibility` field. Migrated groups and DIRECT chats are `FULL`. `ChatResponse.historyVisibility` stays, read-only. So no admin toggle (2c.1 and D10 are gone); the group creator picks it when creating.
+- A DIRECT chat is writable only while the friendship (`/users/sync` `friendShipStatus`) is ACCEPTED; the server checks the same (`CHAT_NOT_FRIENDS`). Unfriend, block, unblock and re-accept don't touch the chat: no `membershipVersion` bump, no `chatchange`; the client reacts to the friendship change. `membershipVersion` counts only real member changes of GROUP chats (join, leave, remove, account deletion) and stays 0 on DIRECT chats. Re-accept reuses the same DIRECT chat.
+- Account deletion keeps DIRECT chats: both member rows stay (always exactly 2 members, the deleted user's id included). The deleted user's messages become tombstones (`deleted = true`, content gone, version bumped) and arrive through `/messages/sync`. `/users/lookup` finds no user for that id: show it as a deleted account. GROUP chats: the deleted user leaves as before (`membershipVersion` +1).
+- Unchanged (user confirmed): read receipts stay a `readers` list per message; the backfill stays.
+- Robustness rule: a message or socket frame with an unknown `chatId` runs `/chats/sync` first, then is applied (already section 2.3).
+- **Message sync (server session, user-approved 2026-12-04, section 2.3 has the client rules):** new `GET /messages/initial` -> `{cursor, messages}`; load on scroll for every chat (`beforeVersion` paging, `limit` default 50, max 200); `/messages/sync` answers `{updatedMessages, newVersion, moreMessages}` (no `deletedMessages`, deletions are tombstone rows); new socket frame `messageschange {messages}` (at most 200 full rows, no alert, no ack; setread and account-deletion tombstones); rejoin = fresh chat (own `joinedAt` changed); HTTP gzip for JSON.
+- Server answers to the client check (2026-12-04, contract final): migrated messages get `createdVersion` = rank 1..N by `sendDate` (tie by id), the counter is raised to at least N, so every later `createdVersion` is higher (an unchanged migrated message may have `createdVersion` > `version`; harmless, its stream rows always have `version` > every rank). `DELETE /messages/delete` answers the tombstone `MessageResponse`. Every write answer (send text / image / audio / poll, edit, poll edit, react, vote, delete poll option, delete) is the full `MessageResponse` with `version` and `createdVersion`. `/messages/setread` answers nothing; every member's devices get the rows through `messageschange`, the reader's own devices included. Every change also goes to the changing user's own devices (F12). Insert sets `createdVersion == version`; every later change gets a higher `version`. `/messages/sync` reads the safe watermark before the member list.
+- Adding members (F5): admins and members add only their own ACCEPTED friends, else `CHAT_NOT_FRIENDS` 403 (admins included); event join is the one way a non-friend enters a GROUP chat. The add dialog hides non-friends for admins too.
+- Account deletion (F8): GROUP chats left, DIRECT chats kept, all friendships deleted, messages become tombstones (sync and `messageschange`), own events deleted (`eventchange` deleted, their chat stays a normal GROUP chat), removed from other events' participant and invite lists (`eventchange`).
+- Every join writes the member row before the "joined" system message, so the new member always sees its own join message (also `SINCE_JOIN`).
+- Mute: `/chats/settings {chatId, muted}` bumps `chat.updatedAt` (other own devices get `ownMuted` through `/chats/sync`); `chatchange` only to the muting user's devices; no push to muted members.
+- Deleted account: the server keeps a read-only DIRECT chat for the partner. **User, 2026-12-04: hidden** (D1 applies: no ACCEPTED friendship).
+
 ### 2.3 Sync and backfill
 
-- `/messages/sync` becomes a plain version stream over my chats. The server no longer replays the whole history of a newly joined group inside this stream (today's cause of an endless sync loop for groups with more than 400 older messages, server flaw F10).
-- A chat that appears in `/chats/sync` for the first time (new chat, or rejoined) is backfilled: the client reads `upperBound` = the stored message sync cursor while it holds `messageSyncLock` (so no sync page is in flight), stores it, then pages `GET /chats/{id}/messages` for `createdVersion <= upperBound` and saves progress in `ChatEntity.backfillDoneBeforeVersion`. Survives app kills. Everything newer arrives through the normal stream. Backfilled messages are stored with their real `version`; this is safe only because the sync cursor is a stored value of its own since stage 1a. Why nothing is missed: a message with `createdVersion <= upperBound` comes from the backfill; every other message has `version >= createdVersion > upperBound` and comes from the stream.
-- No backfill after an empty database: if the message sync cursor was 0 when this data sync started, the stream itself delivers the whole history of every chat. Chats first seen in such a run get `backfillDoneBeforeVersion = 0` (nothing to do).
-- Removed or left member: no sync, no backfill, no access by id. Locally the chat becomes `membershipState = LEFT`.
-- Visibility for a member: `historyVisibility == FULL` or `message.createdVersion > member.joinedAtVersion` (server rule).
-- A message whose `chatId` is not known locally (socket, push or sync row): run the chat sync first, then handle the message. This check lives in the merge rule of `InboundMessageProcessor` (one place, thanks to stage 1).
+Final rules (server session, user decisions 2026-12-04, server plan section 1.3 "Sync and backfill"; meant as the last redesign of message sync, "rock solid"). They replace the earlier `upperBound` backfill and the rule "no backfill after an empty database".
+
+- **One merge rule for every row** (initial load, sync, backfill, socket, HTTP answers): upsert by id, the higher `version` wins, an equal version keeps the stored row. This is the stale check of stage 1b (`InboundMessageProcessor`), so there is one place for it.
+- **Deletions are tombstone rows**: `deleted = true`, `content` `""`, `pollResponse` null, `reactions` empty, new `version`; in `/messages/sync` `updatedMessages` (`deletedMessages` is gone) and in `messagechange` / `messageschange`. The client keeps the tombstone hidden (`MessageEntity.deleted` exists), also when it never had the message, so a stale backfill or initial copy can never bring it back. The local media file is deleted.
+- **Cursor**: moves only with a `/messages/sync` page or the initial answer, in the same transaction as its messages (stage 1a). Socket frames, pushes, backfill pages and HTTP answers never move it.
+- **Initial load** `GET /messages/initial` -> `{cursor, messages}` (newest 100 visible messages per chat I'm a member of, tombstones excluded). Runs when there is no cursor row (fresh install, login, destructive bump; `clearAll` clears the cursor). Order: `/chats/sync`, then the initial load, then `/messages/sync`. Unknown `chatId`s in the answer: `/chats/sync` first, then one transaction: messages, cursor and an edge for every ACTIVE chat (oldest `createdVersion` of its rows; fewer than 100 rows or none = complete). Own longer request timeout (the answer can be large; gzip is done by OkHttp and Darwin, no client change). No media download for initial rows; media loads when a row is shown.
+- **Load on scroll, one rule for every chat**: per chat a lower edge in its own table `chat_history_edges` (`chatId` key, `edge` = oldest `createdVersion` of the gap-free range, `complete`). Own table so `/chats/sync` upserts never overwrite it; cleared in `clearAll`, on chat delete and on rejoin.
+  - Shown: not deleted and `createdVersion >= edge`, plus local rows (`createdVersion = 0`: pending send, push row). The same filter for the chat list's last message, unread counts, search and shared content.
+  - Unread: a chat whose shown rows are all unread and whose history is not complete shows "N+" (after the initial load "100+").
+  - Scrolling up past the edge loads `GET /chats/{id}/messages?beforeVersion=<edge>&limit=50`. The page is applied in one transaction only if the stored edge is still the one the request started from (else it is dropped: rejoin or delete happened meanwhile). New edge = oldest `createdVersion` of the page; fewer rows than `limit` = complete.
+  - A chat that appears later (new, joined, rejoined) while a cursor exists: edge = cursor + 1, set while holding `messageSyncLock` (no sync page in flight). Everything newer comes from the stream; the first page (`beforeVersion = edge`) loads right away so the chat list has its last message. Same result as the server's "first page without `beforeVersion`", and it also covers a sync page that raced the join (its messages lie below the edge and come from the backfill).
+  - A row below the edge (change to an old message) is stored hidden: no media, no notification, until the backfill reaches it.
+  - Jump to a message that is not shown (reply quote, search hit, notification): load pages until it is found or the history is complete.
+- **New message** (notification, ack, media): no stored row and `version == createdVersion` (the insert frame). A change to an old message whose row is not stored is not new.
+- **`messageschange {messages}`** (socket, at most 200 rows): the merge rule for every row; no notification, no ack. Wiring checklist "New socket message".
+- **Rejoin = fresh chat**: the own member row's `joinedAt` in the chat response differs from the stored one, or the chat was `LEFT` and is ACTIVE again: delete the chat's server rows and treat it as a chat that appears later (edge = cursor + 1). Catches leave and rejoin while offline.
+- **Unknown `chatId`** (any row, socket frame or push): `/chats/sync` first; still unknown: drop the row.
+- Removed or left member: no sync, no backfill, no access by id. Locally the chat becomes `membershipState = LEFT`. A fresh install does not get left chats back (gap accepted 2026-12-03).
+- Visibility for a member (server rule): `historyVisibility == FULL` or `message.createdVersion > member.joinedAtVersion`.
+- Long offline: `/messages/sync` pages through every waiting change, however many; each page is one transaction, so a kill in the middle continues where it stopped.
+- Search, shared content (pictures, links) and chat-detail counts see only loaded messages: after a fresh install the newest 100 per chat, more after scrolling up. **Accepted (user, 2026-12-04)**; no background loading of the full history.
 
 ### 2.4 Decisions
 
 | # | Question | Decision |
 |---|---|---|
 | D1 | DIRECT chat with a non-friend (removed/blocked) | Hidden, as today. Messages stay; chat reappears on re-friend. Sending blocked by the server. (2026-10-10) |
-| D2 | Default `historyVisibility` for new groups | `SINCE_JOIN`, optional group-settings toggle to `FULL`. Migrated groups start as `FULL`. (2026-10-10) |
+| D2 | Default `historyVisibility` for new groups | `SINCE_JOIN`; the creator may pick `FULL` at create, never changed afterwards. Migrated groups and DIRECT chats are `FULL`. (2026-10-10, changed 2026-12-04) |
 | D3 | Group metadata edits | Any member, as today. (2026-10-10) |
 | D4 | DM to group conversion | Not supported; "add person" from a DM creates a new GROUP chat. (2026-10-10) |
 | D5 | Server min-version gate | No. Old versions are unsupported anyway (2026-11-05). |
@@ -349,7 +379,7 @@ Group extensions keep `ownerType = GROUP` and `ownerId` (D11); `ownerId` is the 
 | D7 | Group deletion | Server deletes messages and media. (2026-10-10) |
 | D8 | Removed/left group member | History stays read-only on the device (`LEFT`); wiped only on group deletion. (2026-10-10) |
 | D9 | Self-DM legacy messages | Deleted as orphans by the server migration. (2026-10-10) |
-| D10 | Who may flip `historyVisibility` | Admins only. (2026-10-10) |
+| D10 | Who may flip `historyVisibility` | Nobody after create (2026-12-04; was: admins only, 2026-10-10). |
 | D11 | Group extensions | Keep `ownerType GROUP` + `ownerId`; `ownerId` equals the chat id, no data change. The reserved `FRIENDSHIP` type later means the DIRECT chat id. (2026-11-12) |
 | D12 | E2E key granularity | Per account, although the server has a device registry now. (2026-11-12) |
 | D13 | Order | Pipeline first, then chat-based addressing, then E2E (user, 2026-11-12). Cut into 1a-1c and 2a-2c by the review of 2026-11-13, section 0. |
@@ -373,6 +403,8 @@ grep -rEn "GroupEntity|GroupMemberEntity|GroupWithMembers|GroupResponse|GroupLoc
 Why two phases for one migration (review 2026-11-13): done in one go, the client does not compile from the first edit to the last (about 90 files), and it cannot be started until the new server exists. In 2a the whole client moves to `chatId` while server and wire stay as they are, so every step compiles, runs against today's server and can be released. 2b is then a small change at the edge of the client.
 
 #### Phase 2a: `chatId` inside the client (client only, today's server)
+
+**User, 2026-12-03: phase 2a is skipped.** Everything ships in one forced release (tags, chat-based, location notifications, extended onboarding), so after stage 1 the client goes straight to the new wire (2b) without `LegacyChatAddressing.kt`. The steps below stay as the inventory of what changes; their legacy parts are not built. Unsent messages lost on the Room bumps: accepted (user, 2026-12-03).
 
 Target of 2a: `receiverId`, `groupMessage`, `gruppe`, `empfaenger` and `isGroup` exist only in the wire DTOs, the DTO mappers, the `Ktor*RemoteDataSource` implementations, `PayloadDecoder`, the Room group tables and the new file below. Everything else uses `chatId` and `Chat.type`.
 
@@ -419,14 +451,14 @@ Precondition: 2a is released. The server with its stage 2 runs on the test serve
 
 - [ ] **2b.1 Network** (Block C): DTOs, `MessageResponseMapper` (`chatId`, `createdVersion`, nullable `senderId` come from the wire), remote data sources on `/chats/*`, socket `ChatChange`.
 - [ ] **2b.2 Room** (Block B): `ChatEntity`, `ChatMemberEntity` replace the group tables; `MessageEntity.createdVersion`; `senderId` nullable. Database version +1.
-- [ ] **2b.3 Repositories** (Block D): `syncChats` on `/chats/sync`, DIRECT chats come from the server, `backfillChat`, the unknown-chat rule in `InboundMessageProcessor`, mute through `/chats/{id}/setmuted` (the mute switch exists today as a local flag `notisMuted` on user and group). A chat I left is stored with `membershipState = LEFT` and is **not** shown in the chat list yet (same as today, where it disappears); 2c shows it.
+- [ ] **2b.3 Repositories** (Block D): `syncChats` on `/chats/sync`, DIRECT chats come from the server, initial load, load on scroll, tombstones and rejoin (section 2.3), the unknown-chat rule in `InboundMessageProcessor`, mute through `/chats/settings` (the mute switch exists today as a local flag `notisMuted` on user and group). A chat I left is stored with `membershipState = LEFT` and is **not** shown in the chat list yet (same as today, where it disappears); 2c shows it.
 - [ ] **2b.4 Notifications** (Block F, payload part): new push fields, iOS extension.
 - [ ] **2b.5** Delete `LegacyChatAddressing.kt`. Drafts keyed by a `direct-` id are dropped. Cancel all message notifications once on the first start after the update.
 - [ ] **2b.6 Check and release**: section 3.8.
 
 #### Phase 2c: features on top (client only, after 2b is live)
 
-- [ ] **2c.1** `historyVisibility` toggle for admins in the chat details (D10).
+- [ ] ~~**2c.1** `historyVisibility` toggle for admins in the chat details (D10).~~ Gone (contract change 2026-12-04): fixed at create; the group creator picks it in the group creator.
 - [ ] **2c.2** A `LEFT` chat is shown in the chat list, read-only, with a disabled composer (D8).
 
 New strings go to `values/`, `values-de/`, `values-it/` (never `values-de-rAT`).
@@ -436,7 +468,7 @@ New strings go to `values/`, `values-de/`, `values-it/` (never `values-de-rAT`).
 - [ ] `C/chat/domain/Message.kt`: remove `receiverId` (`:43`), `groupMessage` (`:49`), `isGroupMessage()` (`:76`), `isThisChatMessage()` (`:83-98`); add `chatId: String`, `createdVersion: Long = 0`; `senderId: String?`. Remove `content` from `toString` (`:100-131`, privacy flaw F21).
 - [ ] `C/chat/domain/Group.kt` -> `Chat.kt`: `Chat(id, type: ChatType, partnerUserId?, name?, ..., membershipVersion, historyVisibility, muted, membershipState, members)`. New enums `ChatType { DIRECT, GROUP }`, `HistoryVisibility { FULL, SINCE_JOIN }`, `MembershipState { ACTIVE, LEFT }`. `GroupMember` -> `ChatMember`, `GroupMemberAction` -> `ChatMemberAction`.
 - [ ] `C/chat/domain/ChatListItem.kt`: `isGroup` -> `type` + `partnerUserId`. `ChatListSearch.kt`, `MessageSearchResult.kt`, `FriendRequestState.kt`: same.
-- [ ] `C/chat/domain/GroupRepository.kt` (`:17-67`) -> `ChatRepository`: same functions renamed (`getAllChatsFlow`, `getChatByIdFlow`, `getChatById`, `getChatMembers`, `getCommonChats`, `syncChats`, `getProfilePicturesForChatIds`, `fetchMissingChatPictures`, `createGroup`, the `change*` functions, `deleteChat`), plus `suspend fun getDirectChatIdForUser(userId: String): String?`, `suspend fun setMuted(chatId, muted)`, `suspend fun setHistoryVisibility(chatId, visibility)`, `suspend fun backfillChat(chatId: String)`.
+- [ ] `C/chat/domain/GroupRepository.kt` (`:17-67`) -> `ChatRepository`: same functions renamed (`getAllChatsFlow`, `getChatByIdFlow`, `getChatById`, `getChatMembers`, `getCommonChats`, `syncChats`, `getProfilePicturesForChatIds`, `fetchMissingChatPictures`, `createGroup`, the `change*` functions, `deleteChat`), plus `suspend fun getDirectChatIdForUser(userId: String): String?`, `suspend fun setMuted(chatId, muted)`, `suspend fun loadOlderMessages(chatId: String)` (one backfill page below the edge, section 2.3). No `setHistoryVisibility` (fixed at create).
 - [ ] `C/chat/domain/MessageRepository.kt`: every function with `(…, gruppe: Boolean)` loses that parameter and takes `chatId` (`:18-41`, `:104-125`, `:163`, `:174-179`); `getMessagesByUserIdFlow` -> `getMessagesByChatIdFlow`; `empfaenger` -> `chatId`; `deleteMessagesForGroups` -> `deleteMessagesForChats`.
 
 ### 3.2 Block B: Room
@@ -459,13 +491,13 @@ New strings go to `values/`, `values-de/`, `values-it/` (never `values-de-rAT`).
 - [ ] `C/chat/data/remote/dto/MessageResponseMapper.kt:25-31`: `chatId`, `createdVersion`, nullable `senderId` (`myMessage = senderId == ownId`).
 - [ ] `C/chat/data/remote/MessageRemoteDataSource.kt:21-44` + `KtorMessageRemoteDataSource.kt`: `chatId` instead of `empfaenger` + `gruppe`; `setMessagesRead(chatId, timeStamp)`; new `getChatMessages(chatId, beforeVersion, limit)`. Remove the two `println` of requests (`KtorMessageRemoteDataSource.kt:66, :138`, flaw F21).
 - [ ] `C/chat/data/remote/GroupRemoteDataSource.kt` + `KtorGroupRemoteDataSource.kt` -> `ChatRemoteDataSource` + `KtorChatRemoteDataSource` on `/chats/*`. `UserRemoteDataSource.kt` + `KtorUserRemoteDataSource.kt`: wake by `chatId`.
-- [ ] Socket: `SocketConnectionMessage.GroupChange` (`SocketConnectionMessage.kt:80-82`) -> `ChatChange` with `@SerialName("chatchange")`; handler branch (`:483-497`) upserts the chat, and for a chat that is new locally starts `chatRepository.backfillChat(id)`. Wiring checklist "New socket message" in `CLAUDE.md`: `subclass(...)` in `C/datasource/network/AppJson.kt`.
+- [ ] Socket: `SocketConnectionMessage.GroupChange` (`SocketConnectionMessage.kt:80-82`) -> `ChatChange` with `@SerialName("chatchange")`; handler branch (`:483-497`) upserts the chat; a chat that is new locally or rejoined gets its edge and first page (section 2.3). New `MessagesChange` (`@SerialName("messageschange")`, `messages` with a default) through the merge rule. Wiring checklist "New socket message" in `CLAUDE.md`: `subclass(...)` in `C/datasource/network/AppJson.kt`.
 
 ### 3.4 Block D: repositories
 
 - [ ] `C/chat/data/InboundMessageProcessor.kt`: map `chatId`; before storing, if a `chatId` is unknown locally call `chatRepository.syncChats()` once per batch (section 2.3). `applyPush`: `chatId` from the payload (replaces `OfflineFirstMessageRepository.kt:876-877`).
 - [ ] `C/chat/data/OfflineFirstMessageRepository.kt`: `sendMessage` / `sendVoiceMessage` / `sendMessageForResult` (`:349-611`) take `chatId`; the four `MessageEntity(...)` builders (`:387-466`) set `chatId`; `sendOfflineMessages` chat key (`:638`) = `queued.chatId`; `setAllChatMessagesRead(chatId, timestamp)` (`:922`), `markChatReadInBackground` (`:948`); read wrappers (`:98-123`); `deleteMessagesForChats` (`:206`).
-- [ ] `C/chat/data/OfflineFirstGroupRepository.kt` -> `OfflineFirstChatRepository.kt`: `syncGroups` -> `syncChats` on `/chats/sync`: `updatedChats` upsert, `leftChats` -> `membershipState = LEFT` (keep messages), `deletedChats` -> delete chat, its messages, readers and its group extensions (`GroupExtensionDao.deleteForOwners`, `Daos.kt:652`). New `backfillChat` per section 2.3. `getDirectChatIdForUser`.
+- [ ] `C/chat/data/OfflineFirstGroupRepository.kt` -> `OfflineFirstChatRepository.kt`: `syncGroups` -> `syncChats` on `/chats/sync`: `updatedChats` upsert, `leftChats` -> `membershipState = LEFT` (keep messages), `deletedChats` -> delete chat, its messages, readers and its group extensions (`GroupExtensionDao.deleteForOwners`, `Daos.kt:652`). Rejoin check (own `joinedAt`) and the edge of new chats per section 2.3. New `loadOlderMessages`. `getDirectChatIdForUser`.
 - [ ] `C/app/data/DefaultDataSyncCoordinator.kt`: group job (`:164-171`) -> chat job; it must finish before the message job starts using chat ids, or the unknown-chat rule above covers it. The purge after the jobs (`:293`) uses `deletedChats` only.
 - [ ] `C/chat/data/OfflineFirstChatListRepository.kt`: `getChatListFlow` (`:76`) = chats + aggregates, DIRECT rows join the partner `UserEntity` and show only while ACCEPTED (D1), `LEFT` GROUP chats shown read-only (phase 2c; hidden in 2b); `getMessageSearchFlow` (`:164`) reads `message.chatId`; delete `chatKey()` (`:254`); `setPinnedChat(chatId, pinned)` (`:240`).
 - [ ] `C/chat/data/OfflineFirstUserRepository.kt`: `sendWake(chatId, reason)`. `C/events/`: `groupId` -> `chatId` in `data/local/entity/EventEntity.kt`, `EventEntityMapper.kt`, `data/local/EventLocalDataSource.kt`, `RoomEventDataSource.kt`, `data/OfflineFirstEventRepository.kt`, `data/remote/dto/EventNetworkDtos.kt`, `EventResponseMapper.kt`, `domain/Event.kt`, `domain/EventRepository.kt`.
@@ -498,7 +530,15 @@ New strings go to `values/`, `values-de/`, `values-it/` (never `values-de-rAT`).
 
 - The three greps at the top of section 3 print nothing outside `games/`.
 - Compile checks pass: `:composeApp:compileKotlinJvm`, `:composeApp:compileAndroidMain`, `:composeApp:compileKotlinIosSimulatorArm64`.
-- Smoke test against the test server with migrated data: sync on a fresh install; send in a DIRECT and a GROUP chat; join a group with a long history (backfill, kill the app in the middle and start again); unfriend and re-friend (the same chat comes back); leave a group; push with the app closed on Android and iOS.
+- **Extended release test (user, 2026-12-04, "really important")**: the new client build against the test server (`BASE_SERVER_URL_TEST`) with a migrated copy of production (server plan section 3 point 3; the server adds a Docker API test and a migration test). Needs two accounts, the first one on two devices (Android and iOS), plus desktop. Cases:
+  - fresh install: initial load (newest 100 per chat, a migrated chat with old reactions shows its newest messages in order), scroll up loads older pages, kill the app in the middle and start again;
+  - send, edit, react, vote, delete in a DIRECT and a GROUP chat, every change shows on the other devices without restart, a deleted message never comes back;
+  - read receipts: reading on one device clears the unread badge on the reader's second device;
+  - join a group with a long history (first page, then older pages on scroll);
+  - leave and rejoin a group, once online and once while offline (fresh chat, `SINCE_JOIN` shows only from the rejoin on);
+  - unfriend and re-friend (the chat hides, then the same chat comes back; sending blocked in between);
+  - account deletion of a partner (direct chat hidden, the partner's messages gone in groups);
+  - push with the app closed on Android and iOS, reply and mark as read from the notification.
 - Old client check: start the last released version (2a) against the migrated test server. It may show errors, but it must not crash in a loop, must not lose its login, and its update prompt must still appear. Old versions are unsupported (D5), but they must fail in a safe way.
 - User-facing changelog line (the user adds it): chats reload once after the update; drafts of direct chats are cleared.
 - Open before the build: the unsent-queue decision in `plans/Todo.md`.
