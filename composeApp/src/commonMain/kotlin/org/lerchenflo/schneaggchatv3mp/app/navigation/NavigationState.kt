@@ -225,9 +225,13 @@ private val eventRoutes: Set<KClass<out NavKey>> = setOf(
     Route.EventDetail::class
 )
 
-/** Routes that always open on the home (chat) tab, whichever tab is selected, see selectHomeTabFor. */
+/**
+ * Routes that always open on the home (chat) tab, whichever tab is selected, see selectHomeTabFor.
+ * ChatDetails: the user popup's Info button opens it from any tab (e.g. an @mention in an event).
+ */
 private val homeTabOnlyRoutes: Set<KClass<out NavKey>> = setOf(
-    Route.Chat::class
+    Route.Chat::class,
+    Route.ChatDetails::class
 )
 
 /** Routes shown as a dialog over the screen below (DialogSceneStrategy metadata in App.kt). */
