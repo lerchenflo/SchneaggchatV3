@@ -625,8 +625,8 @@ class OfflineFirstMessageRepository(
                                             readDate = it.readAt.toString()
                                         )
                                     },
-                                    // Bypasses /messages/sync - never let it advance the sync
-                                    // cursor (MAX(version) over the messages table).
+                                    // The stored row's version, as before: the sync cursor is
+                                    // its own row now and no longer read from this column.
                                     version = existing?.version ?: 0L,
                                     clientMessageId = clientMessageIdIntern
                                 )
@@ -757,8 +757,8 @@ class OfflineFirstMessageRepository(
 
 
     /**
-     * Serialises [syncMessages]'s paging loop. Two overlapping runs each read `since` from
-     * MAX(version) before the other has written its page, so the slower one can upsert an
+     * Serialises [syncMessages]'s paging loop. Two overlapping runs would read the same stored
+     * cursor and fetch the same pages, so the slower one could upsert an
      * already-superseded copy of a message on top of the newer one - which is how a chat marked
      * read came back unread again. Media downloads stay outside the lock, they only add files.
      */
@@ -782,7 +782,7 @@ class OfflineFirstMessageRepository(
 
         messageSyncLock.withLock {
 
-            var since = messageLocalDataSource.getLastSyncedMessageVersion()
+            var since = messageLocalDataSource.getMessageSyncCursor()
             var moreMessages = true
 
             while (moreMessages) {
@@ -800,13 +800,9 @@ class OfflineFirstMessageRepository(
                         val deletedMessages = messageSyncResponse.data.deletedMessages
                         moreMessages = messageSyncResponse.data.moreMessages
 
-                        // Deletions can now arrive on any page, not just page 0. Apply them
-                        // before the updates below so a crash mid-batch never leaves MAX(version)
-                        // ahead of what was actually committed.
-                        messageLocalDataSource.deleteMessages(deletedMessages)
-
-                        // The whole page goes in as one batch: every separate write would invalidate
-                        // the message table again and re-run the chat selector's query chain.
+                        // The whole page goes in as one transaction with its cursor: a crash
+                        // mid-page keeps the old cursor, and one write re-runs the chat
+                        // selector's query chain once instead of per message.
                         val sortedUpdates = updatedMessages.sortedBy { it.version }
                         val existingById = messageLocalDataSource
                             .getMessageEntitiesByIds(sortedUpdates.map { it.messageId })
@@ -830,8 +826,9 @@ class OfflineFirstMessageRepository(
                                 ?: messageResponse.clientMessageId?.let { existingByClientMessageId[it] })
                         }
 
-                        messageLocalDataSource.upsertMessages(
-                            sortedUpdates.map { messageResponse ->
+                        messageLocalDataSource.applySyncPage(
+                            deletedIds = deletedMessages,
+                            messages = sortedUpdates.map { messageResponse ->
                                 val existing = existingRows[messageResponse.messageId]
                                 messageResponse.toDomainMessage(
                                     ownId = ownId,
@@ -841,7 +838,8 @@ class OfflineFirstMessageRepository(
                                     existingClientMessageId = existing?.clientMessageId,
                                     version = messageResponse.version
                                 )
-                            }
+                            },
+                            newCursor = messageSyncResponse.data.newVersion,
                         )
 
                         // Only media missing on this device: an update for a reaction or the read
@@ -861,9 +859,8 @@ class OfflineFirstMessageRepository(
                             }
                         }
 
-                        // Always trust the envelope's watermark, never max(updatedMessages) - a
-                        // page can be all deletions, in which case updatedMessages is empty but
-                        // newVersion still advances.
+                        // Always the envelope's watermark (stored with the page above), never
+                        // max(updatedMessages): a page can be all deletions.
                         since = messageSyncResponse.data.newVersion
 
                         //println("MessageIdSync finished, new messages: ${updatedMessages.size}")

@@ -69,10 +69,6 @@ class RoomMessageDataSource(
         database.messageDao().deleteMessageEntityByPk(lokalPk)
     }
 
-    override suspend fun getLastSyncedMessageVersion(): Long {
-        return database.messageDao().getLastSyncedMessageVersion()
-    }
-
     override suspend fun getMessageSyncCursor(): Long {
         return database.messageDao().getSyncCursor(MESSAGE_SYNC_CURSOR) ?: 0L
     }

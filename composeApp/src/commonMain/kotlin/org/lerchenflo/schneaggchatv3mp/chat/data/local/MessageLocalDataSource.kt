@@ -35,9 +35,7 @@ interface MessageLocalDataSource {
 
     suspend fun deleteMessage(lokalPk: Long)
 
-    suspend fun getLastSyncedMessageVersion(): Long
-
-      /** The stored `/messages/sync` cursor, 0 before the first page was written. */
+    /** The stored `/messages/sync` cursor, 0 before the first page was written. */
     suspend fun getMessageSyncCursor(): Long
 
     /**

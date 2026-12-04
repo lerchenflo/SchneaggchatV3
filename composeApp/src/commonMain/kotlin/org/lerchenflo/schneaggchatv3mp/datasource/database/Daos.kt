@@ -424,9 +424,6 @@ interface MessageDao {
     @Query("SELECT id, updatedAt FROM messages WHERE id != 0")
     suspend fun getMessageIdsWithChangeDates(): List<IdChangeDate>
 
-    @Query("SELECT COALESCE(MAX(version), 0) FROM messages")
-    suspend fun getLastSyncedMessageVersion(): Long
-
     @Query("SELECT version FROM sync_cursors WHERE name = :name")
     suspend fun getSyncCursor(name: String): Long?
 
