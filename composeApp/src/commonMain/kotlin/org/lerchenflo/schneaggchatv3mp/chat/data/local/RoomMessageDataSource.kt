@@ -15,7 +15,6 @@ import org.lerchenflo.schneaggchatv3mp.chat.data.local.entity.toMessage
 import org.lerchenflo.schneaggchatv3mp.chat.domain.Message
 import org.lerchenflo.schneaggchatv3mp.chat.domain.MessageType
 import org.lerchenflo.schneaggchatv3mp.datasource.database.AppDatabase
-import org.lerchenflo.schneaggchatv3mp.datasource.database.IdChangeDate
 import org.lerchenflo.schneaggchatv3mp.utilities.annotations.ComboAnnotationTypes
 
 /** Keeps `IN (:ids)` queries well under SQLite's bound-parameter limit. */
@@ -58,11 +57,6 @@ class RoomMessageDataSource(
         return database.messageDao().getMessageEntitiesByClientMessageIds(listOf(clientMessageId))
             .firstOrNull()
             ?.toMessage()
-    }
-
-    override suspend fun deleteMessage(id: String){
-        deleteReadersForMessage(id)
-        deleteMessageEntity(id)
     }
 
     override suspend fun deleteMessage(lokalPk: Long) {
@@ -239,18 +233,6 @@ class RoomMessageDataSource(
             entities.map { it.toMessage() }
         }
 
-    override suspend fun getmessagechangeid(): List<IdChangeDate>{
-        return database.messageDao().getMessageIdsWithChangeDates()
-    }
-
-
-    private suspend fun deleteMessageEntity(messageId: String) {
-        database.messageDao().deleteMessageEntityById(messageId)
-    }
-
-    private suspend fun deleteMessageEntity(localpk: Long) {
-        database.messageDao().deleteMessageEntityByPk(localpk)
-    }
 
 
 

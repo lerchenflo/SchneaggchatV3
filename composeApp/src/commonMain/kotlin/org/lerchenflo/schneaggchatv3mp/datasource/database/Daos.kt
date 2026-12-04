@@ -124,8 +124,6 @@ interface MessageDao {
     @Update
     suspend fun updateMessageEntity(messageEntity: MessageEntity)
 
-    @Query("DELETE FROM messages WHERE id = :msgid")
-    suspend fun deleteMessageEntityById(msgid: String)
 
     @Query("DELETE FROM messages WHERE localPK = :pk")
     suspend fun deleteMessageEntityByPk(pk: Long)
@@ -166,7 +164,7 @@ interface MessageDao {
         }
     }
 
-    /** Batch counterpart of [deleteMessageEntityById], readers included, in one transaction. */
+    /** Deletes the messages with these server ids, readers included, in one transaction. */
     @Transaction
     suspend fun deleteMessagesByIds(ids: List<String>) {
         deleteReadersForMessages(ids)
@@ -421,8 +419,6 @@ interface MessageDao {
     @Query("SELECT * FROM messages WHERE localPK = :msgid")
     suspend fun getMessageById(msgid: Long): MessageWithReaders?
 
-    @Query("SELECT id, updatedAt FROM messages WHERE id != 0")
-    suspend fun getMessageIdsWithChangeDates(): List<IdChangeDate>
 
     @Query("SELECT version FROM sync_cursors WHERE name = :name")
     suspend fun getSyncCursor(name: String): Long?

@@ -5,7 +5,6 @@ import org.lerchenflo.schneaggchatv3mp.chat.data.local.entity.ChatAggregate
 import org.lerchenflo.schneaggchatv3mp.chat.data.local.entity.MessageEntity
 import org.lerchenflo.schneaggchatv3mp.chat.domain.Message
 import org.lerchenflo.schneaggchatv3mp.chat.domain.MessageType
-import org.lerchenflo.schneaggchatv3mp.datasource.database.IdChangeDate
 
 /**
  * Local (Room) storage for messages and their readers.
@@ -28,10 +27,8 @@ interface MessageLocalDataSource {
 
     suspend fun getMessageEntitiesByClientMessageIds(clientMessageIds: List<String>): List<MessageEntity>
 
-    /** Single-item convenience for the socket handler - see [getMessageEntitiesByClientMessageIds]. */
+    /** Single-item lookup for InboundMessageProcessor - see [getMessageEntitiesByClientMessageIds]. */
     suspend fun getMessageByClientMessageId(clientMessageId: String): Message?
-
-    suspend fun deleteMessage(id: String)
 
     suspend fun deleteMessage(lokalPk: Long)
 
@@ -99,5 +96,4 @@ interface MessageLocalDataSource {
     /** The newest message of every chat, one row per chat, without readers. */
     fun getLastMessagePerChatFlow(ownId: String): Flow<List<Message>>
 
-    suspend fun getmessagechangeid(): List<IdChangeDate>
 }
