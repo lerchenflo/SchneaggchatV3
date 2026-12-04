@@ -105,13 +105,12 @@ interface UserRepository {
     suspend fun setWakeGlobal(enabled: Boolean): EmptyDataResult<DataError>
 
     /**
-     * Asks the server to wake a friend or a group. A successful result can still report that
-     * nobody was reachable (see [WakeResult.outcome]). The caller needs to tell "not friends"
-     * (403) apart from a plain network failure.
+     * Asks the server to wake the other members of a chat (a DIRECT chat: the friend). A successful
+     * result can still report that nobody was reachable (see [WakeResult.outcome]). The caller needs
+     * to tell "not friends" (403) apart from a plain network failure.
      */
     suspend fun sendWake(
-        targetId: String,
-        isGroup: Boolean,
+        chatId: String,
         reason: String,
     ): DataResult<WakeResult, DataError>
 }

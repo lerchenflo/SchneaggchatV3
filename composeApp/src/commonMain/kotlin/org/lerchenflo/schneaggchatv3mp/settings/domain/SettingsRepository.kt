@@ -124,10 +124,10 @@ interface SettingsRepository {
     fun getEventsViewModeFlow(): Flow<EventsViewMode>
     suspend fun saveEventsViewMode(mode: EventsViewMode)
 
-    fun getDraft(chatId: String, group: Boolean): Flow<String?>
+    fun getDraft(chatId: String): Flow<String?>
     /**
      * Stores the chat's unsent text. Fire and forget: runs in the app-wide scope, so it also
      * finishes when called while the chat screen is going away (ChatViewModel.onCleared).
      */
-    fun saveDraft(chatId: String, group: Boolean, string: String)
+    fun saveDraft(chatId: String, string: String)
 }

@@ -39,14 +39,15 @@ data class Message(
     var pictureUrl: String? = null,
     var audioPath: String? = null,
 
-    var senderId: String,
-    var receiverId: String,
+    /** Null for SYSTEM messages: the server writes them, the actor is in [systemEvent]. */
+    var senderId: String?,
+    /** The chat this message belongs to, DIRECT or GROUP. */
+    var chatId: String,
     var sendDate: String = "",
     var changeDate: String = "",
     var deleted: Boolean = false,
     var edited: Boolean = false,
 
-    var groupMessage: Boolean = false,
     var answerId: String? = null,
     var sent: Boolean = false,
     var myMessage: Boolean,
@@ -56,6 +57,11 @@ data class Message(
     var readers : List<MessageReader>,
     var reactions: List<Reaction> = emptyList(),
     var version: Long = 0L,
+    /**
+     * The server version this message was created with; never changes. 0 for rows that never came
+     * from the server (pending send, push row). The loaded history of a chat is cut by it.
+     */
+    var createdVersion: Long = 0L,
     var clientMessageId: String? = null,
     /** The server deleted the image / voice file (older than 60 days): never download it again. */
     var mediaExpired: Boolean = false,
@@ -74,77 +80,38 @@ data class Message(
     fun isReadById(id: String): Boolean =
         readers.any { it.readerId == id }
 
-    fun isGroupMessage(): Boolean = groupMessage
-
     /** The user ids a one-line preview of this message names: the people of a system message, else the sender. */
-    fun previewUserIds(): List<String> = systemEvent?.userIds() ?: listOf(senderId)
+    fun previewUserIds(): List<String> = systemEvent?.userIds() ?: listOfNotNull(senderId)
 
     /**
-     * Every user id this message shows a name or picture for: the sender (not for a system
-     * message, whose sender is often a group), readers, reactions, poll voters, and the people a
-     * system message names.
+     * Every user id this message shows a name or picture for: the sender (a system message has
+     * none), readers, reactions, poll voters, and the people a system message names.
      */
     fun shownUserIds(): Set<String> = buildSet {
-        if (msgType != MessageType.SYSTEM) add(senderId)
+        senderId?.let { add(it) }
         readers.forEach { add(it.readerId) }
         reactions.forEach { add(it.userId) }
         poll?.let { addAll(it.voterIds()) }
         systemEvent?.let { addAll(it.userIds()) }
     }
 
-    /**
-     * Was this message sent into this chat?
-     * @param chatID id of the chat (group id or user id)
-     * @param gruppe true if chatID refers to a group
-     */
-    fun isThisChatMessage(ownId: String, chatID: String, gruppe: Boolean): Boolean {
-        return if (gruppe) {
-            receiverId == chatID && groupMessage
-        } else {
-            if (myMessage && receiverId == chatID && !groupMessage) {
-                true
-            } else if (senderId == chatID &&
-                receiverId == ownId &&
-                !groupMessage
-            ) {
-                true
-            } else {
-                false
-            }
-        }
-    }
-
-    override fun toString(): String {
-        val contentPreview = if (content.length > 50) {
-            content.take(50) + "..."
-        } else {
-            content
-        }
-
-        return buildString {
-            appendLine("Message {")
-            appendLine("  id: $id")
-            appendLine("  type: $msgType")
-            appendLine("  from: $senderId")
-            appendLine("  to: $receiverId")
-            appendLine("  content: '$contentPreview'")
-            appendLine("  myMessage: $myMessage")
-            appendLine("  readByMe: $readByMe")
-            appendLine("  sent: $sent")
-            appendLine("  groupMessage: $groupMessage")
-            appendLine("  deleted: $deleted")
-            appendLine("  readers: ${readers.size}")
-            appendLine("  sendDate:\t\t $sendDate")
-            appendLine("  lastChanged:\t $changeDate")
-
-            if (answerId != null) {
-                appendLine("  answerId: $answerId")
-            }
-
-            appendLine("Poll: $poll")
-            appendLine("SystemEvent: $systemEvent")
-            append("}")
-        }
+    /** Ids and flags only: the text never goes into logs. */
+    override fun toString(): String = buildString {
+        appendLine("Message {")
+        appendLine("  id: $id")
+        appendLine("  type: $msgType")
+        appendLine("  chat: $chatId")
+        appendLine("  from: $senderId")
+        appendLine("  myMessage: $myMessage")
+        appendLine("  readByMe: $readByMe")
+        appendLine("  sent: $sent")
+        appendLine("  deleted: $deleted")
+        appendLine("  readers: ${readers.size}")
+        appendLine("  sendDate:\t\t $sendDate")
+        appendLine("  lastChanged:\t $changeDate")
+        appendLine("  version: $version (created $createdVersion)")
+        if (answerId != null) appendLine("  answerId: $answerId")
+        append("}")
     }
 }
 

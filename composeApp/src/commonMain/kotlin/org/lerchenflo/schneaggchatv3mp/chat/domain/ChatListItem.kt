@@ -3,11 +3,17 @@ package org.lerchenflo.schneaggchatv3mp.chat.domain
 
 /**
  * Flat presentation model for a chat row (chat selector, member pickers, chat header).
- * Works for both users and groups; user-only fields are null/false for groups.
+ * Works for DIRECT and GROUP chats and for plain user rows; user-only fields are null/false for groups.
  */
 data class ChatListItem(
+    /**
+     * The chat id. A plain user row (member pickers, birthdays: a user, not a chat) carries the
+     * user id here; read the user from [partnerUserId], never from [id].
+     */
     val id: String,
-    val isGroup: Boolean,
+    val type: ChatType,
+    /** DIRECT chats and plain user rows: the user. Null for GROUP. */
+    val partnerUserId: String? = null,
     val name: String,
     val nickName: String? = null,
     val profilePictureUrl: String = "",
@@ -47,12 +53,17 @@ data class ChatListItem(
  */
 fun List<ChatListItem>.firstFriendChatWithMessages(): ChatListItem? =
     firstOrNull { chat ->
-        !chat.isGroup &&
+        chat.type == ChatType.DIRECT &&
             chat.friendshipStatus == FriendshipStatus.ACCEPTED &&
             chat.lastMessage.let { it != null && it.msgType != MessageType.SYSTEM }
     }
 
+/**
+ * A DIRECT chat row with this user when [chatId] is given (chat list, chat header), else a plain
+ * user row whose [ChatListItem.id] is the user id (member pickers, birthdays).
+ */
 fun User.toChatListItem(
+    chatId: String? = null,
     unreadCount: Int = 0,
     unsentCount: Int = 0,
     lastMessage: Message? = null,
@@ -60,8 +71,9 @@ fun User.toChatListItem(
     pinned: Long = 0L,
     isOnline: Boolean = false,
 ): ChatListItem = ChatListItem(
-    id = this.id,
-    isGroup = false,
+    id = chatId ?: this.id,
+    type = ChatType.DIRECT,
+    partnerUserId = this.id,
     name = this.name,
     nickName = this.nickName,
     profilePictureUrl = this.profilePictureUrl,
@@ -80,7 +92,8 @@ fun User.toChatListItem(
     lastSeen = this.lastSeen,
 )
 
-fun Group.toChatListItem(
+/** Row of a GROUP chat. */
+fun Chat.toChatListItem(
     unreadCount: Int = 0,
     unsentCount: Int = 0,
     lastMessage: Message? = null,
@@ -90,7 +103,7 @@ fun Group.toChatListItem(
     hasUnreadMention: Boolean = false,
 ): ChatListItem = ChatListItem(
     id = this.id,
-    isGroup = true,
+    type = ChatType.GROUP,
     hasUnreadMention = hasUnreadMention,
     name = this.name,
     profilePictureUrl = this.profilePictureUrl,

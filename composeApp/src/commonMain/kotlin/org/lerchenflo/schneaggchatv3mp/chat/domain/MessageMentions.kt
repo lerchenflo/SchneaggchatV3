@@ -13,12 +13,12 @@ fun PollMessage.mentionsUser(userId: String): Boolean =
         voteOptions.any { it.text.mentionsUser(userId) || it.subPoll?.mentionsUser(userId) == true }
 
 /**
- * True when this group message is about [userId]: it mentions them in its text or poll, or it
- * answers one of their messages ([repliedMessage]). Never in 1:1 chats, never for system lines or
- * the user's own messages (user decision 2026-11-21).
+ * True when this message of a GROUP chat ([chatType]) is about [userId]: it mentions them in its
+ * text or poll, or it answers one of their messages ([repliedMessage]). Never in DIRECT chats, never
+ * for system lines or the user's own messages (user decision 2026-11-21).
  */
-fun Message.isAboutUser(userId: String, repliedMessage: Message?): Boolean {
-    if (!groupMessage || deleted || senderId == userId || msgType == MessageType.SYSTEM) return false
+fun Message.isAboutUser(userId: String, repliedMessage: Message?, chatType: ChatType): Boolean {
+    if (chatType != ChatType.GROUP || deleted || senderId == userId || msgType == MessageType.SYSTEM) return false
     return content.mentionsUser(userId) ||
         poll?.mentionsUser(userId) == true ||
         repliedMessage?.senderId == userId

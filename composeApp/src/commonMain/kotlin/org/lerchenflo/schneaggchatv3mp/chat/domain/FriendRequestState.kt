@@ -28,4 +28,4 @@ enum class FriendRequestState {
 
 /** Null for groups and for friends / blocked users. */
 fun ChatListItem.friendRequestState(ownId: String): FriendRequestState? =
-    if (isGroup) null else FriendRequestState.of(friendshipStatus, requesterId, ownId)
+    if (type == ChatType.GROUP) null else FriendRequestState.of(friendshipStatus, requesterId, ownId)

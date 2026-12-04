@@ -39,5 +39,5 @@ interface ChatListRepository {
     fun getUnreadChatCountFlow(): Flow<Int>
 
     /** Pins or unpins a chat locally, then pushes the whole resulting list to the server. */
-    suspend fun setPinnedChat(chatId: String, group: Boolean, pinned: Boolean)
+    suspend fun setPinnedChat(chatId: String, pinned: Boolean)
 }

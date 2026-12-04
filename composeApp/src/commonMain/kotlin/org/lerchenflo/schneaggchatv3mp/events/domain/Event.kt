@@ -27,7 +27,7 @@ data class Event(
     val title: String,
     val description: String,
 
-    val groupId: String?, //Group connected to this event, null = event without a group chat
+    val chatId: String?, //GROUP chat connected to this event, null = event without a chat
     val location: LatLong?, //Optional Location
     val startDate: Long,
     val closeDate: Long?,
@@ -83,8 +83,8 @@ fun Event.isFree(): Boolean = entryFeeCents <= 0L
 /** Whether [cents] can be saved as a paid entry fee: more than 0 and at most [EVENT_ENTRY_FEE_MAX_CENTS]. */
 fun isValidEntryFee(cents: Long?): Boolean = cents != null && cents in 1..EVENT_ENTRY_FEE_MAX_CENTS
 
-/** Ids of the groups connected to one of these events. */
-fun List<Event>.groupIds(): Set<String> = mapNotNullTo(mutableSetOf()) { it.groupId }
+/** Ids of the chats connected to one of these events. */
+fun List<Event>.chatIds(): Set<String> = mapNotNullTo(mutableSetOf()) { it.chatId }
 
 /**
  * Longest event title: the same as a group name, because an event's group is named after its title.
@@ -115,7 +115,7 @@ fun newEvent(creatorId: String, location: LatLong? = null): Event {
         categoryId = EventCategories.DEFAULT_ID,
         title = "",
         description = "",
-        groupId = null,
+        chatId = null,
         location = location,
         startDate = defaultStartDate,
         closeDate = null,

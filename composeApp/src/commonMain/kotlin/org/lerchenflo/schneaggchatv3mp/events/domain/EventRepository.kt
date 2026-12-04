@@ -15,11 +15,11 @@ interface EventRepository {
 
     fun getAllEventsFlow(): Flow<List<Event>>
 
-    /** The event connected to the group [groupId], null if the group has none. */
-    fun getEventFlowForGroup(groupId: String): Flow<Event?>
+    /** The event connected to the chat [chatId], null if the chat has none. */
+    fun getEventFlowForChat(chatId: String): Flow<Event?>
 
-    /** Ids of all groups that are connected to an event, for marking them in chat lists. */
-    fun getEventGroupIdsFlow(): Flow<Set<String>>
+    /** Ids of all chats that are connected to an event, for marking them in chat lists. */
+    fun getEventChatIdsFlow(): Flow<Set<String>>
 
     /** Pulls changed and deleted events from the server into the local database. */
     suspend fun syncEvents()
@@ -58,12 +58,12 @@ interface EventRepository {
     suspend fun joinEvent(eventId: String): DataResult<String, DataError>
 
     /**
-     * Breaks the event <-> group link, optionally deleting the group and/or the event.
-     * [groupId] only matters when [deleteGroup] is true.
+     * Breaks the event <-> chat link, optionally deleting the chat (a group) and/or the event.
+     * [chatId] only matters when [deleteGroup] is true.
      */
     suspend fun detachEvent(
         eventId: String,
-        groupId: String? = null,
+        chatId: String? = null,
         deleteGroup: Boolean = false,
         deleteEvent: Boolean = false,
     ): EmptyDataResult<DataError>

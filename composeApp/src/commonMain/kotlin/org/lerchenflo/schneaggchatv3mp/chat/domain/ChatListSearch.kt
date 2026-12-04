@@ -22,16 +22,16 @@ fun List<ChatListItem>.applySearchAndFilter(
             when (filter) {
                 ChatFilter.NONE -> true
                 ChatFilter.UNREAD -> it.unreadMessageCount > 0
-                ChatFilter.GROUPS -> it.isGroup
-                ChatFilter.PERSONS -> !it.isGroup
+                ChatFilter.GROUPS -> it.type == ChatType.GROUP
+                ChatFilter.PERSONS -> it.type == ChatType.DIRECT
             }
         }
         .toList()
 }
 
 /**
- * Only the person chats whose id is in [friendIds] (the chat selector's tag filter, on top of
+ * Only the DIRECT chats whose partner is in [friendIds] (the chat selector's tag filter, on top of
  * [applySearchAndFilter]); null keeps the list as it is.
  */
 fun List<ChatListItem>.onlyFriendsIn(friendIds: Set<String>?): List<ChatListItem> =
-    if (friendIds == null) this else filter { !it.isGroup && it.id in friendIds }
+    if (friendIds == null) this else filter { it.type == ChatType.DIRECT && it.partnerUserId in friendIds }

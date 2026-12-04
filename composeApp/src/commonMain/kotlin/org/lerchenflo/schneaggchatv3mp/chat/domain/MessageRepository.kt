@@ -14,14 +14,17 @@ interface MessageRepository {
 
     // ─── Reads (local database) ───────────────────────────────────────────────
 
-    /** The newest [limit] messages of one chat, newest first, readers included. */
-    fun getMessagesByUserIdFlow(userId: String, gruppe: Boolean, limit: Int): Flow<List<Message>>
+    /**
+     * The newest [limit] shown messages of one chat, newest first, readers included. Shown = not
+     * deleted and inside the loaded history (see [loadOlderMessages]), plus local rows.
+     */
+    fun getMessagesByChatIdFlow(chatId: String, limit: Int): Flow<List<Message>>
 
     /** Number of messages in one chat sent at or after [sinceMillis]. */
-    suspend fun getMessageCountSince(chatId: String, gruppe: Boolean, sinceMillis: Long): Int
+    suspend fun getMessageCountSince(chatId: String, sinceMillis: Long): Int
 
     /** Send date (epoch millis) of the oldest unread message in one chat, null when all are read. */
-    suspend fun getOldestUnreadSendDate(chatId: String, gruppe: Boolean): Long?
+    suspend fun getOldestUnreadSendDate(chatId: String): Long?
 
     suspend fun getMessageById(id: String): Message?
 
@@ -29,16 +32,16 @@ interface MessageRepository {
     suspend fun getMessagesByIds(ids: List<String>): List<Message>
 
     /** Every image shared in one chat, newest first, without readers. */
-    fun getImageMessagesForChatFlow(chatId: String, gruppe: Boolean): Flow<List<Message>>
+    fun getImageMessagesForChatFlow(chatId: String): Flow<List<Message>>
 
     /** Messages of one type in one chat, newest first, without readers. */
-    fun getMessagesOfTypeForChatFlow(chatId: String, gruppe: Boolean, type: MessageType): Flow<List<Message>>
+    fun getMessagesOfTypeForChatFlow(chatId: String, type: MessageType): Flow<List<Message>>
 
     /** Number of messages in one chat, all types. */
-    fun getMessageCountForChatFlow(chatId: String, gruppe: Boolean): Flow<Int>
+    fun getMessageCountForChatFlow(chatId: String): Flow<Int>
 
     /** Messages of one chat that might carry a url, newest first, without readers. */
-    fun getLinkCandidateMessagesForChatFlow(chatId: String, gruppe: Boolean): Flow<List<Message>>
+    fun getLinkCandidateMessagesForChatFlow(chatId: String): Flow<List<Message>>
 
     // ─── Media ────────────────────────────────────────────────────────────────
 
@@ -53,8 +56,20 @@ interface MessageRepository {
 
     // ─── Cleanup ──────────────────────────────────────────────────────────────
 
-    /** Deletes the stored messages of these groups (e.g. groups removed during a sync). */
-    suspend fun deleteMessagesForGroups(groupIds: List<String>)
+    /** Deletes the stored messages of these chats (e.g. chats deleted during a sync). */
+    suspend fun deleteMessagesForChats(chatIds: List<String>)
+
+    // ─── Loaded history (load on scroll) ──────────────────────────────────────
+
+    /**
+     * Loads the next page of older messages of one chat from the server, below the oldest loaded
+     * one. Does nothing when the history is complete. A page is dropped when the chat was rejoined
+     * or deleted while it loaded.
+     */
+    suspend fun loadOlderMessages(chatId: String): EmptyDataResult<DataError>
+
+    /** True once every older message of the chat is loaded (nothing left to load on scroll). */
+    fun isChatHistoryCompleteFlow(chatId: String): Flow<Boolean>
 
     // ─── Writes ───────────────────────────────────────────────────────────────
 
@@ -104,8 +119,7 @@ interface MessageRepository {
     suspend fun sendMessage(
         ownId: String,
         messageId: String?,
-        empfaenger: String,
-        gruppe: Boolean,
+        chatId: String,
         content: MessageContent,
         answerid: String?,
         localpk: Long = 0,
@@ -118,8 +132,7 @@ interface MessageRepository {
      */
     suspend fun sendVoiceMessage(
         ownId: String,
-        empfaenger: String,
-        gruppe: Boolean,
+        chatId: String,
         recordingPath: String,
         answerid: String?,
     ): EmptyDataResult<DataError>
@@ -134,7 +147,8 @@ interface MessageRepository {
     suspend fun sendOfflineMessages(ownId: String, onError: suspend (DataError) -> Unit)
 
     /**
-     * Pulls every message change since the newest stored version from the server.
+     * Pulls every message change since the stored cursor from the server. Without a cursor (fresh
+     * install, login, database reset) it loads the newest messages of every chat first.
      *
      * @param fetchMedia whether to download the images/audios of the synced messages right away.
      * The full data sync passes false and downloads them in its own media step.
@@ -160,7 +174,7 @@ interface MessageRepository {
      * @return true when the server accepted the read. False (offline, error) means nothing
      * changed anywhere and the caller is expected to try again later.
      */
-    suspend fun setAllChatMessagesRead(chatid: String, gruppe: Boolean, timestamp: String): Boolean
+    suspend fun setAllChatMessagesRead(chatId: String, timestamp: String): Boolean
 
     /**
      * Fire-and-forget [setAllChatMessagesRead] for a chat screen that may close right away.
@@ -172,8 +186,7 @@ interface MessageRepository {
      * it; that id only advances when the server accepted the read (reset to null otherwise).
      */
     fun markChatReadInBackground(
-        chatid: String,
-        gruppe: Boolean,
+        chatId: String,
         guard: MarkReadGuard,
         readNewestMessageId: () -> String?,
     )
