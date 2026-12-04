@@ -13,7 +13,7 @@ fun MessageResponse.toDomainMessage(
     existingAudioPath: String? = null,
     existingClientMessageId: String? = null,
     version: Long = 0L,
-    // The stored text: InboundMessageProcessor passes what MessageContentCodec decoded
+    // The stored text: MessageHandler passes what MessageContentCodec decoded
     content: String = this.content,
 ): Message = Message(
     localPK = existingLocalPK,

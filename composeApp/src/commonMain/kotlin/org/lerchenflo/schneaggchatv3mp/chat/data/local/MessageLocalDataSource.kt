@@ -27,7 +27,7 @@ interface MessageLocalDataSource {
 
     suspend fun getMessageEntitiesByClientMessageIds(clientMessageIds: List<String>): List<MessageEntity>
 
-    /** Single-item lookup for InboundMessageProcessor - see [getMessageEntitiesByClientMessageIds]. */
+    /** Single-item lookup for MessageHandler - see [getMessageEntitiesByClientMessageIds]. */
     suspend fun getMessageByClientMessageId(clientMessageId: String): Message?
 
     suspend fun deleteMessage(lokalPk: Long)
