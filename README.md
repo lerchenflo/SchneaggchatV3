@@ -44,6 +44,7 @@ CMP Multiplatform Chat - App für Android, iOS und Desktop
 - Android: Mindestens Android 10
 - Userpopup verbessert
 - Über mich: Tags für Hobbys, Sprachen, Beziehung und "Ich suche", Filter in Chats und Freundesuche
+- Themes: Neues Terracotta-Theme (Hell und Dunkel)
 
 #### Bugfixes
 - Profilbild: Anzeige bei Nicht-Freunden behoben, leere Großansicht entfernt
@@ -51,7 +52,7 @@ CMP Multiplatform Chat - App für Android, iOS und Desktop
 - Sprachnachrichten: Musik pausiert und läuft danach weiter
 - Desktop: Doppelte Taskbar Tabs behoben
 - Feedback-Board: Neue Einträge sofort oben sichtbar
-- Themes: Besserer Kontrast, Uhrzeit in Nachrichten lesbar, Statusleiste passt zum Theme
+- Themes: Besserer Kontrast
 
 ### 3.0.19
 

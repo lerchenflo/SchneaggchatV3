@@ -217,6 +217,8 @@
     <string name="neon_pulse_theme">Neon Pulse (Scuro)</string>
     <string name="anna_theme">Tema di Anna</string>
     <string name="flos_theme">Tema di Flo</string>
+    <string name="terracotta_theme">Terracotta (Chiaro)</string>
+    <string name="terracotta_dark_theme">Terracotta (Scuro)</string>
 
     <string name="common_friends">amici in comune: %1$s</string>
     <string name="create_group">Crea Gruppo</string>

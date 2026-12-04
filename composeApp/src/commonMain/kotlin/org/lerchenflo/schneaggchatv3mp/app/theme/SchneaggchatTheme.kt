@@ -345,6 +345,96 @@ private val flosScheme = darkColorScheme(
     surfaceBright = flosSurfaceContainerHighest,
 )
 
+private val terracottaScheme = lightColorScheme(
+    primary = terracottaOrange,
+    onPrimary = terracottaOnOrange,
+    primaryContainer = terracottaOrange,
+    onPrimaryContainer = terracottaOnOrangeContainer,
+
+    secondary = terracottaBlue,
+    onSecondary = terracottaInk,
+    secondaryContainer = terracottaLightGray,
+    onSecondaryContainer = terracottaInk,
+
+    tertiary = terracottaGreen,
+    onTertiary = terracottaInk,
+    tertiaryContainer = terracottaPaleGreen,
+    onTertiaryContainer = terracottaInk,
+
+    background = terracottaIvory,
+    onBackground = terracottaInk,
+
+    surface = terracottaIvory,
+    onSurface = terracottaInk,
+    surfaceVariant = terracottaLightGray,
+    onSurfaceVariant = terracottaDarkGray,
+
+    surfaceContainerLowest = terracottaWhite,
+    surfaceContainerLow = terracottaSurfaceLow,
+    surfaceContainer = terracottaSurface,
+    surfaceContainerHigh = terracottaLightGray,
+    surfaceContainerHighest = terracottaSurfaceHighest,
+
+    outline = terracottaMidGray,
+    outlineVariant = terracottaPaleGray,
+
+    error = errorLight,
+    onError = onErrorLight,
+    errorContainer = errorContainerLight,
+    onErrorContainer = onErrorContainerLight,
+    scrim = scrimLight,
+    inverseSurface = terracottaInk,
+    inverseOnSurface = terracottaIvory,
+    inversePrimary = terracottaOrange,
+    surfaceDim = terracottaSurfaceHighest,
+    surfaceBright = terracottaWhite,
+)
+
+private val terracottaDarkScheme = darkColorScheme(
+    primary = terracottaOrange,
+    onPrimary = terracottaOnOrangeDark,
+    primaryContainer = terracottaOrange,
+    onPrimaryContainer = terracottaInk,
+
+    secondary = terracottaBlue,
+    onSecondary = terracottaInk,
+    secondaryContainer = terracottaDarkGray,
+    onSecondaryContainer = terracottaIvory,
+
+    tertiary = terracottaGreen,
+    onTertiary = terracottaInk,
+    tertiaryContainer = terracottaDarkGreen,
+    onTertiaryContainer = terracottaIvory,
+
+    background = terracottaInk,
+    onBackground = terracottaIvory,
+
+    surface = terracottaInk,
+    onSurface = terracottaIvory,
+    surfaceVariant = terracottaDarkGray,
+    onSurfaceVariant = terracottaLightGray,
+
+    surfaceContainerLowest = terracottaSurfaceLowestDark,
+    surfaceContainerLow = terracottaSurfaceLowDark,
+    surfaceContainer = terracottaSurfaceDark,
+    surfaceContainerHigh = terracottaSurfaceHighDark,
+    surfaceContainerHighest = terracottaSurfaceHighestDark,
+
+    outline = terracottaMidGray,
+    outlineVariant = terracottaDarkGray,
+
+    error = errorDark,
+    onError = onErrorDark,
+    errorContainer = errorContainerDark,
+    onErrorContainer = onErrorContainerDark,
+    scrim = scrimDark,
+    inverseSurface = terracottaIvory,
+    inverseOnSurface = terracottaInk,
+    inversePrimary = terracottaOrange,
+    surfaceDim = terracottaInk,
+    surfaceBright = terracottaDarkGray,
+)
+
 @Composable
 fun SchneaggchatTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
@@ -372,6 +462,12 @@ fun SchneaggchatTheme(
   }
   else if(themeSetting == ThemeSetting.FLOSTHEME){
       flosScheme
+  }
+  else if(themeSetting == ThemeSetting.TERRACOTTA_LIGHT){
+      terracottaScheme
+  }
+  else if(themeSetting == ThemeSetting.TERRACOTTA_DARK){
+      terracottaDarkScheme
   }
   /*else if(themeSetting == ThemeSetting.PHTHEME){
       phTheme

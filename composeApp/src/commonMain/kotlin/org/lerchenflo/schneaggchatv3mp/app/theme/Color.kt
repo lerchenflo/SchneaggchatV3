@@ -389,3 +389,29 @@ val flosOutlineVariant = Color(0xFF2B333D)
 
 // Filled in 2026-10-17 so no role falls back to the Material defaults
 val flosTertiaryContainer = Color(0xFF1E4A78)  // Darker blue under the light blue tertiary
+// Terracotta (light) - the original Claude brand colors
+val terracottaOrange = Color(0xFFD97757)          // Claude orange: own bubbles, buttons, accents
+val terracottaOnOrange = Color(0xFFFFFFFF)        // White icons on orange buttons, 3.1:1
+val terracottaOnOrangeContainer = Color(0xFF141413) // Dark text on orange bubbles, 5.9:1
+val terracottaIvory = Color(0xFFFAF9F5)           // Background
+val terracottaInk = Color(0xFF141413)             // Text on ivory, 18:1
+val terracottaLightGray = Color(0xFFE8E6DC)       // Received bubbles, chips
+val terracottaDarkGray = Color(0xFF3D3D3A)        // Secondary text on light gray, 8.7:1
+val terracottaMidGray = Color(0xFF87867F)         // Field borders (original #B0AEA5 is only 2.1:1)
+val terracottaPaleGray = Color(0xFFB0AEA5)        // Dividers
+val terracottaBlue = Color(0xFF6A9BCC)
+val terracottaGreen = Color(0xFF788C5D)
+val terracottaPaleGreen = Color(0xFFDDE3D0)       // Light green container under the green
+val terracottaWhite = Color(0xFFFFFFFF)
+val terracottaSurfaceLow = Color(0xFFF5F4ED)
+val terracottaSurface = Color(0xFFF0EEE6)
+val terracottaSurfaceHighest = Color(0xFFE3E1D6)
+
+// Terracotta (dark) - same Claude colors on the dark ink background
+val terracottaOnOrangeDark = Color(0xFF141413)    // Dark icons on orange buttons, 5.9:1
+val terracottaDarkGreen = Color(0xFF3A4530)       // Dark green container under the green
+val terracottaSurfaceLowestDark = Color(0xFF0E0E0D)
+val terracottaSurfaceLowDark = Color(0xFF1A1A19)
+val terracottaSurfaceDark = Color(0xFF1F1F1E)
+val terracottaSurfaceHighDark = Color(0xFF2A2A28)
+val terracottaSurfaceHighestDark = Color(0xFF343432)

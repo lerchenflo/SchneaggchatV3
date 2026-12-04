@@ -218,6 +218,8 @@
     <string name="neon_pulse_theme">Neon Pulse (Dark)</string>
     <string name="anna_theme">Annas theme</string>
     <string name="flos_theme">Flos theme</string>
+    <string name="terracotta_theme">Terracotta (Light)</string>
+    <string name="terracotta_dark_theme">Terracotta (Dark)</string>
 
     <string name="common_friends">common friends: %1$s</string>
     <string name="create_group">Create Group</string>
