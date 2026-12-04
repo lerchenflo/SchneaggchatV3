@@ -5,6 +5,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import org.lerchenflo.schneaggchatv3mp.app.domain.DataError
+import org.lerchenflo.schneaggchatv3mp.chat.data.MessageContentCodec
 import org.lerchenflo.schneaggchatv3mp.chat.data.MessageHandler
 import org.lerchenflo.schneaggchatv3mp.chat.data.OfflineFirstMessageRepository
 import org.lerchenflo.schneaggchatv3mp.chat.data.PlainMessageContentCodec
@@ -45,7 +46,11 @@ const val FRIEND_ID = "friend"
  *
  * Call [close] in `@AfterTest`.
  */
-class SendPathFixture(testScope: TestScope, val ownUserId: String = OWN_USER_ID) {
+class SendPathFixture(
+    testScope: TestScope,
+    val ownUserId: String = OWN_USER_ID,
+    codec: MessageContentCodec = PlainMessageContentCodec(),
+) {
 
     val server = FakeMessageServer(ownUserId)
 
@@ -58,6 +63,9 @@ class SendPathFixture(testScope: TestScope, val ownUserId: String = OWN_USER_ID)
     private val messageLocalDataSource = RoomMessageDataSource(database)
 
     val messageRemoteDataSource: MessageRemoteDataSource = createTestMessageRemoteDataSource(httpClient, logger)
+
+    /** The one door for message data, on the same local data source as [repository]. */
+    val messageHandler = MessageHandler(messageLocalDataSource, codec)
 
     val repository = OfflineFirstMessageRepository(
         database = database,
@@ -75,7 +83,7 @@ class SendPathFixture(testScope: TestScope, val ownUserId: String = OWN_USER_ID)
             appVersion = FakeAppVersion(),
             logger = logger,
         ),
-        messageHandler = MessageHandler(messageLocalDataSource, PlainMessageContentCodec()),
+        messageHandler = messageHandler,
         ioDispatcher = StandardTestDispatcher(testScope.testScheduler),
     )
 

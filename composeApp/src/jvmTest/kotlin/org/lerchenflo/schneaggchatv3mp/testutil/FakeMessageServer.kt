@@ -10,6 +10,7 @@ import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpMethod
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.headersOf
+import org.lerchenflo.schneaggchatv3mp.chat.data.remote.dto.EditMessageRequest
 import org.lerchenflo.schneaggchatv3mp.chat.data.remote.dto.MessageRequest
 import org.lerchenflo.schneaggchatv3mp.chat.data.remote.dto.MessageSyncResponse
 import org.lerchenflo.schneaggchatv3mp.datasource.network.AppJson
@@ -51,6 +52,7 @@ class FakeMessageServer(private val ownUserId: String) {
     }
 
     private val _textSendRequests = CopyOnWriteArrayList<MessageRequest>()
+    private val _editRequests = CopyOnWriteArrayList<EditMessageRequest>()
     private val _syncSinceParams = CopyOnWriteArrayList<Long>()
     private val _unexpectedRequests = CopyOnWriteArrayList<String>()
     private val storedMessages = CopyOnWriteArrayList<MessageResponse>()
@@ -58,6 +60,9 @@ class FakeMessageServer(private val ownUserId: String) {
 
     /** Decoded bodies of every `POST /messages/send/text`, in arrival order. */
     val textSendRequests: List<MessageRequest> get() = _textSendRequests.toList()
+
+    /** Every `/messages/edit` request, oldest first. */
+    val editRequests: List<EditMessageRequest> get() = _editRequests.toList()
 
     /** The `since` parameter of every `GET /messages/sync`, in order. */
     val syncSinceParams: List<Long> get() = _syncSinceParams.toList()
@@ -103,6 +108,22 @@ class FakeMessageServer(private val ownUserId: String) {
         return Reply.Ok(message)
     }
 
+    /** Applies an edit the way the real server does: new text, `edited`, the next server version. */
+    @Synchronized
+    fun edit(request: EditMessageRequest): MessageResponse {
+        val index = storedMessages.indexOfFirst { it.messageId == request.messageId }
+        check(index >= 0) { "Edit of a message FakeMessageServer does not store: ${request.messageId}" }
+        val nextVersion = storedMessages.maxOf { it.version } + 1
+        val edited = storedMessages[index].copy(
+            content = request.newContent,
+            edited = true,
+            lastChanged = SERVER_TIME_BASE + nextVersion,
+            version = nextVersion,
+        )
+        storedMessages[index] = edited
+        return edited
+    }
+
     /** The stored message with server id [messageId]. */
     fun storedMessage(messageId: String): MessageResponse =
         storedMessages.single { it.messageId == messageId }
@@ -125,6 +146,7 @@ class FakeMessageServer(private val ownUserId: String) {
     /** Forgets the recorded requests (not the stored messages or queued pages). */
     fun clearRecordedRequests() {
         _textSendRequests.clear()
+        _editRequests.clear()
         _syncSinceParams.clear()
     }
 
@@ -142,6 +164,15 @@ class FakeMessageServer(private val ownUserId: String) {
                     is Reply.Fail -> respond(reply.body, reply.status)
                     Reply.ConnectionDrop -> throw java.io.IOException("Connection reset (FakeMessageServer)")
                 }
+            }
+
+            request.method == HttpMethod.Post && path == "/messages/edit" -> {
+                val body = AppJson.instance.decodeFromString(
+                    EditMessageRequest.serializer(),
+                    request.body.toByteArray().decodeToString(),
+                )
+                _editRequests += body
+                respondJson(AppJson.instance.encodeToString(MessageResponse.serializer(), edit(body)))
             }
 
             request.method == HttpMethod.Get && path == "/messages/sync" -> {
