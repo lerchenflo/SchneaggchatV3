@@ -42,8 +42,10 @@ import org.maplibre.compose.interaction.MapInteractions
 import org.maplibre.compose.location.LocationAccuracy
 import org.maplibre.compose.location.LocationMeasurement
 import org.maplibre.compose.location.LocationRequest
+import org.maplibre.compose.location.HeadingMeasurement
 import org.maplibre.compose.location.LocationState
 import org.maplibre.compose.location.rememberDefaultLocationProvider
+import org.maplibre.compose.location.rememberDefaultHeadingProvider
 import org.maplibre.compose.location.rememberLocationState
 import org.maplibre.compose.map.MapState
 import org.maplibre.compose.map.MaplibreMap
@@ -55,6 +57,9 @@ import org.maplibre.spatialk.geojson.Position
 import kotlin.time.Duration.Companion.milliseconds
 
 /** Start camera of every map: Vorarlberg and around. */
+/** How close (degrees) to flat or north a released tilt or rotation snaps back to it. */
+private const val SNAP_TOLERANCE_DEGREES = 10.0
+
 val DEFAULT_MAP_CAMERA = CameraPosition(center = Position(longitude = 9.92, latitude = 47.32), zoom = 7.0)
 
 private const val OWN_LOCATION_START_ZOOM = 14.0
@@ -116,7 +121,7 @@ fun rememberBaseMapState(
     styleUrl: String,
     locationPermissionGranted: Boolean,
     initialCamera: CameraPosition = DEFAULT_MAP_CAMERA,
-    layers: @Composable @MaplibreComposable (mapState: MapState, ownLocation: LocationMeasurement?) -> Unit,
+    layers: @Composable @MaplibreComposable (mapState: MapState, ownLocation: LocationMeasurement?, ownHeading: HeadingMeasurement?) -> Unit,
 ): BaseMapState {
     //The provider reads the platform permission when it is created and afterwards only on activity
     //resume, so it is recreated whenever our own permission state flips to pick the grant up.
@@ -124,6 +129,8 @@ fun rememberBaseMapState(
     val locationState = rememberLocationState(
         enabled = locationPermissionGranted,
         provider = locationProvider,
+        //The compass, for the cone of the own position (none on desktop)
+        headingProvider = rememberDefaultHeadingProvider(),
         request = LocationRequest(
             from = LocationRequest.Standard
         ) {
@@ -141,7 +148,7 @@ fun rememberBaseMapState(
         baseStyle = BaseStyle.Uri(styleUrl),
         initialCameraPosition = initialCamera,
     ) {
-        layers(mapState, locationState.lastLocation)
+        layers(mapState, locationState.lastLocation, locationState.lastHeading)
     }
 
     val state = remember(mapState) { BaseMapState(mapState) }
@@ -271,6 +278,11 @@ fun BaseMap(
                 }
             },
             interactions = MapInteractions {
+                camera {
+                    //Let go close to flat or north and the map settles there (rotation with a haptic tick)
+                    pitch { snapping { tolerance = SNAP_TOLERANCE_DEGREES } }
+                    rotate { snapping { tolerance = SNAP_TOLERANCE_DEGREES } }
+                }
                 callbacks {
                     click {
                         onUnhandled { event ->

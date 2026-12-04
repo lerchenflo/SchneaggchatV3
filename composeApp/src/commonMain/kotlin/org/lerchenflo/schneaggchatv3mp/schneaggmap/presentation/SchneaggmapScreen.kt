@@ -111,12 +111,13 @@ fun SchneaggmapScreen(
     val baseMapState = rememberBaseMapState(
         styleUrl = state.mapStyleUrl,
         locationPermissionGranted = state.locationPermissionGranted,
-    ) { mapState, ownLocation ->
+    ) { mapState, ownLocation, ownHeading ->
         MapContentLayers(
             data = state.layers,
             display = state.layerDisplay,
             mapState = mapState,
             ownLocation = ownLocation,
+            ownHeading = ownHeading,
             clicks = layerClicks,
             underPeople = {
                 if (state.showSnailTrails) {

@@ -45,6 +45,7 @@ CMP Multiplatform Chat - App für Android, iOS und Desktop
 - Userpopup verbessert
 - Über mich: Tags für Hobbys, Sprachen, Beziehung und "Ich suche", Filter in Chats und Freundesuche
 - Themes: Neues Terracotta-Theme (Hell und Dunkel)
+- Schneaggmap: Eigene Position mit Blickrichtung und Genauigkeit, Karte rastet flach und nach Norden ein
 
 #### Bugfixes
 - Profilbild: Anzeige bei Nicht-Freunden behoben, leere Großansicht entfernt

@@ -61,12 +61,13 @@ fun RouteMap(
     val baseMapState = rememberBaseMapState(
         styleUrl = styleUrl,
         locationPermissionGranted = state.locationPermissionGranted,
-    ) { mapState, ownLocation ->
+    ) { mapState, ownLocation, ownHeading ->
         MapContentLayers(
             data = state.layers,
             display = state.layerDisplay,
             mapState = mapState,
             ownLocation = ownLocation,
+            ownHeading = ownHeading,
             clicks = layerClicks,
         )
         // Composed last, so the route lies on top of places, friends and events

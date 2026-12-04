@@ -1,7 +1,6 @@
 package org.lerchenflo.schneaggchatv3mp.sharedUi.map.layers
 
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Navigation
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.key
@@ -10,12 +9,10 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Canvas
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Paint
 import androidx.compose.ui.graphics.PaintingStyle
 import androidx.compose.ui.graphics.painter.BitmapPainter
-import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.DpSize
@@ -50,9 +47,8 @@ import org.maplibre.compose.expressions.dsl.feature
 import org.maplibre.compose.expressions.dsl.image
 import org.maplibre.compose.expressions.dsl.switch
 import org.maplibre.compose.interaction.ClickResult
-import org.maplibre.compose.layers.CircleLayer
-import org.maplibre.compose.layers.FeaturesClickHandler
 import org.maplibre.compose.layers.SymbolLayer
+import org.maplibre.compose.location.HeadingMeasurement
 import org.maplibre.compose.location.LocationMeasurement
 import org.maplibre.compose.map.MapState
 import org.maplibre.compose.sources.GeoJsonData
@@ -152,6 +148,7 @@ fun MapContentLayers(
     display: MapLayersDisplay,
     mapState: MapState,
     ownLocation: LocationMeasurement?,
+    ownHeading: HeadingMeasurement?,
     clicks: MapLayerClicks,
     underPeople: @Composable @MaplibreComposable () -> Unit = {},
 ) {
@@ -245,7 +242,7 @@ fun MapContentLayers(
         }
     }
 
-    val ownLocationDotColor = Color(0xFF4285F4)
+    val ownLocationDotColor = OWN_LOCATION_COLOR
 
     //Own-avatar stand-in for cluster icons: a blue dot (matching the standalone "own location"
     //marker) instead of the profile picture, so it's still recognizably "you" inside a hock.
@@ -579,59 +576,9 @@ fun MapContentLayers(
         }
     }
 
-    //Own position: a dot, or a heading-rotated arrow while moving (no profile picture needed for yourself).
+    //Own position (no profile picture needed for yourself), see OwnLocationLayer.
     //Hidden if the logged in user is currently merged into a group hock.
     ownLocation?.takeIf { !isOwnUserInHock }?.let { location ->
-        val ownLocationSource = rememberGeoJsonSource(
-            data = GeoJsonData.Features(
-                FeatureCollection(features = listOf(Feature(
-                    geometry = Point(coordinates = location.position),
-                    properties = buildJsonObject {
-                        put("type", JsonPrimitive("self"))
-                    },
-                    id = JsonPrimitive("self")
-                )))
-            )
-        )
-
-        // Once we're moving fast enough to have a reliable heading, show a rotated arrow
-        // instead of a plain dot. Both layers always exist to avoid source remove+re-add
-        // when heading appears/disappears (CannotAddSourceException).
-        val heading = location.distancePerSecond
-            ?.takeIf { it.inMeters > 3 }
-            ?.let { location.course }
-
-        //Tapping the own position opens the own user info card
-        val onOwnLocationClick: FeaturesClickHandler = { clickedItems ->
-            if (clickedItems.isNotEmpty()) {
-                clicks.onOwnUserClick()
-                ClickResult.Consume
-            } else ClickResult.Pass
-        }
-
-        val arrowPainter = rememberVectorPainter(Icons.Default.Navigation)
-        SymbolLayer(
-            id = "own-location-arrow",
-            source = ownLocationSource,
-            visible = heading != null,
-            onClick = onOwnLocationClick,
-            iconImage = image(
-                arrowPainter,
-                size = DpSize(28.dp, 28.dp),
-                colorFilter = ColorFilter.tint(Color(0xFF4285F4))
-            ),
-            iconRotate = const(((heading ?: Bearing.North) - Bearing.North).inDegrees.toFloat()),
-            iconAllowOverlap = const(true)
-        )
-        CircleLayer(
-            id = "own-location-dot",
-            source = ownLocationSource,
-            visible = heading == null,
-            onClick = onOwnLocationClick,
-            color = const(Color(0xFF4285F4)),
-            radius = const(8.dp),
-            strokeColor = const(Color.White),
-            strokeWidth = const(2.dp)
-        )
+        OwnLocationLayer(location = location, heading = ownHeading, onClick = clicks.onOwnUserClick)
     }
 }
