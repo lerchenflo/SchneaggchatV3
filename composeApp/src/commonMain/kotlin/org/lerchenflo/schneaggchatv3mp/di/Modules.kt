@@ -301,6 +301,8 @@ val sharedmodule = module{
             externalScope = get<ApplicationScope>(),
             mediaDownloadThrottle = get(),
             receivedImageGallerySaver = get(),
+            inbound = get(),
+            codec = get(),
         )
     }
     // Explicit lambda so the dispatcher keeps its default (Dispatchers.Default); tests pass their own (plan R4)

@@ -67,8 +67,8 @@ class MessageSendTest {
 
     /**
      * Also pins two things the send path does on purpose:
-     * - the server's `version` from the send response is not stored (the row keeps 0), so a send
-     *   never moves the `/messages/sync` cursor (`MAX(version)`);
+     * - the server's `version` from the send response is stored (the sync cursor is its own row,
+     *   so a send never moves it);
      * - the stored row keeps its `clientMessageId` once the server copy is written.
      */
     @Test
@@ -111,7 +111,7 @@ class MessageSendTest {
             assertThat(row.content).isEqualTo("Hello")
             assertThat(row.answerId).isEqualTo("srv-older")
             assertThat(row.sendDate).isEqualTo(serverCopy.sendDate.toString())
-            assertThat(row.version).isEqualTo(0L)
+            assertThat(row.version).isEqualTo(serverCopy.version)
             assertThat(row.clientMessageId).isEqualTo(request.clientMessageId)
         }
 

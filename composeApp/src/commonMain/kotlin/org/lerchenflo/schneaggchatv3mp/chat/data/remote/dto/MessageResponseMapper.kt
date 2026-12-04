@@ -34,7 +34,8 @@ fun MessageResponse.toDomainMessage(
     answerId = answerId,
     sent = true,
     myMessage = senderId == ownId,
-    readByMe = readers.any { it.userId == ownId },
+    // My own messages are always read, as on the pending row
+    readByMe = senderId == ownId || readers.any { it.userId == ownId },
     readers = readers.map {
         MessageReader(
             readerEntryId = 0L,

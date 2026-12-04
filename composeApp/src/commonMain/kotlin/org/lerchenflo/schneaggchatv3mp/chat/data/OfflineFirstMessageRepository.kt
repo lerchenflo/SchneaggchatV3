@@ -35,9 +35,7 @@ import org.lerchenflo.schneaggchatv3mp.chat.data.remote.MessageRemoteDataSource
 import org.lerchenflo.schneaggchatv3mp.chat.data.remote.dto.MessageSyncResponse
 import org.lerchenflo.schneaggchatv3mp.chat.data.remote.dto.PollEditRequest
 import org.lerchenflo.schneaggchatv3mp.chat.data.remote.dto.PollOptionDeleteRequest
-import org.lerchenflo.schneaggchatv3mp.chat.data.remote.dto.toDomainMessage
 import org.lerchenflo.schneaggchatv3mp.chat.data.remote.dto.toPollCreateRequest
-import org.lerchenflo.schneaggchatv3mp.chat.data.remote.dto.toPollMessage
 import org.lerchenflo.schneaggchatv3mp.chat.data.remote.dto.toPollVoteRequest
 import org.lerchenflo.schneaggchatv3mp.chat.domain.MarkReadGuard
 import org.lerchenflo.schneaggchatv3mp.chat.domain.Message
@@ -46,15 +44,12 @@ import org.lerchenflo.schneaggchatv3mp.chat.domain.MessageContent.AudioContent
 import org.lerchenflo.schneaggchatv3mp.chat.domain.MessageContent.ImageContent
 import org.lerchenflo.schneaggchatv3mp.chat.domain.MessageContent.PollContent
 import org.lerchenflo.schneaggchatv3mp.chat.domain.MessageContent.TextContent
-import org.lerchenflo.schneaggchatv3mp.chat.domain.MessageReader
 import org.lerchenflo.schneaggchatv3mp.chat.domain.MessageRepository
 import org.lerchenflo.schneaggchatv3mp.chat.domain.MessageType
 import org.lerchenflo.schneaggchatv3mp.chat.domain.NewPoll
 import org.lerchenflo.schneaggchatv3mp.chat.domain.PollMessage
 import org.lerchenflo.schneaggchatv3mp.chat.domain.PollVote
-import org.lerchenflo.schneaggchatv3mp.chat.domain.Reaction
 import org.lerchenflo.schneaggchatv3mp.chat.domain.isInMediaAutoDownloadWindow
-import org.lerchenflo.schneaggchatv3mp.chat.domain.isNewerThan
 import org.lerchenflo.schneaggchatv3mp.chat.domain.optionIdsRemovedBy
 import org.lerchenflo.schneaggchatv3mp.chat.domain.toLocalPollMessage
 import org.lerchenflo.schneaggchatv3mp.chat.domain.toNewPoll
@@ -95,6 +90,8 @@ class OfflineFirstMessageRepository(
     private val externalScope: CoroutineScope,
     private val mediaDownloadThrottle: MediaDownloadThrottle,
     private val receivedImageGallerySaver: ReceivedImageGallerySaver,
+    private val inbound: InboundMessageProcessor,
+    private val codec: MessageContentCodec,
     private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
 ) : MessageRepository {
 
@@ -223,7 +220,7 @@ class OfflineFirstMessageRepository(
     }
 
     /** Whether the picture / voice file of this stored image or audio message is on this device. */
-    private fun MessageEntity.hasMediaFile(): Boolean = when (msgType) {
+    private fun Message.hasMediaFile(): Boolean = when (msgType) {
         MessageType.IMAGE -> pictureManager.checkImageExists(pictureUrl.orEmpty())
         MessageType.AUDIO -> voiceFiles.exists(audioPath.orEmpty())
         else -> false
@@ -257,22 +254,13 @@ class OfflineFirstMessageRepository(
         } else {
             val request = messageRemoteDataSource.editMessage(
                 messageId = message.id!!,
-                newContent = newContent
+                newContent = codec.encode(newContent, message.receiverId, message.groupMessage)
             ).trackConnectivity()
 
             //On an error the message stays as it is: marking a sent message unsent would make the
             //offline queue resend it as a new message
             return request
-                .onSuccess { response ->
-                    val existing = messageLocalDataSource.getMessageById(response.messageId)
-                    if (existing != null) {
-                        messageLocalDataSource.upsertMessage(existing.copy(
-                            content = response.content,
-                            changeDate = response.lastChanged.toString(),
-                            edited = true,
-                        ))
-                    }
-                }
+                .onSuccess { response -> applyWriteResponse(response) }
                 .asEmptyDataResult()
         }
 
@@ -285,17 +273,20 @@ class OfflineFirstMessageRepository(
      * @return false while offline
      */
     private suspend fun retryStuckEdit(m: Message): Boolean {
-        val result = messageRemoteDataSource.editMessage(messageId = m.id!!, newContent = m.content).trackConnectivity()
+        val result = messageRemoteDataSource.editMessage(
+            messageId = m.id!!,
+            newContent = codec.encode(m.content, m.receiverId, m.groupMessage),
+        ).trackConnectivity()
         if (result is DataResult.Error && result.error.isNetworkerror()) return false
 
         val existing = messageLocalDataSource.getMessageById(m.localPK) ?: return true
         when (result) {
-            is DataResult.Success -> messageLocalDataSource.upsertMessage(existing.copy(
-                content = result.data.content,
-                changeDate = result.data.lastChanged.toString(),
-                edited = true,
-                sent = true,
-            ))
+            is DataResult.Success -> {
+                // Not applied (the stored copy is as new): the row still has to leave the queue
+                if (applyWriteResponse(result.data)?.applied != true) {
+                    messageLocalDataSource.upsertMessage(existing.copy(sent = true))
+                }
+            }
             is DataResult.Error -> {
                 loggingRepository.logWarning("Offline queue: edit of message ${m.id} failed for good (${result.error}), marked sent")
                 messageLocalDataSource.upsertMessage(existing.copy(sent = true))
@@ -310,36 +301,24 @@ class OfflineFirstMessageRepository(
 
     override suspend fun deleteMessage(messageId: String): EmptyDataResult<DataError> =
         messageRemoteDataSource.deleteMessage(messageId = messageId).trackConnectivity()
-            .onSuccess { messageLocalDataSource.deleteMessage(messageId) }
+            .onSuccess { inbound.delete(listOf(messageId)) }
             .asEmptyDataResult()
 
     override suspend fun reactToMessage(messageId: String, content: String): EmptyDataResult<DataError> =
         messageRemoteDataSource.reactToMessage(messageId = messageId, content = content).trackConnectivity()
-            .onSuccess { response ->
-                val existing = messageLocalDataSource.getMessageById(response.messageId)
-                if (existing != null) {
-                    messageLocalDataSource.upsertMessage(
-                        existing.copy(
-                            reactions = response.reactions.map {
-                                Reaction(userId = it.userId, content = it.content, reactedAt = it.reactedAt)
-                            },
-                            changeDate = response.lastChanged.toString()
-                        )
-                    )
-                }
-            }
+            .onSuccess { response -> applyWriteResponse(response) }
             .asEmptyDataResult()
 
     override suspend fun votePoll(ownId: String, pollVote: PollVote): EmptyDataResult<DataError> =
         messageRemoteDataSource.votePoll(pollVote.toPollVoteRequest()).trackConnectivity()
-            .onSuccess { storePollResponse(ownId, it) }
+            .onSuccess { inbound.applyWriteResponse(it, ownId) }
             .asEmptyDataResult()
 
     override suspend fun deletePollOption(ownId: String, messageId: String, optionId: String): EmptyDataResult<DataError> =
         messageRemoteDataSource.deletePollOption(
             PollOptionDeleteRequest(messageId = messageId, optionId = optionId)
         ).trackConnectivity()
-            .onSuccess { storePollResponse(ownId, it) }
+            .onSuccess { inbound.applyWriteResponse(it, ownId) }
             .asEmptyDataResult()
 
     override suspend fun editPoll(ownId: String, messageId: String, original: PollMessage, edited: NewPoll): EmptyDataResult<DataError> =
@@ -350,20 +329,13 @@ class OfflineFirstMessageRepository(
                 deletedOptionIds = original.optionIdsRemovedBy(edited),
             )
         ).trackConnectivity()
-            .onSuccess { storePollResponse(ownId, it) }
+            .onSuccess { inbound.applyWriteResponse(it, ownId) }
             .asEmptyDataResult()
 
-    private suspend fun storePollResponse(ownId: String, response: MessageResponse) {
-        val existing = messageLocalDataSource.getMessageById(response.messageId)
-        //Skip a response older than what is stored - a socket push or a later vote's
-        //response may have landed first, and must not be rolled back
-        if (existing != null && !existing.isNewerThan(response.lastChanged)) {
-            messageLocalDataSource.upsertMessage(existing.copy(
-                poll = response.pollResponse?.toPollMessage(ownId),
-                changeDate = response.lastChanged.toString(),
-                edited = response.edited,
-            ))
-        }
+    /** Stores the server's answer to an own edit or reaction. Null when nobody is logged in. */
+    private suspend fun applyWriteResponse(response: MessageResponse): InboundResult? {
+        val ownId = SessionCache.requireLoggedIn()?.userId ?: return null
+        return inbound.applyWriteResponse(response, ownId)
     }
 
     // ─── Send / offline queue / sync ──────────────────────────────────────────
@@ -531,7 +503,7 @@ class OfflineFirstMessageRepository(
                             messageId = messageId,
                             empfaenger = empfaenger,
                             gruppe = gruppe,
-                            content = content.message,
+                            content = codec.encode(content.message, empfaenger, gruppe),
                             answerid = answerid,
                             clientMessageId = clientMessageIdIntern
                         )
@@ -594,43 +566,7 @@ class OfflineFirstMessageRepository(
 
                             //println("Messageid returned from server: ${serverrequest.data.messageId}")
 
-                            val existing =
-                                database.messageDao().getMessageEntityById(serverrequest.data.messageId)
-
-                            messageLocalDataSource.upsertMessage(
-                                Message(
-                                    localPK = localpkintern,
-                                    id = serverrequest.data.messageId,
-                                    msgType = serverrequest.data.msgType,
-
-                                    content = serverrequest.data.content,
-                                    poll = serverrequest.data.pollResponse?.toPollMessage(ownId),
-
-                                    senderId = serverrequest.data.senderId,
-                                    receiverId = serverrequest.data.receiverId,
-                                    sendDate = serverrequest.data.sendDate.toString(),
-                                    changeDate = serverrequest.data.lastChanged.toString(),
-                                    deleted = serverrequest.data.deleted,
-                                    groupMessage = serverrequest.data.groupMessage,
-                                    answerId = serverrequest.data.answerId,
-                                    sent = true,
-                                    myMessage = true,
-                                    readByMe = true,
-                                    pictureUrl = existing?.pictureUrl,
-                                    readers = serverrequest.data.readers.map {
-                                        MessageReader(
-                                            readerEntryId = 0L,
-                                            messageId = serverrequest.data.messageId,
-                                            readerId = it.userId,
-                                            readDate = it.readAt.toString()
-                                        )
-                                    },
-                                    // The stored row's version, as before: the sync cursor is
-                                    // its own row now and no longer read from this column.
-                                    version = existing?.version ?: 0L,
-                                    clientMessageId = clientMessageIdIntern
-                                )
-                            )
+                            inbound.applySendResponse(serverrequest.data, ownId, localpkintern)
 
                             if (serverrequest.data.msgType == MessageType.IMAGE) {
                                 getPicturesForMessageIds(listOf(serverrequest.data.messageId))
@@ -796,65 +732,28 @@ class OfflineFirstMessageRepository(
                     }
 
                     is DataResult.Success<MessageSyncResponse> -> {
-                        val updatedMessages = messageSyncResponse.data.updatedMessages
-                        val deletedMessages = messageSyncResponse.data.deletedMessages
                         moreMessages = messageSyncResponse.data.moreMessages
 
                         // The whole page goes in as one transaction with its cursor: a crash
                         // mid-page keeps the old cursor, and one write re-runs the chat
                         // selector's query chain once instead of per message.
-                        val sortedUpdates = updatedMessages.sortedBy { it.version }
-                        val existingById = messageLocalDataSource
-                            .getMessageEntitiesByIds(sortedUpdates.map { it.messageId })
-                            .associateBy { it.id }
-
-                        // A message of our own can arrive here before our own sendMessage() call for
-                        // it has processed its response (dataSync runs fully in parallel with sends -
-                        // nothing serializes them). Falling back to the pending row's clientMessageId
-                        // (only ever populated on our own sends, and only ever echoed back to us by
-                        // the server for our own messages) merges onto that row instead of creating a
-                        // second, permanently-orphaned one.
-                        val unmatchedClientMessageIds = sortedUpdates
-                            .filter { existingById[it.messageId] == null }
-                            .mapNotNull { it.clientMessageId }
-                        val existingByClientMessageId = messageLocalDataSource
-                            .getMessageEntitiesByClientMessageIds(unmatchedClientMessageIds)
-                            .associateBy { it.clientMessageId }
-
-                        val existingRows = sortedUpdates.associate { messageResponse ->
-                            messageResponse.messageId to (existingById[messageResponse.messageId]
-                                ?: messageResponse.clientMessageId?.let { existingByClientMessageId[it] })
-                        }
-
-                        messageLocalDataSource.applySyncPage(
-                            deletedIds = deletedMessages,
-                            messages = sortedUpdates.map { messageResponse ->
-                                val existing = existingRows[messageResponse.messageId]
-                                messageResponse.toDomainMessage(
-                                    ownId = ownId,
-                                    existingLocalPK = existing?.localPK ?: 0L,
-                                    existingPictureUrl = existing?.pictureUrl,
-                                    existingAudioPath = existing?.audioPath,
-                                    existingClientMessageId = existing?.clientMessageId,
-                                    version = messageResponse.version
-                                )
-                            },
-                            newCursor = messageSyncResponse.data.newVersion,
-                        )
+                        val results = inbound.applySyncPage(messageSyncResponse.data, ownId)
 
                         // Only media missing on this device: an update for a reaction or the read
                         // state must not download the file again. Expired media is gone on the
                         // server; a copy already on this device stays. Older than the
                         // auto-download window: only on a tap (the login sync stays small)
                         val now = getCurrentTimeMillisLong()
-                        sortedUpdates.filter { messageResponse ->
-                            !messageResponse.mediaExpired &&
-                                isInMediaAutoDownloadWindow(messageResponse.sendDate, now) &&
-                                existingRows[messageResponse.messageId]?.hasMediaFile() != true
-                        }.forEach { messageResponse ->
-                            when (messageResponse.msgType) {
-                                MessageType.IMAGE -> imagesToGet += messageResponse.messageId
-                                MessageType.AUDIO -> audiosToGet += messageResponse.messageId
+                        results.filter { result ->
+                            result.applied &&
+                                !result.message.mediaExpired &&
+                                isInMediaAutoDownloadWindow(result.message.getSendDateAsLong(), now) &&
+                                result.previous?.hasMediaFile() != true
+                        }.forEach { result ->
+                            val messageId = result.message.id ?: return@forEach
+                            when (result.message.msgType) {
+                                MessageType.IMAGE -> imagesToGet += messageId
+                                MessageType.AUDIO -> audiosToGet += messageId
                                 else -> {}
                             }
                         }
@@ -888,68 +787,14 @@ class OfflineFirstMessageRepository(
     // ─── Push apply / mark read ───────────────────────────────────────────────
 
     /**
-     * Instantly upserts a message delivered via push notification (FCM/APNs) into Room, so a
-     * chat opened before the next sync already shows it. Never overwrites an existing row and
-     * never advances the sync cursor (version stays 0, the same trick
-     * [MessageRepository.syncMessages] and the socket handler rely on) - the caller is still
-     * expected to follow up with [MessageRepository.syncMessages], which replaces this
-     * provisional row with the authoritative one (readers, reactions, real version).
+     * Instantly stores a message delivered via push notification (FCM/APNs), so a chat opened
+     * before the next sync already shows it ([InboundMessageProcessor.applyPush]). The provisional
+     * row has version 0, so the caller's follow-up [MessageRepository.syncMessages] replaces it
+     * with the real one (readers, reactions, version).
      */
     override suspend fun applyPushMessage(decoded: DecodedNotification.Message) {
         if (SessionCache.requireLoggedIn()?.userId == null) return
-
-        if (decoded.reaction) {
-            applyPushReaction(decoded)
-            return
-        }
-
-        // Only TEXT pushes carry enough content for a useful provisional row - IMAGE/AUDIO/POLL
-        // wait for the real sync + media fetch instead of flashing an empty bubble.
-        if (decoded.messageType != MessageType.TEXT) return
-
-        // Never overwrite an already-synced or socket-delivered row.
-        if (messageLocalDataSource.getMessageById(decoded.msgId) != null) return
-
-        // Blank when the push came from a server that predates the plaintext `content` field.
-        val content = decoded.content.ifBlank { return }
-
-        val sendDate = (decoded.sendDate.takeIf { it > 0L } ?: getCurrentTimeMillisLong()).toString()
-
-        messageLocalDataSource.upsertMessage(
-            Message(
-                id = decoded.msgId,
-                msgType = MessageType.TEXT,
-                content = content,
-                senderId = decoded.senderId,
-                // Group chat is identified by groupId, not the push's receiverId (the
-                // recipient user) - see NotificationContentResolver.resolveMessage.
-                receiverId = if (decoded.groupMessage) decoded.groupId else decoded.receiverId,
-                groupMessage = decoded.groupMessage,
-                answerId = decoded.answerId.ifBlank { null },
-                sendDate = sendDate,
-                changeDate = sendDate,
-                sent = true,
-                myMessage = false,
-                readByMe = false,
-                readers = emptyList(),
-                reactions = emptyList(),
-                version = 0L,
-            )
-        )
-    }
-
-    /** Applies a reaction push to an already-local message. Never creates a new row. */
-    private suspend fun applyPushReaction(decoded: DecodedNotification.Message) {
-        val existing = messageLocalDataSource.getMessageById(decoded.msgId) ?: return
-
-        val emoji = decoded.content.ifBlank { return }
-
-        messageLocalDataSource.upsertMessage(
-            existing.copy(
-                reactions = existing.reactions.filterNot { it.userId == decoded.senderId } +
-                    Reaction(userId = decoded.senderId, content = emoji, reactedAt = getCurrentTimeMillisLong())
-            )
-        )
+        inbound.applyPush(decoded)
     }
 
     /**
