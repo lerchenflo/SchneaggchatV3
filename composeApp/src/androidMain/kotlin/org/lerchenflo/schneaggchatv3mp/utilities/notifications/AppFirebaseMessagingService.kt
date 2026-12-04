@@ -11,11 +11,11 @@ import org.jetbrains.compose.resources.getString
 import org.koin.mp.KoinPlatform
 import org.lerchenflo.schneaggchatv3mp.app.AppLifecycleManager
 import org.lerchenflo.schneaggchatv3mp.app.ApplicationScope
-import org.lerchenflo.schneaggchatv3mp.app.OpenChatTracker
 import org.lerchenflo.schneaggchatv3mp.app.SessionCache
 import org.lerchenflo.schneaggchatv3mp.app.domain.DataSyncCoordinator
 import org.lerchenflo.schneaggchatv3mp.app.domain.Logger
-import org.lerchenflo.schneaggchatv3mp.chat.domain.MessageRepository
+import org.lerchenflo.schneaggchatv3mp.chat.data.MessageHandler
+import org.lerchenflo.schneaggchatv3mp.chat.data.showPushMessageNotification
 import org.lerchenflo.schneaggchatv3mp.datasource.preferences.Preferencemanager
 import org.lerchenflo.schneaggchatv3mp.login.domain.AuthRepository
 import org.lerchenflo.schneaggchatv3mp.utilities.device.LanguageService
@@ -49,7 +49,8 @@ class AppFirebaseMessagingService : FirebaseMessagingService() {
     }
 
     override fun onMessageReceived(message: RemoteMessage) {
-        val decoded = PayloadDecoder.decode(message.data)
+        //Guarded: a payload that breaks the decoder still gets the generic notification below
+        val decoded = runCatching { PayloadDecoder.decode(message.data) }.getOrNull()
         if (decoded == null) {
             //Unknown or incomplete payload (newer server, missing id) - its details can't be shown,
             //but the user still has to learn that something arrived
@@ -71,29 +72,16 @@ class AppFirebaseMessagingService : FirebaseMessagingService() {
 
         //Blocking on purpose: onMessageReceived runs on a worker thread, and returning hands the
         //process back to the OS - a fire-and-forget coroutine could be frozen or killed before
-        //the notification is posted. The seen-check below can wait up to SEEN_CONFIRM_DELAY.
+        //the notification is posted. A message's open-chat check can wait up to SEEN_CONFIRM_DELAY.
         runBlocking(Dispatchers.IO) {
-            //Set once the notification was posted or deliberately skipped - a failure after that
-            //point must not post a second, fallback notification
+            //Set once the notification was posted or deliberately skipped - a failure or timeout
+            //after that point must not post a second, fallback notification
             val handled = AtomicBoolean(false)
             runCatching {
                 withTimeout(NOTIFICATION_TIMEOUT) { showNotification(decoded, handled) }
             }.onFailure { e ->
                 logError("Handling push failed", e)
                 if (!handled.get()) showFallbackNotification(decoded)
-            }
-        }
-
-        //The provisional row only speeds up an open chat, a later sync brings the message anyway
-        if (decoded is DecodedNotification.Message) {
-            KoinPlatform.getKoin().get<ApplicationScope>().launch {
-                runCatching {
-                    if (restoreSession()) {
-                        // Instantly upsert a provisional row so an already-open (or now-opened)
-                        // chat shows the message before the sync completes.
-                        KoinPlatform.getKoin().get<MessageRepository>().applyPushMessage(decoded)
-                    }
-                }.onFailure { e -> logError("Storing the pushed message failed", e) }
             }
         }
     }
@@ -111,54 +99,43 @@ class AppFirebaseMessagingService : FirebaseMessagingService() {
         syncMissedMessages(reason = "fcmDeletedMessages")
     }
 
+    /** Never throws: the notification is already shown, a failing sync must not crash the service. */
     private fun syncMissedMessages(reason: String) {
-        KoinPlatform.getKoin().get<ApplicationScope>().launch {
-            runCatching {
-                if (restoreSession()) {
-                    KoinPlatform.getKoin().get<DataSyncCoordinator>().dataSync(reason = reason)
-                }
-            }.onFailure { e -> logError("Sync after missed pushes failed ($reason)", e) }
-        }
+        runCatching {
+            KoinPlatform.getKoin().get<ApplicationScope>().launch {
+                runCatching {
+                    if (restoreSession()) {
+                        KoinPlatform.getKoin().get<DataSyncCoordinator>().dataSync(reason = reason)
+                    }
+                }.onFailure { e -> logError("Sync after missed pushes failed ($reason)", e) }
+            }
+        }.onFailure { e -> println("[AppFirebaseMessagingService] Starting the sync after missed pushes failed ($reason): $e") }
     }
 
     private suspend fun showNotification(decoded: DecodedNotification, handled: AtomicBoolean) {
         val languageService = KoinPlatform.getKoin().get<LanguageService>()
         languageService.applyLanguage(languageService.getCurrentLanguage())
 
-        //A push can start a fresh process (app killed) - the session is needed to download a
-        //missing profile picture and to tell our own id apart from others
+        //A push can start a fresh process (app killed) - the session is needed to store the
+        //message, to download a missing profile picture and to tell our own id apart from others
         restoreSession()
 
-        //The server pushes a message the socket already delivered when the ack came too late -
-        //it is stored and was notified already. Not for reactions: their msgId is the existing
-        //message they react to.
-        if (decoded is DecodedNotification.Message && !decoded.reaction &&
-            KoinPlatform.getKoin().get<MessageRepository>().getMessageById(decoded.msgId) != null) {
-            handled.set(true)
-            logInfo("Push for message ${decoded.msgId} skipped, the message is already stored (socket or sync was first)")
+        //Messages and reactions: stored first, then the banner, decided together with the socket path
+        if (decoded is DecodedNotification.Message) {
+            showPushMessageNotification(decoded, KoinPlatform.getKoin().get<MessageHandler>(), markHandled = { handled.set(true) })
             return
         }
 
         val content = resolveLocalizedContent(decoded)
         if (content == null) {
             handled.set(true)
-            logInfo("Push ${decoded::class.simpleName} has nothing to show (e.g. a system message)")
+            logInfo("Push ${decoded::class.simpleName} has nothing to show")
             return
         }
-
-        //Suppress only messages, and only when the chat they belong to is on screen and
-        //still is after the confirm delay - not while the user is leaving the app
-        val suppressNotification = decoded is DecodedNotification.Message
-            && decoded.chatTargetId?.let { OpenChatTracker.isSeenAfterConfirmDelay(chatId = it, isGroup = decoded.groupMessage) } == true
-
-        if (suppressNotification) {
-            handled.set(true)
-            logDebug("Push for an open chat, no notification")
-            return
-        }
-
-        handled.set(true)
+        //Handled only once posted: a failure inside the call still gets the fallback, which has
+        //the same id and replaces whatever was posted
         KoinPlatform.getKoin().get<Notifier>().showLocalNotification(content)
+        handled.set(true)
     }
 
     /**
@@ -269,9 +246,5 @@ class AppFirebaseMessagingService : FirebaseMessagingService() {
 
     private suspend fun logInfo(message: String) {
         runCatching { KoinPlatform.getKoin().get<Logger>().logInfo("[Push] $message") }
-    }
-
-    private suspend fun logDebug(message: String) {
-        runCatching { KoinPlatform.getKoin().get<Logger>().logDebug("[Push] $message") }
     }
 }

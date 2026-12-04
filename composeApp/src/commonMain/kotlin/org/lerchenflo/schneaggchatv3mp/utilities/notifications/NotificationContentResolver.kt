@@ -4,7 +4,6 @@ import schneaggchatv3mp.composeapp.generated.resources.tag_event_noti_title
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.getString
 import org.lerchenflo.schneaggchatv3mp.app.SessionCache
-import org.lerchenflo.schneaggchatv3mp.chat.domain.Message
 import org.lerchenflo.schneaggchatv3mp.chat.domain.MessageType
 import schneaggchatv3mp.composeapp.generated.resources.Res
 import schneaggchatv3mp.composeapp.generated.resources.audio
@@ -25,16 +24,19 @@ import schneaggchatv3mp.composeapp.generated.resources.notification_fallback_bod
 import schneaggchatv3mp.composeapp.generated.resources.own_birthday_noti_body
 import schneaggchatv3mp.composeapp.generated.resources.own_birthday_noti_title
 import schneaggchatv3mp.composeapp.generated.resources.poll
-import schneaggchatv3mp.composeapp.generated.resources.you_have_new_messages
 import kotlin.math.absoluteValue
 
 //Title of a last-resort notification when not even a sender name is known
 internal const val NOTIFICATION_FALLBACK_TITLE = "Schneaggchat"
 
+/**
+ * The banner for a push. Null when there is nothing to show; always null for messages and reactions,
+ * whose banner is decided together with the socket path in `chat/data/MessageNotifications.kt`.
+ */
 suspend fun resolveLocalizedContent(
     decoded: DecodedNotification,
 ): NotificationContent? = when (decoded) {
-    is DecodedNotification.Message       -> resolveMessage(decoded)
+    is DecodedNotification.Message       -> null
     is DecodedNotification.FriendRequest -> resolveFriendRequest(decoded)
     is DecodedNotification.System        -> resolveSystem(decoded)
     is DecodedNotification.Birthday      -> resolveBirthday(decoded)
@@ -53,56 +55,6 @@ suspend fun resolveLocalizedContent(
         actorName = decoded.actorName,
     )
 }
-
-private suspend fun resolveMessage(
-    decoded: DecodedNotification.Message,
-): NotificationContent? {
-    if (decoded.reaction) return resolveReaction(decoded)
-
-    // Server-authored SYSTEM messages (group renamed, member added, wake sent, ...) never push -
-    // this branch is currently unreachable, but keep it honest in case that ever changes.
-    if (decoded.messageType == MessageType.SYSTEM) return null
-
-    val body = when (decoded.messageType) {
-        //Blank when the push came from a server that predates the plaintext `content` field.
-        MessageType.TEXT  -> decoded.content.ifBlank { getString(Res.string.you_have_new_messages) }
-        MessageType.IMAGE -> getString(Res.string.image)
-        MessageType.AUDIO -> getString(Res.string.audio)
-        MessageType.POLL  -> getString(Res.string.poll)
-        MessageType.SYSTEM -> getString(Res.string.you_have_new_messages)
-    }
-
-    val msg = Message(
-        msgType = decoded.messageType,
-        content = body,
-        senderId = decoded.senderId,
-        //For group messages the chat is identified by groupId, not by the raw push receiverId
-        //(which is the recipient user, not the group) - see Message.toNotificationContent().
-        receiverId = if (decoded.groupMessage) decoded.groupId else decoded.receiverId,
-        groupMessage = decoded.groupMessage,
-        myMessage = false,
-        readByMe = false,
-        readers = emptyList(),
-        id = decoded.msgId,
-        sendDate = decoded.sendDate.takeIf { it > 0 }?.toString() ?: "",
-    )
-    return msg.toNotificationContent(
-        senderName = decoded.senderName,
-        fallbackGroupName = decoded.groupName.ifEmpty { null }
-    )
-}
-
-private suspend fun resolveReaction(
-    decoded: DecodedNotification.Message,
-): NotificationContent = reactionNotificationContent(
-    msgId = decoded.msgId,
-    reactorId = decoded.senderId,
-    reactorName = decoded.senderName,
-    emoji = decoded.content,
-    messageType = decoded.messageType,
-    groupMessage = decoded.groupMessage,
-    groupId = decoded.groupId,
-)
 
 /**
  * Someone reacted to one of our messages. Shows the reactor's profile picture and opens the chat
@@ -274,29 +226,16 @@ private fun birthdayNotificationId(decoded: DecodedNotification.Birthday): Int {
 suspend fun resolveFallbackContent(decoded: DecodedNotification): NotificationContent? {
     val fallbackBody = stringOrEmpty(Res.string.notification_fallback_body)
     return when (decoded) {
-        is DecodedNotification.Message -> {
-            val chatId = decoded.chatTargetId
-            val title = listOf(decoded.senderName, decoded.groupName)
-                .filter { it.isNotBlank() }
-                .joinToString(" @ ") // Same WhatsApp style as the normal title: "Sender @ Group"
-                .ifBlank { NOTIFICATION_FALLBACK_TITLE }
-            NotificationContent(
-                //Same id as the chat's conversation notification, so it doesn't stack a second one -
-                //except for reactions, which never replace the chat's messages
-                id = if (decoded.reaction || chatId == null) {
-                    reactionNotificationId(decoded.msgId, decoded.senderName, decoded.content)
-                } else {
-                    chatId.hashCode().absoluteValue
-                },
-                title = title,
-                body = decoded.content.takeIf { decoded.reaction || decoded.messageType == MessageType.TEXT }
-                    ?.ifBlank { null }
-                    ?: fallbackBody,
-                chatId = chatId,
-                groupChat = decoded.groupMessage,
-                kind = if (decoded.reaction) NotificationKind.REACTION else NotificationKind.MESSAGE,
-            )
-        }
+        is DecodedNotification.Message -> messageFallbackContent(
+            msgId = decoded.msgId,
+            chatId = decoded.chatTargetId,
+            groupMessage = decoded.groupMessage,
+            senderName = decoded.senderName,
+            groupName = decoded.groupName,
+            messageType = decoded.messageType,
+            text = decoded.content,
+            reaction = decoded.reaction,
+        )
         is DecodedNotification.FriendRequest -> NotificationContent(
             id = NotificationManager.NotiIdType.FRIEND_REQUEST.baseId,
             title = decoded.requesterName.ifBlank { NOTIFICATION_FALLBACK_TITLE },
@@ -347,6 +286,43 @@ suspend fun resolveFallbackContent(decoded: DecodedNotification): NotificationCo
             kind = NotificationKind.MAP_SIGHTING,
         )
     }
+}
+
+/**
+ * Plain banner for a message or reaction whose normal banner failed, from fields at hand only (no
+ * database lookups). Never throws. The socket and the push path share it. [text] shows for TEXT
+ * messages and reactions (the emoji); every other type gets the generic body.
+ */
+suspend fun messageFallbackContent(
+    msgId: String,
+    chatId: String?,
+    groupMessage: Boolean,
+    senderName: String,
+    groupName: String,
+    messageType: MessageType,
+    text: String,
+    reaction: Boolean,
+): NotificationContent {
+    val title = listOf(senderName, groupName)
+        .filter { it.isNotBlank() }
+        .joinToString(" @ ") // Same WhatsApp style as the normal title: "Sender @ Group"
+        .ifBlank { NOTIFICATION_FALLBACK_TITLE }
+    return NotificationContent(
+        //Same id as the chat's conversation notification, so it doesn't stack a second one -
+        //except for reactions, which never replace the chat's messages
+        id = if (reaction || chatId == null) {
+            reactionNotificationId(msgId, senderName, text)
+        } else {
+            chatId.hashCode().absoluteValue
+        },
+        title = title,
+        body = text.takeIf { reaction || messageType == MessageType.TEXT }
+            ?.ifBlank { null }
+            ?: stringOrEmpty(Res.string.notification_fallback_body),
+        chatId = chatId,
+        groupChat = groupMessage,
+        kind = if (reaction) NotificationKind.REACTION else NotificationKind.MESSAGE,
+    )
 }
 
 private suspend fun stringOrEmpty(resource: StringResource): String =

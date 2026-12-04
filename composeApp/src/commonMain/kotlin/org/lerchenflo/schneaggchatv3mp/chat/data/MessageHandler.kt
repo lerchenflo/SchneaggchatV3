@@ -21,6 +21,13 @@ import org.lerchenflo.schneaggchatv3mp.utilities.notifications.DecodedNotificati
 data class InboundResult(val message: Message, val previous: Message?, val applied: Boolean)
 
 /**
+ * What [MessageHandler.applyPush] found, for the push banner.
+ * @param alreadyStored the message (for a reaction: the message reacted to) was stored before this push
+ * @param text the decoded text of a TEXT push; null for other types, for reactions and when the message was stored already
+ */
+data class PushResult(val alreadyStored: Boolean, val text: String?)
+
+/**
  * The one door for message data in both directions: every server message or push is stored here,
  * and every outgoing text is encoded here. The only caller of [MessageContentCodec].
  *
@@ -108,45 +115,45 @@ class MessageHandler(
      * message. Never overwrites a stored row; the next sync replaces the provisional row with the
      * real one (readers, reactions, version).
      */
-    suspend fun applyPush(push: DecodedNotification.Message) = writeLock.withLock {
+    suspend fun applyPush(push: DecodedNotification.Message): PushResult = writeLock.withLock {
+        val stored = messageLocalDataSource.getMessageById(push.msgId)
         if (push.reaction) {
-            applyPushReaction(push)
-            return@withLock
+            if (stored != null) applyPushReaction(stored, push)
+            return@withLock PushResult(alreadyStored = stored != null, text = null)
         }
+        if (stored != null) return@withLock PushResult(alreadyStored = true, text = null)
 
         // Only TEXT pushes carry enough for a useful row - IMAGE/AUDIO/POLL wait for the sync and
         // the media fetch instead of flashing an empty bubble.
-        if (push.messageType != MessageType.TEXT) return@withLock
-        if (messageLocalDataSource.getMessageById(push.msgId) != null) return@withLock
-        val content = codec.decodePush(push) ?: return@withLock
+        val text = if (push.messageType == MessageType.TEXT) codec.decodePush(push) else null
+        if (text != null) messageLocalDataSource.upsertMessage(provisionalMessage(push, text))
+        PushResult(alreadyStored = false, text = text)
+    }
 
+    private fun provisionalMessage(push: DecodedNotification.Message, text: String): Message {
         val sendDate = (push.sendDate.takeIf { it > 0L } ?: getCurrentTimeMillisLong()).toString()
-        messageLocalDataSource.upsertMessage(
-            Message(
-                id = push.msgId,
-                msgType = MessageType.TEXT,
-                content = content,
-                senderId = push.senderId,
-                // A group chat is identified by groupId, not the push's receiverId (the
-                // recipient user) - see NotificationContentResolver.resolveMessage.
-                receiverId = if (push.groupMessage) push.groupId else push.receiverId,
-                groupMessage = push.groupMessage,
-                answerId = push.answerId.ifBlank { null },
-                sendDate = sendDate,
-                changeDate = sendDate,
-                sent = true,
-                myMessage = false,
-                readByMe = false,
-                readers = emptyList(),
-                reactions = emptyList(),
-                version = 0L,
-            )
+        return Message(
+            id = push.msgId,
+            msgType = MessageType.TEXT,
+            content = text,
+            senderId = push.senderId,
+            // A group chat is identified by groupId, not the push's receiverId (the recipient user)
+            receiverId = if (push.groupMessage) push.groupId else push.receiverId,
+            groupMessage = push.groupMessage,
+            answerId = push.answerId.ifBlank { null },
+            sendDate = sendDate,
+            changeDate = sendDate,
+            sent = true,
+            myMessage = false,
+            readByMe = false,
+            readers = emptyList(),
+            reactions = emptyList(),
+            version = 0L,
         )
     }
 
     /** A pushed reaction changes a stored message only, it never creates one. */
-    private suspend fun applyPushReaction(push: DecodedNotification.Message) {
-        val stored = messageLocalDataSource.getMessageById(push.msgId) ?: return
+    private suspend fun applyPushReaction(stored: Message, push: DecodedNotification.Message) {
         val emoji = push.content.ifBlank { return }
 
         messageLocalDataSource.upsertMessage(
