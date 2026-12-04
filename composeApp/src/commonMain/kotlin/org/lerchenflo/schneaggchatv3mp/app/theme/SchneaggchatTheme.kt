@@ -210,7 +210,7 @@ private val neonPulseScheme = darkColorScheme(
     primary = neonPrimary,
     onPrimary = neonOnPrimary,
     primaryContainer = neonPrimaryContainer,
-    onPrimaryContainer = neonOnPrimary,
+    onPrimaryContainer = neonOnPrimaryContainer,
 
     secondary = neonSecondary,
     onSecondary = neonOnSecondary,

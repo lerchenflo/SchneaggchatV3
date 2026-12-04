@@ -292,6 +292,7 @@ val curatorOutline = Color(0xFF8A8D90)          // Between the label grey and th
 val neonPrimary = Color(0xFFF8FFB6)          // Radioactive primary
 val neonPrimaryContainer = Color(0xFFE3F700) // Gradient secondary
 val neonOnPrimary = Color(0xFF5B6400)        // High-contrast label
+val neonOnPrimaryContainer = Color(0xFF1A1D00) // Near-black text on the yellow own bubble
 
 val neonSecondary = Color(0xFF2FF801)        // Radioactive signal
 val neonOnSecondary = Color(0xFF0B5800)      // High-contrast secondary label
