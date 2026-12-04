@@ -54,7 +54,6 @@ data class UserEntity(
 
     var wakeupEnabled: Boolean = false,
 
-    var notisMuted: Boolean = false,
 
     // Epoch millis this friend was last seen online, null if unknown/never. Synced like any
     // other user field (via UserChange) - unrelated to live "online right now" presence, which

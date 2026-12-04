@@ -21,7 +21,6 @@ data class User(
     val profilePictureUrl: String = "",
     val friendshipStatus: FriendshipStatus?,
     val requesterId: String? = null,
-    val notisMuted: Boolean = false,
     // Epoch millis this friend was last seen online, null if unknown/never. Not to be confused
     // with "online right now", which lives in UserLocalDataSource.onlineFriendIdsFlow and is never
     // persisted.
@@ -72,7 +71,6 @@ data class User(
             profilePictureUrl='$profilePictureUrl',
             friendshipStatus=$friendshipStatus,
             requesterId=$requesterId,
-            notisMuted=$notisMuted,
             lastSeen=$lastSeen,
             birthDate=$birthDate,
             phoneNumber=$phoneNumber,

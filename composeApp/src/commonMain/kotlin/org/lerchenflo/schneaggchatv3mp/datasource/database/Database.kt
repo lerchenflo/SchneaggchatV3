@@ -6,8 +6,9 @@ import androidx.room.RoomDatabase
 import androidx.room.RoomDatabaseConstructor
 import androidx.room.TypeConverters
 import org.lerchenflo.schneaggchatv3mp.app.logging.LogEntry
-import org.lerchenflo.schneaggchatv3mp.chat.data.local.entity.GroupEntity
-import org.lerchenflo.schneaggchatv3mp.chat.data.local.entity.GroupMemberEntity
+import org.lerchenflo.schneaggchatv3mp.chat.data.local.entity.ChatEntity
+import org.lerchenflo.schneaggchatv3mp.chat.data.local.entity.ChatHistoryEdgeEntity
+import org.lerchenflo.schneaggchatv3mp.chat.data.local.entity.ChatMemberEntity
 import org.lerchenflo.schneaggchatv3mp.chat.data.local.entity.LookedUpUserEntity
 import org.lerchenflo.schneaggchatv3mp.chat.data.local.entity.MessageEntity
 import org.lerchenflo.schneaggchatv3mp.chat.data.local.entity.MessageReaderEntity
@@ -24,9 +25,9 @@ import org.lerchenflo.schneaggchatv3mp.schneaggmap.data.local.entity.MapEntryEnt
 
 
 @Database(
-    entities = [UserEntity::class, MessageEntity::class, MessageReaderEntity::class, GroupEntity::class, GroupMemberEntity::class, LogEntry::class, PlayerEntity::class, MapEntryEntity::class, SnailTrailPointEntity::class, EventEntity::class, GroupExtensionEntity::class, FeedbackEntryEntity::class, FeedbackCommentSeenEntity::class, LookedUpUserEntity::class, TagEntity::class, SyncCursorEntity::class],
+    entities = [UserEntity::class, MessageEntity::class, MessageReaderEntity::class, ChatEntity::class, ChatMemberEntity::class, ChatHistoryEdgeEntity::class, LogEntry::class, PlayerEntity::class, MapEntryEntity::class, SnailTrailPointEntity::class, EventEntity::class, GroupExtensionEntity::class, FeedbackEntryEntity::class, FeedbackCommentSeenEntity::class, LookedUpUserEntity::class, TagEntity::class, SyncCursorEntity::class],
     exportSchema = true,
-    version = 107
+    version = 108
 )
 
 @ConstructedBy(AppDatabaseConstructor::class)
@@ -38,7 +39,7 @@ abstract class AppDatabase: RoomDatabase() {
 
     abstract fun messageReaderDao(): MessageReaderDao
 
-    abstract fun groupDao(): GroupDao
+    abstract fun chatDao(): ChatDao
 
     abstract fun logDao(): LogDao
 

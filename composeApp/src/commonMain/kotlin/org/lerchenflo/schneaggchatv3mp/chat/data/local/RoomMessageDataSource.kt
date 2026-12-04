@@ -5,6 +5,7 @@ import androidx.room.useWriterConnection
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import org.lerchenflo.schneaggchatv3mp.chat.data.local.entity.ChatAggregate
+import org.lerchenflo.schneaggchatv3mp.chat.data.local.entity.ChatHistoryEdgeEntity
 import org.lerchenflo.schneaggchatv3mp.chat.data.local.entity.MessageEntity
 import org.lerchenflo.schneaggchatv3mp.chat.data.local.entity.MESSAGE_SYNC_CURSOR
 import org.lerchenflo.schneaggchatv3mp.chat.data.local.entity.MessageReaderEntity
@@ -67,54 +68,97 @@ class RoomMessageDataSource(
         return database.messageDao().getSyncCursor(MESSAGE_SYNC_CURSOR) ?: 0L
     }
 
-    override suspend fun applySyncPage(deletedIds: List<String>, messages: List<Message>, newCursor: Long) {
+    override suspend fun applySyncPage(messages: List<Message>, newCursor: Long) {
         database.useWriterConnection { transactor ->
             transactor.immediateTransaction {
-                deleteMessages(deletedIds)
                 upsertMessages(messages)
                 database.messageDao().upsertSyncCursor(SyncCursorEntity(MESSAGE_SYNC_CURSOR, newCursor))
             }
         }
     }
 
-    override suspend fun deleteMessagesForGroup(groupId: String) {
-        database.messageReaderDao().deleteReadersForGroupMessages(groupId)
-        database.messageDao().deleteMessagesForGroup(groupId)
-    }
-
-
-    override fun getMessagesByUserIdFlow(userId: String, gruppe: Boolean, limit: Int): Flow<List<Message>> {
-        return database.messageDao().getMessagesByUserIdFlow(userId, gruppe, limit).map { messages ->
-            messages.map { it.toMessage() }
+    override suspend fun applyInitialLoad(messages: List<Message>, cursor: Long, edges: List<ChatHistoryEdgeEntity>) {
+        database.useWriterConnection { transactor ->
+            transactor.immediateTransaction {
+                upsertMessages(messages)
+                database.messageDao().upsertHistoryEdges(edges)
+                database.messageDao().upsertSyncCursor(SyncCursorEntity(MESSAGE_SYNC_CURSOR, cursor))
+            }
         }
     }
 
-    override suspend fun getMessageCountSince(chatId: String, gruppe: Boolean, sinceMillis: Long): Int =
-        database.messageDao().getMessageCountSince(chatId, gruppe, sinceMillis)
-
-    override suspend fun getOldestUnreadSendDate(chatId: String, gruppe: Boolean): Long? =
-        database.messageDao().getOldestUnreadSendDate(chatId, gruppe)
-
-    override fun getImageMessagesForChatFlow(chatId: String, gruppe: Boolean): Flow<List<Message>> {
-        return database.messageDao().getImageMessagesForChatFlow(chatId, gruppe).map { messages ->
-            messages.map { it.toMessage() }
+    override suspend fun deleteMessagesForChat(chatId: String) {
+        database.useWriterConnection { transactor ->
+            transactor.immediateTransaction {
+                database.messageReaderDao().deleteReadersForChatMessages(chatId)
+                database.messageDao().deleteMessagesForChat(chatId)
+            }
         }
     }
 
-    override fun getMessagesOfTypeForChatFlow(chatId: String, gruppe: Boolean, type: MessageType): Flow<List<Message>> {
-        return database.messageDao().getMessagesOfTypeForChatFlow(chatId, gruppe, type.name).map { messages ->
-            messages.map { it.toMessage() }
+    override suspend fun getHistoryEdge(chatId: String): ChatHistoryEdgeEntity? =
+        database.messageDao().getHistoryEdge(chatId)
+
+    override fun isHistoryCompleteFlow(chatId: String): Flow<Boolean> =
+        database.messageDao().isHistoryCompleteFlow(chatId).map { it == true }
+
+    override suspend fun startChatHistory(chatId: String, edge: Long) {
+        database.messageDao().upsertHistoryEdges(listOf(ChatHistoryEdgeEntity(chatId, edge, complete = false)))
+    }
+
+    override suspend fun restartChatHistory(chatId: String, edge: Long) {
+        database.useWriterConnection { transactor ->
+            transactor.immediateTransaction {
+                database.messageReaderDao().deleteReadersForSentChatMessages(chatId)
+                database.messageDao().deleteSentMessagesForChat(chatId)
+                database.messageDao().upsertHistoryEdges(listOf(ChatHistoryEdgeEntity(chatId, edge, complete = false)))
+            }
         }
     }
 
-    override fun getMessageCountForChatFlow(chatId: String, gruppe: Boolean): Flow<Int> =
-        database.messageDao().getMessageCountForChatFlow(chatId, gruppe)
-
-    override fun getLinkCandidateMessagesForChatFlow(chatId: String, gruppe: Boolean): Flow<List<Message>> {
-        return database.messageDao().getLinkCandidateMessagesForChatFlow(chatId, gruppe).map { messages ->
-            messages.map { it.toMessage() }
+    override suspend fun applyHistoryPage(
+        chatId: String,
+        expectedEdge: Long,
+        messages: List<Message>,
+        newEdge: Long,
+        complete: Boolean,
+    ): Boolean = database.useWriterConnection { transactor ->
+        transactor.immediateTransaction {
+            if (database.messageDao().getHistoryEdge(chatId)?.edge != expectedEdge) return@immediateTransaction false
+            upsertMessages(messages)
+            database.messageDao().upsertHistoryEdges(listOf(ChatHistoryEdgeEntity(chatId, newEdge, complete)))
+            true
         }
     }
+
+    override fun getMessagesByChatIdFlow(chatId: String, limit: Int): Flow<List<Message>> =
+        database.messageDao().getMessagesByChatIdFlow(chatId, limit).map { messages ->
+            messages.map { it.toMessage() }
+        }
+
+    override suspend fun getMessageCountSince(chatId: String, sinceMillis: Long): Int =
+        database.messageDao().getMessageCountSince(chatId, sinceMillis)
+
+    override suspend fun getOldestUnreadSendDate(chatId: String): Long? =
+        database.messageDao().getOldestUnreadSendDate(chatId)
+
+    override fun getImageMessagesForChatFlow(chatId: String): Flow<List<Message>> =
+        database.messageDao().getImageMessagesForChatFlow(chatId).map { messages ->
+            messages.map { it.toMessage() }
+        }
+
+    override fun getMessagesOfTypeForChatFlow(chatId: String, type: MessageType): Flow<List<Message>> =
+        database.messageDao().getMessagesOfTypeForChatFlow(chatId, type.name).map { messages ->
+            messages.map { it.toMessage() }
+        }
+
+    override fun getMessageCountForChatFlow(chatId: String): Flow<Int> =
+        database.messageDao().getMessageCountForChatFlow(chatId)
+
+    override fun getLinkCandidateMessagesForChatFlow(chatId: String): Flow<List<Message>> =
+        database.messageDao().getLinkCandidateMessagesForChatFlow(chatId).map { messages ->
+            messages.map { it.toMessage() }
+        }
 
     override suspend fun getUnsentMessages() : List<Message> {
         return database.messageDao().getUnsentMessages().map {
@@ -220,16 +264,16 @@ class RoomMessageDataSource(
         }
     }
 
-    override fun getChatAggregatesFlow(ownId: String): Flow<List<ChatAggregate>> =
-        database.messageDao().getChatAggregatesFlow(ownId)
+    override fun getChatAggregatesFlow(): Flow<List<ChatAggregate>> =
+        database.messageDao().getChatAggregatesFlow()
 
-    override fun getGroupIdsWithUnreadMentionFlow(ownId: String): Flow<Set<String>> =
+    override fun getChatIdsWithUnreadMentionFlow(ownId: String): Flow<Set<String>> =
         database.messageDao()
-            .getGroupIdsWithUnreadMentionFlow(ownId, mentionPattern = "%" + ComboAnnotationTypes.USER.build(ownId) + "%")
+            .getChatIdsWithUnreadMentionFlow(ownId, mentionPattern = "%" + ComboAnnotationTypes.USER.build(ownId) + "%")
             .map { it.toSet() }
 
-    override fun getLastMessagePerChatFlow(ownId: String): Flow<List<Message>> =
-        database.messageDao().getLastMessagePerChatFlow(ownId).map { entities ->
+    override fun getLastMessagePerChatFlow(): Flow<List<Message>> =
+        database.messageDao().getLastMessagePerChatFlow().map { entities ->
             entities.map { it.toMessage() }
         }
 

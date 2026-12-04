@@ -26,6 +26,6 @@ class RoomEventDataSource(
     override fun getAllEventsFlow(): Flow<List<Event>> =
         database.eventDao().getAllFlow().map { list -> list.map { it.toEvent() } }
 
-    override fun getEventFlowForGroup(groupId: String): Flow<Event?> =
-        database.eventDao().getEventFlowByGroupId(groupId).map { it?.toEvent() }
+    override fun getEventFlowForChat(chatId: String): Flow<Event?> =
+        database.eventDao().getEventFlowByChatId(chatId).map { it?.toEvent() }
 }

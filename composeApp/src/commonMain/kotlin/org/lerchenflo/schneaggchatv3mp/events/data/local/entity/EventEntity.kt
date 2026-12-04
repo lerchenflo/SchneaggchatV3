@@ -10,7 +10,7 @@ import org.lerchenflo.schneaggchatv3mp.schneaggmap.domain.LatLong
 
 @Entity(
     tableName = "events",
-    indices = [Index(value = ["groupId"])]
+    indices = [Index(value = ["chatId"])]
 )
 data class EventEntity(
     @PrimaryKey val id: String,
@@ -21,7 +21,7 @@ data class EventEntity(
     val targetLevels: List<String> = emptyList(),
     val title: String,
     val description: String,
-    val groupId: String?,
+    val chatId: String?,
     val location: LatLong?,
     val startDate: Long,
     val closeDate: Long?,

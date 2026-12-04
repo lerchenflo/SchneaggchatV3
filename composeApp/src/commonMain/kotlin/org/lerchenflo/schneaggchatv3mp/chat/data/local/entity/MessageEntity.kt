@@ -14,19 +14,16 @@ import org.lerchenflo.schneaggchatv3mp.chat.domain.SystemEventMessage
     tableName = "messages",
     indices = [
         Index(value = ["id"], unique = true),
-        // Both arms of the "(senderId = :id OR receiverId = :id) AND groupMessage = :group" chat
-        // lookup, so SQLite's OR-optimization can seek each arm instead of scanning. Ending in
-        // sendDate lets each arm also hand its rows back newest-first straight from the index,
-        // so MessageDao.getMessagesByUserIdFlow's LIMIT reads only that many rows instead of
-        // sorting the whole chat.
-        Index(value = ["senderId", "groupMessage", "sendDate"]),
-        Index(value = ["receiverId", "groupMessage", "sendDate"]),
+        // One chat's messages newest first: MessageDao.getMessagesByChatIdFlow's LIMIT reads only
+        // that many rows straight from the index instead of sorting the whole chat.
+        Index(value = ["chatId", "sendDate"]),
         // Covers MessageDao.getChatAggregatesFlow, getLastMessagePerChatFlow and
-        // getUnreadChatCountFlow completely: all three re-run on every message change and would
-        // otherwise scan whole rows including content/poll/reaction payloads. The leading three
-        // columns are exactly getUnreadChatCountFlow's equalities, and receiverId follows them so
-        // its group-message arm groups without a sort.
-        Index(value = ["readByMe", "groupMessage", "myMessage", "receiverId", "senderId", "msgType", "sent", "sendDate"]),
+        // getUnreadChatCountFlow: all three re-run on every message change and would otherwise
+        // scan whole rows including content/poll/reaction payloads. The leading columns are
+        // getUnreadChatCountFlow's equalities; chatId follows them so it groups without a sort;
+        // deleted and createdVersion let the "shown" filter (see ChatHistoryEdgeEntity) run on
+        // the index too.
+        Index(value = ["readByMe", "myMessage", "chatId", "msgType", "sent", "deleted", "createdVersion", "sendDate"]),
         Index(value = ["sent"]),
         // Lets sync/socket reconciliation find a still-pending row by clientMessageId when no
         // row has the server id yet. Safe as unique despite being nullable - SQLite treats every
@@ -49,9 +46,11 @@ data class MessageEntity(
     var pictureUrl: String? = null,
     var audioPath: String? = null,
 
-    var senderId: String,
+    // Null for SYSTEM messages (written by the server)
+    var senderId: String?,
 
-    var receiverId: String,
+    // The DIRECT or GROUP chat this message belongs to
+    var chatId: String,
 
     // Epoch millis. Stored as a number (not the domain Message's String) so it sorts and indexes
     // numerically; 0 means unknown - see Message.toEntity / MessageEntity.toMessage.
@@ -67,8 +66,6 @@ data class MessageEntity(
     var readByMe: Boolean,
 
 
-    var groupMessage: Boolean = false,
-
     var answerId: String? = null,
 
     var sent: Boolean = false,
@@ -76,6 +73,10 @@ data class MessageEntity(
     var reactions: List<Reaction> = emptyList(),
 
     var version: Long = 0L,
+
+    // The server version this message was created with, never changes; 0 for local rows (pending
+    // send, push row). A chat shows rows from its ChatHistoryEdgeEntity.edge up.
+    var createdVersion: Long = 0L,
 
     // Send idempotency key, generated once when the message is first queued and reused on
     // every retry (offline resend, lost response) so the server can dedup a retried send

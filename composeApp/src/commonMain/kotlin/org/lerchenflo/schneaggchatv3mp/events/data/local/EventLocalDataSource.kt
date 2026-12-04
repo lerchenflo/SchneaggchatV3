@@ -17,5 +17,5 @@ interface EventLocalDataSource {
 
     fun getAllEventsFlow(): Flow<List<Event>>
 
-    fun getEventFlowForGroup(groupId: String): Flow<Event?>
+    fun getEventFlowForChat(chatId: String): Flow<Event?>
 }

@@ -2,6 +2,7 @@ package org.lerchenflo.schneaggchatv3mp.chat.data.local
 
 import kotlinx.coroutines.flow.Flow
 import org.lerchenflo.schneaggchatv3mp.chat.data.local.entity.ChatAggregate
+import org.lerchenflo.schneaggchatv3mp.chat.data.local.entity.ChatHistoryEdgeEntity
 import org.lerchenflo.schneaggchatv3mp.chat.data.local.entity.MessageEntity
 import org.lerchenflo.schneaggchatv3mp.chat.domain.Message
 import org.lerchenflo.schneaggchatv3mp.chat.domain.MessageType
@@ -36,34 +37,64 @@ interface MessageLocalDataSource {
     suspend fun getMessageSyncCursor(): Long
 
     /**
-     * Writes one `/messages/sync` page and its cursor in one transaction: [deletedIds] are
-     * removed, [messages] upserted, the cursor set to [newCursor]. A crash mid-page leaves the
+     * Writes one `/messages/sync` page and its cursor in one transaction: [messages] upserted
+     * (deletions are tombstone rows), the cursor set to [newCursor]. A crash mid-page leaves the
      * old cursor, so the page is fetched again.
      */
-    suspend fun applySyncPage(deletedIds: List<String>, messages: List<Message>, newCursor: Long)
+    suspend fun applySyncPage(messages: List<Message>, newCursor: Long)
 
-    suspend fun deleteMessagesForGroup(groupId: String)
+    /**
+     * Writes the initial load (`/messages/initial`, empty database) in one transaction: the
+     * messages, the first cursor and the loaded-history edge of every chat.
+     */
+    suspend fun applyInitialLoad(messages: List<Message>, cursor: Long, edges: List<ChatHistoryEdgeEntity>)
 
-    /** The newest [limit] messages of one chat, newest first, readers included. */
-    fun getMessagesByUserIdFlow(userId: String, gruppe: Boolean, limit: Int): Flow<List<Message>>
+    suspend fun deleteMessagesForChat(chatId: String)
+
+    // ─── Loaded history per chat (see ChatHistoryEdgeEntity) ───────────────────
+
+    suspend fun getHistoryEdge(chatId: String): ChatHistoryEdgeEntity?
+
+    /** True once nothing older is left to load; false while unknown (no edge yet). */
+    fun isHistoryCompleteFlow(chatId: String): Flow<Boolean>
+
+    /** A chat that appears while a cursor exists (new or joined): its history starts at [edge]. */
+    suspend fun startChatHistory(chatId: String, edge: Long)
+
+    /**
+     * A rejoin: the chat starts fresh at [edge]. Its server rows and their readers are deleted in
+     * the same transaction; pending sends stay.
+     */
+    suspend fun restartChatHistory(chatId: String, edge: Long)
+
+    /**
+     * One page of older messages (backfill) and the chat's new edge in one transaction, only if the
+     * stored edge is still [expectedEdge] (else a rejoin or delete happened while it loaded and the
+     * page is dropped).
+     * @return true when the page was written
+     */
+    suspend fun applyHistoryPage(chatId: String, expectedEdge: Long, messages: List<Message>, newEdge: Long, complete: Boolean): Boolean
+
+    /** The newest [limit] shown messages of one chat, newest first, readers included. */
+    fun getMessagesByChatIdFlow(chatId: String, limit: Int): Flow<List<Message>>
 
     /** Number of messages in one chat sent at or after [sinceMillis]. */
-    suspend fun getMessageCountSince(chatId: String, gruppe: Boolean, sinceMillis: Long): Int
+    suspend fun getMessageCountSince(chatId: String, sinceMillis: Long): Int
 
     /** Send date (epoch millis) of the oldest unread message in one chat, null when all are read. */
-    suspend fun getOldestUnreadSendDate(chatId: String, gruppe: Boolean): Long?
+    suspend fun getOldestUnreadSendDate(chatId: String): Long?
 
     /** Every image shared in one chat, newest first, without readers. */
-    fun getImageMessagesForChatFlow(chatId: String, gruppe: Boolean): Flow<List<Message>>
+    fun getImageMessagesForChatFlow(chatId: String): Flow<List<Message>>
 
     /** Messages of one type in one chat, newest first, without readers. */
-    fun getMessagesOfTypeForChatFlow(chatId: String, gruppe: Boolean, type: MessageType): Flow<List<Message>>
+    fun getMessagesOfTypeForChatFlow(chatId: String, type: MessageType): Flow<List<Message>>
 
     /** Number of messages in one chat, all types. */
-    fun getMessageCountForChatFlow(chatId: String, gruppe: Boolean): Flow<Int>
+    fun getMessageCountForChatFlow(chatId: String): Flow<Int>
 
     /** Messages of one chat that might carry a url, newest first, without readers. */
-    fun getLinkCandidateMessagesForChatFlow(chatId: String, gruppe: Boolean): Flow<List<Message>>
+    fun getLinkCandidateMessagesForChatFlow(chatId: String): Flow<List<Message>>
 
     suspend fun getUnsentMessages(): List<Message>
 
@@ -88,12 +119,12 @@ interface MessageLocalDataSource {
     fun getAllMessages(): Flow<List<Message>>
 
     /** Per-chat unread/unsent counters, aggregated in SQL. */
-    fun getChatAggregatesFlow(ownId: String): Flow<List<ChatAggregate>>
+    fun getChatAggregatesFlow(): Flow<List<ChatAggregate>>
 
-    /** Groups with an unread message that mentions [ownId] or answers one of their messages. */
-    fun getGroupIdsWithUnreadMentionFlow(ownId: String): Flow<Set<String>>
+    /** GROUP chats with an unread message that mentions [ownId] or answers one of their messages. */
+    fun getChatIdsWithUnreadMentionFlow(ownId: String): Flow<Set<String>>
 
-    /** The newest message of every chat, one row per chat, without readers. */
-    fun getLastMessagePerChatFlow(ownId: String): Flow<List<Message>>
+    /** The newest shown message of every chat, one row per chat, without readers. */
+    fun getLastMessagePerChatFlow(): Flow<List<Message>>
 
 }

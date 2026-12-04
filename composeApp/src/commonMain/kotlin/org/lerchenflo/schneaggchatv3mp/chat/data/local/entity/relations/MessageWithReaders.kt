@@ -26,26 +26,4 @@ data class MessageWithReaders(
     fun getSendDateAsLong(): Long {
         return messageEntity.sendDate
     }
-
-    fun isGroupMessage(): Boolean {
-        return messageEntity.groupMessage
-    }
-
-    /**
-     * Was this message sent into this chat?
-     */
-    fun isThisChatMessage(ownId: String, chatID: String, gruppe : Boolean) : Boolean {
-        if (gruppe){
-            if (messageEntity.receiverId == chatID && messageEntity.groupMessage){
-                return true
-            }
-        }else {
-            if (messageEntity.myMessage && messageEntity.receiverId == chatID && !messageEntity.groupMessage){
-                return true
-            }else if (messageEntity.senderId == chatID && messageEntity.receiverId == ownId && !messageEntity.groupMessage){
-                return true
-            }
-        }
-        return false
-    }
 }

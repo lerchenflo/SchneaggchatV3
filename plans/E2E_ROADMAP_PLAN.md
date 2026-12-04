@@ -478,6 +478,9 @@ New strings go to `values/`, `values-de/`, `values-it/` (never `values-de-rAT`).
 
 ### 3.2 Block B: Room
 
+**Built 2026-12-04 (stage 2b step 2).** Database version 108 (destructive). One SQL filter `SHOWN_MESSAGE` in `Daos.kt` (not deleted, and `createdVersion` 0 or at/above the chat's edge) is used by the chat screen, chat list, unread counts, mentions, search inputs, shared content and the media job. `ChatEntity` has no `memberName` (the server sends no names). Edge writes live in `MessageLocalDataSource`: `applyInitialLoad` (messages, cursor, edges in one transaction), `startChatHistory`, `restartChatHistory` (rejoin: deletes sent rows and their readers, keeps pending sends), `applyHistoryPage` (only if the stored edge is still the expected one), `isHistoryCompleteFlow`. `applySyncPage` lost `deletedIds` (tombstones are rows). `ChatLocalDataSource.markChatLeft`, `getUnknownChatIds`, `getDirectChatIdForUser`. `UserEntity` / `User` lost `notisMuted`. `EventEntity.chatId`.
+
+
 - [ ] `C/chat/data/local/entity/`: `GroupEntity.kt` -> `ChatEntity.kt`, `GroupMemberEntity.kt` -> `ChatMemberEntity.kt`, `relations/GroupWithMembers.kt` -> `ChatWithMembers.kt`, `GroupEntityMapper.kt` -> `ChatEntityMapper.kt` (fields in section 2.1). `MessageEntity.kt`: fields and the index list (`:15-37`) per section 2.1; rewrite the index comments. `MessageEntityMapper.kt`, `relations/MessageWithReaders.kt`, `ChatAggregate.kt`: `chatId`.
 - [ ] `C/datasource/database/Database.kt:24-26`: entity list, version + 1. `C/datasource/database/Daos.kt`:
   - `getChatAggregatesFlow` (`:169-182`), `getLastMessagePerChatFlow` (`:195-210`): `GROUP BY chatId`, no CASE, no `ownId` parameter if it is no longer needed.
