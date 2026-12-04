@@ -8,22 +8,20 @@ import kotlinx.serialization.Serializable
 import org.jetbrains.compose.resources.getString
 import org.koin.mp.KoinPlatform
 import org.lerchenflo.schneaggchatv3mp.app.ApplicationScope
-import org.lerchenflo.schneaggchatv3mp.app.OpenChatTracker
 import org.lerchenflo.schneaggchatv3mp.app.domain.DataSyncCoordinator
 import org.lerchenflo.schneaggchatv3mp.app.domain.Logger
+import org.lerchenflo.schneaggchatv3mp.chat.data.InboundMessageProcessor
+import org.lerchenflo.schneaggchatv3mp.chat.data.notifyNewReactions
+import org.lerchenflo.schneaggchatv3mp.chat.data.showMessageNotification
 import org.lerchenflo.schneaggchatv3mp.chat.data.UserResponseWriter
 import org.lerchenflo.schneaggchatv3mp.chat.data.local.GroupLocalDataSource
-import org.lerchenflo.schneaggchatv3mp.chat.data.local.MessageLocalDataSource
 import org.lerchenflo.schneaggchatv3mp.chat.data.local.UserLocalDataSource
-import org.lerchenflo.schneaggchatv3mp.chat.data.remote.dto.toDomainMessage
 import org.lerchenflo.schneaggchatv3mp.chat.data.remote.dto.toGroup
 import org.lerchenflo.schneaggchatv3mp.chat.domain.GroupRepository
-import org.lerchenflo.schneaggchatv3mp.chat.domain.Message
 import org.lerchenflo.schneaggchatv3mp.chat.domain.MessageRepository
 import org.lerchenflo.schneaggchatv3mp.chat.domain.MessageType
 import org.lerchenflo.schneaggchatv3mp.chat.domain.UserIdentityRepository
 import org.lerchenflo.schneaggchatv3mp.chat.domain.UserRepository
-import org.lerchenflo.schneaggchatv3mp.chat.domain.isNewerThan
 import org.lerchenflo.schneaggchatv3mp.datasource.network.AppJson
 import org.lerchenflo.schneaggchatv3mp.datasource.network.dto.EventResponse
 import org.lerchenflo.schneaggchatv3mp.datasource.network.dto.GroupExtensionResponse
@@ -41,7 +39,6 @@ import org.lerchenflo.schneaggchatv3mp.schneaggmap.data.local.MapLocalDataSource
 import org.lerchenflo.schneaggchatv3mp.schneaggmap.data.remote.dto.toMapEntry
 import org.lerchenflo.schneaggchatv3mp.schneaggmap.domain.LatLong
 import org.lerchenflo.schneaggchatv3mp.sharedUi.text.userIdentityNameText
-import org.lerchenflo.schneaggchatv3mp.utilities.notifications.NOTIFICATION_FALLBACK_TITLE
 import org.lerchenflo.schneaggchatv3mp.utilities.notifications.NotificationContent
 import org.lerchenflo.schneaggchatv3mp.utilities.notifications.NotificationKind
 import org.lerchenflo.schneaggchatv3mp.utilities.notifications.NotificationManager
@@ -51,7 +48,6 @@ import org.lerchenflo.schneaggchatv3mp.utilities.notifications.eventFallbackNoti
 import org.lerchenflo.schneaggchatv3mp.utilities.notifications.eventNotificationId
 import org.lerchenflo.schneaggchatv3mp.utilities.notifications.eventReminderNotificationContent
 import org.lerchenflo.schneaggchatv3mp.utilities.notifications.eventUpdateNotificationContent
-import org.lerchenflo.schneaggchatv3mp.utilities.notifications.reactionNotificationContent
 import schneaggchatv3mp.composeapp.generated.resources.Res
 import schneaggchatv3mp.composeapp.generated.resources.event_invite_noti_title
 import schneaggchatv3mp.composeapp.generated.resources.new_event_noti_title
@@ -59,8 +55,6 @@ import schneaggchatv3mp.composeapp.generated.resources.new_friend_accepted_noti
 import schneaggchatv3mp.composeapp.generated.resources.new_friend_accepted_noti_body
 import schneaggchatv3mp.composeapp.generated.resources.new_friend_request_noti
 import schneaggchatv3mp.composeapp.generated.resources.new_friend_request_noti_body
-import schneaggchatv3mp.composeapp.generated.resources.you_have_new_messages
-import kotlin.math.absoluteValue
 import kotlin.time.Duration.Companion.seconds
 
 @Serializable()
@@ -240,7 +234,6 @@ suspend fun handleSocketConnectionMessage(ownId: String, message: String) {
 
     val dataSyncCoordinator = KoinPlatform.getKoin().get<DataSyncCoordinator>()
     val userLocalDataSource = KoinPlatform.getKoin().get<UserLocalDataSource>()
-    val messageLocalDataSource = KoinPlatform.getKoin().get<MessageLocalDataSource>()
     val groupLocalDataSource = KoinPlatform.getKoin().get<GroupLocalDataSource>()
     val mapLocalDataSource = KoinPlatform.getKoin().get<MapLocalDataSource>()
     val groupExtensionLocalDataSource = KoinPlatform.getKoin().get<GroupExtensionLocalDataSource>()
@@ -248,6 +241,8 @@ suspend fun handleSocketConnectionMessage(ownId: String, message: String) {
     val userRepository = KoinPlatform.getKoin().get<UserRepository>()
     val groupRepository = KoinPlatform.getKoin().get<GroupRepository>()
     val messageRepository = KoinPlatform.getKoin().get<MessageRepository>()
+    val inbound = KoinPlatform.getKoin().get<InboundMessageProcessor>()
+    val applicationScope = KoinPlatform.getKoin().get<ApplicationScope>()
 
     try {
         val socketMessage = AppJson.instance.decodeFromString<SocketConnectionMessage>(message)
@@ -256,110 +251,41 @@ suspend fun handleSocketConnectionMessage(ownId: String, message: String) {
 
             //A message got updated
             is SocketConnectionMessage.MessageChange -> {
-                // Falls back to clientMessageId for our own message: dataSync/socket pushes run
-                // fully in parallel with our own sendMessage() calls, so a push for a message we
-                // just sent can land before that call's own HTTP response does - see
-                // OfflineFirstMessageRepository.syncMessages for the matching fallback on the
-                // /messages/sync path.
-                val existing = messageLocalDataSource.getMessageById(socketMessage.message.messageId)
-                    ?: socketMessage.message.clientMessageId?.let { messageLocalDataSource.getMessageByClientMessageId(it) }
-                val message = socketMessage.message.toDomainMessage(
-                    ownId = ownId,
-                    existingLocalPK = existing?.localPK ?: 0L,
-                    existingPictureUrl = existing?.pictureUrl,
-                    existingAudioPath = existing?.audioPath,
-                    existingClientMessageId = existing?.clientMessageId,
-                    // Pushes bypass /messages/sync - never let them advance the sync cursor
-                    // (MAX(version) over the messages table), or messages sent while this
-                    // client was offline could get skipped on the next sync.
-                    version = existing?.version ?: 0L
-                )
-
+                val messageId = socketMessage.message.messageId
                 if (socketMessage.deleted) {
-                    messageLocalDataSource.deleteMessage(socketMessage.message.messageId)
-                } else if (existing != null && existing.msgType == MessageType.POLL && existing.isNewerThan(socketMessage.message.lastChanged)) {
-                    //Out-of-order poll push (two quick votes): the stored poll is already newer, keep it
+                    inbound.delete(listOf(messageId))
                 } else {
-                    messageLocalDataSource.upsertMessage(message)
-                }
+                    val result = inbound.applySocket(socketMessage.message, ownId)
+                    val message = result.message
+                    // SYSTEM messages are server-authored event lines (group renamed, member
+                    // added, wake sent, ...) - never worth a notification banner or a media fetch.
+                    val newUserMessage = socketMessage.newMessage && message.msgType != MessageType.SYSTEM
 
-                //THis is a new message, show a notification
-                // SYSTEM messages are server-authored event lines (group renamed, member added,
-                // wake sent, ...) - never worth a notification banner.
-                if (socketMessage.newMessage && message.msgType != MessageType.SYSTEM) {
-                    // Outside the try, so the plain fallback below still has the name if it was resolved
-                    var senderName = ""
-                    // A failure here must not skip the ack below: the server would then push the
-                    // message, and the push path drops it as already stored - nothing would show.
-                    try {
-                        // resolve sender name and, for group messages, the group name shown alongside it
-                        val group = if (message.groupMessage) groupLocalDataSource.getGroupById(message.receiverId) else null
-                        senderName = notificationNameOf(message.senderId)
-                        val shownSenderName = senderName
+                    if (newUserMessage) showMessageNotification(message, groupLocalDataSource, applicationScope)
 
-                        // Group messages live under the receiver (the group), single messages under the
-                        // sender - the same id ChatScreen registers with OpenChatTracker (and that
-                        // Message.toNotificationContent() uses). Comparing the sender's user id against
-                        // an open group chat never matched, so group messages notified even while that
-                        // group chat was open and focused.
-                        val chatId = if (message.groupMessage) message.receiverId else message.senderId
-                        if (OpenChatTracker.isSeen(chatId = chatId, isGroup = message.groupMessage)) {
-                            // Chat is on screen - but the user may be mid-way leaving the app. Only
-                            // stay silent if it is still on screen after the confirm delay. Own scope,
-                            // so the media fetch below is not held up by the wait.
-                            KoinPlatform.getKoin().get<ApplicationScope>().launch {
-                                try {
-                                    if (!OpenChatTracker.isSeenAfterConfirmDelay(chatId = chatId, isGroup = message.groupMessage)) {
-                                        NotificationManager.showNotification(message, shownSenderName, fallbackGroupName = group?.name)
-                                    }
-                                } catch (e: CancellationException) {
-                                    throw e
-                                } catch (e: Exception) {
-                                    logSocketError("Delayed notification for message ${message.id} failed, showing a plain one", e)
-                                    showFallbackMessageNotification(message, shownSenderName)
-                                }
-                            }
-                        } else {
-                            NotificationManager.showNotification(message, shownSenderName, fallbackGroupName = group?.name)
+                    // Stored and notified (or the seen-check scheduled) - tell the server, so it
+                    // drops the push it holds back for this message. No ack means it pushes after a
+                    // few seconds. Sent before the media download, which can take longer than that.
+                    if (socketMessage.newMessage) {
+                        val ack = SocketConnectionMessage.MessageAck(messageId)
+                        KoinPlatform.getKoin().get<SocketConnectionManager>()
+                            .sendMessage(AppJson.instance.encodeToString<SocketConnectionMessage>(ack))
+                    }
+
+                    if (newUserMessage) {
+                        when (message.msgType) {
+                            MessageType.IMAGE -> messageRepository.getPicturesForMessageIds(listOf(messageId))
+                            MessageType.AUDIO -> messageRepository.getAudiosForMessageIds(listOf(messageId))
+                            else -> Unit
                         }
-                    } catch (e: CancellationException) {
-                        throw e
-                    } catch (e: Exception) {
-                        logSocketError("Notification for message ${socketMessage.message.messageId} failed, showing a plain one", e)
-                        showFallbackMessageNotification(message, senderName)
-                    }
-                }
-
-                // Stored and notified (or the seen-check scheduled) - tell the server, so it drops
-                // the push it holds back for this message. No ack means it pushes after a few seconds.
-                // Sent before the media download below, which can take longer than the server waits.
-                if (socketMessage.newMessage && !socketMessage.deleted) {
-                    val ack = SocketConnectionMessage.MessageAck(socketMessage.message.messageId)
-                    KoinPlatform.getKoin().get<SocketConnectionManager>()
-                        .sendMessage(AppJson.instance.encodeToString<SocketConnectionMessage>(ack))
-                }
-
-                //Only get media if the message is new
-                if (socketMessage.newMessage && message.msgType != MessageType.SYSTEM) {
-                    if (socketMessage.message.msgType == MessageType.IMAGE) {
-                        messageRepository.getPicturesForMessageIds(listOf(socketMessage.message.messageId))
                     }
 
-                    if (socketMessage.message.msgType == MessageType.AUDIO) {
-                        messageRepository.getAudiosForMessageIds(listOf(socketMessage.message.messageId))
-                        println("fething audio in Socketconecction")
+                    // A reaction arrives as a plain update of the message. While we are connected
+                    // the server sends no push for it, so the notification has to come from here.
+                    val previous = result.previous
+                    if (!socketMessage.newMessage && result.applied && previous != null) {
+                        notifyNewReactions(ownId, messageId, before = previous, after = message, applicationScope)
                     }
-                }
-
-                // A reaction arrives as a plain update of the message. While we are connected the
-                // server sends no push for it, so the notification has to come from here.
-                if (!socketMessage.newMessage && !socketMessage.deleted && existing != null) {
-                    notifyNewReactions(
-                        ownId = ownId,
-                        msgId = socketMessage.message.messageId,
-                        before = existing,
-                        after = message,
-                    )
                 }
             }
 
@@ -571,84 +497,8 @@ suspend fun handleSocketConnectionMessage(ownId: String, message: String) {
     }
 }
 
-/**
- * Shows a notification for every reaction someone else added to one of our own messages, found
- * by comparing the stored message ([before]) with the update ([after]). Like messages, it stays
- * silent while that chat is on screen.
- */
-private suspend fun notifyNewReactions(
-    ownId: String,
-    msgId: String,
-    before: Message,
-    after: Message,
-) {
-    if (after.senderId != ownId) return
-
-    val previous = before.reactions.map { it.userId to it.content }.toSet()
-    val added = after.reactions.filter { it.userId != ownId && (it.userId to it.content) !in previous }
-    if (added.isEmpty()) return
-
-    added.forEach { reaction ->
-        try {
-            val reactorName = notificationNameOf(reaction.userId)
-            val content = reactionNotificationContent(
-                msgId = msgId,
-                reactorId = reaction.userId,
-                reactorName = reactorName,
-                emoji = reaction.content,
-                messageType = after.msgType,
-                groupMessage = after.groupMessage,
-                groupId = if (after.groupMessage) after.receiverId else "",
-            )
-            val chatId = content.chatId
-            if (chatId != null && OpenChatTracker.isSeen(chatId = chatId, isGroup = after.groupMessage)) {
-                KoinPlatform.getKoin().get<ApplicationScope>().launch {
-                    try {
-                        if (!OpenChatTracker.isSeenAfterConfirmDelay(chatId = chatId, isGroup = after.groupMessage)) {
-                            NotificationManager.showNotification(content)
-                        }
-                    } catch (e: CancellationException) {
-                        throw e
-                    } catch (e: Exception) {
-                        logSocketError("Delayed reaction notification for message $msgId failed", e)
-                    }
-                }
-            } else {
-                NotificationManager.showNotification(content)
-            }
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            logSocketError("Reaction notification for message $msgId failed", e)
-        }
-    }
-}
-
-/** Plain last-resort notification for a socket message whose normal notification failed. Never throws. */
-private suspend fun showFallbackMessageNotification(message: Message, senderName: String) {
-    try {
-        val chatId = if (message.groupMessage) message.receiverId else message.senderId
-        val body = message.content.takeIf { message.msgType == MessageType.TEXT && it.isNotBlank() }
-            ?: runCatching { getString(Res.string.you_have_new_messages) }.getOrDefault("")
-        NotificationManager.showNotification(
-            NotificationContent(
-                id = chatId.hashCode().absoluteValue,
-                title = senderName.ifBlank { NOTIFICATION_FALLBACK_TITLE },
-                body = body,
-                chatId = chatId.ifBlank { null },
-                groupChat = message.groupMessage,
-                kind = NotificationKind.MESSAGE,
-            )
-        )
-    } catch (e: CancellationException) {
-        throw e
-    } catch (e: Exception) {
-        logSocketError("Fallback notification for message ${message.id} failed", e)
-    }
-}
-
 /** Socket problems go to the app log too, not only to the console. Never throws. */
-private suspend fun logSocketError(message: String, e: Throwable) {
+internal suspend fun logSocketError(message: String, e: Throwable) {
     runCatching {
         KoinPlatform.getKoin().get<Logger>().logError("[Socket] $message: ${e::class.simpleName}: ${e.message}")
     }
@@ -663,7 +513,7 @@ private val NOTIFICATION_NAME_TIMEOUT = 3.seconds
  * this device does not know (or only knows from more than a day ago) is looked up first, for at
  * most [NOTIFICATION_NAME_TIMEOUT].
  */
-private suspend fun notificationNameOf(userId: String): String =
+internal suspend fun notificationNameOf(userId: String): String =
     userIdentityNameText()(
         KoinPlatform.getKoin().get<UserIdentityRepository>().getUser(userId, maxWait = NOTIFICATION_NAME_TIMEOUT).name
     )
