@@ -51,8 +51,10 @@ CMP Multiplatform Chat - App für Android, iOS und Desktop
 - iOS: Badge und Teilen repariert
 - Sprachnachrichten: Musik pausiert und läuft danach weiter
 - Desktop: Doppelte Taskbar Tabs behoben
-- Feedback-Board: Neue Einträge sofort oben sichtbar
+- Feedback-Board: Neue Einträge sofort oben sichtbar, Abstimm-Knöpfe leichter zu treffen
 - Themes: Besserer Kontrast
+- Einstellungen: Lange Schaltertitel umbrechen
+- Chatdetails: Beschreibung auf 200 Zeichen begrenzt
 
 ### 3.0.19
 

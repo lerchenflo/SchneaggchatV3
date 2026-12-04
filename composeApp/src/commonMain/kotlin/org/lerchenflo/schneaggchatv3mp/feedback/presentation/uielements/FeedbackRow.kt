@@ -31,6 +31,7 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -242,6 +243,8 @@ private fun CompactVoteButton(
     val content = if (selected) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onSurfaceVariant
     Row(
         modifier = Modifier
+            // 48 dp touch target (Material minimum), the visible pill below stays 32 dp high
+            .minimumInteractiveComponentSize()
             .clip(RoundedCornerShape(50))
             .then(if (selected) Modifier.background(MaterialTheme.colorScheme.secondaryContainer) else Modifier)
             .toggleable(value = selected, role = Role.Checkbox, onValueChange = { onClick() })

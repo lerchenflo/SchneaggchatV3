@@ -18,6 +18,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import org.lerchenflo.schneaggchatv3mp.app.theme.SchneaggchatTheme
@@ -39,8 +40,8 @@ fun SettingsSwitch(
     onSwitchChange : (Boolean) -> Unit,
     icon: ImageVector?,
     enabled: Boolean = true,
-    /** Longer titles (e.g. inside a dialog) can wrap instead of being cut. */
-    titleMaxLines: Int = 1,
+    /** Long titles (German / Italian) wrap to a second line, longer ones end in "…". */
+    titleMaxLines: Int = 2,
     ){
     val contentAlpha = if (enabled) 1f else 0.38f
 
@@ -71,6 +72,7 @@ fun SettingsSwitch(
             Text(
                 text = titletext,
                 maxLines = titleMaxLines,
+                overflow = TextOverflow.Ellipsis,
                 style = MaterialTheme.typography.titleMedium,
                 color = LocalContentColor.current.copy(alpha = contentAlpha)
             )

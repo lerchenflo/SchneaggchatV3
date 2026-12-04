@@ -24,6 +24,8 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.getString
+import org.lerchenflo.schneaggchatv3mp.MAX_GROUP_DESCRIPTION_LENGTH
+import org.lerchenflo.schneaggchatv3mp.MAX_USER_DESCRIPTION_LENGTH
 import org.lerchenflo.schneaggchatv3mp.app.ApplicationScope
 import org.lerchenflo.schneaggchatv3mp.app.SessionCache
 import org.lerchenflo.schneaggchatv3mp.app.domain.DataError
@@ -176,7 +178,11 @@ class ChatDetailsViewModel(
                 closeDialog()
                 runOnServer { userRepository.changeUserDetails(userId = chatId, newNickName = action.nickname) }
             }
-            is ChatDetailsAction.OnDescriptionDraftChange -> _state.update { it.copy(descriptionDraft = action.value) }
+            is ChatDetailsAction.OnDescriptionDraftChange -> _state.update {
+                // Cut at the server's limit, else the save fails with 400 (copy keeps the cursor inside the text)
+                val maxLength = if (it.isGroup) MAX_GROUP_DESCRIPTION_LENGTH else MAX_USER_DESCRIPTION_LENGTH
+                it.copy(descriptionDraft = action.value.copy(text = action.value.text.take(maxLength)))
+            }
             ChatDetailsAction.OnDescriptionConfirm -> {
                 val description = _state.value.descriptionDraft.text
                 closeDialog()

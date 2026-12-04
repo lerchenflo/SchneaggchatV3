@@ -49,5 +49,8 @@ val MAX_GROUPNAME_LENGTH = 25
 /** Longest group description; the server answers 400 "Description invalid" above it. */
 val MAX_GROUP_DESCRIPTION_LENGTH = 200
 
+/** Longest user description; the server answers 400 "Description too long" above it. */
+val MAX_USER_DESCRIPTION_LENGTH = 200
+
 
 
