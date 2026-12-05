@@ -268,7 +268,7 @@ private fun ExpenseRow(
         modifier = Modifier.clickable(onClick = onClick),
         colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.background),
         leadingContent = { SplitEntryIcon(isTransfer = expense.isTransfer, emoji = expense.emoji) },
-        headlineContent = {
+        content = {
             Text(
                 text = if (expense.isTransfer) {
                     stringResource(Res.string.split_transfer_title, expense.paidByName, expense.receiverName)
@@ -475,7 +475,7 @@ private fun SettlementRow(
     ListItem(
         colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.background),
         leadingContent = { RoundIcon(icon = Icons.Default.SwapHoriz) },
-        headlineContent = {
+        content = {
             Text(text = stringResource(Res.string.split_owes, settlement.fromName, settlement.toName))
         },
         supportingContent = {

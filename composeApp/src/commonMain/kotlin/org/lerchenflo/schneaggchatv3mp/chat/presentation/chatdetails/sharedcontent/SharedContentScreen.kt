@@ -287,7 +287,7 @@ private fun SharedLinkRow(
 
     Box {
         ListItem(
-            headlineContent = {
+            content = {
                 Text(
                     text = link.url,
                     color = MaterialTheme.colorScheme.primary,
@@ -423,7 +423,7 @@ private fun SharedMessageRow(
     }
 
     ListItem(
-        headlineContent = {
+        content = {
             Text(
                 text = rememberComboPlainText(headline, annotationSources),
                 maxLines = 3,

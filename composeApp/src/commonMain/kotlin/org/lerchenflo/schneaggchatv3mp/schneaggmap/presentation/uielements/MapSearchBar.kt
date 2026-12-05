@@ -233,7 +233,7 @@ fun MapSearchResult(
 ) {
     ListItem(
         modifier = modifier,
-        headlineContent = { Text(entry.name) },
+        content = { Text(entry.name) },
         leadingContent = {
             Row(
                 modifier = Modifier.horizontalScrollWithMouseWheel(),
