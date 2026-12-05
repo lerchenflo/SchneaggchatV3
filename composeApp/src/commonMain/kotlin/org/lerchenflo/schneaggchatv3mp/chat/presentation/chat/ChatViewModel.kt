@@ -51,6 +51,7 @@ import org.lerchenflo.schneaggchatv3mp.app.domain.sendError
 import org.lerchenflo.schneaggchatv3mp.app.launchOnMain
 import org.lerchenflo.schneaggchatv3mp.app.navigation.Navigator
 import org.lerchenflo.schneaggchatv3mp.app.navigation.Route
+import org.lerchenflo.schneaggchatv3mp.chat.domain.observeOwnTagIds
 import org.lerchenflo.schneaggchatv3mp.chat.domain.FriendRequestState
 import org.lerchenflo.schneaggchatv3mp.chat.domain.Chat
 import org.lerchenflo.schneaggchatv3mp.chat.domain.ChatListItem
@@ -817,8 +818,9 @@ class ChatViewModel(
             windowedMessagesFlow,
             shownUsersFlow,
             // Only what the bubbles show: a write to another chat column builds no new list
-            chatFlow.map { chat -> (chat?.type ?: ChatType.DIRECT) to chat?.members.orEmpty() }.distinctUntilChanged()
-        ) { (messages, olderReplyTargets), users, (chatType, members) ->
+            chatFlow.map { chat -> (chat?.type ?: ChatType.DIRECT) to chat?.members.orEmpty() }.distinctUntilChanged(),
+            userRepository.observeOwnTagIds(SessionCache.ownUserIdFlow),
+        ) { (messages, olderReplyTargets), users, (chatType, members), ownTagIds ->
             captureNewMessagesBoundary(messages)
             messageDisplayMapper.map(
                 messages = messages,
@@ -828,6 +830,7 @@ class ChatViewModel(
                 members = members,
                 newMessagesBoundaryId = newMessagesBoundaryId.value,
                 ownId = SessionCache.requireLoggedIn()?.userId.orEmpty(),
+                ownTagIds = ownTagIds,
                 nameText = userIdentityNameText(),
             )
         }

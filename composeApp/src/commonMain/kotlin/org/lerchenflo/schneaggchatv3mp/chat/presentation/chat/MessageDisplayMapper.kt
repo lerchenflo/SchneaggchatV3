@@ -45,6 +45,8 @@ class MessageDisplayMapper {
         members: List<ChatMember>,
         newMessagesBoundaryId: String?,
         ownId: String,
+        /** The own user's tags: a `@tag` mention of one of them makes the message about the own user. */
+        ownTagIds: Set<String>,
         /** Shown text of a resolved name (see `userIdentityNameText`). */
         nameText: (UserIdentityName?) -> String,
     ): List<MessageDisplayItem> {
@@ -191,7 +193,7 @@ class MessageDisplayMapper {
                     resolvedReactions = resolvedReactions,
                     replyMessage = replyMessage,
                     replySender = replyMessage?.let { senderInfoFor(it.senderId) },
-                    isAboutMe = message.isAboutUser(ownId, replyMessage, chatType),
+                    isAboutMe = message.isAboutUser(ownId, ownTagIds, replyMessage, chatType),
                 )
             )
 
