@@ -318,7 +318,7 @@ suspend fun handleSocketConnectionMessage(ownId: String, message: String) {
                 when {
                     socketMessage.deleted -> chatResponseWriter.delete(chatId)
                     socketMessage.left -> chatResponseWriter.markLeft(chatId)
-                    else -> chatResponseWriter.write(socketMessage.chat, ownId)
+                    else -> chatResponseWriter.writeAndLoad(socketMessage.chat, ownId)
                 }
             }
 

@@ -1,5 +1,7 @@
 package org.lerchenflo.schneaggchatv3mp.chat.data.local
 
+import org.lerchenflo.schneaggchatv3mp.chat.data.local.entity.ChatListRow
+import org.lerchenflo.schneaggchatv3mp.utilities.annotations.ComboAnnotationTypes
 import androidx.room.immediateTransaction
 import androidx.room.useWriterConnection
 import kotlinx.coroutines.flow.Flow
@@ -71,6 +73,9 @@ class RoomChatDataSource(
 
     override suspend fun getDirectChatIdForUser(userId: String): String? =
         database.chatDao().getDirectChatIdForUser(userId)
+
+    override fun getChatListRowsFlow(ownId: String): Flow<List<ChatListRow>> =
+        database.chatDao().getChatListRowsFlow(ownId, mentionPattern = "%" + ComboAnnotationTypes.USER.build(ownId) + "%")
 
     override suspend fun getUnknownChatIds(chatIds: Collection<String>): Set<String> {
         if (chatIds.isEmpty()) return emptySet()

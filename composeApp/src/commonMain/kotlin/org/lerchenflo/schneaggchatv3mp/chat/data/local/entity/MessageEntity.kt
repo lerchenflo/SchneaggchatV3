@@ -17,8 +17,8 @@ import org.lerchenflo.schneaggchatv3mp.chat.domain.SystemEventMessage
         // One chat's messages newest first: MessageDao.getMessagesByChatIdFlow's LIMIT reads only
         // that many rows straight from the index instead of sorting the whole chat.
         Index(value = ["chatId", "sendDate"]),
-        // Covers MessageDao.getChatAggregatesFlow, getLastMessagePerChatFlow and
-        // getUnreadChatCountFlow: all three re-run on every message change and would otherwise
+        // Covers the counters of ChatDao.getChatListRowsFlow, MessageDao.getLastMessagePerChatFlow
+        // and getUnreadChatCountFlow: all three re-run on every message change and would otherwise
         // scan whole rows including content/poll/reaction payloads. The leading columns are
         // getUnreadChatCountFlow's equalities; chatId follows them so it groups without a sort;
         // deleted and createdVersion let the "shown" filter (see ChatHistoryEdgeEntity) run on

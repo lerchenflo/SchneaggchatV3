@@ -1,7 +1,6 @@
 package org.lerchenflo.schneaggchatv3mp.chat.data.local
 
 import kotlinx.coroutines.flow.Flow
-import org.lerchenflo.schneaggchatv3mp.chat.data.local.entity.ChatAggregate
 import org.lerchenflo.schneaggchatv3mp.chat.data.local.entity.ChatHistoryEdgeEntity
 import org.lerchenflo.schneaggchatv3mp.chat.data.local.entity.MessageEntity
 import org.lerchenflo.schneaggchatv3mp.chat.domain.Message
@@ -117,12 +116,6 @@ interface MessageLocalDataSource {
     fun getUnreadChatCountFlow(): Flow<Int>
 
     fun getAllMessages(): Flow<List<Message>>
-
-    /** Per-chat unread/unsent counters, aggregated in SQL. */
-    fun getChatAggregatesFlow(): Flow<List<ChatAggregate>>
-
-    /** GROUP chats with an unread message that mentions [ownId] or answers one of their messages. */
-    fun getChatIdsWithUnreadMentionFlow(ownId: String): Flow<Set<String>>
 
     /** The newest shown message of every chat, one row per chat, without readers. */
     fun getLastMessagePerChatFlow(): Flow<List<Message>>

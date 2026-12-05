@@ -10,9 +10,9 @@ import androidx.room.Upsert
 import kotlinx.coroutines.flow.Flow
 import kotlinx.serialization.Serializable
 import org.lerchenflo.schneaggchatv3mp.app.logging.LogEntry
-import org.lerchenflo.schneaggchatv3mp.chat.data.local.entity.ChatAggregate
 import org.lerchenflo.schneaggchatv3mp.chat.data.local.entity.ChatEntity
 import org.lerchenflo.schneaggchatv3mp.chat.data.local.entity.ChatHistoryEdgeEntity
+import org.lerchenflo.schneaggchatv3mp.chat.data.local.entity.ChatListRow
 import org.lerchenflo.schneaggchatv3mp.chat.data.local.entity.ChatMemberEntity
 import org.lerchenflo.schneaggchatv3mp.chat.data.local.entity.LookedUpUserEntity
 import org.lerchenflo.schneaggchatv3mp.chat.data.local.entity.MessageEntity
@@ -212,51 +212,6 @@ interface MessageDao {
     fun getAllMessagesWithReadersFlow(): Flow<List<MessageWithReaders>>
 
     /**
-     * Per-chat unread and unsent counters for the chat selector, aggregated in SQL over the shown
-     * rows. Unread mirrors the rule of [getUnreadChatCountFlow]: my own messages are read by
-     * definition and SYSTEM lines never raise a badge.
-     */
-    @Query("""
-        SELECT
-            m.chatId AS chatId,
-            SUM(CASE WHEN m.myMessage = 0 AND m.readByMe = 0 AND m.msgType != :systemType THEN 1 ELSE 0 END) AS unreadCount,
-            SUM(CASE WHEN m.sent = 0 THEN 1 ELSE 0 END) AS unsentCount
-        FROM messages m
-        WHERE """ + SHOWN_MESSAGE + """
-        GROUP BY m.chatId
-    """)
-    fun getChatAggregatesFlow(
-        systemType: String = MessageType.SYSTEM.name,
-    ): Flow<List<ChatAggregate>>
-
-    /**
-     * GROUP chats with an unread message about [ownId], for the "@" badge in the chat selector: the
-     * message mentions them in its text or poll ([mentionPattern] = `%@user/<ownId>%`) or answers
-     * one of their messages. Same unread rule as [getChatAggregatesFlow], same "about" rule as
-     * `Message.isAboutUser`. Only unread rows are read (readByMe leads the index), so the content
-     * and poll columns are never scanned for the whole table.
-     */
-    @Query("""
-        SELECT DISTINCT m.chatId FROM messages m
-        WHERE m.readByMe = 0
-          AND m.myMessage = 0
-          AND m.msgType != :systemType
-          AND """ + SHOWN_MESSAGE + """
-          AND EXISTS (SELECT 1 FROM chats c WHERE c.id = m.chatId AND c.type = :groupType)
-          AND (
-            m.content LIKE :mentionPattern
-            OR m.poll LIKE :mentionPattern
-            OR EXISTS (SELECT 1 FROM messages r WHERE r.id = m.answerId AND r.senderId = :ownId)
-          )
-    """)
-    fun getChatIdsWithUnreadMentionFlow(
-        ownId: String,
-        mentionPattern: String,
-        systemType: String = MessageType.SYSTEM.name,
-        groupType: String = ChatType.GROUP.name,
-    ): Flow<List<String>>
-
-    /**
      * The newest shown message of every chat - one row per chat instead of the whole message
      * table. Readers are deliberately not joined: the chat selector preview never reads them.
      *
@@ -451,7 +406,7 @@ interface MessageDao {
      * Number of chats holding at least one shown unread message, for the chat tab's nav bar badge -
      * chats, not messages, so ten unread lines in one group count once.
      *
-     * Mirrors the per-chat unread rule of [getChatAggregatesFlow]: my own messages are read by
+     * Mirrors the per-chat unread rule of [ChatDao.getChatListRowsFlow]: my own messages are read by
      * definition and SYSTEM lines never raise a badge. Only chats the selector lists count (an
      * ACTIVE GROUP chat, or a DIRECT chat whose partner is an accepted friend, D1), so a chat the
      * user can't see never lights a badge they have no way to clear.
@@ -567,6 +522,68 @@ interface ChatDao {
         groupType: String = ChatType.GROUP.name,
         active: String = MembershipState.ACTIVE.name,
     ): List<ChatWithMembers>
+
+    /**
+     * Every row of the chat selector in one query: ACTIVE GROUP chats and DIRECT chats whose
+     * partner is an accepted friend (D1; a deleted account has no user row, so its chat is hidden).
+     * Counters over the shown rows: my own messages are read by definition and SYSTEM lines never
+     * raise a badge (same rule as [MessageDao.getUnreadChatCountFlow]). Mention: an unread GROUP
+     * message that names me or answers one of my messages.
+     */
+    @Query("""
+        SELECT
+            c.id AS chatId,
+            c.type AS type,
+            c.partnerUserId AS partnerUserId,
+            c.name AS chatName,
+            c.profilePictureUrl AS chatPictureUrl,
+            c.description AS chatDescription,
+            u.name AS partnerName,
+            u.nickName AS partnerNickName,
+            u.profilePictureUrl AS partnerPictureUrl,
+            u.status AS partnerStatus,
+            u.description AS partnerDescription,
+            u.frienshipStatus AS partnerFriendshipStatus,
+            u.requesterId AS partnerRequesterId,
+            u.birthDate AS partnerBirthDate,
+            u.phoneNumber AS partnerPhoneNumber,
+            u.lastSeen AS partnerLastSeen,
+            COALESCE(a.unreadCount, 0) AS unreadCount,
+            COALESCE(a.unsentCount, 0) AS unsentCount,
+            (c.type = :groupType AND EXISTS (
+                SELECT 1 FROM messages m
+                WHERE m.chatId = c.id
+                  AND m.readByMe = 0 AND m.myMessage = 0 AND m.msgType != :systemType
+                  AND """ + SHOWN_MESSAGE + """
+                  AND (
+                    m.content LIKE :mentionPattern
+                    OR m.poll LIKE :mentionPattern
+                    OR EXISTS (SELECT 1 FROM messages r WHERE r.id = m.answerId AND r.senderId = :ownId)
+                  )
+            )) AS hasUnreadMention,
+            EXISTS (SELECT 1 FROM events e WHERE e.chatId = c.id) AS hasEvent
+        FROM chats c
+        LEFT JOIN users u ON u.id = c.partnerUserId
+        LEFT JOIN (
+            SELECT
+                m.chatId AS chatId,
+                SUM(CASE WHEN m.myMessage = 0 AND m.readByMe = 0 AND m.msgType != :systemType THEN 1 ELSE 0 END) AS unreadCount,
+                SUM(CASE WHEN m.sent = 0 THEN 1 ELSE 0 END) AS unsentCount
+            FROM messages m
+            WHERE """ + SHOWN_MESSAGE + """
+            GROUP BY m.chatId
+        ) a ON a.chatId = c.id
+        WHERE c.membershipState = :active
+          AND (c.type = :groupType OR u.frienshipStatus = :acceptedFriendship)
+    """)
+    fun getChatListRowsFlow(
+        ownId: String,
+        mentionPattern: String,
+        systemType: String = MessageType.SYSTEM.name,
+        groupType: String = ChatType.GROUP.name,
+        active: String = MembershipState.ACTIVE.name,
+        acceptedFriendship: String = NetworkFriendshipStatus.ACCEPTED.name,
+    ): Flow<List<ChatListRow>>
 }
 
 @Dao

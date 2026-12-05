@@ -91,19 +91,20 @@ class OfflineFirstMessageRepository(
     private val mediaDownloadThrottle: MediaDownloadThrottle,
     private val receivedImageGallerySaver: ReceivedImageGallerySaver,
     private val messageHandler: MessageHandler,
+    private val chatHistoryLoader: ChatHistoryLoader,
     private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
 ) : MessageRepository {
 
     // ─── Reads ────────────────────────────────────────────────────────────────
 
-    override fun getMessagesByUserIdFlow(userId: String, gruppe: Boolean, limit: Int): Flow<List<Message>> =
-        messageLocalDataSource.getMessagesByUserIdFlow(userId, gruppe, limit)
+    override fun getMessagesByChatIdFlow(chatId: String, limit: Int): Flow<List<Message>> =
+        messageLocalDataSource.getMessagesByChatIdFlow(chatId, limit)
 
-    override suspend fun getMessageCountSince(chatId: String, gruppe: Boolean, sinceMillis: Long): Int =
-        messageLocalDataSource.getMessageCountSince(chatId, gruppe, sinceMillis)
+    override suspend fun getMessageCountSince(chatId: String, sinceMillis: Long): Int =
+        messageLocalDataSource.getMessageCountSince(chatId, sinceMillis)
 
-    override suspend fun getOldestUnreadSendDate(chatId: String, gruppe: Boolean): Long? =
-        messageLocalDataSource.getOldestUnreadSendDate(chatId, gruppe)
+    override suspend fun getOldestUnreadSendDate(chatId: String): Long? =
+        messageLocalDataSource.getOldestUnreadSendDate(chatId)
 
     override suspend fun getMessageById(id: String): Message? =
         messageLocalDataSource.getMessageById(id)
@@ -111,17 +112,25 @@ class OfflineFirstMessageRepository(
     override suspend fun getMessagesByIds(ids: List<String>): List<Message> =
         messageLocalDataSource.getMessageEntitiesByIds(ids).map { it.toMessage() }
 
-    override fun getImageMessagesForChatFlow(chatId: String, gruppe: Boolean): Flow<List<Message>> =
-        messageLocalDataSource.getImageMessagesForChatFlow(chatId, gruppe)
+    override fun getImageMessagesForChatFlow(chatId: String): Flow<List<Message>> =
+        messageLocalDataSource.getImageMessagesForChatFlow(chatId)
 
-    override fun getMessagesOfTypeForChatFlow(chatId: String, gruppe: Boolean, type: MessageType): Flow<List<Message>> =
-        messageLocalDataSource.getMessagesOfTypeForChatFlow(chatId, gruppe, type)
+    override fun getMessagesOfTypeForChatFlow(chatId: String, type: MessageType): Flow<List<Message>> =
+        messageLocalDataSource.getMessagesOfTypeForChatFlow(chatId, type)
 
-    override fun getMessageCountForChatFlow(chatId: String, gruppe: Boolean): Flow<Int> =
-        messageLocalDataSource.getMessageCountForChatFlow(chatId, gruppe)
+    override fun getMessageCountForChatFlow(chatId: String): Flow<Int> =
+        messageLocalDataSource.getMessageCountForChatFlow(chatId)
 
-    override fun getLinkCandidateMessagesForChatFlow(chatId: String, gruppe: Boolean): Flow<List<Message>> =
-        messageLocalDataSource.getLinkCandidateMessagesForChatFlow(chatId, gruppe)
+    override fun getLinkCandidateMessagesForChatFlow(chatId: String): Flow<List<Message>> =
+        messageLocalDataSource.getLinkCandidateMessagesForChatFlow(chatId)
+
+    // ─── Loaded history ───────────────────────────────────────────────────────
+
+    override suspend fun loadOlderMessages(chatId: String): EmptyDataResult<DataError> =
+        chatHistoryLoader.loadOlderMessages(chatId)
+
+    override fun isChatHistoryCompleteFlow(chatId: String): Flow<Boolean> =
+        messageLocalDataSource.isHistoryCompleteFlow(chatId)
 
     // ─── Media ────────────────────────────────────────────────────────────────
 
@@ -228,11 +237,11 @@ class OfflineFirstMessageRepository(
     // ─── Cleanup ──────────────────────────────────────────────────────────────
 
     /**
-     * The purge DataSyncCoordinator.dataSync runs after its parallel jobs: the message job may have
-     * re-inserted rows of a removed group right after the group sync's own inline purge.
+     * The purge DataSyncCoordinator.dataSync runs after its jobs: a message write may have
+     * re-inserted rows of a deleted chat right after the chat sync's own delete.
      */
-    override suspend fun deleteMessagesForGroups(groupIds: List<String>) {
-        groupIds.forEach { messageLocalDataSource.deleteMessagesForGroup(it) }
+    override suspend fun deleteMessagesForChats(chatIds: List<String>) {
+        chatIds.forEach { messageLocalDataSource.deleteMessagesForChat(it) }
     }
 
     // ─── Writes ───────────────────────────────────────────────────────────────
@@ -253,7 +262,7 @@ class OfflineFirstMessageRepository(
         } else {
             val request = messageRemoteDataSource.editMessage(
                 messageId = message.id!!,
-                newContent = messageHandler.encodeOutgoing(newContent, message.receiverId, message.groupMessage)
+                newContent = messageHandler.encodeOutgoing(newContent, message.chatId)
             ).trackConnectivity()
 
             //On an error the message stays as it is: marking a sent message unsent would make the
@@ -274,7 +283,7 @@ class OfflineFirstMessageRepository(
     private suspend fun retryStuckEdit(m: Message): Boolean {
         val result = messageRemoteDataSource.editMessage(
             messageId = m.id!!,
-            newContent = messageHandler.encodeOutgoing(m.content, m.receiverId, m.groupMessage),
+            newContent = messageHandler.encodeOutgoing(m.content, m.chatId),
         ).trackConnectivity()
         if (result is DataResult.Error && result.error.isNetworkerror()) return false
 
@@ -300,7 +309,8 @@ class OfflineFirstMessageRepository(
 
     override suspend fun deleteMessage(messageId: String): EmptyDataResult<DataError> =
         messageRemoteDataSource.deleteMessage(messageId = messageId).trackConnectivity()
-            .onSuccess { messageHandler.delete(listOf(messageId)) }
+            // The answer is the tombstone: merged like every row, so the message is hidden and its media deleted
+            .onSuccess { tombstone -> applyWriteResponse(tombstone) }
             .asEmptyDataResult()
 
     override suspend fun reactToMessage(messageId: String, content: String): EmptyDataResult<DataError> =
@@ -349,15 +359,15 @@ class OfflineFirstMessageRepository(
      * defeat it. Never pass this for a brand-new message - one is minted below.
      *
      */
-    override suspend fun sendMessage(ownId: String, messageId: String?, empfaenger: String, gruppe: Boolean, content: MessageContent, answerid: String?, localpk: Long, clientMessageId: String?): EmptyDataResult<DataError> {
-        return sendMessageForResult(ownId, messageId, empfaenger, gruppe, content, answerid, localpk, clientMessageId).toSendResult()
+    override suspend fun sendMessage(ownId: String, messageId: String?, chatId: String, content: MessageContent, answerid: String?, localpk: Long, clientMessageId: String?): EmptyDataResult<DataError> {
+        return sendMessageForResult(ownId, messageId, chatId, content, answerid, localpk, clientMessageId).toSendResult()
     }
 
-    override suspend fun sendVoiceMessage(ownId: String, empfaenger: String, gruppe: Boolean, recordingPath: String, answerid: String?): EmptyDataResult<DataError> {
+    override suspend fun sendVoiceMessage(ownId: String, chatId: String, recordingPath: String, answerid: String?): EmptyDataResult<DataError> {
         // externalScope (plan R2): the file read is part of the send, so it must not die with the caller either
         return externalScope.async {
             val audio = readVoiceFile(recordingPath)
-            sendMessageForResult(ownId, null, empfaenger, gruppe, AudioContent(audio), answerid, 0L, null).toSendResult()
+            sendMessageForResult(ownId, null, chatId, AudioContent(audio), answerid, 0L, null).toSendResult()
         }.await()
     }
 
@@ -375,7 +385,7 @@ class OfflineFirstMessageRepository(
         if (this == null) DataResult.Success(Unit) else DataResult.Error(this)
 
     /** [sendMessage] that also reports the outcome: null when sent, else the server's error. */
-    private suspend fun sendMessageForResult(ownId: String, messageId: String?, empfaenger: String, gruppe: Boolean, content: MessageContent, answerid: String?, localpk: Long, clientMessageId: String?): DataError? {
+    private suspend fun sendMessageForResult(ownId: String, messageId: String?, chatId: String, content: MessageContent, answerid: String?, localpk: Long, clientMessageId: String?): DataError? {
 
         // externalScope (plan R2): started before the first suspension point, so the send
         // finishes even when the caller (e.g. a closed chat screen) is cancelled meanwhile.
@@ -404,11 +414,10 @@ class OfflineFirstMessageRepository(
                             content = "",
                             poll = content.poll.toLocalPollMessage(ownId),
                             senderId = ownId,
-                            receiverId = empfaenger,
+                            chatId = chatId,
                             sendDate = senddate.toLong(),
                             updatedAt = senddate,
                             deleted = false,
-                            groupMessage = gruppe,
                             answerId = answerid,
                             sent = false,
                             myMessage = true,
@@ -423,11 +432,10 @@ class OfflineFirstMessageRepository(
                             msgType = MessageType.TEXT,
                             content = content.message,
                             senderId = ownId,
-                            receiverId = empfaenger,
+                            chatId = chatId,
                             sendDate = senddate.toLong(),
                             updatedAt = senddate,
                             deleted = false,
-                            groupMessage = gruppe,
                             answerId = answerid,
                             sent = false,
                             myMessage = true,
@@ -444,11 +452,10 @@ class OfflineFirstMessageRepository(
                             msgType = MessageType.IMAGE,
                             content = content.text,
                             senderId = ownId,
-                            receiverId = empfaenger,
+                            chatId = chatId,
                             sendDate = senddate.toLong(),
                             updatedAt = senddate,
                             deleted = false,
-                            groupMessage = gruppe,
                             answerId = answerid,
                             sent = false,
                             myMessage = true,
@@ -465,11 +472,10 @@ class OfflineFirstMessageRepository(
                             msgType = MessageType.AUDIO,
                             //content = content.text,
                             senderId = ownId,
-                            receiverId = empfaenger,
+                            chatId = chatId,
                             sendDate = senddate.toLong(),
                             updatedAt = senddate,
                             deleted = false,
-                            groupMessage = gruppe,
                             answerId = answerid,
                             sent = false,
                             myMessage = true,
@@ -490,8 +496,7 @@ class OfflineFirstMessageRepository(
                 val serverrequest = when (content) {
                     is PollContent -> {
                         messageRemoteDataSource.sendPollMessageToServer(
-                            empfaenger = empfaenger,
-                            gruppe = gruppe,
+                            chatId = chatId,
                             content = content.poll.toPollCreateRequest(),
                             answerid = answerid,
                             clientMessageId = clientMessageIdIntern
@@ -500,9 +505,8 @@ class OfflineFirstMessageRepository(
                     is TextContent -> {
                         messageRemoteDataSource.sendTextMessageToServer(
                             messageId = messageId,
-                            empfaenger = empfaenger,
-                            gruppe = gruppe,
-                            content = messageHandler.encodeOutgoing(content.message, empfaenger, gruppe),
+                            chatId = chatId,
+                            content = messageHandler.encodeOutgoing(content.message, chatId),
                             answerid = answerid,
                             clientMessageId = clientMessageIdIntern
                         )
@@ -510,8 +514,7 @@ class OfflineFirstMessageRepository(
 
                     is ImageContent -> {
                         messageRemoteDataSource.sendImageMessageToServer(
-                            empfaenger = empfaenger,
-                            gruppe = gruppe,
+                            chatId = chatId,
                             image = content.image,
                             text = content.text,
                             answerid = answerid,
@@ -521,8 +524,7 @@ class OfflineFirstMessageRepository(
 
                     is AudioContent -> {
                         messageRemoteDataSource.sendAudioMessageToServer(
-                            empfaenger = empfaenger,
-                            gruppe = gruppe,
+                            chatId = chatId,
                             audio = content.audio,
                             answerid = answerid,
                             clientMessageId = clientMessageIdIntern
@@ -609,8 +611,7 @@ class OfflineFirstMessageRepository(
                     delay(15.milliseconds)
                 }
 
-                val chatKey = (if (queued.groupMessage) "group:" else "user:") + queued.receiverId
-                if (chatKey in skippedChats) continue
+                if (queued.chatId in skippedChats) continue
 
                 //Read again: a sync may have merged the server copy into the row meanwhile
                 val m = messageLocalDataSource.getMessageById(queued.localPK)
@@ -669,8 +670,7 @@ class OfflineFirstMessageRepository(
                 }
 
                 val error = sendMessageForResult(
-                    empfaenger = m.receiverId,
-                    gruppe = m.groupMessage,
+                    chatId = m.chatId,
                     content = content,
                     answerid = m.answerId,
                     localpk = m.localPK,
@@ -718,6 +718,10 @@ class OfflineFirstMessageRepository(
         messageSyncLock.withLock {
 
             var since = messageLocalDataSource.getMessageSyncCursor()
+            // No cursor (fresh install, login, database reset): the newest messages of every chat first
+            if (since == 0L) {
+                since = loadInitialMessages(ownId) ?: return@withLock
+            }
             var moreMessages = true
 
             while (moreMessages) {
@@ -745,6 +749,8 @@ class OfflineFirstMessageRepository(
                         val now = getCurrentTimeMillisLong()
                         results.filter { result ->
                             result.applied &&
+                                // A new message or a stored one; a change to an old message below the loaded history waits for the backfill
+                                (result.previous != null || result.message.version == result.message.createdVersion) &&
                                 !result.message.mediaExpired &&
                                 isInMediaAutoDownloadWindow(result.message.getSendDateAsLong(), now) &&
                                 result.previous?.hasMediaFile() != true
@@ -783,6 +789,23 @@ class OfflineFirstMessageRepository(
         }
     }
 
+    /**
+     * `/messages/initial`: stores the newest messages of every chat, the first cursor and every
+     * chat's history edge. No media download: it loads when a row is shown.
+     * @return the new cursor, null when the call failed (the next sync tries again)
+     */
+    private suspend fun loadInitialMessages(ownId: String): Long? =
+        when (val initial = messageRemoteDataSource.initialMessages().trackConnectivity()) {
+            is DataResult.Error -> {
+                loggingRepository.logWarning("Initial message load failed: ${initial.error}")
+                null
+            }
+            is DataResult.Success -> {
+                messageHandler.applyInitialLoad(initial.data, ownId)
+                initial.data.cursor
+            }
+        }
+
     // ─── Push apply / mark read ───────────────────────────────────────────────
 
     /**
@@ -813,16 +836,16 @@ class OfflineFirstMessageRepository(
      * @return true when the server accepted the read. False (offline, error) means nothing
      * changed anywhere and the caller is expected to try again later.
      */
-    override suspend fun setAllChatMessagesRead(chatid: String, gruppe: Boolean, timestamp: String): Boolean {
+    override suspend fun setAllChatMessagesRead(chatId: String, timestamp: String): Boolean {
 
         // externalScope (plan R2): started before the first suspension point, so the request and
         // the sync behind it finish even when the caller (e.g. a closed chat screen) is cancelled.
         return externalScope.async {
             SessionCache.requireLoggedIn() ?: return@async false
 
-            val result = messageRemoteDataSource.setMessagesRead(chatid, gruppe, timestamp.toLong()).trackConnectivity()
+            val result = messageRemoteDataSource.setMessagesRead(chatId, timestamp.toLong()).trackConnectivity()
             if (result !is DataResult.Success) {
-                loggingRepository.logWarning("Setting chat $chatid read failed: ${(result as? DataResult.Error<*>)?.error}")
+                loggingRepository.logWarning("Setting chat $chatId read failed: ${(result as? DataResult.Error<*>)?.error}")
                 return@async false
             }
 
@@ -840,8 +863,7 @@ class OfflineFirstMessageRepository(
      * the lock, or the sync that pulls the server's read receipt back in.
      */
     override fun markChatReadInBackground(
-        chatid: String,
-        gruppe: Boolean,
+        chatId: String,
         guard: MarkReadGuard,
         readNewestMessageId: () -> String?,
     ) {
@@ -854,8 +876,7 @@ class OfflineFirstMessageRepository(
                 }
 
                 val accepted = setAllChatMessagesRead(
-                    chatid = chatid,
-                    gruppe = gruppe,
+                    chatId = chatId,
                     timestamp = getCurrentTimeMillisString()
                 )
                 guard.lastMarkedReadMessageId = if (accepted) newestMessageId else null

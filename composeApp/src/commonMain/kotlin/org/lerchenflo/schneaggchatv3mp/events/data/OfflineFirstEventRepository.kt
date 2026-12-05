@@ -12,8 +12,7 @@ import org.lerchenflo.schneaggchatv3mp.app.domain.Logger
 import org.lerchenflo.schneaggchatv3mp.app.domain.asEmptyDataResult
 import org.lerchenflo.schneaggchatv3mp.app.domain.map
 import org.lerchenflo.schneaggchatv3mp.app.domain.onSuccess
-import org.lerchenflo.schneaggchatv3mp.chat.data.local.GroupLocalDataSource
-import org.lerchenflo.schneaggchatv3mp.chat.data.remote.dto.toGroup
+import org.lerchenflo.schneaggchatv3mp.chat.data.ChatResponseWriter
 import org.lerchenflo.schneaggchatv3mp.datasource.network.dto.IdTimeStamp
 import org.lerchenflo.schneaggchatv3mp.datasource.network.util.trackConnectivity
 import org.lerchenflo.schneaggchatv3mp.events.data.local.EventLocalDataSource
@@ -25,16 +24,16 @@ import org.lerchenflo.schneaggchatv3mp.events.domain.EventParticipationStatus
 import org.lerchenflo.schneaggchatv3mp.events.domain.EventRepository
 import org.lerchenflo.schneaggchatv3mp.events.domain.EventVisibility
 import org.lerchenflo.schneaggchatv3mp.events.domain.GroupDeleteDelay
-import org.lerchenflo.schneaggchatv3mp.events.domain.groupIds
+import org.lerchenflo.schneaggchatv3mp.events.domain.chatIds
 import org.lerchenflo.schneaggchatv3mp.schneaggmap.domain.LatLong
 
 /**
  * [EventRepository] on top of the local [EventLocalDataSource] and the server via [EventRemoteDataSource].
- * [joinEvent] and [detachEvent] also write the event's group through [GroupLocalDataSource].
+ * [joinEvent] and [detachEvent] also write the event's GROUP chat through [ChatResponseWriter].
  */
 class OfflineFirstEventRepository(
     private val eventLocalDataSource: EventLocalDataSource,
-    private val groupLocalDataSource: GroupLocalDataSource,
+    private val chatResponseWriter: ChatResponseWriter,
     private val eventRemoteDataSource: EventRemoteDataSource,
     private val loggingRepository: Logger,
 ) : EventRepository {
@@ -42,12 +41,12 @@ class OfflineFirstEventRepository(
     override fun getAllEventsFlow(): Flow<List<Event>> =
         eventLocalDataSource.getAllEventsFlow()
 
-    override fun getEventFlowForGroup(groupId: String): Flow<Event?> =
-        eventLocalDataSource.getEventFlowForGroup(groupId)
+    override fun getEventFlowForChat(chatId: String): Flow<Event?> =
+        eventLocalDataSource.getEventFlowForChat(chatId)
 
-    override fun getEventGroupIdsFlow(): Flow<Set<String>> =
+    override fun getEventChatIdsFlow(): Flow<Set<String>> =
         eventLocalDataSource.getAllEventsFlow()
-            .map { events -> events.groupIds() }
+            .map { events -> events.chatIds() }
             .distinctUntilChanged()
 
     // ─── Event sync ───────────────────────────────────────────────────────────
@@ -148,25 +147,24 @@ class OfflineFirstEventRepository(
                 // ACCEPTED would otherwise only land on the next full sync
                 response.event?.let { eventLocalDataSource.upsertEvent(it.toEvent()) }
 
-                groupLocalDataSource.upsertGroup(response.groupResponse.toGroup())
+                SessionCache.requireLoggedIn()?.userId?.let { ownId -> chatResponseWriter.writeAndLoad(response.chat, ownId) }
             }
-            .map { it.groupResponse.id }
+            .map { it.chat.id }
 
     /**
      * Breaks the event <-> group link. Both flags false detaches only - the event and its group
-     * both survive, and the local DB catches up via the `eventchange` WS broadcast. [groupId] only
-     * matters when [deleteGroup] is true - the local group delete here is just an optimistic fast
-     * path, the server's own group deletion + notifyGroupUpdate / group sync converge on the same
-     * result regardless.
+     * both survive, and the local DB catches up via the `eventchange` WS broadcast. [chatId] only
+     * matters when [deleteGroup] is true - the local chat delete here is just an optimistic fast
+     * path, the server's chatchange and the chat sync converge on the same result regardless.
      */
-    override suspend fun detachEvent(eventId: String, groupId: String?, deleteGroup: Boolean, deleteEvent: Boolean): EmptyDataResult<DataError> =
+    override suspend fun detachEvent(eventId: String, chatId: String?, deleteGroup: Boolean, deleteEvent: Boolean): EmptyDataResult<DataError> =
         eventRemoteDataSource.detachEvent(eventId, deleteGroup, deleteEvent).trackConnectivity()
             .onSuccess {
                 if (deleteEvent) {
                     eventLocalDataSource.deleteEvent(eventId)
                 }
-                if (deleteGroup && groupId != null) {
-                    groupLocalDataSource.deleteGroup(groupId)
+                if (deleteGroup && chatId != null) {
+                    chatResponseWriter.delete(chatId)
                 }
             }
             .asEmptyDataResult()

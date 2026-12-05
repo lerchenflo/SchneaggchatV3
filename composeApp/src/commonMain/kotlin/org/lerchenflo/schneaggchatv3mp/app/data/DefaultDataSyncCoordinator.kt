@@ -24,7 +24,7 @@ import org.lerchenflo.schneaggchatv3mp.app.domain.DataSyncJobType.MESSAGES
 import org.lerchenflo.schneaggchatv3mp.app.domain.DataSyncJobType.USERS
 import org.lerchenflo.schneaggchatv3mp.app.domain.DataSyncState
 import org.lerchenflo.schneaggchatv3mp.app.domain.Logger
-import org.lerchenflo.schneaggchatv3mp.chat.domain.GroupRepository
+import org.lerchenflo.schneaggchatv3mp.chat.domain.ChatRepository
 import org.lerchenflo.schneaggchatv3mp.chat.domain.MessageRepository
 import org.lerchenflo.schneaggchatv3mp.chat.domain.UserIdentityRepository
 import org.lerchenflo.schneaggchatv3mp.chat.domain.UserRepository
@@ -44,7 +44,7 @@ import org.lerchenflo.schneaggchatv3mp.schneaggmap.domain.MapRepository
  */
 class DefaultDataSyncCoordinator(
     private val userRepository: UserRepository,
-    private val groupRepository: GroupRepository,
+    private val chatRepository: ChatRepository,
     private val messageRepository: MessageRepository,
     private val mapRepository: MapRepository,
     private val eventRepository: EventRepository,
@@ -106,10 +106,10 @@ class DefaultDataSyncCoordinator(
 
                 try {
                     coroutineScope {
-                        // Groups deleted this sync - purged again after awaitAll below, since the
-                        // parallel messageJob could re-insert rows right after groupIdSync's own
-                        // inline purge (GroupLocalDataSource.deleteGroup) ran.
-                        val removedGroupIds = mutableListOf<String>()
+                        // Chats deleted this sync - purged again after awaitAll below, since a
+                        // message write could re-insert rows right after the chat sync's own
+                        // delete (ChatResponseWriter.delete) ran.
+                        val removedChatIds = mutableListOf<String>()
 
                         // Launch all sync operations concurrently
                         val userJob = async {
@@ -137,7 +137,33 @@ class DefaultDataSyncCoordinator(
                             }
                         }
 
+                        // First: the message job needs every chat (initial load edges, unknown-chat rule)
+                        val chatJob = async {
+                            try {
+                                updateSyncJob(
+                                    type = GROUPS,
+                                    status = DataSyncJobStatus.RUNNING,
+                                    error = null
+                                )
+                                removedChatIds += chatRepository.syncChats()
+                                updateSyncJob(
+                                    type = GROUPS,
+                                    status = DataSyncJobStatus.SUCCESS,
+                                    error = null
+                                )
+                                                            } catch (e: Exception) {
+                                ensureActive()
+                                updateSyncJob(
+                                    type = GROUPS,
+                                    status = DataSyncJobStatus.FAILED,
+                                    error = e.message
+                                )
+                                loggingRepository.logWarning("Chat sync failed: ${e.message}")
+                            }
+                        }
+
                         val messageJob = async {
+                            chatJob.join()
                             try {
                                 updateSyncJob(
                                     type = MESSAGES,
@@ -161,31 +187,6 @@ class DefaultDataSyncCoordinator(
                                     error = e.message
                                 )
                                 loggingRepository.logWarning("Message sync failed: ${e.message}")
-                            }
-                        }
-
-                        val groupJob = async {
-                            try {
-                                updateSyncJob(
-                                    type = GROUPS,
-                                    status = DataSyncJobStatus.RUNNING,
-                                    error = null
-                                )
-                                removedGroupIds += groupRepository.syncGroups()
-                                updateSyncJob(
-                                    type = GROUPS,
-                                    status = DataSyncJobStatus.SUCCESS,
-                                    error = null
-                                )
-                                //println("Group sync completed successfully")
-                            } catch (e: Exception) {
-                                ensureActive()
-                                updateSyncJob(
-                                    type = GROUPS,
-                                    status = DataSyncJobStatus.FAILED,
-                                    error = e.message
-                                )
-                                loggingRepository.logWarning("Group sync failed: ${e.message}")
                             }
                         }
 
@@ -250,13 +251,12 @@ class DefaultDataSyncCoordinator(
                         }
 
                         // Wait for all to complete (errors are already handled)
-                        awaitAll(userJob, messageJob, groupJob, mapJob, eventJob, groupExtensionJob, feedbackJob, tagCatalogJob)
+                        awaitAll(userJob, messageJob, chatJob, mapJob, eventJob, groupExtensionJob, feedbackJob, tagCatalogJob)
 
-                        // The message job runs in parallel and may have re-inserted rows just
-                        // after groupIdSync's inline purge ran, so repeat it once everything
-                        // has settled.
-                        messageRepository.deleteMessagesForGroups(removedGroupIds)
-                        groupExtensionRepository.deleteExtensionsForGroups(removedGroupIds)
+                        // A message write may have re-inserted rows just after the chat sync's
+                        // own delete ran, so repeat it once everything has settled.
+                        messageRepository.deleteMessagesForChats(removedChatIds)
+                        groupExtensionRepository.deleteExtensionsForGroups(removedChatIds)
 
                         try {
                             updateSyncJob(
@@ -312,8 +312,8 @@ class DefaultDataSyncCoordinator(
         // Check user profile pics (UserRepository), in parallel with the parts below
         launch { userRepository.fetchMissingProfilePictures() }
 
-        // Check group profile pics (GroupRepository), in parallel with the parts below
-        launch { groupRepository.fetchMissingGroupPictures() }
+        // Check group chat pictures (ChatRepository), in parallel with the parts below
+        launch { chatRepository.fetchMissingChatPictures() }
 
         // Check image and audio messages (MessageRepository), in parallel with the parts above
         launch { messageRepository.fetchMissingMessageMedia() }

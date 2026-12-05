@@ -16,13 +16,13 @@ interface MessageContentCodec {
     /** Text of a pushed message. Null when it cannot be read yet; the sync brings the message then. */
     suspend fun decodePush(push: DecodedNotification.Message): String?
 
-    /** What is sent to the server as `content` for [text]. Called by send, edit and the stuck-edit retry. */
-    suspend fun encode(text: String, receiverId: String, isGroup: Boolean): String
+    /** What is sent to the server as `content` for [text] in [chatId]. Called by send, edit and the stuck-edit retry. */
+    suspend fun encode(text: String, chatId: String): String
 }
 
 /** Plain text in, plain text out. */
 class PlainMessageContentCodec : MessageContentCodec {
     override suspend fun decode(response: MessageResponse, stored: Message?): String = response.content
     override suspend fun decodePush(push: DecodedNotification.Message): String? = push.content.ifBlank { null }
-    override suspend fun encode(text: String, receiverId: String, isGroup: Boolean): String = text
+    override suspend fun encode(text: String, chatId: String): String = text
 }

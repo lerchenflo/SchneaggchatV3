@@ -1,5 +1,6 @@
 package org.lerchenflo.schneaggchatv3mp.chat.data.local
 
+import org.lerchenflo.schneaggchatv3mp.chat.data.local.entity.ChatListRow
 import kotlinx.coroutines.flow.Flow
 import org.lerchenflo.schneaggchatv3mp.chat.domain.Chat
 import org.lerchenflo.schneaggchatv3mp.chat.domain.ChatMember
@@ -39,6 +40,9 @@ interface ChatLocalDataSource {
 
     /** The DIRECT chat with this partner, null when there is none. */
     suspend fun getDirectChatIdForUser(userId: String): String?
+
+    /** Every chat selector row in one query (see ChatDao.getChatListRowsFlow); [ownId] finds the mentions. */
+    fun getChatListRowsFlow(ownId: String): Flow<List<ChatListRow>>
 
     /** The ids of [chatIds] that are not stored (an incoming message of such a chat needs a chat sync first). */
     suspend fun getUnknownChatIds(chatIds: Collection<String>): Set<String>

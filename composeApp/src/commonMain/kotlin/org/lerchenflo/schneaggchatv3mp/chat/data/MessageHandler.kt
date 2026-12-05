@@ -1,16 +1,25 @@
 package org.lerchenflo.schneaggchatv3mp.chat.data
 
+import io.github.lerchenflo.voicemessages.VoiceMessageFiles
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import org.lerchenflo.schneaggchatv3mp.PICTURE_FILE_NAME
+import org.lerchenflo.schneaggchatv3mp.VOICEMSG_FILE_NAME
+import org.lerchenflo.schneaggchatv3mp.chat.data.local.ChatLocalDataSource
 import org.lerchenflo.schneaggchatv3mp.chat.data.local.MessageLocalDataSource
+import org.lerchenflo.schneaggchatv3mp.chat.data.local.entity.ChatHistoryEdgeEntity
 import org.lerchenflo.schneaggchatv3mp.chat.data.local.entity.toMessage
+import org.lerchenflo.schneaggchatv3mp.chat.data.remote.dto.InitialMessagesResponse
 import org.lerchenflo.schneaggchatv3mp.chat.data.remote.dto.MessageSyncResponse
 import org.lerchenflo.schneaggchatv3mp.chat.data.remote.dto.toDomainMessage
+import org.lerchenflo.schneaggchatv3mp.chat.domain.ChatRepository
+import org.lerchenflo.schneaggchatv3mp.chat.domain.MembershipState
 import org.lerchenflo.schneaggchatv3mp.chat.domain.Message
 import org.lerchenflo.schneaggchatv3mp.chat.domain.MessageType
 import org.lerchenflo.schneaggchatv3mp.chat.domain.Reaction
 import org.lerchenflo.schneaggchatv3mp.datasource.network.dto.MessageResponse
 import org.lerchenflo.schneaggchatv3mp.utilities.format.getCurrentTimeMillisLong
+import org.lerchenflo.schneaggchatv3mp.utilities.media.PictureManager
 import org.lerchenflo.schneaggchatv3mp.utilities.notifications.DecodedNotification
 
 /**
@@ -27,6 +36,9 @@ data class InboundResult(val message: Message, val previous: Message?, val appli
  */
 data class PushResult(val alreadyStored: Boolean, val text: String?)
 
+/** Messages per chat in `/messages/initial` (server value); fewer for a chat = its whole history. */
+private const val INITIAL_MESSAGES_PER_CHAT = 100
+
 /**
  * The one door for message data in both directions: every server message or push is stored here,
  * and every outgoing text is encoded here. The only caller of [MessageContentCodec].
@@ -36,49 +48,118 @@ data class PushResult(val alreadyStored: Boolean, val text: String?)
  * row with [toDomainMessage], the real `version` and the text from [codec]. Lookup and write run
  * under one lock, so sync pages, socket frames and HTTP answers never interleave between them.
  * Rows that never came from the server (pending send, push row) have version 0 and always lose.
+ * A deleted message is a tombstone row (stored hidden, its media file deleted), so an older copy
+ * can never bring it back.
+ *
+ * Rows of a chat this device does not know trigger one `/chats/sync` first (outside the lock: the
+ * chat sync writes history edges through this handler); rows of a chat still unknown are dropped,
+ * the chat's backfill brings them once it appears. History edges (plans/E2E_ROADMAP_PLAN.md
+ * section 2.3) are written under the same lock, so no sync page lands between reading the cursor
+ * and setting an edge.
+ *
+ * @param chatRepository lazy: the chat sync itself writes through this handler
  */
 class MessageHandler(
     private val messageLocalDataSource: MessageLocalDataSource,
+    private val chatLocalDataSource: ChatLocalDataSource,
     private val codec: MessageContentCodec,
+    private val pictureManager: PictureManager,
+    private val voiceFiles: VoiceMessageFiles,
+    private val chatRepository: Lazy<ChatRepository>,
 ) {
     private val writeLock = Mutex()
 
     /** The text that leaves the client in a send, an edit or a stuck-edit retry. */
-    suspend fun encodeOutgoing(text: String, receiverId: String, isGroup: Boolean): String =
-        codec.encode(text, receiverId, isGroup)
+    suspend fun encodeOutgoing(text: String, chatId: String): String =
+        codec.encode(text, chatId)
+
+    // ─── Server rows ──────────────────────────────────────────────────────────
 
     /**
-     * One page of `/messages/sync`: deletions, updates and the new cursor in one transaction.
+     * One page of `/messages/sync`: the rows and the new cursor in one transaction.
      * The rows are looked up in two batch queries, so `previous` carries no readers here.
      */
-    suspend fun applySyncPage(page: MessageSyncResponse, ownId: String): List<InboundResult> = writeLock.withLock {
-        val updates = page.updatedMessages.sortedBy { it.version }
-        val storedById = messageLocalDataSource
-            .getMessageEntitiesByIds(updates.map { it.messageId })
-            .associateBy { it.id }
-        // An own message can arrive here before the send's own answer: merge onto the pending row
-        val storedByClientMessageId = messageLocalDataSource
-            .getMessageEntitiesByClientMessageIds(
-                updates.filter { storedById[it.messageId] == null }.mapNotNull { it.clientMessageId }
-            )
-            .associateBy { it.clientMessageId }
-
-        val results = updates.map { response ->
-            val stored = storedById[response.messageId]
-                ?: response.clientMessageId?.let { storedByClientMessageId[it] }
-            merge(response, stored?.toMessage(), ownId)
+    suspend fun applySyncPage(page: MessageSyncResponse, ownId: String): List<InboundResult> {
+        val known = knownChatIds(page.updatedMessages.map { it.chatId })
+        return writeLock.withLock {
+            val results = mergeAll(page.updatedMessages.filter { it.chatId in known }, ownId)
+            val applied = results.filter { it.applied }.map { it.message }
+            messageLocalDataSource.applySyncPage(applied, newCursor = page.newVersion)
+            deleteMediaOfTombstones(applied)
+            results
         }
-        messageLocalDataSource.applySyncPage(
-            deletedIds = page.deletedMessages,
-            messages = results.filter { it.applied }.map { it.message },
-            newCursor = page.newVersion,
-        )
-        results
     }
 
-    /** A message that arrived on the socket. */
-    suspend fun applySocket(response: MessageResponse, ownId: String): InboundResult = writeLock.withLock {
-        merge(response, findStored(response), ownId).also { store(it) }
+    /**
+     * `/messages/initial` (empty database): the rows, the first cursor and the history edge of
+     * every ACTIVE chat in one transaction. A chat with fewer rows than the server sends per chat
+     * has its whole history here.
+     */
+    suspend fun applyInitialLoad(response: InitialMessagesResponse, ownId: String) {
+        val known = knownChatIds(response.messages.map { it.chatId })
+        writeLock.withLock {
+            val rows = response.messages.filter { it.chatId in known }
+            val applied = mergeAll(rows, ownId).filter { it.applied }.map { it.message }
+            val rowsByChat = rows.groupBy { it.chatId }
+            val edges = chatLocalDataSource.getAllChats()
+                .filter { it.membershipState == MembershipState.ACTIVE }
+                .map { chat ->
+                    val chatRows = rowsByChat[chat.id].orEmpty()
+                    ChatHistoryEdgeEntity(
+                        chatId = chat.id,
+                        edge = chatRows.minOfOrNull { it.createdVersion } ?: 0L,
+                        complete = chatRows.size < INITIAL_MESSAGES_PER_CHAT,
+                    )
+                }
+            messageLocalDataSource.applyInitialLoad(applied, cursor = response.cursor, edges = edges)
+        }
+    }
+
+    /**
+     * One backfill page of [chatId] (`GET /chats/{id}/messages`), requested below [expectedEdge]
+     * with [limit]. Written only if the stored edge is still [expectedEdge] (else a rejoin or delete
+     * happened while it loaded).
+     * @return true when the page was written
+     */
+    suspend fun applyHistoryPage(
+        chatId: String,
+        expectedEdge: Long,
+        page: List<MessageResponse>,
+        limit: Int,
+        ownId: String,
+    ): Boolean = writeLock.withLock {
+        val rows = page.filter { it.chatId == chatId }
+        val applied = mergeAll(rows, ownId).filter { it.applied }.map { it.message }
+        val written = messageLocalDataSource.applyHistoryPage(
+            chatId = chatId,
+            expectedEdge = expectedEdge,
+            messages = applied,
+            newEdge = rows.minOfOrNull { it.createdVersion } ?: expectedEdge,
+            complete = page.size < limit,
+        )
+        if (written) deleteMediaOfTombstones(applied)
+        written
+    }
+
+    /**
+     * A message that arrived on the socket.
+     * @return null when its chat is unknown even after a chat sync (the row is dropped)
+     */
+    suspend fun applySocket(response: MessageResponse, ownId: String): InboundResult? {
+        if (response.chatId !in knownChatIds(listOf(response.chatId))) return null
+        return writeLock.withLock {
+            merge(response, findStored(response), ownId).also { store(it) }
+        }
+    }
+
+    /** Many rows from the socket at once (`messageschange`: read receipts, tombstones). */
+    suspend fun applySocketBatch(responses: List<MessageResponse>, ownId: String) {
+        val known = knownChatIds(responses.map { it.chatId })
+        writeLock.withLock {
+            val applied = mergeAll(responses.filter { it.chatId in known }, ownId).filter { it.applied }.map { it.message }
+            messageLocalDataSource.upsertMessages(applied)
+            deleteMediaOfTombstones(applied)
+        }
     }
 
     /**
@@ -97,8 +178,9 @@ class MessageHandler(
     }
 
     /**
-     * The server's answer to an edit, a reaction or a poll change. Never creates a row: a message
-     * deleted in the meantime must not come back through the answer to an own change.
+     * The server's answer to an edit, a delete (the tombstone), a reaction or a poll change. Never
+     * creates a row: a message deleted in the meantime must not come back through the answer to an
+     * own change.
      */
     suspend fun applyWriteResponse(response: MessageResponse, ownId: String): InboundResult = writeLock.withLock {
         val stored = findStored(response)
@@ -106,14 +188,38 @@ class MessageHandler(
         merge(response, stored, ownId).also { store(it) }
     }
 
-    suspend fun delete(messageIds: List<String>) = writeLock.withLock {
-        messageLocalDataSource.deleteMessages(messageIds)
+    // ─── History edges ────────────────────────────────────────────────────────
+
+    /**
+     * A chat that appears while a cursor exists (new or joined): its history starts above the
+     * cursor, everything newer comes from the sync.
+     * @return true when its first backfill page should load now; false before the initial load
+     * (that one sets every edge)
+     */
+    suspend fun startChatHistory(chatId: String): Boolean = writeLock.withLock {
+        val cursor = messageLocalDataSource.getMessageSyncCursor()
+        if (cursor == 0L) return@withLock false
+        messageLocalDataSource.startChatHistory(chatId, edge = cursor + 1)
+        true
     }
+
+    /**
+     * A rejoin: the chat starts fresh like a new one. Its server rows are deleted, pending sends stay.
+     * @return true when its first backfill page should load now
+     */
+    suspend fun restartChatHistory(chatId: String): Boolean = writeLock.withLock {
+        val cursor = messageLocalDataSource.getMessageSyncCursor()
+        messageLocalDataSource.restartChatHistory(chatId, edge = cursor + 1)
+        cursor != 0L
+    }
+
+    // ─── Push ─────────────────────────────────────────────────────────────────
 
     /**
      * Stores a provisional row for a pushed TEXT message, or applies a pushed reaction to a stored
      * message. Never overwrites a stored row; the next sync replaces the provisional row with the
-     * real one (readers, reactions, version).
+     * real one (readers, reactions, version). A push of a chat this device does not know yet stores
+     * nothing (no chat sync here, the banner must not wait); the text is still decoded for it.
      */
     suspend fun applyPush(push: DecodedNotification.Message): PushResult = writeLock.withLock {
         val stored = messageLocalDataSource.getMessageById(push.msgId)
@@ -126,7 +232,8 @@ class MessageHandler(
         // Only TEXT pushes carry enough for a useful row - IMAGE/AUDIO/POLL wait for the sync and
         // the media fetch instead of flashing an empty bubble.
         val text = if (push.messageType == MessageType.TEXT) codec.decodePush(push) else null
-        if (text != null) messageLocalDataSource.upsertMessage(provisionalMessage(push, text))
+        val chatKnown = chatLocalDataSource.getChatById(push.chatId) != null
+        if (text != null && chatKnown) messageLocalDataSource.upsertMessage(provisionalMessage(push, text))
         PushResult(alreadyStored = false, text = text)
     }
 
@@ -137,9 +244,7 @@ class MessageHandler(
             msgType = MessageType.TEXT,
             content = text,
             senderId = push.senderId,
-            // A group chat is identified by groupId, not the push's receiverId (the recipient user)
-            receiverId = if (push.groupMessage) push.groupId else push.receiverId,
-            groupMessage = push.groupMessage,
+            chatId = push.chatId,
             answerId = push.answerId.ifBlank { null },
             sendDate = sendDate,
             changeDate = sendDate,
@@ -164,6 +269,36 @@ class MessageHandler(
         )
     }
 
+    // ─── Merge ────────────────────────────────────────────────────────────────
+
+    /** The ids among [chatIds] this device knows; unknown ones trigger one `/chats/sync` first. Never under [writeLock]. */
+    private suspend fun knownChatIds(chatIds: Collection<String>): Set<String> {
+        val ids = chatIds.toSet()
+        if (chatLocalDataSource.getUnknownChatIds(ids).isEmpty()) return ids
+        chatRepository.value.syncChats()
+        return ids - chatLocalDataSource.getUnknownChatIds(ids)
+    }
+
+    /** [merge] for many rows, oldest version first, with two batch lookups. */
+    private suspend fun mergeAll(responses: List<MessageResponse>, ownId: String): List<InboundResult> {
+        val updates = responses.sortedBy { it.version }
+        val storedById = messageLocalDataSource
+            .getMessageEntitiesByIds(updates.map { it.messageId })
+            .associateBy { it.id }
+        // An own message can arrive here before the send's own answer: merge onto the pending row
+        val storedByClientMessageId = messageLocalDataSource
+            .getMessageEntitiesByClientMessageIds(
+                updates.filter { storedById[it.messageId] == null }.mapNotNull { it.clientMessageId }
+            )
+            .associateBy { it.clientMessageId }
+
+        return updates.map { response ->
+            val stored = storedById[response.messageId]
+                ?: response.clientMessageId?.let { storedByClientMessageId[it] }
+            merge(response, stored?.toMessage(), ownId)
+        }
+    }
+
     private suspend fun findStored(response: MessageResponse): Message? =
         messageLocalDataSource.getMessageById(response.messageId)
             ?: response.clientMessageId?.let { messageLocalDataSource.getMessageByClientMessageId(it) }
@@ -176,18 +311,33 @@ class MessageHandler(
         return InboundResult(build(response, stored, ownId), previous = stored, applied = true)
     }
 
+    /** A tombstone keeps no text and no media path. */
     private suspend fun build(response: MessageResponse, stored: Message?, ownId: String): Message =
         response.toDomainMessage(
             ownId = ownId,
             existingLocalPK = stored?.localPK ?: 0L,
-            existingPictureUrl = stored?.pictureUrl,
-            existingAudioPath = stored?.audioPath,
+            existingPictureUrl = stored?.pictureUrl.takeUnless { response.deleted },
+            existingAudioPath = stored?.audioPath.takeUnless { response.deleted },
             existingClientMessageId = stored?.clientMessageId,
             version = response.version,
-            content = codec.decode(response, stored),
+            content = if (response.deleted) "" else codec.decode(response, stored),
         )
 
     private suspend fun store(result: InboundResult) {
-        if (result.applied) messageLocalDataSource.upsertMessage(result.message)
+        if (!result.applied) return
+        messageLocalDataSource.upsertMessage(result.message)
+        deleteMediaOfTombstones(listOf(result.message))
+    }
+
+    /** The picture / voice file of a deleted message leaves the device with it. */
+    private suspend fun deleteMediaOfTombstones(messages: List<Message>) {
+        messages.filter { it.deleted }.forEach { message ->
+            val id = message.id ?: return@forEach
+            when (message.msgType) {
+                MessageType.IMAGE -> pictureManager.deletePicture(id + PICTURE_FILE_NAME)
+                MessageType.AUDIO -> voiceFiles.delete(id + VOICEMSG_FILE_NAME)
+                else -> Unit
+            }
+        }
     }
 }
