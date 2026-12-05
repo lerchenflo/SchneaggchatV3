@@ -830,8 +830,9 @@ class OfflineFirstMessageRepository(
      * re-fetched the message before the server had processed the read, resetting `readByMe` to
      * false again.
      *
-     * The pull is not optional: the server deliberately excludes the acting user from its own
-     * MessageChange socket fan-out, so this device never hears about its own read receipt.
+     * The server also sends `messageschange` to the reader's own devices (stage 2b), so the
+     * socket would bring the read too; the pull right here makes it independent of the socket
+     * (offline socket, background).
      *
      * @return true when the server accepted the read. False (offline, error) means nothing
      * changed anywhere and the caller is expected to try again later.

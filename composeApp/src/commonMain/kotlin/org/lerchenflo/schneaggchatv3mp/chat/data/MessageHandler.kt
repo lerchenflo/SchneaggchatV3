@@ -93,7 +93,10 @@ class MessageHandler(
     /**
      * `/messages/initial` (empty database): the rows, the first cursor and the history edge of
      * every ACTIVE chat in one transaction. A chat with fewer rows than the server sends per chat
-     * has its whole history here.
+     * has its whole history here. A chat without rows starts above the cursor like a chat that
+     * appears later ([startChatHistory]): it may have been written between the server building
+     * the answer and this call (chat sync, `chatchange`), or joined after the server read the
+     * cursor, so its older messages still come from the backfill (an empty page marks it complete).
      */
     suspend fun applyInitialLoad(response: InitialMessagesResponse, ownId: String) {
         val known = knownChatIds(response.messages.map { it.chatId })
@@ -105,11 +108,15 @@ class MessageHandler(
                 .filter { it.membershipState == MembershipState.ACTIVE }
                 .map { chat ->
                     val chatRows = rowsByChat[chat.id].orEmpty()
-                    ChatHistoryEdgeEntity(
-                        chatId = chat.id,
-                        edge = chatRows.minOfOrNull { it.createdVersion } ?: 0L,
-                        complete = chatRows.size < INITIAL_MESSAGES_PER_CHAT,
-                    )
+                    if (chatRows.isEmpty()) {
+                        ChatHistoryEdgeEntity(chatId = chat.id, edge = response.cursor + 1, complete = false)
+                    } else {
+                        ChatHistoryEdgeEntity(
+                            chatId = chat.id,
+                            edge = chatRows.minOf { it.createdVersion },
+                            complete = chatRows.size < INITIAL_MESSAGES_PER_CHAT,
+                        )
+                    }
                 }
             messageLocalDataSource.applyInitialLoad(applied, cursor = response.cursor, edges = edges)
         }
