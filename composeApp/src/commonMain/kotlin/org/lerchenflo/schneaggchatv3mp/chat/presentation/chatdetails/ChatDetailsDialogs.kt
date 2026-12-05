@@ -23,6 +23,7 @@ import schneaggchatv3mp.composeapp.generated.resources.confirm_leave_group
 import schneaggchatv3mp.composeapp.generated.resources.confirm_leave_group_event
 import schneaggchatv3mp.composeapp.generated.resources.confirm_leave_group_own_event
 import schneaggchatv3mp.composeapp.generated.resources.confirm_remove_friend
+import schneaggchatv3mp.composeapp.generated.resources.delete_left_chat_confirm
 import schneaggchatv3mp.composeapp.generated.resources.enter_nickname
 import schneaggchatv3mp.composeapp.generated.resources.group_timer_picker_info
 import schneaggchatv3mp.composeapp.generated.resources.group_timer_picker_title
@@ -142,6 +143,12 @@ fun ChatDetailsDialogs(
         ChatDetailsDialog.DeleteGroup -> ConfirmationDialog(
             message = stringResource(Res.string.confirm_delete_group),
             onConfirm = { onAction(ChatDetailsAction.OnDeleteGroupConfirm) },
+            onDismiss = dismiss
+        )
+
+        ChatDetailsDialog.DeleteLeftChat -> ConfirmationDialog(
+            message = stringResource(Res.string.delete_left_chat_confirm),
+            onConfirm = { onAction(ChatDetailsAction.OnDeleteLeftChatConfirm) },
             onDismiss = dismiss
         )
 

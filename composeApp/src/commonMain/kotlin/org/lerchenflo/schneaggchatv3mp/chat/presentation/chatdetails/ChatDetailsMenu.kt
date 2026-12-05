@@ -3,6 +3,7 @@ package org.lerchenflo.schneaggchatv3mp.chat.presentation.chatdetails
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.material.icons.filled.Alarm
+import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.DeleteForever
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.EventBusy
@@ -20,6 +21,7 @@ import schneaggchatv3mp.composeapp.generated.resources.change_nickname
 import schneaggchatv3mp.composeapp.generated.resources.delete_event
 import schneaggchatv3mp.composeapp.generated.resources.delete_group
 import schneaggchatv3mp.composeapp.generated.resources.delete_group_timer
+import schneaggchatv3mp.composeapp.generated.resources.delete_left_chat
 import schneaggchatv3mp.composeapp.generated.resources.group_settings_title
 import schneaggchatv3mp.composeapp.generated.resources.leave_group
 import schneaggchatv3mp.composeapp.generated.resources.remove_friend
@@ -30,12 +32,23 @@ import schneaggchatv3mp.composeapp.generated.resources.wake_button
 @Composable
 fun chatDetailsMenuItems(
     isGroupChat: Boolean,
+    /** A group the own user left: only "Delete chat" (from this device). */
+    isLeft: Boolean,
     iAmAdmin: Boolean,
     hasGroupTimer: Boolean,
     /** The group belongs to an event the user created. */
     isEventCreator: Boolean,
     onAction: (ChatDetailsAction) -> Unit,
-): List<TitleMenuItem> = if (isGroupChat) {
+): List<TitleMenuItem> = if (isGroupChat && isLeft) {
+    listOf(
+        TitleMenuItem(
+            text = stringResource(Res.string.delete_left_chat),
+            icon = Icons.Default.Delete,
+            onClick = { onAction(ChatDetailsAction.OnDeleteLeftChatClick) },
+            isDestructive = true
+        )
+    )
+} else if (isGroupChat) {
     groupMenuItems(
         iAmAdmin = iAmAdmin,
         hasGroupTimer = hasGroupTimer,

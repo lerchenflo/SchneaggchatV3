@@ -150,6 +150,7 @@ class ChatDetailsViewModel(
             ChatDetailsAction.OnWakeClick -> openDialog(ChatDetailsDialog.WakeReason)
             ChatDetailsAction.OnLeaveGroupClick -> openDialog(ChatDetailsDialog.LeaveGroup)
             ChatDetailsAction.OnDeleteGroupClick -> openDialog(ChatDetailsDialog.DeleteGroup)
+            ChatDetailsAction.OnDeleteLeftChatClick -> openDialog(ChatDetailsDialog.DeleteLeftChat)
             ChatDetailsAction.OnDeleteEventClick -> openDialog(ChatDetailsDialog.DeleteEvent)
             ChatDetailsAction.OnRemoveFriendClick -> openDialog(ChatDetailsDialog.RemoveFriend)
 
@@ -225,6 +226,7 @@ class ChatDetailsViewModel(
             }
             ChatDetailsAction.OnLeaveGroupConfirm -> leaveGroup()
             ChatDetailsAction.OnDeleteGroupConfirm -> deleteGroup()
+            ChatDetailsAction.OnDeleteLeftChatConfirm -> deleteLeftChat()
             is ChatDetailsAction.OnDeleteEventConfirm -> detachConnectedEvent(action.deleteGroup, action.deleteEvent)
             ChatDetailsAction.OnRemoveFriendConfirm -> removeFriend()
         }
@@ -481,6 +483,15 @@ class ChatDetailsViewModel(
         closeDialog()
         applicationScope.launchOnMain {
             if (chatRepository.deleteGroup(chatId).reportErrorTo(errorChannel).isSuccess) goToChatList()
+        }
+    }
+
+    /** Only on this device: the group is gone from the list, the other members keep it. */
+    private fun deleteLeftChat() {
+        closeDialog()
+        applicationScope.launchOnMain {
+            chatRepository.deleteLeftChat(chatId)
+            goToChatList()
         }
     }
 

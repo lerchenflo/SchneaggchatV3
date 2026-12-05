@@ -6,6 +6,7 @@ import org.lerchenflo.schneaggchatv3mp.chat.domain.ChatListItem
 import org.lerchenflo.schneaggchatv3mp.chat.domain.Chat
 import org.lerchenflo.schneaggchatv3mp.chat.domain.ChatMember
 import org.lerchenflo.schneaggchatv3mp.chat.domain.ChatType
+import org.lerchenflo.schneaggchatv3mp.chat.domain.MembershipState
 import org.lerchenflo.schneaggchatv3mp.chat.domain.User
 import org.lerchenflo.schneaggchatv3mp.chat.domain.UserIdentity
 import org.lerchenflo.schneaggchatv3mp.chat.domain.canAddMembers
@@ -72,6 +73,7 @@ sealed interface ChatDetailsDialog {
     data class AddExtension(val type: GroupExtensionType) : ChatDetailsDialog
     data object LeaveGroup : ChatDetailsDialog
     data object DeleteGroup : ChatDetailsDialog
+    data object DeleteLeftChat : ChatDetailsDialog
     data object DeleteEvent : ChatDetailsDialog
     data object RemoveFriend : ChatDetailsDialog
     data object AllTags : ChatDetailsDialog
@@ -106,12 +108,15 @@ data class ChatDetailsState(
     val groupDetails: ChatDetailsChat.GroupDetails? get() = chat as? ChatDetailsChat.GroupDetails
     val userDetails: ChatDetailsChat.UserDetails? get() = chat as? ChatDetailsChat.UserDetails
 
+    /** A group the own user left or was removed from: read-only, only "Delete chat" (plan 2c.2). */
+    val isLeft: Boolean get() = groupDetails?.group?.membershipState == MembershipState.LEFT
+
     val iAmAdmin: Boolean
-        get() = groupDetails?.members.orEmpty().any { it.groupMember.userId == ownId && it.groupMember.admin }
+        get() = !isLeft && groupDetails?.members.orEmpty().any { it.groupMember.userId == ownId && it.groupMember.admin }
 
     val groupExpiresAt: Long? get() = groupDetails?.group?.expiresAt
 
-    val canAddMembers: Boolean get() = ownId != null && groupDetails?.group?.canAddMembers(ownId) == true
+    val canAddMembers: Boolean get() = !isLeft && ownId != null && groupDetails?.group?.canAddMembers(ownId) == true
 
     /** A non-admin's add in an event group only invites the friend to the event; they join the group on accept. */
     val addInvitesToEvent: Boolean get() = !iAmAdmin && connectedEvent != null
@@ -140,6 +145,7 @@ sealed interface ChatDetailsAction {
     data object OnWakeClick : ChatDetailsAction
     data object OnLeaveGroupClick : ChatDetailsAction
     data object OnDeleteGroupClick : ChatDetailsAction
+    data object OnDeleteLeftChatClick : ChatDetailsAction
     data object OnDeleteEventClick : ChatDetailsAction
     data object OnRemoveFriendClick : ChatDetailsAction
 
@@ -177,6 +183,7 @@ sealed interface ChatDetailsAction {
     data object OnRemoveGroupTimerConfirm : ChatDetailsAction
     data object OnLeaveGroupConfirm : ChatDetailsAction
     data object OnDeleteGroupConfirm : ChatDetailsAction
+    data object OnDeleteLeftChatConfirm : ChatDetailsAction
     data class OnDeleteEventConfirm(val deleteGroup: Boolean, val deleteEvent: Boolean) : ChatDetailsAction
     data object OnRemoveFriendConfirm : ChatDetailsAction
 }

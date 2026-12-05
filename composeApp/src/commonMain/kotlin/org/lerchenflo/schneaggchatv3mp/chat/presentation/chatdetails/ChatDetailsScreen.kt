@@ -82,6 +82,7 @@ fun ChatDetailsScreen(
             },
             menuItems = chatDetailsMenuItems(
                 isGroupChat = state.isGroupChat,
+                isLeft = state.isLeft,
                 iAmAdmin = state.iAmAdmin,
                 hasGroupTimer = state.groupExpiresAt != null,
                 isEventCreator = state.isEventCreator,
@@ -103,7 +104,7 @@ fun ChatDetailsScreen(
         Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
             ChatDetailsHeader(
                 profilePictureUrl = state.chat.profilePictureUrl,
-                showEditPictureBadge = state.isGroupChat,
+                showEditPictureBadge = state.isGroupChat && !state.isLeft,
                 onEditPictureClick = { onAction(ChatDetailsAction.OnEditPictureClick) },
             )
 
