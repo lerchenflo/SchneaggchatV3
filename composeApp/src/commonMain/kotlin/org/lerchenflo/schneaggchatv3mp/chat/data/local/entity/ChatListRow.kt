@@ -2,6 +2,7 @@ package org.lerchenflo.schneaggchatv3mp.chat.data.local.entity
 
 import org.lerchenflo.schneaggchatv3mp.chat.domain.ChatListItem
 import org.lerchenflo.schneaggchatv3mp.chat.domain.ChatType
+import org.lerchenflo.schneaggchatv3mp.chat.domain.MembershipState
 import org.lerchenflo.schneaggchatv3mp.chat.domain.Message
 import org.lerchenflo.schneaggchatv3mp.chat.domain.UserIdentityName
 import org.lerchenflo.schneaggchatv3mp.chat.data.remote.dto.toFriendshipStatus
@@ -19,6 +20,7 @@ data class ChatListRow(
     val chatName: String,
     val chatPictureUrl: String,
     val chatDescription: String,
+    val membershipState: MembershipState,
     val partnerName: String?,
     val partnerNickName: String?,
     val partnerPictureUrl: String?,
@@ -73,5 +75,6 @@ fun ChatListRow.toChatListItem(
         lastMessageNames = lastMessageNames,
         pinned = pinned,
         hasEvent = hasEvent,
+        left = membershipState == MembershipState.LEFT,
     )
 }

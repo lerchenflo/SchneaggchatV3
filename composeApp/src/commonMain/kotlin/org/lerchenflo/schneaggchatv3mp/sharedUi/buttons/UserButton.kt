@@ -20,6 +20,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.CallReceived
 import androidx.compose.material.icons.automirrored.outlined.CallMade
+import androidx.compose.material.icons.automirrored.outlined.Logout
 import androidx.compose.material.icons.filled.Cake
 import androidx.compose.material.icons.filled.CheckBox
 import androidx.compose.material.icons.filled.CheckBoxOutlineBlank
@@ -58,6 +59,7 @@ import schneaggchatv3mp.composeapp.generated.resources.birthday_today
 import schneaggchatv3mp.composeapp.generated.resources.chat_pinned
 import schneaggchatv3mp.composeapp.generated.resources.event_group_marker
 import schneaggchatv3mp.composeapp.generated.resources.image
+import schneaggchatv3mp.composeapp.generated.resources.leave_group
 import schneaggchatv3mp.composeapp.generated.resources.member_friend_request_sent
 import schneaggchatv3mp.composeapp.generated.resources.no_status
 import schneaggchatv3mp.composeapp.generated.resources.not_selected
@@ -184,6 +186,15 @@ fun UserButton(
                             modifier = Modifier
                                 .size(18.dp)
                                 .rotate(45f) // Rotates the pin to look like it's sticking in
+                        )
+                    }
+
+                    if (chat.left) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Outlined.Logout,
+                            contentDescription = stringResource(Res.string.leave_group),
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(18.dp)
                         )
                     }
 

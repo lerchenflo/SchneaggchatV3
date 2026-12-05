@@ -504,6 +504,11 @@ class ChatSelectorViewModel(
             initialValue = emptyList()
         )
 
+    /** The chats a share can go to (MessageChatSelector): never a group the own user left, it is read-only. */
+    val shareTargets: StateFlow<List<ChatListItem>> = chatSelectorState
+        .map { chats -> chats.filterNot { it.left } }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
 
     //Messages matching the search term, shown underneath the matching chats. Debounced because
     //every keystroke otherwise re-scans every message.

@@ -539,6 +539,7 @@ interface ChatDao {
             c.name AS chatName,
             c.profilePictureUrl AS chatPictureUrl,
             c.description AS chatDescription,
+            c.membershipState AS membershipState,
             u.name AS partnerName,
             u.nickName AS partnerNickName,
             u.profilePictureUrl AS partnerPictureUrl,
@@ -586,8 +587,9 @@ interface ChatDao {
             WHERE """ + SHOWN_MESSAGE + """
             GROUP BY m.chatId
         ) a ON a.chatId = c.id
-        WHERE c.membershipState = :active
-          AND (c.type = :groupType OR u.frienshipStatus = :acceptedFriendship)
+        -- Groups also when LEFT (read-only, history kept; plan 2c.2 / D8), DIRECT chats only with a friend
+        WHERE c.type = :groupType
+           OR (c.membershipState = :active AND u.frienshipStatus = :acceptedFriendship)
     """)
     fun getChatListRowsFlow(
         ownId: String,

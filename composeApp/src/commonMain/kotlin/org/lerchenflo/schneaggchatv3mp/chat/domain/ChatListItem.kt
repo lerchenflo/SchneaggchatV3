@@ -43,6 +43,8 @@ data class ChatListItem(
 
     // Group connected to an event, marked on its picture. Always false for users.
     val hasEvent: Boolean = false,
+    /** A group the own user left or was removed from: shown read-only with its history. */
+    val left: Boolean = false,
 ) {
     val displayName: String get() = nickName?.takeIf { it.isNotBlank() } ?: name
 }
@@ -114,4 +116,5 @@ fun Chat.toChatListItem(
     lastMessageNames = lastMessageNames,
     pinned = pinned,
     hasEvent = hasEvent,
+    left = membershipState == MembershipState.LEFT,
 )
