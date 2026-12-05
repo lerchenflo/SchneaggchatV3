@@ -62,7 +62,7 @@ fun MessageContent(
         ){
             // Show name for groups/other senders
             val senderName = sender?.name
-            if (!mymessage && !senderName.isNullOrEmpty() && sender?.inGroupChat == true && (minimal == MessageMinimal.FIRST || minimal == MessageMinimal.NONE)) {
+            if (!mymessage && !senderName.isNullOrEmpty() && sender.inGroupChat && (minimal == MessageMinimal.FIRST || minimal == MessageMinimal.NONE)) {
                 val senderColor = sender.color
                 Text(
                     text = senderName,

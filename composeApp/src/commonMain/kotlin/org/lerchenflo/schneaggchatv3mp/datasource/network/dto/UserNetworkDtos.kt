@@ -37,7 +37,7 @@ sealed interface UserResponse {
 
         //Custom to simpleuserresponse:
         val friendShipStatus: NetworkFriendshipStatus?,
-        val requesterId: String,
+        val requesterId: String? = null, // null when there is no friendship (status null)
 
         // Empty when none, or hidden from the own user by their tag privacy setting
         val tags: List<UserTagDto> = emptyList(),

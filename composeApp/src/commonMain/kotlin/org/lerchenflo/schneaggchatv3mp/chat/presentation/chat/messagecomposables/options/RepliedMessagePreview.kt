@@ -71,7 +71,7 @@ fun RepliedMessagePreview(
                 if (sender?.inGroupChat == true) {
                     val senderColor = sender.color
                     Text(
-                        text = if (message.myMessage) stringResource(Res.string.you_sender) else sender?.name.orEmpty(),
+                        text = if (message.myMessage) stringResource(Res.string.you_sender) else sender.name.orEmpty(),
                         style = MaterialTheme.typography.labelMedium,
                         color = if (senderColor == 0) Color.Red else Color(senderColor.toLong() and 0xFFFFFFFFL),
                         maxLines = 1

@@ -355,7 +355,7 @@ private fun ProfileTag.badgeTexts(compact: Boolean): Pair<String, String> {
         }
         level != null -> name to level.label()
         group?.group?.kind == TagGroupKind.NORMAL || group == null -> name to ""
-        else -> (group?.names?.nameFor(language) ?: name) to name // Relationship, gender: "Beziehung | Vergeben"
+        else -> (group.names.nameFor(language)) to name // Relationship, gender: "Beziehung | Vergeben"
     }
 }
 
