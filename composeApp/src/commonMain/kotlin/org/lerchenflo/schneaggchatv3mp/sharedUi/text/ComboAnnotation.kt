@@ -26,6 +26,8 @@ data class ComboAnnotationSource(
      * Names of other ids still resolve in texts.
      */
     val suggestOnlyContextIds: Boolean = false,
+    /** Ids that mention the own user too (tags: the own tags), highlighted like the own name. */
+    val ownIds: Set<String> = emptySet(),
     /** Called once per shown text with the ids this source could not resolve, e.g. to look them up. */
     val onUnresolved: (ids: Set<String>) -> Unit = {},
 )
@@ -42,8 +44,9 @@ internal data class ComboAnnotationMatch(
     /** A dead target must not look or behave like a working link, unless the source can handle it. */
     val isClickable: Boolean get() = resolved || source.onUnresolvedClick != null
 
-    /** True when this is a mention of [userId] (null: never). */
-    fun isUserMention(userId: String?): Boolean = userId != null && id == userId && source.type == ComboAnnotationTypes.USER
+    /** True when this mentions [userId] (null: never): their `@user` or one of their tags ([ComboAnnotationSource.ownIds]). */
+    fun isUserMention(userId: String?): Boolean =
+        userId != null && (source.type == ComboAnnotationTypes.USER && id == userId || id in source.ownIds)
 
     fun click() {
         if (resolved) source.onClick(id) else source.onUnresolvedClick?.invoke(id)

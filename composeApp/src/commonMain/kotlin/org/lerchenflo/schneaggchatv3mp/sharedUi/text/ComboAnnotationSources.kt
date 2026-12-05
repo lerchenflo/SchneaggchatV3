@@ -69,6 +69,7 @@ fun rememberComboAnnotationSources(): List<ComboAnnotationSource> {
     val eventNames by annotationNames.eventNames.collectAsState()
     val feedbackNames by annotationNames.feedbackNames.collectAsState()
     val mentionableTags by annotationNames.mentionableTags.collectAsState()
+    val ownTagIds by annotationNames.ownTagIds.collectAsState()
     val language = currentAppLanguage()
     val tagNames = remember(mentionableTags, language) {
         mentionableTags.associate { it.id to it.names.nameFor(language) }
@@ -133,7 +134,7 @@ fun rememberComboAnnotationSources(): List<ComboAnnotationSource> {
         locationNames, userNames, gameNames, eventNames, feedbackNames, settingsNames, friendIds, userNameText,
         unknownLocation, unknownEvent, unknownGame, unknownLocationInfo, unknownEventInfo, unknownGameInfo,
         unknownFeedback, unknownFeedbackInfo, unknownSettingsPage, unknownSettingsInfo,
-        tagNames, unknownTag, unknownTagInfo
+        tagNames, ownTagIds, unknownTag, unknownTagInfo
     ) {
         // Every user (also one not stored here) gets the user popup: a friend Message / Call /
         // Info, anyone else a friend request (user, 2026-11-28)
@@ -231,6 +232,7 @@ fun rememberComboAnnotationSources(): List<ComboAnnotationSource> {
                 unresolvedName = unknownTag,
                 onUnresolvedClick = { SnackbarManager.showMessage(unknownTagInfo) },
                 suggestOnlyContextIds = true,
+                ownIds = ownTagIds,
             )
         )
     }

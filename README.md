@@ -31,7 +31,7 @@ CMP Multiplatform Chat - App für Android, iOS und Desktop
 - Events: Erinnerungen im Gruppenchat, Eintrittspreis, Einladen für alle, In Maps öffnen, neue Kategorien, Tags mit Benachrichtigung
 - Chat: Links zu Feedback und Einstellungen, Platzhalter für fehlende Medien, Bilder in voller Qualität, Fotos in der Galerie, ältere Medien per Tippen laden
 - Chatdetails: Neues Design, ⋮-Menü, Gruppeneinstellungen, Mitglieder dürfen einladen
-- Erwähnungen: Hervorgehoben, @-Badge in der Chatliste, Fehler behoben
+- Erwähnungen: Hervorgehoben, @-Badge in der Chatliste, Fehler behoben, Tags erwähnen
 - Sprachnachrichten: Live-Pegel beim Aufnehmen
 - Profilbild: Großansicht per Tipp
 - Benachrichtigungen: Kürzerer Text

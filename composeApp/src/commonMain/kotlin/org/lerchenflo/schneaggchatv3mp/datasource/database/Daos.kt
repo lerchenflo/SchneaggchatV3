@@ -33,6 +33,7 @@ import org.lerchenflo.schneaggchatv3mp.games.data.PlayerEntity
 import org.lerchenflo.schneaggchatv3mp.groupextensions.data.local.entity.GroupExtensionEntity
 import org.lerchenflo.schneaggchatv3mp.tags.data.local.entity.TagEntity
 import org.lerchenflo.schneaggchatv3mp.schneaggmap.data.local.entity.MapEntryEntity
+import org.lerchenflo.schneaggchatv3mp.utilities.annotations.ComboAnnotationTypes
 
 /**
  * The rows of `messages m` a chat shows: not deleted (tombstones stay hidden), and inside the
@@ -559,6 +560,18 @@ interface ChatDao {
                     m.content LIKE :mentionPattern
                     OR m.poll LIKE :mentionPattern
                     OR EXISTS (SELECT 1 FROM messages r WHERE r.id = m.answerId AND r.senderId = :ownId)
+                    -- A tag mention: the cheap LIKE first, so only messages with any @tag read the own tags
+                    OR (
+                        (m.content LIKE '%' || :tagMentionPrefix || '%' OR m.poll LIKE '%' || :tagMentionPrefix || '%')
+                        AND EXISTS (
+                            SELECT 1 FROM users me, json_each(me.tags) t
+                            WHERE me.id = :ownId
+                              AND (
+                                m.content LIKE '%' || :tagMentionPrefix || json_extract(t.value, '$.tagId') || '%'
+                                OR m.poll LIKE '%' || :tagMentionPrefix || json_extract(t.value, '$.tagId') || '%'
+                              )
+                        )
+                    )
                   )
             )) AS hasUnreadMention,
             EXISTS (SELECT 1 FROM events e WHERE e.chatId = c.id) AS hasEvent
@@ -579,6 +592,8 @@ interface ChatDao {
     fun getChatListRowsFlow(
         ownId: String,
         mentionPattern: String,
+        /** `@tag/`: a mention of one of the own tags (the own user row's tags) counts too (user, 2026-12-05). */
+        tagMentionPrefix: String = ComboAnnotationTypes.TAG.build(""),
         systemType: String = MessageType.SYSTEM.name,
         groupType: String = ChatType.GROUP.name,
         active: String = MembershipState.ACTIVE.name,

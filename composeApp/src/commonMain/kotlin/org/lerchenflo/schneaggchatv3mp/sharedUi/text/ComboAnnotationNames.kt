@@ -7,9 +7,11 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import org.lerchenflo.schneaggchatv3mp.app.ApplicationScope
+import org.lerchenflo.schneaggchatv3mp.app.SessionCache
 import org.lerchenflo.schneaggchatv3mp.chat.domain.UserIdentityName
 import org.lerchenflo.schneaggchatv3mp.chat.domain.UserIdentityRepository
 import org.lerchenflo.schneaggchatv3mp.chat.domain.UserRepository
+import org.lerchenflo.schneaggchatv3mp.chat.domain.observeOwnTagIds
 import org.lerchenflo.schneaggchatv3mp.events.domain.EventRepository
 import org.lerchenflo.schneaggchatv3mp.feedback.domain.FeedbackRepository
 import org.lerchenflo.schneaggchatv3mp.schneaggmap.domain.MapRepository
@@ -48,6 +50,10 @@ class ComboAnnotationNames(
     val friendIds: StateFlow<Set<String>> = userRepository.getFriendsFlow(searchTerm = "")
         .map { friends -> friends.mapTo(mutableSetOf()) { it.id } }
         .distinctUntilChanged()
+        .stateIn(applicationScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), emptySet())
+
+    /** The own tags: a `@tag` mention of one of them is highlighted like the own name. */
+    val ownTagIds: StateFlow<Set<String>> = userRepository.observeOwnTagIds(SessionCache.ownUserIdFlow)
         .stateIn(applicationScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), emptySet())
 
     /** Mentioned users this device has no name for: looked up in the background, then [userNames] has them. */
