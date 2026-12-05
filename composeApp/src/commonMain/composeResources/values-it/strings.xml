@@ -23,6 +23,8 @@
     <string name="annotation_unknown_feedback_info">Questo feedback è stato eliminato o non è ancora caricato.</string>
     <string name="unknown_settings_page">pagina impostazioni non disponibile</string>
     <string name="annotation_unknown_settings_info">Questa pagina delle impostazioni non è disponibile in questa versione dell'app.</string>
+    <string name="unknown_tag">tag non disponibile</string>
+    <string name="annotation_unknown_tag_info">Questo tag è stato eliminato o non è ancora caricato.</string>
     <string name="chat_last_seen_status">ultimo accesso %1$s</string>
 
     <string name="usersync">dati utente</string>

@@ -37,4 +37,9 @@ object ComboAnnotationTypes {
     val FEEDBACK = ComboAnnotationType(key = "feedback", displayPrefix = "💡")
     /** A settings page; the id is a slug key like the games' (see SettingsAnnotationPage). */
     val SETTINGS = ComboAnnotationType(key = "settings", displayPrefix = "⚙️")
+    /**
+     * A tag of the catalog (hobby, language, ...): mentions every member of the chat who has it.
+     * Each device checks its own tags, so nobody else learns who has it (user, 2026-12-05).
+     */
+    val TAG = ComboAnnotationType(key = "tag", displayPrefix = "🏷️")
 }

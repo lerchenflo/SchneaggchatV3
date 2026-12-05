@@ -21,6 +21,11 @@ data class ComboAnnotationSource(
     val onUnresolvedClick: ((id: String) -> Unit)? = null,
     /** Ids suggested right after the screen's own context while typing (users: friends). */
     val preferredIds: Set<String> = emptySet(),
+    /**
+     * Only ids of the screen's own context are suggested (tags: the ones the chat members have).
+     * Names of other ids still resolve in texts.
+     */
+    val suggestOnlyContextIds: Boolean = false,
     /** Called once per shown text with the ids this source could not resolve, e.g. to look them up. */
     val onUnresolved: (ids: Set<String>) -> Unit = {},
 )

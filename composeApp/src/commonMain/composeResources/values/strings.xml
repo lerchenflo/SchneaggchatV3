@@ -23,6 +23,8 @@
     <string name="annotation_unknown_feedback_info">This feedback entry was deleted or isn't loaded yet.</string>
     <string name="unknown_settings_page">unavailable settings page</string>
     <string name="annotation_unknown_settings_info">This settings page isn't available in this version of the app.</string>
+    <string name="unknown_tag">unavailable tag</string>
+    <string name="annotation_unknown_tag_info">This tag was deleted or isn't loaded yet.</string>
     <string name="chat_last_seen_status">last seen %1$s</string>
 
     <string name="usersync">userdata</string>

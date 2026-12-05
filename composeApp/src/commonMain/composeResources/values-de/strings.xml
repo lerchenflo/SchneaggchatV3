@@ -23,6 +23,8 @@
     <string name="annotation_unknown_feedback_info">Dieser Feedback-Eintrag wurde gelöscht oder ist noch nicht geladen.</string>
     <string name="unknown_settings_page">nicht verfügbare Einstellungsseite</string>
     <string name="annotation_unknown_settings_info">Diese Einstellungsseite gibt es in dieser App-Version nicht.</string>
+    <string name="unknown_tag">nicht verfügbarer Tag</string>
+    <string name="annotation_unknown_tag_info">Dieser Tag wurde gelöscht oder ist noch nicht geladen.</string>
     <string name="chat_last_seen_status">zuletzt Online %1$s</string>
 
     <string name="usersync">Benutzerdaten</string>
