@@ -44,7 +44,7 @@ object AppJson {
                 subclass(SocketConnectionMessage.EventUpdateAlert::class)
                 subclass(SocketConnectionMessage.FriendRequest::class)
                 subclass(SocketConnectionMessage.MapChange::class)
-                subclass(SocketConnectionMessage.GroupExtensionChange::class)
+                subclass(SocketConnectionMessage.ChatExtensionChange::class)
                 subclass(SocketConnectionMessage.LocationUpdate::class)
                 subclass(SocketConnectionMessage.MessageAck::class)
                 subclass(SocketConnectionMessage.FriendLocationChange::class)

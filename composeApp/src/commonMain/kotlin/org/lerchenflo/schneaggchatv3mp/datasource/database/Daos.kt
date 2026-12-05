@@ -30,7 +30,7 @@ import org.lerchenflo.schneaggchatv3mp.events.data.local.entity.EventEntity
 import org.lerchenflo.schneaggchatv3mp.feedback.data.local.entity.FeedbackCommentSeenEntity
 import org.lerchenflo.schneaggchatv3mp.feedback.data.local.entity.FeedbackEntryEntity
 import org.lerchenflo.schneaggchatv3mp.games.data.PlayerEntity
-import org.lerchenflo.schneaggchatv3mp.groupextensions.data.local.entity.GroupExtensionEntity
+import org.lerchenflo.schneaggchatv3mp.chatextensions.data.local.entity.ChatExtensionEntity
 import org.lerchenflo.schneaggchatv3mp.tags.data.local.entity.TagEntity
 import org.lerchenflo.schneaggchatv3mp.schneaggmap.data.local.entity.MapEntryEntity
 import org.lerchenflo.schneaggchatv3mp.utilities.annotations.ComboAnnotationTypes
@@ -655,8 +655,8 @@ interface AllDatabaseDao {
     @Query("DELETE FROM events")
     suspend fun clearEvents()
 
-    @Query("DELETE FROM group_extensions")
-    suspend fun clearGroupExtensions()
+    @Query("DELETE FROM chat_extensions")
+    suspend fun clearChatExtensions()
 
     @Query("DELETE FROM feedback_entries")
     suspend fun clearFeedbackEntries()
@@ -684,7 +684,7 @@ interface AllDatabaseDao {
         clearChatHistoryEdges() // Kept edges would hide the history of a chat the next login loads again
         clearMapEntries()
         clearEvents()
-        clearGroupExtensions()
+        clearChatExtensions()
         clearFeedbackEntries()
         clearFeedbackCommentsSeen()
         clearLookedUpUsers()
@@ -762,26 +762,26 @@ interface EventDao {
 }
 
 @Dao
-interface GroupExtensionDao {
+interface ChatExtensionDao {
 
     @Upsert
-    suspend fun upsert(extension: GroupExtensionEntity)
+    suspend fun upsert(extension: ChatExtensionEntity)
 
-    @Query("SELECT id, updatedAt FROM group_extensions")
+    @Query("SELECT id, updatedAt FROM chat_extensions")
     suspend fun getExtensionIdsWithChangeDates(): List<IdChangeDate>
 
-    @Query("DELETE FROM group_extensions WHERE id = :id")
+    @Query("DELETE FROM chat_extensions WHERE id = :id")
     suspend fun delete(id: String)
 
     /** Purges everything of groups the user lost (left, removed or deleted). */
-    @Query("DELETE FROM group_extensions WHERE ownerId IN (:ownerIds)")
+    @Query("DELETE FROM chat_extensions WHERE ownerId IN (:ownerIds)")
     suspend fun deleteForOwners(ownerIds: List<String>)
 
-    @Query("SELECT * FROM group_extensions WHERE ownerId = :ownerId ORDER BY createdAt ASC")
-    fun getForOwnerFlow(ownerId: String): Flow<List<GroupExtensionEntity>>
+    @Query("SELECT * FROM chat_extensions WHERE ownerId = :ownerId ORDER BY createdAt ASC")
+    fun getForOwnerFlow(ownerId: String): Flow<List<ChatExtensionEntity>>
 
-    @Query("SELECT * FROM group_extensions WHERE id = :id")
-    fun getFlow(id: String): Flow<GroupExtensionEntity?>
+    @Query("SELECT * FROM chat_extensions WHERE id = :id")
+    fun getFlow(id: String): Flow<ChatExtensionEntity?>
 }
 
 @Dao

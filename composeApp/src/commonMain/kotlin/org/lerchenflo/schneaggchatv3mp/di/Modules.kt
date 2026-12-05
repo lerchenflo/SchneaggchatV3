@@ -139,17 +139,17 @@ import org.lerchenflo.schneaggchatv3mp.games.presentation.towerstack.TowerstackV
 import org.lerchenflo.schneaggchatv3mp.games.presentation.undercover.UndercoverViewModel
 import org.lerchenflo.schneaggchatv3mp.games.presentation.wordle.WordleViewModel
 import org.lerchenflo.schneaggchatv3mp.games.presentation.yatzi.YatziViewModel
-import org.lerchenflo.schneaggchatv3mp.groupextensions.data.OfflineFirstGroupExtensionRepository
-import org.lerchenflo.schneaggchatv3mp.groupextensions.data.local.GroupExtensionLocalDataSource
-import org.lerchenflo.schneaggchatv3mp.groupextensions.data.local.RoomGroupExtensionDataSource
-import org.lerchenflo.schneaggchatv3mp.groupextensions.data.remote.GroupExtensionRemoteDataSource
-import org.lerchenflo.schneaggchatv3mp.groupextensions.data.remote.KtorGroupExtensionRemoteDataSource
-import org.lerchenflo.schneaggchatv3mp.groupextensions.domain.GroupExtensionRepository
-import org.lerchenflo.schneaggchatv3mp.groupextensions.presentation.GroupExtensionViewModel
-import org.lerchenflo.schneaggchatv3mp.groupextensions.presentation.route.RouteViewModel
-import org.lerchenflo.schneaggchatv3mp.groupextensions.presentation.sharedtext.SharedTextViewModel
-import org.lerchenflo.schneaggchatv3mp.groupextensions.presentation.split.SplitViewModel
-import org.lerchenflo.schneaggchatv3mp.groupextensions.presentation.split.editor.SplitExpenseEditorViewModel
+import org.lerchenflo.schneaggchatv3mp.chatextensions.data.OfflineFirstChatExtensionRepository
+import org.lerchenflo.schneaggchatv3mp.chatextensions.data.local.ChatExtensionLocalDataSource
+import org.lerchenflo.schneaggchatv3mp.chatextensions.data.local.RoomChatExtensionDataSource
+import org.lerchenflo.schneaggchatv3mp.chatextensions.data.remote.ChatExtensionRemoteDataSource
+import org.lerchenflo.schneaggchatv3mp.chatextensions.data.remote.KtorChatExtensionRemoteDataSource
+import org.lerchenflo.schneaggchatv3mp.chatextensions.domain.ChatExtensionRepository
+import org.lerchenflo.schneaggchatv3mp.chatextensions.presentation.ChatExtensionViewModel
+import org.lerchenflo.schneaggchatv3mp.chatextensions.presentation.route.RouteViewModel
+import org.lerchenflo.schneaggchatv3mp.chatextensions.presentation.sharedtext.SharedTextViewModel
+import org.lerchenflo.schneaggchatv3mp.chatextensions.presentation.split.SplitViewModel
+import org.lerchenflo.schneaggchatv3mp.chatextensions.presentation.split.editor.SplitExpenseEditorViewModel
 import org.lerchenflo.schneaggchatv3mp.login.data.RemoteAuthRepository
 import org.lerchenflo.schneaggchatv3mp.login.data.remote.AuthRemoteDataSource
 import org.lerchenflo.schneaggchatv3mp.login.data.remote.KtorAuthRemoteDataSource
@@ -243,7 +243,7 @@ val sharedmodule = module{
     single<EventRemoteDataSource> { KtorEventRemoteDataSource(get(named(HTTPCLIENTTYPE.AUTHENTICATED)), get(), get()) }
     single<TagRemoteDataSource> { KtorTagRemoteDataSource(get(named(HTTPCLIENTTYPE.AUTHENTICATED)), get(), get()) }
     single<MapRemoteDataSource> { KtorMapRemoteDataSource(get(named(HTTPCLIENTTYPE.AUTHENTICATED)), get(), get()) }
-    single<GroupExtensionRemoteDataSource> { KtorGroupExtensionRemoteDataSource(get(named(HTTPCLIENTTYPE.AUTHENTICATED)), get(), get()) }
+    single<ChatExtensionRemoteDataSource> { KtorChatExtensionRemoteDataSource(get(named(HTTPCLIENTTYPE.AUTHENTICATED)), get(), get()) }
     single<FeedbackRemoteDataSource> { KtorFeedbackRemoteDataSource(get(named(HTTPCLIENTTYPE.AUTHENTICATED)), get(), get()) }
     single<AnnouncementRemoteDataSource> { KtorAnnouncementRemoteDataSource(get(named(HTTPCLIENTTYPE.AUTHENTICATED)), get(), get()) }
     single<GameRemoteDataSource> { KtorGameRemoteDataSource(get(named(HTTPCLIENTTYPE.AUTHENTICATED)), get(), get()) }
@@ -369,7 +369,7 @@ val sharedmodule = module{
             messageRepository = get(),
             mapRepository = get(),
             eventRepository = get(),
-            groupExtensionRepository = get(),
+            chatExtensionRepository = get(),
             feedbackRepository = get(),
             tagRepository = get(),
             userIdentityRepository = get(),
@@ -377,8 +377,8 @@ val sharedmodule = module{
             externalScope = get<ApplicationScope>(),
         )
     }
-    singleOf(::RoomGroupExtensionDataSource) bind GroupExtensionLocalDataSource::class
-    singleOf(::OfflineFirstGroupExtensionRepository) bind GroupExtensionRepository::class
+    singleOf(::RoomChatExtensionDataSource) bind ChatExtensionLocalDataSource::class
+    singleOf(::OfflineFirstChatExtensionRepository) bind ChatExtensionRepository::class
     singleOf(::GameHighscoreRepository)
     singleOf(::PlayerRepository)
     singleOf(::GameSaveRepository)
@@ -490,7 +490,7 @@ val sharedmodule = module{
             pictureManager = get(),
             eventRepository = get(),
             messageRepository = get(),
-            groupExtensionRepository = get(),
+            chatExtensionRepository = get(),
             settingsRepository = get(),
             tagRepository = get(),
             applicationScope = get(),
@@ -515,9 +515,9 @@ val sharedmodule = module{
 
     // Explicit lambda because the runtime extensionId can't be resolved by viewModelOf
     viewModel { (extensionId: String) ->
-        GroupExtensionViewModel(
+        ChatExtensionViewModel(
             errorChannel = get(),
-            groupExtensionRepository = get(),
+            chatExtensionRepository = get(),
             chatRepository = get(),
             navigator = get(),
             extensionId = extensionId
@@ -528,7 +528,7 @@ val sharedmodule = module{
     viewModel { (extensionId: String) ->
         SplitViewModel(
             errorChannel = get(),
-            groupExtensionRepository = get(),
+            chatExtensionRepository = get(),
             chatRepository = get(),
             userIdentityRepository = get(),
             navigator = get(),
@@ -540,7 +540,7 @@ val sharedmodule = module{
     viewModel { (extensionId: String) ->
         RouteViewModel(
             errorChannel = get(),
-            groupExtensionRepository = get(),
+            chatExtensionRepository = get(),
             chatRepository = get(),
             userIdentityRepository = get(),
             mapRepository = get(),
@@ -557,7 +557,7 @@ val sharedmodule = module{
     viewModel { (extensionId: String) ->
         SharedTextViewModel(
             errorChannel = get(),
-            groupExtensionRepository = get(),
+            chatExtensionRepository = get(),
             chatRepository = get(),
             userIdentityRepository = get(),
             applicationScope = get(),
@@ -570,7 +570,7 @@ val sharedmodule = module{
     viewModel { (route: Route.SplitExpenseEditor) ->
         SplitExpenseEditorViewModel(
             errorChannel = get(),
-            groupExtensionRepository = get(),
+            chatExtensionRepository = get(),
             chatRepository = get(),
             userIdentityRepository = get(),
             navigator = get(),

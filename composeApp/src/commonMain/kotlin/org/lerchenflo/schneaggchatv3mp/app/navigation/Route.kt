@@ -4,7 +4,7 @@ import androidx.navigation3.runtime.NavKey
 import kotlinx.serialization.Serializable
 import org.lerchenflo.schneaggchatv3mp.chat.presentation.chatdetails.sharedcontent.SharedContentTab
 import org.lerchenflo.schneaggchatv3mp.events.domain.Event
-import org.lerchenflo.schneaggchatv3mp.groupextensions.presentation.split.editor.SplitTransferDraft
+import org.lerchenflo.schneaggchatv3mp.chatextensions.presentation.split.editor.SplitTransferDraft
 import org.lerchenflo.schneaggchatv3mp.schneaggmap.domain.LatLong
 
 sealed interface Route : NavKey {
@@ -50,7 +50,7 @@ sealed interface Route : NavKey {
     ): Route
 
     @Serializable
-    data class GroupExtension(
+    data class ChatExtension(
         val extensionId: String
     ): Route
 

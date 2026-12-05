@@ -23,7 +23,7 @@ import org.lerchenflo.schneaggchatv3mp.chat.domain.UserIdentityRepository
 import org.lerchenflo.schneaggchatv3mp.chat.domain.UserRepository
 import org.lerchenflo.schneaggchatv3mp.datasource.network.AppJson
 import org.lerchenflo.schneaggchatv3mp.datasource.network.dto.EventResponse
-import org.lerchenflo.schneaggchatv3mp.datasource.network.dto.GroupExtensionResponse
+import org.lerchenflo.schneaggchatv3mp.datasource.network.dto.ChatExtensionResponse
 import org.lerchenflo.schneaggchatv3mp.datasource.network.dto.ChatResponse
 import org.lerchenflo.schneaggchatv3mp.datasource.network.dto.MapEntryResponse
 import org.lerchenflo.schneaggchatv3mp.datasource.network.dto.MessageResponse
@@ -31,8 +31,8 @@ import org.lerchenflo.schneaggchatv3mp.datasource.network.dto.UserResponse
 import org.lerchenflo.schneaggchatv3mp.events.data.local.EventLocalDataSource
 import org.lerchenflo.schneaggchatv3mp.events.data.remote.dto.toEvent
 import org.lerchenflo.schneaggchatv3mp.events.domain.EventUpdateChange
-import org.lerchenflo.schneaggchatv3mp.groupextensions.data.local.GroupExtensionLocalDataSource
-import org.lerchenflo.schneaggchatv3mp.groupextensions.data.remote.dto.toGroupExtension
+import org.lerchenflo.schneaggchatv3mp.chatextensions.data.local.ChatExtensionLocalDataSource
+import org.lerchenflo.schneaggchatv3mp.chatextensions.data.remote.dto.toChatExtension
 import org.lerchenflo.schneaggchatv3mp.tags.domain.TagRepository
 import org.lerchenflo.schneaggchatv3mp.schneaggmap.data.local.MapLocalDataSource
 import org.lerchenflo.schneaggchatv3mp.schneaggmap.data.remote.dto.toMapEntry
@@ -100,11 +100,11 @@ sealed interface SocketConnectionMessage {
         val deleted: Boolean,
     ) : SocketConnectionMessage
 
-    /** Any write to a group extension or one of its items; carries the whole extension. */
+    /** Any write to a chat extension or one of its items; carries the whole extension. */
     @Serializable
     @SerialName("groupextensionchange")
-    data class GroupExtensionChange(
-        val extension: GroupExtensionResponse,
+    data class ChatExtensionChange(
+        val extension: ChatExtensionResponse,
         val deleted: Boolean,
     ) : SocketConnectionMessage
 
@@ -245,7 +245,7 @@ suspend fun handleSocketConnectionMessage(ownId: String, message: String) {
     val userLocalDataSource = KoinPlatform.getKoin().get<UserLocalDataSource>()
     val chatLocalDataSource = KoinPlatform.getKoin().get<ChatLocalDataSource>()
     val mapLocalDataSource = KoinPlatform.getKoin().get<MapLocalDataSource>()
-    val groupExtensionLocalDataSource = KoinPlatform.getKoin().get<GroupExtensionLocalDataSource>()
+    val chatExtensionLocalDataSource = KoinPlatform.getKoin().get<ChatExtensionLocalDataSource>()
     val eventLocalDataSource = KoinPlatform.getKoin().get<EventLocalDataSource>()
     val userRepository = KoinPlatform.getKoin().get<UserRepository>()
     val messageRepository = KoinPlatform.getKoin().get<MessageRepository>()
@@ -359,11 +359,11 @@ suspend fun handleSocketConnectionMessage(ownId: String, message: String) {
                 }
             }
 
-            is SocketConnectionMessage.GroupExtensionChange -> {
+            is SocketConnectionMessage.ChatExtensionChange -> {
                 if (socketMessage.deleted) {
-                    groupExtensionLocalDataSource.deleteExtension(socketMessage.extension.id)
+                    chatExtensionLocalDataSource.deleteExtension(socketMessage.extension.id)
                 } else {
-                    groupExtensionLocalDataSource.upsertExtension(socketMessage.extension.toGroupExtension())
+                    chatExtensionLocalDataSource.upsertExtension(socketMessage.extension.toChatExtension())
                 }
             }
 

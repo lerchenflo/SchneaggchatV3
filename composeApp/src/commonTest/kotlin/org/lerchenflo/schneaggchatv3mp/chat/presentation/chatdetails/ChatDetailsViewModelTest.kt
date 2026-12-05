@@ -21,7 +21,7 @@ import org.lerchenflo.schneaggchatv3mp.chat.domain.ChatMemberAction
 import org.lerchenflo.schneaggchatv3mp.chat.domain.toChatListItem
 import org.lerchenflo.schneaggchatv3mp.fakes.FakeErrorChannel
 import org.lerchenflo.schneaggchatv3mp.fakes.FakeEventRepository
-import org.lerchenflo.schneaggchatv3mp.fakes.FakeGroupExtensionRepository
+import org.lerchenflo.schneaggchatv3mp.fakes.FakeChatExtensionRepository
 import org.lerchenflo.schneaggchatv3mp.fakes.FakeChatRepository
 import org.lerchenflo.schneaggchatv3mp.fakes.FakeChatRepository.MemberCall
 import org.lerchenflo.schneaggchatv3mp.fakes.FakeMessageRepository
@@ -98,7 +98,7 @@ class ChatDetailsViewModelTest {
             pictureManager = FakePictureManager(),
             eventRepository = FakeEventRepository(),
             messageRepository = FakeMessageRepository(),
-            groupExtensionRepository = FakeGroupExtensionRepository(),
+            chatExtensionRepository = FakeChatExtensionRepository(),
             settingsRepository = FakeSettingsRepository(),
             tagRepository = FakeTagRepository(),
             applicationScope = ApplicationScope(),

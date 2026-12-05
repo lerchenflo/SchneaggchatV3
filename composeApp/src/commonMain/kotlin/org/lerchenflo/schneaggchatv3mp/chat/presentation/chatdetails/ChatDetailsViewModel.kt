@@ -55,8 +55,8 @@ import org.lerchenflo.schneaggchatv3mp.chat.domain.toChatListItem
 import org.lerchenflo.schneaggchatv3mp.events.domain.EventParticipationStatus
 import org.lerchenflo.schneaggchatv3mp.events.domain.EventRepository
 import org.lerchenflo.schneaggchatv3mp.events.domain.statusOf
-import org.lerchenflo.schneaggchatv3mp.groupextensions.domain.GroupExtensionRepository
-import org.lerchenflo.schneaggchatv3mp.groupextensions.presentation.ExtensionListAction
+import org.lerchenflo.schneaggchatv3mp.chatextensions.domain.ChatExtensionRepository
+import org.lerchenflo.schneaggchatv3mp.chatextensions.presentation.ExtensionListAction
 import org.lerchenflo.schneaggchatv3mp.settings.domain.SettingsRepository
 import org.lerchenflo.schneaggchatv3mp.utilities.format.extractLinks
 import org.lerchenflo.schneaggchatv3mp.utilities.format.toStringResource
@@ -95,7 +95,7 @@ class ChatDetailsViewModel(
     private val pictureManager: PictureManager,
     private val eventRepository: EventRepository,
     private val messageRepository: MessageRepository,
-    private val groupExtensionRepository: GroupExtensionRepository,
+    private val chatExtensionRepository: ChatExtensionRepository,
     private val settingsRepository: SettingsRepository,
     private val tagRepository: TagRepository,
     private val applicationScope: ApplicationScope,
@@ -330,9 +330,9 @@ class ChatDetailsViewModel(
         eventRepository.getEventFlowForChat(chatId)
             .onEach { event -> _state.update { it.copy(connectedEvent = event) } }
             .launchIn(viewModelScope)
-        groupExtensionRepository.getExtensionsForOwnerFlow(chatId)
+        chatExtensionRepository.getExtensionsForOwnerFlow(chatId)
             .map { extensions -> extensions.filter { it.type.isAvailable } }
-            .onEach { extensions -> _state.update { it.copy(groupExtensions = extensions) } }
+            .onEach { extensions -> _state.update { it.copy(chatExtensions = extensions) } }
             .launchIn(viewModelScope)
         observeAvailableNewMembers()
     }
@@ -540,12 +540,12 @@ class ChatDetailsViewModel(
     private fun onExtensionAction(action: ExtensionListAction) {
         when (action) {
             is ExtensionListAction.OnExtensionClick -> navigate {
-                navigator.navigate(Route.GroupExtension(extensionId = action.extensionId))
+                navigator.navigate(Route.ChatExtension(extensionId = action.extensionId))
             }
             is ExtensionListAction.OnCreateExtension -> {
                 closeDialog()
                 applicationScope.launchOnMain {
-                    groupExtensionRepository.createExtension(
+                    chatExtensionRepository.createExtension(
                         groupId = chatId,
                         type = action.type,
                         title = action.title,
@@ -553,7 +553,7 @@ class ChatDetailsViewModel(
                     ).reportErrorTo(errorChannel).onSuccess { extensionId ->
                         // Don't pull the user back here when the screen was left meanwhile
                         if (viewModelScope.isActive) {
-                            navigator.navigate(Route.GroupExtension(extensionId = extensionId))
+                            navigator.navigate(Route.ChatExtension(extensionId = extensionId))
                         }
                     }
                 }

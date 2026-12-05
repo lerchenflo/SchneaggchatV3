@@ -9,8 +9,8 @@ import kotlinx.datetime.toInstant
 import kotlinx.datetime.toLocalDateTime
 import org.jetbrains.compose.resources.stringResource
 import org.lerchenflo.schneaggchatv3mp.events.presentation.uielements.EventDeleteDialog
-import org.lerchenflo.schneaggchatv3mp.groupextensions.presentation.AddExtensionDialog
-import org.lerchenflo.schneaggchatv3mp.groupextensions.presentation.ExtensionListAction
+import org.lerchenflo.schneaggchatv3mp.chatextensions.presentation.AddExtensionDialog
+import org.lerchenflo.schneaggchatv3mp.chatextensions.presentation.ExtensionListAction
 import org.lerchenflo.schneaggchatv3mp.sharedUi.pickers.DateTimePickerPopup
 import org.lerchenflo.schneaggchatv3mp.sharedUi.pickers.ImagePickPurpose
 import org.lerchenflo.schneaggchatv3mp.sharedUi.pickers.ImageSourcePickerDialog

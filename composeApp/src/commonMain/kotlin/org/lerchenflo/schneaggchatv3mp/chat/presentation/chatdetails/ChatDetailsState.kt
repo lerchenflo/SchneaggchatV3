@@ -12,9 +12,9 @@ import org.lerchenflo.schneaggchatv3mp.chat.domain.UserIdentity
 import org.lerchenflo.schneaggchatv3mp.chat.domain.canAddMembers
 import org.lerchenflo.schneaggchatv3mp.chat.presentation.chatdetails.sharedcontent.SharedContentTab
 import org.lerchenflo.schneaggchatv3mp.events.domain.Event
-import org.lerchenflo.schneaggchatv3mp.groupextensions.domain.GroupExtension
-import org.lerchenflo.schneaggchatv3mp.groupextensions.domain.GroupExtensionType
-import org.lerchenflo.schneaggchatv3mp.groupextensions.presentation.ExtensionListAction
+import org.lerchenflo.schneaggchatv3mp.chatextensions.domain.ChatExtension
+import org.lerchenflo.schneaggchatv3mp.chatextensions.domain.ChatExtensionType
+import org.lerchenflo.schneaggchatv3mp.chatextensions.presentation.ExtensionListAction
 import org.lerchenflo.schneaggchatv3mp.utilities.ui.UiText
 import org.lerchenflo.schneaggchatv3mp.tags.domain.ProfileTags
 
@@ -70,7 +70,7 @@ sealed interface ChatDetailsDialog {
     data object ExpiryPicker : ChatDetailsDialog
     data object RemoveExpiry : ChatDetailsDialog
     data object AddMembers : ChatDetailsDialog
-    data class AddExtension(val type: GroupExtensionType) : ChatDetailsDialog
+    data class AddExtension(val type: ChatExtensionType) : ChatDetailsDialog
     data object LeaveGroup : ChatDetailsDialog
     data object DeleteGroup : ChatDetailsDialog
     data object DeleteLeftChat : ChatDetailsDialog
@@ -92,7 +92,7 @@ data class ChatDetailsState(
     val sharedImageCount: Int = 0,
     val sharedLinkCount: Int = 0,
     val messageCount: Int = 0,
-    val groupExtensions: List<GroupExtension> = emptyList(),
+    val chatExtensions: List<ChatExtension> = emptyList(),
     val dialog: ChatDetailsDialog? = null,
     val groupNameError: UiText? = null,
     val descriptionDraft: TextFieldValue = TextFieldValue(""),
@@ -139,7 +139,7 @@ sealed interface ChatDetailsAction {
     // ⋮ menu
     data object OnGroupSettingsClick : ChatDetailsAction
     data object OnNicknameClick : ChatDetailsAction
-    data class OnAddExtensionClick(val type: GroupExtensionType) : ChatDetailsAction
+    data class OnAddExtensionClick(val type: ChatExtensionType) : ChatDetailsAction
     data object OnSetGroupTimerClick : ChatDetailsAction
     data object OnRemoveGroupTimerClick : ChatDetailsAction
     data object OnWakeClick : ChatDetailsAction

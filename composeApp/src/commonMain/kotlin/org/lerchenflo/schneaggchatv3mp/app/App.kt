@@ -111,8 +111,8 @@ import org.lerchenflo.schneaggchatv3mp.games.presentation.towerstack.TowerStackS
 import org.lerchenflo.schneaggchatv3mp.games.presentation.undercover.UndercoverRoot
 import org.lerchenflo.schneaggchatv3mp.games.presentation.wordle.WordleScreenRoot
 import org.lerchenflo.schneaggchatv3mp.games.presentation.yatzi.YatziScreenRoot
-import org.lerchenflo.schneaggchatv3mp.groupextensions.presentation.GroupExtensionScreenRoot
-import org.lerchenflo.schneaggchatv3mp.groupextensions.presentation.split.editor.SplitExpenseEditorScreenRoot
+import org.lerchenflo.schneaggchatv3mp.chatextensions.presentation.ChatExtensionScreenRoot
+import org.lerchenflo.schneaggchatv3mp.chatextensions.presentation.split.editor.SplitExpenseEditorScreenRoot
 import org.lerchenflo.schneaggchatv3mp.login.domain.AuthRepository
 import org.lerchenflo.schneaggchatv3mp.login.presentation.autologincredchecker.AutoLoginCredCheckerRoot
 import org.lerchenflo.schneaggchatv3mp.login.presentation.emailverifiedcheck.EmailVerifiedCheckScreenRoot
@@ -696,8 +696,8 @@ fun App() {
                                         initialTab = route.initialTab
                                     )
                                 }
-                                entry<Route.GroupExtension> { route ->
-                                    GroupExtensionScreenRoot(
+                                entry<Route.ChatExtension> { route ->
+                                    ChatExtensionScreenRoot(
                                         extensionId = route.extensionId
                                     )
                                 }

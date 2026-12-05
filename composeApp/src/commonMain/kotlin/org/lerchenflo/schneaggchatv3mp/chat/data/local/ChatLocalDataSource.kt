@@ -20,7 +20,7 @@ interface ChatLocalDataSource {
 
     suspend fun getAllChats(): List<Chat>
 
-    /** Deletes the chat with its members, messages, readers, loaded-history edge and group extensions. */
+    /** Deletes the chat with its members, messages, readers, loaded-history edge and chat extensions. */
     suspend fun deleteChat(chatId: String)
 
     /** The own user left or was removed: the chat stays with its history, read-only. */

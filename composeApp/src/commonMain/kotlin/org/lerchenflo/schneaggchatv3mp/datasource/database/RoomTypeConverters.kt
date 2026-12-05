@@ -9,10 +9,10 @@ import org.lerchenflo.schneaggchatv3mp.chat.domain.SystemEventMessage
 import org.lerchenflo.schneaggchatv3mp.events.domain.EventParticipation
 import org.lerchenflo.schneaggchatv3mp.events.domain.EventVisibility
 import org.lerchenflo.schneaggchatv3mp.events.domain.GroupDeleteDelay
-import org.lerchenflo.schneaggchatv3mp.groupextensions.domain.ExtensionOwnerType
-import org.lerchenflo.schneaggchatv3mp.groupextensions.domain.ExtensionSettings
-import org.lerchenflo.schneaggchatv3mp.groupextensions.domain.GroupExtensionItem
-import org.lerchenflo.schneaggchatv3mp.groupextensions.domain.GroupExtensionType
+import org.lerchenflo.schneaggchatv3mp.chatextensions.domain.ExtensionOwnerType
+import org.lerchenflo.schneaggchatv3mp.chatextensions.domain.ExtensionSettings
+import org.lerchenflo.schneaggchatv3mp.chatextensions.domain.ChatExtensionItem
+import org.lerchenflo.schneaggchatv3mp.chatextensions.domain.ChatExtensionType
 import org.lerchenflo.schneaggchatv3mp.schneaggmap.domain.LatLong
 import org.lerchenflo.schneaggchatv3mp.schneaggmap.domain.LocationData
 import org.lerchenflo.schneaggchatv3mp.tags.domain.UserTag
@@ -108,12 +108,12 @@ class RoomTypeConverters {
         json.decodeFromString(ExtensionSettings.serializer(), value)
 
     @TypeConverter
-    fun extensionItemListToString(items: List<GroupExtensionItem>): String =
-        json.encodeToString(ListSerializer(GroupExtensionItem.serializer()), items)
+    fun extensionItemListToString(items: List<ChatExtensionItem>): String =
+        json.encodeToString(ListSerializer(ChatExtensionItem.serializer()), items)
 
     @TypeConverter
-    fun stringToExtensionItemList(value: String): List<GroupExtensionItem> =
-        json.decodeFromString(ListSerializer(GroupExtensionItem.serializer()), value)
+    fun stringToExtensionItemList(value: String): List<ChatExtensionItem> =
+        json.decodeFromString(ListSerializer(ChatExtensionItem.serializer()), value)
 
     @TypeConverter
     fun extensionOwnerTypeToString(type: ExtensionOwnerType): String = type.name
@@ -122,10 +122,10 @@ class RoomTypeConverters {
     fun stringToExtensionOwnerType(value: String): ExtensionOwnerType = ExtensionOwnerType.valueOf(value)
 
     @TypeConverter
-    fun groupExtensionTypeToString(type: GroupExtensionType): String = type.name
+    fun chatExtensionTypeToString(type: ChatExtensionType): String = type.name
 
     @TypeConverter
-    fun stringToGroupExtensionType(value: String): GroupExtensionType = GroupExtensionType.valueOf(value)
+    fun stringToChatExtensionType(value: String): ChatExtensionType = ChatExtensionType.valueOf(value)
 
     @TypeConverter
     fun latLongToString(latLong: LatLong?): String? =

@@ -5,6 +5,7 @@ Collected follow-ups, deferred work, open decisions and findings, so no thought 
 Paths: `C/` = `composeApp/src/commonMain/kotlin/org/lerchenflo/schneaggchatv3mp/`.
 
 ## How this list is sorted
+- [ ] **L** **Chat extensions (3.1.0, user 2026-12-05)**: group extensions become chat extensions, also in DIRECT chats. Done: code rename (package `chatextensions`, `ChatExtension*`, table `chat_extensions`, DB 109). Open: (1) wire switch after the server contract (`/chatextensions/*`, `chatId` instead of `ownerType`/`ownerId`, socket `chatextensionchange`, `CHAT_EXTENSION_*` codes); (2) texts "group extension" to "chat extension" en/de/it, rename `group_extension*` keys, delete changed Vori keys; (3) direct chat UI same as groups (details section + ⋮ "Add extension"), delete = creator only, read-only (visible) when not friends, 403 `CHAT_NOT_FRIENDS` like a message send; no tour step.
 
 Sorted by priority (P1 first). Inside each priority: first the **no code** items, then the rest by effort (S, M, L); re-sorted 2026-11-04. Put new items into the matching priority and place. Each item ends with where it came from.
 

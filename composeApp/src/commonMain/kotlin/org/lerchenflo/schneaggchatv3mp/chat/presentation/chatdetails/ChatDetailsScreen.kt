@@ -37,7 +37,7 @@ import org.lerchenflo.schneaggchatv3mp.app.theme.SchneaggchatTheme
 import org.lerchenflo.schneaggchatv3mp.chat.domain.FriendshipStatus
 import org.lerchenflo.schneaggchatv3mp.chat.domain.User
 import org.lerchenflo.schneaggchatv3mp.events.presentation.uielements.EventItem
-import org.lerchenflo.schneaggchatv3mp.groupextensions.presentation.ExtensionListSection
+import org.lerchenflo.schneaggchatv3mp.chatextensions.presentation.ExtensionListSection
 import org.lerchenflo.schneaggchatv3mp.settings.presentation.uiElements.SettingsDivider
 import org.lerchenflo.schneaggchatv3mp.sharedUi.core.ActivityTitle
 import org.lerchenflo.schneaggchatv3mp.sharedUi.picture.ZoomableProfilePicture
@@ -144,9 +144,9 @@ fun ChatDetailsScreen(
             ConnectedEventSection(state = state, onAction = onAction)
 
             // New extensions are added through the ⋮, so an empty section is left out
-            if (state.groupExtensions.isNotEmpty()) {
+            if (state.chatExtensions.isNotEmpty()) {
                 ExtensionListSection(
-                    extensions = state.groupExtensions,
+                    extensions = state.chatExtensions,
                     onAction = { onAction(ChatDetailsAction.OnExtensionAction(it)) }
                 )
                 HorizontalDivider()

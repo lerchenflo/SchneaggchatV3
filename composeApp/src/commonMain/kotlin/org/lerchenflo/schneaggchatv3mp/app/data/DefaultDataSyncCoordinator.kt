@@ -30,7 +30,7 @@ import org.lerchenflo.schneaggchatv3mp.chat.domain.UserIdentityRepository
 import org.lerchenflo.schneaggchatv3mp.chat.domain.UserRepository
 import org.lerchenflo.schneaggchatv3mp.events.domain.EventRepository
 import org.lerchenflo.schneaggchatv3mp.feedback.domain.FeedbackRepository
-import org.lerchenflo.schneaggchatv3mp.groupextensions.domain.GroupExtensionRepository
+import org.lerchenflo.schneaggchatv3mp.chatextensions.domain.ChatExtensionRepository
 import org.lerchenflo.schneaggchatv3mp.tags.domain.TagRepository
 import org.lerchenflo.schneaggchatv3mp.schneaggmap.domain.MapRepository
 
@@ -48,7 +48,7 @@ class DefaultDataSyncCoordinator(
     private val messageRepository: MessageRepository,
     private val mapRepository: MapRepository,
     private val eventRepository: EventRepository,
-    private val groupExtensionRepository: GroupExtensionRepository,
+    private val chatExtensionRepository: ChatExtensionRepository,
     private val feedbackRepository: FeedbackRepository,
     private val tagRepository: TagRepository,
     private val userIdentityRepository: UserIdentityRepository,
@@ -240,8 +240,8 @@ class DefaultDataSyncCoordinator(
                         }
 
                         // No line of their own in the sync progress: a failure is only logged
-                        val groupExtensionJob = async {
-                            runQuietSync("Group extension") { groupExtensionRepository.syncGroupExtensions() }
+                        val chatExtensionJob = async {
+                            runQuietSync("Chat extension") { chatExtensionRepository.syncChatExtensions() }
                         }
                         val feedbackJob = async {
                             runQuietSync("Feedback") { feedbackRepository.syncFeedback() }
@@ -251,12 +251,12 @@ class DefaultDataSyncCoordinator(
                         }
 
                         // Wait for all to complete (errors are already handled)
-                        awaitAll(userJob, messageJob, chatJob, mapJob, eventJob, groupExtensionJob, feedbackJob, tagCatalogJob)
+                        awaitAll(userJob, messageJob, chatJob, mapJob, eventJob, chatExtensionJob, feedbackJob, tagCatalogJob)
 
                         // A message write may have re-inserted rows just after the chat sync's
                         // own delete ran, so repeat it once everything has settled.
                         messageRepository.deleteMessagesForChats(removedChatIds)
-                        groupExtensionRepository.deleteExtensionsForGroups(removedChatIds)
+                        chatExtensionRepository.deleteExtensionsForGroups(removedChatIds)
 
                         try {
                             updateSyncJob(

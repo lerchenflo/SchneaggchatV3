@@ -13,7 +13,7 @@ import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.TimerOff
 import androidx.compose.runtime.Composable
 import org.jetbrains.compose.resources.stringResource
-import org.lerchenflo.schneaggchatv3mp.groupextensions.presentation.addExtensionMenuItem
+import org.lerchenflo.schneaggchatv3mp.chatextensions.presentation.addExtensionMenuItem
 import org.lerchenflo.schneaggchatv3mp.sharedUi.core.TitleMenuItem
 import schneaggchatv3mp.composeapp.generated.resources.Res
 import schneaggchatv3mp.composeapp.generated.resources.change_group_timer

@@ -62,7 +62,7 @@ class ChatResponseWriter(
         chatLocalDataSource.markChatLeft(chatId)
     }
 
-    /** The chat is gone for everyone: deleted with its messages, edge and group extensions. */
+    /** The chat is gone for everyone: deleted with its messages, edge and chat extensions. */
     suspend fun delete(chatId: String) {
         chatLocalDataSource.deleteChat(chatId)
     }
