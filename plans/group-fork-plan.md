@@ -2,7 +2,7 @@
 
 Paths: client `C/` = `composeApp/src/commonMain/kotlin/org/lerchenflo/schneaggchatv3mp/`, client tests `T/` = `composeApp/src/commonTest/kotlin/org/lerchenflo/schneaggchatv3mp/`, server `S/` = `SchneaggchatV3server/src/main/kotlin/com/lerchenflo/schneaggchatv3server/`. Checked against the code base 2026-12-05 (chat 2b, `chats` instead of `groups`).
 
-Replaces the old `GROUP_FORK_PLAN.md` (2026-10-26, written for `groups` before chat 2b) and the to-do items in `plans/Todo.md` "Group fork" (:331) and GitHub issue #648 (:298).
+Replaces the old `GROUP_FORK_PLAN.md` (2026-10-26, written for `groups` before chat 2b, deleted 2026-12-05; still in git history) and the to-do items in `plans/Todo.md` "Group fork" (:331) and GitHub issue #648 (:298).
 
 **Start only after chat 2b is finished** (client compiles again, server 2b merged). Release order: server first; an old server answers the new endpoint with 404 (error popup, nothing breaks).
 
