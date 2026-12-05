@@ -127,6 +127,7 @@ fun ChatDetailsScreen(
                 chat = state.chat,
                 isGroupChat = state.isGroupChat,
                 onEditDescriptionClick = { onAction(ChatDetailsAction.OnEditDescriptionClick) },
+                canEditGroupDescription = !state.isLeft,
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)
             )
             HorizontalDivider()

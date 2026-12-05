@@ -379,7 +379,7 @@ Final rules (server session, user decisions 2026-12-04, server plan section 1.3 
 | D5 | Server min-version gate | No. Old versions are unsupported anyway (2026-11-05). |
 | D6 | Mute | Per chat member (`chatmembers.muted`, private). Server skips push, client skips the local notification. (2026-10-10) |
 | D7 | Group deletion | Server deletes messages and media. (2026-10-10) |
-| D8 | Removed/left group member | History stays read-only on the device (`LEFT`); wiped only on group deletion. (2026-10-10) |
+| D8 | Removed/left group member | History stays read-only on the device (`LEFT`); wiped on group deletion, or by the user with "Delete chat" in the details (this device only; user 2026-12-05). (2026-10-10) |
 | D9 | Self-DM legacy messages | Deleted as orphans by the server migration. (2026-10-10) |
 | D10 | Who may flip `historyVisibility` | Nobody after create (2026-12-04; was: admins only, 2026-10-10). |
 | D11 | Group extensions | Keep `ownerType GROUP` + `ownerId`; `ownerId` equals the chat id, no data change. The reserved `FRIENDSHIP` type later means the DIRECT chat id. (2026-11-12) |
@@ -461,7 +461,7 @@ Precondition: 2a is released. The server with its stage 2 runs on the test serve
 #### Phase 2c: features on top (client only, after 2b is live)
 
 - [ ] ~~**2c.1** `historyVisibility` toggle for admins in the chat details (D10).~~ Gone (contract change 2026-12-04): fixed at create; the group creator picks it in the group creator.
-- [ ] **2c.2** A `LEFT` chat is shown in the chat list, read-only, with a disabled composer (D8).
+- [x] **2c.2** A `LEFT` chat is shown in the chat list, read-only, with a disabled composer (D8). Done 2026-12-05 (`5f0f60c1`..3d): left groups in the chat list with an exit icon, never a share target; a notice instead of the composer; messages only copy and details (no reply, reaction, vote, edit, delete); details read-only, the ⋮ only "Delete chat" (this device only, with confirm; user 2026-12-05, extends D8).
 
 New strings go to `values/`, `values-de/`, `values-it/` (never `values-de-rAT`).
 

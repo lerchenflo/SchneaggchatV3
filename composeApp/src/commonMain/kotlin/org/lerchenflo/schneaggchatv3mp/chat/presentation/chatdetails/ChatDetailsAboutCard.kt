@@ -45,6 +45,8 @@ fun ChatDetailsAboutCard(
     isGroupChat: Boolean,
     onEditDescriptionClick: () -> Unit,
     modifier: Modifier = Modifier,
+    /** false in a group the own user left: the description shows without edit buttons. */
+    canEditGroupDescription: Boolean = true,
 ) {
     if (isGroupChat) {
         AboutCard(title = null, modifier = modifier) {
@@ -53,7 +55,7 @@ fun ChatDetailsAboutCard(
                 text = chat.description,
                 emptyText = stringResource(Res.string.chat_details_group_about_empty),
                 leading = { LabelIcon(Icons.AutoMirrored.Filled.Notes) },
-                onEditClick = onEditDescriptionClick,
+                onEditClick = onEditDescriptionClick.takeIf { canEditGroupDescription },
                 emptyActionText = stringResource(Res.string.chat_details_group_about_write)
             )
         }
