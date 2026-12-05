@@ -18,7 +18,7 @@ import org.lerchenflo.schneaggchatv3mp.app.domain.DataResult
 import org.lerchenflo.schneaggchatv3mp.app.domain.isTransient
 import org.lerchenflo.schneaggchatv3mp.chat.domain.Message
 import org.lerchenflo.schneaggchatv3mp.chat.domain.MessageType
-import org.lerchenflo.schneaggchatv3mp.testutil.FRIEND_ID
+import org.lerchenflo.schneaggchatv3mp.testutil.CHAT_ID
 import org.lerchenflo.schneaggchatv3mp.testutil.FakeMessageServer.Reply
 import org.lerchenflo.schneaggchatv3mp.testutil.OWN_USER_ID
 import org.lerchenflo.schneaggchatv3mp.testutil.SendPathFixture
@@ -83,8 +83,7 @@ class MessageSendTest {
             fixture.sendText("Hello", answerId = "srv-older")
 
             val request = fixture.server.textSendRequests.single()
-            assertThat(request.receiverId).isEqualTo(FRIEND_ID)
-            assertThat(request.groupMessage).isFalse()
+            assertThat(request.chatId).isEqualTo(CHAT_ID)
             assertThat(request.msgType).isEqualTo(MessageType.TEXT)
             assertThat(request.content).isEqualTo("Hello")
             assertThat(request.answerId).isEqualTo("srv-older")
@@ -96,7 +95,7 @@ class MessageSendTest {
             assertThat(pending.sent).isFalse()
             assertThat(pending.myMessage).isTrue()
             assertThat(pending.senderId).isEqualTo(OWN_USER_ID)
-            assertThat(pending.receiverId).isEqualTo(FRIEND_ID)
+            assertThat(pending.chatId).isEqualTo(CHAT_ID)
             assertThat(pending.content).isEqualTo("Hello")
             assertThat(pending.answerId).isEqualTo("srv-older")
             assertThat(pending.clientMessageId).isEqualTo(request.clientMessageId)

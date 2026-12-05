@@ -39,7 +39,7 @@ class FakeUserRepository : UserRepository {
         val snailTrail: Boolean,
     )
 
-    data class WakeCall(val targetId: String, val isGroup: Boolean, val reason: String)
+    data class WakeCall(val chatId: String, val reason: String)
 
     val users = MutableStateFlow<List<User>>(emptyList())
 
@@ -186,11 +186,10 @@ class FakeUserRepository : UserRepository {
     }
 
     override suspend fun sendWake(
-        targetId: String,
-        isGroup: Boolean,
+        chatId: String,
         reason: String,
     ): DataResult<WakeResult, DataError> {
-        wakeCalls.record(WakeCall(targetId, isGroup, reason))
+        wakeCalls.record(WakeCall(chatId, reason))
         return wakeResult
     }
 

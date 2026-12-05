@@ -29,13 +29,13 @@ import schneaggchatv3mp.composeapp.generated.resources.wake_button
 /** Items of the ⋮ of the chat details, the leaving / deleting ones last. */
 @Composable
 fun chatDetailsMenuItems(
-    isGroup: Boolean,
+    isGroupChat: Boolean,
     iAmAdmin: Boolean,
     hasGroupTimer: Boolean,
     /** The group belongs to an event the user created. */
     isEventCreator: Boolean,
     onAction: (ChatDetailsAction) -> Unit,
-): List<TitleMenuItem> = if (isGroup) {
+): List<TitleMenuItem> = if (isGroupChat) {
     groupMenuItems(
         iAmAdmin = iAmAdmin,
         hasGroupTimer = hasGroupTimer,

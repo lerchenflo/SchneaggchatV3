@@ -12,11 +12,13 @@ import io.ktor.http.HttpStatusCode
 import io.ktor.http.headersOf
 import org.lerchenflo.schneaggchatv3mp.chat.data.remote.dto.EditMessageRequest
 import org.lerchenflo.schneaggchatv3mp.chat.data.remote.dto.MessageRequest
+import org.lerchenflo.schneaggchatv3mp.chat.data.remote.dto.InitialMessagesResponse
 import org.lerchenflo.schneaggchatv3mp.chat.data.remote.dto.MessageSyncResponse
 import org.lerchenflo.schneaggchatv3mp.datasource.network.AppJson
 import org.lerchenflo.schneaggchatv3mp.datasource.network.dto.MessageResponse
 import java.util.concurrent.ConcurrentLinkedQueue
 import java.util.concurrent.CopyOnWriteArrayList
+import java.util.concurrent.atomic.AtomicInteger
 
 /** Server clock of the first stored message; later ones get +1 ms each. */
 private const val SERVER_TIME_BASE = 1_700_000_000_000L
@@ -54,6 +56,7 @@ class FakeMessageServer(private val ownUserId: String) {
     private val _textSendRequests = CopyOnWriteArrayList<MessageRequest>()
     private val _editRequests = CopyOnWriteArrayList<EditMessageRequest>()
     private val _syncSinceParams = CopyOnWriteArrayList<Long>()
+    private val _initialLoads = AtomicInteger(0)
     private val _unexpectedRequests = CopyOnWriteArrayList<String>()
     private val storedMessages = CopyOnWriteArrayList<MessageResponse>()
     private val syncPages = ConcurrentLinkedQueue<MessageSyncResponse>()
@@ -66,6 +69,9 @@ class FakeMessageServer(private val ownUserId: String) {
 
     /** The `since` parameter of every `GET /messages/sync`, in order. */
     val syncSinceParams: List<Long> get() = _syncSinceParams.toList()
+
+    /** How often `GET /messages/initial` was asked: the first sync of a database without a cursor. */
+    val initialLoadCount: Int get() = _initialLoads.get()
 
     /** `METHOD url` of every request this fake does not serve. */
     val unexpectedRequests: List<String> get() = _unexpectedRequests.toList()
@@ -91,8 +97,7 @@ class FakeMessageServer(private val ownUserId: String) {
         val message = MessageResponse(
             messageId = "srv-$number",
             senderId = ownUserId,
-            receiverId = request.receiverId,
-            groupMessage = request.groupMessage,
+            chatId = request.chatId,
             msgType = request.msgType,
             content = request.content,
             pollResponse = null,
@@ -102,6 +107,7 @@ class FakeMessageServer(private val ownUserId: String) {
             deleted = false,
             readers = emptyList(),
             version = SERVER_VERSION_BASE + number,
+            createdVersion = SERVER_VERSION_BASE + number,
             clientMessageId = request.clientMessageId,
         )
         storedMessages += message
@@ -131,13 +137,11 @@ class FakeMessageServer(private val ownUserId: String) {
     /** Queues one `/messages/sync` page. By default its watermark is the highest version in it. */
     fun enqueueSyncPage(
         updated: List<MessageResponse>,
-        deleted: List<String> = emptyList(),
         newVersion: Long = updated.maxOfOrNull { it.version } ?: 0L,
         moreMessages: Boolean = false,
     ) {
         syncPages += MessageSyncResponse(
             updatedMessages = updated,
-            deletedMessages = deleted,
             newVersion = newVersion,
             moreMessages = moreMessages,
         )
@@ -148,6 +152,7 @@ class FakeMessageServer(private val ownUserId: String) {
         _textSendRequests.clear()
         _editRequests.clear()
         _syncSinceParams.clear()
+        _initialLoads.set(0)
     }
 
     val engine: MockEngine = MockEngine { request ->
@@ -175,12 +180,22 @@ class FakeMessageServer(private val ownUserId: String) {
                 respondJson(AppJson.instance.encodeToString(MessageResponse.serializer(), edit(body)))
             }
 
+            // The first sync of a database without a cursor; served from the same page queue
+            request.method == HttpMethod.Get && path == "/messages/initial" -> {
+                _initialLoads.incrementAndGet()
+                val page = syncPages.poll()
+                val initial = InitialMessagesResponse(
+                    cursor = page?.newVersion ?: 0L,
+                    messages = page?.updatedMessages.orEmpty(),
+                )
+                respondJson(AppJson.instance.encodeToString(InitialMessagesResponse.serializer(), initial))
+            }
+
             request.method == HttpMethod.Get && path == "/messages/sync" -> {
                 val since = requireNotNull(request.url.parameters["since"]) { "sync without since" }.toLong()
                 _syncSinceParams += since
                 val page = syncPages.poll() ?: MessageSyncResponse(
                     updatedMessages = emptyList(),
-                    deletedMessages = emptyList(),
                     newVersion = since,
                     moreMessages = false,
                 )

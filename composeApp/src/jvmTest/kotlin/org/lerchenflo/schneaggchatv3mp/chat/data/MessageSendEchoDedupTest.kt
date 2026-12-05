@@ -63,7 +63,7 @@ class MessageSendEchoDedupTest {
         }
     }
 
-    /** Also pins that the send left the sync cursor at 0: the sync asks `since=0`. */
+    /** Also pins that the send left the sync cursor at 0: the first sync is the initial load. */
     @Test
     fun `sync after the send response matches the row by server id`() =
         runSendPathTest {
@@ -73,7 +73,7 @@ class MessageSendEchoDedupTest {
             fixture.server.enqueueSyncPage(listOf(fixture.server.storedMessage("srv-1")))
             fixture.syncMessages()
 
-            assertThat(fixture.server.syncSinceParams).containsExactly(0L)
+            assertThat(fixture.server.initialLoadCount).isEqualTo(1)
             val row = fixture.storedMessages().single()
             assertThat(row.localPK).isEqualTo(sentRow.localPK)
             assertThat(row.id).isEqualTo("srv-1")

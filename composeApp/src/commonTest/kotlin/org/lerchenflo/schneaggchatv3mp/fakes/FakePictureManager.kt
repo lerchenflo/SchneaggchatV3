@@ -31,8 +31,6 @@ class FakePictureManager : PictureManager {
 
     override suspend fun deleteAllStoredPictures(): Int = storedPictures.size.also { storedPictures.clear() }
 
-    override fun getProfilePicFilePath(id: String, gruppe: Boolean): String = path(if (gruppe) "group_$id" else "user_$id")
-
     override fun getImageMessageFilePath(messageId: String): String = path("message_$messageId")
 
     override fun checkImageExists(filePath: String): Boolean = storedPictures.keys.any { path(it) == filePath }

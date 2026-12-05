@@ -42,11 +42,11 @@ import schneaggchatv3mp.composeapp.generated.resources.status_info
 @Composable
 fun ChatDetailsAboutCard(
     chat: ChatDetailsChat,
-    isGroup: Boolean,
+    isGroupChat: Boolean,
     onEditDescriptionClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    if (isGroup) {
+    if (isGroupChat) {
         AboutCard(title = null, modifier = modifier) {
             AboutCardPart(
                 label = stringResource(Res.string.chat_details_group_about_title),

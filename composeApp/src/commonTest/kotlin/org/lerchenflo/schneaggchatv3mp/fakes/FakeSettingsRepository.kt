@@ -50,8 +50,8 @@ class FakeSettingsRepository : SettingsRepository {
     val lastStartedVersion = MutableStateFlow("")
     val eventsViewMode = MutableStateFlow(EventsViewMode.LIST)
 
-    /** Drafts keyed by `chatId to isGroup`. */
-    val drafts = MutableStateFlow<Map<Pair<String, Boolean>, String>>(emptyMap())
+    /** Drafts keyed by chat id. */
+    val drafts = MutableStateFlow<Map<String, String>>(emptyMap())
 
     val appliedServerSettings = CallLog<SyncedSettings>()
 
@@ -197,14 +197,20 @@ class FakeSettingsRepository : SettingsRepository {
         lastStartedVersion.value = value
     }
 
+    var preChatNotificationsCleared: Boolean = false
+    override suspend fun isPreChatNotificationsCleared(): Boolean = preChatNotificationsCleared
+    override suspend fun setPreChatNotificationsCleared() {
+        preChatNotificationsCleared = true
+    }
+
     override fun getEventsViewModeFlow(): Flow<EventsViewMode> = eventsViewMode
     override suspend fun saveEventsViewMode(mode: EventsViewMode) {
         eventsViewMode.value = mode
     }
 
-    override fun getDraft(chatId: String, group: Boolean): Flow<String?> = drafts.map { it[chatId to group] }
+    override fun getDraft(chatId: String): Flow<String?> = drafts.map { it[chatId] }
 
-    override fun saveDraft(chatId: String, group: Boolean, string: String) {
-        drafts.update { it + ((chatId to group) to string) }
+    override fun saveDraft(chatId: String, string: String) {
+        drafts.update { it + (chatId to string) }
     }
 }

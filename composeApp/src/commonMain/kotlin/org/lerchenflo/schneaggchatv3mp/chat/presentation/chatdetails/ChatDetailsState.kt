@@ -79,7 +79,7 @@ sealed interface ChatDetailsDialog {
 
 data class ChatDetailsState(
     /** From the stored chat's type; false until it is read. */
-    val isGroup: Boolean = false,
+    val isGroupChat: Boolean = false,
     /** Null until the session is known (autologin may still run when the screen opens). */
     val ownId: String? = null,
     val chat: ChatDetailsChat = ChatDetailsChat.Loading,

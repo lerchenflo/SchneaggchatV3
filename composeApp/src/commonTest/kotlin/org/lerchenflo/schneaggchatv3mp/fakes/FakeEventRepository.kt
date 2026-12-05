@@ -16,7 +16,7 @@ import org.lerchenflo.schneaggchatv3mp.schneaggmap.domain.LatLong
 
 /**
  * In-memory [EventRepository]. The reads serve [events] (the connected event of a group comes
- * from [eventsByGroupId]); the writes are recorded and answer with [writeResult] /
+ * from [eventsByChatId]); the writes are recorded and answer with [writeResult] /
  * [joinedGroupId].
  */
 class FakeEventRepository : EventRepository {
@@ -26,7 +26,7 @@ class FakeEventRepository : EventRepository {
     val events = MutableStateFlow<List<Event>>(emptyList())
 
     /** The connected event per group id, served by [getEventFlowForGroup] and [getEventGroupIdsFlow]. */
-    val eventsByGroupId = MutableStateFlow<Map<String, Event>>(emptyMap())
+    val eventsByChatId = MutableStateFlow<Map<String, Event>>(emptyMap())
 
     var writeResult: Boolean = true
     var joinedGroupId: String? = "event-group"
@@ -41,9 +41,9 @@ class FakeEventRepository : EventRepository {
 
     override fun getAllEventsFlow(): Flow<List<Event>> = events
 
-    override fun getEventFlowForGroup(groupId: String): Flow<Event?> = eventsByGroupId.map { it[groupId] }
+    override fun getEventFlowForChat(chatId: String): Flow<Event?> = eventsByChatId.map { it[chatId] }
 
-    override fun getEventGroupIdsFlow(): Flow<Set<String>> = eventsByGroupId.map { it.keys }
+    override fun getEventChatIdsFlow(): Flow<Set<String>> = eventsByChatId.map { it.keys }
 
     override suspend fun syncEvents() {
         syncCalls.record(Unit)

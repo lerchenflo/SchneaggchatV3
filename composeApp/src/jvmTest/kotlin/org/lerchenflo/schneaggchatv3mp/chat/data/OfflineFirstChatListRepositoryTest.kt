@@ -19,11 +19,12 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
-import org.lerchenflo.schneaggchatv3mp.chat.data.local.RoomGroupDataSource
+import org.lerchenflo.schneaggchatv3mp.chat.data.local.RoomChatDataSource
 import org.lerchenflo.schneaggchatv3mp.chat.data.local.RoomMessageDataSource
 import org.lerchenflo.schneaggchatv3mp.chat.data.local.RoomUserDataSource
 import org.lerchenflo.schneaggchatv3mp.chat.data.local.entity.toEntity
 import org.lerchenflo.schneaggchatv3mp.chat.domain.ChatListItem
+import org.lerchenflo.schneaggchatv3mp.chat.domain.ChatType
 import org.lerchenflo.schneaggchatv3mp.chat.domain.FriendshipStatus
 import org.lerchenflo.schneaggchatv3mp.chat.domain.Message
 import org.lerchenflo.schneaggchatv3mp.chat.domain.MessageType
@@ -34,13 +35,13 @@ import org.lerchenflo.schneaggchatv3mp.datasource.network.AppJson
 import org.lerchenflo.schneaggchatv3mp.datasource.network.createHttpClient
 import org.lerchenflo.schneaggchatv3mp.datasource.network.dto.UserSettingsRequest
 import org.lerchenflo.schneaggchatv3mp.datasource.preferences.PinnedChat
-import org.lerchenflo.schneaggchatv3mp.fakes.FakeEventRepository
 import org.lerchenflo.schneaggchatv3mp.fakes.FakeLogger
 import org.lerchenflo.schneaggchatv3mp.fakes.FakeSettingsRepository
 import org.lerchenflo.schneaggchatv3mp.fakes.FakeUserIdentityRepository
 import org.lerchenflo.schneaggchatv3mp.testutil.createInMemoryAppDatabase
 import org.lerchenflo.schneaggchatv3mp.testutil.createTestSettingsRemoteDataSource
 import org.lerchenflo.schneaggchatv3mp.testutil.resetGlobalState
+import org.lerchenflo.schneaggchatv3mp.testutil.testDirectChat
 import org.lerchenflo.schneaggchatv3mp.testutil.testGroup
 import org.lerchenflo.schneaggchatv3mp.testutil.testMessage
 import org.lerchenflo.schneaggchatv3mp.testutil.testUser
@@ -60,7 +61,7 @@ class OfflineFirstChatListRepositoryTest {
     private lateinit var database: AppDatabase
     private lateinit var repository: OfflineFirstChatListRepository
     private lateinit var userDataSource: RoomUserDataSource
-    private lateinit var groupDataSource: RoomGroupDataSource
+    private lateinit var chatDataSource: RoomChatDataSource
     private lateinit var messageDataSource: RoomMessageDataSource
     private val settingsRepository = FakeSettingsRepository()
     private val userIdentityRepository = FakeUserIdentityRepository()
@@ -103,16 +104,15 @@ class OfflineFirstChatListRepositoryTest {
     private fun runChatListTest(testBody: suspend TestScope.() -> Unit) = runTest {
         database = createInMemoryAppDatabase()
         userDataSource = RoomUserDataSource(database)
-        groupDataSource = RoomGroupDataSource(database)
+        chatDataSource = RoomChatDataSource(database)
         messageDataSource = RoomMessageDataSource(database)
         repository = OfflineFirstChatListRepository(
             userLocalDataSource = userDataSource,
-            groupLocalDataSource = groupDataSource,
+            chatLocalDataSource = chatDataSource,
             messageLocalDataSource = messageDataSource,
             userIdentityRepository = userIdentityRepository,
             settingsRepository = settingsRepository,
             settingsRemoteDataSource = createTestSettingsRemoteDataSource(httpClient, FakeLogger()),
-            eventRepository = FakeEventRepository(),
             defaultDispatcher = StandardTestDispatcher(testScheduler),
         )
         testBody()
@@ -120,7 +120,7 @@ class OfflineFirstChatListRepositoryTest {
 
     /**
      * Own user, two accepted friends (anna with messages, ben without), a pending request (dave),
-     * and the group "hiking" with own, anna and ben.
+     * their DIRECT chats ("c-<name>") and the group "hiking" with own, anna and ben.
      */
     private suspend fun seedUsersAndGroup() {
         listOf(
@@ -129,7 +129,10 @@ class OfflineFirstChatListRepositoryTest {
             testUser("ben", name = "Ben"),
             testUser("dave", name = "Dave", friendshipStatus = FriendshipStatus.PENDING, requesterId = "dave"),
         ).forEach { userDataSource.upsertUser(it.toEntity()) }
-        groupDataSource.upsertGroup(testGroup("hiking", name = "Hiking", memberIds = listOf(OWN_ID, "anna", "ben")))
+        listOf("anna", "ben", "dave").forEach { partner ->
+            chatDataSource.upsertChat(testDirectChat("c-$partner", ownId = OWN_ID, partnerUserId = partner))
+        }
+        chatDataSource.upsertChat(testGroup("hiking", name = "Hiking", memberIds = listOf(OWN_ID, "anna", "ben")))
     }
 
     private suspend fun insert(vararg messages: Message) = messages.forEach { messageDataSource.upsertMessage(it) }
@@ -140,50 +143,50 @@ class OfflineFirstChatListRepositoryTest {
     fun `lists accepted friends and groups, without pending users or the own user`() = runChatListTest {
         seedUsersAndGroup()
         insert(
-            testMessage("m1", senderId = "anna", receiverId = OWN_ID, sendDate = 1_000L),
-            testMessage("m2", senderId = OWN_ID, receiverId = "hiking", sendDate = 3_000L, group = true, myMessage = true),
-            testMessage("m3", senderId = "dave", receiverId = OWN_ID, sendDate = 5_000L),
+            testMessage("m1", senderId = "anna", chatId = "c-anna", sendDate = 1_000L),
+            testMessage("m2", senderId = OWN_ID, chatId = "hiking", sendDate = 3_000L, myMessage = true),
+            testMessage("m3", senderId = "dave", chatId = "c-dave", sendDate = 5_000L),
         )
 
         val chats = repository.getChatListFlow(OWN_ID).first()
 
         // Newest last message first; a chat without messages last
-        assertThat(chats.map { it.id to it.isGroup }).containsExactly("hiking" to true, "anna" to false, "ben" to false)
+        assertThat(chats.map { it.id to it.type }).containsExactly("hiking" to ChatType.GROUP, "c-anna" to ChatType.DIRECT, "c-ben" to ChatType.DIRECT)
     }
 
     @Test
     fun `a direct chat collects both directions, a group chat its group messages`() = runChatListTest {
         seedUsersAndGroup()
         insert(
-            testMessage("m1", senderId = "anna", receiverId = OWN_ID, sendDate = 1_000L, readByMe = false),
-            testMessage("m2", senderId = "anna", receiverId = OWN_ID, sendDate = 2_000L, readByMe = false),
-            testMessage("m3", senderId = OWN_ID, receiverId = "anna", sendDate = 3_000L, myMessage = true),
+            testMessage("m1", senderId = "anna", chatId = "c-anna", sendDate = 1_000L, readByMe = false),
+            testMessage("m2", senderId = "anna", chatId = "c-anna", sendDate = 2_000L, readByMe = false),
+            testMessage("m3", senderId = OWN_ID, chatId = "c-anna", sendDate = 3_000L, myMessage = true),
             // still queued (offline send): no server id yet
-            testMessage(null, senderId = OWN_ID, receiverId = "anna", sendDate = 4_000L, myMessage = true, sent = false),
-            testMessage("g1", senderId = "anna", receiverId = "hiking", sendDate = 1_500L, group = true, readByMe = false),
-            testMessage("g2", senderId = OWN_ID, receiverId = "hiking", sendDate = 2_500L, group = true, myMessage = true),
-            testMessage("g3", senderId = "ben", receiverId = "hiking", sendDate = 3_500L, group = true, readByMe = true),
+            testMessage(null, senderId = OWN_ID, chatId = "c-anna", sendDate = 4_000L, myMessage = true, sent = false),
+            testMessage("g1", senderId = "anna", chatId = "hiking", sendDate = 1_500L, readByMe = false),
+            testMessage("g2", senderId = OWN_ID, chatId = "hiking", sendDate = 2_500L, myMessage = true),
+            testMessage("g3", senderId = "ben", chatId = "hiking", sendDate = 3_500L, readByMe = true),
         )
 
         userIdentityRepository.identities.value = mapOf("ben" to UserIdentity("ben", UserIdentityName.Known("Ben")))
 
         val chats = repository.getChatListFlow(OWN_ID).first()
 
-        val anna = chats.chat("anna")
+        val anna = chats.chat("c-anna")
         assertThat(anna.unreadMessageCount).isEqualTo(2)
         assertThat(anna.unsentMessageCount).isEqualTo(1)
         assertThat(anna.lastMessage).isNotNull().prop(Message::sent).isFalse()
         assertThat(anna.lastMessage?.getSendDateAsLong()).isEqualTo(4_000L)
 
         val hiking = chats.chat("hiking")
-        assertThat(hiking.isGroup).isTrue()
+        assertThat(hiking.type).isEqualTo(ChatType.GROUP)
         assertThat(hiking.unreadMessageCount).isEqualTo(1)
         assertThat(hiking.unsentMessageCount).isEqualTo(0)
         assertThat(hiking.lastMessage?.id).isEqualTo("g3")
         // The preview names its sender through the one name path
         assertThat(hiking.lastMessageNames).isEqualTo(mapOf("ben" to UserIdentityName.Known("Ben")))
 
-        val ben = chats.chat("ben")
+        val ben = chats.chat("c-ben")
         assertThat(ben.lastMessage).isNull()
         assertThat(ben.unreadMessageCount).isEqualTo(0)
     }
@@ -193,16 +196,16 @@ class OfflineFirstChatListRepositoryTest {
         seedUsersAndGroup()
         insert(
             // anna: two unread messages, one chat
-            testMessage("m1", senderId = "anna", receiverId = OWN_ID, sendDate = 1_000L, readByMe = false),
-            testMessage("m2", senderId = "anna", receiverId = OWN_ID, sendDate = 2_000L, readByMe = false),
+            testMessage("m1", senderId = "anna", chatId = "c-anna", sendDate = 1_000L, readByMe = false),
+            testMessage("m2", senderId = "anna", chatId = "c-anna", sendDate = 2_000L, readByMe = false),
             // hiking: one unread group message
-            testMessage("g1", senderId = "ben", receiverId = "hiking", sendDate = 1_500L, group = true, readByMe = false),
-            // not counted: pending request, unknown sender, group that is gone, SYSTEM line, read message
-            testMessage("p1", senderId = "dave", receiverId = OWN_ID, sendDate = 3_000L, readByMe = false),
-            testMessage("x1", senderId = "stranger", receiverId = OWN_ID, sendDate = 3_100L, readByMe = false),
-            testMessage("x2", senderId = "anna", receiverId = "left-group", sendDate = 3_200L, group = true, readByMe = false),
-            testMessage("s1", senderId = "ben", receiverId = OWN_ID, sendDate = 3_300L, readByMe = false, msgType = MessageType.SYSTEM),
-            testMessage("r1", senderId = "ben", receiverId = OWN_ID, sendDate = 3_400L, readByMe = true),
+            testMessage("g1", senderId = "ben", chatId = "hiking", sendDate = 1_500L, readByMe = false),
+            // not counted: pending request, chat that is not stored, group that is gone, SYSTEM line, read message
+            testMessage("p1", senderId = "dave", chatId = "c-dave", sendDate = 3_000L, readByMe = false),
+            testMessage("x1", senderId = "stranger", chatId = "c-stranger", sendDate = 3_100L, readByMe = false),
+            testMessage("x2", senderId = "anna", chatId = "left-group", sendDate = 3_200L, readByMe = false),
+            testMessage("s1", senderId = "ben", chatId = "c-ben", sendDate = 3_300L, readByMe = false, msgType = MessageType.SYSTEM),
+            testMessage("r1", senderId = "ben", chatId = "c-ben", sendDate = 3_400L, readByMe = true),
         )
 
         assertThat(repository.getUnreadChatCountFlow().first()).isEqualTo(2)
@@ -211,29 +214,29 @@ class OfflineFirstChatListRepositoryTest {
     @Test
     fun `pinned chats come first, newest pin on top`() = runChatListTest {
         seedUsersAndGroup()
-        insert(testMessage("g1", senderId = "anna", receiverId = "hiking", sendDate = 9_000L, group = true))
+        insert(testMessage("g1", senderId = "anna", chatId = "hiking", sendDate = 9_000L))
         settingsRepository.pinnedChats.value = listOf(
-            PinnedChat(chatId = "ben", group = false, pinTimePoint = 200L),
-            PinnedChat(chatId = "anna", group = false, pinTimePoint = 100L),
+            PinnedChat(chatId = "c-ben", pinTimePoint = 200L),
+            PinnedChat(chatId = "c-anna", pinTimePoint = 100L),
         )
 
         val chats = repository.getChatListFlow(OWN_ID).first()
 
-        assertThat(chats.map { it.id }).containsExactly("ben", "anna", "hiking")
-        assertThat(chats.chat("ben").pinned).isEqualTo(200L)
+        assertThat(chats.map { it.id }).containsExactly("c-ben", "c-anna", "hiking")
+        assertThat(chats.chat("c-ben").pinned).isEqualTo(200L)
         assertThat(chats.chat("hiking").pinned).isEqualTo(0L)
     }
 
     @Test
     fun `setPinnedChat stores the pin and pushes the whole list to the server`() = runChatListTest {
-        settingsRepository.pinnedChats.value = listOf(PinnedChat(chatId = "anna", group = false, pinTimePoint = 100L))
+        settingsRepository.pinnedChats.value = listOf(PinnedChat(chatId = "c-anna", pinTimePoint = 100L))
 
-        repository.setPinnedChat(chatId = "hiking", group = true, pinned = true)
+        repository.setPinnedChat(chatId = "hiking", pinned = true)
 
-        assertThat(settingsRepository.pinnedChats.value.map { it.chatId }).containsExactly("hiking", "anna")
-        assertThat(settingsPushes.single().pinnedChats?.map { it.chatId }).isEqualTo(listOf("hiking", "anna"))
+        assertThat(settingsRepository.pinnedChats.value.map { it.chatId }).containsExactly("hiking", "c-anna")
+        assertThat(settingsPushes.single().pinnedChats?.map { it.chatId }).isEqualTo(listOf("hiking", "c-anna"))
 
-        repository.setPinnedChat(chatId = "anna", group = false, pinned = false)
+        repository.setPinnedChat(chatId = "c-anna", pinned = false)
 
         assertThat(settingsRepository.pinnedChats.value.map { it.chatId }).containsExactly("hiking")
         assertThat(settingsPushes.last().pinnedChats?.map { it.chatId }).isEqualTo(listOf("hiking"))

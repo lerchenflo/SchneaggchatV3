@@ -106,7 +106,7 @@ class ChatDetailsViewModel(
     private val _state = MutableStateFlow(ChatDetailsState())
     val state = _state.asStateFlow()
 
-    private val isGroup: Boolean get() = _state.value.isGroup
+    private val isGroupChat: Boolean get() = _state.value.isGroupChat
 
     /** DIRECT chats: the other user, set once the chat is read. */
     private var partnerUserId: String? = null
@@ -127,7 +127,7 @@ class ChatDetailsViewModel(
     private fun observeChat(chat: Chat) {
         val partnerId = chat.partnerUserId
         partnerUserId = partnerId
-        _state.update { it.copy(isGroup = chat.type == ChatType.GROUP) }
+        _state.update { it.copy(isGroupChat = chat.type == ChatType.GROUP) }
         chatFlow(chat.type, partnerId).onEach { details -> _state.update { it.copy(chat = details) } }.launchIn(viewModelScope)
         observeCounts()
         observeMapPreview()
@@ -203,7 +203,7 @@ class ChatDetailsViewModel(
             }
             is ChatDetailsAction.OnDescriptionDraftChange -> _state.update {
                 // Cut at the server's limit, else the save fails with 400 (copy keeps the cursor inside the text)
-                val maxLength = if (it.isGroup) MAX_GROUP_DESCRIPTION_LENGTH else MAX_USER_DESCRIPTION_LENGTH
+                val maxLength = if (it.isGroupChat) MAX_GROUP_DESCRIPTION_LENGTH else MAX_USER_DESCRIPTION_LENGTH
                 it.copy(descriptionDraft = action.value.copy(text = action.value.text.take(maxLength)))
             }
             ChatDetailsAction.OnDescriptionConfirm -> {
@@ -432,7 +432,7 @@ class ChatDetailsViewModel(
     private fun updateDescription(description: String) {
         val partnerId = partnerUserId
         when {
-            isGroup -> runOnServer { chatRepository.changeGroupSettings(chatId = chatId, description = description) }
+            isGroupChat -> runOnServer { chatRepository.changeGroupSettings(chatId = chatId, description = description) }
             partnerId != null -> runOnServer {
                 userRepository.changeUserDetails(newStatus = null, newDescription = description, userId = partnerId)
             }
@@ -518,8 +518,8 @@ class ChatDetailsViewModel(
         navigate {
             navigator.navigate(
                 Route.Schneaggmap(
-                    focusArea = if (isGroup) preview.focus else emptyList(),
-                    focusUserId = partnerUserId.takeUnless { isGroup },
+                    focusArea = if (isGroupChat) preview.focus else emptyList(),
+                    focusUserId = partnerUserId.takeUnless { isGroupChat },
                     openRequestId = Clock.System.now().toEpochMilliseconds(),
                 )
             )
@@ -575,7 +575,7 @@ class ChatDetailsViewModel(
 
             when (response.outcome) {
                 WakeOutcome.WOKEN -> {
-                    val base = if (isGroup) {
+                    val base = if (isGroupChat) {
                         getString(Res.string.wake_sent_users, response.userCount, response.deviceCount)
                     } else {
                         getString(Res.string.wake_sent_user, chatName, response.deviceCount)
@@ -585,7 +585,7 @@ class ChatDetailsViewModel(
                     )
                 }
                 WakeOutcome.NOT_ALLOWED -> errorChannel.sendError(
-                    if (isGroup) UiText.StringResourceText(Res.string.wake_not_allowed_group)
+                    if (isGroupChat) UiText.StringResourceText(Res.string.wake_not_allowed_group)
                     else UiText.StringResourceText(Res.string.wake_not_allowed_user, arrayOf(chatName))
                 )
                 WakeOutcome.NO_DEVICES -> errorChannel.sendError(

@@ -12,13 +12,16 @@ import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 import org.lerchenflo.schneaggchatv3mp.chat.data.local.RoomMessageDataSource
+import org.lerchenflo.schneaggchatv3mp.chat.domain.ChatType
 import org.lerchenflo.schneaggchatv3mp.chat.domain.MessageType
 import org.lerchenflo.schneaggchatv3mp.chat.domain.Reaction
+import org.lerchenflo.schneaggchatv3mp.testutil.CHAT_ID
 import org.lerchenflo.schneaggchatv3mp.testutil.FRIEND_ID
 import org.lerchenflo.schneaggchatv3mp.testutil.OWN_USER_ID
 import org.lerchenflo.schneaggchatv3mp.testutil.SendPathFixture
 import org.lerchenflo.schneaggchatv3mp.testutil.loginTestUser
 import org.lerchenflo.schneaggchatv3mp.testutil.resetGlobalState
+import org.lerchenflo.schneaggchatv3mp.testutil.testGroup
 import org.lerchenflo.schneaggchatv3mp.testutil.testMessage
 import org.lerchenflo.schneaggchatv3mp.utilities.notifications.DecodedNotification
 import kotlin.test.AfterTest
@@ -60,7 +63,8 @@ class MessagePushApplyTest {
     private fun textPush(
         msgId: String = "srv-9",
         content: String = "Hi there",
-        groupId: String = "",
+        chatId: String = CHAT_ID,
+        chatType: ChatType = ChatType.DIRECT,
         type: MessageType = MessageType.TEXT,
         reaction: Boolean = false,
         sendDate: Long = 1_700_000_000_123L,
@@ -68,14 +72,13 @@ class MessagePushApplyTest {
     ) = DecodedNotification.Message(
         msgId = msgId,
         senderName = "Friend",
-        groupMessage = groupId.isNotEmpty(),
         messageType = type,
-        groupName = if (groupId.isNotEmpty()) "Group" else "",
+        chatId = chatId,
+        chatType = chatType,
+        chatName = if (chatType == ChatType.GROUP) "Group" else "",
         content = content,
         senderId = FRIEND_ID,
-        receiverId = OWN_USER_ID,
         reaction = reaction,
-        groupId = groupId,
         sendDate = sendDate,
         answerId = answerId,
     )
@@ -88,8 +91,7 @@ class MessagePushApplyTest {
         assertThat(row.id).isEqualTo("srv-9")
         assertThat(row.content).isEqualTo("Hi there")
         assertThat(row.senderId).isEqualTo(FRIEND_ID)
-        assertThat(row.receiverId).isEqualTo(OWN_USER_ID)
-        assertThat(row.groupMessage).isFalse()
+        assertThat(row.chatId).isEqualTo(CHAT_ID)
         assertThat(row.answerId).isEqualTo("srv-1")
         assertThat(row.sendDate).isEqualTo("1700000000123")
         assertThat(row.sent).isTrue()
@@ -101,17 +103,17 @@ class MessagePushApplyTest {
 
     @Test
     fun `a group push lands in the group chat`() = runPushTest {
-        fixture.repository.applyPushMessage(textPush(groupId = "hiking"))
+        fixture.chatLocalDataSource.upsertChat(testGroup("hiking", memberIds = listOf(OWN_USER_ID, FRIEND_ID)))
+        fixture.repository.applyPushMessage(textPush(chatId = "hiking", chatType = ChatType.GROUP))
 
         val row = fixture.storedMessages().single()
-        assertThat(row.receiverId).isEqualTo("hiking")
-        assertThat(row.groupMessage).isTrue()
+        assertThat(row.chatId).isEqualTo("hiking")
         assertThat(row.answerId).isNull()
     }
 
     @Test
     fun `a push never overwrites a message that is already stored`() = runPushTest {
-        messages.upsertMessage(testMessage("srv-9", senderId = FRIEND_ID, receiverId = OWN_USER_ID, sendDate = 5L, content = "synced copy"))
+        messages.upsertMessage(testMessage("srv-9", senderId = FRIEND_ID, chatId = CHAT_ID, sendDate = 5L, content = "synced copy"))
 
         fixture.repository.applyPushMessage(textPush(content = "push copy"))
 
@@ -131,7 +133,7 @@ class MessagePushApplyTest {
     @Test
     fun `a reaction push replaces the sender's reaction on the stored message`() = runPushTest {
         messages.upsertMessage(
-            testMessage("srv-9", senderId = OWN_USER_ID, receiverId = FRIEND_ID, sendDate = 5L, myMessage = true).copy(
+            testMessage("srv-9", senderId = OWN_USER_ID, chatId = CHAT_ID, sendDate = 5L, myMessage = true).copy(
                 reactions = listOf(Reaction(userId = FRIEND_ID, content = "👍"), Reaction(userId = "carla", content = "😂")),
             )
         )

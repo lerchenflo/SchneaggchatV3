@@ -8,7 +8,8 @@ import kotlinx.coroutines.runBlocking
 import org.lerchenflo.schneaggchatv3mp.chat.data.local.entity.MessageEntity
 import org.lerchenflo.schneaggchatv3mp.chat.data.local.entity.MessageReaderEntity
 import org.lerchenflo.schneaggchatv3mp.chat.data.local.entity.toMessage
-import org.lerchenflo.schneaggchatv3mp.chat.domain.GroupMember
+import org.lerchenflo.schneaggchatv3mp.chat.domain.ChatMember
+import org.lerchenflo.schneaggchatv3mp.chat.domain.ChatType
 import org.lerchenflo.schneaggchatv3mp.chat.domain.MessageDisplayItem
 import org.lerchenflo.schneaggchatv3mp.chat.domain.MessageType
 import org.lerchenflo.schneaggchatv3mp.chat.domain.UserIdentity
@@ -21,7 +22,7 @@ import kotlin.test.Test
 import kotlin.time.measureTime
 
 /**
- * Temporary benchmark: old chat loading (whole history, every emission) vs the new window.
+ * Temporary benchmark: chat loading of the whole history (every emission) vs the window of 100.
  * Results go to composeApp/build/chat-load-bench.txt.
  */
 class ChatLoadingBenchmark {
@@ -47,27 +48,27 @@ class ChatLoadingBenchmark {
                 seed(db, size)
                 val dao = db.messageDao()
                 val users = members.associateWith { UserIdentity(it, UserIdentityName.Known(it.replaceFirstChar(Char::uppercase))) }
-                val groupMembers = members.mapIndexed { i, id -> GroupMember(groupId = groupId, userId = id, joinDate = "0", admin = false, color = i) }
+                val groupMembers = members.mapIndexed { i, id -> ChatMember(chatId = groupId, userId = id, joinDate = 0L, admin = false, color = i) }
 
-                // OLD: same SQL the flow ran before (no LIMIT), map all, remap all.
+                // OLD: the whole history (no window), map all, remap all.
                 suspend fun oldPath(): List<MessageDisplayItem> {
-                    val messages = dao.getMessagesByUserId(groupId, true).map { it.toMessage() }
-                    return MessageDisplayMapper().map(messages, emptyMap(), users, groupMembers, null, ownId = "me") { it.toString() }
+                    val messages = dao.getMessagesByChatIdFlow(groupId, Int.MAX_VALUE).first().map { it.toMessage() }
+                    return MessageDisplayMapper().map(messages, emptyMap(), users, ChatType.GROUP, groupMembers, null, ownId = "me") { it.toString() }
                 }
 
                 // NEW: window of 100 + out-of-window reply targets, like ChatViewModel.
                 suspend fun newPath(): List<MessageDisplayItem> {
-                    val messages = dao.getMessagesByUserIdFlow(groupId, true, 100).first().map { it.toMessage() }
+                    val messages = dao.getMessagesByChatIdFlow(groupId, 100).first().map { it.toMessage() }
                     val loadedIds = messages.mapNotNullTo(HashSet()) { it.id }
                     val missing = messages.mapNotNull { it.answerId }.filter { it !in loadedIds }.distinct()
                     val older = if (missing.isEmpty()) emptyMap() else
                         dao.getMessageEntitiesByIds(missing).mapNotNull { d -> d.id?.let { it to d.toMessage() } }.toMap()
-                    return MessageDisplayMapper().map(messages, older, users, groupMembers, null, ownId = "me") { it.toString() }
+                    return MessageDisplayMapper().map(messages, older, users, ChatType.GROUP, groupMembers, null, ownId = "me") { it.toString() }
                 }
 
                 // NEW, once on open only: size the first window so all unread fit.
                 suspend fun newOpenExtra() {
-                    dao.getOldestUnreadSendDate(groupId, true)?.let { dao.getMessageCountSince(groupId, true, it) }
+                    dao.getOldestUnreadSendDate(groupId)?.let { dao.getMessageCountSince(groupId, it) }
                 }
 
                 // OLD UI: each reply row scanned the whole list for its original, per recomposition.
@@ -100,28 +101,20 @@ class ChatLoadingBenchmark {
                 // Diagnostics: where the remaining window cost goes (raw SQL, no Room mapping).
                 val conn = BundledSQLiteDriver().open(dbFile.absolutePath)
                 try {
-                    val where = "WHERE (senderId = '$groupId' OR receiverId = '$groupId') AND groupMessage = 1"
                     fun rawMs(sql: String): Double {
                         fun once() = conn.prepare(sql).use { st -> var n = 0; while (st.step()) n++; n }
                         repeat(3) { once() }
                         return median(List(runs) { measureTime { once() }.inWholeMicroseconds }) / 1000.0
                     }
-                    val newSql = """
-                        SELECT * FROM messages WHERE localPK IN (
-                            SELECT localPK FROM (SELECT localPK FROM messages WHERE senderId = '$groupId' AND groupMessage = 1 ORDER BY sendDate DESC LIMIT 100)
-                            UNION
-                            SELECT localPK FROM (SELECT localPK FROM messages WHERE receiverId = '$groupId' AND groupMessage = 1 ORDER BY sendDate DESC LIMIT 100)
-                        ) ORDER BY sendDate DESC LIMIT 100
-                    """
+                    val newSql = "SELECT * FROM messages WHERE chatId = '$groupId' ORDER BY sendDate DESC LIMIT 100"
                     conn.prepare("EXPLAIN QUERY PLAN $newSql").use { st ->
                         while (st.step()) report.appendLine("  new plan: ${st.getText(3)}")
                     }
-                    report.appendLine("  raw window, OR + CAST sort (step 1): %8.2f ms".format(rawMs("SELECT * FROM messages $where ORDER BY CAST(sendDate AS INTEGER) DESC LIMIT 100")))
-                    report.appendLine("  raw window, indexed arms  (step 2): %8.2f ms".format(rawMs(newSql)))
+                    report.appendLine("  raw window by chatId:     %8.2f ms".format(rawMs(newSql)))
 
                     // Correctness: the window must be exactly the newest 100 of the old full query.
-                    val oldIds = dao.getMessagesByUserId(groupId, true).take(100).map { it.messageEntity.id }
-                    val newIds = dao.getMessagesByUserIdFlow(groupId, true, 100).first().map { it.messageEntity.id }
+                    val oldIds = dao.getMessagesByChatIdFlow(groupId, Int.MAX_VALUE).first().take(100).map { it.messageEntity.id }
+                    val newIds = dao.getMessagesByChatIdFlow(groupId, 100).first().map { it.messageEntity.id }
                     check(oldIds == newIds) { "window differs from old order" }
                     report.appendLine("  window == newest 100 of old query: OK")
                 } finally {
@@ -160,12 +153,11 @@ class ChatLoadingBenchmark {
                         msgType = MessageType.TEXT,
                         content = "Message $i " + "lorem ipsum ".repeat(random.nextInt(1, 8)),
                         senderId = if (group) sender else chatId,
-                        receiverId = if (group) chatId else "me",
+                        chatId = chatId,
                         sendDate = start + i * 45_000L,
                         updatedAt = (start + i * 45_000L).toString(),
                         myMessage = sender == "me",
                         readByMe = true,
-                        groupMessage = group,
                         answerId = answerId,
                         sent = true,
                     )

@@ -7,10 +7,8 @@ import kotlinx.coroutines.withContext
 import okio.ByteString.Companion.decodeBase64
 import org.jetbrains.skia.EncodedImageFormat
 import org.jetbrains.skia.Image
-import org.lerchenflo.schneaggchatv3mp.GROUPPROFILEPICTURE_FILE_NAME
 import org.lerchenflo.schneaggchatv3mp.PICTURE_FILE_NAME
 import org.lerchenflo.schneaggchatv3mp.STORED_PICTURE_FILE_ENDINGS
-import org.lerchenflo.schneaggchatv3mp.USERPROFILEPICTURE_FILE_NAME
 import java.awt.image.BufferedImage
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
@@ -79,12 +77,6 @@ class DesktopPictureManager : PictureManager {
             .listFiles { file -> file.isFile && STORED_PICTURE_FILE_ENDINGS.any { file.name.endsWith(it) } }
             .orEmpty()
             .count { it.delete() }
-    }
-
-    override fun getProfilePicFilePath(id: String, gruppe: Boolean): String {
-        val filename = id + if (gruppe) GROUPPROFILEPICTURE_FILE_NAME else USERPROFILEPICTURE_FILE_NAME
-
-        return getPath(filename)
     }
 
     override fun getImageMessageFilePath(messageId: String): String {

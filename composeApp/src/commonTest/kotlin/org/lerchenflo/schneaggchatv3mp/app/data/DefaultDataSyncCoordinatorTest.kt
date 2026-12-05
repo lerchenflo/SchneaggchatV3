@@ -25,7 +25,7 @@ import org.lerchenflo.schneaggchatv3mp.fakes.FakeEventRepository
 import org.lerchenflo.schneaggchatv3mp.fakes.FakeFeedbackRepository
 import org.lerchenflo.schneaggchatv3mp.fakes.FakeTagRepository
 import org.lerchenflo.schneaggchatv3mp.fakes.FakeGroupExtensionRepository
-import org.lerchenflo.schneaggchatv3mp.fakes.FakeGroupRepository
+import org.lerchenflo.schneaggchatv3mp.fakes.FakeChatRepository
 import org.lerchenflo.schneaggchatv3mp.fakes.FakeLogger
 import org.lerchenflo.schneaggchatv3mp.fakes.FakeMapRepository
 import org.lerchenflo.schneaggchatv3mp.fakes.FakeMessageRepository
@@ -51,7 +51,7 @@ private const val OWN_ID = "me"
 class DefaultDataSyncCoordinatorTest {
 
     private val userRepository = FakeUserRepository()
-    private val groupRepository = FakeGroupRepository()
+    private val chatRepository = FakeChatRepository()
     private val messageRepository = FakeMessageRepository()
     private val mapRepository = FakeMapRepository()
     private val eventRepository = FakeEventRepository()
@@ -70,7 +70,7 @@ class DefaultDataSyncCoordinatorTest {
 
     private fun TestScope.createCoordinator() = DefaultDataSyncCoordinator(
         userRepository = userRepository,
-        groupRepository = groupRepository,
+        chatRepository = chatRepository,
         messageRepository = messageRepository,
         mapRepository = mapRepository,
         eventRepository = eventRepository,
@@ -89,13 +89,13 @@ class DefaultDataSyncCoordinatorTest {
         val log = mutableListOf<String>()
         userRepository.onSyncUsers = { log += "users" }
         messageRepository.onSyncMessages = { log += "messages" }
-        groupRepository.onSyncGroups = { log += "groups"; listOf("left-group") }
+        chatRepository.onSyncChats = { log += "groups"; listOf("left-group") }
         mapRepository.onSyncMapEntries = { log += "map" }
         eventRepository.onSyncEvents = { log += "events" }
         userRepository.onFetchMissingProfilePictures = { log += "media:users" }
-        groupRepository.onFetchMissingGroupPictures = { log += "media:groups" }
+        chatRepository.onFetchMissingChatPictures = { log += "media:groups" }
         messageRepository.onFetchMissingMessageMedia = {
-            log += "media:messages after purge of ${messageRepository.deletedGroupMessages.calls}"
+            log += "media:messages after purge of ${messageRepository.deletedChatMessages.calls}"
         }
 
         createCoordinator().dataSync(reason = "test")
@@ -114,19 +114,19 @@ class DefaultDataSyncCoordinatorTest {
     fun `purges the removed groups only after the parallel message sync finished`() = runTest {
         val messageSyncGate = CompletableDeferred<Unit>()
         messageRepository.onSyncMessages = { messageSyncGate.await() }
-        groupRepository.onSyncGroups = { listOf("left-group") }
+        chatRepository.onSyncChats = { listOf("left-group") }
         val coordinator = createCoordinator()
 
         launch { coordinator.dataSync(reason = "test") }
         runCurrent()
 
-        assertThat(groupRepository.syncCalls.count).isEqualTo(1)
-        assertThat(messageRepository.deletedGroupMessages.calls).isEmpty()
+        assertThat(chatRepository.syncCalls.count).isEqualTo(1)
+        assertThat(messageRepository.deletedChatMessages.calls).isEmpty()
 
         messageSyncGate.complete(Unit)
         runCurrent()
 
-        assertThat(messageRepository.deletedGroupMessages.calls).containsExactly(listOf("left-group"))
+        assertThat(messageRepository.deletedChatMessages.calls).containsExactly(listOf("left-group"))
     }
 
     @Test
@@ -158,7 +158,7 @@ class DefaultDataSyncCoordinatorTest {
     fun `a failing job is marked failed while the others still run and the next sync starts clean`() = runTest {
         var usersFail = true
         userRepository.onSyncUsers = { if (usersFail) throw IllegalStateException("users endpoint down") }
-        groupRepository.onSyncGroups = { listOf("left-group") }
+        chatRepository.onSyncChats = { listOf("left-group") }
         val coordinator = createCoordinator()
 
         coordinator.dataSync(reason = "first")
@@ -169,7 +169,7 @@ class DefaultDataSyncCoordinatorTest {
         assertThat(failed.statusOf(DataSyncJobType.USERS)).isEqualTo(FAILED)
         assertThat(failed.jobs.filter { it.type != DataSyncJobType.USERS }.map { it.status }.distinct())
             .containsExactly(SUCCESS)
-        assertThat(messageRepository.deletedGroupMessages.calls).containsExactly(listOf("left-group"))
+        assertThat(messageRepository.deletedChatMessages.calls).containsExactly(listOf("left-group"))
         assertThat(logger.logs.map { it.type to it.message })
             .containsExactly(LogType.WARNING to "User sync failed: users endpoint down")
 
@@ -200,7 +200,7 @@ class DefaultDataSyncCoordinatorTest {
         assertThat(first.isCompleted).isTrue()
         assertThat(second.isCompleted).isTrue()
         assertThat(userRepository.syncCalls.count).isEqualTo(1)
-        assertThat(messageRepository.deletedGroupMessages.count).isEqualTo(1)
+        assertThat(messageRepository.deletedChatMessages.count).isEqualTo(1)
 
         coordinator.dataSync(reason = "third") // nothing running any more: a full sync again
 
@@ -220,7 +220,7 @@ class DefaultDataSyncCoordinatorTest {
         runCurrent()
 
         assertThat(caller.isCancelled).isTrue()
-        assertThat(messageRepository.deletedGroupMessages.count).isEqualTo(1)
+        assertThat(messageRepository.deletedChatMessages.count).isEqualTo(1)
         assertThat(messageRepository.fetchMissingMediaCalls.count).isEqualTo(1)
         assertThat(coordinator.dataSyncState.value.isSyncing).isFalse()
     }

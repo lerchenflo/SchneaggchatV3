@@ -397,7 +397,7 @@ fun ChangeDescription(
     descriptionText: TextFieldValue,
     updateDescription: () -> Unit,
     updateDescriptionText: (value: TextFieldValue) -> Unit,
-    isGroup: Boolean
+    isGroupChat: Boolean
 ){
     val focusManager = LocalFocusManager.current
     val keyboardController = LocalSoftwareKeyboardController.current // Also helpful to hide keyboard
@@ -441,7 +441,7 @@ fun ChangeDescription(
                         .fillMaxWidth()
                 ) {
                     Text(
-                        text = if (isGroup) stringResource(Res.string.group_description) else stringResource(Res.string.user_description),
+                        text = if (isGroupChat) stringResource(Res.string.group_description) else stringResource(Res.string.user_description),
                     )
 
                     Spacer(modifier = Modifier.height(8.dp))

@@ -21,7 +21,7 @@ import org.lerchenflo.schneaggchatv3mp.chat.domain.MessageDisplayItem
 import org.lerchenflo.schneaggchatv3mp.chat.presentation.chat.SendMessageContent.TextContent
 import org.lerchenflo.schneaggchatv3mp.fakes.FakeErrorChannel
 import org.lerchenflo.schneaggchatv3mp.fakes.FakeEventRepository
-import org.lerchenflo.schneaggchatv3mp.fakes.FakeGroupRepository
+import org.lerchenflo.schneaggchatv3mp.fakes.FakeChatRepository
 import org.lerchenflo.schneaggchatv3mp.fakes.FakeLogger
 import org.lerchenflo.schneaggchatv3mp.fakes.FakeMessageRepository
 import org.lerchenflo.schneaggchatv3mp.fakes.FakeMessageRepository.SendCall
@@ -39,6 +39,7 @@ import org.lerchenflo.schneaggchatv3mp.testutil.resetGlobalState
 import org.lerchenflo.schneaggchatv3mp.testutil.runViewModelTest
 import org.lerchenflo.schneaggchatv3mp.testutil.startTestKoin
 import org.lerchenflo.schneaggchatv3mp.testutil.stopTestKoin
+import org.lerchenflo.schneaggchatv3mp.testutil.testDirectChat
 import org.lerchenflo.schneaggchatv3mp.testutil.testMessage
 import org.lerchenflo.schneaggchatv3mp.testutil.testUser
 import kotlin.test.AfterTest
@@ -47,8 +48,9 @@ import kotlin.test.Test
 
 private const val OWN_ID = "me"
 private const val FRIEND_ID = "anna"
+private const val CHAT_ID = "chat-friend"
 
-/** Sending, editing, deleting, reacting and mark-read of the chat screen, for a direct chat with [FRIEND_ID]. */
+/** Sending, editing, deleting, reacting and mark-read of the chat screen, for the direct chat [CHAT_ID] with [FRIEND_ID]. */
 class ChatViewModelTest {
 
     private val mainDispatcher = MainDispatcherRule()
@@ -59,9 +61,12 @@ class ChatViewModelTest {
     private val userRepository = FakeUserRepository()
     private val settingsRepository = FakeSettingsRepository()
     private val notifier = FakeNotifier()
+    private val chatRepository = FakeChatRepository().apply {
+        chats.value = listOf(testDirectChat(CHAT_ID, ownId = OWN_ID, partnerUserId = FRIEND_ID))
+    }
 
-    private val sentMessage = testMessage(id = "m1", senderId = OWN_ID, receiverId = FRIEND_ID, sendDate = 1_000L, myMessage = true)
-    private val unreadMessage = testMessage(id = "m2", senderId = FRIEND_ID, receiverId = OWN_ID, sendDate = 2_000L, readByMe = false)
+    private val sentMessage = testMessage(id = "m1", senderId = OWN_ID, chatId = CHAT_ID, sendDate = 1_000L, myMessage = true)
+    private val unreadMessage = testMessage(id = "m2", senderId = FRIEND_ID, chatId = CHAT_ID, sendDate = 2_000L, readByMe = false)
 
     @BeforeTest
     fun setUp() {
@@ -85,7 +90,7 @@ class ChatViewModelTest {
             messageRepository = messageRepository,
             userRepository = userRepository,
             userIdentityRepository = FakeUserIdentityRepository(),
-            groupRepository = FakeGroupRepository(),
+            chatRepository = chatRepository,
             eventRepository = FakeEventRepository(),
             settingsRepository = settingsRepository,
             navigator = Navigator(),
@@ -95,8 +100,7 @@ class ChatViewModelTest {
             // No test records or plays, so the folder is never touched
             voiceFiles = VoiceMessageFiles(directory = "test-voice-files"),
             mediaDownloadTracker = MediaDownloadTracker(),
-            chatId = FRIEND_ID,
-            isGroup = false,
+            chatId = CHAT_ID,
         )
     )
 
@@ -139,8 +143,7 @@ class ChatViewModelTest {
             SendCall(
                 ownId = OWN_ID,
                 messageId = null,
-                receiverId = FRIEND_ID,
-                isGroup = false,
+                chatId = CHAT_ID,
                 content = MessageContent.TextContent("Hello"),
                 answerId = null,
                 localPk = 0L,
@@ -204,7 +207,7 @@ class ChatViewModelTest {
 
     @Test
     fun `delete removes a sent message on the server and a queued one only locally`() = runViewModelTest(viewModels) {
-        val queuedMessage = testMessage(id = null, senderId = OWN_ID, receiverId = FRIEND_ID, sendDate = 3_000L, myMessage = true, sent = false, localPK = 7L)
+        val queuedMessage = testMessage(id = null, senderId = OWN_ID, chatId = CHAT_ID, sendDate = 3_000L, myMessage = true, sent = false, localPK = 7L)
         val viewModel = createViewModel()
 
         viewModel.onAction(ChatAction.OnMessageAction(MessageAction.DeleteMessage(sentMessage)))
@@ -243,8 +246,7 @@ class ChatViewModelTest {
         AppLifecycleManager.notifyAppResumed()
 
         val call = messageRepository.markReadInBackgroundCalls.calls.single()
-        assertThat(call.chatId).isEqualTo(FRIEND_ID)
-        assertThat(call.isGroup).isFalse()
+        assertThat(call.chatId).isEqualTo(CHAT_ID)
         assertThat(call.newestMessageId).isEqualTo("m2")
 
         // The same guard is passed every time, so the repository can skip what is already covered
@@ -279,7 +281,7 @@ class ChatViewModelTest {
 
     @Test
     fun `a saved draft is put into the empty input`() = runViewModelTest(viewModels) {
-        settingsRepository.drafts.value = mapOf((FRIEND_ID to false) to "half written")
+        settingsRepository.drafts.value = mapOf(CHAT_ID to "half written")
 
         val viewModel = createViewModel()
 

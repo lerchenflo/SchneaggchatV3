@@ -35,11 +35,6 @@ interface PictureManager {
     suspend fun deleteAllStoredPictures(): Int
 
     /**
-     * Get the filepath for a picture
-     */
-    fun getProfilePicFilePath(id: String, gruppe: Boolean) : String
-
-    /**
      * Get the filepath for an image message.
      * Generates the same path that savePictureToStorage would produce
      * when saving an image message with the given [messageId].

@@ -63,7 +63,7 @@ class ChatSelectorViewModelTest {
 
     private val anna = testChatListItem("anna", name = "Anna")
     private val ben = testChatListItem("ben", name = "Ben", unreadMessageCount = 2)
-    private val hikingGroup = testChatListItem("hiking", isGroup = true, name = "Hiking", unreadMessageCount = 5)
+    private val hikingGroup = testChatListItem("hiking", isGroupChat = true, name = "Hiking", unreadMessageCount = 5)
 
     @BeforeTest
     fun setUp() {
@@ -154,7 +154,6 @@ class ChatSelectorViewModelTest {
         val result = MessageSearchResult(
             messageId = "m1",
             chatId = "anna",
-            isGroup = false,
             chatName = "Anna",
             chatProfilePictureUrl = "",
             senderName = UserIdentityName.Known("Anna"),
@@ -175,13 +174,13 @@ class ChatSelectorViewModelTest {
     fun `selecting a message search result clears the search and opens the chat at that message`() = runViewModelTest(viewModels) {
         val viewModel = createViewModel()
         viewModel.updateSearchterm("lake")
-        val result = MessageSearchResult("m1", "hiking", true, "Hiking", "", UserIdentityName.Known("Ben"), "lake", 1L)
+        val result = MessageSearchResult("m1", "hiking", "Hiking", "", UserIdentityName.Known("Ben"), "lake", 1L)
 
         navigator.navigationActions.test {
             viewModel.onMessageSearchResultSelected(result)
 
             assertThat(awaitItem()).isEqualTo(
-                NavigationAction.Navigate(Route.Chat(chatId = "hiking", isGroup = true, highlightMessageId = "m1"))
+                NavigationAction.Navigate(Route.Chat(chatId = "hiking", highlightMessageId = "m1"))
             )
         }
         assertThat(viewModel.searchTerm.value).isEqualTo("")
@@ -196,8 +195,8 @@ class ChatSelectorViewModelTest {
         viewModel.pinUnpinChat(pinnedAnna)
 
         assertThat(chatListRepository.pinCalls.calls).containsExactly(
-            FakeChatListRepository.PinCall(chatId = "hiking", group = true, pinned = true),
-            FakeChatListRepository.PinCall(chatId = "anna", group = false, pinned = false),
+            FakeChatListRepository.PinCall(chatId = "hiking", pinned = true),
+            FakeChatListRepository.PinCall(chatId = "anna", pinned = false),
         )
     }
 

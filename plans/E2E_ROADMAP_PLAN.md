@@ -546,6 +546,8 @@ New strings go to `values/`, `values-de/`, `values-it/` (never `values-de-rAT`).
 
 `composeApp/src/commonTest/.../fakes/FakeMessageRepository.kt` (34 places), `FakeChatListRepository.kt`, `FakeGroupRepository.kt` -> `FakeChatRepository.kt`, `FakeUserRepository.kt`, `FakeSettingsRepository.kt`, `FakePictureManager.kt`, `testutil/TestModels.kt`, `testutil/GlobalStateReset.kt`; ViewModel tests under `commonTest/.../chat/presentation/`; `T/testutil/SendPathFixture.kt`, `FakeMessageServer.kt`, `T/chat/data/*Test.kt`, `T/chat/ChatLoadingBenchmark.kt`, `T/chat/presentation/newchat/GroupCreatorViewModelTest.kt`.
 
+**Built 2026-12-05 (stage 2b step 7).** Fakes on chats (`FakeGroupRepository` -> `FakeChatRepository`), test models `testGroup` (GROUP chat), `testDirectChat`, `testMessage(chatId)`. `SendPathFixture` stores the DIRECT chat `CHAT_ID` up front (messages of an unknown chat are dropped); `FakeMessageServer` serves `/messages/initial` from its sync page queue (first sync of an empty database). The chat list test seeds chat rows (`c-<partner>`). `ChatLoadingBenchmark` compares whole history vs window on the chat query. Unused `PictureManager.getProfilePicFilePath` removed; the chat details flag is `isGroupChat`. All compile checks pass (jvm, android, androidApp, ios, ios tests), `:composeApp:jvmTest` passes; the three greps print only `TagGroupEntity` (tags, unrelated).
+
 ### 3.8 Done criteria and release of stage 2b
 
 - The three greps at the top of section 3 print nothing outside `games/`.

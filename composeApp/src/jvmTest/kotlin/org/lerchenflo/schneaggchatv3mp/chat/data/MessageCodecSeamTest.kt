@@ -12,8 +12,10 @@ import org.lerchenflo.schneaggchatv3mp.chat.data.local.RoomMessageDataSource
 import org.lerchenflo.schneaggchatv3mp.chat.data.remote.dto.EditMessageRequest
 import org.lerchenflo.schneaggchatv3mp.chat.data.remote.dto.MessageRequest
 import org.lerchenflo.schneaggchatv3mp.chat.domain.Message
+import org.lerchenflo.schneaggchatv3mp.chat.domain.ChatType
 import org.lerchenflo.schneaggchatv3mp.chat.domain.MessageType
 import org.lerchenflo.schneaggchatv3mp.datasource.network.dto.MessageResponse
+import org.lerchenflo.schneaggchatv3mp.testutil.CHAT_ID
 import org.lerchenflo.schneaggchatv3mp.testutil.FRIEND_ID
 import org.lerchenflo.schneaggchatv3mp.testutil.OWN_USER_ID
 import org.lerchenflo.schneaggchatv3mp.testutil.SendPathFixture
@@ -36,7 +38,7 @@ class MessageCodecSeamTest {
     private class MarkingCodec : MessageContentCodec {
         override suspend fun decode(response: MessageResponse, stored: Message?) = "dec(${response.content})"
         override suspend fun decodePush(push: DecodedNotification.Message) = "dec(${push.content})"
-        override suspend fun encode(text: String, receiverId: String, isGroup: Boolean) = "enc($text)"
+        override suspend fun encode(text: String, chatId: String) = "enc($text)"
     }
 
     private lateinit var fixture: SendPathFixture
@@ -65,8 +67,7 @@ class MessageCodecSeamTest {
     private fun friendMessage(id: String, content: String, version: Long) = MessageResponse(
         messageId = id,
         senderId = FRIEND_ID,
-        receiverId = OWN_USER_ID,
-        groupMessage = false,
+        chatId = CHAT_ID,
         msgType = MessageType.TEXT,
         content = content,
         pollResponse = null,
@@ -112,14 +113,13 @@ class MessageCodecSeamTest {
             DecodedNotification.Message(
                 msgId = "srv-9",
                 senderName = "Friend",
-                groupMessage = false,
                 messageType = MessageType.TEXT,
-                groupName = "",
+                chatId = CHAT_ID,
+                chatType = ChatType.DIRECT,
+                chatName = "",
                 content = "Hi there",
                 senderId = FRIEND_ID,
-                receiverId = OWN_USER_ID,
                 reaction = false,
-                groupId = "",
                 sendDate = 1_700_000_000_123L,
                 answerId = "",
             )

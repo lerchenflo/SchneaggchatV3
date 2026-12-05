@@ -26,5 +26,5 @@ fun resetGlobalState() {
 
     IncomingDataManager.clearAllData()
 
-    OpenChatTracker.current.value?.let { OpenChatTracker.onChatClosed(it.chatId, it.isGroup) }
+    OpenChatTracker.current.value?.let { OpenChatTracker.onChatClosed(it.chatId) }
 }

@@ -18,6 +18,7 @@ import org.lerchenflo.schneaggchatv3mp.chat.domain.AvailableUser
 import org.lerchenflo.schneaggchatv3mp.chat.domain.FriendshipStatus
 import org.lerchenflo.schneaggchatv3mp.fakes.FakeAppVersion
 import org.lerchenflo.schneaggchatv3mp.fakes.FakeChatListRepository
+import org.lerchenflo.schneaggchatv3mp.fakes.FakeChatRepository
 import org.lerchenflo.schneaggchatv3mp.fakes.FakeErrorChannel
 import org.lerchenflo.schneaggchatv3mp.fakes.FakeLogger
 import org.lerchenflo.schneaggchatv3mp.fakes.FakeNotifier
@@ -33,6 +34,7 @@ import org.lerchenflo.schneaggchatv3mp.testutil.runViewModelTest
 import org.lerchenflo.schneaggchatv3mp.testutil.startTestKoin
 import org.lerchenflo.schneaggchatv3mp.testutil.stopTestKoin
 import org.lerchenflo.schneaggchatv3mp.testutil.testChatListItem
+import org.lerchenflo.schneaggchatv3mp.testutil.testDirectChat
 import org.lerchenflo.schneaggchatv3mp.utilities.notifications.NotificationManager
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
@@ -50,6 +52,9 @@ class NewChatViewModelTest {
 
     private val userRepository = FakeUserRepository()
     private val chatListRepository = FakeChatListRepository()
+    private val chatRepository = FakeChatRepository().apply {
+        chats.value = listOf(testDirectChat("chat-anna", ownId = OWN_ID, partnerUserId = "anna"))
+    }
     private val settingsRepository = FakeSettingsRepository()
     private val shareUtils = FakeShareUtils()
     private val notifier = FakeNotifier()
@@ -78,6 +83,7 @@ class NewChatViewModelTest {
             errorChannel = FakeErrorChannel(),
             appVersion = FakeAppVersion(),
             chatListRepository = chatListRepository,
+            chatRepository = chatRepository,
             userRepository = userRepository,
             navigator = navigator,
             loggingRepository = FakeLogger(),
@@ -160,7 +166,7 @@ class NewChatViewModelTest {
 
             assertThat(awaitItem()).isEqualTo(
                 NavigationAction.Navigate(
-                    Route.Chat(chatId = "anna", isGroup = false),
+                    Route.Chat(chatId = "chat-anna"),
                     Navigator.NavigationOptions(removeAllScreensByClass = listOf(Route.NewChat::class)),
                 )
             )

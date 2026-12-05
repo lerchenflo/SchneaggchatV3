@@ -2,14 +2,17 @@ package org.lerchenflo.schneaggchatv3mp.testutil
 
 import io.github.lerchenflo.voicemessages.VoiceMessageFiles
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import org.lerchenflo.schneaggchatv3mp.app.domain.DataError
+import org.lerchenflo.schneaggchatv3mp.chat.data.ChatHistoryLoader
 import org.lerchenflo.schneaggchatv3mp.chat.data.MessageContentCodec
 import org.lerchenflo.schneaggchatv3mp.chat.data.MessageHandler
 import org.lerchenflo.schneaggchatv3mp.chat.data.OfflineFirstMessageRepository
 import org.lerchenflo.schneaggchatv3mp.chat.data.PlainMessageContentCodec
 import org.lerchenflo.schneaggchatv3mp.chat.data.ReceivedImageGallerySaver
+import org.lerchenflo.schneaggchatv3mp.chat.data.local.RoomChatDataSource
 import org.lerchenflo.schneaggchatv3mp.chat.data.local.RoomMessageDataSource
 import org.lerchenflo.schneaggchatv3mp.chat.data.remote.KtorMessageRemoteDataSource
 import org.lerchenflo.schneaggchatv3mp.chat.data.remote.MessageRemoteDataSource
@@ -19,7 +22,9 @@ import org.lerchenflo.schneaggchatv3mp.datasource.database.AppDatabase
 import org.lerchenflo.schneaggchatv3mp.datasource.network.createHttpClient
 import org.lerchenflo.schneaggchatv3mp.datasource.network.util.MediaDownloadThrottle
 import org.lerchenflo.schneaggchatv3mp.fakes.FakeAppVersion
+import org.lerchenflo.schneaggchatv3mp.fakes.FakeChatRepository
 import org.lerchenflo.schneaggchatv3mp.fakes.FakeLogger
+import org.lerchenflo.schneaggchatv3mp.fakes.FakePictureManager
 import org.lerchenflo.schneaggchatv3mp.fakes.FakeSettingsRepository
 
 /** The logged-in user of the send-path tests. */
@@ -27,6 +32,9 @@ const val OWN_USER_ID = "me"
 
 /** The chat partner the send-path tests write to. */
 const val FRIEND_ID = "friend"
+
+/** The DIRECT chat of [OWN_USER_ID] with [FRIEND_ID], stored by [SendPathFixture]. */
+const val CHAT_ID = "chat-friend"
 
 /**
  * Builds the object under test for the message send-path tests (plan Phase 4.5) and everything
@@ -62,10 +70,22 @@ class SendPathFixture(
 
     private val messageLocalDataSource = RoomMessageDataSource(database)
 
+    val chatLocalDataSource = RoomChatDataSource(database)
+
+    /** Records the chat syncs a message of an unknown chat asks for. */
+    val chatRepository = FakeChatRepository()
+
     val messageRemoteDataSource: MessageRemoteDataSource = createTestMessageRemoteDataSource(httpClient, logger)
 
     /** The one door for message data, on the same local data source as [repository]. */
-    val messageHandler = MessageHandler(messageLocalDataSource, codec)
+    val messageHandler = MessageHandler(
+        messageLocalDataSource = messageLocalDataSource,
+        chatLocalDataSource = chatLocalDataSource,
+        codec = codec,
+        pictureManager = FakePictureManager(),
+        voiceFiles = VoiceMessageFiles(directory = "unused-voice-files"),
+        chatRepository = lazy { chatRepository },
+    )
 
     val repository = OfflineFirstMessageRepository(
         database = database,
@@ -84,8 +104,14 @@ class SendPathFixture(
             logger = logger,
         ),
         messageHandler = messageHandler,
+        chatHistoryLoader = ChatHistoryLoader(messageLocalDataSource, messageRemoteDataSource, messageHandler),
         ioDispatcher = StandardTestDispatcher(testScope.testScheduler),
     )
+
+    init {
+        // Messages of an unknown chat are dropped, so the friend's chat is stored up front
+        runBlocking { chatLocalDataSource.upsertChat(testDirectChat(CHAT_ID, ownId = ownUserId, partnerUserId = FRIEND_ID)) }
+    }
 
     // The three entry points under test, called exactly like the app calls them (ChatViewModel,
     // GlobalViewModel, dataSync). Kept here so a moved signature or a moved MessageContent
@@ -94,14 +120,12 @@ class SendPathFixture(
     /** A new text message, as `ChatViewModel` sends it. */
     suspend fun sendText(
         text: String,
-        receiverId: String = FRIEND_ID,
-        isGroup: Boolean = false,
+        chatId: String = CHAT_ID,
         answerId: String? = null,
     ) = repository.sendMessage(
         ownId = ownUserId,
         messageId = null,
-        empfaenger = receiverId,
-        gruppe = isGroup,
+        chatId = chatId,
         content = MessageContent.TextContent(text),
         answerid = answerId,
     )

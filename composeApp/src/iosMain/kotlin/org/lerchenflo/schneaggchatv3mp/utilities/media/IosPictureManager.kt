@@ -40,10 +40,8 @@ import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
 import org.jetbrains.skia.EncodedImageFormat
 import org.jetbrains.skia.Image
-import org.lerchenflo.schneaggchatv3mp.GROUPPROFILEPICTURE_FILE_NAME
 import org.lerchenflo.schneaggchatv3mp.PICTURE_FILE_NAME
 import org.lerchenflo.schneaggchatv3mp.STORED_PICTURE_FILE_ENDINGS
-import org.lerchenflo.schneaggchatv3mp.USERPROFILEPICTURE_FILE_NAME
 import platform.CoreGraphics.CGRectMake
 import platform.CoreGraphics.CGSizeMake
 import platform.Foundation.NSData
@@ -164,12 +162,6 @@ class IosPictureManager : PictureManager {
         usePinned {
             memcpy(it.addressOf(0), bytes, length)
         }
-    }
-
-    override fun getProfilePicFilePath(id: String, gruppe: Boolean): String {
-        val filename = id + if(gruppe) GROUPPROFILEPICTURE_FILE_NAME else USERPROFILEPICTURE_FILE_NAME
-
-        return "$basePath/$filename"
     }
 
     override fun getImageMessageFilePath(messageId: String): String {

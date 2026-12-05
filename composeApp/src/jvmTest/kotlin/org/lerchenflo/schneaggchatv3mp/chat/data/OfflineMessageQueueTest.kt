@@ -21,7 +21,7 @@ import org.lerchenflo.schneaggchatv3mp.app.domain.DataError
 import org.lerchenflo.schneaggchatv3mp.chat.data.local.entity.MessageEntity
 import org.lerchenflo.schneaggchatv3mp.chat.data.remote.dto.MessageRequest
 import org.lerchenflo.schneaggchatv3mp.chat.domain.MessageType
-import org.lerchenflo.schneaggchatv3mp.testutil.FRIEND_ID
+import org.lerchenflo.schneaggchatv3mp.testutil.CHAT_ID
 import org.lerchenflo.schneaggchatv3mp.testutil.FakeMessageServer.Reply
 import org.lerchenflo.schneaggchatv3mp.testutil.OWN_USER_ID
 import org.lerchenflo.schneaggchatv3mp.testutil.SendPathFixture
@@ -97,8 +97,7 @@ class OfflineMessageQueueTest {
             assertThat(retries.map { it.content }).containsExactly("first", "second", "third")
             retries.forEach { retry ->
                 assertThat(retry.clientMessageId).isEqualTo(clientMessageIds.getValue(retry.content))
-                assertThat(retry.receiverId).isEqualTo(FRIEND_ID)
-                assertThat(retry.groupMessage).isFalse()
+                assertThat(retry.chatId).isEqualTo(CHAT_ID)
                 assertThat(retry.messageId).isNull()
             }
 
@@ -168,7 +167,7 @@ class OfflineMessageQueueTest {
                     msgType = MessageType.POLL,
                     poll = null,
                     senderId = OWN_USER_ID,
-                    receiverId = FRIEND_ID,
+                    chatId = CHAT_ID,
                     sent = false,
                     myMessage = true,
                     readByMe = true,

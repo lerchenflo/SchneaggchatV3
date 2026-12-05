@@ -28,8 +28,7 @@ class FakeMessageRepository : MessageRepository {
     data class SendCall(
         val ownId: String,
         val messageId: String?,
-        val receiverId: String,
-        val isGroup: Boolean,
+        val chatId: String,
         val content: MessageContent,
         val answerId: String?,
         val localPk: Long,
@@ -38,8 +37,7 @@ class FakeMessageRepository : MessageRepository {
 
     data class SendVoiceCall(
         val ownId: String,
-        val empfaenger: String,
-        val gruppe: Boolean,
+        val chatId: String,
         val recordingPath: String,
         val answerid: String?,
     )
@@ -47,17 +45,16 @@ class FakeMessageRepository : MessageRepository {
     data class ReactCall(val messageId: String, val content: String)
     data class VotePollCall(val ownId: String, val pollVote: PollVote)
     data class DeletePollOptionCall(val ownId: String, val messageId: String, val optionId: String)
-    data class MarkReadCall(val chatId: String, val isGroup: Boolean, val timestamp: String)
+    data class MarkReadCall(val chatId: String, val timestamp: String)
 
     /** [newestMessageId] is what the caller's `readNewestMessageId` returned at call time. */
     data class MarkReadInBackgroundCall(
         val chatId: String,
-        val isGroup: Boolean,
         val guard: MarkReadGuard,
         val newestMessageId: String?,
     )
 
-    /** What the reads return. Messages of one chat are found like the DAO does (see [isInChat]). */
+    /** What the reads return. Messages of one chat are found by their chat id. */
     val messages = MutableStateFlow<List<Message>>(emptyList())
 
     val sendCalls = CallLog<SendCall>()
@@ -73,10 +70,17 @@ class FakeMessageRepository : MessageRepository {
     val pushMessages = CallLog<DecodedNotification.Message>()
     val markReadCalls = CallLog<MarkReadCall>()
     val markReadInBackgroundCalls = CallLog<MarkReadInBackgroundCall>()
-    val deletedGroupMessages = CallLog<List<String>>()
+    val deletedChatMessages = CallLog<List<String>>()
+    val loadOlderCalls = CallLog<String>()
     val pictureRequests = CallLog<List<String>>()
     val audioRequests = CallLog<List<String>>()
     val fetchMissingMediaCalls = CallLog<Unit>()
+
+    /** What [loadOlderMessages] answers. */
+    var loadOlderResult: EmptyDataResult<DataError> = DataResult.Success(Unit)
+
+    /** What [isChatHistoryCompleteFlow] serves for every chat. */
+    val historyComplete = MutableStateFlow(false)
 
     /** What [sendMessage] and [sendVoiceMessage] answer. */
     var sendResult: EmptyDataResult<DataError> = DataResult.Success(Unit)
@@ -94,14 +98,14 @@ class FakeMessageRepository : MessageRepository {
 
     // ─── Reads ────────────────────────────────────────────────────────────────
 
-    override fun getMessagesByUserIdFlow(userId: String, gruppe: Boolean, limit: Int): Flow<List<Message>> =
-        messages.map { list -> list.inChat(userId, gruppe).take(limit) }
+    override fun getMessagesByChatIdFlow(chatId: String, limit: Int): Flow<List<Message>> =
+        messages.map { list -> list.inChat(chatId).take(limit) }
 
-    override suspend fun getMessageCountSince(chatId: String, gruppe: Boolean, sinceMillis: Long): Int =
-        messages.value.inChat(chatId, gruppe).count { it.getSendDateAsLong() >= sinceMillis }
+    override suspend fun getMessageCountSince(chatId: String, sinceMillis: Long): Int =
+        messages.value.inChat(chatId).count { it.getSendDateAsLong() >= sinceMillis }
 
-    override suspend fun getOldestUnreadSendDate(chatId: String, gruppe: Boolean): Long? =
-        messages.value.inChat(chatId, gruppe)
+    override suspend fun getOldestUnreadSendDate(chatId: String): Long? =
+        messages.value.inChat(chatId)
             .filter { !it.myMessage && !it.readByMe }
             .minOfOrNull { it.getSendDateAsLong() }
 
@@ -110,17 +114,17 @@ class FakeMessageRepository : MessageRepository {
     override suspend fun getMessagesByIds(ids: List<String>): List<Message> =
         messages.value.filter { it.id in ids }
 
-    override fun getImageMessagesForChatFlow(chatId: String, gruppe: Boolean): Flow<List<Message>> =
-        getMessagesOfTypeForChatFlow(chatId, gruppe, MessageType.IMAGE)
+    override fun getImageMessagesForChatFlow(chatId: String): Flow<List<Message>> =
+        getMessagesOfTypeForChatFlow(chatId, MessageType.IMAGE)
 
-    override fun getMessagesOfTypeForChatFlow(chatId: String, gruppe: Boolean, type: MessageType): Flow<List<Message>> =
-        messages.map { list -> list.inChat(chatId, gruppe).filter { it.msgType == type } }
+    override fun getMessagesOfTypeForChatFlow(chatId: String, type: MessageType): Flow<List<Message>> =
+        messages.map { list -> list.inChat(chatId).filter { it.msgType == type } }
 
-    override fun getMessageCountForChatFlow(chatId: String, gruppe: Boolean): Flow<Int> =
-        messages.map { list -> list.inChat(chatId, gruppe).size }
+    override fun getMessageCountForChatFlow(chatId: String): Flow<Int> =
+        messages.map { list -> list.inChat(chatId).size }
 
-    override fun getLinkCandidateMessagesForChatFlow(chatId: String, gruppe: Boolean): Flow<List<Message>> =
-        messages.map { list -> list.inChat(chatId, gruppe).filter { it.content.contains("http") } }
+    override fun getLinkCandidateMessagesForChatFlow(chatId: String): Flow<List<Message>> =
+        messages.map { list -> list.inChat(chatId).filter { it.content.contains("http") } }
 
     // ─── Media / cleanup ──────────────────────────────────────────────────────
 
@@ -133,7 +137,14 @@ class FakeMessageRepository : MessageRepository {
         onFetchMissingMessageMedia()
     }
 
-    override suspend fun deleteMessagesForGroups(groupIds: List<String>) = deletedGroupMessages.record(groupIds)
+    override suspend fun deleteMessagesForChats(chatIds: List<String>) = deletedChatMessages.record(chatIds)
+
+    override suspend fun loadOlderMessages(chatId: String): EmptyDataResult<DataError> {
+        loadOlderCalls.record(chatId)
+        return loadOlderResult
+    }
+
+    override fun isChatHistoryCompleteFlow(chatId: String): Flow<Boolean> = historyComplete
 
     // ─── Writes ───────────────────────────────────────────────────────────────
 
@@ -175,14 +186,13 @@ class FakeMessageRepository : MessageRepository {
     override suspend fun sendMessage(
         ownId: String,
         messageId: String?,
-        empfaenger: String,
-        gruppe: Boolean,
+        chatId: String,
         content: MessageContent,
         answerid: String?,
         localpk: Long,
         clientMessageId: String?,
     ): EmptyDataResult<DataError> {
-        val call = SendCall(ownId, messageId, empfaenger, gruppe, content, answerid, localpk, clientMessageId)
+        val call = SendCall(ownId, messageId, chatId, content, answerid, localpk, clientMessageId)
         sendCalls.record(call)
         onSendMessage(call)
         return sendResult
@@ -190,12 +200,11 @@ class FakeMessageRepository : MessageRepository {
 
     override suspend fun sendVoiceMessage(
         ownId: String,
-        empfaenger: String,
-        gruppe: Boolean,
+        chatId: String,
         recordingPath: String,
         answerid: String?,
     ): EmptyDataResult<DataError> {
-        sendVoiceCalls.record(SendVoiceCall(ownId, empfaenger, gruppe, recordingPath, answerid))
+        sendVoiceCalls.record(SendVoiceCall(ownId, chatId, recordingPath, answerid))
         return sendResult
     }
 
@@ -214,27 +223,20 @@ class FakeMessageRepository : MessageRepository {
 
     override suspend fun applyPushMessage(decoded: DecodedNotification.Message) = pushMessages.record(decoded)
 
-    override suspend fun setAllChatMessagesRead(chatid: String, gruppe: Boolean, timestamp: String): Boolean {
-        markReadCalls.record(MarkReadCall(chatid, gruppe, timestamp))
+    override suspend fun setAllChatMessagesRead(chatId: String, timestamp: String): Boolean {
+        markReadCalls.record(MarkReadCall(chatId, timestamp))
         return markReadAccepted
     }
 
     override fun markChatReadInBackground(
-        chatid: String,
-        gruppe: Boolean,
+        chatId: String,
         guard: MarkReadGuard,
         readNewestMessageId: () -> String?,
     ) {
-        markReadInBackgroundCalls.record(MarkReadInBackgroundCall(chatid, gruppe, guard, readNewestMessageId()))
+        markReadInBackgroundCalls.record(MarkReadInBackgroundCall(chatId, guard, readNewestMessageId()))
     }
 
-    /**
-     * The messages of one chat, newest first (the order `MessageDao.getMessagesByUserIdFlow` uses):
-     * a group's messages, or the direct messages from and to [chatId].
-     */
-    private fun List<Message>.inChat(chatId: String, isGroup: Boolean): List<Message> =
-        filter { it.isInChat(chatId, isGroup) }.sortedByDescending { it.getSendDateAsLong() }
-
-    private fun Message.isInChat(chatId: String, isGroup: Boolean): Boolean =
-        groupMessage == isGroup && (receiverId == chatId || (!isGroup && senderId == chatId))
+    /** The messages of one chat, newest first (the order `MessageDao` uses). */
+    private fun List<Message>.inChat(chatId: String): List<Message> =
+        filter { it.chatId == chatId }.sortedByDescending { it.getSendDateAsLong() }
 }

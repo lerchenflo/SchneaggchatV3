@@ -78,7 +78,7 @@ fun ChatDetailsDialogs(
             descriptionText = state.descriptionDraft,
             updateDescription = { onAction(ChatDetailsAction.OnDescriptionConfirm) },
             updateDescriptionText = { onAction(ChatDetailsAction.OnDescriptionDraftChange(it)) },
-            isGroup = state.isGroup
+            isGroupChat = state.isGroupChat
         )
 
         ChatDetailsDialog.WakeReason -> ChangeStringDialog(

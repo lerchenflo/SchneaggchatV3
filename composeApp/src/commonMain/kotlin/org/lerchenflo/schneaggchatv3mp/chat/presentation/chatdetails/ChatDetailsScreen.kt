@@ -78,10 +78,10 @@ fun ChatDetailsScreen(
             // A second way to the ⋮ entry: a group's name opens the group settings (name), a friend's
             // the nickname popup (lost in the MVI rebuild, back 2026-12-03)
             onTitleClick = {
-                onAction(if (state.isGroup) ChatDetailsAction.OnGroupSettingsClick else ChatDetailsAction.OnNicknameClick)
+                onAction(if (state.isGroupChat) ChatDetailsAction.OnGroupSettingsClick else ChatDetailsAction.OnNicknameClick)
             },
             menuItems = chatDetailsMenuItems(
-                isGroup = state.isGroup,
+                isGroupChat = state.isGroupChat,
                 iAmAdmin = state.iAmAdmin,
                 hasGroupTimer = state.groupExpiresAt != null,
                 isEventCreator = state.isEventCreator,
@@ -90,7 +90,7 @@ fun ChatDetailsScreen(
             // Tour steps of actions that live in the ⋮: nickname and wake (1:1), and the delete timer while
             // there is no countdown on the page yet (admins only, they are the ones who can set it)
             menuButtonModifier = when {
-                !state.isGroup -> Modifier.tapTarget("chat_details_menu")
+                !state.isGroupChat -> Modifier.tapTarget("chat_details_menu")
                 state.iAmAdmin && state.groupExpiresAt == null -> Modifier.tapTarget("chat_details_group_timer")
                 else -> Modifier
             }
@@ -103,7 +103,7 @@ fun ChatDetailsScreen(
         Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
             ChatDetailsHeader(
                 profilePictureUrl = state.chat.profilePictureUrl,
-                showEditPictureBadge = state.isGroup,
+                showEditPictureBadge = state.isGroupChat,
                 onEditPictureClick = { onAction(ChatDetailsAction.OnEditPictureClick) },
             )
 
@@ -124,7 +124,7 @@ fun ChatDetailsScreen(
             // The friend's status and what their friends write about them, or the group's description
             ChatDetailsAboutCard(
                 chat = state.chat,
-                isGroup = state.isGroup,
+                isGroupChat = state.isGroupChat,
                 onEditDescriptionClick = { onAction(ChatDetailsAction.OnEditDescriptionClick) },
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)
             )
@@ -317,7 +317,7 @@ private fun ChatDetailsScreenPreview() {
     SchneaggchatTheme {
         ChatDetailsScreen(
             state = ChatDetailsState(
-                isGroup = false,
+                isGroupChat = false,
                 ownId = "me",
                 chat = ChatDetailsChat.UserDetails(
                     user = User(

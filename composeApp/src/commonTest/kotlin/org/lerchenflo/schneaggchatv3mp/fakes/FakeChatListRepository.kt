@@ -21,7 +21,7 @@ class FakeChatListRepository : ChatListRepository {
 
     data class SelectorRequest(val searchTerm: String, val userId: String, val filter: ChatFilter)
     data class SearchRequest(val searchTerm: String, val userId: String)
-    data class PinCall(val chatId: String, val group: Boolean, val pinned: Boolean)
+    data class PinCall(val chatId: String, val pinned: Boolean)
 
     val chats = MutableStateFlow<List<ChatListItem>>(emptyList())
 
@@ -61,11 +61,11 @@ class FakeChatListRepository : ChatListRepository {
 
     override fun getUnreadChatCountFlow(): Flow<Int> = unreadChatCount
 
-    override suspend fun setPinnedChat(chatId: String, group: Boolean, pinned: Boolean) {
-        pinCalls.record(PinCall(chatId, group, pinned))
+    override suspend fun setPinnedChat(chatId: String, pinned: Boolean) {
+        pinCalls.record(PinCall(chatId, pinned))
         chats.update { list ->
             list.map { chat ->
-                if (chat.id == chatId && chat.isGroup == group) chat.copy(pinned = if (pinned) 1L else 0L) else chat
+                if (chat.id == chatId) chat.copy(pinned = if (pinned) 1L else 0L) else chat
             }
         }
     }
