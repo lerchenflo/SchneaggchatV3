@@ -30,7 +30,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Slider
+import org.lerchenflo.schneaggchatv3mp.sharedUi.pickers.ValueSlider
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
@@ -365,7 +365,7 @@ private fun AttributeInput(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = modifier
             ) {
-                Slider(
+                ValueSlider(
                     value = sliderValue,
                     onValueChange = { sliderValue = it },
                     onValueChangeFinished = { onValueChange(IntValue(sliderValue.roundToInt())) },

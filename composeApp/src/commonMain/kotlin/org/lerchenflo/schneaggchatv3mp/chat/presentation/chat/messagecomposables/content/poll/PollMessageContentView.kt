@@ -48,7 +48,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.RadioButtonDefaults
 import androidx.compose.material3.RichTooltip
-import androidx.compose.material3.Slider
+import org.lerchenflo.schneaggchatv3mp.sharedUi.pickers.ValueSlider
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TooltipAnchorPosition
@@ -812,7 +812,7 @@ fun CustomPollOptionDialog(
                         style = MaterialTheme.typography.bodySmall,
                         modifier = Modifier.padding(start = 8.dp)
                     )
-                    Slider(
+                    ValueSlider(
                         value = sliderValue.toFloat(),
                         onValueChange = { option.maxVoters = it.toInt().let { count -> if (count == 10) null else count } },
                         valueRange = 1f..10f,
