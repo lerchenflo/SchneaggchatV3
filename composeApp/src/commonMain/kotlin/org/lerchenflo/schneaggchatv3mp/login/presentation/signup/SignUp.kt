@@ -3,6 +3,7 @@ package org.lerchenflo.schneaggchatv3mp.login.presentation.signup
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -256,39 +257,47 @@ fun SignUpScreen(
                                 state.profilePic?.decodeToImageBitmap()
                             }
 
-                            Box(modifier = Modifier.size(200.dp)) {
-                                Image(
-                                    painter = if (profilePicBitmap != null) BitmapPainter(profilePicBitmap) else painterResource(Res.drawable.icon_nutzer),
-                                    contentDescription = stringResource(Res.string.profile_picture),
-                                    modifier = Modifier
-                                        .fillMaxSize()
-                                        .clip(CircleShape)
-                                        .clickable {
-                                            showImagePickerDialog = true
-                                        }
-                                )
-
-                                if (state.profilePic == null) {
-                                    Icon(
-                                        imageVector = Icons.Default.AddAPhoto,
-                                        contentDescription = stringResource(Res.string.profile_picture_add_photo),
+                            // Picture, badge and text are one tap area: a new iOS user needed several tries
+                            // on the picture alone (user, 2026-12-05)
+                            Column(
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.spacedBy(16.dp),
+                                modifier = Modifier
+                                    .clip(MaterialTheme.shapes.large)
+                                    .clickable(role = Role.Button) { showImagePickerDialog = true }
+                                    .padding(8.dp)
+                            ) {
+                                Box(modifier = Modifier.size(200.dp)) {
+                                    Image(
+                                        painter = if (profilePicBitmap != null) BitmapPainter(profilePicBitmap) else painterResource(Res.drawable.icon_nutzer),
+                                        contentDescription = stringResource(Res.string.profile_picture),
                                         modifier = Modifier
-                                            .align(Alignment.BottomEnd)
-                                            .padding(8.dp)
-                                            .size(32.dp)
+                                            .fillMaxSize()
                                             .clip(CircleShape)
-                                            .background(MaterialTheme.colorScheme.primaryContainer)
-                                            .padding(8.dp),
-                                        tint = MaterialTheme.colorScheme.onPrimaryContainer
                                     )
-                                }
-                            }
 
-                            Text(
-                                text = stringResource(Res.string.select_profile_pic),
-                                style = MaterialTheme.typography.bodyLarge,
-                                color = MaterialTheme.colorScheme.primary
-                            )
+                                    if (state.profilePic == null) {
+                                        Icon(
+                                            imageVector = Icons.Default.AddAPhoto,
+                                            contentDescription = stringResource(Res.string.profile_picture_add_photo),
+                                            modifier = Modifier
+                                                .align(Alignment.BottomEnd)
+                                                .padding(8.dp)
+                                                .size(32.dp)
+                                                .clip(CircleShape)
+                                                .background(MaterialTheme.colorScheme.primaryContainer)
+                                                .padding(8.dp),
+                                            tint = MaterialTheme.colorScheme.onPrimaryContainer
+                                        )
+                                    }
+                                }
+
+                                Text(
+                                    text = stringResource(Res.string.select_profile_pic),
+                                    style = MaterialTheme.typography.bodyLarge,
+                                    color = MaterialTheme.colorScheme.primary
+                                )
+                            }
 
                             if (state.profilePicErrorText != null) {
                                 Text(
