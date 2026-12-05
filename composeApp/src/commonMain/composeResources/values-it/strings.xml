@@ -277,6 +277,8 @@
     <string name="user_description">descrizione utente</string>
     <string name="leave_group">Abbandona gruppo</string>
     <string name="chat_left_notice">Non sei più membro di questo gruppo. Puoi ancora leggere i messaggi.</string>
+    <string name="delete_left_chat">Elimina chat</string>
+    <string name="delete_left_chat_confirm">Eliminare questa chat e i suoi messaggi da questo dispositivo? Gli altri membri la mantengono. Non si può annullare.</string>
     <string name="delete_group">Elimina gruppo</string>
     <string name="member_since">membro dal %1$s</string>
 

@@ -278,6 +278,8 @@
     <string name="user_description">Userbeschreibung</string>
     <string name="leave_group">Gruppe verlassen</string>
     <string name="chat_left_notice">Du bist nicht mehr Mitglied dieser Gruppe. Die Nachrichten kannst du weiterhin lesen.</string>
+    <string name="delete_left_chat">Chat löschen</string>
+    <string name="delete_left_chat_confirm">Diesen Chat mit seinen Nachrichten von diesem Gerät löschen? Die anderen Mitglieder behalten ihn. Das kann nicht rückgängig gemacht werden.</string>
     <string name="delete_group">Gruppe löschen</string>
     <string name="member_since">Mitglied seit %1$s</string>
 

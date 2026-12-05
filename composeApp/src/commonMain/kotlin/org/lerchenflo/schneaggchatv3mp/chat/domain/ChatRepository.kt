@@ -90,4 +90,10 @@ interface ChatRepository {
      * and survives.
      */
     suspend fun deleteGroup(chatId: String): EmptyDataResult<DataError>
+
+    /**
+     * Removes a group the own user left from this device only, with its messages (user,
+     * 2026-12-05). Nothing goes to the server; the other members keep the chat.
+     */
+    suspend fun deleteLeftChat(chatId: String)
 }

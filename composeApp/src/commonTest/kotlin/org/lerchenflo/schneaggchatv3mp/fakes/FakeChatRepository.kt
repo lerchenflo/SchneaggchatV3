@@ -138,4 +138,8 @@ class FakeChatRepository : ChatRepository {
         deleteCalls.record(chatId)
         return writeResult.toFakeResult()
     }
+
+    override suspend fun deleteLeftChat(chatId: String) {
+        chats.value = chats.value.filterNot { it.id == chatId }
+    }
 }

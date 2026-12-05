@@ -278,6 +278,8 @@
     <string name="user_description">user description</string>
     <string name="leave_group">Leave group</string>
     <string name="chat_left_notice">You're no longer a member of this group. You can still read the messages.</string>
+    <string name="delete_left_chat">Delete chat</string>
+    <string name="delete_left_chat_confirm">Delete this chat and its messages from this device? The other members keep theirs. This can't be undone.</string>
     <string name="delete_group">Delete group</string>
     <string name="member_since">member since %1$s</string>
 

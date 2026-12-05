@@ -195,4 +195,10 @@ class OfflineFirstChatRepository(
         chatRemoteDataSource.deleteGroup(chatId).trackConnectivity()
             .onSuccess { chatResponseWriter.delete(chatId) }
             .asEmptyDataResult()
+
+    override suspend fun deleteLeftChat(chatId: String) {
+        // Only a LEFT chat: an active one would come back with the next sync
+        if (chatLocalDataSource.getChatById(chatId)?.membershipState != MembershipState.LEFT) return
+        chatResponseWriter.delete(chatId)
+    }
 }
