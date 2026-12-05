@@ -15,6 +15,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.InputTransformation
+import androidx.compose.foundation.text.input.TextObfuscationMode
+import androidx.compose.foundation.text.input.maxLength
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.CalendarMonth
@@ -30,9 +33,11 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import org.lerchenflo.schneaggchatv3mp.sharedUi.text.rememberSyncedTextFieldState
 import org.lerchenflo.schneaggchatv3mp.sharedUi.pickers.ValueSlider
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.SecureTextField
 import androidx.compose.material3.TextField
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -44,8 +49,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.PasswordVisualTransformation
-import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
@@ -381,21 +384,18 @@ private fun AttributeInput(
         }
 
         is AttributeDefinition.SecretDef -> {
-            var rawText by remember(value) {
-                mutableStateOf((value as? StringValue)?.value ?: "")
-            }
+            val secretState = rememberSyncedTextFieldState(
+                value = (value as? StringValue)?.value ?: "",
+                onValueChange = { onValueChange(StringValue(it)) },
+            )
+            val rawText = secretState.text.toString()
             var secretVisible by remember { mutableStateOf(false) }
 
-            TextField(
-                value = rawText,
-                onValueChange = { input ->
-                    val clamped = if (definition.maxLength != null) input.take(definition.maxLength) else input
-                    rawText = clamped
-                    onValueChange(StringValue(clamped))
-                },
+            SecureTextField(
+                state = secretState,
+                inputTransformation = definition.maxLength?.let { InputTransformation.maxLength(it) },
                 isError = rawText.isBlank() && definition.required,
-                singleLine = true,
-                visualTransformation = if (secretVisible) VisualTransformation.None else PasswordVisualTransformation(),
+                textObfuscationMode = if (secretVisible) TextObfuscationMode.Visible else TextObfuscationMode.Hidden,
                 trailingIcon = {
                     Row {
                         IconButton(onClick = { secretVisible = !secretVisible }) {

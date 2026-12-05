@@ -6,7 +6,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.TextObfuscationMode
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Visibility
@@ -16,7 +17,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedSecureTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -26,9 +27,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.PasswordVisualTransformation
-import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import org.jetbrains.compose.resources.stringResource
 import org.lerchenflo.schneaggchatv3mp.utilities.format.getMissingPasswordRequirements
@@ -47,9 +45,12 @@ fun ChangePasswordDialog(
     onConfirm: (oldPassword: String, newPassword: String) -> Unit,
     isLoading: Boolean = false
 ) {
-    var oldPassword by remember { mutableStateOf("") }
-    var newPassword by remember { mutableStateOf("") }
-    var confirmPassword by remember { mutableStateOf("") }
+    val oldPasswordState = rememberTextFieldState()
+    val newPasswordState = rememberTextFieldState()
+    val confirmPasswordState = rememberTextFieldState()
+    val oldPassword = oldPasswordState.text.toString()
+    val newPassword = newPasswordState.text.toString()
+    val confirmPassword = confirmPasswordState.text.toString()
     var showPassword by remember { mutableStateOf(false) }
     var missingRequirements by remember { mutableStateOf<List<String>>(emptyList()) }
 
@@ -80,13 +81,10 @@ fun ChangePasswordDialog(
                     .fillMaxWidth()
                     .verticalScroll(rememberScrollState())
             ) {
-                OutlinedTextField(
-                    value = oldPassword,
-                    onValueChange = { oldPassword = it },
+                OutlinedSecureTextField(
+                    state = oldPasswordState,
                     label = { Text(stringResource(Res.string.current_password)) },
-                    singleLine = true,
-                    visualTransformation = if (showPassword) VisualTransformation.None else PasswordVisualTransformation(),
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+                    textObfuscationMode = if (showPassword) TextObfuscationMode.Visible else TextObfuscationMode.Hidden,
                     trailingIcon = {
                         IconButton(onClick = { showPassword = !showPassword }) {
                             Icon(
@@ -100,13 +98,10 @@ fun ChangePasswordDialog(
 
                 Spacer(modifier = Modifier.height(12.dp))
 
-                OutlinedTextField(
-                    value = newPassword,
-                    onValueChange = { newPassword = it },
+                OutlinedSecureTextField(
+                    state = newPasswordState,
                     label = { Text(stringResource(Res.string.new_password)) },
-                    singleLine = true,
-                    visualTransformation = if (showPassword) VisualTransformation.None else PasswordVisualTransformation(),
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+                    textObfuscationMode = if (showPassword) TextObfuscationMode.Visible else TextObfuscationMode.Hidden,
                     isError = newPassword.isNotEmpty() && missingRequirements.isNotEmpty(),
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -122,13 +117,10 @@ fun ChangePasswordDialog(
 
                 Spacer(modifier = Modifier.height(12.dp))
 
-                OutlinedTextField(
-                    value = confirmPassword,
-                    onValueChange = { confirmPassword = it },
+                OutlinedSecureTextField(
+                    state = confirmPasswordState,
                     label = { Text(stringResource(Res.string.confirm_new_password)) },
-                    singleLine = true,
-                    visualTransformation = if (showPassword) VisualTransformation.None else PasswordVisualTransformation(),
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+                    textObfuscationMode = if (showPassword) TextObfuscationMode.Visible else TextObfuscationMode.Hidden,
                     isError = confirmPassword.isNotEmpty() && !passwordsMatch,
                     modifier = Modifier.fillMaxWidth()
                 )

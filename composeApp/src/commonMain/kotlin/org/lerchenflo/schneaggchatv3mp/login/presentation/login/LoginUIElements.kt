@@ -10,8 +10,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.KeyboardActionHandler
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.TextObfuscationMode
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Visibility
@@ -20,6 +22,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedSecureTextField
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.PlainTooltip
@@ -49,14 +52,13 @@ import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.PasswordVisualTransformation
-import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 import org.lerchenflo.schneaggchatv3mp.sharedUi.buttons.NormalButton
+import org.lerchenflo.schneaggchatv3mp.sharedUi.text.rememberSyncedTextFieldState
 import schneaggchatv3mp.composeapp.generated.resources.Res
 import schneaggchatv3mp.composeapp.generated.resources.login
 import schneaggchatv3mp.composeapp.generated.resources.loginsubtitle
@@ -133,45 +135,48 @@ fun InputTextField(
             }
         }
 
-        OutlinedTextField(
-            modifier = fieldModifier,
-            value = value,
-            maxLines = maxLines,
-            singleLine = (maxLines == 1),
-            onValueChange = onValueChange,
-            visualTransformation = if (keyboardType == KeyboardType.Password){
-                if (!isPasswordVisible){
-                    PasswordVisualTransformation(mask = '*')
-                }else VisualTransformation.None
-            }else VisualTransformation.None,
-            colors = OutlinedTextFieldDefaults.colors(
-                focusedContainerColor = MaterialTheme.colorScheme.surfaceContainer,
-                unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainer,
-                cursorColor = MaterialTheme.colorScheme.primary,
-                focusedBorderColor = MaterialTheme.colorScheme.primary,
-                unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant
-            ),
-            placeholder = {
-                Text(
-                    text = hint,
-                    style = MaterialTheme.typography.bodyLarge
-                )
-            },
-            textStyle = MaterialTheme.typography.bodyLarge,
-            shape = RoundedCornerShape(10.dp),
-            keyboardOptions = KeyboardOptions.Default.copy(
-                imeAction = imeAction,
-                keyboardType = keyboardType,
-                capitalization = if(keyboardType == KeyboardType.Email) KeyboardCapitalization.None else KeyboardCapitalization.Unspecified,
-                autoCorrectEnabled = keyboardType != KeyboardType.Email
+        val textFieldState = rememberSyncedTextFieldState(value, onValueChange)
+        val colors = OutlinedTextFieldDefaults.colors(
+            focusedContainerColor = MaterialTheme.colorScheme.surfaceContainer,
+            unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainer,
+            cursorColor = MaterialTheme.colorScheme.primary,
+            focusedBorderColor = MaterialTheme.colorScheme.primary,
+            unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant
+        )
+        val placeholder: @Composable () -> Unit = {
+            Text(
+                text = hint,
+                style = MaterialTheme.typography.bodyLarge
+            )
+        }
+        val keyboardOptions = KeyboardOptions.Default.copy(
+            imeAction = imeAction,
+            keyboardType = keyboardType,
+            capitalization = if(keyboardType == KeyboardType.Email) KeyboardCapitalization.None else KeyboardCapitalization.Unspecified,
+            autoCorrectEnabled = keyboardType != KeyboardType.Email
+        )
+        val onKeyboardAction = KeyboardActionHandler { performDefaultAction ->
+            when (imeAction) {
+                ImeAction.Next -> nextFocusRequester?.requestFocus()
+                ImeAction.Done -> onDoneClick()
+                else -> performDefaultAction()
+            }
+        }
+        val shape = RoundedCornerShape(10.dp)
 
-            ),
-            keyboardActions = KeyboardActions(
-                onNext = { nextFocusRequester?.requestFocus() },
-                onDone = {onDoneClick()}
-            ),
-            trailingIcon = {
-                if (keyboardType == KeyboardType.Password){
+        if (keyboardType == KeyboardType.Password) {
+            OutlinedSecureTextField(
+                state = textFieldState,
+                modifier = fieldModifier,
+                textObfuscationMode = if (isPasswordVisible) TextObfuscationMode.Visible else TextObfuscationMode.Hidden,
+                textObfuscationCharacter = '*',
+                colors = colors,
+                placeholder = placeholder,
+                textStyle = MaterialTheme.typography.bodyLarge,
+                shape = shape,
+                keyboardOptions = keyboardOptions,
+                onKeyboardAction = onKeyboardAction,
+                trailingIcon = {
                     IconButton(
                         onClick = {
                             isPasswordVisible = !isPasswordVisible
@@ -194,8 +199,20 @@ fun InputTextField(
                         }
                     }
                 }
-            }
-        )
+            )
+        } else {
+            OutlinedTextField(
+                state = textFieldState,
+                modifier = fieldModifier,
+                lineLimits = if (maxLines == 1) TextFieldLineLimits.SingleLine else TextFieldLineLimits.MultiLine(maxHeightInLines = maxLines),
+                colors = colors,
+                placeholder = placeholder,
+                textStyle = MaterialTheme.typography.bodyLarge,
+                shape = shape,
+                keyboardOptions = keyboardOptions,
+                onKeyboardAction = onKeyboardAction,
+            )
+        }
 
         if (errortext != null){
             Spacer(modifier = Modifier.height(6.dp))
