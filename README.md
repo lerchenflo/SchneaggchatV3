@@ -27,35 +27,28 @@ CMP Multiplatform Chat - App für Android, iOS und Desktop
 - Gruppenerweiterungen: Gemeinsamer Text, Tourenplaner
 
 #### Features
+- Über mich: Tags für Hobbys, Sprachen, Beziehung und „Ich suche“, Filter in Chats und Freundesuche
 - Extensions: Gemeinsamer Text, Tourenplaner
-- Events: Erinnerungen im Gruppenchat, Eintrittspreis, Einladen für alle, In Maps öffnen, neue Kategorien, Tags mit Benachrichtigung
-- Chat: Links zu Feedback und Einstellungen, Platzhalter für fehlende Medien, Bilder in voller Qualität, Fotos in der Galerie, ältere Medien per Tippen laden
-- Chatdetails: Neues Design, ⋮-Menü, Gruppeneinstellungen, Mitglieder dürfen einladen
-- Erwähnungen: Hervorgehoben, @-Badge in der Chatliste, Fehler behoben, Tags erwähnen
+- Events: Erinnerungen, Eintrittspreis, neue Kategorien, Tags mit Benachrichtigung
+- Chat: Links zu Feedback und Einstellungen, Bilder in voller Qualität, Medien besser laden
+- Chatdetails: Neues Design, Mitglieder dürfen einladen
+- Erwähnungen: Hervorgehoben, @-Badge in der Chatliste, Tags erwähnen
+- Schneaggmap: Eigene Position mit Blickrichtung
+- Spiele: Vier in einer Reihe, Schneagg Rodeo überarbeitet, Dartcounter mit Double In
 - Sprachnachrichten: Live-Pegel beim Aufnehmen
-- Profilbild: Großansicht per Tipp
-- Benachrichtigungen: Kürzerer Text
 - Feedback-Board: Neue Sortierung, Beschreibung optional
-- Spiele: Vier in einer Reihe, Schneagg Rodeo überarbeitet
-- Dartcounter: Double In
-- Datumsauswahl: Kalender statt Scrollrad
-- Onboarding: Neue Tour-Schritte
-- App-Icon: Winter-Version, auf iOS mit Dunkel- und Getönt-Variante
+- Themes: Neues Terracotta-Theme
+- App-Icon: Winter-Version
+- Kleinigkeiten: Profilbild groß, Kalender als Datumsauswahl, Userpopup, neue Tour-Schritte, kürzere Benachrichtigungen
 - Android: Mindestens Android 10
-- Userpopup verbessert
-- Über mich: Tags für Hobbys, Sprachen, Beziehung und "Ich suche", Filter in Chats und Freundesuche
-- Themes: Neues Terracotta-Theme (Hell und Dunkel)
-- Schneaggmap: Eigene Position mit Blickrichtung und Genauigkeit, Karte rastet flach und nach Norden ein
 
 #### Bugfixes
-- Profilbild: Anzeige bei Nicht-Freunden behoben, leere Großansicht entfernt
+- Profilbild: Anzeige bei Nicht-Freunden behoben
 - iOS: Badge und Teilen repariert
-- Sprachnachrichten: Musik pausiert und läuft danach weiter
-- Desktop: Doppelte Taskbar Tabs behoben
+- Sprachnachrichten: Musik läuft danach weiter
+- Desktop: Doppelte Taskbar-Tabs behoben
 - Themes: Besserer Kontrast
-- Einstellungen: Lange Schaltertitel umbrechen
-- Chatdetails: Beschreibung auf 200 Zeichen begrenzt
-- Chat: Öffnet immer im Chat-Tab
+- Kleinigkeiten in Chat, Chatdetails und Einstellungen behoben
 
 ### 3.0.19
 
