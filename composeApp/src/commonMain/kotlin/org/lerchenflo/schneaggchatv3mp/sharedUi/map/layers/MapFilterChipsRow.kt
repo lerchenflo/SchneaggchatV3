@@ -127,7 +127,7 @@ fun MapFilterChipsRow(
 /**
  * Material 3 split button for places: the leading button shows or hides all places at once, the
  * trailing arrow opens the "Location types" dropdown for single types and stays checked while it is
- * open. Extra small size, so it is as high as the 32dp chips next to it.
+ * open. Material's small size, as high as the [MapChipHeight] chips next to it.
  */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -140,7 +140,7 @@ private fun PlacesSplitButton(
     onDropdownClick: () -> Unit,
 ) {
     val colorScheme = MaterialTheme.colorScheme
-    val height = SplitButtonDefaults.ExtraSmallContainerHeight
+    val height = SplitButtonDefaults.SmallContainerHeight
 
     //Same look as the filter chips: filled while places are shown, surface plus border otherwise
     val colors = ButtonDefaults.buttonColors(
@@ -151,10 +151,10 @@ private fun PlacesSplitButton(
     val elevation = ButtonDefaults.buttonElevation(defaultElevation = 3.dp)
 
     //Material's outer corners are fully round - use the chips' 8dp instead so it fits the row.
-    //Inner corners and their pressed morph stay Material's extra small values.
+    //Inner corners and their pressed morph stay Material's small values.
     val outer = CornerSize(8.dp)
-    val inner = SplitButtonDefaults.ExtraSmallInnerCornerSize
-    val innerPressed = SplitButtonDefaults.ExtraSmallInnerCornerSizePressed
+    val inner = SplitButtonDefaults.SmallInnerCornerSize
+    val innerPressed = SplitButtonDefaults.SmallInnerCornerSizePressed
     val leadingShapes = SplitButtonShapes(
         shape = RoundedCornerShape(outer, inner, inner, outer),
         pressedShape = RoundedCornerShape(outer, innerPressed, innerPressed, outer),
@@ -242,6 +242,9 @@ private fun PlacesSplitButton(
     )
 }
 
+/** Height of the map's filter chips: Material's 32dp chip is small to hit on a moving map (user, 2026-12-05). */
+private val MapChipHeight = 40.dp
+
 /** One on/off chip of [MapFilterChipsRow], public for a screen's [MapFilterChipsRow] `extraChips`. */
 @Composable
 fun MapFilterChip(
@@ -309,6 +312,8 @@ fun MapFilterChip(
                 )
             }
         },
-        modifier = Modifier.semantics { contentDescription = description }
+        modifier = Modifier
+            .heightIn(min = MapChipHeight)
+            .semantics { contentDescription = description }
     )
 }
