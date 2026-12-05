@@ -37,6 +37,7 @@ import org.lerchenflo.schneaggchatv3mp.chat.data.remote.dto.PollEditRequest
 import org.lerchenflo.schneaggchatv3mp.chat.data.remote.dto.PollOptionDeleteRequest
 import org.lerchenflo.schneaggchatv3mp.chat.data.remote.dto.toPollCreateRequest
 import org.lerchenflo.schneaggchatv3mp.chat.data.remote.dto.toPollVoteRequest
+import org.lerchenflo.schneaggchatv3mp.chat.domain.MembershipState
 import org.lerchenflo.schneaggchatv3mp.chat.domain.MarkReadGuard
 import org.lerchenflo.schneaggchatv3mp.chat.domain.Message
 import org.lerchenflo.schneaggchatv3mp.chat.domain.MessageContent
@@ -215,16 +216,22 @@ class OfflineFirstMessageRepository(
 
     /**
      * A 410 (no own DataError type, it reaches us as Unknown) means the server deleted the file
-     * (media older than 60 days) before the sync told us:
-     * the message is marked expired so it is never requested again. Anything else is retried by
+     * (media older than 60 days) before the sync told us, a 403 in a group the own user left means
+     * the server refuses its media for good (`CHAT_NOT_MEMBER`, plan 2c.2): the message is marked
+     * expired so it is never requested again and shows "not available". Anything else is retried by
      * the next missing-media check.
      */
     private suspend fun onMediaDownloadError(messageId: String, error: DataError, mediaKind: String) {
-        if (error.errorCode == HTTP_GONE) {
+        if (error.errorCode == HTTP_GONE || (error is DataError.Forbidden && isInLeftChat(messageId))) {
             messageLocalDataSource.markMediaExpired(messageId)
         } else {
             loggingRepository.logWarning("$mediaKind error for messageid $messageId")
         }
+    }
+
+    private suspend fun isInLeftChat(messageId: String): Boolean {
+        val chatId = messageLocalDataSource.getMessageById(messageId)?.chatId ?: return false
+        return database.chatDao().getChatById(chatId)?.membershipState == MembershipState.LEFT
     }
 
     /** Whether the picture / voice file of this stored image or audio message is on this device. */
