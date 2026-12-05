@@ -1,6 +1,6 @@
 # Hobbies plan
 
-Status (2026-12-03): **being reworked into unified tags** (section below). Client steps 1-7 are built on hobby names; step 8 waits for the server's tags contract (handover sent 2026-12-03). The old contract in `SchneaggchatV3server/docs/HOBBIES_SERVER_PLAN.md` section 2 is superseded where the tags contract differs.
+Status (2026-12-05): **built** (user, 2026-12-05: "Hobbies: build" ticked). The unified tags below are built in client and server. Left as own to-dos in `plans/Todo.md`: @tag annotations, tags in the new-friend search results. Open decision: which groups drop levels ("Essen & Trinken", admin-switchable per group on the server).
 
 ## Unified tags (user interview, 2026-12-03; replaces the hobby-only model wherever it differs)
 
