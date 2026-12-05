@@ -837,6 +837,7 @@ class ChatViewModel(
     /**
      * The people of this chat, suggested first when typing `@`: the group members and everyone the
      * group's event shows (creator, invited, answered), or the partner of a 1:1 chat. Never the own user.
+     * Plus the tags the chat's members have (as this device sees them): the only tags `@tag` suggests.
      */
     private suspend fun loadMentionContextIds(): Set<String> {
         val chat = chatRepository.getChatById(chatId) ?: return emptySet()
@@ -847,7 +848,12 @@ class ChatViewModel(
             }
             ChatType.DIRECT -> listOfNotNull(chat.partnerUserId)
         }
-        return ids.toSet() - SessionCache.requireLoggedIn()?.userId.orEmpty()
+        val ownId = SessionCache.requireLoggedIn()?.userId.orEmpty()
+        val memberTagIds = chat.members
+            .filter { it.userId != ownId }
+            .mapNotNull { userRepository.getUserById(it.userId) }
+            .flatMapTo(mutableSetOf()) { user -> user.tags.map { it.tagId } }
+        return ids.toSet() - ownId + memberTagIds
     }
 
     /** The top bar row: the group with its event mark, or the partner with their online state. */

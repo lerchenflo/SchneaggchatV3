@@ -13,6 +13,9 @@ import org.lerchenflo.schneaggchatv3mp.chat.domain.UserRepository
 import org.lerchenflo.schneaggchatv3mp.events.domain.EventRepository
 import org.lerchenflo.schneaggchatv3mp.feedback.domain.FeedbackRepository
 import org.lerchenflo.schneaggchatv3mp.schneaggmap.domain.MapRepository
+import org.lerchenflo.schneaggchatv3mp.tags.domain.Tag
+import org.lerchenflo.schneaggchatv3mp.tags.domain.TagGroupKind
+import org.lerchenflo.schneaggchatv3mp.tags.domain.TagRepository
 
 /** How long the tables stay collected after the last text using them is gone (e.g. rotation). */
 private const val STOP_TIMEOUT_MILLIS = 5_000L
@@ -29,6 +32,7 @@ class ComboAnnotationNames(
     userRepository: UserRepository,
     eventRepository: EventRepository,
     feedbackRepository: FeedbackRepository,
+    tagRepository: TagRepository,
     applicationScope: ApplicationScope,
 ) {
     val locationNames: StateFlow<Map<String, String>> = mapRepository.getAllMapEntriesFlow()
@@ -57,6 +61,18 @@ class ComboAnnotationNames(
     val feedbackNames: StateFlow<Map<String, String>> = feedbackRepository.getEntriesFlow()
         .map { entries -> entries.associate { it.id to it.title } }
         .shareNames(applicationScope)
+
+    /**
+     * Tags that can be mentioned (`@tag`): single tags of normal groups, like the event tags (no
+     * categories, never relationship, gender or looking for).
+     */
+    val mentionableTags: StateFlow<List<Tag>> = tagRepository.getAllTagsFlow()
+        .map { tags ->
+            val kindOfGroup = tags.filter { it.isCategory }.associate { it.id to (it.group?.kind ?: TagGroupKind.NORMAL) }
+            tags.filter { !it.isCategory && kindOfGroup[it.parentId] == TagGroupKind.NORMAL }
+        }
+        .distinctUntilChanged()
+        .stateIn(applicationScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), emptyList())
 
     private fun Flow<Map<String, String>>.shareNames(scope: ApplicationScope): StateFlow<Map<String, String>> =
         distinctUntilChanged()

@@ -15,6 +15,8 @@ import org.lerchenflo.schneaggchatv3mp.chat.domain.FriendshipStatus
 import org.lerchenflo.schneaggchatv3mp.chat.domain.UserRepository
 import org.lerchenflo.schneaggchatv3mp.utilities.annotations.ComboAnnotationTypes
 import org.lerchenflo.schneaggchatv3mp.utilities.ui.SnackbarManager
+import schneaggchatv3mp.composeapp.generated.resources.annotation_unknown_tag_info
+import schneaggchatv3mp.composeapp.generated.resources.unknown_tag
 import schneaggchatv3mp.composeapp.generated.resources.Res
 import schneaggchatv3mp.composeapp.generated.resources.annotation_unknown_event_info
 import schneaggchatv3mp.composeapp.generated.resources.annotation_unknown_feedback_info
@@ -66,6 +68,11 @@ fun rememberComboAnnotationSources(): List<ComboAnnotationSource> {
     val userNames by annotationNames.userNames.collectAsState()
     val eventNames by annotationNames.eventNames.collectAsState()
     val feedbackNames by annotationNames.feedbackNames.collectAsState()
+    val mentionableTags by annotationNames.mentionableTags.collectAsState()
+    val language = currentAppLanguage()
+    val tagNames = remember(mentionableTags, language) {
+        mentionableTags.associate { it.id to it.names.nameFor(language) }
+    }
     val friendIds by annotationNames.friendIds.collectAsState()
 
     val userNameText = rememberUserIdentityNameText()
@@ -81,6 +88,8 @@ fun rememberComboAnnotationSources(): List<ComboAnnotationSource> {
     val unknownSettingsPage = stringResource(Res.string.unknown_settings_page)
     val unknownSettingsInfo = stringResource(Res.string.annotation_unknown_settings_info)
     val settingsNames = SettingsAnnotationPage.entries.associate { it.key to stringResource(it.title) }
+    val unknownTag = stringResource(Res.string.unknown_tag)
+    val unknownTagInfo = stringResource(Res.string.annotation_unknown_tag_info)
 
     val gameTetrisTitle = stringResource(Res.string.games_tetris_title)
     val gameTowerstackTitle = stringResource(Res.string.games_stack_tower)
@@ -123,7 +132,8 @@ fun rememberComboAnnotationSources(): List<ComboAnnotationSource> {
     return remember(
         locationNames, userNames, gameNames, eventNames, feedbackNames, settingsNames, friendIds, userNameText,
         unknownLocation, unknownEvent, unknownGame, unknownLocationInfo, unknownEventInfo, unknownGameInfo,
-        unknownFeedback, unknownFeedbackInfo, unknownSettingsPage, unknownSettingsInfo
+        unknownFeedback, unknownFeedbackInfo, unknownSettingsPage, unknownSettingsInfo,
+        tagNames, unknownTag, unknownTagInfo
     ) {
         // Every user (also one not stored here) gets the user popup: a friend Message / Call /
         // Info, anyone else a friend request (user, 2026-11-28)
@@ -213,6 +223,14 @@ fun rememberComboAnnotationSources(): List<ComboAnnotationSource> {
                     val page = SettingsAnnotationPage.of(key) ?: return@ComboAnnotationSource
                     scope.launch { navigator.navigate(page.route) }
                 }
+            ),
+            // Tapping a tag does nothing (user, 2026-12-05); only the chat members' tags are suggested
+            ComboAnnotationSource(
+                type = ComboAnnotationTypes.TAG,
+                names = tagNames,
+                unresolvedName = unknownTag,
+                onUnresolvedClick = { SnackbarManager.showMessage(unknownTagInfo) },
+                suggestOnlyContextIds = true,
             )
         )
     }

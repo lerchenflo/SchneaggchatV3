@@ -132,6 +132,7 @@ private fun matchingNames(
         .flatMap { source ->
             source.names.entries
                 .filter { it.value.contains(query, ignoreCase = true) }
+                .filter { !source.suggestOnlyContextIds || it.key in contextIds }
                 .map { AnnotationSuggestion.Name(source, it.key, it.value) }
         }
         .sortedWith(
