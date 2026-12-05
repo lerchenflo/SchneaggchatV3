@@ -17,15 +17,15 @@ java {
 android {
     namespace = "org.lerchenflo.androidApp"
     compileSdk {
-        version = release(37)
+        version = release(37) { minorApiLevel = 2 }
     }
 
     defaultConfig {
         applicationId = "org.lerchenflo.schneaggchatv3mp"
         minSdk = 29
         targetSdk = 37
-        versionCode = 42
-        versionName = "3.0.20"
+        versionCode = 43
+        versionName = "3.1.0"
     }
     packaging {
         resources {

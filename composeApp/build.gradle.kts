@@ -53,7 +53,9 @@ kotlin {
 
 
     android {
-        compileSdk = 37
+        compileSdk {
+            version = release(37) { minorApiLevel = 2 }
+        }
         minSdk = 29
         namespace = "org.lerchenflo.schneaggchatv3mp.androidApp"
         androidResources { enable = true }
@@ -339,7 +341,7 @@ configurations.matching { it.isCanBeResolved && !it.name.startsWith("composeHotR
 
 
 //Add version info to desktop builds
-val desktopVersion = "3.0.20"
+val desktopVersion = "3.1.0"
 
 //A beta build reports its tag, e.g. 3.0.19_beta, so the update check can offer the final 3.0.19.
 //packageVersion stays numeric: installers do not accept a suffix.

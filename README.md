@@ -20,7 +20,7 @@ CMP Multiplatform Chat - App für Android, iOS und Desktop
 
 # Changelog
 
-### 3.0.20
+### 3.1.0
 
 ##### Highlights
 - Über mich: Tags für Hobbys, Sprachen und „Ich suche“
