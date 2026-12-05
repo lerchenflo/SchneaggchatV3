@@ -3,16 +3,22 @@ package org.lerchenflo.schneaggchatv3mp.chat.presentation.chat
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.lerchenflo.voicemessages.VoicePlaybackState
 import kotlinx.coroutines.flow.StateFlow
+import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 import org.lerchenflo.schneaggchatv3mp.app.OpenChatTracker
@@ -21,6 +27,8 @@ import org.lerchenflo.schneaggchatv3mp.chat.presentation.chat.uielements.ChatInp
 import org.lerchenflo.schneaggchatv3mp.chat.presentation.chat.uielements.ChatMessageList
 import org.lerchenflo.schneaggchatv3mp.chat.presentation.chat.uielements.ChatTopBar
 import org.lerchenflo.schneaggchatv3mp.sharedUi.clearFocusOnTap
+import schneaggchatv3mp.composeapp.generated.resources.Res
+import schneaggchatv3mp.composeapp.generated.resources.chat_left_notice
 
 @Composable
 fun ChatScreenRoot(
@@ -99,7 +107,10 @@ fun ChatScreen(
                 modifier = Modifier.weight(1f)
             )
 
-            ChatInputBar(
+            // A group the own user left: the history stays readable, nothing can be sent (plan 2c.2)
+            if (state.chatPartner?.left == true) {
+                LeftChatNotice()
+            } else ChatInputBar(
                 sendContent = state.sendContent,
                 replyMessage = state.replyMessage,
                 replyMessageSender = state.replyMessageSender,
@@ -117,4 +128,18 @@ fun ChatScreen(
             )
         }
     }
+}
+
+/** In place of the composer in a group the own user left or was removed from. */
+@Composable
+private fun LeftChatNotice(modifier: Modifier = Modifier) {
+    Text(
+        text = stringResource(Res.string.chat_left_notice),
+        style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        textAlign = TextAlign.Center,
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(16.dp)
+    )
 }

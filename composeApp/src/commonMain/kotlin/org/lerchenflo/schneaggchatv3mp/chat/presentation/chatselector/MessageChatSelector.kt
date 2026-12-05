@@ -54,7 +54,7 @@ fun MessageChatSelector(
 ) {
     val chatSelectorViewModel = koinViewModel<ChatSelectorViewModel>()
 
-    val availablegegners by chatSelectorViewModel.chatSelectorState.collectAsStateWithLifecycle(emptyList())
+    val availablegegners by chatSelectorViewModel.shareTargets.collectAsStateWithLifecycle()
     val searchterm by chatSelectorViewModel.searchTerm.collectAsStateWithLifecycle()
     val highlightTodaysTimestamp by chatSelectorViewModel.highlightTodaysTimestamp.collectAsStateWithLifecycle()
 
