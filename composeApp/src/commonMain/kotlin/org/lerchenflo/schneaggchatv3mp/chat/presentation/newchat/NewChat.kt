@@ -6,6 +6,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -47,6 +49,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.lerchenflo.taptarget.tapTarget
 import org.jetbrains.compose.resources.InternalResourceApi
 import org.jetbrains.compose.resources.stringResource
+import org.lerchenflo.schneaggchatv3mp.sharedUi.badges.MoreTagsBadge
+import org.lerchenflo.schneaggchatv3mp.sharedUi.badges.TagBadge
+import org.lerchenflo.schneaggchatv3mp.tags.domain.ProfileTag
 import schneaggchatv3mp.composeapp.generated.resources.new_chat_tag_filter_show_people
 import schneaggchatv3mp.composeapp.generated.resources.tag_filter_done
 import schneaggchatv3mp.composeapp.generated.resources.tag_picker_own_tags_title
@@ -96,6 +101,7 @@ fun NewChat(
     val appLanguage = currentAppLanguage()
     val newChats by viewModel.availableChats.collectAsStateWithLifecycle()
     val searchResultPictures by viewModel.searchResultPictures.collectAsStateWithLifecycle()
+    val sharedTagsByUser by viewModel.sharedTagsByUser.collectAsStateWithLifecycle()
 
     val pendingFriends by viewModel.pendingFriends.collectAsStateWithLifecycle()
     val pendingFriendPopup by viewModel.pendingFriendPopup.collectAsStateWithLifecycle()
@@ -265,6 +271,7 @@ fun NewChat(
                     UserResultCard(
                         username = user.username,
                         commonFriendCount = user.commonFriendCount,
+                        sharedTags = sharedTagsByUser[user.id].orEmpty(),
                         picture = searchResultPictures[user.id],
                         onClick = { viewModel.onSearchResultClick(user) },
                         onPictureClick = { searchResultPictures[user.id]?.let(bigPicture::show) }
@@ -440,6 +447,8 @@ fun UserResultCard(
     onClick: () -> Unit,
     /** A tap on the picture opens it big; the rest of the card opens the user popup. */
     onPictureClick: () -> Unit = {},
+    /** Tags in common with the own user (user, 2026-12-05), shown in one short row. */
+    sharedTags: List<ProfileTag> = emptyList(),
     modifier: Modifier = Modifier
 ) {
     Card(
@@ -505,6 +514,10 @@ fun UserResultCard(
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
+                if (sharedTags.isNotEmpty()) {
+                    Spacer(modifier = Modifier.height(4.dp))
+                    SharedTagsRow(tags = sharedTags, onMoreClick = onClick)
+                }
             }
 
             // Add Icon
@@ -525,6 +538,25 @@ fun UserResultCard(
                     modifier = Modifier.size(20.dp)
                 )
             }
+        }
+    }
+}
+
+/** At most this many tags in common show on a search result, "+N" for the rest. */
+private const val RESULT_TAG_LIMIT = 3
+
+/** The first tags in common as small badges, "+N" for the rest (opens the user popup like the card). */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun SharedTagsRow(tags: List<ProfileTag>, onMoreClick: () -> Unit) {
+    val shown = tags.take(RESULT_TAG_LIMIT)
+    FlowRow(
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        shown.forEach { TagBadge(profileTag = it, compact = true) }
+        if (tags.size > shown.size) {
+            MoreTagsBadge(moreCount = tags.size - shown.size, totalCount = tags.size, onClick = onMoreClick)
         }
     }
 }

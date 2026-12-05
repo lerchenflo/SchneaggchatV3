@@ -4,6 +4,7 @@ package org.lerchenflo.schneaggchatv3mp.chat.presentation.newchat
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
@@ -16,6 +17,7 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
@@ -39,6 +41,10 @@ import org.lerchenflo.schneaggchatv3mp.chat.domain.ChatRepository
 import org.lerchenflo.schneaggchatv3mp.chat.domain.FriendshipStatus
 import org.lerchenflo.schneaggchatv3mp.chat.domain.UserRepository
 import org.lerchenflo.schneaggchatv3mp.settings.domain.SettingsRepository
+import org.lerchenflo.schneaggchatv3mp.tags.domain.ProfileTag
+import org.lerchenflo.schneaggchatv3mp.tags.domain.idsAtOrBelow
+import org.lerchenflo.schneaggchatv3mp.tags.domain.sharedWithFirst
+import org.lerchenflo.schneaggchatv3mp.tags.domain.toProfileTags
 import org.lerchenflo.schneaggchatv3mp.utilities.device.AppVersion
 import org.lerchenflo.schneaggchatv3mp.utilities.device.ShareUtils
 import org.lerchenflo.schneaggchatv3mp.utilities.notifications.NotificationManager
@@ -165,6 +171,22 @@ class NewChatViewModel (
     ) { found, storedIds -> found.filterNot { it.id in storedIds } }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
+    /**
+     * Per search result (user id): the tags they share with the own user, the ones the tag filter
+     * asked for first (user, 2026-12-05). The results keep the server's order.
+     */
+    val sharedTagsByUser: StateFlow<Map<String, List<ProfileTag>>> = combine(
+        _availableChats, tagCatalog, ownTags, _tagFilterIds,
+    ) { found, catalog, own, filterIds ->
+        val catalogById = catalog.associateBy { it.id }
+        val ownIds = own.mapTo(HashSet()) { it.tagId }
+        val filterMatchIds = filterIds.flatMapTo(HashSet()) { catalog.idsAtOrBelow(it) }
+        found.associate { user ->
+            user.id to user.tags.toProfileTags(catalogById, ownIds).sharedWithFirst(filterMatchIds)
+        }
+    }
+        .flowOn(Dispatchers.Default)
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyMap())
 
     private val _pendingFriends = MutableStateFlow<List<ChatListItem>>(emptyList())
     val pendingFriends: StateFlow<List<ChatListItem>> = _pendingFriends.asStateFlow()

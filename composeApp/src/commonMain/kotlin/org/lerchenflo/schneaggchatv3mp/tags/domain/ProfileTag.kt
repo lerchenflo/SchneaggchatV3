@@ -117,6 +117,13 @@ fun List<UserTag>.toProfileTags(
 )
 
 /**
+ * The tags in common for a new-friend search result (user, 2026-12-05): the ones in [firstIds]
+ * (the search's tag filter with everything below it) first, the rest in profile order.
+ */
+fun ProfileTags.sharedWithFirst(firstIds: Set<String>): List<ProfileTag> =
+    shared.sortedByDescending { it.tag.id in firstIds }
+
+/**
  * [userTags] (someone else's) resolved against the [catalog] and marked against the [viewerTags],
  * again whenever one of them changes (e.g. the catalog sync brings a tag the profile already has).
  * Looking-for entries that ended are left out, as the server does.
