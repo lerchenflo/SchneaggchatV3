@@ -33,6 +33,7 @@ fun NewFriendsUserResponse.toAvailableUser(): AvailableUser = AvailableUser(
     username = username,
     commonFriendCount = commonFriendCount,
     profilePicUpdatedAt = profilePicUpdatedAt,
+    tags = tags.map { it.toUserTag() },
 )
 
 // ─── User lookup ─────────────────────────────────────────────────────────────

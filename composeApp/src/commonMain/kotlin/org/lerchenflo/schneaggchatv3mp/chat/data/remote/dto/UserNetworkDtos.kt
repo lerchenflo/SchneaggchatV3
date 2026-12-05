@@ -1,6 +1,7 @@
 package org.lerchenflo.schneaggchatv3mp.chat.data.remote.dto
 
 import kotlinx.serialization.Serializable
+import org.lerchenflo.schneaggchatv3mp.tags.data.remote.dto.UserTagDto
 import org.lerchenflo.schneaggchatv3mp.datasource.network.dto.UserResponse
 
 @Serializable
@@ -39,6 +40,8 @@ data class NewFriendsUserResponse(
     val commonFriendCount: Int,
     // Null: the user's privacy setting hides their picture from the requester
     val profilePicUpdatedAt: Long? = null,
+    // This user's tags as the requester may see them (visibility per group)
+    val tags: List<UserTagDto> = emptyList(),
 )
 
 @Serializable
