@@ -70,8 +70,7 @@ class IosPushDelegateBridge {
         val message = decoded as? DecodedNotification.Message
 
         AppLifecycleManager.notifyNotificationOpened(
-            chatId = message?.chatTargetId,
-            isGroup = message?.groupMessage ?: false,
+            chatId = message?.chatId,
             mapEntryId = (decoded as? DecodedNotification.MapSighting)?.entryId,
             eventId = when (decoded) {
                 is DecodedNotification.Event -> decoded.eventId

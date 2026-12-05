@@ -48,9 +48,9 @@ object NotificationManager {
         notifier().showLocalNotification(content)
     }
 
-    fun showNotification(message: Message, senderName: String, fallbackGroupName: String? = null) {
+    fun showNotification(message: Message, senderName: String, inGroupChat: Boolean, groupName: String? = null) {
         runBlocking {
-            notifier().showLocalNotification(message.toNotificationContent(senderName, fallbackGroupName))
+            notifier().showLocalNotification(message.toNotificationContent(senderName, inGroupChat, groupName))
         }
     }
 

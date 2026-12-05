@@ -534,7 +534,7 @@ fun EventEditPopup(
 
                 // Only offered while there is no group yet - an existing group can't be removed here,
                 // only detached via the delete dialog.
-                if (currentEvent.groupId == null) {
+                if (currentEvent.chatId == null) {
                     SettingsSwitch(
                         modifier = Modifier.fillMaxWidth(),
                         titletext = stringResource(Res.string.event_create_group_label),
@@ -723,7 +723,7 @@ fun EventEditPopup(
                                 },
                                 onClick = {
                                     currentEvent = currentEvent.copy(visibility = entry)
-                                    if (currentEvent.groupId == null) membersCanAdd = entry.defaultMembersCanAdd()
+                                    if (currentEvent.chatId == null) membersCanAdd = entry.defaultMembersCanAdd()
                                     visibilityDropdownExpanded = false
                                 }
                             )

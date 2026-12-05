@@ -15,6 +15,7 @@ import org.lerchenflo.schneaggchatv3mp.app.SessionCache
 import org.lerchenflo.schneaggchatv3mp.app.domain.DataSyncCoordinator
 import org.lerchenflo.schneaggchatv3mp.app.domain.Logger
 import org.lerchenflo.schneaggchatv3mp.chat.data.MessageHandler
+import org.lerchenflo.schneaggchatv3mp.chat.data.local.ChatLocalDataSource
 import org.lerchenflo.schneaggchatv3mp.chat.data.showPushMessageNotification
 import org.lerchenflo.schneaggchatv3mp.datasource.preferences.Preferencemanager
 import org.lerchenflo.schneaggchatv3mp.login.domain.AuthRepository
@@ -122,7 +123,12 @@ class AppFirebaseMessagingService : FirebaseMessagingService() {
 
         //Messages and reactions: stored first, then the banner, decided together with the socket path
         if (decoded is DecodedNotification.Message) {
-            showPushMessageNotification(decoded, KoinPlatform.getKoin().get<MessageHandler>(), markHandled = { handled.set(true) })
+            showPushMessageNotification(
+                decoded,
+                KoinPlatform.getKoin().get<MessageHandler>(),
+                KoinPlatform.getKoin().get<ChatLocalDataSource>(),
+                markHandled = { handled.set(true) },
+            )
             return
         }
 
@@ -193,7 +199,7 @@ class AppFirebaseMessagingService : FirebaseMessagingService() {
                 context = this,
                 senderName = wake.senderName,
                 reason = wake.reason,
-                groupName = wake.groupName,
+                groupName = wake.chatName,
                 wokenUserCount = wake.wokenUserCount,
                 wokenDeviceCount = wake.wokenDeviceCount,
             )
@@ -210,7 +216,7 @@ class AppFirebaseMessagingService : FirebaseMessagingService() {
 
         CoroutineScope(Dispatchers.IO).launch {
             runCatching {
-                val who = if (wake.isGroupWake) "${wake.senderName} (${wake.groupName})" else wake.senderName
+                val who = if (wake.isGroupWake) "${wake.senderName} (${wake.chatName})" else wake.senderName
                 logInfo("Woken by $who: ${wake.reason}")
             }
         }
@@ -219,7 +225,7 @@ class AppFirebaseMessagingService : FirebaseMessagingService() {
     private suspend fun showWakeFallbackNotification(wake: DecodedNotification.Wake) {
         try {
             val title = runCatching {
-                if (wake.isGroupWake) getString(Res.string.wake_notification_title_group, wake.senderName, wake.groupName)
+                if (wake.isGroupWake) getString(Res.string.wake_notification_title_group, wake.senderName, wake.chatName)
                 else getString(Res.string.wake_notification_title, wake.senderName)
             }.getOrDefault(wake.senderName.ifBlank { NOTIFICATION_FALLBACK_TITLE })
 

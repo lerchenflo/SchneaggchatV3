@@ -1,6 +1,7 @@
 package org.lerchenflo.schneaggchatv3mp.utilities.notifications
 
 import kotlinx.serialization.json.Json
+import org.lerchenflo.schneaggchatv3mp.chat.domain.ChatType
 import org.lerchenflo.schneaggchatv3mp.chat.domain.MessageType
 import org.lerchenflo.schneaggchatv3mp.events.domain.EventUpdateChange
 
@@ -11,23 +12,22 @@ sealed interface DecodedNotification {
     data class Message(
         val msgId: String,
         val senderName: String,
-        val groupMessage: Boolean,
         val messageType: MessageType,
-        val groupName: String,
+        /** The chat the message belongs to, DIRECT or GROUP; null when the push carries none. */
+        val chatId: String?,
+        val chatType: ChatType,
+        /** The group's name; "" for a DIRECT chat (the sender names it). */
+        val chatName: String,
         //Message text for TEXT messages, the emoji for reactions. Plaintext.
         val content: String,
+        //The sender, for a reaction the reacting user
         val senderId: String,
-        val receiverId: String,
         val reaction: Boolean = false,
-        //The chat this notification belongs to when it is a group message. Empty for 1:1
-        //messages, where the chat is identified by senderId instead.
-        val groupId: String = "",
         //Lets a provisional push-upserted message sort correctly without waiting for sync.
         val sendDate: Long = 0L,
         val answerId: String = ""
     ) : DecodedNotification {
-        /** Chat id this message notification points at: the group for group messages, the sender for 1:1. */
-        val chatTargetId: String? get() = (if (groupMessage) groupId else senderId).ifBlank { null }
+        val inGroupChat: Boolean get() = chatType == ChatType.GROUP
     }
 
     data class FriendRequest(
@@ -52,13 +52,16 @@ sealed interface DecodedNotification {
         val senderId: String,
         val senderName: String,
         val reason: String,
-        val groupId: String,
-        val groupName: String,
+        /** The chat the wake was sent in, DIRECT or GROUP. */
+        val chatId: String,
+        /** The group's name; "" for a DIRECT chat. */
+        val chatName: String,
         //How many people were woken by the same request, us included
         val wokenUserCount: Int,
         val wokenDeviceCount: Int,
     ) : DecodedNotification {
-        val isGroupWake: Boolean get() = groupId.isNotEmpty()
+        // The wake push has no chat type: only a GROUP chat has a name
+        val isGroupWake: Boolean get() = chatName.isNotEmpty()
     }
 
     /** A new event was created that this user is invited to. */
@@ -113,21 +116,25 @@ sealed interface DecodedNotification {
 object PayloadDecoder {
     fun decode(data: Map<String, String>): DecodedNotification? {
         return when (data["_class"]) {
-            "message" -> DecodedNotification.Message(
-                msgId = data["msgId"] ?: return null,
-                senderName = data["senderName"] ?: "",
-                groupName = data["groupName"] ?: "",
-                messageType = runCatching { MessageType.valueOf(data["messageType"] ?: "") }
-                    .getOrDefault(MessageType.TEXT),
-                groupMessage = data["groupMessage"]?.toBoolean() ?: false,
-                content = data["content"] ?: "",
-                senderId = data["senderId"] ?: "",
-                receiverId = data["receiverId"] ?: "",
-                reaction = data["reaction"]?.toBoolean() ?: false,
-                groupId = data["groupId"] ?: "",
-                sendDate = data["sendDate"]?.toLongOrNull() ?: 0L,
-                answerId = data["answerId"] ?: "",
-            )
+            "message" -> {
+                val chatName = data["chatName"] ?: ""
+                DecodedNotification.Message(
+                    msgId = data["msgId"] ?: return null,
+                    senderName = data["senderName"] ?: "",
+                    messageType = runCatching { MessageType.valueOf(data["messageType"] ?: "") }
+                        .getOrDefault(MessageType.TEXT),
+                    chatId = data["chatId"]?.ifBlank { null },
+                    // An unreadable type: only a GROUP chat has a name
+                    chatType = ChatType.entries.firstOrNull { it.name == data["chatType"] }
+                        ?: if (chatName.isNotEmpty()) ChatType.GROUP else ChatType.DIRECT,
+                    chatName = chatName,
+                    content = data["content"] ?: "",
+                    senderId = data["senderId"] ?: "",
+                    reaction = data["reaction"]?.toBoolean() ?: false,
+                    sendDate = data["sendDate"]?.toLongOrNull() ?: 0L,
+                    answerId = data["answerId"] ?: "",
+                )
+            }
             "friend_request" -> DecodedNotification.FriendRequest(
                 requesterId = data["requesterId"] ?: "",
                 requesterName = data["requesterName"] ?: "",
@@ -146,8 +153,8 @@ object PayloadDecoder {
                 senderId = data["senderId"] ?: return null,
                 senderName = data["senderName"] ?: "",
                 reason = data["reason"] ?: "",
-                groupId = data["groupId"] ?: "",
-                groupName = data["groupName"] ?: "",
+                chatId = data["chatId"] ?: "",
+                chatName = data["chatName"] ?: "",
                 wokenUserCount = data["wokenUserCount"]?.toIntOrNull() ?: 1,
                 wokenDeviceCount = data["wokenDeviceCount"]?.toIntOrNull() ?: 1,
             )

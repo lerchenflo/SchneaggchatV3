@@ -684,7 +684,7 @@ class OfflineFirstMessageRepository(
                 if (error.rejectsMessageForGood()) {
                     onError(error) //Already dropped by the send, this tells the user it is gone
                 } else {
-                    skippedChats += chatKey //Stays queued, a report here would repeat on every run
+                    skippedChats += m.chatId //Stays queued, a report here would repeat on every run
                 }
             }
         }

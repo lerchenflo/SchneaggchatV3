@@ -21,7 +21,8 @@ data class NotificationContent(
 
     /** Chat this notification belongs to - tapping the notification opens it. Message notifications also offer reply / "mark as read" for it. */
     val chatId: String? = null,
-    val groupChat: Boolean = false,
+    /** [chatId] is a GROUP chat: the conversation shows sender names and [groupName]. */
+    val inGroupChat: Boolean = false,
 
     /** Sender of this message - set only for message notifications, used to build MessagingStyle history. */
     val senderId: String? = null,

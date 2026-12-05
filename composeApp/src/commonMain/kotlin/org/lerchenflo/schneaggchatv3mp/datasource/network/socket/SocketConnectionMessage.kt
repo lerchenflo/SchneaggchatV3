@@ -260,7 +260,9 @@ suspend fun handleSocketConnectionMessage(ownId: String, message: String) {
             //A message got updated (a deleted one arrives as its tombstone row)
             is SocketConnectionMessage.MessageChange -> {
                 val messageId = socketMessage.message.messageId
-                val result = messageHandler.applySocket(socketMessage.message, ownId)
+                // Null: the chat is still unknown after a chat sync, the row was dropped. No ack,
+                // so the server pushes it and the push shows the banner.
+                val result = messageHandler.applySocket(socketMessage.message, ownId) ?: return
                 if (!socketMessage.deleted) {
                     val message = result.message
                     // SYSTEM messages are server-authored event lines (group renamed, member
@@ -290,7 +292,7 @@ suspend fun handleSocketConnectionMessage(ownId: String, message: String) {
                     // the server sends no push for it, so the notification has to come from here.
                     val previous = result.previous
                     if (!socketMessage.newMessage && result.applied && previous != null) {
-                        notifyNewReactions(ownId, messageId, before = previous, after = message, applicationScope)
+                        notifyNewReactions(ownId, messageId, before = previous, after = message, chatLocalDataSource, applicationScope)
                     }
                 }
             }

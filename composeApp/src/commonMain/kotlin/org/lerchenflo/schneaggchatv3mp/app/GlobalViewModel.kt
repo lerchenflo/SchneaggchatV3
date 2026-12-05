@@ -18,6 +18,7 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import org.lerchenflo.schneaggchatv3mp.app.domain.AppInfoRepository
 import org.lerchenflo.schneaggchatv3mp.app.domain.DataSyncCoordinator
@@ -110,6 +111,7 @@ class GlobalViewModel(
     init {
 
         NotificationManager.initialize()
+        clearPreChatNotificationsOnce()
 
         //A chat on screen - just opened, or the app came back with it open - has its notifications
         //dismissed, messages and reactions alike. Deliberately not tied to marking it read: a chat
@@ -455,6 +457,25 @@ class GlobalViewModel(
      * The chat a tapped notification belongs to. Notifications posted before the chat migration
      * carry the partner's user id: that one maps to the DIRECT chat. Null when neither is stored.
      */
+    /**
+     * Notifications posted before the chat migration carry user ids: their reply and mark-as-read
+     * would hit the wrong id, and a new message of the same chat would post a second one. Cleared
+     * once on the first start after the update. A failure only leaves them showing.
+     */
+    private fun clearPreChatNotificationsOnce() {
+        viewModelScope.launch {
+            try {
+                if (settingsRepository.isPreChatNotificationsCleared()) return@launch
+                notifier.cancelAllNotifications()
+                settingsRepository.setPreChatNotificationsCleared()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                println("[GlobalViewModel] Clearing notifications from before the chat migration failed: $e")
+            }
+        }
+    }
+
     private suspend fun resolveNotifiedChatId(notifiedId: String): String? =
         chatRepository.getChatById(notifiedId)?.id ?: chatRepository.getDirectChatIdForUser(notifiedId)
 }

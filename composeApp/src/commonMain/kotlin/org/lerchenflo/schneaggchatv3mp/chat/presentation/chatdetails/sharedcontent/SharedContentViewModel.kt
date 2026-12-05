@@ -49,7 +49,7 @@ class SharedContentViewModel(
 
     /** Names of the users [messages] show (senders, system event people), kept up to date. */
     private fun namesOf(messages: List<Message>): Flow<Map<String, UserIdentityName>> =
-        userIdentityRepository.observeUsers(messages.flatMapTo(mutableSetOf()) { it.previewUserIds() + it.senderId })
+        userIdentityRepository.observeUsers(messages.flatMapTo(mutableSetOf()) { it.previewUserIds() + listOfNotNull(it.senderId) })
             .map { users -> users.mapValues { (_, user) -> user.name } }
 
     init {

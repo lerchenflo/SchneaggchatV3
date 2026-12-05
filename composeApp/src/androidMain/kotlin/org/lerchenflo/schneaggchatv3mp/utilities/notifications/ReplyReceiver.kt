@@ -28,7 +28,6 @@ class ReplyReceiver : BroadcastReceiver() {
         if (intent.action != ACTION_REPLY) return
 
         val chatId = intent.getStringExtra(EXTRA_CHAT_ID) ?: return
-        val groupChat = intent.getBooleanExtra(EXTRA_GROUP_CHAT, false)
         val replyText = RemoteInput.getResultsFromIntent(intent)
             ?.getCharSequence(KEY_REPLY_TEXT)
             ?.toString()
@@ -53,29 +52,27 @@ class ReplyReceiver : BroadcastReceiver() {
                 if (ownId == null) {
                     logError("Reply not sent: no valid session")
                     //The notification must be updated either way, or its reply spinner keeps spinning
-                    notifier.refreshConversation(notifId, chatId, groupChat)
+                    notifier.refreshConversation(notifId, chatId)
                     return@runCatching
                 }
 
                 messageRepository.sendMessage(
                     ownId = ownId,
                     messageId = null,
-                    empfaenger = chatId,
-                    gruppe = groupChat,
+                    chatId = chatId,
                     content = MessageContent.TextContent(replyText),
                     answerid = null,
                 ).onError { logError("Sending the reply failed: $it") }
 
                 messageRepository.setAllChatMessagesRead(
-                    chatid = chatId,
-                    gruppe = groupChat,
+                    chatId = chatId,
                     timestamp = getCurrentTimeMillisString()
                 )
 
-                notifier.appendSentReply(notifId, chatId, groupChat, replyText)
+                notifier.appendSentReply(notifId, chatId, replyText)
             }.onFailure { e ->
                 logError("Sending the reply failed: ${e::class.simpleName}: ${e.message}")
-                runCatching { notifier.refreshConversation(notifId, chatId, groupChat) }
+                runCatching { notifier.refreshConversation(notifId, chatId) }
             }
             pendingResult.finish()
         }

@@ -11,11 +11,14 @@ import schneaggchatv3mp.composeapp.generated.resources.poll
 import schneaggchatv3mp.composeapp.generated.resources.you_have_new_messages
 import kotlin.math.absoluteValue
 
-/** [senderName]: the name the notification shows for the sender (resolved by the caller, e.g. from the push). */
-suspend fun Message.toNotificationContent(senderName: String, fallbackGroupName: String? = null): NotificationContent {
+/**
+ * [senderName]: the name the notification shows for the sender (resolved by the caller, e.g. from
+ * the push). [inGroupChat] with the [groupName] when known ("" or null: the sender alone).
+ */
+suspend fun Message.toNotificationContent(senderName: String, inGroupChat: Boolean, groupName: String? = null): NotificationContent {
     // WhatsApp style: the sender alone, in groups "Sender @ Group"; the message goes into the body
-    val title = if (groupMessage && fallbackGroupName != null)
-        getString(Res.string.new_message_noti_group_title, senderName, fallbackGroupName)
+    val title = if (inGroupChat && !groupName.isNullOrEmpty())
+        getString(Res.string.new_message_noti_group_title, senderName, groupName)
     else
         senderName
     val body = when (msgType) {
@@ -27,9 +30,6 @@ suspend fun Message.toNotificationContent(senderName: String, fallbackGroupName:
         // messages entirely (see SocketConnectionMessage.kt). Kept exhaustive for the compiler.
         MessageType.SYSTEM -> getString(Res.string.you_have_new_messages)
     }
-    //Group messages live under the receiver (the group), single messages under the sender
-    val chatId = if (groupMessage) receiverId else senderId
-
     //Keyed by chat, not by message, so multiple messages from the same chat coalesce into one
     //updating MessagingStyle notification instead of stacking a separate one per message.
     val notifId = chatId.hashCode().absoluteValue
@@ -39,11 +39,11 @@ suspend fun Message.toNotificationContent(senderName: String, fallbackGroupName:
         title = title,
         body = body,
         chatId = chatId.ifBlank { null },
-        groupChat = groupMessage,
-        senderId = senderId.ifBlank { null },
+        inGroupChat = inGroupChat,
+        senderId = senderId?.ifBlank { null },
         senderName = senderName,
         timestampMillis = getSendDateAsLong(),
-        groupName = fallbackGroupName,
+        groupName = groupName?.ifEmpty { null },
         conversation = true,
         kind = NotificationKind.MESSAGE,
     )

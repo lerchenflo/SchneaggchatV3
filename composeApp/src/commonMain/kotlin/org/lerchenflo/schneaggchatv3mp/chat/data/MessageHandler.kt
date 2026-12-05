@@ -232,19 +232,19 @@ class MessageHandler(
         // Only TEXT pushes carry enough for a useful row - IMAGE/AUDIO/POLL wait for the sync and
         // the media fetch instead of flashing an empty bubble.
         val text = if (push.messageType == MessageType.TEXT) codec.decodePush(push) else null
-        val chatKnown = chatLocalDataSource.getChatById(push.chatId) != null
-        if (text != null && chatKnown) messageLocalDataSource.upsertMessage(provisionalMessage(push, text))
+        val knownChatId = push.chatId?.takeIf { chatLocalDataSource.getChatById(it) != null }
+        if (text != null && knownChatId != null) messageLocalDataSource.upsertMessage(provisionalMessage(push, knownChatId, text))
         PushResult(alreadyStored = false, text = text)
     }
 
-    private fun provisionalMessage(push: DecodedNotification.Message, text: String): Message {
+    private fun provisionalMessage(push: DecodedNotification.Message, chatId: String, text: String): Message {
         val sendDate = (push.sendDate.takeIf { it > 0L } ?: getCurrentTimeMillisLong()).toString()
         return Message(
             id = push.msgId,
             msgType = MessageType.TEXT,
             content = text,
             senderId = push.senderId,
-            chatId = push.chatId,
+            chatId = chatId,
             answerId = push.answerId.ifBlank { null },
             sendDate = sendDate,
             changeDate = sendDate,

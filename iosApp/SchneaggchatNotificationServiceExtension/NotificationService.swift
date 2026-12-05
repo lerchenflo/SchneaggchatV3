@@ -87,7 +87,7 @@ class NotificationService: UNNotificationServiceExtension {
         language: String?
     ) -> (title: String?, body: String?) {
         switch decoded {
-        case let .message(_, senderName, groupName, messageType, groupMessage, content, reaction):
+        case let .message(_, senderName, chatName, messageType, inGroupChat, content, reaction):
             if reaction {
                 let typeKey: NotificationStringKey
                 switch messageType {
@@ -103,8 +103,8 @@ class NotificationService: UNNotificationServiceExtension {
 
             // WhatsApp style: the sender alone, in groups "Sender @ Group"; the message goes into the body
             let title: String
-            if groupMessage && !groupName.isEmpty {
-                title = NotificationStrings.get(.newMessageGroupTitle, language: language, senderName, groupName)
+            if inGroupChat && !chatName.isEmpty {
+                title = NotificationStrings.get(.newMessageGroupTitle, language: language, senderName, chatName)
             } else {
                 title = senderName
             }

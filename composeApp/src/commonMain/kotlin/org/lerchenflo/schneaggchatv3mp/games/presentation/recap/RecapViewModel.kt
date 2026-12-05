@@ -9,7 +9,7 @@ import kotlinx.coroutines.launch
 import org.lerchenflo.schneaggchatv3mp.app.domain.onError
 import org.lerchenflo.schneaggchatv3mp.app.domain.onSuccess
 import org.lerchenflo.schneaggchatv3mp.app.errorCodeToUiText
-import org.lerchenflo.schneaggchatv3mp.chat.data.local.GroupLocalDataSource
+import org.lerchenflo.schneaggchatv3mp.chat.data.local.ChatLocalDataSource
 import org.lerchenflo.schneaggchatv3mp.chat.data.local.UserLocalDataSource
 import org.lerchenflo.schneaggchatv3mp.datasource.network.util.trackConnectivity
 import org.lerchenflo.schneaggchatv3mp.games.data.remote.GameRemoteDataSource
@@ -60,7 +60,7 @@ sealed interface RecapAction {
 class RecapViewModel(
     private val gameRemoteDataSource: GameRemoteDataSource,
     private val userRepository: UserLocalDataSource,
-    private val groupRepository: GroupLocalDataSource,
+    private val chatLocalDataSource: ChatLocalDataSource,
 ): ViewModel() {
 
     private val _state = MutableStateFlow(RecapState())
@@ -97,7 +97,7 @@ class RecapViewModel(
     private suspend fun RecapResponse.toRecapUi(): RecapUi {
         val partners = topPartners.map { partner ->
             val profilePicture = if (partner.group) {
-                groupRepository.getGroupById(partner.id)?.profilePictureUrl
+                chatLocalDataSource.getChatById(partner.id)?.profilePictureUrl
             } else {
                 userRepository.getUserById(partner.id)?.profilePictureUrl
             }

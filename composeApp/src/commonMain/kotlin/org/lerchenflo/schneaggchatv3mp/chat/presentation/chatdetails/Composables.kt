@@ -167,7 +167,7 @@ fun GroupMembersView(
                     },
                     // Same source as the row: friends and looked-up users who are no friends
                     onClickImage = { bigPicture.show(identity.profilePictureUrl) },
-                    joindate = groupMember.joinDate
+                    joindate = groupMember.joinDate.toString()
                 )
 
                 UserOptionPopup(

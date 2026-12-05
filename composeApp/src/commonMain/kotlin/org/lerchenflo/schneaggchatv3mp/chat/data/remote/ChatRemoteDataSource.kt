@@ -9,7 +9,7 @@ import org.lerchenflo.schneaggchatv3mp.chat.domain.HistoryVisibility
 import org.lerchenflo.schneaggchatv3mp.datasource.network.dto.ChatResponse
 import org.lerchenflo.schneaggchatv3mp.datasource.network.dto.IdTimeStamp
 
-/** Server calls for chats (`/chats/*`): sync, group creation, picture, settings and members. */
+/** Server calls for chats (`/chats/...`): sync, group creation, picture, settings and members. */
 interface ChatRemoteDataSource {
 
     suspend fun getProfilePicForChatId(chatId: String): DataResult<ByteArray, DataError>

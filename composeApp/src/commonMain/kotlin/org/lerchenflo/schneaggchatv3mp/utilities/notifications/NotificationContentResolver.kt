@@ -58,17 +58,17 @@ suspend fun resolveLocalizedContent(
 
 /**
  * Someone reacted to one of our messages. Shows the reactor's profile picture and opens the chat
- * the message lives in: the group for group messages, the 1:1 chat with the reactor otherwise.
- * Used by the push path and by the socket path (which spots new reactions itself).
+ * the message lives in ([chatId], null when unknown). Used by the push path and by the socket path
+ * (which spots new reactions itself).
  */
 suspend fun reactionNotificationContent(
     msgId: String,
+    chatId: String?,
+    inGroupChat: Boolean,
     reactorId: String,
     reactorName: String,
     emoji: String,
     messageType: MessageType,
-    groupMessage: Boolean,
-    groupId: String,
 ): NotificationContent {
     val typeWord = getString(
         when (messageType) {
@@ -86,8 +86,8 @@ suspend fun reactionNotificationContent(
         id = reactionNotificationId(msgId, reactorName, emoji),
         title = title,
         body = emoji,
-        chatId = (if (groupMessage) groupId else reactorId).ifBlank { null },
-        groupChat = groupMessage,
+        chatId = chatId?.ifBlank { null },
+        inGroupChat = inGroupChat,
         avatarUserId = reactorId.ifBlank { null },
         kind = NotificationKind.REACTION,
     )
@@ -228,10 +228,10 @@ suspend fun resolveFallbackContent(decoded: DecodedNotification): NotificationCo
     return when (decoded) {
         is DecodedNotification.Message -> messageFallbackContent(
             msgId = decoded.msgId,
-            chatId = decoded.chatTargetId,
-            groupMessage = decoded.groupMessage,
+            chatId = decoded.chatId,
+            inGroupChat = decoded.inGroupChat,
             senderName = decoded.senderName,
-            groupName = decoded.groupName,
+            groupName = decoded.chatName,
             messageType = decoded.messageType,
             text = decoded.content,
             reaction = decoded.reaction,
@@ -296,7 +296,7 @@ suspend fun resolveFallbackContent(decoded: DecodedNotification): NotificationCo
 suspend fun messageFallbackContent(
     msgId: String,
     chatId: String?,
-    groupMessage: Boolean,
+    inGroupChat: Boolean,
     senderName: String,
     groupName: String,
     messageType: MessageType,
@@ -320,7 +320,7 @@ suspend fun messageFallbackContent(
             ?.ifBlank { null }
             ?: stringOrEmpty(Res.string.notification_fallback_body),
         chatId = chatId,
-        groupChat = groupMessage,
+        inGroupChat = inGroupChat,
         kind = if (reaction) NotificationKind.REACTION else NotificationKind.MESSAGE,
     )
 }

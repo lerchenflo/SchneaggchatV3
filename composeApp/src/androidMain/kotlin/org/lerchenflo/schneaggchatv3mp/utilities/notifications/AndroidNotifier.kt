@@ -35,11 +35,11 @@ import org.jetbrains.compose.resources.getString
 import org.koin.mp.KoinPlatform
 import org.lerchenflo.schneaggchatv3mp.app.SessionCache
 import org.lerchenflo.schneaggchatv3mp.app.domain.Logger
-import org.lerchenflo.schneaggchatv3mp.chat.data.local.GroupLocalDataSource
+import org.lerchenflo.schneaggchatv3mp.chat.data.local.ChatLocalDataSource
 import org.lerchenflo.schneaggchatv3mp.chat.data.local.UserLocalDataSource
 import org.lerchenflo.schneaggchatv3mp.utilities.device.PermissionManager
 import org.lerchenflo.schneaggchatv3mp.utilities.device.PermissionState
-import org.lerchenflo.schneaggchatv3mp.utilities.media.PictureManager
+import org.lerchenflo.schneaggchatv3mp.chat.domain.ChatType
 import schneaggchatv3mp.composeapp.generated.resources.Res
 import schneaggchatv3mp.composeapp.generated.resources.mark_as_read
 import schneaggchatv3mp.composeapp.generated.resources.notification_channel_general
@@ -138,7 +138,7 @@ class AndroidNotifier(private val context: Context, private val permissionManage
 
     private data class ActiveConversation(
         val chatId: String,
-        val groupChat: Boolean,
+        val inGroupChat: Boolean,
         //Group name for group chats, the other person's name for 1:1 chats - title of the conversation
         var chatName: String?,
         val messages: MutableList<StyledMessage> = mutableListOf(),
@@ -204,10 +204,10 @@ class AndroidNotifier(private val context: Context, private val permissionManage
                 //Never drop a message because the MessagingStyle notification could not be built -
                 //fall back to a plain one and record why, so the failure shows up in the logs.
                 logError("Message notification failed, showing plain fallback: ${e.describe()}")
-                showPlainNotificationSafely(content.id, content.title, content.body, content.chatId, content.groupChat, content.senderId, content.kind)
+                showPlainNotificationSafely(content.id, content.title, content.body, content.chatId, content.inGroupChat, content.senderId, content.kind)
             }
         } else {
-            showPlainNotificationSafely(content.id, content.title, content.body, content.chatId, content.groupChat, content.avatarUserId, content.kind, content.mapEntryId, content.eventId)
+            showPlainNotificationSafely(content.id, content.title, content.body, content.chatId, content.inGroupChat, content.avatarUserId, content.kind, content.mapEntryId, content.eventId)
         }
     }
 
@@ -220,14 +220,14 @@ class AndroidNotifier(private val context: Context, private val permissionManage
         title: String,
         body: String,
         chatId: String?,
-        groupChat: Boolean,
+        inGroupChat: Boolean,
         avatarUserId: String?,
         kind: NotificationKind,
         mapEntryId: String? = null,
         eventId: String? = null,
     ) {
         try {
-            showPlainNotification(id, title, body, chatId, groupChat, avatarUserId, kind, mapEntryId, eventId)
+            showPlainNotification(id, title, body, chatId, inGroupChat, avatarUserId, kind, mapEntryId, eventId)
         } catch (e: Throwable) {
             logError("Plain notification failed, showing bare fallback: ${e.describe()}")
             try {
@@ -255,7 +255,7 @@ class AndroidNotifier(private val context: Context, private val permissionManage
         title: String,
         body: String,
         chatId: String?,
-        groupChat: Boolean,
+        inGroupChat: Boolean,
         avatarUserId: String?,
         kind: NotificationKind,
         mapEntryId: String?,
@@ -264,7 +264,7 @@ class AndroidNotifier(private val context: Context, private val permissionManage
         val pendingIntent = PendingIntent.getActivity(
             context,
             id,
-            launchIntent(chatId = chatId, groupChat = groupChat, mapEntryId = mapEntryId, eventId = eventId),
+            launchIntent(chatId = chatId, mapEntryId = mapEntryId, eventId = eventId),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
 
@@ -349,7 +349,7 @@ class AndroidNotifier(private val context: Context, private val permissionManage
                     PendingIntent.getActivity(
                         context,
                         CHAT_SUMMARY_ID,
-                        launchIntent(chatId = null, groupChat = false),
+                        launchIntent(chatId = null),
                         PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
                     )
                 )
@@ -374,9 +374,9 @@ class AndroidNotifier(private val context: Context, private val permissionManage
     private fun showMessageNotification(content: NotificationContent) {
         val chatId = content.chatId ?: return
 
-        val record = conversationRecord(content.id, chatId, content.groupChat)
+        val record = conversationRecord(content.id, chatId, content.inGroupChat)
         //Kept current, so a renamed group or a changed name shows up on the next message
-        val chatName = if (content.groupChat) content.groupName else content.senderName
+        val chatName = if (content.inGroupChat) content.groupName else content.senderName
         if (!chatName.isNullOrBlank()) record.chatName = chatName
         record.messages.add(
             StyledMessage(
@@ -396,8 +396,8 @@ class AndroidNotifier(private val context: Context, private val permissionManage
      * update is required: it ends the inline reply's spinner and confirms the reply went out.
      */
     @Synchronized
-    fun appendSentReply(notifId: Int, chatId: String, groupChat: Boolean, replyText: String) {
-        val record = conversationRecord(notifId, chatId, groupChat)
+    fun appendSentReply(notifId: Int, chatId: String, replyText: String) {
+        val record = conversationRecord(notifId, chatId, inGroupChat = false)
         record.messages.add(StyledMessage(text = replyText, timestamp = System.currentTimeMillis(), senderName = null, senderId = null))
         while (record.messages.size > MAX_HISTORY_PER_CHAT) record.messages.removeAt(0)
         postConversationSafely(notifId, record, fallbackTitle = record.chatName ?: ownDisplayName(), fallbackBody = replyText, silent = true)
@@ -408,8 +408,8 @@ class AndroidNotifier(private val context: Context, private val permissionManage
      * sent, so the inline reply's spinner ends instead of spinning on.
      */
     @Synchronized
-    fun refreshConversation(notifId: Int, chatId: String, groupChat: Boolean) {
-        val record = conversationRecord(notifId, chatId, groupChat)
+    fun refreshConversation(notifId: Int, chatId: String) {
+        val record = conversationRecord(notifId, chatId, inGroupChat = false)
         val last = record.messages.lastOrNull() ?: return
         postConversationSafely(notifId, record, fallbackTitle = record.chatName ?: appLabel(), fallbackBody = last.text, silent = true)
     }
@@ -417,14 +417,15 @@ class AndroidNotifier(private val context: Context, private val permissionManage
     /**
      * The chat's conversation, from memory or - when a push or a notification action runs in a fresh
      * process - rebuilt from the notification the chat shows right now, so it keeps its history
-     * instead of starting over with the newest message alone.
+     * instead of starting over with the newest message alone. [inGroupChat] only counts for a new
+     * record: a reply does not know the chat type, so it reads it from the shown notification.
      */
-    private fun conversationRecord(notifId: Int, chatId: String, groupChat: Boolean): ActiveConversation =
+    private fun conversationRecord(notifId: Int, chatId: String, inGroupChat: Boolean): ActiveConversation =
         activeConversations.getOrPut(notifId) {
             val shown = shownNotification(notifId)
             ActiveConversation(
                 chatId = chatId,
-                groupChat = groupChat,
+                inGroupChat = inGroupChat || shown.isGroupConversation(),
                 chatName = shown?.extras?.getCharSequence(Notification.EXTRA_TITLE)?.toString()?.ifBlank { null },
             ).apply {
                 messages += restoreShownMessages(notifId, shown)
@@ -432,6 +433,10 @@ class AndroidNotifier(private val context: Context, private val permissionManage
         }
 
     /** The notification [notifId] as it is showing right now, null when it isn't. Never throws. */
+    /** True when this shown notification is a group conversation (set by MessagingStyle). */
+    private fun Notification?.isGroupConversation(): Boolean =
+        this?.extras?.getBoolean(Notification.EXTRA_IS_GROUP_CONVERSATION) == true
+
     private fun shownNotification(notifId: Int): Notification? =
         try {
             context.getSystemService(NotificationManager::class.java).activeNotifications
@@ -467,8 +472,8 @@ class AndroidNotifier(private val context: Context, private val permissionManage
             logError("Message notification with default icon failed, showing plain fallback: ${e.describe()}")
         }
         showPlainNotificationSafely(
-            notifId, fallbackTitle, fallbackBody, record.chatId, record.groupChat,
-            avatarUserId = record.chatId.takeIf { !record.groupChat },
+            notifId, fallbackTitle, fallbackBody, record.chatId, record.inGroupChat,
+            avatarUserId = record.messages.lastOrNull { it.senderId != null }?.senderId?.takeIf { !record.inGroupChat },
             kind = NotificationKind.MESSAGE,
         )
     }
@@ -513,8 +518,8 @@ class AndroidNotifier(private val context: Context, private val permissionManage
             .getOrNull()
         val mePerson = Person.Builder().setName(ownDisplayName()).setIcon(avatarFor(ownId)).build()
         val style = NotificationCompat.MessagingStyle(mePerson)
-            .setGroupConversation(record.groupChat)
-        if (record.groupChat) {
+            .setGroupConversation(record.inGroupChat)
+        if (record.inGroupChat) {
             record.chatName?.let { style.setConversationTitle(it) }
         }
         record.messages.forEach { message ->
@@ -525,13 +530,9 @@ class AndroidNotifier(private val context: Context, private val permissionManage
         }
 
         //Picture of the whole conversation: the group's for groups, the other person's for 1:1 chats
-        val chatBitmap = when {
-            !withProfilePictures -> null
-            record.groupChat -> groupAvatar(record.chatId)
-            else -> userAvatar(record.chatId)
-        }
+        val chatBitmap = if (withProfilePictures) chatAvatar(record.chatId) else null
         val chatLabel = record.chatName?.takeIf { it.isNotBlank() } ?: appLabel()
-        val chatPerson = if (record.groupChat) null else {
+        val chatPerson = if (record.inGroupChat) null else {
             Person.Builder()
                 .setName(chatLabel)
                 .setKey(record.chatId)
@@ -543,7 +544,7 @@ class AndroidNotifier(private val context: Context, private val permissionManage
         val pendingContentIntent = PendingIntent.getActivity(
             context,
             notifId,
-            launchIntent(chatId = record.chatId, groupChat = record.groupChat),
+            launchIntent(chatId = record.chatId),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
 
@@ -560,8 +561,8 @@ class AndroidNotifier(private val context: Context, private val permissionManage
             .setGroup(CHAT_GROUP_KEY)
             .addExtras(Bundle().apply { putString(EXTRA_NOTIFICATION_CHAT_ID, record.chatId) })
             .setOnlyAlertOnce(silent)
-            .addAction(replyAction(record.chatId, record.groupChat, notifId))
-            .addAction(markAsReadAction(record.chatId, record.groupChat, notifId))
+            .addAction(replyAction(record.chatId, notifId))
+            .addAction(markAsReadAction(record.chatId, notifId))
 
         if (shortcutId != null) {
             builder.setShortcutId(shortcutId)
@@ -592,7 +593,7 @@ class AndroidNotifier(private val context: Context, private val permissionManage
             //Adaptive, as the docs ask, so the launcher's mask never clips the picture
             val icon = chatBitmap?.let { IconCompat.createWithAdaptiveBitmap(adaptiveIconBitmap(it)) }
                 ?: IconCompat.createWithResource(context, context.applicationInfo.icon)
-            val intent = launchIntent(chatId = record.chatId, groupChat = record.groupChat).apply {
+            val intent = launchIntent(chatId = record.chatId).apply {
                 //Shortcut intents need an action
                 if (action == null) action = Intent.ACTION_VIEW
             }
@@ -631,7 +632,7 @@ class AndroidNotifier(private val context: Context, private val permissionManage
             ?.takeIf { it.isNotBlank() }
             ?: NOTIFICATION_FALLBACK_TITLE
 
-    private fun replyAction(chatId: String, groupChat: Boolean, notifId: Int): NotificationCompat.Action {
+    private fun replyAction(chatId: String, notifId: Int): NotificationCompat.Action {
         val label = runBlocking { getString(Res.string.reply) }
 
         val remoteInput = RemoteInput.Builder(KEY_REPLY_TEXT)
@@ -641,7 +642,6 @@ class AndroidNotifier(private val context: Context, private val permissionManage
         val intent = Intent(context, ReplyReceiver::class.java).apply {
             action = ACTION_REPLY
             putExtra(EXTRA_CHAT_ID, chatId)
-            putExtra(EXTRA_GROUP_CHAT, groupChat)
         }
         //FLAG_MUTABLE (not IMMUTABLE) is required so the system can attach the RemoteInput result
         //to this PendingIntent - the target (ReplyReceiver) is an explicit component of our own
@@ -660,11 +660,10 @@ class AndroidNotifier(private val context: Context, private val permissionManage
             .build()
     }
 
-    private fun markAsReadAction(chatId: String, groupChat: Boolean, notifId: Int): NotificationCompat.Action {
+    private fun markAsReadAction(chatId: String, notifId: Int): NotificationCompat.Action {
         val intent = Intent(context, MarkAsReadReceiver::class.java).apply {
             action = ACTION_MARK_AS_READ
             putExtra(EXTRA_CHAT_ID, chatId)
-            putExtra(EXTRA_GROUP_CHAT, groupChat)
         }
         val pendingIntent = PendingIntent.getBroadcast(
             context,
@@ -683,7 +682,7 @@ class AndroidNotifier(private val context: Context, private val permissionManage
             .build()
     }
 
-    private fun launchIntent(chatId: String?, groupChat: Boolean, mapEntryId: String? = null, eventId: String? = null): Intent {
+    private fun launchIntent(chatId: String?, mapEntryId: String? = null, eventId: String? = null): Intent {
         //NEW_TASK to launch from a service context, CLEAR_TOP|SINGLE_TOP (with MainActivity's
         //launchMode="singleTop") to resume an already-running app via onNewIntent instead of
         //tearing it down and restarting it (CLEAR_TASK did that on every tap).
@@ -694,7 +693,6 @@ class AndroidNotifier(private val context: Context, private val permissionManage
             chatId?.let { putExtra(EXTRA_CHAT_ID, it) }
             mapEntryId?.let { putExtra(EXTRA_MAP_ENTRY_ID, it) }
             eventId?.let { putExtra(EXTRA_EVENT_ID, it) }
-            putExtra(EXTRA_GROUP_CHAT, groupChat)
         } ?: Intent().apply {
             setClassName(context, "org.lerchenflo.androidApp.MainActivity")
             flags = intentFlags
@@ -702,7 +700,6 @@ class AndroidNotifier(private val context: Context, private val permissionManage
             chatId?.let { putExtra(EXTRA_CHAT_ID, it) }
             mapEntryId?.let { putExtra(EXTRA_MAP_ENTRY_ID, it) }
             eventId?.let { putExtra(EXTRA_EVENT_ID, it) }
-            putExtra(EXTRA_GROUP_CHAT, groupChat)
         }
     }
 
@@ -744,12 +741,18 @@ class AndroidNotifier(private val context: Context, private val permissionManage
         )
     }
 
-    /** Same as [userAvatar] for a group's picture. */
-    private fun groupAvatar(groupId: String): Bitmap? = avatarBitmap("group:$groupId") {
-        listOfNotNull(
-            KoinPlatform.getKoin().get<GroupLocalDataSource>().getGroupById(groupId)?.profilePictureUrl,
-            KoinPlatform.getKoin().get<PictureManager>().getProfilePicFilePath(groupId, gruppe = true),
-        )
+    /** The chat's picture: the group's own, for a DIRECT chat the partner's (like [userAvatar]). */
+    private fun chatAvatar(chatId: String): Bitmap? = avatarBitmap("chat:$chatId") {
+        val chat = KoinPlatform.getKoin().get<ChatLocalDataSource>().getChatById(chatId)
+        val partnerUserId = chat?.partnerUserId
+        when {
+            chat == null -> emptyList()
+            chat.type == ChatType.GROUP -> listOf(chat.profilePictureUrl).filter { it.isNotBlank() }
+            partnerUserId != null -> listOfNotNull(
+                KoinPlatform.getKoin().get<UserLocalDataSource>().getUserById(partnerUserId)?.profilePictureUrl,
+            )
+            else -> emptyList()
+        }
     }
 
     private fun avatarBitmap(cacheKey: String, candidatePaths: suspend () -> List<String>): Bitmap? {

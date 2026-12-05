@@ -7,7 +7,9 @@ import org.lerchenflo.schneaggchatv3mp.app.ApplicationScope
 import org.lerchenflo.schneaggchatv3mp.app.OpenChatTracker
 import org.lerchenflo.schneaggchatv3mp.app.SessionCache
 import org.lerchenflo.schneaggchatv3mp.app.domain.Logger
-import org.lerchenflo.schneaggchatv3mp.chat.data.local.GroupLocalDataSource
+import org.lerchenflo.schneaggchatv3mp.chat.data.local.ChatLocalDataSource
+import org.lerchenflo.schneaggchatv3mp.chat.domain.Chat
+import org.lerchenflo.schneaggchatv3mp.chat.domain.ChatType
 import org.lerchenflo.schneaggchatv3mp.chat.domain.Message
 import org.lerchenflo.schneaggchatv3mp.chat.domain.MessageType
 import org.lerchenflo.schneaggchatv3mp.datasource.network.socket.logSocketError
@@ -26,53 +28,59 @@ import org.lerchenflo.schneaggchatv3mp.utilities.notifications.toNotificationCon
 
 /**
  * Banner for a new message. Never throws (except cancellation): a failure here must not skip the ack, or the server
- * pushes the message and the push path drops it as already stored - nothing would show.
+ * pushes the message and the push path drops it as already stored - nothing would show. A chat the
+ * own user muted (plan D6) gets no banner; the server skips its push too.
  */
 suspend fun showMessageNotification(
     message: Message,
-    groupLocalDataSource: GroupLocalDataSource,
+    chatLocalDataSource: ChatLocalDataSource,
     applicationScope: ApplicationScope,
 ) {
     // Outside the try, so the plain fallback below still has the names if they were resolved
     var senderName = ""
+    var inGroupChat = false
     var groupName = ""
     try {
-        // Resolve sender name and, for group messages, the group name shown alongside it
-        val group = if (message.groupMessage) groupLocalDataSource.getGroupById(message.receiverId) else null
-        groupName = group?.name.orEmpty()
-        senderName = notificationNameOf(message.senderId)
+        val chat = chatLocalDataSource.getChatById(message.chatId)
+        if (chat?.muted == true) return
+        inGroupChat = chat?.type == ChatType.GROUP
+        groupName = chat.groupNameOrEmpty()
+        senderName = message.senderId?.let { notificationNameOf(it) }.orEmpty()
         val shownSenderName = senderName
+        val shownInGroupChat = inGroupChat
+        val shownGroupName = groupName
 
-        // Group messages live under the receiver (the group), single messages under the
-        // sender - the same id ChatScreen registers with OpenChatTracker (and that
-        // Message.toNotificationContent() uses).
-        val chatId = if (message.groupMessage) message.receiverId else message.senderId
-        if (OpenChatTracker.isSeen(chatId = chatId, isGroup = message.groupMessage)) {
+        // The same id ChatScreen registers with OpenChatTracker (and Message.toNotificationContent() uses)
+        val chatId = message.chatId
+        if (OpenChatTracker.isSeen(chatId = chatId)) {
             // Chat is on screen - but the user may be mid-way leaving the app. Only stay
             // silent if it is still on screen after the confirm delay. Own scope, so the ack
             // and the media fetch are not held up by the wait.
             applicationScope.launch {
                 try {
-                    if (!OpenChatTracker.isSeenAfterConfirmDelay(chatId = chatId, isGroup = message.groupMessage)) {
-                        NotificationManager.showNotification(message, shownSenderName, fallbackGroupName = group?.name)
+                    if (!OpenChatTracker.isSeenAfterConfirmDelay(chatId = chatId)) {
+                        NotificationManager.showNotification(message, shownSenderName, shownInGroupChat, shownGroupName)
                     }
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Throwable) {
                     logSocketError("Delayed notification for message ${message.id} failed, showing a plain one", e)
-                    showFallbackMessageNotification(message, shownSenderName, groupName)
+                    showFallbackMessageNotification(message, shownSenderName, shownInGroupChat, shownGroupName)
                 }
             }
         } else {
-            NotificationManager.showNotification(message, shownSenderName, fallbackGroupName = group?.name)
+            NotificationManager.showNotification(message, shownSenderName, shownInGroupChat, shownGroupName)
         }
     } catch (e: CancellationException) {
         throw e
     } catch (e: Throwable) {
         logSocketError("Notification for message ${message.id} failed, showing a plain one", e)
-        showFallbackMessageNotification(message, senderName, groupName)
+        showFallbackMessageNotification(message, senderName, inGroupChat, groupName)
     }
 }
+
+/** The name a banner shows next to the sender: the group's, "" for a DIRECT or unknown chat. */
+private fun Chat?.groupNameOrEmpty(): String = if (this?.type == ChatType.GROUP) name else ""
 
 /**
  * Shows a notification for every reaction someone else added to one of our own messages,
@@ -85,6 +93,7 @@ suspend fun notifyNewReactions(
     msgId: String,
     before: Message,
     after: Message,
+    chatLocalDataSource: ChatLocalDataSource,
     applicationScope: ApplicationScope,
 ) {
     if (after.senderId != ownId) return
@@ -93,6 +102,18 @@ suspend fun notifyNewReactions(
     val added = after.reactions.filter { it.userId != ownId && (it.userId to it.content) !in previous }
     if (added.isEmpty()) return
 
+    // A failed read shows the banners anyway, only a muted chat stays silent
+    val chat = try {
+        chatLocalDataSource.getChatById(after.chatId)
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Throwable) {
+        logSocketError("Reading the chat of reacted message $msgId failed, showing the banner", e)
+        null
+    }
+    if (chat?.muted == true) return
+    val inGroupChat = chat?.type == ChatType.GROUP
+
     added.forEach { reaction ->
         // Outside the try, so the plain fallback below still has the name if it was resolved
         var reactorName = ""
@@ -100,25 +121,25 @@ suspend fun notifyNewReactions(
             reactorName = notificationNameOf(reaction.userId)
             val content = reactionNotificationContent(
                 msgId = msgId,
+                chatId = after.chatId,
+                inGroupChat = inGroupChat,
                 reactorId = reaction.userId,
                 reactorName = reactorName,
                 emoji = reaction.content,
                 messageType = after.msgType,
-                groupMessage = after.groupMessage,
-                groupId = if (after.groupMessage) after.receiverId else "",
             )
             val chatId = content.chatId
-            if (chatId != null && OpenChatTracker.isSeen(chatId = chatId, isGroup = after.groupMessage)) {
+            if (chatId != null && OpenChatTracker.isSeen(chatId = chatId)) {
                 applicationScope.launch {
                     try {
-                        if (!OpenChatTracker.isSeenAfterConfirmDelay(chatId = chatId, isGroup = after.groupMessage)) {
+                        if (!OpenChatTracker.isSeenAfterConfirmDelay(chatId = chatId)) {
                             NotificationManager.showNotification(content)
                         }
                     } catch (e: CancellationException) {
                         throw e
                     } catch (e: Throwable) {
                         logSocketError("Delayed reaction notification for message $msgId failed, showing a plain one", e)
-                        showFallbackReactionNotification(msgId, after, reaction.userId, reactorName, reaction.content)
+                        showFallbackReactionNotification(msgId, after, inGroupChat, reactorName, reaction.content)
                     }
                 }
             } else {
@@ -128,7 +149,7 @@ suspend fun notifyNewReactions(
             throw e
         } catch (e: Throwable) {
             logSocketError("Reaction notification for message $msgId failed, showing a plain one", e)
-            showFallbackReactionNotification(msgId, after, reaction.userId, reactorName, reaction.content)
+            showFallbackReactionNotification(msgId, after, inGroupChat, reactorName, reaction.content)
         }
     }
 }
@@ -136,7 +157,8 @@ suspend fun notifyNewReactions(
 /**
  * Banner for a pushed message or reaction (Android). Stores the push through [MessageHandler.applyPush]
  * first, like the socket path, then shows the banner unless the message was stored already (the
- * socket or a sync was first and showed it) or its chat is still on screen after the confirm delay.
+ * socket or a sync was first and showed it), its chat is muted (plan D6; the server skips the push
+ * too, this covers a mute that crossed it) or its chat is still on screen after the confirm delay.
  * Returns once the banner is posted or skipped: the push service holds the process until then.
  * [markHandled] runs once the banner is posted or deliberately skipped, so a failure after that adds
  * no second, fallback banner. Throws when it fails before; the push service then shows the fallback.
@@ -144,6 +166,7 @@ suspend fun notifyNewReactions(
 suspend fun showPushMessageNotification(
     push: DecodedNotification.Message,
     messageHandler: MessageHandler,
+    chatLocalDataSource: ChatLocalDataSource,
     markHandled: () -> Unit,
 ) {
     // Without a session nothing is stored; the banner still shows, without the text
@@ -155,15 +178,21 @@ suspend fun showPushMessageNotification(
         return
     }
 
+    if (isMutedChat(push.chatId, chatLocalDataSource)) {
+        markHandled()
+        logPushInfo("Push for message ${push.msgId} skipped, its chat is muted")
+        return
+    }
+
     val content = if (push.reaction) {
         reactionNotificationContent(
             msgId = push.msgId,
+            chatId = push.chatId,
+            inGroupChat = push.inGroupChat,
             reactorId = push.senderId,
             reactorName = push.senderName,
             emoji = push.content,
             messageType = push.messageType,
-            groupMessage = push.groupMessage,
-            groupId = push.groupId,
         )
     } else {
         pushMessageContent(push, text = stored?.text)
@@ -176,8 +205,8 @@ suspend fun showPushMessageNotification(
 
     // Silent only when the chat is on screen and still is after the confirm delay - not while the
     // user is leaving the app
-    val chatId = push.chatTargetId
-    if (chatId != null && OpenChatTracker.isSeenAfterConfirmDelay(chatId = chatId, isGroup = push.groupMessage)) {
+    val chatId = push.chatId
+    if (chatId != null && OpenChatTracker.isSeenAfterConfirmDelay(chatId = chatId)) {
         markHandled()
         logPushInfo("Push for an open chat, no notification")
         return
@@ -187,6 +216,19 @@ suspend fun showPushMessageNotification(
     // same id and replaces whatever was posted
     NotificationManager.showNotification(content)
     markHandled()
+}
+
+/** True only when the stored chat is muted; a failed read counts as not muted, so the banner shows. */
+private suspend fun isMutedChat(chatId: String?, chatLocalDataSource: ChatLocalDataSource): Boolean {
+    if (chatId == null) return false
+    return try {
+        chatLocalDataSource.getChatById(chatId)?.muted == true
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Throwable) {
+        logPushInfo("Reading chat $chatId for the mute check failed, showing the banner: ${e.message}")
+        false
+    }
 }
 
 /** The banner of a pushed message, null for a system message. A null [text] shows the generic body. */
@@ -199,24 +241,23 @@ private suspend fun pushMessageContent(push: DecodedNotification.Message, text: 
         // Blank TEXT shows "You have new messages", the other types show their type word
         content = text.orEmpty(),
         senderId = push.senderId,
-        // A group chat is identified by groupId, not the push's receiverId (the recipient user)
-        receiverId = if (push.groupMessage) push.groupId else push.receiverId,
-        groupMessage = push.groupMessage,
+        // "" without a chat id: the banner then has no chat to open, it still shows
+        chatId = push.chatId.orEmpty(),
         myMessage = false,
         readByMe = false,
         readers = emptyList(),
         id = push.msgId,
         sendDate = push.sendDate.takeIf { it > 0 }?.toString() ?: "",
-    ).toNotificationContent(senderName = push.senderName, fallbackGroupName = push.groupName.ifEmpty { null })
+    ).toNotificationContent(senderName = push.senderName, inGroupChat = push.inGroupChat, groupName = push.chatName)
 }
 
 /** Plain last-resort banner for a socket message whose normal banner failed. Never throws (except cancellation). */
-private suspend fun showFallbackMessageNotification(message: Message, senderName: String, groupName: String) =
+private suspend fun showFallbackMessageNotification(message: Message, senderName: String, inGroupChat: Boolean, groupName: String) =
     showFallbackNotification(what = "message ${message.id}") {
         messageFallbackContent(
             msgId = message.id.orEmpty(),
-            chatId = (if (message.groupMessage) message.receiverId else message.senderId).ifBlank { null },
-            groupMessage = message.groupMessage,
+            chatId = message.chatId.ifBlank { null },
+            inGroupChat = inGroupChat,
             senderName = senderName,
             groupName = groupName,
             messageType = message.msgType,
@@ -229,15 +270,14 @@ private suspend fun showFallbackMessageNotification(message: Message, senderName
 private suspend fun showFallbackReactionNotification(
     msgId: String,
     message: Message,
-    reactorId: String,
+    inGroupChat: Boolean,
     reactorName: String,
     emoji: String,
 ) = showFallbackNotification(what = "reaction on message $msgId") {
     messageFallbackContent(
         msgId = msgId,
-        // Like the normal reaction banner: the group, or the 1:1 chat with the reactor
-        chatId = (if (message.groupMessage) message.receiverId else reactorId).ifBlank { null },
-        groupMessage = message.groupMessage,
+        chatId = message.chatId.ifBlank { null },
+        inGroupChat = inGroupChat,
         senderName = reactorName,
         groupName = "",
         messageType = message.msgType,

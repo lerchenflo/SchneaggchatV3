@@ -136,6 +136,8 @@ class Preferencemanager(
         // New key with the chat migration: drafts from before it are not read (user, 2026-12-05)
         val CHAT_DRAFTS = stringPreferencesKey("chat_drafts")
         val LAST_STARTED_VERSION = stringPreferencesKey("last_started_version")
+        // Notifications posted before the chat migration carry user ids; cleared once
+        val PRE_CHAT_NOTIFICATIONS_CLEARED = booleanPreferencesKey("pre_chat_notifications_cleared")
         val LAST_CONTRIBUTE_POPUP_SHOWN = longPreferencesKey("last_contribute_popup_shown")
         val LAST_DISMISSED_ANNOUNCEMENT_ID = longPreferencesKey("last_dismissed_announcement_id")
         val PROFILE_PIC_VISIBILITY = stringPreferencesKey("profile_pic_visibility")
@@ -363,6 +365,13 @@ class Preferencemanager(
 
     suspend fun getLastStartedVersion(): String {
         return prefs.data.first()[PrefsKeys.LAST_STARTED_VERSION] ?: ""
+    }
+
+    suspend fun isPreChatNotificationsCleared(): Boolean =
+        prefs.data.first()[PrefsKeys.PRE_CHAT_NOTIFICATIONS_CLEARED] ?: false
+
+    suspend fun setPreChatNotificationsCleared() {
+        prefs.edit { it[PrefsKeys.PRE_CHAT_NOTIFICATIONS_CLEARED] = true }
     }
 
 

@@ -121,6 +121,10 @@ interface SettingsRepository {
     suspend fun getLastStartedVersion(): String
     suspend fun saveLastStartedVersion(value: String)
 
+    /** Notifications from before the chat migration (user ids as chat ids) were cleared once. */
+    suspend fun isPreChatNotificationsCleared(): Boolean
+    suspend fun setPreChatNotificationsCleared()
+
     fun getEventsViewModeFlow(): Flow<EventsViewMode>
     suspend fun saveEventsViewMode(mode: EventsViewMode)
 

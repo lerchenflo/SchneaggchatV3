@@ -15,7 +15,6 @@ import org.lerchenflo.schneaggchatv3mp.utilities.format.getCurrentTimeMillisStri
 
 const val ACTION_MARK_AS_READ = "org.lerchenflo.schneaggchatv3mp.MARK_AS_READ"
 const val EXTRA_CHAT_ID = "chat_id"
-const val EXTRA_GROUP_CHAT = "group_chat"
 
 /**
  * Handles the "mark as read" action button on message notifications.
@@ -28,7 +27,6 @@ class MarkAsReadReceiver : BroadcastReceiver() {
         if (intent.action != ACTION_MARK_AS_READ) return
 
         val chatId = intent.getStringExtra(EXTRA_CHAT_ID) ?: return
-        val groupChat = intent.getBooleanExtra(EXTRA_GROUP_CHAT, false)
 
         //Dismiss immediately so the action feels instant, the sync happens in the background.
         //Takes the chat's reaction notifications along.
@@ -51,8 +49,7 @@ class MarkAsReadReceiver : BroadcastReceiver() {
                 }
 
                 messageRepository.setAllChatMessagesRead(
-                    chatid = chatId,
-                    gruppe = groupChat,
+                    chatId = chatId,
                     timestamp = getCurrentTimeMillisString()
                 )
             }.onFailure { e ->
