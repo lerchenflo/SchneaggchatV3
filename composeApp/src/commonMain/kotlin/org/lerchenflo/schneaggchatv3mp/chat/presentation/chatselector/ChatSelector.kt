@@ -1,5 +1,6 @@
 package org.lerchenflo.schneaggchatv3mp.chat.presentation.chatselector
 
+import org.lerchenflo.schneaggchatv3mp.sharedUi.text.SearchPillTextField
 import org.lerchenflo.schneaggchatv3mp.sharedUi.pickers.TagFilterPicker
 import org.lerchenflo.schneaggchatv3mp.sharedUi.pickers.TagFilterSummary
 import androidx.compose.animation.core.LinearEasing
@@ -23,8 +24,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Autorenew
@@ -34,7 +33,6 @@ import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.PersonAdd
 import androidx.compose.material.icons.filled.PushPin
-import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.outlined.PushPin
 import androidx.compose.material.icons.outlined.ThumbsUpDown
@@ -49,27 +47,24 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.LocalContentColor
-import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -478,70 +473,13 @@ fun Chatauswahlscreen(
                 verticalAlignment = Alignment.CenterVertically
             ) {
 
-                val focusmanager = LocalFocusManager.current
 
 
-                BasicTextField(
+                SearchPillTextField(
                     value = searchterm,
                     onValueChange = { viewModel.updateSearchterm(it) },
-                    modifier = Modifier
-                        .weight(1f)
-                        .height(40.dp)
-                        .background(
-                            color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.05f),
-                            shape = RoundedCornerShape(20.dp)
-                        ),
-                    textStyle = LocalTextStyle.current.copy(
-                        fontSize = 14.sp,
-                        color = MaterialTheme.colorScheme.onSurface
-                    ),
-                    singleLine = true,
-                    decorationBox = { innerTextField ->
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .padding(horizontal = 12.dp)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.Search,
-                                contentDescription = "Search",
-                                modifier = Modifier.size(20.dp)
-                            )
-
-                            Spacer(modifier = Modifier.width(8.dp))
-
-                            Box(
-                                modifier = Modifier.weight(1f),
-                                contentAlignment = Alignment.CenterStart
-                            ) {
-                                if (searchterm.isEmpty()) {
-                                    Text(
-                                        text = stringResource(Res.string.search_friend),
-                                        fontSize = 14.sp,
-                                        color = LocalContentColor.current.copy(alpha = 0.4f),
-                                        maxLines = 1
-                                    )
-                                }
-                                innerTextField()
-                            }
-
-                            if (searchterm.isNotEmpty()) {
-                                Spacer(modifier = Modifier.width(8.dp))
-                                Icon(
-                                    imageVector = Icons.Default.Close,
-                                    contentDescription = "Cancel search",
-                                    modifier = Modifier
-                                        .size(20.dp)
-                                        .clickable {
-                                            focusmanager.clearFocus()
-                                            viewModel.updateSearchterm("")
-                                        }
-                                )
-                            }
-                        }
-                    },
-                    cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
+                    placeholder = stringResource(Res.string.search_friend),
+                    modifier = Modifier.weight(1f),
                 )
 
                 Spacer(Modifier.width(10.dp))

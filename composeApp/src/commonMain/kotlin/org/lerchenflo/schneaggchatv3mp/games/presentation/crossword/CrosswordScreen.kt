@@ -15,8 +15,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ChevronLeft
@@ -36,9 +37,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -60,7 +62,6 @@ import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
-import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -327,10 +328,7 @@ private const val INPUT_DELETION_BUFFER = 16
 /** Rewriting the field races a fast typist's next keystroke, so it only happens rarely. */
 private const val INPUT_MAX_LENGTH = 256
 
-private fun emptyInputField() = TextFieldValue(
-    text = " ".repeat(INPUT_DELETION_BUFFER),
-    selection = TextRange(INPUT_DELETION_BUFFER)
-)
+private val EMPTY_INPUT_TEXT = " ".repeat(INPUT_DELETION_BUFFER)
 
 /**
  * Invisible 1dp text field that owns the focus while playing: it opens the
@@ -342,39 +340,49 @@ private fun emptyInputField() = TextFieldValue(
  * The field keeps whatever the IME produced and only the diff against the
  * previous text is turned into actions. Writing a corrected value back on every
  * keystroke would restart the IME input session and drop letters still in
- * flight, which is what fast typing used to lose.
+ * flight, which is what fast typing used to lose. The diff works on the whole
+ * text, so edits that arrive together are handled at once.
  */
 @Composable
 private fun CrosswordInputField(
     focusRequester: FocusRequester,
     onAction: (CrosswordAction) -> Unit,
 ) {
-    var fieldValue by remember { mutableStateOf(emptyInputField()) }
-    var processedText by remember { mutableStateOf(fieldValue.text) }
+    val fieldState = remember { TextFieldState(EMPTY_INPUT_TEXT, initialSelection = TextRange(INPUT_DELETION_BUFFER)) }
+    val currentOnAction by rememberUpdatedState(onAction)
 
-    BasicTextField(
-        value = fieldValue,
-        onValueChange = { newValue ->
-            val text = newValue.text
+    LaunchedEffect(fieldState) {
+        var processedText = EMPTY_INPUT_TEXT
+        snapshotFlow { fieldState.text.toString() }.collect { text ->
             val keptLength = text.commonPrefixWith(processedText).length
 
-            repeat(processedText.length - keptLength) { onAction(CrosswordAction.Backspace) }
+            repeat(processedText.length - keptLength) { currentOnAction(CrosswordAction.Backspace) }
             text.substring(keptLength).forEach { char ->
-                if (char.isLetter()) onAction(CrosswordAction.KeyPressed(char.uppercaseChar()))
+                if (char.isLetter()) currentOnAction(CrosswordAction.KeyPressed(char.uppercaseChar()))
             }
 
             val bufferExhausted = text.length < INPUT_DELETION_BUFFER / 2
-            fieldValue = if (bufferExhausted || text.length > INPUT_MAX_LENGTH) emptyInputField() else newValue
-            processedText = fieldValue.text
-        },
+            if (bufferExhausted || text.length > INPUT_MAX_LENGTH) {
+                fieldState.edit {
+                    replace(0, length, EMPTY_INPUT_TEXT)
+                    selection = TextRange(INPUT_DELETION_BUFFER)
+                }
+                processedText = EMPTY_INPUT_TEXT
+            } else {
+                processedText = text
+            }
+        }
+    }
+
+    BasicTextField(
+        state = fieldState,
+        lineLimits = TextFieldLineLimits.SingleLine,
         keyboardOptions = KeyboardOptions(
             capitalization = KeyboardCapitalization.Characters,
             autoCorrectEnabled = false,
             imeAction = ImeAction.Next,
         ),
-        keyboardActions = KeyboardActions(
-            onNext = { onAction(CrosswordAction.NextClue) }
-        ),
+        onKeyboardAction = { onAction(CrosswordAction.NextClue) },
         modifier = Modifier
             .size(1.dp)
             .alpha(0f)
