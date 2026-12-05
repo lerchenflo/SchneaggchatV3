@@ -323,11 +323,7 @@ class OfflineFirstUserRepository(
      * nobody was reachable - see WakeOutcome. Errors are passed through rather than flattened,
      * because the caller needs to tell "not friends" (403) apart from a plain network failure.
      */
-    override suspend fun sendWake(
-        targetId: String,
-        isGroup: Boolean,
-        reason: String,
-    ): DataResult<WakeResult, DataError> {
-        return userRemoteDataSource.sendWake(targetId, isGroup, reason).trackConnectivity().map { it.toWakeResult() }
+    override suspend fun sendWake(chatId: String, reason: String): DataResult<WakeResult, DataError> {
+        return userRemoteDataSource.sendWake(chatId, reason).trackConnectivity().map { it.toWakeResult() }
     }
 }

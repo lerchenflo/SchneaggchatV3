@@ -133,7 +133,8 @@ class Preferencemanager(
         val MAP_STYLE = intPreferencesKey("map_style")
         val PINNED_CHATS = stringPreferencesKey("pinned_chats")
         val QUICK_REACTIONS = stringPreferencesKey("quick_reactions")
-        val DRAFTS = stringPreferencesKey("drafts")
+        // New key with the chat migration: drafts from before it are not read (user, 2026-12-05)
+        val CHAT_DRAFTS = stringPreferencesKey("chat_drafts")
         val LAST_STARTED_VERSION = stringPreferencesKey("last_started_version")
         val LAST_CONTRIBUTE_POPUP_SHOWN = longPreferencesKey("last_contribute_popup_shown")
         val LAST_DISMISSED_ANNOUNCEMENT_ID = longPreferencesKey("last_dismissed_announcement_id")
@@ -584,49 +585,30 @@ class Preferencemanager(
         }
     }
 
-    // Drafts - Stored as JSON
+    // Drafts - Stored as JSON, one entry per chat
+
+    /** Sets or (empty text) removes the draft of [draft]'s chat. */
     suspend fun addDraft(draft: Draft) {
-        val currentDrafts = getDrafts().toMutableList()
+        val currentDrafts = getDrafts().filterNot { it.chatId == draft.chatId }.toMutableList()
+        if (draft.string.isNotEmpty()) currentDrafts.add(draft)
 
-        // Remove existing entry for this ID to avoid duplicates
-        currentDrafts.removeAll { it.chatId == draft.chatId && it.group == draft.group }
-        if(draft.string.isNotEmpty()){
-            // only add new Draft if string is not empty -> thus only deleting the entry
-            currentDrafts.add(draft)
-        }
-
-
-        // Save to DataStore as JSON
         prefs.edit {
-            it[PrefsKeys.DRAFTS] = json.encodeToString(currentDrafts)
+            it[PrefsKeys.CHAT_DRAFTS] = json.encodeToString(currentDrafts)
         }
     }
 
-
-    fun getDraftsFlow(chatId: String, group: Boolean): Flow<String?> = prefs.data.map { prefs ->
-       val draftsJson = prefs[PrefsKeys.DRAFTS] ?: ""
-        if (draftsJson.isEmpty()) {
-            null
-        } else {
-            try {
-                val drafts = json.decodeFromString<List<Draft>>(draftsJson)
-                drafts.find { it.chatId == chatId && it.group == group }?.string
-            } catch (e: Exception) {
-                null
-            }
-        }
+    fun getDraftsFlow(chatId: String): Flow<String?> = prefs.data.map { prefs ->
+        decodeDrafts(prefs).find { it.chatId == chatId }?.string
     }
 
-    suspend fun getDrafts(): List<Draft> {
-        val drafts = prefs.data.first()[PrefsKeys.DRAFTS] ?: ""
-        return if (drafts.isEmpty()) {
+    suspend fun getDrafts(): List<Draft> = decodeDrafts(prefs.data.first())
+
+    private fun decodeDrafts(prefs: Preferences): List<Draft> {
+        val stored = prefs[PrefsKeys.CHAT_DRAFTS]?.takeIf { it.isNotEmpty() } ?: return emptyList()
+        return try {
+            json.decodeFromString<List<Draft>>(stored)
+        } catch (e: Exception) {
             emptyList()
-        } else {
-            try {
-                json.decodeFromString<List<Draft>>(drafts)
-            } catch (e: Exception) {
-                emptyList()
-            }
         }
     }
 }
@@ -639,7 +621,7 @@ data class PinnedChat(
 )
 @Serializable
 data class Draft(
+    /** A DIRECT or GROUP chat. */
     val chatId: String,
-    val group: Boolean,
     val string: String
 )

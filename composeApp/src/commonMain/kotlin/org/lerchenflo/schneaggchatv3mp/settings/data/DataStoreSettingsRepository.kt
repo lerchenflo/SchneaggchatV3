@@ -360,22 +360,12 @@ class DataStoreSettingsRepository(
         preferencemanager.saveEventsViewMode(mode)
     }
 
-    override fun getDraft(chatId: String, group: Boolean) : Flow<String?> {
-        return preferencemanager.getDraftsFlow(
-            chatId = chatId,
-            group = group
-        )
-    }
+    override fun getDraft(chatId: String): Flow<String?> =
+        preferencemanager.getDraftsFlow(chatId)
 
-    override fun saveDraft(chatId: String, group: Boolean, string: String) {
+    override fun saveDraft(chatId: String, string: String) {
         externalScope.launch {
-            preferencemanager.addDraft(
-                draft = Draft(
-                    chatId = chatId,
-                    group = group,
-                    string = string
-                )
-            )
+            preferencemanager.addDraft(Draft(chatId = chatId, string = string))
         }
     }
 

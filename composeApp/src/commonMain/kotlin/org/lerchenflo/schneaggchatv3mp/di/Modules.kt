@@ -33,7 +33,10 @@ import org.lerchenflo.schneaggchatv3mp.app.logging.RoomLoggingRepository
 import org.lerchenflo.schneaggchatv3mp.app.navigation.Navigator
 import org.lerchenflo.schneaggchatv3mp.app.navigation.Route
 import org.lerchenflo.schneaggchatv3mp.chat.data.OfflineFirstChatListRepository
-import org.lerchenflo.schneaggchatv3mp.chat.data.OfflineFirstGroupRepository
+import org.lerchenflo.schneaggchatv3mp.chat.data.OfflineFirstChatRepository
+import org.lerchenflo.schneaggchatv3mp.chat.data.ChatHistoryLoader
+import org.lerchenflo.schneaggchatv3mp.chat.data.ChatPictureDownloader
+import org.lerchenflo.schneaggchatv3mp.chat.data.ChatResponseWriter
 import org.lerchenflo.schneaggchatv3mp.chat.data.MessageHandler
 import org.lerchenflo.schneaggchatv3mp.chat.data.MessageContentCodec
 import org.lerchenflo.schneaggchatv3mp.chat.data.OfflineFirstMessageRepository
@@ -42,22 +45,22 @@ import org.lerchenflo.schneaggchatv3mp.chat.data.ReceivedImageGallerySaver
 import org.lerchenflo.schneaggchatv3mp.chat.data.OfflineFirstUserIdentityRepository
 import org.lerchenflo.schneaggchatv3mp.chat.data.OfflineFirstUserRepository
 import org.lerchenflo.schneaggchatv3mp.chat.data.UserResponseWriter
-import org.lerchenflo.schneaggchatv3mp.chat.data.local.GroupLocalDataSource
+import org.lerchenflo.schneaggchatv3mp.chat.data.local.ChatLocalDataSource
 import org.lerchenflo.schneaggchatv3mp.chat.data.local.LookedUpUserLocalDataSource
 import org.lerchenflo.schneaggchatv3mp.chat.data.local.MessageLocalDataSource
-import org.lerchenflo.schneaggchatv3mp.chat.data.local.RoomGroupDataSource
+import org.lerchenflo.schneaggchatv3mp.chat.data.local.RoomChatDataSource
 import org.lerchenflo.schneaggchatv3mp.chat.data.local.RoomLookedUpUserDataSource
 import org.lerchenflo.schneaggchatv3mp.chat.data.local.RoomMessageDataSource
 import org.lerchenflo.schneaggchatv3mp.chat.data.local.RoomUserDataSource
 import org.lerchenflo.schneaggchatv3mp.chat.data.local.UserLocalDataSource
-import org.lerchenflo.schneaggchatv3mp.chat.data.remote.GroupRemoteDataSource
-import org.lerchenflo.schneaggchatv3mp.chat.data.remote.KtorGroupRemoteDataSource
+import org.lerchenflo.schneaggchatv3mp.chat.data.remote.ChatRemoteDataSource
+import org.lerchenflo.schneaggchatv3mp.chat.data.remote.KtorChatRemoteDataSource
 import org.lerchenflo.schneaggchatv3mp.chat.data.remote.KtorMessageRemoteDataSource
 import org.lerchenflo.schneaggchatv3mp.chat.data.remote.KtorUserRemoteDataSource
 import org.lerchenflo.schneaggchatv3mp.chat.data.remote.MessageRemoteDataSource
 import org.lerchenflo.schneaggchatv3mp.chat.data.remote.UserRemoteDataSource
 import org.lerchenflo.schneaggchatv3mp.chat.domain.ChatListRepository
-import org.lerchenflo.schneaggchatv3mp.chat.domain.GroupRepository
+import org.lerchenflo.schneaggchatv3mp.chat.domain.ChatRepository
 import org.lerchenflo.schneaggchatv3mp.chat.domain.MessageRepository
 import org.lerchenflo.schneaggchatv3mp.chat.domain.UserIdentityRepository
 import org.lerchenflo.schneaggchatv3mp.chat.domain.UserRepository
@@ -230,7 +233,7 @@ val sharedmodule = module{
 
     // Remote data sources. Explicit lambdas: the HttpClients are only registered by name.
     single<UserRemoteDataSource> { KtorUserRemoteDataSource(get(named(HTTPCLIENTTYPE.AUTHENTICATED)), get(), get()) }
-    single<GroupRemoteDataSource> { KtorGroupRemoteDataSource(get(named(HTTPCLIENTTYPE.AUTHENTICATED)), get(), get()) }
+    single<ChatRemoteDataSource> { KtorChatRemoteDataSource(get(named(HTTPCLIENTTYPE.AUTHENTICATED)), get(), get()) }
     single<MessageRemoteDataSource> { KtorMessageRemoteDataSource(get(named(HTTPCLIENTTYPE.AUTHENTICATED)), get(), get()) }
     single<AuthRemoteDataSource> {
         KtorAuthRemoteDataSource(get(named(HTTPCLIENTTYPE.AUTHENTICATED)), get(named(HTTPCLIENTTYPE.NOT_AUTHENTICATED)), get(), get(), get())
@@ -265,8 +268,11 @@ val sharedmodule = module{
     single { MediaDownloadThrottle() }
     // Stored voice message files (bare file names, same folders as before the library took them over)
     single { VoiceMessageFiles.appStorage(desktopAppName = "Schneaggchat", fileNameSuffix = VOICEMSG_FILE_NAME) }
-    singleOf(::RoomGroupDataSource) bind GroupLocalDataSource::class
-    singleOf(::OfflineFirstGroupRepository) bind GroupRepository::class
+    singleOf(::RoomChatDataSource) bind ChatLocalDataSource::class
+    singleOf(::ChatPictureDownloader)
+    singleOf(::ChatHistoryLoader)
+    singleOf(::ChatResponseWriter)
+    singleOf(::OfflineFirstChatRepository) bind ChatRepository::class
     singleOf(::RoomUserDataSource) bind UserLocalDataSource::class
     singleOf(::UserResponseWriter)
     singleOf(::OfflineFirstUserRepository) bind UserRepository::class
@@ -285,7 +291,17 @@ val sharedmodule = module{
     singleOf(::RoomMessageDataSource) bind MessageLocalDataSource::class
     // Stage 3 (end-to-end encryption) binds the encrypting codec here
     single<MessageContentCodec> { PlainMessageContentCodec() }
-    singleOf(::MessageHandler)
+    // Lazy chat repository: the chat sync writes history edges through this handler
+    single {
+        MessageHandler(
+            messageLocalDataSource = get(),
+            chatLocalDataSource = get(),
+            codec = get(),
+            pictureManager = get(),
+            voiceFiles = get(),
+            chatRepository = lazy { get<ChatRepository>() },
+        )
+    }
     singleOf(::ReceivedImageGallerySaver)
     singleOf(::MediaDownloadTracker)
     // Explicit lambda so the dispatcher keeps its default (Dispatchers.IO); tests pass their own (plan R4).
@@ -302,18 +318,18 @@ val sharedmodule = module{
             mediaDownloadThrottle = get(),
             receivedImageGallerySaver = get(),
             messageHandler = get(),
+            chatHistoryLoader = get(),
         )
     }
     // Explicit lambda so the dispatcher keeps its default (Dispatchers.Default); tests pass their own (plan R4)
     single<ChatListRepository> {
         OfflineFirstChatListRepository(
             userLocalDataSource = get(),
-            groupLocalDataSource = get(),
+            chatLocalDataSource = get(),
             messageLocalDataSource = get(),
             userIdentityRepository = get(),
             settingsRepository = get(),
             settingsRemoteDataSource = get(),
-            eventRepository = get(),
         )
     }
     singleOf(::RoomLoggingRepository) bind Logger::class
@@ -349,7 +365,7 @@ val sharedmodule = module{
     single<DataSyncCoordinator> {
         DefaultDataSyncCoordinator(
             userRepository = get(),
-            groupRepository = get(),
+            chatRepository = get(),
             messageRepository = get(),
             mapRepository = get(),
             eventRepository = get(),
