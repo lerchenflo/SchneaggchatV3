@@ -27,7 +27,9 @@ import org.lerchenflo.schneaggchatv3mp.app.navigation.Navigator
 import org.lerchenflo.schneaggchatv3mp.app.navigation.Route
 import org.lerchenflo.schneaggchatv3mp.chat.domain.ChatListItem
 import org.lerchenflo.schneaggchatv3mp.chat.domain.ChatListRepository
-import org.lerchenflo.schneaggchatv3mp.chat.domain.GroupRepository
+import org.lerchenflo.schneaggchatv3mp.chat.domain.ChatRepository
+import org.lerchenflo.schneaggchatv3mp.chat.domain.ChatType
+import org.lerchenflo.schneaggchatv3mp.chat.domain.HistoryVisibility
 import org.lerchenflo.schneaggchatv3mp.chat.presentation.chatselector.ChatFilter
 import org.lerchenflo.schneaggchatv3mp.login.presentation.signup.InputfieldState
 import org.lerchenflo.schneaggchatv3mp.utilities.format.toStringResource
@@ -112,7 +114,7 @@ class GroupCreatorViewModel (
     private val errorChannel: ErrorChannel,
     private val dataSyncCoordinator: DataSyncCoordinator,
     private val chatListRepository: ChatListRepository,
-    private val groupRepository: GroupRepository,
+    private val chatRepository: ChatRepository,
     private val pictureManager: PictureManager,
 
     private val navigator: Navigator
@@ -151,7 +153,7 @@ class GroupCreatorViewModel (
                     )
                 }
                 .map { chats ->
-                    chats.filter { !it.isGroup }
+                    chats.filter { it.type == ChatType.DIRECT }
                 }
                 .collect { filteredUsers ->
                     state = state.copy(availableUsers = filteredUsers)
@@ -259,14 +261,15 @@ class GroupCreatorViewModel (
             state = state.copy(isLoading = true)
 
             try {
-                groupRepository.createGroup(
+                chatRepository.createGroup(
                     name = state.groupname.text,
                     description = state.groupdescription.text,
-                    memberIds = state.selectedUsers.map { member ->
-                        member.id
-                    },
+                    // The picked rows are DIRECT chats: the members are their partners
+                    memberIds = state.selectedUsers.mapNotNull { member -> member.partnerUserId },
                     profilePic = state.profilepic!!,
                     membersCanAdd = state.membersCanAdd,
+                    // The server default until the creator can pick it (phase 2c)
+                    historyVisibility = HistoryVisibility.SINCE_JOIN,
                 ).reportErrorTo(errorChannel).onSuccess { groupId ->
                     println("Group created: groupid: $groupId")
 
@@ -278,7 +281,7 @@ class GroupCreatorViewModel (
 
                     //Navigate directly into the new group chat, keeping only the chat selector below it
                     navigator.navigate(
-                        Route.Chat(chatId = groupId, isGroup = true),
+                        Route.Chat(chatId = groupId),
                         navigationOptions = Navigator.NavigationOptions(removeAllExceptByRoute = Route.ChatSelector)
                     )
                 }

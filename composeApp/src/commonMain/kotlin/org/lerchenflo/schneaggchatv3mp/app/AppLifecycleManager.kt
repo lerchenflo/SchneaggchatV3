@@ -83,8 +83,8 @@ object AppLifecycleManager {
     }
 
     data class NotificationOpenData(
+        /** A chat id; a notification posted before the chat migration carries a user id instead. */
         val chatId: String? = null,
-        val isGroup: Boolean = false,
         val mapEntryId: String? = null,
         val eventId: String? = null,
     )
@@ -98,11 +98,10 @@ object AppLifecycleManager {
 
     fun notifyNotificationOpened(
         chatId: String? = null,
-        isGroup: Boolean = false,
         mapEntryId: String? = null,
         eventId: String? = null,
     ) {
-        _pendingNotificationOpen.value = NotificationOpenData(chatId = chatId, isGroup = isGroup, mapEntryId = mapEntryId, eventId = eventId)
+        _pendingNotificationOpen.value = NotificationOpenData(chatId = chatId, mapEntryId = mapEntryId, eventId = eventId)
     }
 
     /** Atomically reads and clears the pending request so it is only acted on once. */

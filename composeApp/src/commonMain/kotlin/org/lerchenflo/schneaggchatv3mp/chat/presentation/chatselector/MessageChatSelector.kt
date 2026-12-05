@@ -218,7 +218,7 @@ fun MessageChatSelector(
         ) {
             items(
                 items = availablegegners,
-                key = {"${it.id}_${it.isGroup}"}
+                key = { it.id }
             ) { gegner ->
 
                 UserButton(

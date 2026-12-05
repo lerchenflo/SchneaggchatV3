@@ -18,8 +18,8 @@ import org.lerchenflo.schneaggchatv3mp.app.domain.isSuccess
 import org.lerchenflo.schneaggchatv3mp.app.domain.reportErrorTo
 import org.lerchenflo.schneaggchatv3mp.app.navigation.Navigator
 import org.lerchenflo.schneaggchatv3mp.app.navigation.Route
-import org.lerchenflo.schneaggchatv3mp.chat.domain.GroupMember
-import org.lerchenflo.schneaggchatv3mp.chat.domain.GroupRepository
+import org.lerchenflo.schneaggchatv3mp.chat.domain.ChatMember
+import org.lerchenflo.schneaggchatv3mp.chat.domain.ChatRepository
 import org.lerchenflo.schneaggchatv3mp.chat.domain.UserIdentityRepository
 import org.lerchenflo.schneaggchatv3mp.groupextensions.domain.ExtensionItemData.SplitExpense
 import org.lerchenflo.schneaggchatv3mp.groupextensions.domain.ExtensionSettings
@@ -43,7 +43,7 @@ import kotlin.math.absoluteValue
 class SplitViewModel(
     private val errorChannel: ErrorChannel,
     private val groupExtensionRepository: GroupExtensionRepository,
-    private val groupRepository: GroupRepository,
+    private val chatRepository: ChatRepository,
     private val userIdentityRepository: UserIdentityRepository,
     private val navigator: Navigator,
 
@@ -59,7 +59,7 @@ class SplitViewModel(
     private data class SplitSource(
         val extension: GroupExtension,
         val items: List<GroupExtensionItem>,
-        val groupMembers: List<GroupMember>,
+        val groupMembers: List<ChatMember>,
     )
 
     init {
@@ -77,7 +77,7 @@ class SplitViewModel(
                     if (extension == null) {
                         flowOf(null)
                     } else {
-                        groupRepository.getGroupByIdFlow(extension.ownerId).map { group ->
+                        chatRepository.getChatByIdFlow(extension.ownerId).map { group ->
                             SplitSource(extension, extension.items, group?.members.orEmpty())
                         }
                     }
@@ -185,7 +185,7 @@ class SplitViewModel(
     /** Current members always, former ones only while they are not even. */
     private fun buildBalances(
         members: List<SplitMemberUi>,
-        groupMembers: List<GroupMember>,
+        groupMembers: List<ChatMember>,
         balanceByUser: Map<String, Long>,
         signedMoney: (Long) -> String,
     ): List<SplitBalanceUi> {

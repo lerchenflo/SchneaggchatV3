@@ -30,7 +30,10 @@ import org.lerchenflo.schneaggchatv3mp.app.domain.reportErrorTo
 import org.lerchenflo.schneaggchatv3mp.app.navigation.Navigator
 import org.lerchenflo.schneaggchatv3mp.app.navigation.Route
 import org.lerchenflo.schneaggchatv3mp.chat.domain.FriendshipStatus
-import org.lerchenflo.schneaggchatv3mp.chat.domain.GroupRepository
+import org.lerchenflo.schneaggchatv3mp.app.navigation.directChatRoute
+import org.lerchenflo.schneaggchatv3mp.chat.domain.ChatRepository
+import org.lerchenflo.schneaggchatv3mp.chat.domain.ChatType
+import org.lerchenflo.schneaggchatv3mp.chat.domain.MembershipState
 import org.lerchenflo.schneaggchatv3mp.chat.domain.User
 import org.lerchenflo.schneaggchatv3mp.chat.domain.UserIdentityRepository
 import org.lerchenflo.schneaggchatv3mp.chat.domain.UserRepository
@@ -38,7 +41,7 @@ import org.lerchenflo.schneaggchatv3mp.events.domain.Event
 import org.lerchenflo.schneaggchatv3mp.events.domain.EventParticipationStatus
 import org.lerchenflo.schneaggchatv3mp.events.domain.EventReminders
 import org.lerchenflo.schneaggchatv3mp.events.domain.EventRepository
-import org.lerchenflo.schneaggchatv3mp.events.domain.groupIds
+import org.lerchenflo.schneaggchatv3mp.events.domain.chatIds
 import org.lerchenflo.schneaggchatv3mp.events.domain.hasEnded
 import org.lerchenflo.schneaggchatv3mp.events.domain.isUnseenBy
 import org.lerchenflo.schneaggchatv3mp.events.domain.newEvent
@@ -73,7 +76,7 @@ class EventsViewModel(
     private val dataSyncCoordinator: DataSyncCoordinator,
     private val userRepository: UserRepository,
     private val userIdentityRepository: UserIdentityRepository,
-    private val groupRepository: GroupRepository,
+    private val chatRepository: ChatRepository,
     private val settingsRepository: SettingsRepository,
     private val pictureManager: PictureManager,
     private val tagRepository: TagRepository,
@@ -121,9 +124,9 @@ class EventsViewModel(
         _state,
         eventRepository.getAllEventsFlow(),
         userRepository.getAllUsersFlow(),
-        groupRepository.getAllGroupsFlow(),
+        chatRepository.getAllChatsFlow(),
         settingsRepository.getMapStyleUrlFlow(),
-    ) { currentState, events, users, groups, mapStyleUrl ->
+    ) { currentState, events, users, chats, mapStyleUrl ->
         val friendsMap = users
             .filter { it.friendshipStatus == FriendshipStatus.ACCEPTED }
             .associateBy { it.id }
@@ -131,8 +134,8 @@ class EventsViewModel(
         currentState.copy(
             events = events,
             friendsById = friendsMap,
-            groups = groups,
-            eventGroupIds = events.groupIds(),
+            groups = chats.filter { it.type == ChatType.GROUP && it.membershipState == MembershipState.ACTIVE },
+            eventGroupIds = events.chatIds(),
             mapStyleUrl = mapStyleUrl
         )
     }.combine(tagDataFlow) { currentState, tagData ->
@@ -279,7 +282,7 @@ class EventsViewModel(
                 viewModelScope.launch {
                     eventRepository.detachEvent(
                         eventId = action.event.id,
-                        groupId = action.event.groupId,
+                        chatId = action.event.chatId,
                         deleteGroup = action.deleteGroup,
                         deleteEvent = action.deleteEvent,
                     ).reportErrorTo(errorChannel)
@@ -340,7 +343,7 @@ class EventsViewModel(
                 if (action.userId == SessionCache.requireLoggedIn()?.userId) return
                 _state.update { it.copy(selectedCalendarDay = null) }
                 viewModelScope.launch {
-                    navigator.navigate(Route.Chat(chatId = action.userId, isGroup = false))
+                    navigator.navigate(chatRepository.directChatRoute(action.userId))
                 }
             }
         }

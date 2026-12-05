@@ -5,7 +5,7 @@ import androidx.compose.ui.graphics.ImageBitmap
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
-import org.lerchenflo.schneaggchatv3mp.chat.domain.Group
+import org.lerchenflo.schneaggchatv3mp.chat.domain.Chat
 import org.lerchenflo.schneaggchatv3mp.chat.domain.User
 import org.lerchenflo.schneaggchatv3mp.chat.domain.UserIdentity
 import org.lerchenflo.schneaggchatv3mp.events.domain.Event
@@ -31,7 +31,8 @@ data class EventsState(
     // user has to be in here or their own picture and name fall back to the generic placeholder
     // wherever they show up as a creator or a participant.
     val usersById: Map<String, UserIdentity> = emptyMap(),
-    val groups: List<Group> = emptyList(),
+    /** The ACTIVE GROUP chats, offered in the invite list. */
+    val groups: List<Chat> = emptyList(),
     /** Ids of the groups connected to an event, marked in the invite list. */
     val eventGroupIds: Set<String> = emptySet(),
     val isSavingEvent: Boolean = false,

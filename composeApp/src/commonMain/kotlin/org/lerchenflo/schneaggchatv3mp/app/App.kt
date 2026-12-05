@@ -682,20 +682,17 @@ fun App() {
                                 entry<Route.Chat> { route ->
                                     ChatScreenRoot(
                                         chatId = route.chatId,
-                                        isGroup = route.isGroup,
                                         highlightMessageId = route.highlightMessageId
                                     )
                                 }
                                 entry<Route.ChatDetails> { route ->
                                     ChatDetailsScreenRoot(
-                                        chatId = route.chatId,
-                                        isGroup = route.isGroup
+                                        chatId = route.chatId
                                     )
                                 }
                                 entry<Route.ChatSharedContent> { route ->
                                     SharedContentScreenRoot(
                                         chatId = route.chatId,
-                                        isGroup = route.isGroup,
                                         initialTab = route.initialTab
                                     )
                                 }

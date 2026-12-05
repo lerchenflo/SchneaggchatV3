@@ -307,7 +307,7 @@ fun UserButton(
                         useMD = false,
                         textColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f), // 👈 lighter text
                         // My name stands out in group messages of others only (user decision 2026-11-21)
-                        highlightUserId = ownId.takeIf { chat.isGroup && !lastMessage.myMessage },
+                        highlightUserId = ownId.takeIf { chat.type == ChatType.GROUP && !lastMessage.myMessage },
                         style = MaterialTheme.typography.bodyMedium,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,

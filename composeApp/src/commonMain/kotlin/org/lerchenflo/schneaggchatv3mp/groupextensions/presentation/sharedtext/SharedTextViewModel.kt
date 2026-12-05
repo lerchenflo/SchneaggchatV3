@@ -29,7 +29,7 @@ import org.lerchenflo.schneaggchatv3mp.app.domain.ErrorChannel
 import org.lerchenflo.schneaggchatv3mp.app.domain.reportLastingErrorTo
 import org.lerchenflo.schneaggchatv3mp.app.launchOnMain
 import org.lerchenflo.schneaggchatv3mp.app.navigation.Navigator
-import org.lerchenflo.schneaggchatv3mp.chat.domain.GroupRepository
+import org.lerchenflo.schneaggchatv3mp.chat.domain.ChatRepository
 import org.lerchenflo.schneaggchatv3mp.chat.domain.UserIdentityRepository
 import org.lerchenflo.schneaggchatv3mp.groupextensions.domain.ExtensionItemData.SharedText
 import org.lerchenflo.schneaggchatv3mp.groupextensions.domain.GroupExtension
@@ -55,7 +55,7 @@ private const val SAVE_DELAY_MS = 1_000L
 class SharedTextViewModel(
     private val errorChannel: ErrorChannel,
     private val groupExtensionRepository: GroupExtensionRepository,
-    private val groupRepository: GroupRepository,
+    private val chatRepository: ChatRepository,
     private val userIdentityRepository: UserIdentityRepository,
     private val applicationScope: ApplicationScope,
     private val navigator: Navigator,
@@ -246,7 +246,7 @@ class SharedTextViewModel(
                 if (groupId == null) {
                     flowOf(emptyMap())
                 } else {
-                    groupRepository.getGroupByIdFlow(groupId).map { group ->
+                    chatRepository.getChatByIdFlow(groupId).map { group ->
                         group?.members.orEmpty().associate { it.userId to it.color }
                     }
                 }

@@ -31,9 +31,11 @@ import org.lerchenflo.schneaggchatv3mp.app.domain.reportLastingErrorTo
 import org.lerchenflo.schneaggchatv3mp.app.launchOnMain
 import org.lerchenflo.schneaggchatv3mp.app.navigation.Navigator
 import org.lerchenflo.schneaggchatv3mp.app.navigation.Route
+import org.lerchenflo.schneaggchatv3mp.app.navigation.directChatRoute
 import org.lerchenflo.schneaggchatv3mp.chat.domain.AvailableUser
 import org.lerchenflo.schneaggchatv3mp.chat.domain.ChatListItem
 import org.lerchenflo.schneaggchatv3mp.chat.domain.ChatListRepository
+import org.lerchenflo.schneaggchatv3mp.chat.domain.ChatRepository
 import org.lerchenflo.schneaggchatv3mp.chat.domain.FriendshipStatus
 import org.lerchenflo.schneaggchatv3mp.chat.domain.UserRepository
 import org.lerchenflo.schneaggchatv3mp.settings.domain.SettingsRepository
@@ -67,6 +69,7 @@ class NewChatViewModel (
     private val errorChannel: ErrorChannel,
     private val appVersion: AppVersion,
     private val chatListRepository: ChatListRepository,
+    private val chatRepository: ChatRepository,
     private val userRepository: UserRepository,
     private val navigator: Navigator,
     private val loggingRepository: Logger,
@@ -266,7 +269,12 @@ class NewChatViewModel (
         if (selectedChat.friendshipStatus != FriendshipStatus.PENDING) {
             //You are already friends with this person, open the chat
             viewModelScope.launch {
-                navigator.navigate(Route.Chat(chatId = selectedChat.id, isGroup = selectedChat.isGroup), navigationOptions = Navigator.NavigationOptions(removeAllScreensByClass = listOf(Route.NewChat::class)))
+                // A user row: its id is the user, the chat is resolved
+                val userId = selectedChat.partnerUserId ?: selectedChat.id
+                navigator.navigate(
+                    chatRepository.directChatRoute(userId, selectedChat.displayName),
+                    navigationOptions = Navigator.NavigationOptions(removeAllScreensByClass = listOf(Route.NewChat::class))
+                )
             }
         }else {
             //Friendshipstatus pending

@@ -13,4 +13,6 @@ import androidx.compose.runtime.Immutable
 data class SenderInfo(
     val name: String?,
     val color: Int = 0,
+    /** Sent in a GROUP chat: the bubble and the reply preview name the sender, the text highlights the own name. */
+    val inGroupChat: Boolean = false,
 )

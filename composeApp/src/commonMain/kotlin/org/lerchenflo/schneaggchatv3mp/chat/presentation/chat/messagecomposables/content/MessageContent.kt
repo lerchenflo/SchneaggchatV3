@@ -62,7 +62,7 @@ fun MessageContent(
         ){
             // Show name for groups/other senders
             val senderName = sender?.name
-            if (!mymessage && !senderName.isNullOrEmpty() && message.groupMessage && (minimal == MessageMinimal.FIRST || minimal == MessageMinimal.NONE)) {
+            if (!mymessage && !senderName.isNullOrEmpty() && sender?.inGroupChat == true && (minimal == MessageMinimal.FIRST || minimal == MessageMinimal.NONE)) {
                 val senderColor = sender.color
                 Text(
                     text = senderName,
@@ -70,7 +70,7 @@ fun MessageContent(
                     modifier = Modifier
                         // No ripple: for friends the tap does nothing, only non-friends get a popup
                         .clickable(interactionSource = null, indication = null) {
-                            onAction(MessageAction.OnSenderClick(message.senderId, senderName))
+                            message.senderId?.let { onAction(MessageAction.OnSenderClick(it, senderName)) }
                         }
                         .padding(horizontal = 6.dp, vertical = 2.dp)
                 )
@@ -82,7 +82,8 @@ fun MessageContent(
                         useMD = useMD,
                         message = message,
                         myMessage = mymessage,
-                        ownId = ownId
+                        ownId = ownId,
+                        inGroupChat = sender?.inGroupChat == true,
                     )
 
                     MessageType.POLL -> PollMessageContentView(
@@ -97,6 +98,7 @@ fun MessageContent(
                     MessageType.IMAGE -> ImageMessageContentView(
                         message = message,
                         ownId = ownId,
+                        inGroupChat = sender?.inGroupChat == true,
                         modifier = Modifier,
                         myMessage = mymessage,
                         useMD = useMD,

@@ -13,7 +13,6 @@ import org.lerchenflo.schneaggchatv3mp.chat.domain.SenderInfo
 @Stable
 data class ChatState(
     val chatId: String = "",
-    val isGroup: Boolean = false,
     val chatPartner: ChatListItem? = null,
     val displayItems: List<MessageDisplayItem> = emptyList(),
     val sendContent: SendMessageContent = SendMessageContent.TextContent(TextFieldValue("")),

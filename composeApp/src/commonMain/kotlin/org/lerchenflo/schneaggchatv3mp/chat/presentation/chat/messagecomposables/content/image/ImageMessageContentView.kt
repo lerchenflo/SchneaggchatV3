@@ -42,6 +42,8 @@ fun ImageMessageContentView(
     message: Message,
     ownId: String,
     modifier: Modifier = Modifier,
+    /** Group chat: the caption highlights the own name in messages of others. */
+    inGroupChat: Boolean = false,
     useMD: Boolean = false,
     myMessage: Boolean = false,
     onAction: (MessageAction) -> Unit = {},
@@ -118,6 +120,7 @@ fun ImageMessageContentView(
                 message = message,
                 myMessage = myMessage,
                 ownId = ownId,
+                inGroupChat = inGroupChat,
                 modifier = Modifier
                     .padding(top = 4.dp)
             )

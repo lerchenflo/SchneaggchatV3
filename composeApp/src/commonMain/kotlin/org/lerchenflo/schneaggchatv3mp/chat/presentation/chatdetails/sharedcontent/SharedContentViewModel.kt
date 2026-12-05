@@ -37,7 +37,6 @@ class SharedContentViewModel(
     private val pictureManager: PictureManager,
 
     private val chatId: String,
-    private val isGroup: Boolean,
     initialTab: SharedContentTab,
 ) : ViewModel() {
 
@@ -56,8 +55,8 @@ class SharedContentViewModel(
     init {
         viewModelScope.launch {
             combine(
-                messageRepository.getImageMessagesForChatFlow(chatId, isGroup),
-                messageRepository.getLinkCandidateMessagesForChatFlow(chatId, isGroup),
+                messageRepository.getImageMessagesForChatFlow(chatId),
+                messageRepository.getLinkCandidateMessagesForChatFlow(chatId),
             ) { imageMessages, linkCandidates -> imageMessages to linkCandidates }
                 .flatMapLatest { (imageMessages, linkCandidates) ->
                     namesOf(imageMessages + linkCandidates).map { names -> Triple(imageMessages, linkCandidates, names) }
@@ -106,7 +105,7 @@ class SharedContentViewModel(
                 .distinctUntilChanged()
                 .flatMapLatest { type ->
                     _state.update { it.copy(isLoadingMessages = true) }
-                    messageRepository.getMessagesOfTypeForChatFlow(chatId, isGroup, type)
+                    messageRepository.getMessagesOfTypeForChatFlow(chatId, type)
                         .flatMapLatest { messages ->
                             namesOf(messages).map { names -> messages.map { message -> message.toSharedMessageItem(names) } }
                         }
@@ -162,7 +161,7 @@ class SharedContentViewModel(
     private fun goToMessage(messageId: String) {
         viewModelScope.launch {
             navigator.navigate(
-                Route.Chat(chatId = chatId, isGroup = isGroup, highlightMessageId = messageId)
+                Route.Chat(chatId = chatId, highlightMessageId = messageId)
             )
         }
     }

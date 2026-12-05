@@ -809,7 +809,7 @@ fun Chatauswahlscreen(
 
                     items(
                         items = availablegegners,
-                        key = { "${it.id}_${it.isGroup}" }
+                        key = { it.id }
                     ) { gegner ->
                         var userOptionDropdownExpanded by remember { mutableStateOf(false) }
 

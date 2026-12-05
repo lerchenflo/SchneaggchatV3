@@ -11,6 +11,8 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import org.lerchenflo.schneaggchatv3mp.app.SessionCache
 import org.lerchenflo.schneaggchatv3mp.app.navigation.Navigator
+import org.lerchenflo.schneaggchatv3mp.app.navigation.directChatRoute
+import org.lerchenflo.schneaggchatv3mp.chat.domain.ChatRepository
 import org.lerchenflo.schneaggchatv3mp.app.navigation.Route
 import org.lerchenflo.schneaggchatv3mp.chat.domain.User
 import org.lerchenflo.schneaggchatv3mp.chat.domain.UserRepository
@@ -21,6 +23,7 @@ import org.lerchenflo.schneaggchatv3mp.utilities.format.nextBirthdayMonth
 
 class BirthdaysViewModel(
     private val userRepository: UserRepository,
+    private val chatRepository: ChatRepository,
     private val navigator: Navigator,
 ) : ViewModel() {
 
@@ -71,7 +74,7 @@ class BirthdaysViewModel(
     private fun onEntryClick(entry: BirthdayEntry) {
         if (entry.isOwn) return
         viewModelScope.launch {
-            navigator.navigate(Route.Chat(chatId = entry.user.id, isGroup = false))
+            navigator.navigate(chatRepository.directChatRoute(entry.user.id, entry.user.displayName))
         }
     }
 

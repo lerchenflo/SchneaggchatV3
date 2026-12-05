@@ -13,6 +13,7 @@ import io.github.lerchenflo.voicemessages.VoiceRecordingState
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
@@ -28,7 +29,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
-import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.shareIn
@@ -43,6 +44,7 @@ import org.lerchenflo.schneaggchatv3mp.app.domain.ErrorChannel
 import org.lerchenflo.schneaggchatv3mp.app.domain.Logger
 import org.lerchenflo.schneaggchatv3mp.app.domain.isSuccess
 import org.lerchenflo.schneaggchatv3mp.app.domain.isTransient
+import org.lerchenflo.schneaggchatv3mp.app.domain.onError
 import org.lerchenflo.schneaggchatv3mp.app.domain.reportErrorTo
 import org.lerchenflo.schneaggchatv3mp.app.domain.reportLastingErrorTo
 import org.lerchenflo.schneaggchatv3mp.app.domain.sendError
@@ -50,7 +52,10 @@ import org.lerchenflo.schneaggchatv3mp.app.launchOnMain
 import org.lerchenflo.schneaggchatv3mp.app.navigation.Navigator
 import org.lerchenflo.schneaggchatv3mp.app.navigation.Route
 import org.lerchenflo.schneaggchatv3mp.chat.domain.FriendRequestState
-import org.lerchenflo.schneaggchatv3mp.chat.domain.GroupRepository
+import org.lerchenflo.schneaggchatv3mp.chat.domain.Chat
+import org.lerchenflo.schneaggchatv3mp.chat.domain.ChatListItem
+import org.lerchenflo.schneaggchatv3mp.chat.domain.ChatRepository
+import org.lerchenflo.schneaggchatv3mp.chat.domain.ChatType
 import org.lerchenflo.schneaggchatv3mp.chat.domain.MarkReadGuard
 import org.lerchenflo.schneaggchatv3mp.chat.domain.Message
 import org.lerchenflo.schneaggchatv3mp.chat.domain.MessageType
@@ -90,7 +95,7 @@ class ChatViewModel(
     private val messageRepository: MessageRepository,
     private val userRepository: UserRepository,
     private val userIdentityRepository: UserIdentityRepository,
-    private val groupRepository: GroupRepository,
+    private val chatRepository: ChatRepository,
     private val eventRepository: EventRepository,
     private val settingsRepository: SettingsRepository,
     private val navigator: Navigator,
@@ -101,7 +106,6 @@ class ChatViewModel(
     private val mediaDownloadTracker: MediaDownloadTracker,
 
     val chatId: String,
-    val isGroup: Boolean,
 ): ViewModel() {
 
     companion object {
@@ -124,7 +128,6 @@ class ChatViewModel(
     private val _state = MutableStateFlow(
         ChatState(
             chatId = chatId,
-            isGroup = isGroup,
             maxVoiceMsgTime = MAX_VOICE_MSG_TIME
         )
     )
@@ -211,14 +214,13 @@ class ChatViewModel(
         //the request, a request still queued behind the lock, or the sync that pulls the server's
         //read receipt back in.
         messageRepository.markChatReadInBackground(
-            chatid = chatId,
-            gruppe = isGroup,
+            chatId = chatId,
             guard = markReadGuard,
             readNewestMessageId = ::newestMessageId,
         )
     }
 
-    /** Newest message currently on screen - the list is newest-first (see MessageDao.getMessagesByUserIdFlow). */
+    /** Newest message currently on screen - the list is newest-first (see MessageDao.getMessagesByChatIdFlow). */
     private fun newestMessageId(): String? = _state.value.displayItems
         .filterIsInstance<MessageDisplayItem.MessageItem>()
         .firstOrNull()?.message?.id
@@ -233,7 +235,6 @@ class ChatViewModel(
         if(sendContent is TextContent) { // schoua ob es textfeld leer isch
             settingsRepository.saveDraft(
                 chatId = chatId,
-                group = isGroup,
                 string = sendContent.textMessage.text
             )
         }
@@ -286,8 +287,7 @@ class ChatViewModel(
             is TextContent -> {
                 applicationScope.launchOnMain {
                     messageRepository.sendMessage(
-                        empfaenger = chatId,
-                        gruppe = isGroup,
+                        chatId = chatId,
                         content = MessageContent.TextContent(message.textMessage.text),
                         answerid = replyTo?.id,
                         messageId = null,
@@ -303,8 +303,7 @@ class ChatViewModel(
                     imagesToSend.forEachIndexed { index, image ->
                         launch {
                             messageRepository.sendMessage(
-                                empfaenger = chatId,
-                                gruppe = isGroup,
+                                chatId = chatId,
                                 content = MessageContent.ImageContent(
                                     image = image,
                                     text = if (index == 0) message.text.text else ""
@@ -322,8 +321,7 @@ class ChatViewModel(
                 val recorded = message.recording as VoiceRecordingState.Recorded // checked above
                 applicationScope.launchOnMain {
                     messageRepository.sendVoiceMessage(
-                        empfaenger = chatId,
-                        gruppe = isGroup,
+                        chatId = chatId,
                         recordingPath = recorded.filePath,
                         answerid = replyTo?.id,
                         ownId = ownId
@@ -448,8 +446,7 @@ class ChatViewModel(
 
         applicationScope.launchOnMain {
             messageRepository.sendMessage(
-                empfaenger = chatId,
-                gruppe = isGroup,
+                chatId = chatId,
                 content = MessageContent.PollContent(poll),
                 answerid = replyMessage?.id,
                 messageId = null,
@@ -640,7 +637,7 @@ class ChatViewModel(
 
     private fun onChatDetailsClick() {
         viewModelScope.launch {
-            navigator.navigate(Route.ChatDetails(chatId = chatId, isGroup = isGroup))
+            navigator.navigate(Route.ChatDetails(chatId = chatId))
         }
     }
 
@@ -715,8 +712,8 @@ class ChatViewModel(
     /** One page, or more when the unread messages alone don't fit into one. */
     private val initialMessageLimit: Deferred<Int> = viewModelScope.async {
         val unreadWindow = try {
-            messageRepository.getOldestUnreadSendDate(chatId, isGroup)
-                ?.let { messageRepository.getMessageCountSince(chatId, isGroup, it) + WINDOW_MARGIN }
+            messageRepository.getOldestUnreadSendDate(chatId)
+                ?.let { messageRepository.getMessageCountSince(chatId, it) + WINDOW_MARGIN }
                 ?: 0
         } catch (e: CancellationException) {
             throw e
@@ -729,15 +726,35 @@ class ChatViewModel(
 
     private fun loadOlderMessages() {
         val limit = messageLimit.value ?: return
-        if (loadedMessageCount.value < limit) return
+        if (loadedMessageCount.value < limit) {
+            // Every stored message is in the window: the next older ones come from the server
+            loadOlderPageFromServer()
+            return
+        }
         messageLimit.value = limit + PAGE_SIZE
+    }
+
+    private var olderPageJob: Job? = null
+
+    /**
+     * One older page from the server (nothing to do when the history is complete). Its rows land
+     * in the database and come back through the message window. A failure (offline) is only
+     * logged: the next scroll to the top tries again.
+     */
+    private fun loadOlderPageFromServer() {
+        if (olderPageJob?.isActive == true) return
+        olderPageJob = viewModelScope.launch {
+            messageRepository.loadOlderMessages(chatId).onError { error ->
+                loggingRepository.logWarning("ChatViewModel: Problem loading older messages: $error")
+            }
+        }
     }
 
     /** Grows the window until [messageId] is inside it - for a search hit or a reply's original. */
     private fun loadMessagesUntil(messageId: String) {
         viewModelScope.launch {
             val sendDate = messageRepository.getMessageById(messageId)?.sendDate?.toLongOrNull() ?: return@launch
-            val needed = messageRepository.getMessageCountSince(chatId, isGroup, sendDate) + WINDOW_MARGIN
+            val needed = messageRepository.getMessageCountSince(chatId, sendDate) + WINDOW_MARGIN
             val initial = initialMessageLimit.await()
             messageLimit.update { maxOf(it ?: initial, needed) }
         }
@@ -753,7 +770,7 @@ class ChatViewModel(
         messageLimit
             .filterNotNull()
             .flatMapLatest { limit ->
-                messageRepository.getMessagesByUserIdFlow(userId = chatId, gruppe = isGroup, limit = limit)
+                messageRepository.getMessagesByChatIdFlow(chatId = chatId, limit = limit)
             }
             .map { messages ->
                 loadedMessageCount.value = messages.size
@@ -772,6 +789,13 @@ class ChatViewModel(
             .shareIn(viewModelScope, SharingStarted.WhileSubscribed(), replay = 1)
 
     private val messageDisplayMapper = MessageDisplayMapper()
+
+    /** This chat as stored (type, members, partner); null while it is not stored. */
+    private val chatFlow: Flow<Chat?> = chatRepository.getChatByIdFlow(chatId)
+        .shareIn(viewModelScope, SharingStarted.WhileSubscribed(), replay = 1)
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    private val chatHeaderItemFlow: Flow<ChatListItem?> = chatFlow.flatMapLatest { chat -> chatHeaderFlow(chat) }
 
     /**
      * Name and picture of every user the loaded messages name. Subscribes again only when that set
@@ -792,16 +816,16 @@ class ChatViewModel(
         combine(
             windowedMessagesFlow,
             shownUsersFlow,
-            flow {
-                emit(if (isGroup) groupRepository.getGroupMembers(chatId) else emptyList())
-            }
-        ) { (messages, olderReplyTargets), users, groupMembers ->
+            // Only what the bubbles show: a write to another chat column builds no new list
+            chatFlow.map { chat -> (chat?.type ?: ChatType.DIRECT) to chat?.members.orEmpty() }.distinctUntilChanged()
+        ) { (messages, olderReplyTargets), users, (chatType, members) ->
             captureNewMessagesBoundary(messages)
             messageDisplayMapper.map(
                 messages = messages,
                 olderReplyTargets = olderReplyTargets,
                 users = users,
-                groupMembers = groupMembers,
+                chatType = chatType,
+                members = members,
                 newMessagesBoundaryId = newMessagesBoundaryId.value,
                 ownId = SessionCache.requireLoggedIn()?.userId.orEmpty(),
                 nameText = userIdentityNameText(),
@@ -815,14 +839,32 @@ class ChatViewModel(
      * group's event shows (creator, invited, answered), or the partner of a 1:1 chat. Never the own user.
      */
     private suspend fun loadMentionContextIds(): Set<String> {
-        val ids = if (isGroup) {
-            val memberIds = groupRepository.getGroupMembers(chatId).map { it.userId }
-            val eventUserIds = eventRepository.getEventFlowForGroup(chatId).first()?.shownUserIds().orEmpty()
-            (memberIds + eventUserIds).toSet()
-        } else {
-            setOf(chatId)
+        val chat = chatRepository.getChatById(chatId) ?: return emptySet()
+        val ids = when (chat.type) {
+            ChatType.GROUP -> {
+                val eventUserIds = eventRepository.getEventFlowForChat(chatId).first()?.shownUserIds().orEmpty()
+                chat.members.map { it.userId } + eventUserIds
+            }
+            ChatType.DIRECT -> listOfNotNull(chat.partnerUserId)
         }
-        return ids - SessionCache.requireLoggedIn()?.userId.orEmpty()
+        return ids.toSet() - SessionCache.requireLoggedIn()?.userId.orEmpty()
+    }
+
+    /** The top bar row: the group with its event mark, or the partner with their online state. */
+    private fun chatHeaderFlow(chat: Chat?): Flow<ChatListItem?> {
+        val partnerId = chat?.partnerUserId
+        return when {
+            chat == null -> flowOf(null)
+            chat.type == ChatType.GROUP -> eventRepository.getEventFlowForChat(chat.id)
+                .map { event -> chat.toChatListItem(hasEvent = event != null) }
+            partnerId == null -> flowOf(null)
+            else -> combine(
+                userRepository.getUserByIdFlow(partnerId),
+                userRepository.onlineFriendIdsFlow
+            ) { user, onlineFriendIds ->
+                user?.toChatListItem(chatId = chat.id, isOnline = partnerId in onlineFriendIds)
+            }
+        }
     }
 
     private fun captureNewMessagesBoundary(messages: List<Message>) {
@@ -843,24 +885,16 @@ class ChatViewModel(
             messageLimit.update { maxOf(it ?: 0, initial) }
         }
 
+        // Fewer stored messages than one window (a chat whose first page failed while offline, or
+        // a short history): ask the server for an older page once. Nothing to do when complete.
+        viewModelScope.launch {
+            val initial = initialMessageLimit.await()
+            if (windowedMessagesFlow.first().first.size < initial) loadOlderPageFromServer()
+        }
+
         // Chat partner (user or group) for the top bar, kept up to date from the database.
         viewModelScope.launch {
-            val chatPartnerFlow = if (isGroup) {
-                combine(
-                    groupRepository.getGroupByIdFlow(chatId),
-                    eventRepository.getEventFlowForGroup(chatId)
-                ) { group, event ->
-                    group?.toChatListItem(hasEvent = event != null)
-                }
-            } else {
-                combine(
-                    userRepository.getUserByIdFlow(chatId),
-                    userRepository.onlineFriendIdsFlow
-                ) { user, onlineFriendIds ->
-                    user?.toChatListItem(isOnline = chatId in onlineFriendIds)
-                }
-            }
-            chatPartnerFlow.collectLatest { partner ->
+            chatHeaderItemFlow.collectLatest { partner ->
                 _state.update { it.copy(chatPartner = partner) }
             }
         }
@@ -892,10 +926,7 @@ class ChatViewModel(
 
         // load draft
         viewModelScope.launch {
-            settingsRepository.getDraft(
-                chatId = chatId,
-                group = isGroup
-            )
+            settingsRepository.getDraft(chatId = chatId)
                 .catch { exception ->
                     loggingRepository.logWarning("ChatViewModel: Problem getting draft: ${exception.message}")
                 }
@@ -926,8 +957,9 @@ class ChatViewModel(
         //meanwhile would otherwise stay unread until the next list change or app resume.
         viewModelScope.launch {
             OpenChatTracker.current.collectLatest { openChat ->
-                if (openChat != OpenChatTracker.OpenChat(chatId, isGroup)) return@collectLatest
-                if (!OpenChatTracker.isSeenAfterConfirmDelay(chatId = chatId, isGroup = isGroup)) return@collectLatest
+                if (openChat?.chatId != chatId) return@collectLatest
+                delay(OpenChatTracker.AUTO_READ_DELAY)
+                if (!OpenChatTracker.isSeen(chatId = chatId)) return@collectLatest
                 if (SessionCache.isLoggedIn() && hasUnreadMessages()) {
                     setAllMessagesRead()
                 }
@@ -944,11 +976,11 @@ class ChatViewModel(
                     // running, activity not yet paused) must not be marked read unseen - wait,
                     // then require the chat to still be on screen. A newer emission cancels the
                     // wait (collectLatest), and an abandoned read is retried by appResumedEvent.
-                    delay(OpenChatTracker.SEEN_CONFIRM_DELAY)
-                    if (!OpenChatTracker.isSeen(chatId = chatId, isGroup = isGroup)) return@collectLatest
+                    delay(OpenChatTracker.AUTO_READ_DELAY)
+                    if (!OpenChatTracker.isSeen(chatId = chatId)) return@collectLatest
 
                     val messageItems = displayItems.filterIsInstance<MessageDisplayItem.MessageItem>()
-                    // Messages come back newest-first (see MessageDao.getMessagesByUserIdFlow),
+                    // Messages come back newest-first (see MessageDao.getMessagesByChatIdFlow),
                     // so the newest is the first MessageItem, not the last.
                     val newestMessageId = messageItems.firstOrNull()?.message?.id
                     val hasUnread = messageItems.any { !it.message.readByMe }

@@ -458,14 +458,14 @@ val sharedmodule = module{
 
     // Explicit lambda because the nullable initialEntryId can't be resolved by viewModelOf
 
-    viewModel { (chatId: String, isGroup: Boolean) ->
+    viewModel { (chatId: String) ->
         ChatViewModel(
             errorChannel = get(),
             applicationScope = get(),
             messageRepository = get(),
             userRepository = get(),
             userIdentityRepository = get(),
-            groupRepository = get(),
+            chatRepository = get(),
             eventRepository = get(),
             settingsRepository = get(),
             navigator = get(),
@@ -475,16 +475,15 @@ val sharedmodule = module{
             voiceFiles = get(),
             mediaDownloadTracker = get(),
             chatId = chatId,
-            isGroup = isGroup
         )
 
     }
 
-    // Explicit lambda because the runtime chatId/isGroup can't be resolved by viewModelOf
-    viewModel { (chatId: String, isGroup: Boolean) ->
+    // Explicit lambda because the runtime chatId can't be resolved by viewModelOf
+    viewModel { (chatId: String) ->
         ChatDetailsViewModel(
             errorChannel = get(),
-            groupRepository = get(),
+            chatRepository = get(),
             navigator = get(),
             userRepository = get(),
             userIdentityRepository = get(),
@@ -496,7 +495,6 @@ val sharedmodule = module{
             tagRepository = get(),
             applicationScope = get(),
             chatId = chatId,
-            isGroup = isGroup
         )
     }
 
@@ -505,6 +503,7 @@ val sharedmodule = module{
         UserPopupViewModel(
             route = route,
             userRepository = get(),
+            chatRepository = get(),
             userIdentityRepository = get(),
             tagRepository = get(),
             navigator = get(),
@@ -519,7 +518,7 @@ val sharedmodule = module{
         GroupExtensionViewModel(
             errorChannel = get(),
             groupExtensionRepository = get(),
-            groupRepository = get(),
+            chatRepository = get(),
             navigator = get(),
             extensionId = extensionId
         )
@@ -530,7 +529,7 @@ val sharedmodule = module{
         SplitViewModel(
             errorChannel = get(),
             groupExtensionRepository = get(),
-            groupRepository = get(),
+            chatRepository = get(),
             userIdentityRepository = get(),
             navigator = get(),
             extensionId = extensionId
@@ -542,7 +541,7 @@ val sharedmodule = module{
         RouteViewModel(
             errorChannel = get(),
             groupExtensionRepository = get(),
-            groupRepository = get(),
+            chatRepository = get(),
             userIdentityRepository = get(),
             mapRepository = get(),
             settingsRepository = get(),
@@ -559,7 +558,7 @@ val sharedmodule = module{
         SharedTextViewModel(
             errorChannel = get(),
             groupExtensionRepository = get(),
-            groupRepository = get(),
+            chatRepository = get(),
             userIdentityRepository = get(),
             applicationScope = get(),
             navigator = get(),
@@ -572,22 +571,21 @@ val sharedmodule = module{
         SplitExpenseEditorViewModel(
             errorChannel = get(),
             groupExtensionRepository = get(),
-            groupRepository = get(),
+            chatRepository = get(),
             userIdentityRepository = get(),
             navigator = get(),
             route = route
         )
     }
 
-    // Explicit lambda because the runtime chatId/isGroup/initialTab can't be resolved by viewModelOf
-    viewModel { (chatId: String, isGroup: Boolean, initialTab: SharedContentTab) ->
+    // Explicit lambda because the runtime chatId/initialTab can't be resolved by viewModelOf
+    viewModel { (chatId: String, initialTab: SharedContentTab) ->
         SharedContentViewModel(
             messageRepository = get(),
             userIdentityRepository = get(),
             navigator = get(),
             pictureManager = get(),
             chatId = chatId,
-            isGroup = isGroup,
             initialTab = initialTab
         )
     }
@@ -601,6 +599,7 @@ val sharedmodule = module{
             settingsRepository = get(),
             locationService = get(),
             userRepository = get(),
+            chatRepository = get(),
             userIdentityRepository = get(),
             mapLayersSource = get(),
             initialEntryId = initialEntryId,
@@ -625,7 +624,7 @@ val sharedmodule = module{
             eventId = eventId,
             eventRepository = get(),
             userIdentityRepository = get(),
-            groupRepository = get(),
+            chatRepository = get(),
             settingsRepository = get(),
             dataSyncCoordinator = get(),
             shareUtils = get(),
@@ -644,7 +643,7 @@ val sharedmodule = module{
             eventRepository = get(),
             userRepository = get(),
             userIdentityRepository = get(),
-            groupRepository = get(),
+            chatRepository = get(),
             settingsRepository = get(),
             pictureManager = get(),
             tagRepository = get(),

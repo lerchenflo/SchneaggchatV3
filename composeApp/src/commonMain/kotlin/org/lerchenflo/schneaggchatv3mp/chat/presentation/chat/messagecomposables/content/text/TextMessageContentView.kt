@@ -12,6 +12,8 @@ fun TextMessageContentView(
     message: Message,
     myMessage: Boolean,
     ownId: String,
+    /** Group chat: the own name stands out in messages of others. */
+    inGroupChat: Boolean = false,
     modifier: Modifier = Modifier
 ){
 
@@ -20,7 +22,7 @@ fun TextMessageContentView(
         useMD = useMD,
         textColor = if (myMessage) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
         // My name stands out in group messages of others only (user decision 2026-11-21)
-        highlightUserId = ownId.takeIf { message.groupMessage && !myMessage },
+        highlightUserId = ownId.takeIf { inGroupChat && !myMessage },
         modifier = modifier
     )
 }

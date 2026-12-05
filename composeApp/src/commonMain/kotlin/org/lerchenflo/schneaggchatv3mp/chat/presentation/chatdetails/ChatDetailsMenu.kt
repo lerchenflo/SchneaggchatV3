@@ -61,7 +61,7 @@ private fun groupMenuItems(
     )
     val addExtension = addExtensionMenuItem(onTypeClick = { onAction(ChatDetailsAction.OnAddExtensionClick(it)) })
     // Only admins can set, move or clear the delete timer - the server enforces the same rule on
-    // /groups/setexpiry, so a non-admin must not get an item that can only fail
+    // /chats/settings, so a non-admin must not get an item that can only fail
     val setTimer = TitleMenuItem(
         text = stringResource(if (hasGroupTimer) Res.string.change_group_timer else Res.string.set_group_timer),
         icon = Icons.Default.Schedule,

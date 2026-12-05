@@ -68,8 +68,8 @@ fun RepliedMessagePreview(
                 modifier = Modifier
                     .padding(horizontal = 8.dp, vertical = 4.dp)
             ) {
-                if(message.groupMessage){
-                    val senderColor = sender?.color ?: 0
+                if (sender?.inGroupChat == true) {
+                    val senderColor = sender.color
                     Text(
                         text = if (message.myMessage) stringResource(Res.string.you_sender) else sender?.name.orEmpty(),
                         style = MaterialTheme.typography.labelMedium,

@@ -19,7 +19,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import org.jetbrains.compose.resources.stringResource
 import org.lerchenflo.schneaggchatv3mp.MAX_GROUP_DESCRIPTION_LENGTH
-import org.lerchenflo.schneaggchatv3mp.chat.domain.Group
+import org.lerchenflo.schneaggchatv3mp.chat.domain.Chat
 import org.lerchenflo.schneaggchatv3mp.settings.presentation.uiElements.SettingsSwitch
 import org.lerchenflo.schneaggchatv3mp.sharedUi.clearFocusOnTap
 import org.lerchenflo.schneaggchatv3mp.utilities.ui.UiText
@@ -39,7 +39,7 @@ import schneaggchatv3mp.composeapp.generated.resources.save
  */
 @Composable
 fun GroupSettingsDialog(
-    group: Group,
+    group: Chat,
     iAmAdmin: Boolean,
     nameError: UiText?,
     onConfirm: (name: String, description: String, membersCanAdd: Boolean) -> Unit,

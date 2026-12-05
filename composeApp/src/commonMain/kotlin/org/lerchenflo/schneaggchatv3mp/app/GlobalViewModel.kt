@@ -27,6 +27,7 @@ import org.lerchenflo.schneaggchatv3mp.app.navigation.NavigationBadgeCounts
 import org.lerchenflo.schneaggchatv3mp.app.navigation.Navigator
 import org.lerchenflo.schneaggchatv3mp.app.navigation.Route
 import org.lerchenflo.schneaggchatv3mp.chat.domain.ChatListRepository
+import org.lerchenflo.schneaggchatv3mp.chat.domain.ChatRepository
 import org.lerchenflo.schneaggchatv3mp.chat.domain.MessageRepository
 import org.lerchenflo.schneaggchatv3mp.chat.domain.UserRepository
 import org.lerchenflo.schneaggchatv3mp.datasource.network.AppJson
@@ -53,6 +54,7 @@ class GlobalViewModel(
     private val errorChannel: ErrorChannel,
     private val dataSyncCoordinator: DataSyncCoordinator,
     private val chatListRepository: ChatListRepository,
+    private val chatRepository: ChatRepository,
     private val messageRepository: MessageRepository,
     private val userRepository: UserRepository,
     private val eventRepository: EventRepository,
@@ -288,12 +290,13 @@ class GlobalViewModel(
                     // Navigate to the chat that the notification belongs to. Clear the chat tab
                     // first, else the chat lands on top of whatever is open there (e.g. Feedback
                     // with a dialog) and back returns to it instead of to the chat list.
-                    data.chatId?.let { chatId ->
+                    data.chatId?.let { notifiedId ->
                         navigator.navigate(
                             Route.ChatSelector,
                             Navigator.NavigationOptions(exitAllPreviousScreens = true)
                         )
-                        navigator.navigate(Route.Chat(chatId = chatId, isGroup = data.isGroup))
+                        // Unknown chat (not synced yet, or an old notification with a user id): the chat list stays
+                        resolveNotifiedChatId(notifiedId)?.let { chatId -> navigator.navigate(Route.Chat(chatId = chatId)) }
                     }
 
                     data.mapEntryId?.let { entryId ->
@@ -447,4 +450,11 @@ class GlobalViewModel(
         locationTrackingJob?.cancel()
         locationTrackingJob = null
     }
+
+    /**
+     * The chat a tapped notification belongs to. Notifications posted before the chat migration
+     * carry the partner's user id: that one maps to the DIRECT chat. Null when neither is stored.
+     */
+    private suspend fun resolveNotifiedChatId(notifiedId: String): String? =
+        chatRepository.getChatById(notifiedId)?.id ?: chatRepository.getDirectChatIdForUser(notifiedId)
 }

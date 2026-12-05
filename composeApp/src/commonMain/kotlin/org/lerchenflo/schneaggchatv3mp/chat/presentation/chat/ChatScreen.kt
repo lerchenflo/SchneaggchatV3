@@ -25,10 +25,9 @@ import org.lerchenflo.schneaggchatv3mp.sharedUi.clearFocusOnTap
 @Composable
 fun ChatScreenRoot(
     chatId: String,
-    isGroup: Boolean,
     highlightMessageId: String? = null,
 ) {
-    val viewModel = koinViewModel<ChatViewModel> { parametersOf(chatId, isGroup) }
+    val viewModel = koinViewModel<ChatViewModel> { parametersOf(chatId) }
     val state by viewModel.state.collectAsStateWithLifecycle()
 
     ChatScreen(
@@ -56,9 +55,9 @@ fun ChatScreen(
     val ownId = SessionCache.requireLoggedIn()?.userId ?: return
 
     // Track the visible chat so the socket handler can suppress notifications for it
-    DisposableEffect(state.chatId, state.isGroup) {
-        OpenChatTracker.onChatOpened(state.chatId, state.isGroup)
-        onDispose { OpenChatTracker.onChatClosed(state.chatId, state.isGroup) }
+    DisposableEffect(state.chatId) {
+        OpenChatTracker.onChatOpened(state.chatId)
+        onDispose { OpenChatTracker.onChatClosed(state.chatId) }
     }
 
     Scaffold(

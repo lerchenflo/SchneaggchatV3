@@ -15,7 +15,7 @@ sealed interface Route : NavKey {
     @Serializable
     data object MessageChatSelector: Route
     @Serializable
-    data class Chat(val chatId: String, val isGroup: Boolean, val highlightMessageId: String? = null): Route
+    data class Chat(val chatId: String, val highlightMessageId: String? = null): Route
     @Serializable
     data object NewChat: Route
 
@@ -40,13 +40,12 @@ sealed interface Route : NavKey {
 
 
     @Serializable
-    data class ChatDetails(val chatId: String, val isGroup: Boolean): Route
+    data class ChatDetails(val chatId: String): Route
 
     /** Images, links and polls shared in one chat. [initialTab] picks which tab opens first. */
     @Serializable
     data class ChatSharedContent(
         val chatId: String,
-        val isGroup: Boolean,
         val initialTab: SharedContentTab = SharedContentTab.IMAGES
     ): Route
 

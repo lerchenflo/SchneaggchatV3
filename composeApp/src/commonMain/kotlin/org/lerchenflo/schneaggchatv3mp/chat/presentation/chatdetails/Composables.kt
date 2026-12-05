@@ -57,8 +57,8 @@ import org.jetbrains.compose.resources.stringResource
 import org.lerchenflo.schneaggchatv3mp.chat.domain.ChatListItem
 import org.lerchenflo.schneaggchatv3mp.chat.domain.FriendRequestState
 import org.lerchenflo.schneaggchatv3mp.chat.domain.FriendshipStatus
-import org.lerchenflo.schneaggchatv3mp.chat.domain.Group
-import org.lerchenflo.schneaggchatv3mp.chat.domain.GroupMember
+import org.lerchenflo.schneaggchatv3mp.chat.domain.Chat
+import org.lerchenflo.schneaggchatv3mp.chat.domain.ChatMember
 import org.lerchenflo.schneaggchatv3mp.chat.domain.User
 import org.lerchenflo.schneaggchatv3mp.sharedUi.picture.BigPictureHost
 import org.lerchenflo.schneaggchatv3mp.sharedUi.picture.ProfilePictureView
@@ -127,7 +127,7 @@ fun GroupMembersView(
     ownId: String,
     iAmAdmin: Boolean,
     members: List<GroupMemberWithUser>,
-    changeAdminStatus:(groupMember: GroupMember)-> Unit,
+    changeAdminStatus:(groupMember: ChatMember)-> Unit,
     removeMember: (memberId: String)-> Unit,
     /** Opens the user popup for a member who is not a friend. */
     openUserPopup: (userId: String, name: String) -> Unit,
@@ -208,7 +208,7 @@ fun GroupMembersView(
 
 @Composable
 fun CommonGroupsView(
-    groups: List<Group>,
+    groups: List<Chat>,
     onOpenGroup: (groupId: String) -> Unit,
 ){
     val bigPicture = rememberBigPictureState()
@@ -305,7 +305,7 @@ private fun ChatButtonView(
 fun UserOptionPopup(
     expanded: Boolean,
     iAmAdmin: Boolean,
-    groupMember: GroupMember,
+    groupMember: ChatMember,
     isFriend: Boolean,
     /** Non-null: a non-friend who can get a request (not blocked); the menu offers the user popup. */
     friendRequestState: FriendRequestState?,

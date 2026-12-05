@@ -39,9 +39,12 @@ import org.lerchenflo.schneaggchatv3mp.app.launchOnMain
 import org.lerchenflo.schneaggchatv3mp.app.navigation.Navigator
 import org.lerchenflo.schneaggchatv3mp.app.navigation.Route
 import org.lerchenflo.schneaggchatv3mp.chat.domain.ChatListItem
-import org.lerchenflo.schneaggchatv3mp.chat.domain.GroupMember
-import org.lerchenflo.schneaggchatv3mp.chat.domain.GroupMemberAction
-import org.lerchenflo.schneaggchatv3mp.chat.domain.GroupRepository
+import org.lerchenflo.schneaggchatv3mp.chat.domain.Chat
+import org.lerchenflo.schneaggchatv3mp.chat.domain.ChatMember
+import org.lerchenflo.schneaggchatv3mp.chat.domain.ChatMemberAction
+import org.lerchenflo.schneaggchatv3mp.chat.domain.ChatRepository
+import org.lerchenflo.schneaggchatv3mp.chat.domain.ChatType
+import org.lerchenflo.schneaggchatv3mp.chat.domain.MembershipState
 import org.lerchenflo.schneaggchatv3mp.chat.domain.MessageRepository
 import org.lerchenflo.schneaggchatv3mp.chat.domain.UserIdentity
 import org.lerchenflo.schneaggchatv3mp.chat.domain.UserIdentityName
@@ -85,7 +88,7 @@ import org.lerchenflo.schneaggchatv3mp.tags.domain.profileTagsFlow
  */
 class ChatDetailsViewModel(
     private val errorChannel: ErrorChannel,
-    private val groupRepository: GroupRepository,
+    private val chatRepository: ChatRepository,
     private val navigator: Navigator,
     private val userRepository: UserRepository,
     private val userIdentityRepository: UserIdentityRepository,
@@ -98,11 +101,15 @@ class ChatDetailsViewModel(
     private val applicationScope: ApplicationScope,
 
     private val chatId: String,
-    private val isGroup: Boolean,
 ) : ViewModel() {
 
-    private val _state = MutableStateFlow(ChatDetailsState(isGroup = isGroup))
+    private val _state = MutableStateFlow(ChatDetailsState())
     val state = _state.asStateFlow()
+
+    private val isGroup: Boolean get() = _state.value.isGroup
+
+    /** DIRECT chats: the other user, set once the chat is read. */
+    private var partnerUserId: String? = null
 
     private val ownIdFlow: Flow<String?> = SessionCache.authState
         .map { (it as? SessionCache.AuthState.LoggedIn)?.userId }
@@ -110,10 +117,24 @@ class ChatDetailsViewModel(
 
     init {
         ownIdFlow.onEach { ownId -> _state.update { it.copy(ownId = ownId) } }.launchIn(viewModelScope)
-        chatFlow().onEach { chat -> _state.update { it.copy(chat = chat) } }.launchIn(viewModelScope)
+        // The chat's type decides what the screen observes. Not stored (deleted meanwhile): stays Loading.
+        viewModelScope.launch {
+            val chat = chatRepository.getChatById(chatId) ?: return@launch
+            observeChat(chat)
+        }
+    }
+
+    private fun observeChat(chat: Chat) {
+        val partnerId = chat.partnerUserId
+        partnerUserId = partnerId
+        _state.update { it.copy(isGroup = chat.type == ChatType.GROUP) }
+        chatFlow(chat.type, partnerId).onEach { details -> _state.update { it.copy(chat = details) } }.launchIn(viewModelScope)
         observeCounts()
         observeMapPreview()
-        if (isGroup) observeGroupOnly() else observeTags()
+        when {
+            chat.type == ChatType.GROUP -> observeGroupOnly()
+            partnerId != null -> observeTags(partnerId)
+        }
     }
 
     fun onAction(action: ChatDetailsAction) {
@@ -151,16 +172,16 @@ class ChatDetailsViewModel(
             }
             is ChatDetailsAction.OnExtensionAction -> onExtensionAction(action.action)
             is ChatDetailsAction.OnSharedContentClick -> navigate {
-                navigator.navigate(Route.ChatSharedContent(chatId = chatId, isGroup = isGroup, initialTab = action.tab))
+                navigator.navigate(Route.ChatSharedContent(chatId = chatId, initialTab = action.tab))
             }
             is ChatDetailsAction.OnOpenChat -> navigate {
                 navigator.navigate(
-                    Route.Chat(chatId = action.chatId, isGroup = action.isGroup),
+                    Route.Chat(chatId = action.chatId),
                     navigationOptions = Navigator.NavigationOptions(exitPreviousScreen = true)
                 )
             }
             is ChatDetailsAction.OnChangeAdminStatus -> changeAdminStatus(action.member)
-            is ChatDetailsAction.OnRemoveMember -> changeMember(GroupMemberAction.REMOVE_USER, action.memberId)
+            is ChatDetailsAction.OnRemoveMember -> changeMember(ChatMemberAction.REMOVE_USER, action.memberId)
             is ChatDetailsAction.OnOpenUserPopup -> navigate {
                 navigator.navigate(Route.UserPopup(userId = action.userId, name = action.name))
             }
@@ -176,7 +197,9 @@ class ChatDetailsViewModel(
             is ChatDetailsAction.OnGroupSettingsConfirm -> saveGroupSettings(action.name, action.description, action.membersCanAdd)
             is ChatDetailsAction.OnNicknameConfirm -> {
                 closeDialog()
-                runOnServer { userRepository.changeUserDetails(userId = chatId, newNickName = action.nickname) }
+                partnerUserId?.let { userId ->
+                    runOnServer { userRepository.changeUserDetails(userId = userId, newNickName = action.nickname) }
+                }
             }
             is ChatDetailsAction.OnDescriptionDraftChange -> _state.update {
                 // Cut at the server's limit, else the save fails with 400 (copy keeps the cursor inside the text)
@@ -209,29 +232,29 @@ class ChatDetailsViewModel(
 
     // ---- state from the database ------------------------------------------------------------
 
-    /** The user with the common groups, or the group with its resolved members. */
-    private fun chatFlow(): Flow<ChatDetailsChat> = if (isGroup) {
-        groupRepository.getGroupByIdFlow(chatId).flatMapLatest { group ->
+    /** The partner with the common groups, or the group with its resolved members. */
+    private fun chatFlow(type: ChatType, partnerId: String?): Flow<ChatDetailsChat> = when {
+        type == ChatType.GROUP -> chatRepository.getChatByIdFlow(chatId).flatMapLatest { group ->
             if (group == null) return@flatMapLatest flowOf(ChatDetailsChat.Loading)
             userIdentityRepository.observeUsers(group.members.map { it.userId }).map { identities ->
-                ChatDetailsChat.GroupDetails(group = group, members = groupMembersWithUsers(identities))
+                ChatDetailsChat.GroupDetails(group = group, members = membersWithUsers(group.members, identities))
             }
         }
-    } else {
-        combine(userRepository.getUserByIdFlow(chatId), ownIdFlow) { user, ownId ->
+        partnerId == null -> flowOf(ChatDetailsChat.Loading)
+        else -> combine(userRepository.getUserByIdFlow(partnerId), ownIdFlow) { user, ownId ->
             if (user == null) return@combine ChatDetailsChat.Loading
-            val commonGroups = ownId?.let { groupRepository.getCommonGroups(ownId = it, otherUserId = chatId) }
+            val commonGroups = ownId?.let { chatRepository.getCommonGroupChats(ownId = it, otherUserId = partnerId) }
             ChatDetailsChat.UserDetails(user = user, commonGroups = commonGroups.orEmpty())
         }
     }
 
-    /** The user's tags for the badge row, shared ones marked against the own user's tags. */
-    private fun observeTags() {
+    /** The partner's tags for the badge row, shared ones marked against the own user's tags. */
+    private fun observeTags(partnerId: String) {
         val ownTags = ownIdFlow.flatMapLatest { ownId ->
             if (ownId == null) flowOf(null) else userRepository.getUserByIdFlow(ownId)
         }.map { it?.tags.orEmpty() }
         profileTagsFlow(
-            userTags = userRepository.getUserByIdFlow(chatId).map { it?.tags.orEmpty() },
+            userTags = userRepository.getUserByIdFlow(partnerId).map { it?.tags.orEmpty() },
             viewerTags = ownTags,
             catalog = tagRepository.getAllTagsFlow(),
         )
@@ -240,8 +263,8 @@ class ChatDetailsViewModel(
             .launchIn(viewModelScope)
     }
 
-    private suspend fun groupMembersWithUsers(identities: Map<String, UserIdentity>): List<GroupMemberWithUser> =
-        groupRepository.getGroupMembers(chatId).map { member ->
+    private suspend fun membersWithUsers(members: List<ChatMember>, identities: Map<String, UserIdentity>): List<GroupMemberWithUser> =
+        members.map { member ->
             GroupMemberWithUser(
                 groupMember = member,
                 user = userRepository.getUserById(member.userId),
@@ -255,17 +278,17 @@ class ChatDetailsViewModel(
      * `content LIKE '%http%'` alone would also match a message that just contains the word.
      */
     private fun observeCounts() {
-        messageRepository.getImageMessagesForChatFlow(chatId, isGroup)
+        messageRepository.getImageMessagesForChatFlow(chatId)
             .map { messages -> messages.count { !it.pictureUrl.isNullOrEmpty() } }
             .flowOn(Dispatchers.Default)
             .onEach { count -> _state.update { it.copy(sharedImageCount = count) } }
             .launchIn(viewModelScope)
-        messageRepository.getLinkCandidateMessagesForChatFlow(chatId, isGroup)
+        messageRepository.getLinkCandidateMessagesForChatFlow(chatId)
             .map { messages -> messages.sumOf { extractLinks(it.content).size } }
             .flowOn(Dispatchers.Default)
             .onEach { count -> _state.update { it.copy(sharedLinkCount = count) } }
             .launchIn(viewModelScope)
-        messageRepository.getMessageCountForChatFlow(chatId, isGroup)
+        messageRepository.getMessageCountForChatFlow(chatId)
             .onEach { count -> _state.update { it.copy(messageCount = count) } }
             .launchIn(viewModelScope)
     }
@@ -302,7 +325,7 @@ class ChatDetailsViewModel(
 
     /** The group's event, its extensions (unfinished types stay hidden) and the people that can be added. */
     private fun observeGroupOnly() {
-        eventRepository.getEventFlowForGroup(chatId)
+        eventRepository.getEventFlowForChat(chatId)
             .onEach { event -> _state.update { it.copy(connectedEvent = event) } }
             .launchIn(viewModelScope)
         groupExtensionRepository.getExtensionsForOwnerFlow(chatId)
@@ -320,20 +343,23 @@ class ChatDetailsViewModel(
         val searchTerm = _state.map { it.newMemberSearchTerm }.distinctUntilChanged()
         combine(
             searchTerm.flatMapLatest { term -> userRepository.getFriendsFlow(term) },
-            groupRepository.getGroupByIdFlow(chatId),
-            groupRepository.getAllGroupsFlow(),
+            chatRepository.getAllChatsFlow(),
             searchTerm,
-            eventRepository.getEventGroupIdsFlow(),
-        ) { friends, group, allGroups, term, eventGroupIds ->
+            eventRepository.getEventChatIdsFlow(),
+        ) { friends, allChats, term, eventChatIds ->
+            val group = allChats.find { it.id == chatId }
             val currentMemberIds = group?.members.orEmpty().map { it.userId }.toSet()
             val availableFriends = friends.filter { it.id !in currentMemberIds }.map { it.toChatListItem() }
             val availableFriendIds = availableFriends.map { it.id }.toSet()
-            val otherGroups = allGroups.filter { it.id != chatId && it.name.contains(term, ignoreCase = true) }
+            val otherGroups = allChats.filter {
+                it.id != chatId && it.type == ChatType.GROUP && it.membershipState == MembershipState.ACTIVE &&
+                    it.name.contains(term, ignoreCase = true)
+            }
 
             val memberIdsByGroup = otherGroups.associate { other ->
                 other.id to other.members.map { it.userId }.filter { it in availableFriendIds }.toSet()
             }
-            val available = otherGroups.map { it.toChatListItem(hasEvent = it.id in eventGroupIds) } + availableFriends
+            val available = otherGroups.map { it.toChatListItem(hasEvent = it.id in eventChatIds) } + availableFriends
             available to memberIdsByGroup
         }
             .onEach { (available, memberIdsByGroup) ->
@@ -362,9 +388,9 @@ class ChatDetailsViewModel(
     }
 
     private fun selectNewMember(item: ChatListItem) = _state.update { state ->
-        val added = if (item.isGroup) {
+        val added = if (item.type == ChatType.GROUP) {
             val memberIds = state.newMemberIdsByGroup[item.id].orEmpty()
-            state.availableNewMembers.filter { !it.isGroup && it.id in memberIds }
+            state.availableNewMembers.filter { it.type != ChatType.GROUP && it.id in memberIds }
         } else {
             listOf(item)
         }
@@ -372,7 +398,7 @@ class ChatDetailsViewModel(
     }
 
     private fun deselectNewMember(item: ChatListItem) = _state.update { state ->
-        val removedIds = if (item.isGroup) state.newMemberIdsByGroup[item.id].orEmpty() else setOf(item.id)
+        val removedIds = if (item.type == ChatType.GROUP) state.newMemberIdsByGroup[item.id].orEmpty() else setOf(item.id)
         state.copy(selectedNewMembers = state.selectedNewMembers.filterNot { it.id in removedIds })
     }
 
@@ -388,14 +414,14 @@ class ChatDetailsViewModel(
         }
         closeDialog()
         applicationScope.launchOnMain {
-            val group = groupRepository.getGroupById(chatId) ?: return@launchOnMain
+            val group = chatRepository.getChatById(chatId) ?: return@launchOnMain
             val changedName = name.takeIf { it != group.name }
             val changedDescription = description.takeIf { it != group.description }
             val changedMembersCanAdd = membersCanAdd.takeIf { it != group.membersCanAdd }
             if (changedName == null && changedDescription == null && changedMembersCanAdd == null) return@launchOnMain
 
-            groupRepository.changeGroupSettings(
-                groupId = chatId,
+            chatRepository.changeGroupSettings(
+                chatId = chatId,
                 name = changedName,
                 description = changedDescription,
                 membersCanAdd = changedMembersCanAdd,
@@ -403,19 +429,21 @@ class ChatDetailsViewModel(
         }
     }
 
-    private fun updateDescription(description: String) = runOnServer {
-        if (isGroup) {
-            groupRepository.changeGroupSettings(groupId = chatId, description = description)
-        } else {
-            userRepository.changeUserDetails(newStatus = null, newDescription = description, userId = chatId)
+    private fun updateDescription(description: String) {
+        val partnerId = partnerUserId
+        when {
+            isGroup -> runOnServer { chatRepository.changeGroupSettings(chatId = chatId, description = description) }
+            partnerId != null -> runOnServer {
+                userRepository.changeUserDetails(newStatus = null, newDescription = description, userId = partnerId)
+            }
         }
     }
 
-    private fun changeAdminStatus(member: GroupMember) = runOnServer {
-        groupRepository.changeGroupMembers(
-            action = if (member.admin) GroupMemberAction.REMOVE_ADMIN else GroupMemberAction.MAKE_ADMIN,
+    private fun changeAdminStatus(member: ChatMember) = runOnServer {
+        chatRepository.changeGroupMembers(
+            action = if (member.admin) ChatMemberAction.REMOVE_ADMIN else ChatMemberAction.MAKE_ADMIN,
             memberId = member.userId,
-            groupId = member.groupId
+            chatId = member.chatId
         )
     }
 
@@ -426,7 +454,7 @@ class ChatDetailsViewModel(
         closeDialog()
         applicationScope.launchOnMain {
             val allSent = selected.map { member ->
-                groupRepository.changeGroupMembers(action = GroupMemberAction.ADD_USER, memberId = member.id, groupId = chatId)
+                chatRepository.changeGroupMembers(action = ChatMemberAction.ADD_USER, memberId = member.id, chatId = chatId)
                     .reportErrorTo(errorChannel)
                     .isSuccess
             }.all { it }
@@ -434,17 +462,17 @@ class ChatDetailsViewModel(
         }
     }
 
-    private fun changeMember(action: GroupMemberAction, memberId: String) = runOnServer {
-        groupRepository.changeGroupMembers(action = action, memberId = memberId, groupId = chatId)
+    private fun changeMember(action: ChatMemberAction, memberId: String) = runOnServer {
+        chatRepository.changeGroupMembers(action = action, memberId = memberId, chatId = chatId)
     }
 
     /** Set, move or clear (null) the group's delete timer. Admins only - the server rejects anyone else. */
-    private fun setGroupExpiry(expiresAt: Long?) = runOnServer { groupRepository.changeGroupExpiry(chatId, expiresAt) }
+    private fun setGroupExpiry(expiresAt: Long?) = runOnServer { chatRepository.changeGroupExpiry(chatId, expiresAt) }
 
     private fun leaveGroup() {
         closeDialog()
         val ownId = _state.value.ownId ?: return
-        changeMember(GroupMemberAction.REMOVE_USER, ownId)
+        changeMember(ChatMemberAction.REMOVE_USER, ownId)
         goToChatList()
     }
 
@@ -452,14 +480,15 @@ class ChatDetailsViewModel(
     private fun deleteGroup() {
         closeDialog()
         applicationScope.launchOnMain {
-            if (groupRepository.deleteGroup(chatId).reportErrorTo(errorChannel).isSuccess) goToChatList()
+            if (chatRepository.deleteGroup(chatId).reportErrorTo(errorChannel).isSuccess) goToChatList()
         }
     }
 
     private fun removeFriend() {
         closeDialog()
+        val partnerId = partnerUserId ?: return
         applicationScope.launchOnMain {
-            if (userRepository.removeFriend(chatId).reportErrorTo(errorChannel).isSuccess) goToChatList()
+            if (userRepository.removeFriend(partnerId).reportErrorTo(errorChannel).isSuccess) goToChatList()
         }
     }
 
@@ -467,14 +496,14 @@ class ChatDetailsViewModel(
         closeDialog()
         val eventId = _state.value.connectedEvent?.id ?: return
         runOnServer {
-            eventRepository.detachEvent(eventId = eventId, groupId = chatId, deleteGroup = deleteGroup, deleteEvent = deleteEvent)
+            eventRepository.detachEvent(eventId = eventId, chatId = chatId, deleteGroup = deleteGroup, deleteEvent = deleteEvent)
         }
     }
 
     private fun updateGroupPicture(photo: GalleryPhotoResult) {
         applicationScope.launchOnMain {
             val picture = pictureManager.downscaleImage(photo.loadBytes())
-            val success = groupRepository.changeGroupProfilePic(groupId = chatId, newPic = picture)
+            val success = chatRepository.changeGroupProfilePic(chatId = chatId, newPic = picture)
                 .reportErrorTo(errorChannel).isSuccess
             if (success) {
                 // Coil's image cache keeps the old picture until the app restarts
@@ -490,7 +519,7 @@ class ChatDetailsViewModel(
             navigator.navigate(
                 Route.Schneaggmap(
                     focusArea = if (isGroup) preview.focus else emptyList(),
-                    focusUserId = chatId.takeUnless { isGroup },
+                    focusUserId = partnerUserId.takeUnless { isGroup },
                     openRequestId = Clock.System.now().toEpochMilliseconds(),
                 )
             )
@@ -529,7 +558,7 @@ class ChatDetailsViewModel(
     private fun sendWake(reason: String) {
         val chatName = _state.value.chat.name
         applicationScope.launchOnMain {
-            val response = when (val result = userRepository.sendWake(targetId = chatId, isGroup = isGroup, reason = reason)) {
+            val response = when (val result = userRepository.sendWake(chatId = chatId, reason = reason)) {
                 is DataResult.Success -> result.data
                 is DataResult.Error -> {
                     // The server rejects waking a non-friend outright (403) instead of reporting an outcome

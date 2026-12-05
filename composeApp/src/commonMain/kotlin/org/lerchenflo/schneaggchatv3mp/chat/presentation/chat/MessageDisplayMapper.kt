@@ -3,7 +3,8 @@ package org.lerchenflo.schneaggchatv3mp.chat.presentation.chat
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
-import org.lerchenflo.schneaggchatv3mp.chat.domain.GroupMember
+import org.lerchenflo.schneaggchatv3mp.chat.domain.ChatMember
+import org.lerchenflo.schneaggchatv3mp.chat.domain.ChatType
 import org.lerchenflo.schneaggchatv3mp.chat.domain.Message
 import org.lerchenflo.schneaggchatv3mp.chat.domain.MessageDisplayItem
 import org.lerchenflo.schneaggchatv3mp.chat.domain.MessageMinimal
@@ -20,7 +21,7 @@ import kotlin.time.Instant
 private const val TIME_TO_MINIMIZE = 30_000L //Time between messages to remove name and space between messages (in ms)
 
 /**
- * Turns the raw message/user/group-member lists into the list the chat's LazyColumn renders.
+ * Turns the raw message/user/chat-member lists into the list the chat's LazyColumn renders.
  *
  * Never mutates Message or MessageReader - both are safe to treat as immutable as long as
  * nothing on this path writes to them. That, together with @Immutable on MessageDisplayItem, is
@@ -39,22 +40,26 @@ class MessageDisplayMapper {
         messages: List<Message>,
         olderReplyTargets: Map<String, Message>,
         users: Map<String, UserIdentity>,
-        groupMembers: List<GroupMember>,
+        chatType: ChatType,
+        /** The chat's members, for their colors (GROUP chats). */
+        members: List<ChatMember>,
         newMessagesBoundaryId: String?,
         ownId: String,
         /** Shown text of a resolved name (see `userIdentityNameText`). */
         nameText: (UserIdentityName?) -> String,
     ): List<MessageDisplayItem> {
-        val groupMap = groupMembers.associateBy { it.userId }
+        val memberMap = members.associateBy { it.userId }
         val messagesById = messages.associateBy { it.id }
+        val inGroupChat = chatType == ChatType.GROUP
 
-        fun resolveName(userId: String) = nameText(users[userId]?.name)
+        fun resolveName(userId: String?) = nameText(userId?.let { users[it]?.name })
 
         fun picturePathFor(userId: String) = users[userId]?.profilePictureUrl.orEmpty()
 
-        fun senderInfoFor(userId: String) = SenderInfo(
+        fun senderInfoFor(userId: String?) = SenderInfo(
             name = resolveName(userId),
-            color = groupMap[userId]?.color ?: 0
+            color = userId?.let { memberMap[it]?.color } ?: 0,
+            inGroupChat = inGroupChat,
         )
 
         // Find the LATEST message each user has read, so their avatar is placed only there
@@ -79,9 +84,8 @@ class MessageDisplayMapper {
                 messages[index + 1].sendDate.toLongOrNull()?.toLocalDate()
             } else null
 
-            // System messages are server-authored event lines, not chat bubbles - senderId is
-            // often a group id (see SystemEventMessage KDoc), so none of the sender/color/reader/
-            // reaction resolution below is meaningful. Emit a standalone display item instead and
+            // System messages are server-authored event lines, not chat bubbles - they have no
+            // sender, so none of the sender/color/reader/reaction resolution below is meaningful. Emit a standalone display item instead and
             // skip straight to the shared new-messages/date-divider bookkeeping.
             if (message.msgType == MessageType.SYSTEM) {
                 val event = message.systemEvent
@@ -187,7 +191,7 @@ class MessageDisplayMapper {
                     resolvedReactions = resolvedReactions,
                     replyMessage = replyMessage,
                     replySender = replyMessage?.let { senderInfoFor(it.senderId) },
-                    isAboutMe = message.isAboutUser(ownId, replyMessage),
+                    isAboutMe = message.isAboutUser(ownId, replyMessage, chatType),
                 )
             )
 

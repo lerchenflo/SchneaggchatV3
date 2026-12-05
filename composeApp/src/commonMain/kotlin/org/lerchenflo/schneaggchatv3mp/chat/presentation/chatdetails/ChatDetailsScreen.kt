@@ -50,9 +50,8 @@ import schneaggchatv3mp.composeapp.generated.resources.shared_content_title
 @Composable
 fun ChatDetailsScreenRoot(
     chatId: String,
-    isGroup: Boolean,
 ) {
-    val viewModel = koinViewModel<ChatDetailsViewModel> { parametersOf(chatId, isGroup) }
+    val viewModel = koinViewModel<ChatDetailsViewModel> { parametersOf(chatId) }
     val state by viewModel.state.collectAsStateWithLifecycle()
 
     ChatDetailsScreen(
@@ -240,7 +239,7 @@ private fun CommonGroupsSection(
     )
     CommonGroupsView(
         groups = commonGroups,
-        onOpenGroup = { onAction(ChatDetailsAction.OnOpenChat(chatId = it, isGroup = true)) }
+        onOpenGroup = { onAction(ChatDetailsAction.OnOpenChat(chatId = it)) }
     )
     HorizontalDivider()
 }

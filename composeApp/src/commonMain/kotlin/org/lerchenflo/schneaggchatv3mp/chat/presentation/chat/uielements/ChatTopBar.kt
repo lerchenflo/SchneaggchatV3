@@ -16,6 +16,7 @@ import io.github.lerchenflo.taptarget.tapTarget
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 import org.lerchenflo.schneaggchatv3mp.chat.domain.ChatListItem
+import org.lerchenflo.schneaggchatv3mp.chat.domain.ChatType
 import org.lerchenflo.schneaggchatv3mp.sharedUi.buttons.UserButton
 import org.lerchenflo.schneaggchatv3mp.sharedUi.core.BackButton
 import org.lerchenflo.schneaggchatv3mp.utilities.device.ShareUtils
@@ -52,7 +53,7 @@ fun ChatTopBar(
         chatPartner?.let { partner ->
             val lastSeen = partner.lastSeen
             val presenceText = when {
-                partner.isGroup -> ""
+                partner.type == ChatType.GROUP -> ""
                 partner.isOnline -> stringResource(Res.string.schneaggmap_user_online)
                 lastSeen != null -> stringResource(Res.string.chat_last_seen_status, millisToTimeDateOrYesterday(lastSeen))
                 else -> ""
@@ -68,7 +69,7 @@ fun ChatTopBar(
                     .tapTarget("chat_partner")
             )
 
-            if (!partner.isGroup && !partner.phoneNumber.isNullOrBlank()) {
+            if (partner.type == ChatType.DIRECT && !partner.phoneNumber.isNullOrBlank()) {
                 // Only show the call button if the friend shared their phone number
                 val shareUtils = koinInject<ShareUtils>()
                 val phoneNumber = partner.phoneNumber

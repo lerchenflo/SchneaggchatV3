@@ -26,7 +26,9 @@ import org.lerchenflo.schneaggchatv3mp.app.domain.onSuccess
 import org.lerchenflo.schneaggchatv3mp.app.domain.reportErrorTo
 import org.lerchenflo.schneaggchatv3mp.app.navigation.Navigator
 import org.lerchenflo.schneaggchatv3mp.app.navigation.Route
-import org.lerchenflo.schneaggchatv3mp.app.navigation.Route.Chat
+import org.lerchenflo.schneaggchatv3mp.app.navigation.directChatRoute
+import org.lerchenflo.schneaggchatv3mp.chat.domain.ChatRepository
+import org.lerchenflo.schneaggchatv3mp.chat.domain.ChatType
 import org.lerchenflo.schneaggchatv3mp.chat.domain.SnailTrailPoint
 import org.lerchenflo.schneaggchatv3mp.chat.domain.UserIdentityRepository
 import org.lerchenflo.schneaggchatv3mp.chat.domain.UserRepository
@@ -61,6 +63,7 @@ class SchneaggmapViewModel(
     private val settingsRepository: SettingsRepository,
     private val locationService: LocationService,
     private val userRepository: UserRepository,
+    private val chatRepository: ChatRepository,
     private val userIdentityRepository: UserIdentityRepository,
     private val mapLayersSource: MapLayersSource,
 
@@ -340,7 +343,7 @@ class SchneaggmapViewModel(
 
             is SchneaggmapAction.OnOpenChatClick -> {
                 viewModelScope.launch {
-                    navigator.navigate(Chat(chatId = action.user.id, isGroup = false))
+                    navigator.navigate(chatRepository.directChatRoute(action.user.id, action.user.displayName))
                 }
 
                 _state.update { it.copy(selectedUser = null) }
@@ -486,8 +489,13 @@ class SchneaggmapViewModel(
             combine(
                 settingsRepository.getSortMapUsersByPinnedFlow(),
                 settingsRepository.getPinnedChatsFlow(),
-            ) { sortByPinned, pinnedChats ->
-                if (sortByPinned) pinnedChats.filterNot { it.group }.map { it.chatId }.toSet() else emptySet()
+                chatRepository.getAllChatsFlow(),
+            ) { sortByPinned, pinnedChats, chats ->
+                if (!sortByPinned) return@combine emptySet()
+                // Pins are chat ids: a pinned DIRECT chat pins its partner on the map
+                val pinnedChatIds = pinnedChats.mapTo(HashSet()) { it.chatId }
+                chats.filter { it.type == ChatType.DIRECT && it.id in pinnedChatIds }
+                    .mapNotNullTo(HashSet()) { it.partnerUserId }
             }.collectLatest { pinnedFriendIds ->
                 _state.update { it.copy(pinnedFriendIds = pinnedFriendIds) }
             }

@@ -95,11 +95,10 @@ import schneaggchatv3mp.composeapp.generated.resources.shared_polls_subpoll_coun
 @Composable
 fun SharedContentScreenRoot(
     chatId: String,
-    isGroup: Boolean,
     initialTab: SharedContentTab,
 ) {
     val viewModel = koinViewModel<SharedContentViewModel> {
-        parametersOf(chatId, isGroup, initialTab)
+        parametersOf(chatId, initialTab)
     }
     val state by viewModel.state.collectAsStateWithLifecycle()
 

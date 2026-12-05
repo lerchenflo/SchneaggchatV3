@@ -25,7 +25,8 @@ import org.lerchenflo.schneaggchatv3mp.app.domain.onSuccess
 import org.lerchenflo.schneaggchatv3mp.app.domain.reportErrorTo
 import org.lerchenflo.schneaggchatv3mp.app.navigation.Navigator
 import org.lerchenflo.schneaggchatv3mp.app.navigation.Route
-import org.lerchenflo.schneaggchatv3mp.chat.domain.GroupRepository
+import org.lerchenflo.schneaggchatv3mp.chat.domain.ChatRepository
+import org.lerchenflo.schneaggchatv3mp.chat.domain.MembershipState
 import org.lerchenflo.schneaggchatv3mp.chat.domain.UserIdentityRepository
 import org.lerchenflo.schneaggchatv3mp.events.domain.EventParticipationStatus
 import org.lerchenflo.schneaggchatv3mp.events.domain.EventRepository
@@ -41,7 +42,7 @@ class EventDetailViewModel(
     private val eventId: String,
     private val eventRepository: EventRepository,
     userIdentityRepository: UserIdentityRepository,
-    groupRepository: GroupRepository,
+    chatRepository: ChatRepository,
     settingsRepository: SettingsRepository,
     private val dataSyncCoordinator: DataSyncCoordinator,
     private val shareUtils: ShareUtils,
@@ -76,9 +77,9 @@ class EventDetailViewModel(
         _state,
         eventFlow,
         shownUsersFlow,
-        groupRepository.getAllGroupsFlow(),
+        chatRepository.getAllChatsFlow(),
         settingsRepository.getMapStyleUrlFlow(),
-    ) { current, event, users, groups, mapStyleUrl ->
+    ) { current, event, users, chats, mapStyleUrl ->
         current.copy(
             event = event,
             isLoading = false,
@@ -86,7 +87,8 @@ class EventDetailViewModel(
             usersById = users,
             // Group membership - not the participation status - decides Open chat: a user can
             // accept a group event without joining its chat, and a legacy member has no entry.
-            isJoined = event?.groupId != null && groups.firstOrNull { it.id == event.groupId }
+            isJoined = event?.chatId != null && chats.firstOrNull { it.id == event.chatId }
+                ?.takeIf { it.membershipState == MembershipState.ACTIVE }
                 ?.members?.any { it.userId == current.ownUserId } == true,
         )
     }.stateIn(
@@ -154,12 +156,12 @@ class EventDetailViewModel(
                     try {
                         eventRepository.joinEvent(event.id)
                             .reportErrorTo(errorChannel)
-                            .onSuccess { groupId ->
+                            .onSuccess { chatId ->
                                 // UNDISPATCHED: started before the navigation can clear this ViewModel
                                 viewModelScope.launch(start = CoroutineStart.UNDISPATCHED) {
                                     dataSyncCoordinator.dataSync("Started after joining event to get messages")
                                 }
-                                navigator.navigate(Route.Chat(chatId = groupId, isGroup = true))
+                                navigator.navigate(Route.Chat(chatId = chatId))
                             }
                     } finally {
                         _state.update { it.copy(isJoining = false) }
@@ -168,8 +170,8 @@ class EventDetailViewModel(
             }
 
             EventDetailAction.OnOpenChatClick -> {
-                val groupId = event?.groupId ?: return
-                viewModelScope.launch { navigator.navigate(Route.Chat(chatId = groupId, isGroup = true)) }
+                val chatId = event?.chatId ?: return
+                viewModelScope.launch { navigator.navigate(Route.Chat(chatId = chatId)) }
             }
 
             // The screen stays open, so the user sees themselves appear in the going list

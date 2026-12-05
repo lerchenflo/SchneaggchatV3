@@ -15,7 +15,7 @@ import org.lerchenflo.schneaggchatv3mp.app.domain.reportErrorTo
 import org.lerchenflo.schneaggchatv3mp.app.domain.sendError
 import org.lerchenflo.schneaggchatv3mp.app.navigation.Navigator
 import org.lerchenflo.schneaggchatv3mp.app.navigation.Route
-import org.lerchenflo.schneaggchatv3mp.chat.domain.GroupRepository
+import org.lerchenflo.schneaggchatv3mp.chat.domain.ChatRepository
 import org.lerchenflo.schneaggchatv3mp.chat.domain.UserIdentityRepository
 import org.lerchenflo.schneaggchatv3mp.groupextensions.domain.ExtensionItemData.SplitExpense
 import org.lerchenflo.schneaggchatv3mp.groupextensions.domain.ExtensionSettings
@@ -65,7 +65,7 @@ private const val MAX_EMOJI_LENGTH = 10
 class SplitExpenseEditorViewModel(
     private val errorChannel: ErrorChannel,
     private val groupExtensionRepository: GroupExtensionRepository,
-    private val groupRepository: GroupRepository,
+    private val chatRepository: ChatRepository,
     private val userIdentityRepository: UserIdentityRepository,
     private val navigator: Navigator,
 
@@ -104,7 +104,7 @@ class SplitExpenseEditorViewModel(
         existingExpense = existing
         currency = (extension.settings as? ExtensionSettings.Split)?.currency ?: DEFAULT_SPLIT_CURRENCY
 
-        val groupMembers = groupRepository.getGroupMembers(extension.ownerId)
+        val groupMembers = chatRepository.getChatMembers(extension.ownerId)
         val currentMemberIds = groupMembers.map { it.userId }.toSet()
         val transfer = route.transfer
         val referencedIds = existing?.let { listOf(it.paidBy) + it.participants }

@@ -15,7 +15,7 @@ import org.lerchenflo.schneaggchatv3mp.app.domain.ErrorChannel
 import org.lerchenflo.schneaggchatv3mp.app.domain.isSuccess
 import org.lerchenflo.schneaggchatv3mp.app.domain.reportErrorTo
 import org.lerchenflo.schneaggchatv3mp.app.navigation.Navigator
-import org.lerchenflo.schneaggchatv3mp.chat.domain.GroupRepository
+import org.lerchenflo.schneaggchatv3mp.chat.domain.ChatRepository
 import org.lerchenflo.schneaggchatv3mp.groupextensions.domain.GroupExtensionRepository
 import org.lerchenflo.schneaggchatv3mp.sharedUi.popups.ErrorMessage
 
@@ -27,7 +27,7 @@ import org.lerchenflo.schneaggchatv3mp.sharedUi.popups.ErrorMessage
 class GroupExtensionViewModel(
     private val errorChannel: ErrorChannel,
     private val groupExtensionRepository: GroupExtensionRepository,
-    private val groupRepository: GroupRepository,
+    private val chatRepository: ChatRepository,
     private val navigator: Navigator,
 
     private val extensionId: String,
@@ -41,7 +41,7 @@ class GroupExtensionViewModel(
             groupExtensionRepository.getExtensionFlow(extensionId)
                 .flatMapLatest { extension ->
                     if (extension == null) return@flatMapLatest flowOf(null to false)
-                    groupRepository.getGroupByIdFlow(extension.ownerId).map { group ->
+                    chatRepository.getChatByIdFlow(extension.ownerId).map { group ->
                         val ownId = SessionCache.requireLoggedIn()?.userId
                         val canDelete = ownId != null && (
                             extension.createdBy == ownId ||

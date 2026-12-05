@@ -428,7 +428,7 @@ private fun EventDetailActionBar(
     onAction: (EventDetailAction) -> Unit,
 ) {
     val isGoing = state.ownStatus == EventParticipationStatus.ACCEPTED
-    val groupId = event.groupId
+    val groupId = event.chatId
     // The server refuses the join of a full event, so the button says so instead
     val isFull = event.isFullFor(state.ownUserId)
     // A member of the event group is going by definition - the way out is leaving that group.

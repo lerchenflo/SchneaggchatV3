@@ -21,8 +21,8 @@ import org.lerchenflo.schneaggchatv3mp.app.domain.reportErrorTo
 import org.lerchenflo.schneaggchatv3mp.app.launchOnMain
 import org.lerchenflo.schneaggchatv3mp.app.navigation.Navigator
 import org.lerchenflo.schneaggchatv3mp.app.navigation.Route
-import org.lerchenflo.schneaggchatv3mp.chat.domain.GroupMember
-import org.lerchenflo.schneaggchatv3mp.chat.domain.GroupRepository
+import org.lerchenflo.schneaggchatv3mp.chat.domain.ChatMember
+import org.lerchenflo.schneaggchatv3mp.chat.domain.ChatRepository
 import org.lerchenflo.schneaggchatv3mp.chat.domain.UserIdentity
 import org.lerchenflo.schneaggchatv3mp.chat.domain.UserIdentityRepository
 import org.lerchenflo.schneaggchatv3mp.groupextensions.domain.ExtensionItemData
@@ -82,7 +82,7 @@ private const val NEW_POINT_KEY = "new-route-point"
 class RouteViewModel(
     private val errorChannel: ErrorChannel,
     private val groupExtensionRepository: GroupExtensionRepository,
-    private val groupRepository: GroupRepository,
+    private val chatRepository: ChatRepository,
     private val userIdentityRepository: UserIdentityRepository,
     private val mapRepository: MapRepository,
     private val settingsRepository: SettingsRepository,
@@ -125,7 +125,7 @@ class RouteViewModel(
     private data class RouteSource(
         val extension: GroupExtension,
         val route: PlannedRoute,
-        val members: List<GroupMember>,
+        val members: List<ChatMember>,
         val users: Map<String, UserIdentity>,
         val mapEntries: List<MapEntry>,
     )
@@ -151,7 +151,7 @@ class RouteViewModel(
                     if (extension == null) return@flatMapLatest flowOf(null)
                     val route = plannedRouteOf(extension.items)
                     combine(
-                        groupRepository.getGroupByIdFlow(extension.ownerId),
+                        chatRepository.getChatByIdFlow(extension.ownerId),
                         userIdentityRepository.observeUsers(route.allPoints.map { it.createdBy }.toSet()),
                         mapRepository.getAllMapEntriesFlow(),
                     ) { group, users, entries ->

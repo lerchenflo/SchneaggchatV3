@@ -15,6 +15,7 @@ import org.lerchenflo.schneaggchatv3mp.app.domain.reportErrorTo
 import org.lerchenflo.schneaggchatv3mp.app.launchOnMain
 import org.lerchenflo.schneaggchatv3mp.app.navigation.Navigator
 import org.lerchenflo.schneaggchatv3mp.app.navigation.Route
+import org.lerchenflo.schneaggchatv3mp.chat.domain.ChatRepository
 import org.lerchenflo.schneaggchatv3mp.chat.domain.FriendRequestState
 import org.lerchenflo.schneaggchatv3mp.chat.domain.FriendshipStatus
 import org.lerchenflo.schneaggchatv3mp.chat.domain.UserIdentityName
@@ -42,6 +43,7 @@ import org.lerchenflo.schneaggchatv3mp.tags.domain.profileTagsFlow
 class UserPopupViewModel(
     private val route: Route.UserPopup,
     private val userRepository: UserRepository,
+    private val chatRepository: ChatRepository,
     private val userIdentityRepository: UserIdentityRepository,
     private val tagRepository: TagRepository,
     private val navigator: Navigator,
@@ -77,8 +79,8 @@ class UserPopupViewModel(
     fun onAction(action: UserPopupAction) {
         when (action) {
             UserPopupAction.OnSendRequestClick -> sendRequest()
-            UserPopupAction.OnMessageClick -> openInsteadOfPopup(Route.Chat(chatId = route.userId, isGroup = false))
-            UserPopupAction.OnInfoClick -> openInsteadOfPopup(Route.ChatDetails(chatId = route.userId, isGroup = false))
+            UserPopupAction.OnMessageClick -> openDirectChatInsteadOfPopup { chatId -> Route.Chat(chatId = chatId) }
+            UserPopupAction.OnInfoClick -> openDirectChatInsteadOfPopup { chatId -> Route.ChatDetails(chatId = chatId) }
             UserPopupAction.OnCallClick -> state.value.phoneNumber?.let { shareUtils.openPhoneDialer(it) }
             UserPopupAction.OnDismissClick -> viewModelScope.launch { navigator.navigateBack() }
             UserPopupAction.OnShowAllTagsClick -> _state.update { it.copy(showAllTags = true) }
@@ -138,11 +140,15 @@ class UserPopupViewModel(
             .launchIn(viewModelScope)
     }
 
-    /** Replaces the popup with [destination], so back goes to where the popup was opened. */
-    private fun openInsteadOfPopup(destination: Route) {
+    /**
+     * Replaces the popup with a screen of the DIRECT chat with this user, so back goes to where
+     * the popup was opened. Nothing happens while the friend's chat is not synced yet.
+     */
+    private fun openDirectChatInsteadOfPopup(destination: (chatId: String) -> Route) {
         viewModelScope.launch {
+            val chatId = chatRepository.getDirectChatIdForUser(route.userId) ?: return@launch
             navigator.navigate(
-                destination,
+                destination(chatId),
                 Navigator.NavigationOptions(removeAllScreensByClass = listOf(Route.UserPopup::class))
             )
         }

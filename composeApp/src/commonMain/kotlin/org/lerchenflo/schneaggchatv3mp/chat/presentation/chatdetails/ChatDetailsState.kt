@@ -3,8 +3,9 @@ package org.lerchenflo.schneaggchatv3mp.chat.presentation.chatdetails
 import androidx.compose.ui.text.input.TextFieldValue
 import io.github.ismoy.imagepickerkmp.picker.GalleryPhotoResult
 import org.lerchenflo.schneaggchatv3mp.chat.domain.ChatListItem
-import org.lerchenflo.schneaggchatv3mp.chat.domain.Group
-import org.lerchenflo.schneaggchatv3mp.chat.domain.GroupMember
+import org.lerchenflo.schneaggchatv3mp.chat.domain.Chat
+import org.lerchenflo.schneaggchatv3mp.chat.domain.ChatMember
+import org.lerchenflo.schneaggchatv3mp.chat.domain.ChatType
 import org.lerchenflo.schneaggchatv3mp.chat.domain.User
 import org.lerchenflo.schneaggchatv3mp.chat.domain.UserIdentity
 import org.lerchenflo.schneaggchatv3mp.chat.domain.canAddMembers
@@ -17,7 +18,7 @@ import org.lerchenflo.schneaggchatv3mp.utilities.ui.UiText
 import org.lerchenflo.schneaggchatv3mp.tags.domain.ProfileTags
 
 data class GroupMemberWithUser(
-    val groupMember: GroupMember,
+    val groupMember: ChatMember,
     // Null when the member is not in the users table (not a friend or request)
     val user: User?,
     val identity: UserIdentity,
@@ -39,7 +40,7 @@ sealed interface ChatDetailsChat {
 
     data class UserDetails(
         val user: User,
-        val commonGroups: List<Group> = emptyList()
+        val commonGroups: List<Chat> = emptyList()
     ) : ChatDetailsChat {
         override val name: String get() = user.name
         override val profilePictureUrl: String get() = user.profilePictureUrl
@@ -48,7 +49,7 @@ sealed interface ChatDetailsChat {
     }
 
     data class GroupDetails(
-        val group: Group,
+        val group: Chat,
         val members: List<GroupMemberWithUser> = emptyList()
     ) : ChatDetailsChat {
         override val name: String get() = group.name
@@ -77,6 +78,7 @@ sealed interface ChatDetailsDialog {
 }
 
 data class ChatDetailsState(
+    /** From the stored chat's type; false until it is read. */
     val isGroup: Boolean = false,
     /** Null until the session is known (autologin may still run when the screen opens). */
     val ownId: String? = null,
@@ -119,7 +121,7 @@ data class ChatDetailsState(
     /** True for a picked friend, or a group whose member friends are all picked. */
     fun isNewMemberSelected(item: ChatListItem): Boolean {
         val selectedIds = selectedNewMembers.map { it.id }.toSet()
-        if (!item.isGroup) return item.id in selectedIds
+        if (item.type != ChatType.GROUP) return item.id in selectedIds
         val memberIds = newMemberIdsByGroup[item.id].orEmpty()
         return memberIds.isNotEmpty() && memberIds.all { it in selectedIds }
     }
@@ -151,8 +153,8 @@ sealed interface ChatDetailsAction {
     data object OnConnectedEventClick : ChatDetailsAction
     data class OnExtensionAction(val action: ExtensionListAction) : ChatDetailsAction
     data class OnSharedContentClick(val tab: SharedContentTab) : ChatDetailsAction
-    data class OnOpenChat(val chatId: String, val isGroup: Boolean) : ChatDetailsAction
-    data class OnChangeAdminStatus(val member: GroupMember) : ChatDetailsAction
+    data class OnOpenChat(val chatId: String) : ChatDetailsAction
+    data class OnChangeAdminStatus(val member: ChatMember) : ChatDetailsAction
     data class OnRemoveMember(val memberId: String) : ChatDetailsAction
     data class OnOpenUserPopup(val userId: String, val name: String) : ChatDetailsAction
 

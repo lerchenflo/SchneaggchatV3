@@ -243,13 +243,13 @@ class ChatSelectorViewModel(
             //Chat opened, clear searchterm
             _searchTerm.value = ""
 
-            navigator.navigate(Route.Chat(chatId = selectedChat.id, isGroup = selectedChat.isGroup))
+            navigator.navigate(Route.Chat(chatId = selectedChat.id))
         }
     }
 
     fun onOpenChatDetails(selectedChat: ChatListItem) {
         viewModelScope.launch {
-            navigator.navigate(Route.ChatDetails(chatId = selectedChat.id, isGroup = selectedChat.isGroup))
+            navigator.navigate(Route.ChatDetails(chatId = selectedChat.id))
         }
     }
 
@@ -270,7 +270,7 @@ class ChatSelectorViewModel(
             _searchTerm.value = ""
 
             navigator.navigate(
-                Route.Chat(chatId = selectedChat.id, isGroup = selectedChat.isGroup),
+                Route.Chat(chatId = selectedChat.id),
                 navigationOptions = Navigator.NavigationOptions(exitPreviousScreen = true)
             )
         }
@@ -393,7 +393,7 @@ class ChatSelectorViewModel(
 
     fun pinUnpinChat(chat: ChatListItem) {
         viewModelScope.launch {
-            chatListRepository.setPinnedChat(chat.id, group = chat.isGroup, pinned = chat.pinned <= 0L)
+            chatListRepository.setPinnedChat(chat.id, pinned = chat.pinned <= 0L)
         }
     }
 
@@ -538,7 +538,6 @@ class ChatSelectorViewModel(
             navigator.navigate(
                 Route.Chat(
                     chatId = result.chatId,
-                    isGroup = result.isGroup,
                     highlightMessageId = result.messageId
                 )
             )

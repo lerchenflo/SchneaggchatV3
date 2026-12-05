@@ -54,7 +54,8 @@ import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toInstant
 import kotlinx.datetime.toLocalDateTime
 import org.jetbrains.compose.resources.stringResource
-import org.lerchenflo.schneaggchatv3mp.chat.domain.Group
+import org.lerchenflo.schneaggchatv3mp.chat.domain.Chat
+import org.lerchenflo.schneaggchatv3mp.chat.domain.ChatType
 import org.lerchenflo.schneaggchatv3mp.chat.domain.User
 import org.lerchenflo.schneaggchatv3mp.chat.domain.UserIdentity
 import org.lerchenflo.schneaggchatv3mp.chat.domain.toChatListItem
@@ -129,7 +130,7 @@ fun EventEditPopup(
     onDismiss: () -> Unit,
     friendsById: Map<String, User> = emptyMap(), // invitable users
     usersById: Map<String, UserIdentity> = emptyMap(),   // avatar/name lookup, includes the own user
-    groups: List<Group> = emptyList(),
+    groups: List<Chat> = emptyList(),
     eventGroupIds: Set<String> = emptySet(), // groups connected to an event, marked in the invite list
     onPickLocation: (Event) -> Unit = {},
     onDelete: (deleteGroup: Boolean, deleteEvent: Boolean) -> Unit = { _, _ -> },
@@ -171,7 +172,7 @@ fun EventEditPopup(
     // that group isn't stored here yet).
     var membersCanAdd by remember(draftKey) {
         mutableStateOf(
-            groups.firstOrNull { it.id == event.groupId }?.membersCanAdd ?: event.visibility.defaultMembersCanAdd()
+            groups.firstOrNull { it.id == event.chatId }?.membersCanAdd ?: event.visibility.defaultMembersCanAdd()
         )
     }
 
@@ -548,7 +549,7 @@ fun EventEditPopup(
 
                 // Group auto-delete delay (how long after start/end the connected group chat gets deleted)
                 // - meaningless without a group, so hidden unless one exists or is about to be created.
-                if (createGroup || currentEvent.groupId != null) {
+                if (createGroup || currentEvent.chatId != null) {
                     Text(
                         text = stringResource(Res.string.event_group_delete_label),
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -820,7 +821,7 @@ fun EventEditPopup(
 
     if (showDeleteWarning) {
         EventDeleteDialog(
-            hasGroup = currentEvent.groupId != null,
+            hasGroup = currentEvent.chatId != null,
             onDismiss = { showDeleteWarning = false },
             onConfirm = { deleteGroup, deleteEvent -> onDelete(deleteGroup, deleteEvent) }
         )
@@ -915,7 +916,7 @@ fun EventEditPopup(
                         searchTerm = inviteSearchTerm,
                         onSearchTermChange = { inviteSearchTerm = it },
                         onUserSelected = { user ->
-                            if (user.isGroup) {
+                            if (user.type == ChatType.GROUP) {
                                 val memberIds = groupMemberIds(user.id)
                                 val friendIds = friendsById.keys.filter { it in memberIds }
                                 currentEvent = currentEvent.copy(
@@ -928,7 +929,7 @@ fun EventEditPopup(
                             }
                         },
                         onUserDeselected = { user ->
-                            if (user.isGroup) {
+                            if (user.type == ChatType.GROUP) {
                                 val memberIds = groupMemberIds(user.id)
                                 currentEvent = currentEvent.copy(
                                     invitedUsers = currentEvent.invitedUsers.filterNot { it in memberIds }
@@ -940,7 +941,7 @@ fun EventEditPopup(
                             }
                         },
                         isSelected = { user ->
-                            if (user.isGroup) {
+                            if (user.type == ChatType.GROUP) {
                                 val memberIds = groupMemberIds(user.id)
                                 val relevantIds = friendsById.keys.filter { it in memberIds }
                                 relevantIds.isNotEmpty() && relevantIds.all { it in currentEvent.invitedUsers }
@@ -982,7 +983,7 @@ private fun EventEditPopupPreview() {
                 categoryId = EventCategories.DEFAULT_ID,
                 title = "Lets go shopping",
                 description = "bla bla bla",
-                groupId = null,
+                chatId = null,
                 location = null,
                 startDate = Clock.System.now().toEpochMilliseconds(),
                 closeDate = null,

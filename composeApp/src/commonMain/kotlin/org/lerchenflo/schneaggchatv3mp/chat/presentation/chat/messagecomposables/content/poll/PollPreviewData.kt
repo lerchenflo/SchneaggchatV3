@@ -192,7 +192,7 @@ internal object PollPreviewData {
         msgType = MessageType.POLL,
         poll = poll,
         senderId = CREATOR_ID,
-        receiverId = OWN_ID,
+        chatId = "preview_chat",
         sendDate = "1704067200000",
         myMessage = false,
         readByMe = true,
