@@ -40,6 +40,8 @@ fun ChatMessageItem(
     onReplyPreviewClick: () -> Unit,
     onAction: (MessageAction) -> Unit,
     modifier: Modifier = Modifier,
+    /** A group the own user left: no reply, reaction, vote, edit or delete. */
+    readOnly: Boolean = false,
 ) {
     val message = item.message
 
@@ -65,7 +67,7 @@ fun ChatMessageItem(
                 showMessageOptionPopup = true
             },
             onAction = onAction,
-            doubleTapReaction = quickReactions.firstOrNull(),
+            doubleTapReaction = quickReactions.firstOrNull().takeUnless { readOnly },
             playbackProgress = playbackProgress,
             voters = item.resolvedVoters,
             ownId = ownId
@@ -103,6 +105,7 @@ fun ChatMessageItem(
                 onAction(MessageAction.ToggleReaction(message.id ?: "", reaction))
                 showMessageOptionPopup = false
             },
+            readOnly = readOnly,
             modifier = Modifier.align(
                 if (message.myMessage) Alignment.TopEnd else Alignment.TopStart
             )

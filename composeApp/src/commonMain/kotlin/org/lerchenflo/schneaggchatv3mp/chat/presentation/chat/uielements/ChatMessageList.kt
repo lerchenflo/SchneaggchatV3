@@ -72,6 +72,8 @@ fun ChatMessageList(
     onLoadOlderMessages: () -> Unit,
     onLoadMessagesUntil: (messageId: String) -> Unit,
     modifier: Modifier = Modifier,
+    /** A group the own user left: the messages can't be answered, reacted to or changed. */
+    readOnly: Boolean = false,
 ) {
     val listState = rememberLazyListState()
     var initialScrollDone by remember { mutableStateOf(false) }
@@ -233,6 +235,7 @@ fun ChatMessageList(
                             useMarkdown = useMarkdown,
                             quickReactions = quickReactions,
                             playbackProgress = playbackProgress,
+                            readOnly = readOnly,
                             onReplyPreviewClick = {
                                 val answerId = message.answerId
                                 if (answerId != null) {

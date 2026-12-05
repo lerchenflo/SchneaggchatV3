@@ -496,6 +496,8 @@ class ChatViewModel(
     private fun onMessageAction(action: MessageAction) {
 
         val ownId = SessionCache.requireLoggedIn()?.userId ?: return
+        // A left group is read-only (plan 2c.2): the UI hides these, this also catches swipe and poll taps
+        if (state.value.chatPartner?.left == true && action.changesChat()) return
 
         when (action) {
             is MessageAction.VotePoll -> {
@@ -857,6 +859,14 @@ class ChatViewModel(
             .mapNotNull { userRepository.getUserById(it.userId) }
             .flatMapTo(mutableSetOf()) { user -> user.tags.map { it.tagId } }
         return ids.toSet() - ownId + memberTagIds
+    }
+
+    /** Actions that change the chat (answer, react, vote, edit, delete); none in a left group. */
+    private fun MessageAction.changesChat(): Boolean = when (this) {
+        is MessageAction.VotePoll, is MessageAction.AddCustomPollOption, is MessageAction.DeletePollOption,
+        is MessageAction.StartEditPoll, is MessageAction.DeleteMessage, is MessageAction.StartEditMessage,
+        is MessageAction.ReplyToMessage, is MessageAction.ToggleReaction -> true
+        else -> false
     }
 
     /** The top bar row: the group with its event mark, or the partner with their online state. */

@@ -80,6 +80,8 @@ fun MessageOptionPopup(
     onEdit: () -> Unit,
     onDetails: () -> Unit,
     onReact: (String) -> Unit,
+    /** A group the own user left: only copy and details, nothing that changes the chat. */
+    readOnly: Boolean = false,
     modifier: Modifier = Modifier
 ) {
     Box(
@@ -92,69 +94,70 @@ fun MessageOptionPopup(
             modifier = modifier
         ) {
 
-            //reply
-            DropdownMenuItem(
-                text = { Text(stringResource(Res.string.reply)) },
-                onClick = {
-                    onReply()
-                    onDismissRequest()
-                },
-                leadingIcon = {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Filled.Reply,
-                        contentDescription = null
-                    )
-                }
-            )
+            // A group the own user left is read-only: no reply or reaction
+            if (!readOnly) {
+                //reply
+                DropdownMenuItem(
+                    text = { Text(stringResource(Res.string.reply)) },
+                    onClick = {
+                        onReply()
+                        onDismissRequest()
+                    },
+                    leadingIcon = {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.Reply,
+                            contentDescription = null
+                        )
+                    }
+                )
 
-            //Add reaction
-            DropdownMenuItem(
-                text = {
+                //Add reaction
+                DropdownMenuItem(
+                    text = {
 
-                    //Quick reactions
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                        modifier = Modifier.horizontalScrollWithMouseWheel()
-                    ) {
-                        // The first quick reaction is given by double tapping the message, so it
-                        // doesn't take up room here
-                        quickReactions.drop(1).forEach { reaction ->
+                        //Quick reactions
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            modifier = Modifier.horizontalScrollWithMouseWheel()
+                        ) {
+                            // The first quick reaction is given by double tapping the message, so it
+                            // doesn't take up room here
+                            quickReactions.drop(1).forEach { reaction ->
+                                NormalButton(
+                                    text = reaction,
+                                    onClick = { onReact(reaction); onDismissRequest() },
+                                    primary = false
+                                )
+                            }
+
+                            var showCustomReactionDialog by remember { mutableStateOf(false) }
+
+                            // Always offered, so an emptied quick reaction list still leaves a way to react
                             NormalButton(
-                                text = reaction,
-                                onClick = { onReact(reaction); onDismissRequest() },
+                                text = "✏️",
+                                onClick = { showCustomReactionDialog = true },
                                 primary = false
                             )
+
+                            if (showCustomReactionDialog) {
+                                ReactionInputDialog(
+                                    title = stringResource(Res.string.custom_reaction),
+                                    onDismiss = { showCustomReactionDialog = false },
+                                    onConfirm = { reaction ->
+                                        onReact(reaction)
+                                        onDismissRequest()
+                                        showCustomReactionDialog = false
+                                    }
+                                )
+                            }
+
                         }
-
-                        var showCustomReactionDialog by remember { mutableStateOf(false) }
-
-                        // Always offered, so an emptied quick reaction list still leaves a way to react
-                        NormalButton(
-                            text = "✏️",
-                            onClick = { showCustomReactionDialog = true },
-                            primary = false
-                        )
-
-                        if (showCustomReactionDialog) {
-                            ReactionInputDialog(
-                                title = stringResource(Res.string.custom_reaction),
-                                onDismiss = { showCustomReactionDialog = false },
-                                onConfirm = { reaction ->
-                                    onReact(reaction)
-                                    onDismissRequest()
-                                    showCustomReactionDialog = false
-                                }
-                            )
-                        }
-
+                    },
+                    onClick = {
+                        onDismissRequest()
                     }
-                },
-                onClick = {
-                    onDismissRequest()
-                }
-            )
-
-
+                )
+            }
 
             if (message.msgType == MessageType.TEXT || message.msgType == MessageType.IMAGE) {
                 DropdownMenuItem(
@@ -172,7 +175,7 @@ fun MessageOptionPopup(
                 )
             }
 
-            if (message.myMessage) {
+            if (message.myMessage && !readOnly) {
 
                 //Only a sent poll can be edited: the server does the edit, there is no offline queue for it
                 val isSentPoll = message.msgType == MessageType.POLL && message.id != null && message.poll != null

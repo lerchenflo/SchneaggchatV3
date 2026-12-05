@@ -100,6 +100,7 @@ fun ChatScreen(
                 chatId = state.chatId,
                 useMarkdown = state.markdownEnabled,
                 quickReactions = state.quickReactions,
+                readOnly = state.chatPartner?.left == true,
                 playbackProgress = playbackProgress,
                 onAction = { onAction(ChatAction.OnMessageAction(it)) },
                 onLoadOlderMessages = { onAction(ChatAction.OnLoadOlderMessages) },
