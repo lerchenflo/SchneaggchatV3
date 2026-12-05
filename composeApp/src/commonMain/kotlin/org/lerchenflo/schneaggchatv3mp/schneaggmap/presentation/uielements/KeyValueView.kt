@@ -17,7 +17,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.InputTransformation
 import androidx.compose.foundation.text.input.TextObfuscationMode
-import androidx.compose.foundation.text.input.maxLength
+import androidx.compose.foundation.text.input.maxLengthTrim
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.CalendarMonth
@@ -393,7 +393,7 @@ private fun AttributeInput(
 
             SecureTextField(
                 state = secretState,
-                inputTransformation = definition.maxLength?.let { InputTransformation.maxLength(it) },
+                inputTransformation = definition.maxLength?.let { InputTransformation.maxLengthTrim(it) },
                 isError = rawText.isBlank() && definition.required,
                 textObfuscationMode = if (secretVisible) TextObfuscationMode.Visible else TextObfuscationMode.Hidden,
                 trailingIcon = {

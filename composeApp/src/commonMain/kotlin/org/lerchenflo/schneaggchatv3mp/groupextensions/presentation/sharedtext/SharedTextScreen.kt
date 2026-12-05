@@ -28,13 +28,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.text.input.TextFieldValue
-import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
+import org.lerchenflo.schneaggchatv3mp.sharedUi.text.rememberSyncedTextFieldState
 import org.lerchenflo.schneaggchatv3mp.app.theme.SchneaggchatTheme
 import org.lerchenflo.schneaggchatv3mp.groupextensions.domain.TextWriterRun
 import org.lerchenflo.schneaggchatv3mp.sharedUi.core.ActivityTitle
@@ -185,19 +185,20 @@ private fun SharedTextEditor(
                 colorOf = authors.associate { it.userId to memberNameColor(it.color) }
             )
         } else {
-            VisualTransformation.None
+            null
         }
     }
     val textStyle = MaterialTheme.typography.bodyLarge.copy(color = MaterialTheme.colorScheme.onSurface)
 
+    val textFieldState = rememberSyncedTextFieldState(value, onValueChange)
+
     BasicTextField(
-        value = value,
-        onValueChange = onValueChange,
+        state = textFieldState,
         modifier = modifier.padding(16.dp),
         textStyle = textStyle,
         cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
-        visualTransformation = authorColors,
-        decorationBox = { innerTextField ->
+        outputTransformation = authorColors,
+        decorator = { innerTextField ->
             Box {
                 if (value.text.isEmpty()) {
                     Text(

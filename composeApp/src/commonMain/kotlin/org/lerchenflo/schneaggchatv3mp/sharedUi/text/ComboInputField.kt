@@ -8,6 +8,10 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.input.InputTransformation
+import androidx.compose.foundation.text.input.OutputTransformation
+import androidx.compose.foundation.text.input.TextFieldBuffer
+import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.MaterialTheme
@@ -19,16 +23,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.OffsetMapping
 import androidx.compose.ui.text.input.TextFieldValue
-import androidx.compose.ui.text.input.TransformedText
-import androidx.compose.ui.text.input.VisualTransformation
-import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 
 /**
@@ -93,94 +91,68 @@ fun ComboInputField(
 
         val annotationColor = MaterialTheme.colorScheme.primary
         val placeholderColor = MaterialTheme.colorScheme.onSurfaceVariant
-        val visualTransformation = remember(annotationSources, annotationColor, placeholderColor) {
-            ComboAnnotationVisualTransformation(annotationSources, annotationColor, placeholderColor)
+        val outputTransformation = remember(annotationSources, annotationColor, placeholderColor) {
+            ComboAnnotationOutputTransformation(annotationSources, annotationColor, placeholderColor)
         }
+        val inputTransformation = remember(annotationSources) {
+            KeepAnnotationsWholeTransformation(annotationSources)
+        }
+        val textFieldState = rememberSyncedTextFieldState(value, onValueChange)
 
         OutlinedTextField(
-            value = value,
-            onValueChange = { onValueChange(keepAnnotationsWhole(value, it, annotationSources)) },
+            state = textFieldState,
             shape = shape,
             modifier = Modifier.fillMaxWidth(),
             placeholder = placeholder,
-            label = label,
+            label = label?.let { content -> { content() } },
             isError = isError,
-            singleLine = singleLine,
-            visualTransformation = visualTransformation
+            lineLimits = if (singleLine) TextFieldLineLimits.SingleLine else TextFieldLineLimits.Default,
+            inputTransformation = inputTransformation,
+            outputTransformation = outputTransformation,
         )
+    }
+}
+
+/**
+ * Edits an annotation as one token ([keepAnnotationsWhole]): an edit that touches part of an
+ * annotation's raw text applies to the whole annotation.
+ */
+private class KeepAnnotationsWholeTransformation(
+    private val sources: List<ComboAnnotationSource>
+) : InputTransformation {
+
+    override fun TextFieldBuffer.transformInput() {
+        val old = TextFieldValue(originalText.toString(), originalSelection)
+        val new = TextFieldValue(asCharSequence().toString(), selection)
+        val kept = keepAnnotationsWhole(old, new, sources)
+        if (kept.text != new.text) replace(0, length, kept.text)
+        selection = kept.selection
     }
 }
 
 /**
  * Renders every annotation in the field as its highlighted display name (an unknown id as the
  * grey placeholder, like [ComboText]) while the underlying (raw) text keeps the annotation.
- * Cursor positions inside an annotation snap to its end so it behaves like a single token.
+ * The cursor never goes inside a replaced annotation, so it behaves like a single token.
  */
-class ComboAnnotationVisualTransformation(
+class ComboAnnotationOutputTransformation(
     private val sources: List<ComboAnnotationSource>,
     private val annotationColor: Color,
     private val placeholderColor: Color
-) : VisualTransformation {
+) : OutputTransformation {
 
-    private data class Segment(
-        val origStart: Int,
-        val origEnd: Int,
-        val transStart: Int,
-        val transEnd: Int
-    )
-
-    override fun filter(text: AnnotatedString): TransformedText {
-        val original = text.text
-        val segments = mutableListOf<Segment>()
-
-        val transformed = buildAnnotatedString {
-            var last = 0
-            findComboAnnotations(original, sources).forEach { match ->
-                append(original.substring(last, match.range.first))
-                val display = match.source.type.displayName(match.name)
-                val transStart = length
-                withStyle(
-                    if (match.resolved) SpanStyle(color = annotationColor, fontWeight = FontWeight.Bold)
-                    else SpanStyle(color = placeholderColor, fontStyle = FontStyle.Italic)
-                ) {
-                    append(display)
-                }
-                segments += Segment(
-                    origStart = match.range.first,
-                    origEnd = match.range.last + 1,
-                    transStart = transStart,
-                    transEnd = transStart + display.length
-                )
-                last = match.range.last + 1
-            }
-            append(original.substring(last))
+    override fun TextFieldBuffer.transformOutput() {
+        // From the end, so the replacements keep the earlier ranges valid
+        findComboAnnotations(asCharSequence().toString(), sources).asReversed().forEach { match ->
+            val display = match.source.type.displayName(match.name)
+            val start = match.range.first
+            replace(start, match.range.last + 1, display)
+            addStyle(
+                if (match.resolved) SpanStyle(color = annotationColor, fontWeight = FontWeight.Bold)
+                else SpanStyle(color = placeholderColor, fontStyle = FontStyle.Italic),
+                start,
+                start + display.length
+            )
         }
-
-        if (segments.isEmpty()) return TransformedText(transformed, OffsetMapping.Identity)
-
-        val offsetMapping = object : OffsetMapping {
-            override fun originalToTransformed(offset: Int): Int {
-                var delta = 0
-                for (segment in segments) {
-                    if (offset <= segment.origStart) break
-                    if (offset < segment.origEnd) return segment.transEnd
-                    // transEnd already includes the shift of all earlier segments
-                    delta = segment.transEnd - segment.origEnd
-                }
-                return offset + delta
-            }
-
-            override fun transformedToOriginal(offset: Int): Int {
-                var delta = 0
-                for (segment in segments) {
-                    if (offset <= segment.transStart) break
-                    if (offset < segment.transEnd) return segment.origEnd
-                    delta = segment.origEnd - segment.transEnd
-                }
-                return offset + delta
-            }
-        }
-
-        return TransformedText(transformed, offsetMapping)
     }
 }
