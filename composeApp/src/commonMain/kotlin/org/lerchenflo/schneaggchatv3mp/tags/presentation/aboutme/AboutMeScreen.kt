@@ -149,6 +149,15 @@ fun AboutMeScreen(
         }
     }
 
+    AboutMeOverlays(state = state, onAction = onAction)
+}
+
+/**
+ * The tag picker, the link picker and the dialogs of the About me screen; also shown by the
+ * privacy setup's tags card, so adding a tag works the same in both.
+ */
+@Composable
+internal fun AboutMeOverlays(state: AboutMeState, onAction: (AboutMeAction) -> Unit) {
     state.picker?.let { picker ->
         TagPicker(
             content = picker,
@@ -178,7 +187,7 @@ fun AboutMeScreen(
 }
 
 @Composable
-private fun AddTagButton(canAddMore: Boolean, onClick: () -> Unit) {
+internal fun AddTagButton(canAddMore: Boolean, onClick: () -> Unit) {
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         modifier = Modifier.fillMaxWidth().padding(16.dp)

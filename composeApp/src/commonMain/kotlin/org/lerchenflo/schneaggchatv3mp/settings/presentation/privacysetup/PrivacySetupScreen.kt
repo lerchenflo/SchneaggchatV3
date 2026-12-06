@@ -78,8 +78,15 @@ import schneaggchatv3mp.composeapp.generated.resources.profile_pic_visibility_in
 import schneaggchatv3mp.composeapp.generated.resources.save_received_images_to_gallery
 import schneaggchatv3mp.composeapp.generated.resources.save_received_images_to_gallery_info
 
+/**
+ * @param tagsCard the content of the tags card (own tags + "Add tag"), handed in by the app's
+ * navigation because it belongs to the tags feature
+ */
 @Composable
-fun PrivacySetupRoot(viewModel: PrivacySetupViewModel = koinViewModel()) {
+fun PrivacySetupRoot(
+    tagsCard: @Composable () -> Unit,
+    viewModel: PrivacySetupViewModel = koinViewModel(),
+) {
     val state by viewModel.state.collectAsStateWithLifecycle()
 
     // Permissions can only change in the system settings, so look again when the app comes back
@@ -88,7 +95,7 @@ fun PrivacySetupRoot(viewModel: PrivacySetupViewModel = koinViewModel()) {
         onPauseOrDispose { }
     }
 
-    PrivacySetupScreen(state = state, onAction = viewModel::onAction)
+    PrivacySetupScreen(state = state, onAction = viewModel::onAction, tagsCard = tagsCard)
 }
 
 /** One step per setting, like the sign-up; the steps are [PrivacySetupState.cards] in order. */
@@ -96,6 +103,7 @@ fun PrivacySetupRoot(viewModel: PrivacySetupViewModel = koinViewModel()) {
 fun PrivacySetupScreen(
     state: PrivacySetupState,
     onAction: (PrivacySetupAction) -> Unit,
+    tagsCard: @Composable () -> Unit = {},
     modifier: Modifier = Modifier.fillMaxSize(),
 ) {
     SwipeableCardView(
@@ -106,7 +114,7 @@ fun PrivacySetupScreen(
         modifier = modifier,
     ) {
         state.cards.forEach { card ->
-            SetupCard(card = card, state = state, onAction = onAction)
+            SetupCard(card = card, state = state, onAction = onAction, tagsCard = tagsCard)
         }
     }
 
@@ -126,6 +134,7 @@ private fun CardContainerScope.SetupCard(
     card: PrivacySetupCard,
     state: PrivacySetupState,
     onAction: (PrivacySetupAction) -> Unit,
+    tagsCard: @Composable () -> Unit,
 ) {
     val isNew = card in state.newCards
     when (card) {
@@ -136,13 +145,13 @@ private fun CardContainerScope.SetupCard(
             verticalAlignment = Alignment.CenterVertically,
         ) {}
 
-        // Tag list and "Add tag" button follow in the next step (D9)
         PrivacySetupCard.TAGS -> SettingCard(
             isNew = isNew,
             title = stringResource(Res.string.privacy_setup_tags_title),
             description = stringResource(Res.string.privacy_setup_tags_description),
             icon = Icons.Default.Interests,
-        ) {}
+            content = tagsCard,
+        )
 
         PrivacySetupCard.LOCATION_SHARING -> SettingCard(
             isNew = isNew,
