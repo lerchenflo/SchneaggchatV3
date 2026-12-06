@@ -1,27 +1,17 @@
 package org.lerchenflo.schneaggchatv3mp.login.presentation.signup
 
-import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.ui.semantics.Role
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.AddAPhoto
 import androidx.compose.material.icons.filled.Cake
-import androidx.compose.material3.Button
-import androidx.compose.material3.Checkbox
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
+import androidx.compose.material.icons.filled.Email
+import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.Phone
+import androidx.compose.material.icons.filled.PhotoCamera
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -31,54 +21,44 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.decodeToImageBitmap
-import androidx.compose.ui.graphics.painter.BitmapPainter
-import androidx.compose.ui.text.LinkAnnotation
-import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.TextLinkStyles
-import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.style.TextDecoration
-import androidx.compose.ui.text.withLink
-import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import kotlinx.datetime.number
-import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import org.lerchenflo.schneaggchatv3mp.BASE_SERVER_URL
 import org.lerchenflo.schneaggchatv3mp.app.theme.SchneaggchatTheme
 import org.lerchenflo.schneaggchatv3mp.getPrivacyPolicyUrl
 import org.lerchenflo.schneaggchatv3mp.login.presentation.login.InputTextField
-import org.lerchenflo.schneaggchatv3mp.login.presentation.login.TooltipIconButton
 import org.lerchenflo.schneaggchatv3mp.sharedUi.EmailInputField
 import org.lerchenflo.schneaggchatv3mp.sharedUi.SwipeableCardView
-import org.lerchenflo.schneaggchatv3mp.sharedUi.core.ActivityTitle
 import org.lerchenflo.schneaggchatv3mp.sharedUi.pickers.ImagePickPurpose
 import org.lerchenflo.schneaggchatv3mp.sharedUi.pickers.ImageSourcePickerDialog
 import schneaggchatv3mp.composeapp.generated.resources.Res
-import schneaggchatv3mp.composeapp.generated.resources.accept_agb_pt1
-import schneaggchatv3mp.composeapp.generated.resources.accept_agb_pt2
-import schneaggchatv3mp.composeapp.generated.resources.create_account
 import schneaggchatv3mp.composeapp.generated.resources.email
-import schneaggchatv3mp.composeapp.generated.resources.icon_nutzer
 import schneaggchatv3mp.composeapp.generated.resources.password
 import schneaggchatv3mp.composeapp.generated.resources.password_again
 import schneaggchatv3mp.composeapp.generated.resources.phone_number
-import schneaggchatv3mp.composeapp.generated.resources.phone_number_optional_tooltip
-import schneaggchatv3mp.composeapp.generated.resources.profile_picture
-import schneaggchatv3mp.composeapp.generated.resources.profile_picture_add_photo
-import schneaggchatv3mp.composeapp.generated.resources.select_gebi_date
-import schneaggchatv3mp.composeapp.generated.resources.select_profile_pic
-import schneaggchatv3mp.composeapp.generated.resources.tooltip_birthdate
-import schneaggchatv3mp.composeapp.generated.resources.tooltip_email
-import schneaggchatv3mp.composeapp.generated.resources.tooltip_password
-import schneaggchatv3mp.composeapp.generated.resources.tooltip_password_repeat
-import schneaggchatv3mp.composeapp.generated.resources.tooltip_terms
-import schneaggchatv3mp.composeapp.generated.resources.tooltip_username
+import schneaggchatv3mp.composeapp.generated.resources.signup_step_birthday_description
+import schneaggchatv3mp.composeapp.generated.resources.signup_step_birthday_title
+import schneaggchatv3mp.composeapp.generated.resources.signup_step_email_description
+import schneaggchatv3mp.composeapp.generated.resources.signup_step_email_spam_hint
+import schneaggchatv3mp.composeapp.generated.resources.signup_step_email_title
+import schneaggchatv3mp.composeapp.generated.resources.signup_step_name_description
+import schneaggchatv3mp.composeapp.generated.resources.signup_step_name_title
+import schneaggchatv3mp.composeapp.generated.resources.signup_step_password_description
+import schneaggchatv3mp.composeapp.generated.resources.signup_step_password_title
+import schneaggchatv3mp.composeapp.generated.resources.signup_step_phone_description
+import schneaggchatv3mp.composeapp.generated.resources.signup_step_phone_later
+import schneaggchatv3mp.composeapp.generated.resources.signup_step_phone_title
+import schneaggchatv3mp.composeapp.generated.resources.signup_step_picture_description
+import schneaggchatv3mp.composeapp.generated.resources.signup_step_picture_title
+import schneaggchatv3mp.composeapp.generated.resources.signup_step_skip
+import schneaggchatv3mp.composeapp.generated.resources.signup_step_terms_description
+import schneaggchatv3mp.composeapp.generated.resources.signup_step_terms_title
 import schneaggchatv3mp.composeapp.generated.resources.username
 
 
@@ -94,7 +74,7 @@ fun SignUpScreenRoot(){
     )
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
+/** Account creation, one question per step; the steps are in [SignupStep] order. */
 @Composable
 fun SignUpScreen(
     modifier: Modifier = Modifier.fillMaxSize(),
@@ -104,301 +84,163 @@ fun SignUpScreen(
 ){
     SchneaggchatTheme {
         var showImagePickerDialog by remember { mutableStateOf(false) }
+        val passwordRetypeFocus = remember { FocusRequester() }
 
-        Column(
+        SwipeableCardView(
+            onFinished = { onAction(SignupAction.OnSignUpButtonPress) },
+            onBack = { onAction(SignupAction.OnBackClicked) },
+            finishEnabled = state.isInputComplete(),
+            backEnabled = !state.isLoading, //disable back navigation when the account create request is in progress
+            isLoading = state.isLoading,
+            canContinue = { page ->
+                SignupStep.entries.getOrNull(page)?.let { state.canContinue(it) } ?: false
+            },
             modifier = modifier
         ) {
-            ActivityTitle(
-                title = stringResource(Res.string.create_account),
-                onBackClick = {
-                    onAction(SignupAction.OnBackClicked)
-                }
-            )
-
-            SwipeableCardView(
-                onFinished = {
-                    onAction(SignupAction.OnSignUpButtonPress)
-                },
-                onBack = { onAction(SignupAction.OnBackClicked) },
-                finishEnabled = state.isInputComplete() && !state.isLoading,
-                backEnabled = !state.isLoading, //disable back navigation when the account create request is in progress
-                modifier = Modifier.fillMaxSize(),
-                canContinue = { pageIndex ->
-                    when (pageIndex) {
-                        0 -> state.usernameState.errorMessage == null &&
-                                state.usernameState.text.isNotEmpty() &&
-                                state.emailState.errorMessage == null &&
-                                state.emailState.text.isNotEmpty() &&
-                                state.gebiDate != null &&
-                                state.gebiErrorText == null
-
-                        1 -> state.profilePic != null && state.profilePicErrorText == null
-
-                        2 -> state.passwordState.errorMessage == null &&
-                                state.passwordState.text.isNotEmpty() &&
-                               state.passwordRetypeState.errorMessage == null &&
-                                state.passwordRetypeState.text.isNotEmpty() &&
-                               state.agbsAccepted &&
-                               state.agbsErrorText == null
-                        else -> true
-                    }
-                }
+            // SignupStep.NAME
+            CardItem(
+                title = stringResource(Res.string.signup_step_name_title),
+                description = stringResource(Res.string.signup_step_name_description),
+                icon = Icons.Default.Person
             ) {
+                InputTextField(
+                    value = state.usernameState.text,
+                    onValueChange = { onAction(SignupAction.OnUsernameTextChange(it)) },
+                    label = stringResource(Res.string.username),
+                    hint = stringResource(Res.string.username),
+                    errortext = state.usernameState.errorMessage,
+                    imeAction = ImeAction.Done,
+                    keyboardType = KeyboardType.Text,
+                    maxLines = 1,
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
 
-                // User Info Card
-                CardItem {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(16.dp)
-                    ) {
-                        InputTextField(
-                            value = state.usernameState.text,
-                            onValueChange = { onAction(SignupAction.OnUsernameTextChange(it)) },
-                            label = stringResource(Res.string.username),
-                            hint = stringResource(Res.string.username),
-                            errortext = state.usernameState.errorMessage,
-                            tooltip = stringResource(Res.string.tooltip_username),
-                            imeAction = ImeAction.Next,
-                            keyboardType = KeyboardType.Text,
-                            modifier = Modifier.fillMaxWidth()
-                        )
+            // SignupStep.BIRTHDAY
+            CardItem(
+                title = stringResource(Res.string.signup_step_birthday_title),
+                description = stringResource(Res.string.signup_step_birthday_description),
+                icon = Icons.Default.Cake
+            ) {
+                BirthdayStepContent(
+                    birthday = state.gebiDate,
+                    errorText = state.gebiErrorText,
+                    onDateSelected = { onAction(SignupAction.OnGebiDateChange(it)) }
+                )
+            }
 
-                        EmailInputField(
-                            text = state.emailState.text,
-                            onValueChange = { onAction(SignupAction.OnEmailTextChange(it)) },
-                            label = stringResource(Res.string.email),
-                            hint = stringResource(Res.string.email),
-                            errortext = state.emailState.errorMessage,
-                            tooltip = stringResource(Res.string.tooltip_email),
-                            imeAction = ImeAction.Next,
-                            modifier = Modifier.fillMaxWidth()
-                        )
+            // SignupStep.EMAIL
+            CardItem(
+                title = stringResource(Res.string.signup_step_email_title),
+                description = stringResource(Res.string.signup_step_email_description),
+                icon = Icons.Default.Email
+            ) {
+                EmailInputField(
+                    text = state.emailState.text,
+                    onValueChange = { onAction(SignupAction.OnEmailTextChange(it)) },
+                    label = stringResource(Res.string.email),
+                    hint = stringResource(Res.string.email),
+                    errortext = state.emailState.errorMessage,
+                    imeAction = ImeAction.Done,
+                    modifier = Modifier.fillMaxWidth()
+                )
 
-                        InputTextField(
-                            value = state.phoneNumberState.text,
-                            onValueChange = { onAction(SignupAction.OnPhoneNumberTextChange(it)) },
-                            label = stringResource(Res.string.phone_number),
-                            hint = stringResource(Res.string.phone_number),
-                            errortext = state.phoneNumberState.errorMessage,
-                            tooltip = stringResource(Res.string.phone_number_optional_tooltip),
-                            imeAction = ImeAction.Next,
-                            keyboardType = KeyboardType.Phone,
-                            modifier = Modifier.fillMaxWidth()
-                        )
+                Spacer(modifier = Modifier.height(20.dp))
 
-                        // Birth date picker button
-                        var showDatePicker by remember { mutableStateOf(false) }
-                        
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Button(
-                                onClick = {
-                                    showDatePicker = true
-                                },
-                                modifier = Modifier.weight(1f)
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Default.Cake,
-                                    contentDescription = null
-                                )
-                                Spacer(modifier = Modifier.width(12.dp))
-                                if (state.gebiDate != null) {
-                                    Text(
-                                        text = "${state.gebiDate.day.toString().padStart(2, '0')}.${state.gebiDate.month.number.toString().padStart(2, '0')}.${state.gebiDate.year}"
-                                    )
-                                } else {
-                                    Text(
-                                        text = stringResource(Res.string.select_gebi_date)
-                                    )
-                                }
-                            }
-                            Spacer(modifier = Modifier.width(8.dp))
-                            TooltipIconButton(stringResource(Res.string.tooltip_birthdate))
-                        }
-                        
-                        if (state.gebiErrorText != null) {
-                            Text(
-                                text = state.gebiErrorText,
-                                color = MaterialTheme.colorScheme.error
-                            )
-                        }
+                SignupInfoHint(text = stringResource(Res.string.signup_step_email_spam_hint))
+            }
 
-                        if (showDatePicker) {
-                            BirthdatePickerPopup(
-                                onDateSelected = { selectedDate ->
-                                    onAction(SignupAction.OnGebiDateChange(selectedDate))
-                                    showDatePicker = false
-                                },
-                                onDismiss = { showDatePicker = false }
-                            )
-                        }
-                    }
-                }
+            // SignupStep.PHONE - optional, the button says Skip while the field is empty
+            CardItem(
+                title = stringResource(Res.string.signup_step_phone_title),
+                description = stringResource(Res.string.signup_step_phone_description),
+                icon = Icons.Default.Phone,
+                continueText = if (state.phoneNumberState.text.isBlank()) stringResource(Res.string.signup_step_skip) else null
+            ) {
+                InputTextField(
+                    value = state.phoneNumberState.text,
+                    onValueChange = { onAction(SignupAction.OnPhoneNumberTextChange(it)) },
+                    label = stringResource(Res.string.phone_number),
+                    hint = stringResource(Res.string.phone_number),
+                    errortext = state.phoneNumberState.errorMessage,
+                    imeAction = ImeAction.Done,
+                    keyboardType = KeyboardType.Phone,
+                    maxLines = 1,
+                    modifier = Modifier.fillMaxWidth()
+                )
 
-                // Profile Picture Card
-                CardItem {
-                    Box(
-                        modifier = Modifier.fillMaxSize(),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Column(
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(16.dp)
-                        ) {
-                            Text(
-                                text = stringResource(Res.string.profile_picture),
-                                style = MaterialTheme.typography.headlineSmall
-                            )
+                Text(
+                    text = stringResource(Res.string.signup_step_phone_later),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(top = 10.dp)
+                )
+            }
 
-                            val profilePicBitmap = remember(state.profilePic) {
-                                state.profilePic?.decodeToImageBitmap()
-                            }
+            // SignupStep.PICTURE
+            CardItem(
+                title = stringResource(Res.string.signup_step_picture_title),
+                description = stringResource(Res.string.signup_step_picture_description),
+                icon = Icons.Default.PhotoCamera
+            ) {
+                ProfilePictureStepContent(
+                    profilePic = state.profilePic,
+                    errorText = state.profilePicErrorText,
+                    onPickClick = { showImagePickerDialog = true }
+                )
+            }
 
-                            // Picture, badge and text are one tap area: a new iOS user needed several tries
-                            // on the picture alone (user, 2026-12-05)
-                            Column(
-                                horizontalAlignment = Alignment.CenterHorizontally,
-                                verticalArrangement = Arrangement.spacedBy(16.dp),
-                                modifier = Modifier
-                                    .clip(MaterialTheme.shapes.large)
-                                    .clickable(role = Role.Button) { showImagePickerDialog = true }
-                                    .padding(8.dp)
-                            ) {
-                                Box(modifier = Modifier.size(200.dp)) {
-                                    Image(
-                                        painter = if (profilePicBitmap != null) BitmapPainter(profilePicBitmap) else painterResource(Res.drawable.icon_nutzer),
-                                        contentDescription = stringResource(Res.string.profile_picture),
-                                        modifier = Modifier
-                                            .fillMaxSize()
-                                            .clip(CircleShape)
-                                    )
+            // SignupStep.PASSWORD
+            CardItem(
+                title = stringResource(Res.string.signup_step_password_title),
+                description = stringResource(Res.string.signup_step_password_description),
+                icon = Icons.Default.Lock
+            ) {
+                InputTextField(
+                    value = state.passwordState.text,
+                    onValueChange = { onAction(SignupAction.OnPasswordTextChange(it, false)) },
+                    label = stringResource(Res.string.password),
+                    hint = stringResource(Res.string.password),
+                    errortext = state.passwordState.errorMessage,
+                    imeAction = ImeAction.Next,
+                    keyboardType = KeyboardType.Password,
+                    nextFocusRequester = passwordRetypeFocus,
+                    modifier = Modifier.fillMaxWidth()
+                )
 
-                                    if (state.profilePic == null) {
-                                        Icon(
-                                            imageVector = Icons.Default.AddAPhoto,
-                                            contentDescription = stringResource(Res.string.profile_picture_add_photo),
-                                            modifier = Modifier
-                                                .align(Alignment.BottomEnd)
-                                                .padding(8.dp)
-                                                .size(32.dp)
-                                                .clip(CircleShape)
-                                                .background(MaterialTheme.colorScheme.primaryContainer)
-                                                .padding(8.dp),
-                                            tint = MaterialTheme.colorScheme.onPrimaryContainer
-                                        )
-                                    }
-                                }
+                Spacer(modifier = Modifier.height(16.dp))
 
-                                Text(
-                                    text = stringResource(Res.string.select_profile_pic),
-                                    style = MaterialTheme.typography.bodyLarge,
-                                    color = MaterialTheme.colorScheme.primary
-                                )
-                            }
+                InputTextField(
+                    value = state.passwordRetypeState.text,
+                    onValueChange = { onAction(SignupAction.OnPasswordTextChange(it, true)) },
+                    label = stringResource(Res.string.password_again),
+                    hint = stringResource(Res.string.password),
+                    errortext = state.passwordRetypeState.errorMessage,
+                    imeAction = ImeAction.Done,
+                    keyboardType = KeyboardType.Password,
+                    focusRequester = passwordRetypeFocus,
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
 
-                            if (state.profilePicErrorText != null) {
-                                Text(
-                                    text = state.profilePicErrorText,
-                                    color = MaterialTheme.colorScheme.error
-                                )
-                            }
-                        }
-                    }
-                }
-
-                // Password & Terms Card
-                CardItem {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(16.dp)
-                    ) {
-                        InputTextField(
-                            value = state.passwordState.text,
-                            onValueChange = { onAction(SignupAction.OnPasswordTextChange(it, false)) },
-                            label = stringResource(Res.string.password),
-                            hint = stringResource(Res.string.password),
-                            errortext = state.passwordState.errorMessage,
-                            tooltip = stringResource(Res.string.tooltip_password),
-                            imeAction = ImeAction.Next,
-                            keyboardType = KeyboardType.Password,
-                            modifier = Modifier.fillMaxWidth()
-                        )
-
-                        InputTextField(
-                            value = state.passwordRetypeState.text,
-                            onValueChange = { onAction(SignupAction.OnPasswordTextChange(it, true)) },
-                            label = stringResource(Res.string.password_again),
-                            hint = stringResource(Res.string.password),
-                            errortext = state.passwordRetypeState.errorMessage,
-                            tooltip = stringResource(Res.string.tooltip_password_repeat),
-                            imeAction = ImeAction.Done,
-                            keyboardType = KeyboardType.Password,
-                            modifier = Modifier.fillMaxWidth()
-                        )
-
-                        // Terms checkbox
-                        Row(
-                            horizontalArrangement = Arrangement.Center,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Checkbox(
-                                checked = state.agbsAccepted,
-                                onCheckedChange = { onAction(SignupAction.OnAgbChecked(it)) }
-                            )
-
-                            Spacer(modifier = Modifier.width(2.dp))
-
-                            val text1 = stringResource(Res.string.accept_agb_pt1)
-                            val text2 = stringResource(Res.string.accept_agb_pt2)
-
-                            val annotatedString = buildAnnotatedString {
-                                withStyle(
-                                    style = SpanStyle(
-                                        color = MaterialTheme.colorScheme.onSurface
-                                    )
-                                ) {
-                                    append(text1)
-                                }
-
-                                withLink(
-                                    LinkAnnotation.Url(
-                                        url = getPrivacyPolicyUrl(serverUrl),
-                                        styles = TextLinkStyles(
-                                            style = SpanStyle(
-                                                color = MaterialTheme.colorScheme.primary,
-                                                textDecoration = TextDecoration.Underline
-                                            )
-                                        )
-                                    )
-                                ) {
-                                    append(text2)
-                                }
-                            }
-
-                            Text(text = annotatedString)
-
-                            Spacer(modifier = Modifier.width(8.dp))
-
-                            TooltipIconButton(stringResource(Res.string.tooltip_terms))
-                        }
-
-                        if (state.agbsErrorText != null) {
-                            Text(
-                                text = state.agbsErrorText,
-                                color = MaterialTheme.colorScheme.error,
-                                modifier = Modifier.fillMaxWidth()
-                            )
-                        }
-                    }
-                }
+            // SignupStep.TERMS - has its own Create account button right under the checkbox
+            CardItem(
+                title = stringResource(Res.string.signup_step_terms_title),
+                description = stringResource(Res.string.signup_step_terms_description),
+                showContinueButton = false,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                TermsStepContent(
+                    accepted = state.agbsAccepted,
+                    errorText = state.agbsErrorText,
+                    privacyPolicyUrl = getPrivacyPolicyUrl(serverUrl),
+                    onAcceptedChange = { onAction(SignupAction.OnAgbChecked(it)) },
+                    createEnabled = state.isInputComplete(),
+                    isLoading = state.isLoading,
+                    onCreateClick = { onAction(SignupAction.OnSignUpButtonPress) }
+                )
             }
         }
-
 
         ImageSourcePickerDialog(
             visible = showImagePickerDialog,
@@ -409,3 +251,12 @@ fun SignUpScreen(
     }
 }
 
+@Preview
+@Composable
+private fun SignUpScreenPreview() {
+    SignUpScreen(
+        state = SignupState(
+            usernameState = InputfieldState(text = "alex_r")
+        )
+    )
+}

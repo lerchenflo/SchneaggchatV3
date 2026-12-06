@@ -2791,4 +2791,23 @@
     <string name="about_me_name_german">German name</string>
     <string name="about_me_name_italian">Italian name</string>
     <string name="about_me_name_vori">Vorarlberg dialect name (needs German)</string>
+    <!-- Account creation steps -->
+    <string name="signup_step_name_title">What should we call you?</string>
+    <string name="signup_step_name_description">This is your username. Friends find you by it, and everyone you chat with sees it.</string>
+    <string name="signup_step_birthday_title">When is your birthday?</string>
+    <string name="signup_step_birthday_description">Your friends see when your birthday is, and the app sends the right birthday notifications on the day.</string>
+    <string name="signup_step_email_title">What's your email address?</string>
+    <string name="signup_step_email_description">We send you a link to confirm it. You need it to reset your password, and it helps us stop fake accounts.</string>
+    <string name="signup_step_email_spam_hint">The email can take a few minutes and may land in your spam folder.</string>
+    <string name="signup_step_phone_title">Can friends call you?</string>
+    <string name="signup_step_phone_description">Optional. If you add your number, your friends see it and get a call button in your chat.</string>
+    <string name="signup_step_phone_later">You can add or remove it later in the settings.</string>
+    <string name="signup_step_skip">Skip</string>
+    <string name="signup_step_picture_title">Add a profile picture</string>
+    <string name="signup_step_picture_description">It helps your friends recognise you in chats and lists.</string>
+    <string name="signup_step_picture_choose">Choose a picture</string>
+    <string name="signup_step_password_title">Create a password</string>
+    <string name="signup_step_password_description">You log in with your username and this password.</string>
+    <string name="signup_step_terms_title">Almost done</string>
+    <string name="signup_step_terms_description">Read and accept the terms, then we create your account.</string>
 </resources>

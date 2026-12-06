@@ -37,6 +37,20 @@ data class SignupState(
                 && passwordState.text == passwordRetypeState.text
     }
 
+    /** Whether the user may go on from [step]; the button stays greyed out until then. */
+    fun canContinue(step: SignupStep): Boolean = when (step) {
+        SignupStep.NAME -> usernameState.isCorrect()
+        SignupStep.BIRTHDAY -> gebiDate != null && gebiErrorText == null
+        SignupStep.EMAIL -> emailState.isCorrect()
+        // Optional: blank skips the step
+        SignupStep.PHONE -> phoneNumberState.errorMessage == null
+        SignupStep.PICTURE -> profilePic != null && profilePicErrorText == null
+        SignupStep.PASSWORD -> passwordState.isCorrect()
+                && passwordRetypeState.isCorrect()
+                && passwordState.text == passwordRetypeState.text
+        SignupStep.TERMS -> isInputComplete()
+    }
+
     override fun equals(other: Any?): Boolean {
         if (this === other) return true
         if (other == null || this::class != other::class) return false
@@ -96,6 +110,9 @@ data class SignupState(
     }
 
 }
+
+/** The steps of account creation, in the order they are shown. */
+enum class SignupStep { NAME, BIRTHDAY, EMAIL, PHONE, PICTURE, PASSWORD, TERMS }
 
 data class InputfieldState(
     val text: String = "",
