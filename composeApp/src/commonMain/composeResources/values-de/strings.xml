@@ -2040,7 +2040,7 @@
     <string name="group_extension_currency_hint">Code aus 3 Buchstaben, z. B. EUR, CHF oder USD</string>
     <string name="group_extension_rename">Umbenennen</string>
     <string name="group_extension_delete">Erweiterung löschen</string>
-    <string name="group_extension_delete_confirm">„%1$s“ mit allen Einträgen für alle in dieser Gruppe löschen? Das kann nicht rückgängig gemacht werden.</string>
+    <string name="group_extension_delete_confirm">„%1$s“ mit allen Einträgen für alle in diesem Chat löschen? Das kann nicht rückgängig gemacht werden.</string>
     <string name="more_options">Weitere Optionen</string>
     <string name="shared_text_placeholder">Schreibt gemeinsam etwas…</string>
     <string name="shared_text_show_author_colors">Autorenfarben anzeigen</string>
@@ -2089,7 +2089,7 @@
     <string name="split_delete_expense">Löschen</string>
     <string name="split_delete_expense_title">Ausgabe löschen?</string>
     <string name="split_delete_transfer_title">Rückzahlung löschen?</string>
-    <string name="split_delete_message">Sie wird für alle Gruppenmitglieder entfernt.</string>
+    <string name="split_delete_message">Sie wird für alle in diesem Chat entfernt.</string>
     <string name="split_error_title_required">Gib einen Titel ein.</string>
     <string name="split_error_title_too_long">Verwende höchstens 100 Zeichen.</string>
     <string name="split_error_amount_required">Gib einen Betrag größer als 0 ein.</string>
@@ -2322,12 +2322,12 @@
     <string name="featurequiz_nicknames_answer_3">Alle deine Freunde</string>
     <string name="featurequiz_nicknames_none">Man kann Freunden keine Spitznamen geben</string>
     <string name="featurequiz_nicknames_explanation">Öffne den Chat mit einem Freund und tippe oben auf den Namen, um einen Spitznamen zu setzen.</string>
-    <string name="featurequiz_group_extensions_question">Welche Chat-Erweiterung kann eine Gruppe gerade hinzufügen?</string>
+    <string name="featurequiz_group_extensions_question">Welche Chat-Erweiterung kannst du gerade zu einem Chat hinzufügen?</string>
     <string name="featurequiz_group_extensions_answer_1">Geld aufteilen</string>
     <string name="featurequiz_group_extensions_answer_2">Eine gemeinsame Einkaufsliste</string>
     <string name="featurequiz_group_extensions_answer_3">Eine gemeinsame Musik-Playlist</string>
-    <string name="featurequiz_group_extensions_none">Gruppen haben keine Chat-Erweiterungen</string>
-    <string name="featurequiz_group_extensions_explanation">Hinzufügen kannst du sie in den Gruppendetails unter Chat-Erweiterungen. Weitere Erweiterungen kommen bald.</string>
+    <string name="featurequiz_group_extensions_none">Chats haben keine Chat-Erweiterungen</string>
+    <string name="featurequiz_group_extensions_explanation">Hinzufügen kannst du sie in den Chatdetails unter Chat-Erweiterungen, in Einzel- und Gruppenchats. Weitere Erweiterungen kommen bald.</string>
     <string name="featurequiz_reactions_question">Womit kannst du auf eine Nachricht reagieren?</string>
     <string name="featurequiz_reactions_answer_1">Mit einem Emoji oder einem kurzen Text</string>
     <string name="featurequiz_reactions_answer_2">Nur mit Daumen hoch</string>

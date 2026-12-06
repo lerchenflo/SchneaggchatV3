@@ -1875,7 +1875,6 @@ Mealds, egal wie klenn.</string>
     <string name="group_extension_currency_hint">Code us 3 Buchstaba, z. B. EUR, CHF oda USD</string>
     <string name="group_extension_rename">Umbenenna</string>
     <string name="group_extension_delete">Erweiterung löscha</string>
-    <string name="group_extension_delete_confirm">"%1$s" mit allna Iträg für alle in dera Gruppe löscha? Des kann ned rückgängig gmacht werra.</string>
     <string name="shared_text_placeholder">Schrieband zemma eapas…</string>
     <string name="shared_text_show_author_colors">Autorenfarba azoaga</string>
     <string name="shared_text_hide_author_colors">Autorenfarba usblenda</string>
@@ -1920,7 +1919,6 @@ Mealds, egal wie klenn.</string>
     <string name="split_delete_expense">Löscha</string>
     <string name="split_delete_expense_title">Usgab löscha?</string>
     <string name="split_delete_transfer_title">Rückzahlung löscha?</string>
-    <string name="split_delete_message">Sie wird für alle Gruppenmitglieder entfernt.</string>
     <string name="split_error_title_required">Gib an Titel i.</string>
     <string name="split_error_title_too_long">Verwend höchstens 100 Zeicha.</string>
     <string name="split_error_amount_required">Gib an Betrag größer als 0 i.</string>

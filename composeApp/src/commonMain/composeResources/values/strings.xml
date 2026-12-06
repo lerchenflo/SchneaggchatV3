@@ -2040,7 +2040,7 @@
     <string name="group_extension_currency_hint">3-letter code, e.g. EUR, CHF or USD</string>
     <string name="group_extension_rename">Rename</string>
     <string name="group_extension_delete">Delete extension</string>
-    <string name="group_extension_delete_confirm">Delete “%1$s” with all its entries for everyone in this group? This cannot be undone.</string>
+    <string name="group_extension_delete_confirm">Delete “%1$s” with all its entries for everyone in this chat? This cannot be undone.</string>
     <string name="more_options">More options</string>
     <string name="shared_text_placeholder">Write something together…</string>
     <string name="shared_text_show_author_colors">Show author colors</string>
@@ -2089,7 +2089,7 @@
     <string name="split_delete_expense">Delete</string>
     <string name="split_delete_expense_title">Delete expense?</string>
     <string name="split_delete_transfer_title">Delete money transfer?</string>
-    <string name="split_delete_message">It will be removed for all group members.</string>
+    <string name="split_delete_message">It will be removed for everyone in this chat.</string>
     <string name="split_error_title_required">Enter a title.</string>
     <string name="split_error_title_too_long">Use at most 100 characters.</string>
     <string name="split_error_amount_required">Enter an amount greater than 0.</string>
@@ -2322,12 +2322,12 @@
     <string name="featurequiz_nicknames_answer_3">All your friends</string>
     <string name="featurequiz_nicknames_none">You can't give friends nicknames</string>
     <string name="featurequiz_nicknames_explanation">Open the chat with a friend and tap their name at the top to set a nickname.</string>
-    <string name="featurequiz_group_extensions_question">Which chat extension can a group add right now?</string>
+    <string name="featurequiz_group_extensions_question">Which chat extension can you add to a chat right now?</string>
     <string name="featurequiz_group_extensions_answer_1">Splitting money</string>
     <string name="featurequiz_group_extensions_answer_2">A shared shopping list</string>
     <string name="featurequiz_group_extensions_answer_3">A shared music playlist</string>
-    <string name="featurequiz_group_extensions_none">Groups have no chat extensions</string>
-    <string name="featurequiz_group_extensions_explanation">Add it in the group details under chat extensions. More extensions are coming soon.</string>
+    <string name="featurequiz_group_extensions_none">Chats have no chat extensions</string>
+    <string name="featurequiz_group_extensions_explanation">Add it in the chat details under chat extensions, in single and group chats. More extensions are coming soon.</string>
     <string name="featurequiz_reactions_question">What can you react to a message with?</string>
     <string name="featurequiz_reactions_answer_1">An emoji or a short text</string>
     <string name="featurequiz_reactions_answer_2">Only a thumbs up</string>
