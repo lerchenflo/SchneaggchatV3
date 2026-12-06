@@ -324,6 +324,7 @@ When the user says "pick next todo", never start on your own: interview the user
 
 Done only when tokens are left over (user, 2026-11-20). Each needs an interview before building.
 
+- [ ] **L** **Schneagg.io + game sessions/lobby** (user, 2026-12-06): notes in `plans/schneagg-io-game-plan.md` (live multiplayer snail paper.io in a group chat) and `plans/game-session-lobby-plan.md` (reusable pick game, invite, teams, live socket, spectate, scores; Schneagg.io is its first user). Both are notes, not a spec, and stay uncommitted until planned. First step when tokens are left over: turn them into a full implementation plan (client + server hand-over, phases, open questions answered) so the user can say "go" and it gets built.
 - [ ] **S** **Group fork** (user, 2026-11-20, redefined 2026-12-05): plan `plans/group-fork-plan.md`, start after chat 2b. Decided 2026-12-05: fork = new GROUP chat with a nullable fork entry (`forkInfo`: parent chat id, parent name, fork time); `createGroup` gets `forkedFromChatId` (`POST /chats/fork`); non-friends allowed only when they are members of the parent, checked by the server; description not copied, picture prefilled from the parent; nothing shown in the parent; tests included. Replaces the 2026-11-20 version (no link back, friends only). *(user 2026-11-20, 2026-12-05)**(user question 2026-11-20)*
 
 ## Device tests

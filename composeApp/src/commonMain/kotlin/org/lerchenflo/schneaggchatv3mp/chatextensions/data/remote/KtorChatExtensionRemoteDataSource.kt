@@ -26,30 +26,30 @@ class KtorChatExtensionRemoteDataSource(
         page: Int,
     ): DataResult<ChatExtensionSyncResponse, DataError> {
         return server.safePost(
-            endpoint = "/groupextensions/sync?page=$page&page_size=100",
+            endpoint = "/chatextensions/sync?page=$page&page_size=100",
             body = entries,
         )
     }
 
     override suspend fun upsertExtension(request: ExtensionRequest): DataResult<ChatExtensionResponse, DataError> {
         return server.safePost(
-            endpoint = "/groupextensions/upsert",
+            endpoint = "/chatextensions/upsert",
             body = request,
         )
     }
 
     override suspend fun deleteExtension(extensionId: String): DataResult<Unit, DataError> {
-        return server.safeDelete(endpoint = "/groupextensions/delete?extensionid=$extensionId")
+        return server.safeDelete(endpoint = "/chatextensions/delete?extensionid=$extensionId")
     }
 
     override suspend fun upsertItem(request: ItemRequest): DataResult<ChatExtensionResponse, DataError> {
         return server.safePost(
-            endpoint = "/groupextensions/items/upsert",
+            endpoint = "/chatextensions/items/upsert",
             body = request,
         )
     }
 
     override suspend fun deleteItem(extensionId: String, itemId: String): DataResult<ChatExtensionResponse, DataError> {
-        return server.safeDelete(endpoint = "/groupextensions/items/delete?extensionid=$extensionId&itemid=$itemId")
+        return server.safeDelete(endpoint = "/chatextensions/items/delete?extensionid=$extensionId&itemid=$itemId")
     }
 }

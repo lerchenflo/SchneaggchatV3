@@ -29,9 +29,9 @@ enum class SystemEventType {
     EVENT_LOCATION_CHANGED, // the event's location was set, changed or removed
     EVENT_CANCELLED,        // the event was deleted while its group chat stays
     EVENT_REMINDER,         // a reminder went out: leadMinutes before the start in [SystemEventMessage.timestamp]
-    GROUP_EXTENSION_CREATED, // text = title
-    GROUP_EXTENSION_RENAMED, // text = new title, previousText = old title
-    GROUP_EXTENSION_DELETED, // text = title
+    CHAT_EXTENSION_CREATED, // text = title
+    CHAT_EXTENSION_RENAMED, // text = new title, previousText = old title
+    CHAT_EXTENSION_DELETED, // text = title
     FRIENDSHIP_ACCEPTED,
     WAKE_SENT,
     UNKNOWN,

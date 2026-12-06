@@ -102,7 +102,7 @@ sealed interface SocketConnectionMessage {
 
     /** Any write to a chat extension or one of its items; carries the whole extension. */
     @Serializable
-    @SerialName("groupextensionchange")
+    @SerialName("chatextensionchange")
     data class ChatExtensionChange(
         val extension: ChatExtensionResponse,
         val deleted: Boolean,
