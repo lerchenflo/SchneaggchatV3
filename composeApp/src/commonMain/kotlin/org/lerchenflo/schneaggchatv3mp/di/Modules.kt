@@ -190,6 +190,7 @@ import org.lerchenflo.schneaggchatv3mp.tools.presentation.fuelcalculator.FuelCal
 import org.lerchenflo.schneaggchatv3mp.utilities.device.AppVersion
 import org.lerchenflo.schneaggchatv3mp.utilities.device.LanguageService
 import org.lerchenflo.schneaggchatv3mp.tags.presentation.aboutme.AboutMeViewModel
+import org.lerchenflo.schneaggchatv3mp.settings.presentation.notificationareas.NotificationAreasViewModel
 
 enum class HTTPCLIENTTYPE {
     AUTHENTICATED,
@@ -443,6 +444,7 @@ val sharedmodule = module{
 
     viewModelOf(::BirthdaysViewModel)
     viewModelOf(::AboutMeViewModel)
+    viewModelOf(::NotificationAreasViewModel)
 
     viewModelOf(::NewChatViewModel)
 

@@ -61,3 +61,12 @@ fun List<NotificationArea>.statusFor(feature: AreaFeature): AreaFeatureStatus {
         unnamedCount = enabled.count { it.name.isNullOrBlank() },
     )
 }
+
+/** Ticks or unticks [feature]; the last ticked feature stays, so an area always counts for something. */
+fun NotificationArea.withFeatureToggled(feature: AreaFeature): NotificationArea = copy(
+    features = when {
+        feature !in features -> features + feature
+        features.size > 1 -> features - feature
+        else -> features
+    }
+)

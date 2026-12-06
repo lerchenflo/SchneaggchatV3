@@ -2701,6 +2701,26 @@
     <string name="public_event_push_off">Off</string>
     <string name="public_event_push_hobbies">Only my hobbies</string>
     <string name="public_event_push_all">All nearby</string>
+    <string name="notification_areas_title">Notification areas</string>
+    <string name="notification_areas_intro">Draw areas on the map: police and radar alerts and new events then only come from inside them. Without areas they come from everywhere.</string>
+    <string name="notification_areas_unnamed">Area %1$d</string>
+    <string name="notification_areas_feature_radar">Police and radar</string>
+    <string name="notification_areas_feature_events">Events</string>
+    <string name="notification_areas_add">Add area</string>
+    <string name="notification_areas_limit_reached">You can have up to %1$d areas.</string>
+    <string name="notification_areas_status_radar">Police and radar: %1$s</string>
+    <string name="notification_areas_status_events">New events: %1$s</string>
+    <string name="notification_areas_status_everywhere">from everywhere</string>
+    <string name="notification_areas_status_paused">paused, all areas are off</string>
+    <string name="notification_areas_status_only">only from %1$s</string>
+    <string name="notification_areas_status_push_off">turned off in the notification settings</string>
+    <plurals name="notification_areas_unnamed_count">
+        <item quantity="one">%1$d unnamed area</item>
+        <item quantity="other">%1$d unnamed areas</item>
+    </plurals>
+    <string name="notification_areas_open_settings">Notification settings</string>
+    <string name="notification_areas_privacy">Only the server sees your areas, never where you are.</string>
+    <string name="notification_areas_deleted">Area deleted</string>
     <string name="about_me_title">About me</string>
     <string name="ttt_settings_about_me">New: About me</string>
     <string name="ttt_settings_about_me_description">Tag yourself with hobbies, languages and what you are looking for. Friends see what you have in common, and you find people for your plans.</string>
