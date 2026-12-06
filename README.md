@@ -43,6 +43,7 @@ CMP Multiplatform Chat - App für Android, iOS und Desktop
 - Registrierung: Schritt für Schritt, neue Email-Bestätigung
 - Gruppe erstellen: Neues Design
 - Einstellungen: Privatsphäre-Setup Schritt für Schritt
+- Weckerfeature: Nur sichtbar, wenn erlaubt
 
 #### Bugfixes
 - Profilbild: Anzeige bei Nicht-Freunden behoben

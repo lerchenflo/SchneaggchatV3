@@ -120,6 +120,7 @@ fun UserResponse.toUserEntity(existing: UserEntity?, profilePictureUrl: String):
         snailTrail = shareSnailTrail,
         // On a friend's row this means "this friend may wake me"
         wakeupEnabled = allowWake,
+        canWakeThisFriend = canWakeThisFriend,
         lastSeen = lastSeen,
         email = null,
         emailVerifiedAt = null,
@@ -165,6 +166,7 @@ fun UserResponse.toUserEntity(existing: UserEntity?, profilePictureUrl: String):
         requesterId = requesterId,
         locationShared = false,
         wakeupEnabled = false,
+        canWakeThisFriend = false,
         emailVerifiedAt = null,
         createdAt = null,
         tags = tags.map { it.toUserTag() },

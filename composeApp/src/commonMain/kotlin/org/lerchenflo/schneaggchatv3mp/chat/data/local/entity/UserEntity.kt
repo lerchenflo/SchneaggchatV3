@@ -52,7 +52,10 @@ data class UserEntity(
     var shareSpeedHeading: Boolean = false,
     var snailTrail: Boolean = false,
 
+    // A friend: may they wake the own user. The own user: the master switch
     var wakeupEnabled: Boolean = false,
+    // The other direction: may the own user wake this friend
+    val canWakeThisFriend: Boolean = true,
 
 
     // Epoch millis this friend was last seen online, null if unknown/never. Synced like any
