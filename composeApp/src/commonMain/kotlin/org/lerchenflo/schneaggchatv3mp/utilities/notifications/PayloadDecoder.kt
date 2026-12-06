@@ -1,5 +1,6 @@
 package org.lerchenflo.schneaggchatv3mp.utilities.notifications
 
+import org.lerchenflo.schneaggchatv3mp.tags.domain.TagNames
 import kotlinx.serialization.json.Json
 import org.lerchenflo.schneaggchatv3mp.chat.domain.ChatType
 import org.lerchenflo.schneaggchatv3mp.chat.domain.MessageType
@@ -76,16 +77,18 @@ sealed interface DecodedNotification {
     ) : DecodedNotification
 
     /**
-     * A public event fits one of the user's tags ([tagId]) (user, 2026-11-29). Tapping it opens
-     * the event like [Event].
+     * A new public event (plans/LOCATION_NOTIFICATIONS_PLAN.md): [tagNames] when it fits an own
+     * hobby, [areaName] when it lies in a named notification area. Tapping it opens the event.
      */
-    data class TagEvent(
+    data class PublicEvent(
         val eventId: String,
         val eventTitle: String,
         val creatorId: String,
         val creatorName: String,
-        val tagId: String,
         val startDate: Long,
+        val tagId: String?,
+        val tagNames: TagNames?,
+        val areaName: String?,
     ) : DecodedNotification
 
     /** Reminder before an event the user is going to; [leadMinutes] is the configured lead time. */
@@ -110,6 +113,8 @@ sealed interface DecodedNotification {
         val entryId: String,
         val entryName: String,
         val sightingType: MapSightingType,
+        /** The named notification area it was seen in, if any. */
+        val areaName: String? = null,
     ) : DecodedNotification
 }
 
@@ -166,13 +171,17 @@ object PayloadDecoder {
                 inviterId = data["inviterId"] ?: "",
                 inviterName = data["inviterName"] ?: "",
             )
-            "tag_event" -> DecodedNotification.TagEvent(
+            "public_event" -> DecodedNotification.PublicEvent(
                 eventId = data["eventId"] ?: return null,
                 eventTitle = data["eventTitle"] ?: "",
                 creatorId = data["creatorId"] ?: "",
                 creatorName = data["creatorName"] ?: "",
-                tagId = data["tagId"] ?: "",
                 startDate = data["startDate"]?.toLongOrNull() ?: 0L,
+                tagId = data["tagId"]?.takeIf { it.isNotBlank() },
+                tagNames = data["tagNameEn"]?.takeIf { it.isNotBlank() }?.let { english ->
+                    TagNames(english = english, german = data["tagNameDe"], italian = data["tagNameIt"], vori = data["tagNameDeAt"])
+                },
+                areaName = data["areaName"]?.takeIf { it.isNotBlank() },
             )
             "event_reminder" -> DecodedNotification.EventReminder(
                 eventId = data["eventId"] ?: return null,
@@ -195,6 +204,7 @@ object PayloadDecoder {
                 entryId = data["entryId"] ?: return null,
                 entryName = data["entryName"] ?: "",
                 sightingType = MapSightingType.entries.firstOrNull { it.name == data["sightingType"] } ?: return null,
+                areaName = data["areaName"]?.takeIf { it.isNotBlank() },
             )
             else -> null
         }

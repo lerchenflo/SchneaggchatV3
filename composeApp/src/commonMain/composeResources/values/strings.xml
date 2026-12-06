@@ -391,9 +391,14 @@
 
     <string name="event_invite_noti_title">%1$s invited you to an event</string>
     <string name="new_event_noti_title">%1$s created a new event</string>
-    <string name="tag_event_noti_title">%1$s created an event that fits your tags</string>
+    <string name="public_event_noti_hobby">New event for your hobby %1$s</string>
+    <string name="public_event_noti_hobby_area">New event for your hobby %1$s in %2$s</string>
+    <string name="public_event_noti_nearby">New event near you</string>
+    <string name="public_event_noti_area">New event in %1$s</string>
     <string name="map_sighting_noti_police">Police seen</string>
     <string name="map_sighting_noti_radar">Mobile radar seen</string>
+    <string name="map_sighting_noti_police_area">Police seen in %1$s</string>
+    <string name="map_sighting_noti_radar_area">Mobile radar seen in %1$s</string>
     <string name="events_screen_title">events</string>
     <string name="events_empty">No events yet. Create one yourself!</string>
     <string name="events_view_list">List</string>

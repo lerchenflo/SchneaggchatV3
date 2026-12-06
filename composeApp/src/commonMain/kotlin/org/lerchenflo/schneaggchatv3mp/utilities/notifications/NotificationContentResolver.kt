@@ -1,6 +1,14 @@
 package org.lerchenflo.schneaggchatv3mp.utilities.notifications
 
-import schneaggchatv3mp.composeapp.generated.resources.tag_event_noti_title
+import org.koin.mp.KoinPlatform
+import org.lerchenflo.schneaggchatv3mp.settings.domain.LanguageSetting
+import org.lerchenflo.schneaggchatv3mp.utilities.device.LanguageService
+import schneaggchatv3mp.composeapp.generated.resources.public_event_noti_hobby
+import schneaggchatv3mp.composeapp.generated.resources.public_event_noti_hobby_area
+import schneaggchatv3mp.composeapp.generated.resources.public_event_noti_area
+import schneaggchatv3mp.composeapp.generated.resources.public_event_noti_nearby
+import schneaggchatv3mp.composeapp.generated.resources.map_sighting_noti_police_area
+import schneaggchatv3mp.composeapp.generated.resources.map_sighting_noti_radar_area
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.getString
 import org.lerchenflo.schneaggchatv3mp.app.SessionCache
@@ -44,7 +52,13 @@ suspend fun resolveLocalizedContent(
     //foreground notification, so there is nothing for the Notifier to show.
     is DecodedNotification.Wake          -> null
     is DecodedNotification.Event         -> resolveEvent(decoded)
-    is DecodedNotification.TagEvent      -> tagEventNotificationContent(decoded.eventId, decoded.eventTitle, decoded.creatorId, decoded.creatorName)
+    is DecodedNotification.PublicEvent   -> publicEventNotificationContent(
+        eventId = decoded.eventId,
+        eventTitle = decoded.eventTitle,
+        creatorId = decoded.creatorId,
+        tagName = decoded.tagNames?.nameFor(appLanguage()),
+        areaName = decoded.areaName,
+    )
     is DecodedNotification.MapSighting   -> resolveMapSighting(decoded)
     is DecodedNotification.EventReminder -> eventReminderNotificationContent(decoded.eventId, decoded.eventTitle, decoded.leadMinutes, decoded.startDate)
     is DecodedNotification.EventUpdate   -> eventUpdateNotificationContent(
@@ -169,26 +183,47 @@ private suspend fun resolveEvent(
     )
 }
 
-/** "X created an event that fits your tags", the event title below; push and socket share it. */
-suspend fun tagEventNotificationContent(
+/**
+ * A new public event: "New event for your hobby X" when [tagName] is set, else "New event near
+ * you", each with "in {area}" for a named [areaName]; the event title below. Push and socket share it.
+ */
+suspend fun publicEventNotificationContent(
     eventId: String,
     eventTitle: String,
     creatorId: String,
-    creatorName: String,
+    tagName: String?,
+    areaName: String?,
 ): NotificationContent = NotificationContent(
     id = eventNotificationId(eventId),
-    title = getString(Res.string.tag_event_noti_title, creatorName),
+    title = when {
+        tagName != null && areaName != null -> getString(Res.string.public_event_noti_hobby_area, tagName, areaName)
+        tagName != null -> getString(Res.string.public_event_noti_hobby, tagName)
+        areaName != null -> getString(Res.string.public_event_noti_area, areaName)
+        else -> getString(Res.string.public_event_noti_nearby)
+    },
     body = eventTitle,
     avatarUserId = creatorId.ifBlank { null },
     eventId = eventId,
     kind = NotificationKind.SOCIAL,
 )
 
+/** The app language for texts built outside composables; English while Koin is not up yet. */
+private suspend fun appLanguage(): LanguageSetting =
+    KoinPlatform.getKoinOrNull()?.getOrNull<LanguageService>()?.getAppLanguage() ?: LanguageSetting.ENGLISH
+
 private suspend fun resolveMapSighting(
     decoded: DecodedNotification.MapSighting,
 ): NotificationContent = NotificationContent(
     id = mapSightingNotificationId(decoded.entryId),
-    title = getString(
+    title = decoded.areaName?.let { area ->
+        getString(
+            when (decoded.sightingType) {
+                MapSightingType.POLICE -> Res.string.map_sighting_noti_police_area
+                MapSightingType.RADAR -> Res.string.map_sighting_noti_radar_area
+            },
+            area
+        )
+    } ?: getString(
         when (decoded.sightingType) {
             MapSightingType.POLICE -> Res.string.map_sighting_noti_police
             MapSightingType.RADAR -> Res.string.map_sighting_noti_radar
@@ -257,7 +292,7 @@ suspend fun resolveFallbackContent(decoded: DecodedNotification): NotificationCo
             eventId = decoded.eventId,
             kind = NotificationKind.SOCIAL,
         )
-        is DecodedNotification.TagEvent -> NotificationContent(
+        is DecodedNotification.PublicEvent -> NotificationContent(
             id = eventNotificationId(decoded.eventId),
             title = decoded.creatorName.ifBlank { NOTIFICATION_FALLBACK_TITLE },
             body = decoded.eventTitle.ifBlank { fallbackBody },

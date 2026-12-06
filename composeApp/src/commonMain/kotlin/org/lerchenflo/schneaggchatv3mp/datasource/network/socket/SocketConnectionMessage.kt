@@ -1,6 +1,6 @@
 package org.lerchenflo.schneaggchatv3mp.datasource.network.socket
 
-import org.lerchenflo.schneaggchatv3mp.utilities.notifications.tagEventNotificationContent
+import org.lerchenflo.schneaggchatv3mp.utilities.notifications.publicEventNotificationContent
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import kotlinx.serialization.SerialName
@@ -406,7 +406,8 @@ suspend fun handleSocketConnectionMessage(ownId: String, message: String) {
                 val event = socketMessage.event
                 eventLocalDataSource.upsertEvent(event.toEvent())
                 val content = try {
-                    tagEventNotificationContent(event.id, event.title, event.creatorId, notificationNameOf(event.creatorId))
+                    // Becomes the "publicevent" socket message (with tag and area) in the next step
+                    publicEventNotificationContent(event.id, event.title, event.creatorId, tagName = null, areaName = null)
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {
