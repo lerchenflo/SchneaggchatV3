@@ -131,6 +131,7 @@ class ChatDetailsViewModel(
         chatFlow(chat.type, partnerId).onEach { details -> _state.update { it.copy(chat = details) } }.launchIn(viewModelScope)
         observeCounts()
         observeMapPreview()
+        observeExtensions()
         when {
             chat.type == ChatType.GROUP -> observeGroupOnly()
             partnerId != null -> observeTags(partnerId)
@@ -325,14 +326,18 @@ class ChatDetailsViewModel(
             .launchIn(viewModelScope)
     }
 
-    /** The group's event, its extensions (unfinished types stay hidden) and the people that can be added. */
-    private fun observeGroupOnly() {
-        eventRepository.getEventFlowForChat(chatId)
-            .onEach { event -> _state.update { it.copy(connectedEvent = event) } }
-            .launchIn(viewModelScope)
+    /** The chat's extensions, in groups and direct chats; unfinished types stay hidden. */
+    private fun observeExtensions() {
         chatExtensionRepository.getExtensionsForChatFlow(chatId)
             .map { extensions -> extensions.filter { it.type.isAvailable } }
             .onEach { extensions -> _state.update { it.copy(chatExtensions = extensions) } }
+            .launchIn(viewModelScope)
+    }
+
+    /** The group's event and the people that can be added. */
+    private fun observeGroupOnly() {
+        eventRepository.getEventFlowForChat(chatId)
+            .onEach { event -> _state.update { it.copy(connectedEvent = event) } }
             .launchIn(viewModelScope)
         observeAvailableNewMembers()
     }

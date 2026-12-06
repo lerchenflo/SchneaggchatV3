@@ -6,6 +6,7 @@ import org.lerchenflo.schneaggchatv3mp.chat.domain.ChatListItem
 import org.lerchenflo.schneaggchatv3mp.chat.domain.Chat
 import org.lerchenflo.schneaggchatv3mp.chat.domain.ChatMember
 import org.lerchenflo.schneaggchatv3mp.chat.domain.ChatType
+import org.lerchenflo.schneaggchatv3mp.chat.domain.FriendshipStatus
 import org.lerchenflo.schneaggchatv3mp.chat.domain.MembershipState
 import org.lerchenflo.schneaggchatv3mp.chat.domain.User
 import org.lerchenflo.schneaggchatv3mp.chat.domain.UserIdentity
@@ -110,6 +111,13 @@ data class ChatDetailsState(
 
     /** A group the own user left or was removed from: read-only, only "Delete chat" (plan 2c.2). */
     val isLeft: Boolean get() = groupDetails?.group?.membershipState == MembershipState.LEFT
+
+    /**
+     * Extensions can be added in a group the own user is still in, or in a direct chat with a
+     * friend; any other direct chat is read-only (the server refuses with 403 CHAT_NOT_FRIENDS).
+     */
+    val canAddExtension: Boolean
+        get() = if (isGroupChat) !isLeft else (chat as? ChatDetailsChat.UserDetails)?.user?.friendshipStatus == FriendshipStatus.ACCEPTED
 
     val iAmAdmin: Boolean
         get() = !isLeft && groupDetails?.members.orEmpty().any { it.groupMember.userId == ownId && it.groupMember.admin }

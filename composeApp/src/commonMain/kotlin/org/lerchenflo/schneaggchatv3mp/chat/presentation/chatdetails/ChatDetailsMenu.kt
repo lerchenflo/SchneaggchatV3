@@ -38,6 +38,7 @@ fun chatDetailsMenuItems(
     hasGroupTimer: Boolean,
     /** The group belongs to an event the user created. */
     isEventCreator: Boolean,
+    canAddExtension: Boolean,
     onAction: (ChatDetailsAction) -> Unit,
 ): List<TitleMenuItem> = if (isGroupChat && isLeft) {
     listOf(
@@ -53,10 +54,11 @@ fun chatDetailsMenuItems(
         iAmAdmin = iAmAdmin,
         hasGroupTimer = hasGroupTimer,
         isEventCreator = isEventCreator,
+        canAddExtension = canAddExtension,
         onAction = onAction
     )
 } else {
-    userMenuItems(onAction = onAction)
+    userMenuItems(canAddExtension = canAddExtension, onAction = onAction)
 }
 
 @Composable
@@ -64,6 +66,7 @@ private fun groupMenuItems(
     iAmAdmin: Boolean,
     hasGroupTimer: Boolean,
     isEventCreator: Boolean,
+    canAddExtension: Boolean,
     onAction: (ChatDetailsAction) -> Unit,
 ): List<TitleMenuItem> {
     // Name, description and (admins) whether members may add people
@@ -109,7 +112,7 @@ private fun groupMenuItems(
 
     return buildList {
         add(groupSettings)
-        add(addExtension)
+        if (canAddExtension) add(addExtension)
         if (iAmAdmin) add(setTimer)
         if (iAmAdmin && hasGroupTimer) add(removeTimer)
         add(wake)
@@ -120,12 +123,13 @@ private fun groupMenuItems(
 }
 
 @Composable
-private fun userMenuItems(onAction: (ChatDetailsAction) -> Unit): List<TitleMenuItem> = listOf(
+private fun userMenuItems(canAddExtension: Boolean, onAction: (ChatDetailsAction) -> Unit): List<TitleMenuItem> = listOfNotNull(
     TitleMenuItem(
         text = stringResource(Res.string.change_nickname),
         icon = Icons.Default.Edit,
         onClick = { onAction(ChatDetailsAction.OnNicknameClick) }
     ),
+    addExtensionMenuItem(onTypeClick = { onAction(ChatDetailsAction.OnAddExtensionClick(it)) }).takeIf { canAddExtension },
     wakeMenuItem(onAction),
     TitleMenuItem(
         text = stringResource(Res.string.remove_friend),
