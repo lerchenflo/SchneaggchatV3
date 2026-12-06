@@ -123,6 +123,10 @@ sealed interface Route : NavKey {
     @Serializable
     data object NotificationAreas: Route
 
+    /** Draw a new notification area ([areaId] null) or change one. */
+    @Serializable
+    data class NotificationAreaEditor(val areaId: String? = null): Route
+
     @Serializable
     data object AppearanceSettings: Route
 

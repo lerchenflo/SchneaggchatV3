@@ -191,6 +191,7 @@ import org.lerchenflo.schneaggchatv3mp.utilities.device.AppVersion
 import org.lerchenflo.schneaggchatv3mp.utilities.device.LanguageService
 import org.lerchenflo.schneaggchatv3mp.tags.presentation.aboutme.AboutMeViewModel
 import org.lerchenflo.schneaggchatv3mp.settings.presentation.notificationareas.NotificationAreasViewModel
+import org.lerchenflo.schneaggchatv3mp.settings.presentation.notificationareas.NotificationAreaEditorViewModel
 
 enum class HTTPCLIENTTYPE {
     AUTHENTICATED,
@@ -445,6 +446,15 @@ val sharedmodule = module{
     viewModelOf(::BirthdaysViewModel)
     viewModelOf(::AboutMeViewModel)
     viewModelOf(::NotificationAreasViewModel)
+    viewModel { (route: Route.NotificationAreaEditor) ->
+        NotificationAreaEditorViewModel(
+            route = route,
+            settingsRepository = get(),
+            locationService = get(),
+            errorChannel = get(),
+            navigator = get(),
+        )
+    }
 
     viewModelOf(::NewChatViewModel)
 

@@ -63,10 +63,21 @@ fun List<NotificationArea>.statusFor(feature: AreaFeature): AreaFeatureStatus {
 }
 
 /** Ticks or unticks [feature]; the last ticked feature stays, so an area always counts for something. */
-fun NotificationArea.withFeatureToggled(feature: AreaFeature): NotificationArea = copy(
-    features = when {
-        feature !in features -> features + feature
-        features.size > 1 -> features - feature
-        else -> features
-    }
-)
+fun Set<AreaFeature>.toggled(feature: AreaFeature): Set<AreaFeature> = when {
+    feature !in this -> this + feature
+    size > 1 -> this - feature
+    else -> this
+}
+
+fun NotificationArea.withFeatureToggled(feature: AreaFeature): NotificationArea =
+    copy(features = features.toggled(feature))
+
+/** The list with [area] saved: an area with the same id is replaced in place, a new one goes last. */
+fun List<NotificationArea>.withSaved(area: NotificationArea): List<NotificationArea> =
+    if (any { it.id == area.id }) map { if (it.id == area.id) area else it } else this + area
+
+/** The outline without the point at [index]; null when the rest would be no area any more. */
+fun List<LatLong>.withPointRemoved(index: Int): List<LatLong>? {
+    if (index !in indices || size <= NotificationAreaLimits.MIN_POINTS) return null
+    return (take(index) + drop(index + 1)).takeIf { it.hasArea() }
+}
