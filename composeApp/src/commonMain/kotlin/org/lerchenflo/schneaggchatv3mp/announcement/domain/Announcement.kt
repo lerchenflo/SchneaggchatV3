@@ -1,6 +1,7 @@
 package org.lerchenflo.schneaggchatv3mp.announcement.domain
 
 import org.lerchenflo.schneaggchatv3mp.settings.domain.LanguageSetting
+import org.lerchenflo.schneaggchatv3mp.utilities.device.DEVICETYPE
 
 /** Same limits the server enforces. */
 object AnnouncementLimits {
@@ -9,6 +10,9 @@ object AnnouncementLimits {
     const val MAX_EXPIRY_DAYS = 365
 }
 
+/** Platforms an announcement can be for, in the order they are shown. The server refuses others. */
+val ANNOUNCEMENT_PLATFORMS: List<DEVICETYPE> = listOf(DEVICETYPE.ANDROID, DEVICETYPE.IOS, DEVICETYPE.DESKTOP)
+
 /** One language's text of an [Announcement]. [body] may be empty. */
 data class AnnouncementText(
     val title: String,
@@ -16,7 +20,7 @@ data class AnnouncementText(
 )
 
 /**
- * A message from the admins to every user, shown as a banner in the chat list until it is
+ * A message from the admins to the users of its [platforms], shown as a banner in the chat list until it is
  * dismissed or [expiresAt] passes. [id] is a running number: a higher number is a newer
  * announcement, and dismissing one also covers every older one.
  */
@@ -32,6 +36,8 @@ data class Announcement(
     val updatedAt: Long,
     /** Id of the admin who wrote it. Set only in the admin list. */
     val creatorId: String? = null,
+    /** Who sees it. The server filters, so the banner never checks this. */
+    val platforms: Set<DEVICETYPE> = ANNOUNCEMENT_PLATFORMS.toSet(),
 ) {
     /**
      * Text for [language], falling back when it has no translation: Vori to German, Italian to
@@ -56,4 +62,6 @@ data class AnnouncementDraft(
     val italian: AnnouncementText?,
     /** Epoch millis */
     val expiresAt: Long,
+    /** At least one of [ANNOUNCEMENT_PLATFORMS]. */
+    val platforms: Set<DEVICETYPE>,
 )

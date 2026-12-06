@@ -78,6 +78,7 @@ class AnnouncementAdminViewModel(
                 it.copy(body = action.body.take(AnnouncementLimits.BODY_MAX_LENGTH))
             }
             is AnnouncementAdminAction.ExpiryChange -> updateForm { it.copy(expiresAt = action.expiresAt) }
+            is AnnouncementAdminAction.PlatformChange -> updateForm { it.withPlatform(action.platform, action.ticked) }
             is AnnouncementAdminAction.PreviewLanguageChange -> updateForm { it.copy(previewLanguage = action.language) }
             AnnouncementAdminAction.Submit -> submit()
             AnnouncementAdminAction.CancelForm -> _state.update { it.copy(form = null, error = null) }

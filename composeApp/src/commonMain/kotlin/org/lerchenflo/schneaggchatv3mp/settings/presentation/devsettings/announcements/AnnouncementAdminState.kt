@@ -1,11 +1,13 @@
 package org.lerchenflo.schneaggchatv3mp.settings.presentation.devsettings.announcements
 
+import org.lerchenflo.schneaggchatv3mp.announcement.domain.ANNOUNCEMENT_PLATFORMS
 import org.lerchenflo.schneaggchatv3mp.announcement.domain.Announcement
 import org.lerchenflo.schneaggchatv3mp.announcement.domain.AnnouncementDraft
 import org.lerchenflo.schneaggchatv3mp.announcement.domain.AnnouncementLimits
 import org.lerchenflo.schneaggchatv3mp.announcement.domain.AnnouncementText
 import org.lerchenflo.schneaggchatv3mp.chat.domain.UserIdentityName
 import org.lerchenflo.schneaggchatv3mp.settings.domain.LanguageSetting
+import org.lerchenflo.schneaggchatv3mp.utilities.device.DEVICETYPE
 import org.lerchenflo.schneaggchatv3mp.utilities.ui.UiText
 import kotlin.time.Duration.Companion.days
 
@@ -29,13 +31,19 @@ data class AnnouncementForm(
     /** Epoch millis */
     val expiresAt: Long,
     val previewLanguage: LanguageSetting = LanguageSetting.GERMAN,
+    /** Ticked platforms; a new announcement starts with all. */
+    val platforms: Set<DEVICETYPE> = ANNOUNCEMENT_PLATFORMS.toSet(),
 ) {
     fun textFor(language: LanguageSetting): AnnouncementText = texts[language] ?: EMPTY_TEXT
 
     fun isValid(nowMillis: Long): Boolean =
         textFor(LanguageSetting.GERMAN).title.isNotBlank() &&
+            platforms.isNotEmpty() &&
             expiresAt > nowMillis &&
             expiresAt <= nowMillis + AnnouncementLimits.MAX_EXPIRY_DAYS.days.inWholeMilliseconds
+
+    fun withPlatform(platform: DEVICETYPE, ticked: Boolean): AnnouncementForm =
+        copy(platforms = if (ticked) platforms + platform else platforms - platform)
 
     /** Translations without a title count as missing (the repository drops them). */
     fun toDraft(): AnnouncementDraft = AnnouncementDraft(
@@ -44,6 +52,7 @@ data class AnnouncementForm(
         english = translation(LanguageSetting.ENGLISH),
         italian = translation(LanguageSetting.ITALIAN),
         expiresAt = expiresAt,
+        platforms = platforms,
     )
 
     /** The form as an [Announcement], so the preview applies the same fallbacks as the banner. */
@@ -76,6 +85,7 @@ data class AnnouncementForm(
                 announcement.italian?.let { put(LanguageSetting.ITALIAN, it) }
             },
             expiresAt = announcement.expiresAt,
+            platforms = announcement.platforms,
         )
     }
 }
@@ -104,6 +114,7 @@ sealed interface AnnouncementAdminAction {
     data class TitleChange(val language: LanguageSetting, val title: String) : AnnouncementAdminAction
     data class BodyChange(val language: LanguageSetting, val body: String) : AnnouncementAdminAction
     data class ExpiryChange(val expiresAt: Long) : AnnouncementAdminAction
+    data class PlatformChange(val platform: DEVICETYPE, val ticked: Boolean) : AnnouncementAdminAction
     data class PreviewLanguageChange(val language: LanguageSetting) : AnnouncementAdminAction
     data object Submit : AnnouncementAdminAction
     data object CancelForm : AnnouncementAdminAction

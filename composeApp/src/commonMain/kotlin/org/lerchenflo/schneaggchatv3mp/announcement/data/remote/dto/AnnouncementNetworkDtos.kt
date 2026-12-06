@@ -21,6 +21,8 @@ data class AnnouncementResponse(
     val updatedAt: Long,
     // Only filled in the admin list
     val creatorId: String? = null,
+    // ANDROID, IOS, DESKTOP. Missing on servers before the platform choice: then all
+    val platforms: List<String>? = null,
 )
 
 /** "Nothing to show" is a normal reply with a null, not an empty body. */
@@ -38,4 +40,6 @@ data class AnnouncementRequest(
     val english: AnnouncementTextDto? = null,
     val italian: AnnouncementTextDto? = null,
     val expiresAt: Long,
+    // Always sent: an edit without it would go back to all platforms
+    val platforms: List<String>,
 )
