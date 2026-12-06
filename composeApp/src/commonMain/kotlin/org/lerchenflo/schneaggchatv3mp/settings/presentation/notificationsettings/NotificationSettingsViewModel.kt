@@ -9,6 +9,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.launch
+import org.lerchenflo.schneaggchatv3mp.settings.domain.PublicEventPush
 import org.lerchenflo.schneaggchatv3mp.app.ApplicationScope
 import org.lerchenflo.schneaggchatv3mp.app.SessionCache
 import org.lerchenflo.schneaggchatv3mp.app.domain.ErrorChannel
@@ -47,13 +48,13 @@ class NotificationSettingsViewModel(
     var friends by mutableStateOf<List<User>>(emptyList())
         private set
 
-    /** Push for a new public event with one of the own tags. */
-    var tagEventPush by mutableStateOf(true)
+    /** Which new public events push: off, only hobby matches, or all. */
+    var publicEventPush by mutableStateOf(PublicEventPush.DEFAULT)
         private set
 
     init {
         viewModelScope.launch {
-            settingsRepository.getTagEventPushFlow().collect { value -> tagEventPush = value }
+            settingsRepository.getPublicEventPushFlow().collect { value -> publicEventPush = value }
         }
 
         checkNotificationPermission()
@@ -85,9 +86,9 @@ class NotificationSettingsViewModel(
     var showOpenSettingsDialog by mutableStateOf(false)
         private set
 
-    /** Saved locally at once, the server follows (it skips the tag push when this is off). */
-    fun updateTagEventPush(value: Boolean) {
-        viewModelScope.launch { settingsRepository.setTagEventPush(value) }
+    /** Saved locally at once, the server follows (it decides which event pushes go out). */
+    fun updatePublicEventPush(value: PublicEventPush) {
+        viewModelScope.launch { settingsRepository.setPublicEventPush(value) }
     }
 
     fun checkNotificationPermission() {

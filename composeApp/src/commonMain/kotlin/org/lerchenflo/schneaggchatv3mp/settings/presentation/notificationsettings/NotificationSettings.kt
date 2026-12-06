@@ -1,5 +1,22 @@
 package org.lerchenflo.schneaggchatv3mp.settings.presentation.notificationsettings
 
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.material3.RadioButton
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.semantics.Role
+import org.jetbrains.compose.resources.StringResource
+import org.lerchenflo.schneaggchatv3mp.settings.domain.PublicEventPush
+import schneaggchatv3mp.composeapp.generated.resources.public_event_push
+import schneaggchatv3mp.composeapp.generated.resources.public_event_push_info
+import schneaggchatv3mp.composeapp.generated.resources.public_event_push_off
+import schneaggchatv3mp.composeapp.generated.resources.public_event_push_hobbies
+import schneaggchatv3mp.composeapp.generated.resources.public_event_push_all
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -56,8 +73,6 @@ import schneaggchatv3mp.composeapp.generated.resources.wake_settings
 import schneaggchatv3mp.composeapp.generated.resources.wake_settings_info
 import androidx.compose.material.icons.filled.Interests
 import org.lerchenflo.schneaggchatv3mp.settings.presentation.uiElements.SettingsSwitch
-import schneaggchatv3mp.composeapp.generated.resources.tag_event_push
-import schneaggchatv3mp.composeapp.generated.resources.tag_event_push_info
 
 @Composable
 fun NotificationSettings(
@@ -143,13 +158,10 @@ fun NotificationSettings(
 
             HorizontalDivider(Modifier, DividerDefaults.Thickness, DividerDefaults.color)
 
-            // Push for a new public event with one of the own tags, synced because the server sends it
-            SettingsSwitch(
-                titletext = stringResource(Res.string.tag_event_push),
-                infotext = stringResource(Res.string.tag_event_push_info),
-                switchchecked = viewModel.tagEventPush,
-                onSwitchChange = { viewModel.updateTagEventPush(it) },
-                icon = Icons.Default.Interests
+            // Push for a new public event, synced because the server sends it
+            PublicEventPushChoice(
+                selected = viewModel.publicEventPush,
+                onSelect = viewModel::updatePublicEventPush,
             )
 
             HorizontalDivider(Modifier, DividerDefaults.Thickness, DividerDefaults.color)
@@ -221,4 +233,43 @@ fun NotificationSettings(
             }
         )
     }
+}
+
+/** Off / only hobby matches / all new public events, as one radio group. */
+@Composable
+private fun PublicEventPushChoice(selected: PublicEventPush, onSelect: (PublicEventPush) -> Unit) {
+    Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp).selectableGroup()) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Icon(imageVector = Icons.Default.Interests, contentDescription = null)
+            Spacer(modifier = Modifier.width(16.dp))
+            Column {
+                Text(text = stringResource(Res.string.public_event_push), style = MaterialTheme.typography.titleMedium)
+                Text(
+                    text = stringResource(Res.string.public_event_push_info),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+        PublicEventPush.entries.forEach { option ->
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 48.dp)
+                    .selectable(selected = option == selected, role = Role.RadioButton, onClick = { onSelect(option) })
+                    .padding(start = 40.dp)
+            ) {
+                RadioButton(selected = option == selected, onClick = null)
+                Spacer(modifier = Modifier.width(8.dp))
+                Text(text = stringResource(option.label()), style = MaterialTheme.typography.bodyLarge)
+            }
+        }
+    }
+}
+
+private fun PublicEventPush.label(): StringResource = when (this) {
+    PublicEventPush.OFF -> Res.string.public_event_push_off
+    PublicEventPush.HOBBIES -> Res.string.public_event_push_hobbies
+    PublicEventPush.ALL -> Res.string.public_event_push_all
 }
