@@ -37,6 +37,7 @@ import org.lerchenflo.schneaggchatv3mp.sharedUi.EmailInputField
 import org.lerchenflo.schneaggchatv3mp.sharedUi.SwipeableCardView
 import org.lerchenflo.schneaggchatv3mp.sharedUi.pickers.ImagePickPurpose
 import org.lerchenflo.schneaggchatv3mp.sharedUi.pickers.ImageSourcePickerDialog
+import org.lerchenflo.schneaggchatv3mp.sharedUi.pickers.RoundPicturePicker
 import schneaggchatv3mp.composeapp.generated.resources.Res
 import schneaggchatv3mp.composeapp.generated.resources.email
 import schneaggchatv3mp.composeapp.generated.resources.password
@@ -183,8 +184,8 @@ fun SignUpScreen(
                 description = stringResource(Res.string.signup_step_picture_description),
                 icon = Icons.Default.PhotoCamera
             ) {
-                ProfilePictureStepContent(
-                    profilePic = state.profilePic,
+                RoundPicturePicker(
+                    picture = state.profilePic,
                     errorText = state.profilePicErrorText,
                     onPickClick = { showImagePickerDialog = true }
                 )
