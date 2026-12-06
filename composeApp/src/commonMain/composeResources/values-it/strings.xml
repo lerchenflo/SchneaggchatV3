@@ -1576,7 +1576,7 @@
     <string name="ttt_chat_details_nickname">Soprannome</string>
     <string name="ttt_chat_details_nickname_description">Dai un soprannome al tuo amico da questo menu. Appare al posto del suo nome nelle tue chat.</string>
     <string name="ttt_chat_details_wake">Sveglia il tuo amico</string>
-    <string name="ttt_chat_details_wake_description">Fai squillare il telefono del tuo amico come una sveglia, anche in modalità silenziosa, ad es. se dorme troppo. Funziona se usa Android e l'ha consentito nelle sue impostazioni. Lo trovi in questo menu.</string>
+    <string name="ttt_chat_details_wake_description">Fai squillare il telefono del tuo amico come una sveglia, anche in modalità silenziosa, ad es. se dorme troppo. Questo amico ti permette di svegliarlo. Lo trovi in questo menu.</string>
     <string name="ttt_group_members">Membri del gruppo</string>
     <string name="ttt_group_members_description">Tocca un membro per aprire una chat o inviare una richiesta di amicizia, tocca l'immagine per vederla in grande. Gli admin aggiungono membri, nominano altri admin e rimuovono membri.</string>
     <string name="ttt_group_timer">Timer di eliminazione</string>

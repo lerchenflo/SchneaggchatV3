@@ -1583,7 +1583,7 @@
     <string name="ttt_chat_details_nickname">Nickname</string>
     <string name="ttt_chat_details_nickname_description">Give your friend a nickname in this menu. It shows instead of their name in your chats.</string>
     <string name="ttt_chat_details_wake">Wake your friend</string>
-    <string name="ttt_chat_details_wake_description">Ring your friend's phone like an alarm, even when it is on silent, e.g. when they oversleep. Works if they use Android and allowed it in their settings. You find it in this menu.</string>
+    <string name="ttt_chat_details_wake_description">Ring your friend's phone like an alarm, even when it is on silent, e.g. when they oversleep. This friend allows you to wake them. You find it in this menu.</string>
     <string name="ttt_group_members">Group members</string>
     <string name="ttt_group_members_description">Tap a member to open a chat or send a friend request, tap the picture to see it big. Admins add members, make others admins and remove members.</string>
     <string name="ttt_group_timer">Delete timer</string>

@@ -90,10 +90,13 @@ fun ChatDetailsScreen(
                 canWakeFriend = state.canWakeFriend,
                 onAction = onAction
             ),
-            // Tour steps of actions that live in the ⋮: nickname and wake (1:1), and the delete timer while
-            // there is no countdown on the page yet (admins only, they are the ones who can set it)
+            // Tour steps of actions that live in the ⋮: nickname and wake (1:1, wake only while its item is
+            // there, else the tour skips the step), and the delete timer while there is no countdown on
+            // the page yet (admins only, they are the ones who can set it)
             menuButtonModifier = when {
-                !state.isGroupChat -> Modifier.tapTarget("chat_details_menu")
+                !state.isGroupChat -> Modifier
+                    .tapTarget("chat_details_menu")
+                    .then(if (state.canWakeFriend) Modifier.tapTarget("chat_details_wake") else Modifier)
                 state.iAmAdmin && state.groupExpiresAt == null -> Modifier.tapTarget("chat_details_group_timer")
                 else -> Modifier
             }

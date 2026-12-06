@@ -124,6 +124,8 @@ private object TourTags {
     const val CHAT = "chat"
     const val CHAT_MESSAGES = "chat_messages"
     const val USER_DETAILS = "user_details"
+    // Not part of USER_DETAILS: a tag only counts as seen when all its steps were shown, and a friend may not allow waking
+    const val WAKE_FRIEND = "wake_friend"
     const val GROUP_MEMBERS = "group_members"
     const val GROUP_TIMER = "group_timer"
     const val FEEDBACK_REQUESTS = "feedback_requests"
@@ -281,7 +283,7 @@ fun rememberOnboardingTour(isAndroid: Boolean, isDesktop: Boolean): TapTargetTou
                 )
 
                 highlightStep(
-                    id = "chat_details_menu", //The ⋮ of the chat details, nickname and wake are in it
+                    id = "chat_details_menu", //The ⋮ of the chat details, the nickname is in it
                     title = Res.string.ttt_chat_details_nickname,
                     description = Res.string.ttt_chat_details_nickname_description,
                     tags = setOf(TourTags.USER_DETAILS),
@@ -298,10 +300,10 @@ fun rememberOnboardingTour(isAndroid: Boolean, isDesktop: Boolean): TapTargetTou
                 )
 
                 highlightStep(
-                    id = "chat_details_menu", //The ⋮ of the chat details, nickname and wake are in it
+                    id = "chat_details_wake", //The same ⋮, only a target when the friend allows it: passed over otherwise
                     title = Res.string.ttt_chat_details_wake,
                     description = Res.string.ttt_chat_details_wake_description,
-                    tags = setOf(TourTags.USER_DETAILS),
+                    tags = setOf(TourTags.WAKE_FRIEND),
                     dependsOn = "chat_partner",
                 )
             }

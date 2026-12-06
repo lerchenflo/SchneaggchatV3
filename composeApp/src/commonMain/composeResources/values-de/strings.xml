@@ -1582,7 +1582,7 @@
     <string name="ttt_chat_details_nickname">Nickname</string>
     <string name="ttt_chat_details_nickname_description">Gib deinem Freund in diesem Menü einen Nickname. Er steht in deinen Chats statt seines Namens.</string>
     <string name="ttt_chat_details_wake">Freund wecken</string>
-    <string name="ttt_chat_details_wake_description">Lass das Handy deines Freundes wie ein Wecker klingeln, auch wenn es lautlos ist, z. B. wenn er verschläft. Geht, wenn er Android nutzt und es in seinen Einstellungen erlaubt hat. Du findest es in diesem Menü.</string>
+    <string name="ttt_chat_details_wake_description">Lass das Handy deines Freundes wie ein Wecker klingeln, auch wenn es lautlos ist, z. B. wenn er verschläft. Dieser Freund erlaubt dir, ihn zu wecken. Du findest es in diesem Menü.</string>
     <string name="ttt_group_members">Gruppenmitglieder</string>
     <string name="ttt_group_members_description">Tippe auf ein Mitglied, um einen Chat zu öffnen oder eine Freundschaftsanfrage zu senden, tippe auf das Bild, um es groß zu sehen. Admins fügen Mitglieder hinzu, machen andere zu Admins und entfernen Mitglieder.</string>
     <string name="ttt_group_timer">Löschtimer</string>
