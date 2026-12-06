@@ -25,6 +25,7 @@ CMP Multiplatform Chat - App für Android, iOS und Desktop
 ##### Highlights
 - Über mich: Tags für Hobbys, Sprachen und „Ich suche“
 - Gruppenerweiterungen: Gemeinsamer Text, Tourenplaner
+- Große Schritte für Ende zu Ende verschlüsselung
 
 #### Features
 - Über mich: Tags für Hobbys, Sprachen, Beziehung und „Ich suche“, Filter in Chats und Freundesuche
@@ -39,13 +40,13 @@ CMP Multiplatform Chat - App für Android, iOS und Desktop
 - Feedback-Board: Neue Sortierung, Beschreibung optional, Filter nach Premium
 - Themes: Neues Terracotta-Theme
 - App-Icon: Winter-Version
-- Kleinigkeiten: Profilbild groß, Kalender als Datumsauswahl, Userpopup, neue Tour-Schritte, kürzere Benachrichtigungen
-- Registrierung: Schritt für Schritt, neue Email-Bestätigung
-- Gruppe erstellen: Neues Design
 - Einstellungen: Privatsphäre-Setup Schritt für Schritt
 - Weckerfeature: Nur sichtbar, wenn erlaubt
+- Gruppen: Verlassene Gruppen bleiben lesbar
+- Vorarlbergerisch: Neue Texte übersetzt
 
 #### Bugfixes
+- Registrierung & Gruppe erstellen neues Design
 - Profilbild: Anzeige bei Nicht-Freunden behoben
 - iOS: Badge und Teilen repariert
 - Sprachnachrichten: Musik läuft danach weiter

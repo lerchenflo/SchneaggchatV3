@@ -2793,7 +2793,7 @@
     <string name="about_me_name_vori">Nome in dialetto del Vorarlberg (serve il tedesco)</string>
     <!-- Account creation, group creator and email check steps -->
     <string name="swipecardview_continue">Continua</string>
-    <string name="signup_step_name_title">Come ti chiamiamo?</string>
+    <string name="signup_step_name_title">Come ti chiami?</string>
     <string name="signup_step_name_description">Questo è il tuo nome utente. Gli amici ti trovano con questo e lo vede chiunque con cui chatti.</string>
     <string name="signup_step_birthday_title">Quando è il tuo compleanno?</string>
     <string name="signup_step_birthday_description">I tuoi amici vedono quando è il tuo compleanno e l'app invia le notifiche di compleanno giuste nel giorno giusto.</string>

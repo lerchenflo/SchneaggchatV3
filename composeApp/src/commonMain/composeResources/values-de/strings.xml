@@ -2799,7 +2799,7 @@
     <string name="about_me_name_vori">Vorarlbergerischer Name (braucht Deutsch)</string>
     <!-- Account creation, group creator and email check steps -->
     <string name="swipecardview_continue">Weiter</string>
-    <string name="signup_step_name_title">Wie sollen wir dich nennen?</string>
+    <string name="signup_step_name_title">Wie heißt du?</string>
     <string name="signup_step_name_description">Das ist dein Benutzername. Freunde finden dich darüber, und alle, mit denen du chattest, sehen ihn.</string>
     <string name="signup_step_birthday_title">Wann hast du Geburtstag?</string>
     <string name="signup_step_birthday_description">Deine Freunde sehen, wann du Geburtstag hast, und die App schickt am Tag die passenden Geburtstagsbenachrichtigungen.</string>

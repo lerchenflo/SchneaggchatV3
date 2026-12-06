@@ -2801,7 +2801,7 @@
     <string name="about_me_name_italian">Italian name</string>
     <string name="about_me_name_vori">Vorarlberg dialect name (needs German)</string>
     <!-- Account creation steps -->
-    <string name="signup_step_name_title">What should we call you?</string>
+    <string name="signup_step_name_title">What's your name?</string>
     <string name="signup_step_name_description">This is your username. Friends find you by it, and everyone you chat with sees it.</string>
     <string name="signup_step_birthday_title">When is your birthday?</string>
     <string name="signup_step_birthday_description">Your friends see when your birthday is, and the app sends the right birthday notifications on the day.</string>
