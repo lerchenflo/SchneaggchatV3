@@ -16,7 +16,10 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.getString
 import org.lerchenflo.schneaggchatv3mp.BASE_SERVER_URL
+import org.lerchenflo.schneaggchatv3mp.app.domain.DataError
+import org.lerchenflo.schneaggchatv3mp.app.domain.DataResult
 import org.lerchenflo.schneaggchatv3mp.app.domain.DataSyncCoordinator
+import org.lerchenflo.schneaggchatv3mp.app.domain.EmptyDataResult
 import org.lerchenflo.schneaggchatv3mp.app.domain.ErrorChannel
 import org.lerchenflo.schneaggchatv3mp.app.domain.Logger
 import org.lerchenflo.schneaggchatv3mp.app.domain.isSuccess
@@ -226,6 +229,10 @@ class SignUpViewModel(
 
 
 
+    // True once the server has created the account. A retry then only logs in, so an answer lost on
+    // a bad connection can't make the next tap fail with "already exists".
+    private var accountCreated = false
+
     fun signup() {
 
         viewModelScope.launch {
@@ -235,46 +242,75 @@ class SignUpViewModel(
             if (state.isLoading) return@launch
             state = state.copy(isLoading = true)
 
+            var leavingScreen = false
             try {
                 if (!checkenableCreateButton()) return@launch
 
                 if (state.isInputComplete()) {
-                    val accCreationSuccessful = authRepository.createAccount(
-                        username = state.usernameState.text,
-                        email = state.emailState.text,
-                        password = state.passwordState.text,
-                        birthdate = state.gebiDate.toString(),
-                        profilePic = state.profilePic!!,
-                        phoneNumber = state.phoneNumberState.text.takeIf { it.isNotBlank() },
-                        language = languageService.getCurrentLanguage().name,
-                    ).reportErrorTo(errorChannel).isSuccess
-
-                    if (accCreationSuccessful){
-                        authRepository.login(state.usernameState.text, state.passwordState.text)
-                            .onError { errorChannel.sendErrorSuspend(it.toLoginErrorEvent()) }
-                            .onSuccess {
-                                // UNDISPATCHED: the sync is started before the navigation below can clear
-                                // this ViewModel; it then runs in the app-wide scope (plan R2).
-                                viewModelScope.launch(start = CoroutineStart.UNDISPATCHED) {
-                                    dataSyncCoordinator.dataSync(reason = "signUpSuccess")
-                                }
-                                viewModelScope.launch {
-                                    navigator.navigate(Route.EmailVerifiedCheck, navigationOptions = Navigator.NavigationOptions(exitAllPreviousScreens = true))
-                                }
-                            }
-                    }
+                    leavingScreen = createAccountAndLogIn()
                 }
 
             } catch (e: Exception) {
                 ensureActive()
                 loggingRepository.logWarning("Signup failed: ${e.message}")
             } finally {
-                state = state.copy(
-                    isLoading = false
-                )
+                // Stays loading while leaving for the email screen, so nothing can be sent again
+                if (!leavingScreen) {
+                    state = state.copy(isLoading = false)
+                }
             }
         }
 
+    }
+
+    /** Creates the account (unless an earlier try already did) and logs in; true once logged in. */
+    private suspend fun createAccountAndLogIn(): Boolean {
+        if (!accountCreated) {
+            val creation = createAccount()
+            if (creation is DataResult.Error) {
+                // "Already exists" can be the user's own account from an earlier try whose answer
+                // got lost: if the entered name and password log in, it is theirs
+                if (creation.error is DataError.Conflict && logIn().isSuccess) {
+                    continueToEmailCheck()
+                    return true
+                }
+                creation.reportErrorTo(errorChannel)
+                return false
+            }
+            accountCreated = true
+        }
+
+        var loggedIn = false
+        logIn()
+            .onError { errorChannel.sendErrorSuspend(it.toLoginErrorEvent()) }
+            .onSuccess {
+                loggedIn = true
+                continueToEmailCheck()
+            }
+        return loggedIn
+    }
+
+    private suspend fun createAccount(): EmptyDataResult<DataError> = authRepository.createAccount(
+        username = state.usernameState.text,
+        email = state.emailState.text,
+        password = state.passwordState.text,
+        birthdate = state.gebiDate.toString(),
+        profilePic = state.profilePic!!,
+        phoneNumber = state.phoneNumberState.text.takeIf { it.isNotBlank() },
+        language = languageService.getCurrentLanguage().name,
+    )
+
+    private suspend fun logIn() = authRepository.login(state.usernameState.text, state.passwordState.text)
+
+    private fun continueToEmailCheck() {
+        // UNDISPATCHED: the sync is started before the navigation below can clear
+        // this ViewModel; it then runs in the app-wide scope (plan R2).
+        viewModelScope.launch(start = CoroutineStart.UNDISPATCHED) {
+            dataSyncCoordinator.dataSync(reason = "signUpSuccess")
+        }
+        viewModelScope.launch {
+            navigator.navigate(Route.EmailVerifiedCheck, navigationOptions = Navigator.NavigationOptions(exitAllPreviousScreens = true))
+        }
     }
 
     /** "Passwords must match" once the retype field has text and differs from the password, else null. */
