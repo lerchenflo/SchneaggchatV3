@@ -415,7 +415,7 @@ fun ActionCard(
         ) {
             Box(
                 modifier = Modifier
-                    .size(24.dp)
+                    .size(30.dp)
                     .clip(CircleShape)
                     .background(MaterialTheme.colorScheme.primary),
                 contentAlignment = Alignment.Center
@@ -424,7 +424,7 @@ fun ActionCard(
                     imageVector = icon,
                     contentDescription = text,
                     tint = MaterialTheme.colorScheme.onPrimary,
-                    modifier = Modifier.size(12.dp)
+                    modifier = Modifier.size(20.dp)
                 )
             }
             Spacer(modifier = Modifier.width(8.dp))
