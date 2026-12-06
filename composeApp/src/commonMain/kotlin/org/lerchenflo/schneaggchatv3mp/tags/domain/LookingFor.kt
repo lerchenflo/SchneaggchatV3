@@ -1,6 +1,7 @@
 package org.lerchenflo.schneaggchatv3mp.tags.domain
 
 import org.lerchenflo.schneaggchatv3mp.settings.domain.LanguageSetting
+import org.lerchenflo.schneaggchatv3mp.settings.domain.ProfilePicVisibility
 
 /*
  * "Looking for" entries (user, 2026-12-03): each can carry up to [TagLimits.MAX_LINKED_TAGS]
@@ -25,6 +26,20 @@ fun UserTag.daysLeftAt(nowMillis: Long): Int? = expiresAt?.let { end ->
 
 /** These tags without the looking-for entries that ended, as others see them (also from an older sync). */
 fun List<UserTag>.withoutExpired(nowMillis: Long): List<UserTag> = filterNot { it.isExpiredAt(nowMillis) }
+
+/** The dating entries of "looking for" (server catalog ids, user 2026-12-06). */
+val DATING_TAG_IDS: Set<String> = setOf("partner", "date")
+
+/**
+ * A dating entry only helps once strangers can find it: "looking for" must be public to match in
+ * the new-friend search, and the profile picture public to show the face (user, 2026-12-06).
+ */
+fun needsFindableHint(
+    ownTagIds: Collection<String>,
+    lookingForVisibility: ProfilePicVisibility?,
+    profilePicVisibility: ProfilePicVisibility,
+): Boolean = ownTagIds.any { it in DATING_TAG_IDS } &&
+    (lookingForVisibility != ProfilePicVisibility.PUBLIC || profilePicVisibility != ProfilePicVisibility.PUBLIC)
 
 /** True when [tag] is an entry of the "looking for" group. */
 fun Map<String, Tag>.isLookingFor(tag: Tag): Boolean = categoryOf(tag)?.group?.kind == TagGroupKind.LOOKING_FOR

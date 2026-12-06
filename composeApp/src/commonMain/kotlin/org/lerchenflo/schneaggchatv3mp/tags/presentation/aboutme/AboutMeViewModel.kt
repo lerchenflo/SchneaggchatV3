@@ -2,6 +2,7 @@ package org.lerchenflo.schneaggchatv3mp.tags.presentation.aboutme
 
 import org.lerchenflo.schneaggchatv3mp.tags.domain.RELATIONSHIP_SINGLE_ID
 import org.lerchenflo.schneaggchatv3mp.tags.domain.TagGroupKind
+import org.lerchenflo.schneaggchatv3mp.tags.domain.needsFindableHint
 import org.lerchenflo.schneaggchatv3mp.tags.domain.TagSelection
 import org.lerchenflo.schneaggchatv3mp.chat.domain.User
 import org.lerchenflo.schneaggchatv3mp.tags.domain.toSections
@@ -74,6 +75,7 @@ class AboutMeViewModel(
     private var friendCounts: Map<String, Int> = emptyMap()
     private var language: LanguageSetting = LanguageSetting.ENGLISH
     private var visibilityByGroup: Map<String, ProfilePicVisibility> = emptyMap()
+    private var profilePicVisibility: ProfilePicVisibility = ProfilePicVisibility.DEFAULT
     private var friends: List<User> = emptyList()
     private var ownId: String? = null
 
@@ -109,6 +111,12 @@ class AboutMeViewModel(
                 refreshRows()
             }
             .launchIn(viewModelScope)
+        settingsRepository.getProfilePicVisibilityFlow()
+            .onEach { visibility ->
+                profilePicVisibility = visibility
+                refreshRows()
+            }
+            .launchIn(viewModelScope)
         userRepository.getFriendsFlow("")
             .onEach { list ->
                 friends = list
@@ -128,6 +136,7 @@ class AboutMeViewModel(
                 _state.update { it.copy(dialog = AboutMeDialog.GroupVisibility(group = section.group, current = section.visibility)) }
             }
             is AboutMeAction.OnGroupVisibilitySelect -> saveGroupVisibility(action.visibility)
+            AboutMeAction.OnMakeFindableClick -> makeFindable()
             is AboutMeAction.OnGroupAddClick -> openPicker(groupId = action.groupId)
 
             AboutMeAction.OnAddClick -> openPicker(groupId = null)
@@ -199,6 +208,19 @@ class AboutMeViewModel(
         if (visibility == dialog.current) return
         applicationScope.launchOnMain {
             settingsRepository.setTagVisibility(dialog.group.id, visibility).reportErrorTo(errorChannel)
+        }
+    }
+
+    /** "Looking for" and the profile picture public, each saved on the server first (errors in the popup). */
+    private fun makeFindable() {
+        val lookingFor = state.value.sections.firstOrNull { it.group.group?.kind == TagGroupKind.LOOKING_FOR } ?: return
+        applicationScope.launchOnMain {
+            if (lookingFor.visibility != ProfilePicVisibility.PUBLIC) {
+                settingsRepository.setTagVisibility(lookingFor.group.id, ProfilePicVisibility.PUBLIC).reportErrorTo(errorChannel)
+            }
+            if (profilePicVisibility != ProfilePicVisibility.PUBLIC) {
+                settingsRepository.setProfilePicVisibility(ProfilePicVisibility.PUBLIC).reportErrorTo(errorChannel)
+            }
         }
     }
 
@@ -430,9 +452,15 @@ class AboutMeViewModel(
         val now = Clock.System.now().toEpochMilliseconds()
         _state.update { state ->
             val tags = state.ownTags.list.toProfileTags(catalogById, viewerTagIds = emptySet()).all
+            val sections = tags.toSections(visibilityByGroup, language)
             state.copy(
-                sections = tags.toSections(visibilityByGroup, language),
+                sections = sections,
                 lookingFor = state.ownTags.list.mapNotNull { own -> own.lookingForStatusAt(now)?.let { own.tagId to it } }.toMap(),
+                showFindableHint = needsFindableHint(
+                    ownTagIds = state.ownTags.list.map { it.tagId },
+                    lookingForVisibility = sections.firstOrNull { it.group.group?.kind == TagGroupKind.LOOKING_FOR }?.visibility,
+                    profilePicVisibility = profilePicVisibility,
+                ),
             )
         }
         _state.update { it.copy(partner = partnerInfo()) }

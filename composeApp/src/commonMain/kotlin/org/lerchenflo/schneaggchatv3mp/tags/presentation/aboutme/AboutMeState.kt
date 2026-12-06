@@ -24,6 +24,8 @@ data class AboutMeState(
     val linkPicker: LinkPicker? = null,
     /** Days left and "renew" per own looking-for entry (tag id), once the server gave it an end. */
     val lookingFor: Map<String, LookingForStatus> = emptyMap(),
+    /** A dating entry ("Partner*in", "Date") that strangers can't find yet: offer "Show to everyone". */
+    val showFindableHint: Boolean = false,
 ) {
     val canAddMore: Boolean get() = ownTags.canAddMore
     val canStarMore: Boolean get() = ownTags.canStarMore
@@ -94,6 +96,8 @@ sealed interface AboutMeAction {
     data object OnDialogDismiss : AboutMeAction
 
     // Groups
+    /** "Show to everyone": "looking for" and the profile picture become public. */
+    data object OnMakeFindableClick : AboutMeAction
     data class OnGroupVisibilityClick(val groupId: String) : AboutMeAction
     data class OnGroupVisibilitySelect(val visibility: ProfilePicVisibility) : AboutMeAction
     /** The "+" of a group: the picker opens on its tab. */

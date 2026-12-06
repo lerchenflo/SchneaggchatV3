@@ -1,5 +1,11 @@
 package org.lerchenflo.schneaggchatv3mp.tags.presentation.aboutme
 
+import schneaggchatv3mp.composeapp.generated.resources.about_me_findable_switch
+import schneaggchatv3mp.composeapp.generated.resources.about_me_findable_hint
+import androidx.compose.ui.semantics.Role
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Surface
 import androidx.compose.material.icons.filled.Edit
 import schneaggchatv3mp.composeapp.generated.resources.edit
 import schneaggchatv3mp.composeapp.generated.resources.tag_picker_group_hint_plain
@@ -122,6 +128,11 @@ fun AboutMeScreen(
                         GroupHeader(section = section, canAddMore = state.canAddMore, onAction = onAction)
                     }
                     val kind = section.group.group?.kind
+                    if (kind == TagGroupKind.LOOKING_FOR && state.showFindableHint) {
+                        item(key = "findable_hint") {
+                            FindableHint(onShowToEveryone = { onAction(AboutMeAction.OnMakeFindableClick) })
+                        }
+                    }
                     items(section.tags, key = { it.tag.id }) { row ->
                         MyTagRow(
                             row = row,
@@ -258,6 +269,37 @@ private fun MyTagRow(
 
 /** Star toggle; a tag can't be starred once [TagLimits.MAX_FAVOURITES] are. */
 /** A group's name, who sees it (tap to change) and "+" to add more of its tags, or edit for a one-choice group. */
+/** Dating entries are only found once "looking for" and the profile picture are public; one switch does both. */
+@Composable
+private fun FindableHint(onShowToEveryone: () -> Unit) {
+    Surface(
+        color = MaterialTheme.colorScheme.secondaryContainer,
+        shape = MaterialTheme.shapes.medium,
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)
+    ) {
+        Column(modifier = Modifier.padding(12.dp)) {
+            Text(
+                text = stringResource(Res.string.about_me_findable_hint),
+                style = MaterialTheme.typography.bodyMedium,
+            )
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .toggleable(value = false, role = Role.Switch, onValueChange = { onShowToEveryone() })
+                    .padding(top = 8.dp)
+            ) {
+                Text(
+                    text = stringResource(Res.string.about_me_findable_switch),
+                    style = MaterialTheme.typography.labelLarge,
+                    modifier = Modifier.weight(1f)
+                )
+                Switch(checked = false, onCheckedChange = null)
+            }
+        }
+    }
+}
+
 @Composable
 private fun GroupHeader(section: ProfileTagSection, canAddMore: Boolean, onAction: (AboutMeAction) -> Unit) {
     val groupId = section.group.id

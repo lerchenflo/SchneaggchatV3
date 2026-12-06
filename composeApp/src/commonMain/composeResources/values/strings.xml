@@ -2711,6 +2711,8 @@
     <string name="about_me_level_title">Level</string>
     <string name="about_me_search_hint">Search tags</string>
     <string name="tag_picker_friends_title">Popular with your friends</string>
+    <string name="about_me_findable_hint">To be found for Partner or Date, others need to see your “Looking for” tags and your profile picture.</string>
+    <string name="about_me_findable_switch">Show to everyone</string>
     <string name="tag_picker_for_you">For you</string>
     <string name="tag_picker_all_groups">All groups</string>
     <string name="tag_picker_group_hint">Tap a tag to add it with a level</string>
