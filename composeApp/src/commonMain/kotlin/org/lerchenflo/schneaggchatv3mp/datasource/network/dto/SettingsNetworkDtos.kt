@@ -64,7 +64,8 @@ data class NotificationAreaDto(
     val name: String? = null,
     val polygon: List<LatLong> = emptyList(),
     val enabled: Boolean = true,
-    val features: List<String> = emptyList(),
+    /** Missing means both, like on the server; an empty list means the area counts for nothing. */
+    val features: List<String> = listOf("RADAR", "EVENTS"),
 )
 
 /**

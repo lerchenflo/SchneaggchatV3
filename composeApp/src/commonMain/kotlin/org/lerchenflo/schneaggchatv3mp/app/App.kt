@@ -806,7 +806,7 @@ fun App() {
                                     NotificationSettings(
                                         viewModel = koinViewModel(),
                                         onBackClick = { scope.launch { navigator.navigateBack() } },
-                                        onNotificationAreasClick = { scope.launch { navigator.navigate(Route.NotificationAreas) } },
+                                        onNotificationAreasClick = { scope.launch { navigator.navigate(Route.NotificationAreas, singleNotificationAreas) } },
                                     )
                                 }
 
@@ -836,7 +836,7 @@ fun App() {
                                         schneaggmapSettingsViewModel = koinViewModel(),
                                         sharedSettingsViewmodel = koinViewModel(),
                                         onBackClick = { scope.launch { navigator.navigateBack() } },
-                                        onNotificationAreasClick = { scope.launch { navigator.navigate(Route.NotificationAreas) } },
+                                        onNotificationAreasClick = { scope.launch { navigator.navigate(Route.NotificationAreas, singleNotificationAreas) } },
                                     )
                                 }
 
@@ -1039,3 +1039,11 @@ fun App() {
 
     }
 }
+
+/**
+ * Opening the notification areas drops an older copy first: both the notification and the
+ * Schneaggmap settings link to them and they link back, so the screens never pile up.
+ */
+private val singleNotificationAreas = Navigator.NavigationOptions(
+    removeAllScreensByClass = listOf(Route.NotificationAreas::class)
+)

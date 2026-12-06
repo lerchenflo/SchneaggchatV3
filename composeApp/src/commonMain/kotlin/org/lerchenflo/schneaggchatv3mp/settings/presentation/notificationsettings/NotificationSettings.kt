@@ -2,6 +2,7 @@ package org.lerchenflo.schneaggchatv3mp.settings.presentation.notificationsettin
 
 import androidx.compose.material.icons.filled.Map
 import schneaggchatv3mp.composeapp.generated.resources.notification_areas_title
+import schneaggchatv3mp.composeapp.generated.resources.notification_areas_row_info
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.heightIn
@@ -171,6 +172,7 @@ fun NotificationSettings(
             SettingsOption(
                 icon = Icons.Default.Map,
                 text = stringResource(Res.string.notification_areas_title),
+                subtext = stringResource(Res.string.notification_areas_row_info),
                 onClick = onNotificationAreasClick,
             )
 

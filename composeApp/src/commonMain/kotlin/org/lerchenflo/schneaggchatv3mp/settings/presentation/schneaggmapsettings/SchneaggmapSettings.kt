@@ -2,6 +2,7 @@ package org.lerchenflo.schneaggchatv3mp.settings.presentation.schneaggmapsetting
 
 import androidx.compose.material.icons.filled.Map
 import schneaggchatv3mp.composeapp.generated.resources.notification_areas_title
+import schneaggchatv3mp.composeapp.generated.resources.notification_areas_row_info
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -147,6 +148,7 @@ fun SchneaggmapSettings(
             SettingsOption(
                 icon = Icons.Default.Map,
                 text = stringResource(Res.string.notification_areas_title),
+                subtext = stringResource(Res.string.notification_areas_row_info),
                 onClick = onNotificationAreasClick,
             )
 

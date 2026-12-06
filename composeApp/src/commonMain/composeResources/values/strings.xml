@@ -2702,6 +2702,7 @@
     <string name="public_event_push_hobbies">Only my hobbies</string>
     <string name="public_event_push_all">All nearby</string>
     <string name="notification_areas_title">Notification areas</string>
+    <string name="notification_areas_row_info">Choose where alerts and new events come from</string>
     <string name="notification_areas_intro">Draw areas on the map: police and radar alerts and new events then only come from inside them. Without areas they come from everywhere.</string>
     <string name="notification_areas_unnamed">Area %1$d</string>
     <string name="notification_areas_feature_radar">Police and radar</string>
