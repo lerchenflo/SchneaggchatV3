@@ -139,7 +139,7 @@ private object TourTags {
  * if they update to this version and go to the settings"); later updates never show them. The
  * full tour (retake) still has their steps.
  */
-private val VERSION_ONLY_TAGS = mapOf(TourTags.ABOUT_ME to "3.0.20")
+private val VERSION_ONLY_TAGS = mapOf(TourTags.ABOUT_ME to "3.1.0")
 
 /**
  * Tags whose steps start by themselves on their screen. Off until the full tour was finished or
@@ -443,7 +443,7 @@ fun rememberOnboardingTour(isAndroid: Boolean, isDesktop: Boolean): TapTargetTou
                     route = Route.UserSettings
                 )
 
-                // New in 3.0.20: after the update it starts by itself once on the settings screen
+                // New in 3.1.0: after the update it starts by itself once on the settings screen
                 highlightStep(
                     id = "settings_about_me",
                     title = Res.string.ttt_settings_about_me,

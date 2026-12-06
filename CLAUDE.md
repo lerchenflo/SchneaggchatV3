@@ -77,6 +77,7 @@ Steps easy to miss that don't fail compile. Missed step found (review, bug, cras
 - **New socket message**: `SocketConnectionMessage` subtype with `@SerialName`; `subclass(...)` in `datasource/network/AppJson.kt` (else silently dropped); branch in `handleSocketConnectionMessage`; defaults on its fields so missing field doesn't drop it.
 - **New push type (`_class`)**: `DecodedNotification` + `PayloadDecoder.decode`; both `resolveLocalizedContent` and `resolveFallbackContent`; never return null content for something user must see (Android shows nothing then); iOS extension `NotificationPayload.swift` (`type`), `NotificationService.swift` and `NotificationStrings.swift` (en/de/it); tap target in `IosPushDelegateBridge.onNotificationTap` and Android launch intent extras (`AndroidNotifier.launchIntent`, `MainActivity`).
 - **New stored field**: Room entity, both entity mappers, DTO mapper, `TypeConverter` for new types, `Database.kt` version bump.
+- **Tour step** (`app/onboarding/onboardingtour.kt`): own tag when its target can be missing (tag only counts as seen once all its steps were shown, else the others come back after every restart); version renamed before release: `VERSION_ONLY_TAGS` too.
 
 ## Architecture Skills
 
