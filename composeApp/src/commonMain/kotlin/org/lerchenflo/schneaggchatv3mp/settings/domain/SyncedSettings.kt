@@ -30,5 +30,7 @@ data class SyncedSettings(
     val profilePicVisibility: String,
     /** Group id to the visibility name the user chose; a missing group uses its default. */
     val tagVisibility: Map<String, String>,
-    val tagEventPush: Boolean,
+    val notificationAreas: List<NotificationArea>,
+    /** A [PublicEventPush] name. */
+    val publicEventPush: String,
 )

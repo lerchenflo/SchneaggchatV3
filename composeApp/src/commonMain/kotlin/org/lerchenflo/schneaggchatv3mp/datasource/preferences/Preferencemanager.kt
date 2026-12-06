@@ -22,6 +22,11 @@ import org.lerchenflo.schneaggchatv3mp.settings.domain.EventsViewMode
 import org.lerchenflo.schneaggchatv3mp.settings.domain.LanguageSetting
 import org.lerchenflo.schneaggchatv3mp.settings.domain.MapStyleSetting
 import org.lerchenflo.schneaggchatv3mp.settings.domain.ProfilePicVisibility
+import org.lerchenflo.schneaggchatv3mp.settings.domain.NotificationArea
+import org.lerchenflo.schneaggchatv3mp.settings.domain.PublicEventPush
+import org.lerchenflo.schneaggchatv3mp.datasource.network.dto.NotificationAreaDto
+import org.lerchenflo.schneaggchatv3mp.datasource.network.dto.toNotificationArea
+import org.lerchenflo.schneaggchatv3mp.datasource.network.dto.toNotificationAreaDto
 import org.lerchenflo.schneaggchatv3mp.settings.domain.SyncedSettings
 import org.lerchenflo.schneaggchatv3mp.settings.domain.ThemeSetting
 
@@ -143,6 +148,8 @@ class Preferencemanager(
         val PROFILE_PIC_VISIBILITY = stringPreferencesKey("profile_pic_visibility")
         val TAG_VISIBILITY = stringPreferencesKey("tag_visibility_by_group")
         val TAG_EVENT_PUSH = booleanPreferencesKey("tag_event_push")
+        val NOTIFICATION_AREAS = stringPreferencesKey("notification_areas")
+        val PUBLIC_EVENT_PUSH = stringPreferencesKey("public_event_push")
         val ONBOARDING_SEEN = booleanPreferencesKey("onboarding_seen")
         val ONBOARDING_SEEN_TOUR_TAGS = stringSetPreferencesKey("onboarding_seen_tour_tags")
         val EVENTS_VIEW_MODE = stringPreferencesKey("events_view_mode")
@@ -337,6 +344,27 @@ class Preferencemanager(
         return names.mapNotNull { (groupId, name) ->
             ProfilePicVisibility.entries.firstOrNull { it.name == name }?.let { groupId to it }
         }.toMap()
+    }
+
+    // Areas the radar and event pushes come from. Only written once the server applied them
+    suspend fun saveNotificationAreas(areas: List<NotificationArea>) {
+        prefs.edit { it[PrefsKeys.NOTIFICATION_AREAS] = json.encodeToString(areas.map { area -> area.toNotificationAreaDto() }) }
+    }
+
+    fun getNotificationAreasFlow(): Flow<List<NotificationArea>> = prefs.data.map { prefs ->
+        prefs[PrefsKeys.NOTIFICATION_AREAS]
+            ?.let { raw -> runCatching { json.decodeFromString<List<NotificationAreaDto>>(raw) }.getOrNull() }
+            .orEmpty()
+            .map { it.toNotificationArea() }
+    }
+
+    // Which new public events push
+    suspend fun savePublicEventPush(value: PublicEventPush) {
+        prefs.edit { it[PrefsKeys.PUBLIC_EVENT_PUSH] = value.name }
+    }
+
+    fun getPublicEventPushFlow(): Flow<PublicEventPush> = prefs.data.map { prefs ->
+        PublicEventPush.fromName(prefs[PrefsKeys.PUBLIC_EVENT_PUSH])
     }
 
     // Push for a new public event with one of the own tags
@@ -590,7 +618,8 @@ class Preferencemanager(
             it[PrefsKeys.LAST_DISMISSED_ANNOUNCEMENT_ID] = settings.lastDismissedAnnouncementId
             it[PrefsKeys.PROFILE_PIC_VISIBILITY] = ProfilePicVisibility.fromName(settings.profilePicVisibility).name
             it[PrefsKeys.TAG_VISIBILITY] = json.encodeToString(settings.tagVisibility)
-            it[PrefsKeys.TAG_EVENT_PUSH] = settings.tagEventPush
+            it[PrefsKeys.NOTIFICATION_AREAS] = json.encodeToString(settings.notificationAreas.map { area -> area.toNotificationAreaDto() })
+            it[PrefsKeys.PUBLIC_EVENT_PUSH] = PublicEventPush.fromName(settings.publicEventPush).name
         }
     }
 

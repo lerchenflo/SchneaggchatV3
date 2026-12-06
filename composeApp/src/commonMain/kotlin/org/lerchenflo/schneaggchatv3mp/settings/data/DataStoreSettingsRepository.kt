@@ -288,11 +288,9 @@ class DataStoreSettingsRepository(
         return preferencemanager.getTagEventPushFlow()
     }
 
+    // The server dropped tagEventPush (now publicEventPush); this switch goes with the next step
     override suspend fun setTagEventPush(value: Boolean) {
-        outliveCaller {
-            preferencemanager.saveTagEventPush(value)
-            settingsRemoteDataSource.updateSettings(UserSettingsRequest(tagEventPush = value)).trackConnectivity()
-        }
+        preferencemanager.saveTagEventPush(value)
     }
 
     // ─── Pinned chats ──────────────────────────────────────────────────────────

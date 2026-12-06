@@ -2,6 +2,7 @@ package org.lerchenflo.schneaggchatv3mp.datasource.network.dto
 
 import kotlinx.serialization.Serializable
 import org.lerchenflo.schneaggchatv3mp.datasource.preferences.PinnedChat
+import org.lerchenflo.schneaggchatv3mp.schneaggmap.domain.LatLong
 
 /**
  * Per-user app settings, synced across every device of this account. Mirrors the server's
@@ -49,8 +50,21 @@ data class PersonalUserSettings(
     // user's own choices (a missing group uses its default from the catalog)
     val tagVisibility: Map<String, String> = emptyMap(),
 
-    // Push for a new public event with one of the own tags
-    val tagEventPush: Boolean = true,
+    // Areas the radar and event pushes come from (plans/LOCATION_NOTIFICATIONS_PLAN.md)
+    val notificationAreas: List<NotificationAreaDto> = emptyList(),
+
+    // Push for a new public event: OFF, HOBBIES or ALL
+    val publicEventPush: String = "ALL",
+)
+
+/** One notification area as the server stores it; [features] are AreaFeature names. */
+@Serializable
+data class NotificationAreaDto(
+    val id: String,
+    val name: String? = null,
+    val polygon: List<LatLong> = emptyList(),
+    val enabled: Boolean = true,
+    val features: List<String> = emptyList(),
 )
 
 /**
@@ -80,5 +94,7 @@ data class UserSettingsRequest(
     val profilePicVisibility: String? = null,
     // Replaced wholesale like pinnedChats; null leaves it unchanged
     val tagVisibility: Map<String, String>? = null,
-    val tagEventPush: Boolean? = null,
+    // Replaced wholesale: a list replaces all areas, [] removes all, null leaves them unchanged
+    val notificationAreas: List<NotificationAreaDto>? = null,
+    val publicEventPush: String? = null,
 )
