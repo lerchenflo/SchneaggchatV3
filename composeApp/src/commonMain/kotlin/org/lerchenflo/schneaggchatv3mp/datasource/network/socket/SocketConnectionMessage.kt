@@ -1,5 +1,6 @@
 package org.lerchenflo.schneaggchatv3mp.datasource.network.socket
 
+import kotlinx.coroutines.flow.first
 import org.lerchenflo.schneaggchatv3mp.utilities.notifications.publicEventNotificationContent
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
@@ -119,14 +120,16 @@ sealed interface SocketConnectionMessage {
     ) : SocketConnectionMessage
 
     /**
-     * A new public event fits one of the user's tags ([tagId]): socket twin of the `tag_event`
-     * push. Carries the whole event, since the receiver is usually no friend of the creator.
+     * A new public event: socket twin of the `public_event` push. [tagId] when it fits one of the
+     * user's hobbies, [areaName] when it lies in a named notification area. Carries the whole
+     * event, since the receiver is usually no friend of the creator.
      */
     @Serializable
-    @SerialName("tagevent")
-    data class TagEvent(
+    @SerialName("publicevent")
+    data class PublicEvent(
         val event: EventResponse,
-        val tagId: String = "",
+        val tagId: String? = null,
+        val areaName: String? = null,
     ) : SocketConnectionMessage
 
     /** A reminder before an event the user is going to. The event data itself comes with [EventChange]. */
@@ -402,12 +405,15 @@ suspend fun handleSocketConnectionMessage(ownId: String, message: String) {
                 }
             }
 
-            is SocketConnectionMessage.TagEvent -> {
+            is SocketConnectionMessage.PublicEvent -> {
                 val event = socketMessage.event
                 eventLocalDataSource.upsertEvent(event.toEvent())
                 val content = try {
-                    // Becomes the "publicevent" socket message (with tag and area) in the next step
-                    publicEventNotificationContent(event.id, event.title, event.creatorId, tagName = null, areaName = null)
+                    // The socket names no tag: its names come from the synced catalog
+                    val tagNames = socketMessage.tagId?.let { tagId ->
+                        KoinPlatform.getKoin().get<TagRepository>().getAllTagsFlow().first().firstOrNull { it.id == tagId }?.names
+                    }
+                    publicEventNotificationContent(event.id, event.title, event.creatorId, tagNames, socketMessage.areaName?.ifBlank { null })
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {

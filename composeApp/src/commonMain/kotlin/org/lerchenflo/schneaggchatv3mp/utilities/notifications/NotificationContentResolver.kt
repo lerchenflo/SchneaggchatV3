@@ -1,5 +1,6 @@
 package org.lerchenflo.schneaggchatv3mp.utilities.notifications
 
+import org.lerchenflo.schneaggchatv3mp.tags.domain.TagNames
 import org.koin.mp.KoinPlatform
 import org.lerchenflo.schneaggchatv3mp.settings.domain.LanguageSetting
 import org.lerchenflo.schneaggchatv3mp.utilities.device.LanguageService
@@ -56,7 +57,7 @@ suspend fun resolveLocalizedContent(
         eventId = decoded.eventId,
         eventTitle = decoded.eventTitle,
         creatorId = decoded.creatorId,
-        tagName = decoded.tagNames?.nameFor(appLanguage()),
+        tagNames = decoded.tagNames,
         areaName = decoded.areaName,
     )
     is DecodedNotification.MapSighting   -> resolveMapSighting(decoded)
@@ -184,28 +185,32 @@ private suspend fun resolveEvent(
 }
 
 /**
- * A new public event: "New event for your hobby X" when [tagName] is set, else "New event near
- * you", each with "in {area}" for a named [areaName]; the event title below. Push and socket share it.
+ * A new public event: "New event for your hobby X" when [tagNames] is set (named in the app
+ * language), else "New event near you", each with "in {area}" for a named [areaName]; the event
+ * title below. Push and socket share it.
  */
 suspend fun publicEventNotificationContent(
     eventId: String,
     eventTitle: String,
     creatorId: String,
-    tagName: String?,
+    tagNames: TagNames?,
     areaName: String?,
-): NotificationContent = NotificationContent(
-    id = eventNotificationId(eventId),
-    title = when {
-        tagName != null && areaName != null -> getString(Res.string.public_event_noti_hobby_area, tagName, areaName)
-        tagName != null -> getString(Res.string.public_event_noti_hobby, tagName)
-        areaName != null -> getString(Res.string.public_event_noti_area, areaName)
-        else -> getString(Res.string.public_event_noti_nearby)
-    },
-    body = eventTitle,
-    avatarUserId = creatorId.ifBlank { null },
-    eventId = eventId,
-    kind = NotificationKind.SOCIAL,
-)
+): NotificationContent {
+    val tagName = tagNames?.nameFor(appLanguage())
+    return NotificationContent(
+        id = eventNotificationId(eventId),
+        title = when {
+            tagName != null && areaName != null -> getString(Res.string.public_event_noti_hobby_area, tagName, areaName)
+            tagName != null -> getString(Res.string.public_event_noti_hobby, tagName)
+            areaName != null -> getString(Res.string.public_event_noti_area, areaName)
+            else -> getString(Res.string.public_event_noti_nearby)
+        },
+        body = eventTitle,
+        avatarUserId = creatorId.ifBlank { null },
+        eventId = eventId,
+        kind = NotificationKind.SOCIAL,
+    )
+}
 
 /** The app language for texts built outside composables; English while Koin is not up yet. */
 private suspend fun appLanguage(): LanguageSetting =

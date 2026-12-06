@@ -39,7 +39,7 @@ object AppJson {
                 subclass(SocketConnectionMessage.ChatChange::class)
                 subclass(SocketConnectionMessage.UserChange::class)
                 subclass(SocketConnectionMessage.EventChange::class)
-                subclass(SocketConnectionMessage.TagEvent::class)
+                subclass(SocketConnectionMessage.PublicEvent::class)
                 subclass(SocketConnectionMessage.EventReminder::class)
                 subclass(SocketConnectionMessage.EventUpdateAlert::class)
                 subclass(SocketConnectionMessage.FriendRequest::class)
