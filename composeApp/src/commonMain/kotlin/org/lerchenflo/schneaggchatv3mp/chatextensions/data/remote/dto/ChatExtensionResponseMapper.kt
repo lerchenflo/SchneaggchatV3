@@ -6,6 +6,7 @@ import org.lerchenflo.schneaggchatv3mp.datasource.network.dto.ChatExtensionItemR
 import org.lerchenflo.schneaggchatv3mp.datasource.network.dto.ChatExtensionResponse
 import org.lerchenflo.schneaggchatv3mp.chatextensions.domain.ChatExtension
 import org.lerchenflo.schneaggchatv3mp.chatextensions.domain.ChatExtensionItem
+import org.lerchenflo.schneaggchatv3mp.chatextensions.domain.ExtensionOwnerType
 
 /** Decodes the raw sync entries one by one; an entry this app version can't read is dropped. */
 fun List<JsonElement>.decodeChatExtensionResponses(): List<ChatExtensionResponse> = mapNotNull {
@@ -14,8 +15,9 @@ fun List<JsonElement>.decodeChatExtensionResponses(): List<ChatExtensionResponse
 
 fun ChatExtensionResponse.toChatExtension(): ChatExtension = ChatExtension(
     id = id,
-    ownerType = ownerType,
-    ownerId = ownerId,
+    // The server only knows chats now; the owner fields go with the next rename step
+    ownerType = ExtensionOwnerType.GROUP,
+    ownerId = chatId,
     type = type,
     title = title,
     settings = settings,

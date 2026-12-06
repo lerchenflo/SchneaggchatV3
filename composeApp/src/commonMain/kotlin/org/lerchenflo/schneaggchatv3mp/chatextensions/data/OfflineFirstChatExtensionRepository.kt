@@ -20,7 +20,6 @@ import org.lerchenflo.schneaggchatv3mp.chatextensions.data.remote.dto.ItemReques
 import org.lerchenflo.schneaggchatv3mp.chatextensions.data.remote.dto.decodeChatExtensionResponses
 import org.lerchenflo.schneaggchatv3mp.chatextensions.data.remote.dto.toChatExtension
 import org.lerchenflo.schneaggchatv3mp.chatextensions.domain.ExtensionItemData
-import org.lerchenflo.schneaggchatv3mp.chatextensions.domain.ExtensionOwnerType
 import org.lerchenflo.schneaggchatv3mp.chatextensions.domain.ExtensionSettings
 import org.lerchenflo.schneaggchatv3mp.chatextensions.domain.ChatExtension
 import org.lerchenflo.schneaggchatv3mp.chatextensions.domain.ChatExtensionRepository
@@ -88,8 +87,7 @@ class OfflineFirstChatExtensionRepository(
         val result = chatExtensionRemoteDataSource.upsertExtension(
             ExtensionRequest(
                 extensionId = null,
-                ownerType = ExtensionOwnerType.GROUP,
-                ownerId = groupId,
+                chatId = groupId,
                 type = type,
                 title = title,
                 settings = settings,
@@ -104,8 +102,7 @@ class OfflineFirstChatExtensionRepository(
         val result = chatExtensionRemoteDataSource.upsertExtension(
             ExtensionRequest(
                 extensionId = extension.id,
-                ownerType = extension.ownerType,
-                ownerId = extension.ownerId,
+                chatId = extension.ownerId,
                 type = extension.type,
                 title = title,
                 settings = extension.settings,

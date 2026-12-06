@@ -2,7 +2,6 @@ package org.lerchenflo.schneaggchatv3mp.datasource.network.dto
 
 import kotlinx.serialization.Serializable
 import org.lerchenflo.schneaggchatv3mp.chatextensions.domain.ExtensionItemData
-import org.lerchenflo.schneaggchatv3mp.chatextensions.domain.ExtensionOwnerType
 import org.lerchenflo.schneaggchatv3mp.chatextensions.domain.ExtensionSettings
 import org.lerchenflo.schneaggchatv3mp.chatextensions.domain.ChatExtensionType
 
@@ -10,8 +9,7 @@ import org.lerchenflo.schneaggchatv3mp.chatextensions.domain.ChatExtensionType
 @Serializable
 data class ChatExtensionResponse(
     val id: String,
-    val ownerType: ExtensionOwnerType,
-    val ownerId: String,
+    val chatId: String,
     val type: ChatExtensionType,
     val title: String,
     val settings: ExtensionSettings = ExtensionSettings.None,

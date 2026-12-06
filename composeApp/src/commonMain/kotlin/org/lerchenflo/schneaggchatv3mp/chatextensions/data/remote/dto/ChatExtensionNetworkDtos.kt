@@ -3,7 +3,6 @@ package org.lerchenflo.schneaggchatv3mp.chatextensions.data.remote.dto
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonElement
 import org.lerchenflo.schneaggchatv3mp.chatextensions.domain.ExtensionItemData
-import org.lerchenflo.schneaggchatv3mp.chatextensions.domain.ExtensionOwnerType
 import org.lerchenflo.schneaggchatv3mp.chatextensions.domain.ExtensionSettings
 import org.lerchenflo.schneaggchatv3mp.chatextensions.domain.ChatExtensionType
 
@@ -24,8 +23,7 @@ data class ChatExtensionSyncResponse(
 @Serializable
 data class ExtensionRequest(
     val extensionId: String?,
-    val ownerType: ExtensionOwnerType,
-    val ownerId: String,
+    val chatId: String,
     val type: ChatExtensionType,
     val title: String,
     val settings: ExtensionSettings,
