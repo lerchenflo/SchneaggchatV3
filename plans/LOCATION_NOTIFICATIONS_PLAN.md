@@ -4,7 +4,7 @@ Written 2026-12-03. Client `SchneaggchatV3`; server side and the agreed contract
 
 Paths: `C/` = `composeApp/src/commonMain/kotlin/org/lerchenflo/schneaggchatv3mp/`.
 
-**Status:** plan only, all questions answered (user, 2026-12-03). Building waits for the user's go.
+**Status:** built 2026-12-06 (client steps 1-7, commits "Location notifications 1" to "7c"; server on beta, contract confirmed). Open: translations (Todo "Translations at the end") and the device test (Todo `## Device tests`).
 
 ---
 

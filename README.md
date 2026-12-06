@@ -30,6 +30,7 @@ CMP Multiplatform Chat - App für Android, iOS und Desktop
 - Über mich: Tags für Hobbys, Sprachen, Beziehung und „Ich suche“, Filter in Chats und Freundesuche
 - Extensions: Gemeinsamer Text, Tourenplaner, auch in Einzelchats
 - Events: Erinnerungen, Eintrittspreis, neue Kategorien, Tags mit Benachrichtigung
+- Benachrichtigungen: Eigene Gebiete für Radar und neue Events
 - Chat: Links zu Feedback und Einstellungen, Bilder in voller Qualität, Medien besser laden
 - Chatdetails: Neues Design, Mitglieder dürfen einladen
 - Erwähnungen: Hervorgehoben, @-Badge in der Chatliste, Tags erwähnen
