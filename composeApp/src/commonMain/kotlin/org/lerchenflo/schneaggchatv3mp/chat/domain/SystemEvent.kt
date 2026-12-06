@@ -29,6 +29,8 @@ enum class SystemEventType {
     EVENT_LOCATION_CHANGED, // the event's location was set, changed or removed
     EVENT_CANCELLED,        // the event was deleted while its group chat stays
     EVENT_REMINDER,         // a reminder went out: leadMinutes before the start in [SystemEventMessage.timestamp]
+    EVENT_DETACHED,         // the event was taken off this chat, the chat stays - text = event title
+    EVENT_GROUP_RELINKED,   // a detached event was connected to this chat again - text = event title
     CHAT_EXTENSION_CREATED, // text = title
     CHAT_EXTENSION_RENAMED, // text = new title, previousText = old title
     CHAT_EXTENSION_DELETED, // text = title
@@ -52,7 +54,7 @@ data class SystemEventMessage(
     val eventType: SystemEventType,
     val actorId: String,
     val targets: List<SystemEventParticipant> = emptyList(),
-    val text: String? = null,          // new group name, wake reason, extension title
+    val text: String? = null,          // new group name, wake reason, extension title, event title
     val previousText: String? = null,  // old group name or extension title (the *_RENAMED / _CHANGED types)
     val timestamp: Long? = null,       // event start in epoch ms (EVENT_START_CHANGED, EVENT_REMINDER)
     val leadMinutes: Int? = null,      // how long before the start the reminder went out (EVENT_REMINDER only)

@@ -1708,6 +1708,8 @@ Mealds, egal wie klenn.</string>
     <string name="system_event_reminder">⏰ Erinnerung: beginnt in %1$s</string>
     <string name="system_event_reminder_at">⏰ Erinnerung: beginnt am %1$s</string>
     <string name="system_event_reminder_generic">⏰ Event-Erinnerung</string>
+    <string name="system_event_detached">%1$s hot s Event „%2$s“ vo deam Chat trennt</string>
+    <string name="system_event_relinked">%1$s hot s Event „%2$s“ wieder mit deam Chat verbunda</string>
     <string name="system_group_extension_created">%1$s hot d Erweiterung %2$s erstellt</string>
     <string name="system_group_extension_renamed">%1$s hot d Erweiterung %2$s in %3$s umgnennt</string>
     <string name="system_group_extension_deleted">%1$s hot d Erweiterung %2$s glöscht</string>

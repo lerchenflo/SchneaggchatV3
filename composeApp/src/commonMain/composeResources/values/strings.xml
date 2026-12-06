@@ -1708,6 +1708,8 @@
     <string name="system_event_reminder">⏰ Reminder: starts in %1$s</string>
     <string name="system_event_reminder_at">⏰ Reminder: starts at %1$s</string>
     <string name="system_event_reminder_generic">⏰ Event reminder</string>
+    <string name="system_event_detached">%1$s removed the event “%2$s” from this chat</string>
+    <string name="system_event_relinked">%1$s connected the event “%2$s” to this chat again</string>
     <string name="system_group_extension_created">%1$s created the extension %2$s</string>
     <string name="system_group_extension_renamed">%1$s renamed the extension %2$s to %3$s</string>
     <string name="system_group_extension_deleted">%1$s deleted the extension %2$s</string>

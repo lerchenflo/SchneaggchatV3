@@ -1701,6 +1701,8 @@
     <string name="system_event_reminder">⏰ Promemoria: inizia tra %1$s</string>
     <string name="system_event_reminder_at">⏰ Promemoria: inizia il %1$s</string>
     <string name="system_event_reminder_generic">⏰ Promemoria evento</string>
+    <string name="system_event_detached">%1$s ha scollegato l\'evento «%2$s» da questa chat</string>
+    <string name="system_event_relinked">%1$s ha ricollegato l\'evento «%2$s» a questa chat</string>
     <string name="system_group_extension_created">%1$s ha creato l'estensione %2$s</string>
     <string name="system_group_extension_renamed">%1$s ha rinominato l'estensione %2$s in %3$s</string>
     <string name="system_group_extension_deleted">%1$s ha eliminato l'estensione %2$s</string>

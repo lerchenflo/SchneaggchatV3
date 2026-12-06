@@ -25,7 +25,7 @@ CMP Multiplatform Chat - App für Android, iOS und Desktop
 ##### Highlights
 - Über mich: Tags für Hobbys, Sprachen und „Ich suche“
 - Gruppenerweiterungen: Gemeinsamer Text, Tourenplaner
-- Große Schritte für Ende zu Ende verschlüsselung
+- Große Schritte für Ende zu Ende Verschlüsselung
 
 #### Features
 - Über mich: Tags für Hobbys, Sprachen, Beziehung und „Ich suche“, Filter in Chats und Freundesuche

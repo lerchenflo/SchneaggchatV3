@@ -1707,6 +1707,8 @@
     <string name="system_event_reminder">⏰ Erinnerung: beginnt in %1$s</string>
     <string name="system_event_reminder_at">⏰ Erinnerung: beginnt am %1$s</string>
     <string name="system_event_reminder_generic">⏰ Event-Erinnerung</string>
+    <string name="system_event_detached">%1$s hat das Event „%2$s“ von diesem Chat getrennt</string>
+    <string name="system_event_relinked">%1$s hat das Event „%2$s“ wieder mit diesem Chat verbunden</string>
     <string name="system_group_extension_created">%1$s hat die Erweiterung %2$s erstellt</string>
     <string name="system_group_extension_renamed">%1$s hat die Erweiterung %2$s in %3$s umbenannt</string>
     <string name="system_group_extension_deleted">%1$s hat die Erweiterung %2$s gelöscht</string>

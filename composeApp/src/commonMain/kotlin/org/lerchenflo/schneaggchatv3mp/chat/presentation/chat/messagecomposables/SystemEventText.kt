@@ -13,7 +13,9 @@ import schneaggchatv3mp.composeapp.generated.resources.system_admin_granted
 import schneaggchatv3mp.composeapp.generated.resources.system_admin_revoked
 import schneaggchatv3mp.composeapp.generated.resources.system_event_cancelled
 import schneaggchatv3mp.composeapp.generated.resources.system_event_changed
+import schneaggchatv3mp.composeapp.generated.resources.system_event_detached
 import schneaggchatv3mp.composeapp.generated.resources.system_event_location_changed
+import schneaggchatv3mp.composeapp.generated.resources.system_event_relinked
 import schneaggchatv3mp.composeapp.generated.resources.system_event_reminder
 import schneaggchatv3mp.composeapp.generated.resources.system_event_reminder_at
 import schneaggchatv3mp.composeapp.generated.resources.system_event_reminder_generic
@@ -65,6 +67,8 @@ fun systemEventText(event: SystemEventMessage, names: Map<String, UserIdentityNa
         SystemEventType.EVENT_LOCATION_CHANGED -> stringResource(Res.string.system_event_location_changed, actorName)
         SystemEventType.EVENT_CANCELLED -> stringResource(Res.string.system_event_cancelled, actorName)
         SystemEventType.EVENT_REMINDER -> eventReminderText(event)
+        SystemEventType.EVENT_DETACHED -> stringResource(Res.string.system_event_detached, actorName, event.text.orEmpty())
+        SystemEventType.EVENT_GROUP_RELINKED -> stringResource(Res.string.system_event_relinked, actorName, event.text.orEmpty())
         SystemEventType.CHAT_EXTENSION_CREATED -> stringResource(Res.string.system_group_extension_created, actorName, event.text.orEmpty())
         SystemEventType.CHAT_EXTENSION_RENAMED -> stringResource(Res.string.system_group_extension_renamed, actorName, event.previousText.orEmpty(), event.text.orEmpty())
         SystemEventType.CHAT_EXTENSION_DELETED -> stringResource(Res.string.system_group_extension_deleted, actorName, event.text.orEmpty())
