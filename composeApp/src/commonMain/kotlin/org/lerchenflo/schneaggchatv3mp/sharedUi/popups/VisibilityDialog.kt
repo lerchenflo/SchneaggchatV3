@@ -64,15 +64,7 @@ fun VisibilityDialog(
                     style = MaterialTheme.typography.bodyMedium,
                     modifier = Modifier.padding(bottom = 8.dp)
                 )
-                Column(modifier = Modifier.selectableGroup()) {
-                    ProfilePicVisibility.entries.forEach { visibility ->
-                        VisibilityRow(
-                            visibility = visibility,
-                            selected = visibility == selected,
-                            onSelect = { selected = visibility }
-                        )
-                    }
-                }
+                VisibilityOptions(selected = selected, onSelect = { selected = it })
             }
         },
         confirmButton = {
@@ -86,6 +78,20 @@ fun VisibilityDialog(
             }
         },
     )
+}
+
+/** The visibility choices as one radio group (dialog and setup card). */
+@Composable
+fun VisibilityOptions(selected: ProfilePicVisibility, onSelect: (ProfilePicVisibility) -> Unit, modifier: Modifier = Modifier) {
+    Column(modifier = modifier.selectableGroup()) {
+        ProfilePicVisibility.entries.forEach { visibility ->
+            VisibilityRow(
+                visibility = visibility,
+                selected = visibility == selected,
+                onSelect = { onSelect(visibility) }
+            )
+        }
+    }
 }
 
 @Composable

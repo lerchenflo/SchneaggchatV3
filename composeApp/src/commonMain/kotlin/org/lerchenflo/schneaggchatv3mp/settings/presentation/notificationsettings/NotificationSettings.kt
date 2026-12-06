@@ -123,41 +123,9 @@ fun NotificationSettings(
                 showTopDivider = false
             )
 
-            val isPermissionGranted = viewModel.notificationPermissionState == PermissionState.GRANTED
-
-            // Notification Permission
-            SettingsOption(
-                icon = Icons.Default.Notifications,
-                text = stringResource(Res.string.notifications),
-                subtext = if (isPermissionGranted) {
-                    stringResource(Res.string.notifications_enabled)
-                } else {
-                    stringResource(Res.string.notifications_disabled)
-                },
-                onClick = {
-                    viewModel.requestNotificationPermission()
-                },
-                rightSideIcon = {
-                    if (isPermissionGranted) {
-                        Icon(
-                            imageVector = Icons.Outlined.Verified,
-                            contentDescription = "Notifications enabled",
-                            modifier = Modifier.size(30.dp),
-                            tint = MaterialTheme.colorScheme.primary
-                        )
-                    } else {
-                        Icon(
-                            imageVector = Icons.Rounded.Warning,
-                            contentDescription = "Notifications disabled",
-                            tint = MaterialTheme.warningColors.warning,
-                            modifier = Modifier
-                                .size(30.dp)
-                                .clickable {
-                                    viewModel.requestNotificationPermission()
-                                }
-                        )
-                    }
-                }
+            NotificationPermissionRow(
+                permissionState = viewModel.notificationPermissionState,
+                onRequestPermission = viewModel::requestNotificationPermission,
             )
 
             HorizontalDivider(Modifier, DividerDefaults.Thickness, DividerDefaults.color)
@@ -225,31 +193,75 @@ fun NotificationSettings(
     }
 
     if (viewModel.showOpenSettingsDialog) {
-        AlertDialog(
-            onDismissRequest = { viewModel.dismissOpenSettingsDialog() },
-            title = {
-                Text(text = stringResource(Res.string.notification_permission_required_title))
-            },
-            text = {
-                Text(text = stringResource(Res.string.notification_permission_permanently_denied_message))
-            },
-            confirmButton = {
-                TextButton(onClick = { viewModel.openAppSettings() }) {
-                    Text(text = stringResource(Res.string.open_settings))
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { viewModel.dismissOpenSettingsDialog() }) {
-                    Text(text = stringResource(Res.string.cancel))
-                }
-            }
+        NotificationPermissionDeniedDialog(
+            onOpenSettings = viewModel::openAppSettings,
+            onDismiss = viewModel::dismissOpenSettingsDialog,
         )
     }
 }
 
-/** Off / only hobby matches / all new public events, as one radio group. */
+/** Notifications on or off (the system permission); a tap asks for it while it is missing. */
 @Composable
-private fun PublicEventPushChoice(selected: PublicEventPush, onSelect: (PublicEventPush) -> Unit) {
+internal fun NotificationPermissionRow(permissionState: PermissionState, onRequestPermission: () -> Unit) {
+    val isPermissionGranted = permissionState == PermissionState.GRANTED
+    SettingsOption(
+        icon = Icons.Default.Notifications,
+        text = stringResource(Res.string.notifications),
+        subtext = if (isPermissionGranted) {
+            stringResource(Res.string.notifications_enabled)
+        } else {
+            stringResource(Res.string.notifications_disabled)
+        },
+        onClick = onRequestPermission,
+        rightSideIcon = {
+            if (isPermissionGranted) {
+                Icon(
+                    imageVector = Icons.Outlined.Verified,
+                    contentDescription = "Notifications enabled",
+                    modifier = Modifier.size(30.dp),
+                    tint = MaterialTheme.colorScheme.primary
+                )
+            } else {
+                Icon(
+                    imageVector = Icons.Rounded.Warning,
+                    contentDescription = "Notifications disabled",
+                    tint = MaterialTheme.warningColors.warning,
+                    modifier = Modifier
+                        .size(30.dp)
+                        .clickable(onClick = onRequestPermission)
+                )
+            }
+        }
+    )
+}
+
+/** The permission was declined for good: only the system settings can turn it on now. */
+@Composable
+internal fun NotificationPermissionDeniedDialog(onOpenSettings: () -> Unit, onDismiss: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = {
+            Text(text = stringResource(Res.string.notification_permission_required_title))
+        },
+        text = {
+            Text(text = stringResource(Res.string.notification_permission_permanently_denied_message))
+        },
+        confirmButton = {
+            TextButton(onClick = onOpenSettings) {
+                Text(text = stringResource(Res.string.open_settings))
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text(text = stringResource(Res.string.cancel))
+            }
+        }
+    )
+}
+
+/** Off / only hobby matches / all new public events, as one radio group (settings and setup card). */
+@Composable
+internal fun PublicEventPushChoice(selected: PublicEventPush, onSelect: (PublicEventPush) -> Unit) {
     Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp).selectableGroup()) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Icon(imageVector = Icons.Default.Event, contentDescription = null)

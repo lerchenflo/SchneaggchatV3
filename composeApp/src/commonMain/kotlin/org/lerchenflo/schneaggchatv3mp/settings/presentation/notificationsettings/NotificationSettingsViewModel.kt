@@ -19,7 +19,8 @@ import org.lerchenflo.schneaggchatv3mp.app.launchOnMain
 import org.lerchenflo.schneaggchatv3mp.app.navigation.Navigator
 import org.lerchenflo.schneaggchatv3mp.chat.domain.User
 import org.lerchenflo.schneaggchatv3mp.chat.domain.UserRepository
-import org.lerchenflo.schneaggchatv3mp.settings.presentation.usersettings.WakePermissionDraft
+import org.lerchenflo.schneaggchatv3mp.settings.domain.WakePermissionDraft
+import org.lerchenflo.schneaggchatv3mp.settings.domain.saveWakeSettings
 import org.lerchenflo.schneaggchatv3mp.utilities.device.PermissionManager
 import org.lerchenflo.schneaggchatv3mp.utilities.device.PermissionState
 import kotlin.time.ExperimentalTime
@@ -136,22 +137,11 @@ class NotificationSettingsViewModel(
 
     fun saveWakeSettings(newGlobal: Boolean, friendDrafts: List<WakePermissionDraft>) {
         val wasGlobal = wakeEnabledGlobal
-        val currentByFriendId = friends.associate { it.id to it.wakeupEnabled }
 
         // The server writes outlive the screen; the permission prompt belongs to it and is
         // dropped when the screen is gone
         val writes = applicationScope.launchOnMain {
-            val globalResult = if (newGlobal != wasGlobal) userRepository.setWakeGlobal(newGlobal) else null
-
-            val friendResults = friendDrafts.mapNotNull { draft ->
-                if (currentByFriendId[draft.friendId] != draft.allowWake) {
-                    userRepository.setWakePermission(draft.friendId, draft.allowWake)
-                } else {
-                    null
-                }
-            }
-
-            (listOfNotNull(globalResult) + friendResults).reportFirstErrorTo(errorChannel)
+            userRepository.saveWakeSettings(wasGlobal, newGlobal, friendDrafts, friends).reportFirstErrorTo(errorChannel)
         }
 
         if (newGlobal && !wasGlobal) {
