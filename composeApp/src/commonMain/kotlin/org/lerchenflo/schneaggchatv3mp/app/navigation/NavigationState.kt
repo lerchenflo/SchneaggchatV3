@@ -217,7 +217,9 @@ private val chatRoutes: Set<KClass<out NavKey>> = setOf(
 )
 
 private val mapRoutes: Set<KClass<out NavKey>> = setOf(
-    Route.FriendCompass::class
+    Route.FriendCompass::class,
+    // Drawing on the map needs the whole screen
+    Route.NotificationAreaEditor::class
 )
 
 // The event detail screen has its own bottom action bar
@@ -299,6 +301,7 @@ val backStackConfiguration = SavedStateConfiguration {
             subclass(Route.LoggedInDevices::class, Route.LoggedInDevices.serializer())
             subclass(Route.NotificationSettings::class, Route.NotificationSettings.serializer())
             subclass(Route.NotificationAreas::class, Route.NotificationAreas.serializer())
+            subclass(Route.NotificationAreaEditor::class, Route.NotificationAreaEditor.serializer())
             subclass(Route.AppearanceSettings::class, Route.AppearanceSettings.serializer())
             subclass(Route.MiscSettings::class, Route.MiscSettings.serializer())
             subclass(Route.SchneaggmapSettings::class, Route.SchneaggmapSettings.serializer())

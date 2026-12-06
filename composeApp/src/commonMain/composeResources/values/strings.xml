@@ -2723,6 +2723,17 @@
     <string name="notification_areas_open_notification_settings">Open notification settings</string>
     <string name="notification_areas_privacy">Only the server sees your areas, never where you are.</string>
     <string name="notification_areas_deleted">Area deleted</string>
+    <string name="notification_area_editor_new_title">New area</string>
+    <string name="notification_area_editor_edit_title">Edit area</string>
+    <string name="notification_area_editor_start_hint">Move the map to the place you want, then tap Draw.</string>
+    <string name="notification_area_editor_drawing_hint">Draw around the area with one finger.</string>
+    <string name="notification_area_editor_draw_again_hint">That made no area. Draw a bigger shape around it.</string>
+    <string name="notification_area_editor_edit_hint">Drag the points to fit the shape. Tap a point to remove it.</string>
+    <string name="notification_area_editor_draw">Draw</string>
+    <string name="notification_area_editor_redraw">Redraw</string>
+    <string name="notification_area_editor_remove_point">Remove point</string>
+    <string name="notification_area_editor_name">Name (optional)</string>
+    <string name="notification_area_editor_point">Point %1$d</string>
     <string name="about_me_title">About me</string>
     <string name="ttt_settings_about_me">New: About me</string>
     <string name="ttt_settings_about_me_description">Tag yourself with hobbies, languages and what you are looking for. Friends see what you have in common, and you find people for your plans.</string>
