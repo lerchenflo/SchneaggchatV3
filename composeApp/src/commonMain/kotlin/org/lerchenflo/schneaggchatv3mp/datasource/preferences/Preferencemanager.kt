@@ -147,7 +147,6 @@ class Preferencemanager(
         val LAST_DISMISSED_ANNOUNCEMENT_ID = longPreferencesKey("last_dismissed_announcement_id")
         val PROFILE_PIC_VISIBILITY = stringPreferencesKey("profile_pic_visibility")
         val TAG_VISIBILITY = stringPreferencesKey("tag_visibility_by_group")
-        val TAG_EVENT_PUSH = booleanPreferencesKey("tag_event_push")
         val NOTIFICATION_AREAS = stringPreferencesKey("notification_areas")
         val PUBLIC_EVENT_PUSH = stringPreferencesKey("public_event_push")
         val ONBOARDING_SEEN = booleanPreferencesKey("onboarding_seen")
@@ -365,15 +364,6 @@ class Preferencemanager(
 
     fun getPublicEventPushFlow(): Flow<PublicEventPush> = prefs.data.map { prefs ->
         PublicEventPush.fromName(prefs[PrefsKeys.PUBLIC_EVENT_PUSH])
-    }
-
-    // Push for a new public event with one of the own tags
-    suspend fun saveTagEventPush(value: Boolean) {
-        prefs.edit { it[PrefsKeys.TAG_EVENT_PUSH] = value }
-    }
-
-    fun getTagEventPushFlow(): Flow<Boolean> = prefs.data.map { prefs ->
-        prefs[PrefsKeys.TAG_EVENT_PUSH] ?: true // On by default, same as the server
     }
 
     // Events tab: last selected list/day/upcoming/month view. Stored by enum name (not ordinal) so

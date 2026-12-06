@@ -287,9 +287,6 @@ class DataStoreSettingsRepository(
             }
         }.await()
 
-    override fun getTagEventPushFlow(): Flow<Boolean> {
-        return preferencemanager.getTagEventPushFlow()
-    }
 
     // ─── Location-based notifications ──────────────────────────────────────────
 
@@ -317,10 +314,6 @@ class DataStoreSettingsRepository(
         }
     }
 
-    // The server dropped tagEventPush (now publicEventPush); this switch goes with the next step
-    override suspend fun setTagEventPush(value: Boolean) {
-        preferencemanager.saveTagEventPush(value)
-    }
 
     // ─── Pinned chats ──────────────────────────────────────────────────────────
     // Local only: ChatListRepository.setPinnedChat pushes the resulting list to the server.

@@ -106,9 +106,6 @@ interface SettingsRepository {
     fun getPublicEventPushFlow(): Flow<PublicEventPush>
     suspend fun setPublicEventPush(value: PublicEventPush)
 
-    /** Push for a new public event with one of the own tags. */
-    fun getTagEventPushFlow(): Flow<Boolean>
-    suspend fun setTagEventPush(value: Boolean)
 
     // ─── Pinned chats (synced) ─────────────────────────────────────────────────
     // Local reads and writes only, newest pin first. ChatListRepository.setPinnedChat writes
