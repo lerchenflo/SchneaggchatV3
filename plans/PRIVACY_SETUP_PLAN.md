@@ -4,7 +4,7 @@ Written 2026-11-26. Client only (`SchneaggchatV3`); no server change (every card
 
 Paths: `C/` = `composeApp/src/commonMain/kotlin/org/lerchenflo/schneaggchatv3mp/`.
 
-**Status:** plan only, all questions answered (user, 2026-12-03). Waits for the location-based notifications, built first (user, 2026-12-03). Ships in the release bundle (tags, chat-based, location notifications, extended onboarding; see `plans/Todo.md` "Release bundle"). Built now with a tags card and a hidden notification areas card that the location notifications feature fills later (user, 2026-12-03).
+**Status:** building since 2026-12-06 (user picked it as next up); D12/D13 added the same day. Waits for the location-based notifications, built first (user, 2026-12-03). Ships in the release bundle (tags, chat-based, location notifications, extended onboarding; see `plans/Todo.md` "Release bundle"). Built now with a tags card and a hidden notification areas card that the location notifications feature fills later (user, 2026-12-03).
 
 ---
 
@@ -28,6 +28,8 @@ Sign-up stays as small as it is today (username, email, birthday, profile pictur
 | D8 | Own ViewModel for the setup. |
 | D9 | Tags card ("Über mich"): short text + "Tag hinzufügen" opening the same tag picker as the About me screen; added tags show on the card; stays in the setup (user, 2026-12-03). |
 | D10 | Notification areas card: built with a placeholder, no networking, hidden from users until the location notifications feature fills it (user, 2026-12-03). |
+| D12 | Notification areas card (user, 2026-12-06, the feature exists now): short text, how many areas are set and a "Set up areas" button that opens the Notification areas screen; back returns to the setup. Comes right after the radar alerts card. No longer hidden. |
+| D13 | The new public events push (Off / Only my hobbies / All) goes on the notifications card, below notifications on/off and wake (user, 2026-12-06); so it is mobile only like that card. |
 | D11 | Answers to Q1-Q7 (user, 2026-12-03): seen version per device (Q1); "Reset onboarding" also clears it (Q2); cards added since the last visit get a "New" chip, the flow still starts at the beginning (Q3); per-friend location switches are saved when leaving the card, the global switch right away (Q4); desktop hides the notifications card and the gallery card (Q5, Q7); profile picture card only sets the visibility (Q6). Photo permission: as today (asked on the first save). |
 
 ---

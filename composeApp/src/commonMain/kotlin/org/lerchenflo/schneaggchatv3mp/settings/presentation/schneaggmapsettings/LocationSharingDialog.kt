@@ -25,6 +25,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import org.jetbrains.compose.resources.stringResource
 import org.lerchenflo.schneaggchatv3mp.chat.domain.User
+import org.lerchenflo.schneaggchatv3mp.settings.domain.FriendShareDraft
+import org.lerchenflo.schneaggchatv3mp.settings.domain.LocationSharingDraft
 import org.lerchenflo.schneaggchatv3mp.settings.presentation.uiElements.SettingsSwitch
 import schneaggchatv3mp.composeapp.generated.resources.Res
 import schneaggchatv3mp.composeapp.generated.resources.advanced_location_sharing
@@ -38,13 +40,7 @@ import schneaggchatv3mp.composeapp.generated.resources.share_location_global_inf
 import schneaggchatv3mp.composeapp.generated.resources.share_snail_trail
 import schneaggchatv3mp.composeapp.generated.resources.share_speed_heading
 
-/** Local, editable draft of one friend's sharing settings - not sent to the server until Save is pressed. */
-private data class FriendShareDraftState(
-    var share: Boolean,
-    var shareSpeedHeading: Boolean,
-    var snailTrail: Boolean,
-)
-
+/** The location sharing settings in a dialog; nothing is sent until Save. */
 @Composable
 fun LocationSharingDialog(
     shareLocationGlobal: Boolean,
@@ -52,188 +48,19 @@ fun LocationSharingDialog(
     onSave: (globalShare: Boolean, friendDrafts: List<FriendShareDraft>) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    var draftGlobalShare by remember { mutableStateOf(shareLocationGlobal) }
-    // Autopopulate advanced sharing initial switch state from db (friends list)
-    var draftAdvancedShare by remember {
-        mutableStateOf(friends.any { it.shareSpeedHeading || it.snailTrail })
-    }
-
-    val draftFriendShares = remember {
-        friends.associate { friend ->
-            friend.id to mutableStateOf(
-                FriendShareDraftState(
-                    share = friend.locationShared,
-                    shareSpeedHeading = friend.shareSpeedHeading,
-                    snailTrail = friend.snailTrail,
-                )
-            )
-        }
-    }
+    var draft by remember { mutableStateOf(LocationSharingDraft.from(shareLocationGlobal, friends)) }
 
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(text = stringResource(Res.string.share_location_global)) },
         text = {
-            Column(
-                modifier = Modifier.verticalScroll(rememberScrollState())
-            ) {
-                // Big global switch - local-only, just reflects "sharing with anyone at all".
-                // Committing it force-enables/disables sharing for every friend on Save. Turning
-                // it on also defaults every friend's share + advanced sub-toggles to on here in
-                // the dialog, so the UI matches what Save is about to persist.
-                SettingsSwitch(
-                    titletext = stringResource(Res.string.share_location_global),
-                    infotext = stringResource(Res.string.share_location_global_info),
-                    switchchecked = draftGlobalShare,
-                    onSwitchChange = { newValue ->
-                        draftGlobalShare = newValue
-                        if (newValue) {
-                            draftFriendShares.values.forEach { state ->
-                                state.value = state.value.copy(
-                                    share = true,
-                                    shareSpeedHeading = draftAdvancedShare,
-                                    snailTrail = draftAdvancedShare,
-                                )
-                            }
-                        }
-                    },
-                    icon = null
-                )
-
-                // Advanced location sharing switch (autopopulated from database state)
-                SettingsSwitch(
-                    titletext = stringResource(Res.string.advanced_location_sharing),
-                    infotext = stringResource(Res.string.advanced_location_sharing_info),
-                    switchchecked = draftAdvancedShare,
-                    onSwitchChange = { newValue ->
-                        draftAdvancedShare = newValue
-                        if (newValue) {
-                            draftFriendShares.values.forEach { state ->
-                                if (state.value.share) {
-                                    state.value = state.value.copy(
-                                        shareSpeedHeading = true,
-                                        snailTrail = true,
-                                    )
-                                }
-                            }
-                        } else {
-                            draftFriendShares.values.forEach { state ->
-                                state.value = state.value.copy(
-                                    shareSpeedHeading = false,
-                                    snailTrail = false,
-                                )
-                            }
-                        }
-                    },
-                    icon = null,
-                    enabled = draftGlobalShare
-                )
-
-                if (friends.isNotEmpty()) {
-                    HorizontalDivider(Modifier, DividerDefaults.Thickness, DividerDefaults.color)
-
-                    Text(
-                        text = stringResource(Res.string.share_location_friends_title),
-                        style = MaterialTheme.typography.labelLarge,
-                        modifier = Modifier.padding(top = 16.dp, bottom = 4.dp)
-                    )
-
-                    friends.forEach { friend ->
-                        val draftState = draftFriendShares[friend.id] ?: return@forEach
-                        var draft by draftState
-                        val contentAlpha = if (draftGlobalShare) 1f else 0.38f
-
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(vertical = 4.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Text(
-                                text = friend.displayName,
-                                maxLines = 1,
-                                style = MaterialTheme.typography.bodyLarge,
-                                color = LocalContentColor.current.copy(alpha = contentAlpha),
-                                modifier = Modifier.weight(1f)
-                            )
-
-                            Switch(
-                                checked = draft.share,
-                                enabled = draftGlobalShare,
-                                onCheckedChange = { draft = draft.copy(share = it) }
-                            )
-                        }
-
-                        if (draftAdvancedShare && draft.share) {
-                            val subColor = MaterialTheme.colorScheme.secondary
-                            Column {
-                                Row(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(start = 16.dp, top = 2.dp, bottom = 2.dp),
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Text(
-                                        text = stringResource(Res.string.share_speed_heading),
-                                        maxLines = 1,
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = subColor,
-                                        modifier = Modifier.weight(1f)
-                                    )
-
-                                    Checkbox(
-                                        checked = draft.shareSpeedHeading,
-                                        enabled = draftGlobalShare,
-                                        onCheckedChange = { checked ->
-                                            draft = draft.copy(shareSpeedHeading = checked)
-                                        }
-                                    )
-                                }
-
-                                Row(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(start = 16.dp, top = 2.dp, bottom = 2.dp),
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Text(
-                                        text = stringResource(Res.string.share_snail_trail),
-                                        maxLines = 1,
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = subColor,
-                                        modifier = Modifier.weight(1f)
-                                    )
-
-                                    Checkbox(
-                                        checked = draft.snailTrail,
-                                        enabled = draftGlobalShare,
-                                        onCheckedChange = { checked ->
-                                            draft = draft.copy(snailTrail = checked)
-                                        }
-                                    )
-                                }
-                            }
-                        }
-                    }
-                } else {
-                    Text(
-                        text = stringResource(Res.string.no_friends)
-                    )
-                }
+            Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
+                LocationSharingContent(draft = draft, friends = friends, onDraftChange = { draft = it })
             }
         },
         confirmButton = {
             TextButton(onClick = {
-                val friendDrafts = draftFriendShares.map { (friendId, state) ->
-                    val draft = state.value
-                    FriendShareDraft(
-                        friendId = friendId,
-                        share = draft.share,
-                        shareSpeedHeading = draft.shareSpeedHeading,
-                        snailTrail = draft.snailTrail,
-                    )
-                }
-                onSave(draftGlobalShare, friendDrafts)
+                onSave(draft.globalShare, draft.friends)
                 onDismiss()
             }) {
                 Text(text = stringResource(Res.string.save))
@@ -245,4 +72,131 @@ fun LocationSharingDialog(
             }
         }
     )
+}
+
+/**
+ * The location sharing switches (settings dialog and setup card): the global switch, the advanced
+ * switch and one switch per friend, with speed and trail per friend while advanced is on. Every
+ * change goes out as a new [LocationSharingDraft]; the caller decides when it is saved.
+ */
+@Composable
+fun LocationSharingContent(
+    draft: LocationSharingDraft,
+    friends: List<User>,
+    onDraftChange: (LocationSharingDraft) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Column(modifier = modifier) {
+        SettingsSwitch(
+            titletext = stringResource(Res.string.share_location_global),
+            infotext = stringResource(Res.string.share_location_global_info),
+            switchchecked = draft.globalShare,
+            onSwitchChange = { onDraftChange(draft.withGlobalShare(it)) },
+            icon = null
+        )
+
+        SettingsSwitch(
+            titletext = stringResource(Res.string.advanced_location_sharing),
+            infotext = stringResource(Res.string.advanced_location_sharing_info),
+            switchchecked = draft.advanced,
+            onSwitchChange = { onDraftChange(draft.withAdvanced(it)) },
+            icon = null,
+            enabled = draft.globalShare
+        )
+
+        if (friends.isNotEmpty()) {
+            HorizontalDivider(Modifier, DividerDefaults.Thickness, DividerDefaults.color)
+
+            Text(
+                text = stringResource(Res.string.share_location_friends_title),
+                style = MaterialTheme.typography.labelLarge,
+                modifier = Modifier.padding(top = 16.dp, bottom = 4.dp)
+            )
+
+            friends.forEach { friend ->
+                val friendDraft = draft.friendDraft(friend.id) ?: return@forEach
+                FriendShareRow(
+                    name = friend.displayName,
+                    friendDraft = friendDraft,
+                    enabled = draft.globalShare,
+                    showAdvanced = draft.advanced,
+                    onChange = { onDraftChange(draft.withFriend(it)) },
+                )
+            }
+        } else {
+            Text(
+                text = stringResource(Res.string.no_friends)
+            )
+        }
+    }
+}
+
+@Composable
+private fun FriendShareRow(
+    name: String,
+    friendDraft: FriendShareDraft,
+    enabled: Boolean,
+    showAdvanced: Boolean,
+    onChange: (FriendShareDraft) -> Unit,
+) {
+    val contentAlpha = if (enabled) 1f else 0.38f
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            text = name,
+            maxLines = 1,
+            style = MaterialTheme.typography.bodyLarge,
+            color = LocalContentColor.current.copy(alpha = contentAlpha),
+            modifier = Modifier.weight(1f)
+        )
+
+        Switch(
+            checked = friendDraft.share,
+            enabled = enabled,
+            onCheckedChange = { onChange(friendDraft.copy(share = it)) }
+        )
+    }
+
+    if (showAdvanced && friendDraft.share) {
+        FriendShareCheckbox(
+            text = stringResource(Res.string.share_speed_heading),
+            checked = friendDraft.shareSpeedHeading,
+            enabled = enabled,
+            onCheckedChange = { onChange(friendDraft.copy(shareSpeedHeading = it)) },
+        )
+        FriendShareCheckbox(
+            text = stringResource(Res.string.share_snail_trail),
+            checked = friendDraft.snailTrail,
+            enabled = enabled,
+            onCheckedChange = { onChange(friendDraft.copy(snailTrail = it)) },
+        )
+    }
+}
+
+@Composable
+private fun FriendShareCheckbox(text: String, checked: Boolean, enabled: Boolean, onCheckedChange: (Boolean) -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(start = 16.dp, top = 2.dp, bottom = 2.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            text = text,
+            maxLines = 1,
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.secondary,
+            modifier = Modifier.weight(1f)
+        )
+
+        Checkbox(
+            checked = checked,
+            enabled = enabled,
+            onCheckedChange = onCheckedChange
+        )
+    }
 }

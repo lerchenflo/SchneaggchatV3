@@ -2,6 +2,8 @@
 
 package org.lerchenflo.schneaggchatv3mp.settings.presentation.privacyandsecurity
 
+import org.lerchenflo.schneaggchatv3mp.settings.domain.saveLocationSharing
+import org.lerchenflo.schneaggchatv3mp.settings.domain.FriendShareDraft
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -28,7 +30,6 @@ import org.lerchenflo.schneaggchatv3mp.chat.domain.UserRepository
 import org.lerchenflo.schneaggchatv3mp.login.domain.AuthRepository
 import org.lerchenflo.schneaggchatv3mp.settings.domain.ProfilePicVisibility
 import org.lerchenflo.schneaggchatv3mp.settings.domain.SettingsRepository
-import org.lerchenflo.schneaggchatv3mp.settings.presentation.schneaggmapsettings.FriendShareDraft
 import org.lerchenflo.schneaggchatv3mp.utilities.device.PermissionManager
 import org.lerchenflo.schneaggchatv3mp.utilities.ui.SnackbarManager
 import schneaggchatv3mp.composeapp.generated.resources.Res
@@ -152,29 +153,7 @@ class PrivacyAndSecurityViewModel(
         // The server writes outlive the screen; the permission prompt belongs to it and is
         // dropped when the screen is gone
         val writes = applicationScope.launchOnMain {
-            when {
-                newGlobalShare && !wasGlobalShared -> {
-                    friendDrafts.map { draft ->
-                        userRepository.setLocationSharing(draft.friendId, share = true, draft.shareSpeedHeading, draft.snailTrail)
-                    }.reportFirstErrorTo(errorChannel)
-                }
-                !newGlobalShare && wasGlobalShared -> {
-                    userRepository.disableLocationSharingForAllFriends().reportErrorTo(errorChannel)
-                }
-                else -> {
-                    friendDrafts.mapNotNull { draft ->
-                        val friend = friends.find { it.id == draft.friendId } ?: return@mapNotNull null
-                        val changed = friend.locationShared != draft.share ||
-                                friend.shareSpeedHeading != draft.shareSpeedHeading ||
-                                friend.snailTrail != draft.snailTrail
-                        if (changed) {
-                            userRepository.setLocationSharing(draft.friendId, draft.share, draft.shareSpeedHeading, draft.snailTrail)
-                        } else {
-                            null
-                        }
-                    }.reportFirstErrorTo(errorChannel)
-                }
-            }
+            userRepository.saveLocationSharing(wasGlobalShared, newGlobalShare, friendDrafts, friends).reportFirstErrorTo(errorChannel)
         }
 
         if (newGlobalShare) {
