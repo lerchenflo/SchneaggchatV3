@@ -2,6 +2,21 @@
 
 package org.lerchenflo.schneaggchatv3mp.sharedUi.pickers
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.ui.text.style.TextOverflow
+import org.jetbrains.compose.resources.StringResource
+import org.jetbrains.compose.resources.pluralStringResource
+import org.lerchenflo.schneaggchatv3mp.tags.domain.TagBranch
+import org.lerchenflo.schneaggchatv3mp.tags.domain.TagSelection
+import schneaggchatv3mp.composeapp.generated.resources.tag_picker_one_answer
+import schneaggchatv3mp.composeapp.generated.resources.tag_picker_tag_count
+import schneaggchatv3mp.composeapp.generated.resources.tag_picker_whole_branch
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -30,9 +45,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.PrimaryScrollableTabRow
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.key
@@ -67,13 +80,15 @@ import schneaggchatv3mp.composeapp.generated.resources.tag_picker_own_tag
 import schneaggchatv3mp.composeapp.generated.resources.tag_picker_whole_group
 
 /**
- * The full-screen tag picker (user, 2026-12-03: its own screen with one tab per group). Search on
- * top, then "for you" and the groups as scrollable tabs, the open tab's tags as chips below; while
- * searching, the matches of every group show instead. Selected tags are checked (with their level).
- * Back closes it; whatever was picked is already saved by the caller.
+ * The full-screen tag picker (user, 2026-12-06: mock-up "start like A, group like D"). Search on
+ * top; the start page shows the quick picks and every group as a tile, a tapped tile opens the
+ * group: its tags as chips, a big group split into branch sections. While searching, the matches
+ * of every group show instead. Selected tags are checked (with their level). Back from a group
+ * returns to the start page, back from there closes it; whatever was picked is already saved by
+ * the caller.
  *
- * [onCreateClick] set: an own tag can be added ("Eigenes Tag" at the end of a group, "Add X" in a
- * search); it gets the open group's id, null from a search. [groupHint] shows above a group's chips.
+ * [onCreateClick] set: an own tag can be added ("Eigenes Tag" at the end of a group or branch,
+ * "Add X" in a search); it gets the id of that group or branch as the parent, null from a search. [groupHint] shows above a group's chips.
  * [header] shows under the title (e.g. the active filters), [bottomBar] below the chips (e.g. apply).
  * [showCounts]: friend counts on the quick picks. [emptyText] shows when there is nothing to pick.
  * A group for which [hasGroupContent] is true shows [groupContent] instead of its chips.
@@ -87,7 +102,7 @@ fun TagPicker(
     onGroupSelect: (groupId: String?) -> Unit,
     onTagClick: (Tag) -> Unit,
     onDismiss: () -> Unit,
-    onCreateClick: ((groupId: String?) -> Unit)? = null,
+    onCreateClick: ((parentId: String?) -> Unit)? = null,
     groupHint: String? = null,
     header: (@Composable () -> Unit)? = null,
     bottomBar: (@Composable () -> Unit)? = null,
@@ -96,15 +111,15 @@ fun TagPicker(
     hasGroupContent: (TagCategoryGroup) -> Boolean = { false },
     groupContent: @Composable (TagCategoryGroup) -> Unit = {},
 ) {
-    Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+    val openGroup = content.selectedGroup?.takeIf { !content.isSearch }
+    // Back leaves an open group first, then the picker
+    val onBack = { if (openGroup != null) onGroupSelect(null) else onDismiss() }
+    Dialog(onDismissRequest = onBack, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
             Column(modifier = Modifier.fillMaxSize()) {
-                ActivityTitle(title = title, onBackClick = onDismiss)
+                ActivityTitle(title = openGroup?.category?.names?.nameFor(currentAppLanguage()) ?: title, onBackClick = onBack)
                 header?.invoke()
                 SearchField(query = content.query, onQueryChange = onQueryChange)
-                if (!content.isSearch) {
-                    GroupTabs(content = content, onGroupSelect = onGroupSelect)
-                }
                 // A new tab or a new search starts at the top
                 key(content.selectedGroupId, content.isSearch) {
                     Column(
@@ -117,9 +132,9 @@ fun TagPicker(
                         val selectedGroup = content.selectedGroup
                         when {
                             content.isSearch -> SearchResults(content, onTagClick, onCreateClick)
-                            selectedGroup == null -> ForYou(content, quickPicksTitle, showCounts, emptyText, onTagClick, onGroupSelect)
+                            selectedGroup == null -> StartPage(content, quickPicksTitle, showCounts, emptyText, onTagClick, onGroupSelect)
                             hasGroupContent(selectedGroup) -> groupContent(selectedGroup)
-                            else -> GroupChips(selectedGroup, groupHint, onTagClick, onCreateClick)
+                            else -> GroupPage(selectedGroup, groupHint, onTagClick, onCreateClick)
                         }
                     }
                 }
@@ -150,36 +165,9 @@ private fun SearchField(query: String, onQueryChange: (String) -> Unit) {
 }
 
 /** "For you" first, then every group; a group's number is how many of its tags are selected. */
+/** Quick picks, then every group as a tile. */
 @Composable
-private fun GroupTabs(content: TagPickerContent, onGroupSelect: (String?) -> Unit) {
-    val language = currentAppLanguage()
-    val selectedIndex = content.groups.indexOfFirst { it.category.id == content.selectedGroupId } + 1
-    PrimaryScrollableTabRow(selectedTabIndex = selectedIndex, edgePadding = 8.dp) {
-        Tab(
-            selected = content.selectedGroupId == null,
-            onClick = { onGroupSelect(null) },
-            text = { Text(text = stringResource(Res.string.tag_picker_for_you)) },
-        )
-        content.groups.forEach { group ->
-            Tab(
-                selected = group.category.id == content.selectedGroupId,
-                onClick = { onGroupSelect(group.category.id) },
-                text = {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(text = group.category.names.nameFor(language))
-                        if (group.selectedCount > 0) {
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Badge { Text(text = group.selectedCount.toString()) }
-                        }
-                    }
-                },
-            )
-        }
-    }
-}
-
-@Composable
-private fun ForYou(
+private fun StartPage(
     content: TagPickerContent,
     quickPicksTitle: String,
     showCounts: Boolean,
@@ -201,34 +189,113 @@ private fun ForYou(
     }
     if (content.groups.isNotEmpty()) {
         SectionLabel(text = stringResource(Res.string.tag_picker_all_groups))
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            content.groups.forEach { group ->
-                AssistChip(
-                    onClick = { onGroupSelect(group.category.id) },
-                    label = { Text(text = group.category.names.nameFor(language)) },
-                )
+        GroupTiles(groups = content.groups, onGroupSelect = onGroupSelect)
+    }
+}
+
+private const val TILES_PER_ROW = 3
+
+@Composable
+private fun GroupTiles(groups: List<TagCategoryGroup>, onGroupSelect: (String?) -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        groups.chunked(TILES_PER_ROW).forEach { row ->
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.height(IntrinsicSize.Min)) {
+                row.forEach { group ->
+                    GroupTile(group = group, onClick = { onGroupSelect(group.category.id) }, modifier = Modifier.weight(1f).fillMaxHeight())
+                }
+                // A short last row keeps the tile width
+                repeat(TILES_PER_ROW - row.size) { Spacer(modifier = Modifier.weight(1f)) }
             }
         }
     }
 }
 
+/** A group: its name, how many tags it offers ("one answer" for a one-choice group) and how many are picked. */
 @Composable
-private fun GroupChips(
+private fun GroupTile(group: TagCategoryGroup, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val language = currentAppLanguage()
+    Card(
+        onClick = onClick,
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
+        modifier = modifier.heightIn(min = 76.dp),
+    ) {
+        Box(modifier = Modifier.fillMaxSize().padding(10.dp)) {
+            Column(verticalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxSize().padding(end = if (group.selectedCount > 0) 20.dp else 0.dp)) {
+                Text(text = group.category.names.nameFor(language), style = MaterialTheme.typography.bodyMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Text(
+                    text = if (group.category.group?.selection == TagSelection.ONE) {
+                        stringResource(Res.string.tag_picker_one_answer)
+                    } else {
+                        pluralStringResource(Res.plurals.tag_picker_tag_count, group.entries.size, group.entries.size)
+                    },
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            if (group.selectedCount > 0) {
+                Badge(modifier = Modifier.align(Alignment.TopEnd)) { Text(text = group.selectedCount.toString()) }
+            }
+        }
+    }
+}
+
+/** An open group: "whole group", its loose tags, then one section per branch. */
+@Composable
+private fun GroupPage(
     group: TagCategoryGroup,
     hint: String?,
     onTagClick: (Tag) -> Unit,
     onCreateClick: ((String?) -> Unit)?,
 ) {
     val language = currentAppLanguage()
+    // Only where users may add tags (never relationship, looking for or gender)
+    val canCreate = onCreateClick != null && group.category.group?.userCreatable != false
     if (hint != null) {
         Text(text = hint, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
+    val hasLooseRow = group.categoryOption != null || group.looseEntries.isNotEmpty() || group.branches.isEmpty()
+    if (hasLooseRow) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            group.categoryOption?.let { WholeChip(tag = group.category, option = it, label = Res.string.tag_picker_whole_group, language = language, onTagClick = onTagClick) }
+            group.looseEntries.forEach { option -> TagChip(option = option, language = language, onClick = { onTagClick(option.tag) }) }
+            if (canCreate && (group.looseEntries.isNotEmpty() || group.branches.isEmpty())) {
+                AddOwnChip(text = stringResource(Res.string.tag_picker_own_tag), onClick = { onCreateClick?.invoke(group.category.id) })
+            }
+        }
+    }
+    group.branches.forEach { branch ->
+        BranchSection(
+            branch = branch,
+            language = language,
+            onTagClick = onTagClick,
+            onCreateClick = if (canCreate) onCreateClick else null,
+        )
+    }
+}
+
+/** A branch: its name with the picked count and "all of it", then its tags. */
+@Composable
+private fun BranchSection(
+    branch: TagBranch,
+    language: LanguageSetting,
+    onTagClick: (Tag) -> Unit,
+    onCreateClick: ((String?) -> Unit)?,
+) {
+    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().padding(top = 12.dp)) {
+        Text(text = branch.branch.names.nameFor(language), style = MaterialTheme.typography.titleSmall)
+        if (branch.selectedCount > 0) {
+            Spacer(modifier = Modifier.width(6.dp))
+            Badge { Text(text = branch.selectedCount.toString()) }
+        }
+        Spacer(modifier = Modifier.weight(1f))
+        branch.branchOption?.let {
+            WholeChip(tag = branch.branch, option = it, label = Res.string.tag_picker_whole_branch, language = language, onTagClick = onTagClick)
+        }
+    }
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        group.categoryOption?.let { WholeGroupChip(group = group, option = it, language = language, onTagClick = onTagClick) }
-        group.entries.forEach { option -> TagChip(option = option, language = language, onClick = { onTagClick(option.tag) }) }
-        // Only where users may add tags (never relationship, looking for or gender)
-        if (onCreateClick != null && group.category.group?.userCreatable != false) {
-            AddOwnChip(text = stringResource(Res.string.tag_picker_own_tag), onClick = { onCreateClick(group.category.id) })
+        branch.entries.forEach { option -> TagChip(option = option, language = language, onClick = { onTagClick(option.tag) }) }
+        if (onCreateClick != null) {
+            AddOwnChip(text = stringResource(Res.string.tag_picker_own_tag), onClick = { onCreateClick(branch.branch.id) })
         }
     }
 }
@@ -252,8 +319,17 @@ private fun SearchResults(
     content.searchResults.forEach { group ->
         SectionLabel(text = highlighted(group.category.names.nameFor(language), query, MaterialTheme.colorScheme.primary), muted = true)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            group.categoryOption?.let { WholeGroupChip(group = group, option = it, language = language, onTagClick = onTagClick) }
-            group.entries.forEach { option -> TagChip(option = option, language = language, onClick = { onTagClick(option.tag) }, query = query) }
+            group.categoryOption?.let { WholeChip(tag = group.category, option = it, label = Res.string.tag_picker_whole_group, language = language, onTagClick = onTagClick) }
+            // A tag in a branch names it: "Skiing · Winter sports"
+            group.entries.forEach { option ->
+                TagChip(
+                    option = option,
+                    language = language,
+                    onClick = { onTagClick(option.tag) },
+                    query = query,
+                    suffix = group.branchOf(option.tag.id)?.names?.nameFor(language),
+                )
+            }
         }
     }
     if (content.canCreate && onCreateClick != null) {
@@ -288,13 +364,13 @@ private fun TagChip(
     )
 }
 
-/** Picks the whole group (filters only): everyone with any tag in it. */
+/** Picks a whole group (filters only) or branch: everything below it. */
 @Composable
-private fun WholeGroupChip(group: TagCategoryGroup, option: TagSuggestion, language: LanguageSetting, onTagClick: (Tag) -> Unit) {
+private fun WholeChip(tag: Tag, option: TagSuggestion, label: StringResource, language: LanguageSetting, onTagClick: (Tag) -> Unit) {
     FilterChip(
         selected = option.selected,
-        onClick = { onTagClick(group.category) },
-        label = { Text(text = stringResource(Res.string.tag_picker_whole_group, group.category.names.nameFor(language))) },
+        onClick = { onTagClick(tag) },
+        label = { Text(text = stringResource(label, tag.names.nameFor(language))) },
         leadingIcon = { Icon(imageVector = if (option.selected) Icons.Default.Check else Icons.Default.DoneAll, contentDescription = null, modifier = Modifier.size(18.dp)) },
     )
 }

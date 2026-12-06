@@ -2763,6 +2763,12 @@
     <string name="tag_picker_create">Add “%1$s” as your own tag</string>
     <string name="tag_picker_no_results">No tag found for “%1$s”</string>
     <string name="tag_picker_whole_group">Whole group: %1$s</string>
+    <string name="tag_picker_whole_branch">All of %1$s</string>
+    <string name="tag_picker_one_answer">One answer</string>
+    <plurals name="tag_picker_tag_count">
+        <item quantity="one">%1$d tag</item>
+        <item quantity="other">%1$d tags</item>
+    </plurals>
     <string name="tag_picker_clear_search">Clear search</string>
     <string name="tag_filter_and">and</string>
     <string name="tag_filter_or">or</string>

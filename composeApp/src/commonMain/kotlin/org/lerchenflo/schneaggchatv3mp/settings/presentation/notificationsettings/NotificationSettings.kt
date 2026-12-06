@@ -74,7 +74,7 @@ import schneaggchatv3mp.composeapp.generated.resources.wake_fullscreen_missing
 import schneaggchatv3mp.composeapp.generated.resources.wake_fullscreen_missing_info
 import schneaggchatv3mp.composeapp.generated.resources.wake_settings
 import schneaggchatv3mp.composeapp.generated.resources.wake_settings_info
-import androidx.compose.material.icons.filled.Interests
+import androidx.compose.material.icons.filled.Event
 import org.lerchenflo.schneaggchatv3mp.settings.presentation.uiElements.SettingsSwitch
 
 @Composable
@@ -252,7 +252,7 @@ fun NotificationSettings(
 private fun PublicEventPushChoice(selected: PublicEventPush, onSelect: (PublicEventPush) -> Unit) {
     Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp).selectableGroup()) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Icon(imageVector = Icons.Default.Interests, contentDescription = null)
+            Icon(imageVector = Icons.Default.Event, contentDescription = null)
             Spacer(modifier = Modifier.width(16.dp))
             Column {
                 Text(text = stringResource(Res.string.public_event_push), style = MaterialTheme.typography.titleMedium)

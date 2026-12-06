@@ -6,9 +6,12 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
@@ -18,11 +21,17 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
@@ -65,14 +74,14 @@ private val STROKE_WIDTH = 4.dp
 /**
  * The editor's map: the shared [BaseMap] with the area on it. While [NotificationAreaEditorState.isDrawing]
  * one finger stroke draws the outline (the map stands still); otherwise every point is a handle to
- * drag or tap. [topContent] and [bottomContent] go into the base map's slots.
+ * drag or tap. [bottomContent] (the panel) goes above the attribution strip; drawing and handles
+ * stay above it, so a dragged point never covers the panel and its buttons stay tappable.
  */
 @Composable
 fun NotificationAreaEditorMap(
     state: NotificationAreaEditorState,
     onAction: (NotificationAreaEditorAction) -> Unit,
     modifier: Modifier = Modifier,
-    topContent: @Composable BoxScope.() -> Unit = {},
     bottomContent: @Composable ColumnScope.() -> Unit = {},
 ) {
     val styleUrl = state.mapStyleUrl
@@ -88,24 +97,40 @@ fun NotificationAreaEditorMap(
     }
     CameraFitEffect(fit = state.cameraFit, baseMapState = baseMapState, onHandled = { onAction(NotificationAreaEditorAction.OnCameraFitHandled) })
 
+    // Where the map and the panel start on screen: the editing layer ends at the panel's top
+    var mapTopPx by remember { mutableFloatStateOf(0f) }
+    var panelTopPx by remember { mutableStateOf<Float?>(null) }
+
     BaseMap(
         state = baseMapState,
         modifier = modifier,
         // A new area starts where the user is
         centerOnOwnLocationOnce = state.isNew,
-        bottomContent = bottomContent,
+        bottomContent = {
+            Column(modifier = Modifier.onGloballyPositioned { panelTopPx = it.positionInRoot().y }) { bottomContent() }
+        },
     ) {
-        if (state.isDrawing) {
-            DrawOverlay(mapState = baseMapState.mapState, onDrawn = { onAction(NotificationAreaEditorAction.OnOutlineDrawn(it)) })
-        } else {
-            PointHandles(
-                outline = state.outline,
-                selectedIndex = state.selectedPointIndex,
-                mapState = baseMapState.mapState,
-                onAction = onAction,
-            )
+        val density = LocalDensity.current
+        val freeHeight = panelTopPx?.let { with(density) { (it - mapTopPx).coerceAtLeast(0f).toDp() } }
+        Box(modifier = Modifier.fillMaxSize().onGloballyPositioned { mapTopPx = it.positionInRoot().y }) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .then(if (freeHeight != null) Modifier.height(freeHeight) else Modifier.fillMaxHeight())
+                    .clipToBounds()
+            ) {
+                if (state.isDrawing) {
+                    DrawOverlay(mapState = baseMapState.mapState, onDrawn = { onAction(NotificationAreaEditorAction.OnOutlineDrawn(it)) })
+                } else {
+                    PointHandles(
+                        outline = state.outline,
+                        selectedIndex = state.selectedPointIndex,
+                        mapState = baseMapState.mapState,
+                        onAction = onAction,
+                    )
+                }
+            }
         }
-        topContent()
     }
 }
 

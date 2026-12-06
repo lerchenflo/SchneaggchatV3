@@ -2,14 +2,12 @@ package org.lerchenflo.schneaggchatv3mp.settings.presentation.notificationareas
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.text.input.InputTransformation
 import androidx.compose.foundation.text.input.TextFieldLineLimits
@@ -43,7 +41,7 @@ import org.lerchenflo.schneaggchatv3mp.app.theme.SchneaggchatTheme
 import org.lerchenflo.schneaggchatv3mp.schneaggmap.domain.LatLong
 import org.lerchenflo.schneaggchatv3mp.settings.domain.AreaFeature
 import org.lerchenflo.schneaggchatv3mp.settings.domain.NotificationAreaLimits
-import org.lerchenflo.schneaggchatv3mp.sharedUi.core.BackButton
+import org.lerchenflo.schneaggchatv3mp.sharedUi.core.ActivityTitle
 import org.lerchenflo.schneaggchatv3mp.sharedUi.text.rememberSyncedTextFieldState
 import schneaggchatv3mp.composeapp.generated.resources.Res
 import schneaggchatv3mp.composeapp.generated.resources.cancel
@@ -71,28 +69,18 @@ fun NotificationAreaEditorScreen(
     state: NotificationAreaEditorState,
     onAction: (NotificationAreaEditorAction) -> Unit,
 ) {
-    NotificationAreaEditorMap(
-        state = state,
-        onAction = onAction,
-        modifier = Modifier.fillMaxSize(),
-        topContent = { EditorTopBar(isNew = state.isNew, onBackClick = { onAction(NotificationAreaEditorAction.OnBackClick) }) },
-        bottomContent = { EditorPanel(state = state, onAction = onAction) },
-    )
-}
-
-@Composable
-private fun EditorTopBar(isNew: Boolean, onBackClick: () -> Unit) {
-    Surface(
-        color = MaterialTheme.colorScheme.surface.copy(alpha = 0.9f),
-        modifier = Modifier.fillMaxWidth(),
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.statusBarsPadding().padding(4.dp)) {
-            BackButton(onBackClick = onBackClick, contentPadding = PaddingValues(0.dp))
-            Text(
-                text = stringResource(if (isNew) Res.string.notification_area_editor_new_title else Res.string.notification_area_editor_edit_title),
-                style = MaterialTheme.typography.titleLarge,
-            )
-        }
+    // Title above the map like the route planner; the scaffold already keeps it below the status bar
+    Column(modifier = Modifier.fillMaxSize()) {
+        ActivityTitle(
+            title = stringResource(if (state.isNew) Res.string.notification_area_editor_new_title else Res.string.notification_area_editor_edit_title),
+            onBackClick = { onAction(NotificationAreaEditorAction.OnBackClick) },
+        )
+        NotificationAreaEditorMap(
+            state = state,
+            onAction = onAction,
+            modifier = Modifier.weight(1f),
+            bottomContent = { EditorPanel(state = state, onAction = onAction) },
+        )
     }
 }
 
@@ -191,7 +179,6 @@ private fun NotificationAreaEditorScreenPreview() {
     SchneaggchatTheme {
         // The map needs a style and a device; the preview shows the panel of a drawn area
         Column {
-            EditorTopBar(isNew = false, onBackClick = {})
             EditorPanel(
                 state = NotificationAreaEditorState(
                     isNew = false,

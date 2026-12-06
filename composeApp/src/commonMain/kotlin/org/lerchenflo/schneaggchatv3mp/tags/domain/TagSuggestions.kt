@@ -71,11 +71,20 @@ fun List<TagSuggestion>.matching(query: String, catalog: List<Tag>, language: La
     return filter { it.tag.matchesHereOrAbove() }
 }
 
-/** Groups a new tag may go below ("Add X": profile groups users may add to), A-Z by the shown name. */
-fun tagCategories(catalog: List<Tag>, language: LanguageSetting): List<Tag> =
-    catalog
+/**
+ * Where a new tag may go ("Add X": profile groups users may add to), A-Z by the shown name, each
+ * group followed by its branches A-Z (server, 2026-12-06: a branch may be the parent too).
+ */
+fun tagCategories(catalog: List<Tag>, language: LanguageSetting): List<Tag> {
+    val parentIds = catalog.mapNotNullTo(mutableSetOf()) { it.parentId }
+    fun byName(tag: Tag) = tag.names.nameFor(language).lowercase()
+    return catalog
         .filter { it.isCategory && it.group?.forProfile == true && it.group.userCreatable }
-        .sortedBy { it.names.nameFor(language).lowercase() }
+        .sortedBy(::byName)
+        .flatMap { group ->
+            listOf(group) + catalog.filter { it.parentId == group.id && it.id in parentIds }.sortedBy(::byName)
+        }
+}
 
 /**
  * True when a tag already has [name] in any of its languages (case-insensitive), the same check
