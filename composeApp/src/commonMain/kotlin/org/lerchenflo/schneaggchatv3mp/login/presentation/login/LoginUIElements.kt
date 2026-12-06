@@ -41,7 +41,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
@@ -58,6 +58,7 @@ import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 import org.lerchenflo.schneaggchatv3mp.sharedUi.buttons.NormalButton
+import org.lerchenflo.schneaggchatv3mp.sharedUi.rememberDelayedFieldError
 import org.lerchenflo.schneaggchatv3mp.sharedUi.text.rememberSyncedTextFieldState
 import schneaggchatv3mp.composeapp.generated.resources.Res
 import schneaggchatv3mp.composeapp.generated.resources.login
@@ -87,6 +88,10 @@ fun InputTextField(
         mutableStateOf(false)
     }
 
+    // The error shows only after a 1 s typing pause or when the field loses focus
+    val delayedError = rememberDelayedFieldError(value)
+    val visibleError = errortext?.takeIf { delayedError.canShow }
+
     Column(
         modifier = modifier
     ) {
@@ -109,6 +114,7 @@ fun InputTextField(
         if (focusRequester != null) {
             fieldModifier = fieldModifier.focusRequester(focusRequester)
         }
+        fieldModifier = fieldModifier.onFocusChanged { delayedError.onFocusChanged(it.hasFocus) }
         fieldModifier = fieldModifier.onPreviewKeyEvent { keyEvent ->
             // desktop Tab handling
             if (keyEvent.type == KeyEventType.KeyDown) {
@@ -171,6 +177,7 @@ fun InputTextField(
                 textObfuscationMode = if (isPasswordVisible) TextObfuscationMode.Visible else TextObfuscationMode.Hidden,
                 textObfuscationCharacter = '*',
                 colors = colors,
+                isError = visibleError != null,
                 placeholder = placeholder,
                 textStyle = MaterialTheme.typography.bodyLarge,
                 shape = shape,
@@ -206,6 +213,7 @@ fun InputTextField(
                 modifier = fieldModifier,
                 lineLimits = if (maxLines == 1) TextFieldLineLimits.SingleLine else TextFieldLineLimits.MultiLine(maxHeightInLines = maxLines),
                 colors = colors,
+                isError = visibleError != null,
                 placeholder = placeholder,
                 textStyle = MaterialTheme.typography.bodyLarge,
                 shape = shape,
@@ -214,11 +222,11 @@ fun InputTextField(
             )
         }
 
-        if (errortext != null){
+        if (visibleError != null){
             Spacer(modifier = Modifier.height(6.dp))
             Text(
-                text = errortext,
-                color = Color.Red
+                text = visibleError,
+                color = MaterialTheme.colorScheme.error
             )
         }
     }
