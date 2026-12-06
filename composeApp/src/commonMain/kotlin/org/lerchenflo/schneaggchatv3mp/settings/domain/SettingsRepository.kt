@@ -94,6 +94,18 @@ interface SettingsRepository {
     /** Sets who sees [groupId]; the whole map is saved on the server first, then stored here. */
     suspend fun setTagVisibility(groupId: String, visibility: ProfilePicVisibility): EmptyDataResult<DataError>
 
+    // ─── Location-based notifications (plans/LOCATION_NOTIFICATIONS_PLAN.md) ───
+
+    /** The own notification areas; only the server sees them. */
+    fun getNotificationAreasFlow(): Flow<List<NotificationArea>>
+
+    /** Replaces all areas: saved on the server first (it checks the limits), then stored here. */
+    suspend fun setNotificationAreas(areas: List<NotificationArea>): EmptyDataResult<DataError>
+
+    /** Which new public events push; saved here at once, the server follows. */
+    fun getPublicEventPushFlow(): Flow<PublicEventPush>
+    suspend fun setPublicEventPush(value: PublicEventPush)
+
     /** Push for a new public event with one of the own tags. */
     fun getTagEventPushFlow(): Flow<Boolean>
     suspend fun setTagEventPush(value: Boolean)

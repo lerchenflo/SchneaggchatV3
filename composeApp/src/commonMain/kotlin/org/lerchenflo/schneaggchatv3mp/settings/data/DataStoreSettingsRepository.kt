@@ -12,6 +12,7 @@ import org.lerchenflo.schneaggchatv3mp.app.domain.EmptyDataResult
 import org.lerchenflo.schneaggchatv3mp.app.domain.asEmptyDataResult
 import org.lerchenflo.schneaggchatv3mp.app.domain.onSuccess
 import org.lerchenflo.schneaggchatv3mp.datasource.network.dto.UserSettingsRequest
+import org.lerchenflo.schneaggchatv3mp.datasource.network.dto.toNotificationAreaDto
 import org.lerchenflo.schneaggchatv3mp.datasource.network.util.trackConnectivity
 import org.lerchenflo.schneaggchatv3mp.datasource.preferences.Draft
 import org.lerchenflo.schneaggchatv3mp.datasource.preferences.PinnedChat
@@ -20,7 +21,9 @@ import org.lerchenflo.schneaggchatv3mp.settings.data.remote.SettingsRemoteDataSo
 import org.lerchenflo.schneaggchatv3mp.settings.domain.EventsViewMode
 import org.lerchenflo.schneaggchatv3mp.settings.domain.LanguageSetting
 import org.lerchenflo.schneaggchatv3mp.settings.domain.MapStyleSetting
+import org.lerchenflo.schneaggchatv3mp.settings.domain.NotificationArea
 import org.lerchenflo.schneaggchatv3mp.settings.domain.ProfilePicVisibility
+import org.lerchenflo.schneaggchatv3mp.settings.domain.PublicEventPush
 import org.lerchenflo.schneaggchatv3mp.settings.domain.SettingsRepository
 import org.lerchenflo.schneaggchatv3mp.settings.domain.SyncedSettings
 import org.lerchenflo.schneaggchatv3mp.settings.domain.ThemeSetting
@@ -286,6 +289,32 @@ class DataStoreSettingsRepository(
 
     override fun getTagEventPushFlow(): Flow<Boolean> {
         return preferencemanager.getTagEventPushFlow()
+    }
+
+    // ─── Location-based notifications ──────────────────────────────────────────
+
+    override fun getNotificationAreasFlow(): Flow<List<NotificationArea>> = preferencemanager.getNotificationAreasFlow()
+
+    /** One save at a time: each sends the whole list, so the server always ends with the last one. */
+    private val notificationAreasLock = Mutex()
+
+    override suspend fun setNotificationAreas(areas: List<NotificationArea>): EmptyDataResult<DataError> =
+        externalScope.async {
+            notificationAreasLock.withLock {
+                settingsRemoteDataSource.updateSettings(UserSettingsRequest(notificationAreas = areas.map { it.toNotificationAreaDto() }))
+                    .trackConnectivity()
+                    .onSuccess { preferencemanager.saveNotificationAreas(areas) }
+                    .asEmptyDataResult()
+            }
+        }.await()
+
+    override fun getPublicEventPushFlow(): Flow<PublicEventPush> = preferencemanager.getPublicEventPushFlow()
+
+    override suspend fun setPublicEventPush(value: PublicEventPush) {
+        outliveCaller {
+            preferencemanager.savePublicEventPush(value)
+            settingsRemoteDataSource.updateSettings(UserSettingsRequest(publicEventPush = value.name)).trackConnectivity()
+        }
     }
 
     // The server dropped tagEventPush (now publicEventPush); this switch goes with the next step

@@ -13,7 +13,9 @@ import org.lerchenflo.schneaggchatv3mp.datasource.preferences.PinnedChat
 import org.lerchenflo.schneaggchatv3mp.settings.domain.EventsViewMode
 import org.lerchenflo.schneaggchatv3mp.settings.domain.LanguageSetting
 import org.lerchenflo.schneaggchatv3mp.settings.domain.MapStyleSetting
+import org.lerchenflo.schneaggchatv3mp.settings.domain.NotificationArea
 import org.lerchenflo.schneaggchatv3mp.settings.domain.ProfilePicVisibility
+import org.lerchenflo.schneaggchatv3mp.settings.domain.PublicEventPush
 import org.lerchenflo.schneaggchatv3mp.settings.domain.SettingsRepository
 import org.lerchenflo.schneaggchatv3mp.settings.domain.SyncedSettings
 import org.lerchenflo.schneaggchatv3mp.settings.domain.ThemeSetting
@@ -43,6 +45,8 @@ class FakeSettingsRepository : SettingsRepository {
     val profilePicVisibility = MutableStateFlow(ProfilePicVisibility.DEFAULT)
     val tagVisibility = MutableStateFlow<Map<String, ProfilePicVisibility>>(emptyMap())
     val tagEventPush = MutableStateFlow(true)
+    val notificationAreas = MutableStateFlow<List<NotificationArea>>(emptyList())
+    val publicEventPush = MutableStateFlow(PublicEventPush.DEFAULT)
     val pinnedChats = MutableStateFlow<List<PinnedChat>>(emptyList())
     val demoMode = MutableStateFlow(false)
     val onboardingSeen = MutableStateFlow(true)
@@ -148,6 +152,15 @@ class FakeSettingsRepository : SettingsRepository {
     override suspend fun setTagVisibility(groupId: String, visibility: ProfilePicVisibility): EmptyDataResult<DataError> {
         tagVisibility.value = tagVisibility.value + (groupId to visibility)
         return DataResult.Success(Unit)
+    }
+    override fun getNotificationAreasFlow(): Flow<List<NotificationArea>> = notificationAreas
+    override suspend fun setNotificationAreas(areas: List<NotificationArea>): EmptyDataResult<DataError> {
+        notificationAreas.value = areas
+        return DataResult.Success(Unit)
+    }
+    override fun getPublicEventPushFlow(): Flow<PublicEventPush> = publicEventPush
+    override suspend fun setPublicEventPush(value: PublicEventPush) {
+        publicEventPush.value = value
     }
     override fun getTagEventPushFlow(): Flow<Boolean> = tagEventPush
     override suspend fun setTagEventPush(value: Boolean) {
