@@ -2,6 +2,7 @@ package org.lerchenflo.schneaggchatv3mp.app
 
 import org.lerchenflo.schneaggchatv3mp.settings.presentation.notificationareas.NotificationAreaEditorRoot
 import org.lerchenflo.schneaggchatv3mp.settings.presentation.notificationareas.NotificationAreasRoot
+import org.lerchenflo.schneaggchatv3mp.settings.presentation.privacysetup.PrivacySetupRoot
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
@@ -813,6 +814,10 @@ fun App() {
 
                                 entry<Route.NotificationAreas> {
                                     NotificationAreasRoot()
+                                }
+
+                                entry<Route.PrivacySetup> {
+                                    PrivacySetupRoot()
                                 }
 
                                 entry<Route.NotificationAreaEditor> { route ->

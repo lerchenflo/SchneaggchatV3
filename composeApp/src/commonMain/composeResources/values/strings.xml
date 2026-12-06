@@ -2724,6 +2724,29 @@
     <string name="notification_areas_open_notification_settings">Open notification settings</string>
     <string name="notification_areas_privacy">Only the server sees your areas, never where you are.</string>
     <string name="notification_areas_deleted">Area deleted</string>
+
+    <!-- Privacy setup (plans/PRIVACY_SETUP_PLAN.md) -->
+    <string name="privacy_setup_new">New</string>
+    <string name="privacy_setup_intro_title">Your privacy, your choice</string>
+    <string name="privacy_setup_intro_description">In a few short steps you choose who sees what and which notifications you get. Every change is saved right away, and you can skip any step.</string>
+    <string name="privacy_setup_tags_title">What are you into?</string>
+    <string name="privacy_setup_tags_description">Add hobbies and interests to your profile, so others find what you have in common.</string>
+    <string name="privacy_setup_location_title">Who sees where you are?</string>
+    <string name="privacy_setup_location_description">Only friends you share with see you on the Schneaggmap. Turned off, nobody sees your location.</string>
+    <string name="privacy_setup_radar_title">Get police and radar alerts?</string>
+    <string name="privacy_setup_areas_title">Where should alerts come from?</string>
+    <string name="privacy_setup_areas_none">No areas yet, so alerts come from everywhere.</string>
+    <plurals name="privacy_setup_areas_count">
+        <item quantity="one">%1$d area set</item>
+        <item quantity="other">%1$d areas set</item>
+    </plurals>
+    <string name="privacy_setup_areas_button">Set up areas</string>
+    <string name="privacy_setup_picture_title">Who sees your profile picture?</string>
+    <string name="privacy_setup_notifications_title">Which notifications do you want?</string>
+    <string name="privacy_setup_notifications_description">Turn on notifications so you don't miss messages from your friends.</string>
+    <string name="privacy_setup_gallery_title">Save received images?</string>
+    <string name="privacy_setup_finish_title">All set!</string>
+    <string name="privacy_setup_finish_description">You can change all of this later in the settings.</string>
     <string name="notification_area_editor_new_title">New area</string>
     <string name="notification_area_editor_edit_title">Edit area</string>
     <string name="notification_area_editor_start_hint">Move the map to the place you want, then tap Draw.</string>

@@ -227,6 +227,11 @@ private val eventRoutes: Set<KClass<out NavKey>> = setOf(
     Route.EventDetail::class
 )
 
+// Step flows have their own Back / Continue bar at the bottom
+private val stepFlowRoutes: Set<KClass<out NavKey>> = setOf(
+    Route.PrivacySetup::class
+)
+
 /**
  * Routes that always open on the home (chat) tab, whichever tab is selected, see selectHomeTabFor.
  * ChatDetails: the user popup's Info button opens it from any tab (e.g. an @mention in an event).
@@ -241,7 +246,7 @@ private val dialogRoutes: Set<KClass<out NavKey>> = setOf(
     Route.UserPopup::class
 )
 
-private val hiddenNavBarRoutes: Set<KClass<out NavKey>> = authFlowRoutes + gameRoutes + chatRoutes + mapRoutes + eventRoutes
+private val hiddenNavBarRoutes: Set<KClass<out NavKey>> = authFlowRoutes + gameRoutes + chatRoutes + mapRoutes + eventRoutes + stepFlowRoutes
 
 val backStackConfiguration = SavedStateConfiguration {
     serializersModule = SerializersModule {
@@ -301,6 +306,7 @@ val backStackConfiguration = SavedStateConfiguration {
             subclass(Route.LoggedInDevices::class, Route.LoggedInDevices.serializer())
             subclass(Route.NotificationSettings::class, Route.NotificationSettings.serializer())
             subclass(Route.NotificationAreas::class, Route.NotificationAreas.serializer())
+            subclass(Route.PrivacySetup::class, Route.PrivacySetup.serializer())
             subclass(Route.NotificationAreaEditor::class, Route.NotificationAreaEditor.serializer())
             subclass(Route.AppearanceSettings::class, Route.AppearanceSettings.serializer())
             subclass(Route.MiscSettings::class, Route.MiscSettings.serializer())
