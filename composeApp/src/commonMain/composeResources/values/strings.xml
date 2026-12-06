@@ -2114,6 +2114,8 @@
     <string name="announcement_expiry">Visible until</string>
     <string name="announcement_expiry_days">%1$s days</string>
     <string name="announcement_expiry_custom">Pick date</string>
+    <string name="announcement_platforms">Shown on</string>
+    <string name="announcement_platforms_none">Pick at least one platform</string>
     <string name="announcement_preview">Preview</string>
     <string name="announcement_delete_confirm">Delete announcement #%1$s? It disappears for everyone.</string>
     <string name="poll_option_reorder">Reorder</string>

@@ -177,7 +177,7 @@ private fun LoggedInDeviceRow(
 }
 
 // Platform names are product names, not translated
-private fun DEVICETYPE.label(): String = when (this) {
+internal fun DEVICETYPE.label(): String = when (this) {
     DEVICETYPE.ANDROID -> "Android"
     DEVICETYPE.IOS -> "iOS"
     DEVICETYPE.DESKTOP -> "Desktop"

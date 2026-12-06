@@ -11,8 +11,10 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -21,6 +23,7 @@ import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
@@ -39,6 +42,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
@@ -47,12 +51,15 @@ import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toInstant
 import kotlinx.datetime.toLocalDateTime
 import org.jetbrains.compose.resources.stringResource
+import org.lerchenflo.schneaggchatv3mp.announcement.domain.ANNOUNCEMENT_PLATFORMS
 import org.lerchenflo.schneaggchatv3mp.announcement.domain.Announcement
 import org.lerchenflo.schneaggchatv3mp.announcement.domain.AnnouncementLimits
 import org.lerchenflo.schneaggchatv3mp.settings.domain.LanguageSetting
+import org.lerchenflo.schneaggchatv3mp.settings.presentation.loggedindevices.label
 import org.lerchenflo.schneaggchatv3mp.sharedUi.ChatSelectorDismissableInfo
 import org.lerchenflo.schneaggchatv3mp.sharedUi.pickers.DateTimePickerPopup
 import org.lerchenflo.schneaggchatv3mp.sharedUi.text.text
+import org.lerchenflo.schneaggchatv3mp.utilities.device.DEVICETYPE
 import org.lerchenflo.schneaggchatv3mp.utilities.format.millisToString
 import schneaggchatv3mp.composeapp.generated.resources.Res
 import schneaggchatv3mp.composeapp.generated.resources.announcement_delete_confirm
@@ -68,6 +75,8 @@ import schneaggchatv3mp.composeapp.generated.resources.announcement_field_body
 import schneaggchatv3mp.composeapp.generated.resources.announcement_field_title
 import schneaggchatv3mp.composeapp.generated.resources.announcement_language_hint
 import schneaggchatv3mp.composeapp.generated.resources.announcement_new
+import schneaggchatv3mp.composeapp.generated.resources.announcement_platforms
+import schneaggchatv3mp.composeapp.generated.resources.announcement_platforms_none
 import schneaggchatv3mp.composeapp.generated.resources.announcement_preview
 import schneaggchatv3mp.composeapp.generated.resources.announcement_required_language
 import schneaggchatv3mp.composeapp.generated.resources.cancel
@@ -213,6 +222,11 @@ private fun AnnouncementRow(
                 style = MaterialTheme.typography.bodySmall,
                 color = if (expired) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
             )
+            Text(
+                text = ANNOUNCEMENT_PLATFORMS.filter { it in announcement.platforms }.joinToString { it.label() },
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
             creatorName?.let {
                 Text(
                     text = it,
@@ -311,6 +325,11 @@ private fun AnnouncementFormContent(
         )
     }
 
+    PlatformChoice(
+        ticked = form.platforms,
+        onChange = { platform, ticked -> onAction(AnnouncementAdminAction.PlatformChange(platform, ticked)) },
+    )
+
     Text(
         text = stringResource(Res.string.announcement_preview),
         style = MaterialTheme.typography.titleSmall,
@@ -361,6 +380,33 @@ private fun AnnouncementFormContent(
             onDismiss = { showDatePicker = false },
         )
     }
+}
+
+/** Who sees the announcement, at least one platform. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun PlatformChoice(ticked: Set<DEVICETYPE>, onChange: (platform: DEVICETYPE, ticked: Boolean) -> Unit) {
+    Text(
+        text = stringResource(Res.string.announcement_platforms),
+        style = MaterialTheme.typography.titleSmall,
+    )
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+        ANNOUNCEMENT_PLATFORMS.forEach { platform ->
+            val isTicked = platform in ticked
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier
+                    .toggleable(value = isTicked, role = Role.Checkbox, onValueChange = { onChange(platform, it) })
+                    .heightIn(min = 48.dp),
+            ) {
+                // The whole row is the touch target
+                Checkbox(checked = isTicked, onCheckedChange = null)
+                Text(text = platform.label(), style = MaterialTheme.typography.bodyMedium)
+            }
+        }
+    }
+    if (ticked.isEmpty()) ErrorText(stringResource(Res.string.announcement_platforms_none))
 }
 
 @Composable
