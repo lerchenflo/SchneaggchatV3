@@ -57,8 +57,6 @@ import schneaggchatv3mp.composeapp.generated.resources.notification_area_editor_
 import schneaggchatv3mp.composeapp.generated.resources.notification_area_editor_redraw
 import schneaggchatv3mp.composeapp.generated.resources.notification_area_editor_remove_point
 import schneaggchatv3mp.composeapp.generated.resources.notification_area_editor_start_hint
-import schneaggchatv3mp.composeapp.generated.resources.notification_areas_feature_events
-import schneaggchatv3mp.composeapp.generated.resources.notification_areas_feature_radar
 import schneaggchatv3mp.composeapp.generated.resources.save
 
 @Composable
@@ -185,11 +183,6 @@ private fun AreaDetails(
             Text(stringResource(Res.string.save))
         }
     }
-}
-
-private fun AreaFeature.label(): StringResource = when (this) {
-    AreaFeature.RADAR -> Res.string.notification_areas_feature_radar
-    AreaFeature.EVENTS -> Res.string.notification_areas_feature_events
 }
 
 @Preview(showBackground = true)

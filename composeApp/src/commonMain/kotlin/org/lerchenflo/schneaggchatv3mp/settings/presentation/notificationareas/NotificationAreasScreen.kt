@@ -246,7 +246,8 @@ private fun PrivacyNote() {
     }
 }
 
-private fun AreaFeature.label(): StringResource = when (this) {
+/** The chip label of a feature, shared with the area editor. */
+internal fun AreaFeature.label(): StringResource = when (this) {
     AreaFeature.RADAR -> Res.string.notification_areas_feature_radar
     AreaFeature.EVENTS -> Res.string.notification_areas_feature_events
 }

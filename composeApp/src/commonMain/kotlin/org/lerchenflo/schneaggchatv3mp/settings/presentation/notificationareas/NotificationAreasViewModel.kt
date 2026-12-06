@@ -51,12 +51,16 @@ class NotificationAreasViewModel(
         when (action) {
             NotificationAreasAction.OnBackClick -> viewModelScope.launch { navigator.navigateBack() }
             is NotificationAreasAction.OnPushSettingsClick -> openPushSettings(action.feature)
-            // The area editor and its route follow in the next step
-            NotificationAreasAction.OnAddAreaClick, is NotificationAreasAction.OnEditAreaClick -> Unit
+            NotificationAreasAction.OnAddAreaClick -> openEditor(areaId = null)
+            is NotificationAreasAction.OnEditAreaClick -> openEditor(action.areaId)
             is NotificationAreasAction.OnEnabledChange -> updateArea(action.areaId) { it.copy(enabled = action.enabled) }
             is NotificationAreasAction.OnFeatureToggle -> updateArea(action.areaId) { it.withFeatureToggled(action.feature) }
             is NotificationAreasAction.OnDeleteClick -> deleteArea(action.areaId)
         }
+    }
+
+    private fun openEditor(areaId: String?) {
+        viewModelScope.launch { navigator.navigate(Route.NotificationAreaEditor(areaId)) }
     }
 
     /**
