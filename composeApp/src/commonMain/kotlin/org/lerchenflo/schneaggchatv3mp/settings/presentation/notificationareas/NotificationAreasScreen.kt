@@ -56,7 +56,8 @@ import schneaggchatv3mp.composeapp.generated.resources.notification_areas_featur
 import schneaggchatv3mp.composeapp.generated.resources.notification_areas_feature_radar
 import schneaggchatv3mp.composeapp.generated.resources.notification_areas_intro
 import schneaggchatv3mp.composeapp.generated.resources.notification_areas_limit_reached
-import schneaggchatv3mp.composeapp.generated.resources.notification_areas_open_settings
+import schneaggchatv3mp.composeapp.generated.resources.notification_areas_open_map_settings
+import schneaggchatv3mp.composeapp.generated.resources.notification_areas_open_notification_settings
 import schneaggchatv3mp.composeapp.generated.resources.notification_areas_privacy
 import schneaggchatv3mp.composeapp.generated.resources.notification_areas_status_events
 import schneaggchatv3mp.composeapp.generated.resources.notification_areas_status_everywhere
@@ -107,7 +108,7 @@ fun NotificationAreasScreen(
                 AddAreaButton(canAdd = state.canAddArea, onClick = { onAction(NotificationAreasAction.OnAddAreaClick) })
             }
             item {
-                FeatureStatusCard(state = state, onSettingsClick = { onAction(NotificationAreasAction.OnNotificationSettingsClick) })
+                FeatureStatusCard(state = state, onSettingsClick = { onAction(NotificationAreasAction.OnPushSettingsClick(it)) })
             }
             item { PrivacyNote() }
         }
@@ -182,19 +183,24 @@ private fun AddAreaButton(canAdd: Boolean, onClick: () -> Unit) {
     }
 }
 
-/** Where each feature's pushes come from now, with a way to the global switch when it is off. */
+/** Where each feature's pushes come from now, with a way to its global switch when that is off. */
 @Composable
-private fun FeatureStatusCard(state: NotificationAreasState, onSettingsClick: () -> Unit) {
+private fun FeatureStatusCard(state: NotificationAreasState, onSettingsClick: (AreaFeature) -> Unit) {
     Card(
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
         modifier = Modifier.fillMaxWidth(),
     ) {
         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             FeatureStatusLine(Res.string.notification_areas_status_radar, state.radarStatus, state.radarPushOn)
+            if (!state.radarPushOn) {
+                TextButton(onClick = { onSettingsClick(AreaFeature.RADAR) }) {
+                    Text(stringResource(Res.string.notification_areas_open_map_settings))
+                }
+            }
             FeatureStatusLine(Res.string.notification_areas_status_events, state.eventsStatus, state.eventPushOn)
-            if (!state.radarPushOn || !state.eventPushOn) {
-                TextButton(onClick = onSettingsClick) {
-                    Text(stringResource(Res.string.notification_areas_open_settings))
+            if (!state.eventPushOn) {
+                TextButton(onClick = { onSettingsClick(AreaFeature.EVENTS) }) {
+                    Text(stringResource(Res.string.notification_areas_open_notification_settings))
                 }
             }
         }

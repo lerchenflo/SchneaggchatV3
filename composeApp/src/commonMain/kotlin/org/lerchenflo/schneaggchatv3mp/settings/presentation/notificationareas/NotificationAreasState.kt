@@ -26,6 +26,6 @@ sealed interface NotificationAreasAction {
     data class OnEnabledChange(val areaId: String, val enabled: Boolean) : NotificationAreasAction
     data class OnFeatureToggle(val areaId: String, val feature: AreaFeature) : NotificationAreasAction
     data class OnDeleteClick(val areaId: String) : NotificationAreasAction
-    /** Opens the notification settings, where the radar switch and the event push choice live. */
-    data object OnNotificationSettingsClick : NotificationAreasAction
+    /** Opens the settings screen with [feature]'s global switch, when that switch is off. */
+    data class OnPushSettingsClick(val feature: AreaFeature) : NotificationAreasAction
 }

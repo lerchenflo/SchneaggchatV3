@@ -2713,12 +2713,13 @@
     <string name="notification_areas_status_everywhere">from everywhere</string>
     <string name="notification_areas_status_paused">paused, all areas are off</string>
     <string name="notification_areas_status_only">only from %1$s</string>
-    <string name="notification_areas_status_push_off">turned off in the notification settings</string>
+    <string name="notification_areas_status_push_off">turned off</string>
     <plurals name="notification_areas_unnamed_count">
         <item quantity="one">%1$d unnamed area</item>
         <item quantity="other">%1$d unnamed areas</item>
     </plurals>
-    <string name="notification_areas_open_settings">Notification settings</string>
+    <string name="notification_areas_open_map_settings">Open Schneaggmap settings</string>
+    <string name="notification_areas_open_notification_settings">Open notification settings</string>
     <string name="notification_areas_privacy">Only the server sees your areas, never where you are.</string>
     <string name="notification_areas_deleted">Area deleted</string>
     <string name="about_me_title">About me</string>

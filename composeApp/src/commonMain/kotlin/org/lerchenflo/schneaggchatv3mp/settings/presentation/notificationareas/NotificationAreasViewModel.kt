@@ -18,6 +18,7 @@ import org.lerchenflo.schneaggchatv3mp.app.domain.reportErrorTo
 import org.lerchenflo.schneaggchatv3mp.app.launchOnMain
 import org.lerchenflo.schneaggchatv3mp.app.navigation.Navigator
 import org.lerchenflo.schneaggchatv3mp.app.navigation.Route
+import org.lerchenflo.schneaggchatv3mp.settings.domain.AreaFeature
 import org.lerchenflo.schneaggchatv3mp.settings.domain.NotificationArea
 import org.lerchenflo.schneaggchatv3mp.settings.domain.NotificationAreaLimits
 import org.lerchenflo.schneaggchatv3mp.settings.domain.PublicEventPush
@@ -49,12 +50,26 @@ class NotificationAreasViewModel(
     fun onAction(action: NotificationAreasAction) {
         when (action) {
             NotificationAreasAction.OnBackClick -> viewModelScope.launch { navigator.navigateBack() }
-            NotificationAreasAction.OnNotificationSettingsClick -> viewModelScope.launch { navigator.navigate(Route.NotificationSettings) }
+            is NotificationAreasAction.OnPushSettingsClick -> openPushSettings(action.feature)
             // The area editor and its route follow in the next step
             NotificationAreasAction.OnAddAreaClick, is NotificationAreasAction.OnEditAreaClick -> Unit
             is NotificationAreasAction.OnEnabledChange -> updateArea(action.areaId) { it.copy(enabled = action.enabled) }
             is NotificationAreasAction.OnFeatureToggle -> updateArea(action.areaId) { it.withFeatureToggled(action.feature) }
             is NotificationAreasAction.OnDeleteClick -> deleteArea(action.areaId)
+        }
+    }
+
+    /**
+     * The radar switch lives in the Schneaggmap settings, the event push choice in the notification
+     * settings. An older copy of that screen leaves the back stack, so the two never pile up.
+     */
+    private fun openPushSettings(feature: AreaFeature) {
+        val route = when (feature) {
+            AreaFeature.RADAR -> Route.SchneaggmapSettings
+            AreaFeature.EVENTS -> Route.NotificationSettings
+        }
+        viewModelScope.launch {
+            navigator.navigate(route, Navigator.NavigationOptions(removeAllScreensByClass = listOf(route::class)))
         }
     }
 
