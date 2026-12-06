@@ -18,9 +18,14 @@ enum NotificationStringKey: String {
     case friendBirthdayBody
     case newEventTitle
     case eventInviteTitle
-    case tagEventTitle
+    case publicEventHobbyTitle
+    case publicEventHobbyAreaTitle
+    case publicEventNearbyTitle
+    case publicEventAreaTitle
     case mapSightingPoliceTitle
     case mapSightingRadarTitle
+    case mapSightingPoliceAreaTitle
+    case mapSightingRadarAreaTitle
     case eventReminderTitle
     case eventReminderBody
     case eventReminderBodyAt
@@ -78,9 +83,14 @@ enum NotificationStrings {
         .friendBirthdayBody: "Don't forget to congratulate them!",
         .newEventTitle: "%1$@ created a new event",
         .eventInviteTitle: "%1$@ invited you to an event",
-        .tagEventTitle: "%1$@ created an event that fits your tags",
         .mapSightingPoliceTitle: "Police seen",
         .mapSightingRadarTitle: "Mobile radar seen",
+        .mapSightingPoliceAreaTitle: "Police seen in %1$@",
+        .mapSightingRadarAreaTitle: "Mobile radar seen in %1$@",
+        .publicEventHobbyTitle: "New event for your hobby %1$@",
+        .publicEventHobbyAreaTitle: "New event for your hobby %1$@ in %2$@",
+        .publicEventNearbyTitle: "New event near you",
+        .publicEventAreaTitle: "New event in %1$@",
         .eventReminderTitle: "Reminder: %1$@",
         .eventReminderBody: "Starts in %1$@",
         .eventReminderBodyAt: "Starts at %1$@",
@@ -113,7 +123,6 @@ enum NotificationStrings {
         .friendBirthdayBody: "Vergiss nicht zu gratulieren!",
         .newEventTitle: "%1$@ hat ein neues Event erstellt",
         .eventInviteTitle: "%1$@ hat dich zu einem Event eingeladen",
-        .tagEventTitle: "%1$@ hat ein Event erstellt, das zu deinen Tags passt",
         .mapSightingPoliceTitle: "Polizei gesichtet",
         .mapSightingRadarTitle: "Mobiles Radar gesichtet",
         .eventReminderTitle: "Erinnerung: %1$@",
@@ -181,7 +190,6 @@ enum NotificationStrings {
         .friendBirthdayBody: "Non dimenticare di fargli gli auguri!",
         .newEventTitle: "%1$@ ha creato un nuovo evento",
         .eventInviteTitle: "%1$@ ti ha invitato a un evento",
-        .tagEventTitle: "%1$@ ha creato un evento adatto ai tuoi tag",
         .mapSightingPoliceTitle: "Polizia avvistata",
         .mapSightingRadarTitle: "Autovelox mobile avvistato",
         .eventReminderTitle: "Promemoria: %1$@",

@@ -8,12 +8,35 @@ enum DecodedNotification {
     case birthday(birthdayUserName: String, ownBirthday: Bool)
     /// inviterName: the group member who invited the user, "" for a normal new-event push
     case event(eventTitle: String, creatorName: String, inviterName: String)
-    case mapSighting(entryName: String, sightingType: MapSightingType)
+    /// areaName: the named notification area it was seen in, nil when none
+    case mapSighting(entryName: String, sightingType: MapSightingType, areaName: String?)
     case eventReminder(eventTitle: String, startDate: Int64, leadMinutes: Int)
-    /// A new public event fits one of the user's tags
-    case tagEvent(eventTitle: String, creatorName: String)
+    /// A new public event; tagNames when it fits an own hobby, areaName when it lies in a named area
+    case publicEvent(eventTitle: String, tagNames: TagNames?, areaName: String?)
     /// `changes`: START, LOCATION, CANCELLED (unknown names are ignored by the text builder)
     case eventUpdate(eventTitle: String, changes: [String], startDate: Int64, actorName: String)
+}
+
+/// A hobby's name in each language the push carries; only English is always set.
+struct TagNames {
+    let english: String
+    let german: String?
+    let italian: String?
+    let austrian: String?
+
+    /// Same fallbacks as the app: Austrian to German to English, German and Italian to English.
+    func name(language: String?) -> String {
+        let parts = (language ?? "").lowercased().replacingOccurrences(of: "_", with: "-").split(separator: "-").map(String.init)
+        switch parts.first {
+        case "de":
+            let austrian = parts.count > 1 && (parts[1] == "at" || parts[1] == "rat")
+            return (austrian ? self.austrian : nil) ?? german ?? english
+        case "it":
+            return italian ?? english
+        default:
+            return english
+        }
+    }
 }
 
 /// Raw values are wire names and must match the server.
@@ -77,16 +100,24 @@ enum NotificationPayloadDecoder {
                 creatorName: payload["creatorName"] ?? "",
                 inviterName: payload["inviterName"] ?? ""
             )
-        case "tag_event":
-            return .tagEvent(
+        case "public_event":
+            let english = payload["tagNameEn"] ?? ""
+            return .publicEvent(
                 eventTitle: payload["eventTitle"] ?? "",
-                creatorName: payload["creatorName"] ?? ""
+                tagNames: english.isEmpty ? nil : TagNames(
+                    english: english,
+                    german: payload["tagNameDe"],
+                    italian: payload["tagNameIt"],
+                    austrian: payload["tagNameDeAt"]
+                ),
+                areaName: (payload["areaName"] ?? "").isEmpty ? nil : payload["areaName"]
             )
         case "map_sighting":
             guard let sightingType = MapSightingType(rawValue: payload["sightingType"] ?? "") else { return nil }
             return .mapSighting(
                 entryName: payload["entryName"] ?? "",
-                sightingType: sightingType
+                sightingType: sightingType,
+                areaName: (payload["areaName"] ?? "").isEmpty ? nil : payload["areaName"]
             )
         case "event_reminder":
             return .eventReminder(

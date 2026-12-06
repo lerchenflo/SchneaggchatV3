@@ -156,10 +156,22 @@ class NotificationService: UNNotificationServiceExtension {
                 : NotificationStrings.get(.eventInviteTitle, language: language, inviterName)
             return (title, eventTitle)
 
-        case let .tagEvent(eventTitle, creatorName):
-            return (NotificationStrings.get(.tagEventTitle, language: language, creatorName), eventTitle)
+        case let .publicEvent(eventTitle, tagNames, areaName):
+            let tagName = tagNames?.name(language: language)
+            let title: String
+            switch (tagName, areaName) {
+            case let (tag?, area?): title = NotificationStrings.get(.publicEventHobbyAreaTitle, language: language, tag, area)
+            case let (tag?, nil): title = NotificationStrings.get(.publicEventHobbyTitle, language: language, tag)
+            case let (nil, area?): title = NotificationStrings.get(.publicEventAreaTitle, language: language, area)
+            case (nil, nil): title = NotificationStrings.get(.publicEventNearbyTitle, language: language)
+            }
+            return (title, eventTitle)
 
-        case let .mapSighting(entryName, sightingType):
+        case let .mapSighting(entryName, sightingType, areaName):
+            if let areaName {
+                let titleKey: NotificationStringKey = sightingType == .POLICE ? .mapSightingPoliceAreaTitle : .mapSightingRadarAreaTitle
+                return (NotificationStrings.get(titleKey, language: language, areaName), entryName)
+            }
             let titleKey: NotificationStringKey = sightingType == .POLICE ? .mapSightingPoliceTitle : .mapSightingRadarTitle
             return (NotificationStrings.get(titleKey, language: language), entryName)
 
