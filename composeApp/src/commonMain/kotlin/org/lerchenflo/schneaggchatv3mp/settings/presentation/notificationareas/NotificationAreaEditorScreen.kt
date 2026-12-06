@@ -11,7 +11,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.text.input.InputTransformation
 import androidx.compose.foundation.text.input.TextFieldLineLimits
-import androidx.compose.foundation.text.input.maxLength
+import androidx.compose.foundation.text.input.maxLengthReject
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Draw
@@ -135,7 +135,7 @@ private fun AreaDetails(
     OutlinedTextField(
         state = nameState,
         label = { Text(stringResource(Res.string.notification_area_editor_name)) },
-        inputTransformation = InputTransformation.maxLength(NotificationAreaLimits.NAME_MAX_LENGTH),
+        inputTransformation = InputTransformation.maxLengthReject(NotificationAreaLimits.NAME_MAX_LENGTH),
         lineLimits = TextFieldLineLimits.SingleLine,
         modifier = Modifier.fillMaxWidth(),
     )

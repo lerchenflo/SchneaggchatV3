@@ -259,7 +259,7 @@ private fun GroupPage(
             group.categoryOption?.let { WholeChip(tag = group.category, option = it, label = Res.string.tag_picker_whole_group, language = language, onTagClick = onTagClick) }
             group.looseEntries.forEach { option -> TagChip(option = option, language = language, onClick = { onTagClick(option.tag) }) }
             if (canCreate && (group.looseEntries.isNotEmpty() || group.branches.isEmpty())) {
-                AddOwnChip(text = stringResource(Res.string.tag_picker_own_tag), onClick = { onCreateClick?.invoke(group.category.id) })
+                AddOwnChip(text = stringResource(Res.string.tag_picker_own_tag), onClick = { onCreateClick.invoke(group.category.id) })
             }
         }
     }
