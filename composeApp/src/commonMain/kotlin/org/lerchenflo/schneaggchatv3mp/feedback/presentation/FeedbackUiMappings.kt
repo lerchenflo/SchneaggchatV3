@@ -8,8 +8,10 @@ import org.lerchenflo.schneaggchatv3mp.feedback.domain.FeedbackSection
 import org.lerchenflo.schneaggchatv3mp.feedback.domain.FeedbackStatus
 import org.lerchenflo.schneaggchatv3mp.feedback.domain.FeedbackTab
 import org.lerchenflo.schneaggchatv3mp.feedback.domain.FeedbackTag
+import org.lerchenflo.schneaggchatv3mp.feedback.domain.FeedbackTagFilter
 import org.lerchenflo.schneaggchatv3mp.feedback.domain.FeedbackType
 import schneaggchatv3mp.composeapp.generated.resources.Res
+import schneaggchatv3mp.composeapp.generated.resources.feedback_premium
 import schneaggchatv3mp.composeapp.generated.resources.feedback_sort_discussed
 import schneaggchatv3mp.composeapp.generated.resources.feedback_sort_new
 import schneaggchatv3mp.composeapp.generated.resources.feedback_sort_top
@@ -68,6 +70,11 @@ fun FeedbackStatus.labelRes(): StringResource = when (this) {
     FeedbackStatus.OPEN -> Res.string.feedback_status_open
     FeedbackStatus.CONFIRMED -> Res.string.feedback_status_confirmed
     FeedbackStatus.FIXED -> Res.string.feedback_status_fixed
+}
+
+fun FeedbackTagFilter.labelRes(): StringResource = when (this) {
+    FeedbackTagFilter.Premium -> Res.string.feedback_premium
+    is FeedbackTagFilter.Tag -> tag.labelRes()
 }
 
 fun FeedbackTag.labelRes(): StringResource = when (this) {

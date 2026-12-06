@@ -47,3 +47,25 @@ enum class FeedbackTab(
 
 /** Games, game wishes and game bugs: the entries of the Games tab. */
 internal val FeedbackEntry.isGamesEntry: Boolean get() = FeedbackTag.GAMES in tags
+
+/**
+ * What the tag filter of the board picks: one tag, or the premium mark that features show like a
+ * tag in front of their tags.
+ */
+sealed interface FeedbackTagFilter {
+    fun matches(entry: FeedbackEntry): Boolean
+
+    data object Premium : FeedbackTagFilter {
+        override fun matches(entry: FeedbackEntry): Boolean = entry.isPremium
+    }
+
+    data class Tag(val tag: FeedbackTag) : FeedbackTagFilter {
+        override fun matches(entry: FeedbackEntry): Boolean = tag in entry.tags
+    }
+
+    companion object {
+        /** The choices in [section], in the order of an entry's tag row: premium (features only), then the tags. */
+        fun optionsFor(section: FeedbackSection): List<FeedbackTagFilter> =
+            listOfNotNull(Premium.takeIf { section.createType == FeedbackType.FEATURE }) + FeedbackTag.entries.map(::Tag)
+    }
+}

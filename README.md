@@ -36,7 +36,7 @@ CMP Multiplatform Chat - App für Android, iOS und Desktop
 - Erwähnungen: Hervorgehoben, @-Badge in der Chatliste, Tags erwähnen
 - Spiele: Vier in einer Reihe, Schneagg Rodeo überarbeitet, Dartcounter mit Double In
 - Sprachnachrichten: Live-Pegel beim Aufnehmen
-- Feedback-Board: Neue Sortierung, Beschreibung optional
+- Feedback-Board: Neue Sortierung, Beschreibung optional, Filter nach Premium
 - Themes: Neues Terracotta-Theme
 - App-Icon: Winter-Version
 - Kleinigkeiten: Profilbild groß, Kalender als Datumsauswahl, Userpopup, neue Tour-Schritte, kürzere Benachrichtigungen

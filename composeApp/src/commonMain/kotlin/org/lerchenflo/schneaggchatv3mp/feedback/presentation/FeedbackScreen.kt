@@ -383,10 +383,10 @@ private fun FilterBar(
 
         if (state.selectedTab != FeedbackTab.GAMES) {
             DropdownFilterChip(
-                options = FeedbackTag.entries,
-                selected = state.tagFilter,
-                isActive = state.tagFilter != null,
-                chipLabel = { it?.let { tag -> stringResource(tag.labelRes()) } ?: stringResource(Res.string.feedback_filter_tag) },
+                options = state.tagFilterOptions,
+                selected = state.activeTagFilter,
+                isActive = state.activeTagFilter != null,
+                chipLabel = { it?.let { filter -> stringResource(filter.labelRes()) } ?: stringResource(Res.string.feedback_filter_tag) },
                 optionLabel = { stringResource(it.labelRes()) },
                 allLabel = stringResource(Res.string.feedback_filter_all_tags),
                 onSelect = { onAction(FeedbackAction.OnTagFilterSelected(it)) },

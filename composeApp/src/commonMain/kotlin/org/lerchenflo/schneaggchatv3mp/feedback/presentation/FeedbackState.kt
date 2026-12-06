@@ -7,7 +7,7 @@ import org.lerchenflo.schneaggchatv3mp.feedback.domain.FeedbackEntryDetail
 import org.lerchenflo.schneaggchatv3mp.feedback.domain.FeedbackSection
 import org.lerchenflo.schneaggchatv3mp.feedback.domain.FeedbackStatus
 import org.lerchenflo.schneaggchatv3mp.feedback.domain.FeedbackTab
-import org.lerchenflo.schneaggchatv3mp.feedback.domain.FeedbackTag
+import org.lerchenflo.schneaggchatv3mp.feedback.domain.FeedbackTagFilter
 import org.lerchenflo.schneaggchatv3mp.feedback.domain.FeedbackVote
 import org.lerchenflo.schneaggchatv3mp.feedback.domain.NewFeedbackEntry
 
@@ -27,7 +27,7 @@ data class FeedbackState(
 
     val sort: FeedbackSort = FeedbackSort.TOP,
     val statusFilter: FeedbackStatus? = null,
-    val tagFilter: FeedbackTag? = null,
+    val tagFilter: FeedbackTagFilter? = null,
     val onlyMine: Boolean = false,
 
     /** Sorted + filtered list of the selected tab, recomputed whenever an input changes. */
@@ -64,6 +64,17 @@ data class FeedbackState(
 ) {
     /** Section of the shown list: the tab's own one, or on the Games tab the picked chip. */
     val section: FeedbackSection get() = selectedTab.section ?: gamesSection
+
+    /** Choices of the tag filter in the shown section. */
+    val tagFilterOptions: List<FeedbackTagFilter> get() = FeedbackTagFilter.optionsFor(section)
+
+    /**
+     * The tag filter as it applies: none on the Games tab, which hides it (every entry there is
+     * tagged GAMES), and none where the pick isn't offered (premium on bugs). It applies again
+     * when the user goes back.
+     */
+    val activeTagFilter: FeedbackTagFilter?
+        get() = tagFilter.takeIf { selectedTab != FeedbackTab.GAMES && it in tagFilterOptions }
 }
 
 data class FeedbackDetailState(
@@ -94,7 +105,7 @@ sealed interface FeedbackAction {
     data class OnGamesSectionSelected(val section: FeedbackSection) : FeedbackAction
     data class OnSortSelected(val sort: FeedbackSort) : FeedbackAction
     data class OnStatusFilterSelected(val status: FeedbackStatus?) : FeedbackAction
-    data class OnTagFilterSelected(val tag: FeedbackTag?) : FeedbackAction
+    data class OnTagFilterSelected(val filter: FeedbackTagFilter?) : FeedbackAction
     data object OnOnlyMineToggle : FeedbackAction
 
     /** Tapping the vote the user already has removes it again. */

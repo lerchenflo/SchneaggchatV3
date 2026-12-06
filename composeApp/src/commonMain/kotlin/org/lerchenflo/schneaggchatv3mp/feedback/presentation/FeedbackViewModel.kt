@@ -122,7 +122,7 @@ class FeedbackViewModel(
             }
             is FeedbackAction.OnSortSelected -> updateBoard { it.copy(sort = action.sort) }
             is FeedbackAction.OnStatusFilterSelected -> updateBoard { it.copy(statusFilter = action.status) }
-            is FeedbackAction.OnTagFilterSelected -> updateBoard { it.copy(tagFilter = action.tag) }
+            is FeedbackAction.OnTagFilterSelected -> updateBoard { it.copy(tagFilter = action.filter) }
             FeedbackAction.OnOnlyMineToggle -> updateBoard { it.copy(onlyMine = !it.onlyMine) }
 
             is FeedbackAction.OnVoteClick -> vote(action.entryId, action.vote)
@@ -439,14 +439,12 @@ private fun FeedbackDetailState.withCommentEditEnded(): FeedbackDetailState =
     else copy(editingCommentId = null, commentDraft = draftBeforeCommentEdit, draftBeforeCommentEdit = "")
 
 private fun FeedbackState.withVisibleEntries(): FeedbackState {
-    // The Games tab hides the tag filter (every entry there is tagged GAMES), so it is ignored
-    // there and applies again on the other tabs
-    val activeTagFilter = tagFilter.takeIf { selectedTab != FeedbackTab.GAMES }
+    val appliedTagFilter = activeTagFilter
     val filtered = entries.filter { entry ->
         selectedTab.contains(entry) &&
             section.contains(entry) &&
             (statusFilter == null || entry.status == statusFilter) &&
-            (activeTagFilter == null || activeTagFilter in entry.tags) &&
+            (appliedTagFilter?.matches(entry) ?: true) &&
             (!onlyMine || entry.isOwn || entry.myVote != FeedbackVote.NONE)
     }
     val gamesEntries = entries.filter { it.isGamesEntry }
