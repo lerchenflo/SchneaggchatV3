@@ -25,6 +25,7 @@ import org.lerchenflo.schneaggchatv3mp.utilities.device.PermissionManager
 import org.lerchenflo.schneaggchatv3mp.utilities.device.PermissionState
 import kotlin.time.ExperimentalTime
 import org.lerchenflo.schneaggchatv3mp.settings.domain.SettingsRepository
+import org.lerchenflo.schneaggchatv3mp.settings.domain.hasActiveEventArea
 
 class NotificationSettingsViewModel(
     private val errorChannel: ErrorChannel,
@@ -53,9 +54,16 @@ class NotificationSettingsViewModel(
     var publicEventPush by mutableStateOf(PublicEventPush.DEFAULT)
         private set
 
+    /** False: "All nearby" gets only hobby matches, so the choice shows a hint to draw an area. */
+    var hasActiveEventArea by mutableStateOf(true)
+        private set
+
     init {
         viewModelScope.launch {
             settingsRepository.getPublicEventPushFlow().collect { value -> publicEventPush = value }
+        }
+        viewModelScope.launch {
+            settingsRepository.getNotificationAreasFlow().collect { areas -> hasActiveEventArea = areas.hasActiveEventArea() }
         }
 
         checkNotificationPermission()

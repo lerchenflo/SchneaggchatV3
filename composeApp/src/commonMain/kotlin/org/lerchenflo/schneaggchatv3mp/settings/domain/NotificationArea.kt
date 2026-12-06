@@ -28,6 +28,13 @@ enum class AreaFeature {
     }
 }
 
+/**
+ * Whether new public events can come "nearby": the setting "All nearby" adds the events inside an
+ * enabled area ticked for events. Without one it gets only the hobby matches, like "Only my
+ * hobbies" (the server never uses the live position).
+ */
+fun List<NotificationArea>.hasActiveEventArea(): Boolean = any { it.enabled && AreaFeature.EVENTS in it.features }
+
 /** The server's limits for areas (contract 2026-12-03). */
 object NotificationAreaLimits {
     const val MAX_AREAS = 10

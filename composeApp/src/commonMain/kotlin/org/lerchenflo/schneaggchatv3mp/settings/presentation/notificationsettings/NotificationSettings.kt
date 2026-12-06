@@ -76,6 +76,8 @@ import schneaggchatv3mp.composeapp.generated.resources.wake_settings
 import schneaggchatv3mp.composeapp.generated.resources.wake_settings_info
 import androidx.compose.material.icons.filled.Event
 import org.lerchenflo.schneaggchatv3mp.settings.presentation.uiElements.SettingsSwitch
+import schneaggchatv3mp.composeapp.generated.resources.public_event_push_area_hint
+import schneaggchatv3mp.composeapp.generated.resources.privacy_setup_areas_button
 
 @Composable
 fun NotificationSettings(
@@ -134,6 +136,8 @@ fun NotificationSettings(
             PublicEventPushChoice(
                 selected = viewModel.publicEventPush,
                 onSelect = viewModel::updatePublicEventPush,
+                showAreaHint = !viewModel.hasActiveEventArea,
+                onSetUpAreasClick = onNotificationAreasClick,
             )
 
             // Where new events (and radar alerts) come from
@@ -259,9 +263,17 @@ internal fun NotificationPermissionDeniedDialog(onOpenSettings: () -> Unit, onDi
     )
 }
 
-/** Off / only hobby matches / all new public events, as one radio group (settings and setup card). */
+/**
+ * Off / only hobby matches / all new public events, as one radio group (settings and setup card).
+ * With [showAreaHint] (no area for events) "All nearby" explains that it needs an area.
+ */
 @Composable
-internal fun PublicEventPushChoice(selected: PublicEventPush, onSelect: (PublicEventPush) -> Unit) {
+internal fun PublicEventPushChoice(
+    selected: PublicEventPush,
+    onSelect: (PublicEventPush) -> Unit,
+    showAreaHint: Boolean,
+    onSetUpAreasClick: () -> Unit,
+) {
     Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp).selectableGroup()) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Icon(imageVector = Icons.Default.Event, contentDescription = null)
@@ -287,6 +299,17 @@ internal fun PublicEventPushChoice(selected: PublicEventPush, onSelect: (PublicE
                 RadioButton(selected = option == selected, onClick = null)
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(text = stringResource(option.label()), style = MaterialTheme.typography.bodyLarge)
+            }
+        }
+        if (selected == PublicEventPush.ALL && showAreaHint) {
+            Text(
+                text = stringResource(Res.string.public_event_push_area_hint),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(start = 40.dp, top = 4.dp),
+            )
+            TextButton(onClick = onSetUpAreasClick, modifier = Modifier.padding(start = 28.dp)) {
+                Text(text = stringResource(Res.string.privacy_setup_areas_button))
             }
         }
     }

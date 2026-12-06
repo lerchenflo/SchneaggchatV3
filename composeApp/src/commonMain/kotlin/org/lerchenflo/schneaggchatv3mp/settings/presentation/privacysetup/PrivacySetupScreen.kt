@@ -217,6 +217,13 @@ private fun CardContainerScope.SetupCard(
                 permissionState = state.notificationPermission,
                 onRequestPermission = { onAction(PrivacySetupAction.OnNotificationPermissionClick) },
             )
+            // Above wake: its friend list can be long
+            PublicEventPushChoice(
+                selected = state.publicEventPush,
+                onSelect = { onAction(PrivacySetupAction.OnPublicEventPushSelect(it)) },
+                showAreaHint = !state.hasActiveEventArea,
+                onSetUpAreasClick = { onAction(PrivacySetupAction.OnNotificationAreasClick) },
+            )
             if (state.showWake) {
                 OnCardLeave { onAction(PrivacySetupAction.OnNotificationsCardLeave) }
                 WakeSettingsContent(
@@ -225,10 +232,6 @@ private fun CardContainerScope.SetupCard(
                     onDraftChange = { onAction(PrivacySetupAction.OnWakeChange(it)) },
                 )
             }
-            PublicEventPushChoice(
-                selected = state.publicEventPush,
-                onSelect = { onAction(PrivacySetupAction.OnPublicEventPushSelect(it)) },
-            )
         }
 
         PrivacySetupCard.SAVE_RECEIVED_IMAGES -> SettingCard(

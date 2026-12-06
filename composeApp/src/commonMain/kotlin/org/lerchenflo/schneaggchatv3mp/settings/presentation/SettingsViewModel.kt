@@ -19,7 +19,7 @@ class SettingsViewModel(
     val versionName: String = appVersion.getVersionName()
     val versionCode: String = appVersion.getVersionCode()
 
-    /** The privacy setup has cards the user hasn't seen yet (D4): its entry card is highlighted. */
+    /** The user hasn't finished the privacy setup with its newest cards yet (D4): its entry card shows. */
     val isPrivacySetupHighlighted: StateFlow<Boolean> = settingsRepository.getPrivacySetupSeenVersionFlow()
         .map(::isPrivacySetupHighlighted)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)

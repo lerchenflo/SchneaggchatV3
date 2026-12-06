@@ -111,6 +111,8 @@ import schneaggchatv3mp.composeapp.generated.resources.ttt_user_settings_phone_n
 import schneaggchatv3mp.composeapp.generated.resources.ttt_user_settings_phone_number_freeroam
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
+import schneaggchatv3mp.composeapp.generated.resources.ttt_settings_privacy_setup
+import schneaggchatv3mp.composeapp.generated.resources.ttt_settings_privacy_setup_description
 
 /**
  * Tags of the steps that start by themselves the first time their target shows (new features, UI
@@ -127,6 +129,7 @@ private object TourTags {
     const val FEEDBACK_REQUESTS = "feedback_requests"
     const val FEEDBACK_CREATE = "feedback_create"
     const val ABOUT_ME = "about_me"
+    const val PRIVACY_SETUP = "privacy_setup"
 }
 
 /**
@@ -398,6 +401,16 @@ fun rememberOnboardingTour(isAndroid: Boolean, isDesktop: Boolean): TapTargetTou
                     id = "chatselector_settings_button",
                     title = Res.string.ttt_settings,
                     route = Route.ChatSelector
+                )
+
+                // New in 3.1.0: starts by itself once on the settings screen (privacy setup D6)
+                highlightStep(
+                    id = "settings_privacy_setup",
+                    title = Res.string.ttt_settings_privacy_setup,
+                    description = Res.string.ttt_settings_privacy_setup_description,
+                    route = Route.SettingsScreen,
+                    tags = setOf(TourTags.PRIVACY_SETUP),
+                    targetTimeout = 2.seconds, //No card once the setup was finished: passed over then
                 )
 
                 tapStep(

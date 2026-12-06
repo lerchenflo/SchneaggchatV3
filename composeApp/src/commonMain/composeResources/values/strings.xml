@@ -2677,10 +2677,11 @@
         <item quantity="other">Show %1$d events</item>
     </plurals>
     <string name="public_event_push">New public events</string>
-    <string name="public_event_push_info">A notification when someone creates a public event. With event areas, only from inside them.</string>
+    <string name="public_event_push_info">Only for public events. Events you are invited to and events from your friends always notify you. With areas for events, only from inside them.</string>
     <string name="public_event_push_off">Off</string>
-    <string name="public_event_push_hobbies">Only my hobbies</string>
-    <string name="public_event_push_all">All nearby</string>
+    <string name="public_event_push_hobbies">Only events for my hobbies</string>
+    <string name="public_event_push_all">All events in my areas</string>
+    <string name="public_event_push_area_hint">You have no area for events yet, so you only get events for your hobbies. Draw an area to get all public events inside it.</string>
     <string name="notification_areas_title">Notification areas</string>
     <string name="notification_areas_row_info">Choose where alerts and new events come from</string>
     <string name="notification_areas_intro">Draw areas on the map: police and radar alerts and new events then only come from inside them. Without areas they come from everywhere.</string>
@@ -2728,6 +2729,8 @@
     <string name="privacy_setup_finish_description">You can change all of this later in the settings.</string>
     <string name="privacy_setup_entry_title">Privacy setup</string>
     <string name="privacy_setup_entry_text">Set up step by step who sees what and which notifications you get.</string>
+    <string name="ttt_settings_privacy_setup">Privacy setup</string>
+    <string name="ttt_settings_privacy_setup_description">Choose step by step who sees what and which notifications you get. You also find it in Privacy and security.</string>
     <string name="notification_area_editor_new_title">New area</string>
     <string name="notification_area_editor_edit_title">Edit area</string>
     <string name="notification_area_editor_start_hint">Move the map to the place you want, then tap Draw.</string>

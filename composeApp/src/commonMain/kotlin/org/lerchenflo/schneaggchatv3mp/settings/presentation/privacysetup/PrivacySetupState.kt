@@ -15,13 +15,15 @@ import org.lerchenflo.schneaggchatv3mp.utilities.device.PermissionState
  */
 data class PrivacySetupState(
     val cards: List<PrivacySetupCard> = emptyList(),
-    /** Cards added since the user last opened the setup, marked "New". */
+    /** Cards added since the user last finished the setup, marked "New". */
     val newCards: Set<PrivacySetupCard> = emptySet(),
     val isLoading: Boolean = true,
     val friends: List<User> = emptyList(),
     val locationSharing: LocationSharingDraft = LocationSharingDraft(globalShare = false, advanced = false, friends = emptyList()),
     val mapSightingPush: Boolean = false,
     val notificationAreaCount: Int = 0,
+    /** False: "All nearby" gets only hobby matches, so the choice shows a hint to draw an area. */
+    val hasActiveEventArea: Boolean = true,
     val profilePicVisibility: ProfilePicVisibility = ProfilePicVisibility.DEFAULT,
     val notificationPermission: PermissionState = PermissionState.NOT_DETERMINED,
     /** The notification permission was declined for good: offer the system settings. */

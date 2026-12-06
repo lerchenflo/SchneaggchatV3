@@ -4,7 +4,7 @@ Written 2026-11-26. Client only (`SchneaggchatV3`); no server change (every card
 
 Paths: `C/` = `composeApp/src/commonMain/kotlin/org/lerchenflo/schneaggchatv3mp/`.
 
-**Status:** building since 2026-12-06 (user picked it as next up); D12/D13 added the same day. Waits for the location-based notifications, built first (user, 2026-12-03). Ships in the release bundle (tags, chat-based, location notifications, extended onboarding; see `plans/Todo.md` "Release bundle"). Built now with a tags card and a hidden notification areas card that the location notifications feature fills later (user, 2026-12-03).
+**Status:** built 2026-12-06 (translations and device test open; also opens from Privacy and security, user 2026-12-06); building since 2026-12-06 (user picked it as next up); D12/D13 added the same day. Waits for the location-based notifications, built first (user, 2026-12-03). Ships in the release bundle (tags, chat-based, location notifications, extended onboarding; see `plans/Todo.md` "Release bundle"). Built now with a tags card and a hidden notification areas card that the location notifications feature fills later (user, 2026-12-03).
 
 ---
 
@@ -21,15 +21,15 @@ Sign-up stays as small as it is today (username, email, birthday, profile pictur
 | D1 | Cards: location sharing (map), police/radar alerts, profile picture visibility, notifications + wake, save received images to the gallery (added 2026-11-28). More cards are added later; notification areas are next, once that feature exists. |
 | D2 | Optional only: never started on its own (not after sign-up), only from the settings screen. |
 | D3 | Each change is saved right away, like in the normal settings. Leaving halfway keeps what was set. |
-| D4 | Highlight: a hardcoded list of app versions that added cards. The settings card is highlighted while the user has not opened the setup since the newest listed version. Opening the setup clears it. |
-| D5 | Look: large card at the top of the settings screen (above user settings). Highlighted = `primaryContainer` background + "New" chip; normal look otherwise. No nav bar badge. |
+| D4 | Highlight: a hardcoded list of app versions that added cards. The settings card shows while the user has not finished the setup since the newest listed version. Changed (user, 2026-12-06): only tapping Finish hides it, opening or leaving halfway does not; after that the setup is only in Privacy and security, until a new revision brings the card back. |
+| D5 | Look: large card at the top of the settings screen (above user settings). Always `primaryContainer` background + "New" chip; hidden once finished (D4, user 2026-12-06). No nav bar badge. |
 | D6 | Onboarding tour: a tag-based step (own tag) on the settings card, shown once to users who have not seen it when the settings screen opens; also in the full tour. |
 | D7 | Flow has an intro card (what comes, privacy first) and a finish card ("All set" + finish button). |
 | D8 | Own ViewModel for the setup. |
 | D9 | Tags card ("Über mich"): short text + "Tag hinzufügen" opening the same tag picker as the About me screen; added tags show on the card; stays in the setup (user, 2026-12-03). |
 | D10 | Notification areas card: built with a placeholder, no networking, hidden from users until the location notifications feature fills it (user, 2026-12-03). |
 | D12 | Notification areas card (user, 2026-12-06, the feature exists now): short text, how many areas are set and a "Set up areas" button that opens the Notification areas screen; back returns to the setup. Comes right after the radar alerts card. No longer hidden. |
-| D13 | The new public events push (Off / Only my hobbies / All) goes on the notifications card, below notifications on/off and wake (user, 2026-12-06); so it is mobile only like that card. |
+| D13 | The new public events push (Off / Only my hobbies / All) goes on the notifications card (user, 2026-12-06); so it is mobile only like that card. Order (user, 2026-12-06, later): notifications on/off, then public events, then wake, because the wake friend list can be long. Wake is Android only. |
 | D11 | Answers to Q1-Q7 (user, 2026-12-03): seen version per device (Q1); "Reset onboarding" also clears it (Q2); cards added since the last visit get a "New" chip, the flow still starts at the beginning (Q3); per-friend location switches are saved when leaving the card, the global switch right away (Q4); desktop hides the notifications card and the gallery card (Q5, Q7); profile picture card only sets the visibility (Q6). Photo permission: as today (asked on the first save). |
 
 ---

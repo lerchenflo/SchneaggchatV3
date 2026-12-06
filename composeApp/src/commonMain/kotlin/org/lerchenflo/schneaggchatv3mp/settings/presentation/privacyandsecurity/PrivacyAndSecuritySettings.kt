@@ -83,6 +83,9 @@ import schneaggchatv3mp.composeapp.generated.resources.profile_pic_visibility
 import schneaggchatv3mp.composeapp.generated.resources.share_location_global
 import schneaggchatv3mp.composeapp.generated.resources.share_location_global_info
 import schneaggchatv3mp.composeapp.generated.resources.yes
+import androidx.compose.material.icons.filled.PrivacyTip
+import schneaggchatv3mp.composeapp.generated.resources.privacy_setup_entry_text
+import schneaggchatv3mp.composeapp.generated.resources.privacy_setup_entry_title
 
 @Composable
 fun PrivacyAndSecuritySettings(
@@ -90,7 +93,8 @@ fun PrivacyAndSecuritySettings(
     viewModel: PrivacyAndSecurityViewModel,
     sharedSettingsViewmodel: SharedSettingsViewmodel,
     onBackClick: () -> Unit,
-    navigateLoggedInDevices: () -> Unit
+    navigateLoggedInDevices: () -> Unit,
+    navigatePrivacySetup: () -> Unit,
 ) {
     val ownuser = sharedSettingsViewmodel.ownUser
     val uriHandler = LocalUriHandler.current
@@ -169,6 +173,16 @@ fun PrivacyAndSecuritySettings(
             SettingsDivider(
                 title = stringResource(Res.string.privacy_group_location)
             )
+
+            // The step-by-step privacy setup, also opened from the top of the settings
+            SettingsOption(
+                icon = Icons.Default.PrivacyTip,
+                text = stringResource(Res.string.privacy_setup_entry_title),
+                subtext = stringResource(Res.string.privacy_setup_entry_text),
+                onClick = navigatePrivacySetup
+            )
+
+            HorizontalDivider(Modifier, DividerDefaults.Thickness, DividerDefaults.color)
 
             // Location Sharing Dialog
             SettingsOption(

@@ -32,6 +32,7 @@ import org.lerchenflo.schneaggchatv3mp.settings.domain.saveWakeSettings
 import org.lerchenflo.schneaggchatv3mp.utilities.device.AppVersion
 import org.lerchenflo.schneaggchatv3mp.utilities.device.PermissionManager
 import org.lerchenflo.schneaggchatv3mp.utilities.device.PermissionState
+import org.lerchenflo.schneaggchatv3mp.settings.domain.hasActiveEventArea
 
 class PrivacySetupViewModel(
     private val errorChannel: ErrorChannel,
@@ -58,7 +59,7 @@ class PrivacySetupViewModel(
     private var savedWake: WakeSettingsDraft? = null
 
     init {
-        markSetupSeen()
+        loadNewCards()
         loadSharingDrafts()
         observeLocalSettings()
         checkNotificationPermission()
@@ -66,7 +67,8 @@ class PrivacySetupViewModel(
 
     fun onAction(action: PrivacySetupAction) {
         when (action) {
-            PrivacySetupAction.OnBackClick, PrivacySetupAction.OnFinishClick -> leave()
+            PrivacySetupAction.OnBackClick -> leave()
+            PrivacySetupAction.OnFinishClick -> finish()
             is PrivacySetupAction.OnLocationSharingChange -> changeLocationSharing(action.draft)
             PrivacySetupAction.OnLocationCardLeave -> saveLocationSharingIfChanged()
             is PrivacySetupAction.OnMapSightingPushChange ->
@@ -94,12 +96,10 @@ class PrivacySetupViewModel(
         super.onCleared()
     }
 
-    /** The "New" chips come from the version seen before this visit; then the highlight goes away (D4). */
-    private fun markSetupSeen() {
+    private fun loadNewCards() {
         viewModelScope.launch {
             val seenVersion = settingsRepository.getPrivacySetupSeenVersionFlow().first()
             _state.update { it.copy(newCards = newPrivacySetupCardsSince(seenVersion)) }
-            settingsRepository.setPrivacySetupSeenVersion(currentPrivacySetupVersion)
         }
     }
 
@@ -138,7 +138,7 @@ class PrivacySetupViewModel(
         }
         viewModelScope.launch {
             settingsRepository.getNotificationAreasFlow().collect { areas ->
-                _state.update { it.copy(notificationAreaCount = areas.size) }
+                _state.update { it.copy(notificationAreaCount = areas.size, hasActiveEventArea = areas.hasActiveEventArea()) }
             }
         }
         viewModelScope.launch {
@@ -242,7 +242,15 @@ class PrivacySetupViewModel(
         viewModelScope.launch { permissionManager.requestNotificationPermission(openSettings = true) }
     }
 
-    /** Saves the drafts of the open card before leaving (finish and back both just close the setup). */
+    /** Only finishing hides the settings card (D4); leaving halfway keeps it. */
+    private fun finish() {
+        viewModelScope.launch {
+            settingsRepository.setPrivacySetupSeenVersion(currentPrivacySetupVersion)
+            leave()
+        }
+    }
+
+    /** Saves the drafts of the open card before leaving. */
     private fun leave() {
         saveLocationSharingIfChanged()
         saveWakeIfChanged()

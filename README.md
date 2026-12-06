@@ -42,6 +42,7 @@ CMP Multiplatform Chat - App für Android, iOS und Desktop
 - Kleinigkeiten: Profilbild groß, Kalender als Datumsauswahl, Userpopup, neue Tour-Schritte, kürzere Benachrichtigungen
 - Registrierung: Schritt für Schritt, neue Email-Bestätigung
 - Gruppe erstellen: Neues Design
+- Einstellungen: Privatsphäre-Setup Schritt für Schritt
 
 #### Bugfixes
 - Profilbild: Anzeige bei Nicht-Freunden behoben

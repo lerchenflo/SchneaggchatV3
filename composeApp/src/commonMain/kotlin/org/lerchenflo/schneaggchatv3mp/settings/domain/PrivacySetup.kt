@@ -21,8 +21,8 @@ data class PrivacySetupRevision(val version: String, val addedCards: Set<Privacy
 
 /**
  * Every version that added setup cards, oldest first. Adding a card later: a new
- * [PrivacySetupCard] and a new entry with the version it ships in, which highlights the setup
- * again for everyone who opened it before.
+ * [PrivacySetupCard] and a new entry with the version it ships in, which brings the settings card
+ * back for everyone who finished the setup before.
  */
 val PRIVACY_SETUP_REVISIONS: List<PrivacySetupRevision> = listOf(
     PrivacySetupRevision(
@@ -31,19 +31,19 @@ val PRIVACY_SETUP_REVISIONS: List<PrivacySetupRevision> = listOf(
     ),
 )
 
-/** The version the setup counts as seen after it was opened. */
+/** The version stored when the user finishes the setup. */
 val currentPrivacySetupVersion: String get() = PRIVACY_SETUP_REVISIONS.last().version
 
 /**
- * True while the user has not opened the setup since its newest cards came ([seenVersion] = the
- * version stored when they last opened it, null = never). Plain equality is enough: the list only
- * holds versions up to the running build.
+ * True while the user has not finished the setup since its newest cards came ([seenVersion] = the
+ * version stored when they last finished it, null = never); the settings show its card that long.
+ * Plain equality is enough: the list only holds versions up to the running build.
  */
 fun isPrivacySetupHighlighted(seenVersion: String?): Boolean = seenVersion != currentPrivacySetupVersion
 
 /**
- * Cards added since the user last opened the setup, marked "New" inside it. Empty when they never
- * opened it (everything is new then, so nothing needs a mark) or when they saw the newest version.
+ * Cards added since the user last finished the setup, marked "New" inside it. Empty when they never
+ * finished it (everything is new then, so nothing needs a mark) or when they saw the newest version.
  */
 fun newPrivacySetupCardsSince(seenVersion: String?): Set<PrivacySetupCard> {
     val seenIndex = PRIVACY_SETUP_REVISIONS.indexOfFirst { it.version == seenVersion }

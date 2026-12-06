@@ -795,7 +795,8 @@ fun App() {
                                         viewModel = koinViewModel(),
                                         sharedSettingsViewmodel = koinViewModel(),
                                         onBackClick = { scope.launch { navigator.navigateBack() } },
-                                        navigateLoggedInDevices = { scope.launch { navigator.navigate(Route.LoggedInDevices) } }
+                                        navigateLoggedInDevices = { scope.launch { navigator.navigate(Route.LoggedInDevices) } },
+                                        navigatePrivacySetup = { scope.launch { navigator.navigate(Route.PrivacySetup) } },
                                     )
                                 }
 

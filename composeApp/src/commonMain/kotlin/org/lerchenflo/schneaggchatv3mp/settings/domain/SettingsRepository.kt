@@ -127,7 +127,7 @@ interface SettingsRepository {
     suspend fun addSeenTourTags(tags: Set<String>)
     suspend fun clearSeenTourTags()
 
-    /** Version of the privacy setup the user last opened on this device, null = never (see [isPrivacySetupHighlighted]). */
+    /** Version of the privacy setup the user last finished on this device, null = never (see [isPrivacySetupHighlighted]). */
     fun getPrivacySetupSeenVersionFlow(): Flow<String?>
     suspend fun setPrivacySetupSeenVersion(version: String)
     suspend fun clearPrivacySetupSeenVersion()

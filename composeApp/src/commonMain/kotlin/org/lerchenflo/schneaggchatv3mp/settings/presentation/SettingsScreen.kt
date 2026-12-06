@@ -173,11 +173,15 @@ fun SettingsScreen(
 
         HorizontalDivider(Modifier, DividerDefaults.Thickness, DividerDefaults.color)
 
-        PrivacySetupEntryCard(
-            highlighted = isPrivacySetupHighlighted,
-            onClick = navigatePrivacySetup,
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
-        )
+        // Afterwards the setup is only in Privacy and security
+        if (isPrivacySetupHighlighted) {
+            PrivacySetupEntryCard(
+                onClick = navigatePrivacySetup,
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp).tapTarget("settings_privacy_setup"),
+            )
+
+            HorizontalDivider(Modifier, DividerDefaults.Thickness, DividerDefaults.color)
+        }
 
         SettingsOption(
             icon = Icons.Default.Boy,
@@ -349,16 +353,12 @@ fun SettingsScreen(
     }
 }
 
-/** Large card at the top of the settings (D5): highlighted with a "New" chip while the setup has unseen cards. */
+/** Large card at the top of the settings (D5), until the user finished the setup with its newest cards. */
 @Composable
-private fun PrivacySetupEntryCard(highlighted: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
+private fun PrivacySetupEntryCard(onClick: () -> Unit, modifier: Modifier = Modifier) {
     Card(
         onClick = onClick,
-        colors = if (highlighted) {
-            CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)
-        } else {
-            CardDefaults.cardColors()
-        },
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
         modifier = modifier,
     ) {
         Row(
@@ -371,10 +371,8 @@ private fun PrivacySetupEntryCard(highlighted: Boolean, onClick: () -> Unit, mod
                 Text(text = stringResource(Res.string.privacy_setup_entry_title), style = MaterialTheme.typography.titleMedium)
                 Text(text = stringResource(Res.string.privacy_setup_entry_text), style = MaterialTheme.typography.bodyMedium)
             }
-            if (highlighted) {
-                Spacer(modifier = Modifier.width(8.dp))
-                PrivacySetupNewChip()
-            }
+            Spacer(modifier = Modifier.width(8.dp))
+            PrivacySetupNewChip()
         }
     }
 }
