@@ -759,6 +759,7 @@ fun App() {
                                         },
                                         navigateUserSettings = { scope.launch { navigator.navigate(Route.UserSettings) } },
                                         navigateAboutMe = { scope.launch { navigator.navigate(Route.AboutMe) } },
+                                        navigatePrivacySetup = { scope.launch { navigator.navigate(Route.PrivacySetup) } },
                                         navigatePrivacyAndSecurity = { scope.launch { navigator.navigate(Route.PrivacyAndSecuritySettings) } },
                                         navigateNotificationSettings = { scope.launch { navigator.navigate(Route.NotificationSettings) } },
                                         navigateDevSettings = { scope.launch { navigator.navigate(Route.DeveloperSettings) } },

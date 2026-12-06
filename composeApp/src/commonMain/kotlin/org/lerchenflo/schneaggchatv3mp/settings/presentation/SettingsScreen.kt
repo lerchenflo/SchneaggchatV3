@@ -74,6 +74,15 @@ import schneaggchatv3mp.composeapp.generated.resources.user_settingsinfo
 import schneaggchatv3mp.composeapp.generated.resources.user_since
 import schneaggchatv3mp.composeapp.generated.resources.version
 import schneaggchatv3mp.composeapp.generated.resources.you_are_now_developer
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material.icons.filled.PrivacyTip
+import androidx.compose.foundation.layout.width
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import org.lerchenflo.schneaggchatv3mp.settings.presentation.privacysetup.PrivacySetupNewChip
+import schneaggchatv3mp.composeapp.generated.resources.privacy_setup_entry_text
+import schneaggchatv3mp.composeapp.generated.resources.privacy_setup_entry_title
 
 @Composable
 fun SettingsScreen(
@@ -84,6 +93,7 @@ fun SettingsScreen(
     onBackClick: () -> Unit,
     navigateUserSettings: () -> Unit,
     navigateAboutMe: () -> Unit,
+    navigatePrivacySetup: () -> Unit,
     navigatePrivacyAndSecurity: () -> Unit,
     navigateNotificationSettings: () -> Unit,
     navigateDevSettings: () -> Unit,
@@ -95,6 +105,7 @@ fun SettingsScreen(
 
 
     val ownuser = sharedSettingsViewmodel.ownUser
+    val isPrivacySetupHighlighted by settingsViewmodel.isPrivacySetupHighlighted.collectAsStateWithLifecycle()
 
 
     Column(
@@ -161,6 +172,12 @@ fun SettingsScreen(
         }
 
         HorizontalDivider(Modifier, DividerDefaults.Thickness, DividerDefaults.color)
+
+        PrivacySetupEntryCard(
+            highlighted = isPrivacySetupHighlighted,
+            onClick = navigatePrivacySetup,
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+        )
 
         SettingsOption(
             icon = Icons.Default.Boy,
@@ -331,3 +348,34 @@ fun SettingsScreen(
         )
     }
 }
+
+/** Large card at the top of the settings (D5): highlighted with a "New" chip while the setup has unseen cards. */
+@Composable
+private fun PrivacySetupEntryCard(highlighted: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    Card(
+        onClick = onClick,
+        colors = if (highlighted) {
+            CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)
+        } else {
+            CardDefaults.cardColors()
+        },
+        modifier = modifier,
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.padding(16.dp),
+        ) {
+            Icon(imageVector = Icons.Default.PrivacyTip, contentDescription = null, modifier = Modifier.size(32.dp))
+            Spacer(modifier = Modifier.width(16.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(text = stringResource(Res.string.privacy_setup_entry_title), style = MaterialTheme.typography.titleMedium)
+                Text(text = stringResource(Res.string.privacy_setup_entry_text), style = MaterialTheme.typography.bodyMedium)
+            }
+            if (highlighted) {
+                Spacer(modifier = Modifier.width(8.dp))
+                PrivacySetupNewChip()
+            }
+        }
+    }
+}
+

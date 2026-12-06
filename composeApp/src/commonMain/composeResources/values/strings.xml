@@ -2726,6 +2726,8 @@
     <string name="privacy_setup_gallery_title">Save received images?</string>
     <string name="privacy_setup_finish_title">All set!</string>
     <string name="privacy_setup_finish_description">You can change all of this later in the settings.</string>
+    <string name="privacy_setup_entry_title">Privacy setup</string>
+    <string name="privacy_setup_entry_text">Set up step by step who sees what and which notifications you get.</string>
     <string name="notification_area_editor_new_title">New area</string>
     <string name="notification_area_editor_edit_title">Edit area</string>
     <string name="notification_area_editor_start_hint">Move the map to the place you want, then tap Draw.</string>
