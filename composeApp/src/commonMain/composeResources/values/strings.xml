@@ -2810,4 +2810,9 @@
     <string name="signup_step_password_description">You log in with your username and this password.</string>
     <string name="signup_step_terms_title">Almost done</string>
     <string name="signup_step_terms_description">Read and accept the terms, then we create your account.</string>
+    <!-- Email check screen -->
+    <string name="email_verify_title">Check your email to finish signing up</string>
+    <string name="email_verify_sent_to">We sent a link to</string>
+    <string name="email_verify_spam_hint">Open the link in the email. Can't find it? Look in your spam folder.</string>
+    <string name="email_verify_resend">Resend email</string>
 </resources>

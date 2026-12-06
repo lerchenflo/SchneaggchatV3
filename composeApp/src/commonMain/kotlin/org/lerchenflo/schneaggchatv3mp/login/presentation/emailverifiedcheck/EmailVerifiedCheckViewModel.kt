@@ -8,17 +8,13 @@ import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.SharingStarted
-import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
-import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import org.jetbrains.compose.resources.getString
-import org.lerchenflo.schneaggchatv3mp.BASE_SERVER_URL
 import org.lerchenflo.schneaggchatv3mp.app.AppLifecycleManager
 import org.lerchenflo.schneaggchatv3mp.app.SessionCache
 import org.lerchenflo.schneaggchatv3mp.app.domain.DataSyncCoordinator
@@ -30,7 +26,6 @@ import org.lerchenflo.schneaggchatv3mp.app.navigation.Navigator
 import org.lerchenflo.schneaggchatv3mp.app.navigation.Route
 import org.lerchenflo.schneaggchatv3mp.chat.domain.UserRepository
 import org.lerchenflo.schneaggchatv3mp.login.domain.AuthRepository
-import org.lerchenflo.schneaggchatv3mp.settings.domain.SettingsRepository
 import org.lerchenflo.schneaggchatv3mp.utilities.ui.SnackbarManager
 import schneaggchatv3mp.composeapp.generated.resources.Res
 import schneaggchatv3mp.composeapp.generated.resources.email_check_check_emails_snackbar
@@ -48,15 +43,10 @@ class EmailVerifiedCheckViewModel(
     private val authRepository: AuthRepository,
     private val sessionTerminator: SessionTerminator,
     private val navigator: Navigator,
-    settingsRepository: SettingsRepository,
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(EmailVerifiedCheckState())
     val state = _state.asStateFlow()
-
-    /** The saved server URL; the FAQ link opens this server's page. */
-    val serverUrl: StateFlow<String> = settingsRepository.getServerUrlFlow()
-        .stateIn(viewModelScope, SharingStarted.Eagerly, BASE_SERVER_URL)
 
     private var lastEmailVerificationTime: Instant = Instant.DISTANT_PAST
 
@@ -64,7 +54,6 @@ class EmailVerifiedCheckViewModel(
         when (action) {
             EmailVerifiedCheckAction.OnResendEmailClick -> resendEmail()
             EmailVerifiedCheckAction.OnLogoutClick -> logout()
-            EmailVerifiedCheckAction.OnCheckVerificationClick -> checkVerification()
             EmailVerifiedCheckAction.OnChangeEmailDismiss -> showEmailDialog(false)
             is EmailVerifiedCheckAction.OnChangeEmailText -> changeEmail(newEmail = action.text)
             EmailVerifiedCheckAction.OnChangeEmailStart -> showEmailDialog(true)
@@ -120,27 +109,6 @@ class EmailVerifiedCheckViewModel(
         }
     }
 
-    private fun checkVerification() {
-        println("authstate : ${SessionCache.authState.value}")
-        // UNDISPATCHED: the sync is started right away, even if this ViewModel is cleared before the
-        // main thread gets to it; it runs in the app-wide scope (plan R2).
-        viewModelScope.launch(start = CoroutineStart.UNDISPATCHED) {
-            _state.update {
-                it.copy(
-                    isLoading = true
-                )
-            }
-            //Runs in the app-wide scope, so it is not cancelled when logging in suddenly
-            dataSyncCoordinator.dataSync(reason = "emailVerifiedCheck") //await data sync finish
-
-            _state.update {
-                it.copy(
-                    isLoading = false
-                )
-            }
-        }
-    }
-
     var reroutingToChatselector = false
 
     // True once the own user was missing locally while logged in, i.e. it only arrives with the
@@ -156,8 +124,9 @@ class EmailVerifiedCheckViewModel(
             dataSyncCoordinator.dataSync(reason = "emailVerifiedCheckInit")
         }
 
+        // Resend shows only after a while, so the first email has time to arrive
         viewModelScope.launch {
-            delay(8.seconds)
+            delay(RESEND_AVAILABLE_AFTER)
             _state.update { it.copy(canResendEmail = true) }
         }
 
@@ -214,5 +183,6 @@ class EmailVerifiedCheckViewModel(
 
     private companion object {
         val GREETING_DURATION = 1500.milliseconds
+        val RESEND_AVAILABLE_AFTER = 20.seconds
     }
 }
