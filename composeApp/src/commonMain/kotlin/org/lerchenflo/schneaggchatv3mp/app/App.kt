@@ -70,8 +70,9 @@ import org.lerchenflo.schneaggchatv3mp.app.navigation.Route
 import org.lerchenflo.schneaggchatv3mp.app.navigation.TOP_LEVEL_DESTINATIONS
 import org.lerchenflo.schneaggchatv3mp.app.navigation.decoratedEntriesMap
 import org.lerchenflo.schneaggchatv3mp.app.navigation.getVisibleTopLevelDestinations
+import org.lerchenflo.schneaggchatv3mp.app.navigation.openAuthScreen
 import org.lerchenflo.schneaggchatv3mp.app.navigation.rememberNavigationState
-import org.lerchenflo.schneaggchatv3mp.app.navigation.resetAllTabs
+import org.lerchenflo.schneaggchatv3mp.app.navigation.replacesAllWithAuthScreen
 import org.lerchenflo.schneaggchatv3mp.app.navigation.selectHomeTabFor
 import org.lerchenflo.schneaggchatv3mp.app.navigation.resetTabRoot
 import org.lerchenflo.schneaggchatv3mp.app.navigation.restartAuthFlow
@@ -361,11 +362,9 @@ fun App() {
         ) { action ->
             val navigationOptions = action.navigationOptions
 
-            // Login means the session ended (logout, invalidated session): no tab may keep a
-            // sub-screen - and its ViewModel - of the old account. Only the current tab is
-            // cleared below, so the others are reset here.
-            if (action is NavigationAction.Navigate && action.destination is Route.Login) {
-                navigationState.resetAllTabs()
+            if (action is NavigationAction.Navigate && action.replacesAllWithAuthScreen()) {
+                navigationState.openAuthScreen(action.destination)
+                return@ObserveAsEvents
             }
 
             if (navigationOptions.exitPreviousScreen) {

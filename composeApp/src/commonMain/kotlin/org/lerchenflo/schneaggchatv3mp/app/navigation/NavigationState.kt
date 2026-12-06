@@ -34,7 +34,7 @@ class NavigationState(
     val backExitsToHome: Boolean
         get() = topLevelRoute != homeRoute && (backStacks[topLevelRoute]?.size ?: 1) <= 1
 
-    // True at the chat selector itself (home tab, nothing pushed on top) - no NavDisplay
+    // True at the chat selector itself or an auth screen (home tab, nothing pushed on top) - no NavDisplay
     // handles back here either, so App.kt uses this to arm a "press back again to exit" prompt
     // instead of closing immediately.
     val atHomeRoot: Boolean
@@ -146,14 +146,25 @@ fun NavigationState.selectHomeTabFor(destination: NavKey) {
  * `AutoLoginCredChecker` and selected, which then routes to login, email verification or the
  * chat selector just like a cold start.
  */
-fun NavigationState.restartAuthFlow() {
+fun NavigationState.restartAuthFlow() = openAuthScreen(Route.AutoLoginCredChecker)
+
+/**
+ * Shows an auth-flow screen as the only entry of the home tab: without a usable session, back must
+ * not lead to the chat selector. Every other tab is reset too, so none keeps a sub-screen - and its
+ * ViewModel - of the old account.
+ */
+fun NavigationState.openAuthScreen(route: NavKey) {
     resetAllTabs()
     backStacks[homeRoute]?.let { stack ->
         stack.clear()
-        stack.add(Route.AutoLoginCredChecker)
+        stack.add(route)
     }
     topLevelRoute = homeRoute
 }
+
+/** True for an auth-flow screen that replaces everything (logout, invalidated session, email check). */
+fun NavigationAction.Navigate.replacesAllWithAuthScreen(): Boolean =
+    navigationOptions.exitAllPreviousScreens && destination::class in authFlowRoutes
 
 @Composable
 fun NavigationState.decoratedEntriesMap(
