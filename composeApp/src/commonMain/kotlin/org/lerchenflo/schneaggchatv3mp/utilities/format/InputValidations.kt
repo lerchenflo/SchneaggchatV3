@@ -110,49 +110,56 @@ fun isPhoneNumberValid(phoneNumber: String): Boolean {
     return digitsOnly.length in 6..20
 }
 
+/** One rule a new password must meet, see [checkPasswordRequirements]. */
+enum class PasswordRequirement {
+    LENGTH,
+    DIGIT,
+    SPECIAL,
+    UPPERCASE,
+    LOWERCASE,
+}
+
+/** Every password rule and whether [password] meets it, in display order. */
+fun checkPasswordRequirements(password: String): Map<PasswordRequirement, Boolean> =
+    PasswordRequirement.entries.associateWith { requirement ->
+        when (requirement) {
+            PasswordRequirement.LENGTH -> password.length >= 8
+            PasswordRequirement.DIGIT -> password.any { it.isDigit() }
+            PasswordRequirement.SPECIAL -> password.any { !it.isLetterOrDigit() }
+            PasswordRequirement.UPPERCASE -> password.any { it.isUpperCase() }
+            PasswordRequirement.LOWERCASE -> password.any { it.isLowerCase() }
+        }
+    }
+
+/** The text shown for a password rule. */
+fun PasswordRequirement.toStringResource(): StringResource = when (this) {
+    PasswordRequirement.LENGTH -> Res.string.requirement_length
+    PasswordRequirement.DIGIT -> Res.string.requirement_digit
+    PasswordRequirement.SPECIAL -> Res.string.requirement_special
+    PasswordRequirement.UPPERCASE -> Res.string.requirement_uppercase
+    PasswordRequirement.LOWERCASE -> Res.string.requirement_lowercase
+}
+
+// Easy to guess parts a password must not contain (app-side only, the server doesn't check them)
+private val FORBIDDEN_PASSWORD_PATTERNS = listOf(
+    "123", "234", "345", "456", "567", "678", "789", "890",
+    "987", "876", "765", "654", "543", "432", "321", "210",
+    "geheim", "test", "1234", "password", "qwerty", "asdfgh",
+    "zxcvbn", "letmein", "admin", "welcome", "111111", "abc123",
+    "passwort", "fortnite"
+)
+
+/** True when [password] contains an easy to guess part like "123" or "qwerty". */
+fun containsForbiddenPasswordPattern(password: String): Boolean =
+    FORBIDDEN_PASSWORD_PATTERNS.any { password.contains(it, ignoreCase = true) }
+
 suspend fun getMissingPasswordRequirements(password: String): List<String> {
-    val missing = mutableListOf<String>()
-
-    // Length check
-    if (password.length < 8) {
-        missing.add(getString(Res.string.requirement_length))
-    }
-
-    // Digit check
-    if (!password.any { it.isDigit() }) {
-        missing.add(getString(Res.string.requirement_digit))
-    }
-
-
-    // Special character check
-    if (!password.any { !it.isLetterOrDigit() }) {
-        missing.add(getString(Res.string.requirement_special))
-    }
-
-    // Uppercase letter check
-    if (!password.any { it.isUpperCase() }) {
-        missing.add(getString(Res.string.requirement_uppercase))
-    }
-
-    // Lowercase letter check
-    if (!password.any { it.isLowerCase() }) {
-        missing.add(getString(Res.string.requirement_lowercase))
-    }
-
-    // Common forbidden patterns
-    val forbiddenPatterns = listOf(
-        "123", "234", "345", "456", "567", "678", "789", "890",
-        "987", "876", "765", "654", "543", "432", "321", "210",
-        "geheim", "test", "1234", "password", "qwerty", "asdfgh",
-        "zxcvbn", "letmein", "admin", "welcome", "111111", "abc123",
-        "passwort", "fortnite"
-    )
-
-    if (forbiddenPatterns.any { password.contains(it, ignoreCase = true) }) {
-        missing.add(getString(Res.string.requirement_forbidden))
-    }
-
-    return missing
+    val missing = checkPasswordRequirements(password)
+        .filterValues { met -> !met }
+        .keys
+        .map { getString(it.toStringResource()) }
+    val forbidden = if (containsForbiddenPasswordPattern(password)) listOf(getString(Res.string.requirement_forbidden)) else emptyList()
+    return missing + forbidden
 }
 
 /** Why a user or group name is refused, see [validateName] and [validateUsername]. */

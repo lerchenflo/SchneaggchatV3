@@ -2,6 +2,8 @@ package org.lerchenflo.schneaggchatv3mp.login.presentation.signup
 
 import io.github.ismoy.imagepickerkmp.picker.GalleryPhotoResult
 import kotlinx.datetime.LocalDate
+import org.lerchenflo.schneaggchatv3mp.utilities.format.PasswordRequirement
+import org.lerchenflo.schneaggchatv3mp.utilities.format.checkPasswordRequirements
 
 data class SignupState(
     val isLoading: Boolean = false,
@@ -26,6 +28,7 @@ data class SignupState(
     fun isInputComplete() : Boolean{
         return usernameState.isCorrect()
                 && passwordState.isCorrect()
+                && passwordMeetsRequirements()
                 && passwordRetypeState.isCorrect()
                 && emailState.isCorrect()
                 && gebiDate != null
@@ -37,6 +40,11 @@ data class SignupState(
                 && passwordState.text == passwordRetypeState.text
     }
 
+    /** Each password rule and whether the entered password meets it, for the live checklist. */
+    fun passwordRequirementChecks(): Map<PasswordRequirement, Boolean> = checkPasswordRequirements(passwordState.text)
+
+    private fun passwordMeetsRequirements(): Boolean = passwordRequirementChecks().values.all { it }
+
     /** Whether the user may go on from [step]; the button stays greyed out until then. */
     fun canContinue(step: SignupStep): Boolean = when (step) {
         SignupStep.NAME -> usernameState.isCorrect()
@@ -46,6 +54,7 @@ data class SignupState(
         SignupStep.PHONE -> phoneNumberState.errorMessage == null
         SignupStep.PICTURE -> profilePic != null && profilePicErrorText == null
         SignupStep.PASSWORD -> passwordState.isCorrect()
+                && passwordMeetsRequirements()
                 && passwordRetypeState.isCorrect()
                 && passwordState.text == passwordRetypeState.text
         SignupStep.TERMS -> isInputComplete()

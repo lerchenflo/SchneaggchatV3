@@ -32,7 +32,7 @@ import org.lerchenflo.schneaggchatv3mp.login.domain.AuthRepository
 import org.lerchenflo.schneaggchatv3mp.login.presentation.toLoginErrorEvent
 import org.lerchenflo.schneaggchatv3mp.settings.domain.SettingsRepository
 import org.lerchenflo.schneaggchatv3mp.utilities.device.LanguageService
-import org.lerchenflo.schneaggchatv3mp.utilities.format.getMissingPasswordRequirements
+import org.lerchenflo.schneaggchatv3mp.utilities.format.containsForbiddenPasswordPattern
 import org.lerchenflo.schneaggchatv3mp.utilities.format.isEmailValid
 import org.lerchenflo.schneaggchatv3mp.utilities.format.isPhoneNumberValid
 import org.lerchenflo.schneaggchatv3mp.utilities.format.toStringResource
@@ -44,6 +44,7 @@ import schneaggchatv3mp.composeapp.generated.resources.invalid_email
 import schneaggchatv3mp.composeapp.generated.resources.invalid_phone_number
 import schneaggchatv3mp.composeapp.generated.resources.must_be_accepted
 import schneaggchatv3mp.composeapp.generated.resources.password_needs_to_be_the_same
+import schneaggchatv3mp.composeapp.generated.resources.requirement_forbidden
 import schneaggchatv3mp.composeapp.generated.resources.you_need_to_select_a_profilepicture
 
 
@@ -98,13 +99,11 @@ class SignUpViewModel(
                 is SignupAction.OnPasswordTextChange -> {
                     state = if (!action.retrypasswordfield) {
 
-                        val missing = getMissingPasswordRequirements(action.newText)
-
-                        val errormessage = if (action.newText.isEmpty()) {
-                            getString(Res.string.cannot_be_empty)
-                        }else if (!missing.isEmpty()){
-                            missing.joinToString("\n")
-                        }else null
+                        // The rules show as a live checklist; only an easy to guess part ("123",
+                        // "qwerty") shows as a message under the field
+                        val errormessage = if (containsForbiddenPasswordPattern(action.newText)) {
+                            getString(Res.string.requirement_forbidden)
+                        } else null
 
 
                         state.copy(

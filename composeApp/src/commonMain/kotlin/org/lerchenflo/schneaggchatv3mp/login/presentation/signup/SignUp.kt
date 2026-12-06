@@ -34,6 +34,7 @@ import org.lerchenflo.schneaggchatv3mp.app.theme.SchneaggchatTheme
 import org.lerchenflo.schneaggchatv3mp.getPrivacyPolicyUrl
 import org.lerchenflo.schneaggchatv3mp.login.presentation.login.InputTextField
 import org.lerchenflo.schneaggchatv3mp.sharedUi.EmailInputField
+import org.lerchenflo.schneaggchatv3mp.sharedUi.PasswordRequirementChecklist
 import org.lerchenflo.schneaggchatv3mp.sharedUi.SwipeableCardView
 import org.lerchenflo.schneaggchatv3mp.sharedUi.pickers.ImagePickPurpose
 import org.lerchenflo.schneaggchatv3mp.sharedUi.pickers.ImageSourcePickerDialog
@@ -209,7 +210,12 @@ fun SignUpScreen(
                     modifier = Modifier.fillMaxWidth()
                 )
 
-                Spacer(modifier = Modifier.height(16.dp))
+                PasswordRequirementChecklist(
+                    checks = state.passwordRequirementChecks(),
+                    modifier = Modifier.padding(top = 12.dp)
+                )
+
+                Spacer(modifier = Modifier.height(20.dp))
 
                 InputTextField(
                     value = state.passwordRetypeState.text,
