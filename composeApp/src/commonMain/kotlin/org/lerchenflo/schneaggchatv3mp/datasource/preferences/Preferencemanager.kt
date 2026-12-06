@@ -151,6 +151,7 @@ class Preferencemanager(
         val PUBLIC_EVENT_PUSH = stringPreferencesKey("public_event_push")
         val ONBOARDING_SEEN = booleanPreferencesKey("onboarding_seen")
         val ONBOARDING_SEEN_TOUR_TAGS = stringSetPreferencesKey("onboarding_seen_tour_tags")
+        val PRIVACY_SETUP_SEEN_VERSION = stringPreferencesKey("privacy_setup_seen_version")
         val EVENTS_VIEW_MODE = stringPreferencesKey("events_view_mode")
         val FEEDBACK_LAST_SYNC_SERVER_TIME = longPreferencesKey("feedback_last_sync_server_time")
         /** Board-wide "last seen" from before the per-tab values (2026-11-18); only read as each tab's start value. */
@@ -481,6 +482,17 @@ class Preferencemanager(
 
     suspend fun clearSeenTourTags() {
         prefs.edit { it.remove(PrefsKeys.ONBOARDING_SEEN_TOUR_TAGS) }
+    }
+
+    // Privacy setup: version last opened on this device
+    fun getPrivacySetupSeenVersionFlow(): Flow<String?> = prefs.data.map { it[PrefsKeys.PRIVACY_SETUP_SEEN_VERSION] }
+
+    suspend fun setPrivacySetupSeenVersion(version: String) {
+        prefs.edit { it[PrefsKeys.PRIVACY_SETUP_SEEN_VERSION] = version }
+    }
+
+    suspend fun clearPrivacySetupSeenVersion() {
+        prefs.edit { it.remove(PrefsKeys.PRIVACY_SETUP_SEEN_VERSION) }
     }
 
 

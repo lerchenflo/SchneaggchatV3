@@ -364,6 +364,16 @@ class DataStoreSettingsRepository(
         preferencemanager.clearSeenTourTags()
     }
 
+    override fun getPrivacySetupSeenVersionFlow(): Flow<String?> = preferencemanager.getPrivacySetupSeenVersionFlow()
+
+    override suspend fun setPrivacySetupSeenVersion(version: String) {
+        preferencemanager.setPrivacySetupSeenVersion(version)
+    }
+
+    override suspend fun clearPrivacySetupSeenVersion() {
+        preferencemanager.clearPrivacySetupSeenVersion()
+    }
+
     override suspend fun getLastStartedVersion(): String {
         return preferencemanager.getLastStartedVersion()
     }

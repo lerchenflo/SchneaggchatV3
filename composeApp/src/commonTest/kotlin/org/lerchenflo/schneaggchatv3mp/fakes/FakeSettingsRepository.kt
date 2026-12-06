@@ -50,6 +50,7 @@ class FakeSettingsRepository : SettingsRepository {
     val demoMode = MutableStateFlow(false)
     val onboardingSeen = MutableStateFlow(true)
     val seenTourTags = MutableStateFlow<Set<String>>(emptySet())
+    val privacySetupSeenVersion = MutableStateFlow<String?>(null)
     val lastStartedVersion = MutableStateFlow("")
     val eventsViewMode = MutableStateFlow(EventsViewMode.LIST)
 
@@ -198,6 +199,14 @@ class FakeSettingsRepository : SettingsRepository {
     }
     override suspend fun clearSeenTourTags() {
         seenTourTags.value = emptySet()
+    }
+
+    override fun getPrivacySetupSeenVersionFlow(): Flow<String?> = privacySetupSeenVersion
+    override suspend fun setPrivacySetupSeenVersion(version: String) {
+        privacySetupSeenVersion.value = version
+    }
+    override suspend fun clearPrivacySetupSeenVersion() {
+        privacySetupSeenVersion.value = null
     }
 
     override suspend fun getLastStartedVersion(): String = lastStartedVersion.value
