@@ -42,11 +42,6 @@
     <string name="login">login</string>
 
 
-    <string name="email_not_verified_screen_title">You need to verify your email to start using Schneaggchat</string>
-    <string name="email_not_verified_email_has_been_sent1">If you created your account just now, a confirmation link has been sent to </string>
-    <string name="email_not_verified_email_has_been_sent2">. If you created your account some time ago, you may have to request the link again.</string>
-    <string name="email_check_verified">Check email verification</string>
-    <string name="email_check_problem">Having trouble? Get help</string>
     <string name="email_check_loading_data">Loading your account data ...</string>
     <string name="email_check_check_emails_snackbar">Verification email has been sent. Please also check your spam folder. This may take up to 2 min</string>
 
@@ -68,7 +63,6 @@
     <string name="email_provider_warning">This address was flagged because it is not from a common email provider. Use an email address only you can access (e.g. Gmail, Outlook, iCloud, GMX). Anyone who can read your emails can reset your password and take over your account, so temporary or disposable addresses (like 10-minute mail) are risky.</string>    <string name="sign_up">I don't have an account</string>
     <string name="loginsubtitle">An alternative chat app with lots of features – free, no ads, made in Vorarlberg.</string>
     <string name="create_account">Create account</string>
-    <string name="create_account_subtitle">Join now</string>
     <string name="acc_not_exist">Account does not exist</string>
     <string name="offline">Lost connection to the server</string>
     <string name="test_mode_banner">Test mode - connected to test server</string>
@@ -148,7 +142,6 @@
 
     <string name="select_gebi_date">Select your birth date</string>
     <string name="change_gebi_date">Change your birth date</string>
-    <string name="select_profile_pic">Select a profile picture</string>
 
     <string name="status">Status:</string>
 
@@ -459,24 +452,11 @@
     <string name="event_friends_only">Friends only</string>
     <string name="event_invited_friends_only">Invited only</string>
 
-    <string name="tooltip_username">Choose a unique username others will see</string>
     <string name="phone_number">Phone number (optional)</string>
-    <string name="phone_number_optional_tooltip">Optional. Shown to your friends so they can call you.</string>
-    <string name="tooltip_email">Used for account recovery and deletion</string>
-    <string name="tooltip_birthdate">Used to show others when your birthday is</string>
-    <string name="tooltip_password">Min. 8 characters with numbers, special chars, and upper/lower case</string>
-    <string name="tooltip_password_repeat">Type your password again to make sure it is correct</string>
     <string name="tooltip_profile_picture">A profile picture to show your friends how you look</string>
-    <string name="tooltip_terms">Accepting terms is required to use Schneaggchat</string>
-    <string name="tooltip_group_name">Choose a name for your group. It can be changed later on</string>
-    <string name="tooltip_group_description">[optional] Add a description for your group. It can be changed later on</string>
-    <string name="tooltip_group_picture">Select a group picture</string>
 
 
-    <string name="swipecardview_left">← Previous</string>
-    <string name="swipecardview_right">Next →</string>
     <string name="swipecardview_finish">Finish ✓</string>
-    <string name="swipecardview_back">← Back</string>
     <string name="swipecardview_continue">Continue</string>
 
 
@@ -558,7 +538,6 @@
     <string name="phone_number_placeholder">phone number ...</string>
     <string name="invalid_phone_number">This is not a valid phone number</string>
     <string name="change_email">Change email</string>
-    <string name="resend_verification">resend verification</string>
 
 
     <string name="common_groups">Common groups (%1$s)</string>
@@ -2832,12 +2811,6 @@
     <string name="signup_step_password_description">You log in with your username and this password.</string>
     <string name="signup_step_terms_title">Almost done</string>
     <string name="signup_step_terms_description">Read and accept the terms, then we create your account.</string>
-    <!-- Email check screen -->
-    <string name="email_verify_title">Check your email to finish signing up</string>
-    <string name="email_verify_sent_to">We sent a link to</string>
-    <string name="email_verify_spam_hint">Open the link in the email. Can't find it? Look in your spam folder.</string>
-    <string name="email_verify_resend">Resend email</string>
-</resources>
     <string name="choose_a_picture">Choose a picture</string>
     <!-- Group creator steps -->
     <string name="group_step_members_title">Who's in the group?</string>
@@ -2846,3 +2819,9 @@
     <string name="group_step_name_description">All members see the name and description. You can change both later.</string>
     <string name="group_step_picture_title">Add a group picture</string>
     <string name="group_step_picture_description">It makes the group easy to spot in your chat list.</string>
+    <!-- Email check screen -->
+    <string name="email_verify_title">Check your email to finish signing up</string>
+    <string name="email_verify_sent_to">We sent a link to</string>
+    <string name="email_verify_spam_hint">Open the link in the email. Can't find it? Look in your spam folder.</string>
+    <string name="email_verify_resend">Resend email</string>
+</resources>

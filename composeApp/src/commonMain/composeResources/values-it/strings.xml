@@ -42,11 +42,6 @@
     <string name="login">accedi</string>
 
 
-    <string name="email_not_verified_screen_title">Devi verificare la tua email per iniziare a usare Schneaggchat</string>
-    <string name="email_not_verified_email_has_been_sent1">Se hai appena creato il tuo account, ti è stato inviato un link di conferma a </string>
-    <string name="email_not_verified_email_has_been_sent2">. Se hai creato il tuo account tempo fa, potresti dover richiedere nuovamente il link.</string>
-    <string name="email_check_verified">Verifica conferma email</string>
-    <string name="email_check_problem">Problemi? Ottieni aiuto</string>
     <string name="email_check_loading_data">Caricamento dei dati del tuo account ...</string>
     <string name="email_check_check_emails_snackbar">L'email di verifica è stata inviata. Controlla anche la cartella spam. Potrebbero volerci fino a 2 minuti</string>
 
@@ -67,7 +62,6 @@
     <string name="email_provider_warning">Questo indirizzo è stato segnalato perché non appartiene a un provider email comune. Usa un indirizzo email a cui solo tu hai accesso (ad es. Gmail, Outlook, iCloud, GMX). Chiunque possa leggere le tue email può reimpostare la tua password e prendere il controllo del tuo account, quindi gli indirizzi temporanei o usa e getta (come le email da 10 minuti) sono rischiosi.</string>    <string name="sign_up">Non ho un account</string>
     <string name="loginsubtitle">Un\'app di chat alternativa con tante funzioni – gratuita, senza pubblicità, made in Vorarlberg.</string>
     <string name="create_account">Crea account</string>
-    <string name="create_account_subtitle">Iscriviti ora</string>
     <string name="acc_not_exist">L'account non esiste</string>
     <string name="offline">Connessione al server persa</string>
     <string name="test_mode_banner">Modalità test - connesso al server di test</string>
@@ -147,7 +141,6 @@
 
     <string name="select_gebi_date">Seleziona la tua data di nascita</string>
     <string name="change_gebi_date">Modifica la tua data di nascita</string>
-    <string name="select_profile_pic">Seleziona una foto profilo</string>
 
     <string name="status">Stato:</string>
 
@@ -453,24 +446,11 @@
     <string name="event_friends_only">Solo amici</string>
     <string name="event_invited_friends_only">Solo invitati</string>
 
-    <string name="tooltip_username">Scegli un nome utente unico che gli altri vedranno</string>
     <string name="phone_number">Numero di telefono (opzionale)</string>
-    <string name="phone_number_optional_tooltip">Opzionale. Mostrato ai tuoi amici in modo che possano chiamarti.</string>
-    <string name="tooltip_email">Usato per il recupero e l'eliminazione dell'account</string>
-    <string name="tooltip_birthdate">Usato per mostrare agli altri quando è il tuo compleanno</string>
-    <string name="tooltip_password">Min. 8 caratteri con numeri, caratteri speciali e maiuscole/minuscole</string>
-    <string name="tooltip_password_repeat">Digita di nuovo la tua password per assicurarti che sia corretta</string>
     <string name="tooltip_profile_picture">Una foto profilo per mostrare ai tuoi amici come sei</string>
-    <string name="tooltip_terms">Accettare i termini è obbligatorio per usare Schneaggchat</string>
-    <string name="tooltip_group_name">Scegli un nome per il tuo gruppo. Potrà essere modificato in seguito</string>
-    <string name="tooltip_group_description">[opzionale] Aggiungi una descrizione per il tuo gruppo. Potrà essere modificata in seguito</string>
-    <string name="tooltip_group_picture">Seleziona una foto per il gruppo</string>
 
 
-    <string name="swipecardview_left">← Precedente</string>
-    <string name="swipecardview_right">Successivo →</string>
     <string name="swipecardview_finish">Fine ✓</string>
-    <string name="swipecardview_back">← Indietro</string>
 
 
     <string name="name_too_long">Nome troppo lungo</string>
@@ -551,7 +531,6 @@
     <string name="phone_number_placeholder">numero di telefono ...</string>
     <string name="invalid_phone_number">Questo non è un numero di telefono valido</string>
     <string name="change_email">Cambia email</string>
-    <string name="resend_verification">reinvia verifica</string>
 
 
     <string name="common_groups">Gruppi in comune (%1$s)</string>
@@ -2735,4 +2714,34 @@
     <string name="about_me_name_german">Nome tedesco</string>
     <string name="about_me_name_italian">Nome italiano</string>
     <string name="about_me_name_vori">Nome in dialetto del Vorarlberg (serve il tedesco)</string>
+    <!-- Account creation, group creator and email check steps -->
+    <string name="swipecardview_continue">Continua</string>
+    <string name="signup_step_name_title">Come ti chiamiamo?</string>
+    <string name="signup_step_name_description">Questo è il tuo nome utente. Gli amici ti trovano con questo e lo vede chiunque con cui chatti.</string>
+    <string name="signup_step_birthday_title">Quando è il tuo compleanno?</string>
+    <string name="signup_step_birthday_description">I tuoi amici vedono quando è il tuo compleanno e l'app invia le notifiche di compleanno giuste nel giorno giusto.</string>
+    <string name="signup_step_email_title">Qual è il tuo indirizzo email?</string>
+    <string name="signup_step_email_description">Ti inviamo un link per confermarlo. Ti serve per reimpostare la password e ci aiuta a fermare gli account falsi.</string>
+    <string name="signup_step_email_spam_hint">L'email può impiegare qualche minuto e finire nella cartella spam.</string>
+    <string name="signup_step_phone_title">Gli amici possono chiamarti?</string>
+    <string name="signup_step_phone_description">Facoltativo. Se aggiungi il tuo numero, i tuoi amici lo vedono e hanno un pulsante di chiamata nella vostra chat.</string>
+    <string name="signup_step_phone_later">Puoi aggiungerlo o rimuoverlo più tardi nelle impostazioni.</string>
+    <string name="signup_step_skip">Salta</string>
+    <string name="signup_step_picture_title">Aggiungi una foto profilo</string>
+    <string name="signup_step_picture_description">Aiuta i tuoi amici a riconoscerti nelle chat e negli elenchi.</string>
+    <string name="signup_step_password_title">Crea una password</string>
+    <string name="signup_step_password_description">Accedi con il tuo nome utente e questa password.</string>
+    <string name="signup_step_terms_title">Quasi fatto</string>
+    <string name="signup_step_terms_description">Leggi e accetta i termini, poi creiamo il tuo account.</string>
+    <string name="choose_a_picture">Scegli un'immagine</string>
+    <string name="group_step_members_title">Chi c'è nel gruppo?</string>
+    <string name="group_step_members_description">Scegli almeno due amici. Puoi aggiungere altre persone più tardi.</string>
+    <string name="group_step_name_title">Dai un nome al gruppo</string>
+    <string name="group_step_name_description">Tutti i membri vedono il nome e la descrizione. Puoi cambiarli entrambi più tardi.</string>
+    <string name="group_step_picture_title">Aggiungi un'immagine del gruppo</string>
+    <string name="group_step_picture_description">Così il gruppo si trova facilmente nell'elenco delle chat.</string>
+    <string name="email_verify_title">Controlla la tua email per completare la registrazione</string>
+    <string name="email_verify_sent_to">Abbiamo inviato un link a</string>
+    <string name="email_verify_spam_hint">Apri il link nell'email. Non la trovi? Guarda nella cartella spam.</string>
+    <string name="email_verify_resend">Invia di nuovo l'email</string>
 </resources>

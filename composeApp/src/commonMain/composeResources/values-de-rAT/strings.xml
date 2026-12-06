@@ -29,11 +29,6 @@
     <string name="login">Ilogga</string>
 
 
-    <string name="email_not_verified_screen_title">Du musch dine E-Mail verifiziera vor du Schneaggchat verwenda kannsch.</string>
-    <string name="email_not_verified_email_has_been_sent1">Wenn du din Account grad erstellt hosch, isch an Bestätigungslink zu </string>
-    <string name="email_not_verified_email_has_been_sent2"> unterwegs. Wenn du scho länger dabei bisch, musch an neua Link afordra.</string>
-    <string name="email_check_verified">E-Mail-Verifizierung überprüfa</string>
-    <string name="email_check_problem">Es tuat ned</string>
     <string name="email_check_loading_data">Account wird glada ...</string>
     <string name="email_check_check_emails_snackbar">Bestätigungs-E-Mail gschickt. Bitte ou da Spam-Ordner prüfa. Es kann bis zu 2 Min go</string>
 
@@ -56,7 +51,6 @@
     <string name="sign_up">I hob no kuan Account</string>
     <string name="loginsubtitle">A alternative Chat-App mit vielna Features – gratis, ohne Werbung, made in Vorarlberg.</string>
     <string name="create_account">Account erstella</string>
-    <string name="create_account_subtitle">beitreata</string>
     <string name="acc_not_exist">Dean Account gits ned</string>
     <string name="offline">Dine App erreicht da Server ned</string>
     <string name="test_mode_banner">Testmodus - mitam Testserver verbunda</string>
@@ -136,7 +130,6 @@
 
     <string name="select_gebi_date">Wenn hosch Geburtstag</string>
     <string name="change_gebi_date">Änder din Geburtsdatum</string>
-    <string name="select_profile_pic">Suach da a profilbild us</string>
 
     <string name="status">Status:</string>
 
@@ -401,24 +394,11 @@
     <string name="event_friends_only">Nur Freunde</string>
     <string name="event_invited_friends_only">Nur Igladene</string>
 
-    <string name="tooltip_username">Wähl an Benutzernama dean andere Benutzer seahand</string>
     <string name="phone_number">Telefonnummer (Optional)</string>
-    <string name="phone_number_optional_tooltip">Optional. Wird dina Freunde azoagt, damit se di arufa künnand.</string>
-    <string name="tooltip_email">Wird zum Wiederherstella vo da Zugangsdaten und zur Löschung vom Account verwendet</string>
-    <string name="tooltip_birthdate">Wird verwendet zum dine Freunde zum informiera wenn du Geburtstag hosch</string>
-    <string name="tooltip_password">Mindestens 8 Zeicha mit Nummera, Sonderzeicha und Groß - und Kleinbuchstaba</string>
-    <string name="tooltip_password_repeat">Gib din Passwort nomml i, dassas o sicher richtig isch</string>
     <string name="tooltip_profile_picture">A Profilbild, das dine Freunde seaha künnand</string>
-    <string name="tooltip_terms">Du musch die Bedingunga akzeptiera, sunsch kannsch die App ned verwenda</string>
-    <string name="tooltip_group_name">Wähl an Nama für die Gruppa. Du kannsch an später ändra</string>
-    <string name="tooltip_group_description">[Optional] Schrieb a Beschreibung für dia Gruppa. Sie kann später gändert werra</string>
-    <string name="tooltip_group_picture">Wähl a Gruppenprofilbild</string>
 
 
-    <string name="swipecardview_left">← Vorherige Sitta</string>
-    <string name="swipecardview_right">Nächste Sitta →</string>
     <string name="swipecardview_finish">Fertig ✓</string>
-    <string name="swipecardview_back">← Zruck</string>
 
 
     <string name="name_too_long">Nama z lang</string>
@@ -485,7 +465,6 @@
     <string name="phone_number_placeholder">Telefonnummer ...</string>
     <string name="invalid_phone_number">Des isch kua gültige Telefonnummer</string>
     <string name="change_email">E-Mail ändra</string>
-    <string name="resend_verification">Bestätigungs-E-Mail nomml schicka</string>
 
 
     <string name="common_groups">Gemeinsame Gruppa (%1$s)</string>

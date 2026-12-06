@@ -40,6 +40,8 @@ CMP Multiplatform Chat - App für Android, iOS und Desktop
 - Themes: Neues Terracotta-Theme
 - App-Icon: Winter-Version
 - Kleinigkeiten: Profilbild groß, Kalender als Datumsauswahl, Userpopup, neue Tour-Schritte, kürzere Benachrichtigungen
+- Registrierung: Schritt für Schritt, neue Email-Bestätigung
+- Gruppe erstellen: Neues Design
 
 #### Bugfixes
 - Profilbild: Anzeige bei Nicht-Freunden behoben
@@ -48,6 +50,7 @@ CMP Multiplatform Chat - App für Android, iOS und Desktop
 - Desktop: Doppelte Taskbar-Tabs behoben
 - Themes: Besserer Kontrast
 - Kleinigkeiten in Chat, Chatdetails und Einstellungen behoben
+- Registrierung: Kein Hängenbleiben bei schlechtem Netz
 
 ### 3.0.19
 
