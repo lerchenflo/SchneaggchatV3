@@ -256,7 +256,7 @@ class DefaultDataSyncCoordinator(
                         // A message write may have re-inserted rows just after the chat sync's
                         // own delete ran, so repeat it once everything has settled.
                         messageRepository.deleteMessagesForChats(removedChatIds)
-                        chatExtensionRepository.deleteExtensionsForGroups(removedChatIds)
+                        chatExtensionRepository.deleteExtensionsForChats(removedChatIds)
 
                         try {
                             updateSyncJob(

@@ -22,18 +22,18 @@ class FakeChatExtensionRepository : ChatExtensionRepository {
     val syncCalls = CallLog<Unit>()
     val purgedGroupIds = CallLog<List<String>>()
 
-    override fun getExtensionsForOwnerFlow(ownerId: String): Flow<List<ChatExtension>> =
-        extensions.map { list -> list.filter { it.ownerId == ownerId } }
+    override fun getExtensionsForChatFlow(chatId: String): Flow<List<ChatExtension>> =
+        extensions.map { list -> list.filter { it.chatId == chatId } }
 
     override fun getExtensionFlow(id: String): Flow<ChatExtension?> =
         extensions.map { list -> list.find { it.id == id } }
 
     override suspend fun syncChatExtensions() = syncCalls.record(Unit)
 
-    override suspend fun deleteExtensionsForGroups(groupIds: List<String>) = purgedGroupIds.record(groupIds)
+    override suspend fun deleteExtensionsForChats(chatIds: List<String>) = purgedGroupIds.record(chatIds)
 
     override suspend fun createExtension(
-        groupId: String,
+        chatId: String,
         type: ChatExtensionType,
         title: String,
         settings: ExtensionSettings,

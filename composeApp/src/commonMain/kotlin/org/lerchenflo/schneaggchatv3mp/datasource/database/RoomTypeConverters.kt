@@ -9,7 +9,6 @@ import org.lerchenflo.schneaggchatv3mp.chat.domain.SystemEventMessage
 import org.lerchenflo.schneaggchatv3mp.events.domain.EventParticipation
 import org.lerchenflo.schneaggchatv3mp.events.domain.EventVisibility
 import org.lerchenflo.schneaggchatv3mp.events.domain.GroupDeleteDelay
-import org.lerchenflo.schneaggchatv3mp.chatextensions.domain.ExtensionOwnerType
 import org.lerchenflo.schneaggchatv3mp.chatextensions.domain.ExtensionSettings
 import org.lerchenflo.schneaggchatv3mp.chatextensions.domain.ChatExtensionItem
 import org.lerchenflo.schneaggchatv3mp.chatextensions.domain.ChatExtensionType
@@ -115,11 +114,7 @@ class RoomTypeConverters {
     fun stringToExtensionItemList(value: String): List<ChatExtensionItem> =
         json.decodeFromString(ListSerializer(ChatExtensionItem.serializer()), value)
 
-    @TypeConverter
-    fun extensionOwnerTypeToString(type: ExtensionOwnerType): String = type.name
 
-    @TypeConverter
-    fun stringToExtensionOwnerType(value: String): ExtensionOwnerType = ExtensionOwnerType.valueOf(value)
 
     @TypeConverter
     fun chatExtensionTypeToString(type: ChatExtensionType): String = type.name

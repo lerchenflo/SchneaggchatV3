@@ -240,7 +240,7 @@ class SharedTextViewModel(
     /** Name color per userId of the group owning the extension; former members have none. */
     private fun memberColorsFlow(): Flow<Map<String, Int>> =
         chatExtensionRepository.getExtensionFlow(extensionId)
-            .map { it?.ownerId }
+            .map { it?.chatId }
             .distinctUntilChanged()
             .flatMapLatest { groupId ->
                 if (groupId == null) {

@@ -104,7 +104,7 @@ class SplitExpenseEditorViewModel(
         existingExpense = existing
         currency = (extension.settings as? ExtensionSettings.Split)?.currency ?: DEFAULT_SPLIT_CURRENCY
 
-        val groupMembers = chatRepository.getChatMembers(extension.ownerId)
+        val groupMembers = chatRepository.getChatMembers(extension.chatId)
         val currentMemberIds = groupMembers.map { it.userId }.toSet()
         val transfer = route.transfer
         val referencedIds = existing?.let { listOf(it.paidBy) + it.participants }

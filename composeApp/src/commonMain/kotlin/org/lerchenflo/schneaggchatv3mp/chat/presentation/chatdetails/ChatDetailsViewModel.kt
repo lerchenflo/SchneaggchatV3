@@ -330,7 +330,7 @@ class ChatDetailsViewModel(
         eventRepository.getEventFlowForChat(chatId)
             .onEach { event -> _state.update { it.copy(connectedEvent = event) } }
             .launchIn(viewModelScope)
-        chatExtensionRepository.getExtensionsForOwnerFlow(chatId)
+        chatExtensionRepository.getExtensionsForChatFlow(chatId)
             .map { extensions -> extensions.filter { it.type.isAvailable } }
             .onEach { extensions -> _state.update { it.copy(chatExtensions = extensions) } }
             .launchIn(viewModelScope)
@@ -546,7 +546,7 @@ class ChatDetailsViewModel(
                 closeDialog()
                 applicationScope.launchOnMain {
                     chatExtensionRepository.createExtension(
-                        groupId = chatId,
+                        chatId = chatId,
                         type = action.type,
                         title = action.title,
                         settings = action.settings,

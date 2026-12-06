@@ -18,7 +18,6 @@ import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 import org.lerchenflo.schneaggchatv3mp.app.theme.SchneaggchatTheme
-import org.lerchenflo.schneaggchatv3mp.chatextensions.domain.ExtensionOwnerType
 import org.lerchenflo.schneaggchatv3mp.chatextensions.domain.ChatExtension
 import org.lerchenflo.schneaggchatv3mp.chatextensions.domain.ChatExtensionType
 import org.lerchenflo.schneaggchatv3mp.chatextensions.presentation.route.RouteScreenRoot
@@ -139,8 +138,7 @@ private fun ChatExtensionScreenPreview() {
             state = ChatExtensionState(
                 extension = ChatExtension(
                     id = "preview",
-                    ownerType = ExtensionOwnerType.GROUP,
-                    ownerId = "group",
+                    chatId = "group",
                     type = ChatExtensionType.SPLIT,
                     title = "Italien 2026",
                     createdBy = "user",

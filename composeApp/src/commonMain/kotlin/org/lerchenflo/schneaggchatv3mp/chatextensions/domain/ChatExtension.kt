@@ -7,8 +7,7 @@ package org.lerchenflo.schneaggchatv3mp.chatextensions.domain
  */
 data class ChatExtension(
     val id: String,
-    val ownerType: ExtensionOwnerType,
-    val ownerId: String,
+    val chatId: String,
     val type: ChatExtensionType,
     val title: String,
     val settings: ExtensionSettings = ExtensionSettings.None,

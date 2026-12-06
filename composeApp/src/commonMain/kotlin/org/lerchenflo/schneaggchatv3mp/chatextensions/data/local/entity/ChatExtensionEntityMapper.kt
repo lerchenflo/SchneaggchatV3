@@ -4,8 +4,7 @@ import org.lerchenflo.schneaggchatv3mp.chatextensions.domain.ChatExtension
 
 fun ChatExtension.toEntity(): ChatExtensionEntity = ChatExtensionEntity(
     id = id,
-    ownerType = ownerType,
-    ownerId = ownerId,
+    chatId = chatId,
     type = type,
     title = title,
     settings = settings,
@@ -18,8 +17,7 @@ fun ChatExtension.toEntity(): ChatExtensionEntity = ChatExtensionEntity(
 
 fun ChatExtensionEntity.toChatExtension(): ChatExtension = ChatExtension(
     id = id,
-    ownerType = ownerType,
-    ownerId = ownerId,
+    chatId = chatId,
     type = type,
     title = title,
     settings = settings,

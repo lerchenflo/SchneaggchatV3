@@ -43,7 +43,7 @@ class RoomChatDataSource(
                 database.messageReaderDao().deleteReadersForChatMessages(chatId)
                 database.messageDao().deleteMessagesForChat(chatId)
                 database.messageDao().deleteHistoryEdge(chatId)
-                database.chatExtensionDao().deleteForOwners(listOf(chatId))
+                database.chatExtensionDao().deleteForChats(listOf(chatId))
                 database.chatDao().deleteMembersForChat(chatId)
                 database.chatDao().deleteChat(chatId)
             }

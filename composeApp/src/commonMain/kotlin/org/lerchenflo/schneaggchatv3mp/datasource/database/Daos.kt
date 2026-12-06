@@ -774,11 +774,11 @@ interface ChatExtensionDao {
     suspend fun delete(id: String)
 
     /** Purges everything of groups the user lost (left, removed or deleted). */
-    @Query("DELETE FROM chat_extensions WHERE ownerId IN (:ownerIds)")
-    suspend fun deleteForOwners(ownerIds: List<String>)
+    @Query("DELETE FROM chat_extensions WHERE chatId IN (:chatIds)")
+    suspend fun deleteForChats(chatIds: List<String>)
 
-    @Query("SELECT * FROM chat_extensions WHERE ownerId = :ownerId ORDER BY createdAt ASC")
-    fun getForOwnerFlow(ownerId: String): Flow<List<ChatExtensionEntity>>
+    @Query("SELECT * FROM chat_extensions WHERE chatId = :chatId ORDER BY createdAt ASC")
+    fun getForChatFlow(chatId: String): Flow<List<ChatExtensionEntity>>
 
     @Query("SELECT * FROM chat_extensions WHERE id = :id")
     fun getFlow(id: String): Flow<ChatExtensionEntity?>

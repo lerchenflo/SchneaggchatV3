@@ -15,9 +15,9 @@ interface ChatExtensionLocalDataSource {
 
     suspend fun deleteExtension(id: String)
 
-    suspend fun deleteExtensionsForOwners(ownerIds: List<String>)
+    suspend fun deleteExtensionsForChats(chatIds: List<String>)
 
-    fun getExtensionsForOwnerFlow(ownerId: String): Flow<List<ChatExtension>>
+    fun getExtensionsForChatFlow(chatId: String): Flow<List<ChatExtension>>
 
     fun getExtensionFlow(id: String): Flow<ChatExtension?>
 }

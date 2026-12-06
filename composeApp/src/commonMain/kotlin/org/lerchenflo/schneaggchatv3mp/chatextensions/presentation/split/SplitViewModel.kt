@@ -77,7 +77,7 @@ class SplitViewModel(
                     if (extension == null) {
                         flowOf(null)
                     } else {
-                        chatRepository.getChatByIdFlow(extension.ownerId).map { group ->
+                        chatRepository.getChatByIdFlow(extension.chatId).map { group ->
                             SplitSource(extension, extension.items, group?.members.orEmpty())
                         }
                     }

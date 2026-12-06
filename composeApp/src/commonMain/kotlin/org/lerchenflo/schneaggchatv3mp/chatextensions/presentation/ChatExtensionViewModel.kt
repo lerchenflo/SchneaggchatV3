@@ -41,7 +41,7 @@ class ChatExtensionViewModel(
             chatExtensionRepository.getExtensionFlow(extensionId)
                 .flatMapLatest { extension ->
                     if (extension == null) return@flatMapLatest flowOf(null to false)
-                    chatRepository.getChatByIdFlow(extension.ownerId).map { group ->
+                    chatRepository.getChatByIdFlow(extension.chatId).map { group ->
                         val ownId = SessionCache.requireLoggedIn()?.userId
                         val canDelete = ownId != null && (
                             extension.createdBy == ownId ||

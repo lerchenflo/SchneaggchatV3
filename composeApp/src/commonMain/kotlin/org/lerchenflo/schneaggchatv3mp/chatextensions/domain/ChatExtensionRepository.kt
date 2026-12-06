@@ -13,7 +13,7 @@ interface ChatExtensionRepository {
 
     // ─── Reads (local database) ───────────────────────────────────────────────
 
-    fun getExtensionsForOwnerFlow(ownerId: String): Flow<List<ChatExtension>>
+    fun getExtensionsForChatFlow(chatId: String): Flow<List<ChatExtension>>
 
     /** The extension with its items; the flow stays up to date while collected. */
     fun getExtensionFlow(id: String): Flow<ChatExtension?>
@@ -24,13 +24,13 @@ interface ChatExtensionRepository {
     suspend fun syncChatExtensions()
 
     /** Removes the stored extensions of groups the user lost (left, removed or deleted). */
-    suspend fun deleteExtensionsForGroups(groupIds: List<String>)
+    suspend fun deleteExtensionsForChats(chatIds: List<String>)
 
     // ─── Writes ───────────────────────────────────────────────────────────────
 
     /** @return the id of the created extension */
     suspend fun createExtension(
-        groupId: String,
+        chatId: String,
         type: ChatExtensionType,
         title: String,
         settings: ExtensionSettings,

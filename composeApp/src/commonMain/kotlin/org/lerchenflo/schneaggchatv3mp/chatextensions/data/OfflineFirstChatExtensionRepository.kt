@@ -36,8 +36,8 @@ class OfflineFirstChatExtensionRepository(
     private val loggingRepository: Logger,
 ) : ChatExtensionRepository {
 
-    override fun getExtensionsForOwnerFlow(ownerId: String): Flow<List<ChatExtension>> =
-        chatExtensionLocalDataSource.getExtensionsForOwnerFlow(ownerId)
+    override fun getExtensionsForChatFlow(chatId: String): Flow<List<ChatExtension>> =
+        chatExtensionLocalDataSource.getExtensionsForChatFlow(chatId)
 
     override fun getExtensionFlow(id: String): Flow<ChatExtension?> =
         chatExtensionLocalDataSource.getExtensionFlow(id)
@@ -72,14 +72,14 @@ class OfflineFirstChatExtensionRepository(
         }
     }
 
-    override suspend fun deleteExtensionsForGroups(groupIds: List<String>) =
-        chatExtensionLocalDataSource.deleteExtensionsForOwners(groupIds)
+    override suspend fun deleteExtensionsForChats(chatIds: List<String>) =
+        chatExtensionLocalDataSource.deleteExtensionsForChats(chatIds)
 
     // ─── Writes ───────────────────────────────────────────────────────────────
     // The socket broadcast also reaches the writer; storing the response here is idempotent with it.
 
     override suspend fun createExtension(
-        groupId: String,
+        chatId: String,
         type: ChatExtensionType,
         title: String,
         settings: ExtensionSettings,
@@ -87,7 +87,7 @@ class OfflineFirstChatExtensionRepository(
         val result = chatExtensionRemoteDataSource.upsertExtension(
             ExtensionRequest(
                 extensionId = null,
-                chatId = groupId,
+                chatId = chatId,
                 type = type,
                 title = title,
                 settings = settings,
@@ -102,7 +102,7 @@ class OfflineFirstChatExtensionRepository(
         val result = chatExtensionRemoteDataSource.upsertExtension(
             ExtensionRequest(
                 extensionId = extension.id,
-                chatId = extension.ownerId,
+                chatId = extension.chatId,
                 type = extension.type,
                 title = title,
                 settings = extension.settings,

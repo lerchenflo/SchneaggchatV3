@@ -151,7 +151,7 @@ class RouteViewModel(
                     if (extension == null) return@flatMapLatest flowOf(null)
                     val route = plannedRouteOf(extension.items)
                     combine(
-                        chatRepository.getChatByIdFlow(extension.ownerId),
+                        chatRepository.getChatByIdFlow(extension.chatId),
                         userIdentityRepository.observeUsers(route.allPoints.map { it.createdBy }.toSet()),
                         mapRepository.getAllMapEntriesFlow(),
                     ) { group, users, entries ->

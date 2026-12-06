@@ -3,7 +3,6 @@ package org.lerchenflo.schneaggchatv3mp.chatextensions.data.local.entity
 import androidx.room.Entity
 import androidx.room.Index
 import androidx.room.PrimaryKey
-import org.lerchenflo.schneaggchatv3mp.chatextensions.domain.ExtensionOwnerType
 import org.lerchenflo.schneaggchatv3mp.chatextensions.domain.ExtensionSettings
 import org.lerchenflo.schneaggchatv3mp.chatextensions.domain.ChatExtensionItem
 import org.lerchenflo.schneaggchatv3mp.chatextensions.domain.ChatExtensionType
@@ -11,13 +10,12 @@ import org.lerchenflo.schneaggchatv3mp.chatextensions.domain.ChatExtensionType
 /** One extension with its items, stored like a map entry with its location data (JSON columns). */
 @Entity(
     tableName = "chat_extensions",
-    indices = [Index(value = ["ownerId"])]
+    indices = [Index(value = ["chatId"])]
 )
 data class ChatExtensionEntity(
     @PrimaryKey val id: String,
 
-    val ownerType: ExtensionOwnerType,
-    val ownerId: String,
+    val chatId: String,
     val type: ChatExtensionType,
     val title: String,
 

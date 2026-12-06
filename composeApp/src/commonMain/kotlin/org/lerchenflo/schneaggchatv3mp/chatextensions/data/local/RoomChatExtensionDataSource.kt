@@ -21,12 +21,12 @@ class RoomChatExtensionDataSource(
     override suspend fun deleteExtension(id: String) =
         database.chatExtensionDao().delete(id)
 
-    override suspend fun deleteExtensionsForOwners(ownerIds: List<String>) {
-        if (ownerIds.isNotEmpty()) database.chatExtensionDao().deleteForOwners(ownerIds)
+    override suspend fun deleteExtensionsForChats(chatIds: List<String>) {
+        if (chatIds.isNotEmpty()) database.chatExtensionDao().deleteForChats(chatIds)
     }
 
-    override fun getExtensionsForOwnerFlow(ownerId: String): Flow<List<ChatExtension>> =
-        database.chatExtensionDao().getForOwnerFlow(ownerId).map { list -> list.map { it.toChatExtension() } }
+    override fun getExtensionsForChatFlow(chatId: String): Flow<List<ChatExtension>> =
+        database.chatExtensionDao().getForChatFlow(chatId).map { list -> list.map { it.toChatExtension() } }
 
     override fun getExtensionFlow(id: String): Flow<ChatExtension?> =
         database.chatExtensionDao().getFlow(id).map { it?.toChatExtension() }
