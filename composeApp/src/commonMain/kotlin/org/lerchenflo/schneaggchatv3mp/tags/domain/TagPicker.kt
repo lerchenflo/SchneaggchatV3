@@ -48,7 +48,7 @@ const val QUICK_PICKS_MAX = 8
 
 /**
  * Builds the picker content for these [options] (already in A-Z order): the groups as tabs
- * (A-Z), the quick picks, and with a [query] the matching options per group. A
+ * ("looking for" first, then A-Z), the quick picks, and with a [query] the matching options per group. A
  * [selectedGroupId] that no longer has options falls back to "for you". The quick picks are the
  * tags friends have most, or exactly [quickPickIds] when given (e.g. the own tags).
  */
@@ -79,7 +79,8 @@ fun tagPickerContent(
 
 /**
  * Sorts these picker options under the category at the top of their parent chain. Entries keep
- * their order inside a category; the categories go A-Z by the shown name in [language]. A category
+ * their order inside a category; the "looking for" categories come first, the rest A-Z by the
+ * shown name in [language]. A category
  * among the options becomes its group's [TagCategoryGroup.categoryOption]. An option without a
  * category in [catalog] (broken parent chain) is left out.
  */
@@ -95,7 +96,11 @@ fun List<TagSuggestion>.groupedByCategory(catalog: List<Tag>, language: Language
                 )
             }
         }
-        .sortedBy { it.category.names.nameFor(language).lowercase() }
+        // "Looking for" first, right after "for you" (user, 2026-12-06), then A-Z
+        .sortedWith(
+            compareBy<TagCategoryGroup> { it.category.group?.kind != TagGroupKind.LOOKING_FOR }
+                .thenBy { it.category.names.nameFor(language).lowercase() }
+        )
 }
 
 /** The category at the top of [tag]'s parent chain ([tag] itself for a category), null when the chain breaks. */

@@ -65,9 +65,11 @@ class MessageDisplayMapper {
         )
 
         // Find the LATEST message each user has read, so their avatar is placed only there
-        // (not repeated on every earlier message they've also read).
+        // (not repeated on every earlier message they've also read). System messages draw no
+        // reader bar, so a read on one would hide the reader everywhere: they are skipped and the
+        // bar stays on the last normal message the user read.
         val latestReadMap = mutableMapOf<String, MessageReader>()
-        messages.forEach { message ->
+        messages.filter { it.msgType != MessageType.SYSTEM }.forEach { message ->
             message.readers.forEach { reader ->
                 val existing = latestReadMap[reader.readerId]
                 if (existing == null || reader.getReadDateAsLong() > existing.getReadDateAsLong()) {
