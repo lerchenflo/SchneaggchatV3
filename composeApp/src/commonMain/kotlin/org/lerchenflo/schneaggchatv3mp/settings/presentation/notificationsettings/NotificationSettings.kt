@@ -1,5 +1,7 @@
 package org.lerchenflo.schneaggchatv3mp.settings.presentation.notificationsettings
 
+import androidx.compose.material.icons.filled.Map
+import schneaggchatv3mp.composeapp.generated.resources.notification_areas_title
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.heightIn
@@ -78,7 +80,8 @@ import org.lerchenflo.schneaggchatv3mp.settings.presentation.uiElements.Settings
 fun NotificationSettings(
     modifier: Modifier = Modifier.fillMaxWidth(),
     viewModel: NotificationSettingsViewModel,
-    onBackClick: () -> Unit
+    onBackClick: () -> Unit,
+    onNotificationAreasClick: () -> Unit,
 ) {
     var showWakeSettingsDialog by rememberSaveable { mutableStateOf(false) }
 
@@ -162,6 +165,13 @@ fun NotificationSettings(
             PublicEventPushChoice(
                 selected = viewModel.publicEventPush,
                 onSelect = viewModel::updatePublicEventPush,
+            )
+
+            // Where new events (and radar alerts) come from
+            SettingsOption(
+                icon = Icons.Default.Map,
+                text = stringResource(Res.string.notification_areas_title),
+                onClick = onNotificationAreasClick,
             )
 
             HorizontalDivider(Modifier, DividerDefaults.Thickness, DividerDefaults.color)

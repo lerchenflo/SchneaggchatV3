@@ -121,6 +121,9 @@ sealed interface Route : NavKey {
     data object NotificationSettings: Route
 
     @Serializable
+    data object NotificationAreas: Route
+
+    @Serializable
     data object AppearanceSettings: Route
 
     @Serializable

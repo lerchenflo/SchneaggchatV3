@@ -1,5 +1,7 @@
 package org.lerchenflo.schneaggchatv3mp.settings.presentation.schneaggmapsettings
 
+import androidx.compose.material.icons.filled.Map
+import schneaggchatv3mp.composeapp.generated.resources.notification_areas_title
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -54,7 +56,8 @@ fun SchneaggmapSettings(
         .fillMaxWidth(),
     schneaggmapSettingsViewModel: SchneaggmapSettingsViewModel,
     sharedSettingsViewmodel: SharedSettingsViewmodel,
-    onBackClick: () -> Unit
+    onBackClick: () -> Unit,
+    onNotificationAreasClick: () -> Unit,
 ) {
     var locationSharingDialogShown by remember { mutableStateOf(false) }
 
@@ -138,6 +141,13 @@ fun SchneaggmapSettings(
                 switchchecked = schneaggmapSettingsViewModel.mapSightingPush,
                 onSwitchChange = { schneaggmapSettingsViewModel.updateMapSightingPush(it) },
                 icon = Icons.Default.NotificationsActive
+            )
+
+            // Where radar alerts (and new events) come from
+            SettingsOption(
+                icon = Icons.Default.Map,
+                text = stringResource(Res.string.notification_areas_title),
+                onClick = onNotificationAreasClick,
             )
 
             HorizontalDivider(Modifier, DividerDefaults.Thickness, DividerDefaults.color)

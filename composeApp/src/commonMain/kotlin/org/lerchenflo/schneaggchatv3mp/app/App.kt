@@ -1,5 +1,6 @@
 package org.lerchenflo.schneaggchatv3mp.app
 
+import org.lerchenflo.schneaggchatv3mp.settings.presentation.notificationareas.NotificationAreasRoot
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
@@ -804,8 +805,13 @@ fun App() {
                                 entry<Route.NotificationSettings> {
                                     NotificationSettings(
                                         viewModel = koinViewModel(),
-                                        onBackClick = { scope.launch { navigator.navigateBack() } }
+                                        onBackClick = { scope.launch { navigator.navigateBack() } },
+                                        onNotificationAreasClick = { scope.launch { navigator.navigate(Route.NotificationAreas) } },
                                     )
+                                }
+
+                                entry<Route.NotificationAreas> {
+                                    NotificationAreasRoot()
                                 }
 
                                 entry<Route.AppearanceSettings> {
@@ -829,7 +835,8 @@ fun App() {
                                     SchneaggmapSettings(
                                         schneaggmapSettingsViewModel = koinViewModel(),
                                         sharedSettingsViewmodel = koinViewModel(),
-                                        onBackClick = { scope.launch { navigator.navigateBack() } }
+                                        onBackClick = { scope.launch { navigator.navigateBack() } },
+                                        onNotificationAreasClick = { scope.launch { navigator.navigate(Route.NotificationAreas) } },
                                     )
                                 }
 

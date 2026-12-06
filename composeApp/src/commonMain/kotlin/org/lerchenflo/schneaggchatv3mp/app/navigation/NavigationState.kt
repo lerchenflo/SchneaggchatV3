@@ -298,6 +298,7 @@ val backStackConfiguration = SavedStateConfiguration {
             subclass(Route.PrivacyAndSecuritySettings::class, Route.PrivacyAndSecuritySettings.serializer())
             subclass(Route.LoggedInDevices::class, Route.LoggedInDevices.serializer())
             subclass(Route.NotificationSettings::class, Route.NotificationSettings.serializer())
+            subclass(Route.NotificationAreas::class, Route.NotificationAreas.serializer())
             subclass(Route.AppearanceSettings::class, Route.AppearanceSettings.serializer())
             subclass(Route.MiscSettings::class, Route.MiscSettings.serializer())
             subclass(Route.SchneaggmapSettings::class, Route.SchneaggmapSettings.serializer())
