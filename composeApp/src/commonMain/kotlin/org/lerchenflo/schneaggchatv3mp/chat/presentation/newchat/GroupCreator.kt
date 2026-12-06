@@ -28,7 +28,6 @@ import org.lerchenflo.schneaggchatv3mp.sharedUi.pickers.ImagePickPurpose
 import org.lerchenflo.schneaggchatv3mp.sharedUi.pickers.ImageSourcePickerDialog
 import org.lerchenflo.schneaggchatv3mp.sharedUi.pickers.RoundPicturePicker
 import org.lerchenflo.schneaggchatv3mp.sharedUi.popups.MemberSelector
-import org.lerchenflo.schneaggchatv3mp.utilities.format.validateName
 import schneaggchatv3mp.composeapp.generated.resources.Res
 import schneaggchatv3mp.composeapp.generated.resources.create_group
 import schneaggchatv3mp.composeapp.generated.resources.group_description
@@ -71,16 +70,11 @@ private fun GroupCreatorScreen(
         finishEnabled = state.creationPermitted,
         backEnabled = !state.isLoading, //disable back navigation when the group create request is in progress
         isLoading = state.isLoading,
-        canContinue = { pageIndex ->
-            when (pageIndex) {
-                0 -> state.selectedUsers.size >= 2
-                1 -> validateName(state.groupname.text) == null
-                2 -> state.profilepic != null
-                else -> true
-            }
+        canContinue = { page ->
+            GroupCreatorStep.entries.getOrNull(page)?.let { state.canContinue(it) } ?: false
         }
     ){
-        //User selection card - MemberSelector scrolls its own LazyColumn
+        // GroupCreatorStep.MEMBERS - MemberSelector scrolls its own LazyColumn
         CardItem(
             scrollable = false,
             title = stringResource(Res.string.group_step_members_title),
@@ -98,7 +92,7 @@ private fun GroupCreatorScreen(
             )
         }
 
-        //Group name, description and who may add people
+        // GroupCreatorStep.DETAILS - name, description and who may add people
         CardItem(
             title = stringResource(Res.string.group_step_name_title),
             description = stringResource(Res.string.group_step_name_description),
@@ -137,7 +131,7 @@ private fun GroupCreatorScreen(
             }
         }
 
-        //Group picture, last step creates the group
+        // GroupCreatorStep.PICTURE - last step creates the group
         CardItem(
             title = stringResource(Res.string.group_step_picture_title),
             description = stringResource(Res.string.group_step_picture_description),

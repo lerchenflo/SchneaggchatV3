@@ -36,6 +36,9 @@ import org.lerchenflo.schneaggchatv3mp.utilities.format.toStringResource
 import org.lerchenflo.schneaggchatv3mp.utilities.format.validateName
 import org.lerchenflo.schneaggchatv3mp.utilities.media.PictureManager
 
+/** The steps of group creation, in the order they are shown. */
+enum class GroupCreatorStep { MEMBERS, DETAILS, PICTURE }
+
 data class GroupCreatorState(
     val searchterm: String,
 
@@ -54,10 +57,13 @@ data class GroupCreatorState(
     val isLoading: Boolean = false
 
 ) {
-    fun valid() : Boolean {
-        return (selectedUsers.size >= 2 &&
-            validateName(groupname.text) == null &&
-                profilepic != null)
+    fun valid() : Boolean = GroupCreatorStep.entries.all { canContinue(it) }
+
+    /** Whether the user may go on from [step]; the button stays greyed out until then. */
+    fun canContinue(step: GroupCreatorStep): Boolean = when (step) {
+        GroupCreatorStep.MEMBERS -> selectedUsers.size >= 2
+        GroupCreatorStep.DETAILS -> validateName(groupname.text) == null
+        GroupCreatorStep.PICTURE -> profilepic != null
     }
 
     override fun equals(other: Any?): Boolean {
