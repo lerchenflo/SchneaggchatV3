@@ -17,7 +17,10 @@ data class User(
     // Per-friend advanced-location settings (what we share TOWARDS this friend)
     val shareSpeedHeading: Boolean = false,
     val snailTrail: Boolean = false,
+    // A friend: may they wake the own user. The own user: the master switch
     val wakeupEnabled: Boolean = false,
+    // The other direction: may the own user wake this friend
+    val canWakeThisFriend: Boolean = true,
     val profilePictureUrl: String = "",
     val friendshipStatus: FriendshipStatus?,
     val requesterId: String? = null,
@@ -68,6 +71,7 @@ data class User(
             shareSpeedHeading=$shareSpeedHeading,
             snailTrail=$snailTrail,
             wakeupEnabled=$wakeupEnabled,
+            canWakeThisFriend=$canWakeThisFriend,
             profilePictureUrl='$profilePictureUrl',
             friendshipStatus=$friendshipStatus,
             requesterId=$requesterId,

@@ -39,6 +39,8 @@ fun chatDetailsMenuItems(
     /** The group belongs to an event the user created. */
     isEventCreator: Boolean,
     canAddExtension: Boolean,
+    /** Direct chat only: the friend allows the own user to wake them. */
+    canWakeFriend: Boolean,
     onAction: (ChatDetailsAction) -> Unit,
 ): List<TitleMenuItem> = if (isGroupChat && isLeft) {
     listOf(
@@ -58,7 +60,7 @@ fun chatDetailsMenuItems(
         onAction = onAction
     )
 } else {
-    userMenuItems(canAddExtension = canAddExtension, onAction = onAction)
+    userMenuItems(canAddExtension = canAddExtension, canWakeFriend = canWakeFriend, onAction = onAction)
 }
 
 @Composable
@@ -123,14 +125,18 @@ private fun groupMenuItems(
 }
 
 @Composable
-private fun userMenuItems(canAddExtension: Boolean, onAction: (ChatDetailsAction) -> Unit): List<TitleMenuItem> = listOfNotNull(
+private fun userMenuItems(
+    canAddExtension: Boolean,
+    canWakeFriend: Boolean,
+    onAction: (ChatDetailsAction) -> Unit,
+): List<TitleMenuItem> = listOfNotNull(
     TitleMenuItem(
         text = stringResource(Res.string.change_nickname),
         icon = Icons.Default.Edit,
         onClick = { onAction(ChatDetailsAction.OnNicknameClick) }
     ),
     addExtensionMenuItem(onTypeClick = { onAction(ChatDetailsAction.OnAddExtensionClick(it)) }).takeIf { canAddExtension },
-    wakeMenuItem(onAction),
+    wakeMenuItem(onAction).takeIf { canWakeFriend },
     TitleMenuItem(
         text = stringResource(Res.string.remove_friend),
         icon = Icons.Default.PersonRemove,
@@ -139,7 +145,8 @@ private fun userMenuItems(canAddExtension: Boolean, onAction: (ChatDetailsAction
     ),
 )
 
-// Waking is Android only - the receiving alarm service has no iOS/Desktop counterpart. Everyone may wake
+// Waking is Android only - the receiving alarm service has no iOS/Desktop counterpart. Sending
+// works from every platform. Always shown in groups: the server picks the members that may be woken
 @Composable
 private fun wakeMenuItem(onAction: (ChatDetailsAction) -> Unit) = TitleMenuItem(
     text = stringResource(Res.string.wake_button),

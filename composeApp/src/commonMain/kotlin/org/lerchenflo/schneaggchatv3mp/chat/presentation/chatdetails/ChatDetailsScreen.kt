@@ -87,6 +87,7 @@ fun ChatDetailsScreen(
                 hasGroupTimer = state.groupExpiresAt != null,
                 isEventCreator = state.isEventCreator,
                 canAddExtension = state.canAddExtension,
+                canWakeFriend = state.canWakeFriend,
                 onAction = onAction
             ),
             // Tour steps of actions that live in the ⋮: nickname and wake (1:1), and the delete timer while

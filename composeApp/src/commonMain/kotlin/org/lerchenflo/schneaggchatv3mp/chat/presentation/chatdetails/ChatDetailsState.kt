@@ -119,6 +119,8 @@ data class ChatDetailsState(
     val canAddExtension: Boolean
         get() = if (isGroupChat) !isLeft else (chat as? ChatDetailsChat.UserDetails)?.user?.friendshipStatus == FriendshipStatus.ACCEPTED
 
+    val canWakeFriend: Boolean get() = userDetails?.user?.canWakeThisFriend == true
+
     val iAmAdmin: Boolean
         get() = !isLeft && groupDetails?.members.orEmpty().any { it.groupMember.userId == ownId && it.groupMember.admin }
 

@@ -76,6 +76,8 @@ sealed interface UserResponse {
 
         //Do i allow this friend to wake me (alarm ringtone on my devices)
         val allowWake: Boolean = false,
+        //The other direction: may i wake this friend. True when missing (older server), the server checks every wake anyway
+        val canWakeThisFriend: Boolean = true,
 
         //Epoch millis this friend was last seen online, null if unknown/never
         val lastSeen: Long? = null,
