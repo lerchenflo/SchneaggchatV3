@@ -7,8 +7,9 @@ import androidx.compose.material.icons.filled.DirectionsCar
 import androidx.compose.material.icons.filled.DownhillSkiing
 import androidx.compose.material.icons.filled.Event
 import androidx.compose.material.icons.filled.FitnessCenter
-import androidx.compose.material.icons.filled.Groups
 import androidx.compose.material.icons.filled.Luggage
+import androidx.compose.material.icons.filled.Memory
+import androidx.compose.material.icons.filled.Movie
 import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material.icons.filled.Pets
 import androidx.compose.material.icons.filled.Restaurant
@@ -40,14 +41,15 @@ object EventCategories {
         "motor" to Icons.Default.DirectionsCar,
         "music" to Icons.Default.MusicNote,
         "creative" to Icons.Default.Brush,
-        "games-tech" to Icons.Default.SportsEsports,
+        "games" to Icons.Default.SportsEsports,
+        "tech" to Icons.Default.Memory,
         "food" to Icons.Default.Restaurant,
         "culture" to Icons.Default.TheaterComedy,
+        "media" to Icons.Default.Movie,
         "community" to Icons.Default.VolunteerActivism,
         "animals" to Icons.Default.Pets,
         "other" to Icons.Default.Event,
         "party" to Icons.Default.Celebration,
-        "meetup" to Icons.Default.Groups,
         "trip" to Icons.Default.Luggage,
         "work" to Icons.Default.Work,
     )
