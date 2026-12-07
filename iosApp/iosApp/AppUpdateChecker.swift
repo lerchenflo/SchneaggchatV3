@@ -1,4 +1,5 @@
 import Foundation
+import SwiftUI
 import UIKit
 
 public class AppUpdateChecker {
@@ -37,30 +38,29 @@ public class AppUpdateChecker {
         }.resume()
     }
 
+    /// The user's choice is not stored, so the popup comes back on every app start.
     private static func showUpdateSuggestionPopUp(appStoreURL: String) {
         DispatchQueue.main.async {
-            let alert = UIAlertController(
-                title: "Update Required",
-                message: "A new version of the app is required to continue. Please update now.",
-                preferredStyle: .alert
-            )
-            
-            alert.addAction(UIAlertAction(title: "Close App", style: .destructive) { _ in
-                UIApplication.shared.perform(#selector(NSXPCConnection.suspend))
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
-                    exit(0)
-                }
-            })
-            
-            alert.addAction(UIAlertAction(title: "Update", style: .default) { _ in
-                openAppStore(appStoreURL: appStoreURL)
-            })
-            
-            if let scene = UIApplication.shared.connectedScenes
+            guard let scene = UIApplication.shared.connectedScenes
                 .first(where: { $0.activationState == .foregroundActive }) as? UIWindowScene,
-               let rootVC = scene.windows.first(where: { $0.isKeyWindow })?.rootViewController {
-                rootVC.present(alert, animated: true)
-            }
+                  let rootVC = scene.windows.first(where: { $0.isKeyWindow })?.rootViewController else { return }
+
+            let popup = UIHostingController(rootView: UpdateRequiredPopup(
+                onCloseApp: closeApp,
+                onUpdate: { rootVC.dismiss(animated: true) { openAppStore(appStoreURL: appStoreURL) } },
+                onSkip: { rootVC.dismiss(animated: true) }
+            ))
+            popup.view.backgroundColor = .clear
+            popup.modalPresentationStyle = .overFullScreen
+            popup.modalTransitionStyle = .crossDissolve
+            rootVC.present(popup, animated: true)
+        }
+    }
+
+    private static func closeApp() {
+        UIApplication.shared.perform(#selector(NSXPCConnection.suspend))
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
+            exit(0)
         }
     }
 
