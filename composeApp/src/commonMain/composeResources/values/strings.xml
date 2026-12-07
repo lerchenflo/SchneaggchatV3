@@ -2828,6 +2828,9 @@
     <string name="group_step_name_description">All members see the name and description. You can change both later.</string>
     <string name="group_step_picture_title">Add a group picture</string>
     <string name="group_step_picture_description">It makes the group easy to spot in your chat list.</string>
+    <string name="group_fork">Fork group</string>
+    <string name="group_fork_members_description">Everyone from the group is ticked. Untick the people you want to leave out, at least two have to stay.</string>
+    <string name="chat_details_forked_from">Forked from %1$s by %2$s</string>
     <!-- Email check screen -->
     <string name="email_verify_title">Check your email to finish signing up</string>
     <string name="email_verify_sent_to">We sent a link to</string>

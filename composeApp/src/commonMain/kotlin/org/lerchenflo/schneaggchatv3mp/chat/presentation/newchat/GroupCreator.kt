@@ -32,6 +32,8 @@ import org.lerchenflo.schneaggchatv3mp.sharedUi.popups.MemberSelector
 import schneaggchatv3mp.composeapp.generated.resources.Res
 import schneaggchatv3mp.composeapp.generated.resources.create_group
 import schneaggchatv3mp.composeapp.generated.resources.group_description
+import schneaggchatv3mp.composeapp.generated.resources.group_fork
+import schneaggchatv3mp.composeapp.generated.resources.group_fork_members_description
 import schneaggchatv3mp.composeapp.generated.resources.group_members_can_add_info
 import schneaggchatv3mp.composeapp.generated.resources.group_members_can_add_label
 import schneaggchatv3mp.composeapp.generated.resources.group_name
@@ -44,12 +46,13 @@ import schneaggchatv3mp.composeapp.generated.resources.group_step_picture_title
 
 @Composable
 fun GroupCreatorScreenRoot(
-    forkFromChatId: String? = null,
+    forkFromChatId: String?,
 ){
     val viewModel = koinViewModel<GroupCreatorViewModel> { parametersOf(forkFromChatId) }
     GroupCreatorScreen(
         onAction = viewModel::onAction,
         state = viewModel.state,
+        isFork = forkFromChatId != null,
     )
 }
 
@@ -57,7 +60,8 @@ fun GroupCreatorScreenRoot(
 @Composable
 private fun GroupCreatorScreen(
     onAction: (GroupCreatorAction) -> Unit,
-    state: GroupCreatorState
+    state: GroupCreatorState,
+    isFork: Boolean,
 ) {
 
     var showImagePickerDialog by remember { mutableStateOf(false) }
@@ -78,8 +82,10 @@ private fun GroupCreatorScreen(
         // GroupCreatorStep.MEMBERS - MemberSelector scrolls its own LazyColumn
         CardItem(
             scrollable = false,
-            title = stringResource(Res.string.group_step_members_title),
-            description = stringResource(Res.string.group_step_members_description),
+            title = stringResource(if (isFork) Res.string.group_fork else Res.string.group_step_members_title),
+            description = stringResource(
+                if (isFork) Res.string.group_fork_members_description else Res.string.group_step_members_description
+            ),
             icon = Icons.Default.Groups
         ) {
             MemberSelector(
