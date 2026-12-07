@@ -20,6 +20,14 @@ CMP Multiplatform Chat - App für Android, iOS und Desktop
 
 # Changelog
 
+### 3.1.1
+
+##### Highlights
+
+#### Features
+
+#### Bugfixes
+
 ### 3.1.0
 
 ##### Highlights

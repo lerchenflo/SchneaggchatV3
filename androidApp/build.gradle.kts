@@ -24,8 +24,8 @@ android {
         applicationId = "org.lerchenflo.schneaggchatv3mp"
         minSdk = 29
         targetSdk = 37
-        versionCode = 43
-        versionName = "3.1.0"
+        versionCode = 44
+        versionName = "3.1.1"
     }
     packaging {
         resources {
