@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.AltRoute
 import androidx.compose.material.icons.automirrored.filled.CallReceived
 import androidx.compose.material.icons.automirrored.outlined.CallMade
 import androidx.compose.material.icons.automirrored.outlined.Logout
@@ -36,6 +37,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import org.jetbrains.compose.resources.stringResource
@@ -58,6 +60,7 @@ import schneaggchatv3mp.composeapp.generated.resources.audio
 import schneaggchatv3mp.composeapp.generated.resources.birthday_today
 import schneaggchatv3mp.composeapp.generated.resources.chat_pinned
 import schneaggchatv3mp.composeapp.generated.resources.event_group_marker
+import schneaggchatv3mp.composeapp.generated.resources.group_fork_marker
 import schneaggchatv3mp.composeapp.generated.resources.image
 import schneaggchatv3mp.composeapp.generated.resources.leave_group
 import schneaggchatv3mp.composeapp.generated.resources.member_friend_request_sent
@@ -143,8 +146,18 @@ fun UserButton(
                     )
                 }
 
+                if (chat.isFork) {
+                    GroupMarker(
+                        icon = Icons.AutoMirrored.Filled.AltRoute,
+                        contentDescription = stringResource(Res.string.group_fork_marker),
+                        modifier = Modifier.align(Alignment.BottomStart)
+                    )
+                }
+
                 if (chat.hasEvent) {
-                    EventGroupMarker(
+                    GroupMarker(
+                        icon = Icons.Default.Event,
+                        contentDescription = stringResource(Res.string.event_group_marker),
                         modifier = Modifier
                             .align(Alignment.BottomEnd)
                             .padding(end = 8.dp)
@@ -388,12 +401,16 @@ fun UserButton(
     }
 }
 
-/** Calendar mark at the bottom end of a group picture: the group belongs to an event. */
+/** Small round mark on a group picture: the group belongs to an event, or is a fork. */
 @Composable
-private fun EventGroupMarker(modifier: Modifier = Modifier) {
+private fun GroupMarker(
+    icon: ImageVector,
+    contentDescription: String,
+    modifier: Modifier = Modifier,
+) {
     Icon(
-        imageVector = Icons.Default.Event,
-        contentDescription = stringResource(Res.string.event_group_marker),
+        imageVector = icon,
+        contentDescription = contentDescription,
         tint = MaterialTheme.colorScheme.onPrimaryContainer,
         modifier = modifier
             .size(20.dp)

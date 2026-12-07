@@ -2827,6 +2827,7 @@
     <string name="group_step_picture_description">So findet man die Gruppe in der Chatliste schneller.</string>
     <string name="group_fork">Gruppe forken</string>
     <string name="group_fork_members_description">Alle aus der Gruppe sind ausgewählt. Entferne die Leute, die nicht dabei sein sollen, mindestens zwei müssen bleiben.</string>
+    <string name="group_fork_marker">Geforkte Gruppe</string>
     <string name="chat_details_forked_from">Fork von %1$s, erstellt von %2$s</string>
     <string name="email_verify_title">Prüfe deine Emails, um die Registrierung abzuschließen</string>
     <string name="email_verify_sent_to">Wir haben einen Link geschickt an</string>
