@@ -137,6 +137,14 @@ fun ChatDetailsScreen(
             )
             HorizontalDivider()
 
+            state.groupDetails?.forkOrigin?.let { origin ->
+                ForkedFromRow(
+                    origin = origin,
+                    onOpenParent = { onAction(ChatDetailsAction.OnOpenChat(chatId = origin.parentChatId)) }
+                )
+                HorizontalDivider()
+            }
+
             // Where the friend is, or the group's members and event (only while someone shares a location)
             state.mapPreview?.let { preview ->
                 ChatMapPreview(

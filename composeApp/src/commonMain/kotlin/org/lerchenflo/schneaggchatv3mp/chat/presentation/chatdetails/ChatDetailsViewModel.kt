@@ -40,6 +40,7 @@ import org.lerchenflo.schneaggchatv3mp.app.navigation.Navigator
 import org.lerchenflo.schneaggchatv3mp.app.navigation.Route
 import org.lerchenflo.schneaggchatv3mp.chat.domain.ChatListItem
 import org.lerchenflo.schneaggchatv3mp.chat.domain.Chat
+import org.lerchenflo.schneaggchatv3mp.chat.domain.ChatForkInfo
 import org.lerchenflo.schneaggchatv3mp.chat.domain.ChatMember
 import org.lerchenflo.schneaggchatv3mp.chat.domain.ChatMemberAction
 import org.lerchenflo.schneaggchatv3mp.chat.domain.ChatRepository
@@ -146,6 +147,7 @@ class ChatDetailsViewModel(
             ChatDetailsAction.OnGroupSettingsClick -> openDialog(ChatDetailsDialog.GroupSettings)
             ChatDetailsAction.OnNicknameClick -> openDialog(ChatDetailsDialog.Nickname)
             is ChatDetailsAction.OnAddExtensionClick -> openDialog(ChatDetailsDialog.AddExtension(action.type))
+            ChatDetailsAction.OnForkGroupClick -> navigate { navigator.navigate(Route.GroupCreator(forkFromChatId = chatId)) }
             ChatDetailsAction.OnSetGroupTimerClick -> openDialog(ChatDetailsDialog.ExpiryPicker)
             ChatDetailsAction.OnRemoveGroupTimerClick -> openDialog(ChatDetailsDialog.RemoveExpiry)
             ChatDetailsAction.OnWakeClick -> openDialog(ChatDetailsDialog.WakeReason)
@@ -239,8 +241,14 @@ class ChatDetailsViewModel(
     private fun chatFlow(type: ChatType, partnerId: String?): Flow<ChatDetailsChat> = when {
         type == ChatType.GROUP -> chatRepository.getChatByIdFlow(chatId).flatMapLatest { group ->
             if (group == null) return@flatMapLatest flowOf(ChatDetailsChat.Loading)
-            userIdentityRepository.observeUsers(group.members.map { it.userId }).map { identities ->
-                ChatDetailsChat.GroupDetails(group = group, members = membersWithUsers(group.members, identities))
+            // The forker may have left the group, so they are looked up next to the members
+            val shownUserIds = group.members.map { it.userId } + listOfNotNull(group.forkInfo?.forkedBy)
+            userIdentityRepository.observeUsers(shownUserIds).map { identities ->
+                ChatDetailsChat.GroupDetails(
+                    group = group,
+                    members = membersWithUsers(group.members, identities),
+                    forkOrigin = group.forkInfo?.let { forkOrigin(it, identities) },
+                )
             }
         }
         partnerId == null -> flowOf(ChatDetailsChat.Loading)
@@ -265,6 +273,13 @@ class ChatDetailsViewModel(
             .onEach { tags -> _state.update { it.copy(tags = tags) } }
             .launchIn(viewModelScope)
     }
+
+    private suspend fun forkOrigin(forkInfo: ChatForkInfo, identities: Map<String, UserIdentity>) = ForkOrigin(
+        parentChatId = forkInfo.parentChatId,
+        parentName = forkInfo.parentName,
+        forkedBy = identities[forkInfo.forkedBy]?.name ?: UserIdentityName.Unknown,
+        parentOnDevice = chatRepository.getChatById(forkInfo.parentChatId) != null,
+    )
 
     private suspend fun membersWithUsers(members: List<ChatMember>, identities: Map<String, UserIdentity>): List<GroupMemberWithUser> =
         members.map { member ->

@@ -1,6 +1,7 @@
 package org.lerchenflo.schneaggchatv3mp.chat.presentation.chatdetails
 
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.CallSplit
 import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.material.icons.filled.Alarm
 import androidx.compose.material.icons.filled.Delete
@@ -22,6 +23,7 @@ import schneaggchatv3mp.composeapp.generated.resources.delete_event
 import schneaggchatv3mp.composeapp.generated.resources.delete_group
 import schneaggchatv3mp.composeapp.generated.resources.delete_group_timer
 import schneaggchatv3mp.composeapp.generated.resources.delete_left_chat
+import schneaggchatv3mp.composeapp.generated.resources.group_fork
 import schneaggchatv3mp.composeapp.generated.resources.group_settings_title
 import schneaggchatv3mp.composeapp.generated.resources.leave_group
 import schneaggchatv3mp.composeapp.generated.resources.remove_friend
@@ -78,6 +80,12 @@ private fun groupMenuItems(
         onClick = { onAction(ChatDetailsAction.OnGroupSettingsClick) }
     )
     val addExtension = addExtensionMenuItem(onTypeClick = { onAction(ChatDetailsAction.OnAddExtensionClick(it)) })
+    // A new group with picked members of this one, open to every member
+    val fork = TitleMenuItem(
+        text = stringResource(Res.string.group_fork),
+        icon = Icons.AutoMirrored.Filled.CallSplit,
+        onClick = { onAction(ChatDetailsAction.OnForkGroupClick) }
+    )
     // Only admins can set, move or clear the delete timer - the server enforces the same rule on
     // /chats/settings, so a non-admin must not get an item that can only fail
     val setTimer = TitleMenuItem(
@@ -115,6 +123,7 @@ private fun groupMenuItems(
     return buildList {
         add(groupSettings)
         if (canAddExtension) add(addExtension)
+        add(fork)
         if (iAmAdmin) add(setTimer)
         if (iAmAdmin && hasGroupTimer) add(removeTimer)
         add(wake)
