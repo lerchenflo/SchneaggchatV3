@@ -8,6 +8,7 @@ import org.lerchenflo.schneaggchatv3mp.tags.domain.TagLevel
 import org.lerchenflo.schneaggchatv3mp.tags.domain.TagPickerContent
 import org.lerchenflo.schneaggchatv3mp.tags.domain.OwnTags
 import org.lerchenflo.schneaggchatv3mp.tags.domain.ProfileTagSection
+import org.lerchenflo.schneaggchatv3mp.tags.domain.UserTag
 import org.lerchenflo.schneaggchatv3mp.settings.domain.ProfilePicVisibility
 
 data class AboutMeState(
@@ -48,16 +49,25 @@ sealed interface AboutMeDialog {
 
     /**
      * Level (required when [needsLevel]: the group has levels), note and star (only when
-     * [canStar]: normal groups) for a picked [tag].
+     * [hasStar]: normal groups) of a [tag] picked in the picker: a new one to add, or with
+     * [stored] one that is already on the profile, to change or remove.
      */
-    data class AddTag(
+    data class TagDetails(
         val tag: Tag,
-        val needsLevel: Boolean = true,
-        val canStar: Boolean = true,
-        val level: TagLevel? = null,
-        val note: String = "",
-        val favourite: Boolean = false,
-    ) : AboutMeDialog
+        val stored: UserTag?,
+        val needsLevel: Boolean,
+        val hasStar: Boolean,
+        val level: TagLevel? = stored?.level,
+        val note: String = stored?.note.orEmpty(),
+        val favourite: Boolean = stored?.favourite ?: false,
+    ) : AboutMeDialog {
+        /** A merged note over the limit may stay, but not be changed to another one over it. */
+        val isNoteAllowed: Boolean get() = OwnTags.isNoteAllowed(old = stored?.note, new = note)
+        val canConfirm: Boolean get() = isNoteAllowed && (!needsLevel || level != null)
+
+        /** The star can be switched: off always, on when one is free ([canStarMore]) or it is the tag's own. */
+        fun canToggleStar(canStarMore: Boolean): Boolean = favourite || canStarMore || stored?.favourite == true
+    }
 
     data class EditLevel(val tagId: String, val level: TagLevel) : AboutMeDialog
 
@@ -138,14 +148,16 @@ sealed interface AboutMeAction {
     data object OnPickerDismiss : AboutMeAction
     data class OnQueryChange(val query: String) : AboutMeAction
     data class OnGroupSelect(val groupId: String?) : AboutMeAction
-    /** A tag in the picker: a new one gets the add dialog, an own one its level. */
+    /** A tag in the picker: its details open, to add it or to change or remove the own one. */
     data class OnPickerTagClick(val tag: Tag) : AboutMeAction
 
-    // Adding
-    data class OnAddLevelSelect(val level: TagLevel) : AboutMeAction
-    data class OnAddNoteChange(val note: String) : AboutMeAction
-    data object OnAddFavouriteToggle : AboutMeAction
-    data object OnAddConfirm : AboutMeAction
+    // Details of a tag tapped in the picker
+    data class OnDetailsLevelSelect(val level: TagLevel) : AboutMeAction
+    data class OnDetailsNoteChange(val note: String) : AboutMeAction
+    data object OnDetailsFavouriteToggle : AboutMeAction
+    /** Adds the new tag, or saves the changes to the own one. */
+    data object OnDetailsConfirm : AboutMeAction
+    data object OnDetailsRemoveClick : AboutMeAction
 
     // "Add X"
     /** [parentId]: the group or branch the new tag goes below; null from a search, then the user picks it. */

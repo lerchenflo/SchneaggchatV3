@@ -14,13 +14,19 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
@@ -45,7 +51,6 @@ import org.lerchenflo.schneaggchatv3mp.utilities.ui.UiText
 import schneaggchatv3mp.composeapp.generated.resources.Res
 import schneaggchatv3mp.composeapp.generated.resources.add
 import schneaggchatv3mp.composeapp.generated.resources.cancel
-import schneaggchatv3mp.composeapp.generated.resources.about_me_add
 import schneaggchatv3mp.composeapp.generated.resources.about_me_add_hint
 import schneaggchatv3mp.composeapp.generated.resources.about_me_add_hint_level
 import schneaggchatv3mp.composeapp.generated.resources.about_me_create_daily_limit
@@ -54,6 +59,7 @@ import schneaggchatv3mp.composeapp.generated.resources.about_me_create_german_mi
 import schneaggchatv3mp.composeapp.generated.resources.about_me_create_hint
 import schneaggchatv3mp.composeapp.generated.resources.about_me_create_parent_hint
 import schneaggchatv3mp.composeapp.generated.resources.about_me_create_title
+import schneaggchatv3mp.composeapp.generated.resources.about_me_edit_hint
 import schneaggchatv3mp.composeapp.generated.resources.about_me_favourite
 import schneaggchatv3mp.composeapp.generated.resources.about_me_level_title
 import schneaggchatv3mp.composeapp.generated.resources.about_me_name_english
@@ -63,6 +69,7 @@ import schneaggchatv3mp.composeapp.generated.resources.about_me_name_vori
 import schneaggchatv3mp.composeapp.generated.resources.about_me_note_hint
 import schneaggchatv3mp.composeapp.generated.resources.about_me_note_title
 import schneaggchatv3mp.composeapp.generated.resources.about_me_note_too_long
+import schneaggchatv3mp.composeapp.generated.resources.about_me_remove
 import schneaggchatv3mp.composeapp.generated.resources.save
 
 /** The one dialog of [AboutMeScreen] that [AboutMeState.dialog] names. */
@@ -74,7 +81,7 @@ internal fun AboutMeDialogs(
     val dismiss = { onAction(AboutMeAction.OnDialogDismiss) }
     when (val dialog = state.dialog) {
         null -> Unit
-        is AboutMeDialog.AddTag -> AddTagDialog(dialog = dialog, canStarMore = state.canStarMore, onAction = onAction, onDismiss = dismiss)
+        is AboutMeDialog.TagDetails -> TagDetailsDialog(dialog = dialog, canStarMore = state.canStarMore, onAction = onAction, onDismiss = dismiss)
         is AboutMeDialog.EditLevel -> LevelDialog(
             selected = dialog.level,
             onSelect = { onAction(AboutMeAction.OnLevelSelect(it)) },
@@ -109,62 +116,72 @@ internal fun AboutMeDialogs(
     }
 }
 
-/** Level (required where the group has levels), optional note and star (normal groups) for the picked tag. */
+/**
+ * Level (required where the group has levels), optional note and star (normal groups) of a tag
+ * tapped in the picker; one that is already on the profile can be removed here too.
+ */
 @Composable
-private fun AddTagDialog(
-    dialog: AboutMeDialog.AddTag,
+private fun TagDetailsDialog(
+    dialog: AboutMeDialog.TagDetails,
     canStarMore: Boolean,
     onAction: (AboutMeAction) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(text = dialog.tag.names.nameFor(currentAppLanguage())) },
-        text = {
-            Column(
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-                modifier = Modifier.verticalScroll(rememberScrollState())
-            ) {
-                HintText(
-                    text = stringResource(if (dialog.needsLevel) Res.string.about_me_add_hint_level else Res.string.about_me_add_hint)
-                )
-                if (dialog.needsLevel) {
-                    Text(text = stringResource(Res.string.about_me_level_title), style = MaterialTheme.typography.labelLarge)
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        TagLevel.entries.forEach { level ->
-                            FilterChip(
-                                selected = dialog.level == level,
-                                onClick = { onAction(AboutMeAction.OnAddLevelSelect(level)) },
-                                label = { Text(text = level.label()) },
-                            )
-                        }
-                    }
-                }
-                OutlinedTextField(
-                    value = dialog.note,
-                    onValueChange = { onAction(AboutMeAction.OnAddNoteChange(it)) },
-                    label = { Text(text = stringResource(Res.string.about_me_note_title)) },
-                    placeholder = { Text(text = stringResource(Res.string.about_me_note_hint)) },
-                    supportingText = { Text(text = "${dialog.note.length} / ${TagLimits.NOTE_MAX_LENGTH}") },
-                    modifier = Modifier.fillMaxWidth()
-                )
-                if (dialog.canStar) Row(verticalAlignment = Alignment.CenterVertically) {
-                    StarButton(
-                        favourite = dialog.favourite,
-                        enabled = dialog.favourite || canStarMore,
-                        onClick = { onAction(AboutMeAction.OnAddFavouriteToggle) }
+    val isOnProfile = dialog.stored != null
+    val hint = when {
+        isOnProfile -> Res.string.about_me_edit_hint
+        dialog.needsLevel -> Res.string.about_me_add_hint_level
+        else -> Res.string.about_me_add_hint
+    }
+    FormDialog(
+        title = dialog.tag.names.nameFor(currentAppLanguage()),
+        confirmText = stringResource(if (isOnProfile) Res.string.save else Res.string.add),
+        onConfirm = { onAction(AboutMeAction.OnDetailsConfirm) },
+        onDismiss = onDismiss,
+        confirmEnabled = dialog.canConfirm,
+        problem = if (dialog.isNoteAllowed) null else stringResource(Res.string.about_me_note_too_long, TagLimits.NOTE_MAX_LENGTH),
+    ) {
+        HintText(text = stringResource(hint))
+        if (dialog.needsLevel) {
+            Text(text = stringResource(Res.string.about_me_level_title), style = MaterialTheme.typography.labelLarge)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                TagLevel.entries.forEach { level ->
+                    FilterChip(
+                        selected = dialog.level == level,
+                        onClick = { onAction(AboutMeAction.OnDetailsLevelSelect(level)) },
+                        label = { Text(text = level.label()) },
                     )
-                    Text(text = stringResource(Res.string.about_me_favourite))
                 }
             }
-        },
-        confirmButton = {
-            Button(onClick = { onAction(AboutMeAction.OnAddConfirm) }, enabled = !dialog.needsLevel || dialog.level != null) {
-                Text(text = stringResource(Res.string.add))
-            }
-        },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(text = stringResource(Res.string.cancel)) } },
-    )
+        }
+        OutlinedTextField(
+            value = dialog.note,
+            onValueChange = { onAction(AboutMeAction.OnDetailsNoteChange(it)) },
+            label = { Text(text = stringResource(Res.string.about_me_note_title)) },
+            placeholder = { Text(text = stringResource(Res.string.about_me_note_hint)) },
+            supportingText = { Text(text = "${dialog.note.length} / ${TagLimits.NOTE_MAX_LENGTH}") },
+            isError = !dialog.isNoteAllowed,
+            modifier = Modifier.fillMaxWidth()
+        )
+        if (dialog.hasStar) Row(verticalAlignment = Alignment.CenterVertically) {
+            StarButton(
+                favourite = dialog.favourite,
+                enabled = dialog.canToggleStar(canStarMore),
+                onClick = { onAction(AboutMeAction.OnDetailsFavouriteToggle) }
+            )
+            Text(text = stringResource(Res.string.about_me_favourite))
+        }
+        if (isOnProfile) RemoveTagButton(onClick = { onAction(AboutMeAction.OnDetailsRemoveClick) })
+    }
+}
+
+@Composable
+private fun RemoveTagButton(onClick: () -> Unit) {
+    TextButton(onClick = onClick, colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)) {
+        Icon(imageVector = Icons.Default.Delete, contentDescription = null, modifier = Modifier.size(ButtonDefaults.IconSize))
+        Spacer(modifier = Modifier.width(ButtonDefaults.IconSpacing))
+        Text(text = stringResource(Res.string.about_me_remove))
+    }
 }
 
 @Composable

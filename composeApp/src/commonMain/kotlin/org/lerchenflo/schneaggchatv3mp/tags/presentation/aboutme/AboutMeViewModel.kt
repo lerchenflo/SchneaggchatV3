@@ -164,14 +164,16 @@ class AboutMeViewModel(
             is AboutMeAction.OnQueryChange -> updatePicker { it.copy(query = action.query) }
             is AboutMeAction.OnGroupSelect -> updatePicker { it.copy(selectedGroupId = action.groupId) }
             is AboutMeAction.OnPickerTagClick -> onPickerTagClick(action.tag)
-            is AboutMeAction.OnAddLevelSelect -> updateDialog<AboutMeDialog.AddTag> { it.copy(level = action.level) }
-            is AboutMeAction.OnAddNoteChange -> updateDialog<AboutMeDialog.AddTag> {
-                it.copy(note = action.note.take(TagLimits.NOTE_MAX_LENGTH))
+            is AboutMeAction.OnDetailsLevelSelect -> updateDialog<AboutMeDialog.TagDetails> { it.copy(level = action.level) }
+            is AboutMeAction.OnDetailsNoteChange -> updateDialog<AboutMeDialog.TagDetails> { it.withNote(action.note) }
+            AboutMeAction.OnDetailsFavouriteToggle -> updateDialog<AboutMeDialog.TagDetails> {
+                if (it.canToggleStar(state.value.canStarMore)) it.copy(favourite = !it.favourite) else it
             }
-            AboutMeAction.OnAddFavouriteToggle -> updateDialog<AboutMeDialog.AddTag> {
-                it.copy(favourite = !it.favourite && state.value.canStarMore)
+            AboutMeAction.OnDetailsConfirm -> confirmDetails()
+            AboutMeAction.OnDetailsRemoveClick -> (state.value.dialog as? AboutMeDialog.TagDetails)?.let { details ->
+                closeDialog()
+                removeWithUndo(details.tag.id)
             }
-            AboutMeAction.OnAddConfirm -> addPickedTag()
 
             is AboutMeAction.OnCreateClick -> openCreateForm(action.parentId)
             is AboutMeAction.OnCreateParentSelect -> openCreateForm(action.parentId)
@@ -256,8 +258,7 @@ class AboutMeViewModel(
 
     /**
      * A tag of a one-choice group replaces the group's tag; a looking-for entry is added at once
-     * and its linked tags open; otherwise a new tag opens the add dialog over the picker and an
-     * own one its level (if it has one).
+     * and its linked tags open; otherwise the tag's details open over the picker.
      */
     private fun onPickerTagClick(tag: Tag) {
         val group = catalog.associateBy { it.id }.categoryOf(tag)
@@ -273,35 +274,26 @@ class AboutMeViewModel(
             openLinkPicker(tag.id)
             return
         }
-        val own = ownTag(tag.id)
-        val dialog = when {
-            own != null -> own.level?.let { AboutMeDialog.EditLevel(tagId = own.tagId, level = it) } ?: return
-            state.value.canAddMore -> addDialogFor(tag)
-            else -> return
-        }
-        _state.update { it.copy(dialog = dialog) }
+        if (ownTag(tag.id) == null && !state.value.canAddMore) return
+        _state.update { it.copy(dialog = detailsOf(tag)) }
     }
 
-    /** The add dialog, with the level step only when [tag]'s group has levels, the star only in normal groups. */
-    private fun addDialogFor(tag: Tag): AboutMeDialog.AddTag {
+    /** The details dialog, with the level only when [tag]'s group has levels, the star only in normal groups. */
+    private fun detailsOf(tag: Tag): AboutMeDialog.TagDetails {
         val group = catalog.associateBy { it.id }.categoryOf(tag)?.group
-        return AboutMeDialog.AddTag(tag = tag, needsLevel = group?.levels ?: true, canStar = (group?.kind ?: TagGroupKind.NORMAL) == TagGroupKind.NORMAL)
+        return AboutMeDialog.TagDetails(
+            tag = tag,
+            stored = ownTag(tag.id),
+            needsLevel = group?.levels ?: true,
+            hasStar = (group?.kind ?: TagGroupKind.NORMAL) == TagGroupKind.NORMAL,
+        )
     }
 
-    private fun addPickedTag() {
-        val dialog = state.value.dialog as? AboutMeDialog.AddTag ?: return
-        if (dialog.needsLevel && dialog.level == null) return // Required where the group has levels
+    private fun confirmDetails() {
+        val details = state.value.dialog as? AboutMeDialog.TagDetails ?: return
+        if (!details.canConfirm) return
         closeDialog()
-        change {
-            it.add(
-                UserTag(
-                    tagId = dialog.tag.id,
-                    level = dialog.level.takeIf { dialog.needsLevel },
-                    note = dialog.note.trim().ifEmpty { null },
-                    favourite = dialog.favourite && dialog.canStar,
-                )
-            )
-        }
+        change { if (details.stored == null) it.add(details.toNewTag()) else it.withDetails(details) }
     }
 
     // ---- looking for -------------------------------------------------------------------------
@@ -385,7 +377,7 @@ class AboutMeViewModel(
             tagRepository.createTag(form.parent.id, names)
                 .onSuccess { tag ->
                     // A name that already existed answers that tag; one the user has needs no second add
-                    val next = if (tag.id in state.value.ownTags.ids) null else addDialogFor(tag)
+                    val next = if (tag.id in state.value.ownTags.ids) null else detailsOf(tag)
                     _state.update { it.copy(dialog = next) }
                 }
                 .onError { error ->
@@ -508,6 +500,27 @@ class AboutMeViewModel(
             state.copy(dialog = transform(dialog))
         }
     }
+}
+
+private fun AboutMeDialog.TagDetails.toNewTag() = UserTag(
+    tagId = tag.id,
+    level = level.takeIf { needsLevel },
+    note = note.trim().ifEmpty { null },
+    favourite = favourite && hasStar,
+)
+
+/** The own tag with the level, note and star of its [details]; everything else of it stays. */
+private fun OwnTags.withDetails(details: AboutMeDialog.TagDetails): OwnTags {
+    val tagId = details.tag.id
+    val withLevel = details.level?.let { withLevel(tagId, it) } ?: this
+    val withNote = withLevel.withNote(tagId, details.note)
+    return if (details.favourite == details.stored?.favourite) withNote else withNote.toggleFavourite(tagId)
+}
+
+/** Cut at the limit, except for a stored note that is already over it (the dialog then asks to shorten it). */
+private fun AboutMeDialog.TagDetails.withNote(note: String): AboutMeDialog.TagDetails {
+    val isStoredOverLimit = stored?.note.orEmpty().length > TagLimits.NOTE_MAX_LENGTH
+    return copy(note = if (isStoredOverLimit) note else note.take(TagLimits.NOTE_MAX_LENGTH))
 }
 
 private fun AboutMeDialog.CreateTag.withName(field: CreateNameField, value: String): AboutMeDialog.CreateTag =
