@@ -31,6 +31,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import org.jetbrains.compose.resources.stringResource
+import org.lerchenflo.schneaggchatv3mp.app.domain.DataError
+import org.lerchenflo.schneaggchatv3mp.app.toUiText
 import org.lerchenflo.schneaggchatv3mp.tags.domain.TagLevel
 import org.lerchenflo.schneaggchatv3mp.tags.domain.TagLimits
 import org.lerchenflo.schneaggchatv3mp.tags.domain.OwnTags
@@ -43,6 +45,10 @@ import schneaggchatv3mp.composeapp.generated.resources.add
 import schneaggchatv3mp.composeapp.generated.resources.cancel
 import schneaggchatv3mp.composeapp.generated.resources.about_me_add
 import schneaggchatv3mp.composeapp.generated.resources.about_me_category
+import schneaggchatv3mp.composeapp.generated.resources.about_me_create_category_missing
+import schneaggchatv3mp.composeapp.generated.resources.about_me_create_daily_limit
+import schneaggchatv3mp.composeapp.generated.resources.about_me_create_english_missing
+import schneaggchatv3mp.composeapp.generated.resources.about_me_create_german_missing
 import schneaggchatv3mp.composeapp.generated.resources.about_me_create_title
 import schneaggchatv3mp.composeapp.generated.resources.about_me_favourite
 import schneaggchatv3mp.composeapp.generated.resources.about_me_level_title
@@ -187,41 +193,28 @@ private fun CreateTagDialog(
     onAction: (AboutMeAction) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    val language = currentAppLanguage()
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(text = stringResource(Res.string.about_me_create_title)) },
         text = {
-            Column(
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-                modifier = Modifier.verticalScroll(rememberScrollState())
-            ) {
-                Text(text = stringResource(Res.string.about_me_category), style = MaterialTheme.typography.labelLarge)
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    dialog.categories.forEach { category ->
-                        FilterChip(
-                            selected = dialog.categoryId == category.id,
-                            onClick = { onAction(AboutMeAction.OnCreateCategorySelect(category.id)) },
-                            label = { Text(text = category.names.nameFor(language)) },
-                        )
-                    }
-                }
-                NameField(stringResource(Res.string.about_me_name_english), dialog.nameEnglish) {
-                    onAction(AboutMeAction.OnCreateNameChange(CreateNameField.ENGLISH, it))
-                }
-                NameField(stringResource(Res.string.about_me_name_german), dialog.nameGerman) {
-                    onAction(AboutMeAction.OnCreateNameChange(CreateNameField.GERMAN, it))
-                }
-                NameField(stringResource(Res.string.about_me_name_italian), dialog.nameItalian) {
-                    onAction(AboutMeAction.OnCreateNameChange(CreateNameField.ITALIAN, it))
-                }
-                NameField(stringResource(Res.string.about_me_name_vori), dialog.nameVori, enabled = dialog.nameGerman.isNotBlank() || dialog.nameVori.isNotBlank()) {
-                    onAction(AboutMeAction.OnCreateNameChange(CreateNameField.VORI, it))
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                CreateTagForm(
+                    dialog = dialog,
+                    onAction = onAction,
+                    modifier = Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())
+                )
+                // Below the scrolling form, so it is visible next to the buttons at any scroll position
+                dialog.problemText()?.let { problem ->
+                    Text(
+                        text = problem.asString(),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.error,
+                    )
                 }
             }
         },
         confirmButton = {
-            Button(onClick = { onAction(AboutMeAction.OnCreateConfirm) }, enabled = dialog.canSave) {
+            Button(onClick = { onAction(AboutMeAction.OnCreateConfirm) }, enabled = !dialog.isSaving) {
                 Text(text = stringResource(Res.string.save))
             }
         },
@@ -230,13 +223,72 @@ private fun CreateTagDialog(
 }
 
 @Composable
-private fun NameField(label: String, value: String, enabled: Boolean = true, onValueChange: (String) -> Unit) {
+private fun CreateTagForm(
+    dialog: AboutMeDialog.CreateTag,
+    onAction: (AboutMeAction) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val language = currentAppLanguage()
+    val markedMissing = dialog.missing.takeIf { dialog.showMissing }
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = modifier) {
+        Text(text = stringResource(Res.string.about_me_category), style = MaterialTheme.typography.labelLarge)
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            dialog.categories.forEach { category ->
+                FilterChip(
+                    selected = dialog.categoryId == category.id,
+                    onClick = { onAction(AboutMeAction.OnCreateCategorySelect(category.id)) },
+                    label = { Text(text = category.names.nameFor(language)) },
+                )
+            }
+        }
+        NameField(stringResource(Res.string.about_me_name_english), dialog.nameEnglish, isError = markedMissing == CreateTagMissing.ENGLISH_NAME) {
+            onAction(AboutMeAction.OnCreateNameChange(CreateNameField.ENGLISH, it))
+        }
+        NameField(stringResource(Res.string.about_me_name_german), dialog.nameGerman, isError = markedMissing == CreateTagMissing.GERMAN_NAME) {
+            onAction(AboutMeAction.OnCreateNameChange(CreateNameField.GERMAN, it))
+        }
+        NameField(stringResource(Res.string.about_me_name_italian), dialog.nameItalian) {
+            onAction(AboutMeAction.OnCreateNameChange(CreateNameField.ITALIAN, it))
+        }
+        NameField(stringResource(Res.string.about_me_name_vori), dialog.nameVori, enabled = dialog.nameGerman.isNotBlank() || dialog.nameVori.isNotBlank()) {
+            onAction(AboutMeAction.OnCreateNameChange(CreateNameField.VORI, it))
+        }
+    }
+}
+
+/** What stops the save: the first missing entry once Save was tapped, else why the last save failed. */
+private fun AboutMeDialog.CreateTag.problemText(): UiText? {
+    val missingText = when (missing.takeIf { showMissing }) {
+        CreateTagMissing.CATEGORY -> Res.string.about_me_create_category_missing
+        CreateTagMissing.ENGLISH_NAME -> Res.string.about_me_create_english_missing
+        CreateTagMissing.GERMAN_NAME -> Res.string.about_me_create_german_missing
+        null -> null
+    }
+    return when {
+        missingText != null -> UiText.StringResourceText(missingText)
+        error.isDailyTagLimit() -> UiText.StringResourceText(Res.string.about_me_create_daily_limit)
+        else -> error?.toUiText()
+    }
+}
+
+/** The server's limit of new tags per day; its general rate limit also answers 429, but with a wait time. */
+private fun DataError?.isDailyTagLimit(): Boolean = this is DataError.TooManyRequests && retryAfter == null
+
+@Composable
+private fun NameField(
+    label: String,
+    value: String,
+    enabled: Boolean = true,
+    isError: Boolean = false,
+    onValueChange: (String) -> Unit,
+) {
     OutlinedTextField(
         value = value,
         onValueChange = onValueChange,
         label = { Text(text = label) },
         singleLine = true,
         enabled = enabled,
+        isError = isError,
         modifier = Modifier.fillMaxWidth()
     )
 }

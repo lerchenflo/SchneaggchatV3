@@ -27,6 +27,7 @@ import org.lerchenflo.schneaggchatv3mp.app.domain.ErrorChannel
 import org.lerchenflo.schneaggchatv3mp.app.domain.onError
 import org.lerchenflo.schneaggchatv3mp.app.domain.onSuccess
 import org.lerchenflo.schneaggchatv3mp.app.domain.reportErrorTo
+import org.lerchenflo.schneaggchatv3mp.app.domain.sendError
 import org.lerchenflo.schneaggchatv3mp.app.navigation.Navigator
 import org.lerchenflo.schneaggchatv3mp.chat.domain.UserRepository
 import org.lerchenflo.schneaggchatv3mp.tags.domain.Tag
@@ -173,9 +174,9 @@ class AboutMeViewModel(
             AboutMeAction.OnAddConfirm -> addPickedTag()
 
             is AboutMeAction.OnCreateClick -> openCreateForm(action.groupId)
-            is AboutMeAction.OnCreateCategorySelect -> updateDialog<AboutMeDialog.CreateTag> { it.copy(categoryId = action.categoryId) }
+            is AboutMeAction.OnCreateCategorySelect -> updateDialog<AboutMeDialog.CreateTag> { it.copy(categoryId = action.categoryId, error = null) }
             is AboutMeAction.OnCreateNameChange -> updateDialog<AboutMeDialog.CreateTag> { form ->
-                form.withName(action.field, action.value.replace("\n", " ").take(TagLimits.NAME_MAX_LENGTH))
+                form.withName(action.field, action.value.replace("\n", " ").take(TagLimits.NAME_MAX_LENGTH)).copy(error = null)
             }
             AboutMeAction.OnCreateConfirm -> createTag()
 
@@ -363,9 +364,13 @@ class AboutMeViewModel(
 
     private fun createTag() {
         val form = state.value.dialog as? AboutMeDialog.CreateTag ?: return
-        val categoryId = form.categoryId ?: return
-        if (!form.canSave) return
-        updateDialog<AboutMeDialog.CreateTag> { it.copy(isSaving = true) }
+        if (form.isSaving) return
+        val categoryId = form.categoryId
+        if (categoryId == null || form.missing != null) {
+            updateDialog<AboutMeDialog.CreateTag> { it.copy(showMissing = true) }
+            return
+        }
+        updateDialog<AboutMeDialog.CreateTag> { it.copy(isSaving = true, error = null) }
         viewModelScope.launch {
             val names = TagNames(
                 english = form.nameEnglish.trim(),
@@ -373,13 +378,20 @@ class AboutMeViewModel(
                 italian = form.nameItalian.trim().ifEmpty { null },
                 vori = form.nameVori.trim().ifEmpty { null },
             )
-            tagRepository.createTag(categoryId, names).reportErrorTo(errorChannel)
+            tagRepository.createTag(categoryId, names)
                 .onSuccess { tag ->
                     // A name that already existed answers that tag; one the user has needs no second add
                     val next = if (tag.id in state.value.ownTags.ids) null else addDialogFor(tag)
                     _state.update { it.copy(dialog = next) }
                 }
-                .onError { updateDialog<AboutMeDialog.CreateTag> { it.copy(isSaving = false) } }
+                .onError { error ->
+                    // The open form shows it itself, the error popup would be hidden behind the dialog
+                    if (state.value.dialog is AboutMeDialog.CreateTag) {
+                        updateDialog<AboutMeDialog.CreateTag> { it.copy(isSaving = false, error = error) }
+                    } else {
+                        errorChannel.sendError(error)
+                    }
+                }
         }
     }
 

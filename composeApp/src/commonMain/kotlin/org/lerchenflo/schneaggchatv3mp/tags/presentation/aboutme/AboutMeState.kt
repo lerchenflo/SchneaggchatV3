@@ -1,5 +1,6 @@
 package org.lerchenflo.schneaggchatv3mp.tags.presentation.aboutme
 
+import org.lerchenflo.schneaggchatv3mp.app.domain.DataError
 import org.lerchenflo.schneaggchatv3mp.tags.domain.Tag
 import org.lerchenflo.schneaggchatv3mp.tags.domain.TagLimits
 import org.lerchenflo.schneaggchatv3mp.tags.domain.LookingForStatus
@@ -83,13 +84,23 @@ sealed interface AboutMeDialog {
         val nameItalian: String = "",
         val nameVori: String = "",
         val isSaving: Boolean = false,
+        /** Save was tapped with something missing: from then on the form marks it. */
+        val showMissing: Boolean = false,
+        /** Why the last save failed, until the form changes. */
+        val error: DataError? = null,
     ) : AboutMeDialog {
-        /** English and a category are required; an Austrian name only with a German one. */
-        val canSave: Boolean
-            get() = !isSaving && categoryId != null && nameEnglish.isNotBlank() &&
-                (nameVori.isBlank() || nameGerman.isNotBlank())
+        /** The first thing still needed to save: English and a category, German only for an Austrian name. */
+        val missing: CreateTagMissing?
+            get() = when {
+                categoryId == null -> CreateTagMissing.CATEGORY
+                nameEnglish.isBlank() -> CreateTagMissing.ENGLISH_NAME
+                nameVori.isNotBlank() && nameGerman.isBlank() -> CreateTagMissing.GERMAN_NAME
+                else -> null
+            }
     }
 }
+
+enum class CreateTagMissing { CATEGORY, ENGLISH_NAME, GERMAN_NAME }
 
 sealed interface AboutMeAction {
     data object OnBackClick : AboutMeAction
