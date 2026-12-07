@@ -2833,4 +2833,10 @@
     <string name="email_verify_sent_to">We sent a link to</string>
     <string name="email_verify_spam_hint">Open the link in the email. Can't find it? Look in your spam folder.</string>
     <string name="email_verify_resend">Resend email</string>
+    <!-- iOS update popup (UpdateRequiredPopup.swift) -->
+    <string name="update_popup_title">Update Required</string>
+    <string name="update_popup_message">A new version of the app is required to continue. Please update now.</string>
+    <string name="update_popup_close_app">Close App</string>
+    <string name="update_popup_update">Update</string>
+    <string name="update_popup_skip">I know what I am doing</string>
 </resources>

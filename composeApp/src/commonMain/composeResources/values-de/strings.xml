@@ -2829,4 +2829,9 @@
     <string name="email_verify_sent_to">Wir haben einen Link geschickt an</string>
     <string name="email_verify_spam_hint">Öffne den Link in der Email. Nicht gefunden? Schau in deinen Spam-Ordner.</string>
     <string name="email_verify_resend">Email erneut senden</string>
+    <string name="update_popup_title">Update erforderlich</string>
+    <string name="update_popup_message">Um fortzufahren, brauchst du eine neue Version der App. Bitte aktualisiere jetzt.</string>
+    <string name="update_popup_close_app">App schließen</string>
+    <string name="update_popup_update">Aktualisieren</string>
+    <string name="update_popup_skip">Ich weiß, was ich tue</string>
 </resources>

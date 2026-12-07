@@ -2823,4 +2823,9 @@
     <string name="email_verify_sent_to">Abbiamo inviato un link a</string>
     <string name="email_verify_spam_hint">Apri il link nell'email. Non la trovi? Guarda nella cartella spam.</string>
     <string name="email_verify_resend">Invia di nuovo l'email</string>
+    <string name="update_popup_title">Aggiornamento necessario</string>
+    <string name="update_popup_message">Per continuare serve una nuova versione dell'app. Aggiorna ora.</string>
+    <string name="update_popup_close_app">Chiudi app</string>
+    <string name="update_popup_update">Aggiorna</string>
+    <string name="update_popup_skip">So cosa sto facendo</string>
 </resources>
