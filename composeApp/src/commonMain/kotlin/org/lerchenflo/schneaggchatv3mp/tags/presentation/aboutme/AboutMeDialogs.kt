@@ -16,12 +16,10 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -41,6 +39,7 @@ import org.lerchenflo.schneaggchatv3mp.tags.domain.TagLimits
 import org.lerchenflo.schneaggchatv3mp.tags.domain.OwnTags
 import org.lerchenflo.schneaggchatv3mp.sharedUi.badges.label
 import org.lerchenflo.schneaggchatv3mp.sharedUi.popups.ChangeStringDialog
+import org.lerchenflo.schneaggchatv3mp.sharedUi.popups.FormDialog
 import org.lerchenflo.schneaggchatv3mp.sharedUi.text.currentAppLanguage
 import org.lerchenflo.schneaggchatv3mp.utilities.ui.UiText
 import schneaggchatv3mp.composeapp.generated.resources.Res
@@ -233,48 +232,16 @@ private fun CreateTagDialog(
     onAction: (AboutMeAction) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(text = stringResource(Res.string.about_me_create_title)) },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                CreateTagForm(
-                    dialog = dialog,
-                    onAction = onAction,
-                    modifier = Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())
-                )
-                // Below the scrolling form, so it is visible next to the buttons at any scroll position
-                dialog.problemText()?.let { problem ->
-                    Text(
-                        text = problem.asString(),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.error,
-                    )
-                }
-            }
-        },
-        confirmButton = {
-            Button(onClick = { onAction(AboutMeAction.OnCreateConfirm) }, enabled = !dialog.isSaving) {
-                if (dialog.isSaving) {
-                    CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
-                } else {
-                    Text(text = stringResource(Res.string.save))
-                }
-            }
-        },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(text = stringResource(Res.string.cancel)) } },
-    )
-}
-
-@Composable
-private fun CreateTagForm(
-    dialog: AboutMeDialog.CreateTag,
-    onAction: (AboutMeAction) -> Unit,
-    modifier: Modifier = Modifier,
-) {
     val language = currentAppLanguage()
     val markedMissing = dialog.missing.takeIf { dialog.showMissing }
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = modifier) {
+    FormDialog(
+        title = stringResource(Res.string.about_me_create_title),
+        confirmText = stringResource(Res.string.save),
+        onConfirm = { onAction(AboutMeAction.OnCreateConfirm) },
+        onDismiss = onDismiss,
+        isSaving = dialog.isSaving,
+        problem = dialog.problemText()?.asString(),
+    ) {
         Text(
             text = listOfNotNull(dialog.parentGroup, dialog.parent).joinToString(" › ") { it.names.nameFor(language) },
             style = MaterialTheme.typography.titleSmall,
