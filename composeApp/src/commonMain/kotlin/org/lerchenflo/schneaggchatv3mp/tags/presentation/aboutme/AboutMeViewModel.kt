@@ -4,6 +4,7 @@ import org.lerchenflo.schneaggchatv3mp.tags.domain.RELATIONSHIP_SINGLE_ID
 import org.lerchenflo.schneaggchatv3mp.tags.domain.TagGroupKind
 import org.lerchenflo.schneaggchatv3mp.tags.domain.needsFindableHint
 import org.lerchenflo.schneaggchatv3mp.tags.domain.TagSelection
+import org.lerchenflo.schneaggchatv3mp.chat.domain.toChatListItem
 import org.lerchenflo.schneaggchatv3mp.chat.domain.User
 import org.lerchenflo.schneaggchatv3mp.tags.domain.toSections
 import org.lerchenflo.schneaggchatv3mp.app.launchOnMain
@@ -142,10 +143,11 @@ class AboutMeViewModel(
 
             AboutMeAction.OnAddClick -> openPicker(groupId = null)
             is AboutMeAction.OnOneChoiceSelect -> selectOneChoice(action.groupId, action.tagId)
-            AboutMeAction.OnPartnerPickClick -> _state.update { state ->
-                val options = friends.map { PartnerOption(userId = it.id, name = it.name) }.sortedBy { it.name.lowercase() }
-                state.copy(dialog = AboutMeDialog.PartnerPicker(options))
+            AboutMeAction.OnPartnerPickClick -> ownId?.let { ownId ->
+                val rows = friends.map { it.toChatListItem() }.sortedBy { it.displayName.lowercase() }
+                _state.update { it.copy(dialog = AboutMeDialog.PartnerPicker(ownId = ownId, friends = rows)) }
             }
+            is AboutMeAction.OnPartnerQueryChange -> updateDialog<AboutMeDialog.PartnerPicker> { it.copy(query = action.query) }
             is AboutMeAction.OnPartnerSelect -> {
                 closeDialog()
                 relationshipTag()?.let { tag -> change { it.withPartner(tag.tagId, action.userId) } }
@@ -244,7 +246,7 @@ class AboutMeViewModel(
     private fun partnerInfo(): PartnerInfo? {
         val partnerId = relationshipTag()?.partnerId ?: return null
         val friend = friends.firstOrNull { it.id == partnerId } ?: return null
-        return PartnerInfo(userId = partnerId, name = friend.name, mutual = friend.tags.any { it.partnerId == ownId })
+        return PartnerInfo(userId = partnerId, name = friend.displayName, mutual = friend.tags.any { it.partnerId == ownId })
     }
 
     // ---- adding ------------------------------------------------------------------------------

@@ -16,9 +16,12 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -44,8 +47,12 @@ import org.lerchenflo.schneaggchatv3mp.tags.domain.TagLevel
 import org.lerchenflo.schneaggchatv3mp.tags.domain.TagLimits
 import org.lerchenflo.schneaggchatv3mp.tags.domain.OwnTags
 import org.lerchenflo.schneaggchatv3mp.sharedUi.badges.label
+import org.lerchenflo.schneaggchatv3mp.sharedUi.buttons.UserButton
 import org.lerchenflo.schneaggchatv3mp.sharedUi.popups.ChangeStringDialog
 import org.lerchenflo.schneaggchatv3mp.sharedUi.popups.FormDialog
+import org.lerchenflo.schneaggchatv3mp.sharedUi.popups.KeyboardSafeDialog
+import org.lerchenflo.schneaggchatv3mp.sharedUi.popups.KeyboardSafeDialogTitle
+import org.lerchenflo.schneaggchatv3mp.sharedUi.text.SearchPillTextField
 import org.lerchenflo.schneaggchatv3mp.sharedUi.text.currentAppLanguage
 import org.lerchenflo.schneaggchatv3mp.utilities.ui.UiText
 import schneaggchatv3mp.composeapp.generated.resources.Res
@@ -71,6 +78,7 @@ import schneaggchatv3mp.composeapp.generated.resources.about_me_note_title
 import schneaggchatv3mp.composeapp.generated.resources.about_me_note_too_long
 import schneaggchatv3mp.composeapp.generated.resources.about_me_remove
 import schneaggchatv3mp.composeapp.generated.resources.save
+import schneaggchatv3mp.composeapp.generated.resources.search_friend
 
 /** The one dialog of [AboutMeScreen] that [AboutMeState.dialog] names. */
 @Composable
@@ -326,33 +334,41 @@ private fun NameField(
     )
 }
 
-/** Friends to link as partner; the name only shows to others once both link each other. */
+/** Friends to link as partner, as in the chat list; the name only shows to others once both link each other. */
 @Composable
 private fun PartnerPickerDialog(
     dialog: AboutMeDialog.PartnerPicker,
     onAction: (AboutMeAction) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(text = stringResource(Res.string.tag_partner_link)) },
-        text = {
-            Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
-                Text(
-                    text = stringResource(if (dialog.friends.isEmpty()) Res.string.tag_partner_no_friends else Res.string.tag_partner_link_info),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                dialog.friends.forEach { friend ->
-                    Text(
-                        text = friend.name,
-                        style = MaterialTheme.typography.bodyLarge,
-                        modifier = Modifier.fillMaxWidth().clickable { onAction(AboutMeAction.OnPartnerSelect(friend.userId)) }.padding(vertical = 12.dp)
+    KeyboardSafeDialog(onDismiss = onDismiss) {
+        LazyColumn(
+            // Keeps the height of the whole list, so the dialog doesn't shrink with every typed letter
+            modifier = Modifier.weight(1f, fill = false).heightIn(min = FRIEND_ROW_HEIGHT * dialog.friends.size)
+        ) {
+            item(key = "header") {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    KeyboardSafeDialogTitle(text = stringResource(Res.string.tag_partner_link))
+                    HintText(text = stringResource(if (dialog.friends.isEmpty()) Res.string.tag_partner_no_friends else Res.string.tag_partner_link_info))
+                    if (dialog.friends.isNotEmpty()) SearchPillTextField(
+                        value = dialog.query,
+                        onValueChange = { onAction(AboutMeAction.OnPartnerQueryChange(it)) },
+                        placeholder = stringResource(Res.string.search_friend),
+                        modifier = Modifier.fillMaxWidth(),
                     )
                 }
             }
-        },
-        confirmButton = {},
-        dismissButton = { TextButton(onClick = onDismiss) { Text(text = stringResource(Res.string.cancel)) } },
-    )
+            items(dialog.matches, key = { it.id }) { friend ->
+                UserButton(
+                    ownId = dialog.ownId,
+                    chat = friend,
+                    showNotiIcons = false,
+                    onClickGes = { friend.partnerUserId?.let { onAction(AboutMeAction.OnPartnerSelect(it)) } },
+                )
+            }
+        }
+    }
 }
+
+/** The height of a [UserButton] with its padding. */
+private val FRIEND_ROW_HEIGHT = 72.dp

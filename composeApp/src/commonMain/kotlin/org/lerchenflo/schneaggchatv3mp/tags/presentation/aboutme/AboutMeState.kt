@@ -1,6 +1,7 @@
 package org.lerchenflo.schneaggchatv3mp.tags.presentation.aboutme
 
 import org.lerchenflo.schneaggchatv3mp.app.domain.DataError
+import org.lerchenflo.schneaggchatv3mp.chat.domain.ChatListItem
 import org.lerchenflo.schneaggchatv3mp.tags.domain.Tag
 import org.lerchenflo.schneaggchatv3mp.tags.domain.TagLimits
 import org.lerchenflo.schneaggchatv3mp.tags.domain.LookingForStatus
@@ -41,9 +42,6 @@ data class LinkPicker(val entry: Tag, val linked: List<Tag>, val content: TagPic
     val canLinkMore: Boolean get() = linked.size < TagLimits.MAX_LINKED_TAGS
 }
 
-/** A friend offered as partner. */
-data class PartnerOption(val userId: String, val name: String)
-
 /** The one dialog the screen shows at a time, above the picker when that is open. */
 sealed interface AboutMeDialog {
 
@@ -71,8 +69,17 @@ sealed interface AboutMeDialog {
 
     data class EditLevel(val tagId: String, val level: TagLevel) : AboutMeDialog
 
-    /** Pick a friend as partner for the own relationship tag. */
-    data class PartnerPicker(val friends: List<PartnerOption>) : AboutMeDialog
+    /** Pick one of the [friends] as partner for the own relationship tag; [query] searches name and nickname. */
+    data class PartnerPicker(
+        val ownId: String,
+        val friends: List<ChatListItem>,
+        val query: String = "",
+    ) : AboutMeDialog {
+        val matches: List<ChatListItem>
+            get() = query.trim().let { term ->
+                friends.filter { it.name.contains(term, ignoreCase = true) || it.displayName.contains(term, ignoreCase = true) }
+            }
+    }
 
     /** Who sees [group] (user, 2026-12-03: one setting per group). */
     data class GroupVisibility(val group: Tag, val current: ProfilePicVisibility) : AboutMeDialog
@@ -130,6 +137,7 @@ sealed interface AboutMeAction {
     /** [tagId] null: "no answer", the group's tag is removed. */
     data class OnOneChoiceSelect(val groupId: String, val tagId: String?) : AboutMeAction
     data object OnPartnerPickClick : AboutMeAction
+    data class OnPartnerQueryChange(val query: String) : AboutMeAction
     data class OnPartnerSelect(val userId: String) : AboutMeAction
     data object OnPartnerUnlink : AboutMeAction
 
