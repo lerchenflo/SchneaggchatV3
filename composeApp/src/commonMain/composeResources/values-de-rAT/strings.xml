@@ -2524,5 +2524,10 @@ Mealds, egal wie klenn.</string>
     <string name="email_verify_sent_to">Mir hond an Link gschickt an</string>
     <string name="email_verify_spam_hint">Mach da Link in da E-Mail uf. Ned gfunda? Luag in din Spam-Ordner.</string>
     <string name="email_verify_resend">E-Mail nomml schicka</string>
+    <string name="update_popup_title">Update nötig</string>
+    <string name="update_popup_message">Zum Wittamacha bruchsch du a neue Version vo da App. Bitte aktualisier jetzt.</string>
+    <string name="update_popup_close_app">App schlüßa</string>
+    <string name="update_popup_update">Aktualisiera</string>
+    <string name="update_popup_skip">I woaß, was i tua</string>
     <string name="app_name">Schneaggchat</string>
 </resources>
