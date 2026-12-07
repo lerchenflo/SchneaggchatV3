@@ -1,8 +1,10 @@
+import ComposeApp
 import SwiftUI
 
 /// Shown on app start when the App Store has a newer version. Own view instead of a
 /// UIAlertController, because a system alert can't show the skip action as small text.
 struct UpdateRequiredPopup: View {
+    let texts: UpdatePopupTexts
     let onCloseApp: () -> Void
     let onUpdate: () -> Void
     let onSkip: () -> Void
@@ -23,10 +25,10 @@ struct UpdateRequiredPopup: View {
 
     private var card: some View {
         VStack(spacing: 8) {
-            Text("Update Required")
+            Text(texts.title)
                 .font(.headline)
                 .accessibilityAddTraits(.isHeader)
-            Text("A new version of the app is required to continue. Please update now.")
+            Text(texts.message)
                 .font(.subheadline)
                 .multilineTextAlignment(.center)
             updateButtons
@@ -40,24 +42,38 @@ struct UpdateRequiredPopup: View {
         .padding(24)
     }
 
+    /// Side by side; stacked when a translation or large system text is too wide for that.
     private var updateButtons: some View {
-        HStack(spacing: 12) {
-            Button(role: .destructive, action: onCloseApp) {
-                Text("Close App").frame(maxWidth: .infinity)
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 12) {
+                closeAppButton
+                updateButton
             }
-            .buttonStyle(.bordered)
-
-            Button(action: onUpdate) {
-                Text("Update").frame(maxWidth: .infinity)
+            VStack(spacing: 8) {
+                updateButton
+                closeAppButton
             }
-            .buttonStyle(.borderedProminent)
         }
         .controlSize(.large)
     }
 
+    private var closeAppButton: some View {
+        Button(role: .destructive, action: onCloseApp) {
+            Text(texts.closeApp).frame(maxWidth: .infinity)
+        }
+        .buttonStyle(.bordered)
+    }
+
+    private var updateButton: some View {
+        Button(action: onUpdate) {
+            Text(texts.update).frame(maxWidth: .infinity)
+        }
+        .buttonStyle(.borderedProminent)
+    }
+
     private var skipButton: some View {
         Button(action: onSkip) {
-            Text("I know what I am doing")
+            Text(texts.skip)
                 .font(.caption)
                 .foregroundStyle(.secondary)
                 .frame(maxWidth: .infinity, minHeight: 44)
@@ -68,5 +84,16 @@ struct UpdateRequiredPopup: View {
 }
 
 #Preview {
-    UpdateRequiredPopup(onCloseApp: {}, onUpdate: {}, onSkip: {})
+    UpdateRequiredPopup(
+        texts: UpdatePopupTexts(
+            title: "Update Required",
+            message: "A new version of the app is required to continue. Please update now.",
+            closeApp: "Close App",
+            update: "Update",
+            skip: "I know what I am doing"
+        ),
+        onCloseApp: {},
+        onUpdate: {},
+        onSkip: {}
+    )
 }

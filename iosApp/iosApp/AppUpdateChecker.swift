@@ -1,3 +1,4 @@
+import ComposeApp
 import Foundation
 import SwiftUI
 import UIKit
@@ -40,12 +41,14 @@ public class AppUpdateChecker {
 
     /// The user's choice is not stored, so the popup comes back on every app start.
     private static func showUpdateSuggestionPopUp(appStoreURL: String) {
-        DispatchQueue.main.async {
-            guard let scene = UIApplication.shared.connectedScenes
+        Task { @MainActor in
+            guard let texts = try? await UpdatePopupTextsKt.loadUpdatePopupTexts(),
+                  let scene = UIApplication.shared.connectedScenes
                 .first(where: { $0.activationState == .foregroundActive }) as? UIWindowScene,
                   let rootVC = scene.windows.first(where: { $0.isKeyWindow })?.rootViewController else { return }
 
             let popup = UIHostingController(rootView: UpdateRequiredPopup(
+                texts: texts,
                 onCloseApp: closeApp,
                 onUpdate: { rootVC.dismiss(animated: true) { openAppStore(appStoreURL: appStoreURL) } },
                 onSkip: { rootVC.dismiss(animated: true) }
