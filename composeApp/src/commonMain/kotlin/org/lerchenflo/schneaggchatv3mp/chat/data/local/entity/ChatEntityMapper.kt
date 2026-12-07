@@ -2,6 +2,7 @@ package org.lerchenflo.schneaggchatv3mp.chat.data.local.entity
 
 import org.lerchenflo.schneaggchatv3mp.chat.data.local.entity.relations.ChatWithMembers
 import org.lerchenflo.schneaggchatv3mp.chat.domain.Chat
+import org.lerchenflo.schneaggchatv3mp.chat.domain.ChatForkInfo
 import org.lerchenflo.schneaggchatv3mp.chat.domain.ChatMember
 
 fun ChatWithMembers.toChat(): Chat = Chat(
@@ -20,8 +21,18 @@ fun ChatWithMembers.toChat(): Chat = Chat(
     historyVisibility = chat.historyVisibility,
     muted = chat.muted,
     membershipState = chat.membershipState,
+    forkInfo = chat.toForkInfo(),
     members = members.map { it.toChatMember() },
 )
+
+private fun ChatEntity.toForkInfo(): ChatForkInfo? = forkParentChatId?.let { parentChatId ->
+    ChatForkInfo(
+        parentChatId = parentChatId,
+        parentName = forkParentName.orEmpty(),
+        forkedAt = forkedAt ?: 0L,
+        forkedBy = forkedBy.orEmpty(),
+    )
+}
 
 /** Domain chat -> persistence (chat row plus member rows). */
 fun Chat.toEntity(): ChatWithMembers = ChatWithMembers(
@@ -41,6 +52,10 @@ fun Chat.toEntity(): ChatWithMembers = ChatWithMembers(
         historyVisibility = historyVisibility,
         muted = muted,
         membershipState = membershipState,
+        forkParentChatId = forkInfo?.parentChatId,
+        forkParentName = forkInfo?.parentName,
+        forkedAt = forkInfo?.forkedAt,
+        forkedBy = forkInfo?.forkedBy,
     ),
     members = members.map { it.toEntity() },
 )

@@ -1,5 +1,14 @@
 # Group Fork Plan
 
+**Server contract (2026-12-07, server branch `3.1.1`) wins over the text below where they differ:**
+- `forkInfo` has a fourth field `forkedBy: String` (user id of the forker, stays the same when they leave). Client: `ChatForkInfo.forkedBy`, column `forkedBy`, `ForkInfoResponse.forkedBy`.
+- Prefilled name is `"<parent name> Fork"`, not `"<parent name> (Fork)"` (brackets are refused). Group names: 3 to 25 characters, only letters, digits, space, `_ - .`, first and last character a letter or digit. The client drops characters that are not allowed and cuts the parent name so the whole name fits 25 characters.
+- `POST /chats/fork` parts: `parentChatId`, `name`, `memberlist`, `description` (required, may be empty), `profilepic` (required), `membersCanAdd` (required), `historyVisibility` (optional, default `SINCE_JOIN`).
+- Refusals: 404 `CHAT_NOT_FOUND` (parent unknown or deleted), 403 `CHAT_NOT_MEMBER` (requester not in the parent), 400 `CHAT_DIRECT_NOT_ALLOWED`, 403 `CHAT_NOT_FRIENDS` (picked id not in the parent), 400 plain texts for invalid ids, name, description, picture or fewer than 3 members.
+- Details row (user, 2026-12-07): "Forked from <parent name> by <user name>" (`forkedBy`, name through `UserIdentityRepository`); a tap still opens the parent when it is on the device.
+
+Built for 3.1.1 on the client branch `beta`.
+
 Paths: client `C/` = `composeApp/src/commonMain/kotlin/org/lerchenflo/schneaggchatv3mp/`, client tests `T/` = `composeApp/src/commonTest/kotlin/org/lerchenflo/schneaggchatv3mp/`, server `S/` = `SchneaggchatV3server/src/main/kotlin/com/lerchenflo/schneaggchatv3server/`. Checked against the code base 2026-12-05 (chat 2b, `chats` instead of `groups`).
 
 Replaces the old `GROUP_FORK_PLAN.md` (2026-10-26, written for `groups` before chat 2b, deleted 2026-12-05; still in git history) and the to-do items in `plans/Todo.md` "Group fork" (:331) and GitHub issue #648 (:298).
