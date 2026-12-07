@@ -13,7 +13,7 @@ Paths: client `C/` = `composeApp/src/commonMain/kotlin/org/lerchenflo/schneaggch
 
 Replaces the old `GROUP_FORK_PLAN.md` (2026-10-26, written for `groups` before chat 2b, deleted 2026-12-05; still in git history) and the to-do items in `plans/Todo.md` "Group fork" (:331) and GitHub issue #648 (:298).
 
-**Start only after chat 2b is finished** (client compiles again, server 2b merged). Release order: server first; an old server answers the new endpoint with 404 (error popup, nothing breaks).
+**Start only after chat 2b is finished** (client compiles again, server 2b merged). Release order: the 3.1.1 server must be live before the 3.1.1 app: an older server ignores `parentChatId` and creates a normal group without `forkInfo` (or answers 403 `CHAT_NOT_FRIENDS` when a picked person is no friend).
 
 ---
 

@@ -315,7 +315,7 @@ class NewChatViewModel (
 
     fun onGroupCreatorClick() {
         viewModelScope.launch {
-            navigator.navigate(Route.GroupCreator)
+            navigator.navigate(Route.GroupCreator())
         }
     }
 

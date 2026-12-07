@@ -52,6 +52,8 @@ interface ChatRepository {
 
     /**
      * Creates a GROUP chat. [historyVisibility] is fixed for the chat's life.
+     * [forkedFromChatId] set: a fork of that GROUP chat. Its members may be non-friends, but the
+     * server only takes members of the parent.
      * @return the id of the created chat to directly open it
      */
     suspend fun createGroup(
@@ -61,6 +63,7 @@ interface ChatRepository {
         profilePic: ByteArray,
         membersCanAdd: Boolean,
         historyVisibility: HistoryVisibility,
+        forkedFromChatId: String? = null,
     ): DataResult<String, DataError>
 
     suspend fun changeGroupProfilePic(chatId: String, newPic: ByteArray): EmptyDataResult<DataError>
