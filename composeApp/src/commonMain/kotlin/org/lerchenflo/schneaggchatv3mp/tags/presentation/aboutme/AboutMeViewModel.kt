@@ -173,8 +173,8 @@ class AboutMeViewModel(
             }
             AboutMeAction.OnAddConfirm -> addPickedTag()
 
-            is AboutMeAction.OnCreateClick -> openCreateForm(action.groupId)
-            is AboutMeAction.OnCreateCategorySelect -> updateDialog<AboutMeDialog.CreateTag> { it.copy(categoryId = action.categoryId, error = null) }
+            is AboutMeAction.OnCreateClick -> openCreateForm(action.parentId)
+            is AboutMeAction.OnCreateParentSelect -> openCreateForm(action.parentId)
             is AboutMeAction.OnCreateNameChange -> updateDialog<AboutMeDialog.CreateTag> { form ->
                 form.withName(action.field, action.value.replace("\n", " ").take(TagLimits.NAME_MAX_LENGTH)).copy(error = null)
             }
@@ -345,28 +345,32 @@ class AboutMeViewModel(
         }
     }
 
-    /**
-     * "Add X": the typed text goes into the name field of the app's language (user, 2026-11-29);
-     * the group the picker had open ([groupId]) is preselected when tags may go there.
-     */
-    private fun openCreateForm(groupId: String?) {
+    /** The form for a new tag below [parentId]; without a usable one the user picks the parent first. */
+    private fun openCreateForm(parentId: String?) {
+        val parents = tagCategories(catalog, language)
+        val parent = parents.firstOrNull { it.id == parentId }
+        val dialog = if (parent == null) AboutMeDialog.PickTagParent(parents) else createFormFor(parent)
+        _state.update { it.copy(dialog = dialog) }
+    }
+
+    /** "Add X": the searched text goes into the name field of the app's language (user, 2026-11-29). */
+    private fun createFormFor(parent: Tag): AboutMeDialog.CreateTag {
         val query = state.value.picker?.query?.trim().orEmpty()
-        val categories = tagCategories(catalog, language)
-        val form = AboutMeDialog.CreateTag(categories = categories, categoryId = groupId?.takeIf { id -> categories.any { it.id == id } })
+        val group = catalog.associateBy { it.id }.categoryOf(parent)
         val field = when (language) {
             LanguageSetting.GERMAN -> CreateNameField.GERMAN
             LanguageSetting.ITALIAN -> CreateNameField.ITALIAN
             LanguageSetting.VORI -> CreateNameField.VORI
             LanguageSetting.ENGLISH, LanguageSetting.SYSTEM -> CreateNameField.ENGLISH
         }
-        _state.update { it.copy(dialog = form.withName(field, query.take(TagLimits.NAME_MAX_LENGTH))) }
+        return AboutMeDialog.CreateTag(parent = parent, parentGroup = group?.takeIf { it.id != parent.id })
+            .withName(field, query.take(TagLimits.NAME_MAX_LENGTH))
     }
 
     private fun createTag() {
         val form = state.value.dialog as? AboutMeDialog.CreateTag ?: return
         if (form.isSaving) return
-        val categoryId = form.categoryId
-        if (categoryId == null || form.missing != null) {
+        if (form.missing != null) {
             updateDialog<AboutMeDialog.CreateTag> { it.copy(showMissing = true) }
             return
         }
@@ -378,7 +382,7 @@ class AboutMeViewModel(
                 italian = form.nameItalian.trim().ifEmpty { null },
                 vori = form.nameVori.trim().ifEmpty { null },
             )
-            tagRepository.createTag(categoryId, names)
+            tagRepository.createTag(form.parent.id, names)
                 .onSuccess { tag ->
                     // A name that already existed answers that tag; one the user has needs no second add
                     val next = if (tag.id in state.value.ownTags.ids) null else addDialogFor(tag)

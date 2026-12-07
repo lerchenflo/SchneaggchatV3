@@ -2797,7 +2797,10 @@
         <item quantity="other">Show %1$d people</item>
     </plurals>
     <string name="about_me_create_title">New tag</string>
-    <string name="about_me_create_category_missing">Pick a category</string>
+    <string name="about_me_create_parent_hint">Where does your new tag fit best? Tap a group or one of the topics below it. Then you enter the name.</string>
+    <string name="about_me_create_hint">Enter the English name and tap Save. The other languages are optional. Everyone can use the new tag, and you add it to your profile in the next step.</string>
+    <string name="about_me_add_hint_level">Add this tag to your profile: pick your level, then tap Add. Everything else is optional.</string>
+    <string name="about_me_add_hint">Tap Add to put this tag on your profile. Everything else is optional.</string>
     <string name="about_me_create_english_missing">Enter an English name</string>
     <string name="about_me_create_german_missing">Enter a German name too</string>
     <string name="about_me_create_daily_limit">You added too many new tags today. Try again tomorrow.</string>

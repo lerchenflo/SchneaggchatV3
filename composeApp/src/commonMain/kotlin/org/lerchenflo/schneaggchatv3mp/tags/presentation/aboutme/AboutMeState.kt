@@ -75,10 +75,13 @@ sealed interface AboutMeDialog {
         val canSave: Boolean get() = draft.trim() != storedNote.orEmpty() && OwnTags.isNoteAllowed(old = storedNote, new = draft)
     }
 
-    /** "Add X": a new tag with its names and the category it goes below. */
+    /** "Add X" from a search: where the new tag goes ([parents]: groups, each followed by its branches). */
+    data class PickTagParent(val parents: List<Tag>) : AboutMeDialog
+
+    /** A new tag below [parent], a group or a branch; [parentGroup] is the group of a branch, null for a group. */
     data class CreateTag(
-        val categories: List<Tag>,
-        val categoryId: String? = null,
+        val parent: Tag,
+        val parentGroup: Tag?,
         val nameEnglish: String = "",
         val nameGerman: String = "",
         val nameItalian: String = "",
@@ -89,10 +92,9 @@ sealed interface AboutMeDialog {
         /** Why the last save failed, until the form changes. */
         val error: DataError? = null,
     ) : AboutMeDialog {
-        /** The first thing still needed to save: English and a category, German only for an Austrian name. */
+        /** The first name still needed to save: English always, German only for an Austrian name. */
         val missing: CreateTagMissing?
             get() = when {
-                categoryId == null -> CreateTagMissing.CATEGORY
                 nameEnglish.isBlank() -> CreateTagMissing.ENGLISH_NAME
                 nameVori.isNotBlank() && nameGerman.isBlank() -> CreateTagMissing.GERMAN_NAME
                 else -> null
@@ -100,7 +102,7 @@ sealed interface AboutMeDialog {
     }
 }
 
-enum class CreateTagMissing { CATEGORY, ENGLISH_NAME, GERMAN_NAME }
+enum class CreateTagMissing { ENGLISH_NAME, GERMAN_NAME }
 
 sealed interface AboutMeAction {
     data object OnBackClick : AboutMeAction
@@ -146,9 +148,9 @@ sealed interface AboutMeAction {
     data object OnAddConfirm : AboutMeAction
 
     // "Add X"
-    /** [groupId]: the group the picker had open, preselected in the form; null from a search. */
-    data class OnCreateClick(val groupId: String?) : AboutMeAction
-    data class OnCreateCategorySelect(val categoryId: String) : AboutMeAction
+    /** [parentId]: the group or branch the new tag goes below; null from a search, then the user picks it. */
+    data class OnCreateClick(val parentId: String?) : AboutMeAction
+    data class OnCreateParentSelect(val parentId: String) : AboutMeAction
     data class OnCreateNameChange(val field: CreateNameField, val value: String) : AboutMeAction
     data object OnCreateConfirm : AboutMeAction
 
