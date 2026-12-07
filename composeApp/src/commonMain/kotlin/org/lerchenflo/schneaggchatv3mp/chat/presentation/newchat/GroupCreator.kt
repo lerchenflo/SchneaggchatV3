@@ -21,6 +21,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
+import org.koin.core.parameter.parametersOf
 import org.lerchenflo.schneaggchatv3mp.login.presentation.login.InputTextField
 import org.lerchenflo.schneaggchatv3mp.settings.presentation.uiElements.SettingsSwitch
 import org.lerchenflo.schneaggchatv3mp.sharedUi.SwipeableCardView
@@ -43,9 +44,9 @@ import schneaggchatv3mp.composeapp.generated.resources.group_step_picture_title
 
 @Composable
 fun GroupCreatorScreenRoot(
-
+    forkFromChatId: String? = null,
 ){
-    val viewModel = koinViewModel<GroupCreatorViewModel>()
+    val viewModel = koinViewModel<GroupCreatorViewModel> { parametersOf(forkFromChatId) }
     GroupCreatorScreen(
         onAction = viewModel::onAction,
         state = viewModel.state,

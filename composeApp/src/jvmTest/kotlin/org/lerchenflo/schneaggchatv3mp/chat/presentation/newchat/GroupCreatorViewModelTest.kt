@@ -19,6 +19,7 @@ import org.lerchenflo.schneaggchatv3mp.fakes.FakeDataSyncCoordinator
 import org.lerchenflo.schneaggchatv3mp.fakes.FakeErrorChannel
 import org.lerchenflo.schneaggchatv3mp.fakes.FakeChatRepository
 import org.lerchenflo.schneaggchatv3mp.fakes.FakePictureManager
+import org.lerchenflo.schneaggchatv3mp.fakes.FakeUserIdentityRepository
 import org.lerchenflo.schneaggchatv3mp.login.presentation.signup.InputfieldState
 import org.lerchenflo.schneaggchatv3mp.testutil.MainDispatcherRule
 import org.lerchenflo.schneaggchatv3mp.testutil.TestViewModelStore
@@ -74,8 +75,10 @@ class GroupCreatorViewModelTest {
             dataSyncCoordinator = dataSyncCoordinator,
             chatListRepository = chatListRepository,
             chatRepository = chatRepository,
+            userIdentityRepository = FakeUserIdentityRepository(),
             pictureManager = pictureManager,
             navigator = navigator,
+            forkFromChatId = null,
         )
     )
 
