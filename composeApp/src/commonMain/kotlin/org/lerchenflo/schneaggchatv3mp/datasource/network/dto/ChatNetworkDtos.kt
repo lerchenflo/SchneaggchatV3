@@ -24,6 +24,19 @@ data class ChatResponse(
     val historyVisibility: HistoryVisibility = HistoryVisibility.FULL,
     val ownMuted: Boolean = false,
     val members: List<ChatMemberResponse> = emptyList(),
+    /** Null: not a fork. */
+    val forkInfo: ForkInfoResponse? = null,
+)
+
+/** Where a forked GROUP chat comes from. Defaults: a missing field must not drop the whole chat. */
+@Serializable
+data class ForkInfoResponse(
+    val parentChatId: String,
+    val parentName: String = "",
+    /** Epoch millis. */
+    val forkedAt: Long = 0L,
+    /** User id of the forker, who may have left the fork since. */
+    val forkedBy: String = "",
 )
 
 /** Only the user id: names come from the user rows or `/users/lookup`. */

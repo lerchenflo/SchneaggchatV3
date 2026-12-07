@@ -14,6 +14,7 @@ interface ChatRemoteDataSource {
 
     suspend fun getProfilePicForChatId(chatId: String): DataResult<ByteArray, DataError>
 
+    /** [forkedFromChatId] set: creates a fork of that GROUP chat, all members must be in it. */
     suspend fun createGroup(
         name: String,
         description: String,
@@ -21,6 +22,7 @@ interface ChatRemoteDataSource {
         profilePicBytes: ByteArray,
         membersCanAdd: Boolean,
         historyVisibility: HistoryVisibility,
+        forkedFromChatId: String? = null,
     ): DataResult<ChatResponse, DataError>
 
     suspend fun chatIdSync(chatIds: List<IdTimeStamp>): DataResult<ChatSyncResponse, DataError>

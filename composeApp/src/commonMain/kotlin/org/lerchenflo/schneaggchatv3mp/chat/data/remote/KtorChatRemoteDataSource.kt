@@ -35,6 +35,7 @@ class KtorChatRemoteDataSource(
         profilePicBytes: ByteArray,
         membersCanAdd: Boolean,
         historyVisibility: HistoryVisibility,
+        forkedFromChatId: String?,
     ): DataResult<ChatResponse, DataError> {
         return server.safePostMultipart(
             endpoint = "/chats/create",
@@ -44,6 +45,7 @@ class KtorChatRemoteDataSource(
                 append("memberlist", memberIds.joinToString(","))
                 append("membersCanAdd", membersCanAdd.toString())
                 append("historyVisibility", historyVisibility.name)
+                forkedFromChatId?.let { append("parentChatId", it) }
                 appendProfilePic(profilePicBytes, fileName = "image.png")
             }
         )
