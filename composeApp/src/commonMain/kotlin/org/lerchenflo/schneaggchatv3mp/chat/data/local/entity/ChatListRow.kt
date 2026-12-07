@@ -35,6 +35,7 @@ data class ChatListRow(
     val unsentCount: Int,
     val hasUnreadMention: Boolean,
     val hasEvent: Boolean,
+    val isFork: Boolean,
 )
 
 fun ChatListRow.toChatListItem(
@@ -75,6 +76,7 @@ fun ChatListRow.toChatListItem(
         lastMessageNames = lastMessageNames,
         pinned = pinned,
         hasEvent = hasEvent,
+        isFork = isFork,
         left = membershipState == MembershipState.LEFT,
     )
 }

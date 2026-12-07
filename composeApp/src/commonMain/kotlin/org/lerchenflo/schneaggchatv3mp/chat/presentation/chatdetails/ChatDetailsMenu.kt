@@ -1,7 +1,7 @@
 package org.lerchenflo.schneaggchatv3mp.chat.presentation.chatdetails
 
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.CallSplit
+import androidx.compose.material.icons.automirrored.filled.AltRoute
 import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.material.icons.filled.Alarm
 import androidx.compose.material.icons.filled.Delete
@@ -83,7 +83,7 @@ private fun groupMenuItems(
     // A new group with picked members of this one, open to every member
     val fork = TitleMenuItem(
         text = stringResource(Res.string.group_fork),
-        icon = Icons.AutoMirrored.Filled.CallSplit,
+        icon = Icons.AutoMirrored.Filled.AltRoute,
         onClick = { onAction(ChatDetailsAction.OnForkGroupClick) }
     )
     // Only admins can set, move or clear the delete timer - the server enforces the same rule on

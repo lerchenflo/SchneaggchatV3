@@ -43,6 +43,8 @@ data class ChatListItem(
 
     // Group connected to an event, marked on its picture. Always false for users.
     val hasEvent: Boolean = false,
+    /** Group forked from another one, marked on its picture. Always false for users. */
+    val isFork: Boolean = false,
     /** A group the own user left or was removed from: shown read-only with its history. */
     val left: Boolean = false,
 ) {
@@ -116,5 +118,6 @@ fun Chat.toChatListItem(
     lastMessageNames = lastMessageNames,
     pinned = pinned,
     hasEvent = hasEvent,
+    isFork = forkInfo != null,
     left = membershipState == MembershipState.LEFT,
 )
