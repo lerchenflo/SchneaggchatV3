@@ -133,6 +133,9 @@ kotlin {
             //EXIF orientation of picked images
             implementation(libs.androidx.exifinterface)
 
+            //WorkManager: sends waiting messages while the app is closed
+            implementation(libs.androidx.work.runtime)
+
         }
 
 
