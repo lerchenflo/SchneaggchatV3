@@ -1,6 +1,6 @@
 # Send unsent messages in the background
 
-Status: planned 2026-11-29 (user interview), **reviewed again with the user 2026-12-08**, part of 3.1.1. Step 1 built 2026-12-08. Todo: `plans/Todo.md` Next up (GitHub #847, review Q3).
+Status: planned 2026-11-29 (user interview), reviewed again with the user 2026-12-08, part of 3.1.1. **Built 2026-12-08, all steps.** Open: the iOS background start on a real iPhone. Todo: `plans/Todo.md` Next up (GitHub #847, review Q3).
 
 Paths: `C/` = `composeApp/src/commonMain/kotlin/org/lerchenflo/schneaggchatv3mp/`.
 
@@ -37,31 +37,35 @@ A message sent while offline or on a slow connection goes out even if the user c
 | D5 | **Desktop: no change** (user, 2026-12-08). Closing the window only hides it while there is a tray icon (`jvmMain/…/main.kt:131`), so the 5 s loop keeps sending. After a real quit the messages are stored and go out on the next start; quitting does not wait for them. |
 | D6 | **No network observer** (user, 2026-12-08, replaces the decision of 2026-11-29). With the app open the 5 s loop sends; on Android in the background WorkManager reacts to the network. Media go out on any network, mobile data included. |
 | D7 | No server change, no new strings, no tour step (nothing visible changes). |
+| D8 | **No no-op code in shared code** (user, 2026-12-08): shared code only sends and says whether messages are waiting; what starts it lives in the platform code that needs it. |
 
 ## Design
 
 - **Store first, then send** (`C/chat/data/OfflineFirstMessageRepository.kt`): a new message's row and file are written under `storeUnsentLock` before it waits for `sendMessageLock`; with the lock held it is read again and skipped if the queue sent or dropped it meanwhile.
-- **`BackgroundSendScheduler`** (interface in domain, platform implementations through Koin).
-  - Function `scheduleUnsentSend()`, called when a new message is stored, so the job exists before the app can be closed, and when the app goes to the background while unsent rows exist.
-  - Android: unique one-time work (`ExistingWorkPolicy.KEEP`) with `NetworkType.CONNECTED` and a linear backoff that gives about 15 minutes between tries (check the exact WorkManager behaviour while building).
-  - iOS: submits a `BGAppRefreshTaskRequest`.
-  - Desktop: no-op.
-- **Android worker** (`CoroutineWorker`, `KoinComponent`, in `androidMain`):
-  - Restores the stored session if the process just started cold (check how `AuthSessionManager` / `SessionCache` load it on a cold start without UI).
-  - Runs `sendOfflineMessages` with an `onError` that only logs (D3).
-  - Returns `Result.retry()` while unsent rows remain after a transient error, `success()` when the queue is empty.
-  - Dependency `androidx.work:work-runtime-ktx` through `gradle/libs.versions.toml`.
-- **iOS:**
-  - `UIApplication.beginBackgroundTask` when the scene goes to the background while unsent rows exist (`iosApp/iosApp/iOSApp.swift`); a Kotlin bridge function runs `sendOfflineMessages` and ends the task when done or when iOS calls the expiration handler.
-  - `BGTaskScheduler.register` for one refresh identifier at app start; its handler calls the same bridge and submits the next request while rows remain.
-  - `Info.plist`: `BGTaskSchedulerPermittedIdentifiers` with the identifier, and `UIBackgroundModes` `fetch`.
+- **`BackgroundMessageSender`** (`C/chat/data/`, shared by Android and iOS): `sendWaitingMessages()` restores the stored session if the process is new, checks the server and runs `sendOfflineMessages` with an `onError` that only logs (D3); `hasWaitingMessages` is a flow from the database.
+- **Android** (`androidMain/…/chat/data/SendWaitingMessagesWorker.kt`): `startBackgroundSending`, called in `MainApp.onCreate`, follows `hasWaitingMessages` and keeps one unique periodic WorkManager job (15 minutes, `NetworkType.CONNECTED`, policy KEEP) exactly as long as messages are waiting. The job runs at once when there is internet; the worker only calls the shared sender.
+- **iOS** (`iosMain/…/chat/data/IosBackgroundSending.kt`, started in the AppDelegate of `iosApp/iosApp/iOSApp.swift`), uses the same `BackgroundMessageSender`.
+  - Leaving the app while messages are waiting: `UIApplication.beginBackgroundTask` gives about 30 s. The app's own 5 s loop keeps sending in that time, so the code only waits until nothing is waiting any more or iOS calls the expiration handler.
+  - Still waiting: `BGAppRefreshTaskRequest`; iOS decides when it runs. Registered with `BGTaskScheduler.register` at app start, its handler sends and submits the next request while messages remain.
+  - `Info.plist`: `BGTaskSchedulerPermittedIdentifiers` with the identifier; `UIBackgroundModes` already has `fetch`.
+  - Limit of iOS: after the user swipes the app away, nothing runs in the background until the next start.
 
 ## Steps (max 5 files each, review after each)
 
 1. **Built 2026-12-08:** store first, then send (all platforms).
-2. `BackgroundSendScheduler` interface plus the Desktop no-op; call sites (message stored, app goes to the background); Koin.
-3. Android: version catalog entry, worker, scheduler implementation, Koin wiring, session restore on a cold start.
-4. iOS: background task on backgrounding, refresh task registration and submit, `Info.plist`, Kotlin bridge.
+2. **Built 2026-12-08:** `BackgroundMessageSender` and the waiting flow.
+3. **Built 2026-12-08:** Android job (WorkManager 2.12.0).
+4. **Built 2026-12-08:** iOS background task when leaving the app, refresh task, `Info.plist`.
+
+## Tested in the emulator (2026-12-08, throwaway local server)
+
+- Online: the message arrives once, the job removes itself.
+- Network off and server down, message sent, app killed in the background, both back: arrives after 3 s with the app closed, once.
+- Server hangs (paused), two messages sent, process killed with `kill -9`, server goes on: both arrive after 23 s, each once.
+- Network on, server down, picture sent, app killed: the next try is planned 15 minutes later.
+- iOS simulator, connection cut, message sent, app left, connection back after 15 s: arrives 3 s later in the background, once; the app ends its background task and cancels the refresh task.
+- iOS simulator, connection away for 50 s: iOS ends the extra time after about 26 s, the app is not killed, the message goes out once when the app is opened again. The refresh task itself only runs on a real iPhone.
+- Local server from the emulator: the app can't reach `10.0.2.2` (connect timeout, the shell can); `adb reverse tcp:<port> tcp:<port>` and `http://localhost:<port>` work.
 
 ## Device tests (after building)
 
@@ -74,5 +78,4 @@ A message sent while offline or on a slow connection goes out even if the user c
 
 ## Open
 
-- How the stored session loads on a cold start without UI (Android worker, iOS refresh): check while building step 3.
 - iOS: the background refresh timing is up to iOS and can't be tested reliably; only the 30 s finish is testable.

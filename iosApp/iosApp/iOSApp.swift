@@ -23,6 +23,9 @@ class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCenterDele
         // wasn't running (background/killed push) before the chat UI first renders.
         IosPushDelegateBridge().drainPendingPushMessages()
 
+        // Has to happen before the launch is finished
+        IosBackgroundSending.shared.start()
+
         return true
     }
 
