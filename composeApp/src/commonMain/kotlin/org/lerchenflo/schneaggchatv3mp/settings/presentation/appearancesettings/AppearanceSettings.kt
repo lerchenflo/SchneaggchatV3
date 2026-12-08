@@ -126,6 +126,15 @@ fun AppearanceSettings(
                 )
             }
 
+            HorizontalDivider(Modifier, DividerDefaults.Thickness, DividerDefaults.color)
+
+            // Order of the bottom navigation and which screens are in it
+            NavigationBarSetting(
+                navigationBar = appearanceSettingsViewModel.navigationBar,
+                onSave = { appearanceSettingsViewModel.saveNavigationBar(it) },
+                onRestoreDefaults = { appearanceSettingsViewModel.restoreDefaultNavigationBar() }
+            )
+
             SettingsDivider(
                 title = stringResource(Res.string.appearance_group_chat)
             )
