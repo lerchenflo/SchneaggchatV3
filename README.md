@@ -26,12 +26,13 @@ CMP Multiplatform Chat - App für Android, iOS und Desktop
 
 #### Features
 - Über mich: Eigene Tags einfacher erstellen, Partnerauswahl mit Profilbildern
+- Login: Auch mit E-Mail-Adresse möglich
 
 #### Bugfixes
 - Über mich: Tags in der Auswahl bearbeiten und entfernen
 - Popups: Eingabefelder bleiben über der Tastatur
 - Benachrichtigungen: Keine mehr für eigene Nachrichten
-- Chat: Neue-Nachrichten-Linie an der richtigen Stelle, Chatliste ohne klickbare Links, Gedrückthalten öffnet keine Links
+- Chat: Neue-Nachrichten-Linie an der richtigen Stelle, Chatliste ohne klickbare Links, Gedrückthalten öffnet keine Links, Antwortvorschau für Bilder, Sprachnachrichten und Umfragen
 - Events: Liste unten nicht mehr abgeschnitten
 - Feedback: Letzte Einträge nicht mehr verdeckt
 

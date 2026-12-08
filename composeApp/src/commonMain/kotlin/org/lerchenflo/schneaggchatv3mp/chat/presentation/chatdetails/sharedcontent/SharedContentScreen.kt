@@ -62,6 +62,7 @@ import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 import org.lerchenflo.schneaggchatv3mp.chat.domain.MessageType
 import org.lerchenflo.schneaggchatv3mp.chat.presentation.chat.messagecomposables.content.image.FullscreenImageDialog
+import org.lerchenflo.schneaggchatv3mp.chat.presentation.chat.messagecomposables.messageHeadline
 import org.lerchenflo.schneaggchatv3mp.chat.presentation.chat.messagecomposables.systemEventText
 import org.lerchenflo.schneaggchatv3mp.sharedUi.buttons.CountSegmentedSwitch
 import org.lerchenflo.schneaggchatv3mp.sharedUi.core.ActivityTitle
@@ -71,11 +72,9 @@ import org.lerchenflo.schneaggchatv3mp.sharedUi.text.text
 import org.lerchenflo.schneaggchatv3mp.utilities.format.millisToString
 import org.lerchenflo.schneaggchatv3mp.utilities.format.toOpenableUrl
 import schneaggchatv3mp.composeapp.generated.resources.Res
-import schneaggchatv3mp.composeapp.generated.resources.audio
 import schneaggchatv3mp.composeapp.generated.resources.copy_link
 import schneaggchatv3mp.composeapp.generated.resources.download
 import schneaggchatv3mp.composeapp.generated.resources.go_to_message
-import schneaggchatv3mp.composeapp.generated.resources.image
 import schneaggchatv3mp.composeapp.generated.resources.no_shared_images
 import schneaggchatv3mp.composeapp.generated.resources.no_shared_links
 import schneaggchatv3mp.composeapp.generated.resources.no_shared_messages
@@ -409,9 +408,7 @@ private fun SharedMessageRow(
 
     val headline = when (message.type) {
         MessageType.SYSTEM -> message.systemEvent?.let { systemEventText(it, message.systemEventNames) }.orEmpty()
-        MessageType.AUDIO -> stringResource(Res.string.audio)
-        MessageType.IMAGE -> message.text.ifBlank { stringResource(Res.string.image) }
-        else -> message.text
+        else -> messageHeadline(message.type, message.text)
     }
 
     val pollDetails = poll?.let {
