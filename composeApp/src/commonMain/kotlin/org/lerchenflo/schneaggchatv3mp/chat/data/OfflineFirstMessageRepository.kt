@@ -375,9 +375,26 @@ class OfflineFirstMessageRepository(
     override suspend fun sendVoiceMessage(ownId: String, chatId: String, recordingPath: String, answerid: String?): EmptyDataResult<DataError> {
         // externalScope (plan R2): the file read is part of the send, so it must not die with the caller either
         return externalScope.async {
-            val audio = readVoiceFile(recordingPath)
-            sendMessageForResult(ownId, null, chatId, AudioContent(audio), answerid, 0L, null).toSendResult()
+            val content = AudioContent(readVoiceFile(recordingPath))
+            val clientMessageId = Uuid.random().toString()
+            // Stored here already, so the recording is gone before a slow send, not after it
+            val localPK = storeUnsentMessage(
+                unsentMessageEntity(ownId, null, chatId, content, answerid, clientMessageId),
+                content,
+            )
+            if (content.audio.isNotEmpty() && voiceFiles.exists(unsentVoiceName(localPK))) deleteRecording(recordingPath)
+            sendMessageForResult(ownId, null, chatId, content, answerid, localPK, clientMessageId).toSendResult()
         }.await()
+    }
+
+    /** For a recording whose message has its own copy: nothing reads the recording any more. */
+    private suspend fun deleteRecording(recordingPath: String) {
+        try {
+            voiceFiles.delete(recordingPath)
+        } catch (e: Exception) {
+            currentCoroutineContext().ensureActive()
+            loggingRepository.logWarning("Recording of a stored voice message not deleted: ${e.message}")
+        }
     }
 
     /** The stored voice file's bytes, empty when it is missing or can't be read. */

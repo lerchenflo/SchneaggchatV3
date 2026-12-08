@@ -128,7 +128,8 @@ interface MessageRepository {
 
     /**
      * [sendMessage] for a recorded voice message: reads the recording at [recordingPath] off the
-     * main thread, inside the app-wide scope, so a closed chat screen can't drop it either.
+     * main thread, inside the app-wide scope, so a closed chat screen can't drop it either. The
+     * recording is deleted once the message is stored with its own copy.
      */
     suspend fun sendVoiceMessage(
         ownId: String,

@@ -329,7 +329,7 @@ class ChatViewModel(
                         ownId = ownId
                     ).reportLastingErrorTo(errorChannel)
                 }
-                // The file stays for the send; the input bar goes back to text through observeVoiceRecording
+                // Not discard(): sendVoiceMessage still reads the file and deletes it; the input bar goes back to text through observeVoiceRecording
                 viewModelScope.launch { voiceRecording.clear() }
             }
         }
