@@ -31,8 +31,9 @@ CMP Multiplatform Chat - App für Android, iOS und Desktop
 - Über mich: Tags in der Auswahl bearbeiten und entfernen
 - Popups: Eingabefelder bleiben über der Tastatur
 - Benachrichtigungen: Keine mehr für eigene Nachrichten
-- Chat: Neue-Nachrichten-Linie an der richtigen Stelle
+- Chat: Neue-Nachrichten-Linie an der richtigen Stelle, Chatliste ohne klickbare Links, Gedrückthalten öffnet keine Links
 - Events: Liste unten nicht mehr abgeschnitten
+- Feedback: Letzte Einträge nicht mehr verdeckt
 
 ### 3.1.0
 

@@ -40,16 +40,17 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import org.jetbrains.compose.resources.stringResource
 import org.lerchenflo.schneaggchatv3mp.chat.domain.ChatListItem
-import org.lerchenflo.schneaggchatv3mp.chat.domain.ChatType
 import org.lerchenflo.schneaggchatv3mp.chat.domain.FriendRequestState
 import org.lerchenflo.schneaggchatv3mp.chat.domain.FriendshipStatus
 import org.lerchenflo.schneaggchatv3mp.chat.domain.Message
 import org.lerchenflo.schneaggchatv3mp.chat.domain.MessageType
+import org.lerchenflo.schneaggchatv3mp.chat.domain.UserIdentityName
 import org.lerchenflo.schneaggchatv3mp.chat.domain.friendRequestState
 import org.lerchenflo.schneaggchatv3mp.chat.presentation.chat.messagecomposables.systemEventText
 import org.lerchenflo.schneaggchatv3mp.sharedUi.picture.ProfilePictureView
 import org.lerchenflo.schneaggchatv3mp.sharedUi.picture.rememberProfilePicturePlaceholder
-import org.lerchenflo.schneaggchatv3mp.sharedUi.text.ComboText
+import org.lerchenflo.schneaggchatv3mp.sharedUi.text.rememberComboAnnotationSources
+import org.lerchenflo.schneaggchatv3mp.sharedUi.text.rememberComboPlainText
 import org.lerchenflo.schneaggchatv3mp.sharedUi.text.text
 import org.lerchenflo.schneaggchatv3mp.utilities.format.isBirthdayToday
 import org.lerchenflo.schneaggchatv3mp.utilities.format.millisToTimeDateOrYesterday
@@ -293,33 +294,10 @@ fun UserButton(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    // Last message preview — annotations resolve to clickable location names,
-                    // taps outside the annotation still open the chat.
-                    // System messages (e.g. "Flo added Max") are already a full sentence and get
-                    // no "Name: " prefix - unlike every other msgType, whose sender is meaningful.
-                    ComboText(
-                        text = if (lastMessage.msgType == MessageType.SYSTEM) {
-                            lastMessage.systemEvent?.let { systemEventText(it, chat.lastMessageNames) } ?: ""
-                        } else {
-                            (
-                                    if (lastMessage.myMessage) {
-                                        stringResource(Res.string.you_sender) + ": "
-                                    } else {
-                                        chat.lastMessageNames[lastMessage.senderId].text() + ": "
-                                    }
-                                    ) +
-                                    when (lastMessage.msgType) {
-                                MessageType.TEXT -> lastMessage.content
-                                MessageType.IMAGE -> stringResource(Res.string.image)
-                                MessageType.POLL -> stringResource(Res.string.poll)
-                                MessageType.AUDIO -> stringResource(Res.string.audio)
-                                MessageType.SYSTEM -> "" // unreachable, handled above
-                            }
-                        },
-                        useMD = false,
-                        textColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f), // 👈 lighter text
-                        // My name stands out in group messages of others only (user decision 2026-11-21)
-                        highlightUserId = ownId.takeIf { chat.type == ChatType.GROUP && !lastMessage.myMessage },
+                    // Plain text: a tap anywhere on the row opens the chat (user decision 2026-12-08)
+                    Text(
+                        text = lastMessagePreview(lastMessage, chat.lastMessageNames),
+                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f), // 👈 lighter text
                         style = MaterialTheme.typography.bodyMedium,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
@@ -402,4 +380,21 @@ private fun EventGroupMarker(modifier: Modifier = Modifier) {
             .background(MaterialTheme.colorScheme.primaryContainer, CircleShape)
             .padding(2.dp)
     )
+}
+
+/**
+ * "Name: text" of the chat's last message, mentions as plain names. System messages (e.g. "Flo added
+ * Max") are already a full sentence and get no name in front.
+ */
+@Composable
+private fun lastMessagePreview(message: Message, names: Map<String, UserIdentityName>): String {
+    val content = when (message.msgType) {
+        MessageType.SYSTEM -> return message.systemEvent?.let { systemEventText(it, names) } ?: ""
+        MessageType.TEXT -> rememberComboPlainText(message.content, rememberComboAnnotationSources())
+        MessageType.IMAGE -> stringResource(Res.string.image)
+        MessageType.POLL -> stringResource(Res.string.poll)
+        MessageType.AUDIO -> stringResource(Res.string.audio)
+    }
+    val sender = if (message.myMessage) stringResource(Res.string.you_sender) else names[message.senderId].text()
+    return "$sender: $content"
 }

@@ -18,6 +18,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.pointer.AwaitPointerEventScope
+import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.isSecondaryPressed
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.tooling.preview.Preview
@@ -120,7 +122,7 @@ fun MessageViewWithActions(
                             // withTimeoutOrNull timed out → genuine long press
                             firstUp == null -> {
                                 currentOnLongPress()
-                                down.consume()
+                                consumeUntilAllUp()
                                 return@awaitEachGesture
                             }
                         }
@@ -161,6 +163,17 @@ fun MessageViewWithActions(
             )
         }
     }
+}
+
+/**
+ * Swallows the rest of a gesture before the content of the message sees it, so letting go after a
+ * long press doesn't count as a tap there (a link or mention would open, a poll option be picked).
+ */
+private suspend fun AwaitPointerEventScope.consumeUntilAllUp() {
+    do {
+        val event = awaitPointerEvent(PointerEventPass.Initial)
+        event.changes.forEach { it.consume() }
+    } while (event.changes.any { it.pressed })
 }
 
 

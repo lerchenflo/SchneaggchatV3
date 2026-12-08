@@ -125,6 +125,12 @@ private fun FeedbackState.listIndexOf(entryIndex: Int): Int = when {
     else -> entryIndex + 2
 }
 
+/**
+ * Space below the last entry, so it can be scrolled above the two buttons (quiz and create: 56 dp each,
+ * 12 dp between them, 16 dp above and below).
+ */
+private val EntryListBottomSpace = 156.dp
+
 @Composable
 private fun FeedbackEntryList(
     state: FeedbackState,
@@ -133,8 +139,7 @@ private fun FeedbackEntryList(
 ) {
     LazyColumn(
         state = listState,
-        // Bottom padding keeps the last row clear of the FAB
-        contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 4.dp, bottom = 96.dp),
+        contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 4.dp, bottom = EntryListBottomSpace),
         modifier = Modifier.fillMaxSize()
     ) {
         if (state.showsSectionHeaders) {
