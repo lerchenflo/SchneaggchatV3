@@ -2806,7 +2806,6 @@
     <string name="about_me_create_english_missing">Enter an English name</string>
     <string name="about_me_create_german_missing">Enter a German name too</string>
     <string name="about_me_create_daily_limit">You added too many new tags today. Try again tomorrow.</string>
-    <string name="about_me_category">Category</string>
     <string name="about_me_name_english">English name (required)</string>
     <string name="about_me_name_german">German name</string>
     <string name="about_me_name_italian">Italian name</string>

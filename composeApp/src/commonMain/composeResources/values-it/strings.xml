@@ -2788,7 +2788,15 @@
         <item quantity="other">Mostra %1$d persone</item>
     </plurals>
     <string name="about_me_create_title">Nuovo tag</string>
-    <string name="about_me_category">Categoria</string>
+    <string name="about_me_create_parent_hint">Dove sta meglio il tuo nuovo tag? Tocca un gruppo o uno dei temi sotto. Poi inserisci il nome.</string>
+    <string name="about_me_create_hint">Inserisci il nome inglese e tocca “Salva”. Le altre lingue sono facoltative. Tutti possono usare il nuovo tag e nel passaggio successivo lo aggiungi al tuo profilo.</string>
+    <string name="about_me_add_hint_level">Aggiungi questo tag al tuo profilo: scegli il tuo livello e tocca “Aggiungi”. Tutto il resto è facoltativo.</string>
+    <string name="about_me_add_hint">Tocca “Aggiungi” per mettere questo tag nel tuo profilo. Tutto il resto è facoltativo.</string>
+    <string name="about_me_edit_hint">Questo tag è nel tuo profilo. Modificalo e tocca “Salva”, oppure rimuovilo.</string>
+    <string name="about_me_remove">Rimuovi dal profilo</string>
+    <string name="about_me_create_english_missing">Inserisci un nome inglese</string>
+    <string name="about_me_create_german_missing">Inserisci anche un nome tedesco</string>
+    <string name="about_me_create_daily_limit">Hai aggiunto troppi nuovi tag oggi. Riprova domani.</string>
     <string name="about_me_name_english">Nome inglese (obbligatorio)</string>
     <string name="about_me_name_german">Nome tedesco</string>
     <string name="about_me_name_italian">Nome italiano</string>

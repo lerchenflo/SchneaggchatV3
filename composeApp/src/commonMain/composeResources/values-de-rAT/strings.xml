@@ -2491,7 +2491,6 @@ Mealds, egal wie klenn.</string>
         <item quantity="other">%1$d Lüt azoaga</item>
     </plurals>
     <string name="about_me_create_title">Neuer Tag</string>
-    <string name="about_me_category">Kategorie</string>
     <string name="about_me_name_english">Englischer Nama (Pflicht)</string>
     <string name="about_me_name_german">Dütscher Nama</string>
     <string name="about_me_name_italian">Italienischer Nama</string>

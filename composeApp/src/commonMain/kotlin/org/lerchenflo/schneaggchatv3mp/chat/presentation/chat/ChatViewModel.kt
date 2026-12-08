@@ -60,6 +60,7 @@ import org.lerchenflo.schneaggchatv3mp.chat.domain.ChatType
 import org.lerchenflo.schneaggchatv3mp.chat.domain.MarkReadGuard
 import org.lerchenflo.schneaggchatv3mp.chat.domain.Message
 import org.lerchenflo.schneaggchatv3mp.chat.domain.MessageType
+import org.lerchenflo.schneaggchatv3mp.chat.domain.firstNewMessage
 import org.lerchenflo.schneaggchatv3mp.chat.domain.MessageContent
 import org.lerchenflo.schneaggchatv3mp.chat.domain.MessageDisplayItem
 import org.lerchenflo.schneaggchatv3mp.chat.domain.MessageRepository
@@ -889,8 +890,7 @@ class ChatViewModel(
     private fun captureNewMessagesBoundary(messages: List<Message>) {
         if (newMessagesBoundaryComputed || messages.isEmpty()) return
         newMessagesBoundaryComputed = true
-        val idx = messages.indexOfLast { !it.myMessage && !it.readByMe }
-        newMessagesBoundaryId.value = if (idx >= 0) messages[idx].id else null
+        newMessagesBoundaryId.value = messages.firstNewMessage(ownId = SessionCache.requireLoggedIn()?.userId.orEmpty())?.id
     }
 
 

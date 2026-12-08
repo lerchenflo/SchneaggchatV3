@@ -283,7 +283,9 @@ suspend fun handleSocketConnectionMessage(ownId: String, message: String) {
                             .sendMessage(AppJson.instance.encodeToString<SocketConnectionMessage>(ack))
                     }
 
-                    if (newUserMessage) {
+                    // Sent from another own device: a server may send it without newMessage
+                    val newFromOtherOwnDevice = message.myMessage && result.previous == null && message.version == message.createdVersion
+                    if (newUserMessage || newFromOtherOwnDevice) {
                         when (message.msgType) {
                             MessageType.IMAGE -> messageRepository.getPicturesForMessageIds(listOf(messageId))
                             MessageType.AUDIO -> messageRepository.getAudiosForMessageIds(listOf(messageId))

@@ -27,7 +27,8 @@ import org.lerchenflo.schneaggchatv3mp.utilities.notifications.toNotificationCon
  */
 
 /**
- * Banner for a new message. Never throws (except cancellation): a failure here must not skip the ack, or the server
+ * Banner for a new message of someone else: the server sends an own message to the own devices too,
+ * so the others show it, but nobody needs a banner for it. Never throws (except cancellation): a failure here must not skip the ack, or the server
  * pushes the message and the push path drops it as already stored - nothing would show. A chat the
  * own user muted (plan D6) gets no banner; the server skips its push too.
  */
@@ -36,6 +37,8 @@ suspend fun showMessageNotification(
     chatLocalDataSource: ChatLocalDataSource,
     applicationScope: ApplicationScope,
 ) {
+    if (message.myMessage) return
+
     // Outside the try, so the plain fallback below still has the names if they were resolved
     var senderName = ""
     var inGroupChat = false
