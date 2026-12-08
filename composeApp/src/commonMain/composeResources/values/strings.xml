@@ -119,6 +119,9 @@
     <string name="quick_reactions_double_tap">Double tap</string>
     <string name="add_quick_reaction">Add quick reaction</string>
     <string name="restore_defaults">Restore defaults</string>
+    <string name="navigation_bar">Bottom navigation</string>
+    <string name="navigation_bar_info">Drag to reorder, switch off what you don't need. At least two screens stay.</string>
+    <string name="navigation_bar_start_screen">Start screen</string>
     <string name="something_wrong_message">Something went wrong with this message</string>
     <string name="message_too_long">Message is too long!</string>
     <string name="log_out_successfully">Successfully logged out</string>

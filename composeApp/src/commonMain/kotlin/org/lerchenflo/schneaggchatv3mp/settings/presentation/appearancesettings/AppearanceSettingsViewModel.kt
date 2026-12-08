@@ -11,7 +11,9 @@ import kotlinx.coroutines.launch
 import org.lerchenflo.schneaggchatv3mp.app.domain.Logger
 import org.lerchenflo.schneaggchatv3mp.chat.domain.DEFAULT_QUICK_REACTIONS
 import org.lerchenflo.schneaggchatv3mp.chat.domain.MAX_REACTION_LENGTH
+import org.lerchenflo.schneaggchatv3mp.settings.domain.DEFAULT_NAVIGATION_BAR
 import org.lerchenflo.schneaggchatv3mp.settings.domain.LanguageSetting
+import org.lerchenflo.schneaggchatv3mp.settings.domain.NavigationBarEntry
 import org.lerchenflo.schneaggchatv3mp.settings.domain.SettingsRepository
 import org.lerchenflo.schneaggchatv3mp.settings.domain.ThemeSetting
 import org.lerchenflo.schneaggchatv3mp.utilities.device.LanguageService
@@ -36,6 +38,10 @@ class AppearanceSettingsViewModel(
 
     /** The user's quick reactions, or DEFAULT_QUICK_REACTIONS while the list was never customised. */
     var quickReactions by mutableStateOf(DEFAULT_QUICK_REACTIONS)
+        private set
+
+    /** The user's bottom navigation, or DEFAULT_NAVIGATION_BAR while it was never customised. */
+    var navigationBar by mutableStateOf(DEFAULT_NAVIGATION_BAR)
         private set
 
     init {
@@ -74,6 +80,15 @@ class AppearanceSettingsViewModel(
                 }
                 .collect { value ->
                     quickReactions = value
+                }
+        }
+        viewModelScope.launch { // Bottom navigation
+            settingsRepository.getNavigationBarFlow()
+                .catch { exception ->
+                    loggingRepository.logWarning("Problem getting the bottom navigation: ${exception.message}")
+                }
+                .collect { value ->
+                    navigationBar = value
                 }
         }
         viewModelScope.launch { // Language
@@ -121,6 +136,19 @@ class AppearanceSettingsViewModel(
     fun restoreDefaultQuickReactions(){
         viewModelScope.launch {
             settingsRepository.resetQuickReactions()
+        }
+    }
+
+    fun saveNavigationBar(entries: List<NavigationBarEntry>) {
+        viewModelScope.launch {
+            settingsRepository.setNavigationBar(entries)
+        }
+    }
+
+    /** Back to DEFAULT_NAVIGATION_BAR, and keeps following it if it changes in a later version. */
+    fun restoreDefaultNavigationBar() {
+        viewModelScope.launch {
+            settingsRepository.resetNavigationBar()
         }
     }
 

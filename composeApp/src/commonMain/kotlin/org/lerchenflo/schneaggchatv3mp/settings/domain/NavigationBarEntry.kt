@@ -29,6 +29,10 @@ val DEFAULT_NAVIGATION_BAR: List<NavigationBarEntry> =
 /** The chats and at least one more screen. */
 const val MIN_VISIBLE_NAVIGATION_BAR_SCREENS = 2
 
+/** Whether the visible [screen] may be switched off: never the chats, and not when too few would be left. */
+fun List<NavigationBarEntry>.canHide(screen: NavigationBarScreen): Boolean =
+    screen != NavigationBarScreen.CHATS && count { it.visible } > MIN_VISIBLE_NAVIGATION_BAR_SCREENS
+
 /**
  * Makes a stored bar usable in this app version: every screen once (one that is missing, e.g. new in
  * this version, goes to the end), the chats visible, and never fewer than
