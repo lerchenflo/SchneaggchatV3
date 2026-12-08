@@ -1,12 +1,12 @@
-# Send unsent messages when the network changes, also in the background
+# Send unsent messages in the background
 
-Status: planned 2026-11-29 (user interview). Nothing built. Todo: `plans/Todo.md` Next up, "Send unsent messages when the network changes" (GitHub #847, review Q3).
+Status: planned 2026-11-29 (user interview), **reviewed again with the user 2026-12-08**, part of 3.1.1. Step 1 built 2026-12-08. Todo: `plans/Todo.md` Next up (GitHub #847, review Q3).
 
 Paths: `C/` = `composeApp/src/commonMain/kotlin/org/lerchenflo/schneaggchatv3mp/`.
 
 ## Goal
 
-When the network comes back or changes (Wi-Fi ↔ mobile), every message that is still unsent goes out without the user opening the app again. Desktop already does this while the app runs; Android and iOS also do it while the app is in the background, and Android also after the app was killed.
+A message sent while offline or on a slow connection goes out even if the user closes the app before it is sent, without opening the app again (user, 2026-12-08: today it only goes out on the next start).
 
 ## Today (checked 2026-11-29)
 
@@ -19,35 +19,31 @@ When the network comes back or changes (Wi-Fi ↔ mobile), every message that is
   - App resume (:162).
   - Opening a notification (:284).
   - The chat selector (`C/chat/presentation/chatselector/ChatSelectorViewModel.kt:211`).
-- **Missing:** no network observer, no WorkManager, no BGTask. When Android or iOS freezes or kills the app, a queued message waits until the next app start.
+- **Messages lost or not stored (fixed by step 1):** a new message waited for the send lock before it was stored, so a second message behind a slow send was only in memory; an image or voice file was written only after the send had failed. Closing the app in that time lost the message, or the queue dropped it because its file was missing.
+- **Missing:** no WorkManager, no BGTask. When Android or iOS freezes or kills the app, a queued message waits until the next app start.
 - **Double sending is safe:**
   - Every queued row has its `clientMessageId`, and the server drops duplicates.
   - Within one process, `sendOfflineLock` serialises all runs.
   - An Android worker runs in the app's process and gets the same Koin singletons, so it shares the lock.
 
-## Decided (user, 2026-11-29)
+## Decided (user, 2026-11-29, changed 2026-12-08)
 
 | # | Decision |
 |---|---|
-| D1 | **Android: WorkManager, normal (not expedited) work.** No notification; in Doze it may start minutes later. It also runs after the app was killed. |
+| D1 | **Android: WorkManager, normal (not expedited) work.** No notification; in Doze it may start minutes later. It also runs after the app was swiped away. **Only while a message is waiting** (user, 2026-12-08): at once when there is internet, then again every 15 minutes until all is sent; no job when nothing is unsent. |
 | D2 | **iOS: about 30 s to finish when the app goes to the background, plus a background refresh task** that iOS runs when it decides. No background URLSession. |
 | D3 | **A message rejected for good: as today.** It is deleted from the chat, and the error popup shows only when the app is open, never from the background. No local notification, no "failed" state. |
 | D4 | **Retry forever, as today.** A message stays queued until it is sent or rejected for good. |
-| D5 | **Desktop: no change.** The 5 s loop runs as long as the app is open, and Java has no portable network-change event. (Default, not objected to.) |
-| D6 | **Instant send on network change while the app runs** (Android, iOS), instead of waiting up to 10 s for the loop. Media go out on any network, mobile data included. (Defaults, not objected to.) |
+| D5 | **Desktop: no change** (user, 2026-12-08). Closing the window only hides it while there is a tray icon (`jvmMain/…/main.kt:131`), so the 5 s loop keeps sending. After a real quit the messages are stored and go out on the next start; quitting does not wait for them. |
+| D6 | **No network observer** (user, 2026-12-08, replaces the decision of 2026-11-29). With the app open the 5 s loop sends; on Android in the background WorkManager reacts to the network. Media go out on any network, mobile data included. |
 | D7 | No server change, no new strings, no tour step (nothing visible changes). |
 
 ## Design
 
-- **`NetworkObserver`** (interface in `C/app/domain/` or `C/datasource/network/`, decided by the code-reuse-scout).
-  - A flow that emits "network available / changed".
-  - Android: `ConnectivityManager.registerDefaultNetworkCallback` (`onAvailable`, `onCapabilitiesChanged` for validated internet).
-  - iOS: `nw_path_monitor` (Network framework, `platform.Network`).
-  - Desktop: none (no-op flow).
-  - `GlobalViewModel` collects it: on a change it checks the server right away (`appInfoRepository.testServer`), then runs `sendOfflineMessages` once it is online. The 5 s loop stays as the fallback.
+- **Store first, then send** (`C/chat/data/OfflineFirstMessageRepository.kt`): a new message's row and file are written under `storeUnsentLock` before it waits for `sendMessageLock`; with the lock held it is read again and skipped if the queue sent or dropped it meanwhile.
 - **`BackgroundSendScheduler`** (interface in domain, platform implementations through Koin).
-  - Function `scheduleUnsentSend()`, called when a message stays unsent (offline or transient error in the send path) and when the app goes to the background while unsent rows exist.
-  - Android: unique one-time work (`ExistingWorkPolicy.KEEP`) with `NetworkType.CONNECTED` and exponential backoff.
+  - Function `scheduleUnsentSend()`, called when a new message is stored, so the job exists before the app can be closed, and when the app goes to the background while unsent rows exist.
+  - Android: unique one-time work (`ExistingWorkPolicy.KEEP`) with `NetworkType.CONNECTED` and a linear backoff that gives about 15 minutes between tries (check the exact WorkManager behaviour while building).
   - iOS: submits a `BGAppRefreshTaskRequest`.
   - Desktop: no-op.
 - **Android worker** (`CoroutineWorker`, `KoinComponent`, in `androidMain`):
@@ -62,15 +58,15 @@ When the network comes back or changes (Wi-Fi ↔ mobile), every message that is
 
 ## Steps (max 5 files each, review after each)
 
-0. Run the code-reuse-scout with: `NetworkObserver`, `BackgroundSendScheduler`, the Android worker, the iOS bridge function.
-1. `NetworkObserver` interface plus the Android, iOS and Desktop implementations; `GlobalViewModel` triggers the server check and the send; Koin.
-2. `BackgroundSendScheduler` interface plus the Desktop no-op; call sites (send path when a message stays unsent, app background); Koin.
+1. **Built 2026-12-08:** store first, then send (all platforms).
+2. `BackgroundSendScheduler` interface plus the Desktop no-op; call sites (message stored, app goes to the background); Koin.
 3. Android: version catalog entry, worker, scheduler implementation, Koin wiring, session restore on a cold start.
 4. iOS: background task on backgrounding, refresh task registration and submit, `Info.plist`, Kotlin bridge.
 
 ## Device tests (after building)
 
-- **Android, app open:** airplane mode on, send a text and an image, airplane mode off. Both go out within about 2 s.
+- **Android, app open:** airplane mode on, send a text and an image, airplane mode off. Both go out within about 10 s.
+- **All, slow connection:** send a text, an image and a voice message right after each other, close the app at once. After the next start all three are in the chat and go out, none twice.
 - **Android, app swiped away:** offline, send, swipe the app away, network back. It goes out (Doze may delay it). After a reboot with the queue still full, it still goes out.
 - **iOS:** offline, send, home button, network back within 30 s. It goes out. Later, background refresh sends it (not timed).
 - **Both:** a message to a chat you were removed from is deleted, no popup from the background; the popup shows when the app is open. No message arrives twice.

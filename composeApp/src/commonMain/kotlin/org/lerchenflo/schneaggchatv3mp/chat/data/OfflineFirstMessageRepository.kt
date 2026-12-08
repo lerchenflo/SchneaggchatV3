@@ -391,114 +391,35 @@ class OfflineFirstMessageRepository(
     private fun DataError?.toSendResult(): EmptyDataResult<DataError> =
         if (this == null) DataResult.Success(Unit) else DataResult.Error(this)
 
-    /** [sendMessage] that also reports the outcome: null when sent, else the server's error. */
+    /**
+     * [sendMessage] that also reports the outcome: null when sent, else the server's error.
+     * A new message is stored before it waits for [sendMessageLock]: an earlier message on a slow
+     * connection can hold that lock for a long time, and closing the app must not lose this one.
+     */
     private suspend fun sendMessageForResult(ownId: String, messageId: String?, chatId: String, content: MessageContent, answerid: String?, localpk: Long, clientMessageId: String?): DataError? {
 
         // externalScope (plan R2): started before the first suspension point, so the send
         // finishes even when the caller (e.g. a closed chat screen) is cancelled meanwhile.
         return externalScope.async {
+            val clientMessageIdIntern = if (localpk != 0L) { //Already upserted to db
+                requireNotNull(clientMessageId) {
+                    "Resending an already-queued message (localPK=$localpk) must reuse its stored clientMessageId"
+                }
+            } else {
+                //Generate random uuid per message for server side checking, pass when sending.
+                //Randomuuid because localpk will be reset on db drop, invisible despawned messages when multi device user
+                Uuid.random().toString()
+            }
+
+            //Nachricht hot scho a pk vo da db, also scho din
+            val localpkintern = if (localpk != 0L) localpk else {
+                storeUnsentMessage(unsentMessageEntity(ownId, messageId, chatId, content, answerid, clientMessageIdIntern), content)
+            }
+
             sendMessageLock.withLock {
-                var localpkintern = localpk
-
-                val senddate = getCurrentTimeMillisString()
-                val clientMessageIdIntern = if (localpkintern != 0L) { //Already upserted to db
-                    requireNotNull(clientMessageId) {
-                        "Resending an already-queued message (localPK=$localpkintern) must reuse its stored clientMessageId"
-                    }
-                } else {
-                    //Generate random uuid per message for server side checking, pass when sending.
-                    //Randomuuid because localpk will be reset on db drop, invisible despawned messages when multi device user
-                    Uuid.random().toString()
-                }
-
-                //Interne message macha die ned alles hot
-                val messageEntity = when(content) {
-                    is PollContent -> {
-                        MessageEntity(
-                            localPK = localpkintern,
-                            id = null,
-                            msgType = MessageType.POLL,
-                            content = "",
-                            poll = content.poll.toLocalPollMessage(ownId),
-                            senderId = ownId,
-                            chatId = chatId,
-                            sendDate = senddate.toLong(),
-                            updatedAt = senddate,
-                            deleted = false,
-                            answerId = answerid,
-                            sent = false,
-                            myMessage = true,
-                            readByMe = true,
-                            clientMessageId = clientMessageIdIntern
-                        )
-                    }
-                    is TextContent -> {
-                        MessageEntity(
-                            localPK = localpkintern,
-                            id = messageId,
-                            msgType = MessageType.TEXT,
-                            content = content.message,
-                            senderId = ownId,
-                            chatId = chatId,
-                            sendDate = senddate.toLong(),
-                            updatedAt = senddate,
-                            deleted = false,
-                            answerId = answerid,
-                            sent = false,
-                            myMessage = true,
-                            readByMe = true,
-                            clientMessageId = clientMessageIdIntern
-                        )
-                    }
-
-                    is ImageContent -> {
-
-                        MessageEntity(
-                            localPK = localpkintern,
-                            id = null,
-                            msgType = MessageType.IMAGE,
-                            content = content.text,
-                            senderId = ownId,
-                            chatId = chatId,
-                            sendDate = senddate.toLong(),
-                            updatedAt = senddate,
-                            deleted = false,
-                            answerId = answerid,
-                            sent = false,
-                            myMessage = true,
-                            readByMe = true,
-                            clientMessageId = clientMessageIdIntern
-                        )
-                    }
-
-                    is AudioContent -> {
-
-                        MessageEntity(
-                            localPK = localpkintern,
-                            id = null,
-                            msgType = MessageType.AUDIO,
-                            //content = content.text,
-                            senderId = ownId,
-                            chatId = chatId,
-                            sendDate = senddate.toLong(),
-                            updatedAt = senddate,
-                            deleted = false,
-                            answerId = answerid,
-                            sent = false,
-                            myMessage = true,
-                            readByMe = true,
-                            clientMessageId = clientMessageIdIntern
-                        )
-                    }
-                }
-
-
-                //Nachricht hot scho a pk vo da db, also scho din
-                if (localpkintern == 0L){
-                    localpkintern = database.messageDao().insertMessageEntity(messageEntity)
-                    println("LocalPK: $localpkintern")
-                }
-
+                //The offline queue can send or drop the stored row while this send waits for the lock
+                val stored = messageLocalDataSource.getMessageById(localpkintern)
+                if (stored == null || stored.sent) return@withLock null
 
                 val serverrequest = when (content) {
                     is PollContent -> {
@@ -548,24 +469,10 @@ class OfflineFirstMessageRepository(
                         val dropped = error.rejectsMessageForGood()
                         if (dropped) {
                             database.messageDao().deleteMessageEntityByPk(localpkintern)
+                            deleteUnsentMedia(localpkintern, content)
                         }
 
                         println("Message senden error: ${serverrequest.error}")
-
-                        //Kept for the offline queue, removed with a dropped message
-                        when (content) {
-                            is ImageContent -> {
-                                if (dropped) pictureManager.deletePicture("unsent_" + localpkintern + PICTURE_FILE_NAME)
-                                else pictureManager.savePictureToStorage(content.image, "unsent_" + localpkintern + PICTURE_FILE_NAME)
-                            }
-
-                            is AudioContent -> {
-                                if (dropped) voiceFiles.delete("unsent_" + localpkintern + VOICEMSG_FILE_NAME)
-                                else voiceFiles.save("unsent_" + localpkintern + VOICEMSG_FILE_NAME, content.audio)
-                            }
-
-                            else -> {}
-                        }
 
                         error
                     }
@@ -593,6 +500,69 @@ class OfflineFirstMessageRepository(
 
     }
 
+    /** Held while a new message's row and file are written, so the offline queue never sees a row without its file. */
+    private val storeUnsentLock = Mutex()
+
+    /** Writes a new message's row and, for an image or voice message, its file. @return the row's localPK */
+    private suspend fun storeUnsentMessage(message: MessageEntity, content: MessageContent): Long =
+        storeUnsentLock.withLock {
+            val localPK = database.messageDao().insertMessageEntity(message)
+            saveUnsentMedia(localPK, content)
+            localPK
+        }
+
+    /** The row of a new message until the server answers. */
+    private fun unsentMessageEntity(ownId: String, messageId: String?, chatId: String, content: MessageContent, answerId: String?, clientMessageId: String): MessageEntity {
+        val sendDate = getCurrentTimeMillisString()
+        return MessageEntity(
+            localPK = 0L,
+            id = messageId.takeIf { content is TextContent },
+            msgType = when (content) {
+                is TextContent -> MessageType.TEXT
+                is ImageContent -> MessageType.IMAGE
+                is PollContent -> MessageType.POLL
+                is AudioContent -> MessageType.AUDIO
+            },
+            content = when (content) {
+                is TextContent -> content.message
+                is ImageContent -> content.text
+                is PollContent, is AudioContent -> ""
+            },
+            poll = (content as? PollContent)?.poll?.toLocalPollMessage(ownId),
+            senderId = ownId,
+            chatId = chatId,
+            sendDate = sendDate.toLong(),
+            updatedAt = sendDate,
+            deleted = false,
+            answerId = answerId,
+            sent = false,
+            myMessage = true,
+            readByMe = true,
+            clientMessageId = clientMessageId
+        )
+    }
+
+    /** A file that can't be written (storage full) doesn't stop the send, only a later retry is not possible then. */
+    private suspend fun saveUnsentMedia(localPK: Long, content: MessageContent) {
+        try {
+            when (content) {
+                is ImageContent -> pictureManager.savePictureToStorage(content.image, "unsent_" + localPK + PICTURE_FILE_NAME)
+                is AudioContent -> voiceFiles.save("unsent_" + localPK + VOICEMSG_FILE_NAME, content.audio)
+                is TextContent, is PollContent -> {}
+            }
+        } catch (e: Exception) {
+            currentCoroutineContext().ensureActive()
+            loggingRepository.logWarning("File of unsent message $localPK not saved: ${e.message}")
+        }
+    }
+
+    private suspend fun deleteUnsentMedia(localPK: Long, content: MessageContent) {
+        when (content) {
+            is ImageContent -> pictureManager.deletePicture("unsent_" + localPK + PICTURE_FILE_NAME)
+            is AudioContent -> voiceFiles.delete("unsent_" + localPK + VOICEMSG_FILE_NAME)
+            is TextContent, is PollContent -> {}
+        }
+    }
 
     private val sendOfflineLock = Mutex()
 
@@ -610,7 +580,7 @@ class OfflineFirstMessageRepository(
             val skippedChats = mutableSetOf<String>()
 
             //Oldest first
-            for (queued in messageLocalDataSource.getUnsentMessages()) {
+            for (queued in storeUnsentLock.withLock { messageLocalDataSource.getUnsentMessages() }) {
 
                 while (sendMessageLock.isLocked) {
                     //If the message sending lock is active, do not send offline messages
