@@ -12,6 +12,7 @@ import org.lerchenflo.schneaggchatv3mp.app.domain.EmptyDataResult
 import org.lerchenflo.schneaggchatv3mp.app.domain.asEmptyDataResult
 import org.lerchenflo.schneaggchatv3mp.app.domain.onSuccess
 import org.lerchenflo.schneaggchatv3mp.datasource.network.dto.UserSettingsRequest
+import org.lerchenflo.schneaggchatv3mp.datasource.network.dto.toNavigationBarDtos
 import org.lerchenflo.schneaggchatv3mp.datasource.network.dto.toNotificationAreaDto
 import org.lerchenflo.schneaggchatv3mp.datasource.network.util.trackConnectivity
 import org.lerchenflo.schneaggchatv3mp.datasource.preferences.Draft
@@ -21,6 +22,7 @@ import org.lerchenflo.schneaggchatv3mp.settings.data.remote.SettingsRemoteDataSo
 import org.lerchenflo.schneaggchatv3mp.settings.domain.EventsViewMode
 import org.lerchenflo.schneaggchatv3mp.settings.domain.LanguageSetting
 import org.lerchenflo.schneaggchatv3mp.settings.domain.MapStyleSetting
+import org.lerchenflo.schneaggchatv3mp.settings.domain.NavigationBarEntry
 import org.lerchenflo.schneaggchatv3mp.settings.domain.NotificationArea
 import org.lerchenflo.schneaggchatv3mp.settings.domain.ProfilePicVisibility
 import org.lerchenflo.schneaggchatv3mp.settings.domain.PublicEventPush
@@ -229,6 +231,24 @@ class DataStoreSettingsRepository(
         outliveCaller {
             preferencemanager.clearQuickReactions()
             settingsRemoteDataSource.updateSettings(UserSettingsRequest(resetQuickReactions = true)).trackConnectivity()
+        }
+    }
+
+    override fun getNavigationBarFlow(): Flow<List<NavigationBarEntry>> = preferencemanager.getNavigationBarFlow()
+
+    /** Replaces the whole bar, hidden screens included, so they keep their place. */
+    override suspend fun setNavigationBar(entries: List<NavigationBarEntry>) {
+        outliveCaller {
+            preferencemanager.saveNavigationBar(entries)
+            settingsRemoteDataSource.updateSettings(UserSettingsRequest(navigationBar = entries.toNavigationBarDtos())).trackConnectivity()
+        }
+    }
+
+    /** Clears the customised bar so DEFAULT_NAVIGATION_BAR applies again, here and on every device. */
+    override suspend fun resetNavigationBar() {
+        outliveCaller {
+            preferencemanager.clearNavigationBar()
+            settingsRemoteDataSource.updateSettings(UserSettingsRequest(resetNavigationBar = true)).trackConnectivity()
         }
     }
 

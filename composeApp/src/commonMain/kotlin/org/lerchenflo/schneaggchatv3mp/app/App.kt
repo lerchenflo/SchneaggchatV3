@@ -126,6 +126,7 @@ import org.lerchenflo.schneaggchatv3mp.login.presentation.sessionExpiredErrorEve
 import org.lerchenflo.schneaggchatv3mp.login.presentation.signup.SignUpScreenRoot
 import org.lerchenflo.schneaggchatv3mp.schneaggmap.presentation.SchneaggmapScreenRoot
 import org.lerchenflo.schneaggchatv3mp.schneaggmap.presentation.friendcompass.FriendCompassRoot
+import org.lerchenflo.schneaggchatv3mp.settings.domain.DEFAULT_NAVIGATION_BAR
 import org.lerchenflo.schneaggchatv3mp.settings.domain.SettingsRepository
 import org.lerchenflo.schneaggchatv3mp.settings.domain.ThemeSetting
 import org.lerchenflo.schneaggchatv3mp.settings.presentation.SettingsScreen
@@ -176,7 +177,8 @@ fun App() {
 
     val globalViewModel = koinInject<GlobalViewModel>() //Init instantly for flow collections to start correctly
 
-    val isDeveloper by settingsRepository.getDevSettingsFlow().collectAsStateWithLifecycle(false)
+    val navigationBar by remember { settingsRepository.getNavigationBarFlow() }
+        .collectAsStateWithLifecycle(DEFAULT_NAVIGATION_BAR)
 
     // Apply saved language on app startup
     LaunchedEffect(Unit) {
@@ -238,11 +240,11 @@ fun App() {
         }
 
         val isMobile = remember { appVersion.isMobile() }
-        val visibleTopLevelRoutes = remember(isMobile, isDeveloper, navigationState.topLevelRoute) {
+        val visibleTopLevelRoutes = remember(isMobile, navigationBar, navigationState.topLevelRoute) {
             getVisibleTopLevelDestinations(
+                navigationBar = navigationBar,
                 selectedKey = navigationState.topLevelRoute,
-                mobile = isMobile,
-                developer = isDeveloper
+                mobile = isMobile
             )
         }
 
@@ -252,8 +254,8 @@ fun App() {
                 idx
             } else {
                 // Selected route isn't in the visible list (e.g. a restored route the current
-                // filter excludes) - fall back to the home tab's index, never a bare 0. Page 0 on
-                // mobile is Schneaggmap, so a naive 0 fallback would silently land on the map.
+                // filter excludes) - fall back to the home tab's index, never a bare 0: page 0
+                // is whatever the user put first in the bar.
                 val homeIdx = visibleTopLevelRoutes.indexOfFirst { it == navigationState.homeRoute || it::class == navigationState.homeRoute::class }
                 if (homeIdx >= 0) homeIdx else 0
             }
@@ -267,14 +269,14 @@ fun App() {
         val currentVisibleRoutes by rememberUpdatedState(visibleTopLevelRoutes)
         var isProgrammaticScroll by remember { mutableStateOf(false) }
         // True only while a topLevelRoute change originates from the pager's own settle.
-        // Leaving a showOnlyWhenSelected tab (Events/Settings) shrinks the visible page list and
+        // Leaving a tab that is hidden in the user's bar shrinks the visible page list and
         // shifts every later index by one, so the page the user is already looking at needs a pure
         // index resync — animating that would flash the wrong page then slide back into place.
         var pendingSwipeReindex by remember { mutableStateOf(false) }
 
         // Route this effect last resynced the pager against - lets it tell "the selected route
         // itself changed" (animate) apart from "the visible list reshuffled under the same route"
-        // (e.g. isDeveloper flipping true adds Events/Settings and shifts every later index -
+        // (e.g. the user's saved bar is loaded or changed and moves the open page to another index -
         // silent resync only, animating would flash the wrong page).
         var lastSyncedRoute by remember { mutableStateOf(navigationState.topLevelRoute) }
 
@@ -604,6 +606,7 @@ fun App() {
                         val badgeCounts by globalViewModel.navigationBadgeCounts.collectAsStateWithLifecycle()
 
                         BottomAppBar(
+                            destinations = visibleTopLevelRoutes,
                             selectedKey = navigationState.topLevelRoute,
                             onSelectKey = { key ->
                                 val topLevelRoute = navigationState.topLevelRoute
@@ -616,8 +619,6 @@ fun App() {
                                     }
                                 }
                             },
-                            mobile = appVersion.isMobile(),
-                            developer = isDeveloper,
                             badgeCounts = badgeCounts,
                             modifier = Modifier.fillMaxWidth()
                         )

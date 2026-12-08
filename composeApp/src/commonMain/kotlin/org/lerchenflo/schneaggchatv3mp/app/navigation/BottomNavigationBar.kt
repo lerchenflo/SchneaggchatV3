@@ -14,39 +14,45 @@ import androidx.compose.ui.unit.sp
 import androidx.navigation3.runtime.NavKey
 import io.github.lerchenflo.taptarget.tapTarget
 import org.jetbrains.compose.resources.stringResource
+import org.lerchenflo.schneaggchatv3mp.settings.domain.NavigationBarEntry
+import org.lerchenflo.schneaggchatv3mp.settings.domain.NavigationBarScreen
 
+/** The tab a screen of the user's bar stands for, a key of [TOP_LEVEL_DESTINATIONS]. */
+val NavigationBarScreen.route: NavKey
+    get() = when (this) {
+        NavigationBarScreen.EVENTS -> Route.Events()
+        NavigationBarScreen.MAP -> Route.Schneaggmap()
+        NavigationBarScreen.CHATS -> Route.ChatSelector
+        NavigationBarScreen.GAMES -> Route.GamesSelector
+        NavigationBarScreen.SETTINGS -> Route.SettingsScreen
+    }
+
+/**
+ * The tabs in the user's order, for the bar and the pages. A hidden screen can still be opened (link,
+ * push, the settings button); it is in the list until the user leaves it.
+ */
 fun getVisibleTopLevelDestinations(
+    navigationBar: List<NavigationBarEntry>,
     selectedKey: NavKey,
-    mobile: Boolean,
-    developer: Boolean
-): List<NavKey> {
-    return TOP_LEVEL_DESTINATIONS.filter { (key, data) ->
-        val selected = key == selectedKey || key::class == selectedKey::class
-        if (data.mobileOnly && !mobile) return@filter false
-        if (data.showOnlyWhenSelected && !selected && !developer) return@filter false
-        true
-    }.map { it.key }
-}
+    mobile: Boolean
+): List<NavKey> =
+    navigationBar
+        .filter { it.visible || it.screen.route::class == selectedKey::class }
+        .map { it.screen.route }
+        .filter { mobile || TOP_LEVEL_DESTINATIONS[it]?.mobileOnly != true }
 
 @Composable
 fun BottomAppBar(
+    destinations: List<NavKey>,
     selectedKey: NavKey,
     onSelectKey: (NavKey) -> Unit,
-    mobile: Boolean,
-    developer: Boolean,
     badgeCounts: NavigationBadgeCounts,
     modifier: Modifier = Modifier
 ) {
-    val visibleDestinations = getVisibleTopLevelDestinations(
-        selectedKey = selectedKey,
-        mobile = mobile,
-        developer = developer
-    )
-
     BottomAppBar(
         modifier = modifier
     ) {
-        visibleDestinations.forEach { key ->
+        destinations.forEach { key ->
             val data = TOP_LEVEL_DESTINATIONS[key] ?: return@forEach
             val selected = key == selectedKey || key::class == selectedKey::class
 

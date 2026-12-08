@@ -69,6 +69,11 @@ interface SettingsRepository {
     suspend fun setQuickReactions(reactions: List<String>)
     suspend fun resetQuickReactions()
 
+    // Order and visibility of the bottom navigation (synced), DEFAULT_NAVIGATION_BAR until customised
+    fun getNavigationBarFlow(): Flow<List<NavigationBarEntry>>
+    suspend fun setNavigationBar(entries: List<NavigationBarEntry>)
+    suspend fun resetNavigationBar()
+
     suspend fun getLastContributePopupShown(): Long
     suspend fun setLastContributePopupShown(epochMillis: Long)
 

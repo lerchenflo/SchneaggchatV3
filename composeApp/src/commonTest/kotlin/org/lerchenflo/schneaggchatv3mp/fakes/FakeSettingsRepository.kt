@@ -10,6 +10,8 @@ import org.lerchenflo.schneaggchatv3mp.app.domain.DataResult
 import org.lerchenflo.schneaggchatv3mp.app.domain.EmptyDataResult
 import org.lerchenflo.schneaggchatv3mp.chat.domain.DEFAULT_QUICK_REACTIONS
 import org.lerchenflo.schneaggchatv3mp.datasource.preferences.PinnedChat
+import org.lerchenflo.schneaggchatv3mp.settings.domain.DEFAULT_NAVIGATION_BAR
+import org.lerchenflo.schneaggchatv3mp.settings.domain.NavigationBarEntry
 import org.lerchenflo.schneaggchatv3mp.settings.domain.EventsViewMode
 import org.lerchenflo.schneaggchatv3mp.settings.domain.LanguageSetting
 import org.lerchenflo.schneaggchatv3mp.settings.domain.MapStyleSetting
@@ -40,6 +42,7 @@ class FakeSettingsRepository : SettingsRepository {
     val mapStyle = MutableStateFlow(MapStyleSetting.entries.first())
     val mapStyleUrl = MutableStateFlow("")
     val quickReactions = MutableStateFlow(DEFAULT_QUICK_REACTIONS)
+    val navigationBar = MutableStateFlow(DEFAULT_NAVIGATION_BAR)
     val lastContributePopupShown = MutableStateFlow(0L)
     val lastDismissedAnnouncementId = MutableStateFlow(0L)
     val profilePicVisibility = MutableStateFlow(ProfilePicVisibility.DEFAULT)
@@ -136,6 +139,15 @@ class FakeSettingsRepository : SettingsRepository {
 
     override suspend fun resetQuickReactions() {
         quickReactions.value = DEFAULT_QUICK_REACTIONS
+    }
+
+    override fun getNavigationBarFlow(): Flow<List<NavigationBarEntry>> = navigationBar
+    override suspend fun setNavigationBar(entries: List<NavigationBarEntry>) {
+        navigationBar.value = entries
+    }
+
+    override suspend fun resetNavigationBar() {
+        navigationBar.value = DEFAULT_NAVIGATION_BAR
     }
 
     override suspend fun getLastContributePopupShown(): Long = lastContributePopupShown.value
