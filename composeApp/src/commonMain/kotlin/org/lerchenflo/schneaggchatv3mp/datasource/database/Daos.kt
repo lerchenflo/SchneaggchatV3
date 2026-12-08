@@ -372,6 +372,9 @@ interface MessageDao {
     @Query("SELECT * FROM messages WHERE sent = 0 ORDER BY localPK")
     suspend fun getUnsentMessages(): List<MessageWithReaders>
 
+    @Query("SELECT EXISTS(SELECT 1 FROM messages WHERE sent = 0)")
+    fun hasUnsentMessagesFlow(): Flow<Boolean>
+
     // Only shown rows of ACTIVE chats: the server refuses media of a chat the user left or that is
     // gone ("not a member"), so the media job would request them again on every sync; a row below
     // the loaded history gets its media once the backfill reaches it.

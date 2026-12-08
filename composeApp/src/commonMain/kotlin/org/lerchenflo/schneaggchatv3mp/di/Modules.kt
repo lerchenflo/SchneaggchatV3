@@ -32,6 +32,7 @@ import org.lerchenflo.schneaggchatv3mp.app.domain.SessionTerminator
 import org.lerchenflo.schneaggchatv3mp.app.logging.RoomLoggingRepository
 import org.lerchenflo.schneaggchatv3mp.app.navigation.Navigator
 import org.lerchenflo.schneaggchatv3mp.app.navigation.Route
+import org.lerchenflo.schneaggchatv3mp.chat.data.BackgroundMessageSender
 import org.lerchenflo.schneaggchatv3mp.chat.data.OfflineFirstChatListRepository
 import org.lerchenflo.schneaggchatv3mp.chat.data.OfflineFirstChatRepository
 import org.lerchenflo.schneaggchatv3mp.chat.data.ChatHistoryLoader
@@ -324,6 +325,7 @@ val sharedmodule = module{
             chatHistoryLoader = get(),
         )
     }
+    singleOf(::BackgroundMessageSender)
     // Explicit lambda so the dispatcher keeps its default (Dispatchers.Default); tests pass their own (plan R4)
     single<ChatListRepository> {
         OfflineFirstChatListRepository(

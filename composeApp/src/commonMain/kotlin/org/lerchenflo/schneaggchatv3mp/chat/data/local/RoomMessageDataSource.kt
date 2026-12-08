@@ -3,6 +3,7 @@ package org.lerchenflo.schneaggchatv3mp.chat.data.local
 import androidx.room.immediateTransaction
 import androidx.room.useWriterConnection
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import org.lerchenflo.schneaggchatv3mp.chat.data.local.entity.ChatHistoryEdgeEntity
 import org.lerchenflo.schneaggchatv3mp.chat.data.local.entity.MessageEntity
@@ -163,6 +164,10 @@ class RoomMessageDataSource(
             it.toMessage()
         }
     }
+
+    // Room asks again after every change of the table, most of them don't change the answer
+    override fun hasUnsentMessagesFlow(): Flow<Boolean> =
+        database.messageDao().hasUnsentMessagesFlow().distinctUntilChanged()
 
     override suspend fun getImageMessages(): List<Message> {
         return database.messageDao().getImageMessages().map {

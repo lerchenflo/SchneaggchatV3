@@ -97,6 +97,9 @@ interface MessageLocalDataSource {
 
     suspend fun getUnsentMessages(): List<Message>
 
+    /** True while at least one message is not sent yet. */
+    fun hasUnsentMessagesFlow(): Flow<Boolean>
+
     suspend fun getImageMessages(): List<Message>
 
     suspend fun getAudioMessages(): List<Message>
