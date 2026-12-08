@@ -10,12 +10,13 @@
 #   4. Turn on airplane mode and keep it on - any sync overwrites the demo data.
 #   5. Run this script, then take the screenshots with the store-image-generator skill.
 #
-# Content lives in seed_demo_data.py (written for Room schema v106), faces in avatars/ (AI-generated,
+# Content lives in seed_demo_data.py (written for Room schema v111), faces in avatars/ (AI-generated,
 # not real people). The untouched DB is backed up to .last-backup-database.db next to this script.
 set -euo pipefail
 
 PKG="${PKG:-org.lerchenflo.schneaggchatv3mp.debug}"
 HERE="$(cd "$(dirname "$0")" && pwd)"
+command -v adb >/dev/null || PATH="$HOME/Library/Android/sdk/platform-tools:$PATH"   # macOS SDK default
 WORK="$(mktemp -d)"; trap 'rm -rf "$WORK"' EXIT
 
 # Online is only safe while the app points at an unreachable server (needed for map tiles):

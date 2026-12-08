@@ -2,6 +2,7 @@
 """Take all raw store screenshots automatically - no manual steps, no checking in between.
 
     python3 storeassets/demo/capture_store_shots.py [--web-out DIR] [--restore]
+    python3 storeassets/demo/capture_store_shots.py --seed-only   # steps 1-3 only, to test the app with demo data
 
 What it does, in order (see HOW-TO-RECREATE.md for the background):
   1. Developer settings: turns on Demo-Modus and points the app at a dead server URL, so the map
@@ -410,6 +411,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("--web-out", help="also write 600 px WebP copies for the website here")
     parser.add_argument("--restore", action="store_true", help="switch the app back to the test server at the end")
+    parser.add_argument("--seed-only", action="store_true", help="only fill the app with demo data, take no shots")
     parser.add_argument("--out", help="write the raw shots here instead of storeassets/shots (e.g. for a test run)")
     args = parser.parse_args()
     if args.out:
@@ -418,7 +420,6 @@ def main():
 
     if "device" not in adb("get-state"):
         sys.exit("no emulator/device attached")
-    os.makedirs(SHOTS, exist_ok=True)
 
     launch()
     developer_settings()
@@ -426,10 +427,11 @@ def main():
     seed_demo_data()
     nav("Chats")
     pin_vanessa()
-    take_shots()
-
-    if args.web_out:
-        export_web(args.web_out)
+    if not args.seed_only:
+        os.makedirs(SHOTS, exist_ok=True)
+        take_shots()
+        if args.web_out:
+            export_web(args.web_out)
     if args.restore:
         restore_server()
         print("server switched back - the next sync replaces the demo data")

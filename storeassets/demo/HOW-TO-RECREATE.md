@@ -25,6 +25,7 @@ everything filled; she is in no store shot.
    captures to `storeassets/shots/` (clean status bar: 09:41, full battery). `--web-out` also writes
    the 600 px WebP copies the website shows; leave it out if you only need the raw shots.
    `--out DIR` writes the captures somewhere else (e.g. a test run that must not replace the set).
+   `--seed-only` stops after the demo data is in the app: to test a screen with real-looking content.
 3. When done: run it once more with `--restore` (test server, demo mode off), or do both by hand in
    the developer settings. The next sync then replaces the demo data.
 
@@ -83,7 +84,7 @@ on the machine that made them; rerun the capture and render steps to get them on
 |---|---|
 | `capture_store_shots.py` | Runs all steps above unattended and captures the raw shots (optionally website copies) |
 | `apply_demo_data.sh` | Pulls the DB, seeds it, pushes the DB and the profile/group pictures back, then restarts the app |
-| `seed_demo_data.py` | All demo content: names, positions, messages, poll, events. Times are relative to "now"; the three events fit the current month (no barbecue at the lake in November) and have no location, because event markers would lie on top of the friends cluster the script taps on the map. Written for Room schema v106; if the schema changed, update the inserts |
+| `seed_demo_data.py` | All demo content: names, positions, messages, poll, events. Times are relative to "now"; the first three events fit the current month (no barbecue at the lake in November), nine more follow later so the list scrolls, and all have no location, because event markers would lie on top of the friends cluster the script taps on the map. Written for Room schema v111 and stops on any other: update the inserts, then raise `SCHEMA`. It also stops when a tag is not in the synced catalog |
 | `render_store_images.sh` | Renders the store images from `storeassets/shots/` |
 | `avatars/` | AI-generated faces (not real people), one per demo user, named like the user |
 | `../shots/` | The raw captures (1280x2856), kept in git for reuse |

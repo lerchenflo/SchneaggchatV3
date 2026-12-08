@@ -1,10 +1,10 @@
-"""Seed a pulled SchneaggchatV3 Room DB (schema v106) with German demo data for store screenshots.
+"""Seed a pulled SchneaggchatV3 Room DB (schema v111) with German demo data for store screenshots.
 
 Usage: python3 seed_demo_data.py database.db   (WAL-checkpointed copy; apply_demo_data.sh does all of it)
 
 Built for the test-server account "luca" whose friends vanessa/emma/noah already exist on the
 device; the logged-in user is detected automatically, missing old friends are simply skipped.
-All other people, groups, messages, the poll, the events and everyone's "Über mich" tags are
+All other people, chats, messages, the poll, the events and everyone's "Über mich" tags are
 fictional and created here (tags: hobbies, languages and "Ich suche" for sport partners; never
 relationship, gender or dating, user 2026-12-03).
 Times are relative to "now", so re-running later gives fresh "today" timestamps."""
@@ -31,6 +31,8 @@ EXISTING_LOC = {VANESSA: (47.4155, 9.7400, 77), EMMA: (47.4160, 9.7640, 55), NOA
 # clusters; everyone else is at least ~800 m apart, so their faces never overlap at the shot's zoom.
 G_SKI, G_WG, G_FB = "de00000000000000000000a1", "de00000000000000000000a2", "de00000000000000000000a3"
 
+SCHEMA = 111  # Database.kt version the inserts below are written for
+
 now = int(time.time() * 1000)
 MIN, HOUR, DAY = 60_000, 3_600_000, 86_400_000
 db = sqlite3.connect(sys.argv[1])
@@ -39,24 +41,18 @@ own = c.execute("select id, name from users where frienshipStatus is null or fri
 if len(own) != 1:
     sys.exit(f"cannot tell the logged-in user apart, candidates: {own}")
 ME, ME_NAME = own[0]
-# Re-runnable: drop the rows of a previous run first (all demo ids start with "de0000")
-c.execute("delete from message_readers where messageId like 'de0000%'")
-c.execute("delete from messages where id like 'de0000%'")
-c.execute("delete from group_members where groupId like 'de0000%'")
-# Only demo content in the shots: whatever else the test account collected (other friends, test groups and
-# events, their messages) goes too. The next sync with the real server brings it back.
+schema = c.execute("pragma user_version").fetchone()[0]
+if schema != SCHEMA:
+    sys.exit(f"the app's database is version {schema}, this script is written for {SCHEMA}: check the inserts, then raise SCHEMA")
+# Only demo content in the shots, and re-runnable: every chat, message and event goes, also those of a previous
+# run and whatever the test account collected. Without the sync cursor the next sync with the real server loads
+# everything again; the server does not know the demo chats (ids start with "de0000"), so that sync removes them.
+for table in ("message_readers", "messages", "chat_members", "chat_history_edges", "chats", "chat_extensions",
+              "events", "sync_cursors"):
+    c.execute(f"delete from {table}")
 keep_users = {ME, VANESSA, EMMA, NOAH} | set(NEW)
 marks = ",".join("?" * len(keep_users))
-other_groups = [r[0] for r in c.execute("select id from groups where id not like 'de0000%'")]
-for gid in other_groups:
-    c.execute("delete from group_members where groupId=?", (gid,))
-    c.execute("delete from messages where receiverId=?", (gid,))
-    c.execute("delete from groups where id=?", (gid,))
-c.execute("delete from events where id not like 'de0000%'")
 c.execute(f"delete from users where id not in ({marks})", tuple(keep_users))
-c.execute(f"delete from messages where groupMessage=0 and (senderId not in ({marks}) or receiverId not in ({marks}))",
-          tuple(keep_users) * 2)
-c.execute("delete from message_readers where messageId not in (select id from messages where id is not null)")
 present = {row[0] for row in c.execute("select id from users")}
 # Old friends that are not on this device are left out of groups and events
 EXISTING_LOC = {k: v for k, v in EXISTING_LOC.items() if k in present}
@@ -66,7 +62,7 @@ for uid, (name, bday, lat, lng, bat, speed) in NEW.items():
     c.execute("""insert or replace into users (id, updatedAt, profilePicUpdatedAt, name, nickName, description, status,
         profilePictureUrl, locationLat, locationLong, locationDate, locationSpeed, locationHeading, locationAltitude,
         locationBattery, locationDistance24h, frienshipStatus, requesterId, locationShared, shareSpeedHeading, snailTrail,
-        wakeupEnabled, notisMuted, lastSeen, birthDate, phoneNumber, email, emailVerifiedAt, createdAt, tags)
+        wakeupEnabled, canWakeThisFriend, lastSeen, birthDate, phoneNumber, email, emailVerifiedAt, createdAt, tags)
         values (?,?,?,?,'','','',?,?,?,?,?,?,?,?,?, 'ACCEPTED', ?, 1, 1, 0, 0, 0, ?, ?, null, null, null, ?, '[]')""",
               (uid, now, now, name, f"{FILES}/{uid}.upb", lat, lng, now - 4 * MIN, speed, 90.0, 430.0, bat, 12_000.0,
                ME, now - 10 * MIN, bday, now - 300 * DAY))
@@ -125,8 +121,12 @@ def max_tags():
     120 tags (TagLimits.MAX_TAGS), every "Ich suche" entry with 5 linked tags (MAX_LINKED_TAGS), 10 stars
     (MAX_FAVOURITES), 200-character notes (NOTE_MAX_LENGTH), relationship and gender. Lena is in no store
     shot, so her relationship tag never shows there. Built from the synced catalog."""
-    rows = c.execute("""select t.id, g.id, g.group_kind, g.group_levels from tags t join tags g on t.parentId = g.id
-                        where g.group_forProfile = 1 order by g.id, t.id""").fetchall()
+    # group -> tags and branches (e.g. Sport -> Wintersport) -> tags: every tag takes kind and levels from its group
+    rows = c.execute("""with recursive below(id, root) as (
+                            select id, id from tags where parentId is null and group_forProfile = 1
+                            union all select t.id, below.root from tags t join below on t.parentId = below.id)
+                        select below.id, g.id, g.group_kind, g.group_levels from below join tags g on g.id = below.root
+                        where below.id != below.root order by g.id, below.id""").fetchall()
     normal = [(tid, levels) for tid, gid, kind, levels in rows if kind == "NORMAL"]
     looking = [tid for tid, gid, kind, levels in rows if kind == "LOOKING_FOR"]
     note = ("Lange Notiz zum Testen: so sieht es aus, wenn jemand wirklich alles ausfüllt, was geht. "
@@ -143,7 +143,16 @@ def max_tags():
 
 ALL_TAG_LEVELS = ["PRO", "ADVANCED", "BEGINNER", "WANTS_TO_LEARN", "INTERESTED"]
 TAGS[LENA] = max_tags()
+catalog = {row[0] for row in c.execute("select id from tags")}
+
+def check_tags(where, tag_ids):
+    """The catalog is the server's: a tag that was renamed or removed there would show as nothing in the app."""
+    unknown = [t for t in tag_ids if t not in catalog]
+    if unknown:
+        sys.exit(f"{where}: not in the synced tag catalog: {unknown}")
+
 for uid, tags in TAGS.items():
+    check_tags(f"tags of {uid}", [i for t in tags for i in (t["tagId"], *t["linkedTagIds"])])
     c.execute("update users set tags=? where id=?", (json.dumps(tags, ensure_ascii=False), ME if uid == "ME" else uid))
 
 # --- groups --------------------------------------------------------------
@@ -155,17 +164,29 @@ groups = {
 known = present | set(NEW)
 groups = {g: (n, d, [u for u in m if u in known]) for g, (n, d, m) in groups.items()}
 colors = [0xFF1ED660, 0xFF005EB2, 0xFFE57373, 0xFFFFB74D, 0xFF9575CD, 0xFF4DD0E1]
-for gid, (name, desc, members) in groups.items():
-    c.execute("""insert or replace into groups (id, name, profilePictureUrl, description, createDate, updatedAt,
-                 profilePicUpdatedAt, expiresAt, membersCanAdd, notisMuted) values (?,?,?,?,?,?,?,null,0,0)""",
-              (gid, name, f"{FILES}/{gid}.gpb", desc, now - 120 * DAY, now, now))
+def chat(chat_id, chat_type, members, partner=None, name="", picture="", desc=""):
+    c.execute("""insert into chats (id, type, partnerUserId, name, profilePictureUrl, description, createDate, updatedAt,
+                 profilePicUpdatedAt, expiresAt, membersCanAdd, membershipVersion, historyVisibility, muted, membershipState)
+                 values (?,?,?,?,?,?,?,?,?,null,0,0,'FULL',0,'ACTIVE')""",
+              (chat_id, chat_type, partner, name, picture, desc, now - 120 * DAY, now, now))
+    # Nothing older to load: the app would ask the server when scrolling up
+    c.execute("insert into chat_history_edges (chatId, edge, complete) values (?,0,1)", (chat_id,))
     for i, uid in enumerate(members):
-        c.execute("insert or replace into group_members (groupId, userId, joinDate, admin, color) values (?,?,?,?,?)",
-                  (gid, uid, str(now - 120 * DAY), 1 if i == 0 else 0, colors[i % len(colors)] - (1 << 32)))
+        is_group = chat_type == "GROUP"
+        c.execute("insert into chat_members (chatId, userId, joinDate, admin, color) values (?,?,?,?,?)",
+                  (chat_id, uid, now - 120 * DAY, int(is_group and i == 0), colors[i % len(colors)] - (1 << 32) if is_group else 0))
+
+for gid, (name, desc, members) in groups.items():
+    chat(gid, "GROUP", members, name=name, picture=f"{FILES}/{gid}.gpb", desc=desc)
+# Every friend has a direct chat, also without messages
+DIRECT = {uid: f"de00000000000000000000d{i:x}" for i, uid in enumerate([VANESSA, EMMA, NOAH, *NEW]) if uid in known}
+for uid, chat_id in DIRECT.items():
+    chat(chat_id, "DIRECT", [ME, uid], partner=uid)
 
 # --- messages ------------------------------------------------------------
 msg_no = 0
 def msg(sender, receiver, text, ago, group=False, read=True, reactions=(), msg_type="TEXT", poll=None, answer=None):
+    """`receiver` is a group chat's id (group=True) or the other person of a direct chat."""
     global msg_no
     if sender not in known or (not group and receiver not in known):
         return None
@@ -173,12 +194,13 @@ def msg(sender, receiver, text, ago, group=False, read=True, reactions=(), msg_t
     msg_no += 1
     mid = f"de0000000000000000{msg_no:06d}"
     send = now - ago
+    chat_id = receiver if group else DIRECT[receiver if sender == ME else sender]
     react = [{"userId": u, "content": e, "reactedAt": send + MIN} for u, e in reactions]
-    c.execute("""insert into messages (id, msgType, content, poll, systemEvent, pictureUrl, audioPath, senderId, receiverId,
-        sendDate, updatedAt, deleted, edited, myMessage, readByMe, groupMessage, answerId, sent, reactions, version, clientMessageId,
-        mediaExpired) values (?,?,?,?,null,null,null,?,?,?,?,0,0,?,?,?,?,1,?,1,null,0)""",
-              (mid, msg_type, text, json.dumps(poll, ensure_ascii=False) if poll else None, sender, receiver, send, str(send),
-               int(sender == ME), int(read or sender == ME), int(group), answer, json.dumps(react, ensure_ascii=False)))
+    c.execute("""insert into messages (id, msgType, content, poll, systemEvent, pictureUrl, audioPath, senderId, chatId,
+        sendDate, updatedAt, deleted, edited, myMessage, readByMe, answerId, sent, reactions, version, createdVersion,
+        clientMessageId, mediaExpired) values (?,?,?,?,null,null,null,?,?,?,?,0,0,?,?,?,1,?,?,?,null,0)""",
+              (mid, msg_type, text, json.dumps(poll, ensure_ascii=False) if poll else None, sender, chat_id, send, str(send),
+               int(sender == ME), int(read or sender == ME), answer, json.dumps(react, ensure_ascii=False), msg_no, msg_no))
     if sender == ME:  # read ticks
         readers = groups[receiver][2] if group else [receiver]
         for r in readers:
@@ -238,6 +260,8 @@ msg(NOAH, G_WG, "Für mich eine Diavola bitte!", 40 * MIN, True, read=False)
 msg(MAX, G_FB, "Freitag 18:30 wie immer? Wer ist dabei?", DAY + 3 * HOUR, True)
 msg(VANESSA, G_FB, "Bin dabei ⚽", DAY + 2 * HOUR, True, reactions=[(MAX, "💪")])
 msg(ME, G_FB, "Ich auch, bring den Ball mit", DAY + HOUR, True)
+# Mention and link in a last message: the chat list shows them as plain text
+msg(MAX, G_FB, f"@user/{ME} super! Anfahrt: https://www.dornbirn.at", DAY, True)
 
 # Direct chats
 msg(EMMA, ME, "Das neue Café am Marktplatz 😍 https://www.dornbirn.at", 2 * DAY, read=True)
@@ -248,29 +272,33 @@ msg(SOPHIE, ME, "Danke fürs Mitnehmen gestern! 🙏", DAY + 5 * HOUR)
 msg(ME, SOPHIE, "Gern, jederzeit!", DAY + 4 * HOUR, reactions=[(SOPHIE, "❤️")])
 msg(JONAS, ME, "Schickst du mir die Route vom Samstag?", 6 * HOUR)
 msg(ME, JONAS, "Klar, schau auf die Karte, hab sie eingezeichnet 🗺️", 5 * HOUR + 40 * MIN, reactions=[(JONAS, "👍")])
+msg(ME, VANESSA, "Alles Gute zum Geburtstag 🎉", 4 * DAY)
+msg(VANESSA, ME, "Danke dir!! 🥰", 4 * DAY - HOUR)
+msg(NOAH, ME, "Danke 👍", 5 * DAY)
 msg(MIA, ME, "Alles Gute zum Geburtstag 🎉🎂", 2 * DAY)
 msg(ME, MIA, "Danke dir!! 😊", 2 * DAY - HOUR)
 msg(LENA, ME, "Kommst du am Samstag auch zum Grillen? 🔥", 26 * HOUR)
 msg(ME, LENA, "Fix! Ich bring Würstel mit 🌭", 25 * HOUR, reactions=[(LENA, "😂")])
-msg(TOBIAS, ME, "Danke für den Tipp mit dem Radweg 🚴", 3 * DAY)
+msg(TOBIAS, ME, "Danke für den Tipp mit dem Radweg 🚴 **Super** Strecke: https://www.bodensee-radweg.com", 3 * DAY)
 msg(ALEX, ME, "Wo bist du gerade? Ich seh dich auf der Karte 😄", 9 * HOUR)
 msg(ME, ALEX, "Beim Bahnhof, komm vorbei!", 8 * HOUR + 50 * MIN)
 msg(PAUL, ME, "Bist du schon zu Hause?", 7 * HOUR)
 msg(ME, PAUL, "In 10 Minuten 🚲", 6 * HOUR + 55 * MIN)
 
 # --- events --------------------------------------------------------------
-def event(eid, category, tag_ids, visibility, title, desc, start, invited, accepted, creator, group_id=None, max_users=None):
+def event(eid, category, tag_ids, visibility, title, desc, start, invited, accepted, creator, chat_id=None, max_users=None):
     """`creator` is one of the fictional friends, so every card shows a different face."""
+    check_tags(title, [category, *tag_ids])
     invited = [u for u in invited if u in known and u != creator] + [ME]
     parts = [{"userId": u, "status": "ACCEPTED", "updatedAt": now - HOUR} for u in accepted if u in known]
     # Named columns: the events table changed its column order between schema versions.
     # reminderMinutes is a comma-separated int list (RoomTypeConverters.fromIntList), empty = no reminder.
     # categoryId is a catalog group (forEvents), tagIds its tags (JSON lists like the entity's converters)
-    c.execute("""insert or replace into events (id, creatorId, categoryId, tagIds, targetLevels, title, description, groupId,
+    c.execute("""insert or replace into events (id, creatorId, categoryId, tagIds, targetLevels, title, description, chatId,
                  location, startDate, closeDate, invitedUsers, reminderMinutes, participations, visibility, maxUsers,
                  entryFeeCents, groupDeleteDelay, createdAt, updatedAt, updatedBy)
                  values (?,?,?,?,?,?,?,?,?,?,null,?,?,?,?,?,0,?,?,?,?)""",
-              (eid, creator, category, json.dumps(tag_ids), json.dumps(ALL_TAG_LEVELS), title, desc, group_id, None, start,
+              (eid, creator, category, json.dumps(tag_ids), json.dumps(ALL_TAG_LEVELS), title, desc, chat_id, None, start,
                json.dumps(invited), "", json.dumps(parts), visibility, max_users, "ONE_DAY", now - DAY, now - HOUR, creator))
 
 def at(days, hour, minute=0):
@@ -285,7 +313,7 @@ everyone = [JONAS, SOPHIE, MAX, MIA, PAUL, LENA, TOBIAS, ALEX, VANESSA, EMMA, NO
 # (category, tags, visibility, title, description, hour, minute, max users) - three events that fit the month the
 # shots are taken in. Each month has one public event with a tag luca has, so the events shot shows the
 # "Passt zu dir" badge (it fits only public events of others).
-SKITOUR = ("winter-sports", ["ski-touring"], "PUBLIC", "Skitour aufs Bödele ⛷️", "Treffpunkt Parkplatz Bödele, Lawinenausrüstung nicht vergessen.", 7, 0, 8)
+SKITOUR = ("sport", ["ski-touring"], "PUBLIC", "Skitour aufs Bödele ⛷️", "Treffpunkt Parkplatz Bödele, Lawinenausrüstung nicht vergessen.", 7, 0, 8)
 GLUEHWEIN = ("food", ["wine"], "FRIENDS_ONLY", "Glühwein am Christkindlemarkt 🎄", "Treffpunkt beim Kornmarkt, danach noch auf ein Raclettebrot.", 18, 30, None)
 FONDUE = ("food", ["cooking"], "FRIENDS_ONLY", "Fondue-Abend 🧀", "Käsefondue bei mir, bringt Brot und gute Laune mit.", 19, 0, None)
 WANDERUNG = ("outdoor", ["hiking"], "PUBLIC", "Wanderung auf die Hohe Kugel 🥾", "Gemütlich rauf, oben gibts Kässpätzle.", 9, 0, 10)
@@ -314,13 +342,27 @@ SLOTS = [
     dict(days=3, invited=[JONAS, SOPHIE, MAX, EMMA], accepted=[ME, JONAS, SOPHIE, MAX], creator=JONAS),
     dict(days=5, invited=everyone, accepted=[ME, MIA, PAUL, EMMA], creator=MIA),
 ]
-for i, ((category, tag_ids, visibility, title, desc, hour, minute, max_users), slot) in enumerate(
-        zip(seasonal_events(datetime.date.today().month), SLOTS), start=1):
-    event(f"de00000000000000000e000{i}", category, tag_ids, visibility, title, desc, at(slot["days"], hour, minute),
-          slot["invited"], slot["accepted"], slot["creator"], max_users=max_users)
+# Any season, further ahead than the three above, so the events shot stays the same and the list is long enough to scroll
+LATER = [
+    (7, PAUL, ("sport", ["football"], "PUBLIC", "Hallenfußball ⚽", "Wir suchen noch zwei Leute, Niveau egal.", 18, 30, 12)),
+    (8, NOAH, ("sport", ["climbing", "bouldering"], "PUBLIC", "Klettern in der Halle 🧗", "Gurt und Schuhe kann man ausleihen.", 17, 0, 6)),
+    (9, EMMA, ("food", ["baking", "coffee"], "FRIENDS_ONLY", "Kaffee und Apfelstrudel ☕", "Ich backe, ihr esst.", 15, 0, None)),
+    (9, ALEX, ("music", ["djing"], "FRIENDS_ONLY", "DJ-Abend im Keller 🎧", "Bringt gute Laune und Ohrstöpsel mit.", 21, 0, None)),
+    (11, MAX, ("motor", ["motorcycling"], "PUBLIC", "Schraubertreff 🏍️", "Ölwechsel, Kette, Benzingespräche.", 14, 0, None)),
+    (13, VANESSA, ("culture", ["travelling"], "FRIENDS_ONLY", "Reisefotos aus Wien 📸", "Mit Punsch und viel zu vielen Bildern.", 19, 0, None)),
+    (14, TOBIAS, ("sport", ["road-cycling"], "PUBLIC", "Radtraining auf der Rolle 🚴", "Eine Stunde, danach Pasta.", 18, 0, 5)),
+    (16, SOPHIE, ("creative", ["photography"], "PUBLIC", "Fotospaziergang 📷", "Handy reicht, Kamera geht auch.", 10, 30, None)),
+    (20, LENA, ("games-tech", ["card-games"], "FRIENDS_ONLY", "Jassabend 🃏", "Auch für alle, die es erst lernen wollen.", 19, 30, 8)),
+]
+planned = [(slot["days"], slot["creator"], details, slot["invited"], slot["accepted"])
+           for details, slot in zip(seasonal_events(datetime.date.today().month), SLOTS)]
+planned += [(days, creator, details, everyone, [creator, JONAS, MIA]) for days, creator, details in LATER if creator in known]
+for i, (days, creator, (category, tag_ids, visibility, title, desc, hour, minute, max_users), invited, accepted) in enumerate(planned, start=1):
+    event(f"de00000000000000000e{i:04d}", category, tag_ids, visibility, title, desc, at(days, hour, minute),
+          invited, accepted, creator, max_users=max_users)
 
 db.commit()
 print("users", c.execute("select count(*) from users").fetchone()[0],
-      "groups", c.execute("select count(*) from groups").fetchone()[0],
+      "chats", c.execute("select count(*) from chats").fetchone()[0],
       "messages", c.execute("select count(*) from messages").fetchone()[0],
       "events", c.execute("select count(*) from events").fetchone()[0])
