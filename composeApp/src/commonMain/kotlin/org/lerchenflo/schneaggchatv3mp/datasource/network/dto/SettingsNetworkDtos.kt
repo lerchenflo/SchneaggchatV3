@@ -33,6 +33,9 @@ data class PersonalUserSettings(
     // changes; an empty list is a deliberate "show none" and is stored as such.
     val quickReactions: List<String>? = null,
 
+    // Order and visibility of the bottom navigation. Null means "never customised" like quickReactions
+    val navigationBar: List<NavigationBarEntryDto>? = null,
+
     val developerSettings: Boolean = false,
 
     // Epoch millis of the last time the contribute popup was shown on any device.
@@ -55,6 +58,13 @@ data class PersonalUserSettings(
 
     // Push for a new public event: OFF, HOBBIES or ALL
     val publicEventPush: String = "ALL",
+)
+
+/** One screen of the bottom navigation; [id] is a NavigationBarScreen name, opaque to the server. */
+@Serializable
+data class NavigationBarEntryDto(
+    val id: String,
+    val visible: Boolean = true,
 )
 
 /** One notification area as the server stores it; [features] are AreaFeature names. */
@@ -88,6 +98,9 @@ data class UserSettingsRequest(
     // Null already means "leave unchanged" here, so resetting the list back to the app
     // defaults (a stored null) needs its own flag.
     val resetQuickReactions: Boolean? = null,
+    // Replaced wholesale, hidden screens included; reset works like resetQuickReactions
+    val navigationBar: List<NavigationBarEntryDto>? = null,
+    val resetNavigationBar: Boolean? = null,
     val developerSettings: Boolean? = null,
     val lastContributePopupShown: Long? = null,
     // The server keeps the higher of its stored and this value

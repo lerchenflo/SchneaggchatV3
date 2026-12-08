@@ -1,8 +1,11 @@
 package org.lerchenflo.schneaggchatv3mp.datasource.network.dto
 
 import org.lerchenflo.schneaggchatv3mp.settings.domain.AreaFeature
+import org.lerchenflo.schneaggchatv3mp.settings.domain.NavigationBarEntry
+import org.lerchenflo.schneaggchatv3mp.settings.domain.NavigationBarScreen
 import org.lerchenflo.schneaggchatv3mp.settings.domain.NotificationArea
 import org.lerchenflo.schneaggchatv3mp.settings.domain.SyncedSettings
+import org.lerchenflo.schneaggchatv3mp.settings.domain.toValidNavigationBar
 
 fun PersonalUserSettings.toSyncedSettings(): SyncedSettings = SyncedSettings(
     mdFormat = mdFormat,
@@ -16,6 +19,7 @@ fun PersonalUserSettings.toSyncedSettings(): SyncedSettings = SyncedSettings(
     mapStyle = mapStyle,
     pinnedChats = pinnedChats,
     quickReactions = quickReactions,
+    navigationBar = navigationBar?.toNavigationBar(),
     developerSettings = developerSettings,
     lastContributePopupShown = lastContributePopupShown,
     lastDismissedAnnouncementId = lastDismissedAnnouncementId,
@@ -24,6 +28,14 @@ fun PersonalUserSettings.toSyncedSettings(): SyncedSettings = SyncedSettings(
     notificationAreas = notificationAreas.map { it.toNotificationArea() },
     publicEventPush = publicEventPush,
 )
+
+/** A screen this app version doesn't know is dropped; the bar keeps the others. */
+fun List<NavigationBarEntryDto>.toNavigationBar(): List<NavigationBarEntry> =
+    mapNotNull { entry -> NavigationBarScreen.fromName(entry.id)?.let { NavigationBarEntry(it, entry.visible) } }
+        .toValidNavigationBar()
+
+fun List<NavigationBarEntry>.toNavigationBarDtos(): List<NavigationBarEntryDto> =
+    map { NavigationBarEntryDto(id = it.screen.name, visible = it.visible) }
 
 /** A feature this app version doesn't know is dropped; the area keeps the others. */
 fun NotificationAreaDto.toNotificationArea(): NotificationArea = NotificationArea(

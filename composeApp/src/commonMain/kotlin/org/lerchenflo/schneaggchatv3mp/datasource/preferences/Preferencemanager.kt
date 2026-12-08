@@ -18,13 +18,18 @@ import org.lerchenflo.schneaggchatv3mp.BASE_SERVER_URL
 import org.lerchenflo.schneaggchatv3mp.app.domain.Logger
 import org.lerchenflo.schneaggchatv3mp.chat.domain.DEFAULT_QUICK_REACTIONS
 import org.lerchenflo.schneaggchatv3mp.datasource.network.dto.TokenPair
+import org.lerchenflo.schneaggchatv3mp.settings.domain.DEFAULT_NAVIGATION_BAR
 import org.lerchenflo.schneaggchatv3mp.settings.domain.EventsViewMode
 import org.lerchenflo.schneaggchatv3mp.settings.domain.LanguageSetting
 import org.lerchenflo.schneaggchatv3mp.settings.domain.MapStyleSetting
 import org.lerchenflo.schneaggchatv3mp.settings.domain.ProfilePicVisibility
+import org.lerchenflo.schneaggchatv3mp.settings.domain.NavigationBarEntry
 import org.lerchenflo.schneaggchatv3mp.settings.domain.NotificationArea
 import org.lerchenflo.schneaggchatv3mp.settings.domain.PublicEventPush
+import org.lerchenflo.schneaggchatv3mp.datasource.network.dto.NavigationBarEntryDto
 import org.lerchenflo.schneaggchatv3mp.datasource.network.dto.NotificationAreaDto
+import org.lerchenflo.schneaggchatv3mp.datasource.network.dto.toNavigationBar
+import org.lerchenflo.schneaggchatv3mp.datasource.network.dto.toNavigationBarDtos
 import org.lerchenflo.schneaggchatv3mp.datasource.network.dto.toNotificationArea
 import org.lerchenflo.schneaggchatv3mp.datasource.network.dto.toNotificationAreaDto
 import org.lerchenflo.schneaggchatv3mp.settings.domain.SyncedSettings
@@ -138,6 +143,7 @@ class Preferencemanager(
         val MAP_STYLE = intPreferencesKey("map_style")
         val PINNED_CHATS = stringPreferencesKey("pinned_chats")
         val QUICK_REACTIONS = stringPreferencesKey("quick_reactions")
+        val NAVIGATION_BAR = stringPreferencesKey("navigation_bar")
         // New key with the chat migration: drafts from before it are not read (user, 2026-12-05)
         val CHAT_DRAFTS = stringPreferencesKey("chat_drafts")
         val LAST_STARTED_VERSION = stringPreferencesKey("last_started_version")
@@ -583,6 +589,23 @@ class Preferencemanager(
         }
     }
 
+    // Bottom navigation - a missing key means "never customised", like the quick reactions
+    suspend fun saveNavigationBar(entries: List<NavigationBarEntry>) {
+        prefs.edit { it[PrefsKeys.NAVIGATION_BAR] = json.encodeToString(entries.toNavigationBarDtos()) }
+    }
+
+    /** Drops the customised bar so [getNavigationBarFlow] falls back to the default again. */
+    suspend fun clearNavigationBar() {
+        prefs.edit { it.remove(PrefsKeys.NAVIGATION_BAR) }
+    }
+
+    fun getNavigationBarFlow(): Flow<List<NavigationBarEntry>> = prefs.data.map { prefs ->
+        prefs[PrefsKeys.NAVIGATION_BAR]
+            ?.let { raw -> runCatching { json.decodeFromString<List<NavigationBarEntryDto>>(raw) }.getOrNull() }
+            ?.toNavigationBar()
+            ?: DEFAULT_NAVIGATION_BAR
+    }
+
     // ========== SYNCED SETTINGS (applied from the server, overwriting local values) ==========
 
     /**
@@ -613,6 +636,12 @@ class Preferencemanager(
                 it.remove(PrefsKeys.QUICK_REACTIONS)
             } else {
                 it[PrefsKeys.QUICK_REACTIONS] = json.encodeToString(quickReactions)
+            }
+            val navigationBar = settings.navigationBar
+            if (navigationBar == null) {
+                it.remove(PrefsKeys.NAVIGATION_BAR)
+            } else {
+                it[PrefsKeys.NAVIGATION_BAR] = json.encodeToString(navigationBar.toNavigationBarDtos())
             }
             it[PrefsKeys.DEVELOPER_SETTINGS] = settings.developerSettings
             it[PrefsKeys.LAST_CONTRIBUTE_POPUP_SHOWN] = settings.lastContributePopupShown
