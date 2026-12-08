@@ -53,6 +53,7 @@
     <string name="today">today</string>
 
     <string name="username">Username</string>
+    <string name="login_username_or_email">Username or email</string>
     <string name="password">Password</string>
     <string name="password_again">Same password again</string>
     <string name="password_forgotten">Forgot password?</string>
@@ -524,7 +525,7 @@
     <string name="change">change</string>
     <string name="search_results">Search Results (%1$s)</string>
     <string name="change_username">Change username</string>
-    <string name="change_username_description">Change your username. The new username will be shown to others and used for login</string>
+    <string name="change_username_description">Change your username. Others see it, and you can log in with it or with your email</string>
     <string name="change_username_placeholder">new username ...</string>
 
     <string name="call">Call</string>
@@ -2825,7 +2826,7 @@
     <string name="signup_step_picture_title">Add a profile picture</string>
     <string name="signup_step_picture_description">It helps your friends recognise you in chats and lists.</string>
     <string name="signup_step_password_title">Create a password</string>
-    <string name="signup_step_password_description">You log in with your username and this password.</string>
+    <string name="signup_step_password_description">You log in with your username or email and this password.</string>
     <string name="signup_step_terms_title">Almost done</string>
     <string name="signup_step_terms_description">Read and accept the terms, then we create your account.</string>
     <string name="choose_a_picture">Choose a picture</string>

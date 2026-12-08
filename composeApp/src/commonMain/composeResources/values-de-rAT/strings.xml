@@ -524,7 +524,6 @@
     <string name="change">ändra</string>
     <string name="search_results">Suchergebnisse (%1$s)</string>
     <string name="change_username">Benutzernama ändra</string>
-    <string name="change_username_description">Änder din Benutzernama. Er wird andra azoagt und wird fürs Ilogga brucht</string>
     <string name="change_username_placeholder">neuer Benutzernama ...</string>
 
     <string name="call">Arufa</string>
@@ -2509,7 +2508,6 @@ Mealds, egal wie klenn.</string>
     <string name="signup_step_picture_title">Tua a Profilbild dazua</string>
     <string name="signup_step_picture_description">So erkennand di dine Freunde in Chats und Lista.</string>
     <string name="signup_step_password_title">Denk da a Passwort us</string>
-    <string name="signup_step_password_description">Du loggsch di mit dinam Benutzernama und deam Passwort i.</string>
     <string name="signup_step_terms_title">Fascht gschafft</string>
     <string name="signup_step_terms_description">Leas und akzeptier d Bedingunga, denn erstellama din Account.</string>
     <string name="choose_a_picture">Bild uswähla</string>

@@ -62,11 +62,11 @@ import org.lerchenflo.schneaggchatv3mp.sharedUi.rememberDelayedFieldError
 import org.lerchenflo.schneaggchatv3mp.sharedUi.text.rememberSyncedTextFieldState
 import schneaggchatv3mp.composeapp.generated.resources.Res
 import schneaggchatv3mp.composeapp.generated.resources.login
+import schneaggchatv3mp.composeapp.generated.resources.login_username_or_email
 import schneaggchatv3mp.composeapp.generated.resources.loginsubtitle
 import schneaggchatv3mp.composeapp.generated.resources.password
 import schneaggchatv3mp.composeapp.generated.resources.password_forgotten
 import schneaggchatv3mp.composeapp.generated.resources.sign_up
-import schneaggchatv3mp.composeapp.generated.resources.username
 
 @Composable
 fun InputTextField(
@@ -297,8 +297,8 @@ fun LoginFormSection(
         InputTextField(
             value = usernameText,
             onValueChange = onusernameTextChange,
-            label = stringResource(Res.string.username),
-            hint = stringResource(Res.string.username),
+            label = stringResource(Res.string.login_username_or_email),
+            hint = stringResource(Res.string.login_username_or_email),
             imeAction = ImeAction.Next,
             keyboardType = KeyboardType.Text,
             errortext = null,
