@@ -44,7 +44,8 @@ fun AudioMessageContentView(
     voiceFiles: VoiceMessageFiles = koinInject(),
     mediaDownloadTracker: MediaDownloadTracker = koinInject(),
 ) {
-    val messageId = message.id ?: ""
+    // Own id while unsent, so only the tapped one of several unsent voice messages plays
+    val messageId = message.id ?: "unsent_${message.localPK}"
     // Messages store the bare file name; empty until the file is downloaded
     val fileName = message.audioPath.orEmpty()
     val filePath = remember(fileName) { if (fileName.isBlank()) "" else voiceFiles.path(fileName) }

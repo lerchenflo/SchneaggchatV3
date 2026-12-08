@@ -311,7 +311,9 @@ class OfflineFirstMessageRepository(
     }
 
     override suspend fun deleteLocalMessage(localpk: Long) {
+        val message = messageLocalDataSource.getMessageById(localpk)
         messageLocalDataSource.deleteMessage(localpk)
+        message?.let { deleteUnsentMedia(localpk, it.msgType) }
     }
 
     override suspend fun deleteMessage(messageId: String): EmptyDataResult<DataError> =
@@ -469,7 +471,7 @@ class OfflineFirstMessageRepository(
                         val dropped = error.rejectsMessageForGood()
                         if (dropped) {
                             database.messageDao().deleteMessageEntityByPk(localpkintern)
-                            deleteUnsentMedia(localpkintern, content)
+                            deleteUnsentMedia(localpkintern, stored.msgType)
                         }
 
                         println("Message senden error: ${serverrequest.error}")
@@ -483,14 +485,7 @@ class OfflineFirstMessageRepository(
 
                             messageHandler.applySendResponse(serverrequest.data, ownId, localpkintern)
 
-                            if (serverrequest.data.msgType == MessageType.IMAGE) {
-                                getPicturesForMessageIds(listOf(serverrequest.data.messageId))
-                                pictureManager.deletePicture("unsent_" + localpkintern + PICTURE_FILE_NAME)
-                            } else if (serverrequest.data.msgType == MessageType.AUDIO) {
-                                getAudiosForMessageIds(listOf(serverrequest.data.messageId))
-
-                                voiceFiles.delete("unsent_" + localpkintern + VOICEMSG_FILE_NAME)
-                            }
+                            keepSentMedia(serverrequest.data.messageId, localpkintern, content)
                         }
                         null
                     }
@@ -507,7 +502,7 @@ class OfflineFirstMessageRepository(
     private suspend fun storeUnsentMessage(message: MessageEntity, content: MessageContent): Long =
         storeUnsentLock.withLock {
             val localPK = database.messageDao().insertMessageEntity(message)
-            saveUnsentMedia(localPK, content)
+            saveUnsentMedia(message.copy(localPK = localPK), content)
             localPK
         }
 
@@ -542,25 +537,66 @@ class OfflineFirstMessageRepository(
         )
     }
 
-    /** A file that can't be written (storage full) doesn't stop the send, only a later retry is not possible then. */
-    private suspend fun saveUnsentMedia(localPK: Long, content: MessageContent) {
+    private fun unsentPictureName(localPK: Long) = "unsent_$localPK$PICTURE_FILE_NAME"
+
+    private fun unsentVoiceName(localPK: Long) = "unsent_$localPK$VOICEMSG_FILE_NAME"
+
+    /**
+     * Stores the file of an unsent image or voice message and its path in the row, so the chat shows it
+     * right away. A file that can't be written (storage full) doesn't stop the send, only a later retry
+     * is not possible then.
+     */
+    private suspend fun saveUnsentMedia(message: MessageEntity, content: MessageContent) {
         try {
             when (content) {
-                is ImageContent -> pictureManager.savePictureToStorage(content.image, "unsent_" + localPK + PICTURE_FILE_NAME)
-                is AudioContent -> voiceFiles.save("unsent_" + localPK + VOICEMSG_FILE_NAME, content.audio)
+                is ImageContent -> {
+                    val path = pictureManager.savePictureToStorage(content.image, unsentPictureName(message.localPK))
+                    database.messageDao().updateMessageEntity(message.copy(pictureUrl = path))
+                }
+                is AudioContent -> {
+                    val fileName = unsentVoiceName(message.localPK)
+                    voiceFiles.save(fileName, content.audio)
+                    database.messageDao().updateMessageEntity(message.copy(audioPath = fileName))
+                }
                 is TextContent, is PollContent -> {}
             }
         } catch (e: Exception) {
             currentCoroutineContext().ensureActive()
-            loggingRepository.logWarning("File of unsent message $localPK not saved: ${e.message}")
+            loggingRepository.logWarning("File of unsent message ${message.localPK} not saved: ${e.message}")
         }
     }
 
-    private suspend fun deleteUnsentMedia(localPK: Long, content: MessageContent) {
-        when (content) {
-            is ImageContent -> pictureManager.deletePicture("unsent_" + localPK + PICTURE_FILE_NAME)
-            is AudioContent -> voiceFiles.delete("unsent_" + localPK + VOICEMSG_FILE_NAME)
-            is TextContent, is PollContent -> {}
+    /**
+     * The sent file is on this device already: stored under the server's id like a downloaded one, so it
+     * is not loaded again. If that fails, the message keeps using its unsent file.
+     */
+    private suspend fun keepSentMedia(messageId: String, localPK: Long, content: MessageContent) {
+        try {
+            when (content) {
+                is ImageContent -> {
+                    val path = pictureManager.savePictureToStorage(content.image, messageId + PICTURE_FILE_NAME)
+                    messageLocalDataSource.updatePictureUrl(messageId, path)
+                    deleteUnsentMedia(localPK, MessageType.IMAGE)
+                }
+                is AudioContent -> {
+                    val fileName = messageId + VOICEMSG_FILE_NAME
+                    voiceFiles.save(fileName, content.audio)
+                    messageLocalDataSource.updateAudioPath(messageId, fileName)
+                    deleteUnsentMedia(localPK, MessageType.AUDIO)
+                }
+                is TextContent, is PollContent -> {}
+            }
+        } catch (e: Exception) {
+            currentCoroutineContext().ensureActive()
+            loggingRepository.logWarning("File of sent message $messageId not kept: ${e.message}")
+        }
+    }
+
+    private suspend fun deleteUnsentMedia(localPK: Long, type: MessageType) {
+        when (type) {
+            MessageType.IMAGE -> pictureManager.deletePicture(unsentPictureName(localPK))
+            MessageType.AUDIO -> voiceFiles.delete(unsentVoiceName(localPK))
+            MessageType.TEXT, MessageType.POLL, MessageType.SYSTEM -> {}
         }
     }
 
@@ -613,7 +649,7 @@ class OfflineFirstMessageRepository(
                     }
 
                     MessageType.IMAGE -> {
-                        pictureManager.loadPictureFromStorage("unsent_" + m.localPK + PICTURE_FILE_NAME)
+                        pictureManager.loadPictureFromStorage(unsentPictureName(m.localPK))
                             ?.let { image ->
                                 ImageContent(
                                     image = image,
@@ -630,7 +666,7 @@ class OfflineFirstMessageRepository(
 
                     MessageType.AUDIO -> {
                         //readVoiceFile returns an empty array when the file can't be read
-                        readVoiceFile("unsent_" + m.localPK + VOICEMSG_FILE_NAME)
+                        readVoiceFile(unsentVoiceName(m.localPK))
                             .takeIf { it.isNotEmpty() }
                             ?.let { audio -> AudioContent(audio = audio) }
                     }

@@ -54,7 +54,8 @@ fun ImageMessageContentView(
     // Width / height of the loaded picture. Sizing the node to it makes the clip below follow the
     // picture's own edges - with a node larger than the drawn picture the rounded corners would
     // fall on empty space next to it.
-    var aspectRatio by remember(message.pictureUrl) { mutableStateOf<Float?>(null) }
+    // Kept when an own picture gets its final file after sending, so the bubble doesn't jump.
+    var aspectRatio by remember(message.localPK) { mutableStateOf<Float?>(null) }
 
     val imageModifier = modifier
         .fillMaxWidth()
