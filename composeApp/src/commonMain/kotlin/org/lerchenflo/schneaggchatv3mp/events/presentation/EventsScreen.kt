@@ -18,6 +18,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -62,6 +64,9 @@ import schneaggchatv3mp.composeapp.generated.resources.Res
 import schneaggchatv3mp.composeapp.generated.resources.events_empty
 import schneaggchatv3mp.composeapp.generated.resources.events_screen_title
 
+/** Space below the last event, so it can be scrolled above the create button (56 dp plus 16 dp on both sides). */
+private val EventListBottomSpace = 88.dp
+
 @Composable
 fun EventsRoot(
     initialEntryId: String?,
@@ -83,6 +88,8 @@ fun EventsScreen(
     onAction: (EventsAction) -> Unit
 ) {
     Scaffold(
+        // The root Scaffold in App.kt already applies the system bar insets
+        contentWindowInsets = WindowInsets(0),
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
             ActivityTitle(
@@ -106,6 +113,11 @@ fun EventsScreen(
     ) { innerPadding ->
         val ownId = state.ownUserId
         val today = rememberToday()
+        // The bottom space scrolls with the events: as fixed padding it would cut them off above the navigation bar
+        val listModifier = Modifier
+            .fillMaxSize()
+            .padding(start = 16.dp, top = 16.dp, end = 16.dp)
+        val listContentPadding = PaddingValues(bottom = EventListBottomSpace)
 
         Column(
             modifier = Modifier
@@ -137,9 +149,8 @@ fun EventsScreen(
                         }
                     } else {
                         LazyColumn(
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .padding(16.dp),
+                            modifier = listModifier,
+                            contentPadding = listContentPadding,
                             verticalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
                             state.eventDayGroups.forEach { group ->
@@ -190,9 +201,8 @@ fun EventsScreen(
                         onJumpToToday = { onAction(EventsAction.OnCalendarJumpToToday) },
                         onEventClick = { onAction(EventsAction.OnEventClick(it)) },
                         onBirthdayClick = { onAction(EventsAction.OnBirthdayClick(it)) },
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .padding(16.dp)
+                        contentPadding = listContentPadding,
+                        modifier = listModifier
                     )
                 }
 
@@ -206,9 +216,8 @@ fun EventsScreen(
                         eventTags = state.eventTags,
                         onEventClick = { onAction(EventsAction.OnEventClick(it)) },
                         onBirthdayClick = { onAction(EventsAction.OnBirthdayClick(it)) },
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .padding(16.dp)
+                        contentPadding = listContentPadding,
+                        modifier = listModifier
                     )
                 }
 
@@ -223,7 +232,7 @@ fun EventsScreen(
                         onDayClick = { onAction(EventsAction.OnCalendarDayClick(it)) },
                         modifier = Modifier
                             .verticalScroll(rememberScrollState())
-                            .padding(16.dp)
+                            .padding(start = 16.dp, top = 16.dp, end = 16.dp, bottom = EventListBottomSpace)
                     )
                 }
             }

@@ -3,6 +3,7 @@ package org.lerchenflo.schneaggchatv3mp.events.presentation.uielements.calendar
 import org.lerchenflo.schneaggchatv3mp.events.domain.EventTagInfo
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -51,6 +52,7 @@ fun EventsUpcomingView(
     eventTags: Map<String, EventTagInfo> = emptyMap(),
     onEventClick: (String) -> Unit,
     onBirthdayClick: (String) -> Unit,
+    contentPadding: PaddingValues,
     modifier: Modifier = Modifier
 ) {
     val upcomingDays = (0 until UPCOMING_WINDOW_DAYS).map { today.plus(DatePeriod(days = it)) }
@@ -58,6 +60,7 @@ fun EventsUpcomingView(
 
     LazyColumn(
         modifier = modifier.fillMaxWidth(),
+        contentPadding = contentPadding,
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         if (isEmpty) {

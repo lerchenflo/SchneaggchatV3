@@ -3,6 +3,7 @@ package org.lerchenflo.schneaggchatv3mp.events.presentation.uielements.calendar
 import org.lerchenflo.schneaggchatv3mp.events.domain.EventTagInfo
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -47,6 +48,7 @@ fun EventsDayView(
     onJumpToToday: () -> Unit,
     onEventClick: (String) -> Unit,
     onBirthdayClick: (String) -> Unit,
+    contentPadding: PaddingValues,
     modifier: Modifier = Modifier
 ) {
     val dayEvents = eventsByDate[anchorDate].orEmpty()
@@ -55,6 +57,7 @@ fun EventsDayView(
 
     LazyColumn(
         modifier = modifier.fillMaxWidth(),
+        contentPadding = contentPadding,
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         item(key = "day_header") {

@@ -32,6 +32,7 @@ CMP Multiplatform Chat - App für Android, iOS und Desktop
 - Popups: Eingabefelder bleiben über der Tastatur
 - Benachrichtigungen: Keine mehr für eigene Nachrichten
 - Chat: Neue-Nachrichten-Linie an der richtigen Stelle
+- Events: Liste unten nicht mehr abgeschnitten
 
 ### 3.1.0
 
