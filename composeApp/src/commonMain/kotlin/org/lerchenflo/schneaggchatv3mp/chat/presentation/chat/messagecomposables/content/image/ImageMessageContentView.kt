@@ -1,7 +1,7 @@
 package org.lerchenflo.schneaggchatv3mp.chat.presentation.chat.messagecomposables.content.image
 
 import schneaggchatv3mp.composeapp.generated.resources.media_tap_to_download_image
-import org.lerchenflo.schneaggchatv3mp.chat.presentation.chat.messagecomposables.content.MediaDownloadPlaceholder
+import org.lerchenflo.schneaggchatv3mp.chat.presentation.chat.messagecomposables.content.ImagePlaceholder
 import org.lerchenflo.schneaggchatv3mp.chat.presentation.chat.MediaDownloadTracker
 import org.koin.compose.koinInject
 import androidx.compose.runtime.collectAsState
@@ -15,7 +15,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.BrokenImage
 import androidx.compose.material.icons.outlined.HideImage
-import androidx.compose.material.icons.outlined.Image
+import androidx.compose.material.icons.outlined.Download
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -31,11 +31,16 @@ import coil3.compose.AsyncImage
 import org.jetbrains.compose.resources.stringResource
 import org.lerchenflo.schneaggchatv3mp.chat.domain.Message
 import org.lerchenflo.schneaggchatv3mp.chat.presentation.chat.MessageAction
-import org.lerchenflo.schneaggchatv3mp.chat.presentation.chat.messagecomposables.content.MediaPlaceholder
 import org.lerchenflo.schneaggchatv3mp.chat.presentation.chat.messagecomposables.content.text.TextMessageContentView
 import schneaggchatv3mp.composeapp.generated.resources.Res
 import schneaggchatv3mp.composeapp.generated.resources.media_expired_image
 import schneaggchatv3mp.composeapp.generated.resources.media_image_unavailable
+
+/**
+ * Display only, the picture itself stays square-cornered. 9dp = the bubble's 15dp corner minus its
+ * 6dp padding, so the picture's corners run parallel to the bubble's. The placeholders use it too.
+ */
+private val PictureShape = RoundedCornerShape(9.dp)
 
 @Composable
 fun ImageMessageContentView(
@@ -60,9 +65,7 @@ fun ImageMessageContentView(
     val imageModifier = modifier
         .fillMaxWidth()
         .then(aspectRatio?.let { Modifier.aspectRatio(it) } ?: Modifier)
-        // Display only, the picture itself stays square-cornered. 9dp = the bubble's 15dp corner minus
-        // its 6dp padding, so the picture's corners run parallel to the bubble's.
-        .clip(RoundedCornerShape(9.dp))
+        .clip(PictureShape)
         .pointerInput(Unit) {
             detectTapGestures(
                 onTap = { showFullscreen = true },
@@ -96,21 +99,25 @@ fun ImageMessageContentView(
                 onError = { loadFailed = true },
             )
             // Deleted on the server and not on this device: it will never come
-            message.mediaExpired -> MediaPlaceholder(
+            message.mediaExpired -> ImagePlaceholder(
                 icon = Icons.Outlined.HideImage,
                 text = stringResource(Res.string.media_expired_image),
                 color = placeholderColor,
+                shape = PictureShape,
             )
-            loadFailed -> MediaPlaceholder(
+            loadFailed -> ImagePlaceholder(
                 icon = Icons.Outlined.BrokenImage,
                 text = stringResource(Res.string.media_image_unavailable),
                 color = placeholderColor,
+                shape = PictureShape,
             )
             // Not downloaded yet (older than the auto-download window, or still on its way): a tap loads it
-            else -> MediaDownloadPlaceholder(
+            else -> ImagePlaceholder(
+                icon = Icons.Outlined.Download,
                 text = stringResource(Res.string.media_tap_to_download_image),
-                downloading = message.id in downloadingIds,
                 color = placeholderColor,
+                shape = PictureShape,
+                downloading = message.id in downloadingIds,
                 onClick = { onAction(MessageAction.DownloadMedia(message)) },
             )
         }
