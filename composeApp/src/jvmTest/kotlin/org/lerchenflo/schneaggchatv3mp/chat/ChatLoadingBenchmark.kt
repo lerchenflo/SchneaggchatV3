@@ -53,7 +53,7 @@ class ChatLoadingBenchmark {
                 // OLD: the whole history (no window), map all, remap all.
                 suspend fun oldPath(): List<MessageDisplayItem> {
                     val messages = dao.getMessagesByChatIdFlow(groupId, Int.MAX_VALUE).first().map { it.toMessage() }
-                    return MessageDisplayMapper().map(messages, emptyMap(), users, ChatType.GROUP, groupMembers, null, ownId = "me") { it.toString() }
+                    return MessageDisplayMapper().map(messages, emptyMap(), users, ChatType.GROUP, groupMembers, null, ownId = "me", ownTagIds = emptySet()) { it.toString() }
                 }
 
                 // NEW: window of 100 + out-of-window reply targets, like ChatViewModel.
@@ -63,7 +63,7 @@ class ChatLoadingBenchmark {
                     val missing = messages.mapNotNull { it.answerId }.filter { it !in loadedIds }.distinct()
                     val older = if (missing.isEmpty()) emptyMap() else
                         dao.getMessageEntitiesByIds(missing).mapNotNull { d -> d.id?.let { it to d.toMessage() } }.toMap()
-                    return MessageDisplayMapper().map(messages, older, users, ChatType.GROUP, groupMembers, null, ownId = "me") { it.toString() }
+                    return MessageDisplayMapper().map(messages, older, users, ChatType.GROUP, groupMembers, null, ownId = "me", ownTagIds = emptySet()) { it.toString() }
                 }
 
                 // NEW, once on open only: size the first window so all unread fit.
