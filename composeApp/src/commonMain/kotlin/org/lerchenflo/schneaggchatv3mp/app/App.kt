@@ -539,11 +539,10 @@ fun App() {
                 }
             },
             currentRoute = {
-                // Return the last visible entry in the active tab's backstack —
-                // this is what tour step `route` values are compared against.
-                val activeTab = navigationState.topLevelRoute
-                val activeRoute = navigationState.backStacks[activeTab]?.lastOrNull() as? Route
-                    ?: activeTab as? Route
+                // The screen tour step `route` values are compared against. A popup (user popup) is
+                // drawn over that screen, so it counts as staying on it: otherwise a free roam step
+                // returns to its route at once and closes the popup (adding a friend during the tour)
+                val activeRoute = navigationState.currentScreenRoute as? Route
                 println("Onboarding: Currentroute $activeRoute")
                 activeRoute
             },

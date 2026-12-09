@@ -48,8 +48,9 @@ class NavigationState(
     val isOnAuthFlow: Boolean
         get() = currentRoute::class in authFlowRoutes
 
-    // A popup route (see dialogRoutes) is drawn over the screen below, so the nav bar follows that screen
-    private val currentScreenRoute: NavKey
+    // A popup route (see dialogRoutes) is drawn over the screen below, so the nav bar (and the
+    // onboarding tour) follow that screen
+    val currentScreenRoute: NavKey
         get() = backStacks[topLevelRoute]?.lastOrNull { it::class !in dialogRoutes } ?: topLevelRoute
 
     val showNavBar: Boolean
