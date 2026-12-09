@@ -731,8 +731,8 @@ fun App() {
                                     UserPopupRoot(route = route)
                                 }
 
-                                entry<Route.GroupCreator> {
-                                    GroupCreatorScreenRoot()
+                                entry<Route.GroupCreator> { route ->
+                                    GroupCreatorScreenRoot(forkFromChatId = route.forkFromChatId)
                                 }
 
                                 entry<Route.Schneaggmap> { route ->

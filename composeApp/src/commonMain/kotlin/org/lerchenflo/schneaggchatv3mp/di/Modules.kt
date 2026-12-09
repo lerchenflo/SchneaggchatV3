@@ -462,7 +462,19 @@ val sharedmodule = module{
 
     viewModelOf(::NewChatViewModel)
 
-    viewModelOf(::GroupCreatorViewModel)
+    // Explicit lambda because the nullable forkFromChatId can't be resolved by viewModelOf
+    viewModel { (forkFromChatId: String?) ->
+        GroupCreatorViewModel(
+            errorChannel = get(),
+            dataSyncCoordinator = get(),
+            chatListRepository = get(),
+            chatRepository = get(),
+            userIdentityRepository = get(),
+            pictureManager = get(),
+            navigator = get(),
+            forkFromChatId = forkFromChatId,
+        )
+    }
 
     viewModelOf(::AutoLoginCredCheckerViewModel)
 

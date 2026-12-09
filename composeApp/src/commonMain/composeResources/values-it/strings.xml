@@ -2828,6 +2828,10 @@
     <string name="group_step_name_description">Tutti i membri vedono il nome e la descrizione. Puoi cambiarli entrambi più tardi.</string>
     <string name="group_step_picture_title">Aggiungi un'immagine del gruppo</string>
     <string name="group_step_picture_description">Così il gruppo si trova facilmente nell'elenco delle chat.</string>
+    <string name="group_fork">Crea fork del gruppo</string>
+    <string name="group_fork_members_description">Tutti i membri del gruppo sono selezionati. Togli le persone che non devono esserci, ne devono restare almeno due.</string>
+    <string name="group_fork_marker">Fork di un gruppo</string>
+    <string name="chat_details_forked_from">Fork di %1$s, creato da %2$s</string>
     <string name="email_verify_title">Controlla la tua email per completare la registrazione</string>
     <string name="email_verify_sent_to">Abbiamo inviato un link a</string>
     <string name="email_verify_spam_hint">Apri il link nell'email. Non la trovi? Guarda nella cartella spam.</string>

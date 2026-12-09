@@ -194,6 +194,20 @@ fun validateName(name: String): NameError? = when {
     else -> null
 }
 
+private const val FORK_NAME_SUFFIX = " Fork"
+
+/**
+ * The suggested name for a fork of the group [parentName], always valid for [validateName]: characters
+ * that are not allowed are dropped (event groups carry the full event title) and a long name is cut.
+ */
+fun forkGroupName(parentName: String): String {
+    val cleanedName = parentName
+        .filter { it.isLetterOrDigit() || it in NAME_SYMBOLS }
+        .replace(Regex(" +"), " ")
+        .dropWhile { !it.isLetterOrDigit() }
+    return (cleanedName.take(MAX_GROUPNAME_LENGTH - FORK_NAME_SUFFIX.length).trimEnd() + FORK_NAME_SUFFIX).trimStart()
+}
+
 /**
  * Null when [name] can be used as a username: the [validateName] rules, and no "admin" anywhere
  * (any case). The server has this extra rule for usernames only (2026-11-18).

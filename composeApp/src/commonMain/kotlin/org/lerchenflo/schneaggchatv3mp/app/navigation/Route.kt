@@ -26,8 +26,10 @@ sealed interface Route : NavKey {
      */
     @Serializable
     data class UserPopup(val userId: String, val name: String? = null, val commonFriendCount: Int? = null): Route
+
+    /** [forkFromChatId] set: fork mode, the new group is a fork of that GROUP chat. */
     @Serializable
-    data object GroupCreator: Route
+    data class GroupCreator(val forkFromChatId: String? = null): Route
     @Serializable
     data object AutoLoginCredChecker: Route
 

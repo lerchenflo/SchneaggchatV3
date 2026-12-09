@@ -1,10 +1,19 @@
 # Group Fork Plan
 
+**Server contract (2026-12-07, server branch `3.1.1`) wins over the text below where they differ:**
+- `forkInfo` has a fourth field `forkedBy: String` (user id of the forker, stays the same when they leave). Client: `ChatForkInfo.forkedBy`, column `forkedBy`, `ForkInfoResponse.forkedBy`.
+- Prefilled name is `"<parent name> Fork"`, not `"<parent name> (Fork)"` (brackets are refused). Group names: 3 to 25 characters, only letters, digits, space, `_ - .`, first and last character a letter or digit. The client drops characters that are not allowed and cuts the parent name so the whole name fits 25 characters.
+- **No `/chats/fork`** (user, 2026-12-07): a fork is the normal `POST /chats/create` with the extra part `parentChatId`. It must stay optional: without it the endpoint works exactly as before, so older app versions can still create groups. Every `/chats/fork` below means this. Other parts unchanged: `name`, `memberlist`, `description` (required, may be empty), `profilepic`, `membersCanAdd`, `historyVisibility` (optional, default `SINCE_JOIN`).
+- Refusals: 404 `CHAT_NOT_FOUND` (parent unknown or deleted), 403 `CHAT_NOT_MEMBER` (requester not in the parent), 400 `CHAT_DIRECT_NOT_ALLOWED`, 403 `CHAT_NOT_FRIENDS` (picked id not in the parent), 400 plain texts for invalid ids, name, description, picture or fewer than 3 members.
+- Details row (user, 2026-12-07): "Forked from <parent name> by <user name>" (`forkedBy`, name through `UserIdentityRepository`); a tap still opens the parent when it is on the device.
+
+Built for 3.1.1 on the client branch `beta`.
+
 Paths: client `C/` = `composeApp/src/commonMain/kotlin/org/lerchenflo/schneaggchatv3mp/`, client tests `T/` = `composeApp/src/commonTest/kotlin/org/lerchenflo/schneaggchatv3mp/`, server `S/` = `SchneaggchatV3server/src/main/kotlin/com/lerchenflo/schneaggchatv3server/`. Checked against the code base 2026-12-05 (chat 2b, `chats` instead of `groups`).
 
 Replaces the old `GROUP_FORK_PLAN.md` (2026-10-26, written for `groups` before chat 2b, deleted 2026-12-05; still in git history) and the to-do items in `plans/Todo.md` "Group fork" (:331) and GitHub issue #648 (:298).
 
-**Start only after chat 2b is finished** (client compiles again, server 2b merged). Release order: server first; an old server answers the new endpoint with 404 (error popup, nothing breaks).
+**Start only after chat 2b is finished** (client compiles again, server 2b merged). Release order: the 3.1.1 server must be live before the 3.1.1 app: an older server ignores `parentChatId` and creates a normal group without `forkInfo` (or answers 403 `CHAT_NOT_FRIENDS` when a picked person is no friend).
 
 ---
 

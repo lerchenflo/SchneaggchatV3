@@ -25,6 +25,7 @@ class FakeChatRepository : ChatRepository {
         val memberIds: List<String>,
         val profilePic: ByteArray,
         val historyVisibility: HistoryVisibility,
+        val forkedFromChatId: String?,
     )
 
     data class MemberCall(val action: ChatMemberAction, val memberId: String, val chatId: String)
@@ -97,8 +98,9 @@ class FakeChatRepository : ChatRepository {
         profilePic: ByteArray,
         membersCanAdd: Boolean,
         historyVisibility: HistoryVisibility,
+        forkedFromChatId: String?,
     ): DataResult<String, DataError> {
-        createCalls.record(CreateCall(name, description, memberIds, profilePic, historyVisibility))
+        createCalls.record(CreateCall(name, description, memberIds, profilePic, historyVisibility, forkedFromChatId))
         return createdGroupId.toFakeDataResult()
     }
 

@@ -9,6 +9,16 @@ enum class HistoryVisibility { FULL, SINCE_JOIN }
 /** LEFT: the own user left or was removed; the history stays on the device, read-only. */
 enum class MembershipState { ACTIVE, LEFT }
 
+/** Where a forked GROUP chat comes from. Written by the server only, never changed afterwards. */
+data class ChatForkInfo(
+    val parentChatId: String,
+    /** The parent's name at fork time: shown even when the parent is not on this device. */
+    val parentName: String,
+    val forkedAt: Long,
+    /** User id of the forker. Stays the same when they leave, so it may name a former member. */
+    val forkedBy: String,
+)
+
 /**
  * One chat, DIRECT or GROUP. Every message belongs to exactly one chat ([Message.chatId]).
  * A DIRECT chat has no name, description or picture of its own: the UI shows its partner's.
@@ -34,6 +44,8 @@ data class Chat(
     /** The own mute flag: no notification for this chat. Private, synced through the server. */
     val muted: Boolean = false,
     val membershipState: MembershipState = MembershipState.ACTIVE,
+    /** Set when this GROUP chat was forked from another one. */
+    val forkInfo: ChatForkInfo? = null,
     val members: List<ChatMember>,
 )
 

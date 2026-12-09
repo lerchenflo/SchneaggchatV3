@@ -9,6 +9,7 @@ import assertk.assertions.isEmpty
 import assertk.assertions.isEqualTo
 import assertk.assertions.isFalse
 import assertk.assertions.isInstanceOf
+import assertk.assertions.isNull
 import assertk.assertions.isTrue
 import assertk.assertions.prop
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -16,8 +17,11 @@ import org.lerchenflo.schneaggchatv3mp.app.ApplicationScope
 import org.lerchenflo.schneaggchatv3mp.app.navigation.NavigationAction
 import org.lerchenflo.schneaggchatv3mp.app.navigation.Navigator
 import org.lerchenflo.schneaggchatv3mp.app.navigation.Route
+import org.lerchenflo.schneaggchatv3mp.chat.domain.ChatForkInfo
 import org.lerchenflo.schneaggchatv3mp.chat.domain.FriendshipStatus
 import org.lerchenflo.schneaggchatv3mp.chat.domain.ChatMemberAction
+import org.lerchenflo.schneaggchatv3mp.chat.domain.UserIdentity
+import org.lerchenflo.schneaggchatv3mp.chat.domain.UserIdentityName
 import org.lerchenflo.schneaggchatv3mp.chat.domain.toChatListItem
 import org.lerchenflo.schneaggchatv3mp.fakes.FakeErrorChannel
 import org.lerchenflo.schneaggchatv3mp.fakes.FakeEventRepository
@@ -61,6 +65,7 @@ class ChatDetailsViewModelTest {
 
     private val userRepository = FakeUserRepository()
     private val chatRepository = FakeChatRepository()
+    private val userIdentityRepository = FakeUserIdentityRepository()
     private val navigator = Navigator()
 
     private val me = testUser(OWN_ID, friendshipStatus = null)
@@ -94,7 +99,7 @@ class ChatDetailsViewModelTest {
             chatRepository = chatRepository,
             navigator = navigator,
             userRepository = userRepository,
-            userIdentityRepository = FakeUserIdentityRepository(),
+            userIdentityRepository = userIdentityRepository,
             pictureManager = FakePictureManager(),
             eventRepository = FakeEventRepository(),
             messageRepository = FakeMessageRepository(),
@@ -176,6 +181,56 @@ class ChatDetailsViewModelTest {
             assertThat(viewModel.state.value.selectedNewMembers).isEmpty()
             assertThat(viewModel.state.value.isNewMemberSelected(climbingItem)).isFalse()
         }
+
+    // ─── Forks ────────────────────────────────────────────────────────────────
+
+    private suspend fun forkOriginOf(chatId: String): ForkOrigin? =
+        createViewModel(chatId).state.awaitMatching { it.chat is ChatDetailsChat.GroupDetails }.groupDetails?.forkOrigin
+
+    /** A fork of [parentChatId] by Dave, who is not a member (he left it again). */
+    private fun storeForkOf(parentChatId: String) {
+        val fork = testGroup("fork", name = "Hiking Fork", memberIds = listOf(OWN_ID, FRIEND_ID, "ben"))
+            .copy(forkInfo = ChatForkInfo(parentChatId = parentChatId, parentName = "Old name", forkedAt = 1L, forkedBy = "dave"))
+        chatRepository.chats.value += fork
+        userIdentityRepository.identities.value = mapOf("dave" to UserIdentity("dave", UserIdentityName.Known("Dave")))
+    }
+
+    @Test
+    fun `fork group opens the group creator with this group as the parent`() = runViewModelTest(viewModels) {
+        val viewModel = createViewModel(GROUP_ID)
+
+        navigator.navigationActions.test {
+            viewModel.onAction(ChatDetailsAction.OnForkGroupClick)
+
+            assertThat(awaitItem()).isEqualTo(NavigationAction.Navigate(Route.GroupCreator(forkFromChatId = GROUP_ID)))
+        }
+    }
+
+    @Test
+    fun `a fork shows its parent and the forker even after they left`() = runViewModelTest(viewModels) {
+        storeForkOf(GROUP_ID)
+
+        assertThat(forkOriginOf("fork")).isEqualTo(
+            ForkOrigin(
+                parentChatId = GROUP_ID,
+                parentName = "Old name",
+                forkedBy = UserIdentityName.Known("Dave"),
+                parentOnDevice = true,
+            )
+        )
+    }
+
+    @Test
+    fun `a fork whose parent is not stored cannot open it`() = runViewModelTest(viewModels) {
+        storeForkOf("never-joined")
+
+        assertThat(forkOriginOf("fork")?.parentOnDevice).isEqualTo(false)
+    }
+
+    @Test
+    fun `a normal group has no fork origin`() = runViewModelTest(viewModels) {
+        assertThat(forkOriginOf(GROUP_ID)).isNull()
+    }
 
     // ─── Friends ──────────────────────────────────────────────────────────────
 

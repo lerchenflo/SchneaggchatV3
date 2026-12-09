@@ -34,4 +34,9 @@ data class ChatEntity(
     /** The own mute flag (private, synced through the server). */
     val muted: Boolean = false,
     val membershipState: MembershipState = MembershipState.ACTIVE,
+    /** The four fork columns are all set on a forked GROUP chat, all null otherwise. */
+    val forkParentChatId: String? = null,
+    val forkParentName: String? = null,
+    val forkedAt: Long? = null,
+    val forkedBy: String? = null,
 )

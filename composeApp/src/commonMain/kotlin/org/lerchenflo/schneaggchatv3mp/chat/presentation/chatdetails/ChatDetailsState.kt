@@ -10,6 +10,7 @@ import org.lerchenflo.schneaggchatv3mp.chat.domain.FriendshipStatus
 import org.lerchenflo.schneaggchatv3mp.chat.domain.MembershipState
 import org.lerchenflo.schneaggchatv3mp.chat.domain.User
 import org.lerchenflo.schneaggchatv3mp.chat.domain.UserIdentity
+import org.lerchenflo.schneaggchatv3mp.chat.domain.UserIdentityName
 import org.lerchenflo.schneaggchatv3mp.chat.domain.canAddMembers
 import org.lerchenflo.schneaggchatv3mp.chat.presentation.chatdetails.sharedcontent.SharedContentTab
 import org.lerchenflo.schneaggchatv3mp.events.domain.Event
@@ -24,6 +25,15 @@ data class GroupMemberWithUser(
     // Null when the member is not in the users table (not a friend or request)
     val user: User?,
     val identity: UserIdentity,
+)
+
+/** Where a forked group comes from, as the screen shows it. */
+data class ForkOrigin(
+    val parentChatId: String,
+    val parentName: String,
+    val forkedBy: UserIdentityName,
+    /** False: the own user was never in the parent, or it was deleted. */
+    val parentOnDevice: Boolean,
 )
 
 /** The chat the screen shows: the enriched user or group, or Loading until it is read. */
@@ -52,7 +62,9 @@ sealed interface ChatDetailsChat {
 
     data class GroupDetails(
         val group: Chat,
-        val members: List<GroupMemberWithUser> = emptyList()
+        val members: List<GroupMemberWithUser> = emptyList(),
+        /** Null: not a fork. */
+        val forkOrigin: ForkOrigin? = null,
     ) : ChatDetailsChat {
         override val name: String get() = group.name
         override val profilePictureUrl: String get() = group.profilePictureUrl
@@ -150,6 +162,7 @@ sealed interface ChatDetailsAction {
     data object OnGroupSettingsClick : ChatDetailsAction
     data object OnNicknameClick : ChatDetailsAction
     data class OnAddExtensionClick(val type: ChatExtensionType) : ChatDetailsAction
+    data object OnForkGroupClick : ChatDetailsAction
     data object OnSetGroupTimerClick : ChatDetailsAction
     data object OnRemoveGroupTimerClick : ChatDetailsAction
     data object OnWakeClick : ChatDetailsAction

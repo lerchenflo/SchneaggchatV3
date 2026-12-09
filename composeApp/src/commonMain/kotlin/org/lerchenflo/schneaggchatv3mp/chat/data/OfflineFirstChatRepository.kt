@@ -134,6 +134,7 @@ class OfflineFirstChatRepository(
         profilePic: ByteArray,
         membersCanAdd: Boolean,
         historyVisibility: HistoryVisibility,
+        forkedFromChatId: String?,
     ): DataResult<String, DataError> =
         chatRemoteDataSource.createGroup(
             name = name,
@@ -142,6 +143,7 @@ class OfflineFirstChatRepository(
             profilePicBytes = profilePic,
             membersCanAdd = membersCanAdd,
             historyVisibility = historyVisibility,
+            forkedFromChatId = forkedFromChatId,
         ).trackConnectivity()
             .onSuccess { created ->
                 SessionCache.requireLoggedIn()?.userId?.let { ownId -> chatResponseWriter.writeAndLoad(created, ownId) }
