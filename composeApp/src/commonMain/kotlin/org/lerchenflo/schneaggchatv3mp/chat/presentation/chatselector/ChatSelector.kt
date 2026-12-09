@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -133,6 +134,9 @@ import androidx.compose.material.icons.filled.Interests
 import org.lerchenflo.schneaggchatv3mp.sharedUi.text.currentAppLanguage
 import schneaggchatv3mp.composeapp.generated.resources.chat_tag_filter
 
+/** Space below the last chat, so it can be scrolled above the new chat button (56 dp plus 16 dp on both sides). */
+private val ChatListBottomSpace = 88.dp
+
 @OptIn(ExperimentalMaterial3Api::class) // PullToRefreshBox is experimental
 @Composable
 fun Chatauswahlscreen(
@@ -207,6 +211,8 @@ fun Chatauswahlscreen(
 
     Scaffold(
         modifier = modifier,
+        // The root Scaffold in App.kt already applies the system bar insets; a second one lifts the button
+        contentWindowInsets = WindowInsets(0),
         floatingActionButton = {
             BadgedBox(
                 badge = {
@@ -681,9 +687,11 @@ fun Chatauswahlscreen(
                 LazyColumn(
                     modifier = Modifier
                         .fillMaxSize(),
+                    // The bottom space scrolls with the chats, so the last one can be moved above the new chat button
                     contentPadding = PaddingValues(
                         start = 16.dp,
                         end = 16.dp,
+                        bottom = ChatListBottomSpace,
                     ),
                     state = liststate
                 ) {
