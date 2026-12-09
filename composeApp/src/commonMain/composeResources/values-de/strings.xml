@@ -1304,6 +1304,7 @@
 
     <!-- Morse challenge -->
     <string name="morse_challenge_start">Challenge starten</string>
+    <string name="morse_challenge_correct">Richtig</string>
     <string name="morse_challenge_stop">Challenge verlassen</string>
     <string name="morse_challenge_score">Punkte: %1$d</string>
     <string name="morse_challenge_type_text">Tippe den Text in Morsecode:</string>

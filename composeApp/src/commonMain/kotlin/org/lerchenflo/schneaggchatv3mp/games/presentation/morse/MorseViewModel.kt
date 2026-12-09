@@ -31,6 +31,8 @@ data class MorseState(
     val currentChar: Char? = null,
     val invalid: Boolean = false,
     val history: List<Char> = emptyList(),
+    /** Challenge: the character just typed correctly, shown as a confirmation until the next press. */
+    val confirmedChar: Char? = null,
     val challenge: MorseChallengeState? = null
 )
 
@@ -168,7 +170,7 @@ class MorseViewModel(
         }
 
         val resolved = charForCode(newCode)
-        _state.update { it.copy(currentCode = newCode, currentChar = resolved, invalid = false) }
+        _state.update { it.copy(currentCode = newCode, currentChar = resolved, invalid = false, confirmedChar = null) }
 
         if (resolved != null) {
             val expected = challenge?.targetText?.getOrNull(challenge.currentIndex)
@@ -267,6 +269,7 @@ class MorseViewModel(
                 currentCode = "",
                 currentChar = null,
                 invalid = false,
+                confirmedChar = null,
                 challenge = MorseChallengeState(
                     targetText = initialText,
                     charTimeLimitMs = initialTimeLimit,
@@ -290,6 +293,7 @@ class MorseViewModel(
                     currentCode = "",
                     currentChar = null,
                     invalid = false,
+                    confirmedChar = null,
                     challenge = it.challenge?.copy(isPaused = true)
                 )
             }
@@ -348,6 +352,7 @@ class MorseViewModel(
                                     currentCode = "",
                                     currentChar = null,
                                     invalid = true,
+                                    confirmedChar = null,
                                     challenge = challenge.copy(
                                         errors = newErrors,
                                         isGameOver = failed,
@@ -382,7 +387,7 @@ class MorseViewModel(
         autoCommitJob?.cancel()
         challengeTimerJob?.cancel()
         saveSession.clear()
-        _state.update { it.copy(currentCode = "", currentChar = null, invalid = false, challenge = null) }
+        _state.update { it.copy(currentCode = "", currentChar = null, invalid = false, confirmedChar = null, challenge = null) }
     }
 
     private fun evaluateChallengeChar(char: Char, challenge: MorseChallengeState) {
@@ -404,7 +409,7 @@ class MorseViewModel(
                 charTimeLimitMs = nextTimeLimit,
                 charTimeRemainingMs = nextTimeLimit
             )
-            _state.update { it.copy(challenge = updated) }
+            _state.update { it.copy(challenge = updated, confirmedChar = char) }
         } else {
             val newErrors = challenge.errors + 1
             val failed = newErrors >= CHALLENGE_MAX_ERRORS
@@ -441,7 +446,7 @@ class MorseViewModel(
     }
 
     private fun triggerInvalid() {
-        _state.update { it.copy(currentCode = "", currentChar = null, invalid = true) }
+        _state.update { it.copy(currentCode = "", currentChar = null, invalid = true, confirmedChar = null) }
         viewModelScope.launch {
             delay(INVALID_CLEAR_DELAY_MS.milliseconds)
             _state.update { it.copy(invalid = false) }
