@@ -128,6 +128,7 @@ import org.lerchenflo.schneaggchatv3mp.games.presentation.dartcounter.DartCounte
 import org.lerchenflo.schneaggchatv3mp.games.presentation.featurequiz.FeatureQuizViewModel
 import org.lerchenflo.schneaggchatv3mp.games.presentation.fourinarow.FourInARowViewModel
 import org.lerchenflo.schneaggchatv3mp.games.presentation.game2048.Game2048ViewModel
+import org.lerchenflo.schneaggchatv3mp.games.presentation.honeycomb.HoneycombViewModel
 import org.lerchenflo.schneaggchatv3mp.games.presentation.gridrush.GridRushViewmodel
 import org.lerchenflo.schneaggchatv3mp.games.presentation.morse.MorseViewModel
 import org.lerchenflo.schneaggchatv3mp.games.presentation.oddoneout.OddOneOutViewmodel
@@ -705,6 +706,7 @@ val sharedmodule = module{
     viewModelOf(::FingerPickerViewModel)
     viewModelOf(::FuelCalculatorViewModel)
     viewModelOf(::Game2048ViewModel)
+    viewModelOf(::HoneycombViewModel)
 
     viewModelOf(::SchneaggaHusViewmodel)
 

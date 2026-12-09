@@ -211,6 +211,9 @@ sealed interface Route : NavKey {
     data object Game2048: Route
 
     @Serializable
+    data object Honeycomb: Route
+
+    @Serializable
     data object Crossword: Route
 
     @Serializable

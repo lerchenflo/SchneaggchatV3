@@ -13,6 +13,7 @@ import androidx.compose.material.icons.filled.Dataset
 import androidx.compose.material.icons.filled.GraphicEq
 import androidx.compose.material.icons.filled.Grid3x3
 import androidx.compose.material.icons.filled.GridOn
+import androidx.compose.material.icons.filled.Hive
 import androidx.compose.material.icons.filled.House
 import androidx.compose.material.icons.filled.LocalGasStation
 import androidx.compose.material.icons.filled.MonetizationOn
@@ -29,6 +30,8 @@ import schneaggchatv3mp.composeapp.generated.resources.featurequiz_description
 import schneaggchatv3mp.composeapp.generated.resources.featurequiz_title
 import schneaggchatv3mp.composeapp.generated.resources.games_2048_description
 import schneaggchatv3mp.composeapp.generated.resources.games_2048_title
+import schneaggchatv3mp.composeapp.generated.resources.games_honeycomb_description
+import schneaggchatv3mp.composeapp.generated.resources.games_honeycomb_title
 import schneaggchatv3mp.composeapp.generated.resources.games_cchallenge_description
 import schneaggchatv3mp.composeapp.generated.resources.games_cchallenge_title
 import schneaggchatv3mp.composeapp.generated.resources.games_coinflip_title
@@ -148,6 +151,14 @@ class GameSelectorViewModel : ViewModel() {
             route = Route.Game2048,
             inDev = GameId.GAME_2048.indev,
             gameId = GameId.GAME_2048
+        ),
+        GameScreenElement(
+            title = Res.string.games_honeycomb_title,
+            description = Res.string.games_honeycomb_description,
+            icon = Icons.Default.Hive,
+            route = Route.Honeycomb,
+            inDev = GameId.HONEYCOMB.indev,
+            gameId = GameId.HONEYCOMB
         ),
         GameScreenElement(
             title = Res.string.games_morse_title,

@@ -25,6 +25,7 @@ CMP Multiplatform Chat - App für Android, iOS und Desktop
 ##### Highlights
 
 #### Features
+- Spiele: Neues Wabenrätsel
 
 #### Bugfixes
 - Chat: Eigenes Wecken richtig angezeigt

@@ -103,6 +103,7 @@ import org.lerchenflo.schneaggchatv3mp.games.presentation.dartcounter.DartCounte
 import org.lerchenflo.schneaggchatv3mp.games.presentation.featurequiz.FeatureQuizScreenRoot
 import org.lerchenflo.schneaggchatv3mp.games.presentation.fourinarow.FourInARowRoot
 import org.lerchenflo.schneaggchatv3mp.games.presentation.game2048.Game2048ScreenRoot
+import org.lerchenflo.schneaggchatv3mp.games.presentation.honeycomb.HoneycombScreenRoot
 import org.lerchenflo.schneaggchatv3mp.games.presentation.gridrush.GridRushScreenRoot
 import org.lerchenflo.schneaggchatv3mp.games.presentation.morse.MorseScreen
 import org.lerchenflo.schneaggchatv3mp.games.presentation.morse.MorseViewModel
@@ -995,6 +996,12 @@ fun App() {
 
                                 entry<Route.Game2048> {
                                     Game2048ScreenRoot(
+                                        onBackClick = { scope.launch { navigator.navigateBack() } }
+                                    )
+                                }
+
+                                entry<Route.Honeycomb> {
+                                    HoneycombScreenRoot(
                                         onBackClick = { scope.launch { navigator.navigateBack() } }
                                     )
                                 }

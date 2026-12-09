@@ -22,6 +22,8 @@ enum class GameId(
     GRIDRUSH(daily = true),
     ODDONEOUT,
     GAME_2048,
+    // Random puzzle per difficulty: score is always 0, ranked by time (play time + 30 s per hint)
+    HONEYCOMB,
     CROSSWORD(daily = true),
     WORDLE,
     // Endless runner: its levels are picked in the game and share one board, points first, run time as tiebreaker
@@ -171,6 +173,11 @@ val GameId.leaderboard: LeaderboardSpec
             scoreKind = ScoreKind.POINTS,
             boardAxis = BoardAxis.NONE,
             boards = listOf(GameDifficulty.MEDIUM),
+        )
+        GameId.HONEYCOMB -> LeaderboardSpec(
+            scoreKind = ScoreKind.TIME_RACE,
+            boardAxis = BoardAxis.DIFFICULTY,
+            boards = GameDifficulty.entries,
         )
         GameId.FEATURE_QUIZ -> LeaderboardSpec(
             scoreKind = ScoreKind.POINTS,
