@@ -672,8 +672,11 @@ fun App() {
                                     LoginScreen()
                                 }
 
-                                entry<Route.SignUp> {
-                                    SignUpScreenRoot()
+                                entry<Route.SignUp> { route ->
+                                    SignUpScreenRoot(
+                                        loginIdentifier = route.identifier,
+                                        loginPassword = route.password
+                                    )
                                 }
 
                                 entry<Route.EmailVerifiedCheck> {

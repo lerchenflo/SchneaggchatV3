@@ -57,6 +57,9 @@ class SignUpViewModel(
     private val loggingRepository: Logger,
     private val languageService: LanguageService,
     settingsRepository: SettingsRepository,
+    // What was typed on the login screen (Route.SignUp); "@" in the identifier means an email
+    loginIdentifier: String,
+    loginPassword: String,
 ): ViewModel() {
 
     var state by mutableStateOf(SignupState())
@@ -65,6 +68,20 @@ class SignUpViewModel(
     /** The saved server URL; the privacy policy link opens this server's page. */
     val serverUrl: StateFlow<String> = settingsRepository.getServerUrlFlow()
         .stateIn(viewModelScope, SharingStarted.Eagerly, BASE_SERVER_URL)
+
+    init {
+        fillFromLogin(loginIdentifier, loginPassword)
+    }
+
+    /** Puts the login form into the matching fields (an identifier with "@" is the email); the repeat password stays empty. */
+    private fun fillFromLogin(identifier: String, password: String) {
+        when {
+            identifier.isBlank() -> Unit
+            identifier.contains('@') -> onAction(SignupAction.OnEmailTextChange(identifier))
+            else -> onAction(SignupAction.OnUsernameTextChange(identifier))
+        }
+        if (password.isNotEmpty()) onAction(SignupAction.OnPasswordTextChange(password, retrypasswordfield = false))
+    }
 
 
     fun onAction(action: SignupAction){

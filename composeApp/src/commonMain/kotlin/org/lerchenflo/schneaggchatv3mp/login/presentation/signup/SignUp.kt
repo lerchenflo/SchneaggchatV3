@@ -1,5 +1,6 @@
 package org.lerchenflo.schneaggchatv3mp.login.presentation.signup
 
+import org.koin.core.parameter.parametersOf
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -65,8 +66,8 @@ import schneaggchatv3mp.composeapp.generated.resources.username
 
 
 @Composable
-fun SignUpScreenRoot(){
-    val viewModel = koinViewModel<SignUpViewModel>()
+fun SignUpScreenRoot(loginIdentifier: String, loginPassword: String){
+    val viewModel = koinViewModel<SignUpViewModel> { parametersOf(loginIdentifier, loginPassword) }
     val serverUrl by viewModel.serverUrl.collectAsStateWithLifecycle()
 
     SignUpScreen(

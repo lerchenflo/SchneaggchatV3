@@ -221,7 +221,7 @@ class LoginViewModel(
 
     fun navigateSignUp(){
         viewModelScope.launch {
-            navigator.navigate(Route.SignUp)
+            navigator.navigate(Route.SignUp(identifier = username.trim(), password = password))
         }
     }
 

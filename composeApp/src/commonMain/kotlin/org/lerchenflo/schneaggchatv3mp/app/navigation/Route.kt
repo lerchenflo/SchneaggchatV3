@@ -35,8 +35,9 @@ sealed interface Route : NavKey {
 
     @Serializable
     data object Login: Route
+    /** [identifier] and [password] carry what was typed on the login screen; an identifier with "@" fills the email step. */
     @Serializable
-    data object SignUp: Route
+    data class SignUp(val identifier: String = "", val password: String = ""): Route
     @Serializable
     data object EmailVerifiedCheck: Route
 

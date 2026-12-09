@@ -483,7 +483,21 @@ val sharedmodule = module{
 
     viewModelOf(::LoginViewModel)
 
-    viewModelOf(::SignUpViewModel)
+    // Explicit lambda: the two login Strings would be mixed up when resolved by type
+    viewModel { (loginIdentifier: String, loginPassword: String) ->
+        SignUpViewModel(
+            errorChannel = get(),
+            dataSyncCoordinator = get(),
+            authRepository = get(),
+            navigator = get(),
+            pictureManager = get(),
+            loggingRepository = get(),
+            languageService = get(),
+            settingsRepository = get(),
+            loginIdentifier = loginIdentifier,
+            loginPassword = loginPassword,
+        )
+    }
 
     // Explicit lambda because the nullable initialEntryId can't be resolved by viewModelOf
 
