@@ -171,17 +171,27 @@ fun NavigationState.decoratedEntriesMap(
     entryProvider: (NavKey) -> NavEntry<NavKey>
 ): Map<NavKey, List<NavEntry<NavKey>>> {
     return backStacks.mapValues { (_, stack) ->
-        val decorators = listOf(
-            rememberSaveableStateHolderNavEntryDecorator<NavKey>(),
-            rememberViewModelStoreNavEntryDecorator()
-        )
+        // The saved state of the screens is added per pager page, see [withPageSavedState].
         rememberDecoratedNavEntries(
             backStack = stack,
-            entryDecorators = decorators,
+            entryDecorators = listOf(rememberViewModelStoreNavEntryDecorator()),
             entryProvider = entryProvider
         )
     }
 }
+
+/**
+ * Gives the screens of one pager page their own saved-state store, kept with the page. The pager
+ * builds a page again when the open tab gets another place in the user's bar; with one store per
+ * tab outside the pager, the new copy registered its screens while the old copy still held them
+ * until the end of the frame, which crashed ("Key ... was used multiple times").
+ */
+@Composable
+fun List<NavEntry<NavKey>>.withPageSavedState(): List<NavEntry<NavKey>> =
+    rememberDecoratedNavEntries(
+        entries = this,
+        entryDecorators = listOf(rememberSaveableStateHolderNavEntryDecorator())
+    )
 
 
 private val authFlowRoutes: Set<KClass<out NavKey>> = setOf(

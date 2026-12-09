@@ -22,7 +22,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.movableContentOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
@@ -35,8 +34,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.entryProvider
-import androidx.navigation3.runtime.NavKey
-import androidx.navigation3.runtime.NavEntry
 import androidx.navigation3.scene.DialogSceneStrategy
 import org.lerchenflo.schneaggchatv3mp.app.navigation.BottomSheetSceneStrategy
 import androidx.navigation3.ui.NavDisplay
@@ -72,6 +69,7 @@ import org.lerchenflo.schneaggchatv3mp.app.navigation.ObserveAsEvents
 import org.lerchenflo.schneaggchatv3mp.app.navigation.Route
 import org.lerchenflo.schneaggchatv3mp.app.navigation.TOP_LEVEL_DESTINATIONS
 import org.lerchenflo.schneaggchatv3mp.app.navigation.decoratedEntriesMap
+import org.lerchenflo.schneaggchatv3mp.app.navigation.withPageSavedState
 import org.lerchenflo.schneaggchatv3mp.app.navigation.getVisibleTopLevelDestinations
 import org.lerchenflo.schneaggchatv3mp.app.navigation.openAuthScreen
 import org.lerchenflo.schneaggchatv3mp.app.navigation.rememberNavigationState
@@ -1021,12 +1019,6 @@ fun App() {
                             }
                         )
 
-                    // Each tab's screens live in one movable content. When the pager builds a page again
-                    // (e.g. the user changed the order of the bar), the new page takes over the tab's
-                    // screens instead of creating them a second time while the old ones are still
-                    // registered, which crashed ("Key ... was used multiple times").
-                    val tabContents = remember { mutableMapOf<NavKey, @Composable (List<NavEntry<NavKey>>) -> Unit>() }
-
                     if (sessionRestored) {
                         HorizontalPager(
                             state = pagerState,
@@ -1038,22 +1030,17 @@ fun App() {
                         ) { pageIndex ->
                             val tabKey = visibleTopLevelRoutes.getOrNull(pageIndex)
                             val entries = entriesMap[tabKey]
-                            if (tabKey != null && !entries.isNullOrEmpty()) {
-                                val tabContent = tabContents.getOrPut(tabKey) {
-                                    movableContentOf { tabEntries: List<NavEntry<NavKey>> ->
-                                        NavDisplay(
-                                            entries = tabEntries,
-                                            onBack = { scope.launch { navigator.navigateBack() } },
-                                            // Routes marked as bottom sheet (UserPopup) or dialog are drawn over the screen below
-                                            sceneStrategies = listOf(BottomSheetSceneStrategy(), DialogSceneStrategy()),
-                                            // HorizontalPager centers pages vertically by default; without an explicit
-                                            // fillMaxSize, screens shorter than the viewport wrap-size and get centered,
-                                            // showing a top gap instead of just filling down to the bottom nav bar.
-                                            modifier = Modifier.fillMaxSize()
-                                        )
-                                    }
-                                }
-                                tabContent(entries)
+                            if (!entries.isNullOrEmpty()) {
+                                NavDisplay(
+                                    entries = entries.withPageSavedState(),
+                                    onBack = { scope.launch { navigator.navigateBack() } },
+                                    // Routes marked as bottom sheet (UserPopup) or dialog are drawn over the screen below
+                                    sceneStrategies = listOf(BottomSheetSceneStrategy(), DialogSceneStrategy()),
+                                    // HorizontalPager centers pages vertically by default; without an explicit
+                                    // fillMaxSize, screens shorter than the viewport wrap-size and get centered,
+                                    // showing a top gap instead of just filling down to the bottom nav bar.
+                                    modifier = Modifier.fillMaxSize()
+                                )
                             }
                         }
                     }
