@@ -28,6 +28,7 @@ CMP Multiplatform Chat - App für Android, iOS und Desktop
 - Über mich: Eigene Tags einfacher erstellen, Partnerauswahl mit Profilbildern
 - Login: Auch mit E-Mail-Adresse möglich
 - Chat: Nachrichten senden auch bei geschlossener App
+- Navigation: Untere Leiste selbst sortieren
 
 #### Bugfixes
 - Über mich: Tags in der Auswahl bearbeiten und entfernen

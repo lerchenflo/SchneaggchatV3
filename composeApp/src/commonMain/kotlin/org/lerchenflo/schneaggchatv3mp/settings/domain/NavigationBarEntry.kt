@@ -26,8 +26,8 @@ data class NavigationBarEntry(
 val DEFAULT_NAVIGATION_BAR: List<NavigationBarEntry> =
     NavigationBarScreen.entries.map { NavigationBarEntry(screen = it, visible = it.visibleByDefault) }
 
-/** The chats and at least one more screen. */
-const val MIN_VISIBLE_NAVIGATION_BAR_SCREENS = 2
+/** Only the chats must stay; with nothing else switched on, the bar is not shown. */
+const val MIN_VISIBLE_NAVIGATION_BAR_SCREENS = 1
 
 /** Whether the visible [screen] may be switched off: never the chats, and not when too few would be left. */
 fun List<NavigationBarEntry>.canHide(screen: NavigationBarScreen): Boolean =
