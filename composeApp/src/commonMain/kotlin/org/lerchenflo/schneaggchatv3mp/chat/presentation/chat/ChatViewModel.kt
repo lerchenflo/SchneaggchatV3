@@ -709,10 +709,6 @@ class ChatViewModel(
      */
     private val messageLimit = MutableStateFlow<Int?>(null)
 
-    // Size of the last emitted window. Below messageLimit means the whole chat is loaded, or a
-    // bigger window is still on its way - either way there is nothing more to ask for yet.
-    private val loadedMessageCount = MutableStateFlow(0)
-
     /** One page, or more when the unread messages alone don't fit into one. */
     private val initialMessageLimit: Deferred<Int> = viewModelScope.async {
         val unreadWindow = try {
@@ -728,14 +724,19 @@ class ChatViewModel(
         maxOf(PAGE_SIZE, unreadWindow)
     }
 
+    /**
+     * Grows the window by one page. When every stored message is already shown, the next older page
+     * is fetched from the server in the same step and lands in the grown window: the list asks only
+     * once per arrival at the top, so a window that grew without new rows waited until the user left
+     * the top and came back.
+     */
     private fun loadOlderMessages() {
-        val limit = messageLimit.value ?: return
-        if (loadedMessageCount.value < limit) {
-            // Every stored message is in the window: the next older ones come from the server
-            loadOlderPageFromServer()
-            return
+        viewModelScope.launch {
+            val limit = messageLimit.value ?: return@launch
+            val storedCount = messageRepository.getMessageCountSince(chatId, sinceMillis = 0)
+            messageLimit.value = limit + PAGE_SIZE
+            if (storedCount <= limit) loadOlderPageFromServer()
         }
-        messageLimit.value = limit + PAGE_SIZE
     }
 
     private var olderPageJob: Job? = null
@@ -777,7 +778,6 @@ class ChatViewModel(
                 messageRepository.getMessagesByChatIdFlow(chatId = chatId, limit = limit)
             }
             .map { messages ->
-                loadedMessageCount.value = messages.size
                 val loadedIds = messages.mapNotNullTo(HashSet()) { it.id }
                 val missingReplyIds = messages.mapNotNull { it.answerId }.filter { it !in loadedIds }.distinct()
                 val olderReplyTargets = if (missingReplyIds.isEmpty()) {
