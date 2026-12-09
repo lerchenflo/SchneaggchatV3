@@ -48,6 +48,7 @@ fun NetworkFeedbackTag.toFeedbackTag(): FeedbackTag = when (this) {
     NetworkFeedbackTag.UI -> FeedbackTag.UI
     NetworkFeedbackTag.NOTIFICATIONS -> FeedbackTag.NOTIFICATIONS
     NetworkFeedbackTag.PERFORMANCE -> FeedbackTag.PERFORMANCE
+    NetworkFeedbackTag.ABOUT_ME -> FeedbackTag.ABOUT_ME
     NetworkFeedbackTag.OTHER -> FeedbackTag.OTHER
 }
 
@@ -61,6 +62,7 @@ fun FeedbackTag.toNetworkFeedbackTag(): NetworkFeedbackTag = when (this) {
     FeedbackTag.UI -> NetworkFeedbackTag.UI
     FeedbackTag.NOTIFICATIONS -> NetworkFeedbackTag.NOTIFICATIONS
     FeedbackTag.PERFORMANCE -> NetworkFeedbackTag.PERFORMANCE
+    FeedbackTag.ABOUT_ME -> NetworkFeedbackTag.ABOUT_ME
     FeedbackTag.OTHER -> NetworkFeedbackTag.OTHER
 }
 
@@ -87,7 +89,8 @@ fun FeedbackEntryResponse.toFeedbackEntry(): FeedbackEntry = FeedbackEntry(
     type = type.toFeedbackType(),
     title = title,
     description = description,
-    tags = tags.map { it.toFeedbackTag() },
+    // A tag this version doesn't know is left out; the entry itself still shows
+    tags = tags.mapNotNull { name -> NetworkFeedbackTag.fromName(name)?.toFeedbackTag() },
     status = status.toFeedbackStatus(),
     upvotes = upvotes,
     downvotes = downvotes,

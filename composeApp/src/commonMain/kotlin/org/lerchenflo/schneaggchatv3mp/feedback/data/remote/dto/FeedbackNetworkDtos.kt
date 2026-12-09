@@ -14,7 +14,14 @@ enum class NetworkFeedbackType { FEATURE, BUG }
 enum class NetworkFeedbackStatus { REQUESTED, PLANNED, IMPLEMENTED, OPEN, CONFIRMED, FIXED }
 
 @Serializable
-enum class NetworkFeedbackTag { CHAT, GROUPS, EVENTS, MAP, GAMES, SETTINGS, UI, NOTIFICATIONS, PERFORMANCE, OTHER }
+enum class NetworkFeedbackTag {
+    CHAT, GROUPS, EVENTS, MAP, GAMES, SETTINGS, UI, NOTIFICATIONS, PERFORMANCE, ABOUT_ME, OTHER;
+
+    companion object {
+        /** Null for a tag this app version does not know yet (added on the server later). */
+        fun fromName(name: String): NetworkFeedbackTag? = entries.firstOrNull { it.name == name }
+    }
+}
 
 @Serializable
 enum class NetworkFeedbackVote { UP, DOWN, DIDNT_KNOW, NOT_NEEDED, NONE }
@@ -25,7 +32,8 @@ data class FeedbackEntryResponse(
     val type: NetworkFeedbackType,
     val title: String,
     val description: String,
-    val tags: List<NetworkFeedbackTag>,
+    /** Tag names as the server sends them: read as text so one tag this version doesn't know can't make the whole list unreadable. */
+    val tags: List<String>,
     val status: NetworkFeedbackStatus,
     val upvotes: Int,
     val downvotes: Int,

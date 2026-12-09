@@ -10,6 +10,7 @@ import org.lerchenflo.schneaggchatv3mp.feedback.domain.FeedbackTab
 import org.lerchenflo.schneaggchatv3mp.feedback.domain.FeedbackTag
 import org.lerchenflo.schneaggchatv3mp.feedback.domain.FeedbackTagFilter
 import org.lerchenflo.schneaggchatv3mp.feedback.domain.FeedbackType
+import schneaggchatv3mp.composeapp.generated.resources.about_me_title
 import schneaggchatv3mp.composeapp.generated.resources.Res
 import schneaggchatv3mp.composeapp.generated.resources.feedback_premium
 import schneaggchatv3mp.composeapp.generated.resources.feedback_sort_discussed
@@ -87,6 +88,7 @@ fun FeedbackTag.labelRes(): StringResource = when (this) {
     FeedbackTag.UI -> Res.string.feedback_tag_ui
     FeedbackTag.NOTIFICATIONS -> Res.string.feedback_tag_notifications
     FeedbackTag.PERFORMANCE -> Res.string.feedback_tag_performance
+    FeedbackTag.ABOUT_ME -> Res.string.about_me_title
     FeedbackTag.OTHER -> Res.string.feedback_tag_other
 }
 

@@ -20,7 +20,7 @@ enum class FeedbackStatus {
     }
 }
 
-enum class FeedbackTag { CHAT, GROUPS, EVENTS, MAP, GAMES, SETTINGS, UI, NOTIFICATIONS, PERFORMANCE, OTHER }
+enum class FeedbackTag { CHAT, GROUPS, EVENTS, MAP, GAMES, SETTINGS, UI, NOTIFICATIONS, PERFORMANCE, ABOUT_ME, OTHER }
 
 /**
  * A user's vote on one entry. For bugs UP means "I have this too" and DOWN "can't reproduce".
