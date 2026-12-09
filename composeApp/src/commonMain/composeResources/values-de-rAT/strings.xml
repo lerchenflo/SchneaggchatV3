@@ -52,6 +52,7 @@
     <string name="today">Heute</string>
 
     <string name="username">Nama</string>
+    <string name="login_username_or_email">Benutzernama oda E-Mail</string>
     <string name="password">Passwort</string>
     <string name="password_again">Passwort nomml</string>
     <string name="password_forgotten">Passwort vergeassa?</string>
@@ -118,6 +119,9 @@
     <string name="quick_reactions_double_tap">Doppeltippa</string>
     <string name="add_quick_reaction">Schneallreaktiona dazuatua</string>
     <string name="restore_defaults">Standard wiederherstella</string>
+    <string name="navigation_bar">Navigation unta</string>
+    <string name="navigation_bar_info">Züh zum Sortiera und schalt us, was du ned bruchsch. D Chats bliband immer.</string>
+    <string name="navigation_bar_start_screen">Startbildschirm</string>
     <string name="something_wrong_message">Irgendwas isch falsch glofa</string>
     <string name="message_too_long">Nochricht z lang!</string>
     <string name="log_out_successfully">Usgloggt</string>
@@ -524,6 +528,7 @@
     <string name="change">ändra</string>
     <string name="search_results">Suchergebnisse (%1$s)</string>
     <string name="change_username">Benutzernama ändra</string>
+    <string name="change_username_description">Änder din Benutzernama. Er wird andra azoagt, und du kannsch di mit eam oda mit dina E-Mail ilogga</string>
     <string name="change_username_placeholder">neuer Benutzernama ...</string>
 
     <string name="call">Arufa</string>
@@ -2457,7 +2462,7 @@ Mealds, egal wie klenn.</string>
     <string name="about_me_level_title">Level</string>
     <string name="about_me_search_hint">Tags suacha</string>
     <string name="tag_picker_friends_title">Beliebt bei dina Freunde</string>
-    <string name="about_me_findable_hint">Dass du für Partner oda Date gfunda wirsch, müssand andre dine „Ich suche“-Tags und di Profilbild seaha künna.</string>
+    <string name="about_me_findable_hint">Dass du für Partner oda Date gfunda wirsch, müssand andre dine „I suach“-Tags und di Profilbild seaha künna.</string>
     <string name="about_me_findable_switch">Allna zoaga</string>
     <string name="tag_picker_for_you">Für di</string>
     <string name="tag_picker_all_groups">Alle Gruppa</string>
@@ -2490,6 +2495,15 @@ Mealds, egal wie klenn.</string>
         <item quantity="other">%1$d Lüt azoaga</item>
     </plurals>
     <string name="about_me_create_title">Neuer Tag</string>
+    <string name="about_me_create_parent_hint">Wo passt din neua Tag am beschta? Tipp uf a Gruppe oda uf a Thema drunter. Nocha gib da Nama i.</string>
+    <string name="about_me_create_hint">Gib da englischa Nama i und tipp uf „Speichra“. Die andra Sprocha sind optional. Alle künnand da neua Tag verwenda, und im nächschta Schritt tuasch du ean in din Profil dazua.</string>
+    <string name="about_me_add_hint_level">Tua dean Tag in din Profil dazua: Wähl din Level und tipp uf „Dazuatua“. Alles andre isch optional.</string>
+    <string name="about_me_add_hint">Tipp uf „Dazuatua“, denn isch da Tag in dinam Profil. Alles andre isch optional.</string>
+    <string name="about_me_edit_hint">Da Tag isch in dinam Profil. Änder ean und tipp uf „Speichra“, oda entfern ean.</string>
+    <string name="about_me_remove">Usam Profil entferna</string>
+    <string name="about_me_create_english_missing">Gib an englischa Nama i</string>
+    <string name="about_me_create_german_missing">Gib o an dütscha Nama i</string>
+    <string name="about_me_create_daily_limit">Du hosch hüt z viele neue Tags dazuato. Versuachs morn nomml.</string>
     <string name="about_me_name_english">Englischer Nama (Pflicht)</string>
     <string name="about_me_name_german">Dütscher Nama</string>
     <string name="about_me_name_italian">Italienischer Nama</string>
@@ -2508,6 +2522,7 @@ Mealds, egal wie klenn.</string>
     <string name="signup_step_picture_title">Tua a Profilbild dazua</string>
     <string name="signup_step_picture_description">So erkennand di dine Freunde in Chats und Lista.</string>
     <string name="signup_step_password_title">Denk da a Passwort us</string>
+    <string name="signup_step_password_description">Du loggsch di mit dinam Benutzernama oda dina E-Mail und deam Passwort i.</string>
     <string name="signup_step_terms_title">Fascht gschafft</string>
     <string name="signup_step_terms_description">Leas und akzeptier d Bedingunga, denn erstellama din Account.</string>
     <string name="choose_a_picture">Bild uswähla</string>
@@ -2517,6 +2532,10 @@ Mealds, egal wie klenn.</string>
     <string name="group_step_name_description">Alle Mitglieder seahand da Nama und d Beschreibung. Du kannsch beides später ändra.</string>
     <string name="group_step_picture_title">Tua a Gruppenbild dazua</string>
     <string name="group_step_picture_description">So findat ma d Gruppe in da Chatliste schnealla.</string>
+    <string name="group_fork">Gruppe forka</string>
+    <string name="group_fork_members_description">Alle us da Gruppe sind usgwählt. Nimm d Lüt usse, die du ned dabei willsch, mindestens zwoa müssand blieba.</string>
+    <string name="group_fork_marker">Gforkte Gruppe</string>
+    <string name="chat_details_forked_from">Fork vo %1$s, erstellt vo %2$s</string>
     <string name="email_verify_title">Luag in dine E-Mails, zum d Registrierung fertig macha</string>
     <string name="email_verify_sent_to">Mir hond an Link gschickt an</string>
     <string name="email_verify_spam_hint">Mach da Link in da E-Mail uf. Ned gfunda? Luag in din Spam-Ordner.</string>

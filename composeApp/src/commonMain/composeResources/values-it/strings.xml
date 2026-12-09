@@ -118,6 +118,9 @@
     <string name="quick_reactions_double_tap">Doppio tocco</string>
     <string name="add_quick_reaction">Aggiungi reazione rapida</string>
     <string name="restore_defaults">Ripristina predefiniti</string>
+    <string name="navigation_bar">Navigazione in basso</string>
+    <string name="navigation_bar_info">Trascina per riordinare e disattiva ciò che non ti serve. Le chat restano sempre.</string>
+    <string name="navigation_bar_start_screen">Schermata iniziale</string>
     <string name="something_wrong_message">Qualcosa è andato storto con questo messaggio</string>
     <string name="message_too_long">Il messaggio è troppo lungo!</string>
     <string name="log_out_successfully">Uscita effettuata con successo</string>

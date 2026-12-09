@@ -119,6 +119,9 @@
     <string name="quick_reactions_double_tap">Doppeltippen</string>
     <string name="add_quick_reaction">Schnellreaktion hinzufügen</string>
     <string name="restore_defaults">Standard wiederherstellen</string>
+    <string name="navigation_bar">Untere Navigation</string>
+    <string name="navigation_bar_info">Ziehe zum Sortieren und schalte aus, was du nicht brauchst. Die Chats bleiben immer.</string>
+    <string name="navigation_bar_start_screen">Startbildschirm</string>
     <string name="something_wrong_message">Bei dieser Nachricht stimmt etwas nicht.</string>
     <string name="message_too_long">Nachricht ist zu lang!</string>
     <string name="log_out_successfully">Erfolgreich ausgeloggt</string>
