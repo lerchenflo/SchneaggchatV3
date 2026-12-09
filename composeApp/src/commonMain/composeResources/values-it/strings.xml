@@ -1713,6 +1713,10 @@
     <string name="system_friendship_accepted">Ora siete amici</string>
     <string name="system_wake_sent">%1$s ti ha svegliato</string>
     <string name="system_wake_sent_reason">%1$s ti ha svegliato: %2$s</string>
+    <string name="system_wake_sent_by_you">Hai svegliato %1$s</string>
+    <string name="system_wake_sent_by_you_reason">Hai svegliato %1$s: %2$s</string>
+    <string name="system_wake_sent_group_by_you">Hai svegliato il gruppo</string>
+    <string name="system_wake_sent_group_by_you_reason">Hai svegliato il gruppo: %1$s</string>
     <string name="system_unknown_event">Chat aggiornata</string>
 
     <string name="confirm_delete_event">Eliminare questo evento? Il gruppo verrà separato e non eliminato, ma l'evento verrà eliminato.</string>

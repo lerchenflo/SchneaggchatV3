@@ -20,6 +20,15 @@ CMP Multiplatform Chat - App für Android, iOS und Desktop
 
 # Changelog
 
+### 3.1.2
+
+##### Highlights
+
+#### Features
+
+#### Bugfixes
+- Chat: Eigenes Wecken richtig angezeigt
+
 ### 3.1.1
 
 ##### Highlights

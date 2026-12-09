@@ -1720,6 +1720,10 @@
     <string name="system_friendship_accepted">You are now friends</string>
     <string name="system_wake_sent">%1$s woke you up</string>
     <string name="system_wake_sent_reason">%1$s woke you up: %2$s</string>
+    <string name="system_wake_sent_by_you">You woke %1$s up</string>
+    <string name="system_wake_sent_by_you_reason">You woke %1$s up: %2$s</string>
+    <string name="system_wake_sent_group_by_you">You woke the group up</string>
+    <string name="system_wake_sent_group_by_you_reason">You woke the group up: %1$s</string>
     <string name="system_unknown_event">Chat updated</string>
 
 

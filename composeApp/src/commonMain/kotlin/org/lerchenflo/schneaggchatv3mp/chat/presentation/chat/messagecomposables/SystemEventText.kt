@@ -2,6 +2,7 @@ package org.lerchenflo.schneaggchatv3mp.chat.presentation.chat.messagecomposable
 
 import androidx.compose.runtime.Composable
 import org.jetbrains.compose.resources.stringResource
+import org.lerchenflo.schneaggchatv3mp.app.SessionCache
 import org.lerchenflo.schneaggchatv3mp.chat.domain.SystemEventMessage
 import org.lerchenflo.schneaggchatv3mp.chat.domain.SystemEventType
 import org.lerchenflo.schneaggchatv3mp.chat.domain.UserIdentityName
@@ -34,6 +35,10 @@ import schneaggchatv3mp.composeapp.generated.resources.system_member_left
 import schneaggchatv3mp.composeapp.generated.resources.system_member_removed
 import schneaggchatv3mp.composeapp.generated.resources.system_unknown_event
 import schneaggchatv3mp.composeapp.generated.resources.system_wake_sent
+import schneaggchatv3mp.composeapp.generated.resources.system_wake_sent_by_you
+import schneaggchatv3mp.composeapp.generated.resources.system_wake_sent_by_you_reason
+import schneaggchatv3mp.composeapp.generated.resources.system_wake_sent_group_by_you
+import schneaggchatv3mp.composeapp.generated.resources.system_wake_sent_group_by_you_reason
 import schneaggchatv3mp.composeapp.generated.resources.system_wake_sent_reason
 
 /**
@@ -73,12 +78,32 @@ fun systemEventText(event: SystemEventMessage, names: Map<String, UserIdentityNa
         SystemEventType.CHAT_EXTENSION_RENAMED -> stringResource(Res.string.system_group_extension_renamed, actorName, event.previousText.orEmpty(), event.text.orEmpty())
         SystemEventType.CHAT_EXTENSION_DELETED -> stringResource(Res.string.system_group_extension_deleted, actorName, event.text.orEmpty())
         SystemEventType.FRIENDSHIP_ACCEPTED -> stringResource(Res.string.system_friendship_accepted)
-        SystemEventType.WAKE_SENT -> if (event.text.isNullOrBlank()) {
+        SystemEventType.WAKE_SENT -> wakeSentText(event, actorName, targetNames)
+        SystemEventType.UNKNOWN -> stringResource(Res.string.system_unknown_event)
+    }
+}
+
+/**
+ * The waker reads "You woke X up" (direct chat, X = the target) or "You woke the group up" (group
+ * chat, no targets); everyone else reads "X woke you up".
+ */
+@Composable
+private fun wakeSentText(event: SystemEventMessage, actorName: String, targetNames: String): String {
+    val reason = event.text?.takeIf { it.isNotBlank() }
+    val ownId = (SessionCache.authStateValue as? SessionCache.AuthState.LoggedIn)?.userId
+    return when {
+        event.actorId != ownId -> if (reason == null) {
             stringResource(Res.string.system_wake_sent, actorName)
         } else {
-            stringResource(Res.string.system_wake_sent_reason, actorName, event.text)
+            stringResource(Res.string.system_wake_sent_reason, actorName, reason)
         }
-        SystemEventType.UNKNOWN -> stringResource(Res.string.system_unknown_event)
+        event.targets.isNotEmpty() -> if (reason == null) {
+            stringResource(Res.string.system_wake_sent_by_you, targetNames)
+        } else {
+            stringResource(Res.string.system_wake_sent_by_you_reason, targetNames, reason)
+        }
+        reason == null -> stringResource(Res.string.system_wake_sent_group_by_you)
+        else -> stringResource(Res.string.system_wake_sent_group_by_you_reason, reason)
     }
 }
 
