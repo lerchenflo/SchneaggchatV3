@@ -40,7 +40,6 @@ class FakeSettingsRepository : SettingsRepository {
     val sortMapUsersByPinned = MutableStateFlow(true)
     val mapSightingPush = MutableStateFlow(false)
     val mapStyle = MutableStateFlow(MapStyleSetting.entries.first())
-    val mapStyleUrl = MutableStateFlow("")
     val quickReactions = MutableStateFlow(DEFAULT_QUICK_REACTIONS)
     val navigationBar = MutableStateFlow(DEFAULT_NAVIGATION_BAR)
     val lastContributePopupShown = MutableStateFlow(0L)
@@ -127,7 +126,6 @@ class FakeSettingsRepository : SettingsRepository {
     override suspend fun getReceivedImagesGalleryStart(): Long = receivedImagesGalleryStart
 
     override fun getMapStyleSettingFlow(): Flow<MapStyleSetting> = mapStyle
-    override fun getMapStyleUrlFlow(): Flow<String> = mapStyleUrl
     override suspend fun setMapStyleSetting(style: MapStyleSetting) {
         mapStyle.value = style
     }

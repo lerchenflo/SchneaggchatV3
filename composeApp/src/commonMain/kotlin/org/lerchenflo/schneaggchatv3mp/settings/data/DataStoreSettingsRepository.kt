@@ -199,10 +199,6 @@ class DataStoreSettingsRepository(
         return preferencemanager.getMapStyleSettingFlow()
     }
 
-    override fun getMapStyleUrlFlow(): Flow<String> {
-        return preferencemanager.getMapStyleUrlFlow()
-    }
-
     override suspend fun setMapStyleSetting(style: MapStyleSetting) {
         outliveCaller {
             preferencemanager.saveMapStyleSetting(style)

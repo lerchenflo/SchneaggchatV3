@@ -25,16 +25,6 @@ enum class MapStyleSetting {
     FIORD,
     NIGHT_CITY;
 
-    // TEMP until every map takes the MapStyleSetting itself, then removed: MapStyleLook has the styles
-    val tileUrl: String get() = when (this) {
-        LIBERTY -> "https://tiles.openfreemap.org/styles/liberty"
-        BRIGHT -> "https://tiles.openfreemap.org/styles/bright"
-        POSITRON -> "https://tiles.openfreemap.org/styles/positron"
-        DARK -> "https://tiles.openfreemap.org/styles/dark"
-        FIORD -> "https://tiles.openfreemap.org/styles/fiord"
-        NIGHT_CITY -> "https://tiles.openfreemap.org/styles/dark"
-    }
-
     fun toUiText(): UiText = when (this) {
         LIBERTY -> UiText.StringResourceText(Res.string.map_style_liberty)
         BRIGHT -> UiText.StringResourceText(Res.string.map_style_bright)
@@ -45,4 +35,12 @@ enum class MapStyleSetting {
     }
 
     fun getIcon(): ImageVector = Icons.Default.Map
+
+    companion object {
+        /**
+         * The style stored or synced as [name]; Liberty when there is none or it is not known here
+         * (a style removed from the app, or added by a newer version).
+         */
+        fun fromName(name: String?): MapStyleSetting = entries.firstOrNull { it.name == name } ?: LIBERTY
+    }
 }
