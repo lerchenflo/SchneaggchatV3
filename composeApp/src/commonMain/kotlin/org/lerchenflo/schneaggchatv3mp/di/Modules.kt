@@ -33,18 +33,18 @@ import org.lerchenflo.schneaggchatv3mp.app.logging.RoomLoggingRepository
 import org.lerchenflo.schneaggchatv3mp.app.navigation.Navigator
 import org.lerchenflo.schneaggchatv3mp.app.navigation.Route
 import org.lerchenflo.schneaggchatv3mp.chat.data.BackgroundMessageSender
-import org.lerchenflo.schneaggchatv3mp.chat.data.OfflineFirstChatListRepository
-import org.lerchenflo.schneaggchatv3mp.chat.data.OfflineFirstChatRepository
 import org.lerchenflo.schneaggchatv3mp.chat.data.ChatHistoryLoader
 import org.lerchenflo.schneaggchatv3mp.chat.data.ChatPictureDownloader
 import org.lerchenflo.schneaggchatv3mp.chat.data.ChatResponseWriter
-import org.lerchenflo.schneaggchatv3mp.chat.data.MessageHandler
 import org.lerchenflo.schneaggchatv3mp.chat.data.MessageContentCodec
+import org.lerchenflo.schneaggchatv3mp.chat.data.MessageHandler
+import org.lerchenflo.schneaggchatv3mp.chat.data.OfflineFirstChatListRepository
+import org.lerchenflo.schneaggchatv3mp.chat.data.OfflineFirstChatRepository
 import org.lerchenflo.schneaggchatv3mp.chat.data.OfflineFirstMessageRepository
-import org.lerchenflo.schneaggchatv3mp.chat.data.PlainMessageContentCodec
-import org.lerchenflo.schneaggchatv3mp.chat.data.ReceivedImageGallerySaver
 import org.lerchenflo.schneaggchatv3mp.chat.data.OfflineFirstUserIdentityRepository
 import org.lerchenflo.schneaggchatv3mp.chat.data.OfflineFirstUserRepository
+import org.lerchenflo.schneaggchatv3mp.chat.data.PlainMessageContentCodec
+import org.lerchenflo.schneaggchatv3mp.chat.data.ReceivedImageGallerySaver
 import org.lerchenflo.schneaggchatv3mp.chat.data.UserResponseWriter
 import org.lerchenflo.schneaggchatv3mp.chat.data.local.ChatLocalDataSource
 import org.lerchenflo.schneaggchatv3mp.chat.data.local.LookedUpUserLocalDataSource
@@ -75,6 +75,17 @@ import org.lerchenflo.schneaggchatv3mp.chat.presentation.chatselector.ChatSelect
 import org.lerchenflo.schneaggchatv3mp.chat.presentation.newchat.GroupCreatorViewModel
 import org.lerchenflo.schneaggchatv3mp.chat.presentation.newchat.NewChatViewModel
 import org.lerchenflo.schneaggchatv3mp.chat.presentation.userpopup.UserPopupViewModel
+import org.lerchenflo.schneaggchatv3mp.chatextensions.data.OfflineFirstChatExtensionRepository
+import org.lerchenflo.schneaggchatv3mp.chatextensions.data.local.ChatExtensionLocalDataSource
+import org.lerchenflo.schneaggchatv3mp.chatextensions.data.local.RoomChatExtensionDataSource
+import org.lerchenflo.schneaggchatv3mp.chatextensions.data.remote.ChatExtensionRemoteDataSource
+import org.lerchenflo.schneaggchatv3mp.chatextensions.data.remote.KtorChatExtensionRemoteDataSource
+import org.lerchenflo.schneaggchatv3mp.chatextensions.domain.ChatExtensionRepository
+import org.lerchenflo.schneaggchatv3mp.chatextensions.presentation.ChatExtensionViewModel
+import org.lerchenflo.schneaggchatv3mp.chatextensions.presentation.route.RouteViewModel
+import org.lerchenflo.schneaggchatv3mp.chatextensions.presentation.sharedtext.SharedTextViewModel
+import org.lerchenflo.schneaggchatv3mp.chatextensions.presentation.split.SplitViewModel
+import org.lerchenflo.schneaggchatv3mp.chatextensions.presentation.split.editor.SplitExpenseEditorViewModel
 import org.lerchenflo.schneaggchatv3mp.datasource.database.AppDatabase
 import org.lerchenflo.schneaggchatv3mp.datasource.database.CreateAppDatabase
 import org.lerchenflo.schneaggchatv3mp.datasource.network.auth.AppAuthEventSink
@@ -107,12 +118,6 @@ import org.lerchenflo.schneaggchatv3mp.feedback.data.remote.FeedbackRemoteDataSo
 import org.lerchenflo.schneaggchatv3mp.feedback.data.remote.KtorFeedbackRemoteDataSource
 import org.lerchenflo.schneaggchatv3mp.feedback.domain.FeedbackRepository
 import org.lerchenflo.schneaggchatv3mp.feedback.presentation.FeedbackViewModel
-import org.lerchenflo.schneaggchatv3mp.tags.data.OfflineFirstTagRepository
-import org.lerchenflo.schneaggchatv3mp.tags.data.local.TagLocalDataSource
-import org.lerchenflo.schneaggchatv3mp.tags.data.local.RoomTagDataSource
-import org.lerchenflo.schneaggchatv3mp.tags.data.remote.TagRemoteDataSource
-import org.lerchenflo.schneaggchatv3mp.tags.data.remote.KtorTagRemoteDataSource
-import org.lerchenflo.schneaggchatv3mp.tags.domain.TagRepository
 import org.lerchenflo.schneaggchatv3mp.games.data.CChallengeStreakRepository
 import org.lerchenflo.schneaggchatv3mp.games.data.GameHighscoreRepository
 import org.lerchenflo.schneaggchatv3mp.games.data.GameSaveRepository
@@ -129,6 +134,7 @@ import org.lerchenflo.schneaggchatv3mp.games.presentation.featurequiz.FeatureQui
 import org.lerchenflo.schneaggchatv3mp.games.presentation.fourinarow.FourInARowViewModel
 import org.lerchenflo.schneaggchatv3mp.games.presentation.game2048.Game2048ViewModel
 import org.lerchenflo.schneaggchatv3mp.games.presentation.gridrush.GridRushViewmodel
+import org.lerchenflo.schneaggchatv3mp.games.presentation.honeycomb.HoneycombViewModel
 import org.lerchenflo.schneaggchatv3mp.games.presentation.morse.MorseViewModel
 import org.lerchenflo.schneaggchatv3mp.games.presentation.oddoneout.OddOneOutViewmodel
 import org.lerchenflo.schneaggchatv3mp.games.presentation.recap.RecapViewModel
@@ -140,17 +146,6 @@ import org.lerchenflo.schneaggchatv3mp.games.presentation.towerstack.TowerstackV
 import org.lerchenflo.schneaggchatv3mp.games.presentation.undercover.UndercoverViewModel
 import org.lerchenflo.schneaggchatv3mp.games.presentation.wordle.WordleViewModel
 import org.lerchenflo.schneaggchatv3mp.games.presentation.yatzi.YatziViewModel
-import org.lerchenflo.schneaggchatv3mp.chatextensions.data.OfflineFirstChatExtensionRepository
-import org.lerchenflo.schneaggchatv3mp.chatextensions.data.local.ChatExtensionLocalDataSource
-import org.lerchenflo.schneaggchatv3mp.chatextensions.data.local.RoomChatExtensionDataSource
-import org.lerchenflo.schneaggchatv3mp.chatextensions.data.remote.ChatExtensionRemoteDataSource
-import org.lerchenflo.schneaggchatv3mp.chatextensions.data.remote.KtorChatExtensionRemoteDataSource
-import org.lerchenflo.schneaggchatv3mp.chatextensions.domain.ChatExtensionRepository
-import org.lerchenflo.schneaggchatv3mp.chatextensions.presentation.ChatExtensionViewModel
-import org.lerchenflo.schneaggchatv3mp.chatextensions.presentation.route.RouteViewModel
-import org.lerchenflo.schneaggchatv3mp.chatextensions.presentation.sharedtext.SharedTextViewModel
-import org.lerchenflo.schneaggchatv3mp.chatextensions.presentation.split.SplitViewModel
-import org.lerchenflo.schneaggchatv3mp.chatextensions.presentation.split.editor.SplitExpenseEditorViewModel
 import org.lerchenflo.schneaggchatv3mp.login.data.RemoteAuthRepository
 import org.lerchenflo.schneaggchatv3mp.login.data.remote.AuthRemoteDataSource
 import org.lerchenflo.schneaggchatv3mp.login.data.remote.KtorAuthRemoteDataSource
@@ -180,20 +175,26 @@ import org.lerchenflo.schneaggchatv3mp.settings.presentation.devsettings.DevSett
 import org.lerchenflo.schneaggchatv3mp.settings.presentation.devsettings.announcements.AnnouncementAdminViewModel
 import org.lerchenflo.schneaggchatv3mp.settings.presentation.loggedindevices.LoggedInDevicesViewModel
 import org.lerchenflo.schneaggchatv3mp.settings.presentation.miscSettings.MiscSettingsViewModel
+import org.lerchenflo.schneaggchatv3mp.settings.presentation.notificationareas.NotificationAreaEditorViewModel
+import org.lerchenflo.schneaggchatv3mp.settings.presentation.notificationareas.NotificationAreasViewModel
 import org.lerchenflo.schneaggchatv3mp.settings.presentation.notificationsettings.NotificationSettingsViewModel
 import org.lerchenflo.schneaggchatv3mp.settings.presentation.privacyandsecurity.PrivacyAndSecurityViewModel
+import org.lerchenflo.schneaggchatv3mp.settings.presentation.privacysetup.PrivacySetupViewModel
 import org.lerchenflo.schneaggchatv3mp.settings.presentation.schneaggmapsettings.SchneaggmapSettingsViewModel
 import org.lerchenflo.schneaggchatv3mp.settings.presentation.usersettings.UserSettingsViewModel
 import org.lerchenflo.schneaggchatv3mp.sharedUi.text.ComboAnnotationNames
+import org.lerchenflo.schneaggchatv3mp.tags.data.OfflineFirstTagRepository
+import org.lerchenflo.schneaggchatv3mp.tags.data.local.RoomTagDataSource
+import org.lerchenflo.schneaggchatv3mp.tags.data.local.TagLocalDataSource
+import org.lerchenflo.schneaggchatv3mp.tags.data.remote.KtorTagRemoteDataSource
+import org.lerchenflo.schneaggchatv3mp.tags.data.remote.TagRemoteDataSource
+import org.lerchenflo.schneaggchatv3mp.tags.domain.TagRepository
+import org.lerchenflo.schneaggchatv3mp.tags.presentation.aboutme.AboutMeViewModel
 import org.lerchenflo.schneaggchatv3mp.tools.presentation.coinflip.CoinFlipViewModel
 import org.lerchenflo.schneaggchatv3mp.tools.presentation.fingerpicker.FingerPickerViewModel
 import org.lerchenflo.schneaggchatv3mp.tools.presentation.fuelcalculator.FuelCalculatorViewModel
 import org.lerchenflo.schneaggchatv3mp.utilities.device.AppVersion
 import org.lerchenflo.schneaggchatv3mp.utilities.device.LanguageService
-import org.lerchenflo.schneaggchatv3mp.tags.presentation.aboutme.AboutMeViewModel
-import org.lerchenflo.schneaggchatv3mp.settings.presentation.notificationareas.NotificationAreasViewModel
-import org.lerchenflo.schneaggchatv3mp.settings.presentation.privacysetup.PrivacySetupViewModel
-import org.lerchenflo.schneaggchatv3mp.settings.presentation.notificationareas.NotificationAreaEditorViewModel
 
 enum class HTTPCLIENTTYPE {
     AUTHENTICATED,
@@ -482,7 +483,21 @@ val sharedmodule = module{
 
     viewModelOf(::LoginViewModel)
 
-    viewModelOf(::SignUpViewModel)
+    // Explicit lambda: the two login Strings would be mixed up when resolved by type
+    viewModel { (loginIdentifier: String, loginPassword: String) ->
+        SignUpViewModel(
+            errorChannel = get(),
+            dataSyncCoordinator = get(),
+            authRepository = get(),
+            navigator = get(),
+            pictureManager = get(),
+            loggingRepository = get(),
+            languageService = get(),
+            settingsRepository = get(),
+            loginIdentifier = loginIdentifier,
+            loginPassword = loginPassword,
+        )
+    }
 
     // Explicit lambda because the nullable initialEntryId can't be resolved by viewModelOf
 
@@ -705,6 +720,7 @@ val sharedmodule = module{
     viewModelOf(::FingerPickerViewModel)
     viewModelOf(::FuelCalculatorViewModel)
     viewModelOf(::Game2048ViewModel)
+    viewModelOf(::HoneycombViewModel)
 
     viewModelOf(::SchneaggaHusViewmodel)
 

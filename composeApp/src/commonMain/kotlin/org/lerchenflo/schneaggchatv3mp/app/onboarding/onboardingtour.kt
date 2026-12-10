@@ -1,7 +1,5 @@
 package org.lerchenflo.schneaggchatv3mp.app.onboarding
 
-import schneaggchatv3mp.composeapp.generated.resources.ttt_settings_about_me_description
-import schneaggchatv3mp.composeapp.generated.resources.ttt_settings_about_me
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
@@ -88,6 +86,8 @@ import schneaggchatv3mp.composeapp.generated.resources.ttt_schneaggmap_settings
 import schneaggchatv3mp.composeapp.generated.resources.ttt_schneaggmap_settings_description
 import schneaggchatv3mp.composeapp.generated.resources.ttt_schneaggmap_snailtrail_description
 import schneaggchatv3mp.composeapp.generated.resources.ttt_settings
+import schneaggchatv3mp.composeapp.generated.resources.ttt_settings_about_me
+import schneaggchatv3mp.composeapp.generated.resources.ttt_settings_about_me_description
 import schneaggchatv3mp.composeapp.generated.resources.ttt_settings_again
 import schneaggchatv3mp.composeapp.generated.resources.ttt_settings_appearance
 import schneaggchatv3mp.composeapp.generated.resources.ttt_settings_appearance_description
@@ -99,6 +99,8 @@ import schneaggchatv3mp.composeapp.generated.resources.ttt_settings_misc_reset_t
 import schneaggchatv3mp.composeapp.generated.resources.ttt_settings_notifications_description
 import schneaggchatv3mp.composeapp.generated.resources.ttt_settings_privacy
 import schneaggchatv3mp.composeapp.generated.resources.ttt_settings_privacy_description
+import schneaggchatv3mp.composeapp.generated.resources.ttt_settings_privacy_setup
+import schneaggchatv3mp.composeapp.generated.resources.ttt_settings_privacy_setup_description
 import schneaggchatv3mp.composeapp.generated.resources.ttt_settings_user
 import schneaggchatv3mp.composeapp.generated.resources.ttt_settings_user_description
 import schneaggchatv3mp.composeapp.generated.resources.ttt_settings_wake
@@ -111,8 +113,6 @@ import schneaggchatv3mp.composeapp.generated.resources.ttt_user_settings_phone_n
 import schneaggchatv3mp.composeapp.generated.resources.ttt_user_settings_phone_number_freeroam
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
-import schneaggchatv3mp.composeapp.generated.resources.ttt_settings_privacy_setup
-import schneaggchatv3mp.composeapp.generated.resources.ttt_settings_privacy_setup_description
 
 /**
  * Tags of the steps that start by themselves the first time their target shows (new features, UI

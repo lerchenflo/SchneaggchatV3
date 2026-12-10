@@ -15,13 +15,13 @@ import org.lerchenflo.schneaggchatv3mp.chat.data.local.entity.MessageReaderEntit
 import org.lerchenflo.schneaggchatv3mp.chat.data.local.entity.SnailTrailPointEntity
 import org.lerchenflo.schneaggchatv3mp.chat.data.local.entity.SyncCursorEntity
 import org.lerchenflo.schneaggchatv3mp.chat.data.local.entity.UserEntity
+import org.lerchenflo.schneaggchatv3mp.chatextensions.data.local.entity.ChatExtensionEntity
 import org.lerchenflo.schneaggchatv3mp.events.data.local.entity.EventEntity
 import org.lerchenflo.schneaggchatv3mp.feedback.data.local.entity.FeedbackCommentSeenEntity
 import org.lerchenflo.schneaggchatv3mp.feedback.data.local.entity.FeedbackEntryEntity
 import org.lerchenflo.schneaggchatv3mp.games.data.PlayerEntity
-import org.lerchenflo.schneaggchatv3mp.chatextensions.data.local.entity.ChatExtensionEntity
-import org.lerchenflo.schneaggchatv3mp.tags.data.local.entity.TagEntity
 import org.lerchenflo.schneaggchatv3mp.schneaggmap.data.local.entity.MapEntryEntity
+import org.lerchenflo.schneaggchatv3mp.tags.data.local.entity.TagEntity
 
 
 @Database(

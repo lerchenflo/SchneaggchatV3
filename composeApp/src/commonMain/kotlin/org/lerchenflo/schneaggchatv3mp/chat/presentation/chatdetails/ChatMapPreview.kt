@@ -7,15 +7,19 @@ import androidx.compose.ui.unit.dp
 import org.jetbrains.compose.resources.stringResource
 import org.lerchenflo.schneaggchatv3mp.chat.domain.User
 import org.lerchenflo.schneaggchatv3mp.events.domain.Event
+import org.lerchenflo.schneaggchatv3mp.events.domain.EventCategories
 import org.lerchenflo.schneaggchatv3mp.schneaggmap.domain.LatLong
+import org.lerchenflo.schneaggchatv3mp.settings.domain.MapStyleSetting
 import org.lerchenflo.schneaggchatv3mp.sharedUi.map.EventMarkerLayer
 import org.lerchenflo.schneaggchatv3mp.sharedUi.map.StaticMapPreview
-import org.lerchenflo.schneaggchatv3mp.sharedUi.map.UserMarkerLayer
+import org.lerchenflo.schneaggchatv3mp.sharedUi.map.UserClusterLayers
+import org.lerchenflo.schneaggchatv3mp.sharedUi.map.rememberUserClusterIcons
+import org.lerchenflo.schneaggchatv3mp.sharedUi.map.rememberUserClusters
 import org.lerchenflo.schneaggchatv3mp.sharedUi.map.rememberUserMarkers
 import org.lerchenflo.schneaggchatv3mp.sharedUi.map.toPosition
+import org.maplibre.compose.map.LocalViewport
 import schneaggchatv3mp.composeapp.generated.resources.Res
 import schneaggchatv3mp.composeapp.generated.resources.chat_details_show_on_map
-import org.lerchenflo.schneaggchatv3mp.events.domain.EventCategories
 
 /** What the map preview of the chat details shows. */
 data class ChatMapPreviewState(
@@ -26,7 +30,9 @@ data class ChatMapPreviewState(
     val event: Event?,
     /** The own answer to [event] is "going"; decides the pin color, same as on the Schneaggmap. */
     val isEventJoined: Boolean,
-    val styleUrl: String,
+    val mapStyle: MapStyleSetting,
+    /** Setting "merge map users": nearby users share one hock marker, same as on the Schneaggmap. */
+    val mergeUsers: Boolean,
 ) {
     /** Every shown position, for the camera. */
     val focus: List<LatLong>
@@ -48,7 +54,7 @@ fun ChatMapPreview(
 
     StaticMapPreview(
         focus = preview.focus,
-        styleUrl = preview.styleUrl,
+        mapStyle = preview.mapStyle,
         onClick = onClick,
         contentDescription = stringResource(Res.string.chat_details_show_on_map),
         modifier = modifier.padding(horizontal = 16.dp, vertical = 12.dp),
@@ -63,13 +69,13 @@ fun ChatMapPreview(
                 isJoined = preview.isEventJoined,
             )
         }
-        preview.users.forEach { user ->
-            val location = user.location ?: return@forEach
-            UserMarkerLayer(
-                userId = user.id,
-                position = LatLong(lat = location.lat, long = location.long).toPosition(),
-                marker = userMarkers[user.id]?.marker,
-            )
-        }
+        // Inside the map content, so the scale is the preview's own after the camera fit
+        val metersPerDp = LocalViewport.current?.metersPerDpAtCenter ?: 0.0
+        val clusters = rememberUserClusters(preview.users, preview.mergeUsers, metersPerDp)
+        UserClusterLayers(
+            clusters = clusters,
+            userIcons = userMarkers.mapValues { it.value.marker },
+            clusterIcons = rememberUserClusterIcons(clusters, userMarkers.mapValues { it.value.picture }),
+        )
     }
 }

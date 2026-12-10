@@ -37,9 +37,9 @@ import org.lerchenflo.schneaggchatv3mp.app.SessionCache
 import org.lerchenflo.schneaggchatv3mp.app.domain.Logger
 import org.lerchenflo.schneaggchatv3mp.chat.data.local.ChatLocalDataSource
 import org.lerchenflo.schneaggchatv3mp.chat.data.local.UserLocalDataSource
+import org.lerchenflo.schneaggchatv3mp.chat.domain.ChatType
 import org.lerchenflo.schneaggchatv3mp.utilities.device.PermissionManager
 import org.lerchenflo.schneaggchatv3mp.utilities.device.PermissionState
-import org.lerchenflo.schneaggchatv3mp.chat.domain.ChatType
 import schneaggchatv3mp.composeapp.generated.resources.Res
 import schneaggchatv3mp.composeapp.generated.resources.mark_as_read
 import schneaggchatv3mp.composeapp.generated.resources.notification_channel_general

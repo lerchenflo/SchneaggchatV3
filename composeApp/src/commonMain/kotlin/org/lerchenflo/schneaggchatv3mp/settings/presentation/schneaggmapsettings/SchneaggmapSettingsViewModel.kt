@@ -1,7 +1,5 @@
 package org.lerchenflo.schneaggchatv3mp.settings.presentation.schneaggmapsettings
 
-import org.lerchenflo.schneaggchatv3mp.settings.domain.saveLocationSharing
-import org.lerchenflo.schneaggchatv3mp.settings.domain.FriendShareDraft
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -17,8 +15,10 @@ import org.lerchenflo.schneaggchatv3mp.app.domain.reportFirstErrorTo
 import org.lerchenflo.schneaggchatv3mp.app.launchOnMain
 import org.lerchenflo.schneaggchatv3mp.chat.domain.User
 import org.lerchenflo.schneaggchatv3mp.chat.domain.UserRepository
+import org.lerchenflo.schneaggchatv3mp.settings.domain.FriendShareDraft
 import org.lerchenflo.schneaggchatv3mp.settings.domain.MapStyleSetting
 import org.lerchenflo.schneaggchatv3mp.settings.domain.SettingsRepository
+import org.lerchenflo.schneaggchatv3mp.settings.domain.saveLocationSharing
 import org.lerchenflo.schneaggchatv3mp.utilities.device.PermissionManager
 
 class SchneaggmapSettingsViewModel(

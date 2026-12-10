@@ -34,12 +34,12 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
-import org.lerchenflo.schneaggchatv3mp.sharedUi.text.rememberSyncedTextFieldState
 import org.lerchenflo.schneaggchatv3mp.app.theme.SchneaggchatTheme
 import org.lerchenflo.schneaggchatv3mp.chatextensions.domain.TextWriterRun
 import org.lerchenflo.schneaggchatv3mp.sharedUi.core.ActivityTitle
 import org.lerchenflo.schneaggchatv3mp.sharedUi.core.TitleMenuItem
 import org.lerchenflo.schneaggchatv3mp.sharedUi.memberNameColor
+import org.lerchenflo.schneaggchatv3mp.sharedUi.text.rememberSyncedTextFieldState
 import schneaggchatv3mp.composeapp.generated.resources.Res
 import schneaggchatv3mp.composeapp.generated.resources.group_extension_not_found
 import schneaggchatv3mp.composeapp.generated.resources.shared_text_hide_author_colors

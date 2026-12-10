@@ -1,7 +1,7 @@
 package org.lerchenflo.schneaggchatv3mp.chat.data.local
 
-import org.lerchenflo.schneaggchatv3mp.chat.data.local.entity.ChatListRow
 import kotlinx.coroutines.flow.Flow
+import org.lerchenflo.schneaggchatv3mp.chat.data.local.entity.ChatListRow
 import org.lerchenflo.schneaggchatv3mp.chat.domain.Chat
 import org.lerchenflo.schneaggchatv3mp.chat.domain.ChatMember
 import org.lerchenflo.schneaggchatv3mp.datasource.database.IdChangeDate

@@ -38,9 +38,9 @@ import org.lerchenflo.schneaggchatv3mp.app.domain.sendError
 import org.lerchenflo.schneaggchatv3mp.app.launchOnMain
 import org.lerchenflo.schneaggchatv3mp.app.navigation.Navigator
 import org.lerchenflo.schneaggchatv3mp.app.navigation.Route
-import org.lerchenflo.schneaggchatv3mp.chat.domain.ChatListItem
 import org.lerchenflo.schneaggchatv3mp.chat.domain.Chat
 import org.lerchenflo.schneaggchatv3mp.chat.domain.ChatForkInfo
+import org.lerchenflo.schneaggchatv3mp.chat.domain.ChatListItem
 import org.lerchenflo.schneaggchatv3mp.chat.domain.ChatMember
 import org.lerchenflo.schneaggchatv3mp.chat.domain.ChatMemberAction
 import org.lerchenflo.schneaggchatv3mp.chat.domain.ChatRepository
@@ -53,12 +53,14 @@ import org.lerchenflo.schneaggchatv3mp.chat.domain.UserIdentityRepository
 import org.lerchenflo.schneaggchatv3mp.chat.domain.UserRepository
 import org.lerchenflo.schneaggchatv3mp.chat.domain.WakeOutcome
 import org.lerchenflo.schneaggchatv3mp.chat.domain.toChatListItem
+import org.lerchenflo.schneaggchatv3mp.chatextensions.domain.ChatExtensionRepository
+import org.lerchenflo.schneaggchatv3mp.chatextensions.presentation.ExtensionListAction
 import org.lerchenflo.schneaggchatv3mp.events.domain.EventParticipationStatus
 import org.lerchenflo.schneaggchatv3mp.events.domain.EventRepository
 import org.lerchenflo.schneaggchatv3mp.events.domain.statusOf
-import org.lerchenflo.schneaggchatv3mp.chatextensions.domain.ChatExtensionRepository
-import org.lerchenflo.schneaggchatv3mp.chatextensions.presentation.ExtensionListAction
 import org.lerchenflo.schneaggchatv3mp.settings.domain.SettingsRepository
+import org.lerchenflo.schneaggchatv3mp.tags.domain.TagRepository
+import org.lerchenflo.schneaggchatv3mp.tags.domain.profileTagsFlow
 import org.lerchenflo.schneaggchatv3mp.utilities.format.extractLinks
 import org.lerchenflo.schneaggchatv3mp.utilities.format.toStringResource
 import org.lerchenflo.schneaggchatv3mp.utilities.format.validateName
@@ -79,8 +81,6 @@ import schneaggchatv3mp.composeapp.generated.resources.wake_sent_skipped
 import schneaggchatv3mp.composeapp.generated.resources.wake_sent_user
 import schneaggchatv3mp.composeapp.generated.resources.wake_sent_users
 import kotlin.time.Clock
-import org.lerchenflo.schneaggchatv3mp.tags.domain.TagRepository
-import org.lerchenflo.schneaggchatv3mp.tags.domain.profileTagsFlow
 
 /**
  * Backs the details of one user or group chat: keeps [state] up to date from the database and
@@ -319,8 +319,9 @@ class ChatDetailsViewModel(
         combine(
             _state.map { Triple(it.chat, it.connectedEvent, it.ownId) }.distinctUntilChanged(),
             userRepository.onlineFriendIdsFlow,
-            settingsRepository.getMapStyleUrlFlow(),
-        ) { (chat, event, ownId), onlineUserIds, styleUrl ->
+            settingsRepository.getMapStyleSettingFlow(),
+            settingsRepository.getMergeMapUsersFlow(),
+        ) { (chat, event, ownId), onlineUserIds, mapStyle, mergeUsers ->
             val users = when (chat) {
                 is ChatDetailsChat.UserDetails -> listOf(chat.user)
                 is ChatDetailsChat.GroupDetails -> chat.members.mapNotNull { it.user }
@@ -334,7 +335,8 @@ class ChatDetailsViewModel(
                 onlineUserIds = onlineUserIds,
                 event = eventWithLocation,
                 isEventJoined = ownId != null && eventWithLocation?.statusOf(ownId) == EventParticipationStatus.ACCEPTED,
-                styleUrl = styleUrl,
+                mapStyle = mapStyle,
+                mergeUsers = mergeUsers,
             )
         }
             .onEach { preview -> _state.update { it.copy(mapPreview = preview) } }

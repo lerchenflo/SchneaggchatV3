@@ -24,6 +24,7 @@ import org.lerchenflo.schneaggchatv3mp.fakes.FakeLogger
 import org.lerchenflo.schneaggchatv3mp.fakes.FakeNotifier
 import org.lerchenflo.schneaggchatv3mp.fakes.FakeSettingsRepository
 import org.lerchenflo.schneaggchatv3mp.fakes.FakeShareUtils
+import org.lerchenflo.schneaggchatv3mp.fakes.FakeTagRepository
 import org.lerchenflo.schneaggchatv3mp.fakes.FakeUserRepository
 import org.lerchenflo.schneaggchatv3mp.testutil.MainDispatcherRule
 import org.lerchenflo.schneaggchatv3mp.testutil.TestViewModelStore
@@ -39,7 +40,6 @@ import org.lerchenflo.schneaggchatv3mp.utilities.notifications.NotificationManag
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
-import org.lerchenflo.schneaggchatv3mp.fakes.FakeTagRepository
 
 private const val OWN_ID = "me"
 

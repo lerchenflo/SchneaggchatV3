@@ -25,9 +25,9 @@ import org.lerchenflo.schneaggchatv3mp.chat.domain.UserIdentityName
 import org.lerchenflo.schneaggchatv3mp.chat.presentation.chatselector.ChatFilter
 import org.lerchenflo.schneaggchatv3mp.fakes.FakeChatListRepository
 import org.lerchenflo.schneaggchatv3mp.fakes.FakeChatListRepository.SelectorRequest
+import org.lerchenflo.schneaggchatv3mp.fakes.FakeChatRepository
 import org.lerchenflo.schneaggchatv3mp.fakes.FakeDataSyncCoordinator
 import org.lerchenflo.schneaggchatv3mp.fakes.FakeErrorChannel
-import org.lerchenflo.schneaggchatv3mp.fakes.FakeChatRepository
 import org.lerchenflo.schneaggchatv3mp.fakes.FakePictureManager
 import org.lerchenflo.schneaggchatv3mp.fakes.FakeUserIdentityRepository
 import org.lerchenflo.schneaggchatv3mp.login.presentation.signup.InputfieldState

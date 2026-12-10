@@ -3,8 +3,8 @@ package org.lerchenflo.schneaggchatv3mp.chatextensions.domain.route
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
-import org.lerchenflo.schneaggchatv3mp.chatextensions.domain.ExtensionItemData.RoutePoint
 import org.lerchenflo.schneaggchatv3mp.chatextensions.domain.ChatExtensionItem
+import org.lerchenflo.schneaggchatv3mp.chatextensions.domain.ExtensionItemData.RoutePoint
 import org.lerchenflo.schneaggchatv3mp.chatextensions.domain.RoutePointKind
 import org.lerchenflo.schneaggchatv3mp.schneaggmap.domain.LatLong
 import org.lerchenflo.schneaggchatv3mp.utilities.geo.distanceMeters

@@ -1,11 +1,11 @@
 package org.lerchenflo.schneaggchatv3mp.chatextensions.data.remote.dto
 
 import kotlinx.serialization.json.JsonElement
+import org.lerchenflo.schneaggchatv3mp.chatextensions.domain.ChatExtension
+import org.lerchenflo.schneaggchatv3mp.chatextensions.domain.ChatExtensionItem
 import org.lerchenflo.schneaggchatv3mp.datasource.network.AppJson
 import org.lerchenflo.schneaggchatv3mp.datasource.network.dto.ChatExtensionItemResponse
 import org.lerchenflo.schneaggchatv3mp.datasource.network.dto.ChatExtensionResponse
-import org.lerchenflo.schneaggchatv3mp.chatextensions.domain.ChatExtension
-import org.lerchenflo.schneaggchatv3mp.chatextensions.domain.ChatExtensionItem
 
 /** Decodes the raw sync entries one by one; an entry this app version can't read is dropped. */
 fun List<JsonElement>.decodeChatExtensionResponses(): List<ChatExtensionResponse> = mapNotNull {

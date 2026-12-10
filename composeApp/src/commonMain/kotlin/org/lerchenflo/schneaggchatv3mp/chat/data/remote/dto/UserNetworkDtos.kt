@@ -1,8 +1,8 @@
 package org.lerchenflo.schneaggchatv3mp.chat.data.remote.dto
 
 import kotlinx.serialization.Serializable
-import org.lerchenflo.schneaggchatv3mp.tags.data.remote.dto.UserTagDto
 import org.lerchenflo.schneaggchatv3mp.datasource.network.dto.UserResponse
+import org.lerchenflo.schneaggchatv3mp.tags.data.remote.dto.UserTagDto
 
 @Serializable
 data class UserSyncResponse(val updatedUsers: List<UserResponse>, val deletedUsers: List<String>)

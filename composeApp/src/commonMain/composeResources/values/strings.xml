@@ -340,6 +340,7 @@
     <string name="map_style_positron">Positron</string>
     <string name="map_style_dark">Dark</string>
     <string name="map_style_fiord">Fiord</string>
+    <string name="map_style_night_city">Night city</string>
     <string name="share_location_global">Share my location</string>
     <string name="share_location_global_info">Allow friends you share with to see your location</string>
     <string name="profile_pic_visibility">Who can see my profile picture</string>
@@ -1305,6 +1306,7 @@
 
     <!-- Morse challenge -->
     <string name="morse_challenge_start">Start challenge</string>
+    <string name="morse_challenge_correct">Correct</string>
     <string name="morse_challenge_stop">Exit challenge</string>
     <string name="morse_challenge_score">Score: %1$d</string>
     <string name="morse_challenge_type_text">Type the text in morse code:</string>
@@ -1720,6 +1722,10 @@
     <string name="system_friendship_accepted">You are now friends</string>
     <string name="system_wake_sent">%1$s woke you up</string>
     <string name="system_wake_sent_reason">%1$s woke you up: %2$s</string>
+    <string name="system_wake_sent_by_you">You woke %1$s up</string>
+    <string name="system_wake_sent_by_you_reason">You woke %1$s up: %2$s</string>
+    <string name="system_wake_sent_group_by_you">You woke the group up</string>
+    <string name="system_wake_sent_group_by_you_reason">You woke the group up: %1$s</string>
     <string name="system_unknown_event">Chat updated</string>
 
 
@@ -1811,6 +1817,21 @@
     <string name="games_gridrush_description">Clear the board by linking matching tiles</string>
     <string name="games_oddoneout_description">Spot the one tile that is different</string>
     <string name="games_2048_description">Merge matching numbers to reach 2048</string>
+    <string name="games_honeycomb_title">Honeycomb puzzle</string>
+    <string name="games_honeycomb_description">Fill every area with 1 to its size</string>
+    <string name="games_honeycomb_instructions">Every area with a thick border holds the numbers 1 up to its size exactly once: an area of 4 cells holds 1, 2, 3 and 4. Two touching cells never hold the same number, also across areas. Every puzzle has exactly one solution.\n\nTap a cell, then a number in the top row. The "Maybe" row writes small candidates into the cell, the red "Not here" row rules a number out. A hint fills one cell but adds 30 seconds to your time.</string>
+    <string name="honeycomb_row_number">Number</string>
+    <string name="honeycomb_row_maybe">Maybe</string>
+    <string name="honeycomb_row_not_here">Not here</string>
+    <string name="honeycomb_undo">Undo</string>
+    <string name="honeycomb_clear">Clear</string>
+    <string name="honeycomb_hint">Hint (+30 s)</string>
+    <string name="honeycomb_hints_used">Hints: %1$d</string>
+    <string name="honeycomb_generating">Building puzzle…</string>
+    <string name="honeycomb_solved_title">Solved!</string>
+    <string name="honeycomb_hint_penalty">Hint penalty: %1$s</string>
+    <string name="honeycomb_total_time">Total: %1$s</string>
+    <string name="honeycomb_new_puzzle">New puzzle</string>
     <string name="games_crossword_description">Fill the grid from the clues</string>
     <string name="games_wordle_description">Guess the five-letter word in six tries</string>
     <string name="games_yahtzee_description">Roll the dice and fill the scorecard</string>

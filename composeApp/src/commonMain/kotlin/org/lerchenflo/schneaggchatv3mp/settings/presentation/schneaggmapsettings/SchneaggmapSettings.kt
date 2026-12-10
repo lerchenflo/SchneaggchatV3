@@ -1,8 +1,5 @@
 package org.lerchenflo.schneaggchatv3mp.settings.presentation.schneaggmapsettings
 
-import androidx.compose.material.icons.filled.Map
-import schneaggchatv3mp.composeapp.generated.resources.notification_areas_title
-import schneaggchatv3mp.composeapp.generated.resources.notification_areas_row_info
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -14,6 +11,7 @@ import androidx.compose.material.icons.filled.Group
 import androidx.compose.material.icons.filled.Layers
 import androidx.compose.material.icons.filled.LocationOff
 import androidx.compose.material.icons.filled.LocationOn
+import androidx.compose.material.icons.filled.Map
 import androidx.compose.material.icons.filled.NotificationsActive
 import androidx.compose.material.icons.filled.Place
 import androidx.compose.material.icons.filled.PushPin
@@ -42,6 +40,8 @@ import schneaggchatv3mp.composeapp.generated.resources.merge_map_locations
 import schneaggchatv3mp.composeapp.generated.resources.merge_map_locations_info
 import schneaggchatv3mp.composeapp.generated.resources.merge_map_users
 import schneaggchatv3mp.composeapp.generated.resources.merge_map_users_info
+import schneaggchatv3mp.composeapp.generated.resources.notification_areas_row_info
+import schneaggchatv3mp.composeapp.generated.resources.notification_areas_title
 import schneaggchatv3mp.composeapp.generated.resources.schneaggmap_group_display
 import schneaggchatv3mp.composeapp.generated.resources.schneaggmap_group_sharing
 import schneaggchatv3mp.composeapp.generated.resources.schneaggmap_map_style

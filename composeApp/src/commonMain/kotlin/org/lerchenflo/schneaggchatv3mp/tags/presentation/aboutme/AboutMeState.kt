@@ -2,15 +2,15 @@ package org.lerchenflo.schneaggchatv3mp.tags.presentation.aboutme
 
 import org.lerchenflo.schneaggchatv3mp.app.domain.DataError
 import org.lerchenflo.schneaggchatv3mp.chat.domain.ChatListItem
-import org.lerchenflo.schneaggchatv3mp.tags.domain.Tag
-import org.lerchenflo.schneaggchatv3mp.tags.domain.TagLimits
+import org.lerchenflo.schneaggchatv3mp.settings.domain.ProfilePicVisibility
 import org.lerchenflo.schneaggchatv3mp.tags.domain.LookingForStatus
-import org.lerchenflo.schneaggchatv3mp.tags.domain.TagLevel
-import org.lerchenflo.schneaggchatv3mp.tags.domain.TagPickerContent
 import org.lerchenflo.schneaggchatv3mp.tags.domain.OwnTags
 import org.lerchenflo.schneaggchatv3mp.tags.domain.ProfileTagSection
+import org.lerchenflo.schneaggchatv3mp.tags.domain.Tag
+import org.lerchenflo.schneaggchatv3mp.tags.domain.TagLevel
+import org.lerchenflo.schneaggchatv3mp.tags.domain.TagLimits
+import org.lerchenflo.schneaggchatv3mp.tags.domain.TagPickerContent
 import org.lerchenflo.schneaggchatv3mp.tags.domain.UserTag
-import org.lerchenflo.schneaggchatv3mp.settings.domain.ProfilePicVisibility
 
 data class AboutMeState(
     /** The own tags as edited; every change is saved at once. */

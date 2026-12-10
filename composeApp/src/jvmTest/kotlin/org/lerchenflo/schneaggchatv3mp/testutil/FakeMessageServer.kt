@@ -11,8 +11,8 @@ import io.ktor.http.HttpMethod
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.headersOf
 import org.lerchenflo.schneaggchatv3mp.chat.data.remote.dto.EditMessageRequest
-import org.lerchenflo.schneaggchatv3mp.chat.data.remote.dto.MessageRequest
 import org.lerchenflo.schneaggchatv3mp.chat.data.remote.dto.InitialMessagesResponse
+import org.lerchenflo.schneaggchatv3mp.chat.data.remote.dto.MessageRequest
 import org.lerchenflo.schneaggchatv3mp.chat.data.remote.dto.MessageSyncResponse
 import org.lerchenflo.schneaggchatv3mp.datasource.network.AppJson
 import org.lerchenflo.schneaggchatv3mp.datasource.network.dto.MessageResponse

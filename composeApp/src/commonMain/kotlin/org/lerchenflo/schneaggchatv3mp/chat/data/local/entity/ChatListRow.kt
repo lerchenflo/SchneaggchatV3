@@ -1,11 +1,11 @@
 package org.lerchenflo.schneaggchatv3mp.chat.data.local.entity
 
+import org.lerchenflo.schneaggchatv3mp.chat.data.remote.dto.toFriendshipStatus
 import org.lerchenflo.schneaggchatv3mp.chat.domain.ChatListItem
 import org.lerchenflo.schneaggchatv3mp.chat.domain.ChatType
 import org.lerchenflo.schneaggchatv3mp.chat.domain.MembershipState
 import org.lerchenflo.schneaggchatv3mp.chat.domain.Message
 import org.lerchenflo.schneaggchatv3mp.chat.domain.UserIdentityName
-import org.lerchenflo.schneaggchatv3mp.chat.data.remote.dto.toFriendshipStatus
 import org.lerchenflo.schneaggchatv3mp.datasource.network.dto.NetworkFriendshipStatus
 
 /**

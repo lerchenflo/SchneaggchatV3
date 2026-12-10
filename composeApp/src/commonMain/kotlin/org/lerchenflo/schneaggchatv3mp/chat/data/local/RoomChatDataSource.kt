@@ -1,11 +1,10 @@
 package org.lerchenflo.schneaggchatv3mp.chat.data.local
 
-import org.lerchenflo.schneaggchatv3mp.chat.data.local.entity.ChatListRow
-import org.lerchenflo.schneaggchatv3mp.utilities.annotations.ComboAnnotationTypes
 import androidx.room.immediateTransaction
 import androidx.room.useWriterConnection
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
+import org.lerchenflo.schneaggchatv3mp.chat.data.local.entity.ChatListRow
 import org.lerchenflo.schneaggchatv3mp.chat.data.local.entity.toChat
 import org.lerchenflo.schneaggchatv3mp.chat.data.local.entity.toEntity
 import org.lerchenflo.schneaggchatv3mp.chat.domain.Chat
@@ -13,6 +12,7 @@ import org.lerchenflo.schneaggchatv3mp.chat.domain.ChatMember
 import org.lerchenflo.schneaggchatv3mp.chat.domain.MembershipState
 import org.lerchenflo.schneaggchatv3mp.datasource.database.AppDatabase
 import org.lerchenflo.schneaggchatv3mp.datasource.database.IdChangeDate
+import org.lerchenflo.schneaggchatv3mp.utilities.annotations.ComboAnnotationTypes
 
 class RoomChatDataSource(
     private val database: AppDatabase

@@ -1,15 +1,12 @@
 package org.lerchenflo.schneaggchatv3mp.chat.presentation.chat.messagecomposables.content.audio
 
-import schneaggchatv3mp.composeapp.generated.resources.media_tap_to_download_voice
-import org.lerchenflo.schneaggchatv3mp.chat.presentation.chat.messagecomposables.content.VoiceDownloadPlaceholder
-import org.lerchenflo.schneaggchatv3mp.chat.presentation.chat.MediaDownloadTracker
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.collectAsState
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.MicOff
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import io.github.lerchenflo.voicemessages.VoiceMessageFiles
@@ -21,10 +18,13 @@ import kotlinx.coroutines.flow.StateFlow
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 import org.lerchenflo.schneaggchatv3mp.chat.domain.Message
+import org.lerchenflo.schneaggchatv3mp.chat.presentation.chat.MediaDownloadTracker
 import org.lerchenflo.schneaggchatv3mp.chat.presentation.chat.MessageAction
 import org.lerchenflo.schneaggchatv3mp.chat.presentation.chat.messagecomposables.content.MediaPlaceholder
+import org.lerchenflo.schneaggchatv3mp.chat.presentation.chat.messagecomposables.content.VoiceDownloadPlaceholder
 import schneaggchatv3mp.composeapp.generated.resources.Res
 import schneaggchatv3mp.composeapp.generated.resources.media_expired_voice
+import schneaggchatv3mp.composeapp.generated.resources.media_tap_to_download_voice
 import schneaggchatv3mp.composeapp.generated.resources.voice_message_pause
 import schneaggchatv3mp.composeapp.generated.resources.voice_message_play
 import schneaggchatv3mp.composeapp.generated.resources.voice_message_position

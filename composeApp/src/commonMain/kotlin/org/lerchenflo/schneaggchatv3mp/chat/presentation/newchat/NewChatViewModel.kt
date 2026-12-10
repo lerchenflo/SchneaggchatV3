@@ -5,11 +5,11 @@ package org.lerchenflo.schneaggchatv3mp.chat.presentation.newchat
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -17,6 +17,8 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
@@ -24,6 +26,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.getString
 import org.lerchenflo.schneaggchatv3mp.app.ApplicationScope
+import org.lerchenflo.schneaggchatv3mp.app.SessionCache
 import org.lerchenflo.schneaggchatv3mp.app.domain.ErrorChannel
 import org.lerchenflo.schneaggchatv3mp.app.domain.Logger
 import org.lerchenflo.schneaggchatv3mp.app.domain.getOrNull
@@ -40,10 +43,20 @@ import org.lerchenflo.schneaggchatv3mp.chat.domain.ChatListRepository
 import org.lerchenflo.schneaggchatv3mp.chat.domain.ChatRepository
 import org.lerchenflo.schneaggchatv3mp.chat.domain.FriendshipStatus
 import org.lerchenflo.schneaggchatv3mp.chat.domain.UserRepository
+import org.lerchenflo.schneaggchatv3mp.settings.domain.LanguageSetting
 import org.lerchenflo.schneaggchatv3mp.settings.domain.SettingsRepository
 import org.lerchenflo.schneaggchatv3mp.tags.domain.ProfileTag
+import org.lerchenflo.schneaggchatv3mp.tags.domain.Tag
+import org.lerchenflo.schneaggchatv3mp.tags.domain.TagLimits
+import org.lerchenflo.schneaggchatv3mp.tags.domain.TagPickerContent
+import org.lerchenflo.schneaggchatv3mp.tags.domain.TagPickerInput
+import org.lerchenflo.schneaggchatv3mp.tags.domain.TagRepository
+import org.lerchenflo.schneaggchatv3mp.tags.domain.UserTag
 import org.lerchenflo.schneaggchatv3mp.tags.domain.idsAtOrBelow
+import org.lerchenflo.schneaggchatv3mp.tags.domain.searchTagFilterOptions
 import org.lerchenflo.schneaggchatv3mp.tags.domain.sharedWithFirst
+import org.lerchenflo.schneaggchatv3mp.tags.domain.tagFilterGroups
+import org.lerchenflo.schneaggchatv3mp.tags.domain.tagPickerContent
 import org.lerchenflo.schneaggchatv3mp.tags.domain.toProfileTags
 import org.lerchenflo.schneaggchatv3mp.utilities.device.AppVersion
 import org.lerchenflo.schneaggchatv3mp.utilities.device.ShareUtils
@@ -55,19 +68,6 @@ import schneaggchatv3mp.composeapp.generated.resources.copied_to_clipboard
 import schneaggchatv3mp.composeapp.generated.resources.invitation_text
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
-import org.lerchenflo.schneaggchatv3mp.app.SessionCache
-import kotlinx.coroutines.flow.flatMapLatest
-import kotlinx.coroutines.flow.flowOf
-import org.lerchenflo.schneaggchatv3mp.tags.domain.Tag
-import org.lerchenflo.schneaggchatv3mp.tags.domain.TagRepository
-import org.lerchenflo.schneaggchatv3mp.tags.domain.UserTag
-import org.lerchenflo.schneaggchatv3mp.tags.domain.searchTagFilterOptions
-import org.lerchenflo.schneaggchatv3mp.tags.domain.tagFilterGroups
-import org.lerchenflo.schneaggchatv3mp.tags.domain.tagPickerContent
-import org.lerchenflo.schneaggchatv3mp.tags.domain.TagPickerContent
-import org.lerchenflo.schneaggchatv3mp.tags.domain.TagPickerInput
-import org.lerchenflo.schneaggchatv3mp.tags.domain.TagLimits
-import org.lerchenflo.schneaggchatv3mp.settings.domain.LanguageSetting
 
 private val SEARCH_DEBOUNCE = 300.milliseconds
 

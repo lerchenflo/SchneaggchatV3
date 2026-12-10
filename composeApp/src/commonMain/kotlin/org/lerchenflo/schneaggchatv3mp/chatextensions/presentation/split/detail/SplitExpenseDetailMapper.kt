@@ -1,7 +1,7 @@
 package org.lerchenflo.schneaggchatv3mp.chatextensions.presentation.split.detail
 
-import org.lerchenflo.schneaggchatv3mp.chatextensions.domain.ExtensionItemData.SplitExpense
 import org.lerchenflo.schneaggchatv3mp.chatextensions.domain.ChatExtensionItem
+import org.lerchenflo.schneaggchatv3mp.chatextensions.domain.ExtensionItemData.SplitExpense
 import org.lerchenflo.schneaggchatv3mp.chatextensions.domain.split.SplitMode
 import org.lerchenflo.schneaggchatv3mp.chatextensions.domain.split.consumedCents
 import org.lerchenflo.schneaggchatv3mp.chatextensions.domain.split.splitMode

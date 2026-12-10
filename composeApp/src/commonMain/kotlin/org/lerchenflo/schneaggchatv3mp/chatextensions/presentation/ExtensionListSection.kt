@@ -10,9 +10,9 @@ import androidx.compose.runtime.key
 import androidx.compose.ui.Modifier
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
-import org.lerchenflo.schneaggchatv3mp.chatextensions.domain.ExtensionSettings
 import org.lerchenflo.schneaggchatv3mp.chatextensions.domain.ChatExtension
 import org.lerchenflo.schneaggchatv3mp.chatextensions.domain.ChatExtensionType
+import org.lerchenflo.schneaggchatv3mp.chatextensions.domain.ExtensionSettings
 import org.lerchenflo.schneaggchatv3mp.settings.presentation.uiElements.SettingsDivider
 import org.lerchenflo.schneaggchatv3mp.settings.presentation.uiElements.SettingsOption
 import org.lerchenflo.schneaggchatv3mp.sharedUi.core.TitleMenuItem

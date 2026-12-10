@@ -8,21 +8,18 @@ import androidx.compose.runtime.rememberCoroutineScope
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 import org.koin.mp.KoinPlatformTools
-import org.lerchenflo.schneaggchatv3mp.app.SessionCache
 import org.lerchenflo.schneaggchatv3mp.app.navigation.Navigator
 import org.lerchenflo.schneaggchatv3mp.app.navigation.Route
-import org.lerchenflo.schneaggchatv3mp.chat.domain.FriendshipStatus
 import org.lerchenflo.schneaggchatv3mp.chat.domain.UserRepository
 import org.lerchenflo.schneaggchatv3mp.utilities.annotations.ComboAnnotationTypes
 import org.lerchenflo.schneaggchatv3mp.utilities.ui.SnackbarManager
-import schneaggchatv3mp.composeapp.generated.resources.annotation_unknown_tag_info
-import schneaggchatv3mp.composeapp.generated.resources.unknown_tag
 import schneaggchatv3mp.composeapp.generated.resources.Res
 import schneaggchatv3mp.composeapp.generated.resources.annotation_unknown_event_info
 import schneaggchatv3mp.composeapp.generated.resources.annotation_unknown_feedback_info
 import schneaggchatv3mp.composeapp.generated.resources.annotation_unknown_game_info
 import schneaggchatv3mp.composeapp.generated.resources.annotation_unknown_location_info
 import schneaggchatv3mp.composeapp.generated.resources.annotation_unknown_settings_info
+import schneaggchatv3mp.composeapp.generated.resources.annotation_unknown_tag_info
 import schneaggchatv3mp.composeapp.generated.resources.games_2048_title
 import schneaggchatv3mp.composeapp.generated.resources.games_coinflip_title
 import schneaggchatv3mp.composeapp.generated.resources.games_dartcounter_title
@@ -42,6 +39,7 @@ import schneaggchatv3mp.composeapp.generated.resources.unknown_feedback
 import schneaggchatv3mp.composeapp.generated.resources.unknown_game
 import schneaggchatv3mp.composeapp.generated.resources.unknown_location
 import schneaggchatv3mp.composeapp.generated.resources.unknown_settings_page
+import schneaggchatv3mp.composeapp.generated.resources.unknown_tag
 import kotlin.time.Clock
 
 /**

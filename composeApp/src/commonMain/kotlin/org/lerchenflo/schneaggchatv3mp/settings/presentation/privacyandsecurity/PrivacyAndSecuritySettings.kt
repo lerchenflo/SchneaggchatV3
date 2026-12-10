@@ -17,6 +17,7 @@ import androidx.compose.material.icons.filled.Key
 import androidx.compose.material.icons.filled.LocationOff
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.Mail
+import androidx.compose.material.icons.filled.PrivacyTip
 import androidx.compose.material.icons.outlined.Verified
 import androidx.compose.material.icons.rounded.Warning
 import androidx.compose.material3.AlertDialog
@@ -40,8 +41,6 @@ import androidx.compose.ui.unit.dp
 import io.github.lerchenflo.taptarget.tapTarget
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
-import org.lerchenflo.schneaggchatv3mp.sharedUi.popups.VisibilityDialog
-import org.lerchenflo.schneaggchatv3mp.sharedUi.popups.labelResource
 import org.lerchenflo.schneaggchatv3mp.app.theme.warningColors
 import org.lerchenflo.schneaggchatv3mp.chat.presentation.chatdetails.ConfirmationDialog
 import org.lerchenflo.schneaggchatv3mp.getDeleteAccountUrl
@@ -54,6 +53,8 @@ import org.lerchenflo.schneaggchatv3mp.settings.presentation.uiElements.Settings
 import org.lerchenflo.schneaggchatv3mp.sharedUi.buttons.DeleteButton
 import org.lerchenflo.schneaggchatv3mp.sharedUi.core.ActivityTitle
 import org.lerchenflo.schneaggchatv3mp.sharedUi.emailProviderWarning
+import org.lerchenflo.schneaggchatv3mp.sharedUi.popups.VisibilityDialog
+import org.lerchenflo.schneaggchatv3mp.sharedUi.popups.labelResource
 import org.lerchenflo.schneaggchatv3mp.utilities.format.isEmailValid
 import schneaggchatv3mp.composeapp.generated.resources.Res
 import schneaggchatv3mp.composeapp.generated.resources.are_you_sure_you_want_to_logout
@@ -79,13 +80,12 @@ import schneaggchatv3mp.composeapp.generated.resources.privacy_group_location
 import schneaggchatv3mp.composeapp.generated.resources.privacy_group_security
 import schneaggchatv3mp.composeapp.generated.resources.privacy_policy
 import schneaggchatv3mp.composeapp.generated.resources.privacy_policy_info
+import schneaggchatv3mp.composeapp.generated.resources.privacy_setup_entry_text
+import schneaggchatv3mp.composeapp.generated.resources.privacy_setup_entry_title
 import schneaggchatv3mp.composeapp.generated.resources.profile_pic_visibility
 import schneaggchatv3mp.composeapp.generated.resources.share_location_global
 import schneaggchatv3mp.composeapp.generated.resources.share_location_global_info
 import schneaggchatv3mp.composeapp.generated.resources.yes
-import androidx.compose.material.icons.filled.PrivacyTip
-import schneaggchatv3mp.composeapp.generated.resources.privacy_setup_entry_text
-import schneaggchatv3mp.composeapp.generated.resources.privacy_setup_entry_title
 
 @Composable
 fun PrivacyAndSecuritySettings(

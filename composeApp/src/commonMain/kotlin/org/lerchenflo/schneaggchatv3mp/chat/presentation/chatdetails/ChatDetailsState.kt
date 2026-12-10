@@ -2,8 +2,8 @@ package org.lerchenflo.schneaggchatv3mp.chat.presentation.chatdetails
 
 import androidx.compose.ui.text.input.TextFieldValue
 import io.github.ismoy.imagepickerkmp.picker.GalleryPhotoResult
-import org.lerchenflo.schneaggchatv3mp.chat.domain.ChatListItem
 import org.lerchenflo.schneaggchatv3mp.chat.domain.Chat
+import org.lerchenflo.schneaggchatv3mp.chat.domain.ChatListItem
 import org.lerchenflo.schneaggchatv3mp.chat.domain.ChatMember
 import org.lerchenflo.schneaggchatv3mp.chat.domain.ChatType
 import org.lerchenflo.schneaggchatv3mp.chat.domain.FriendshipStatus
@@ -13,12 +13,12 @@ import org.lerchenflo.schneaggchatv3mp.chat.domain.UserIdentity
 import org.lerchenflo.schneaggchatv3mp.chat.domain.UserIdentityName
 import org.lerchenflo.schneaggchatv3mp.chat.domain.canAddMembers
 import org.lerchenflo.schneaggchatv3mp.chat.presentation.chatdetails.sharedcontent.SharedContentTab
-import org.lerchenflo.schneaggchatv3mp.events.domain.Event
 import org.lerchenflo.schneaggchatv3mp.chatextensions.domain.ChatExtension
 import org.lerchenflo.schneaggchatv3mp.chatextensions.domain.ChatExtensionType
 import org.lerchenflo.schneaggchatv3mp.chatextensions.presentation.ExtensionListAction
-import org.lerchenflo.schneaggchatv3mp.utilities.ui.UiText
+import org.lerchenflo.schneaggchatv3mp.events.domain.Event
 import org.lerchenflo.schneaggchatv3mp.tags.domain.ProfileTags
+import org.lerchenflo.schneaggchatv3mp.utilities.ui.UiText
 
 data class GroupMemberWithUser(
     val groupMember: ChatMember,

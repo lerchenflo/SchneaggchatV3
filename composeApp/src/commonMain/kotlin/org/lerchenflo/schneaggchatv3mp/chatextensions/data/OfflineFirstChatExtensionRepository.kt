@@ -10,20 +10,20 @@ import org.lerchenflo.schneaggchatv3mp.app.domain.Logger
 import org.lerchenflo.schneaggchatv3mp.app.domain.asEmptyDataResult
 import org.lerchenflo.schneaggchatv3mp.app.domain.map
 import org.lerchenflo.schneaggchatv3mp.app.domain.onSuccess
-import org.lerchenflo.schneaggchatv3mp.datasource.network.dto.ChatExtensionResponse
-import org.lerchenflo.schneaggchatv3mp.datasource.network.dto.IdTimeStamp
-import org.lerchenflo.schneaggchatv3mp.datasource.network.util.trackConnectivity
 import org.lerchenflo.schneaggchatv3mp.chatextensions.data.local.ChatExtensionLocalDataSource
 import org.lerchenflo.schneaggchatv3mp.chatextensions.data.remote.ChatExtensionRemoteDataSource
 import org.lerchenflo.schneaggchatv3mp.chatextensions.data.remote.dto.ExtensionRequest
 import org.lerchenflo.schneaggchatv3mp.chatextensions.data.remote.dto.ItemRequest
 import org.lerchenflo.schneaggchatv3mp.chatextensions.data.remote.dto.decodeChatExtensionResponses
 import org.lerchenflo.schneaggchatv3mp.chatextensions.data.remote.dto.toChatExtension
-import org.lerchenflo.schneaggchatv3mp.chatextensions.domain.ExtensionItemData
-import org.lerchenflo.schneaggchatv3mp.chatextensions.domain.ExtensionSettings
 import org.lerchenflo.schneaggchatv3mp.chatextensions.domain.ChatExtension
 import org.lerchenflo.schneaggchatv3mp.chatextensions.domain.ChatExtensionRepository
 import org.lerchenflo.schneaggchatv3mp.chatextensions.domain.ChatExtensionType
+import org.lerchenflo.schneaggchatv3mp.chatextensions.domain.ExtensionItemData
+import org.lerchenflo.schneaggchatv3mp.chatextensions.domain.ExtensionSettings
+import org.lerchenflo.schneaggchatv3mp.datasource.network.dto.ChatExtensionResponse
+import org.lerchenflo.schneaggchatv3mp.datasource.network.dto.IdTimeStamp
+import org.lerchenflo.schneaggchatv3mp.datasource.network.util.trackConnectivity
 
 /**
  * [ChatExtensionRepository] on top of the local [ChatExtensionLocalDataSource] and the server via

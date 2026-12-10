@@ -7,12 +7,13 @@ import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
 import org.jetbrains.compose.resources.stringResource
 import org.lerchenflo.schneaggchatv3mp.sharedUi.badges.BadgeColor
 import org.lerchenflo.schneaggchatv3mp.sharedUi.badges.InfoBadge
+import org.lerchenflo.schneaggchatv3mp.sharedUi.badges.ProfileTagBadges
 import org.lerchenflo.schneaggchatv3mp.sharedUi.core.formatCountdown
 import org.lerchenflo.schneaggchatv3mp.sharedUi.core.rememberCountdownMillis
+import org.lerchenflo.schneaggchatv3mp.tags.domain.ProfileTags
 import org.lerchenflo.schneaggchatv3mp.utilities.format.isBirthdayToday
 import org.lerchenflo.schneaggchatv3mp.utilities.format.iso8601DateFormatter
 import org.lerchenflo.schneaggchatv3mp.utilities.format.millisToString
@@ -23,8 +24,6 @@ import schneaggchatv3mp.composeapp.generated.resources.group_expired
 import schneaggchatv3mp.composeapp.generated.resources.group_expires_at
 import schneaggchatv3mp.composeapp.generated.resources.group_timer_label
 import kotlin.time.Clock
-import org.lerchenflo.schneaggchatv3mp.tags.domain.ProfileTags
-import org.lerchenflo.schneaggchatv3mp.sharedUi.badges.ProfileTagBadges
 
 /**
  * The facts of a chat as small two-part badges (label | value, like the badges of a GitHub readme)

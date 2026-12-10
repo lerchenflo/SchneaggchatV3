@@ -62,7 +62,6 @@ interface SettingsRepository {
     suspend fun getReceivedImagesGalleryStart(): Long
 
     fun getMapStyleSettingFlow(): Flow<MapStyleSetting>
-    fun getMapStyleUrlFlow(): Flow<String>
     suspend fun setMapStyleSetting(style: MapStyleSetting)
 
     fun getQuickReactionsFlow(): Flow<List<String>>

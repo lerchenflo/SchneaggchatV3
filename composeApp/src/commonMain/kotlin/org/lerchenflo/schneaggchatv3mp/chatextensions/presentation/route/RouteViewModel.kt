@@ -25,12 +25,12 @@ import org.lerchenflo.schneaggchatv3mp.chat.domain.ChatMember
 import org.lerchenflo.schneaggchatv3mp.chat.domain.ChatRepository
 import org.lerchenflo.schneaggchatv3mp.chat.domain.UserIdentity
 import org.lerchenflo.schneaggchatv3mp.chat.domain.UserIdentityRepository
+import org.lerchenflo.schneaggchatv3mp.chatextensions.domain.ChatExtension
+import org.lerchenflo.schneaggchatv3mp.chatextensions.domain.ChatExtensionRepository
 import org.lerchenflo.schneaggchatv3mp.chatextensions.domain.ExtensionItemData
 import org.lerchenflo.schneaggchatv3mp.chatextensions.domain.ExtensionItemData.RoutePath
 import org.lerchenflo.schneaggchatv3mp.chatextensions.domain.ExtensionItemData.RoutePoint
 import org.lerchenflo.schneaggchatv3mp.chatextensions.domain.ExtensionSettings
-import org.lerchenflo.schneaggchatv3mp.chatextensions.domain.ChatExtension
-import org.lerchenflo.schneaggchatv3mp.chatextensions.domain.ChatExtensionRepository
 import org.lerchenflo.schneaggchatv3mp.chatextensions.domain.RoutePointKind
 import org.lerchenflo.schneaggchatv3mp.chatextensions.domain.route.MAX_NAVIGATION_POINTS
 import org.lerchenflo.schneaggchatv3mp.chatextensions.domain.route.PlannedRoute
@@ -224,8 +224,8 @@ class RouteViewModel(
 
     private fun observeMapStyle() {
         viewModelScope.launch {
-            settingsRepository.getMapStyleUrlFlow().collect { url ->
-                _state.update { it.copy(mapStyleUrl = url) }
+            settingsRepository.getMapStyleSettingFlow().collect { style ->
+                _state.update { it.copy(mapStyle = style) }
             }
         }
     }

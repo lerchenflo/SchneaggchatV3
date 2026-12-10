@@ -27,6 +27,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -384,7 +385,9 @@ private data class CardItemData(
 )
 
 private class CardContainerScopeImpl : CardContainerScope {
-    val cards = mutableListOf<CardItemData>()
+    // Snapshot state: a step's content can recompose on its own (e.g. typing in a field) and
+    // change its label; the bottom bar reads the cards in the outer scope and must follow.
+    val cards = mutableStateListOf<CardItemData>()
     private var nextIndex = 0
 
     /**
@@ -415,7 +418,8 @@ private class CardContainerScopeImpl : CardContainerScope {
         val data = CardItemData(
             modifier, scrollable, title, description, icon, continueText, showContinueButton, verticalAlignment, content
         )
-        if (nextIndex < cards.size) cards[nextIndex] = data else cards.add(data)
+        // Writes only real changes: an equal write would invalidate the readers again and loop
+        if (nextIndex >= cards.size) cards.add(data) else if (cards[nextIndex] != data) cards[nextIndex] = data
         nextIndex++
     }
 }

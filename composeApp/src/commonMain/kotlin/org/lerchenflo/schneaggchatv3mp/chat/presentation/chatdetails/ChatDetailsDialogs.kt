@@ -8,9 +8,10 @@ import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toInstant
 import kotlinx.datetime.toLocalDateTime
 import org.jetbrains.compose.resources.stringResource
-import org.lerchenflo.schneaggchatv3mp.events.presentation.uielements.EventDeleteDialog
 import org.lerchenflo.schneaggchatv3mp.chatextensions.presentation.AddExtensionDialog
 import org.lerchenflo.schneaggchatv3mp.chatextensions.presentation.ExtensionListAction
+import org.lerchenflo.schneaggchatv3mp.events.presentation.uielements.EventDeleteDialog
+import org.lerchenflo.schneaggchatv3mp.sharedUi.badges.TagListSheet
 import org.lerchenflo.schneaggchatv3mp.sharedUi.pickers.DateTimePickerPopup
 import org.lerchenflo.schneaggchatv3mp.sharedUi.pickers.ImagePickPurpose
 import org.lerchenflo.schneaggchatv3mp.sharedUi.pickers.ImageSourcePickerDialog
@@ -35,7 +36,6 @@ import kotlin.time.Clock
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
-import org.lerchenflo.schneaggchatv3mp.sharedUi.badges.TagListSheet
 
 /** The dialog [ChatDetailsState.dialog] names, if any. */
 @Composable

@@ -21,10 +21,10 @@ import org.lerchenflo.schneaggchatv3mp.app.navigation.Route
 import org.lerchenflo.schneaggchatv3mp.chat.domain.UserRepository
 import org.lerchenflo.schneaggchatv3mp.settings.domain.LocationSharingDraft
 import org.lerchenflo.schneaggchatv3mp.settings.domain.ProfilePicVisibility
-import org.lerchenflo.schneaggchatv3mp.settings.domain.PublicEventPush
 import org.lerchenflo.schneaggchatv3mp.settings.domain.SettingsRepository
 import org.lerchenflo.schneaggchatv3mp.settings.domain.WakeSettingsDraft
 import org.lerchenflo.schneaggchatv3mp.settings.domain.currentPrivacySetupVersion
+import org.lerchenflo.schneaggchatv3mp.settings.domain.hasActiveEventArea
 import org.lerchenflo.schneaggchatv3mp.settings.domain.newPrivacySetupCardsSince
 import org.lerchenflo.schneaggchatv3mp.settings.domain.privacySetupCards
 import org.lerchenflo.schneaggchatv3mp.settings.domain.saveLocationSharing
@@ -32,7 +32,6 @@ import org.lerchenflo.schneaggchatv3mp.settings.domain.saveWakeSettings
 import org.lerchenflo.schneaggchatv3mp.utilities.device.AppVersion
 import org.lerchenflo.schneaggchatv3mp.utilities.device.PermissionManager
 import org.lerchenflo.schneaggchatv3mp.utilities.device.PermissionState
-import org.lerchenflo.schneaggchatv3mp.settings.domain.hasActiveEventArea
 
 class PrivacySetupViewModel(
     private val errorChannel: ErrorChannel,

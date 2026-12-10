@@ -29,25 +29,36 @@ import org.lerchenflo.schneaggchatv3mp.app.domain.isSuccess
 import org.lerchenflo.schneaggchatv3mp.app.domain.reportErrorTo
 import org.lerchenflo.schneaggchatv3mp.app.navigation.Navigator
 import org.lerchenflo.schneaggchatv3mp.app.navigation.Route
-import org.lerchenflo.schneaggchatv3mp.chat.domain.FriendshipStatus
 import org.lerchenflo.schneaggchatv3mp.app.navigation.directChatRoute
 import org.lerchenflo.schneaggchatv3mp.chat.domain.ChatRepository
 import org.lerchenflo.schneaggchatv3mp.chat.domain.ChatType
+import org.lerchenflo.schneaggchatv3mp.chat.domain.FriendshipStatus
 import org.lerchenflo.schneaggchatv3mp.chat.domain.MembershipState
 import org.lerchenflo.schneaggchatv3mp.chat.domain.User
 import org.lerchenflo.schneaggchatv3mp.chat.domain.UserIdentityRepository
 import org.lerchenflo.schneaggchatv3mp.chat.domain.UserRepository
 import org.lerchenflo.schneaggchatv3mp.events.domain.Event
+import org.lerchenflo.schneaggchatv3mp.events.domain.EventCategories
 import org.lerchenflo.schneaggchatv3mp.events.domain.EventParticipationStatus
 import org.lerchenflo.schneaggchatv3mp.events.domain.EventReminders
 import org.lerchenflo.schneaggchatv3mp.events.domain.EventRepository
 import org.lerchenflo.schneaggchatv3mp.events.domain.chatIds
+import org.lerchenflo.schneaggchatv3mp.events.domain.eventTagInfos
 import org.lerchenflo.schneaggchatv3mp.events.domain.hasEnded
 import org.lerchenflo.schneaggchatv3mp.events.domain.isUnseenBy
+import org.lerchenflo.schneaggchatv3mp.events.domain.matchingFirst
+import org.lerchenflo.schneaggchatv3mp.events.domain.matchingTagFilters
 import org.lerchenflo.schneaggchatv3mp.events.domain.newEvent
 import org.lerchenflo.schneaggchatv3mp.events.domain.shownUserIds
 import org.lerchenflo.schneaggchatv3mp.settings.domain.EventsViewMode
 import org.lerchenflo.schneaggchatv3mp.settings.domain.SettingsRepository
+import org.lerchenflo.schneaggchatv3mp.tags.domain.Tag
+import org.lerchenflo.schneaggchatv3mp.tags.domain.TagLimits
+import org.lerchenflo.schneaggchatv3mp.tags.domain.TagPickerInput
+import org.lerchenflo.schneaggchatv3mp.tags.domain.TagRepository
+import org.lerchenflo.schneaggchatv3mp.tags.domain.tagFilterGroups
+import org.lerchenflo.schneaggchatv3mp.tags.domain.tagFilterOptionsForIds
+import org.lerchenflo.schneaggchatv3mp.tags.domain.tagPickerContent
 import org.lerchenflo.schneaggchatv3mp.utilities.format.millisToLocalDate
 import org.lerchenflo.schneaggchatv3mp.utilities.format.monthDayKey
 import org.lerchenflo.schneaggchatv3mp.utilities.media.PictureManager
@@ -57,17 +68,6 @@ import schneaggchatv3mp.composeapp.generated.resources.event_and_group_created
 import schneaggchatv3mp.composeapp.generated.resources.event_created
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.milliseconds
-import org.lerchenflo.schneaggchatv3mp.tags.domain.TagRepository
-import org.lerchenflo.schneaggchatv3mp.events.domain.EventCategories
-import org.lerchenflo.schneaggchatv3mp.events.domain.eventTagInfos
-import org.lerchenflo.schneaggchatv3mp.events.domain.matchingFirst
-import org.lerchenflo.schneaggchatv3mp.events.domain.matchingTagFilters
-import org.lerchenflo.schneaggchatv3mp.tags.domain.Tag
-import org.lerchenflo.schneaggchatv3mp.tags.domain.TagLimits
-import org.lerchenflo.schneaggchatv3mp.tags.domain.TagPickerInput
-import org.lerchenflo.schneaggchatv3mp.tags.domain.tagFilterGroups
-import org.lerchenflo.schneaggchatv3mp.tags.domain.tagFilterOptionsForIds
-import org.lerchenflo.schneaggchatv3mp.tags.domain.tagPickerContent
 
 class EventsViewModel(
     private val errorChannel: ErrorChannel,
@@ -125,8 +125,8 @@ class EventsViewModel(
         eventRepository.getAllEventsFlow(),
         userRepository.getAllUsersFlow(),
         chatRepository.getAllChatsFlow(),
-        settingsRepository.getMapStyleUrlFlow(),
-    ) { currentState, events, users, chats, mapStyleUrl ->
+        settingsRepository.getMapStyleSettingFlow(),
+    ) { currentState, events, users, chats, mapStyle ->
         val friendsMap = users
             .filter { it.friendshipStatus == FriendshipStatus.ACCEPTED }
             .associateBy { it.id }
@@ -136,7 +136,7 @@ class EventsViewModel(
             friendsById = friendsMap,
             groups = chats.filter { it.type == ChatType.GROUP && it.membershipState == MembershipState.ACTIVE },
             eventGroupIds = events.chatIds(),
-            mapStyleUrl = mapStyleUrl
+            mapStyle = mapStyle
         )
     }.combine(tagDataFlow) { currentState, tagData ->
         currentState.withEventTags(tagData)

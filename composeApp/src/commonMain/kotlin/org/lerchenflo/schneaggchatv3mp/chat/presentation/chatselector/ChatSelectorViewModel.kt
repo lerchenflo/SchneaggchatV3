@@ -31,6 +31,7 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -55,11 +56,24 @@ import org.lerchenflo.schneaggchatv3mp.chat.domain.ChatListRepository
 import org.lerchenflo.schneaggchatv3mp.chat.domain.FriendRequestState
 import org.lerchenflo.schneaggchatv3mp.chat.domain.MessageRepository
 import org.lerchenflo.schneaggchatv3mp.chat.domain.MessageSearchResult
+import org.lerchenflo.schneaggchatv3mp.chat.domain.UserRepository
 import org.lerchenflo.schneaggchatv3mp.chat.domain.applySearchAndFilter
 import org.lerchenflo.schneaggchatv3mp.chat.domain.friendRequestState
+import org.lerchenflo.schneaggchatv3mp.chat.domain.onlyFriendsIn
 import org.lerchenflo.schneaggchatv3mp.feedback.domain.FeedbackRepository
 import org.lerchenflo.schneaggchatv3mp.login.domain.AuthRepository
+import org.lerchenflo.schneaggchatv3mp.settings.domain.LanguageSetting
 import org.lerchenflo.schneaggchatv3mp.settings.domain.SettingsRepository
+import org.lerchenflo.schneaggchatv3mp.tags.domain.Tag
+import org.lerchenflo.schneaggchatv3mp.tags.domain.TagPickerContent
+import org.lerchenflo.schneaggchatv3mp.tags.domain.TagPickerInput
+import org.lerchenflo.schneaggchatv3mp.tags.domain.TagRepository
+import org.lerchenflo.schneaggchatv3mp.tags.domain.UserTag
+import org.lerchenflo.schneaggchatv3mp.tags.domain.tagFilterGroups
+import org.lerchenflo.schneaggchatv3mp.tags.domain.tagFilterOptions
+import org.lerchenflo.schneaggchatv3mp.tags.domain.tagPickerContent
+import org.lerchenflo.schneaggchatv3mp.tags.domain.usersMatchingTagFilters
+import org.lerchenflo.schneaggchatv3mp.tags.domain.withoutExpired
 import org.lerchenflo.schneaggchatv3mp.utilities.device.AppVersion
 import org.lerchenflo.schneaggchatv3mp.utilities.device.IncomingDataManager
 import org.lerchenflo.schneaggchatv3mp.utilities.device.PermissionManager
@@ -74,20 +88,6 @@ import schneaggchatv3mp.composeapp.generated.resources.unread
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.milliseconds
-import kotlinx.coroutines.flow.map
-import org.lerchenflo.schneaggchatv3mp.chat.domain.UserRepository
-import org.lerchenflo.schneaggchatv3mp.chat.domain.onlyFriendsIn
-import org.lerchenflo.schneaggchatv3mp.tags.domain.Tag
-import org.lerchenflo.schneaggchatv3mp.tags.domain.TagRepository
-import org.lerchenflo.schneaggchatv3mp.tags.domain.UserTag
-import org.lerchenflo.schneaggchatv3mp.tags.domain.tagFilterOptions
-import org.lerchenflo.schneaggchatv3mp.tags.domain.usersMatchingTagFilters
-import org.lerchenflo.schneaggchatv3mp.tags.domain.withoutExpired
-import org.lerchenflo.schneaggchatv3mp.tags.domain.tagFilterGroups
-import org.lerchenflo.schneaggchatv3mp.tags.domain.tagPickerContent
-import org.lerchenflo.schneaggchatv3mp.tags.domain.TagPickerContent
-import org.lerchenflo.schneaggchatv3mp.tags.domain.TagPickerInput
-import org.lerchenflo.schneaggchatv3mp.settings.domain.LanguageSetting
 
 /** How long the contribute popup stays away between two appearances. */
 private val CONTRIBUTE_POPUP_INTERVAL_MILLIS = 90.days.inWholeMilliseconds // about 3 months (user, 2026-11-18)

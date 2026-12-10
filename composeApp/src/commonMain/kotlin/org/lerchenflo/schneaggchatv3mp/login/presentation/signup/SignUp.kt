@@ -29,6 +29,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
+import org.koin.core.parameter.parametersOf
 import org.lerchenflo.schneaggchatv3mp.BASE_SERVER_URL
 import org.lerchenflo.schneaggchatv3mp.app.theme.SchneaggchatTheme
 import org.lerchenflo.schneaggchatv3mp.getPrivacyPolicyUrl
@@ -65,8 +66,8 @@ import schneaggchatv3mp.composeapp.generated.resources.username
 
 
 @Composable
-fun SignUpScreenRoot(){
-    val viewModel = koinViewModel<SignUpViewModel>()
+fun SignUpScreenRoot(loginIdentifier: String, loginPassword: String){
+    val viewModel = koinViewModel<SignUpViewModel> { parametersOf(loginIdentifier, loginPassword) }
     val serverUrl by viewModel.serverUrl.collectAsStateWithLifecycle()
 
     SignUpScreen(

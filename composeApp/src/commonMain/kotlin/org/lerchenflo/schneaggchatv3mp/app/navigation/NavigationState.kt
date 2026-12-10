@@ -48,8 +48,9 @@ class NavigationState(
     val isOnAuthFlow: Boolean
         get() = currentRoute::class in authFlowRoutes
 
-    // A popup route (see dialogRoutes) is drawn over the screen below, so the nav bar follows that screen
-    private val currentScreenRoute: NavKey
+    // A popup route (see dialogRoutes) is drawn over the screen below, so the nav bar (and the
+    // onboarding tour) follow that screen
+    val currentScreenRoute: NavKey
         get() = backStacks[topLevelRoute]?.lastOrNull { it::class !in dialogRoutes } ?: topLevelRoute
 
     val showNavBar: Boolean
@@ -220,6 +221,7 @@ private val gameRoutes: Set<KClass<out NavKey>> = setOf(
     Route.FingerPicker::class,
     Route.FuelCalculator::class,
     Route.Game2048::class,
+    Route.Honeycomb::class,
     Route.Crossword::class,
     Route.Wordle::class,
     Route.FeatureQuiz::class
@@ -313,6 +315,7 @@ val backStackConfiguration = SavedStateConfiguration {
             subclass(Route.FingerPicker::class, Route.FingerPicker.serializer())
             subclass(Route.FuelCalculator::class, Route.FuelCalculator.serializer())
             subclass(Route.Game2048::class, Route.Game2048.serializer())
+            subclass(Route.Honeycomb::class, Route.Honeycomb.serializer())
             subclass(Route.Crossword::class, Route.Crossword.serializer())
             subclass(Route.Wordle::class, Route.Wordle.serializer())
             subclass(Route.FeatureQuiz::class, Route.FeatureQuiz.serializer())

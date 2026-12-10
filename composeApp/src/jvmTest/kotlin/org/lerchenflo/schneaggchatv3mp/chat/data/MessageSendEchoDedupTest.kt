@@ -1,7 +1,6 @@
 package org.lerchenflo.schneaggchatv3mp.chat.data
 
 import assertk.assertThat
-import assertk.assertions.containsExactly
 import assertk.assertions.hasSize
 import assertk.assertions.isEmpty
 import assertk.assertions.isEqualTo

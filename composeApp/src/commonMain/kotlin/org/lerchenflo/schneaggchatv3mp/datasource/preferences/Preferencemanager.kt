@@ -17,21 +17,21 @@ import kotlinx.serialization.json.Json
 import org.lerchenflo.schneaggchatv3mp.BASE_SERVER_URL
 import org.lerchenflo.schneaggchatv3mp.app.domain.Logger
 import org.lerchenflo.schneaggchatv3mp.chat.domain.DEFAULT_QUICK_REACTIONS
-import org.lerchenflo.schneaggchatv3mp.datasource.network.dto.TokenPair
-import org.lerchenflo.schneaggchatv3mp.settings.domain.DEFAULT_NAVIGATION_BAR
-import org.lerchenflo.schneaggchatv3mp.settings.domain.EventsViewMode
-import org.lerchenflo.schneaggchatv3mp.settings.domain.LanguageSetting
-import org.lerchenflo.schneaggchatv3mp.settings.domain.MapStyleSetting
-import org.lerchenflo.schneaggchatv3mp.settings.domain.ProfilePicVisibility
-import org.lerchenflo.schneaggchatv3mp.settings.domain.NavigationBarEntry
-import org.lerchenflo.schneaggchatv3mp.settings.domain.NotificationArea
-import org.lerchenflo.schneaggchatv3mp.settings.domain.PublicEventPush
 import org.lerchenflo.schneaggchatv3mp.datasource.network.dto.NavigationBarEntryDto
 import org.lerchenflo.schneaggchatv3mp.datasource.network.dto.NotificationAreaDto
+import org.lerchenflo.schneaggchatv3mp.datasource.network.dto.TokenPair
 import org.lerchenflo.schneaggchatv3mp.datasource.network.dto.toNavigationBar
 import org.lerchenflo.schneaggchatv3mp.datasource.network.dto.toNavigationBarDtos
 import org.lerchenflo.schneaggchatv3mp.datasource.network.dto.toNotificationArea
 import org.lerchenflo.schneaggchatv3mp.datasource.network.dto.toNotificationAreaDto
+import org.lerchenflo.schneaggchatv3mp.settings.domain.DEFAULT_NAVIGATION_BAR
+import org.lerchenflo.schneaggchatv3mp.settings.domain.EventsViewMode
+import org.lerchenflo.schneaggchatv3mp.settings.domain.LanguageSetting
+import org.lerchenflo.schneaggchatv3mp.settings.domain.MapStyleSetting
+import org.lerchenflo.schneaggchatv3mp.settings.domain.NavigationBarEntry
+import org.lerchenflo.schneaggchatv3mp.settings.domain.NotificationArea
+import org.lerchenflo.schneaggchatv3mp.settings.domain.ProfilePicVisibility
+import org.lerchenflo.schneaggchatv3mp.settings.domain.PublicEventPush
 import org.lerchenflo.schneaggchatv3mp.settings.domain.SyncedSettings
 import org.lerchenflo.schneaggchatv3mp.settings.domain.ThemeSetting
 
@@ -140,7 +140,8 @@ class Preferencemanager(
         val MAP_SIGHTING_PUSH = booleanPreferencesKey("map_sighting_push")
         val SAVE_RECEIVED_IMAGES_TO_GALLERY = booleanPreferencesKey("save_received_images_to_gallery")
         val RECEIVED_IMAGES_GALLERY_START = longPreferencesKey("received_images_gallery_start")
-        val MAP_STYLE = intPreferencesKey("map_style")
+        // By name, so removing a style later only resets the users who had it (user, 2026-12-10)
+        val MAP_STYLE = stringPreferencesKey("map_style_name")
         val PINNED_CHATS = stringPreferencesKey("pinned_chats")
         val QUICK_REACTIONS = stringPreferencesKey("quick_reactions")
         val NAVIGATION_BAR = stringPreferencesKey("navigation_bar")
@@ -315,15 +316,12 @@ class Preferencemanager(
 
     // Map style
     suspend fun saveMapStyleSetting(style: MapStyleSetting) {
-        prefs.edit { it[PrefsKeys.MAP_STYLE] = style.ordinal }
+        prefs.edit { it[PrefsKeys.MAP_STYLE] = style.name }
     }
 
     fun getMapStyleSettingFlow(): Flow<MapStyleSetting> = prefs.data.map { prefs ->
-        val ordinal = prefs[PrefsKeys.MAP_STYLE] ?: MapStyleSetting.LIBERTY.ordinal
-        MapStyleSetting.entries.getOrNull(ordinal) ?: MapStyleSetting.LIBERTY
+        MapStyleSetting.fromName(prefs[PrefsKeys.MAP_STYLE])
     }
-
-    fun getMapStyleUrlFlow(): Flow<String> = getMapStyleSettingFlow().map { it.tileUrl }
 
     // Profile picture visibility. Stored by enum name; only written once the server applied it
     suspend fun saveProfilePicVisibility(visibility: ProfilePicVisibility) {
@@ -616,7 +614,7 @@ class Preferencemanager(
      */
     suspend fun applySyncedSettings(settings: SyncedSettings) {
         val theme = ThemeSetting.entries.firstOrNull { it.name == settings.theme } ?: ThemeSetting.SYSTEM
-        val mapStyle = MapStyleSetting.entries.firstOrNull { it.name == settings.mapStyle } ?: MapStyleSetting.LIBERTY
+        val mapStyle = MapStyleSetting.fromName(settings.mapStyle)
 
         prefs.edit {
             it[PrefsKeys.MD_FORMAT] = settings.mdFormat
@@ -627,7 +625,7 @@ class Preferencemanager(
             // Null from a server that doesn't store this field yet - keep the local value
             settings.sortMapUsersByPinned?.let { value -> it[PrefsKeys.SORT_MAP_USERS_BY_PINNED] = value }
             settings.mapSightingPush?.let { value -> it[PrefsKeys.MAP_SIGHTING_PUSH] = value }
-            it[PrefsKeys.MAP_STYLE] = mapStyle.ordinal
+            it[PrefsKeys.MAP_STYLE] = mapStyle.name
             it[PrefsKeys.PINNED_CHATS] = json.encodeToString(settings.pinnedChats)
             // A null from the server means "never customised" - drop the key entirely so the
             // defaults apply again, rather than storing an empty list ("show none").

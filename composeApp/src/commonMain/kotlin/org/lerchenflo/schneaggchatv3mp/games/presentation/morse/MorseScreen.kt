@@ -10,9 +10,11 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -54,6 +56,7 @@ import schneaggchatv3mp.composeapp.generated.resources.Res
 import schneaggchatv3mp.composeapp.generated.resources.games_morse_clear
 import schneaggchatv3mp.composeapp.generated.resources.games_morse_instructions
 import schneaggchatv3mp.composeapp.generated.resources.games_morse_title
+import schneaggchatv3mp.composeapp.generated.resources.morse_challenge_correct
 import schneaggchatv3mp.composeapp.generated.resources.morse_challenge_start
 import schneaggchatv3mp.composeapp.generated.resources.morse_challenge_type_text
 import kotlin.time.Duration.Companion.milliseconds
@@ -273,6 +276,12 @@ private fun CodeDisplay(state: MorseState) {
         horizontalArrangement = Arrangement.Center,
         verticalAlignment = Alignment.CenterVertically
     ) {
+        val confirmedChar = state.confirmedChar
+        if (confirmedChar != null && state.currentCode.isEmpty()) {
+            CorrectCharConfirmation(char = confirmedChar)
+            return@Row
+        }
+
         val displayCode = state.currentCode
             .replace(".", "·")
             .replace("-", "−")
@@ -298,6 +307,27 @@ private fun CodeDisplay(state: MorseState) {
             textAlign = TextAlign.Center
         )
     }
+}
+
+/** Challenge: the character just typed correctly; the next press replaces it with the new code. */
+@Composable
+private fun CorrectCharConfirmation(char: Char) {
+    Icon(
+        imageVector = Icons.Default.Check,
+        contentDescription = stringResource(Res.string.morse_challenge_correct),
+        tint = MaterialTheme.colorScheme.primary,
+        modifier = Modifier.size(36.dp)
+    )
+
+    Spacer(modifier = Modifier.width(20.dp))
+
+    Text(
+        text = char.toString(),
+        fontSize = 40.sp,
+        fontWeight = FontWeight.Bold,
+        color = MaterialTheme.colorScheme.primary,
+        textAlign = TextAlign.Center
+    )
 }
 
 @Composable

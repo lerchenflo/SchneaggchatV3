@@ -1,10 +1,10 @@
 package org.lerchenflo.schneaggchatv3mp.utilities.notifications
 
-import org.lerchenflo.schneaggchatv3mp.tags.domain.TagNames
 import kotlinx.serialization.json.Json
 import org.lerchenflo.schneaggchatv3mp.chat.domain.ChatType
 import org.lerchenflo.schneaggchatv3mp.chat.domain.MessageType
 import org.lerchenflo.schneaggchatv3mp.events.domain.EventUpdateChange
+import org.lerchenflo.schneaggchatv3mp.tags.domain.TagNames
 
 /** What a map sighting push reports. The names are wire names and must match the server. */
 enum class MapSightingType { POLICE, RADAR }

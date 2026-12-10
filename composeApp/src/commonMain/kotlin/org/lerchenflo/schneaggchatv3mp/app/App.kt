@@ -1,9 +1,5 @@
 package org.lerchenflo.schneaggchatv3mp.app
 
-import org.lerchenflo.schneaggchatv3mp.settings.presentation.notificationareas.NotificationAreaEditorRoot
-import org.lerchenflo.schneaggchatv3mp.settings.presentation.notificationareas.NotificationAreasRoot
-import org.lerchenflo.schneaggchatv3mp.settings.presentation.privacysetup.PrivacySetupRoot
-import org.lerchenflo.schneaggchatv3mp.tags.presentation.aboutme.AboutMeSetupCardRoot
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
@@ -31,11 +27,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.scene.DialogSceneStrategy
-import org.lerchenflo.schneaggchatv3mp.app.navigation.BottomSheetSceneStrategy
 import androidx.navigation3.ui.NavDisplay
 import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
@@ -63,20 +57,21 @@ import org.lerchenflo.schneaggchatv3mp.app.domain.ErrorChannel
 import org.lerchenflo.schneaggchatv3mp.app.domain.ErrorEvent
 import org.lerchenflo.schneaggchatv3mp.app.domain.Logger
 import org.lerchenflo.schneaggchatv3mp.app.navigation.BottomAppBar
+import org.lerchenflo.schneaggchatv3mp.app.navigation.BottomSheetSceneStrategy
 import org.lerchenflo.schneaggchatv3mp.app.navigation.NavigationAction
 import org.lerchenflo.schneaggchatv3mp.app.navigation.Navigator
 import org.lerchenflo.schneaggchatv3mp.app.navigation.ObserveAsEvents
 import org.lerchenflo.schneaggchatv3mp.app.navigation.Route
 import org.lerchenflo.schneaggchatv3mp.app.navigation.TOP_LEVEL_DESTINATIONS
 import org.lerchenflo.schneaggchatv3mp.app.navigation.decoratedEntriesMap
-import org.lerchenflo.schneaggchatv3mp.app.navigation.withPageSavedState
 import org.lerchenflo.schneaggchatv3mp.app.navigation.getVisibleTopLevelDestinations
 import org.lerchenflo.schneaggchatv3mp.app.navigation.openAuthScreen
 import org.lerchenflo.schneaggchatv3mp.app.navigation.rememberNavigationState
 import org.lerchenflo.schneaggchatv3mp.app.navigation.replacesAllWithAuthScreen
-import org.lerchenflo.schneaggchatv3mp.app.navigation.selectHomeTabFor
 import org.lerchenflo.schneaggchatv3mp.app.navigation.resetTabRoot
 import org.lerchenflo.schneaggchatv3mp.app.navigation.restartAuthFlow
+import org.lerchenflo.schneaggchatv3mp.app.navigation.selectHomeTabFor
+import org.lerchenflo.schneaggchatv3mp.app.navigation.withPageSavedState
 import org.lerchenflo.schneaggchatv3mp.app.onboarding.pendingTourTags
 import org.lerchenflo.schneaggchatv3mp.app.onboarding.rememberOnboardingTour
 import org.lerchenflo.schneaggchatv3mp.app.onboarding.tourHighlightColor
@@ -91,6 +86,8 @@ import org.lerchenflo.schneaggchatv3mp.chat.presentation.chatselector.MessageCha
 import org.lerchenflo.schneaggchatv3mp.chat.presentation.newchat.GroupCreatorScreenRoot
 import org.lerchenflo.schneaggchatv3mp.chat.presentation.newchat.NewChat
 import org.lerchenflo.schneaggchatv3mp.chat.presentation.userpopup.UserPopupRoot
+import org.lerchenflo.schneaggchatv3mp.chatextensions.presentation.ChatExtensionScreenRoot
+import org.lerchenflo.schneaggchatv3mp.chatextensions.presentation.split.editor.SplitExpenseEditorScreenRoot
 import org.lerchenflo.schneaggchatv3mp.events.presentation.EventsRoot
 import org.lerchenflo.schneaggchatv3mp.events.presentation.detail.EventDetailScreenRoot
 import org.lerchenflo.schneaggchatv3mp.feedback.presentation.FeedbackScreenRoot
@@ -104,6 +101,7 @@ import org.lerchenflo.schneaggchatv3mp.games.presentation.featurequiz.FeatureQui
 import org.lerchenflo.schneaggchatv3mp.games.presentation.fourinarow.FourInARowRoot
 import org.lerchenflo.schneaggchatv3mp.games.presentation.game2048.Game2048ScreenRoot
 import org.lerchenflo.schneaggchatv3mp.games.presentation.gridrush.GridRushScreenRoot
+import org.lerchenflo.schneaggchatv3mp.games.presentation.honeycomb.HoneycombScreenRoot
 import org.lerchenflo.schneaggchatv3mp.games.presentation.morse.MorseScreen
 import org.lerchenflo.schneaggchatv3mp.games.presentation.morse.MorseViewModel
 import org.lerchenflo.schneaggchatv3mp.games.presentation.oddoneout.OddOneOutScreenRoot
@@ -117,8 +115,6 @@ import org.lerchenflo.schneaggchatv3mp.games.presentation.towerstack.TowerStackS
 import org.lerchenflo.schneaggchatv3mp.games.presentation.undercover.UndercoverRoot
 import org.lerchenflo.schneaggchatv3mp.games.presentation.wordle.WordleScreenRoot
 import org.lerchenflo.schneaggchatv3mp.games.presentation.yatzi.YatziScreenRoot
-import org.lerchenflo.schneaggchatv3mp.chatextensions.presentation.ChatExtensionScreenRoot
-import org.lerchenflo.schneaggchatv3mp.chatextensions.presentation.split.editor.SplitExpenseEditorScreenRoot
 import org.lerchenflo.schneaggchatv3mp.login.domain.AuthRepository
 import org.lerchenflo.schneaggchatv3mp.login.presentation.autologincredchecker.AutoLoginCredCheckerRoot
 import org.lerchenflo.schneaggchatv3mp.login.presentation.emailverifiedcheck.EmailVerifiedCheckScreenRoot
@@ -135,8 +131,11 @@ import org.lerchenflo.schneaggchatv3mp.settings.presentation.appearancesettings.
 import org.lerchenflo.schneaggchatv3mp.settings.presentation.devsettings.DeveloperSettings
 import org.lerchenflo.schneaggchatv3mp.settings.presentation.loggedindevices.LoggedInDevicesScreen
 import org.lerchenflo.schneaggchatv3mp.settings.presentation.miscSettings.MiscSettings
+import org.lerchenflo.schneaggchatv3mp.settings.presentation.notificationareas.NotificationAreaEditorRoot
+import org.lerchenflo.schneaggchatv3mp.settings.presentation.notificationareas.NotificationAreasRoot
 import org.lerchenflo.schneaggchatv3mp.settings.presentation.notificationsettings.NotificationSettings
 import org.lerchenflo.schneaggchatv3mp.settings.presentation.privacyandsecurity.PrivacyAndSecuritySettings
+import org.lerchenflo.schneaggchatv3mp.settings.presentation.privacysetup.PrivacySetupRoot
 import org.lerchenflo.schneaggchatv3mp.settings.presentation.schneaggmapsettings.SchneaggmapSettings
 import org.lerchenflo.schneaggchatv3mp.settings.presentation.usersettings.UserSettings
 import org.lerchenflo.schneaggchatv3mp.sharedUi.clearFocusOnTap
@@ -144,6 +143,8 @@ import org.lerchenflo.schneaggchatv3mp.sharedUi.core.AutoFadePopup
 import org.lerchenflo.schneaggchatv3mp.sharedUi.core.OfflineBar
 import org.lerchenflo.schneaggchatv3mp.sharedUi.core.SnackbarPopup
 import org.lerchenflo.schneaggchatv3mp.sharedUi.core.TestModeBar
+import org.lerchenflo.schneaggchatv3mp.tags.presentation.aboutme.AboutMeRoot
+import org.lerchenflo.schneaggchatv3mp.tags.presentation.aboutme.AboutMeSetupCardRoot
 import org.lerchenflo.schneaggchatv3mp.tools.presentation.coinflip.CoinFlipScreen
 import org.lerchenflo.schneaggchatv3mp.tools.presentation.fingerpicker.FingerPickerScreen
 import org.lerchenflo.schneaggchatv3mp.tools.presentation.fuelcalculator.FuelCalculatorScreenRoot
@@ -162,7 +163,6 @@ import schneaggchatv3mp.composeapp.generated.resources.ttt_show_section
 import schneaggchatv3mp.composeapp.generated.resources.ttt_skip
 import schneaggchatv3mp.composeapp.generated.resources.ttt_skip_section
 import kotlin.time.Duration.Companion.milliseconds
-import org.lerchenflo.schneaggchatv3mp.tags.presentation.aboutme.AboutMeRoot
 
 
 @Composable
@@ -538,11 +538,10 @@ fun App() {
                 }
             },
             currentRoute = {
-                // Return the last visible entry in the active tab's backstack —
-                // this is what tour step `route` values are compared against.
-                val activeTab = navigationState.topLevelRoute
-                val activeRoute = navigationState.backStacks[activeTab]?.lastOrNull() as? Route
-                    ?: activeTab as? Route
+                // The screen tour step `route` values are compared against. A popup (user popup) is
+                // drawn over that screen, so it counts as staying on it: otherwise a free roam step
+                // returns to its route at once and closes the popup (adding a friend during the tour)
+                val activeRoute = navigationState.currentScreenRoute as? Route
                 println("Onboarding: Currentroute $activeRoute")
                 activeRoute
             },
@@ -671,8 +670,11 @@ fun App() {
                                     LoginScreen()
                                 }
 
-                                entry<Route.SignUp> {
-                                    SignUpScreenRoot()
+                                entry<Route.SignUp> { route ->
+                                    SignUpScreenRoot(
+                                        loginIdentifier = route.identifier,
+                                        loginPassword = route.password
+                                    )
                                 }
 
                                 entry<Route.EmailVerifiedCheck> {
@@ -995,6 +997,12 @@ fun App() {
 
                                 entry<Route.Game2048> {
                                     Game2048ScreenRoot(
+                                        onBackClick = { scope.launch { navigator.navigateBack() } }
+                                    )
+                                }
+
+                                entry<Route.Honeycomb> {
+                                    HoneycombScreenRoot(
                                         onBackClick = { scope.launch { navigator.navigateBack() } }
                                     )
                                 }

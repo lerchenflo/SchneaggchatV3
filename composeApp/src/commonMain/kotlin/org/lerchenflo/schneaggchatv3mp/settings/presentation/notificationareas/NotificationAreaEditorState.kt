@@ -3,6 +3,7 @@ package org.lerchenflo.schneaggchatv3mp.settings.presentation.notificationareas
 import androidx.compose.runtime.Stable
 import org.lerchenflo.schneaggchatv3mp.schneaggmap.domain.LatLong
 import org.lerchenflo.schneaggchatv3mp.settings.domain.AreaFeature
+import org.lerchenflo.schneaggchatv3mp.settings.domain.MapStyleSetting
 import org.lerchenflo.schneaggchatv3mp.settings.domain.NotificationAreaLimits
 import org.lerchenflo.schneaggchatv3mp.settings.domain.withPointRemoved
 
@@ -10,7 +11,7 @@ import org.lerchenflo.schneaggchatv3mp.settings.domain.withPointRemoved
 data class NotificationAreaEditorState(
     val isNew: Boolean = true,
     val isLoading: Boolean = true,
-    val mapStyleUrl: String? = null,
+    val mapStyle: MapStyleSetting? = null,
     val locationPermissionGranted: Boolean = false,
     /** The simplified outline, closed implicitly; empty until drawn. */
     val outline: List<LatLong> = emptyList(),

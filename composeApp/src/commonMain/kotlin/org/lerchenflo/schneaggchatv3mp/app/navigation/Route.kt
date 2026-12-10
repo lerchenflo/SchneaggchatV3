@@ -3,8 +3,8 @@ package org.lerchenflo.schneaggchatv3mp.app.navigation
 import androidx.navigation3.runtime.NavKey
 import kotlinx.serialization.Serializable
 import org.lerchenflo.schneaggchatv3mp.chat.presentation.chatdetails.sharedcontent.SharedContentTab
-import org.lerchenflo.schneaggchatv3mp.events.domain.Event
 import org.lerchenflo.schneaggchatv3mp.chatextensions.presentation.split.editor.SplitTransferDraft
+import org.lerchenflo.schneaggchatv3mp.events.domain.Event
 import org.lerchenflo.schneaggchatv3mp.schneaggmap.domain.LatLong
 
 sealed interface Route : NavKey {
@@ -35,8 +35,9 @@ sealed interface Route : NavKey {
 
     @Serializable
     data object Login: Route
+    /** [identifier] and [password] carry what was typed on the login screen; an identifier with "@" fills the email step. */
     @Serializable
-    data object SignUp: Route
+    data class SignUp(val identifier: String = "", val password: String = ""): Route
     @Serializable
     data object EmailVerifiedCheck: Route
 
@@ -209,6 +210,9 @@ sealed interface Route : NavKey {
 
     @Serializable
     data object Game2048: Route
+
+    @Serializable
+    data object Honeycomb: Route
 
     @Serializable
     data object Crossword: Route

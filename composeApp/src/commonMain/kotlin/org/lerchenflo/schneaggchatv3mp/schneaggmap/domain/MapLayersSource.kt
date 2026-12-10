@@ -53,6 +53,7 @@ class MapLayersSource(
                 ownUser = people.ownUser,
                 eventsWithLocation = events.withLocation,
                 joinedEventIds = events.joinedIds,
+                eventCreatorNames = events.creatorNames,
                 useClustering = settings.useClustering,
                 mergeUsers = settings.mergeUsers,
             )
@@ -92,12 +93,17 @@ class MapLayersSource(
         People(usersWithLocation, onlineFriendIds, ownUserId, ownUser)
     }
 
-    private data class Events(val withLocation: List<Event>, val joinedIds: Set<String>)
+    private data class Events(
+        val withLocation: List<Event>,
+        val joinedIds: Set<String>,
+        val creatorNames: Map<String, String>,
+    )
 
     private fun eventsFlow(): Flow<Events> = combine(
         eventRepository.getAllEventsFlow(),
         ownUserIdFlow,
-    ) { events, ownUserId ->
+        userRepository.getAllUsersFlow(),
+    ) { events, ownUserId, users ->
         // Events the user marked as not interested are hidden from the map
         val withLocation = events.filter { event ->
             event.location != null &&
@@ -108,7 +114,9 @@ class MapLayersSource(
                 .filter { it.statusOf(id) == EventParticipationStatus.ACCEPTED }
                 .mapTo(mutableSetOf()) { it.id }
         } ?: emptySet()
-        Events(withLocation, joinedIds)
+        val creatorIds = withLocation.mapTo(mutableSetOf()) { it.creatorId }
+        val creatorNames = users.filter { it.id in creatorIds }.associate { it.id to it.displayName }
+        Events(withLocation, joinedIds, creatorNames)
     }
 
     private data class LayerSettings(val useClustering: Boolean, val mergeUsers: Boolean)

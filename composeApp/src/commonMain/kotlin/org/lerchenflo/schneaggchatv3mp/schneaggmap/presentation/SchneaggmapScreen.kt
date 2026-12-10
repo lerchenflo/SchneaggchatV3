@@ -52,6 +52,7 @@ import org.lerchenflo.schneaggchatv3mp.sharedUi.map.layers.MapFilterChipsRow
 import org.lerchenflo.schneaggchatv3mp.sharedUi.map.layers.MapLayerClicks
 import org.lerchenflo.schneaggchatv3mp.sharedUi.map.layers.MapLayersAction
 import org.lerchenflo.schneaggchatv3mp.sharedUi.map.layers.friendPositions
+import org.lerchenflo.schneaggchatv3mp.sharedUi.map.look
 import org.lerchenflo.schneaggchatv3mp.sharedUi.map.rememberBaseMapState
 import org.lerchenflo.schneaggchatv3mp.utilities.battery.BatteryService
 import org.maplibre.compose.camera.CameraUpdate
@@ -109,7 +110,7 @@ fun SchneaggmapScreen(
     }
 
     val baseMapState = rememberBaseMapState(
-        styleUrl = state.mapStyleUrl,
+        mapStyle = state.mapStyle,
         locationPermissionGranted = state.locationPermissionGranted,
     ) { mapState, ownLocation, ownHeading ->
         MapContentLayers(
@@ -119,6 +120,7 @@ fun SchneaggmapScreen(
             ownLocation = ownLocation,
             ownHeading = ownHeading,
             clicks = layerClicks,
+            markers = state.mapStyle.look().markers,
             underPeople = {
                 if (state.showSnailTrails) {
                     SnailTrailLayers(
