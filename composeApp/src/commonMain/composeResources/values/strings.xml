@@ -340,6 +340,7 @@
     <string name="map_style_positron">Positron</string>
     <string name="map_style_dark">Dark</string>
     <string name="map_style_fiord">Fiord</string>
+    <string name="map_style_night_city">Night city</string>
     <string name="share_location_global">Share my location</string>
     <string name="share_location_global_info">Allow friends you share with to see your location</string>
     <string name="profile_pic_visibility">Who can see my profile picture</string>

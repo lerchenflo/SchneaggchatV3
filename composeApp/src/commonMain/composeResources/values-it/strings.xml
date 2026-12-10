@@ -339,6 +339,7 @@
     <string name="map_style_positron">Positron</string>
     <string name="map_style_dark">Dark</string>
     <string name="map_style_fiord">Fiord</string>
+    <string name="map_style_night_city">Città notturna</string>
     <string name="share_location_global">Condividi la mia posizione</string>
     <string name="share_location_global_info">Consenti agli amici con cui condividi di vedere la tua posizione</string>
     <string name="profile_pic_visibility">Chi può vedere la mia foto profilo</string>
