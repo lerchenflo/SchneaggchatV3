@@ -224,8 +224,8 @@ class RouteViewModel(
 
     private fun observeMapStyle() {
         viewModelScope.launch {
-            settingsRepository.getMapStyleUrlFlow().collect { url ->
-                _state.update { it.copy(mapStyleUrl = url) }
+            settingsRepository.getMapStyleSettingFlow().collect { style ->
+                _state.update { it.copy(mapStyle = style) }
             }
         }
     }

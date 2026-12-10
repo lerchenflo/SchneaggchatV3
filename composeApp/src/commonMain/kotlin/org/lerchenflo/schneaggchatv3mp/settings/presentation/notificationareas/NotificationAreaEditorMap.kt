@@ -84,13 +84,13 @@ fun NotificationAreaEditorMap(
     modifier: Modifier = Modifier,
     bottomContent: @Composable ColumnScope.() -> Unit = {},
 ) {
-    val styleUrl = state.mapStyleUrl
-    if (styleUrl == null || state.isLoading) {
+    val mapStyle = state.mapStyle
+    if (mapStyle == null || state.isLoading) {
         Box(modifier = modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
         return
     }
     val baseMapState = rememberBaseMapState(
-        styleUrl = styleUrl,
+        mapStyle = mapStyle,
         locationPermissionGranted = state.locationPermissionGranted,
     ) { _, _, _ ->
         AreaLayers(outline = state.outline)

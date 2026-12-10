@@ -94,8 +94,8 @@ class NotificationAreaEditorViewModel(
     }
 
     private fun observeMapStyle() {
-        settingsRepository.getMapStyleUrlFlow()
-            .onEach { url -> _state.update { it.copy(mapStyleUrl = url) } }
+        settingsRepository.getMapStyleSettingFlow()
+            .onEach { style -> _state.update { it.copy(mapStyle = style) } }
             .launchIn(viewModelScope)
     }
 

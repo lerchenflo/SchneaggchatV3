@@ -18,6 +18,7 @@ import org.lerchenflo.schneaggchatv3mp.sharedUi.map.fitCameraTo
 import org.lerchenflo.schneaggchatv3mp.sharedUi.map.layers.MapContentLayers
 import org.lerchenflo.schneaggchatv3mp.sharedUi.map.layers.MapLayerClicks
 import org.lerchenflo.schneaggchatv3mp.sharedUi.map.layers.friendPositions
+import org.lerchenflo.schneaggchatv3mp.sharedUi.map.look
 import org.lerchenflo.schneaggchatv3mp.sharedUi.map.metersPerDpAtTarget
 import org.lerchenflo.schneaggchatv3mp.sharedUi.map.needsFit
 import org.lerchenflo.schneaggchatv3mp.sharedUi.map.rememberBaseMapState
@@ -44,8 +45,8 @@ fun RouteMap(
     bottomContent: @Composable ColumnScope.() -> Unit = {},
     topContent: @Composable BoxScope.() -> Unit = {},
 ) {
-    val styleUrl = state.mapStyleUrl
-    if (styleUrl == null) {
+    val mapStyle = state.mapStyle
+    if (mapStyle == null) {
         Box(modifier = modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
         return
     }
@@ -59,7 +60,7 @@ fun RouteMap(
         )
     }
     val baseMapState = rememberBaseMapState(
-        styleUrl = styleUrl,
+        mapStyle = mapStyle,
         locationPermissionGranted = state.locationPermissionGranted,
     ) { mapState, ownLocation, ownHeading ->
         MapContentLayers(
@@ -69,6 +70,7 @@ fun RouteMap(
             ownLocation = ownLocation,
             ownHeading = ownHeading,
             clicks = layerClicks,
+            markers = mapStyle.look().markers,
         )
         // Composed last, so the route lies on top of places, friends and events
         RouteMapLayers(state = state, onAction = onAction)

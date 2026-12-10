@@ -5,6 +5,7 @@ import org.lerchenflo.schneaggchatv3mp.chatextensions.domain.RoutePointKind
 import org.lerchenflo.schneaggchatv3mp.chatextensions.domain.route.RouteTransportMode
 import org.lerchenflo.schneaggchatv3mp.schneaggmap.domain.LatLong
 import org.lerchenflo.schneaggchatv3mp.schneaggmap.domain.MapLayersData
+import org.lerchenflo.schneaggchatv3mp.settings.domain.MapStyleSetting
 import org.lerchenflo.schneaggchatv3mp.sharedUi.map.layers.MapLayersAction
 import org.lerchenflo.schneaggchatv3mp.sharedUi.map.layers.MapLayersDisplay
 
@@ -14,7 +15,7 @@ data class RouteState(
     val title: String = "",
     val isLoading: Boolean = true,
     val extensionMissing: Boolean = false,
-    val mapStyleUrl: String? = null,
+    val mapStyle: MapStyleSetting? = null,
     /** The main route in order. */
     val points: List<RoutePointUi> = emptyList(),
     /** The alternative paths, each with its own points. */
