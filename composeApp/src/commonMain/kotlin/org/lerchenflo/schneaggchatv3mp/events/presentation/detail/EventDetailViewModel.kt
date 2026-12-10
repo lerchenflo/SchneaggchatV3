@@ -78,12 +78,12 @@ class EventDetailViewModel(
         eventFlow,
         shownUsersFlow,
         chatRepository.getAllChatsFlow(),
-        settingsRepository.getMapStyleUrlFlow(),
-    ) { current, event, users, chats, mapStyleUrl ->
+        settingsRepository.getMapStyleSettingFlow(),
+    ) { current, event, users, chats, mapStyle ->
         current.copy(
             event = event,
             isLoading = false,
-            mapStyleUrl = mapStyleUrl,
+            mapStyle = mapStyle,
             usersById = users,
             // Group membership - not the participation status - decides Open chat: a user can
             // accept a group event without joining its chat, and a legacy member has no entry.

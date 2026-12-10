@@ -4,6 +4,7 @@ import org.lerchenflo.schneaggchatv3mp.chat.domain.UserIdentity
 import org.lerchenflo.schneaggchatv3mp.events.domain.Event
 import org.lerchenflo.schneaggchatv3mp.events.domain.EventParticipationStatus
 import org.lerchenflo.schneaggchatv3mp.events.domain.statusOf
+import org.lerchenflo.schneaggchatv3mp.settings.domain.MapStyleSetting
 import org.lerchenflo.schneaggchatv3mp.tags.domain.Tag
 import org.lerchenflo.schneaggchatv3mp.events.domain.EventTagInfo
 
@@ -21,7 +22,7 @@ data class EventDetailState(
     val usersById: Map<String, UserIdentity> = emptyMap(),
     /** Member of the event's group chat. */
     val isJoined: Boolean = false,
-    val mapStyleUrl: String? = null,
+    val mapStyle: MapStyleSetting? = null,
     val isJoining: Boolean = false,
     /** "Accept" or "not interested" is on its way; the buttons wait for it. */
     val isResponding: Boolean = false,

@@ -8,6 +8,7 @@ import org.jetbrains.compose.resources.stringResource
 import org.lerchenflo.schneaggchatv3mp.chat.domain.User
 import org.lerchenflo.schneaggchatv3mp.events.domain.Event
 import org.lerchenflo.schneaggchatv3mp.schneaggmap.domain.LatLong
+import org.lerchenflo.schneaggchatv3mp.settings.domain.MapStyleSetting
 import org.lerchenflo.schneaggchatv3mp.sharedUi.map.EventMarkerLayer
 import org.lerchenflo.schneaggchatv3mp.sharedUi.map.StaticMapPreview
 import org.lerchenflo.schneaggchatv3mp.sharedUi.map.UserMarkerLayer
@@ -26,7 +27,7 @@ data class ChatMapPreviewState(
     val event: Event?,
     /** The own answer to [event] is "going"; decides the pin color, same as on the Schneaggmap. */
     val isEventJoined: Boolean,
-    val styleUrl: String,
+    val mapStyle: MapStyleSetting,
 ) {
     /** Every shown position, for the camera. */
     val focus: List<LatLong>
@@ -48,7 +49,7 @@ fun ChatMapPreview(
 
     StaticMapPreview(
         focus = preview.focus,
-        styleUrl = preview.styleUrl,
+        mapStyle = preview.mapStyle,
         onClick = onClick,
         contentDescription = stringResource(Res.string.chat_details_show_on_map),
         modifier = modifier.padding(horizontal = 16.dp, vertical = 12.dp),

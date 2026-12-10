@@ -248,12 +248,12 @@ private fun EventDetailContent(
     }
 
     val location = event.location
-    val mapStyleUrl = state.mapStyleUrl
-    if (location != null && mapStyleUrl != null) {
+    val mapStyle = state.mapStyle
+    if (location != null && mapStyle != null) {
         Spacer(modifier = Modifier.height(16.dp))
         StaticMapPreview(
             focus = listOf(location),
-            styleUrl = mapStyleUrl,
+            mapStyle = mapStyle,
             onClick = { onAction(EventDetailAction.OnShowOnMapClick) },
             contentDescription = stringResource(Res.string.event_show_on_map),
             height = 180.dp,

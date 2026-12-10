@@ -319,8 +319,8 @@ class ChatDetailsViewModel(
         combine(
             _state.map { Triple(it.chat, it.connectedEvent, it.ownId) }.distinctUntilChanged(),
             userRepository.onlineFriendIdsFlow,
-            settingsRepository.getMapStyleUrlFlow(),
-        ) { (chat, event, ownId), onlineUserIds, styleUrl ->
+            settingsRepository.getMapStyleSettingFlow(),
+        ) { (chat, event, ownId), onlineUserIds, mapStyle ->
             val users = when (chat) {
                 is ChatDetailsChat.UserDetails -> listOf(chat.user)
                 is ChatDetailsChat.GroupDetails -> chat.members.mapNotNull { it.user }
@@ -334,7 +334,7 @@ class ChatDetailsViewModel(
                 onlineUserIds = onlineUserIds,
                 event = eventWithLocation,
                 isEventJoined = ownId != null && eventWithLocation?.statusOf(ownId) == EventParticipationStatus.ACCEPTED,
-                styleUrl = styleUrl,
+                mapStyle = mapStyle,
             )
         }
             .onEach { preview -> _state.update { it.copy(mapPreview = preview) } }
