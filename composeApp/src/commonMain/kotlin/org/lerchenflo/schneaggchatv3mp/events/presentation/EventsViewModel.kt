@@ -125,8 +125,8 @@ class EventsViewModel(
         eventRepository.getAllEventsFlow(),
         userRepository.getAllUsersFlow(),
         chatRepository.getAllChatsFlow(),
-        settingsRepository.getMapStyleUrlFlow(),
-    ) { currentState, events, users, chats, mapStyleUrl ->
+        settingsRepository.getMapStyleSettingFlow(),
+    ) { currentState, events, users, chats, mapStyle ->
         val friendsMap = users
             .filter { it.friendshipStatus == FriendshipStatus.ACCEPTED }
             .associateBy { it.id }
@@ -136,7 +136,7 @@ class EventsViewModel(
             friendsById = friendsMap,
             groups = chats.filter { it.type == ChatType.GROUP && it.membershipState == MembershipState.ACTIVE },
             eventGroupIds = events.chatIds(),
-            mapStyleUrl = mapStyleUrl
+            mapStyle = mapStyle
         )
     }.combine(tagDataFlow) { currentState, tagData ->
         currentState.withEventTags(tagData)

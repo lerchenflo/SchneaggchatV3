@@ -36,7 +36,7 @@ data class EventsState(
     /** Ids of the groups connected to an event, marked in the invite list. */
     val eventGroupIds: Set<String> = emptySet(),
     val isSavingEvent: Boolean = false,
-    val mapStyleUrl: String = MapStyleSetting.LIBERTY.tileUrl,
+    val mapStyle: MapStyleSetting = MapStyleSetting.LIBERTY,
     /** Catalog categories an event can have, for the create / edit popup. */
     val eventCategories: List<Tag> = emptyList(),
     val viewMode: EventsViewMode = EventsViewMode.UPCOMING,

@@ -68,6 +68,7 @@ import org.lerchenflo.schneaggchatv3mp.events.domain.defaultMembersCanAdd
 import org.lerchenflo.schneaggchatv3mp.events.domain.isFree
 import org.lerchenflo.schneaggchatv3mp.events.domain.isValidEntryFee
 import org.lerchenflo.schneaggchatv3mp.events.domain.validateEventTitle
+import org.lerchenflo.schneaggchatv3mp.settings.domain.MapStyleSetting
 import org.lerchenflo.schneaggchatv3mp.settings.presentation.uiElements.SettingsSwitch
 import org.lerchenflo.schneaggchatv3mp.sharedUi.buttons.NormalButton
 import org.lerchenflo.schneaggchatv3mp.sharedUi.clearFocusOnTap
@@ -135,7 +136,7 @@ fun EventEditPopup(
     onPickLocation: (Event) -> Unit = {},
     onDelete: (deleteGroup: Boolean, deleteEvent: Boolean) -> Unit = { _, _ -> },
     isSaving: Boolean = false,
-    mapStyleUrl: String? = null,
+    mapStyle: MapStyleSetting? = null,
     /** Catalog categories with forEvents, in picker order ([EventCategories.sorted]). */
     eventCategories: List<Tag> = emptyList(),
     /** The whole tag catalog and the own tags, for the event tags. */
@@ -430,11 +431,11 @@ fun EventEditPopup(
 
                 // Tap opens the location picker with the unsaved edits, like the button above
                 currentEvent.location?.let { location ->
-                    if (mapStyleUrl != null) {
+                    if (mapStyle != null) {
                         Spacer(modifier = Modifier.height(8.dp))
                         StaticMapPreview(
                             focus = listOf(location),
-                            styleUrl = mapStyleUrl,
+                            mapStyle = mapStyle,
                             onClick = { onPickLocation(currentEvent) },
                             contentDescription = stringResource(Res.string.event_show_on_map),
                         ) {

@@ -288,7 +288,7 @@ fun EventsScreen(
                     onPickLocation = { onAction(EventsAction.OnPickLocationClick(it)) },
                     onDelete = { deleteGroup, deleteEvent -> onAction(EventsAction.OnDeleteEvent(event = selectedEvent, deleteGroup = deleteGroup, deleteEvent = deleteEvent)) },
                     isSaving = state.isSavingEvent,
-                    mapStyleUrl = state.mapStyleUrl,
+                    mapStyle = state.mapStyle,
                     eventCategories = state.eventCategories,
                     tagCatalog = state.tagCatalog,
                     ownTagIds = state.ownTagIds,
