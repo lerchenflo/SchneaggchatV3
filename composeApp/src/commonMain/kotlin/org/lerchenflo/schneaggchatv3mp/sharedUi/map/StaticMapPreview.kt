@@ -18,11 +18,11 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import org.lerchenflo.schneaggchatv3mp.schneaggmap.domain.LatLong
+import org.lerchenflo.schneaggchatv3mp.settings.domain.MapStyleSetting
 import org.maplibre.compose.camera.CameraPosition
 import org.maplibre.compose.interaction.MapInteractions
 import org.maplibre.compose.map.MaplibreMap
 import org.maplibre.compose.map.rememberMapState
-import org.maplibre.compose.style.BaseStyle
 import org.maplibre.compose.util.MaplibreComposable
 
 /**
@@ -35,7 +35,7 @@ import org.maplibre.compose.util.MaplibreComposable
 @Composable
 fun StaticMapPreview(
     focus: List<LatLong>,
-    styleUrl: String,
+    mapStyle: MapStyleSetting,
     onClick: () -> Unit,
     contentDescription: String,
     modifier: Modifier = Modifier,
@@ -52,9 +52,9 @@ fun StaticMapPreview(
             .clip(RoundedCornerShape(12.dp))
     ) {
         // The camera is only read on the first composition, so a new focus needs a new map state
-        key(focus, styleUrl) {
+        key(focus, mapStyle) {
             val mapState = rememberMapState(
-                baseStyle = BaseStyle.Uri(styleUrl),
+                baseStyle = mapStyle.look().baseStyle,
                 initialCameraPosition = CameraPosition(center = center.toPosition(), zoom = zoom),
                 content = markers,
             )

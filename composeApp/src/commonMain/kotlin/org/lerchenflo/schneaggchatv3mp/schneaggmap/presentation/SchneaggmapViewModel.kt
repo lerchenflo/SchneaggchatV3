@@ -504,7 +504,7 @@ class SchneaggmapViewModel(
         viewModelScope.launch {
             settingsRepository.getMapStyleSettingFlow()
                 .collectLatest { style ->
-                    _state.update { it.copy(mapStyle = style, mapStyleUrl = style.tileUrl) }
+                    _state.update { it.copy(mapStyle = style) }
                 }
         }
 

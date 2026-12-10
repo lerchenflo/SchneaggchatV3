@@ -32,6 +32,7 @@ import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import org.lerchenflo.schneaggchatv3mp.schneaggmap.domain.LatLong
+import org.lerchenflo.schneaggchatv3mp.settings.domain.MapStyleSetting
 import org.lerchenflo.schneaggchatv3mp.utilities.geo.approximateDistanceMeters
 import org.maplibre.compose.camera.CameraAnimation
 import org.maplibre.compose.camera.CameraMoveReason
@@ -51,7 +52,6 @@ import org.maplibre.compose.map.MapState
 import org.maplibre.compose.map.MaplibreMap
 import org.maplibre.compose.map.rememberMapState
 import org.maplibre.compose.material3.DisappearingScaleBar
-import org.maplibre.compose.style.BaseStyle
 import org.maplibre.compose.util.MaplibreComposable
 import org.maplibre.spatialk.geojson.Position
 import kotlin.time.Duration.Companion.milliseconds
@@ -118,7 +118,7 @@ class BaseMapState internal constructor(val mapState: MapState) {
  */
 @Composable
 fun rememberBaseMapState(
-    styleUrl: String,
+    mapStyle: MapStyleSetting,
     locationPermissionGranted: Boolean,
     initialCamera: CameraPosition = DEFAULT_MAP_CAMERA,
     layers: @Composable @MaplibreComposable (mapState: MapState, ownLocation: LocationMeasurement?, ownHeading: HeadingMeasurement?) -> Unit,
@@ -145,7 +145,7 @@ fun rememberBaseMapState(
     //through the nested rememberMapState(...) { ... } call) makes that safe.
     lateinit var mapState: MapState
     mapState = rememberMapState(
-        baseStyle = BaseStyle.Uri(styleUrl),
+        baseStyle = mapStyle.look().baseStyle,
         initialCameraPosition = initialCamera,
     ) {
         layers(mapState, locationState.lastLocation, locationState.lastHeading)

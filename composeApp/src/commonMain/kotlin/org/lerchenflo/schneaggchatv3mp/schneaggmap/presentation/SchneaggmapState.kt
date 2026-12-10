@@ -40,7 +40,6 @@ data class SchneaggmapState(
     val error: String? = null,
 
     val mapStyle: MapStyleSetting = MapStyleSetting.LIBERTY,
-    val mapStyleUrl: String = MapStyleSetting.LIBERTY.tileUrl,
 
     //Searching
     val searchTerm: String = "",
