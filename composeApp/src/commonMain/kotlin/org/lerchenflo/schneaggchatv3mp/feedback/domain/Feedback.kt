@@ -71,8 +71,11 @@ data class FeedbackEntry(
      */
     val newCommentCount: Int = 0,
 ) {
-    /** Up and downvotes cancel out, "didn't know" is neutral. */
-    val score: Int get() = upvotes - downvotes
+    /**
+     * Board ranking in thirds of an upvote: a downvote counts a third of an upvote, so a few
+     * downvotes can't bury a wish many people want. "Didn't know" and "not needed" are neutral.
+     */
+    val score: Int get() = 3 * upvotes - downvotes
 
     /** Someone else's feature (implemented or wished) the user hasn't voted on yet. */
     val needsFeatureVote: Boolean

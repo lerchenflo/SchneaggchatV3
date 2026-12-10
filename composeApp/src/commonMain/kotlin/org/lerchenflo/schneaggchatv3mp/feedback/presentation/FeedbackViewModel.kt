@@ -461,8 +461,9 @@ private fun FeedbackState.withVisibleEntries(): FeedbackState {
 
 /**
  * TOP: user-created entries younger than two days stay pinned on top (newest first), everything
- * else follows by score, best first. NEW: newest first. UPDATED: last activity (status change,
- * comment) first. DISCUSSED: most comments first. Only TOP pins.
+ * else follows by score (a downvote counts a third of an upvote), best first. NEW: newest
+ * first. UPDATED: last activity (status change, comment) first. DISCUSSED: most comments first.
+ * Only TOP pins.
  */
 internal fun List<FeedbackEntry>.sortedForBoard(sort: FeedbackSort, nowMillis: Long): List<FeedbackEntry> =
     when (sort) {
