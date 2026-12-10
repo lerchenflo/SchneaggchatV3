@@ -22,6 +22,8 @@ data class MapLayersData(
     val eventsWithLocation: List<Event> = emptyList(),
     // Events the own user is going to (accepted, joined or created) - their pins use the primary color
     val joinedEventIds: Set<String> = emptySet(),
+    // Display names of the creators of eventsWithLocation, by user id (the event letter of glyph map styles)
+    val eventCreatorNames: Map<String, String> = emptyMap(),
     // Settings "merge map locations" (cluster places) and "merge map users" (hocks)
     val useClustering: Boolean = false,
     val mergeUsers: Boolean = true,

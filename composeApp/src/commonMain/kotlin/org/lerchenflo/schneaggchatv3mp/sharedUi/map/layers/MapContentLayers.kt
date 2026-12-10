@@ -17,6 +17,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
@@ -28,10 +29,16 @@ import org.lerchenflo.schneaggchatv3mp.schneaggmap.domain.LocationType
 import org.lerchenflo.schneaggchatv3mp.schneaggmap.domain.LocationType.entries
 import org.lerchenflo.schneaggchatv3mp.schneaggmap.domain.MapLayersData
 import org.lerchenflo.schneaggchatv3mp.schneaggmap.domain.drawableRes
+import org.lerchenflo.schneaggchatv3mp.sharedUi.map.EventLetterKind
+import org.lerchenflo.schneaggchatv3mp.sharedUi.map.EventLetterMarkerLayer
 import org.lerchenflo.schneaggchatv3mp.sharedUi.map.EventMarkerLayer
+import org.lerchenflo.schneaggchatv3mp.sharedUi.map.eventLetter
+import org.lerchenflo.schneaggchatv3mp.sharedUi.map.MapMarkerLook
 import org.lerchenflo.schneaggchatv3mp.sharedUi.map.MarkerIcon
+import org.lerchenflo.schneaggchatv3mp.sharedUi.map.glyph
 import org.lerchenflo.schneaggchatv3mp.sharedUi.map.UserMarkerLayer
 import org.lerchenflo.schneaggchatv3mp.sharedUi.map.addMarkerBackground
+import org.lerchenflo.schneaggchatv3mp.sharedUi.map.outlinedGlyphMarkerIcon
 import org.lerchenflo.schneaggchatv3mp.sharedUi.map.mergeClusterAvatarsIcon
 import org.lerchenflo.schneaggchatv3mp.sharedUi.map.mergeLocationTypeIcons
 import org.lerchenflo.schneaggchatv3mp.sharedUi.map.metersPerDpAtTarget
@@ -47,6 +54,7 @@ import org.maplibre.compose.expressions.dsl.feature
 import org.maplibre.compose.expressions.dsl.image
 import org.maplibre.compose.expressions.dsl.switch
 import org.maplibre.compose.interaction.ClickResult
+import org.maplibre.compose.layers.FeaturesClickHandler
 import org.maplibre.compose.layers.SymbolLayer
 import org.maplibre.compose.location.HeadingMeasurement
 import org.maplibre.compose.location.LocationMeasurement
@@ -150,17 +158,15 @@ fun MapContentLayers(
     ownLocation: LocationMeasurement?,
     ownHeading: HeadingMeasurement?,
     clicks: MapLayerClicks,
+    markers: MapMarkerLook,
     underPeople: @Composable @MaplibreComposable () -> Unit = {},
 ) {
 
     val ownId = data.ownUserId
 
-    //Decoded type icons, scaled into the per-type markers and composited into a merged marker for
-    //entries that match 2+ location types (see multiTypeEntries below). imageResource() caches by
-    //resource id internally, so re-calling it here on every recomposition is cheap.
-    val typeIconBitmaps: Map<LocationType, ImageBitmap> = entries.associateWith { type ->
-        imageResource(type.drawableRes())
-    }
+    //Type icons, scaled into the per-type markers and composited into a merged marker for entries
+    //that match 2+ location types (see multiTypeEntries below), drawn as the map style's look says.
+    val typeIconBitmaps = rememberLocationTypeIcons(markers)
 
     val scope = rememberCoroutineScope()
     val textMeasurer = rememberTextMeasurer()
@@ -561,17 +567,36 @@ fun MapContentLayers(
     if (data.eventsWithLocation.isNotEmpty() && display.showEvents) {
         data.eventsWithLocation.forEach { event ->
             val location = event.location ?: return@forEach
+            val onEventClick: FeaturesClickHandler = { clickedItems ->
+                if (clickedItems.isNotEmpty()) {
+                    clicks.onEventClick(clickedItems.first().id!!.content)
+                    ClickResult.Consume
+                } else ClickResult.Pass
+            }
+            // Glyph styles show a big letter instead of the category pin
+            if (markers is MapMarkerLook.Glyph) {
+                val creatorName = data.eventCreatorNames[event.creatorId]
+                    ?: data.ownUser?.takeIf { it.id == event.creatorId }?.displayName
+                EventLetterMarkerLayer(
+                    eventId = event.id,
+                    position = Position(longitude = location.long, latitude = location.lat),
+                    letter = eventLetter(creatorName, event.title),
+                    kind = when {
+                        event.creatorId == ownId -> EventLetterKind.OWN
+                        event.id in data.joinedEventIds -> EventLetterKind.JOINED
+                        else -> EventLetterKind.OTHER
+                    },
+                    look = markers,
+                    onClick = onEventClick,
+                )
+                return@forEach
+            }
             EventMarkerLayer(
                 eventId = event.id,
                 position = Position(longitude = location.long, latitude = location.lat),
                 icon = EventCategories.icon(event.categoryId),
                 isJoined = event.id in data.joinedEventIds,
-                onClick = { clickedItems ->
-                    if (clickedItems.isNotEmpty()) {
-                        clicks.onEventClick(clickedItems.first().id!!.content)
-                        ClickResult.Consume
-                    } else ClickResult.Pass
-                },
+                onClick = onEventClick,
             )
         }
     }
@@ -580,5 +605,24 @@ fun MapContentLayers(
     //Hidden if the logged in user is currently merged into a group hock.
     ownLocation?.takeIf { !isOwnUserInHock }?.let { location ->
         OwnLocationLayer(location = location, heading = ownHeading, onClick = clicks.onOwnUserClick)
+    }
+}
+
+/**
+ * The icon of every place type for [markers]: the illustrated icons, or the plain glyphs in the
+ * look's colors with its rim. imageResource() caches by resource id, so calling it on every
+ * recomposition is cheap; the glyph bitmaps are drawn once per look.
+ */
+@Composable
+private fun rememberLocationTypeIcons(markers: MapMarkerLook): Map<LocationType, ImageBitmap> = when (markers) {
+    MapMarkerLook.Illustrated -> entries.associateWith { type -> imageResource(type.drawableRes()) }
+    is MapMarkerLook.Glyph -> {
+        val density = LocalDensity.current
+        val glyphs = entries.associateWith { type -> rememberVectorPainter(type.glyph()) }
+        remember(glyphs, markers, density) {
+            glyphs.mapValues { (type, glyph) ->
+                outlinedGlyphMarkerIcon(glyph, markers.colorOf(type), markers.outlineColor, density, PLACE_MARKER_SIZE)
+            }
+        }
     }
 }

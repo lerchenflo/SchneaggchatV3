@@ -5,12 +5,15 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Canvas
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.ImageBitmapConfig
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.TextStyle
@@ -156,6 +159,53 @@ private fun DrawScope.drawCenteredImage(image: ImageBitmap, center: Offset, size
         dstOffset = IntOffset((center.x - size / 2f).roundToInt(), (center.y - size / 2f).roundToInt()),
         dstSize = IntSize(size.roundToInt(), size.roundToInt()),
     )
+}
+
+/**
+ * [glyph] (a plain symbol, no background) in [tint] with an [outlineColor] rim of [outlineWidth],
+ * drawn at [glyphScale] of a square bitmap of [size], so it reads on any map.
+ */
+fun outlinedGlyphMarkerIcon(
+    glyph: Painter,
+    tint: Color,
+    outlineColor: Color,
+    density: Density,
+    size: Dp,
+    glyphScale: Float = 0.8f,
+    outlineWidth: Dp = 1.5.dp,
+): ImageBitmap {
+    val sizePx = with(density) { size.toPx() }.roundToInt().coerceAtLeast(1)
+    val outlinePx = with(density) { outlineWidth.toPx() }
+    val glyphSizePx = sizePx * glyphScale
+    val glyphSize = Size(glyphSizePx, glyphSizePx)
+    val inset = (sizePx - glyphSizePx) / 2f
+
+    val result = ImageBitmap(
+        width = sizePx,
+        height = sizePx,
+        config = ImageBitmapConfig.Argb8888,
+        hasAlpha = true,
+    )
+
+    CanvasDrawScope().draw(
+        density = density,
+        layoutDirection = LayoutDirection.Ltr,
+        canvas = Canvas(result),
+        size = Size(sizePx.toFloat(), sizePx.toFloat()),
+    ) {
+        // The rim: the glyph in the outline color, shifted in 8 directions around the center
+        for (step in 0 until 8) {
+            val angle = step * PI / 4
+            translate(inset + (cos(angle) * outlinePx).toFloat(), inset + (sin(angle) * outlinePx).toFloat()) {
+                with(glyph) { draw(glyphSize, colorFilter = ColorFilter.tint(outlineColor)) }
+            }
+        }
+        translate(inset, inset) {
+            with(glyph) { draw(glyphSize, colorFilter = ColorFilter.tint(tint)) }
+        }
+    }
+
+    return result
 }
 
 /**
