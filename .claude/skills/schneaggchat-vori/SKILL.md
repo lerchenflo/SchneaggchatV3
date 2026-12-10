@@ -43,6 +43,8 @@ Schneaggchat, Schneaggmap, Schneagg / Schneagga, Wordle, Yahtzee, Tetris, Underc
 - Undercover rules texts (`undercover_rules_*_text`), e.g. "gang ham" ("ham" is otherwise an avoid
   form of "huam").
 - Heißluftballon / Schneagg-Rakete: "Rakete" (button: "Raketa") is on purpose, don't fix.
+- Map style Night city (`map_style_night_city`) is "GTA" in Vori (user, 2026-12-10; draft
+  "Nachtstadt" → fixed), on purpose.
 
 ## Keys that stay German (never translate)
 
