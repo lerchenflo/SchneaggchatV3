@@ -1,8 +1,8 @@
 package org.lerchenflo.schneaggchatv3mp.events.data.remote.dto
 
 import kotlinx.serialization.Serializable
-import org.lerchenflo.schneaggchatv3mp.datasource.network.dto.EventResponse
 import org.lerchenflo.schneaggchatv3mp.datasource.network.dto.ChatResponse
+import org.lerchenflo.schneaggchatv3mp.datasource.network.dto.EventResponse
 import org.lerchenflo.schneaggchatv3mp.events.domain.EventParticipationStatus
 import org.lerchenflo.schneaggchatv3mp.events.domain.EventVisibility
 import org.lerchenflo.schneaggchatv3mp.events.domain.GroupDeleteDelay

@@ -1,11 +1,11 @@
 package org.lerchenflo.schneaggchatv3mp.tags.data.local.entity
 
 import org.lerchenflo.schneaggchatv3mp.settings.domain.ProfilePicVisibility
-import org.lerchenflo.schneaggchatv3mp.tags.domain.TagSelection
-import org.lerchenflo.schneaggchatv3mp.tags.domain.TagGroupRules
-import org.lerchenflo.schneaggchatv3mp.tags.domain.TagGroupKind
 import org.lerchenflo.schneaggchatv3mp.tags.domain.Tag
+import org.lerchenflo.schneaggchatv3mp.tags.domain.TagGroupKind
+import org.lerchenflo.schneaggchatv3mp.tags.domain.TagGroupRules
 import org.lerchenflo.schneaggchatv3mp.tags.domain.TagNames
+import org.lerchenflo.schneaggchatv3mp.tags.domain.TagSelection
 
 fun Tag.toEntity(): TagEntity = TagEntity(
     id = id,

@@ -9,7 +9,6 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.launch
-import org.lerchenflo.schneaggchatv3mp.settings.domain.PublicEventPush
 import org.lerchenflo.schneaggchatv3mp.app.ApplicationScope
 import org.lerchenflo.schneaggchatv3mp.app.SessionCache
 import org.lerchenflo.schneaggchatv3mp.app.domain.ErrorChannel
@@ -19,13 +18,14 @@ import org.lerchenflo.schneaggchatv3mp.app.launchOnMain
 import org.lerchenflo.schneaggchatv3mp.app.navigation.Navigator
 import org.lerchenflo.schneaggchatv3mp.chat.domain.User
 import org.lerchenflo.schneaggchatv3mp.chat.domain.UserRepository
+import org.lerchenflo.schneaggchatv3mp.settings.domain.PublicEventPush
+import org.lerchenflo.schneaggchatv3mp.settings.domain.SettingsRepository
 import org.lerchenflo.schneaggchatv3mp.settings.domain.WakePermissionDraft
+import org.lerchenflo.schneaggchatv3mp.settings.domain.hasActiveEventArea
 import org.lerchenflo.schneaggchatv3mp.settings.domain.saveWakeSettings
 import org.lerchenflo.schneaggchatv3mp.utilities.device.PermissionManager
 import org.lerchenflo.schneaggchatv3mp.utilities.device.PermissionState
 import kotlin.time.ExperimentalTime
-import org.lerchenflo.schneaggchatv3mp.settings.domain.SettingsRepository
-import org.lerchenflo.schneaggchatv3mp.settings.domain.hasActiveEventArea
 
 class NotificationSettingsViewModel(
     private val errorChannel: ErrorChannel,

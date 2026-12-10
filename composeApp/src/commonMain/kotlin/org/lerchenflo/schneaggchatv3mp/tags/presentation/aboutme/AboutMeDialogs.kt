@@ -2,12 +2,6 @@
 
 package org.lerchenflo.schneaggchatv3mp.tags.presentation.aboutme
 
-import schneaggchatv3mp.composeapp.generated.resources.tag_partner_no_friends
-import schneaggchatv3mp.composeapp.generated.resources.tag_partner_link_info
-import schneaggchatv3mp.composeapp.generated.resources.tag_partner_link
-import schneaggchatv3mp.composeapp.generated.resources.tag_visibility_info
-import schneaggchatv3mp.composeapp.generated.resources.tag_group_visibility_title
-import org.lerchenflo.schneaggchatv3mp.sharedUi.popups.VisibilityDialog
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -42,22 +36,21 @@ import androidx.compose.ui.unit.dp
 import org.jetbrains.compose.resources.stringResource
 import org.lerchenflo.schneaggchatv3mp.app.domain.DataError
 import org.lerchenflo.schneaggchatv3mp.app.toUiText
-import org.lerchenflo.schneaggchatv3mp.tags.domain.Tag
-import org.lerchenflo.schneaggchatv3mp.tags.domain.TagLevel
-import org.lerchenflo.schneaggchatv3mp.tags.domain.TagLimits
-import org.lerchenflo.schneaggchatv3mp.tags.domain.OwnTags
 import org.lerchenflo.schneaggchatv3mp.sharedUi.badges.label
 import org.lerchenflo.schneaggchatv3mp.sharedUi.buttons.UserButton
 import org.lerchenflo.schneaggchatv3mp.sharedUi.popups.ChangeStringDialog
 import org.lerchenflo.schneaggchatv3mp.sharedUi.popups.FormDialog
 import org.lerchenflo.schneaggchatv3mp.sharedUi.popups.KeyboardSafeDialog
 import org.lerchenflo.schneaggchatv3mp.sharedUi.popups.KeyboardSafeDialogTitle
+import org.lerchenflo.schneaggchatv3mp.sharedUi.popups.VisibilityDialog
 import org.lerchenflo.schneaggchatv3mp.sharedUi.text.SearchPillTextField
 import org.lerchenflo.schneaggchatv3mp.sharedUi.text.currentAppLanguage
+import org.lerchenflo.schneaggchatv3mp.tags.domain.OwnTags
+import org.lerchenflo.schneaggchatv3mp.tags.domain.Tag
+import org.lerchenflo.schneaggchatv3mp.tags.domain.TagLevel
+import org.lerchenflo.schneaggchatv3mp.tags.domain.TagLimits
 import org.lerchenflo.schneaggchatv3mp.utilities.ui.UiText
 import schneaggchatv3mp.composeapp.generated.resources.Res
-import schneaggchatv3mp.composeapp.generated.resources.add
-import schneaggchatv3mp.composeapp.generated.resources.cancel
 import schneaggchatv3mp.composeapp.generated.resources.about_me_add_hint
 import schneaggchatv3mp.composeapp.generated.resources.about_me_add_hint_level
 import schneaggchatv3mp.composeapp.generated.resources.about_me_create_daily_limit
@@ -77,8 +70,15 @@ import schneaggchatv3mp.composeapp.generated.resources.about_me_note_hint
 import schneaggchatv3mp.composeapp.generated.resources.about_me_note_title
 import schneaggchatv3mp.composeapp.generated.resources.about_me_note_too_long
 import schneaggchatv3mp.composeapp.generated.resources.about_me_remove
+import schneaggchatv3mp.composeapp.generated.resources.add
+import schneaggchatv3mp.composeapp.generated.resources.cancel
 import schneaggchatv3mp.composeapp.generated.resources.save
 import schneaggchatv3mp.composeapp.generated.resources.search_friend
+import schneaggchatv3mp.composeapp.generated.resources.tag_group_visibility_title
+import schneaggchatv3mp.composeapp.generated.resources.tag_partner_link
+import schneaggchatv3mp.composeapp.generated.resources.tag_partner_link_info
+import schneaggchatv3mp.composeapp.generated.resources.tag_partner_no_friends
+import schneaggchatv3mp.composeapp.generated.resources.tag_visibility_info
 
 /** The one dialog of [AboutMeScreen] that [AboutMeState.dialog] names. */
 @Composable

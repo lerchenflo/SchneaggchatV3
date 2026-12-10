@@ -1,22 +1,22 @@
 package org.lerchenflo.schneaggchatv3mp.sharedUi.map.layers
 
-import androidx.compose.material.icons.Icons
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import org.jetbrains.compose.resources.imageResource
 import org.koin.compose.koinInject
 import org.lerchenflo.schneaggchatv3mp.chat.domain.UserLocation
+import org.lerchenflo.schneaggchatv3mp.events.domain.EventCategories
 import org.lerchenflo.schneaggchatv3mp.schneaggmap.domain.LocationType
 import org.lerchenflo.schneaggchatv3mp.schneaggmap.domain.LocationType.entries
 import org.lerchenflo.schneaggchatv3mp.schneaggmap.domain.MapLayersData
@@ -24,18 +24,18 @@ import org.lerchenflo.schneaggchatv3mp.schneaggmap.domain.drawableRes
 import org.lerchenflo.schneaggchatv3mp.sharedUi.map.EventLetterKind
 import org.lerchenflo.schneaggchatv3mp.sharedUi.map.EventLetterMarkerLayer
 import org.lerchenflo.schneaggchatv3mp.sharedUi.map.EventMarkerLayer
-import org.lerchenflo.schneaggchatv3mp.sharedUi.map.eventLetter
 import org.lerchenflo.schneaggchatv3mp.sharedUi.map.MapMarkerLook
 import org.lerchenflo.schneaggchatv3mp.sharedUi.map.MarkerIcon
-import org.lerchenflo.schneaggchatv3mp.sharedUi.map.glyph
+import org.lerchenflo.schneaggchatv3mp.sharedUi.map.UserClusterLayers
 import org.lerchenflo.schneaggchatv3mp.sharedUi.map.addMarkerBackground
-import org.lerchenflo.schneaggchatv3mp.sharedUi.map.outlinedGlyphMarkerIcon
+import org.lerchenflo.schneaggchatv3mp.sharedUi.map.eventLetter
+import org.lerchenflo.schneaggchatv3mp.sharedUi.map.glyph
 import org.lerchenflo.schneaggchatv3mp.sharedUi.map.mergeLocationTypeIcons
 import org.lerchenflo.schneaggchatv3mp.sharedUi.map.metersPerDpAtTarget
-import org.lerchenflo.schneaggchatv3mp.sharedUi.map.rememberUserMarkerStyle
-import org.lerchenflo.schneaggchatv3mp.sharedUi.map.UserClusterLayers
+import org.lerchenflo.schneaggchatv3mp.sharedUi.map.outlinedGlyphMarkerIcon
 import org.lerchenflo.schneaggchatv3mp.sharedUi.map.rememberUserClusterIcons
 import org.lerchenflo.schneaggchatv3mp.sharedUi.map.rememberUserClusters
+import org.lerchenflo.schneaggchatv3mp.sharedUi.map.rememberUserMarkerStyle
 import org.lerchenflo.schneaggchatv3mp.sharedUi.map.rememberUserMarkers
 import org.lerchenflo.schneaggchatv3mp.sharedUi.map.safeAdd
 import org.lerchenflo.schneaggchatv3mp.sharedUi.map.scaleMarkerIcon
@@ -63,7 +63,6 @@ import org.maplibre.spatialk.units.Bearing
 import org.maplibre.spatialk.units.extensions.inDegrees
 import org.maplibre.spatialk.units.extensions.inMeters
 import kotlin.time.Clock
-import org.lerchenflo.schneaggchatv3mp.events.domain.EventCategories
 
 //Place (POI) markers are half the size of the 40 dp profile picture in user markers, so friends
 //stand out over the places.

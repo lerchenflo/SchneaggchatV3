@@ -7,6 +7,7 @@ import androidx.compose.ui.unit.dp
 import org.jetbrains.compose.resources.stringResource
 import org.lerchenflo.schneaggchatv3mp.chat.domain.User
 import org.lerchenflo.schneaggchatv3mp.events.domain.Event
+import org.lerchenflo.schneaggchatv3mp.events.domain.EventCategories
 import org.lerchenflo.schneaggchatv3mp.schneaggmap.domain.LatLong
 import org.lerchenflo.schneaggchatv3mp.settings.domain.MapStyleSetting
 import org.lerchenflo.schneaggchatv3mp.sharedUi.map.EventMarkerLayer
@@ -19,7 +20,6 @@ import org.lerchenflo.schneaggchatv3mp.sharedUi.map.toPosition
 import org.maplibre.compose.map.LocalViewport
 import schneaggchatv3mp.composeapp.generated.resources.Res
 import schneaggchatv3mp.composeapp.generated.resources.chat_details_show_on_map
-import org.lerchenflo.schneaggchatv3mp.events.domain.EventCategories
 
 /** What the map preview of the chat details shows. */
 data class ChatMapPreviewState(

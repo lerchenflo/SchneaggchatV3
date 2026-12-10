@@ -28,11 +28,11 @@ import org.lerchenflo.schneaggchatv3mp.chat.domain.ChatRepository
 import org.lerchenflo.schneaggchatv3mp.chat.domain.MessageRepository
 import org.lerchenflo.schneaggchatv3mp.chat.domain.UserIdentityRepository
 import org.lerchenflo.schneaggchatv3mp.chat.domain.UserRepository
+import org.lerchenflo.schneaggchatv3mp.chatextensions.domain.ChatExtensionRepository
 import org.lerchenflo.schneaggchatv3mp.events.domain.EventRepository
 import org.lerchenflo.schneaggchatv3mp.feedback.domain.FeedbackRepository
-import org.lerchenflo.schneaggchatv3mp.chatextensions.domain.ChatExtensionRepository
-import org.lerchenflo.schneaggchatv3mp.tags.domain.TagRepository
 import org.lerchenflo.schneaggchatv3mp.schneaggmap.domain.MapRepository
+import org.lerchenflo.schneaggchatv3mp.tags.domain.TagRepository
 
 /**
  * [DataSyncCoordinator] running the repositories' own syncs. Moved verbatim from AppRepository

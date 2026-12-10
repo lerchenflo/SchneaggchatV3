@@ -21,8 +21,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
 import org.jetbrains.compose.resources.stringResource
-import org.lerchenflo.schneaggchatv3mp.chatextensions.domain.ExtensionSettings
 import org.lerchenflo.schneaggchatv3mp.chatextensions.domain.ChatExtensionType
+import org.lerchenflo.schneaggchatv3mp.chatextensions.domain.ExtensionSettings
 import org.lerchenflo.schneaggchatv3mp.chatextensions.domain.route.RouteTransportMode
 import org.lerchenflo.schneaggchatv3mp.chatextensions.presentation.route.RouteTransportModePicker
 import org.lerchenflo.schneaggchatv3mp.chatextensions.presentation.split.DEFAULT_SPLIT_CURRENCY

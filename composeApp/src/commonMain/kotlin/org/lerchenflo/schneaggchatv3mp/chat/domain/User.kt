@@ -1,9 +1,9 @@
 package org.lerchenflo.schneaggchatv3mp.chat.domain
 
+import org.lerchenflo.schneaggchatv3mp.tags.domain.UserTag
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Instant
-import org.lerchenflo.schneaggchatv3mp.tags.domain.UserTag
 
 data class User(
     val id: String,

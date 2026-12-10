@@ -9,14 +9,14 @@ import org.lerchenflo.schneaggchatv3mp.chat.domain.Chat
 import org.lerchenflo.schneaggchatv3mp.chat.domain.User
 import org.lerchenflo.schneaggchatv3mp.chat.domain.UserIdentity
 import org.lerchenflo.schneaggchatv3mp.events.domain.Event
+import org.lerchenflo.schneaggchatv3mp.events.domain.EventTagInfo
 import org.lerchenflo.schneaggchatv3mp.settings.domain.EventsViewMode
+import org.lerchenflo.schneaggchatv3mp.settings.domain.LanguageSetting
 import org.lerchenflo.schneaggchatv3mp.settings.domain.MapStyleSetting
-import kotlin.time.Clock
 import org.lerchenflo.schneaggchatv3mp.tags.domain.Tag
 import org.lerchenflo.schneaggchatv3mp.tags.domain.TagPickerContent
 import org.lerchenflo.schneaggchatv3mp.tags.domain.TagPickerInput
-import org.lerchenflo.schneaggchatv3mp.events.domain.EventTagInfo
-import org.lerchenflo.schneaggchatv3mp.settings.domain.LanguageSetting
+import kotlin.time.Clock
 
 @Stable
 data class EventsState(

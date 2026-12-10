@@ -30,8 +30,6 @@ import schneaggchatv3mp.composeapp.generated.resources.featurequiz_description
 import schneaggchatv3mp.composeapp.generated.resources.featurequiz_title
 import schneaggchatv3mp.composeapp.generated.resources.games_2048_description
 import schneaggchatv3mp.composeapp.generated.resources.games_2048_title
-import schneaggchatv3mp.composeapp.generated.resources.games_honeycomb_description
-import schneaggchatv3mp.composeapp.generated.resources.games_honeycomb_title
 import schneaggchatv3mp.composeapp.generated.resources.games_cchallenge_description
 import schneaggchatv3mp.composeapp.generated.resources.games_cchallenge_title
 import schneaggchatv3mp.composeapp.generated.resources.games_coinflip_title
@@ -44,6 +42,8 @@ import schneaggchatv3mp.composeapp.generated.resources.games_fourinarow_descript
 import schneaggchatv3mp.composeapp.generated.resources.games_fourinarow_title
 import schneaggchatv3mp.composeapp.generated.resources.games_gridrush_description
 import schneaggchatv3mp.composeapp.generated.resources.games_gridrush_title
+import schneaggchatv3mp.composeapp.generated.resources.games_honeycomb_description
+import schneaggchatv3mp.composeapp.generated.resources.games_honeycomb_title
 import schneaggchatv3mp.composeapp.generated.resources.games_morse_description
 import schneaggchatv3mp.composeapp.generated.resources.games_morse_title
 import schneaggchatv3mp.composeapp.generated.resources.games_oddoneout_description

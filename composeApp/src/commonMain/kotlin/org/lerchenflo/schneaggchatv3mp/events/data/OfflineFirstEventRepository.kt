@@ -1,6 +1,5 @@
 package org.lerchenflo.schneaggchatv3mp.events.data
 
-import org.lerchenflo.schneaggchatv3mp.tags.domain.TagLevel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
@@ -26,6 +25,7 @@ import org.lerchenflo.schneaggchatv3mp.events.domain.EventVisibility
 import org.lerchenflo.schneaggchatv3mp.events.domain.GroupDeleteDelay
 import org.lerchenflo.schneaggchatv3mp.events.domain.chatIds
 import org.lerchenflo.schneaggchatv3mp.schneaggmap.domain.LatLong
+import org.lerchenflo.schneaggchatv3mp.tags.domain.TagLevel
 
 /**
  * [EventRepository] on top of the local [EventLocalDataSource] and the server via [EventRemoteDataSource].

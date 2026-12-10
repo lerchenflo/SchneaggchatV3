@@ -1,6 +1,8 @@
 package org.lerchenflo.schneaggchatv3mp.games.domain.honeycomb
 
 import org.lerchenflo.schneaggchatv3mp.games.domain.SplitMix64
+import org.lerchenflo.schneaggchatv3mp.games.domain.honeycomb.HoneycombSolver.Companion.DEAD_END
+import org.lerchenflo.schneaggchatv3mp.games.domain.honeycomb.HoneycombSolver.Companion.NO_EMPTY_CELL
 
 /**
  * Backtracking solver for one board split into areas. Values are a number per cell, 0 = empty.

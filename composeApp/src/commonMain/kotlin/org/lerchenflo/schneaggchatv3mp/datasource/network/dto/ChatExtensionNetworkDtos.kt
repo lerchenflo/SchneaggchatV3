@@ -1,9 +1,9 @@
 package org.lerchenflo.schneaggchatv3mp.datasource.network.dto
 
 import kotlinx.serialization.Serializable
+import org.lerchenflo.schneaggchatv3mp.chatextensions.domain.ChatExtensionType
 import org.lerchenflo.schneaggchatv3mp.chatextensions.domain.ExtensionItemData
 import org.lerchenflo.schneaggchatv3mp.chatextensions.domain.ExtensionSettings
-import org.lerchenflo.schneaggchatv3mp.chatextensions.domain.ChatExtensionType
 
 /** One extension with its embedded items, as every chat extension endpoint and the socket send it. */
 @Serializable

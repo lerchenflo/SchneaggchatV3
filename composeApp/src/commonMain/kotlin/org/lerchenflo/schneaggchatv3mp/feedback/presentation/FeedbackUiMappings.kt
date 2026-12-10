@@ -10,8 +10,8 @@ import org.lerchenflo.schneaggchatv3mp.feedback.domain.FeedbackTab
 import org.lerchenflo.schneaggchatv3mp.feedback.domain.FeedbackTag
 import org.lerchenflo.schneaggchatv3mp.feedback.domain.FeedbackTagFilter
 import org.lerchenflo.schneaggchatv3mp.feedback.domain.FeedbackType
-import schneaggchatv3mp.composeapp.generated.resources.about_me_title
 import schneaggchatv3mp.composeapp.generated.resources.Res
+import schneaggchatv3mp.composeapp.generated.resources.about_me_title
 import schneaggchatv3mp.composeapp.generated.resources.feedback_premium
 import schneaggchatv3mp.composeapp.generated.resources.feedback_sort_discussed
 import schneaggchatv3mp.composeapp.generated.resources.feedback_sort_new

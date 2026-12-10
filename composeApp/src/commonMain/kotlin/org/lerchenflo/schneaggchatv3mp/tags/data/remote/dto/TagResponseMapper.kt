@@ -1,11 +1,11 @@
 package org.lerchenflo.schneaggchatv3mp.tags.data.remote.dto
 
 import org.lerchenflo.schneaggchatv3mp.settings.domain.ProfilePicVisibility
-import org.lerchenflo.schneaggchatv3mp.tags.domain.TagSelection
-import org.lerchenflo.schneaggchatv3mp.tags.domain.TagGroupRules
-import org.lerchenflo.schneaggchatv3mp.tags.domain.TagGroupKind
 import org.lerchenflo.schneaggchatv3mp.tags.domain.Tag
+import org.lerchenflo.schneaggchatv3mp.tags.domain.TagGroupKind
+import org.lerchenflo.schneaggchatv3mp.tags.domain.TagGroupRules
 import org.lerchenflo.schneaggchatv3mp.tags.domain.TagNames
+import org.lerchenflo.schneaggchatv3mp.tags.domain.TagSelection
 import org.lerchenflo.schneaggchatv3mp.tags.domain.UserTag
 
 fun UserTagDto.toUserTag(): UserTag = UserTag(

@@ -3,9 +3,9 @@ package org.lerchenflo.schneaggchatv3mp.tags.domain
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
-import kotlin.time.Clock
 import org.lerchenflo.schneaggchatv3mp.settings.domain.LanguageSetting
 import org.lerchenflo.schneaggchatv3mp.settings.domain.ProfilePicVisibility
+import kotlin.time.Clock
 
 /**
  * A tag on someone's profile together with its catalog entry and [group], ready to be shown.

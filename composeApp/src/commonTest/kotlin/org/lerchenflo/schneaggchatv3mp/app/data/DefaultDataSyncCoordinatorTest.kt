@@ -21,14 +21,14 @@ import org.lerchenflo.schneaggchatv3mp.app.domain.DataSyncJobStatus.SUCCESS
 import org.lerchenflo.schneaggchatv3mp.app.domain.DataSyncJobType
 import org.lerchenflo.schneaggchatv3mp.app.domain.DataSyncState
 import org.lerchenflo.schneaggchatv3mp.app.logging.LogType
-import org.lerchenflo.schneaggchatv3mp.fakes.FakeEventRepository
-import org.lerchenflo.schneaggchatv3mp.fakes.FakeFeedbackRepository
-import org.lerchenflo.schneaggchatv3mp.fakes.FakeTagRepository
 import org.lerchenflo.schneaggchatv3mp.fakes.FakeChatExtensionRepository
 import org.lerchenflo.schneaggchatv3mp.fakes.FakeChatRepository
+import org.lerchenflo.schneaggchatv3mp.fakes.FakeEventRepository
+import org.lerchenflo.schneaggchatv3mp.fakes.FakeFeedbackRepository
 import org.lerchenflo.schneaggchatv3mp.fakes.FakeLogger
 import org.lerchenflo.schneaggchatv3mp.fakes.FakeMapRepository
 import org.lerchenflo.schneaggchatv3mp.fakes.FakeMessageRepository
+import org.lerchenflo.schneaggchatv3mp.fakes.FakeTagRepository
 import org.lerchenflo.schneaggchatv3mp.fakes.FakeUserIdentityRepository
 import org.lerchenflo.schneaggchatv3mp.fakes.FakeUserRepository
 import org.lerchenflo.schneaggchatv3mp.testutil.loginTestUser

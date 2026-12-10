@@ -6,12 +6,12 @@ import org.lerchenflo.schneaggchatv3mp.app.domain.DataResult
 import org.lerchenflo.schneaggchatv3mp.app.domain.Logger
 import org.lerchenflo.schneaggchatv3mp.datasource.network.ServerClient
 import org.lerchenflo.schneaggchatv3mp.datasource.preferences.Preferencemanager
-import org.lerchenflo.schneaggchatv3mp.tags.data.remote.dto.TagSyncResponse
-import org.lerchenflo.schneaggchatv3mp.tags.data.remote.dto.UserTagsResponse
+import org.lerchenflo.schneaggchatv3mp.tags.data.remote.dto.SetUserTagsRequest
 import org.lerchenflo.schneaggchatv3mp.tags.data.remote.dto.TagCreateRequest
 import org.lerchenflo.schneaggchatv3mp.tags.data.remote.dto.TagResponse
-import org.lerchenflo.schneaggchatv3mp.tags.data.remote.dto.SetUserTagsRequest
+import org.lerchenflo.schneaggchatv3mp.tags.data.remote.dto.TagSyncResponse
 import org.lerchenflo.schneaggchatv3mp.tags.data.remote.dto.UserTagDto
+import org.lerchenflo.schneaggchatv3mp.tags.data.remote.dto.UserTagsResponse
 
 /** [TagRemoteDataSource] over Ktor, against the server URL from [Preferencemanager]. */
 class KtorTagRemoteDataSource(

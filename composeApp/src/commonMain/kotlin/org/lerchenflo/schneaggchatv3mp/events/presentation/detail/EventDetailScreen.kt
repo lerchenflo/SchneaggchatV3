@@ -1,7 +1,5 @@
 package org.lerchenflo.schneaggchatv3mp.events.presentation.detail
 
-import org.lerchenflo.schneaggchatv3mp.events.presentation.uielements.EventMatchBadge
-import androidx.compose.material.icons.filled.Interests
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -27,6 +25,7 @@ import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Euro
 import androidx.compose.material.icons.filled.Group
+import androidx.compose.material.icons.filled.Interests
 import androidx.compose.material.icons.filled.Map
 import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material3.AssistChip
@@ -58,10 +57,14 @@ import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 import org.lerchenflo.schneaggchatv3mp.chat.domain.UserIdentity
 import org.lerchenflo.schneaggchatv3mp.events.domain.Event
+import org.lerchenflo.schneaggchatv3mp.events.domain.EventCategories
 import org.lerchenflo.schneaggchatv3mp.events.domain.EventParticipationStatus
 import org.lerchenflo.schneaggchatv3mp.events.domain.goingUserIds
+import org.lerchenflo.schneaggchatv3mp.events.domain.icon
 import org.lerchenflo.schneaggchatv3mp.events.domain.isFree
 import org.lerchenflo.schneaggchatv3mp.events.domain.isFullFor
+import org.lerchenflo.schneaggchatv3mp.events.domain.labelRes
+import org.lerchenflo.schneaggchatv3mp.events.presentation.uielements.EventMatchBadge
 import org.lerchenflo.schneaggchatv3mp.events.presentation.uielements.EventParticipationOverview
 import org.lerchenflo.schneaggchatv3mp.events.presentation.uielements.EventUserAvatar
 import org.lerchenflo.schneaggchatv3mp.events.presentation.uielements.entryFeeText
@@ -70,13 +73,13 @@ import org.lerchenflo.schneaggchatv3mp.sharedUi.core.ActivityTitle
 import org.lerchenflo.schneaggchatv3mp.sharedUi.map.EventMarkerLayer
 import org.lerchenflo.schneaggchatv3mp.sharedUi.map.StaticMapPreview
 import org.lerchenflo.schneaggchatv3mp.sharedUi.map.toPosition
+import org.lerchenflo.schneaggchatv3mp.sharedUi.text.currentAppLanguage
 import org.lerchenflo.schneaggchatv3mp.sharedUi.text.text
 import org.lerchenflo.schneaggchatv3mp.utilities.format.millisToStringWithWeekday
 import schneaggchatv3mp.composeapp.generated.resources.Res
 import schneaggchatv3mp.composeapp.generated.resources.edit
 import schneaggchatv3mp.composeapp.generated.resources.event_accept
 import schneaggchatv3mp.composeapp.generated.resources.event_add_to_calendar
-import schneaggchatv3mp.composeapp.generated.resources.open_location_in_maps
 import schneaggchatv3mp.composeapp.generated.resources.event_closes_with_date
 import schneaggchatv3mp.composeapp.generated.resources.event_created_by
 import schneaggchatv3mp.composeapp.generated.resources.event_entry_fee_value
@@ -90,10 +93,7 @@ import schneaggchatv3mp.composeapp.generated.resources.event_show_on_map
 import schneaggchatv3mp.composeapp.generated.resources.event_starts_label
 import schneaggchatv3mp.composeapp.generated.resources.event_you_are_going
 import schneaggchatv3mp.composeapp.generated.resources.open_chat
-import org.lerchenflo.schneaggchatv3mp.events.domain.EventCategories
-import org.lerchenflo.schneaggchatv3mp.sharedUi.text.currentAppLanguage
-import org.lerchenflo.schneaggchatv3mp.events.domain.labelRes
-import org.lerchenflo.schneaggchatv3mp.events.domain.icon
+import schneaggchatv3mp.composeapp.generated.resources.open_location_in_maps
 
 private const val DATE_FORMAT = "dd.MM.yyyy HH:mm"
 

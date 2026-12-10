@@ -6,11 +6,11 @@ import kotlinx.coroutines.flow.map
 import org.lerchenflo.schneaggchatv3mp.app.domain.DataError
 import org.lerchenflo.schneaggchatv3mp.app.domain.DataResult
 import org.lerchenflo.schneaggchatv3mp.app.domain.EmptyDataResult
-import org.lerchenflo.schneaggchatv3mp.chatextensions.domain.ExtensionItemData
-import org.lerchenflo.schneaggchatv3mp.chatextensions.domain.ExtensionSettings
 import org.lerchenflo.schneaggchatv3mp.chatextensions.domain.ChatExtension
 import org.lerchenflo.schneaggchatv3mp.chatextensions.domain.ChatExtensionRepository
 import org.lerchenflo.schneaggchatv3mp.chatextensions.domain.ChatExtensionType
+import org.lerchenflo.schneaggchatv3mp.chatextensions.domain.ExtensionItemData
+import org.lerchenflo.schneaggchatv3mp.chatextensions.domain.ExtensionSettings
 
 /** In-memory [ChatExtensionRepository]. The reads serve [extensions]; the writes are recorded only. */
 class FakeChatExtensionRepository : ChatExtensionRepository {

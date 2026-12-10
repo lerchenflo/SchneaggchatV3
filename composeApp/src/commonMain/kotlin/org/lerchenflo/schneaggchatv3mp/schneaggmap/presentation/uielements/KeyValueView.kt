@@ -33,11 +33,9 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import org.lerchenflo.schneaggchatv3mp.sharedUi.text.rememberSyncedTextFieldState
-import org.lerchenflo.schneaggchatv3mp.sharedUi.pickers.ValueSlider
+import androidx.compose.material3.SecureTextField
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.SecureTextField
 import androidx.compose.material3.TextField
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -74,6 +72,8 @@ import org.lerchenflo.schneaggchatv3mp.schneaggmap.domain.AttributeValue.StringV
 import org.lerchenflo.schneaggchatv3mp.schneaggmap.domain.labelRes
 import org.lerchenflo.schneaggchatv3mp.sharedUi.buttons.NormalButton
 import org.lerchenflo.schneaggchatv3mp.sharedUi.pickers.DateTimePickerPopup
+import org.lerchenflo.schneaggchatv3mp.sharedUi.pickers.ValueSlider
+import org.lerchenflo.schneaggchatv3mp.sharedUi.text.rememberSyncedTextFieldState
 import org.lerchenflo.schneaggchatv3mp.utilities.device.ShareUtils
 import org.lerchenflo.schneaggchatv3mp.utilities.format.millisToString
 import org.lerchenflo.schneaggchatv3mp.utilities.format.toFixed

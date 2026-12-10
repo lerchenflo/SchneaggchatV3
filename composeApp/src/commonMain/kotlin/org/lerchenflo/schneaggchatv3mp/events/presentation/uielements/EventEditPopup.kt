@@ -61,12 +61,15 @@ import org.lerchenflo.schneaggchatv3mp.chat.domain.UserIdentity
 import org.lerchenflo.schneaggchatv3mp.chat.domain.toChatListItem
 import org.lerchenflo.schneaggchatv3mp.events.domain.EVENT_TITLE_MAX_LENGTH
 import org.lerchenflo.schneaggchatv3mp.events.domain.Event
+import org.lerchenflo.schneaggchatv3mp.events.domain.EventCategories
 import org.lerchenflo.schneaggchatv3mp.events.domain.EventTitleError
 import org.lerchenflo.schneaggchatv3mp.events.domain.EventVisibility
 import org.lerchenflo.schneaggchatv3mp.events.domain.GroupDeleteDelay
 import org.lerchenflo.schneaggchatv3mp.events.domain.defaultMembersCanAdd
+import org.lerchenflo.schneaggchatv3mp.events.domain.icon
 import org.lerchenflo.schneaggchatv3mp.events.domain.isFree
 import org.lerchenflo.schneaggchatv3mp.events.domain.isValidEntryFee
+import org.lerchenflo.schneaggchatv3mp.events.domain.labelRes
 import org.lerchenflo.schneaggchatv3mp.events.domain.validateEventTitle
 import org.lerchenflo.schneaggchatv3mp.settings.domain.MapStyleSetting
 import org.lerchenflo.schneaggchatv3mp.settings.presentation.uiElements.SettingsSwitch
@@ -77,6 +80,8 @@ import org.lerchenflo.schneaggchatv3mp.sharedUi.map.StaticMapPreview
 import org.lerchenflo.schneaggchatv3mp.sharedUi.map.toPosition
 import org.lerchenflo.schneaggchatv3mp.sharedUi.pickers.DateTimePickerPopup
 import org.lerchenflo.schneaggchatv3mp.sharedUi.popups.MemberSelector
+import org.lerchenflo.schneaggchatv3mp.sharedUi.text.currentAppLanguage
+import org.lerchenflo.schneaggchatv3mp.tags.domain.Tag
 import org.lerchenflo.schneaggchatv3mp.utilities.format.formatAmountNumber
 import org.lerchenflo.schneaggchatv3mp.utilities.format.isValidAmountInput
 import org.lerchenflo.schneaggchatv3mp.utilities.format.millisToStringWithWeekday
@@ -112,11 +117,6 @@ import schneaggchatv3mp.composeapp.generated.resources.save
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
-import org.lerchenflo.schneaggchatv3mp.events.domain.EventCategories
-import org.lerchenflo.schneaggchatv3mp.tags.domain.Tag
-import org.lerchenflo.schneaggchatv3mp.sharedUi.text.currentAppLanguage
-import org.lerchenflo.schneaggchatv3mp.events.domain.icon
-import org.lerchenflo.schneaggchatv3mp.events.domain.labelRes
 
 //Keep in sync with the server-side limit in ValidationUtils.validateEventMaxUsers (schneaggchatv3server)
 private const val EVENT_MAX_USERS_LIMIT = 1000

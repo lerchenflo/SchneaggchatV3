@@ -31,6 +31,7 @@ import kotlinx.datetime.number
 import kotlinx.datetime.plus
 import org.jetbrains.compose.resources.stringResource
 import org.lerchenflo.schneaggchatv3mp.events.domain.Event
+import org.lerchenflo.schneaggchatv3mp.events.domain.EventCategories
 import org.lerchenflo.schneaggchatv3mp.events.presentation.CalendarBirthday
 import org.lerchenflo.schneaggchatv3mp.events.presentation.birthdaysOn
 import org.lerchenflo.schneaggchatv3mp.utilities.format.monthNameResource
@@ -39,7 +40,6 @@ import org.lerchenflo.schneaggchatv3mp.utilities.format.weekdayShortResource
 import schneaggchatv3mp.composeapp.generated.resources.Res
 import schneaggchatv3mp.composeapp.generated.resources.birthday_label
 import schneaggchatv3mp.composeapp.generated.resources.events_month_empty
-import org.lerchenflo.schneaggchatv3mp.events.domain.EventCategories
 
 @Composable
 fun EventsMonthView(

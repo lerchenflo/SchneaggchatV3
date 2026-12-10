@@ -17,9 +17,9 @@ import org.lerchenflo.schneaggchatv3mp.app.navigation.Navigator
 import org.lerchenflo.schneaggchatv3mp.app.navigation.Route
 import org.lerchenflo.schneaggchatv3mp.chat.domain.ChatRepository
 import org.lerchenflo.schneaggchatv3mp.chat.domain.UserIdentityRepository
+import org.lerchenflo.schneaggchatv3mp.chatextensions.domain.ChatExtensionRepository
 import org.lerchenflo.schneaggchatv3mp.chatextensions.domain.ExtensionItemData.SplitExpense
 import org.lerchenflo.schneaggchatv3mp.chatextensions.domain.ExtensionSettings
-import org.lerchenflo.schneaggchatv3mp.chatextensions.domain.ChatExtensionRepository
 import org.lerchenflo.schneaggchatv3mp.chatextensions.domain.SplitShare
 import org.lerchenflo.schneaggchatv3mp.chatextensions.domain.split.SplitMode
 import org.lerchenflo.schneaggchatv3mp.chatextensions.domain.split.consumedCents

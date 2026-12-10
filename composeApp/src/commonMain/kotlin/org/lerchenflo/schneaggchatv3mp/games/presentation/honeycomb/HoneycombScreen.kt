@@ -15,8 +15,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.Undo
 import androidx.compose.material.icons.automirrored.filled.Backspace
+import androidx.compose.material.icons.automirrored.filled.Undo
 import androidx.compose.material.icons.filled.Lightbulb
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.Stop
@@ -24,13 +24,13 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.contentColorFor
-import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -62,8 +62,8 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.honeycomb.HoneycombBoard
 import org.lerchenflo.schneaggchatv3mp.games.presentation.DifficultySelector
 import org.lerchenflo.schneaggchatv3mp.games.presentation.GameDifficultySelection
 import org.lerchenflo.schneaggchatv3mp.games.presentation.GamePauseOverlay
-import org.lerchenflo.schneaggchatv3mp.games.presentation.HighscoresDialog
 import org.lerchenflo.schneaggchatv3mp.games.presentation.GameStartOverlay
+import org.lerchenflo.schneaggchatv3mp.games.presentation.HighscoresDialog
 import org.lerchenflo.schneaggchatv3mp.games.presentation.formatGameTime
 import org.lerchenflo.schneaggchatv3mp.games.presentation.stringRes
 import org.lerchenflo.schneaggchatv3mp.sharedUi.core.ActivityTitle
@@ -72,9 +72,9 @@ import schneaggchatv3mp.composeapp.generated.resources.game_exit
 import schneaggchatv3mp.composeapp.generated.resources.game_over_final_time
 import schneaggchatv3mp.composeapp.generated.resources.game_pause
 import schneaggchatv3mp.composeapp.generated.resources.game_stop
-import schneaggchatv3mp.composeapp.generated.resources.highscores_title
 import schneaggchatv3mp.composeapp.generated.resources.games_honeycomb_instructions
 import schneaggchatv3mp.composeapp.generated.resources.games_honeycomb_title
+import schneaggchatv3mp.composeapp.generated.resources.highscores_title
 import schneaggchatv3mp.composeapp.generated.resources.honeycomb_clear
 import schneaggchatv3mp.composeapp.generated.resources.honeycomb_generating
 import schneaggchatv3mp.composeapp.generated.resources.honeycomb_hint

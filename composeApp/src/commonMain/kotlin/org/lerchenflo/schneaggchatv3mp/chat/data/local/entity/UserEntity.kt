@@ -5,8 +5,8 @@ package org.lerchenflo.schneaggchatv3mp.chat.data.local.entity
 import androidx.room.Entity
 import androidx.room.PrimaryKey
 import org.lerchenflo.schneaggchatv3mp.datasource.network.dto.NetworkFriendshipStatus
-import kotlin.time.ExperimentalTime
 import org.lerchenflo.schneaggchatv3mp.tags.domain.UserTag
+import kotlin.time.ExperimentalTime
 
 @Entity(tableName = "users")
 data class UserEntity(

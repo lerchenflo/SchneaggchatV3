@@ -4,13 +4,13 @@ import io.ktor.client.HttpClient
 import org.lerchenflo.schneaggchatv3mp.app.domain.DataError
 import org.lerchenflo.schneaggchatv3mp.app.domain.DataResult
 import org.lerchenflo.schneaggchatv3mp.app.domain.Logger
+import org.lerchenflo.schneaggchatv3mp.chatextensions.data.remote.dto.ChatExtensionSyncResponse
+import org.lerchenflo.schneaggchatv3mp.chatextensions.data.remote.dto.ExtensionRequest
+import org.lerchenflo.schneaggchatv3mp.chatextensions.data.remote.dto.ItemRequest
 import org.lerchenflo.schneaggchatv3mp.datasource.network.ServerClient
 import org.lerchenflo.schneaggchatv3mp.datasource.network.dto.ChatExtensionResponse
 import org.lerchenflo.schneaggchatv3mp.datasource.network.dto.IdTimeStamp
 import org.lerchenflo.schneaggchatv3mp.datasource.preferences.Preferencemanager
-import org.lerchenflo.schneaggchatv3mp.chatextensions.data.remote.dto.ExtensionRequest
-import org.lerchenflo.schneaggchatv3mp.chatextensions.data.remote.dto.ChatExtensionSyncResponse
-import org.lerchenflo.schneaggchatv3mp.chatextensions.data.remote.dto.ItemRequest
 
 /** [ChatExtensionRemoteDataSource] over Ktor, against the server URL from [Preferencemanager]. */
 class KtorChatExtensionRemoteDataSource(

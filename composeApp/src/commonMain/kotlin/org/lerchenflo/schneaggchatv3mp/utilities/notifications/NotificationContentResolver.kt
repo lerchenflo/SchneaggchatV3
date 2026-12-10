@@ -1,19 +1,13 @@
 package org.lerchenflo.schneaggchatv3mp.utilities.notifications
 
-import org.lerchenflo.schneaggchatv3mp.tags.domain.TagNames
-import org.koin.mp.KoinPlatform
-import org.lerchenflo.schneaggchatv3mp.settings.domain.LanguageSetting
-import org.lerchenflo.schneaggchatv3mp.utilities.device.LanguageService
-import schneaggchatv3mp.composeapp.generated.resources.public_event_noti_hobby
-import schneaggchatv3mp.composeapp.generated.resources.public_event_noti_hobby_area
-import schneaggchatv3mp.composeapp.generated.resources.public_event_noti_area
-import schneaggchatv3mp.composeapp.generated.resources.public_event_noti_nearby
-import schneaggchatv3mp.composeapp.generated.resources.map_sighting_noti_police_area
-import schneaggchatv3mp.composeapp.generated.resources.map_sighting_noti_radar_area
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.getString
+import org.koin.mp.KoinPlatform
 import org.lerchenflo.schneaggchatv3mp.app.SessionCache
 import org.lerchenflo.schneaggchatv3mp.chat.domain.MessageType
+import org.lerchenflo.schneaggchatv3mp.settings.domain.LanguageSetting
+import org.lerchenflo.schneaggchatv3mp.tags.domain.TagNames
+import org.lerchenflo.schneaggchatv3mp.utilities.device.LanguageService
 import schneaggchatv3mp.composeapp.generated.resources.Res
 import schneaggchatv3mp.composeapp.generated.resources.audio
 import schneaggchatv3mp.composeapp.generated.resources.event_invite_noti_title
@@ -21,7 +15,9 @@ import schneaggchatv3mp.composeapp.generated.resources.friend_birthday_noti_body
 import schneaggchatv3mp.composeapp.generated.resources.friend_birthday_noti_title
 import schneaggchatv3mp.composeapp.generated.resources.image
 import schneaggchatv3mp.composeapp.generated.resources.map_sighting_noti_police
+import schneaggchatv3mp.composeapp.generated.resources.map_sighting_noti_police_area
 import schneaggchatv3mp.composeapp.generated.resources.map_sighting_noti_radar
+import schneaggchatv3mp.composeapp.generated.resources.map_sighting_noti_radar_area
 import schneaggchatv3mp.composeapp.generated.resources.message
 import schneaggchatv3mp.composeapp.generated.resources.new_event_noti_title
 import schneaggchatv3mp.composeapp.generated.resources.new_friend_accepted_noti
@@ -33,6 +29,10 @@ import schneaggchatv3mp.composeapp.generated.resources.notification_fallback_bod
 import schneaggchatv3mp.composeapp.generated.resources.own_birthday_noti_body
 import schneaggchatv3mp.composeapp.generated.resources.own_birthday_noti_title
 import schneaggchatv3mp.composeapp.generated.resources.poll
+import schneaggchatv3mp.composeapp.generated.resources.public_event_noti_area
+import schneaggchatv3mp.composeapp.generated.resources.public_event_noti_hobby
+import schneaggchatv3mp.composeapp.generated.resources.public_event_noti_hobby_area
+import schneaggchatv3mp.composeapp.generated.resources.public_event_noti_nearby
 import kotlin.math.absoluteValue
 
 //Title of a last-resort notification when not even a sender name is known

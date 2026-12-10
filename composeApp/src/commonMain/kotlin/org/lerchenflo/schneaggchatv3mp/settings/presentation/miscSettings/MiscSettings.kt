@@ -9,6 +9,7 @@ import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Replay
 import androidx.compose.material.icons.filled.Science
+import androidx.compose.material.icons.outlined.PhotoLibrary
 import androidx.compose.material.icons.outlined.ThumbsUpDown
 import androidx.compose.material3.DividerDefaults
 import androidx.compose.material3.HorizontalDivider
@@ -31,6 +32,7 @@ import org.lerchenflo.schneaggchatv3mp.chat.presentation.chatdetails.Confirmatio
 import org.lerchenflo.schneaggchatv3mp.settings.presentation.SharedSettingsViewmodel
 import org.lerchenflo.schneaggchatv3mp.settings.presentation.uiElements.SettingsDivider
 import org.lerchenflo.schneaggchatv3mp.settings.presentation.uiElements.SettingsOption
+import org.lerchenflo.schneaggchatv3mp.settings.presentation.uiElements.SettingsSwitch
 import org.lerchenflo.schneaggchatv3mp.sharedUi.core.ActivityTitle
 import org.lerchenflo.schneaggchatv3mp.utilities.device.AppVersion
 import org.lerchenflo.schneaggchatv3mp.utilities.device.ShareUtils
@@ -45,16 +47,14 @@ import schneaggchatv3mp.composeapp.generated.resources.feedback_title
 import schneaggchatv3mp.composeapp.generated.resources.misc_group_data_reset
 import schneaggchatv3mp.composeapp.generated.resources.misc_group_diagnostics
 import schneaggchatv3mp.composeapp.generated.resources.misc_group_feedback
+import schneaggchatv3mp.composeapp.generated.resources.misc_group_media
 import schneaggchatv3mp.composeapp.generated.resources.misc_settings
 import schneaggchatv3mp.composeapp.generated.resources.misc_settings_logs
 import schneaggchatv3mp.composeapp.generated.resources.misc_settings_reset_tour
 import schneaggchatv3mp.composeapp.generated.resources.misc_settings_reset_tour_desc
-import schneaggchatv3mp.composeapp.generated.resources.show_logs
-import androidx.compose.material.icons.outlined.PhotoLibrary
-import org.lerchenflo.schneaggchatv3mp.settings.presentation.uiElements.SettingsSwitch
-import schneaggchatv3mp.composeapp.generated.resources.misc_group_media
 import schneaggchatv3mp.composeapp.generated.resources.save_received_images_to_gallery
 import schneaggchatv3mp.composeapp.generated.resources.save_received_images_to_gallery_info
+import schneaggchatv3mp.composeapp.generated.resources.show_logs
 
 @Composable
 fun MiscSettings(

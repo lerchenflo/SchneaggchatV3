@@ -1,9 +1,9 @@
 package org.lerchenflo.schneaggchatv3mp.settings.domain
 
-import org.lerchenflo.schneaggchatv3mp.chat.domain.User
-import org.lerchenflo.schneaggchatv3mp.chat.domain.UserRepository
 import org.lerchenflo.schneaggchatv3mp.app.domain.DataError
 import org.lerchenflo.schneaggchatv3mp.app.domain.EmptyDataResult
+import org.lerchenflo.schneaggchatv3mp.chat.domain.User
+import org.lerchenflo.schneaggchatv3mp.chat.domain.UserRepository
 
 /** One friend's location sharing while it is edited, sent to the server only by [saveLocationSharing]. */
 data class FriendShareDraft(

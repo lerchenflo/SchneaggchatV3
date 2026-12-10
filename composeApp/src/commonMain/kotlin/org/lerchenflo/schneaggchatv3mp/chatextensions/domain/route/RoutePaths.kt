@@ -1,8 +1,8 @@
 package org.lerchenflo.schneaggchatv3mp.chatextensions.domain.route
 
+import org.lerchenflo.schneaggchatv3mp.chatextensions.domain.ChatExtensionItem
 import org.lerchenflo.schneaggchatv3mp.chatextensions.domain.ExtensionItemData.RoutePath
 import org.lerchenflo.schneaggchatv3mp.chatextensions.domain.ExtensionItemData.RoutePoint
-import org.lerchenflo.schneaggchatv3mp.chatextensions.domain.ChatExtensionItem
 
 // Alternative paths (user decisions 2026-11-25 and 2026-11-26, plans/ROUTE_PLANNER_PLAN.md "Phase 2").
 // A path leaves and rejoins one part: the main route, or another path (a nested path).

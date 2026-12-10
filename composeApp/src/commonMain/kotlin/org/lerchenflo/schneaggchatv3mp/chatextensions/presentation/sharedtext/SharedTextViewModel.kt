@@ -31,9 +31,9 @@ import org.lerchenflo.schneaggchatv3mp.app.launchOnMain
 import org.lerchenflo.schneaggchatv3mp.app.navigation.Navigator
 import org.lerchenflo.schneaggchatv3mp.chat.domain.ChatRepository
 import org.lerchenflo.schneaggchatv3mp.chat.domain.UserIdentityRepository
-import org.lerchenflo.schneaggchatv3mp.chatextensions.domain.ExtensionItemData.SharedText
 import org.lerchenflo.schneaggchatv3mp.chatextensions.domain.ChatExtension
 import org.lerchenflo.schneaggchatv3mp.chatextensions.domain.ChatExtensionRepository
+import org.lerchenflo.schneaggchatv3mp.chatextensions.domain.ExtensionItemData.SharedText
 import org.lerchenflo.schneaggchatv3mp.chatextensions.domain.sharedtext.AuthoredText
 import org.lerchenflo.schneaggchatv3mp.chatextensions.domain.sharedtext.MAX_SHARED_TEXT_LENGTH
 import org.lerchenflo.schneaggchatv3mp.chatextensions.domain.sharedtext.mergeTextEdits

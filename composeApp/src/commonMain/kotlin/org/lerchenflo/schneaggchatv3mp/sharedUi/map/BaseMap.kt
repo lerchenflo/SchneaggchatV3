@@ -40,13 +40,13 @@ import org.maplibre.compose.camera.CameraPosition
 import org.maplibre.compose.camera.CameraUpdate
 import org.maplibre.compose.interaction.ClickResult
 import org.maplibre.compose.interaction.MapInteractions
+import org.maplibre.compose.location.HeadingMeasurement
 import org.maplibre.compose.location.LocationAccuracy
 import org.maplibre.compose.location.LocationMeasurement
 import org.maplibre.compose.location.LocationRequest
-import org.maplibre.compose.location.HeadingMeasurement
 import org.maplibre.compose.location.LocationState
-import org.maplibre.compose.location.rememberDefaultLocationProvider
 import org.maplibre.compose.location.rememberDefaultHeadingProvider
+import org.maplibre.compose.location.rememberDefaultLocationProvider
 import org.maplibre.compose.location.rememberLocationState
 import org.maplibre.compose.map.MapState
 import org.maplibre.compose.map.MaplibreMap

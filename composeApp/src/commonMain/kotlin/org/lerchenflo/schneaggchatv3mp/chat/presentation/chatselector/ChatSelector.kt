@@ -1,8 +1,5 @@
 package org.lerchenflo.schneaggchatv3mp.chat.presentation.chatselector
 
-import org.lerchenflo.schneaggchatv3mp.sharedUi.text.SearchPillTextField
-import org.lerchenflo.schneaggchatv3mp.sharedUi.pickers.TagFilterPicker
-import org.lerchenflo.schneaggchatv3mp.sharedUi.pickers.TagFilterSummary
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.tween
@@ -14,13 +11,13 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -31,6 +28,7 @@ import androidx.compose.material.icons.filled.Autorenew
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.FilterAlt
 import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.Interests
 import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.PersonAdd
 import androidx.compose.material.icons.filled.PushPin
@@ -53,15 +51,15 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -80,12 +78,8 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.lerchenflo.taptarget.LocalTapTargetController
 import io.github.lerchenflo.taptarget.tapTarget
-import org.jetbrains.compose.resources.stringResource
-import schneaggchatv3mp.composeapp.generated.resources.chat_tag_filter_empty
-import schneaggchatv3mp.composeapp.generated.resources.chat_tag_filter_show_friends
-import schneaggchatv3mp.composeapp.generated.resources.tag_filter_done
-import schneaggchatv3mp.composeapp.generated.resources.tag_picker_friends_title
 import org.jetbrains.compose.resources.pluralStringResource
+import org.jetbrains.compose.resources.stringResource
 import org.jetbrains.compose.resources.vectorResource
 import org.koin.compose.viewmodel.koinViewModel
 import org.lerchenflo.schneaggchatv3mp.app.SessionCache
@@ -100,12 +94,16 @@ import org.lerchenflo.schneaggchatv3mp.getDonationsUrl
 import org.lerchenflo.schneaggchatv3mp.sharedUi.ChatSelectorDismissableInfo
 import org.lerchenflo.schneaggchatv3mp.sharedUi.buttons.UserButton
 import org.lerchenflo.schneaggchatv3mp.sharedUi.loading.RoundLoadingIndicator
+import org.lerchenflo.schneaggchatv3mp.sharedUi.pickers.TagFilterPicker
+import org.lerchenflo.schneaggchatv3mp.sharedUi.pickers.TagFilterSummary
 import org.lerchenflo.schneaggchatv3mp.sharedUi.picture.BigPictureHost
 import org.lerchenflo.schneaggchatv3mp.sharedUi.picture.ProfilePictureView
 import org.lerchenflo.schneaggchatv3mp.sharedUi.picture.rememberBigPictureState
 import org.lerchenflo.schneaggchatv3mp.sharedUi.picture.rememberProfilePicturePlaceholder
 import org.lerchenflo.schneaggchatv3mp.sharedUi.popups.ChangelogPopup
 import org.lerchenflo.schneaggchatv3mp.sharedUi.popups.ContributePopup
+import org.lerchenflo.schneaggchatv3mp.sharedUi.text.SearchPillTextField
+import org.lerchenflo.schneaggchatv3mp.sharedUi.text.currentAppLanguage
 import org.lerchenflo.schneaggchatv3mp.sharedUi.text.text
 import org.lerchenflo.schneaggchatv3mp.utilities.device.PermissionState
 import org.lerchenflo.schneaggchatv3mp.utilities.format.millisToTimeDateOrYesterday
@@ -113,6 +111,9 @@ import schneaggchatv3mp.composeapp.generated.resources.Res
 import schneaggchatv3mp.composeapp.generated.resources.add
 import schneaggchatv3mp.composeapp.generated.resources.app_name
 import schneaggchatv3mp.composeapp.generated.resources.chat_add_on_24px
+import schneaggchatv3mp.composeapp.generated.resources.chat_tag_filter
+import schneaggchatv3mp.composeapp.generated.resources.chat_tag_filter_empty
+import schneaggchatv3mp.composeapp.generated.resources.chat_tag_filter_show_friends
 import schneaggchatv3mp.composeapp.generated.resources.feedback_title
 import schneaggchatv3mp.composeapp.generated.resources.filter
 import schneaggchatv3mp.composeapp.generated.resources.more_info
@@ -126,13 +127,12 @@ import schneaggchatv3mp.composeapp.generated.resources.search_friend
 import schneaggchatv3mp.composeapp.generated.resources.search_section_chats
 import schneaggchatv3mp.composeapp.generated.resources.search_section_messages
 import schneaggchatv3mp.composeapp.generated.resources.settings
+import schneaggchatv3mp.composeapp.generated.resources.tag_filter_done
+import schneaggchatv3mp.composeapp.generated.resources.tag_picker_friends_title
 import schneaggchatv3mp.composeapp.generated.resources.ttt_popup
 import schneaggchatv3mp.composeapp.generated.resources.ttt_popup_description
 import schneaggchatv3mp.composeapp.generated.resources.ttt_popup_start
 import schneaggchatv3mp.composeapp.generated.resources.unpin_chat
-import androidx.compose.material.icons.filled.Interests
-import org.lerchenflo.schneaggchatv3mp.sharedUi.text.currentAppLanguage
-import schneaggchatv3mp.composeapp.generated.resources.chat_tag_filter
 
 /** Space below the last chat, so it can be scrolled above the new chat button (56 dp plus 16 dp on both sides). */
 private val ChatListBottomSpace = 88.dp

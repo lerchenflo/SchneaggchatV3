@@ -2,12 +2,12 @@ package org.lerchenflo.schneaggchatv3mp.tags.data.remote
 
 import org.lerchenflo.schneaggchatv3mp.app.domain.DataError
 import org.lerchenflo.schneaggchatv3mp.app.domain.DataResult
-import org.lerchenflo.schneaggchatv3mp.tags.data.remote.dto.TagSyncResponse
-import org.lerchenflo.schneaggchatv3mp.tags.data.remote.dto.UserTagsResponse
+import org.lerchenflo.schneaggchatv3mp.tags.data.remote.dto.SetUserTagsRequest
 import org.lerchenflo.schneaggchatv3mp.tags.data.remote.dto.TagCreateRequest
 import org.lerchenflo.schneaggchatv3mp.tags.data.remote.dto.TagResponse
-import org.lerchenflo.schneaggchatv3mp.tags.data.remote.dto.SetUserTagsRequest
+import org.lerchenflo.schneaggchatv3mp.tags.data.remote.dto.TagSyncResponse
 import org.lerchenflo.schneaggchatv3mp.tags.data.remote.dto.UserTagDto
+import org.lerchenflo.schneaggchatv3mp.tags.data.remote.dto.UserTagsResponse
 
 /** Server calls for tags. */
 interface TagRemoteDataSource {

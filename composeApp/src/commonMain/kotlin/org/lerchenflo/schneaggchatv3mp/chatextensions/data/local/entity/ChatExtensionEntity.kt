@@ -3,9 +3,9 @@ package org.lerchenflo.schneaggchatv3mp.chatextensions.data.local.entity
 import androidx.room.Entity
 import androidx.room.Index
 import androidx.room.PrimaryKey
-import org.lerchenflo.schneaggchatv3mp.chatextensions.domain.ExtensionSettings
 import org.lerchenflo.schneaggchatv3mp.chatextensions.domain.ChatExtensionItem
 import org.lerchenflo.schneaggchatv3mp.chatextensions.domain.ChatExtensionType
+import org.lerchenflo.schneaggchatv3mp.chatextensions.domain.ExtensionSettings
 
 /** One extension with its items, stored like a map entry with its location data (JSON columns). */
 @Entity(

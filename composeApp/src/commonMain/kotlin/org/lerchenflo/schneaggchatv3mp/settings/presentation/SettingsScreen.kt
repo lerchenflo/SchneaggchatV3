@@ -1,8 +1,5 @@
 package org.lerchenflo.schneaggchatv3mp.settings.presentation
 
-import schneaggchatv3mp.composeapp.generated.resources.about_me_settings_subtext
-import schneaggchatv3mp.composeapp.generated.resources.about_me_title
-import androidx.compose.material.icons.filled.Interests
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.waitForUpOrCancellation
@@ -13,6 +10,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.verticalScroll
@@ -20,13 +18,18 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Boy
 import androidx.compose.material.icons.filled.Celebration
 import androidx.compose.material.icons.filled.Code
+import androidx.compose.material.icons.filled.Interests
 import androidx.compose.material.icons.filled.Map
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Palette
+import androidx.compose.material.icons.filled.PrivacyTip
 import androidx.compose.material.icons.filled.Security
 import androidx.compose.material.icons.outlined.Hexagon
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DividerDefaults
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -41,17 +44,21 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.lerchenflo.taptarget.tapTarget
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.stringResource
 import org.lerchenflo.schneaggchatv3mp.games.domain.RecapAvailability
+import org.lerchenflo.schneaggchatv3mp.settings.presentation.privacysetup.PrivacySetupNewChip
 import org.lerchenflo.schneaggchatv3mp.settings.presentation.uiElements.SettingsOption
 import org.lerchenflo.schneaggchatv3mp.sharedUi.core.ActivityTitle
 import org.lerchenflo.schneaggchatv3mp.sharedUi.picture.ZoomableProfilePicture
 import org.lerchenflo.schneaggchatv3mp.utilities.format.millisToTimeDateOrYesterday
 import org.lerchenflo.schneaggchatv3mp.utilities.ui.SnackbarManager
 import schneaggchatv3mp.composeapp.generated.resources.Res
+import schneaggchatv3mp.composeapp.generated.resources.about_me_settings_subtext
+import schneaggchatv3mp.composeapp.generated.resources.about_me_title
 import schneaggchatv3mp.composeapp.generated.resources.appearance_settings
 import schneaggchatv3mp.composeapp.generated.resources.appearance_settings_info
 import schneaggchatv3mp.composeapp.generated.resources.build_number
@@ -63,6 +70,8 @@ import schneaggchatv3mp.composeapp.generated.resources.notification_settings_inf
 import schneaggchatv3mp.composeapp.generated.resources.notifications
 import schneaggchatv3mp.composeapp.generated.resources.privacy_and_security
 import schneaggchatv3mp.composeapp.generated.resources.privacy_and_security_info
+import schneaggchatv3mp.composeapp.generated.resources.privacy_setup_entry_text
+import schneaggchatv3mp.composeapp.generated.resources.privacy_setup_entry_title
 import schneaggchatv3mp.composeapp.generated.resources.schneaggmap_settings
 import schneaggchatv3mp.composeapp.generated.resources.schneaggmap_settings_info
 import schneaggchatv3mp.composeapp.generated.resources.settings
@@ -74,15 +83,6 @@ import schneaggchatv3mp.composeapp.generated.resources.user_settingsinfo
 import schneaggchatv3mp.composeapp.generated.resources.user_since
 import schneaggchatv3mp.composeapp.generated.resources.version
 import schneaggchatv3mp.composeapp.generated.resources.you_are_now_developer
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.Icon
-import androidx.compose.material.icons.filled.PrivacyTip
-import androidx.compose.foundation.layout.width
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import org.lerchenflo.schneaggchatv3mp.settings.presentation.privacysetup.PrivacySetupNewChip
-import schneaggchatv3mp.composeapp.generated.resources.privacy_setup_entry_text
-import schneaggchatv3mp.composeapp.generated.resources.privacy_setup_entry_title
 
 @Composable
 fun SettingsScreen(
