@@ -10,6 +10,7 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.ImageBitmapConfig
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
+import androidx.compose.ui.graphics.drawscope.Fill
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.AnnotatedString
@@ -130,9 +131,11 @@ private fun outlinedLetterIcon(
         size = Size(widthPx.toFloat(), heightPx.toFloat()),
     ) {
         val topLeft = Offset(outlinePx, outlinePx)
-        // Rim first (a stroke twice the rim width, half of it hidden under the fill), then the letter
+        // Rim first (a stroke twice the rim width, half of it hidden under the fill), then the letter.
+        // Fill must be passed: without a drawStyle the text paint keeps the previous Stroke (Android),
+        // so the letter would come out hollow.
         drawText(layout, color = outlineColor, topLeft = topLeft, drawStyle = Stroke(width = outlinePx * 2, join = StrokeJoin.Round))
-        drawText(layout, color = color, topLeft = topLeft)
+        drawText(layout, color = color, topLeft = topLeft, drawStyle = Fill)
     }
     return result
 }

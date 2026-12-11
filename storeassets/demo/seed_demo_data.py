@@ -1,4 +1,4 @@
-"""Seed a pulled SchneaggchatV3 Room DB (schema v111) with German demo data for store screenshots.
+"""Seed a pulled SchneaggchatV3 Room DB (schema v112) with German demo data for store screenshots.
 
 Usage: python3 seed_demo_data.py database.db   (WAL-checkpointed copy; apply_demo_data.sh does all of it)
 
@@ -30,8 +30,10 @@ EXISTING_LOC = {VANESSA: (47.4155, 9.7400, 77), EMMA: (47.4160, 9.7640, 55), NOA
 # Sophie/Lena/Alex and Max/Tobias stand within ~80 m of each other, so the map shows them as
 # clusters; everyone else is at least ~800 m apart, so their faces never overlap at the shot's zoom.
 G_SKI, G_WG, G_FB = "de00000000000000000000a1", "de00000000000000000000a2", "de00000000000000000000a3"
+# A group and a fork of it (group fork, 3.1.1): the fork's details show "Forked from Bergfreunde by Mia"
+G_BERG, G_BERG_FORK = "de00000000000000000000a4", "de00000000000000000000a5"
 
-SCHEMA = 111  # Database.kt version the inserts below are written for
+SCHEMA = 112  # Database.kt version the inserts below are written for
 
 now = int(time.time() * 1000)
 MIN, HOUR, DAY = 60_000, 3_600_000, 86_400_000
@@ -160,6 +162,10 @@ groups = {
     G_SKI: ("Skitour Bödele ⛷️", "Wer kommt mit aufs Bödele?", [ME, JONAS, SOPHIE, MAX, EMMA]),
     G_WG: ("WG Dornbirn 🏠", "Putzplan, Einkauf und Pizza", [ME, MIA, PAUL, NOAH]),
     G_FB: ("Fußball Freitag ⚽", "Jeden Freitag 18:30 im Birkenwiese", [ME, JONAS, MAX, PAUL, VANESSA, NOAH]),
+    # Names without emoji: forks get "<parent name> Fork", and group names allow only letters, digits, space, _ - .
+    G_BERG: ("Bergfreunde", "Touren, Hütten und Gipfelbier", [ME, JONAS, SOPHIE, MAX, MIA, PAUL, ALEX]),
+    # The forker is first, so they are its only admin (like a real fork)
+    G_BERG_FORK: ("Bergfreunde Fork", "", [MIA, ME, SOPHIE, JONAS, ALEX]),
 }
 known = present | set(NEW)
 groups = {g: (n, d, [u for u in m if u in known]) for g, (n, d, m) in groups.items()}
@@ -178,6 +184,9 @@ def chat(chat_id, chat_type, members, partner=None, name="", picture="", desc=""
 
 for gid, (name, desc, members) in groups.items():
     chat(gid, "GROUP", members, name=name, picture=f"{FILES}/{gid}.gpb", desc=desc)
+# Fork entry (ChatEntity fork columns), set by the server on a real fork: parent id, parent name then, time, forker
+c.execute("update chats set forkParentChatId=?, forkParentName=?, forkedAt=?, forkedBy=?, createDate=? where id=?",
+          (G_BERG, groups[G_BERG][0], now - 10 * DAY, MIA, now - 10 * DAY, G_BERG_FORK))
 # Every friend has a direct chat, also without messages
 DIRECT = {uid: f"de00000000000000000000d{i:x}" for i, uid in enumerate([VANESSA, EMMA, NOAH, *NEW]) if uid in known}
 for uid, chat_id in DIRECT.items():
@@ -251,6 +260,12 @@ msg(EMMA, G_SKI, "11 Uhr gewinnt sicher nicht 😂", 50 * MIN, True, read=False,
 msg(SOPHIE, G_SKI, "Ich bring Tee und Kuchen mit 🍰", 12 * MIN, True, read=False, reactions=[(MAX, "❤️"), (JONAS, "❤️")])
 
 # WG group
+msg(PAUL, G_BERG, "Wer kommt am Sonntag mit auf die Hohe Kugel? 🥾", 26 * HOUR, True, reactions=[(SOPHIE, "🙌")])
+msg(MAX, G_BERG, "Bin dabei, aber erst ab 10", 25 * HOUR, True)
+msg(ME, G_BERG, "Ich auch, wer fährt?", 24 * HOUR, True, reactions=[(JONAS, "👍")])
+msg(MIA, G_BERG_FORK, "Hab für die Kletterleute eine eigene Gruppe gemacht 🧗", 10 * DAY, True)
+msg(SOPHIE, G_BERG_FORK, "Super Idee! Donnerstag in die Halle?", 3 * HOUR, True, reactions=[(MIA, "👍"), (ALEX, "👍")])
+msg(JONAS, G_BERG_FORK, "Donnerstag passt 💪", 2 * HOUR + 30 * MIN, True, read=False)
 msg(MIA, G_WG, "Wer hat meinen Joghurt gegessen?? 😤", 9 * HOUR, True, reactions=[(PAUL, "😂"), (NOAH, "😇")])
 msg(PAUL, G_WG, "Ich wars nicht 🙈", 8 * HOUR + 55 * MIN, True)
 msg(ME, G_WG, "Heute Abend Pizza? Ich bestell 🍕", 2 * HOUR, True, reactions=[(MIA, "❤️"), (PAUL, "🙌"), (NOAH, "🙌")])
@@ -286,7 +301,7 @@ msg(PAUL, ME, "Bist du schon zu Hause?", 7 * HOUR)
 msg(ME, PAUL, "In 10 Minuten 🚲", 6 * HOUR + 55 * MIN)
 
 # --- events --------------------------------------------------------------
-def event(eid, category, tag_ids, visibility, title, desc, start, invited, accepted, creator, chat_id=None, max_users=None):
+def event(eid, category, tag_ids, visibility, title, desc, start, invited, accepted, creator, location, chat_id=None, max_users=None):
     """`creator` is one of the fictional friends, so every card shows a different face."""
     check_tags(title, [category, *tag_ids])
     invited = [u for u in invited if u in known and u != creator] + [ME]
@@ -294,11 +309,13 @@ def event(eid, category, tag_ids, visibility, title, desc, start, invited, accep
     # Named columns: the events table changed its column order between schema versions.
     # reminderMinutes is a comma-separated int list (RoomTypeConverters.fromIntList), empty = no reminder.
     # categoryId is a catalog group (forEvents), tagIds its tags (JSON lists like the entity's converters)
+    # location is a LatLong as JSON ({"lat", "long"}, RoomTypeConverters.latLongToString)
     c.execute("""insert or replace into events (id, creatorId, categoryId, tagIds, targetLevels, title, description, chatId,
                  location, startDate, closeDate, invitedUsers, reminderMinutes, participations, visibility, maxUsers,
                  entryFeeCents, groupDeleteDelay, createdAt, updatedAt, updatedBy)
                  values (?,?,?,?,?,?,?,?,?,?,null,?,?,?,?,?,0,?,?,?,?)""",
-              (eid, creator, category, json.dumps(tag_ids), json.dumps(ALL_TAG_LEVELS), title, desc, chat_id, None, start,
+              (eid, creator, category, json.dumps(tag_ids), json.dumps(ALL_TAG_LEVELS), title, desc, chat_id,
+               json.dumps({"lat": location[0], "long": location[1]}), start,
                json.dumps(invited), "", json.dumps(parts), visibility, max_users, "ONE_DAY", now - DAY, now - HOUR, creator))
 
 def at(days, hour, minute=0):
@@ -308,20 +325,21 @@ def at(days, hour, minute=0):
 
 everyone = [JONAS, SOPHIE, MAX, MIA, PAUL, LENA, TOBIAS, ALEX, VANESSA, EMMA, NOAH]
 
-# The events have no location: the map opens zoomed out and event markers lie on top of the friends
-# cluster, so the scripted cluster taps would open an event instead (none of the shots shows a location).
-# (category, tags, visibility, title, description, hour, minute, max users) - three events that fit the month the
+# Every event has a location (event markers on the map, the location preview in the event detail). They lie
+# at least ~1 km from every friend, most in other towns, so at the map shot's zoom no event marker sits on a
+# friends cluster and the scripted cluster taps (MAP_TAPS) still hit the friends.
+# (category, tags, visibility, title, description, hour, minute, max users, (lat, long)) - three events that fit the month the
 # shots are taken in. Each month has one public event with a tag luca has, so the events shot shows the
 # "Passt zu dir" badge (it fits only public events of others).
-SKITOUR = ("sport", ["ski-touring"], "PUBLIC", "Skitour aufs Bödele ⛷️", "Treffpunkt Parkplatz Bödele, Lawinenausrüstung nicht vergessen.", 7, 0, 8)
-GLUEHWEIN = ("food", ["wine"], "FRIENDS_ONLY", "Glühwein am Christkindlemarkt 🎄", "Treffpunkt beim Kornmarkt, danach noch auf ein Raclettebrot.", 18, 30, None)
-FONDUE = ("food", ["cooking"], "FRIENDS_ONLY", "Fondue-Abend 🧀", "Käsefondue bei mir, bringt Brot und gute Laune mit.", 19, 0, None)
-WANDERUNG = ("outdoor", ["hiking"], "PUBLIC", "Wanderung auf die Hohe Kugel 🥾", "Gemütlich rauf, oben gibts Kässpätzle.", 9, 0, 10)
-RADTOUR = ("sport", ["road-cycling"], "PUBLIC", "Radtour an den Bodensee 🚴", "Wir fahren gemeinsam los, Pause an der Harder Bucht.", 10, 0, 8)
-GRILLEN = ("food", ["barbecue"], "FRIENDS_ONLY", "Grillabend am See 🔥", "Bring was zum Grillen mit, Getränke sind organisiert!", 18, 30, None)
-BADEN = ("outdoor", ["swimming"], "PUBLIC", "Baden im Bodensee 🏊", "Treffpunkt beim Strand, Sonnencreme nicht vergessen.", 14, 0, None)
-KINO = ("culture", ["movies"], "PUBLIC", "Kinoabend 🍿", "Wir schauen den neuen Film, Popcorn geht auf mich.", 20, 0, None)
-SPIELEABEND = ("games-tech", ["board-games", "card-games"], "FRIENDS_ONLY", "Spieleabend 🎲", "Catan, Uno und Pizza.", 19, 30, None)
+SKITOUR = ("sport", ["ski-touring"], "PUBLIC", "Skitour aufs Bödele ⛷️", "Treffpunkt Parkplatz Bödele, Lawinenausrüstung nicht vergessen.", 7, 0, 8, (47.4235, 9.8065))
+GLUEHWEIN = ("food", ["wine"], "FRIENDS_ONLY", "Glühwein am Christkindlemarkt 🎄", "Treffpunkt beim Kornmarkt, danach noch auf ein Raclettebrot.", 18, 30, None, (47.5035, 9.7470))
+FONDUE = ("food", ["cooking"], "FRIENDS_ONLY", "Fondue-Abend 🧀", "Käsefondue bei mir, bringt Brot und gute Laune mit.", 19, 0, None, (47.4270, 9.6590))
+WANDERUNG = ("outdoor", ["hiking"], "PUBLIC", "Wanderung auf die Hohe Kugel 🥾", "Gemütlich rauf, oben gibts Kässpätzle.", 9, 0, 10, (47.3550, 9.6930))
+RADTOUR = ("sport", ["road-cycling"], "PUBLIC", "Radtour an den Bodensee 🚴", "Wir fahren gemeinsam los, Pause an der Harder Bucht.", 10, 0, 8, (47.4880, 9.6870))
+GRILLEN = ("food", ["barbecue"], "FRIENDS_ONLY", "Grillabend am See 🔥", "Bring was zum Grillen mit, Getränke sind organisiert!", 18, 30, None, (47.5120, 9.7280))
+BADEN = ("outdoor", ["swimming"], "PUBLIC", "Baden im Bodensee 🏊", "Treffpunkt beim Strand, Sonnencreme nicht vergessen.", 14, 0, None, (47.5060, 9.7360))
+KINO = ("culture", ["movies"], "PUBLIC", "Kinoabend 🍿", "Wir schauen den neuen Film, Popcorn geht auf mich.", 20, 0, None, (47.3655, 9.6860))
+SPIELEABEND = ("games-tech", ["board-games", "card-games"], "FRIENDS_ONLY", "Spieleabend 🎲", "Catan, Uno und Pizza.", 19, 30, None, (47.4290, 9.7360))
 
 def seasonal_events(month):
     if month == 12:
@@ -344,22 +362,22 @@ SLOTS = [
 ]
 # Any season, further ahead than the three above, so the events shot stays the same and the list is long enough to scroll
 LATER = [
-    (7, PAUL, ("sport", ["football"], "PUBLIC", "Hallenfußball ⚽", "Wir suchen noch zwei Leute, Niveau egal.", 18, 30, 12)),
-    (8, NOAH, ("sport", ["climbing", "bouldering"], "PUBLIC", "Klettern in der Halle 🧗", "Gurt und Schuhe kann man ausleihen.", 17, 0, 6)),
-    (9, EMMA, ("food", ["baking", "coffee"], "FRIENDS_ONLY", "Kaffee und Apfelstrudel ☕", "Ich backe, ihr esst.", 15, 0, None)),
-    (9, ALEX, ("music", ["djing"], "FRIENDS_ONLY", "DJ-Abend im Keller 🎧", "Bringt gute Laune und Ohrstöpsel mit.", 21, 0, None)),
-    (11, MAX, ("motor", ["motorcycling"], "PUBLIC", "Schraubertreff 🏍️", "Ölwechsel, Kette, Benzingespräche.", 14, 0, None)),
-    (13, VANESSA, ("culture", ["travelling"], "FRIENDS_ONLY", "Reisefotos aus Wien 📸", "Mit Punsch und viel zu vielen Bildern.", 19, 0, None)),
-    (14, TOBIAS, ("sport", ["road-cycling"], "PUBLIC", "Radtraining auf der Rolle 🚴", "Eine Stunde, danach Pasta.", 18, 0, 5)),
-    (16, SOPHIE, ("creative", ["photography"], "PUBLIC", "Fotospaziergang 📷", "Handy reicht, Kamera geht auch.", 10, 30, None)),
-    (20, LENA, ("games-tech", ["card-games"], "FRIENDS_ONLY", "Jassabend 🃏", "Auch für alle, die es erst lernen wollen.", 19, 30, 8)),
+    (7, PAUL, ("sport", ["football"], "PUBLIC", "Hallenfußball ⚽", "Wir suchen noch zwei Leute, Niveau egal.", 18, 30, 12, (47.4380, 9.6560))),
+    (8, NOAH, ("sport", ["climbing", "bouldering"], "PUBLIC", "Klettern in der Halle 🧗", "Gurt und Schuhe kann man ausleihen.", 17, 0, 6, (47.3990, 9.7420))),
+    (9, EMMA, ("food", ["baking", "coffee"], "FRIENDS_ONLY", "Kaffee und Apfelstrudel ☕", "Ich backe, ihr esst.", 15, 0, None, (47.4660, 9.7500))),
+    (9, ALEX, ("music", ["djing"], "FRIENDS_ONLY", "DJ-Abend im Keller 🎧", "Bringt gute Laune und Ohrstöpsel mit.", 21, 0, None, (47.2380, 9.5980))),
+    (11, MAX, ("motor", ["motorcycling"], "PUBLIC", "Schraubertreff 🏍️", "Ölwechsel, Kette, Benzingespräche.", 14, 0, None, (47.4760, 9.7300))),
+    (13, VANESSA, ("culture", ["travelling"], "FRIENDS_ONLY", "Reisefotos aus Wien 📸", "Mit Punsch und viel zu vielen Bildern.", 19, 0, None, (47.4480, 9.7610))),
+    (14, TOBIAS, ("sport", ["road-cycling"], "PUBLIC", "Radtraining auf der Rolle 🚴", "Eine Stunde, danach Pasta.", 18, 0, 5, (47.4800, 9.7650))),
+    (16, SOPHIE, ("creative", ["photography"], "PUBLIC", "Fotospaziergang 📷", "Handy reicht, Kamera geht auch.", 10, 30, None, (47.3720, 9.7570))),
+    (20, LENA, ("games-tech", ["card-games"], "FRIENDS_ONLY", "Jassabend 🃏", "Auch für alle, die es erst lernen wollen.", 19, 30, 8, (47.3340, 9.6400))),
 ]
 planned = [(slot["days"], slot["creator"], details, slot["invited"], slot["accepted"])
            for details, slot in zip(seasonal_events(datetime.date.today().month), SLOTS)]
 planned += [(days, creator, details, everyone, [creator, JONAS, MIA]) for days, creator, details in LATER if creator in known]
-for i, (days, creator, (category, tag_ids, visibility, title, desc, hour, minute, max_users), invited, accepted) in enumerate(planned, start=1):
+for i, (days, creator, (category, tag_ids, visibility, title, desc, hour, minute, max_users, location), invited, accepted) in enumerate(planned, start=1):
     event(f"de00000000000000000e{i:04d}", category, tag_ids, visibility, title, desc, at(days, hour, minute),
-          invited, accepted, creator, max_users=max_users)
+          invited, accepted, creator, location, max_users=max_users)
 
 db.commit()
 print("users", c.execute("select count(*) from users").fetchone()[0],

@@ -1,7 +1,7 @@
 # Store screenshots: recreate the demo data
 
 Fills the debug app on an emulator with fictional German demo content (friends with locations
-around Vorarlberg, three groups with a poll, direct chats, events with tags, everyone's "Über mich"
+around Vorarlberg, five groups (one a fork of another) with a poll, direct chats, events with tags, everyone's "Über mich"
 tags), so store screenshots never show real people or an empty app. Other content of the test account
 (other friends, test groups and events) is removed from the local database for the shots.
 
@@ -84,7 +84,7 @@ on the machine that made them; rerun the capture and render steps to get them on
 |---|---|
 | `capture_store_shots.py` | Runs all steps above unattended and captures the raw shots (optionally website copies) |
 | `apply_demo_data.sh` | Pulls the DB, seeds it, pushes the DB and the profile/group pictures back, then restarts the app |
-| `seed_demo_data.py` | All demo content: names, positions, messages, poll, events. Times are relative to "now"; the first three events fit the current month (no barbecue at the lake in November), nine more follow later so the list scrolls, and all have no location, because event markers would lie on top of the friends cluster the script taps on the map. Written for Room schema v111 and stops on any other: update the inserts, then raise `SCHEMA`. It also stops when a tag is not in the synced catalog |
+| `seed_demo_data.py` | All demo content: names, positions, messages, poll, events. Times are relative to "now"; the first three events fit the current month (no barbecue at the lake in November), nine more follow later so the list scrolls. Every event has a location in a real place around Vorarlberg, at least ~1 km from every friend, so event markers never sit on the friends cluster the script taps on the map. Written for Room schema v112 and stops on any other: update the inserts, then raise `SCHEMA`. It also stops when a tag is not in the synced catalog |
 | `render_store_images.sh` | Renders the store images from `storeassets/shots/` |
 | `avatars/` | AI-generated faces (not real people), one per demo user, named like the user |
 | `../shots/` | The raw captures (1280x2856), kept in git for reuse |

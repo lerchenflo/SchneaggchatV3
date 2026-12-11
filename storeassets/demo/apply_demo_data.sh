@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Fill the debug app on a connected emulator with fictional German demo data for store screenshots
-# (friends with locations around Vorarlberg, three groups with a poll, direct chats, events, tags).
+# (friends with locations around Vorarlberg, five groups (one a fork of another) with a poll, direct chats, events, tags).
 # Requires adb, sqlite3, python3 and ImageMagick 7.
 #
 # Recreate the store set:
@@ -10,7 +10,7 @@
 #   4. Turn on airplane mode and keep it on - any sync overwrites the demo data.
 #   5. Run this script, then take the screenshots with the store-image-generator skill.
 #
-# Content lives in seed_demo_data.py (written for Room schema v111), faces in avatars/ (AI-generated,
+# Content lives in seed_demo_data.py (written for Room schema v112), faces in avatars/ (AI-generated,
 # not real people). The untouched DB is backed up to .last-backup-database.db next to this script.
 set -euo pipefail
 
@@ -61,6 +61,8 @@ collage() { magick "$HERE/avatars/$2.jpeg" "$HERE/avatars/$3.jpeg" "$HERE/avatar
 collage de00000000000000000000a1 jonas sophie max lena
 collage de00000000000000000000a2 mia paul tobias alex
 collage de00000000000000000000a3 max paul jonas tobias
+collage de00000000000000000000a4 jonas sophie max paul
+collage de00000000000000000000a5 mia sophie jonas alex
 
 echo "== pushing back"
 for f in "$WORK"/*.upb "$WORK"/*.gpb; do
