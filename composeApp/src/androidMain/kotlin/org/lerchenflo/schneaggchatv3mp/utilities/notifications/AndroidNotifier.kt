@@ -25,6 +25,8 @@ import androidx.core.content.pm.ShortcutManagerCompat
 import androidx.core.graphics.createBitmap
 import androidx.core.graphics.drawable.IconCompat
 import androidx.core.graphics.scale
+import com.google.android.gms.tasks.Task
+import com.google.firebase.installations.FirebaseInstallations
 import com.google.firebase.messaging.FirebaseMessaging
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -53,6 +55,7 @@ import schneaggchatv3mp.composeapp.generated.resources.you_have_new_messages
 import schneaggchatv3mp.composeapp.generated.resources.you_sender
 import java.io.File
 import kotlin.coroutines.resume
+import kotlin.coroutines.resumeWithException
 import kotlin.math.absoluteValue
 import kotlin.math.roundToInt
 
@@ -167,21 +170,27 @@ class AndroidNotifier(private val context: Context, private val permissionManage
         (AVATAR_SIZE_DP * context.resources.displayMetrics.density).roundToInt().coerceIn(AVATAR_MIN_PX, AVATAR_MAX_PX)
     }
 
+    //The Firebase Installation ID replaces the deprecated FCM token (manifest flag
+    //firebase_messaging_installation_id_enabled). Registered first, so the server never gets an id FCM doesn't know yet.
     override suspend fun getToken(): String? {
-        val result = suspendCancellableCoroutine<Result<String?>> { cont ->
-            FirebaseMessaging.getInstance().token
-                .addOnSuccessListener { token -> cont.resume(Result.success(token)) }
-                .addOnFailureListener { e -> cont.resume(Result.failure(e)) }
+        val result = runCatching {
+            FirebaseMessaging.getInstance().register().awaitResult()
+            FirebaseInstallations.getInstance().id.awaitResult()
         }
         return result.onFailure { e ->
-            //No token means no pushes at all - must be visible in the logs
-            runCatching { KoinPlatform.getKoin().get<Logger>().logError("[Notifier] Getting the notification token failed: ${e.describe()}") }
+            //No id means no pushes at all - must be visible in the logs
+            runCatching { KoinPlatform.getKoin().get<Logger>().logError("[Notifier] Registering with FCM failed: ${e.describe()}") }
         }.getOrNull()
     }
 
-    override suspend fun removeToken(): Unit = suspendCancellableCoroutine { cont ->
-        FirebaseMessaging.getInstance().deleteToken()
-            .addOnCompleteListener { cont.resume(Unit) }
+    //Pushes to this installation id stop; the next login registers it again
+    override suspend fun removeToken() {
+        runCatching { FirebaseMessaging.getInstance().unregister().awaitResult() }
+    }
+
+    private suspend fun <T> Task<T>.awaitResult(): T = suspendCancellableCoroutine { cont ->
+        addOnSuccessListener { value -> cont.resume(value) }
+        addOnFailureListener { e -> cont.resumeWithException(e) }
     }
 
     override suspend fun hasPermission(): Boolean {

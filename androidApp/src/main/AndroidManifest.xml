@@ -55,6 +55,12 @@
 
         </activity>
 
+        <!-- FCM registers with the Firebase Installation ID (register() / onRegistered) instead of the
+             deprecated token APIs; with this flag getToken() / deleteToken() throw -->
+        <meta-data
+            android:name="firebase_messaging_installation_id_enabled"
+            android:value="true" />
+
         <service
             android:name="org.lerchenflo.schneaggchatv3mp.utilities.notifications.AppFirebaseMessagingService"
             android:exported="false">

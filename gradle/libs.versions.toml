@@ -38,7 +38,7 @@ adaptive = "1.3.0"
 datastore = "1.3.0"
 
 mikepenz-markdown = "0.46.0"
-firebase-messaging-version = "24.1.2"
+firebase-messaging-version = "26.0.3"
 google-services = "4.6.0"
 play-services-location = "21.4.0"
 
@@ -90,7 +90,7 @@ cryptography-provider-optimal = { module = "dev.whyoleg.cryptography:cryptograph
 foundation = { module = "org.jetbrains.compose.foundation:foundation", version.ref = "composeMultiplatform" }
 github-imagepickerkmp = { module = "io.github.ismoy:imagepickerkmp", version.ref = "githubImagepickerkmp" }
 jwt-kt = { module = "com.appstractive:jwt-kt", version.ref = "jwtKt" }
-firebase-messaging = { module = "com.google.firebase:firebase-messaging-ktx", version.ref = "firebase-messaging-version" }
+firebase-messaging = { module = "com.google.firebase:firebase-messaging", version.ref = "firebase-messaging-version" }
 play-services-location = { module = "com.google.android.gms:play-services-location", version.ref = "play-services-location" }
 base64 = { module = "io.matthewnelson.encoding:base64", version.ref = "encoding" }
 coil3-coil-compose = { module = "io.coil-kt.coil3:coil-compose", version.ref = "coilComposeVersion" }
