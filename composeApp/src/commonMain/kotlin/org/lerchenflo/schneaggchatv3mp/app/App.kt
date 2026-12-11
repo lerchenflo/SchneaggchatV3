@@ -43,6 +43,7 @@ import io.github.lerchenflo.taptarget.TourSkipSectionIconButton
 import io.github.lerchenflo.taptarget.TourStrings
 import io.github.lerchenflo.taptarget.rememberTapTargetController
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.getString
@@ -481,11 +482,17 @@ fun App() {
 
 
 
-        //Error popup handling
+        //Error popup handling: one popup at a time, an error equal to the one on screen is dropped
+        //instead of queued (else the same error twice stays up for twice its duration)
         var currentError by remember { mutableStateOf<ErrorEvent?>(null) }
         LaunchedEffect(Unit) {
-            errorChannel.errors.collect { error ->
-                //println("Error popup thrown: $error")
+            val popupQueue = Channel<ErrorEvent>(Channel.BUFFERED)
+            launch {
+                errorChannel.errors.collect { error ->
+                    if (error != currentError) popupQueue.send(error)
+                }
+            }
+            for (error in popupQueue) {
                 currentError = error
                 delay(error.duration.milliseconds)
                 currentError = null
