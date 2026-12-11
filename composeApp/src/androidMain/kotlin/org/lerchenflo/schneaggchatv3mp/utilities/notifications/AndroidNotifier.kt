@@ -40,6 +40,7 @@ import org.lerchenflo.schneaggchatv3mp.chat.data.local.UserLocalDataSource
 import org.lerchenflo.schneaggchatv3mp.chat.domain.ChatType
 import org.lerchenflo.schneaggchatv3mp.utilities.device.PermissionManager
 import org.lerchenflo.schneaggchatv3mp.utilities.device.PermissionState
+import org.lerchenflo.schneaggchatv3mp.utilities.notifications.NotificationManager.NotiIdType
 import schneaggchatv3mp.composeapp.generated.resources.Res
 import schneaggchatv3mp.composeapp.generated.resources.mark_as_read
 import schneaggchatv3mp.composeapp.generated.resources.notification_channel_general
@@ -832,7 +833,10 @@ class AndroidNotifier(private val context: Context, private val permissionManage
     override fun cancelNotification(id: Int) {
         activeConversations.remove(id)
         NotificationManagerCompat.from(context).cancel(id)
-        updateChatSummary(removedId = id)
+        //Fixed ids (server message, friend request, generic messages) are never in the chat bundle
+        if (NotiIdType.entries.none { it.baseId == id }) {
+            updateChatSummary(removedId = id)
+        }
     }
 
     override fun cancelNotifications(ids: List<Int>) {

@@ -66,7 +66,9 @@ import org.lerchenflo.schneaggchatv3mp.chat.domain.SenderInfo
 import org.lerchenflo.schneaggchatv3mp.chat.domain.UserIdentity
 import org.lerchenflo.schneaggchatv3mp.chat.domain.UserIdentityRepository
 import org.lerchenflo.schneaggchatv3mp.chat.domain.UserRepository
-import org.lerchenflo.schneaggchatv3mp.chat.domain.firstNewMessage
+import org.lerchenflo.schneaggchatv3mp.chat.domain.NewMessagesBoundary
+import org.lerchenflo.schneaggchatv3mp.chat.domain.newMessagesBoundary
+import org.lerchenflo.schneaggchatv3mp.chat.domain.withLateNewMessages
 import org.lerchenflo.schneaggchatv3mp.chat.domain.observeOwnTagIds
 import org.lerchenflo.schneaggchatv3mp.chat.domain.toChatListItem
 import org.lerchenflo.schneaggchatv3mp.chat.presentation.chat.SendMessageContent.TextContent
@@ -144,7 +146,7 @@ class ChatViewModel(
     val recordingLevels: StateFlow<List<Float>> = voiceRecording.levels
 
     private var newMessagesBoundaryComputed = false
-    private val newMessagesBoundaryId = MutableStateFlow<String?>(null)
+    private var newMessagesBoundary: NewMessagesBoundary? = null
 
     // Guards setAllMessagesRead() (lastMarkedReadMessageId + the lock that serialises the
     // requests, see MarkReadGuard). Owned by this screen, so the dedup lives as long as it does;
@@ -829,7 +831,7 @@ class ChatViewModel(
                 users = users,
                 chatType = chatType,
                 members = members,
-                newMessagesBoundaryId = newMessagesBoundaryId.value,
+                newMessagesBoundaryId = newMessagesBoundary?.messageId,
                 ownId = SessionCache.requireLoggedIn()?.userId.orEmpty(),
                 ownTagIds = ownTagIds,
                 nameText = userIdentityNameText(),
@@ -885,10 +887,15 @@ class ChatViewModel(
         }
     }
 
+    /** Set on the first list; later lists only move it above unseen messages the sync brings in late. */
     private fun captureNewMessagesBoundary(messages: List<Message>) {
-        if (newMessagesBoundaryComputed || messages.isEmpty()) return
+        if (messages.isEmpty()) return
+        if (newMessagesBoundaryComputed) {
+            newMessagesBoundary = newMessagesBoundary?.withLateNewMessages(messages)
+            return
+        }
         newMessagesBoundaryComputed = true
-        newMessagesBoundaryId.value = messages.firstNewMessage(ownId = SessionCache.requireLoggedIn()?.userId.orEmpty())?.id
+        newMessagesBoundary = messages.newMessagesBoundary(ownId = SessionCache.requireLoggedIn()?.userId.orEmpty())
     }
 
 

@@ -22,7 +22,6 @@ Index and rules: `todo/Todo.md`. Ids (`noti-N`) are stable: grep the id. Paths: 
 ## P3
 
 - [ ] `noti-7` **S** **no code** An unknown push `_class` now shows the generic "You have new messages" notification. If the server ever adds a silent push type (e.g. "read elsewhere" in the server's `docs/UNIFIED_NOTIFICATIONS_PLAN.md`), every older client would buzz for it. Before adding one: silent types carry a flag (e.g. `silent=true`) that the client skips, and the client learns that flag first. *(review 2026-10-21)*
-- [ ] `noti-8` **S** `AndroidNotifier.cancelNotification` (`androidMain/…/utilities/notifications/AndroidNotifier.kt:815-819`) always runs `updateChatSummary`, also for fixed ids that are not in the chat bundle: on the main thread, with a `runBlocking` `getString`, a summary re-post and the lock shared with the FCM thread. Skip it for fixed ids. *(notification flow trace 2026-11-05)*
 
 ## P4
 
