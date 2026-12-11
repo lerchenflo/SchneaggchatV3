@@ -41,6 +41,7 @@ can add their own cards to the same wall.
 | 18 | Maybe on a group event | Records the answer only, no group chat; a member of the group chat can't answer Maybe (server) | joining the chat is the accept | 2026-12-11 |
 | 19 | Maybe and older apps | `MAYBE` goes into `participations`; apps before 3.1.2 can't read it and lose their events sync until they update. Risk accepted by the user (update only partly forced: Android back skips, iOS Skip, desktop banner) | user | 2026-12-11 |
 | 20 | Position | Pinned above the nav bar (not inside the chat list scroll view) | a scrolling list item gets ignored | 2026-12-11 |
+| 22 | Store screenshots | One open invite in the demo seed; own shot with the wall first, then answered so the other shots stay clean; listed as a big feature | user | 2026-12-11 |
 | 21 | Maybe elsewhere | Also on the event detail screen (button) and in the participation overview (own Maybe group) | own answer must be changeable everywhere | 2026-12-11 |
 
 ## Reuse
@@ -101,7 +102,7 @@ can add their own cards to the same wall.
    `GlobalViewModel.kt` (badge reads the flow, `badgeClock` removed), test fake `FakeEventRepository.kt`.
 2. [x] Wall ViewModel - `EventParticipation.kt` (`needsAnswerFrom`, `isJoinedBy`), `EventDetailViewModel.kt`,
    `invites/EventInvitesState.kt` (state + actions, project convention), `invites/EventInvitesViewModel.kt`.
-3. [ ] UI + wiring - `EventItem.kt` (slot), `sharedUi/answerwall/AnswerWall.kt`, `invites/EventInvites.kt`,
+3. [x] UI + wiring - `EventItem.kt` (slot), `sharedUi/answerwall/AnswerWall.kt`, `invites/EventInvites.kt`,
    `app/App.kt`, `di/Modules.kt` - risk: bottom bar layout on small screens, keyboard on tab screens.
 4. [ ] Maybe on the wall - `EventParticipation.kt` (`MAYBE`, comeback rule, icon / label), `values/strings.xml`,
    `EventInvitesState.kt`, `EventInvitesViewModel.kt` (timer, action), `EventInvites.kt` (button).
@@ -110,6 +111,11 @@ can add their own cards to the same wall.
 6. [ ] Finish - de/it strings, README changelog line (`readme-changelog`), `todo/chat.md` + `todo/Todo.md`
    (`chat-3` keeps only the chat-message part), compile JVM + Android + iOS once - review. Server must be
    live with `MAYBE` before the release.
+
+7. [ ] Store screenshots - `storeassets/demo/seed_demo_data.py` (one open invite for the shot account),
+   `storeassets/demo/capture_store_shots.py` (new own shot of the chat list with the wall first, then the
+   invite is answered with Join so the other shots stay clean), `storeassets/demo/HOW-TO-RECREATE.md`,
+   `storeassets/listing/de.txt` (the wall as one of the big features) (user, 2026-12-11).
 
 ## Done criteria + verification
 - Compile `:composeApp:compileKotlinJvm`, `compileAndroidMain`, `compileKotlinIosSimulatorArm64`.

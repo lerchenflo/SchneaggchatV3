@@ -112,6 +112,7 @@ import org.lerchenflo.schneaggchatv3mp.events.domain.Event
 import org.lerchenflo.schneaggchatv3mp.events.domain.EventRepository
 import org.lerchenflo.schneaggchatv3mp.events.presentation.EventsViewModel
 import org.lerchenflo.schneaggchatv3mp.events.presentation.detail.EventDetailViewModel
+import org.lerchenflo.schneaggchatv3mp.events.presentation.invites.EventInvitesViewModel
 import org.lerchenflo.schneaggchatv3mp.feedback.data.OfflineFirstFeedbackRepository
 import org.lerchenflo.schneaggchatv3mp.feedback.data.local.FeedbackLocalDataSource
 import org.lerchenflo.schneaggchatv3mp.feedback.data.local.RoomFeedbackDataSource
@@ -673,6 +674,8 @@ val sharedmodule = module{
             locationService = get()
         )
     }
+
+    viewModelOf(::EventInvitesViewModel)
 
     viewModel { (eventId: String) ->
         EventDetailViewModel(

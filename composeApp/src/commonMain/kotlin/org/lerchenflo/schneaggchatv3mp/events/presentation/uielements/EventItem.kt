@@ -5,6 +5,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -31,6 +32,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
 import org.jetbrains.compose.resources.stringResource
@@ -65,6 +67,9 @@ fun EventItem(
     goingCount: Int = 0,
     /** The event's tags and the own tag it fits, null without tags. */
     tagInfo: EventTagInfo? = null,
+    descriptionMaxLines: Int = Int.MAX_VALUE,
+    /** Full-width row under the card's content, e.g. the answer wall's buttons. */
+    bottomContent: (@Composable ColumnScope.() -> Unit)? = null,
 ) {
     Card(
         modifier = modifier
@@ -167,7 +172,9 @@ fun EventItem(
                     Text(
                         text = event.description,
                         style = MaterialTheme.typography.bodyMedium,
-                        color = if (isOwnEvent) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant
+                        color = if (isOwnEvent) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = descriptionMaxLines,
+                        overflow = TextOverflow.Ellipsis
                     )
                 }
 
@@ -217,6 +224,14 @@ fun EventItem(
                 )
                 tagInfo?.let { EventTagLine(info = it, textColor = secondaryTextColor) }
             }
+        }
+        if (bottomContent != null) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(start = 16.dp, end = 16.dp, bottom = 12.dp),
+                content = bottomContent
+            )
         }
     }
 }

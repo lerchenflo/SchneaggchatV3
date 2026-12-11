@@ -91,6 +91,7 @@ import org.lerchenflo.schneaggchatv3mp.chatextensions.presentation.ChatExtension
 import org.lerchenflo.schneaggchatv3mp.chatextensions.presentation.split.editor.SplitExpenseEditorScreenRoot
 import org.lerchenflo.schneaggchatv3mp.events.presentation.EventsRoot
 import org.lerchenflo.schneaggchatv3mp.events.presentation.detail.EventDetailScreenRoot
+import org.lerchenflo.schneaggchatv3mp.events.presentation.invites.EventInvitesRoot
 import org.lerchenflo.schneaggchatv3mp.feedback.presentation.FeedbackScreenRoot
 import org.lerchenflo.schneaggchatv3mp.feedback.presentation.uielements.FeedbackVoteRow
 import org.lerchenflo.schneaggchatv3mp.games.presentation.GameSelectorScreen
@@ -139,6 +140,7 @@ import org.lerchenflo.schneaggchatv3mp.settings.presentation.privacyandsecurity.
 import org.lerchenflo.schneaggchatv3mp.settings.presentation.privacysetup.PrivacySetupRoot
 import org.lerchenflo.schneaggchatv3mp.settings.presentation.schneaggmapsettings.SchneaggmapSettings
 import org.lerchenflo.schneaggchatv3mp.settings.presentation.usersettings.UserSettings
+import org.lerchenflo.schneaggchatv3mp.sharedUi.answerwall.AnswerWall
 import org.lerchenflo.schneaggchatv3mp.sharedUi.clearFocusOnTap
 import org.lerchenflo.schneaggchatv3mp.sharedUi.core.AutoFadePopup
 import org.lerchenflo.schneaggchatv3mp.sharedUi.core.OfflineBar
@@ -611,30 +613,42 @@ fun App() {
                 contentWindowInsets = WindowInsets.systemBars.union(WindowInsets.ime),
                 bottomBar = {
 
-                    // A bar with a single button (the user switched off everything but the chats) is not shown;
-                    // a hidden screen that is open counts as a button, so the bar comes back while it is open.
-                    if (navigationState.showNavBar && visibleTopLevelRoutes.size > 1) {
-                        // Read inside the bottomBar slot so a changing badge recomposes the bar
-                        // alone, not the whole app.
-                        val badgeCounts by globalViewModel.navigationBadgeCounts.collectAsStateWithLifecycle()
+                    // Tab screens only: full-screen routes (open chat, games, map, event detail) and the login
+                    // flow hide both the answer wall and the bar
+                    if (navigationState.showNavBar) {
+                        Column {
+                            // What the user still has to answer (plans/answer-wall-plan.md); shown above the bar,
+                            // also when the bar itself is hidden because only the chats tab is on
+                            AnswerWall {
+                                EventInvitesRoot()
+                            }
 
-                        BottomAppBar(
-                            destinations = visibleTopLevelRoutes,
-                            selectedKey = navigationState.topLevelRoute,
-                            onSelectKey = { key ->
-                                val topLevelRoute = navigationState.topLevelRoute
-                                if (key == topLevelRoute || key::class == topLevelRoute::class) {
-                                    // Tapping the open tab again goes to its root, e.g. from feedback to the chat list
-                                    navigationState.resetTabRoot(topLevelRoute)
-                                } else {
-                                    scope.launch {
-                                        navigator.navigate(key)
-                                    }
-                                }
-                            },
-                            badgeCounts = badgeCounts,
-                            modifier = Modifier.fillMaxWidth()
-                        )
+                            // A bar with a single button (the user switched off everything but the chats) is not shown;
+                            // a hidden screen that is open counts as a button, so the bar comes back while it is open.
+                            if (visibleTopLevelRoutes.size > 1) {
+                                // Read inside the bottomBar slot so a changing badge recomposes the bar
+                                // alone, not the whole app.
+                                val badgeCounts by globalViewModel.navigationBadgeCounts.collectAsStateWithLifecycle()
+
+                                BottomAppBar(
+                                    destinations = visibleTopLevelRoutes,
+                                    selectedKey = navigationState.topLevelRoute,
+                                    onSelectKey = { key ->
+                                        val topLevelRoute = navigationState.topLevelRoute
+                                        if (key == topLevelRoute || key::class == topLevelRoute::class) {
+                                            // Tapping the open tab again goes to its root, e.g. from feedback to the chat list
+                                            navigationState.resetTabRoot(topLevelRoute)
+                                        } else {
+                                            scope.launch {
+                                                navigator.navigate(key)
+                                            }
+                                        }
+                                    },
+                                    badgeCounts = badgeCounts,
+                                    modifier = Modifier.fillMaxWidth()
+                                )
+                            }
+                        }
                     }
 
                 }
