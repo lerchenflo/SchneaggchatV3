@@ -30,7 +30,7 @@ CMP Multiplatform Chat - App für Android, iOS und Desktop
 - Chat: Kartenvorschau fasst nahe Personen zusammen
 
 #### Bugfixes
-- 4 Fehler behoben
+- 6 Fehler behoben
 
 ### 3.1.1
 

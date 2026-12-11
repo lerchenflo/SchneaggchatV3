@@ -95,6 +95,7 @@ private fun GroupCreatorScreen(
                 onSearchTermChange = {onAction(GroupCreatorAction.updateSearchterm(it))},
                 onUserSelected = { onAction(GroupCreatorAction.addGroupMember(it)) },
                 onUserDeselected = { onAction(GroupCreatorAction.removeGroupMember(it)) },
+                isSelected = state::isSelected,
                 modifier = Modifier.fillMaxSize()
             )
         }

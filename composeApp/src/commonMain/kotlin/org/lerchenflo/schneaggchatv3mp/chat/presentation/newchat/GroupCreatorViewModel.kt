@@ -68,6 +68,10 @@ data class GroupCreatorState(
 ) {
     fun valid() : Boolean = GroupCreatorStep.entries.all { canContinue(it) }
 
+    /** Ticked by user, not by whole row: a row changes while picking (new message, online state). */
+    fun isSelected(member: ChatListItem): Boolean =
+        selectedUsers.any { it.partnerUserId == member.partnerUserId }
+
     /** Whether the user may go on from [step]; the button stays greyed out until then. */
     fun canContinue(step: GroupCreatorStep): Boolean = when (step) {
         GroupCreatorStep.MEMBERS -> selectedUsers.size >= 2
@@ -297,13 +301,15 @@ class GroupCreatorViewModel (
             }
 
             is GroupCreatorAction.addGroupMember -> {
-                state = state.copy(
-                    selectedUsers = state.selectedUsers + action.member
-                )
+                if (!state.isSelected(action.member)) {
+                    state = state.copy(
+                        selectedUsers = state.selectedUsers + action.member
+                    )
+                }
             }
             is GroupCreatorAction.removeGroupMember -> {
                 state = state.copy(
-                    selectedUsers = state.selectedUsers - action.member
+                    selectedUsers = state.selectedUsers.filterNot { it.partnerUserId == action.member.partnerUserId }
                 )
             }
             GroupCreatorAction.createGroup -> {

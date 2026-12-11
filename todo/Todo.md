@@ -61,7 +61,6 @@ After the 3.1.1 release (shipped 2026-12-10):
 
 ### Chat, messages, media → `chat.md`
 - `chat-4` · S · no code · Voice messages: error popup when recording or playback is refused?
-- `chat-5` · S · Group creator (normal mode): a ticked friend looks unticked again when their chat row changes while …
 - `chat-6` · S · ImagePickerKMP: once a release contains the iOS camera metadata fix (PR from the fork …
 - `chat-7` · S · Poll edit: a lower `maxAnswers` drops each user's oldest votes without the warning; …
 - `chat-8` · S · Unread divider below a picture, voice message or poll
@@ -120,7 +119,6 @@ After the 3.1.1 release (shipped 2026-12-10):
 
 ### Texts and translations → `texts.md`
 - `text-1` · M · no code · Review the big marketing texts in every language
-- `text-2` · S · German typo: `share_location_global_info` in `values-de/strings.xml` says "AusgewähltenFreunden" …
 
 ## P3: code quality and architecture
 
