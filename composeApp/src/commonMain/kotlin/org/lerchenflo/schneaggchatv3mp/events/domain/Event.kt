@@ -65,7 +65,10 @@ data class Event(
  * Only past events are dropped from the nav bar badge; they stay in the local database forever, so
  * without this a single never-opened old event would keep the badge lit for good.
  */
-fun Event.hasEnded(nowMillis: Long): Boolean = (closeDate ?: startDate) <= nowMillis
+fun Event.hasEnded(nowMillis: Long): Boolean = endMillis() <= nowMillis
+
+/** When the event is over: its close date, or its start when it has none. */
+fun Event.endMillis(): Long = closeDate ?: startDate
 
 /** Most tags one event may carry (server limit). */
 const val EVENT_TAGS_MAX: Int = 10

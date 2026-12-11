@@ -21,6 +21,10 @@ When the user says "pick next todo", never start on your own: interview the user
 
 - `sync-1` · M · Every enum read from the server needs a fallback (sync.md)
 
+**Important (user, 2026-12-11):**
+
+- `sync-14` · L · Offline queue for every server request, e.g. joining events (sync.md)
+
 After the 3.1.1 release (shipped 2026-12-10):
 
 - `tool-1` · M · Screenshot tour (tooling.md)

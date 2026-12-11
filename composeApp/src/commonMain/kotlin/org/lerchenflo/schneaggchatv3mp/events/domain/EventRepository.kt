@@ -15,6 +15,12 @@ interface EventRepository {
 
     fun getAllEventsFlow(): Flow<List<Event>>
 
+    /**
+     * The events that have not ended yet. Emits again on every change and at the moment the next
+     * event ends, so an ended event drops out without a database write.
+     */
+    fun getNotEndedEventsFlow(): Flow<List<Event>>
+
     /** The event connected to the chat [chatId], null if the chat has none. */
     fun getEventFlowForChat(chatId: String): Flow<Event?>
 

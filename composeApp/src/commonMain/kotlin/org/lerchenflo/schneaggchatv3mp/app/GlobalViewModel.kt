@@ -16,7 +16,6 @@ import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
-import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -35,7 +34,6 @@ import org.lerchenflo.schneaggchatv3mp.datasource.network.AppJson
 import org.lerchenflo.schneaggchatv3mp.datasource.network.socket.SocketConnectionManager
 import org.lerchenflo.schneaggchatv3mp.datasource.network.socket.SocketConnectionMessage
 import org.lerchenflo.schneaggchatv3mp.events.domain.EventRepository
-import org.lerchenflo.schneaggchatv3mp.events.domain.hasEnded
 import org.lerchenflo.schneaggchatv3mp.events.domain.isUnseenBy
 import org.lerchenflo.schneaggchatv3mp.settings.domain.SettingsRepository
 import org.lerchenflo.schneaggchatv3mp.utilities.battery.BatteryService
@@ -47,7 +45,6 @@ import org.lerchenflo.schneaggchatv3mp.utilities.notifications.NotificationManag
 import org.lerchenflo.schneaggchatv3mp.utilities.notifications.Notifier
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.milliseconds
-import kotlin.time.Duration.Companion.minutes
 
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -73,23 +70,16 @@ class GlobalViewModel(
     private var appResumeJob: Job? = null
     private var systemWakeJob: Job? = null
 
-    // Events fall out of the badge as they end, which no database write announces - so the count
-    // is re-evaluated on a slow tick as well as on every data change. A minute is far below the
-    // resolution anyone reads a badge at, and each tick only re-counts an in-memory list.
-    private val badgeClock = flow {
-        while (true) {
-            emit(Clock.System.now().toEpochMilliseconds())
-            delay(1.minutes)
-        }
-    }
-
-    /** Unread/unseen counts behind the bottom navigation bar's badges. */
+    /**
+     * Unread/unseen counts behind the bottom navigation bar's badges. Ended events fall out of the
+     * events badge: they stay in the local database forever, so one never-opened old event would
+     * otherwise keep the badge lit for good.
+     */
     val navigationBadgeCounts: StateFlow<NavigationBadgeCounts> = combine(
         SessionCache.authState,
         chatListRepository.getUnreadChatCountFlow(),
-        eventRepository.getAllEventsFlow(),
-        badgeClock,
-    ) { authState, unreadChats, events, nowMillis ->
+        eventRepository.getNotEndedEventsFlow(),
+    ) { authState, unreadChats, events ->
         // Logged out there is nobody to count for, and the local database still holds the previous
         // session's rows until it is cleared - badging those would leak them into the login screen.
         val ownUserId = (authState as? SessionCache.AuthState.LoggedIn)?.userId
@@ -99,7 +89,7 @@ class GlobalViewModel(
         } else {
             NavigationBadgeCounts(
                 unreadChats = unreadChats,
-                unseenEvents = events.count { it.isUnseenBy(ownUserId) && !it.hasEnded(nowMillis) }
+                unseenEvents = events.count { it.isUnseenBy(ownUserId) }
             )
         }
     }.stateIn(
