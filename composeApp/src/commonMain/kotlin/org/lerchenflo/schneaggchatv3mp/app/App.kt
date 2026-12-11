@@ -162,6 +162,7 @@ import schneaggchatv3mp.composeapp.generated.resources.ttt_previous_step
 import schneaggchatv3mp.composeapp.generated.resources.ttt_show_section
 import schneaggchatv3mp.composeapp.generated.resources.ttt_skip
 import schneaggchatv3mp.composeapp.generated.resources.ttt_skip_section
+import kotlin.math.abs
 import kotlin.time.Duration.Companion.milliseconds
 
 
@@ -293,10 +294,13 @@ fun App() {
                 it == navigationState.topLevelRoute || it::class == navigationState.topLevelRoute::class
             }
             if (targetIndex >= 0 && targetIndex != pagerState.currentPage) {
+                // Animating past other tabs builds every page in between and drops it again a moment
+                // later (e.g. the map between chats and events), so only a neighbour slides in.
+                val isNeighbour = abs(targetIndex - pagerState.currentPage) == 1
                 isProgrammaticScroll = true
                 try {
-                    if (pendingSwipeReindex || !routeChanged) {
-                        pagerState.scrollToPage(targetIndex) // silent resync, no animation
+                    if (pendingSwipeReindex || !routeChanged || !isNeighbour) {
+                        pagerState.scrollToPage(targetIndex) // jump, no animation
                     } else {
                         pagerState.animateScrollToPage(targetIndex) // tap / programmatic nav
                     }

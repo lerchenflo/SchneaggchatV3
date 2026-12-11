@@ -32,6 +32,7 @@ CMP Multiplatform Chat - App für Android, iOS und Desktop
 #### Bugfixes
 - Chat: Eigenes Wecken richtig angezeigt
 - Tour: Freunde hinzufügen während der Tour möglich
+- Navigation: Tabwechsel lädt Karte nicht mehr unnötig
 
 ### 3.1.1
 

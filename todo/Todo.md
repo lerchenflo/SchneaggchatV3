@@ -23,7 +23,6 @@ When the user says "pick next todo", never start on your own: interview the user
 
 After the 3.1.1 release (shipped 2026-12-10):
 
-- `ui-1` · S · Chats → Events via the bottom navigation must not load the map (ui.md)
 - `tool-1` · M · Screenshot tour (tooling.md)
 - `tool-2` · M · Store screenshots also for iOS (tooling.md)
 - `tool-3` · L · Automated click test on the Android emulator and the iOS simulator at the same time (tooling.md)

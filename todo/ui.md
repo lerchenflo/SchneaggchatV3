@@ -2,10 +2,6 @@
 
 Index and rules: `todo/Todo.md`. Ids (`ui-N`) are stable: grep the id. Paths: `C/` = `composeApp/src/commonMain/kotlin/org/lerchenflo/schneaggchatv3mp/`.
 
-## Next up
-
-- [ ] `ui-1` **S** **Chats → Events via the bottom navigation must not load the map** (user, 2026-12-08; likely also a crash; **skipped by the user 2026-12-08**, not part of 3.1.1 unless the user picks it). The tabs are one `HorizontalPager` and a tap runs `animateScrollToPage` (`C/app/App.kt:298`, since `a639a753`, 2026-08-22), so the map page between chats and events is built and dropped again within a moment. **Crash on the user's phone with the released 3.1.0 (2026-12-08 11:16:12, tap on Events):** "mapInit" sync, map library loaded, "Created the MapLibre runtime", 26 ms later SIGSEGV (fault addr 0x8) in an OkHttp thread of a call to our server. No stack trace (the phone could not write one), so the link to the skipped map is likely, not proven. 3.1.0 is the first release with maplibre-compose 0.21.0 (0.20.0 before). Fix: skip pages in between on a tap, keep the animation for neighbours. Then switch chats ↔ events often in a row as a test. Since the own order of the bar (2026-12-08) any tab can be in between; swiping stops on the map anyway (`enableSwipeNavigation`). Leaving a hidden screen can also show its neighbour for a moment.
-
 ## P2
 
 - [ ] `ui-2` **S** **no code** User-tapped actions that fail with a 401 show no feedback any more: since 2026-10-21 `DefaultErrorChannel` drops every `Unauthorized` popup (`C/app/data/DefaultErrorChannel.kt`). E.g. "Create group" (`C/chat/presentation/newchat/GroupCreatorViewModel.kt`) or "log out device" while the token refresh is in backoff: the button just enables again. Since 2026-11-06 this also covers password change, event delete and answer, split save and delete, and friend requests, because their failure snackbars are gone. Proposed: a neutral "Couldn't complete, please try again" (new string) for user-initiated calls, background paths stay silent. Waiting for the user's decision. *(review 2026-10-21)*
