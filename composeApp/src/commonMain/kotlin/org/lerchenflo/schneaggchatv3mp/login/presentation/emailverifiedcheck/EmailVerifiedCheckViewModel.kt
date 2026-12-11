@@ -21,6 +21,7 @@ import org.lerchenflo.schneaggchatv3mp.app.domain.DataSyncCoordinator
 import org.lerchenflo.schneaggchatv3mp.app.domain.ErrorChannel
 import org.lerchenflo.schneaggchatv3mp.app.domain.SessionTerminator
 import org.lerchenflo.schneaggchatv3mp.app.domain.isSuccess
+import org.lerchenflo.schneaggchatv3mp.app.domain.onError
 import org.lerchenflo.schneaggchatv3mp.app.domain.reportErrorTo
 import org.lerchenflo.schneaggchatv3mp.app.navigation.Navigator
 import org.lerchenflo.schneaggchatv3mp.app.navigation.Route
@@ -94,8 +95,11 @@ class EmailVerifiedCheckViewModel(
             _state.update { it.copy(isResendingEmail = true) }
 
             try {
+                val previousSendTime = lastEmailVerificationTime
                 lastEmailVerificationTime = Clock.System.now()
+                // A failed send frees the throttle again, else the next tap would do nothing for 2 minutes
                 authRepository.sendEmailVerify().reportErrorTo(errorChannel)
+                    .onError { lastEmailVerificationTime = previousSendTime }
             } finally {
                 _state.update { it.copy(isResendingEmail = false) }
             }

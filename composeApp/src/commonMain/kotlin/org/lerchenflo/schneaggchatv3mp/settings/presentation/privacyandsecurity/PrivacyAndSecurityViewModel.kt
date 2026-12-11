@@ -17,6 +17,7 @@ import org.lerchenflo.schneaggchatv3mp.app.domain.ErrorChannel
 import org.lerchenflo.schneaggchatv3mp.app.domain.Logger
 import org.lerchenflo.schneaggchatv3mp.app.domain.SessionTerminator
 import org.lerchenflo.schneaggchatv3mp.app.domain.isSuccess
+import org.lerchenflo.schneaggchatv3mp.app.domain.onError
 import org.lerchenflo.schneaggchatv3mp.app.domain.onSuccess
 import org.lerchenflo.schneaggchatv3mp.app.domain.reportErrorTo
 import org.lerchenflo.schneaggchatv3mp.app.domain.reportFirstErrorTo
@@ -130,9 +131,13 @@ class PrivacyAndSecurityViewModel(
             return
         }
 
+        val previousSendTime = lastEmailVerificationTime
         lastEmailVerificationTime = Clock.System.now()
         applicationScope.launchOnMain {
-            authRepository.sendEmailVerify().reportErrorTo(errorChannel).onSuccess {
+            // A failed send frees the throttle again, else the next tap would do nothing for 2 minutes
+            authRepository.sendEmailVerify().reportErrorTo(errorChannel).onError {
+                lastEmailVerificationTime = previousSendTime
+            }.onSuccess {
                 SnackbarManager.showMessage(getString(Res.string.verification_email_sent))
             }
         }

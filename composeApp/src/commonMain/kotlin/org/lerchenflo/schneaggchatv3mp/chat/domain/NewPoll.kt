@@ -108,8 +108,35 @@ fun PollMessage.optionIdsRemovedBy(edited: NewPoll): List<String> {
     return allOptions().map { it.id }.filter { it !in keptIds }
 }
 
-/** Whether saving [edited] drops votes: the server drops them for a removed option and for a changed text. */
+/**
+ * Whether saving [edited] drops votes: the server drops them for a removed option, for a changed text
+ * and each user's oldest votes over a lower `maxAnswers`.
+ */
 fun PollMessage.losesVotesBy(edited: NewPoll): Boolean {
     val editedTexts = edited.allOptions().filter { it.id != null }.associate { it.id to it.text.trim() }
-    return allOptions().any { option -> option.voters.isNotEmpty() && editedTexts[option.id] != option.text.trim() }
+    val dropsOptionVotes = allOptions().any { option -> option.voters.isNotEmpty() && editedTexts[option.id] != option.text.trim() }
+    return dropsOptionVotes || hasVotesOverMaxAnswersOf(edited)
+}
+
+/** Whether a user has more votes than [edited] allows, on this poll level or a sub poll (matched by its option). */
+private fun PollMessage.hasVotesOverMaxAnswersOf(edited: NewPoll): Boolean {
+    val editedSubPolls = edited.voteOptions.filter { it.id != null }.associate { it.id to it.subPoll }
+    return hasVotesOver(edited.maxAnswers) || voteOptions.any { option ->
+        val subPoll = option.subPoll
+        val editedSubPoll = editedSubPolls[option.id]
+        subPoll != null && editedSubPoll != null && subPoll.hasVotesOverMaxAnswersOf(editedSubPoll)
+    }
+}
+
+/**
+ * Whether a voter on this level has more than [limit] votes. Anonymous votes carry no user: they count
+ * as over a lower limit once there are more of them than the limit allows one user.
+ */
+private fun PollMessage.hasVotesOver(limit: Int?): Boolean {
+    if (limit == null) return false
+    val votes = voteOptions.flatMap { it.voters }
+    val namedOver = votes.mapNotNull { it.userId }.groupingBy { it }.eachCount().values.any { it > limit }
+    val limitLowered = limit < (maxAnswers ?: Int.MAX_VALUE)
+    val anonymousOver = limitLowered && votes.count { it.userId == null } > limit
+    return namedOver || anonymousOver
 }
