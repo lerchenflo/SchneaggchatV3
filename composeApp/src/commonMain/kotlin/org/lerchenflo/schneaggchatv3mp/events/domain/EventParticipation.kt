@@ -7,6 +7,8 @@ import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.ui.graphics.vector.ImageVector
 import kotlinx.serialization.Serializable
 import org.jetbrains.compose.resources.StringResource
+import org.lerchenflo.schneaggchatv3mp.chat.domain.Chat
+import org.lerchenflo.schneaggchatv3mp.chat.domain.MembershipState
 import schneaggchatv3mp.composeapp.generated.resources.Res
 import schneaggchatv3mp.composeapp.generated.resources.event_participation_accepted
 import schneaggchatv3mp.composeapp.generated.resources.event_participation_dismissed
@@ -71,6 +73,28 @@ fun Event.shownUserIds(): Set<String> =
 /** Invited users who have not responded at all yet - not even opened the event. Never the creator. */
 fun Event.unansweredUserIds(): List<String> =
     invitedUsers.filter { it != creatorId && participationOf(it) == null }.distinct()
+
+/**
+ * True while [userId] still owes an answer to their invite (answer wall): invited, not the creator,
+ * neither going nor not interested - opening the event is no answer - and not full for them, since
+ * joining would fail; it comes back when a spot frees up. The caller drops ended events.
+ */
+fun Event.needsAnswerFrom(userId: String): Boolean {
+    if (creatorId == userId || userId !in invitedUsers || isFullFor(userId)) return false
+    val status = statusOf(userId)
+    return status != EventParticipationStatus.ACCEPTED && status != EventParticipationStatus.DISMISSED
+}
+
+/**
+ * True when [ownUserId] is an active member of the event's group chat. Group membership - not the
+ * participation status - decides "joined": a user can accept a group event without joining its
+ * chat, and a legacy member has no entry.
+ */
+fun Event.isJoinedBy(ownUserId: String?, chats: List<Chat>): Boolean {
+    if (chatId == null || ownUserId == null) return false
+    val chat = chats.firstOrNull { it.id == chatId } ?: return false
+    return chat.membershipState == MembershipState.ACTIVE && chat.members.any { it.userId == ownUserId }
+}
 
 /** Own status as the UI should read it, with the creator's permanent ACCEPTED applied. */
 fun Event.statusOf(userId: String): EventParticipationStatus? =

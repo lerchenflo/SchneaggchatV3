@@ -174,7 +174,7 @@ After the 3.1.1 release (shipped 2026-12-10):
 - `arch-16` · M · taptarget library: drop the custom `CompositionLocal`
 - `arch-17` · M · Stable error codes from the server (e.g
 - `arch-18` · L · Move UI code out of the domain models (marked "Phase 7 at the latest", not covered by the Phase 7 …
-- `arch-19` · L · Refactor / split `GlobalViewModel`
+- `arch-19` · L · Remove `GlobalViewModel`, or at least split it
 - `arch-20` · L · Inject the global objects `SessionCache`, `SnackbarManager`, `AppLifecycleManager`, …
 - `arch-21` · L · Location and media repositories
 - `arch-22` · L · Global error/action events as app-level state

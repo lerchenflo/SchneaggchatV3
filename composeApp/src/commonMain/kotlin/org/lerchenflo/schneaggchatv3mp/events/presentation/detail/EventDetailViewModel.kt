@@ -24,12 +24,12 @@ import org.lerchenflo.schneaggchatv3mp.app.domain.reportErrorTo
 import org.lerchenflo.schneaggchatv3mp.app.navigation.Navigator
 import org.lerchenflo.schneaggchatv3mp.app.navigation.Route
 import org.lerchenflo.schneaggchatv3mp.chat.domain.ChatRepository
-import org.lerchenflo.schneaggchatv3mp.chat.domain.MembershipState
 import org.lerchenflo.schneaggchatv3mp.chat.domain.UserIdentityRepository
 import org.lerchenflo.schneaggchatv3mp.chat.domain.UserRepository
 import org.lerchenflo.schneaggchatv3mp.events.domain.EventParticipationStatus
 import org.lerchenflo.schneaggchatv3mp.events.domain.EventRepository
 import org.lerchenflo.schneaggchatv3mp.events.domain.eventTagInfos
+import org.lerchenflo.schneaggchatv3mp.events.domain.isJoinedBy
 import org.lerchenflo.schneaggchatv3mp.events.domain.isUnseenBy
 import org.lerchenflo.schneaggchatv3mp.events.domain.shownUserIds
 import org.lerchenflo.schneaggchatv3mp.settings.domain.SettingsRepository
@@ -85,11 +85,7 @@ class EventDetailViewModel(
             isLoading = false,
             mapStyle = mapStyle,
             usersById = users,
-            // Group membership - not the participation status - decides Open chat: a user can
-            // accept a group event without joining its chat, and a legacy member has no entry.
-            isJoined = event?.chatId != null && chats.firstOrNull { it.id == event.chatId }
-                ?.takeIf { it.membershipState == MembershipState.ACTIVE }
-                ?.members?.any { it.userId == current.ownUserId } == true,
+            isJoined = event?.isJoinedBy(current.ownUserId, chats) == true,
         )
     }.stateIn(
         scope = viewModelScope,
