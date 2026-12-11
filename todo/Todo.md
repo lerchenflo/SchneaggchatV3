@@ -79,6 +79,7 @@ After the 3.1.1 release (shipped 2026-12-10):
 - `event-3` · M · Events: enter an address instead of coordinates
 
 ### Schneaggmap → `map.md`
+- `map-12` · S · Location sharing: don't send fixes with poor accuracy (> 25 m)
 - `map-4` · M · Map: quick "seen now" reaction for police and radar
 - `map-5` · L · In-app navigation (turn-by-turn)
 
