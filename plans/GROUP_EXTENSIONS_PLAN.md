@@ -448,7 +448,7 @@ New keys still to add in `values/strings.xml` + `values-de` + `values-it` (never
 
 ### 5.2 Offline behaviour
 
-Same as map/events today: writes are network-first and fail visibly through `ErrorChannel`; reads are Room-flow driven and fully offline. The batch item endpoint is intentionally shaped so a later outbox (the outbox idea is kept in `plans/Todo.md`, "Open offline-first ideas") can drain queued item upserts in one call. Client-generated item ids (like `clientMessageId`) are the prerequisite for that and are out of scope for v1.
+Same as map/events today: writes are network-first and fail visibly through `ErrorChannel`; reads are Room-flow driven and fully offline. The batch item endpoint is intentionally shaped so a later outbox (the outbox idea is kept in `todo/Todo.md`, "Open offline-first ideas") can drain queued item upserts in one call. Client-generated item ids (like `clientMessageId`) are the prerequisite for that and are out of scope for v1.
 
 ### 5.3 Derived data stays derived
 

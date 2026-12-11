@@ -46,8 +46,8 @@ An empty changelog section for the version is a WARN: the GitHub release notes c
 
 ## 4. To-dos: can each one ship as it is?
 
-The script lists candidates from `plans/Todo.md` (open items that mention built / partly /
-release / beta / older clients / migration ..., and done items with "device test open") and from
+The script lists candidates from the app's `todo/*.md` topic files (open items that mention built /
+partly / release / beta / older clients / migration ...) and from
 the server's `Todo.md`. Read every candidate (and the plan section it points to when the item
 alone doesn't answer it) and sort it into one of:
 

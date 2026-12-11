@@ -11,7 +11,7 @@ Built for 3.1.1 on the client branch `beta`.
 
 Paths: client `C/` = `composeApp/src/commonMain/kotlin/org/lerchenflo/schneaggchatv3mp/`, client tests `T/` = `composeApp/src/commonTest/kotlin/org/lerchenflo/schneaggchatv3mp/`, server `S/` = `SchneaggchatV3server/src/main/kotlin/com/lerchenflo/schneaggchatv3server/`. Checked against the code base 2026-12-05 (chat 2b, `chats` instead of `groups`).
 
-Replaces the old `GROUP_FORK_PLAN.md` (2026-10-26, written for `groups` before chat 2b, deleted 2026-12-05; still in git history) and the to-do items in `plans/Todo.md` "Group fork" (:331) and GitHub issue #648 (:298).
+Replaces the old `GROUP_FORK_PLAN.md` (2026-10-26, written for `groups` before chat 2b, deleted 2026-12-05; still in git history) and the to-do items in `todo/Todo.md` "Group fork" (:331) and GitHub issue #648 (:298).
 
 **Start only after chat 2b is finished** (client compiles again, server 2b merged). Release order: the 3.1.1 server must be live before the 3.1.1 app: an older server ignores `parentChatId` and creates a normal group without `forkInfo` (or answers 403 `CHAT_NOT_FRIENDS` when a picked person is no friend).
 
@@ -133,8 +133,8 @@ Run only when the user says so (Gradle rule): `./gradlew :composeApp:jvmTest --t
 4. New `T/chat/data/ChatForkMapperTest.kt`: `ChatResponse` with `forkInfo` -> `Chat.forkInfo` filled; without -> null; `Chat.toEntity().toChat()` keeps `forkInfo` (and null stays null).
 5. Navigation: `Route.GroupCreator(forkFromChatId = "x")` survives the back stack save (serializer registered), if a NavKey serialization test exists, add the case there.
 
-Device test (add to `plans/Todo.md` `## Device tests` when built): fork with a non-friend member on two phones; left-out member sees nothing (chat list, push, parent chat); fork details "Forked from" opens the parent; member who was never in the parent sees plain text; fork of an event chat is a plain group.
+Device test (add to `todo/Todo.md` `## Device tests` when built): fork with a non-friend member on two phones; left-out member sees nothing (chat list, push, parent chat); fork details "Forked from" opens the parent; member who was never in the parent sees plain text; fork of an event chat is a plain group.
 
 ### After building
 
-`readme-changelog` skill inline (German bullet), `string-resource-extractor` if any text is hard-coded, ask the user about a tour step (project rule), tick the two fork items in `plans/Todo.md` and move them to `## Done`.
+`readme-changelog` skill inline (German bullet), `string-resource-extractor` if any text is hard-coded, ask the user about a tour step (project rule), tick the two fork items in `todo/Todo.md` and move them to `## Done`.

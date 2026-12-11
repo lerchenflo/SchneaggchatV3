@@ -2,7 +2,7 @@
 
 Both repos: client `SchneaggchatV3`, server `SchneaggchatV3server`. Written 2026-11-08. Status: built 2026-11-08 (client and server), waiting for device tests. Server on branch `next-release`.
 
-Covers these `plans/Todo.md` items: "Essential for the next update" (event change push, event system messages), "Event reminders", "Event notifications use one fixed id", "Event join popup: map preview", "Event participants: show names". Server side: `SchneaggchatV3server/Todo.md` section "Event reminders".
+Covers these `todo/Todo.md` items: "Essential for the next update" (event change push, event system messages), "Event reminders", "Event notifications use one fixed id", "Event join popup: map preview", "Event participants: show names". Server side: `SchneaggchatV3server/Todo.md` section "Event reminders".
 
 ## Decisions (user, 2026-11-08)
 

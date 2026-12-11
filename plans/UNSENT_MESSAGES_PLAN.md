@@ -1,6 +1,6 @@
 # Send unsent messages in the background
 
-Status: planned 2026-11-29 (user interview), reviewed again with the user 2026-12-08, part of 3.1.1. **Built 2026-12-08, all steps.** Open: the iOS background start on a real iPhone. Todo: `plans/Todo.md` Next up (GitHub #847, review Q3).
+Status: planned 2026-11-29 (user interview), reviewed again with the user 2026-12-08, part of 3.1.1. **Built 2026-12-08, all steps.** Open: the iOS background start on a real iPhone. Todo: `todo/Todo.md` Next up (GitHub #847, review Q3).
 
 Paths: `C/` = `composeApp/src/commonMain/kotlin/org/lerchenflo/schneaggchatv3mp/`.
 

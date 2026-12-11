@@ -30,7 +30,7 @@ Defaults taken without a question (change them before implementation if needed):
 - Expiry is required: in the future and at most 365 days ahead, on create and on edit. To end one early, delete it.
 - Delete is a hard delete. Numbers are never reused.
 - New accounts start at 0 and see the announcement that is currently active.
-- No automatic cleanup of expired announcements (tiny data). Noted in `plans/Todo.md`.
+- No automatic cleanup of expired announcements (tiny data). Noted in `todo/Todo.md`.
 - Optional, not planned: also checking when the app returns to the foreground (one small request), so a new announcement shows without a restart.
 
 ## Accepted limits
@@ -125,7 +125,7 @@ New feature package `announcement/`, built like `feedback/`:
 ### C5 Finish
 - New UI strings in `values/`, `values-de/`, `values-it/` (not `values-de-rAT`). Done.
 - README changelog (`readme-changelog` skill), string-resource-extractor.
-- `plans/Todo.md`: cleanup of expired announcements; optional foreground check.
+- `todo/Todo.md`: cleanup of expired announcements; optional foreground check.
 
 ## Order
 

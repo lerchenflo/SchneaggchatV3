@@ -12,7 +12,7 @@ Paths: `R/` = `composeApp/src/commonMain/kotlin/org/lerchenflo/schneaggchatv3mp/
 
 **Order with `plans/GAMES_ARCHITECTURE_PLAN.md`:** that plan's WP-L touches `R/SchneaggRodeoViewModel.kt` and `R/SchneaggRodeoScreen.kt` (wiring only). Run this plan before its Phase 1 or after its Phase 2, never at the same time as WP-L.
 
-Rules: CLAUDE.md applies (theme colors only, new strings en/de/it, never `values-de-rAT`; findings outside scope go to `plans/Todo.md`). Compile `:composeApp:compileKotlinJvm` after each part (desktop: allowed). Device testing is up to the user.
+Rules: CLAUDE.md applies (theme colors only, new strings en/de/it, never `values-de-rAT`; findings outside scope go to `todo/Todo.md`). Compile `:composeApp:compileKotlinJvm` after each part (desktop: allowed). Device testing is up to the user.
 
 ---
 

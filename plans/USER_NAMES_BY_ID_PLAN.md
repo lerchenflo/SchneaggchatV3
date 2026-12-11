@@ -1,10 +1,10 @@
 # User Names by Id Plan
 
-Written 2026-11-15. Both repos: client `SchneaggchatV3` (KMP), server `SchneaggchatV3server` (Spring Boot + Mongo). Todo: `plans/Todo.md`, "User names by id instead of names sent as strings"; server `SchneaggchatV3server/Todo.md`, "MOST IMPORTANT (2 of 2)". Builds on `plans/PROFILE_PICTURE_PRIVACY_PLAN.md` (nullable `profilePicUpdatedAt`, D15 there).
+Written 2026-11-15. Both repos: client `SchneaggchatV3` (KMP), server `SchneaggchatV3server` (Spring Boot + Mongo). Todo: `todo/Todo.md`, "User names by id instead of names sent as strings"; server `SchneaggchatV3server/Todo.md`, "MOST IMPORTANT (2 of 2)". Builds on `plans/PROFILE_PICTURE_PRIVACY_PLAN.md` (nullable `profilePicUpdatedAt`, D15 there).
 
 Paths: `C/` = `composeApp/src/commonMain/kotlin/org/lerchenflo/schneaggchatv3mp/`.
 
-**Status:** approved 2026-11-15. Contract agreed with the server session (section 3a). Server built and committed on `beta` (`ff49760`). Client steps 1-6 built 2026-11-15, not committed (user review); JVM, Android and iOS compile clean. Open: device tests (section 7), follow-ups in `plans/Todo.md` ("User names by id: follow-ups").
+**Status:** approved 2026-11-15. Contract agreed with the server session (section 3a). Server built and committed on `beta` (`ff49760`). Client steps 1-6 built 2026-11-15, not committed (user review); JVM, Android and iOS compile clean. Open: device tests (section 7), follow-ups in `todo/Todo.md` ("User names by id: follow-ups").
 
 ---
 

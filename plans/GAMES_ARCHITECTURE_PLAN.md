@@ -4,7 +4,7 @@
 
 Brings `games/` (~47k lines, 20 screens) in line with the rest of the app: repository and data source **interfaces** in `domain/`, implementations in `data/`, **pure game engines** behind a shared contract, a **shared game-session contract** (save / timer / score / pause) instead of the same plumbing copied into every ViewModel, and **MVI with a Root/Screen split** for every screen.
 
-Closes the games items in `plans/Todo.md` (P4 block, lines ~153-159: domain imports DTOs, RecapViewModel injects data sources, presentation imports `games.data` / `datasource.*`).
+Closes the games items in `todo/Todo.md` (P4 block, lines ~153-159: domain imports DTOs, RecapViewModel injects data sources, presentation imports `games.data` / `datasource.*`).
 
 Paths: `C/` = `composeApp/src/commonMain/kotlin/org/lerchenflo/schneaggchatv3mp/`, `G/` = `C/games/`.
 
@@ -16,13 +16,13 @@ Paths: `C/` = `composeApp/src/commonMain/kotlin/org/lerchenflo/schneaggchatv3mp/
 |---|---|
 | D1 | Scope: all four parts: data-layer interfaces, MVI everywhere, pure game engines, shared game contract. |
 | D2 | Layout: `games/` stays **one feature**. Core code in `G/domain/`, `G/data/`, `G/presentation/`; per-game code in `G/domain/<game>/` and `G/presentation/<game>/` (same as the existing `G/domain/dartcounter/`). No `games/<game>/` sub-features. CoinFlip and FingerPicker were moved to `C/tools/presentation/coinflip/` and `fingerpicker/` (user, 2026-10-21; done, package move only). They stay listed in the game selector's tools tab, so WP-J still owns them. |
-| D3 | Behavior: structure first, but **agents may fix bugs they find** while moving code. Every fix is listed in the agent's report and in §7 of this file. Fixes that need a design decision go to `plans/Todo.md` instead. |
+| D3 | Behavior: structure first, but **agents may fix bugs they find** while moving code. Every fix is listed in the agent's report and in §7 of this file. Fixes that need a design decision go to `todo/Todo.md` instead. |
 | D4 | No new tests. |
 | D5 | Schneagg Rodeo: **wiring only** (ViewModel deps, data imports, `koinInject` in the screen). `engine/`, `render/`, `vehicles/` stay as they are. |
 | D6 | Result types stay `NetworkResult<T, NetworkingError>` / `EmptyResult` (project-wide D3 of the repository migration; the `Result<T, DataError>` conversion is a separate Todo). Domain interfaces may import `datasource.network.util.NetworkResult` / `NetworkingError` / `EmptyResult` only. |
 | D7 | Never change what is persisted or sent: `GameId` names, `GameSaveSlot.saveKey`, DataStore key names, Room table `players`, server endpoints and enum names stay. A snapshot whose layout changes **must** bump its `*_SNAPSHOT_VERSION` (old saves are then discarded, which is fine). |
 
-Global project rules still apply (CLAUDE.md): English for new code, `MaterialTheme.colorScheme` only (existing fixed game palettes such as `WordleColors`, `RodeoFixedColors` stay as they are), new strings go to `values/` + `values-de/` + `values-it/` (never `values-de-rAT`), no docs files, findings outside the task go to `plans/Todo.md`. The games rule ("never use `games/` as reference") is **not** broken here because this task is about games, but agents take patterns from `chat/` and the skills, never from other game files.
+Global project rules still apply (CLAUDE.md): English for new code, `MaterialTheme.colorScheme` only (existing fixed game palettes such as `WordleColors`, `RodeoFixedColors` stay as they are), new strings go to `values/` + `values-de/` + `values-it/` (never `values-de-rAT`), no docs files, findings outside the task go to `todo/Todo.md`. The games rule ("never use `games/` as reference") is **not** broken here because this task is about games, but agents take patterns from `chat/` and the skills, never from other game files.
 
 Skills to read before starting: `android-data-layer`, `android-presentation-mvi`, `android-di-koin`, `android-error-handling` (for D6 limits), `android-compose-ui`.
 
@@ -220,7 +220,7 @@ Load balance: A, B, F, I, K are the biggest; give them the strongest agents. If 
    - `grep -rn "koinInject" C/games/presentation`
    - `grep -rn "GameDifficultySelection" C/`
 4. Compile all four compile tasks from CLAUDE.md (desktop: allowed).
-5. Write all WP findings into `plans/Todo.md`, tick the games P4 items, fill §7 below.
+5. Write all WP findings into `todo/Todo.md`, tick the games P4 items, fill §7 below.
 6. Run the `readme-changelog` skill, then `string-resource-extractor` (new strings en/de/it only).
 7. Device smoke test list for the user: every game start / pause / background / kill-restore / game over / leaderboard upload.
 

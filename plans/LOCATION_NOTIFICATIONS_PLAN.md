@@ -1,6 +1,6 @@
 # Location-based Notifications Plan (client)
 
-Written 2026-12-03. Client `SchneaggchatV3`; server side and the agreed contract: `SchneaggchatV3server/docs/LOCATION_NOTIFICATIONS_SERVER_PLAN.md` (sections 1-4). Todo: `plans/Todo.md`, "Location-based notifications". Ships in the forced-update release bundle (tags, chat-based, location notifications, extended onboarding): no old fields kept, no migration path.
+Written 2026-12-03. Client `SchneaggchatV3`; server side and the agreed contract: `SchneaggchatV3server/docs/LOCATION_NOTIFICATIONS_SERVER_PLAN.md` (sections 1-4). Todo: `todo/Todo.md`, "Location-based notifications". Ships in the forced-update release bundle (tags, chat-based, location notifications, extended onboarding): no old fields kept, no migration path.
 
 Paths: `C/` = `composeApp/src/commonMain/kotlin/org/lerchenflo/schneaggchatv3mp/`.
 
@@ -77,7 +77,7 @@ Paths: `C/` = `composeApp/src/commonMain/kotlin/org/lerchenflo/schneaggchatv3mp/
 7. Area editor.
 8. Strings, readme-changelog, Todo, device tests. No own tour step: the extended setup's tour step covers it (Q4).
 
-## 5. Device tests (later, into `plans/Todo.md`)
+## 5. Device tests (later, into `todo/Todo.md`)
 - Draw an area, name it, tick only Radar: status lines; second device gets it after sync.
 - Sighting inside / outside the area, all areas off (pause), no radar area (from everywhere).
 - Public event with hobby match inside / outside an Events area, `HOBBIES` vs `ALL`, area name in the push (Android + iOS, de/en/it).

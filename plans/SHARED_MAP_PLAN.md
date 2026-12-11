@@ -59,7 +59,7 @@ Risk: steps 2-4 touch the Schneaggmap (biggest map); pure move/extract, no behav
 
 ## State 2026-11-25 (committed as "shared base map 0/4" … "4/4")
 
-Steps 1-4 built; JVM, Android, iOS and iOS tests compile; device test in `plans/Todo.md` "Device tests".
+Steps 1-4 built; JVM, Android, iOS and iOS tests compile; device test in `todo/Todo.md` "Device tests".
 Differences from the table above:
 - No `ShowTypes` action: the UI never sends it, so it is the helper `MapLayersDisplay.showingTypes(types)`
   (plus `withPlacesDropdownClosed()`) the Schneaggmap VM calls.
@@ -78,7 +78,7 @@ Differences from the table above:
 
 ## Step 5 built 2026-11-26 (committed as "shared base map 5/5")
 
-Route planner on the shared map; JVM, Android, iOS and iOS tests compile; device test in `plans/Todo.md`.
+Route planner on the shared map; JVM, Android, iOS and iOS tests compile; device test in `todo/Todo.md`.
 - `RouteMap` = `rememberBaseMapState` + `MapContentLayers` + `RouteMapLayers` (composed after, on top)
   + `BaseMap`; top: `MapFilterChipsRow` (no extra chips), day chips, summary pill; bottom (above the
   locate row): place card / empty hint / point cards. Moving a point uses `pickLocation`.

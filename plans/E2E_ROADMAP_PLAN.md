@@ -37,7 +37,7 @@ Rules for the agent that executes a stage:
 7. If a step is unclear or the code does not look like this file says: stop and ask the user. Do not pick a default.
 8. Server work is never done from this repo. The server agent works from the server plan file; the wire contract in section 2.2 is what both sides follow.
 9. Every finished step is a good commit point. Tell the user; commit only when the user asks.
-10. Every database version bump is destructive (`C/datasource/database/CreateDatabase.kt:12`): the client loads everything again and messages that are still queued unsent are lost. This is true for every bump today. The bumps of this plan are in 1a, 2a (two), 2b and stage 3 Phase 1; the open decision about the unsent queue is in `plans/Todo.md`.
+10. Every database version bump is destructive (`C/datasource/database/CreateDatabase.kt:12`): the client loads everything again and messages that are still queued unsent are lost. This is true for every bump today. The bumps of this plan are in 1a, 2a (two), 2b and stage 3 Phase 1; the open decision about the unsent queue is in `todo/Todo.md`.
 
 ---
 
@@ -241,7 +241,7 @@ Steps:
 - [x] **1c.2** (2026-12-04, built differently: no class, no `IncomingMessageNotification`; socket banners stay `showMessageNotification` / `notifyNewReactions` in `MessageNotifications.kt`, nothing to register) Create `MessageNotifier.kt`, move the socket code (`SocketMessageChangeHandler` steps 2 and 5 from 1b.7, the old `:272-315`, `:646-721`) into `onSocketMessage` / `onSocketReactions`. Register in `Modules.kt`.
 - [x] **1c.3** (2026-12-04: `showPushMessageNotification(push, messageHandler, markHandled)` in `MessageNotifications.kt`. It stores through `MessageHandler.applyPush` first, like the socket path, and that returns `PushResult(alreadyStored, text)`: the banner text comes out of the codec inside the handler. The launched store after the banner in the push service is gone. Without a session nothing is stored and a TEXT banner shows the generic text. `resolveMessage` / `resolveReaction` deleted, `resolveLocalizedContent` returns null for messages) Push: `AppFirebaseMessagingService.showNotification` (`:125-166`): for `DecodedNotification.Message` call `messageNotifier.onPush(decoded)`; every other type keeps today's code. `resolveMessage` and `resolveReaction` in `NotificationContentResolver.kt` are then only called from the notifier; move them or make them internal to it. Keep `resolveLocalizedContent` for the other types. Keep the `handled` flag logic (`:79-85`): `onPush` must not throw after it posted.
 - [x] **1c.4** (2026-12-04: one builder `messageFallbackContent` in `NotificationContentResolver.kt`, used by `resolveFallbackContent` and the socket; the socket fallback now also shows "Sender @ Group" and the "Tap to see more" body for non-text. A private never-throws wrapper `showFallbackMessageNotification` stays for the socket) Fallback: one fallback builder for both paths (keep `resolveFallbackContent`, delete `showFallbackMessageNotification`).
-- [x] **1c.5** (2026-12-04, user: keep the stored check; it is now `PushResult.alreadyStored`, looked up under the handler lock) **Ask the user before building this step.** Replace the "already stored" skip (`AppFirebaseMessagingService.kt:136-141`) by an in-memory registry of message ids this process already notified, claimed by both paths inside `MessageNotifier`. This is the open item in `plans/Todo.md` ("A push is skipped when its message is already stored"); the user wanted it done together with the server notification refactor (server `docs/UNIFIED_NOTIFICATIONS_PLAN.md`, built on `beta`). If the user says no, keep the stored-check inside `onPush` unchanged.
+- [x] **1c.5** (2026-12-04, user: keep the stored check; it is now `PushResult.alreadyStored`, looked up under the handler lock) **Ask the user before building this step.** Replace the "already stored" skip (`AppFirebaseMessagingService.kt:136-141`) by an in-memory registry of message ids this process already notified, claimed by both paths inside `MessageNotifier`. This is the open item in `todo/Todo.md` ("A push is skipped when its message is already stored"); the user wanted it done together with the server notification refactor (server `docs/UNIFIED_NOTIFICATIONS_PLAN.md`, built on `beta`). If the user says no, keep the stored-check inside `onPush` unchanged.
 - [x] **1c.6** (2026-12-04: message banners are posted only in `MessageNotifications.kt`; the push service keeps the generic and the fallback banner; the 1a.8 classes and `MessageCodecSeamTest` pass, 34/34) Check: `grep -rn "showLocalNotification\|NotificationManager.showNotification(message" composeApp/src` shows no message notification outside `MessageNotifier.kt` (other types still use it). iOS foreground and drain (`IosPushDelegateBridge.kt:28-64`) only store rows; iOS notifications are shown by the system, no change.
 
 Result of stage 1: message text passes through `MessageContentCodec` in both directions (`decode`, `decodePush`, `encode`), every server message is stored by `InboundMessageProcessor`, every message notification is decided in `MessageNotifier`, and the sync cursor is a stored value. Stages 2 and 3 name these places.
@@ -571,7 +571,7 @@ New strings go to `values/`, `values-de/`, `values-it/` (never `values-de-rAT`).
   - Client: logout and login as another user on the same device shows nothing of the first user (messages, media files, drafts, notifications, sync cursor and edges cleared); pushes for the logged-out account are not shown; a notification tap after a user switch opens nothing foreign.
 - Old client check: start the last released version (2a) against the migrated test server. It may show errors, but it must not crash in a loop, must not lose its login, and its update prompt must still appear. Old versions are unsupported (D5), but they must fail in a safe way.
 - User-facing changelog line (the user adds it): chats reload once after the update; drafts are cleared.
-- ~~Open before the build: the unsent-queue decision in `plans/Todo.md`.~~ Decided (user, 2026-12-03): accept the loss.
+- ~~Open before the build: the unsent-queue decision in `todo/Todo.md`.~~ Decided (user, 2026-12-03): accept the loss.
 
 Release order (one maintenance window, as short as possible):
 
@@ -631,10 +631,10 @@ Design modeled on Matrix (per-sender message sessions, encrypted key backup, sig
 | History on a new device | Key backup encrypted under a password-derived key. Email password reset = backup lost = new identity, old encrypted messages show placeholders. |
 | Existing messages | Stay plaintext. `encryptionVersion` per message: 0 = plaintext, 2 = this envelope. |
 | Local Room storage | Plaintext + flag. All crypto behind `MessageContentCodec`. UI, search, reply previews untouched. |
-| Login | The client sends a login key derived from the password, never the password (4.3 "Login secret"). Open alternative for the user: a separate recovery code (`plans/Todo.md`). (review 2026-11-13) |
+| Login | The client sends a login key derived from the password, never the password (4.3 "Login secret"). Open alternative for the user: a separate recovery code (`todo/Todo.md`). (review 2026-11-13) |
 | Downgrade | A chat that was encrypted once stays encrypted; no silent plaintext (4.6 send gate). (review 2026-11-13) |
 | Rollout | Receive first (Phase 2R), then send behind a developer switch, then send for everybody (P2.9). (review 2026-11-13) |
-| iOS notification text | Generic "new message" for encrypted text in this version; open decision in `plans/Todo.md`. |
+| iOS notification text | Generic "new message" for encrypted text in this version; open decision in `todo/Todo.md`. |
 
 ### 4.3 Crypto design
 
@@ -665,7 +665,7 @@ Built first, in Phase 0 (server) and Phase 1 (client), because the backup is wor
 - Before login the client asks for the account's `kdfSalt` (new call; for an unknown name the server answers with a stable fake salt, so the call does not reveal which names exist).
 - Old accounts switch at their next login with the password: the client sends the password once more together with a new `kdfSalt` and `loginKey`; the server checks the password, stores the new values and deletes the old hash. Keys and backup of an account are created only after this switch.
 - Password reset by email: the web form (`reset_password_form.html` on the server) computes the same keys in the browser (WebCrypto has PBKDF2 and HKDF). The backup is lost (decision in 4.2).
-- Open product decision for the user (noted in `plans/Todo.md`): a separate recovery code instead of the password would be stronger (no offline guessing) but users lose it.
+- Open product decision for the user (noted in `todo/Todo.md`): a separate recovery code instead of the password would be stronger (no offline guessing) but users lose it.
 
 #### Wire formats (opaque strings to the server)
 

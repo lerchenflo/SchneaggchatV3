@@ -1,6 +1,6 @@
 # Hobbies plan
 
-Status (2026-12-05): **built** (user, 2026-12-05: "Hobbies: build" ticked). The unified tags below are built in client and server. Left as own to-dos in `plans/Todo.md`: @tag annotations, tags in the new-friend search results. Open decision: which groups drop levels ("Essen & Trinken", admin-switchable per group on the server).
+Status (2026-12-05): **built** (user, 2026-12-05: "Hobbies: build" ticked). The unified tags below are built in client and server. Left as own to-dos in `todo/Todo.md`: @tag annotations, tags in the new-friend search results. Open decision: which groups drop levels ("Essen & Trinken", admin-switchable per group on the server).
 
 ## Unified tags (user interview, 2026-12-03; replaces the hobby-only model wherever it differs)
 
@@ -129,7 +129,7 @@ Every user can tag themselves with hobbies and add their own note to each one. P
 
 ### Tour
 - A tag-based tour step, shown once to everyone who hasn't seen it, the first time its screen opens.
-- Needs kmp-taptarget 1.0.5 (see the onboarding item in `plans/Todo.md`).
+- Needs kmp-taptarget 1.0.5 (see the onboarding item in `todo/Todo.md`).
 
 ### Why not the other models
 - **Flat list without parents:** searching "Motorrad" never finds "Supermoto", and duplicates pile up.
@@ -159,7 +159,7 @@ Every user can tag themselves with hobbies and add their own note to each one. P
   
   Hand over only after the user approves the plan; describe behaviour and field names, the server designs its side.
 
-## Follow-ups (user, 2026-11-29; each its own to-do in `plans/Todo.md`)
+## Follow-ups (user, 2026-11-29; each its own to-do in `todo/Todo.md`)
 
 - **@hobby annotations** (will be built, after the chat-based migration): extends the existing annotations (`utilities/annotations/ComboAnnotationTypes`, `C/sharedUi/text/ComboAnnotationSources.kt`). In a chat, @Motorradfahren mentions every member who has that hobby, with the mention highlight and push, like @user.
 - **Hobby groups** (Next up, after "Send unsent messages" and the chat-based migration): public groups per hobby that everyone with that hobby can join, so e.g. riders find each other.

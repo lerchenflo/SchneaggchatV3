@@ -9,6 +9,7 @@ Every finding line starts with BLOCKER, WARN or OK. The to-do section only lists
 judging them is the skill's job.
 """
 import argparse
+import glob
 import os
 import re
 import subprocess
@@ -226,7 +227,9 @@ def todo_candidates(path, label, open_only):
 
 def todos(args):
     print("## To-dos")
-    todo_candidates("plans/Todo.md", "app plans/Todo.md", open_only=False)
+    for path in sorted(glob.glob("todo/*.md")):
+        if os.path.basename(path) != "Todo.md":
+            todo_candidates(path, f"app {path}", open_only=True)
     todo_candidates(os.path.join(args.server, "Todo.md"), "server Todo.md", open_only=True)
 
 

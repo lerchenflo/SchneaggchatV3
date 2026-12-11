@@ -1,6 +1,6 @@
 # Profile Picture Privacy Plan
 
-Written 2026-11-15. Both repos: client `SchneaggchatV3` (KMP), server `SchneaggchatV3server` (Spring Boot + Mongo). Todo: `plans/Todo.md`, "Profile picture privacy setting"; server `SchneaggchatV3server/Todo.md`, "MOST IMPORTANT (1 of 2)".
+Written 2026-11-15. Both repos: client `SchneaggchatV3` (KMP), server `SchneaggchatV3server` (Spring Boot + Mongo). Todo: `todo/Todo.md`, "Profile picture privacy setting"; server `SchneaggchatV3server/Todo.md`, "MOST IMPORTANT (1 of 2)".
 
 Paths: `C/` = `composeApp/src/commonMain/kotlin/org/lerchenflo/schneaggchatv3mp/`.
 

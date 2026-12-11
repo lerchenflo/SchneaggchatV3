@@ -1,10 +1,10 @@
 # Privacy Setup Plan
 
-Written 2026-11-26. Client only (`SchneaggchatV3`); no server change (every card writes a setting that already exists). Todo: `plans/Todo.md`, "Privacy setup".
+Written 2026-11-26. Client only (`SchneaggchatV3`); no server change (every card writes a setting that already exists). Todo: `todo/Todo.md`, "Privacy setup".
 
 Paths: `C/` = `composeApp/src/commonMain/kotlin/org/lerchenflo/schneaggchatv3mp/`.
 
-**Status:** built 2026-12-06 (translations and device test open; also opens from Privacy and security, user 2026-12-06); building since 2026-12-06 (user picked it as next up); D12/D13 added the same day. Waits for the location-based notifications, built first (user, 2026-12-03). Ships in the release bundle (tags, chat-based, location notifications, extended onboarding; see `plans/Todo.md` "Release bundle"). Built now with a tags card and a hidden notification areas card that the location notifications feature fills later (user, 2026-12-03).
+**Status:** built 2026-12-06 (translations and device test open; also opens from Privacy and security, user 2026-12-06); building since 2026-12-06 (user picked it as next up); D12/D13 added the same day. Waits for the location-based notifications, built first (user, 2026-12-03). Ships in the release bundle (tags, chat-based, location notifications, extended onboarding; see `todo/Todo.md` "Release bundle"). Built now with a tags card and a hidden notification areas card that the location notifications feature fills later (user, 2026-12-03).
 
 ---
 
@@ -92,7 +92,7 @@ The setup must not copy the settings screens. Before the setup is built:
 2. Domain + data (3.1, 3.2).
 3. ViewModel + screen + route wiring (3.4, 3.6).
 4. Settings entry card + highlight (3.5).
-5. Tour step (3.7), strings (3.8), readme-changelog, `plans/Todo.md`.
+5. Tour step (3.7), strings (3.8), readme-changelog, `todo/Todo.md`.
 6. Later: notification areas card (new `PrivacySetupCard`, new `PRIVACY_SETUP_REVISIONS` entry).
 
 ---
