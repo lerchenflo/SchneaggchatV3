@@ -21,6 +21,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.autofill.ContentType
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
@@ -114,6 +115,7 @@ fun SignUpScreen(
                     errortext = state.usernameState.errorMessage,
                     imeAction = ImeAction.Done,
                     keyboardType = KeyboardType.Text,
+                    contentType = ContentType.NewUsername,
                     maxLines = 1,
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -207,6 +209,7 @@ fun SignUpScreen(
                     errortext = state.passwordState.errorMessage,
                     imeAction = ImeAction.Next,
                     keyboardType = KeyboardType.Password,
+                    contentType = ContentType.NewPassword,
                     nextFocusRequester = passwordRetypeFocus,
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -226,6 +229,7 @@ fun SignUpScreen(
                     errortext = state.passwordRetypeState.errorMessage,
                     imeAction = ImeAction.Done,
                     keyboardType = KeyboardType.Password,
+                    contentType = ContentType.NewPassword,
                     focusRequester = passwordRetypeFocus,
                     modifier = Modifier.fillMaxWidth()
                 )

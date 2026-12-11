@@ -51,9 +51,6 @@ After the 3.1.1 release (shipped 2026-12-10):
 ### Notifications → `notifications.md`
 - `noti-3` · M · A push is skipped when its message is already stored
 
-### Login, profile, tags, settings → `profile.md`
-- `prof-3` · S · Password manager autofill everywhere a password is entered
-
 ### Sync and server → `sync.md`
 - `sync-2` · M · no code · Important: too many unclear socket disconnects on the server
 - `sync-13` · M · Important: load the older media files (older than 7 days, before the server deletes them at 60) in the background

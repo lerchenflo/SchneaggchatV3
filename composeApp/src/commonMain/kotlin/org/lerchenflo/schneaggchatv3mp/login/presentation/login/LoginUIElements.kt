@@ -39,6 +39,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.autofill.ContentType
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
@@ -49,6 +50,8 @@ import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
+import androidx.compose.ui.semantics.contentType
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
@@ -81,6 +84,8 @@ fun InputTextField(
     focusRequester: FocusRequester? = null,
     nextFocusRequester: FocusRequester? = null,
     tooltip: String? = null,
+    // What the field holds for password managers (autofill and saving logins), null: nothing to fill
+    contentType: ContentType? = null,
     modifier: Modifier = Modifier,
     maxLines: Int = 100
 ) {
@@ -113,6 +118,9 @@ fun InputTextField(
         var fieldModifier = Modifier.fillMaxWidth()
         if (focusRequester != null) {
             fieldModifier = fieldModifier.focusRequester(focusRequester)
+        }
+        if (contentType != null) {
+            fieldModifier = fieldModifier.semantics { this.contentType = contentType }
         }
         fieldModifier = fieldModifier.onFocusChanged { delayedError.onFocusChanged(it.hasFocus) }
         fieldModifier = fieldModifier.onPreviewKeyEvent { keyEvent ->
@@ -302,6 +310,7 @@ fun LoginFormSection(
             imeAction = ImeAction.Next,
             keyboardType = KeyboardType.Text,
             errortext = null,
+            contentType = ContentType.Username + ContentType.EmailAddress,
             focusRequester = usernameFocusRequester,
             nextFocusRequester = passwordFocusRequester,
             modifier = Modifier
@@ -317,6 +326,7 @@ fun LoginFormSection(
             hint = stringResource(Res.string.password),
             imeAction = ImeAction.Done,
             keyboardType = KeyboardType.Password,
+            contentType = ContentType.Password,
             focusRequester = passwordFocusRequester,
             nextFocusRequester = loginFocusRequester,
             onDoneClick = onLoginButtonClick, // bei done drucka direkt login
