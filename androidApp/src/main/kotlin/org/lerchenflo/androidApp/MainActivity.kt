@@ -3,7 +3,6 @@ package org.lerchenflo.androidApp
 import android.content.Intent
 import android.content.LocusId
 import android.net.Uri
-import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -60,11 +59,9 @@ class MainActivity : ComponentActivity() {
 
         //Reports the open chat with the LocusId of its conversation shortcut, so Android also ranks
         //conversations by in-app use (as the conversation notification docs recommend)
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            lifecycleScope.launch {
-                OpenChatTracker.current.collect { chat ->
-                    runCatching { setLocusContext(chat?.let { LocusId(chatShortcutId(it.chatId)) }, null) }
-                }
+        lifecycleScope.launch {
+            OpenChatTracker.current.collect { chat ->
+                runCatching { setLocusContext(chat?.let { LocusId(chatShortcutId(it.chatId)) }, null) }
             }
         }
 
