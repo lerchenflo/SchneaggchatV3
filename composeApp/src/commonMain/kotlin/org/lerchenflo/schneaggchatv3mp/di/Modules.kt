@@ -72,6 +72,7 @@ import org.lerchenflo.schneaggchatv3mp.chat.presentation.chatdetails.birthdays.B
 import org.lerchenflo.schneaggchatv3mp.chat.presentation.chatdetails.sharedcontent.SharedContentTab
 import org.lerchenflo.schneaggchatv3mp.chat.presentation.chatdetails.sharedcontent.SharedContentViewModel
 import org.lerchenflo.schneaggchatv3mp.chat.presentation.chatselector.ChatSelectorViewModel
+import org.lerchenflo.schneaggchatv3mp.chat.presentation.imageviewer.ImageViewerViewModel
 import org.lerchenflo.schneaggchatv3mp.chat.presentation.newchat.GroupCreatorViewModel
 import org.lerchenflo.schneaggchatv3mp.chat.presentation.newchat.NewChatViewModel
 import org.lerchenflo.schneaggchatv3mp.chat.presentation.userpopup.UserPopupViewModel
@@ -621,6 +622,16 @@ val sharedmodule = module{
         )
     }
 
+    // Explicit lambda because the runtime chatId can't be resolved by viewModelOf
+    viewModel { (chatId: String) ->
+        ImageViewerViewModel(
+            messageRepository = get(),
+            mediaDownloadTracker = get(),
+            pictureManager = get(),
+            chatId = chatId,
+        )
+    }
+
     // Explicit lambda because the runtime chatId/initialTab can't be resolved by viewModelOf
     viewModel { (chatId: String, initialTab: SharedContentTab) ->
         SharedContentViewModel(
@@ -628,6 +639,7 @@ val sharedmodule = module{
             userIdentityRepository = get(),
             navigator = get(),
             pictureManager = get(),
+            mediaDownloadTracker = get(),
             chatId = chatId,
             initialTab = initialTab
         )

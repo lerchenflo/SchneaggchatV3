@@ -98,7 +98,7 @@ class ChatViewModelTest {
             permissionsManager = FakePermissionManager(),
             // No test records or plays, so the folder is never touched
             voiceFiles = VoiceMessageFiles(directory = "test-voice-files"),
-            mediaDownloadTracker = MediaDownloadTracker(),
+            mediaDownloadTracker = MediaDownloadTracker(messageRepository, errorChannel, ApplicationScope()),
             chatId = CHAT_ID,
         )
     )

@@ -28,6 +28,7 @@ import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 import org.lerchenflo.schneaggchatv3mp.chat.domain.Message
 import org.lerchenflo.schneaggchatv3mp.chat.presentation.chat.MediaDownloadTracker
+import org.lerchenflo.schneaggchatv3mp.chat.presentation.imageviewer.ImageViewerDialog
 import org.lerchenflo.schneaggchatv3mp.chat.presentation.chat.MessageAction
 import org.lerchenflo.schneaggchatv3mp.chat.presentation.chat.messagecomposables.content.ImagePlaceholder
 import org.lerchenflo.schneaggchatv3mp.chat.presentation.chat.messagecomposables.content.text.TextMessageContentView
@@ -136,12 +137,10 @@ fun ImageMessageContentView(
     }
 
     if (showFullscreen) {
-        FullscreenImageDialog(
-            imageUrl = message.pictureUrl ?: "",
+        ImageViewerDialog(
+            chatId = message.chatId,
+            startLocalPK = message.localPK,
             onDismiss = { showFullscreen = false },
-            onDownload = {
-                 onAction(MessageAction.DownloadImage(message.pictureUrl?:"", "Schneaggchat_" + message.sendDate))
-            }
         )
     }
 }

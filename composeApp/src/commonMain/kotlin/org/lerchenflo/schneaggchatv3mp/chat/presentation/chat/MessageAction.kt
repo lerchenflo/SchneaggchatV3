@@ -19,7 +19,6 @@ sealed interface MessageAction {
     data class SeekAudio(val messageId: String, val position: Long) : MessageAction
 
     // Image actions
-    data class DownloadImage(val pictureUrl: String, val filename: String) : MessageAction
     /** Tap on an image / voice message older than the auto-download window: load its file now. */
     data class DownloadMedia(val message: Message) : MessageAction
 

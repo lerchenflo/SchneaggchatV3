@@ -21,6 +21,8 @@ import org.lerchenflo.schneaggchatv3mp.chat.domain.Message
 import org.lerchenflo.schneaggchatv3mp.chat.domain.MessageRepository
 import org.lerchenflo.schneaggchatv3mp.chat.domain.UserIdentityName
 import org.lerchenflo.schneaggchatv3mp.chat.domain.UserIdentityRepository
+import org.lerchenflo.schneaggchatv3mp.chat.domain.isViewableImage
+import org.lerchenflo.schneaggchatv3mp.chat.presentation.chat.MediaDownloadTracker
 import org.lerchenflo.schneaggchatv3mp.utilities.device.copyToClipboard
 import org.lerchenflo.schneaggchatv3mp.utilities.format.extractLinks
 import org.lerchenflo.schneaggchatv3mp.utilities.media.PictureManager
@@ -35,6 +37,7 @@ class SharedContentViewModel(
     private val userIdentityRepository: UserIdentityRepository,
     private val navigator: Navigator,
     private val pictureManager: PictureManager,
+    private val mediaDownloadTracker: MediaDownloadTracker,
 
     private val chatId: String,
     initialTab: SharedContentTab,
@@ -62,12 +65,14 @@ class SharedContentViewModel(
                     namesOf(imageMessages + linkCandidates).map { names -> Triple(imageMessages, linkCandidates, names) }
                 }
                 .map { (imageMessages, linkCandidates, senderNames) ->
+                // Not downloaded yet: still listed, a tap loads it
                 val images = imageMessages
-                    .filter { !it.pictureUrl.isNullOrEmpty() }
+                    .filter { it.isViewableImage() }
                     .map { message ->
                         SharedImageItem(
                             messageId = message.id,
-                            pictureUrl = message.pictureUrl.orEmpty(),
+                            pictureUrl = message.pictureUrl?.ifEmpty { null },
+                            message = message,
                             caption = message.content,
                             senderName = message.senderName(senderNames),
                             sendDate = message.getSendDateAsLong(),
@@ -96,6 +101,10 @@ class SharedContentViewModel(
                         it.copy(images = images, links = links, isLoading = false)
                     }
                 }
+        }
+
+        viewModelScope.launch {
+            mediaDownloadTracker.downloading.collect { ids -> _state.update { it.copy(loadingImageIds = ids) } }
         }
 
         // The MESSAGES tab follows whichever type is picked in its dropdown
@@ -167,9 +176,10 @@ class SharedContentViewModel(
     }
 
     private fun downloadImage(item: SharedImageItem) {
+        val pictureUrl = item.pictureUrl ?: return
         viewModelScope.launch {
             pictureManager.downloadImage(
-                item.pictureUrl,
+                pictureUrl,
                 "Schneaggchat_${item.sendDate}.jpeg"
             )
         }

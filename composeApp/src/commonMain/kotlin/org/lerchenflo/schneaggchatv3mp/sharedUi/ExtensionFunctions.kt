@@ -2,7 +2,11 @@ package org.lerchenflo.schneaggchatv3mp.sharedUi
 
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.gestures.detectTransformGestures
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.calculateCentroid
+import androidx.compose.foundation.gestures.calculatePan
+import androidx.compose.foundation.gestures.calculateZoom
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.Composable
@@ -17,6 +21,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.positionChanged
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
@@ -134,8 +139,22 @@ fun rememberZoomState(maxScale: Float = 5f, clampToBounds: Boolean = true): Zoom
 fun Modifier.zoomable(state: ZoomState): Modifier = this
     .onSizeChanged { state.size = it }
     .pointerInput(state) {
-        detectTransformGestures { centroid, pan, zoom, _ ->
-            state.applyZoom(centroid, zoom, pan)
+        awaitEachGesture {
+            awaitFirstDown(requireUnconsumed = false)
+            do {
+                val event = awaitPointerEvent()
+                // One finger on an unzoomed picture does nothing here: the drag is left to a parent
+                // (e.g. the pager of the image viewer)
+                val transforming = event.changes.count { it.pressed } > 1 || state.scale > 1f
+                if (transforming) {
+                    val zoom = event.calculateZoom()
+                    val pan = event.calculatePan()
+                    if (zoom != 1f || pan != Offset.Zero) {
+                        state.applyZoom(event.calculateCentroid(useCurrent = false), zoom, pan)
+                        event.changes.forEach { if (it.positionChanged()) it.consume() }
+                    }
+                }
+            } while (event.changes.any { it.pressed })
         }
     }
     .pointerInput(state) {

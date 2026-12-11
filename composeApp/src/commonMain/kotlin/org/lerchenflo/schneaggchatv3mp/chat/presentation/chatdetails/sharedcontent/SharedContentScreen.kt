@@ -2,6 +2,7 @@
 
 package org.lerchenflo.schneaggchatv3mp.chat.presentation.chatdetails.sharedcontent
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Box
@@ -37,6 +38,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
@@ -61,7 +63,7 @@ import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 import org.lerchenflo.schneaggchatv3mp.chat.domain.MessageType
-import org.lerchenflo.schneaggchatv3mp.chat.presentation.chat.messagecomposables.content.image.FullscreenImageDialog
+import org.lerchenflo.schneaggchatv3mp.chat.presentation.imageviewer.ImageViewerDialog
 import org.lerchenflo.schneaggchatv3mp.chat.presentation.chat.messagecomposables.messageHeadline
 import org.lerchenflo.schneaggchatv3mp.chat.presentation.chat.messagecomposables.systemEventText
 import org.lerchenflo.schneaggchatv3mp.sharedUi.buttons.CountSegmentedSwitch
@@ -74,6 +76,7 @@ import org.lerchenflo.schneaggchatv3mp.utilities.format.toOpenableUrl
 import schneaggchatv3mp.composeapp.generated.resources.Res
 import schneaggchatv3mp.composeapp.generated.resources.copy_link
 import schneaggchatv3mp.composeapp.generated.resources.download
+import schneaggchatv3mp.composeapp.generated.resources.media_tap_to_download_image
 import schneaggchatv3mp.composeapp.generated.resources.go_to_message
 import schneaggchatv3mp.composeapp.generated.resources.no_shared_images
 import schneaggchatv3mp.composeapp.generated.resources.no_shared_links
@@ -144,7 +147,7 @@ fun SharedContentScreen(
                     if (state.images.isEmpty()) {
                         EmptyHint(text = Res.string.no_shared_images, isLoading = state.isLoading)
                     } else {
-                        SharedImageGrid(images = state.images, onAction = onAction)
+                        SharedImageGrid(images = state.images, loadingImageIds = state.loadingImageIds, onAction = onAction)
                     }
                 }
 
@@ -181,6 +184,7 @@ fun SharedContentScreen(
 @Composable
 private fun SharedImageGrid(
     images: List<SharedImageItem>,
+    loadingImageIds: Set<String>,
     onAction: (SharedContentAction) -> Unit,
 ) {
     // The item opened fullscreen, null while the grid is just being browsed
@@ -193,10 +197,11 @@ private fun SharedImageGrid(
     ) {
         items(
             items = images,
-            key = { it.messageId ?: (it.pictureUrl + it.sendDate) }
+            key = { it.messageId ?: (it.pictureUrl.orEmpty() + it.sendDate) }
         ) { image ->
             SharedImageCell(
                 image = image,
+                loading = image.messageId in loadingImageIds,
                 onClick = { fullscreenItem = image },
                 onAction = onAction
             )
@@ -204,10 +209,10 @@ private fun SharedImageGrid(
     }
 
     fullscreenItem?.let { item ->
-        FullscreenImageDialog(
-            imageUrl = item.pictureUrl,
+        ImageViewerDialog(
+            chatId = item.message.chatId,
+            startLocalPK = item.message.localPK,
             onDismiss = { fullscreenItem = null },
-            onDownload = { onAction(SharedContentAction.OnDownloadImageClick(item)) }
         )
     }
 }
@@ -215,25 +220,32 @@ private fun SharedImageGrid(
 @Composable
 private fun SharedImageCell(
     image: SharedImageItem,
+    loading: Boolean,
     onClick: () -> Unit,
     onAction: (SharedContentAction) -> Unit,
 ) {
     var menuExpanded by remember { mutableStateOf(false) }
 
     Box(modifier = Modifier.padding(2.dp)) {
-        AsyncImage(
-            model = image.pictureUrl,
-            contentDescription = image.caption.ifEmpty { null },
-            contentScale = ContentScale.Crop,
-            modifier = Modifier
-                .fillMaxWidth()
-                .aspectRatio(1f)
-                .clip(RoundedCornerShape(8.dp))
-                .combinedClickable(
-                    onClick = onClick,
-                    onLongClick = { menuExpanded = true }
-                )
-        )
+        val cellModifier = Modifier
+            .fillMaxWidth()
+            .aspectRatio(1f)
+            .clip(RoundedCornerShape(8.dp))
+            .combinedClickable(
+                enabled = !loading,
+                onClick = onClick,
+                onLongClick = { menuExpanded = true }
+            )
+        if (image.pictureUrl != null) {
+            AsyncImage(
+                model = image.pictureUrl,
+                contentDescription = image.caption.ifEmpty { null },
+                contentScale = ContentScale.Crop,
+                modifier = cellModifier
+            )
+        } else {
+            NotDownloadedImageCell(loading = loading, modifier = cellModifier)
+        }
 
         SharedContentMenu(
             expanded = menuExpanded,
@@ -241,16 +253,41 @@ private fun SharedImageCell(
             onDismiss = { menuExpanded = false },
             onAction = onAction,
             extraItems = {
-                DropdownMenuItem(
-                    text = { Text(stringResource(Res.string.download)) },
-                    leadingIcon = { Icon(Icons.Default.Download, contentDescription = null) },
-                    onClick = {
-                        menuExpanded = false
-                        onAction(SharedContentAction.OnDownloadImageClick(image))
-                    }
-                )
+                if (image.pictureUrl != null) {
+                    DropdownMenuItem(
+                        text = { Text(stringResource(Res.string.download)) },
+                        leadingIcon = { Icon(Icons.Default.Download, contentDescription = null) },
+                        onClick = {
+                            menuExpanded = false
+                            onAction(SharedContentAction.OnDownloadImageClick(image))
+                        }
+                    )
+                }
             }
         )
+    }
+}
+
+/** Grid cell of an image not on this device yet: a download icon, a spinner while it loads. */
+@Composable
+private fun NotDownloadedImageCell(loading: Boolean, modifier: Modifier = Modifier) {
+    Box(
+        modifier = modifier.background(MaterialTheme.colorScheme.surfaceVariant),
+        contentAlignment = Alignment.Center
+    ) {
+        if (loading) {
+            CircularProgressIndicator(
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(32.dp)
+            )
+        } else {
+            Icon(
+                imageVector = Icons.Default.Download,
+                contentDescription = stringResource(Res.string.media_tap_to_download_image),
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(32.dp)
+            )
+        }
     }
 }
 

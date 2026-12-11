@@ -32,3 +32,4 @@ Index and rules: `todo/Todo.md`. Ids (`text-N`) are stable: grep the id. Paths: 
   - fix question featurequiz_group_extensions_question: "Which chat extension can a group add right now?" has only one right answer (Splitting money), but the shared text and the tour planner can be added too. The explanation (`featurequiz_group_extensions_explanation`, "More extensions are coming soon") is outdated as well. *(client changelog 3.0.20, 2026-11-24)*
   - add a question about the tour steps that start by themselves on their screen (first chat: long press, swipe to reply, polls; chat / group details) *(client changelog 3.0.20, 2026-11-19)*
   - add a question about the random game button (seedKey `games`, Spiele tab next to the global ranking) *(client changelog 3.0.19, 2026-11-16)*
+  - add a question about swiping through the pictures of a chat in the fullscreen view (seedKey `image-messages`) *(client changelog 3.1.2, 2026-12-11)*

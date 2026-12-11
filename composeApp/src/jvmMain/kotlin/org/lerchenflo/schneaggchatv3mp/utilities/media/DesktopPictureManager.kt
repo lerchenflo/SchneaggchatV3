@@ -76,10 +76,13 @@ class DesktopPictureManager : PictureManager {
         return File(filePath).exists()
     }
 
+    // Decoding and re-encoding a big picture takes a while: never on the caller's (UI) thread
     override suspend fun downscaleImage(
         imageBytes: ByteArray,
         targetSizeBytes: Int
-    ): ByteArray {
+    ): ByteArray = withContext(Dispatchers.Default) { downscaleImageBlocking(imageBytes, targetSizeBytes) }
+
+    private fun downscaleImageBlocking(imageBytes: ByteArray, targetSizeBytes: Int): ByteArray {
         val orientation = readJpegExifOrientation(imageBytes)
 
         // A rotated image has to be re-encoded even when it is small enough already: the

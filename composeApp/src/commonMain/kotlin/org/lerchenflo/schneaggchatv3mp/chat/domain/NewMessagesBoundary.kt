@@ -24,7 +24,7 @@ fun List<Message>.firstNewMessage(ownId: String): Message? {
  * last read this chat before opening it.
  */
 data class NewMessagesBoundary(
-    val messageId: String,
+    val messageId: String?,
     val sendDate: Long,
     val lastReadAt: Long,
 )

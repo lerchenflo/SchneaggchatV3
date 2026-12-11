@@ -12,3 +12,10 @@ val MEDIA_AUTO_DOWNLOAD_WINDOW = 7.days
 /** Whether the media of a message sent at [sendDateMillis] downloads by itself. */
 fun isInMediaAutoDownloadWindow(sendDateMillis: Long, nowMillis: Long): Boolean =
     nowMillis - sendDateMillis <= MEDIA_AUTO_DOWNLOAD_WINDOW.inWholeMilliseconds
+
+/**
+ * Whether an image message has a picture to show: its file is on this device, or it can still be
+ * loaded (on the server, not deleted there). Deleted on the server and not here: it never comes.
+ */
+fun Message.isViewableImage(): Boolean =
+    !pictureUrl.isNullOrEmpty() || (id != null && !mediaExpired)

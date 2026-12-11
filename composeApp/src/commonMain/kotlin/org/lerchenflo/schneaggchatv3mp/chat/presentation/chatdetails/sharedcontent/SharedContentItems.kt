@@ -1,6 +1,7 @@
 package org.lerchenflo.schneaggchatv3mp.chat.presentation.chatdetails.sharedcontent
 
 import androidx.compose.runtime.Immutable
+import org.lerchenflo.schneaggchatv3mp.chat.domain.Message
 import org.lerchenflo.schneaggchatv3mp.chat.domain.MessageType
 import org.lerchenflo.schneaggchatv3mp.chat.domain.SystemEventMessage
 import org.lerchenflo.schneaggchatv3mp.chat.domain.UserIdentityName
@@ -8,11 +9,14 @@ import org.lerchenflo.schneaggchatv3mp.chat.domain.UserIdentityName
 /**
  * One image shared in the chat, flattened for the grid. [messageId] is null for a message that has
  * not reached the server yet - such a row can still be shown, it just can not be jumped to.
+ * [pictureUrl] is null while the file is not on this device yet (older than the auto-download
+ * window): the grid shows a tap-to-download cell, [message] is what the download needs.
  */
 @Immutable
 data class SharedImageItem(
     val messageId: String?,
-    val pictureUrl: String,
+    val pictureUrl: String?,
+    val message: Message,
     val caption: String,
     val senderName: UserIdentityName,
     val sendDate: Long,

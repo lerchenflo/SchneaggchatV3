@@ -56,6 +56,7 @@ After the 3.1.1 release (shipped 2026-12-10):
 
 ### Sync and server → `sync.md`
 - `sync-2` · M · no code · Important: too many unclear socket disconnects on the server
+- `sync-13` · M · Important: load the older media files (older than 7 days, before the server deletes them at 60) in the background
 
 ## P2: user-visible bugs, texts, performance
 
@@ -121,7 +122,6 @@ After the 3.1.1 release (shipped 2026-12-10):
 ## P3: code quality and architecture
 
 ### Chat, messages, media → `chat.md`
-- `chat-15` · S · Shared content screen (`C/chat/presentation/chatdetails/sharedcontent/SharedContentScreen.kt`): …
 - `chat-16` · M · One `mediaPath` for image and voice messages
 
 ### Notifications → `notifications.md`
@@ -190,7 +190,6 @@ After the 3.1.1 release (shipped 2026-12-10):
 ## P4: docs, plans, cosmetics, games, optional
 
 ### Chat, messages, media → `chat.md`
-- `chat-17` · S · `DesktopPictureManager.downscaleImage` …
 - `chat-18` · S · Image picker: hide the Camera button on a device without a camera (iOS simulator, some iPads), with …
 - `chat-19` · S · The "add custom answer" field of a poll inside a message bubble …
 - `chat-20` · S · Sync details popup: show how many items were synced

@@ -4,18 +4,62 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import org.lerchenflo.schneaggchatv3mp.app.ApplicationScope
+import org.lerchenflo.schneaggchatv3mp.app.domain.ErrorChannel
+import org.lerchenflo.schneaggchatv3mp.app.domain.sendError
+import org.lerchenflo.schneaggchatv3mp.app.launchOnMain
+import org.lerchenflo.schneaggchatv3mp.chat.domain.Message
+import org.lerchenflo.schneaggchatv3mp.chat.domain.MessageRepository
+import org.lerchenflo.schneaggchatv3mp.chat.domain.MessageType
+import org.lerchenflo.schneaggchatv3mp.utilities.ui.UiText
+import schneaggchatv3mp.composeapp.generated.resources.Res
+import schneaggchatv3mp.composeapp.generated.resources.media_download_failed
 
 /**
- * Messages whose image or voice file the user tapped to download and that are still loading: the
- * bubbles show a spinner for them instead of the tap placeholder. One app-wide instance, so a
- * bubble shows the same state wherever it is drawn.
+ * Loads the image or voice file of a message the user tapped (older than the auto-download window)
+ * and tracks which ones are still loading: the bubbles and the shared content grid show a spinner
+ * for them instead of the tap placeholder. One app-wide instance, so every screen shows the same
+ * state.
  */
-class MediaDownloadTracker {
+class MediaDownloadTracker(
+    private val messageRepository: MessageRepository,
+    private val errorChannel: ErrorChannel,
+    private val applicationScope: ApplicationScope,
+) {
     private val _downloading = MutableStateFlow<Set<String>>(emptySet())
     val downloading: StateFlow<Set<String>> = _downloading.asStateFlow()
 
-    /** Marks [messageId] as loading; false if it already was (a second tap does nothing). */
-    fun start(messageId: String): Boolean {
+    /**
+     * Loads the file of [message] now. In the app scope, so leaving the screen does not cancel it; a
+     * second tap while it loads does nothing, a failure gets one popup.
+     */
+    fun download(message: Message) {
+        val messageId = message.id ?: return
+        if (!start(messageId)) return
+        applicationScope.launchOnMain {
+            try {
+                when (message.msgType) {
+                    MessageType.IMAGE -> messageRepository.getPicturesForMessageIds(listOf(messageId))
+                    MessageType.AUDIO -> messageRepository.getAudiosForMessageIds(listOf(messageId))
+                    else -> return@launchOnMain
+                }
+                val stored = messageRepository.getMessageById(messageId)
+                val loaded = when (message.msgType) {
+                    MessageType.AUDIO -> !stored?.audioPath.isNullOrBlank()
+                    else -> !stored?.pictureUrl.isNullOrBlank()
+                }
+                // Expired (410) shows its own placeholder, no popup for it
+                if (!loaded && stored?.mediaExpired != true) {
+                    errorChannel.sendError(UiText.StringResourceText(Res.string.media_download_failed))
+                }
+            } finally {
+                finish(messageId)
+            }
+        }
+    }
+
+    /** Marks [messageId] as loading; false if it already was. */
+    private fun start(messageId: String): Boolean {
         var started = false
         _downloading.update { ids ->
             if (messageId in ids) ids else ids.also { started = true } + messageId
@@ -23,7 +67,7 @@ class MediaDownloadTracker {
         return started
     }
 
-    fun finish(messageId: String) {
+    private fun finish(messageId: String) {
         _downloading.update { it - messageId }
     }
 }

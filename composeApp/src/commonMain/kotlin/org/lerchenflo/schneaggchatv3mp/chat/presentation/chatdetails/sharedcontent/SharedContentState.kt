@@ -19,6 +19,8 @@ data class SharedContentState(
     val messageType: MessageType = MessageType.POLL,
     val isLoadingMessages: Boolean = true,
     val selectedTab: SharedContentTab = SharedContentTab.IMAGES,
+    // Images the user tapped to load that are still loading: their cell shows a spinner
+    val loadingImageIds: Set<String> = emptySet(),
     val isLoading: Boolean = true,
 )
 
