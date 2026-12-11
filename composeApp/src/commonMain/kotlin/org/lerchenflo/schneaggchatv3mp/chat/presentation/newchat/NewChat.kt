@@ -56,6 +56,7 @@ import org.koin.compose.viewmodel.koinViewModel
 import org.lerchenflo.schneaggchatv3mp.app.SessionCache
 import org.lerchenflo.schneaggchatv3mp.chat.domain.FriendRequestState
 import org.lerchenflo.schneaggchatv3mp.chat.domain.friendRequestState
+import org.lerchenflo.schneaggchatv3mp.sharedUi.core.ListSectionHeader
 import org.lerchenflo.schneaggchatv3mp.sharedUi.badges.MoreTagsBadge
 import org.lerchenflo.schneaggchatv3mp.sharedUi.badges.TagBadge
 import org.lerchenflo.schneaggchatv3mp.sharedUi.buttons.UserButton
@@ -230,8 +231,9 @@ fun NewChat(
             ) {
                 if (pendingFriends.isNotEmpty()) {
                     stickyHeader(key = "pending_header") {
-                        SectionHeader(
-                            text = stringResource(Res.string.pending_friend_requests, pendingFriends.size)
+                        ListSectionHeader(
+                            text = stringResource(Res.string.pending_friend_requests, pendingFriends.size),
+                            sticky = true,
                         )
                     }
                 }
@@ -256,8 +258,9 @@ fun NewChat(
 
                 if (newChats.isNotEmpty()) {
                     stickyHeader(key = "search_results_header") {
-                        SectionHeader(
-                            text = stringResource(Res.string.search_results, newChats.size)
+                        ListSectionHeader(
+                            text = stringResource(Res.string.search_results, newChats.size),
+                            sticky = true,
                         )
                     }
                 }
@@ -371,22 +374,6 @@ fun NewChat(
 }
 
 
-
-@Composable
-private fun SectionHeader(
-    text: String,
-    modifier: Modifier = Modifier
-) {
-    Text(
-        text = text,
-        style = MaterialTheme.typography.labelMedium,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = modifier
-            .fillMaxWidth()
-            .background(MaterialTheme.colorScheme.background)
-            .padding(vertical = 8.dp)
-    )
-}
 
 @Composable
 fun ActionCard(

@@ -65,6 +65,7 @@ import org.lerchenflo.schneaggchatv3mp.feedback.presentation.uielements.Feedback
 import org.lerchenflo.schneaggchatv3mp.feedback.presentation.uielements.previewFeedbackEntry
 import org.lerchenflo.schneaggchatv3mp.sharedUi.buttons.CountSegmentedSwitch
 import org.lerchenflo.schneaggchatv3mp.sharedUi.core.ActivityTitle
+import org.lerchenflo.schneaggchatv3mp.sharedUi.core.ListSectionHeader
 import schneaggchatv3mp.composeapp.generated.resources.Res
 import schneaggchatv3mp.composeapp.generated.resources.featurequiz_title
 import schneaggchatv3mp.composeapp.generated.resources.featurequiz_title_with_count
@@ -157,15 +158,7 @@ private fun FeedbackEntryList(
 /** [key] must not look like an entry id, the rows use those as keys. */
 private fun LazyListScope.sectionHeader(key: String, text: StringResource) {
     item(key = key, contentType = "header") {
-        Text(
-            text = stringResource(text),
-            style = MaterialTheme.typography.labelLarge,
-            color = MaterialTheme.colorScheme.primary,
-            modifier = Modifier
-                .animateItem()
-                .fillMaxWidth()
-                .padding(start = 4.dp, top = 12.dp, bottom = 4.dp)
-        )
+        ListSectionHeader(text = stringResource(text), modifier = Modifier.animateItem())
     }
 }
 

@@ -91,6 +91,7 @@ import org.lerchenflo.schneaggchatv3mp.desktopupdate.presentation.desktopUpdateB
 import org.lerchenflo.schneaggchatv3mp.games.domain.RecapAvailability
 import org.lerchenflo.schneaggchatv3mp.games.presentation.recap.RecapPalette
 import org.lerchenflo.schneaggchatv3mp.getDonationsUrl
+import org.lerchenflo.schneaggchatv3mp.sharedUi.core.ListSectionHeader
 import org.lerchenflo.schneaggchatv3mp.sharedUi.ChatSelectorDismissableInfo
 import org.lerchenflo.schneaggchatv3mp.sharedUi.buttons.UserButton
 import org.lerchenflo.schneaggchatv3mp.sharedUi.loading.RoundLoadingIndicator
@@ -744,7 +745,7 @@ fun Chatauswahlscreen(
 
                     if (showSearchSections && availablegegners.isNotEmpty()) {
                         item(key = "search_header_chats") {
-                            SearchSectionHeader(
+                            ListSectionHeader(
                                 text = stringResource(Res.string.search_section_chats)
                             )
                         }
@@ -792,7 +793,7 @@ fun Chatauswahlscreen(
 
                     if (showSearchSections) {
                         item(key = "search_header_messages") {
-                            SearchSectionHeader(
+                            ListSectionHeader(
                                 text = stringResource(
                                     Res.string.search_section_messages,
                                     messageSearchResults.size
@@ -873,22 +874,6 @@ fun Chatauswahlscreen(
 
 }
 
-
-/** Small caps label separating the "chats" and "messages" blocks of the search results. */
-@Composable
-private fun SearchSectionHeader(
-    text: String,
-    modifier: Modifier = Modifier
-) {
-    Text(
-        text = text,
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(top = 12.dp, bottom = 4.dp, start = 6.dp),
-        style = MaterialTheme.typography.labelMedium,
-        color = MaterialTheme.colorScheme.primary
-    )
-}
 
 /**
  * One matching message: the chat it was sent in, who wrote it, the matching text and when it was
