@@ -31,15 +31,18 @@ fun List<UserTag>.withoutExpired(nowMillis: Long): List<UserTag> = filterNot { i
 val DATING_TAG_IDS: Set<String> = setOf("partner", "date")
 
 /**
- * A dating entry only helps once strangers can find it: "looking for" must be public to match in
- * the new-friend search, and the profile picture public to show the face (user, 2026-12-06).
+ * A dating entry only helps once strangers can find it: "looking for" and gender must be public to
+ * match in the new-friend search (a search filters by gender), and the profile picture public to show
+ * the face (user, 2026-12-06; gender 2026-12-11). A null visibility means no tag of that group is set,
+ * so the search can't find it either.
  */
 fun needsFindableHint(
     ownTagIds: Collection<String>,
     lookingForVisibility: ProfilePicVisibility?,
+    genderVisibility: ProfilePicVisibility?,
     profilePicVisibility: ProfilePicVisibility,
 ): Boolean = ownTagIds.any { it in DATING_TAG_IDS } &&
-    (lookingForVisibility != ProfilePicVisibility.PUBLIC || profilePicVisibility != ProfilePicVisibility.PUBLIC)
+    listOf(lookingForVisibility, genderVisibility, profilePicVisibility).any { it != ProfilePicVisibility.PUBLIC }
 
 /** True when [tag] is an entry of the "looking for" group. */
 fun Map<String, Tag>.isLookingFor(tag: Tag): Boolean = categoryOf(tag)?.group?.kind == TagGroupKind.LOOKING_FOR

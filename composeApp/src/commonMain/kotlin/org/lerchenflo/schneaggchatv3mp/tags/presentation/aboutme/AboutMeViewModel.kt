@@ -46,6 +46,7 @@ import org.lerchenflo.schneaggchatv3mp.tags.domain.tagPickerContent
 import org.lerchenflo.schneaggchatv3mp.tags.domain.tagSuggestions
 import org.lerchenflo.schneaggchatv3mp.tags.domain.toProfileTags
 import org.lerchenflo.schneaggchatv3mp.tags.domain.toSections
+import org.lerchenflo.schneaggchatv3mp.tags.domain.visibilityOf
 import org.lerchenflo.schneaggchatv3mp.utilities.device.LanguageService
 import org.lerchenflo.schneaggchatv3mp.utilities.ui.SnackbarManager
 import schneaggchatv3mp.composeapp.generated.resources.Res
@@ -467,7 +468,8 @@ class AboutMeViewModel(
                 lookingFor = state.ownTags.list.mapNotNull { own -> own.lookingForStatusAt(now)?.let { own.tagId to it } }.toMap(),
                 showFindableHint = needsFindableHint(
                     ownTagIds = state.ownTags.list.map { it.tagId },
-                    lookingForVisibility = sections.firstOrNull { it.group.group?.kind == TagGroupKind.LOOKING_FOR }?.visibility,
+                    lookingForVisibility = sections.visibilityOf(TagGroupKind.LOOKING_FOR),
+                    genderVisibility = sections.visibilityOf(TagGroupKind.GENDER),
                     profilePicVisibility = profilePicVisibility,
                 ),
             )

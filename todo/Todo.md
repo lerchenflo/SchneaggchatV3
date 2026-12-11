@@ -17,7 +17,7 @@ Topic files: `chat.md` (Chat, messages, media), `notifications.md` (Notification
 
 When the user says "pick next todo", never start on your own: interview the user first (which item, commit first?), offering the open items of this section first, top to bottom. Items keep their effort tag; their priority section is where they came from (P2).
 
-**Release 3.1.2** (user, 2026-12-10; 3.1.1 shipped 2026-12-10): carried over from 3.1.1, it did not make it in. Also planned for 3.1.2: the new-friend tag search (Next important below), and the version-based map sync (built last, shortly before the release, see the block below).
+**Release 3.1.2** (user, 2026-12-10; 3.1.1 shipped 2026-12-10): carried over from 3.1.1, it did not make it in. Also planned for 3.1.2: the version-based map sync (built last, shortly before the release, see the block below).
 
 - `sync-1` · M · Every enum read from the server needs a fallback (sync.md)
 
@@ -42,7 +42,6 @@ After the 3.1.1 release (shipped 2026-12-10):
 
 - `chat-2` · M · Paste images and keyboard stickers into the chat bar (chat.md)
 - `noti-1` · M · iOS: reply and "Mark as read" directly from a message notification, like Android (notifications.md)
-- `prof-1` · M · New-friend tag search is not user-friendly (profile.md)
 - `game-1` · L · New game: Honeycomb puzzle / Wabenrätsel (games.md)
 
 ## P1: data loss, crashes, privacy, broken features
