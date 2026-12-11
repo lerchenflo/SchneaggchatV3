@@ -121,7 +121,7 @@ data class ChatDetailsState(
     val groupDetails: ChatDetailsChat.GroupDetails? get() = chat as? ChatDetailsChat.GroupDetails
     val userDetails: ChatDetailsChat.UserDetails? get() = chat as? ChatDetailsChat.UserDetails
 
-    /** A group the own user left or was removed from: read-only, only "Delete chat" (plan 2c.2). */
+    /** A group the own user left or was removed from: read-only, only "Delete chat". */
     val isLeft: Boolean get() = groupDetails?.group?.membershipState == MembershipState.LEFT
 
     /**

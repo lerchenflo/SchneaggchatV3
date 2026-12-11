@@ -10,7 +10,7 @@ import kotlin.time.Duration.Companion.seconds
  * Pure exponential backoff with jitter for refresh retries. No I/O, no clock: it only computes
  * how long to wait; the caller decides when the wait starts.
  *
- * Defaults (AUTH_SESSION_REBUILD_PLAN decision 3): 2 s base, doubling, 2 min cap, +/-25 % jitter.
+ * Defaults: 2 s base, doubling, 2 min cap, +/-25 % jitter.
  * Many devices dropped by one server restart therefore retry spread out instead of in lockstep.
  */
 class RefreshBackoff(

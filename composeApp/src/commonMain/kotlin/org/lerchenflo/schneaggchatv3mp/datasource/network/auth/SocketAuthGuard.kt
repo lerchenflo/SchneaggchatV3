@@ -1,8 +1,8 @@
 package org.lerchenflo.schneaggchatv3mp.datasource.network.auth
 
 /**
- * Decides whether a failed WebSocket handshake should be answered with a token refresh
- * (AUTH_SESSION_REBUILD_PLAN R10). A handshake fails for plenty of reasons that have nothing to
+ * Decides whether a failed WebSocket handshake should be answered with a token refresh.
+ * A handshake fails for plenty of reasons that have nothing to
  * do with the token (server down, no route, rate limited), so the first failure is never a
  * refresh - unless the client itself can see the access token is expired. From the second
  * consecutive failure on, a refresh is requested regardless of what the local clock says, so a

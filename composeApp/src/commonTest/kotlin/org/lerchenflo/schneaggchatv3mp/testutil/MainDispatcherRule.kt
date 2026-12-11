@@ -19,7 +19,7 @@ import kotlinx.coroutines.test.setMain
  * ```
  *
  * - Default [UnconfinedTestDispatcher]: coroutines run eagerly, fine for most ViewModel tests.
- * - Lock, dedup and sync-order tests pass a `StandardTestDispatcher()` instead (plan R12) and run
+ * - Lock, dedup and sync-order tests pass a `StandardTestDispatcher()` instead and run
  *   `runTest(mainDispatcher.testDispatcher) { … }`, so `viewModelScope` and the test body share one
  *   scheduler and `advanceUntilIdle()` / `runCurrent()` drive both.
  */

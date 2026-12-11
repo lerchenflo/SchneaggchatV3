@@ -119,7 +119,7 @@ object AppLifecycleManager {
         _startupRoutingDone.value = true
     }
 
-    /** Test-only (plan D19): puts [startupRoutingDone] back to its initial `false`. Never call it from app code. */
+    /** Test-only: puts [startupRoutingDone] back to its initial `false`. Never call it from app code. */
     internal fun resetStartupRoutingDoneForTest() {
         _startupRoutingDone.value = false
     }

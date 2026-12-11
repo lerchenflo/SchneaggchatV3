@@ -182,12 +182,10 @@ After the 3.1.1 release (shipped 2026-12-10):
 - `arch-23` · L · Add tests to everything
 
 ### Platforms → `platforms.md`
-- `plat-5` · S · Desktop data folder logic is copied in 4 places …
 - `plat-6` · M · Several KMP libraries are built against an older material3 than the app resolves (1.12.0-alpha03): …
 
 ### Docs and tooling → `tooling.md`
 - `tool-5` · S · no code · `CLAUDE.md` requires a `code-reuse-scout` agent and `.claude/code-index.md`, but neither exists here
-- `tool-6` · S · Code comments name plan files that were deleted on 2026-11-12 (text is in git at `ca7d0ee7`): …
 
 ## P4: docs, plans, cosmetics, games, optional
 

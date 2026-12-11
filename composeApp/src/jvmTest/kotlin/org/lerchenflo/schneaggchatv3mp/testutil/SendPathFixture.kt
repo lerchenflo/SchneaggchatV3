@@ -37,7 +37,7 @@ const val FRIEND_ID = "friend"
 const val CHAT_ID = "chat-friend"
 
 /**
- * Builds the object under test for the message send-path tests (plan Phase 4.5) and everything
+ * Builds the object under test for the message send-path tests and everything
  * around it:
  * - a real in-memory [AppDatabase] with a real [RoomMessageDataSource];
  * - a real [KtorMessageRemoteDataSource] ([createTestMessageRemoteDataSource]) on a Ktor client
@@ -50,7 +50,7 @@ const val CHAT_ID = "chat-friend"
  * The object under test is the [OfflineFirstMessageRepository] ([repository]); Phase 5b moved
  * `sendMessage`, `sendOfflineMessages` and `messageIdSync` (now `syncMessages`) there from
  * `AppRepository`. Its `externalScope` is `testScope.backgroundScope` and its `ioDispatcher` runs
- * on `testScope.testScheduler` (plan R2, R4), so build the fixture inside `runTest`.
+ * on `testScope.testScheduler`, so build the fixture inside `runTest`.
  *
  * Call [close] in `@AfterTest`.
  */

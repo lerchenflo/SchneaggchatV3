@@ -9,6 +9,7 @@ import org.jetbrains.skia.EncodedImageFormat
 import org.jetbrains.skia.Image
 import org.lerchenflo.schneaggchatv3mp.PICTURE_FILE_NAME
 import org.lerchenflo.schneaggchatv3mp.STORED_PICTURE_FILE_ENDINGS
+import org.lerchenflo.schneaggchatv3mp.utilities.device.desktopAppDataDir
 import java.awt.image.BufferedImage
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
@@ -22,20 +23,7 @@ import java.awt.Image as AwtImage
 
 class DesktopPictureManager : PictureManager {
 
-    private fun getPath(filename: String): String {
-        val os = System.getProperty("os.name").lowercase()
-        val userHome = System.getProperty("user.home")
-        val appDataDir = when {
-            os.contains("win") -> File(System.getenv("APPDATA"), "Schneaggchat")
-            os.contains("mac") -> File(userHome, "Library/Application Support/Schneaggchat")
-            else -> File(userHome, ".local/share/Schneaggchat")
-        }
-
-        if (!appDataDir.exists()) {
-            appDataDir.mkdirs()
-        }
-        return File(appDataDir, filename).absolutePath
-    }
+    private fun getPath(filename: String): String = File(desktopAppDataDir(), filename).absolutePath
 
     private fun saveBytesToFile(data: ByteArray, filename: String): String {
         val file = File(getPath(filename))

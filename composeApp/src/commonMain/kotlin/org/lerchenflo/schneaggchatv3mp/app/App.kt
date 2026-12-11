@@ -204,7 +204,7 @@ fun App() {
         val scope = rememberCoroutineScope()
 
 
-        // Root composable: the one exception that may koinInject data-layer access, interfaces only (plan §2.5)
+        // Root composable: the one exception that may koinInject data-layer access, interfaces only
         val authRepository = koinInject<AuthRepository>()
         val appVersion = koinInject<AppVersion>()
 

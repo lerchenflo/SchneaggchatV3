@@ -30,7 +30,7 @@ import org.lerchenflo.schneaggchatv3mp.utilities.notifications.toNotificationCon
  * Banner for a new message of someone else: the server sends an own message to the own devices too,
  * so the others show it, but nobody needs a banner for it. Never throws (except cancellation): a failure here must not skip the ack, or the server
  * pushes the message and the push path drops it as already stored - nothing would show. A chat the
- * own user muted (plan D6) gets no banner; the server skips its push too.
+ * own user muted gets no banner; the server skips its push too.
  */
 suspend fun showMessageNotification(
     message: Message,
@@ -160,7 +160,7 @@ suspend fun notifyNewReactions(
 /**
  * Banner for a pushed message or reaction (Android). Stores the push through [MessageHandler.applyPush]
  * first, like the socket path, then shows the banner unless the message was stored already (the
- * socket or a sync was first and showed it), its chat is muted (plan D6; the server skips the push
+ * socket or a sync was first and showed it), its chat is muted (the server skips the push
  * too, this covers a mute that crossed it) or its chat is still on screen after the confirm delay.
  * Returns once the banner is posted or skipped: the push service holds the process until then.
  * [markHandled] runs once the banner is posted or deliberately skipped, so a failure after that adds

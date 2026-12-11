@@ -41,7 +41,7 @@ private const val OWN_ID = "me"
 
 /**
  * Job order, the lock, the progress state and the purge of removed groups of the full data sync.
- * All on one `StandardTestDispatcher` scheduler (plan R12): `externalScope` is the test's
+ * All on one `StandardTestDispatcher` scheduler: `externalScope` is the test's
  * `backgroundScope`, and a sync is held in the middle by letting a fake suspend on a gate.
  *
  * The tests drive the scheduler with `runCurrent()`, not `advanceUntilIdle()`: the sync body runs

@@ -53,16 +53,7 @@ class DesktopAppVersion : AppVersion {
          */
         val installId: String by lazy {
             try {
-                val os = System.getProperty("os.name").lowercase()
-                val userHome = System.getProperty("user.home")
-                val appDataDir = when {
-                    os.contains("win") -> File(System.getenv("APPDATA"), "Schneaggchat")
-                    os.contains("mac") -> File(userHome, "Library/Application Support/Schneaggchat")
-                    else -> File(userHome, ".local/share/Schneaggchat")
-                }
-                appDataDir.mkdirs()
-
-                val idFile = File(appDataDir, "install_id")
+                val idFile = File(desktopAppDataDir(), "install_id")
                 idFile.takeIf { it.exists() }?.readText()?.trim()?.takeIf { it.isNotBlank() }
                     ?: UUID.randomUUID().toString().also { idFile.writeText(it) }
             } catch (e: Exception) {

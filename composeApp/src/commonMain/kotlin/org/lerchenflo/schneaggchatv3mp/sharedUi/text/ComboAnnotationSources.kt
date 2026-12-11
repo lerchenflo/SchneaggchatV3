@@ -54,7 +54,7 @@ fun rememberComboAnnotationSources(): List<ComboAnnotationSource> {
     // getOrNull keeps @Previews (no Koin context) working — they just render raw text
     val koin = KoinPlatformTools.defaultContext().getOrNull() ?: return emptyList()
     // Shared UI used inside many screens, so it reads the app-wide names itself instead of
-    // getting them from every host ViewModel (plan Phase 7)
+    // getting them from every host ViewModel
     val annotationNames = remember(koin) { koin.get<ComboAnnotationNames>() }
     val userRepository = remember(koin) { koin.get<UserRepository>() }
 

@@ -123,7 +123,7 @@ class EmailVerifiedCheckViewModel(
     init {
 
         // UNDISPATCHED: the sync is started before the rerouting below can clear this ViewModel;
-        // it then runs in the app-wide scope (plan R2).
+        // it then runs in the app-wide scope.
         viewModelScope.launch(start = CoroutineStart.UNDISPATCHED) {
             dataSyncCoordinator.dataSync(reason = "emailVerifiedCheckInit")
         }

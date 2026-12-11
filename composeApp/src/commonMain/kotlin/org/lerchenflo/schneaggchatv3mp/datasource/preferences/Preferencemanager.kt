@@ -101,7 +101,7 @@ class Preferencemanager(
     /**
      * Drops the session credentials (both tokens, own id) and the legacy push key, nothing else. Logout calls this first,
      * before the server-side session kill and the data wipe, so a throw anywhere later can never
-     * leave a usable session on disk (see AUTH_SESSION_REBUILD_PLAN R11).
+     * leave a usable session on disk.
      */
     suspend fun clearSessionCredentials() {
         SecureKey.entries.forEach { secureKey ->

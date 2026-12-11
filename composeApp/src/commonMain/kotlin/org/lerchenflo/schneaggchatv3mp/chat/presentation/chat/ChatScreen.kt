@@ -108,7 +108,7 @@ fun ChatScreen(
                 modifier = Modifier.weight(1f)
             )
 
-            // A group the own user left: the history stays readable, nothing can be sent (plan 2c.2)
+            // A group the own user left: the history stays readable, nothing can be sent
             if (state.chatPartner?.left == true) {
                 LeftChatNotice()
             } else ChatInputBar(

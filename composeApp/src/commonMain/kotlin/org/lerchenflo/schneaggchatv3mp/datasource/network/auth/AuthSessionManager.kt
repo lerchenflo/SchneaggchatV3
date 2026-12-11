@@ -33,22 +33,22 @@ import kotlin.time.ExperimentalTime
 import kotlin.time.Instant
 
 /**
- * The client-side session state machine (AUTH_SESSION_REBUILD_PLAN section 4). Owns the only
+ * The client-side session state machine. Owns the only
  * in-memory copy of the token pair, is the only caller of [AuthRefreshApi], and is the only
  * writer of [AuthSessionStore].
  *
  * Guarantees:
  * - single source of truth: the mirror is written only together with storage, under [mutex], after
- *   the write succeeded (R1);
+ *   the write succeeded;
  * - single-flight: concurrent callers share one in-flight refresh; a caller presenting a token that
- *   is no longer the current one gets [RefreshOutcome.Success] without a network call (R3);
+ *   is no longer the current one gets [RefreshOutcome.Success] without a network call;
  * - cancellable waiting, uncancellable committing: the refresh runs as a [Deferred] in [scope]
- *   (never cancelled), waiters `await()` it plainly, the persist is `NonCancellable` (R4);
- * - bounded: one refresh never takes longer than [Config.refreshTimeout] (R5);
+ *   (never cancelled), waiters `await()` it plainly, the persist is `NonCancellable`;
+ * - bounded: one refresh never takes longer than [Config.refreshTimeout];
  * - backoff with reset triggers: success, successful authenticated request, connectivity restored,
- *   app resumed, fresh login, manual (R7); `retryAfterSeconds` from a 429 is honoured (D10);
+ *   app resumed, fresh login, manual; `retryAfterSeconds` from a 429 is honoured;
  * - offline is a state: optional refreshes are not attempted while [onlineFlow] is false, and the
- *   moment it flips back exactly one refresh fires if one is needed (R12);
+ *   moment it flips back exactly one refresh fires if one is needed;
  * - generation counter: [onLoggedIn] and [clearSession] bump it, so an in-flight refresh started
  *   under an older generation can never overwrite a newer login or undo a logout (cases 7, 8, 30);
  * - nothing escapes into [scope]: the scope has no exception handler, so an uncaught throw in one
@@ -72,9 +72,9 @@ class AuthSessionManager(
 ) {
 
     data class Config(
-        /** Own timeout for one `/auth/refresh`; well under the HTTP client's 30 s request timeout (R5). */
+        /** Own timeout for one `/auth/refresh`; well under the HTTP client's 30 s request timeout. */
         val refreshTimeout: Duration = 12.seconds,
-        /** Refresh proactively once the access token has less than this left (R8). */
+        /** Refresh proactively once the access token has less than this left. */
         val proactiveThreshold: Duration = 2.minutes,
         /**
          * After a success, optional reasons (socket, proactive, scheduled) are answered from the
@@ -92,7 +92,7 @@ class AuthSessionManager(
          * about a minute and a half rather than after several backoff caps.
          */
         val brokenRetry: Duration = 30.seconds,
-        /** Consecutive `Broken` outcomes before [AuthEventSink.onServerUnreachable] fires (D3). */
+        /** Consecutive `Broken` outcomes before [AuthEventSink.onServerUnreachable] fires. */
         val brokenThreshold: Int = 3,
         /** Retry delay after a failed token write; short so replay recovery is not delayed (case 27). */
         val storageFailureRetry: Duration = 2.seconds,
@@ -183,7 +183,7 @@ class AuthSessionManager(
     /**
      * The current token pair - the in-memory mirror, loaded from storage on first use. Never
      * awaits the network; at most launches a proactive refresh when the access token is about to
-     * expire (R8). This is what Ktor's `loadTokens` calls on every request.
+     * expire. This is what Ktor's `loadTokens` calls on every request.
      */
     suspend fun currentTokens(): TokenPair? {
         val current = loadMirror() ?: return null
@@ -278,7 +278,7 @@ class AuthSessionManager(
 
             inFlight?.takeIf { it.isActive }?.let { return@withLock it to null }
 
-            // An explicit user action is one of the backoff reset triggers (R7): it is attempted
+            // An explicit user action is one of the backoff reset triggers: it is attempted
             // now, not held back by a cooldown from earlier automatic attempts.
             if (reason == RefreshReason.Manual) resetBackoffLocked()
 
@@ -323,7 +323,7 @@ class AuthSessionManager(
 
         immediate?.let { return it }
         // Plain await: cancelling this waiter leaves the deferred (and its NonCancellable persist)
-        // running in `scope` - a second waiter may still need the result (R4).
+        // running in `scope` - a second waiter may still need the result.
         return deferred!!.await()
     }
 
@@ -373,7 +373,7 @@ class AuthSessionManager(
     }
 
     /**
-     * Backoff reset trigger (R7): any successful authenticated request proves the network works.
+     * Backoff reset trigger: any successful authenticated request proves the network works.
      * Called on every response of the authenticated client, so it is a plain flag check unless a
      * backoff is actually armed.
      */

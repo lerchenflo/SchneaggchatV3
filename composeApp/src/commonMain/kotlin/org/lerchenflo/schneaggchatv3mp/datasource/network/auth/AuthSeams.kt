@@ -9,7 +9,7 @@ import kotlin.time.ExperimentalTime
 import kotlin.time.Instant
 
 /**
- * Durable token storage. The only writable copy of the session (AUTH_SESSION_REBUILD_PLAN R1);
+ * Durable token storage. The only writable copy of the session;
  * `AuthSessionManager` is its only writer.
  */
 interface AuthSessionStore {

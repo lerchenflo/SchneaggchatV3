@@ -99,7 +99,7 @@ class OfflineFirstChatListRepositoryTest {
         }
     }
 
-    /** `runTest` that first builds the repository with its list building on the test scheduler (plan R4). */
+    /** `runTest` that first builds the repository with its list building on the test scheduler. */
     private fun runChatListTest(testBody: suspend TestScope.() -> Unit) = runTest {
         database = createInMemoryAppDatabase()
         userDataSource = RoomUserDataSource(database)

@@ -357,7 +357,7 @@ class GroupCreatorViewModel (
                     println("Group created: groupid: $groupId")
 
                     //Launch sync. UNDISPATCHED: it is started before the navigation below can clear
-                    //this ViewModel; it then runs in the app-wide scope (plan R2).
+                    //this ViewModel; it then runs in the app-wide scope.
                     viewModelScope.launch(start = CoroutineStart.UNDISPATCHED) {
                         dataSyncCoordinator.dataSync(reason = "groupCreated")
                     }

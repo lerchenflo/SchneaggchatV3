@@ -82,8 +82,8 @@ class OfflineFirstUserRepository(
     // ─── User sync ────────────────────────────────────────────────────────────
 
     /**
-     * The user mutations below run their own [syncUsers] outside DataSyncCoordinator's dataSyncLock
-     * (D16/R1), so a full sync and a mutation's sync could otherwise run /users/sync at the same
+     * The user mutations below run their own [syncUsers] outside DataSyncCoordinator's dataSyncLock,
+     * so a full sync and a mutation's sync could otherwise run /users/sync at the same
      * time. This lock makes the second one wait. Lock order is always dataSyncLock -> this lock,
      * and nothing inside [syncUsers] calls [syncUsers] again (a Mutex is not reentrant).
      */
@@ -182,7 +182,7 @@ class OfflineFirstUserRepository(
      */
     override suspend fun sendFriendRequest(friendId: String): EmptyDataResult<DataError> =
         userRemoteDataSource.sendFriendRequest(friendId).trackConnectivity()
-            // D16/R1: own sync instead of the full dataSync; can go once SchneaggchatV3server/Todo.md confirms the socket push.
+            // Own sync instead of the full dataSync; can go once SchneaggchatV3server/Todo.md confirms the socket push.
             .onSuccess {
                 syncUsers()
             }
@@ -193,7 +193,7 @@ class OfflineFirstUserRepository(
      */
     override suspend fun denyFriendRequest(friendId: String): EmptyDataResult<DataError> =
         userRemoteDataSource.denyFriendRequest(friendId).trackConnectivity()
-            // D16/R1: own sync instead of the full dataSync; can go once SchneaggchatV3server/Todo.md confirms the socket push.
+            // Own sync instead of the full dataSync; can go once SchneaggchatV3server/Todo.md confirms the socket push.
             .onSuccess {
                 syncUsers()
             }
@@ -202,7 +202,7 @@ class OfflineFirstUserRepository(
 
     override suspend fun removeFriend(friendId: String): EmptyDataResult<DataError> =
         userRemoteDataSource.removeFriend(friendId).trackConnectivity()
-            // D16/R1: own sync instead of the full dataSync; can go once SchneaggchatV3server/Todo.md confirms the socket push.
+            // Own sync instead of the full dataSync; can go once SchneaggchatV3server/Todo.md confirms the socket push.
             .onSuccess {
                 syncUsers()
             }
@@ -211,7 +211,7 @@ class OfflineFirstUserRepository(
 
     override suspend fun changeUsername(newUsername: String): EmptyDataResult<DataError> =
         userRemoteDataSource.changeUsername(newUsername).trackConnectivity()
-            // D16/R1: own sync instead of the full dataSync; can go once SchneaggchatV3server/Todo.md confirms the socket push.
+            // Own sync instead of the full dataSync; can go once SchneaggchatV3server/Todo.md confirms the socket push.
             .onSuccess {
                 syncUsers()
             }
@@ -219,7 +219,7 @@ class OfflineFirstUserRepository(
 
     override suspend fun changeProfilePic(newPic: ByteArray): EmptyDataResult<DataError> =
         userRemoteDataSource.changeProfilePic(newPic).trackConnectivity()
-            // D16/R1: own sync instead of the full dataSync; can go once SchneaggchatV3server/Todo.md confirms the socket push.
+            // Own sync instead of the full dataSync; can go once SchneaggchatV3server/Todo.md confirms the socket push.
             .onSuccess {
                 syncUsers()
             }

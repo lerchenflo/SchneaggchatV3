@@ -84,7 +84,7 @@ class FakeMessageServer(private val ownUserId: String) {
      * Stores [request] the way the real server does and returns the stored copy:
      * - a new server id (`srv-1`, `srv-2`, …), server clock and server version;
      * - `clientMessageId` echoed back, as the server does for the sender's own messages
-     *   (`MESSAGE_SEND_SYNC_REBUILD_PLAN.md` §1);
+     *   (the client matches its pending row by it);
      * - a retry with an already stored `clientMessageId` returns the stored message instead of a
      *   second one (server-side send idempotency).
      */

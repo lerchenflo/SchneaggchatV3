@@ -30,7 +30,7 @@ import kotlin.test.Test
 private val UUID_PATTERN = Regex("[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}")
 
 /**
- * Characterization tests for sending one text message (plan Phase 4.5): what lands in the local
+ * Characterization tests for sending one text message: what lands in the local
  * table before and after the server answers, and what each kind of server error does to the row.
  * They pin today's behavior, including the odd parts (see the KDoc of each test).
  *
@@ -48,7 +48,7 @@ class MessageSendTest {
 
     /**
      * `runTest` on a [StandardTestDispatcher] that first builds [fixture] inside the test, so the
-     * repository's `externalScope` is this test's `backgroundScope` (plan R2).
+     * repository's `externalScope` is this test's `backgroundScope`.
      */
     private fun runSendPathTest(testBody: suspend TestScope.() -> Unit) = runTest(StandardTestDispatcher()) {
         fixture = SendPathFixture(this)

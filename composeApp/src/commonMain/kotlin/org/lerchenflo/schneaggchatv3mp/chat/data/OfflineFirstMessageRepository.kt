@@ -78,8 +78,8 @@ import kotlin.uuid.Uuid
  *
  * @param externalScope app-wide scope (Koin passes `ApplicationScope`) that [sendMessage],
  * [setAllChatMessagesRead] and [markChatReadInBackground] run in, so they outlive the screen
- * that started them (plan R2). Tests pass `backgroundScope`.
- * @param ioDispatcher for the send's success branch, which ran on `Dispatchers.IO` (plan R4).
+ * that started them. Tests pass `backgroundScope`.
+ * @param ioDispatcher for the send's success branch, which ran on `Dispatchers.IO`.
  */
 class OfflineFirstMessageRepository(
     private val database: AppDatabase,
@@ -217,7 +217,7 @@ class OfflineFirstMessageRepository(
     /**
      * A 410 (no own DataError type, it reaches us as Unknown) means the server deleted the file
      * (media older than 60 days) before the sync told us, a 403 in a group the own user left means
-     * the server refuses its media for good (`CHAT_NOT_MEMBER`, plan 2c.2): the message is marked
+     * the server refuses its media for good (`CHAT_NOT_MEMBER`): the message is marked
      * expired so it is never requested again and shows "not available". Anything else is retried by
      * the next missing-media check.
      */
@@ -373,7 +373,7 @@ class OfflineFirstMessageRepository(
     }
 
     override suspend fun sendVoiceMessage(ownId: String, chatId: String, recordingPath: String, answerid: String?): EmptyDataResult<DataError> {
-        // externalScope (plan R2): the file read is part of the send, so it must not die with the caller either
+        // externalScope: the file read is part of the send, so it must not die with the caller either
         return externalScope.async {
             val content = AudioContent(readVoiceFile(recordingPath))
             val clientMessageId = Uuid.random().toString()
@@ -417,7 +417,7 @@ class OfflineFirstMessageRepository(
      */
     private suspend fun sendMessageForResult(ownId: String, messageId: String?, chatId: String, content: MessageContent, answerid: String?, localpk: Long, clientMessageId: String?): DataError? {
 
-        // externalScope (plan R2): started before the first suspension point, so the send
+        // externalScope: started before the first suspension point, so the send
         // finishes even when the caller (e.g. a closed chat screen) is cancelled meanwhile.
         return externalScope.async {
             val clientMessageIdIntern = if (localpk != 0L) { //Already upserted to db
@@ -869,7 +869,7 @@ class OfflineFirstMessageRepository(
      */
     override suspend fun setAllChatMessagesRead(chatId: String, timestamp: String): Boolean {
 
-        // externalScope (plan R2): started before the first suspension point, so the request and
+        // externalScope: started before the first suspension point, so the request and
         // the sync behind it finish even when the caller (e.g. a closed chat screen) is cancelled.
         return externalScope.async {
             SessionCache.requireLoggedIn() ?: return@async false
@@ -890,7 +890,7 @@ class OfflineFirstMessageRepository(
 
     /**
      * Moved from ChatViewModel.setAllMessagesRead, which ran this block in `applicationScope`
-     * (plan R2): leaving the chat must not cancel the request, a request still queued behind
+     *: leaving the chat must not cancel the request, a request still queued behind
      * the lock, or the sync that pulls the server's read receipt back in.
      */
     override fun markChatReadInBackground(

@@ -320,7 +320,7 @@ class SignUpViewModel(
 
     private fun continueToEmailCheck() {
         // UNDISPATCHED: the sync is started before the navigation below can clear
-        // this ViewModel; it then runs in the app-wide scope (plan R2).
+        // this ViewModel; it then runs in the app-wide scope.
         viewModelScope.launch(start = CoroutineStart.UNDISPATCHED) {
             dataSyncCoordinator.dataSync(reason = "signUpSuccess")
         }

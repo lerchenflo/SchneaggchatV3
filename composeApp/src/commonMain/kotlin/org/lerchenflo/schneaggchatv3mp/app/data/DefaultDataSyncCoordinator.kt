@@ -40,7 +40,7 @@ import org.lerchenflo.schneaggchatv3mp.tags.domain.TagRepository
  *
  * @param externalScope app-wide scope (Koin passes `ApplicationScope`) that [dataSync] runs in,
  * so a sync finishes even when its caller (e.g. a screen that navigates away) is cancelled
- * (plan R2). Tests pass `backgroundScope`.
+ *. Tests pass `backgroundScope`.
  */
 class DefaultDataSyncCoordinator(
     private val userRepository: UserRepository,
@@ -78,7 +78,7 @@ class DefaultDataSyncCoordinator(
 
     override suspend fun dataSync(reason: String) {
 
-        // externalScope (plan R2): started before the first suspension point, so the sync
+        // externalScope: started before the first suspension point, so the sync
         // finishes even when the caller (e.g. a screen that navigates away) is cancelled meanwhile.
         externalScope.async {
             SessionCache.requireLoggedIn() ?: return@async

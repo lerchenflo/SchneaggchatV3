@@ -25,7 +25,7 @@ import kotlin.test.BeforeTest
 import kotlin.test.Test
 
 /**
- * Characterization tests for the send echo (plan Phase 4.5, `MESSAGE_SEND_SYNC_REBUILD_PLAN.md`):
+ * Characterization tests for the send echo:
  * the message sync brings our own sent message back, with its `clientMessageId` echoed. However
  * the sync and the send response interleave, the chat must end up with exactly one row.
  *
@@ -45,7 +45,7 @@ class MessageSendEchoDedupTest {
 
     /**
      * `runTest` on a [StandardTestDispatcher] that first builds [fixture] inside the test, so the
-     * repository's `externalScope` is this test's `backgroundScope` (plan R2).
+     * repository's `externalScope` is this test's `backgroundScope`.
      */
     private fun runSendPathTest(testBody: suspend TestScope.() -> Unit) = runTest(StandardTestDispatcher()) {
         fixture = SendPathFixture(this)

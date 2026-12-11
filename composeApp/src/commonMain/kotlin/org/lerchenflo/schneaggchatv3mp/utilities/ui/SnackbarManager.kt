@@ -43,7 +43,7 @@ object SnackbarManager {
         }
     }
 
-    /** Test-only (plan D19): forgets the scope from [init] and drops every queued snackbar. Never call it from app code. */
+    /** Test-only: forgets the scope from [init] and drops every queued snackbar. Never call it from app code. */
     internal fun resetForTest() {
         scope = null
         // Each tryReceive removes one queued snackbar; stop once the channel is empty

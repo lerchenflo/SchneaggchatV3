@@ -8,7 +8,7 @@ import org.lerchenflo.schneaggchatv3mp.utilities.ui.SnackbarManager
 
 /**
  * Puts the app-wide singletons `SessionCache`, `SnackbarManager`, `AppLifecycleManager`,
- * `IncomingDataManager` and `OpenChatTracker` back to their initial state (plan D19). Call it from `@BeforeTest` in
+ * `IncomingDataManager` and `OpenChatTracker` back to their initial state. Call it from `@BeforeTest` in
  * every test that touches one of them.
  *
  * They are global, so tests that use them must not run in parallel. Injecting them instead is a

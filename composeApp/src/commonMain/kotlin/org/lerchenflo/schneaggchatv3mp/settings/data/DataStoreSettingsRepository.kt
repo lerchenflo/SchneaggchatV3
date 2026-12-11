@@ -41,7 +41,7 @@ class DataStoreSettingsRepository(
 ) : SettingsRepository {
 
     /**
-     * Runs a setter in [externalScope] (plan R2), started before its first suspension point: the
+     * Runs a setter in [externalScope], started before its first suspension point: the
      * local write and the push to the server both finish even when the caller (a settings screen
      * being left) is cancelled meanwhile, so this device and the server never disagree.
      */

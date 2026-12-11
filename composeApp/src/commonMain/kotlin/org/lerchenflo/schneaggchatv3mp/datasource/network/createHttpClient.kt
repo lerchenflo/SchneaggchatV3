@@ -86,7 +86,7 @@ fun createAuthenticatedHttpClient(
             }
         }
 
-        // R7: any successful authenticated request proves the network works - reset the refresh
+        // Any successful authenticated request proves the network works - reset the refresh
         // backoff so the next 401 is not held back by a stale cooldown.
         install(authenticatedRequestSucceededHook(authSession))
     }

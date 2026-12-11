@@ -412,7 +412,7 @@ interface MessageDao {
      *
      * Mirrors the per-chat unread rule of [ChatDao.getChatListRowsFlow]: my own messages are read by
      * definition and SYSTEM lines never raise a badge. Only chats the selector lists count (an
-     * ACTIVE GROUP chat, or a DIRECT chat whose partner is an accepted friend, D1), so a chat the
+     * ACTIVE GROUP chat, or a DIRECT chat whose partner is an accepted friend), so a chat the
      * user can't see never lights a badge they have no way to clear.
      */
     @Query("""
@@ -529,7 +529,7 @@ interface ChatDao {
 
     /**
      * Every row of the chat selector in one query: ACTIVE GROUP chats and DIRECT chats whose
-     * partner is an accepted friend (D1; a deleted account has no user row, so its chat is hidden).
+     * partner is an accepted friend (a deleted account has no user row, so its chat is hidden).
      * Counters over the shown rows: my own messages are read by definition and SYSTEM lines never
      * raise a badge (same rule as [MessageDao.getUnreadChatCountFlow]). Mention: an unread GROUP
      * message that names me or answers one of my messages.
@@ -591,7 +591,7 @@ interface ChatDao {
             WHERE """ + SHOWN_MESSAGE + """
             GROUP BY m.chatId
         ) a ON a.chatId = c.id
-        -- Groups also when LEFT (read-only, history kept; plan 2c.2 / D8), DIRECT chats only with a friend
+        -- Groups also when LEFT (read-only, history kept), DIRECT chats only with a friend
         WHERE c.type = :groupType
            OR (c.membershipState = :active AND u.frienshipStatus = :acceptedFriendship)
     """)

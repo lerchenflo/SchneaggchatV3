@@ -214,7 +214,7 @@ val sharedmodule = module{
     singleOf(::DefaultErrorChannel) bind ErrorChannel::class
     singleOf(::DefaultActionChannel) bind ActionChannel::class
 
-    // Session layer (see plans/AUTH_SESSION_REBUILD_PLAN.md). Construction order matters and is
+    // Session layer Construction order matters and is
     // cycle-free: the refresh API only needs the NOT_AUTHENTICATED client, the AUTHENTICATED
     // client needs the manager, the remote data sources below need the clients. The sink reaches the
     // session terminator lazily: the terminator needs the manager, which needs the sink.
@@ -309,8 +309,8 @@ val sharedmodule = module{
     }
     singleOf(::ReceivedImageGallerySaver)
     singleOf(::MediaDownloadTracker)
-    // Explicit lambda so the dispatcher keeps its default (Dispatchers.IO); tests pass their own (plan R4).
-    // Sends and mark-read run in the app-wide scope, so they outlive the screen that started them (plan R2).
+    // Explicit lambda so the dispatcher keeps its default (Dispatchers.IO); tests pass their own.
+    // Sends and mark-read run in the app-wide scope, so they outlive the screen that started them.
     single<MessageRepository> {
         OfflineFirstMessageRepository(
             database = get(),
@@ -327,7 +327,7 @@ val sharedmodule = module{
         )
     }
     singleOf(::BackgroundMessageSender)
-    // Explicit lambda so the dispatcher keeps its default (Dispatchers.Default); tests pass their own (plan R4)
+    // Explicit lambda so the dispatcher keeps its default (Dispatchers.Default); tests pass their own
     single<ChatListRepository> {
         OfflineFirstChatListRepository(
             userLocalDataSource = get(),
@@ -367,7 +367,7 @@ val sharedmodule = module{
         )
     }
     // Explicit lambda for the scope: the sync runs in the app-wide scope, so it outlives the
-    // screen that started it (plan R2). Depends on repositories only, never the other way round.
+    // screen that started it. Depends on repositories only, never the other way round.
     single<DataSyncCoordinator> {
         DefaultDataSyncCoordinator(
             userRepository = get(),

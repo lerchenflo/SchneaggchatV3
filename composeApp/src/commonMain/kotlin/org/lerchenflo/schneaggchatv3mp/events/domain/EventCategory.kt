@@ -33,7 +33,7 @@ object EventCategories {
     /** New events start in "other"; it always exists in the catalog. */
     const val DEFAULT_ID = "other"
 
-    // Seed ids (`plans/TAGS_PLAN.md` starter list), in a fixed order for the calendar dot color
+    // Seed ids (the starter list), in a fixed order for the calendar dot color
     private val icons: List<Pair<String, ImageVector>> = listOf(
         "sport" to Icons.Default.FitnessCenter,
         "winter-sports" to Icons.Default.DownhillSkiing,

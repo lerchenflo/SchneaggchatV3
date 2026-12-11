@@ -30,7 +30,7 @@ import schneaggchatv3mp.composeapp.generated.resources.log_out_successfully
  * [SessionTerminator] wiping this device: session ([AuthSessionManager]), database, downloaded
  * media, preferences, push token and socket. The server side of a logout goes through [AuthRepository].
  *
- * Every wipe runs in [externalScope] (plan R2), started before the first suspension point: a caller
+ * Every wipe runs in [externalScope], started before the first suspension point: a caller
  * that is cancelled meanwhile (a settings screen being left) only stops waiting, the wipe still
  * finishes. A half-done logout would leave the old account's data on the device.
  */
@@ -64,7 +64,7 @@ class LocalSessionTerminator(
     private var logoutInFlight: Deferred<Unit>? = null
 
     /**
-     * Logout order (AUTH_SESSION_REBUILD_PLAN R11): credentials first, everything else after.
+     * Logout order: credentials first, everything else after.
      * The refresh token is read into a local before it is cleared so the server-side session can
      * still be ended best-effort; a throw anywhere after step 2 can no longer leave a session on
      * disk that the next start would silently pick up again.

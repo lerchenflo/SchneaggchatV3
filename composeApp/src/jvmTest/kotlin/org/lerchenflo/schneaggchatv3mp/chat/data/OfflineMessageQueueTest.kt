@@ -31,7 +31,7 @@ import kotlin.test.BeforeTest
 import kotlin.test.Test
 
 /**
- * Characterization tests for the offline queue (plan Phase 4.5): `sendOfflineMessages` resends
+ * Characterization tests for the offline queue: `sendOfflineMessages` resends
  * the unsent rows one by one, oldest first. A connection problem, rate limit, session or server
  * error (5xx) stops the drain; a message the server rejects for good is dropped; any other
  * failure skips the rest of that chat for this run (since 2026-10-17).
@@ -52,7 +52,7 @@ class OfflineMessageQueueTest {
 
     /**
      * `runTest` on a [StandardTestDispatcher] that first builds [fixture] inside the test, so the
-     * repository's `externalScope` is this test's `backgroundScope` (plan R2).
+     * repository's `externalScope` is this test's `backgroundScope`.
      */
     private fun runSendPathTest(testBody: suspend TestScope.() -> Unit) = runTest(StandardTestDispatcher()) {
         fixture = SendPathFixture(this)

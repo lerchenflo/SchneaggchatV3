@@ -10,7 +10,6 @@ Index and rules: `todo/Todo.md`. Ids (`plat-N`) are stable: grep the id. Paths: 
 
 ## P3
 
-- [ ] `plat-5` **S** Desktop data folder logic is copied in 4 places (`composeApp/src/jvmMain/kotlin/org/lerchenflo/schneaggchatv3mp/database/getDatabase.kt:10`, `di/createDesktopDataStore.kt:8`, `utilities/device/DesktopAppVersion.kt:57`, `utilities/media/DesktopPictureManager.kt:28` and `:222`); `utilities/device/DesktopAppDataDir.kt` (`desktopAppDataDir()`, added 2026-11-20 for the single-instance lock) is the one copy they could use. *(desktop single instance)*
 - [ ] `plat-6` **M** Several KMP libraries are built against an older material3 than the app resolves (1.12.0-alpha03): `com.stevdza-san:swipeable-kmp:1.0.7` and `io.github.ismoy:imagepickerkmp:1.1.7` (1.10.0-alpha05), `io.github.darkokoa:datetime-wheel-picker:1.5.0` (1.9.0). Gradle lifts material3 under them; if one of them calls material3 API that changed, iOS fails at runtime with an IrLinkage error (the new Compose core guard in `composeApp/build.gradle.kts` doesn't cover material3). Check for updates built against material3 1.12 or replace them. *(dependency investigation 2026-10-26)*
 
 ## P4

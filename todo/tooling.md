@@ -11,7 +11,6 @@ Index and rules: `todo/Todo.md`. Ids (`tool-N`) are stable: grep the id. Paths: 
 ## P3
 
 - [ ] `tool-5` **S** **no code** `CLAUDE.md` requires a `code-reuse-scout` agent and `.claude/code-index.md`, but neither exists here. Add them or drop the rule. *(review of the DataResult migration 2026-11-05)*
-- [ ] `tool-6` **S** Code comments name plan files that were deleted on 2026-11-12 (text is in git at `ca7d0ee7`): `C/di/Modules.kt` (`AUTH_SESSION_REBUILD_PLAN.md`), `composeApp/src/jvmTest/.../chat/data/MessageSendEchoDedupTest.kt` and `testutil/FakeMessageServer.kt` (`MESSAGE_SEND_SYNC_REBUILD_PLAN.md`), and the "plan R2" / "plan R4" notes in `C/chat/data/OfflineFirstMessageRepository.kt` (`:80-83`, `:354`, `:367`, `:924`, `:945`) plus similar "plan" notes in `C/datasource/network/auth/*.kt`, `C/app/data/LocalSessionTerminator.kt`, `C/datasource/preferences/Preferencemanager.kt`. Reword them so they explain themselves without the plan. The server's `docs/UNIFIED_NOTIFICATIONS_PLAN.md` also names the deleted `DEVICE_AWARE_PUSH_PLAN.md`. *(plan cleanup 2026-11-12)*
 
 ## P4
 

@@ -497,7 +497,7 @@ class ChatViewModel(
     private fun onMessageAction(action: MessageAction) {
 
         val ownId = SessionCache.requireLoggedIn()?.userId ?: return
-        // A left group is read-only (plan 2c.2): the UI hides these, this also catches swipe and poll taps
+        // A left group is read-only: the UI hides these, this also catches swipe and poll taps
         if (state.value.chatPartner?.left == true && action.changesChat()) return
 
         when (action) {

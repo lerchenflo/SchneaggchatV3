@@ -63,7 +63,7 @@ class MiscSettingsViewModel(
         applicationScope.launchOnMain {
             sessionTerminator.resetLocalData()
             // Not awaited: the navigation below runs right away. Main.immediate starts the sync
-            // before that, and it then runs in the app-wide scope (plan R2).
+            // before that, and it then runs in the app-wide scope.
             launch {
                 dataSyncCoordinator.dataSync(reason = "appDataDeleted") //Trigger datasync that user does not get stuck in the email verify screen
             }
