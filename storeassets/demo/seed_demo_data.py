@@ -260,9 +260,9 @@ msg(EMMA, G_SKI, "11 Uhr gewinnt sicher nicht 😂", 50 * MIN, True, read=False,
 msg(SOPHIE, G_SKI, "Ich bring Tee und Kuchen mit 🍰", 12 * MIN, True, read=False, reactions=[(MAX, "❤️"), (JONAS, "❤️")])
 
 # WG group
-msg(PAUL, G_BERG, "Wer kommt am Sonntag mit auf die Hohe Kugel? 🥾", 26 * HOUR, True, reactions=[(SOPHIE, "🙌")])
-msg(MAX, G_BERG, "Bin dabei, aber erst ab 10", 25 * HOUR, True)
-msg(ME, G_BERG, "Ich auch, wer fährt?", 24 * HOUR, True, reactions=[(JONAS, "👍")])
+msg(PAUL, G_BERG, "Wer kommt am Sonntag mit auf die Hohe Kugel? 🥾", 3 * HOUR + 40 * MIN, True, reactions=[(SOPHIE, "🙌")])
+msg(MAX, G_BERG, "Bin dabei, aber erst ab 10", 3 * HOUR + 20 * MIN, True)
+msg(ME, G_BERG, "Ich auch, wer fährt?", 2 * HOUR + 15 * MIN, True, reactions=[(JONAS, "👍")])
 msg(MIA, G_BERG_FORK, "Hab für die Kletterleute eine eigene Gruppe gemacht 🧗", 10 * DAY, True)
 msg(SOPHIE, G_BERG_FORK, "Super Idee! Donnerstag in die Halle?", 3 * HOUR, True, reactions=[(MIA, "👍"), (ALEX, "👍")])
 msg(JONAS, G_BERG_FORK, "Donnerstag passt 💪", 2 * HOUR + 30 * MIN, True, read=False)
