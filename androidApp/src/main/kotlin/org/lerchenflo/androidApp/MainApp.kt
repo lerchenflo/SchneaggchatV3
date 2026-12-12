@@ -1,7 +1,7 @@
 package org.lerchenflo.androidApp
 
 import android.app.Application
-import org.lerchenflo.schneaggchatv3mp.app.logging.logAbnormalLastExit
+import org.lerchenflo.schneaggchatv3mp.app.logging.logAbnormalExits
 import org.lerchenflo.schneaggchatv3mp.chat.data.startBackgroundSending
 import org.lerchenflo.schneaggchatv3mp.di.logCrash
 import org.lerchenflo.schneaggchatv3mp.di.startKoinAndroid
@@ -26,7 +26,7 @@ class MainApp: Application() {
 
         NotificationManager.initialize()
 
-        logAbnormalLastExit(this@MainApp)
+        logAbnormalExits(this@MainApp)
 
         startBackgroundSending(this@MainApp)
     }
