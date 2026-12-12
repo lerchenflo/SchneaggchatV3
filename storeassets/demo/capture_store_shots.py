@@ -2,15 +2,17 @@
 """Take all raw store screenshots automatically - no manual steps, no checking in between.
 
     python3 storeassets/demo/capture_store_shots.py [--web-out DIR] [--restore]
-    python3 storeassets/demo/capture_store_shots.py --seed-only   # steps 1-3 only, to test the app with demo data
+    python3 storeassets/demo/capture_store_shots.py --seed-only   # demo data incl. the answer wall, no shots: to test the app
 
 What it does, in order (see HOW-TO-RECREATE.md for the background):
   1. Developer settings: turns on Demo-Modus and points the app at a dead server URL, so the map
      tiles still load (internet stays on) but no sync can overwrite the demo data.
   2. Sets the emulator's own GPS position to Dornbirn (the compass and the map's "me" dot).
   3. Runs apply_demo_data.sh (fictional friends, groups, poll, events, "Über mich" tags) and pins vanessa's chat.
-  4. Captures the 8 screens into storeassets/shots/ with a clean status bar (09:41, full battery).
-  5. Optional: --web-out writes 600 px WebP copies for the website (server repo
+  4. Captures 8 screens into storeassets/shots/ with a clean status bar (09:41, full battery).
+  5. Seeds again with three open event invites and captures the answer wall (09). Last, because the wall
+     would cover part of every other screen, and answering needs a server. The app keeps the wall.
+  6. Optional: --web-out writes 600 px WebP copies for the website (server repo
      src/main/resources/static/web_images/screens), --restore switches back to the test server and turns demo mode off.
 
 Needs: a running emulator (developed on the Pixel 10 Pro AVD, 1280x2856) with the debug build
@@ -42,6 +44,7 @@ MAP_TAPS = [("tap", 543, 1277), ("tap", 543, 1277), ("double", 610, 1300)]
 POLL_TITLE = "Wann starten wir"
 POLL_Y = {"02-chat": 475, "05-umfrage": 980}  # where the poll title sits in each capture
 TOUR_SKIP = "Tour überspringen"  # content description of the tour's skip icon
+WALL_BUTTON = "Kein Interesse"  # on every card of the answer wall
 TAGS_FRIEND, TAGS_FRIEND_TAG = "Emmi", "Skifahren"  # 08-tags: emma's chat details (nickname in the list)
 
 SDK_ADB = os.path.expanduser("~/Library/Android/sdk/platform-tools/adb")
@@ -227,8 +230,9 @@ def restore_server():
     back()
 
 
-def seed_demo_data():
-    env = dict(os.environ, ONLINE_OK="1", PATH=os.path.dirname(ADB) + os.pathsep + os.environ["PATH"])
+def seed_demo_data(wall):
+    """`wall`: with the open event invites that fill the answer wall."""
+    env = dict(os.environ, ONLINE_OK="1", WALL="1" if wall else "0", PATH=os.path.dirname(ADB) + os.pathsep + os.environ["PATH"])
     subprocess.run(["bash", os.path.join(HERE, "apply_demo_data.sh")], env=env, check=True,
                    stdout=subprocess.DEVNULL)
     pause(1)
@@ -394,6 +398,14 @@ def take_shots():
     demo_status_bar(False)
 
 
+def take_wall_shot():
+    demo_status_bar(True)
+    nav("Chats")
+    wait_for(WALL_BUTTON)
+    capture("09-antwortwand")
+    demo_status_bar(False)
+
+
 def export_web(out_dir):
     os.makedirs(out_dir, exist_ok=True)
     for f in sorted(os.listdir(SHOTS)):
@@ -424,12 +436,15 @@ def main():
     launch()
     developer_settings()
     adb("emu", "geo", "fix", *OWN_POSITION)
-    seed_demo_data()
+    seed_demo_data(wall=False)
     nav("Chats")
     pin_vanessa()
     if not args.seed_only:
         os.makedirs(SHOTS, exist_ok=True)
         take_shots()
+    seed_demo_data(wall=True)  # the pin stays, it is not stored in the seeded tables
+    if not args.seed_only:
+        take_wall_shot()
         if args.web_out:
             export_web(args.web_out)
     if args.restore:

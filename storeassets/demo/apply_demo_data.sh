@@ -10,7 +10,9 @@
 #   4. Turn on airplane mode and keep it on - any sync overwrites the demo data.
 #   5. Run this script, then take the screenshots with the store-image-generator skill.
 #
-# Content lives in seed_demo_data.py (written for Room schema v112), faces in avatars/ (AI-generated,
+# WALL=0 leaves out the three open event invites, so no answer wall covers the screens (default: filled).
+#
+# Content lives in seed_demo_data.py (written for Room schema v113), faces in avatars/ (AI-generated,
 # not real people). The untouched DB is backed up to .last-backup-database.db next to this script.
 set -euo pipefail
 
@@ -38,7 +40,8 @@ sqlite3 "$WORK/database.db" "PRAGMA wal_checkpoint(TRUNCATE);" >/dev/null
 rm -f "$WORK/database.db-wal" "$WORK/database.db-shm"
 
 echo "== seeding"
-python3 "$HERE/seed_demo_data.py" "$WORK/database.db"
+WALL_FLAG=""; [[ "${WALL:-1}" == "0" ]] && WALL_FLAG="--no-wall"
+python3 "$HERE/seed_demo_data.py" "$WORK/database.db" $WALL_FLAG
 
 echo "== profile pictures"
 # avatars/<name>.jpeg -> <userId>.upb (PNG), user ids come from seed_demo_data.py

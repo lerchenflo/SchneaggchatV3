@@ -21,11 +21,11 @@ everything filled; she is in no store shot.
      --web-out ../SchneaggchatV3server/src/main/resources/static/web_images/screens
    ```
 
-   It runs every step below by itself, without any check in between, and writes the 8 raw
+   It runs every step below by itself, without any check in between, and writes the 9 raw
    captures to `storeassets/shots/` (clean status bar: 09:41, full battery). `--web-out` also writes
    the 600 px WebP copies the website shows; leave it out if you only need the raw shots.
    `--out DIR` writes the captures somewhere else (e.g. a test run that must not replace the set).
-   `--seed-only` stops after the demo data is in the app: to test a screen with real-looking content.
+   `--seed-only` only puts the demo data in the app, answer wall included: to test a screen with real-looking content.
 3. When done: run it once more with `--restore` (test server, demo mode off), or do both by hand in
    the developer settings. The next sync then replaces the demo data.
 
@@ -54,7 +54,8 @@ Limits:
 3. Set the emulator's own position to Dornbirn: `adb emu geo fix 9.7435 47.4118 430`. The compass
    distances and the map's own-location dot come from it.
 4. Run `ONLINE_OK=1 storeassets/demo/apply_demo_data.sh`. It can be run again; it replaces the previous
-   demo rows and restarts the app.
+   demo rows and restarts the app. `WALL=0` in front leaves out the three open event invites: use it for every
+   shot except `09-antwortwand`, otherwise the answer wall covers the lower half of each tab.
 5. Pin vanessa's chat (long-press → "Chat anpinnen").
 6. Capture, with the status bar in demo mode:
    - `01-chats`: chat list, scrolled to the top
@@ -66,6 +67,10 @@ Limits:
      once more (two clusters, single faces around them)
    - `06-kompass`: tap the "Mia" chip, tap her marker, "Kompass"
    - `07-spiel`: Spiele → C-Challenge, intro dismissed
+   - `09-antwortwand`: last, after seeding again without `WALL=0`: chat list with the answer wall. Three cards
+     (an open invite with Maybe, an own Maybe that came back because its sign-up deadline is tomorrow, another open
+     invite); the last one is cut off, so the shot shows that there is more to scroll. The cards can't be
+     answered, that needs a server.
 
 The seeding backs up the untouched database to `.last-backup-database.db` (gitignored).
 Logging out or syncing with the real server removes the demo data again.
@@ -84,7 +89,7 @@ on the machine that made them; rerun the capture and render steps to get them on
 |---|---|
 | `capture_store_shots.py` | Runs all steps above unattended and captures the raw shots (optionally website copies) |
 | `apply_demo_data.sh` | Pulls the DB, seeds it, pushes the DB and the profile/group pictures back, then restarts the app |
-| `seed_demo_data.py` | All demo content: names, positions, messages, poll, events. Times are relative to "now"; the first three events fit the current month (no barbecue at the lake in November), nine more follow later so the list scrolls. Every event has a location in a real place around Vorarlberg, at least ~1 km from every friend, so event markers never sit on the friends cluster the script taps on the map. Written for Room schema v112 and stops on any other: update the inserts, then raise `SCHEMA`. It also stops when a tag is not in the synced catalog |
+| `seed_demo_data.py` | All demo content: names, positions, messages, poll, events. Times are relative to "now"; the first three events fit the current month (no barbecue at the lake in November), nine more follow later so the list scrolls, and `INVITES` holds the three unanswered ones for the answer wall. Every event has a location in a real place around Vorarlberg, at least ~1 km from every friend, so event markers never sit on the friends cluster the script taps on the map. Written for Room schema v113 and stops on any other: update the inserts, then raise `SCHEMA`. It also stops when a tag is not in the synced catalog |
 | `render_store_images.sh` | Renders the store images from `storeassets/shots/` |
 | `avatars/` | AI-generated faces (not real people), one per demo user, named like the user |
 | `../shots/` | The raw captures (1280x2856), kept in git for reuse |

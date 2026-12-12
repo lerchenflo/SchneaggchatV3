@@ -21,6 +21,9 @@ Teile deinen Standort samt Verlauf – nur mit Freunden. Auf der gemeinsamen Kar
 • Events
 Vom Chat zum Treffen: Events anlegen, zusagen, sehen, wer kommt, und rechtzeitig im Gruppenchat erinnert werden.
 
+• Antwortwand
+Keine Einladung geht mehr unter: Offene Events bleiben unten am Bildschirm stehen, bis du Ja, Vielleicht oder Nein sagst. Mit Anmeldeschluss weiß jeder rechtzeitig, wer dabei ist.
+
 • Kompass
 Finde deine Leute auch im Gedränge – der Kompass zeigt dir, in welcher Richtung deine Freunde sind.
 
