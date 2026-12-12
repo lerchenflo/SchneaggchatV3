@@ -92,7 +92,7 @@ resolved at the deadline.
 4. [x] 4a Showing it - `EventDetailScreen.kt`, `EventItem.kt`, `values/strings.xml`.
    [x] 4b Pushes shared + Android - `PayloadDecoder.kt`, `EventUpdateChange.kt`, `NotificationContentResolver.kt`,
    `EventNotificationContent.kt`, `values/strings.xml`.
-5. [ ] Reminder over the socket - `SocketConnectionMessage.kt` (`signupDeadline` in `EventReminder`); pushes iOS - `NotificationPayload.swift`, `NotificationService.swift`, `NotificationStrings.swift`
+5. [x] Reminder over the socket - `SocketConnectionMessage.kt` (`signupDeadline` in `EventReminder`); pushes iOS - `NotificationPayload.swift`, `NotificationService.swift`, `NotificationStrings.swift`
    (en/de/it; the Vori table only through `vori-translator`).
 6. [ ] Finish - de/it strings, changelog, compile JVM + Android + iOS, then answer wall step 7 (store shots).
 

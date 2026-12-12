@@ -175,10 +175,12 @@ class NotificationService: UNNotificationServiceExtension {
             let titleKey: NotificationStringKey = sightingType == .POLICE ? .mapSightingPoliceTitle : .mapSightingRadarTitle
             return (NotificationStrings.get(titleKey, language: language), entryName)
 
-        case let .eventReminder(eventTitle, startDate, leadMinutes):
+        case let .eventReminder(eventTitle, startDate, leadMinutes, signupDeadline):
             // Without a lead time the start is named instead, so the reminder is never empty
             let body: String
-            if leadMinutes > 0 {
+            if let signupDeadline {
+                body = NotificationStrings.get(.eventSignupReminderBody, language: language, EventTexts.date(signupDeadline))
+            } else if leadMinutes > 0 {
                 body = NotificationStrings.get(.eventReminderBody, language: language, EventTexts.leadTime(leadMinutes, language: language))
             } else if startDate > 0 {
                 body = NotificationStrings.get(.eventReminderBodyAt, language: language, EventTexts.date(startDate))
@@ -192,6 +194,10 @@ class NotificationService: UNNotificationServiceExtension {
             let body: String
             if changes.contains("CANCELLED") {
                 body = NotificationStrings.get(.eventCancelledBody, language: language, actorName)
+            } else if changes.contains("SIGNED_UP") {
+                body = NotificationStrings.get(.eventSignedUpBody, language: language, start)
+            } else if changes.contains("NOT_SIGNED_UP") {
+                body = NotificationStrings.get(.eventNotSignedUpBody, language: language)
             } else if changes.contains("START") && changes.contains("LOCATION") {
                 body = NotificationStrings.get(.eventStartAndLocationBody, language: language, actorName, start)
             } else if changes.contains("START") {

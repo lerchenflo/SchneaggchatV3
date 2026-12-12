@@ -10,10 +10,11 @@ enum DecodedNotification {
     case event(eventTitle: String, creatorName: String, inviterName: String)
     /// areaName: the named notification area it was seen in, nil when none
     case mapSighting(entryName: String, sightingType: MapSightingType, areaName: String?)
-    case eventReminder(eventTitle: String, startDate: Int64, leadMinutes: Int)
+    /// With `signupDeadline` it reminds someone without a final answer that sign-up ends then
+    case eventReminder(eventTitle: String, startDate: Int64, leadMinutes: Int, signupDeadline: Int64?)
     /// A new public event; tagNames when it fits an own hobby, areaName when it lies in a named area
     case publicEvent(eventTitle: String, tagNames: TagNames?, areaName: String?)
-    /// `changes`: START, LOCATION, CANCELLED (unknown names are ignored by the text builder)
+    /// `changes`: START, LOCATION, CANCELLED, SIGNED_UP, NOT_SIGNED_UP (unknown names are ignored by the text builder)
     case eventUpdate(eventTitle: String, changes: [String], startDate: Int64, actorName: String)
 }
 
@@ -123,7 +124,8 @@ enum NotificationPayloadDecoder {
             return .eventReminder(
                 eventTitle: payload["eventTitle"] ?? "",
                 startDate: Int64(payload["startDate"] ?? "") ?? 0,
-                leadMinutes: Int(payload["leadMinutes"] ?? "") ?? 0
+                leadMinutes: Int(payload["leadMinutes"] ?? "") ?? 0,
+                signupDeadline: Int64(payload["signupDeadline"] ?? "")
             )
         case "event_update":
             // `changes` arrives as a JSON array string, e.g. ["START","LOCATION"]
