@@ -3,17 +3,17 @@ Status: in progress · Date: 2026-12-11
 
 ## Goal
 Invited users must answer event invites. Many ignore badges (like 100,000 unread mails), so open
-invites become a wall of cards above the bottom navigation bar on every tab screen, growing upwards
+invites become a wall of cards above the bottom navigation bar on every tab screen except the events, growing upwards
 with each open invite. A card goes away only when the user answers it: Join, Maybe or Not interested
 (a Maybe card comes back 2 days before the start for the final answer).
 First part of to-do `chat-3` (mandatory answers); chat messages that need an answer come later and
 can add their own cards to the same wall.
 
 ## Scope / non-goals
-- In: event invites only (own id in `Event.invitedUsers`), all tab screens, Android / iOS / desktop.
+- In: event invites only (own id in `Event.invitedUsers`), all tab screens except the events (#26), Android / iOS / desktop.
 - Not now: chat messages that need an answer (rest of `chat-3`), snooze, Join / Decline
   buttons on the push, host nudge with custom text, envelope / ticket look, music-player bar (the
-  wall on every tab replaces it), offline queue for the answers (`sync-14`).
+  wall on the other tabs replaces it), offline queue for the answers (`sync-14`).
 - Server: per-user answers exist (`Event.participations`, `POST /events/participation`, `POST /events/join`);
   only the new status `MAYBE` is server work, handed over in `SchneaggchatV3server/Todo.md`
   ("Events: MAYBE answer", 2026-12-11).
@@ -46,6 +46,8 @@ can add their own cards to the same wall.
 | 23 | Maybe user added to the group chat by an admin | Becomes going (server rule: joined = going) | consistent everywhere | 2026-12-12 |
 | 24 | Creator answers Maybe | Server refuses (400); client never offers it | the creator is always going | 2026-12-12 |
 | 25 | Maybe on a full event | Not allowed (server 400 "Event is full" when full for that user; client hides the button); a going user may still switch to Maybe; an existing Maybe stays when the event fills up | no maybe for a spot that isn't there | 2026-12-12 |
+| 26 | Events tab | No event invites on the wall there; only the event section is hidden, a later chat section can still show | the tab lists the same events already (user) | 2026-12-12 |
+| 27 | Look | Own panel in the bottom bar's color; heading "Needs your attention" as a full-width strip in the primary color, fixed while the cards scroll, gone when nothing is open | the cards lay on the page without a visible start; a thin edge was hardly visible (user) | 2026-12-12 |
 
 ## Reuse
 - `EventItem` (`C/events/presentation/uielements/EventItem.kt:57`): the card; gets an optional
@@ -120,13 +122,14 @@ can add their own cards to the same wall.
    Maybe; the nine later events no longer count as open invites), `apply_demo_data.sh` (`WALL=0`),
    `capture_store_shots.py` (second seeding with the wall, shot `09-antwortwand` last), `HOW-TO-RECREATE.md`,
    `storeassets/listing/de.txt` (the wall as one of the big features) (user, 2026-12-11).
+   7c [x] Look + events tab (#26, #27) - `AnswerWall.kt`, `EventInvites.kt`, `App.kt`, en/de/it strings; seen on the emulator.
    [ ] 7b Take the shots on the emulator, then the store image in `render_store_images.sh` (caption + callout,
    measured on the new shot).
 
 ## Done criteria + verification
 - Compile `:composeApp:compileKotlinJvm`, `compileAndroidMain`, `compileKotlinIosSimulatorArm64`.
 - On device, with a second account:
-  - an invite shows as a card on every tab screen, not in an open chat, game, map or event detail;
+  - an invite shows as a card on every tab screen except the events, not in an open chat, game, map or event detail;
   - Join on a group event: card leaves, group chat appears in the list, screen stays;
   - Join on an event without a group / Not interested: card leaves, also on the second own device;
   - Maybe: card leaves, comes back 2 days before the start without the Maybe button; inside the last 2 days no Maybe;

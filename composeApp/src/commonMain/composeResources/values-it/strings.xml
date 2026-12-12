@@ -1730,6 +1730,7 @@
     <string name="event_new_badge">Nuovo</string>
     <string name="event_accept">Ci sarò</string>
     <string name="event_not_interested">Non mi interessa</string>
+    <string name="answer_wall_title">Richiede la tua attenzione</string>
     <string name="event_you_are_going">Parteciperai</string>
     <string name="event_going_count">%1$d partecipanti</string>
     <string name="event_going_count_of_max">%1$d / %2$d partecipanti</string>

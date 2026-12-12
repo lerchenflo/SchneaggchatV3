@@ -36,7 +36,7 @@ import org.lerchenflo.schneaggchatv3mp.events.domain.needsAnswerFrom
 
 /**
  * The event part of the answer wall (plans/answer-wall-plan.md): the own open event invites, shown above the bottom
- * bar on every tab screen until they are answered. A card leaves by itself once the server's answer
+ * bar on the tab screens until they are answered. A card leaves by itself once the server's answer
  * updated the local event row; nothing is removed by hand, so a failed answer keeps its card.
  */
 class EventInvitesViewModel(
