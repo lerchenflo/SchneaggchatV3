@@ -1,5 +1,7 @@
 package org.lerchenflo.schneaggchatv3mp.utilities.notifications
 
+import kotlin.time.Instant
+
 /** What a notification is about - picks its notification channel and system category on Android. */
 enum class NotificationKind {
     /** A chat message */
@@ -42,6 +44,9 @@ data class NotificationContent(
 
     /** Event this notification is about - tapping the notification opens it. */
     val eventId: String? = null,
+
+    /** When the notification is outdated and disappears by itself; null = it stays. Only Android does this on its own. */
+    val expiresAt: Instant? = null,
 
     val kind: NotificationKind = NotificationKind.GENERAL,
 )

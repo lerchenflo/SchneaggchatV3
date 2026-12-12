@@ -55,6 +55,8 @@ import java.io.File
 import kotlin.coroutines.resume
 import kotlin.math.absoluteValue
 import kotlin.math.roundToInt
+import kotlin.time.Clock
+import kotlin.time.Instant
 
 //One channel per NotificationKind, so users can tune each kind in the system settings. The
 //messages channel keeps its old id, so existing settings for it stay.
@@ -208,7 +210,7 @@ class AndroidNotifier(private val context: Context, private val permissionManage
                 showPlainNotificationSafely(content.id, content.title, content.body, content.chatId, content.inGroupChat, content.senderId, content.kind)
             }
         } else {
-            showPlainNotificationSafely(content.id, content.title, content.body, content.chatId, content.inGroupChat, content.avatarUserId, content.kind, content.mapEntryId, content.eventId)
+            showPlainNotificationSafely(content.id, content.title, content.body, content.chatId, content.inGroupChat, content.avatarUserId, content.kind, content.mapEntryId, content.eventId, content.expiresAt)
         }
     }
 
@@ -226,9 +228,10 @@ class AndroidNotifier(private val context: Context, private val permissionManage
         kind: NotificationKind,
         mapEntryId: String? = null,
         eventId: String? = null,
+        expiresAt: Instant? = null,
     ) {
         try {
-            showPlainNotification(id, title, body, chatId, inGroupChat, avatarUserId, kind, mapEntryId, eventId)
+            showPlainNotification(id, title, body, chatId, inGroupChat, avatarUserId, kind, mapEntryId, eventId, expiresAt)
         } catch (e: Throwable) {
             logError("Plain notification failed, showing bare fallback: ${e.describe()}")
             try {
@@ -238,6 +241,7 @@ class AndroidNotifier(private val context: Context, private val permissionManage
                     .setContentText(body)
                     .setPriority(NotificationCompat.PRIORITY_HIGH)
                     .setAutoCancel(true)
+                    .removeAt(expiresAt)
                     .build()
                 @SuppressLint("MissingPermission")
                 NotificationManagerCompat.from(context).notify(id, notification)
@@ -261,6 +265,7 @@ class AndroidNotifier(private val context: Context, private val permissionManage
         kind: NotificationKind,
         mapEntryId: String?,
         eventId: String?,
+        expiresAt: Instant?,
     ) {
         val pendingIntent = PendingIntent.getActivity(
             context,
@@ -277,6 +282,7 @@ class AndroidNotifier(private val context: Context, private val permissionManage
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setAutoCancel(true)
             .setContentIntent(pendingIntent)
+            .removeAt(expiresAt)
 
         avatarUserId?.let { userAvatar(it) }?.let { builder.setLargeIcon(it) }
         if (chatId != null) {
@@ -286,6 +292,12 @@ class AndroidNotifier(private val context: Context, private val permissionManage
 
         notifyChecked(id, builder.build())
         if (chatId != null) updateChatSummary(postedId = id)
+    }
+
+    /** The system removes the notification at [expiresAt], even while the app is not running. */
+    private fun NotificationCompat.Builder.removeAt(expiresAt: Instant?): NotificationCompat.Builder = apply {
+        //0 would mean "no timeout"
+        expiresAt?.let { setTimeoutAfter((it - Clock.System.now()).inWholeMilliseconds.coerceAtLeast(1)) }
     }
 
     /**

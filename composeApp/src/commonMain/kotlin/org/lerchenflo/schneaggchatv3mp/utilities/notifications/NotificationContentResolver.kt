@@ -1,10 +1,13 @@
 package org.lerchenflo.schneaggchatv3mp.utilities.notifications
 
+import kotlinx.datetime.TimeZone
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.getString
 import org.koin.mp.KoinPlatform
 import org.lerchenflo.schneaggchatv3mp.app.SessionCache
 import org.lerchenflo.schneaggchatv3mp.chat.domain.MessageType
+import org.lerchenflo.schneaggchatv3mp.schneaggmap.domain.policeActiveUntil
+import org.lerchenflo.schneaggchatv3mp.schneaggmap.domain.radarActiveUntil
 import org.lerchenflo.schneaggchatv3mp.settings.domain.LanguageSetting
 import org.lerchenflo.schneaggchatv3mp.tags.domain.TagNames
 import org.lerchenflo.schneaggchatv3mp.utilities.device.LanguageService
@@ -34,6 +37,8 @@ import schneaggchatv3mp.composeapp.generated.resources.public_event_noti_hobby
 import schneaggchatv3mp.composeapp.generated.resources.public_event_noti_hobby_area
 import schneaggchatv3mp.composeapp.generated.resources.public_event_noti_nearby
 import kotlin.math.absoluteValue
+import kotlin.time.Clock
+import kotlin.time.Instant
 
 //Title of a last-resort notification when not even a sender name is known
 internal const val NOTIFICATION_FALLBACK_TITLE = "Schneaggchat"
@@ -236,6 +241,7 @@ private suspend fun resolveMapSighting(
     ),
     body = decoded.entryName,
     mapEntryId = decoded.entryId,
+    expiresAt = mapSightingExpiry(decoded.sightingType),
     kind = NotificationKind.MAP_SIGHTING,
 )
 
@@ -249,6 +255,15 @@ fun eventNotificationId(eventId: String): Int =
 
 private fun mapSightingNotificationId(entryId: String): Int =
     "map_sighting:$entryId".hashCode().absoluteValue
+
+/** As long as the map highlights the sighting. The push has no last seen, so it counts from its arrival. */
+private fun mapSightingExpiry(type: MapSightingType): Instant {
+    val now = Clock.System.now()
+    return when (type) {
+        MapSightingType.POLICE -> policeActiveUntil(now)
+        MapSightingType.RADAR -> radarActiveUntil(now, TimeZone.currentSystemDefault())
+    }
+}
 
 /**
  * One notification per birthday user, so two birthdays on the same day (or the own birthday and a
@@ -323,6 +338,7 @@ suspend fun resolveFallbackContent(decoded: DecodedNotification): NotificationCo
             title = decoded.entryName.ifBlank { NOTIFICATION_FALLBACK_TITLE },
             body = fallbackBody,
             mapEntryId = decoded.entryId,
+            expiresAt = mapSightingExpiry(decoded.sightingType),
             kind = NotificationKind.MAP_SIGHTING,
         )
     }
