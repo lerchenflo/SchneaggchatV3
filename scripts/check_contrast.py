@@ -44,6 +44,8 @@ EXCEPTIONS = {
     ('chatextensions/presentation/split/editor/SplitExpenseEditorScreen.kt', 'onBackground', 'primaryContainer'): 'emoji',
     ('sharedUi/buttons/NormalButton.kt', 'onSurfaceVariant', 'onBackground'): 'a disabled button has its own colors',
     ('games/presentation/schneaggahus/SchneaggaHusScreen.kt', 'error@0.3', 'surface'): 'spent lives, faint on purpose',
+    ('events/presentation/uielements/calendar/EventsMonthView.kt', 'onSurfaceVariant@0.4', 'surface'): 'days of other months, faint on purpose (user, 2026-12-12)',
+    ('sharedUi/popups/ChangelogPopup.kt', 'onPrimaryContainer@0.5', 'primaryContainer'): 'decoration (user, 2026-12-12)',
     # Accents on cards, a bit weak in Anna, Terracotta dark and Curator (3.3 to 4.4): accepted (user, 2026-12-12)
     ('games/presentation/GameOverOverlay.kt', 'primary', 'surfaceContainerHighest'): 'accent on a card',
     ('games/presentation/dartcounter/DartCounter.kt', 'primary', 'surfaceContainerHighest'): 'accent on a card',

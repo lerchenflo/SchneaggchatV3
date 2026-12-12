@@ -293,7 +293,7 @@ private fun StatTile(data: StatTileData, modifier: Modifier = Modifier) {
         Text(
             text = data.caption,
             style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.65f),
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center
         )
         Text(
