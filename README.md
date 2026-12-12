@@ -31,7 +31,7 @@ CMP Multiplatform Chat - App für Android, iOS und Desktop
 - Login: Passwort-Manager füllen Anmeldedaten aus
 
 #### Bugfixes
-- 12 Fehler behoben
+- 13 Fehler behoben
 
 ### 3.1.1
 

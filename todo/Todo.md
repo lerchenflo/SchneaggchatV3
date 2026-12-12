@@ -97,7 +97,6 @@ After the 3.1.1 release (shipped 2026-12-10):
 - `fb-6` · M · Feedback board: pin specific requests, pinned entries stay on top
 
 ### Games → `games.md`
-- `game-2` · S · C coding game: contrast too low
 - `game-3` · S · English crossword leaderboard after the switch to generated puzzles
 
 ### App UI → `ui.md`

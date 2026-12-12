@@ -8,7 +8,6 @@ Index and rules: `todo/Todo.md`. Ids (`game-N`) are stable: grep the id. Paths: 
 
 ## P2
 
-- [ ] `game-2` **S** **C coding game: contrast too low** (user, 2026-12-09): text / code colors hard to read; check against the theme (`C/games/presentation/cchallenge/`), only `MaterialTheme.colorScheme` colors.
 - [ ] `game-3` **S** **English crossword leaderboard after the switch to generated puzzles** (game rename work 2026-11-24). The score is the number of letters in the grid (`C/games/domain/Crossword.kt`, `letterCellCount`); old NYT puzzles were dense grids, the generated criss-cross ones (`C/games/presentation/crossword/CrosswordGenerator.kt`, 14 words) have far fewer letters, so old English (HIGH) scores can no longer be beaten. Same for Word Guess English only if the new list feels much easier or harder. Open: reset the English crossword board on the server, keep it, or change the score. *(game rename work 2026-11-24)*
 
 ## P3
