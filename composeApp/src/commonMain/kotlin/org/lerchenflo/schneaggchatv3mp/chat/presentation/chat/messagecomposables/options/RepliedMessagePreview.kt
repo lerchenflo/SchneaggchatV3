@@ -16,13 +16,13 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import org.jetbrains.compose.resources.stringResource
 import org.lerchenflo.schneaggchatv3mp.chat.domain.Message
 import org.lerchenflo.schneaggchatv3mp.chat.domain.SenderInfo
 import org.lerchenflo.schneaggchatv3mp.chat.presentation.chat.messagecomposables.messageHeadline
+import org.lerchenflo.schneaggchatv3mp.sharedUi.readableMemberNameColor
 import org.lerchenflo.schneaggchatv3mp.sharedUi.text.rememberComboAnnotationSources
 import org.lerchenflo.schneaggchatv3mp.sharedUi.text.rememberComboPlainText
 import schneaggchatv3mp.composeapp.generated.resources.Res
@@ -70,11 +70,10 @@ fun RepliedMessagePreview(
                     .padding(horizontal = 8.dp, vertical = 4.dp)
             ) {
                 if (sender?.inGroupChat == true) {
-                    val senderColor = sender.color
                     Text(
                         text = if (message.myMessage) stringResource(Res.string.you_sender) else sender.name.orEmpty(),
                         style = MaterialTheme.typography.labelMedium,
-                        color = if (senderColor == 0) Color.Red else Color(senderColor.toLong() and 0xFFFFFFFFL),
+                        color = readableMemberNameColor(sender.color),
                         maxLines = 1
                     )
                 }

@@ -10,8 +10,6 @@ Index and rules: `todo/Todo.md`. Ids (`ui-N`) are stable: grep the id. Paths: `C
 ## P3
 
 - [ ] `ui-6` **S** **no code** Decide what happens to the custom type scale: `Typography` (`C/app/theme/Typography.kt:33`, Inter / Space Grotesk, body 17/15/15 sp) is never used, because `SchneaggchatTheme` calls `MaterialTheme` without `typography =` (`C/app/theme/SchneaggchatTheme.kt:383`), so the app shows the Material defaults. Either wire it in (all text changes size and font, check layouts) or delete it. *(large-screen question, 2026-11-06)*
-- [ ] `ui-7` **S** Other themes still have low contrast on the sent bubble after the 2026-11-05 switch to `onPrimaryContainer` (WCAG target 4.5): Ethereal `darkVariant1` 3.70 (was 4.15 with `onPrimary`), Curator `lightVariant2` 2.59 (was 2.35). Fix their `onPrimaryContainer` values in `C/app/theme/SchneaggchatTheme.kt` / `Color.kt`; choosing the colors needs the user. *(sent bubble contrast fix 2026-11-05)*
-  - Same root in SchneaggaHus (2026-11-20): the "Wave N" banner text is still below 3:1 in anna and flos (2.8 / 2.76, `C/games/presentation/schneaggahus/SchneaggaHusScreen.kt:355`), because their `primary` is too dark for a dark theme.
 
 ## P4
 

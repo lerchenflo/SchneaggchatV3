@@ -25,7 +25,6 @@ ROUNDING = 0.05  # 4.46 is shown as 4.5 and counts as 4.5
 
 # Own color palettes, not the app theme
 SKIPPED_FOLDERS = ('games/presentation/recap', 'games/presentation/schneaggrodeo', 'app/theme')
-UNUSED_SCHEMES = ('phTheme',)
 
 # (file, text color) -> real background, where the caller sets it
 CALLER_BACKGROUNDS = {
@@ -167,8 +166,6 @@ def load_themes():
     themes = {}
     source = (THEME / 'SchneaggchatTheme.kt').read_text()
     for m in re.finditer(r'val (\w+) = (?:light|dark)ColorScheme\((.*?)\n\)', source, re.S):
-        if m[1] in UNUSED_SCHEMES:
-            continue
         roles = re.finditer(r'^\s*(\w+) = ([^/\n]+?),?\s*(?://.*)?$', m[2], re.M)
         themes[m[1].replace('Scheme', '')] = with_readable_accents({r[1]: parse(r[2]) for r in roles})
     return themes

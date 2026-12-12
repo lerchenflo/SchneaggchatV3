@@ -14,7 +14,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -33,6 +32,7 @@ import org.lerchenflo.schneaggchatv3mp.chat.presentation.chat.messagecomposables
 import org.lerchenflo.schneaggchatv3mp.chat.presentation.chat.messagecomposables.content.image.ImageMessageContentView
 import org.lerchenflo.schneaggchatv3mp.chat.presentation.chat.messagecomposables.content.poll.PollMessageContentView
 import org.lerchenflo.schneaggchatv3mp.chat.presentation.chat.messagecomposables.content.text.TextMessageContentView
+import org.lerchenflo.schneaggchatv3mp.sharedUi.readableMemberNameColor
 import org.lerchenflo.schneaggchatv3mp.utilities.format.millisToString
 import schneaggchatv3mp.composeapp.generated.resources.Res
 import schneaggchatv3mp.composeapp.generated.resources.message_edited
@@ -63,10 +63,9 @@ fun MessageContent(
             // Show name for groups/other senders
             val senderName = sender?.name
             if (!mymessage && !senderName.isNullOrEmpty() && sender.inGroupChat && (minimal == MessageMinimal.FIRST || minimal == MessageMinimal.NONE)) {
-                val senderColor = sender.color
                 Text(
                     text = senderName,
-                    color = if (senderColor == 0) Color.Red else Color(senderColor.toLong() and 0xFFFFFFFFL),
+                    color = readableMemberNameColor(sender.color),
                     modifier = Modifier
                         // No ripple: for friends the tap does nothing, only non-friends get a popup
                         .clickable(interactionSource = null, indication = null) {
