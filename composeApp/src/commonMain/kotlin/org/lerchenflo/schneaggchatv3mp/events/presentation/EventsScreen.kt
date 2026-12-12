@@ -36,6 +36,7 @@ import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
+import org.lerchenflo.schneaggchatv3mp.app.theme.LocalFloatingButtonContentColor
 import org.lerchenflo.schneaggchatv3mp.events.domain.Event
 import org.lerchenflo.schneaggchatv3mp.events.domain.goingUserIds
 import org.lerchenflo.schneaggchatv3mp.events.domain.isUnseenBy
@@ -100,6 +101,7 @@ fun EventsScreen(
         floatingActionButton = {
             FloatingActionButton(
                 modifier = Modifier.tapTarget("events_create_button"),
+                contentColor = LocalFloatingButtonContentColor.current,
                 onClick = {
                     onAction(EventsAction.OnCreateNewEventButtonClick)
                 },

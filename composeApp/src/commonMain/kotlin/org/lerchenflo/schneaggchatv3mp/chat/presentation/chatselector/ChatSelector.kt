@@ -83,6 +83,7 @@ import org.jetbrains.compose.resources.stringResource
 import org.jetbrains.compose.resources.vectorResource
 import org.koin.compose.viewmodel.koinViewModel
 import org.lerchenflo.schneaggchatv3mp.app.SessionCache
+import org.lerchenflo.schneaggchatv3mp.app.theme.LocalFloatingButtonContentColor
 import org.lerchenflo.schneaggchatv3mp.app.theme.warningColors
 import org.lerchenflo.schneaggchatv3mp.chat.domain.ChatListItem
 import org.lerchenflo.schneaggchatv3mp.chat.domain.MessageSearchResult
@@ -226,6 +227,7 @@ fun Chatauswahlscreen(
             ) {
                 FloatingActionButton(
                     onClick = { viewModel.onNewChatClick() },
+                    contentColor = LocalFloatingButtonContentColor.current,
                     modifier = Modifier.tapTarget("chatselector_new_chat_button")
                 ) {
                     Icon(
