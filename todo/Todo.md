@@ -33,6 +33,10 @@ After the 3.1.1 release (shipped 2026-12-10):
 - `chat-3` · L · Mandatory answer for chat messages and event invites (chat.md)
 - `map-2` · M · Map sync: version-based instead of id + updatedAt, plus gzip (map.md)
 
+**Important** (user, 2026-12-12): needs a plan with the user first.
+
+- `arch-19` · L · Important: split or remove `GlobalViewModel` (architecture.md)
+
 **Top priority** (user, 2026-11-26): these come before everything else below, top to bottom. Each still needs an interview before building.
 
 - `prof-2` · L · Hobby groups (profile.md)
@@ -172,7 +176,6 @@ After the 3.1.1 release (shipped 2026-12-10):
 - `arch-16` · M · taptarget library: drop the custom `CompositionLocal`
 - `arch-17` · M · Stable error codes from the server (e.g
 - `arch-18` · L · Move UI code out of the domain models (marked "Phase 7 at the latest", not covered by the Phase 7 …
-- `arch-19` · L · Refactor / split `GlobalViewModel`
 - `arch-20` · L · Inject the global objects `SessionCache`, `SnackbarManager`, `AppLifecycleManager`, …
 - `arch-21` · L · Location and media repositories
 - `arch-22` · L · Global error/action events as app-level state
