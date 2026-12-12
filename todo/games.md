@@ -9,6 +9,7 @@ Index and rules: `todo/Todo.md`. Ids (`game-N`) are stable: grep the id. Paths: 
 ## P2
 
 - [ ] `game-3` **S** **English crossword leaderboard after the switch to generated puzzles** (game rename work 2026-11-24). The score is the number of letters in the grid (`C/games/domain/Crossword.kt`, `letterCellCount`); old NYT puzzles were dense grids, the generated criss-cross ones (`C/games/presentation/crossword/CrosswordGenerator.kt`, 14 words) have far fewer letters, so old English (HIGH) scores can no longer be beaten. Same for Word Guess English only if the new list feels much easier or harder. Open: reset the English crossword board on the server, keep it, or change the score. *(game rename work 2026-11-24)*
+- [ ] `game-12` **S** **Games list forgets its state when you open a game and go back** (user, 2026-12-12: "the last state is always reset"; maybe keep it in the ViewModel or as a preference). The open tab is only a `remember` in the screen (`C/games/presentation/GameSelectorScreen.kt:113`, `selectedTab`, always starts at `SelectorTab.SOLO`), so it is lost as soon as a game covers the list. `GameSelectorViewModel` itself stays alive while a game is open (`C/app/App.kt:891`, per back stack entry), it just holds no state. Move the tab into the ViewModel's state; ask the user whether it must also survive an app restart (then a preference). Check the scroll position of each tab too.
 
 ## P3
 
