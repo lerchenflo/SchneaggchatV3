@@ -1737,6 +1737,7 @@
     <string name="event_new_badge">New</string>
     <string name="event_accept">I'm coming</string>
     <string name="event_not_interested">Not interested</string>
+    <string name="answer_wall_title">Needs your attention</string>
     <string name="event_you_are_going">You're going</string>
     <string name="event_going_count">%1$d going</string>
     <string name="event_going_count_of_max">%1$d / %2$d going</string>

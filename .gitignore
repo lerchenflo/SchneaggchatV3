@@ -34,6 +34,8 @@ mapping.txt
 # Scratch/temp working files
 .scratch
 storeassets/demo/.last-backup-database.db*
+# Test-server logins for the demo seed, local only
+storeassets/demo/.test-accounts
 storeassets/preview/
 # Store images (raw shots, rendered store images, icons) stay local; rebuild them with storeassets/demo/
 storeassets/**/*.png

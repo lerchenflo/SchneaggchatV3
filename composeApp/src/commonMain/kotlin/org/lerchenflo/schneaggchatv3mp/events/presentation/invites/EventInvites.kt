@@ -21,6 +21,7 @@ import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import org.lerchenflo.schneaggchatv3mp.events.domain.newEvent
 import org.lerchenflo.schneaggchatv3mp.events.presentation.uielements.EventItem
+import org.lerchenflo.schneaggchatv3mp.sharedUi.answerwall.AnswerWall
 import schneaggchatv3mp.composeapp.generated.resources.Res
 import schneaggchatv3mp.composeapp.generated.resources.event_accept
 import schneaggchatv3mp.composeapp.generated.resources.event_join
@@ -120,13 +121,15 @@ private fun EventInvitesScreenPreview() {
         description = "Bring something to drink, we start with pizza and then go bowling at the lake.",
         invitedUsers = listOf("me"),
     )
-    EventInvitesScreen(
-        state = EventInvitesState(
-            invites = listOf(
-                EventInviteCard(event = event, creatorProfilePictureUrl = null, isUnseen = true, goingCount = 3, canAnswerMaybe = true),
-                EventInviteCard(event = event.copy(id = "event2", title = "Volleyball", chatId = "chat"), creatorProfilePictureUrl = null, isUnseen = false, goingCount = 0, canAnswerMaybe = false),
+    AnswerWall {
+        EventInvitesScreen(
+            state = EventInvitesState(
+                invites = listOf(
+                    EventInviteCard(event = event, creatorProfilePictureUrl = null, isUnseen = true, goingCount = 3, canAnswerMaybe = true),
+                    EventInviteCard(event = event.copy(id = "event2", title = "Volleyball", chatId = "chat"), creatorProfilePictureUrl = null, isUnseen = false, goingCount = 0, canAnswerMaybe = false),
+                ),
             ),
-        ),
-        onAction = {},
-    )
+            onAction = {},
+        )
+    }
 }

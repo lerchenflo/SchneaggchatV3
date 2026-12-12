@@ -620,7 +620,10 @@ fun App() {
                             // What the user still has to answer (plans/answer-wall-plan.md); shown above the bar,
                             // also when the bar itself is hidden because only the chats tab is on
                             AnswerWall {
-                                EventInvitesRoot()
+                                // The events tab lists the same events itself
+                                if (navigationState.topLevelRoute !is Route.Events) {
+                                    EventInvitesRoot()
+                                }
                             }
 
                             // A bar with a single button (the user switched off everything but the chats) is not shown;
