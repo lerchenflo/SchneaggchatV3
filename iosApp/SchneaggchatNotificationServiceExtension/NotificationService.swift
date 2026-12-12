@@ -47,7 +47,12 @@ class NotificationService: UNNotificationServiceExtension {
         let resolved = resolve(decoded: decoded, language: language)
         if let title = resolved.title { bestAttemptContent.title = title }
         if let body  = resolved.body  { bestAttemptContent.body  = body }
-        contentHandler(bestAttemptContent)
+        if let expiry = decoded.expiry(arrival: Date()) {
+            ExpiringNotifications.setExpiry(expiry, on: bestAttemptContent)
+        }
+        ExpiringNotifications.removeExpired {
+            contentHandler(bestAttemptContent)
+        }
     }
 
     /// Appends the flattened push payload to the shared App Group queue, capped so a burst of
@@ -203,6 +208,21 @@ class NotificationService: UNNotificationServiceExtension {
                 body = NotificationStrings.get(.eventChangedBody, language: language, actorName)
             }
             return (eventTitle.isEmpty ? "Schneaggchat" : eventTitle, body)
+        }
+    }
+}
+
+private extension DecodedNotification {
+    /// When the notification is outdated, nil = never. Same times as the app (`ActiveSighting.kt`):
+    /// police after 3 hours, a mobile radar at the end of the day.
+    func expiry(arrival: Date) -> Date? {
+        guard case let .mapSighting(_, sightingType, _) = self else { return nil }
+        switch sightingType {
+        case .POLICE:
+            return arrival.addingTimeInterval(3 * 60 * 60)
+        case .RADAR:
+            let calendar = Calendar.current
+            return calendar.date(byAdding: .day, value: 1, to: calendar.startOfDay(for: arrival))
         }
     }
 }

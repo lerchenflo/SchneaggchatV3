@@ -100,6 +100,7 @@ struct iOSApp: App {
                 logger.info("DEBUG onChange Log")
                 handleIncomingShare()
                 IosPushDelegateBridge().drainPendingPushMessages()
+                ExpiringNotifications.removeExpired()
                 UNUserNotificationCenter.current().setBadgeCount(0)
             }
         }
