@@ -2,6 +2,7 @@ package org.lerchenflo.schneaggchatv3mp.events.domain
 
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.QuestionMark
 import androidx.compose.material.icons.filled.RemoveCircleOutline
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -12,14 +13,22 @@ import org.lerchenflo.schneaggchatv3mp.chat.domain.MembershipState
 import schneaggchatv3mp.composeapp.generated.resources.Res
 import schneaggchatv3mp.composeapp.generated.resources.event_participation_accepted
 import schneaggchatv3mp.composeapp.generated.resources.event_participation_dismissed
+import schneaggchatv3mp.composeapp.generated.resources.event_participation_maybe
 import schneaggchatv3mp.composeapp.generated.resources.event_participation_seen
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.days
 
 @Serializable
 enum class EventParticipationStatus {
     SEEN,
     ACCEPTED,
+    /** Not decided yet; the answer wall asks again [MAYBE_COMES_BACK_BEFORE_START] before the start. */
+    MAYBE,
     DISMISSED,
 }
+
+/** A Maybe invite comes back to the answer wall this long before the start, for the final answer (user, 2026-12-11). */
+val MAYBE_COMES_BACK_BEFORE_START: Duration = 2.days
 
 /**
  * How one user responded to an event. At most one entry per user in [Event.participations];
@@ -77,13 +86,22 @@ fun Event.unansweredUserIds(): List<String> =
 /**
  * True while [userId] still owes an answer to their invite (answer wall): invited, not the creator,
  * neither going nor not interested - opening the event is no answer - and not full for them, since
- * joining would fail; it comes back when a spot frees up. The caller drops ended events.
+ * joining would fail; it comes back when a spot frees up. A Maybe counts as answered until
+ * [maybeEndsAt]. The caller drops ended events.
  */
-fun Event.needsAnswerFrom(userId: String): Boolean {
+fun Event.needsAnswerFrom(userId: String, nowMillis: Long): Boolean {
     if (creatorId == userId || userId !in invitedUsers || isFullFor(userId)) return false
-    val status = statusOf(userId)
-    return status != EventParticipationStatus.ACCEPTED && status != EventParticipationStatus.DISMISSED
+    return when (statusOf(userId)) {
+        EventParticipationStatus.ACCEPTED, EventParticipationStatus.DISMISSED -> false
+        EventParticipationStatus.MAYBE -> !canAnswerMaybe(nowMillis)
+        EventParticipationStatus.SEEN, null -> true
+    }
 }
+
+/** From this moment a Maybe counts as unanswered again, and Maybe is no longer offered. */
+fun Event.maybeEndsAt(): Long = startDate - MAYBE_COMES_BACK_BEFORE_START.inWholeMilliseconds
+
+fun Event.canAnswerMaybe(nowMillis: Long): Boolean = nowMillis < maybeEndsAt()
 
 /**
  * True when [ownUserId] is an active member of the event's group chat. Group membership - not the
@@ -103,11 +121,13 @@ fun Event.statusOf(userId: String): EventParticipationStatus? =
 fun EventParticipationStatus.icon(): ImageVector = when (this) {
     EventParticipationStatus.SEEN -> Icons.Default.Visibility
     EventParticipationStatus.ACCEPTED -> Icons.Default.CheckCircle
+    EventParticipationStatus.MAYBE -> Icons.Default.QuestionMark
     EventParticipationStatus.DISMISSED -> Icons.Default.RemoveCircleOutline
 }
 
 fun EventParticipationStatus.labelRes(): StringResource = when (this) {
     EventParticipationStatus.SEEN -> Res.string.event_participation_seen
     EventParticipationStatus.ACCEPTED -> Res.string.event_participation_accepted
+    EventParticipationStatus.MAYBE -> Res.string.event_participation_maybe
     EventParticipationStatus.DISMISSED -> Res.string.event_participation_dismissed
 }

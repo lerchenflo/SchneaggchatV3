@@ -2,10 +2,11 @@ package org.lerchenflo.schneaggchatv3mp.events.presentation.invites
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -24,6 +25,7 @@ import schneaggchatv3mp.composeapp.generated.resources.Res
 import schneaggchatv3mp.composeapp.generated.resources.event_accept
 import schneaggchatv3mp.composeapp.generated.resources.event_join
 import schneaggchatv3mp.composeapp.generated.resources.event_not_interested
+import schneaggchatv3mp.composeapp.generated.resources.event_participation_maybe
 
 /** The event section of the answer wall (`AnswerWall`): one card per open invite. */
 @Composable
@@ -78,7 +80,8 @@ private fun EventInviteItem(
         goingCount = invite.goingCount,
         descriptionMaxLines = 2,
         bottomContent = {
-            Row(
+            // Wraps instead of squeezing when the three texts don't fit (long translations, small phones)
+            FlowRow(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
             ) {
@@ -87,6 +90,14 @@ private fun EventInviteItem(
                     enabled = !isAnswering,
                 ) {
                     Text(text = stringResource(Res.string.event_not_interested))
+                }
+                if (invite.canAnswerMaybe) {
+                    OutlinedButton(
+                        onClick = { onAction(EventInvitesAction.OnMaybeClick(eventId)) },
+                        enabled = !isAnswering,
+                    ) {
+                        Text(text = stringResource(Res.string.event_participation_maybe))
+                    }
                 }
                 Button(
                     onClick = { onAction(EventInvitesAction.OnJoinClick(eventId)) },
@@ -112,8 +123,8 @@ private fun EventInvitesScreenPreview() {
     EventInvitesScreen(
         state = EventInvitesState(
             invites = listOf(
-                EventInviteCard(event = event, creatorProfilePictureUrl = null, isUnseen = true, goingCount = 3),
-                EventInviteCard(event = event.copy(id = "event2", title = "Volleyball", chatId = "chat"), creatorProfilePictureUrl = null, isUnseen = false, goingCount = 0),
+                EventInviteCard(event = event, creatorProfilePictureUrl = null, isUnseen = true, goingCount = 3, canAnswerMaybe = true),
+                EventInviteCard(event = event.copy(id = "event2", title = "Volleyball", chatId = "chat"), creatorProfilePictureUrl = null, isUnseen = false, goingCount = 0, canAnswerMaybe = false),
             ),
         ),
         onAction = {},

@@ -3,6 +3,7 @@ package org.lerchenflo.schneaggchatv3mp.events.presentation.invites
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -12,6 +13,7 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.transformLatest
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import org.lerchenflo.schneaggchatv3mp.app.SessionCache
@@ -26,10 +28,14 @@ import org.lerchenflo.schneaggchatv3mp.chat.domain.UserIdentityRepository
 import org.lerchenflo.schneaggchatv3mp.events.domain.Event
 import org.lerchenflo.schneaggchatv3mp.events.domain.EventParticipationStatus
 import org.lerchenflo.schneaggchatv3mp.events.domain.EventRepository
+import org.lerchenflo.schneaggchatv3mp.events.domain.canAnswerMaybe
 import org.lerchenflo.schneaggchatv3mp.events.domain.goingUserIds
 import org.lerchenflo.schneaggchatv3mp.events.domain.isJoinedBy
 import org.lerchenflo.schneaggchatv3mp.events.domain.isUnseenBy
+import org.lerchenflo.schneaggchatv3mp.events.domain.maybeEndsAt
 import org.lerchenflo.schneaggchatv3mp.events.domain.needsAnswerFrom
+import kotlin.time.Clock
+import kotlin.time.Duration.Companion.milliseconds
 
 /**
  * The event part of the answer wall (plans/answer-wall-plan.md): the own open event invites, shown above the bottom
@@ -51,22 +57,40 @@ class EventInvitesViewModel(
         .map { (it as? SessionCache.AuthState.LoggedIn)?.userId }
         .distinctUntilChanged()
 
-    // A member of the event's group chat has answered by joining, even without an entry (legacy members)
+    /**
+     * The open invites, evaluated again at the next "Maybe ends" moment (a Maybe card comes back, the
+     * Maybe button goes) like the events flow does at event ends: exact timer, no ticking. A member of
+     * the event's group chat has answered by joining, even without an entry (legacy members).
+     */
+    @OptIn(ExperimentalCoroutinesApi::class)
     private val openInvitesFlow = combine(
         ownUserIdFlow,
         eventRepository.getNotEndedEventsFlow(),
         chatRepository.getAllChatsFlow(),
-    ) { ownId, events, chats ->
-        if (ownId == null) {
-            emptyList()
-        } else {
-            events.filter { it.needsAnswerFrom(ownId) && !it.isJoinedBy(ownId, chats) }.sortedBy { it.startDate }
+    ) { ownId, events, chats -> Triple(ownId, events, chats) }
+        .transformLatest { (ownId, events, chats) ->
+            if (ownId == null) {
+                emit(emptyList())
+                return@transformLatest
+            }
+            val invited = events.filter { ownId in it.invitedUsers }
+            while (true) {
+                val nowMillis = Clock.System.now().toEpochMilliseconds()
+                emit(
+                    invited
+                        .filter { it.needsAnswerFrom(ownId, nowMillis) && !it.isJoinedBy(ownId, chats) }
+                        .sortedBy { it.startDate }
+                        .map { OpenInvite(event = it, canAnswerMaybe = it.canAnswerMaybe(nowMillis)) }
+                )
+                val nextMaybeEnd = invited.map { it.maybeEndsAt() }.filter { it > nowMillis }.minOrNull() ?: break
+                delay((nextMaybeEnd - nowMillis).milliseconds)
+            }
         }
-    }.distinctUntilChanged()
+        .distinctUntilChanged()
 
     @OptIn(ExperimentalCoroutinesApi::class)
     private val creatorsFlow = openInvitesFlow
-        .map { invites -> invites.mapTo(HashSet()) { it.creatorId } }
+        .map { invites -> invites.mapTo(HashSet()) { it.event.creatorId } }
         .distinctUntilChanged()
         .flatMapLatest { creatorIds ->
             if (creatorIds.isEmpty()) flowOf(emptyMap()) else userIdentityRepository.observeUsers(creatorIds)
@@ -79,12 +103,13 @@ class EventInvitesViewModel(
         ownUserIdFlow,
     ) { invites, creators, answering, ownId ->
         EventInvitesState(
-            invites = invites.map { event ->
+            invites = invites.map { (event, canAnswerMaybe) ->
                 EventInviteCard(
                     event = event,
                     creatorProfilePictureUrl = creators[event.creatorId]?.profilePictureUrl,
                     isUnseen = ownId != null && event.isUnseenBy(ownId),
                     goingCount = event.goingUserIds().size,
+                    canAnswerMaybe = canAnswerMaybe,
                 )
             },
             answeringEventIds = answering,
@@ -101,6 +126,11 @@ class EventInvitesViewModel(
                 navigator.navigate(Route.EventDetail(eventId = action.eventId))
             }
             is EventInvitesAction.OnJoinClick -> answer(action.eventId) { event -> join(event) }
+            // Only records the answer, also for a group event: Maybe never joins its chat
+            is EventInvitesAction.OnMaybeClick -> answer(action.eventId) { event ->
+                eventRepository.setEventParticipation(event.id, EventParticipationStatus.MAYBE)
+                    .reportErrorTo(errorChannel)
+            }
             is EventInvitesAction.OnNotInterestedClick -> answer(action.eventId) { event ->
                 eventRepository.setEventParticipation(event.id, EventParticipationStatus.DISMISSED)
                     .reportErrorTo(errorChannel)
@@ -136,3 +166,6 @@ class EventInvitesViewModel(
             }
     }
 }
+
+/** An open invite at the moment it was evaluated; [canAnswerMaybe] changes with time, not with the event. */
+private data class OpenInvite(val event: Event, val canAnswerMaybe: Boolean)

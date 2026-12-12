@@ -104,7 +104,7 @@ can add their own cards to the same wall.
    `invites/EventInvitesState.kt` (state + actions, project convention), `invites/EventInvitesViewModel.kt`.
 3. [x] UI + wiring - `EventItem.kt` (slot), `sharedUi/answerwall/AnswerWall.kt`, `invites/EventInvites.kt`,
    `app/App.kt`, `di/Modules.kt` - risk: bottom bar layout on small screens, keyboard on tab screens.
-4. [ ] Maybe on the wall - `EventParticipation.kt` (`MAYBE`, comeback rule, icon / label), `values/strings.xml`,
+4. [x] Maybe on the wall - `EventParticipation.kt` (`MAYBE`, comeback rule, icon / label), `values/strings.xml`,
    `EventInvitesState.kt`, `EventInvitesViewModel.kt` (timer, action), `EventInvites.kt` (button).
 5. [ ] Maybe on the event screen - `EventDetailState.kt`, `EventDetailViewModel.kt`, `EventDetailScreen.kt`,
    `EventParticipationOverview.kt`, other exhaustive `when`s the compile finds.
