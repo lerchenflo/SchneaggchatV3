@@ -93,6 +93,7 @@ can add their own cards to the same wall.
 - No Room change (the status is stored inside the event row's JSON list). New enum value `MAYBE`
   needs the server change first (server Todo.md); until then the server rejects it.
 - Apps before 3.1.2 lose their events sync once a `MAYBE` entry appears (decision 19, risk accepted).
+- Server contract built 2026-12-12 (server commit `9acf17e` on beta, API test passed, not deployed yet): `MAYBE` in `participations[].status`, set via `POST /events/participation`; 400 plain text for a group member ("You joined this event, leave the group chat first"), the creator ("You created this event, you are always going") and a full event ("Event is full"); `/events/join` or an admin adding the user to the group chat turns MAYBE into ACCEPTED; SEEN never overwrites MAYBE. Must be deployed before 3.1.2 ships.
 - On the update, every open invite of a not-ended event shows at once (decided: all events, #9).
 
 ## Security + privacy
