@@ -62,6 +62,7 @@ import org.lerchenflo.schneaggchatv3mp.events.domain.EventParticipationStatus
 import org.lerchenflo.schneaggchatv3mp.events.domain.goingUserIds
 import org.lerchenflo.schneaggchatv3mp.events.domain.icon
 import org.lerchenflo.schneaggchatv3mp.events.domain.isFree
+import org.lerchenflo.schneaggchatv3mp.events.domain.canAnswerMaybe
 import org.lerchenflo.schneaggchatv3mp.events.domain.isFullFor
 import org.lerchenflo.schneaggchatv3mp.events.domain.labelRes
 import org.lerchenflo.schneaggchatv3mp.events.presentation.uielements.EventMatchBadge
@@ -89,11 +90,13 @@ import schneaggchatv3mp.composeapp.generated.resources.event_join
 import schneaggchatv3mp.composeapp.generated.resources.event_no_group
 import schneaggchatv3mp.composeapp.generated.resources.event_not_available
 import schneaggchatv3mp.composeapp.generated.resources.event_not_interested
+import schneaggchatv3mp.composeapp.generated.resources.event_participation_maybe
 import schneaggchatv3mp.composeapp.generated.resources.event_show_on_map
 import schneaggchatv3mp.composeapp.generated.resources.event_starts_label
 import schneaggchatv3mp.composeapp.generated.resources.event_you_are_going
 import schneaggchatv3mp.composeapp.generated.resources.open_chat
 import schneaggchatv3mp.composeapp.generated.resources.open_location_in_maps
+import kotlin.time.Clock
 
 private const val DATE_FORMAT = "dd.MM.yyyy HH:mm"
 
@@ -434,6 +437,10 @@ private fun EventDetailActionBar(
     // A member of the event group is going by definition - the way out is leaving that group.
     // The creator can't leave their own event either.
     val showNotInterested = !state.isCreator && !state.isJoined && state.ownStatus != EventParticipationStatus.DISMISSED
+    // Same people as "not interested" (a group member can't say maybe either), and not in the last
+    // days before the start, when the answer wall asks for the final answer
+    val showMaybe = !state.isCreator && !state.isJoined && state.ownStatus != EventParticipationStatus.MAYBE &&
+        event.canAnswerMaybe(Clock.System.now().toEpochMilliseconds())
     val mainAction: (@Composable (Modifier) -> Unit)? = when {
         groupId != null && state.isJoined -> { modifier ->
             NormalButton(
@@ -471,7 +478,7 @@ private fun EventDetailActionBar(
         isGoing -> Res.string.event_you_are_going
         else -> Res.string.event_no_group
     }
-    if (!showNotInterested && mainAction == null && statusTextRes == null) return
+    if (!showNotInterested && !showMaybe && mainAction == null && statusTextRes == null) return
 
     Surface(
         tonalElevation = 3.dp,
@@ -486,9 +493,9 @@ private fun EventDetailActionBar(
                     textAlign = TextAlign.Center,
                     modifier = Modifier.fillMaxWidth()
                 )
-                if (showNotInterested || mainAction != null) Spacer(modifier = Modifier.height(8.dp))
+                if (showNotInterested || showMaybe || mainAction != null) Spacer(modifier = Modifier.height(8.dp))
             }
-            if (showNotInterested || mainAction != null) {
+            if (showNotInterested || showMaybe || mainAction != null) {
                 Row(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.CenterVertically,
@@ -502,6 +509,18 @@ private fun EventDetailActionBar(
                         ) {
                             Text(
                                 text = stringResource(Res.string.event_not_interested),
+                                maxLines = 1
+                            )
+                        }
+                    }
+                    if (showMaybe) {
+                        OutlinedButton(
+                            onClick = { onAction(EventDetailAction.OnMaybeClick) },
+                            enabled = !state.isJoining && !state.isResponding,
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Text(
+                                text = stringResource(Res.string.event_participation_maybe),
                                 maxLines = 1
                             )
                         }

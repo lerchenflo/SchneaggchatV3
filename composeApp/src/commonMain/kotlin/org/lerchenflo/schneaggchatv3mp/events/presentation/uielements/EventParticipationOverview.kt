@@ -47,7 +47,7 @@ import schneaggchatv3mp.composeapp.generated.resources.event_participation_show_
 private const val COLLAPSED_ROW_COUNT = 5
 
 /**
- * Who is going, who has not answered, who has looked, who is not interested - one collapsible
+ * Who is going, who said maybe, who has not answered, who has looked, who is not interested - one collapsible
  * group of name rows each.
  */
 @Composable
@@ -58,6 +58,7 @@ fun EventParticipationOverview(
 ) {
     val groups = listOf(
         ParticipationGroup(stringResource(EventParticipationStatus.ACCEPTED.labelRes()), event.goingUserIds(), startExpanded = true),
+        ParticipationGroup(stringResource(EventParticipationStatus.MAYBE.labelRes()), event.userIdsWithStatus(EventParticipationStatus.MAYBE)),
         ParticipationGroup(stringResource(Res.string.event_participation_no_answer), event.unansweredUserIds()),
         ParticipationGroup(stringResource(EventParticipationStatus.SEEN.labelRes()), event.userIdsWithStatus(EventParticipationStatus.SEEN)),
         ParticipationGroup(stringResource(EventParticipationStatus.DISMISSED.labelRes()), event.userIdsWithStatus(EventParticipationStatus.DISMISSED)),

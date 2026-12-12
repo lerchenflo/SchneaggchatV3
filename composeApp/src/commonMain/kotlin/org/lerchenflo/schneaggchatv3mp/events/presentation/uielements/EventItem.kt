@@ -140,7 +140,7 @@ fun EventItem(
                         Spacer(modifier = Modifier.width(8.dp))
                     }
 
-                    if (ownStatus == EventParticipationStatus.ACCEPTED) {
+                    if (ownStatus == EventParticipationStatus.ACCEPTED || ownStatus == EventParticipationStatus.MAYBE) {
                         Icon(
                             imageVector = ownStatus.icon(),
                             contentDescription = stringResource(ownStatus.labelRes()),

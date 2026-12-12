@@ -176,6 +176,12 @@ class EventDetailViewModel(
                 respond { eventRepository.setEventParticipation(event.id, EventParticipationStatus.ACCEPTED).reportErrorTo(errorChannel) }
             }
 
+            // Like accept: the screen stays, so the user sees themselves in the Maybe group
+            EventDetailAction.OnMaybeClick -> {
+                if (event == null) return
+                respond { eventRepository.setEventParticipation(event.id, EventParticipationStatus.MAYBE).reportErrorTo(errorChannel) }
+            }
+
             EventDetailAction.OnNotInterestedClick -> {
                 if (event == null) return
                 respond {

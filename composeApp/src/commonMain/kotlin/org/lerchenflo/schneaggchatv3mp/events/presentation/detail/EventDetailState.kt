@@ -38,6 +38,8 @@ sealed interface EventDetailAction {
     data object OnJoinClick : EventDetailAction
     data object OnOpenChatClick : EventDetailAction
     data object OnAcceptClick : EventDetailAction
+    /** Only records the answer, never joins the group chat. */
+    data object OnMaybeClick : EventDetailAction
     data object OnNotInterestedClick : EventDetailAction
     data object OnShowOnMapClick : EventDetailAction
     data object OnAddToCalendarClick : EventDetailAction

@@ -106,7 +106,7 @@ can add their own cards to the same wall.
    `app/App.kt`, `di/Modules.kt` - risk: bottom bar layout on small screens, keyboard on tab screens.
 4. [x] Maybe on the wall - `EventParticipation.kt` (`MAYBE`, comeback rule, icon / label), `values/strings.xml`,
    `EventInvitesState.kt`, `EventInvitesViewModel.kt` (timer, action), `EventInvites.kt` (button).
-5. [ ] Maybe on the event screen - `EventDetailState.kt`, `EventDetailViewModel.kt`, `EventDetailScreen.kt`,
+5. [x] Maybe on the event screen - `EventDetailState.kt`, `EventDetailViewModel.kt`, `EventDetailScreen.kt`,
    `EventParticipationOverview.kt`, other exhaustive `when`s the compile finds.
 6. [ ] Finish - de/it strings, README changelog line (`readme-changelog`), `todo/chat.md` + `todo/Todo.md`
    (`chat-3` keeps only the chat-message part), compile JVM + Android + iOS once - review. Server must be
