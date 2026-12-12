@@ -53,6 +53,7 @@ After the 3.1.1 release (shipped 2026-12-10):
 
 ### Sync and server → `sync.md`
 - `sync-2` · M · no code · Important: too many unclear socket disconnects on the server
+- `sync-15` · M · Important: load all older messages in the background after the initial sync
 - `sync-13` · M · Important: load the older media files (older than 7 days, before the server deletes them at 60) in the background
 
 ## P2: user-visible bugs, texts, performance
