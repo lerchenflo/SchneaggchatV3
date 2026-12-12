@@ -14,6 +14,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Reply
 import androidx.compose.material.icons.filled.CloudOff
+import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -22,11 +23,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import org.lerchenflo.schneaggchatv3mp.app.SessionCache
+import org.lerchenflo.schneaggchatv3mp.app.theme.readableOn
 import org.lerchenflo.schneaggchatv3mp.chat.domain.ReaderUi
 import org.lerchenflo.schneaggchatv3mp.sharedUi.picture.ProfilePictureView
 import org.lerchenflo.schneaggchatv3mp.utilities.format.millisToString
@@ -165,6 +168,9 @@ fun ReaderBar(readers: List<ReaderUi>) {
     }
 }
 
+/** The error red disappears on an own bubble in some themes, this one stays readable. */
+internal val ColorScheme.errorOnOwnBubble: Color
+    get() = error.readableOn(background = primaryContainer, textColor = onPrimaryContainer)
 
 @Composable
 fun ReadIndicator(
@@ -180,7 +186,7 @@ fun ReadIndicator(
                 imageVector = Icons.Default.CloudOff,
                 contentDescription = "Not sent",
                 modifier = modifier.size(14.dp),
-                tint = MaterialTheme.colorScheme.error
+                tint = MaterialTheme.colorScheme.errorOnOwnBubble
             )
         }
 
@@ -190,7 +196,7 @@ fun ReadIndicator(
                 painter = painterResource(Res.drawable.check),
                 contentDescription = "Sent",
                 modifier = modifier.size(14.dp),
-                tint = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.6f)
+                tint = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f)
             )
         }
 
@@ -203,7 +209,7 @@ fun ReadIndicator(
                     modifier = Modifier
                         .size(14.dp)
                         .offset(x = (-2).dp),
-                    tint = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.6f)
+                    tint = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f)
                 )
                 Icon(
                     painter = painterResource(Res.drawable.check),
@@ -211,7 +217,7 @@ fun ReadIndicator(
                     modifier = Modifier
                         .size(14.dp)
                         .offset(x = 2.dp),
-                    tint = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.6f)
+                    tint = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f)
                 )
             }
         }

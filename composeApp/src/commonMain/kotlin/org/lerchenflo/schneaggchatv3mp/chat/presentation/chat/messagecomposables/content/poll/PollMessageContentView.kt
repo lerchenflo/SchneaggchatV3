@@ -86,6 +86,7 @@ import org.lerchenflo.schneaggchatv3mp.chat.domain.PollVisibility
 import org.lerchenflo.schneaggchatv3mp.chat.domain.PollVoteOption
 import org.lerchenflo.schneaggchatv3mp.chat.domain.UserIdentity
 import org.lerchenflo.schneaggchatv3mp.chat.presentation.chat.MessageAction
+import org.lerchenflo.schneaggchatv3mp.chat.presentation.chat.messagecomposables.errorOnOwnBubble
 import org.lerchenflo.schneaggchatv3mp.sharedUi.buttons.NormalButton
 import org.lerchenflo.schneaggchatv3mp.sharedUi.pickers.ValueSlider
 import org.lerchenflo.schneaggchatv3mp.sharedUi.picture.ProfilePictureView
@@ -862,6 +863,7 @@ fun PollMessageOptionView(
     onDelete: () -> Unit = {}
 ) {
 
+    val errorColor = if (myMessage) MaterialTheme.colorScheme.errorOnOwnBubble else MaterialTheme.colorScheme.error
     val optionCheckedByMe = option.voters.any { it.userId == ownId }
     val selectable = enabled && showCheckbox && (optionCheckedByMe || !full)
 
@@ -966,11 +968,11 @@ fun PollMessageOptionView(
                             },
                             fontSize = 10.sp,
                             color = if (full) {
-                                MaterialTheme.colorScheme.error
+                                errorColor
                             } else if (myMessage) {
-                                MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.7f)
+                                MaterialTheme.colorScheme.onPrimaryContainer
                             } else {
-                                MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
+                                MaterialTheme.colorScheme.onSurfaceVariant
                             }
                         )
                     }
@@ -1022,7 +1024,7 @@ fun PollMessageOptionView(
                         Icon(
                             imageVector = Icons.Default.Delete,
                             contentDescription = stringResource(Res.string.poll_option_delete),
-                            tint = MaterialTheme.colorScheme.error
+                            tint = errorColor
                         )
                     }
                 }
@@ -1035,7 +1037,7 @@ fun PollMessageOptionView(
                     progress = { votePercentage },
                     drawStopIndicator = {}, //Remove stop indicator
                     trackColor = Color.Transparent,
-                    color = if (myMessage) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.primary
+                    color = if (myMessage) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.primary
                 )
             }
 

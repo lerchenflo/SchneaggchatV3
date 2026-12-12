@@ -917,7 +917,7 @@ private fun MessageSearchResultRow(
                 Text(
                     text = millisToTimeDateOrYesterday(result.sendDate),
                     style = MaterialTheme.typography.labelSmall,
-                    color = LocalContentColor.current.copy(alpha = 0.6f)
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
 

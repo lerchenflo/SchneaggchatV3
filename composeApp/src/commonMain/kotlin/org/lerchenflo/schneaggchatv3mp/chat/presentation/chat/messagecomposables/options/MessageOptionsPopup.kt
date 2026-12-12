@@ -375,7 +375,7 @@ fun MessageDetailsDialog(
                             Text(
                                 text = stringResource(Res.string.no_reactions),
                                 style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.outline,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 modifier = Modifier.padding(bottom = 4.dp)
                             )
                         }
@@ -438,7 +438,7 @@ fun MessageDetailsDialog(
                             Text(
                                 text = stringResource(Res.string.no_readers),
                                 style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.outline,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 modifier = Modifier.padding(bottom = 4.dp)
                             )
                         }
