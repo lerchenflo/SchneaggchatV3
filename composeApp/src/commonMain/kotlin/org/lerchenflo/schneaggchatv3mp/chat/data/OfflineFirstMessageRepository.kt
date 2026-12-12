@@ -27,6 +27,7 @@ import org.lerchenflo.schneaggchatv3mp.app.domain.Logger
 import org.lerchenflo.schneaggchatv3mp.app.domain.asEmptyDataResult
 import org.lerchenflo.schneaggchatv3mp.app.domain.isNetworkerror
 import org.lerchenflo.schneaggchatv3mp.app.domain.isTransient
+import org.lerchenflo.schneaggchatv3mp.app.domain.rejectsForGood
 import org.lerchenflo.schneaggchatv3mp.app.domain.onSuccess
 import org.lerchenflo.schneaggchatv3mp.chat.data.local.MessageLocalDataSource
 import org.lerchenflo.schneaggchatv3mp.chat.data.local.entity.MessageEntity
@@ -485,7 +486,7 @@ class OfflineFirstMessageRepository(
                         val error = serverrequest.error
                         //Rejected for good (malformed, duplicate, no access, chat gone, too large):
                         //it can never be sent, so it is dropped locally - the error popup says why
-                        val dropped = error.rejectsMessageForGood()
+                        val dropped = error.rejectsForGood()
                         if (dropped) {
                             database.messageDao().deleteMessageEntityByPk(localpkintern)
                             deleteUnsentMedia(localpkintern, stored.msgType)
@@ -711,7 +712,7 @@ class OfflineFirstMessageRepository(
 
                 if (error.isTransient()) return //Retry everything later
 
-                if (error.rejectsMessageForGood()) {
+                if (error.rejectsForGood()) {
                     onError(error) //Already dropped by the send, this tells the user it is gone
                 } else {
                     skippedChats += m.chatId //Stays queued, a report here would repeat on every run
@@ -918,13 +919,3 @@ class OfflineFirstMessageRepository(
 
 /** Status of a media download whose file the server deleted (media retention, 60 days). */
 private const val HTTP_GONE = 410
-
-/** The server turned the message down for good: it can never be sent, so it is dropped. */
-private fun DataError.rejectsMessageForGood(): Boolean = when (this) {
-    is DataError.BadRequest,
-    is DataError.Conflict,
-    is DataError.Forbidden,
-    is DataError.NotFound,
-    is DataError.PayloadTooLarge -> true
-    else -> false
-}

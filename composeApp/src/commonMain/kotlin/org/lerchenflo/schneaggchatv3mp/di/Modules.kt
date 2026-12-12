@@ -89,6 +89,8 @@ import org.lerchenflo.schneaggchatv3mp.chatextensions.presentation.split.SplitVi
 import org.lerchenflo.schneaggchatv3mp.chatextensions.presentation.split.editor.SplitExpenseEditorViewModel
 import org.lerchenflo.schneaggchatv3mp.datasource.database.AppDatabase
 import org.lerchenflo.schneaggchatv3mp.datasource.database.CreateAppDatabase
+import org.lerchenflo.schneaggchatv3mp.offlinequeue.data.RoomOfflineQueue
+import org.lerchenflo.schneaggchatv3mp.offlinequeue.domain.OfflineQueue
 import org.lerchenflo.schneaggchatv3mp.datasource.network.auth.AppAuthEventSink
 import org.lerchenflo.schneaggchatv3mp.datasource.network.auth.AuthClock
 import org.lerchenflo.schneaggchatv3mp.datasource.network.auth.AuthEventSink
@@ -329,6 +331,8 @@ val sharedmodule = module{
         )
     }
     singleOf(::BackgroundMessageSender)
+    // Senders register with `bind QueuedActionSender::class`; the queue picks them up with getAll()
+    single<OfflineQueue> { RoomOfflineQueue(database = get(), senders = getAll(), logger = get()) }
     // Explicit lambda so the dispatcher keeps its default (Dispatchers.Default); tests pass their own
     single<ChatListRepository> {
         OfflineFirstChatListRepository(

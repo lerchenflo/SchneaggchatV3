@@ -19,7 +19,7 @@ messages can wait; every other change fails with an error, and a setting changed
 | # | Question | Decision | Why | Date |
 |---|---|---|---|---|
 | 1 | Approach | One table of waiting actions (what the user did, not the raw request) | a `sent` field can't say what changed and touches every table and query; the raw request can't show the change before it is sent | 2026-12-12 |
-| 2 | Where | A table in the existing database, no second file (user) | an update needs internet, and with internet the queue empties itself; storing the answer and removing the action is one transaction. Accepted: an update that changes the database drops what still waits (rare, mostly an iPhone with the app swiped away) | 2026-12-12 |
+| 2 | Where | A table in the existing database, no second file (user) | an update needs internet, and with internet the queue empties itself; the answer and the waiting action live in one database. Accepted: an update that changes the database drops what still waits (rare, mostly an iPhone with the app swiped away) | 2026-12-12 |
 | 3 | Messages | Left out for now (user) | their queue works; moving them in is its own to-do (`sync-15`) | 2026-12-12 |
 | 4 | Showing the change | Tables keep only what the server said; waiting actions are laid on top when reading, in the repository | queries stay as they are, a sync can't overwrite the change, undoing means deleting the action | 2026-12-12 |
 | 5 | Join offline | Shows "You're going" like online; refused later: error message, the answer is removed (user) | user | 2026-12-12 |
@@ -59,7 +59,8 @@ messages can wait; every other change fails with an error, and a setting changed
 2. Known offline: done, it waits. Otherwise it is sent right away and the caller gets the result, so a refusal
    while online shows the same error as today.
 3. Sending: one run at a time, oldest first.
-   - Sent: server's answer stored and action removed in one transaction.
+   - Sent: the sender stores the server's answer, then the action is removed (no transaction: a crash in between
+     only sends it again, which changes nothing, since every queued request ignores a repeat).
    - No connection, rate limit, session or server trouble: the run stops, everything keeps waiting.
    - Refused for good: the change is undone. If a caller waits, it shows the error. If not, the reason is kept
      and shown at the next chance the app is open, then deleted (silent kinds are deleted at once, #7).
@@ -96,7 +97,7 @@ messages can wait; every other change fails with an error, and a setting changed
 ## Steps
 **Part A: events, for 3.1.2**
 1. [x] Table, action and interface - `QueuedAction.kt`, `OfflineQueue.kt`, `QueuedActionEntity.kt`, `Daos.kt`, `Database.kt`.
-2. [ ] Sending - `RoomOfflineQueue.kt`, `DataError.kt`, `OfflineFirstMessageRepository.kt` (only the moved rule), `Modules.kt`.
+2. [x] Sending - `RoomOfflineQueue.kt`, `QueuedActionEntityMapper.kt`, `DataError.kt` (`rejectsForGood`), `OfflineFirstMessageRepository.kt` (only the moved rule), `Modules.kt`.
 3. [ ] Event answers - `EventActionSender.kt`, `EventParticipation.kt` (overlay), `OfflineFirstEventRepository.kt`,
    `EventRepository.kt`, `Modules.kt`.
 4. [ ] Event screens - `EventDetailViewModel.kt`, `EventInvitesViewModel.kt`, `FakeEventRepository.kt`.

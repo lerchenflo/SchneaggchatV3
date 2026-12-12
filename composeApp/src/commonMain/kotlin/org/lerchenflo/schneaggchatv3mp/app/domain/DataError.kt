@@ -113,3 +113,16 @@ fun DataError.isTransient(): Boolean =
         this is DataError.TooManyRequests ||
         this is DataError.Unauthorized ||
         this is DataError.ServerError
+
+/**
+ * The server turned the request down for good (malformed, duplicate, no access, gone, too large):
+ * sending it again can never work, so it is dropped.
+ */
+fun DataError.rejectsForGood(): Boolean = when (this) {
+    is DataError.BadRequest,
+    is DataError.Conflict,
+    is DataError.Forbidden,
+    is DataError.NotFound,
+    is DataError.PayloadTooLarge -> true
+    else -> false
+}
