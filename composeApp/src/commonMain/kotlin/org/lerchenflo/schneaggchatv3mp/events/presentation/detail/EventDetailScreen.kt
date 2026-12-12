@@ -437,9 +437,10 @@ private fun EventDetailActionBar(
     // A member of the event group is going by definition - the way out is leaving that group.
     // The creator can't leave their own event either.
     val showNotInterested = !state.isCreator && !state.isJoined && state.ownStatus != EventParticipationStatus.DISMISSED
-    // Same people as "not interested" (a group member can't say maybe either), and not in the last
-    // days before the start, when the answer wall asks for the final answer
-    val showMaybe = !state.isCreator && !state.isJoined && state.ownStatus != EventParticipationStatus.MAYBE &&
+    // Same people as "not interested" (a group member can't say maybe either), not on a full event
+    // (no maybe for a spot that isn't there, user 2026-12-12), and not in the last days before the
+    // start, when the answer wall asks for the final answer
+    val showMaybe = !state.isCreator && !state.isJoined && !isFull && state.ownStatus != EventParticipationStatus.MAYBE &&
         event.canAnswerMaybe(Clock.System.now().toEpochMilliseconds())
     val mainAction: (@Composable (Modifier) -> Unit)? = when {
         groupId != null && state.isJoined -> { modifier ->
