@@ -54,7 +54,9 @@ class IosLocationService : LocationService {
 
         manager.delegate = delegate
         manager.desiredAccuracy = if (fastUpdates) kCLLocationAccuracyBest else kCLLocationAccuracyNearestTenMeters
-        manager.distanceFilter = if (fastUpdates) kCLDistanceFilterNone else 20.0
+        manager.distanceFilter = kCLDistanceFilterNone
+        // Keep the fixes coming while the phone lies still, see LocationService.getLocationFlow
+        manager.pausesLocationUpdatesAutomatically = false
         manager.startUpdatingLocation()
 
         // Emit cached location immediately so the flow isn't empty at start

@@ -5,19 +5,19 @@ import org.lerchenflo.schneaggchatv3mp.utilities.device.PermissionState
 
 /**
  * Platform-agnostic location provider.
- * Emits the current [DeviceLocation] whenever the device position changes.
+ * Emits the current [DeviceLocation] every few seconds, also while the device doesn't move.
  * Emits null on platforms that have no GPS (Desktop).
  */
 interface LocationService {
     /**
      * A cold Flow that emits location updates.
-     * Collect this to receive position changes. The flow completes when
-     * the collecting coroutine is cancelled.
+     * There is no distance filter: a device that lies still keeps emitting, so the collector can
+     * tell a current position from an old one. The flow completes when the collecting coroutine is
+     * cancelled.
      *
-     * @param fastUpdates when true, requests the highest accuracy and emits on every location
-     *   change instead of applying a distance filter. Needed by callers like the friend compass
-     *   that recompute a bearing on every tiny movement - the default filtered updates are too
-     *   coarse for that and make the compass feel broken.
+     * @param fastUpdates when true, requests the highest accuracy and the shortest interval. Needed
+     *   by callers like the friend compass that recompute a bearing on every tiny movement - the
+     *   default updates are too coarse for that and make the compass feel broken.
      */
     fun getLocationFlow(fastUpdates: Boolean = false): Flow<DeviceLocation?>
 

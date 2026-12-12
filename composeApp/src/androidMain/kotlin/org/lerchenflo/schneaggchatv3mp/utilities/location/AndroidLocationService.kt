@@ -46,9 +46,7 @@ class AndroidLocationService(
             val request = LocationRequest.Builder(
                 Priority.PRIORITY_HIGH_ACCURACY,   // or keep BALANCED if battery matters more
                 if (fastUpdates) 1_000L else 5_000L
-            )
-                .setMinUpdateDistanceMeters(if (fastUpdates) 0f else 20f)
-                .build()
+            ).build()
 
             // emit cached location immediately so the flow isn't empty at start
             fusedClient.lastLocation.addOnSuccessListener { loc ->
