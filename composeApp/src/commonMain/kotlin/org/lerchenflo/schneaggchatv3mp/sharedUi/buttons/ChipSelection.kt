@@ -53,6 +53,8 @@ fun ChipSelection(
             ){
                 Text(
                     text = chips[it],
+                    color = if (selectedChipIndex == it) MaterialTheme.colorScheme.onPrimaryContainer
+                        else MaterialTheme.colorScheme.onSurface,
                 )
             }
         }

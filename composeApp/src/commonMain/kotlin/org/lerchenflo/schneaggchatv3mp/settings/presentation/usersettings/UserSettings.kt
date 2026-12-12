@@ -148,7 +148,7 @@ fun UserSettings(
                 // The Edit Icon Overlay
                 Surface(
                     shape = CircleShape,
-                    color = MaterialTheme.colorScheme.onPrimaryContainer,
+                    color = MaterialTheme.colorScheme.primaryContainer,
                     modifier = Modifier
                         .size(40.dp)
                         .align(Alignment.BottomEnd) // Positions icon at bottom right
@@ -157,7 +157,7 @@ fun UserSettings(
                     Icon(
                         imageVector = Icons.Default.Edit,
                         contentDescription = stringResource(Res.string.edit_profile_picture),
-                        tint = MaterialTheme.colorScheme.primary,
+                        tint = MaterialTheme.colorScheme.onPrimaryContainer,
                         modifier = Modifier
                             .padding(8.dp)
                     )
