@@ -22,12 +22,12 @@ import kotlin.time.Duration.Companion.days
 enum class EventParticipationStatus {
     SEEN,
     ACCEPTED,
-    /** Not decided yet; the answer wall asks again [MAYBE_COMES_BACK_BEFORE_START] before the start. */
+    /** Not decided yet; the answer wall asks again shortly before the sign-up deadline or start ([maybeEndsAt]). */
     MAYBE,
     DISMISSED,
 }
 
-/** A Maybe invite comes back to the answer wall this long before the start, for the final answer (user, 2026-12-11). */
+/** A Maybe invite comes back to the answer wall this long before the sign-up deadline or start, for the final answer (user, 2026-12-11/12). */
 val MAYBE_COMES_BACK_BEFORE_START: Duration = 2.days
 
 /**
@@ -87,19 +87,21 @@ fun Event.unansweredUserIds(): List<String> =
  * True while [userId] still owes an answer to their invite (answer wall): invited, not the creator,
  * neither going nor not interested - opening the event is no answer - and not full for them, since
  * joining would fail; it comes back when a spot frees up. A Maybe counts as answered until
- * [maybeEndsAt]. The caller drops ended events.
+ * [maybeEndsAt]; after the sign-up deadline nobody can join anymore. The caller drops ended events.
  */
 fun Event.needsAnswerFrom(userId: String, nowMillis: Long): Boolean {
-    if (creatorId == userId || userId !in invitedUsers || isFullFor(userId)) return false
-    return when (statusOf(userId)) {
+    return !(creatorId == userId || userId !in invitedUsers || isSignupClosed(nowMillis) || isFullFor(userId)) && when (statusOf(userId)) {
         EventParticipationStatus.ACCEPTED, EventParticipationStatus.DISMISSED -> false
         EventParticipationStatus.MAYBE -> !canAnswerMaybe(nowMillis)
         EventParticipationStatus.SEEN, null -> true
     }
 }
 
-/** From this moment a Maybe counts as unanswered again, and Maybe is no longer offered. */
-fun Event.maybeEndsAt(): Long = startDate - MAYBE_COMES_BACK_BEFORE_START.inWholeMilliseconds
+/**
+ * From this moment a Maybe counts as unanswered again, and Maybe is no longer offered: 2 days before
+ * the sign-up deadline, where Maybes are resolved, or before the start without one.
+ */
+fun Event.maybeEndsAt(): Long = (signupDeadline ?: startDate) - MAYBE_COMES_BACK_BEFORE_START.inWholeMilliseconds
 
 fun Event.canAnswerMaybe(nowMillis: Long): Boolean = nowMillis < maybeEndsAt()
 
@@ -112,6 +114,20 @@ fun Event.isJoinedBy(ownUserId: String?, chats: List<Chat>): Boolean {
     if (chatId == null || ownUserId == null) return false
     val chat = chats.firstOrNull { it.id == chatId } ?: return false
     return chat.membershipState == MembershipState.ACTIVE && chat.members.any { it.userId == ownUserId }
+}
+
+/** True once sign-up is over: nobody can join or say Maybe anymore, and only people going still see the event. */
+fun Event.isSignupClosed(nowMillis: Long): Boolean = signupDeadline != null && signupDeadline <= nowMillis
+
+/**
+ * After the sign-up deadline only the creator and the people going see the event (the server removes it
+ * for the rest). A Maybe keeps it until the server resolved them, up to a minute later, so it does not
+ * vanish and come back for those who get a spot.
+ */
+fun Event.isVisibleTo(userId: String?, nowMillis: Long): Boolean {
+    if (!isSignupClosed(nowMillis)) return true
+    val status = userId?.let { statusOf(it) }
+    return status == EventParticipationStatus.ACCEPTED || status == EventParticipationStatus.MAYBE
 }
 
 /** Own status as the UI should read it, with the creator's permanent ACCEPTED applied. */

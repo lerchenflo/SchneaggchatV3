@@ -62,6 +62,13 @@ resolved at the deadline.
 - Reminder push 1 day before the deadline (decision 9): the event reminder payload + `signupDeadline`.
 - Moving the deadline later re-opens the event with the normal access rules.
 
+- Server contract agreed 2026-12-12 (server builds it after plan approval there): `signupDeadline` in response
+  and upsert (missing = keep, null = remove); deadline >= start → 400 "Sign-up deadline must be before the start";
+  a past deadline is allowed and closes sign-up at once; after it join / ACCEPTED / MAYBE → 400 "Sign-up is closed",
+  DISMISSED and SEEN stay allowed, an admin add to the group chat still makes someone going; resolution job within
+  ~1 minute after the deadline; event change alert with `changes` `SIGNED_UP` / `NOT_SIGNED_UP`; event reminder push
+  with `signupDeadline` set (null on start reminders), `leadMinutes` 1440, to open invitees and every Maybe.
+
 ## Compatibility + migration
 - Apps before 3.1.2 ignore `signupDeadline`. The new app always sends it (null = no deadline), an older
   one leaves the field out: the server keeps the stored deadline then (asked of the server 2026-12-12), so an
@@ -78,8 +85,10 @@ resolved at the deadline.
    `datasource/network/dto/EventNetworkDtos.kt` (event response).
 2. [x] Sending it - `events/data/remote/dto/EventNetworkDtos.kt` (event request), `EventResponseMapper.kt`,
    `EventRepository.kt`, `OfflineFirstEventRepository.kt` (upsert parameter), `FakeEventRepository.kt`.
-3. [ ] Rules + editing - `EventParticipation.kt` (closed / visible / Maybe moment), `OfflineFirstEventRepository.kt`
-   (visibility filter + timer), `EventsViewModel.kt` (passes it on save), `EventEditPopup.kt` (picker), `values/strings.xml`.
+3. [x] 3a Rules + hiding - `Event.kt` (`evaluateOverTime`, the shared exact timer, also used by the
+   not-ended flow and the answer wall; user: no own file), `EventParticipation.kt`, `OfflineFirstEventRepository.kt`,
+   `EventInvitesViewModel.kt`.
+   [ ] 3b Editing - `EventsViewModel.kt` (passes it on save), `EventEditPopup.kt` (switch + picker), `values/strings.xml`.
 4. [ ] Showing it - `EventDetailScreen.kt`, `EventItem.kt`, `values/strings.xml`; pushes shared + Android -
    `PayloadDecoder.kt`, `EventUpdateChange.kt`, `NotificationContentResolver.kt` (split when above 5 files).
 5. [ ] Pushes iOS - `NotificationPayload.swift`, `NotificationService.swift`, `NotificationStrings.swift`

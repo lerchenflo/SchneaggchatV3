@@ -3,7 +3,6 @@ package org.lerchenflo.schneaggchatv3mp.events.presentation.invites
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -13,7 +12,6 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
-import kotlinx.coroutines.flow.transformLatest
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import org.lerchenflo.schneaggchatv3mp.app.SessionCache
@@ -29,13 +27,12 @@ import org.lerchenflo.schneaggchatv3mp.events.domain.Event
 import org.lerchenflo.schneaggchatv3mp.events.domain.EventParticipationStatus
 import org.lerchenflo.schneaggchatv3mp.events.domain.EventRepository
 import org.lerchenflo.schneaggchatv3mp.events.domain.canAnswerMaybe
+import org.lerchenflo.schneaggchatv3mp.events.domain.evaluateOverTime
 import org.lerchenflo.schneaggchatv3mp.events.domain.goingUserIds
 import org.lerchenflo.schneaggchatv3mp.events.domain.isJoinedBy
 import org.lerchenflo.schneaggchatv3mp.events.domain.isUnseenBy
 import org.lerchenflo.schneaggchatv3mp.events.domain.maybeEndsAt
 import org.lerchenflo.schneaggchatv3mp.events.domain.needsAnswerFrom
-import kotlin.time.Clock
-import kotlin.time.Duration.Companion.milliseconds
 
 /**
  * The event part of the answer wall (plans/answer-wall-plan.md): the own open event invites, shown above the bottom
@@ -59,34 +56,28 @@ class EventInvitesViewModel(
 
     /**
      * The open invites, evaluated again at the next "Maybe ends" moment (a Maybe card comes back, the
-     * Maybe button goes) like the events flow does at event ends: exact timer, no ticking. A member of
-     * the event's group chat has answered by joining, even without an entry (legacy members).
+     * Maybe button goes), like the events flow at event ends. A member of the event's group chat has
+     * answered by joining, even without an entry (legacy members).
      */
-    @OptIn(ExperimentalCoroutinesApi::class)
     private val openInvitesFlow = combine(
         ownUserIdFlow,
         eventRepository.getNotEndedEventsFlow(),
         chatRepository.getAllChatsFlow(),
-    ) { ownId, events, chats -> Triple(ownId, events, chats) }
-        .transformLatest { (ownId, events, chats) ->
-            if (ownId == null) {
-                emit(emptyList())
-                return@transformLatest
-            }
-            val invited = events.filter { ownId in it.invitedUsers }
-            while (true) {
-                val nowMillis = Clock.System.now().toEpochMilliseconds()
-                emit(
-                    invited
-                        .filter { it.needsAnswerFrom(ownId, nowMillis) && !it.isJoinedBy(ownId, chats) }
-                        .sortedBy { it.startDate }
-                        .map { OpenInvite(event = it, canAnswerMaybe = it.canAnswerMaybe(nowMillis)) }
-                )
-                val nextMaybeEnd = invited.map { it.maybeEndsAt() }.filter { it > nowMillis }.minOrNull() ?: break
-                delay((nextMaybeEnd - nowMillis).milliseconds)
-            }
+    ) { ownId, events, chats ->
+        val invites = if (ownId == null) emptyList() else events.filter { ownId in it.invitedUsers && !it.isJoinedBy(ownId, chats) }
+        ownId to invites
+    }.evaluateOverTime(
+        nextChange = { (_, invites), nowMillis -> invites.map { it.maybeEndsAt() }.filter { it > nowMillis }.minOrNull() },
+    ) { (ownId, invites), nowMillis ->
+        if (ownId == null) {
+            emptyList()
+        } else {
+            invites
+                .filter { it.needsAnswerFrom(ownId, nowMillis) }
+                .sortedBy { it.startDate }
+                .map { OpenInvite(event = it, canAnswerMaybe = it.canAnswerMaybe(nowMillis)) }
         }
-        .distinctUntilChanged()
+    }
 
     @OptIn(ExperimentalCoroutinesApi::class)
     private val creatorsFlow = openInvitesFlow

@@ -1,11 +1,9 @@
 package org.lerchenflo.schneaggchatv3mp.events.data
 
-import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.transformLatest
 import org.lerchenflo.schneaggchatv3mp.app.SessionCache
 import org.lerchenflo.schneaggchatv3mp.app.domain.DataError
 import org.lerchenflo.schneaggchatv3mp.app.domain.DataResult
@@ -28,11 +26,11 @@ import org.lerchenflo.schneaggchatv3mp.events.domain.EventVisibility
 import org.lerchenflo.schneaggchatv3mp.events.domain.GroupDeleteDelay
 import org.lerchenflo.schneaggchatv3mp.events.domain.chatIds
 import org.lerchenflo.schneaggchatv3mp.events.domain.endMillis
+import org.lerchenflo.schneaggchatv3mp.events.domain.evaluateOverTime
 import org.lerchenflo.schneaggchatv3mp.events.domain.hasEnded
+import org.lerchenflo.schneaggchatv3mp.events.domain.isVisibleTo
 import org.lerchenflo.schneaggchatv3mp.schneaggmap.domain.LatLong
 import org.lerchenflo.schneaggchatv3mp.tags.domain.TagLevel
-import kotlin.time.Clock
-import kotlin.time.Duration.Companion.milliseconds
 
 /**
  * [EventRepository] on top of the local [EventLocalDataSource] and the server via [EventRemoteDataSource].
@@ -45,23 +43,22 @@ class OfflineFirstEventRepository(
     private val loggingRepository: Logger,
 ) : EventRepository {
 
-    override fun getAllEventsFlow(): Flow<List<Event>> =
-        eventLocalDataSource.getAllEventsFlow()
+    /**
+     * Without the events the own user lost at their sign-up deadline. The server removes them at the
+     * next sync; this hides them at the deadline itself, so nothing offers a join it would refuse.
+     */
+    override fun getAllEventsFlow(): Flow<List<Event>> = combine(
+        eventLocalDataSource.getAllEventsFlow(),
+        SessionCache.authState.map { (it as? SessionCache.AuthState.LoggedIn)?.userId }.distinctUntilChanged(),
+    ) { events, ownUserId -> events to ownUserId }
+        .evaluateOverTime(
+            nextChange = { (events, _), nowMillis -> events.mapNotNull { it.signupDeadline }.filter { it > nowMillis }.minOrNull() },
+        ) { (events, ownUserId), nowMillis -> events.filter { it.isVisibleTo(ownUserId, nowMillis) } }
 
-    // Waits exactly until the next end instead of ticking. delay() runs on a monotonic clock that
-    // can stand still while the device sleeps; the readers collect with the lifecycle, so the flow
-    // restarts with a fresh "now" whenever the app comes back to the foreground.
-    @OptIn(ExperimentalCoroutinesApi::class)
     override fun getNotEndedEventsFlow(): Flow<List<Event>> =
-        eventLocalDataSource.getAllEventsFlow().transformLatest { events ->
-            while (true) {
-                val nowMillis = Clock.System.now().toEpochMilliseconds()
-                val notEnded = events.filterNot { it.hasEnded(nowMillis) }
-                emit(notEnded)
-                val nextEndMillis = notEnded.minOfOrNull { it.endMillis() } ?: break
-                delay((nextEndMillis - nowMillis).milliseconds)
-            }
-        }.distinctUntilChanged()
+        getAllEventsFlow().evaluateOverTime(
+            nextChange = { events, nowMillis -> events.map { it.endMillis() }.filter { it > nowMillis }.minOrNull() },
+        ) { events, nowMillis -> events.filterNot { it.hasEnded(nowMillis) } }
 
     override fun getEventFlowForChat(chatId: String): Flow<Event?> =
         eventLocalDataSource.getEventFlowForChat(chatId)
