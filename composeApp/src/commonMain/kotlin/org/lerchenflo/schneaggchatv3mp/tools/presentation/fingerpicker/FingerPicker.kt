@@ -32,7 +32,7 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import org.jetbrains.compose.resources.stringResource
-import org.koin.compose.koinInject
+import org.koin.compose.viewmodel.koinViewModel
 import org.lerchenflo.schneaggchatv3mp.sharedUi.core.ActivityTitle
 import schneaggchatv3mp.composeapp.generated.resources.Res
 import schneaggchatv3mp.composeapp.generated.resources.games_fingerpicker_hint
@@ -47,7 +47,7 @@ private val PROGRESS_RING_WIDTH = 6.dp
 
 @Composable
 fun FingerPickerScreen(
-    viewModel: FingerPickerViewModel = koinInject(),
+    viewModel: FingerPickerViewModel = koinViewModel(),
     onBackClick: () -> Unit = {}
 ) {
     val state by viewModel.state.collectAsState()
