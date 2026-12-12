@@ -23,7 +23,7 @@ When the user says "pick next todo", never start on your own: interview the user
 
 **Important (user, 2026-12-11):**
 
-- `sync-14` · L · Offline queue for every server request, e.g. joining events (sync.md)
+- `sync-14` · L · Offline queue for changes made without internet, event answers first (3.1.2) (sync.md)
 
 After the 3.1.1 release (shipped 2026-12-10):
 
@@ -149,6 +149,7 @@ After the 3.1.1 release (shipped 2026-12-10):
 - `sync-9` · M · `MessageRepository.applyPushMessage` takes `utilities.notifications.DecodedNotification.Message`, …
 - `sync-11` · L · Two writers per table (plan R5):
 - `sync-12` · L · Split `OfflineFirstMessageRepository` after the move
+- `sync-15` · L · Move sending messages into the offline queue, one queue instead of two
 
 ### Chat model and E2E → `e2e.md`
 - `e2e-2` · S · no code · Decision for the user, E2E key backup (`plans/E2E_ROADMAP_PLAN.md` section 4.3 "Login secret"): the …
@@ -200,6 +201,7 @@ After the 3.1.1 release (shipped 2026-12-10):
 - `chat-26` · L · Idea: pin messages
 - `chat-27` · L · Idea: vote that a user must change an ugly profile picture (at least 50 % of the users who chatted …
 - `chat-28` · L · Idea: drunk mode
+- `chat-30` · L · Live activity in chats ("typing…", voice, poll) + setting to hide your online status
 
 ### Notifications → `notifications.md`
 - `noti-9` · M · Optional from the conversation docs: publish the conversation shortcut also when the user opens or …

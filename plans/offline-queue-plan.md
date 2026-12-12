@@ -1,0 +1,128 @@
+# Offline queue - Plan
+Status: in progress · Date: 2026-12-12 (approved 2026-12-12) · To-do: `sync-14`
+
+Paths: `C/` = `composeApp/src/commonMain/kotlin/org/lerchenflo/schneaggchatv3mp/`.
+
+## Goal
+A change made without internet counts at once on this device and is sent by itself when the connection is
+back. First case: answering event invites, where a card has to leave the answer wall right away. Today only
+messages can wait; every other change fails with an error, and a setting changed offline never reaches the server.
+
+## Scope / non-goals
+- **In:** answers and changes (event answers, reactions, poll votes, message edits and deletes, read state, mute,
+  settings, profile, friend requests, sharing permissions) and game highscores.
+- **Not now:** sending messages (keeps its own queue, #3), creating new things offline (events, map places, list
+  items, groups, feedback: they need a local id until the server answers).
+- **Never:** login, password, searches, username (may be taken), waking a friend (wrong hours later), admin actions.
+
+## Decisions
+| # | Question | Decision | Why | Date |
+|---|---|---|---|---|
+| 1 | Approach | One table of waiting actions (what the user did, not the raw request) | a `sent` field can't say what changed and touches every table and query; the raw request can't show the change before it is sent | 2026-12-12 |
+| 2 | Where | A table in the existing database, no second file (user) | an update needs internet, and with internet the queue empties itself; storing the answer and removing the action is one transaction. Accepted: an update that changes the database drops what still waits (rare, mostly an iPhone with the app swiped away) | 2026-12-12 |
+| 3 | Messages | Left out for now (user) | their queue works; moving them in is its own to-do (`sync-15`) | 2026-12-12 |
+| 4 | Showing the change | Tables keep only what the server said; waiting actions are laid on top when reading, in the repository | queries stay as they are, a sync can't overwrite the change, undoing means deleting the action | 2026-12-12 |
+| 5 | Join offline | Shows "You're going" like online; refused later: error message, the answer is removed (user) | user | 2026-12-12 |
+| 6 | Waiting mark | None (user) | these changes are almost never refused | 2026-12-12 |
+| 7 | Error when refused later | Only where it matters: event answers, edited messages, friend requests, profile, settings. Silent: reactions, votes, read state, opened events (user) | a message about an old reaction confuses | 2026-12-12 |
+| 8 | Two devices | Last arrival wins, no headers (user, changed) | two devices with one offline and two different answers are rare; a check needs a server field on every queued request (headers) or a sync before each send | 2026-12-12 |
+| 9 | Logout | Dialog warns that unsent changes and messages will be lost (user) | today unsent messages are lost without a word | 2026-12-12 |
+| 10 | Order | Events first, release 3.1.2 waits for them (user); then chat changes, settings and profile, highscores | a mistake costs least there | 2026-12-12 |
+| 11 | Same thing changed twice while waiting | The newer action replaces the waiting one; "opened" never replaces an answer | only the last choice matters | 2026-12-12 |
+| 12 | Tour step | None | nothing new to tap | 2026-12-12 |
+
+## Reuse
+- Error rules: `isTransient()` (`C/app/domain/DataError.kt`) and `rejectsMessageForGood()` (private in
+  `C/chat/data/OfflineFirstMessageRepository.kt`), which moves to `DataError.kt` so both queues share it.
+- Triggers: the four places that already call `sendOfflineMessages` (three in `C/app/GlobalViewModel.kt`, one in
+  `C/chat/presentation/chatselector/ChatSelectorViewModel.kt`) and the background sending on Android and iOS
+  (`C/chat/data/BackgroundMessageSender.kt`). Nothing new starts the queue.
+- Remote and local data sources and `ChatResponseWriter` stay as they are.
+- New and reusable: the package `C/offlinequeue/`. A new action needs its class, its sender and one overlay function.
+- Not copied: the locks and busy-wait of the message queue.
+
+## Design
+
+### Table `queued_actions`
+`id` (random UUID), `target` (e.g. `event:<id>`), `payload` (the action as JSON),
+`createdAt`, `attempts`, `refusal` (server's reason, null while waiting). Cleared on logout with every other table.
+
+### Parts
+- `offlinequeue/domain/QueuedAction.kt`: sealed, serializable list of everything that works offline. First entry
+  `EventAnswer(eventId, eventTitle, status, joinsGroup)`; the title is stored for the error message.
+- `offlinequeue/domain/OfflineQueue.kt`: `submit(action)`, the flow of waiting actions, `sendWaiting()`; and
+  `QueuedActionSender`, implemented per feature on its data sources, never on its repository (no dependency cycle).
+- `offlinequeue/data/RoomOfflineQueue.kt`: the only class that sends.
+
+### Flow
+1. `submit` stores the action, replacing a waiting one for the same thing. The screen changes at once.
+2. Known offline: done, it waits. Otherwise it is sent right away and the caller gets the result, so a refusal
+   while online shows the same error as today.
+3. Sending: one run at a time, oldest first.
+   - Sent: server's answer stored and action removed in one transaction.
+   - No connection, rate limit, session or server trouble: the run stops, everything keeps waiting.
+   - Refused for good: the change is undone. If a caller waits, it shows the error. If not, the reason is kept
+     and shown at the next chance the app is open, then deleted (silent kinds are deleted at once, #7).
+   - Unclear error: the action is skipped for this run; after 10 attempts it counts as refused.
+   - An answer that can't be read counts as sent; the next sync brings the row.
+
+### Events
+- `getAllEventsFlow()` and `getEventFlowForChat()` lay the own waiting answer over the event before anything else
+  runs, so wall, list, detail screen, map and calendar follow without changes.
+- `setEventParticipation` and `joinEvent` submit. `joinEvent` returns no chat id while waiting: the event screen
+  then stays open instead of opening the group chat.
+- Offline past the sign-up deadline: the event stays visible as "going" until the server refuses.
+
+## Server contract (parts B and D, handed over at their start)
+- No headers. Whatever arrives last wins (#8).
+- **Part A (events): no server change.** A repeated answer or join already changes nothing. The sign-up deadline
+  counts at arrival, not at the tap (the server already does this).
+- A field only on requests where a repeat breaks something, each decided in its part:
+  - reaction (part B): explicit add / remove instead of the toggle (server `MessageService.kt:638`: the same emoji
+    again removes it, so a repeat after a lost answer would undo the reaction);
+  - highscore (part D): a play id so a repeat doesn't count twice, maybe the time it was played.
+- Poll votes (`selected: true/false`), edits, deletes, read state, mute and settings already ignore a repeat.
+
+## Compatibility + migration
+- Database version 114; the local database is rebuilt as with every change. The store demo seed
+  (`storeassets/demo/`) has to accept 114.
+- An action an app version can't read any more is deleted and logged.
+
+## Security + privacy
+- Actions go through the existing endpoints with the user's token; the server checks rights at arrival.
+- No message content is stored twice.
+- A session that ends by itself (not through the dialog) also deletes what is waiting, without a warning.
+
+## Steps
+**Part A: events, for 3.1.2**
+1. [x] Table, action and interface - `QueuedAction.kt`, `OfflineQueue.kt`, `QueuedActionEntity.kt`, `Daos.kt`, `Database.kt`.
+2. [ ] Sending - `RoomOfflineQueue.kt`, `DataError.kt`, `OfflineFirstMessageRepository.kt` (only the moved rule), `Modules.kt`.
+3. [ ] Event answers - `EventActionSender.kt`, `EventParticipation.kt` (overlay), `OfflineFirstEventRepository.kt`,
+   `EventRepository.kt`, `Modules.kt`.
+4. [ ] Event screens - `EventDetailViewModel.kt`, `EventInvitesViewModel.kt`, `FakeEventRepository.kt`.
+5. [ ] Send on reconnect, show late refusals - `GlobalViewModel.kt`, `ChatSelectorViewModel.kt`, `strings.xml`.
+6. [ ] Send with the app closed - `BackgroundMessageSender.kt` (messages, then actions; renamed), Android worker,
+   `IosBackgroundSending.kt`, `Modules.kt`.
+7. [ ] Logout warning - `PrivacyAndSecuritySettings.kt`, `PrivacyAndSecurityViewModel.kt`, `strings.xml`.
+8. [ ] German and Italian texts, changelog, demo seed, `answer-wall-plan.md`.
+
+**Part B: chat changes** (reactions, votes, edit, delete, read state, mute) · needs the reaction add / remove field on the server.
+**Part C: settings, profile, friends, sharing permissions** · a sync must not overwrite a waiting setting.
+**Part D: highscores** · needs the play id on the server.
+Parts B to D each start with a short interview and get their steps then.
+
+Risk: steps 1 to 4 change nothing for messages; step 6 touches their background sending. Rollback: one commit per step.
+
+## Done criteria + verification (part A)
+- Compile desktop, Android and iOS once at the end.
+- On a device with a second account:
+  - offline, answer Join, Maybe and Not interested on the wall: the cards leave at once and stay away after a restart;
+  - back online: the answers arrive once, a joined event's group chat appears;
+  - offline Join on an event that fills up meanwhile: one error with the event's name, the event shows no answer;
+  - Maybe offline, Not interested on a second device, back online: Not interested stays (needs the server);
+  - app closed on Android after an offline answer: it is sent without opening the app;
+  - logout with something waiting warns, without anything waiting it looks as today;
+  - sending messages offline works as before.
+
+## Open points
+None.

@@ -80,7 +80,13 @@ resolved at the deadline.
   who was resolved beyond the participation list that is visible today.
 
 ## Steps
-0. [x] Server handover: contract sent to the server session (2026-12-12), waiting for its contract reply.
+0. [x] Server handover: contract sent to the server session (2026-12-12). Reply 2026-12-12: built as agreed,
+   API test passes, commits on the server's beta branch (must go live with or before 3.1.2). New on the server:
+   no 1-day reminder for members of the event's group chat (they count as going); `eventchange` frames follow
+   the access rule (after the deadline only creator + going, plus everyone who saw it before on an edit, plus
+   the former Maybes at the resolution); push data has `signupDeadline` "" on start reminders (app reads it as
+   null); the iOS APNs fallback text is generic, the extension renders `SIGNED_UP` / `NOT_SIGNED_UP` / the
+   sign-up reminder itself. No app change needed.
 1. [x] Field - `Event.kt`, `EventEntity.kt`, `EventEntityMapper.kt`, `Database.kt` (version 113),
    `datasource/network/dto/EventNetworkDtos.kt` (event response).
 2. [x] Sending it - `events/data/remote/dto/EventNetworkDtos.kt` (event request), `EventResponseMapper.kt`,

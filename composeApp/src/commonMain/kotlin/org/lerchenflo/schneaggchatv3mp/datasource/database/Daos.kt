@@ -31,6 +31,7 @@ import org.lerchenflo.schneaggchatv3mp.events.data.local.entity.EventEntity
 import org.lerchenflo.schneaggchatv3mp.feedback.data.local.entity.FeedbackCommentSeenEntity
 import org.lerchenflo.schneaggchatv3mp.feedback.data.local.entity.FeedbackEntryEntity
 import org.lerchenflo.schneaggchatv3mp.games.data.PlayerEntity
+import org.lerchenflo.schneaggchatv3mp.offlinequeue.data.local.entity.QueuedActionEntity
 import org.lerchenflo.schneaggchatv3mp.schneaggmap.data.local.entity.MapEntryEntity
 import org.lerchenflo.schneaggchatv3mp.tags.data.local.entity.TagEntity
 import org.lerchenflo.schneaggchatv3mp.utilities.annotations.ComboAnnotationTypes
@@ -674,6 +675,9 @@ interface AllDatabaseDao {
     @Query("DELETE FROM tags")
     suspend fun clearTags()
 
+    @Query("DELETE FROM queued_actions")
+    suspend fun clearQueuedActions()
+
 
     @Transaction
     suspend fun clearAll() {
@@ -693,7 +697,34 @@ interface AllDatabaseDao {
         clearFeedbackCommentsSeen()
         clearLookedUpUsers()
         clearTags()         // Logout also resets the stored catalog version, so the next sync refills it from 0
+        clearQueuedActions() // Waiting changes belong to the account that made them
     }
+}
+
+@Dao
+interface QueuedActionDao {
+
+    /** Inserts [entity]; the unique target index removes a waiting row for the same target first. */
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertReplacingTarget(entity: QueuedActionEntity)
+
+    @Query("SELECT * FROM queued_actions WHERE target = :target")
+    suspend fun getByTarget(target: String): QueuedActionEntity?
+
+    @Query("SELECT * FROM queued_actions WHERE refusal IS NULL ORDER BY createdAt ASC")
+    fun getWaitingFlow(): Flow<List<QueuedActionEntity>>
+
+    @Query("SELECT * FROM queued_actions WHERE refusal IS NULL ORDER BY createdAt ASC")
+    suspend fun getWaiting(): List<QueuedActionEntity>
+
+    @Query("UPDATE queued_actions SET attempts = attempts + 1 WHERE id = :id")
+    suspend fun countFailedAttempt(id: String)
+
+    @Query("UPDATE queued_actions SET refusal = :refusal WHERE id = :id")
+    suspend fun markRefused(id: String, refusal: String)
+
+    @Query("DELETE FROM queued_actions WHERE id = :id")
+    suspend fun delete(id: String)
 }
 
 @Dao
