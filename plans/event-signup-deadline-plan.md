@@ -89,8 +89,9 @@ resolved at the deadline.
    not-ended flow and the answer wall; user: no own file), `EventParticipation.kt`, `OfflineFirstEventRepository.kt`,
    `EventInvitesViewModel.kt`.
    [x] 3b Editing - `EventsViewModel.kt` (passes it on save), `EventEditPopup.kt` (switch + picker), `values/strings.xml`.
-4. [ ] Showing it - `EventDetailScreen.kt`, `EventItem.kt`, `values/strings.xml`; pushes shared + Android -
-   `PayloadDecoder.kt`, `EventUpdateChange.kt`, `NotificationContentResolver.kt` (split when above 5 files).
+4. [x] 4a Showing it - `EventDetailScreen.kt`, `EventItem.kt`, `values/strings.xml`.
+   [ ] 4b Pushes shared + Android - `PayloadDecoder.kt`, `EventUpdateChange.kt`, `NotificationContentResolver.kt`,
+   `EventNotificationContent.kt`, `SocketConnectionMessage.kt`, `values/strings.xml`.
 5. [ ] Pushes iOS - `NotificationPayload.swift`, `NotificationService.swift`, `NotificationStrings.swift`
    (en/de/it; the Vori table only through `vori-translator`).
 6. [ ] Finish - de/it strings, changelog, compile JVM + Android + iOS, then answer wall step 7 (store shots).

@@ -64,6 +64,7 @@ import org.lerchenflo.schneaggchatv3mp.events.domain.icon
 import org.lerchenflo.schneaggchatv3mp.events.domain.isFree
 import org.lerchenflo.schneaggchatv3mp.events.domain.canAnswerMaybe
 import org.lerchenflo.schneaggchatv3mp.events.domain.isFullFor
+import org.lerchenflo.schneaggchatv3mp.events.domain.isSignupClosed
 import org.lerchenflo.schneaggchatv3mp.events.domain.labelRes
 import org.lerchenflo.schneaggchatv3mp.events.presentation.uielements.EventMatchBadge
 import org.lerchenflo.schneaggchatv3mp.events.presentation.uielements.EventParticipationOverview
@@ -85,6 +86,8 @@ import schneaggchatv3mp.composeapp.generated.resources.event_closes_with_date
 import schneaggchatv3mp.composeapp.generated.resources.event_created_by
 import schneaggchatv3mp.composeapp.generated.resources.event_entry_fee_value
 import schneaggchatv3mp.composeapp.generated.resources.event_full
+import schneaggchatv3mp.composeapp.generated.resources.event_signup_closed
+import schneaggchatv3mp.composeapp.generated.resources.event_signup_until
 import schneaggchatv3mp.composeapp.generated.resources.event_going_count_of_max
 import schneaggchatv3mp.composeapp.generated.resources.event_join
 import schneaggchatv3mp.composeapp.generated.resources.event_no_group
@@ -370,6 +373,13 @@ private fun EventDateRow(
                         color = MaterialTheme.colorScheme.onSurface
                     )
                 }
+                event.signupDeadline?.let { deadline ->
+                    Text(
+                        text = stringResource(Res.string.event_signup_until, millisToStringWithWeekday(deadline, DATE_FORMAT)),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                }
             }
         }
         AssistChip(
@@ -432,16 +442,22 @@ private fun EventDetailActionBar(
 ) {
     val isGoing = state.ownStatus == EventParticipationStatus.ACCEPTED
     val groupId = event.chatId
-    // The server refuses the join of a full event, so the button says so instead
+    val nowMillis = Clock.System.now().toEpochMilliseconds()
     val isFull = event.isFullFor(state.ownUserId)
+    // The server refuses both joins, so the button says so instead
+    val joinBlockedTextRes = when {
+        !isGoing && event.isSignupClosed(nowMillis) -> Res.string.event_signup_closed
+        isFull -> Res.string.event_full
+        else -> null
+    }
     // A member of the event group is going by definition - the way out is leaving that group.
     // The creator can't leave their own event either.
     val showNotInterested = !state.isCreator && !state.isJoined && state.ownStatus != EventParticipationStatus.DISMISSED
     // Same people as "not interested" (a group member can't say maybe either), not on a full event
     // (no maybe for a spot that isn't there, user 2026-12-12), and not in the last days before the
-    // start, when the answer wall asks for the final answer
+    // sign-up deadline or start, when the answer wall asks for the final answer
     val showMaybe = !state.isCreator && !state.isJoined && !isFull && state.ownStatus != EventParticipationStatus.MAYBE &&
-        event.canAnswerMaybe(Clock.System.now().toEpochMilliseconds())
+        event.canAnswerMaybe(nowMillis)
     val mainAction: (@Composable (Modifier) -> Unit)? = when {
         groupId != null && state.isJoined -> { modifier ->
             NormalButton(
@@ -453,9 +469,9 @@ private fun EventDetailActionBar(
         }
         groupId != null -> { modifier ->
             NormalButton(
-                text = stringResource(if (isFull) Res.string.event_full else Res.string.event_join),
+                text = stringResource(joinBlockedTextRes ?: Res.string.event_join),
                 onClick = { onAction(EventDetailAction.OnJoinClick) },
-                disabled = isFull || state.isResponding,
+                disabled = joinBlockedTextRes != null || state.isResponding,
                 primary = true,
                 isLoading = state.isJoining,
                 modifier = modifier,
@@ -464,9 +480,9 @@ private fun EventDetailActionBar(
         // No group to join, so accepting is the only way to say you are coming
         !isGoing -> { modifier ->
             NormalButton(
-                text = stringResource(if (isFull) Res.string.event_full else Res.string.event_accept),
+                text = stringResource(joinBlockedTextRes ?: Res.string.event_accept),
                 onClick = { onAction(EventDetailAction.OnAcceptClick) },
-                disabled = isFull,
+                disabled = joinBlockedTextRes != null,
                 primary = true,
                 isLoading = state.isResponding,
                 modifier = modifier,

@@ -429,6 +429,8 @@
     <string name="event_has_signup_deadline">Sign-up deadline</string>
     <string name="event_signup_deadline_info">After this only people who are going still see the event. Open Maybes get the free places, in the order they answered.</string>
     <string name="event_closes_with_date">Closes: %1$s</string>
+    <string name="event_signup_until">Sign-up until: %1$s</string>
+    <string name="event_signup_closed">Sign-up closed</string>
     <string name="event_group_delete_label">Delete group chat</string>
     <string name="event_group_marker">Event group</string>
     <string name="chat_pinned">Pinned</string>

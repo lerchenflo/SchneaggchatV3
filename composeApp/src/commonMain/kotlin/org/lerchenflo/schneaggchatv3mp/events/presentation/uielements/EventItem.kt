@@ -42,6 +42,7 @@ import org.lerchenflo.schneaggchatv3mp.events.domain.EventParticipationStatus
 import org.lerchenflo.schneaggchatv3mp.events.domain.EventTagInfo
 import org.lerchenflo.schneaggchatv3mp.events.domain.icon
 import org.lerchenflo.schneaggchatv3mp.events.domain.isFree
+import org.lerchenflo.schneaggchatv3mp.events.domain.isSignupClosed
 import org.lerchenflo.schneaggchatv3mp.events.domain.labelRes
 import org.lerchenflo.schneaggchatv3mp.sharedUi.picture.ProfilePictureView
 import org.lerchenflo.schneaggchatv3mp.utilities.format.millisToString
@@ -50,6 +51,7 @@ import schneaggchatv3mp.composeapp.generated.resources.event_ended
 import schneaggchatv3mp.composeapp.generated.resources.event_going_count
 import schneaggchatv3mp.composeapp.generated.resources.event_going_count_of_max
 import schneaggchatv3mp.composeapp.generated.resources.event_new_badge
+import schneaggchatv3mp.composeapp.generated.resources.event_signup_until
 import schneaggchatv3mp.composeapp.generated.resources.event_started
 import schneaggchatv3mp.composeapp.generated.resources.event_starts_in
 import kotlin.time.Clock
@@ -222,6 +224,14 @@ fun EventItem(
                     closeDate = event.closeDate,
                     textColor = secondaryTextColor
                 )
+                // Only while it still matters; after it the people going don't need it anymore
+                event.signupDeadline?.takeIf { !event.isSignupClosed(Clock.System.now().toEpochMilliseconds()) }?.let { deadline ->
+                    Text(
+                        text = stringResource(Res.string.event_signup_until, millisToString(deadline, "dd.MM.yyyy HH:mm")),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = secondaryTextColor
+                    )
+                }
                 tagInfo?.let { EventTagLine(info = it, textColor = secondaryTextColor) }
             }
         }
