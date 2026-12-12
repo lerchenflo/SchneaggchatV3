@@ -94,7 +94,8 @@ resolved at the deadline.
    `EventNotificationContent.kt`, `values/strings.xml`.
 5. [x] Reminder over the socket - `SocketConnectionMessage.kt` (`signupDeadline` in `EventReminder`); pushes iOS - `NotificationPayload.swift`, `NotificationService.swift`, `NotificationStrings.swift`
    (en/de/it; the Vori table only through `vori-translator`).
-6. [ ] Finish - de/it strings, changelog, compile JVM + Android + iOS, then answer wall step 7 (store shots).
+6. [x] Finish - de/it strings, changelog, compile JVM + Android + iOS (OK, 2026-12-12), then answer wall step 7
+   (store shots, `plans/answer-wall-plan.md`).
 
 ## Done criteria + verification
 - Compile on all 3 platforms; server API test.

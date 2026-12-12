@@ -425,7 +425,11 @@
     <string name="event_starts_label">Inizio:</string>
     <string name="event_starts_with_date">Inizio: %1$s</string>
     <string name="event_has_end_time">Ha un orario di fine</string>
+    <string name="event_has_signup_deadline">Termine per iscriversi</string>
+    <string name="event_signup_deadline_info">Dopo questo termine solo chi partecipa vede ancora l'evento. Chi ha risposto Forse riceve i posti liberi, in ordine di risposta.</string>
     <string name="event_closes_with_date">Chiusura: %1$s</string>
+    <string name="event_signup_until">Iscrizioni fino al: %1$s</string>
+    <string name="event_signup_closed">Iscrizioni chiuse</string>
     <string name="event_group_delete_label">Elimina la chat di gruppo</string>
     <string name="event_group_marker">Gruppo dell'evento</string>
     <string name="chat_pinned">Fissata</string>
@@ -1752,6 +1756,9 @@
     <string name="event_reminder_noti_title">Promemoria: %1$s</string>
     <string name="event_reminder_noti_body">Inizia tra %1$s</string>
     <string name="event_reminder_noti_body_at">Inizia il %1$s</string>
+    <string name="event_signup_reminder_noti_body">Le iscrizioni chiudono il %1$s. Partecipi?</string>
+    <string name="event_signed_up_noti_body">Hai un posto, partecipi! Inizia il %1$s</string>
+    <string name="event_not_signed_up_noti_body">Le iscrizioni sono chiuse e l'evento è al completo, non hai ottenuto un posto</string>
     <string name="event_update_start_and_location">%1$s ha spostato l'inizio a %2$s e cambiato il luogo</string>
     <string name="event_participation_no_answer">Nessuna risposta</string>
     <string name="event_participation_show_all">Mostra tutti (%1$d)</string>

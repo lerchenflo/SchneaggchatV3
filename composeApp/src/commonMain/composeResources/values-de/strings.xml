@@ -426,7 +426,11 @@
     <string name="event_starts_label">Beginnt:</string>
     <string name="event_starts_with_date">Beginnt: %1$s</string>
     <string name="event_has_end_time">Hat Endzeit</string>
+    <string name="event_has_signup_deadline">Anmeldeschluss</string>
+    <string name="event_signup_deadline_info">Danach sehen das Event nur noch Leute, die dabei sind. Offene Vielleicht-Antworten bekommen die freien Plätze, in der Reihenfolge, in der sie geantwortet haben.</string>
     <string name="event_closes_with_date">Endet: %1$s</string>
+    <string name="event_signup_until">Anmeldung bis: %1$s</string>
+    <string name="event_signup_closed">Anmeldung zu</string>
     <string name="event_group_delete_label">Gruppenchat löschen</string>
     <string name="event_group_marker">Event-Gruppe</string>
     <string name="chat_pinned">Angeheftet</string>
@@ -1758,6 +1762,9 @@
     <string name="event_reminder_noti_title">Erinnerung: %1$s</string>
     <string name="event_reminder_noti_body">Beginnt in %1$s</string>
     <string name="event_reminder_noti_body_at">Beginnt am %1$s</string>
+    <string name="event_signup_reminder_noti_body">Die Anmeldung endet am %1$s. Bist du dabei?</string>
+    <string name="event_signed_up_noti_body">Du hast einen Platz, du bist dabei! Beginnt am %1$s</string>
+    <string name="event_not_signed_up_noti_body">Die Anmeldung ist zu und das Event ist voll, du hast keinen Platz bekommen</string>
     <string name="event_update_start_and_location">%1$s hat den Start auf %2$s verschoben und den Ort geändert</string>
     <string name="event_participation_no_answer">Noch keine Antwort</string>
     <string name="event_participation_show_all">Alle anzeigen (%1$d)</string>

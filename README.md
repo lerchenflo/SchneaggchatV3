@@ -29,7 +29,7 @@ CMP Multiplatform Chat - App für Android, iOS und Desktop
 - Schneaggmap: Neuer Kartenstil Nachtstadt(GTAV)
 - Chat: Durch Bilder wischen
 - Login: Passwort-Manager füllen Anmeldedaten aus
-- Events: Antwortwand für Einladungen, Vielleicht-Antwort
+- Events: Antwortwand für Einladungen, Vielleicht-Antwort, Anmeldeschluss
 
 #### Bugfixes
 - 12 Fehler behoben
