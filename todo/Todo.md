@@ -117,6 +117,7 @@ After the 3.1.1 release (shipped 2026-12-10):
 
 ### Texts and translations → `texts.md`
 - `text-1` · M · no code · Review the big marketing texts in every language
+- `text-8` · S · Texts with `\'` show the backslash in the app (3 English, 30 Italian)
 
 ## P3: code quality and architecture
 

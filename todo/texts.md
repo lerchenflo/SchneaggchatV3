@@ -5,6 +5,7 @@ Index and rules: `todo/Todo.md`. Ids (`text-N`) are stable: grep the id. Paths: 
 ## P2
 
 - [ ] `text-1` **M** **no code** **Review the big marketing texts in every language.** Read the App Store / Play Store listing, the login screen texts and the website texts side by side, compare them across all languages (en, de, it, de-AT/Vori) and update them where they are outdated, inconsistent or missing. Sources: store listing `storeassets/listing/de.txt` (German only so far; the other store languages live only in App Store Connect / Play Console), login screen `loginsubtitle` in `composeApp/src/commonMain/composeResources/values*/strings.xml:62` (en/de still say "now in V3 with Multiplatform", de-AT says something else entirely) plus the other login texts, website `SchneaggchatV3server/src/main/resources/static/i18n/strings-en.xml`, `strings-de.xml`, `strings-de-at.xml` (pages in `static/`). *(user, 2026-11-04)*
+- [ ] `text-8` **S** Texts with `\'` show the backslash in the app ("Couldn\'t download"): Compose resources keep it, the compiled `strings.commonMain.cvr` still has it and the library's string code has no rule for it. Use a plain `'` like the other texts: 3 in `values/strings.xml` (`media_download_failed`, `tag_visibility_info`, `tag_link_full`), 30 in `values-it/strings.xml` (e.g. `loginsubtitle`, `system_event_detached`). Only the escape changes, so the Vori keys stay. Check one on a device first. *(sign-up deadline pushes 2026-12-12)*
 
 ## P4
 

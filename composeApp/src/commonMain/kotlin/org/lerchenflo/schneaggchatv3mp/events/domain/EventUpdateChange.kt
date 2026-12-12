@@ -4,7 +4,11 @@ package org.lerchenflo.schneaggchatv3mp.events.domain
 enum class EventUpdateChange {
     START,
     LOCATION,
-    CANCELLED;
+    CANCELLED,
+    /** Sign-up deadline passed: the own Maybe got a place. */
+    SIGNED_UP,
+    /** Sign-up deadline passed: the event was full before the own Maybe got a place. */
+    NOT_SIGNED_UP;
 
     companion object {
         /** Known names only; an unknown one from a newer server is skipped. */

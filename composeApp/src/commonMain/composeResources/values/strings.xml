@@ -1763,6 +1763,9 @@
     <string name="event_reminder_noti_title">Reminder: %1$s</string>
     <string name="event_reminder_noti_body">Starts in %1$s</string>
     <string name="event_reminder_noti_body_at">Starts at %1$s</string>
+    <string name="event_signup_reminder_noti_body">Sign-up ends on %1$s. Are you coming?</string>
+    <string name="event_signed_up_noti_body">You got a place, you're going! Starts on %1$s</string>
+    <string name="event_not_signed_up_noti_body">Sign-up is closed and the event is full, you didn't get a place</string>
     <string name="event_update_start_and_location">%1$s moved the start to %2$s and changed the location</string>
     <string name="event_participation_no_answer">No answer yet</string>
     <string name="event_participation_show_all">Show all (%1$d)</string>

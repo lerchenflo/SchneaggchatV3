@@ -61,7 +61,13 @@ suspend fun resolveLocalizedContent(
         areaName = decoded.areaName,
     )
     is DecodedNotification.MapSighting   -> resolveMapSighting(decoded)
-    is DecodedNotification.EventReminder -> eventReminderNotificationContent(decoded.eventId, decoded.eventTitle, decoded.leadMinutes, decoded.startDate)
+    is DecodedNotification.EventReminder -> eventReminderNotificationContent(
+        eventId = decoded.eventId,
+        eventTitle = decoded.eventTitle,
+        leadMinutes = decoded.leadMinutes,
+        startDate = decoded.startDate,
+        signupDeadline = decoded.signupDeadline,
+    )
     is DecodedNotification.EventUpdate   -> eventUpdateNotificationContent(
         eventId = decoded.eventId,
         eventTitle = decoded.eventTitle,

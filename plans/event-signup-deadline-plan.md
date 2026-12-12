@@ -48,8 +48,8 @@ resolved at the deadline.
   (error text, save disabled).
 - **Detail screen / card**: shows the deadline; after it no Join / Maybe button, "Not interested" stays.
 - **Pushes** (client reads): event reminder payload with `signupDeadline` set → "Sign-up for X ends
-  tomorrow at HH:mm, you haven't answered yet"; event update payload with `SIGNED_UP` → "You're going to X"
-  (group event: + "you're in the group chat"), `NOT_SIGNED_UP` → "X is full, you're not on the list".
+  on <date>. Are you coming?" (fits open invites and Maybes); event update payload with `SIGNED_UP` → "You got a
+  place, you're going!" (no group chat hint, the push doesn't say whether there is a group), `NOT_SIGNED_UP` → "X is full, you're not on the list".
 
 ## Server contract (to hand over, server designs its side)
 - Event response and upsert request: `signupDeadline` (epoch millis or null). Refuse a deadline at or after
@@ -90,9 +90,9 @@ resolved at the deadline.
    `EventInvitesViewModel.kt`.
    [x] 3b Editing - `EventsViewModel.kt` (passes it on save), `EventEditPopup.kt` (switch + picker), `values/strings.xml`.
 4. [x] 4a Showing it - `EventDetailScreen.kt`, `EventItem.kt`, `values/strings.xml`.
-   [ ] 4b Pushes shared + Android - `PayloadDecoder.kt`, `EventUpdateChange.kt`, `NotificationContentResolver.kt`,
-   `EventNotificationContent.kt`, `SocketConnectionMessage.kt`, `values/strings.xml`.
-5. [ ] Pushes iOS - `NotificationPayload.swift`, `NotificationService.swift`, `NotificationStrings.swift`
+   [x] 4b Pushes shared + Android - `PayloadDecoder.kt`, `EventUpdateChange.kt`, `NotificationContentResolver.kt`,
+   `EventNotificationContent.kt`, `values/strings.xml`.
+5. [ ] Reminder over the socket - `SocketConnectionMessage.kt` (`signupDeadline` in `EventReminder`); pushes iOS - `NotificationPayload.swift`, `NotificationService.swift`, `NotificationStrings.swift`
    (en/de/it; the Vori table only through `vori-translator`).
 6. [ ] Finish - de/it strings, changelog, compile JVM + Android + iOS, then answer wall step 7 (store shots).
 

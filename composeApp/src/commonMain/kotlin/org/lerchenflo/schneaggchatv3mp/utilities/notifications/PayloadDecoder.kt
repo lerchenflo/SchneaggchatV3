@@ -91,15 +91,19 @@ sealed interface DecodedNotification {
         val areaName: String?,
     ) : DecodedNotification
 
-    /** Reminder before an event the user is going to; [leadMinutes] is the configured lead time. */
+    /**
+     * Reminder before an event the user is going to; [leadMinutes] is the configured lead time. With
+     * [signupDeadline] it reminds someone without a final answer that sign-up ends then.
+     */
     data class EventReminder(
         val eventId: String,
         val eventTitle: String,
         val startDate: Long,
         val leadMinutes: Int,
+        val signupDeadline: Long? = null,
     ) : DecodedNotification
 
-    /** An event's start or location changed, or it was cancelled. [startDate] is the new start. */
+    /** An event's start or location changed, it was cancelled, or its sign-up ended for a Maybe. [startDate] is the new start. */
     data class EventUpdate(
         val eventId: String,
         val eventTitle: String,
@@ -188,6 +192,7 @@ object PayloadDecoder {
                 eventTitle = data["eventTitle"] ?: "",
                 startDate = data["startDate"]?.toLongOrNull() ?: 0L,
                 leadMinutes = data["leadMinutes"]?.toIntOrNull() ?: 0,
+                signupDeadline = data["signupDeadline"]?.toLongOrNull(),
             )
             // `changes` arrives as a JSON array string, e.g. ["START","LOCATION"]
             "event_update" -> DecodedNotification.EventUpdate(
