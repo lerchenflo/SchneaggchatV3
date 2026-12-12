@@ -88,7 +88,7 @@ resolved at the deadline.
 3. [x] 3a Rules + hiding - `Event.kt` (`evaluateOverTime`, the shared exact timer, also used by the
    not-ended flow and the answer wall; user: no own file), `EventParticipation.kt`, `OfflineFirstEventRepository.kt`,
    `EventInvitesViewModel.kt`.
-   [ ] 3b Editing - `EventsViewModel.kt` (passes it on save), `EventEditPopup.kt` (switch + picker), `values/strings.xml`.
+   [x] 3b Editing - `EventsViewModel.kt` (passes it on save), `EventEditPopup.kt` (switch + picker), `values/strings.xml`.
 4. [ ] Showing it - `EventDetailScreen.kt`, `EventItem.kt`, `values/strings.xml`; pushes shared + Android -
    `PayloadDecoder.kt`, `EventUpdateChange.kt`, `NotificationContentResolver.kt` (split when above 5 files).
 5. [ ] Pushes iOS - `NotificationPayload.swift`, `NotificationService.swift`, `NotificationStrings.swift`

@@ -42,7 +42,7 @@ can add their own cards to the same wall.
 | 19 | Maybe and older apps | `MAYBE` goes into `participations`; apps before 3.1.2 can't read it and lose their events sync until they update. Risk accepted by the user (update only partly forced: Android back skips, iOS Skip, desktop banner) | user | 2026-12-11 |
 | 20 | Position | Pinned above the nav bar (not inside the chat list scroll view) | a scrolling list item gets ignored | 2026-12-11 |
 | 21 | Maybe elsewhere | Also on the event detail screen (button) and in the participation overview (own Maybe group) | own answer must be changeable everywhere | 2026-12-11 |
-| 22 | Store screenshots | One open invite in the demo seed; own shot with the wall first, then answered so the other shots stay clean; listed as a big feature | user | 2026-12-11 |
+| 22 | Store screenshots | Demo seed fills the wall with 2 cards: one open invite (Join / Maybe / Not interested) and one Maybe that came back for the final answer (user, 2026-12-12); own shot with the wall first, then both answered so the other shots stay clean; listed as a big feature | user | 2026-12-11 |
 | 23 | Maybe user added to the group chat by an admin | Becomes going (server rule: joined = going) | consistent everywhere | 2026-12-12 |
 | 24 | Creator answers Maybe | Server refuses (400); client never offers it | the creator is always going | 2026-12-12 |
 | 25 | Maybe on a full event | Not allowed (server 400 "Event is full" when full for that user; client hides the button); a going user may still switch to Maybe; an existing Maybe stays when the event fills up | no maybe for a spot that isn't there | 2026-12-12 |
@@ -116,7 +116,7 @@ can add their own cards to the same wall.
    (`chat-3` keeps only the chat-message part), compile JVM + Android + iOS once - review. Server must be
    live with `MAYBE` before the release.
 
-7. [ ] Store screenshots - `storeassets/demo/seed_demo_data.py` (one open invite for the shot account),
+7. [ ] Store screenshots - `storeassets/demo/seed_demo_data.py` (one open invite and one come-back Maybe for the shot account),
    `storeassets/demo/capture_store_shots.py` (new own shot of the chat list with the wall first, then the
    invite is answered with Join so the other shots stay clean), `storeassets/demo/HOW-TO-RECREATE.md`,
    `storeassets/listing/de.txt` (the wall as one of the big features) (user, 2026-12-11).
