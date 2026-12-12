@@ -108,7 +108,7 @@ can add their own cards to the same wall.
    `EventInvitesState.kt`, `EventInvitesViewModel.kt` (timer, action), `EventInvites.kt` (button).
 5. [x] Maybe on the event screen - `EventDetailState.kt`, `EventDetailViewModel.kt`, `EventDetailScreen.kt`,
    `EventParticipationOverview.kt`, other exhaustive `when`s the compile finds.
-6. [ ] Finish - de/it strings, README changelog line (`readme-changelog`), `todo/chat.md` + `todo/Todo.md`
+6. [x] Finish - de/it strings, README changelog line (`readme-changelog`), `todo/chat.md` + `todo/Todo.md`
    (`chat-3` keeps only the chat-message part), compile JVM + Android + iOS once - review. Server must be
    live with `MAYBE` before the release.
 

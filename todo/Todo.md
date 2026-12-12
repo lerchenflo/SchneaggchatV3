@@ -34,7 +34,7 @@ After the 3.1.1 release (shipped 2026-12-10):
 **Next important (user, 2026-12-10):** these three come right after 3.1.1.
 
 - `map-1` · L · no code · Radar warner (map.md)
-- `chat-3` · L · Mandatory answer for chat messages and event invites (chat.md)
+- `chat-3` · L · Mandatory answer for chat messages; event invites done as the answer wall (chat.md)
 - `map-2` · M · Map sync: version-based instead of id + updatedAt, plus gzip (map.md)
 
 **Top priority** (user, 2026-11-26): these come before everything else below, top to bottom. Each still needs an interview before building.
