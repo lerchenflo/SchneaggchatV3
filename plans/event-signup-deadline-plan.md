@@ -63,7 +63,7 @@ resolved at the deadline.
 - Moving the deadline later re-opens the event with the normal access rules.
 
 - Server contract agreed 2026-12-12 (server builds it after plan approval there): `signupDeadline` in response
-  and upsert (missing = keep, null = remove); deadline >= start → 400 "Sign-up deadline must be before the start";
+  and upsert (missing or null = no deadline, user 2026-12-12); unresolved Maybes keep access until the resolution job ran; deadline >= start → 400 "Sign-up deadline must be before the start";
   a past deadline is allowed and closes sign-up at once; after it join / ACCEPTED / MAYBE → 400 "Sign-up is closed",
   DISMISSED and SEEN stay allowed, an admin add to the group chat still makes someone going; resolution job within
   ~1 minute after the deadline; event change alert with `changes` `SIGNED_UP` / `NOT_SIGNED_UP`; event reminder push
@@ -71,8 +71,8 @@ resolved at the deadline.
 
 ## Compatibility + migration
 - Apps before 3.1.2 ignore `signupDeadline`. The new app always sends it (null = no deadline), an older
-  one leaves the field out: the server keeps the stored deadline then (asked of the server 2026-12-12), so an
-  edit in an old app does not delete it. Pushes: no compatibility (decision 11).
+  one leaves the field out, which also means no deadline: an edit in an app before 3.1.2 removes it (user,
+  2026-12-12, old apps are cut off). Pushes: no compatibility (decision 11).
 - Room: new column, destructive migration + full re-sync as always.
 
 ## Security + privacy

@@ -42,7 +42,7 @@ interface EventRepository {
         location: LatLong?,
         startDate: Long,
         closeDate: Long?,
-        signupDeadline: Long? = null,
+        signupDeadline: Long?,
         invitedUsers: List<String>,
         visibility: EventVisibility,
         maxUsers: Int?,

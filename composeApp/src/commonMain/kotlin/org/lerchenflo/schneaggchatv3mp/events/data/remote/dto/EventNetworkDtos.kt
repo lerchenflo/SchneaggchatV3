@@ -45,7 +45,7 @@ data class EventRequest(
     val location: LatLong?,
     val startDate: Long,
     val closeDate: Long?,
-    /** Sign-up deadline, null = none. Always sent; the server keeps the stored one only when an older client leaves it out. */
+    /** Sign-up deadline, null = none. Always sent: for the server a missing field also means none. */
     val signupDeadline: Long?,
     val invitedUsers: List<String>,
     val visibility: EventVisibility,
