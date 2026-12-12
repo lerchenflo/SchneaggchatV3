@@ -7,7 +7,7 @@ description: Schneaggchat pre-release check - before an app release, checks that
 
 Run it before every release, and always before a GitHub release tag (`v*`) is created or pushed:
 a blocker stops the tag until the user decides. It only reads and reports; fixes happen after the
-user picks them in step 7.
+user picks them in step 8.
 
 ## 1. Run the script
 
@@ -59,7 +59,7 @@ alone doesn't answer it) and sort it into one of:
 | Device test open | Built but never tested on a device | WARN, list them as a test list |
 | Ships as is | Not user-reachable yet, or independent of the release | not listed |
 
-If it is unclear which server version will be live after the release, ask the user in step 7
+If it is unclear which server version will be live after the release, ask the user in step 8
 instead of guessing.
 
 ## 5. Git state
@@ -81,7 +81,17 @@ A failure only in `build/generated/compose/resourceGenerator/.../ActualResourceC
 `composeApp/build/generated/compose/resourceGenerator` and compile again. Any other error is a
 BLOCKER.
 
-## 7. Report and ask
+## 7. Readable colors
+
+```bash
+python3 scripts/check_contrast.py
+```
+
+Text or icons with too little contrast in any theme. A finding is a WARN, below 2.0 in the light
+or dark theme a BLOCKER (nearly invisible for most users). False alarm: add it to the script's
+lists with the reason.
+
+## 8. Report and ask
 
 End with one table, blockers first:
 

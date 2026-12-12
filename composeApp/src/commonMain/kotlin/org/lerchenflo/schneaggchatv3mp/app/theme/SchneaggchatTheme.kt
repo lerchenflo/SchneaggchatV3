@@ -5,6 +5,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import org.lerchenflo.schneaggchatv3mp.settings.domain.ThemeSetting
 
 private val lightScheme = lightColorScheme(
@@ -477,7 +478,7 @@ fun SchneaggchatTheme(
   }
 
   MaterialTheme(
-    colorScheme = colorScheme,
+    colorScheme = remember(colorScheme) { colorScheme.withReadableAccents() },
     content = content
   )
 }
