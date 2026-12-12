@@ -42,6 +42,7 @@ interface EventRepository {
         location: LatLong?,
         startDate: Long,
         closeDate: Long?,
+        signupDeadline: Long? = null,
         invitedUsers: List<String>,
         visibility: EventVisibility,
         maxUsers: Int?,

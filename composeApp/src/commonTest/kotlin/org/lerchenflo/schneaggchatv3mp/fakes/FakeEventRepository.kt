@@ -67,6 +67,7 @@ class FakeEventRepository : EventRepository {
         location: LatLong?,
         startDate: Long,
         closeDate: Long?,
+        signupDeadline: Long?,
         invitedUsers: List<String>,
         visibility: EventVisibility,
         maxUsers: Int?,

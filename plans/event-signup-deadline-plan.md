@@ -63,8 +63,9 @@ resolved at the deadline.
 - Moving the deadline later re-opens the event with the normal access rules.
 
 ## Compatibility + migration
-- Apps before 3.1.2 ignore `signupDeadline`; editing an event in such an app removes the deadline
-  (update together with the server, user 2026-12-12). Their pushes: not supported (decision 11).
+- Apps before 3.1.2 ignore `signupDeadline`. The new app always sends it (null = no deadline), an older
+  one leaves the field out: the server keeps the stored deadline then (asked of the server 2026-12-12), so an
+  edit in an old app does not delete it. Pushes: no compatibility (decision 11).
 - Room: new column, destructive migration + full re-sync as always.
 
 ## Security + privacy
@@ -75,7 +76,7 @@ resolved at the deadline.
 0. [x] Server handover: contract sent to the server session (2026-12-12), waiting for its contract reply.
 1. [x] Field - `Event.kt`, `EventEntity.kt`, `EventEntityMapper.kt`, `Database.kt` (version 113),
    `datasource/network/dto/EventNetworkDtos.kt` (event response).
-2. [ ] Sending it - `events/data/remote/dto/EventNetworkDtos.kt` (event request), `EventResponseMapper.kt`,
+2. [x] Sending it - `events/data/remote/dto/EventNetworkDtos.kt` (event request), `EventResponseMapper.kt`,
    `EventRepository.kt`, `OfflineFirstEventRepository.kt` (upsert parameter), `FakeEventRepository.kt`.
 3. [ ] Rules + editing - `EventParticipation.kt` (closed / visible / Maybe moment), `OfflineFirstEventRepository.kt`
    (visibility filter + timer), `EventsViewModel.kt` (passes it on save), `EventEditPopup.kt` (picker), `values/strings.xml`.
