@@ -293,7 +293,7 @@ private fun GameContent(
                     .padding(16.dp)
                     .clip(RoundedCornerShape(16.dp)),
                 colors = CardDefaults.cardColors(
-                    containerColor = colors.secondaryContainer.copy(alpha = 0.9f)
+                    containerColor = colors.secondaryContainer
                 ),
                 elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)
             ) {

@@ -38,12 +38,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.times
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
+import org.lerchenflo.schneaggchatv3mp.app.theme.readableOn
 import org.lerchenflo.schneaggchatv3mp.games.presentation.GameResetButton
 import org.lerchenflo.schneaggchatv3mp.games.presentation.HighscoreUploadDialog
 import org.lerchenflo.schneaggchatv3mp.games.presentation.HighscoreUploadDoneText
@@ -301,6 +303,11 @@ fun Scorecard(
 ) {
     val scrollState = rememberScrollState()
     val horizontalScrollState = rememberScrollState()
+    val colors = MaterialTheme.colorScheme
+    // The sum rows have the stronger background, what is readable there is readable in every row
+    val sumRowBackground = colors.surfaceVariant.compositeOver(colors.surface)
+    val aboveTargetColor = Color.Green.readableOn(sumRowBackground, textColor = colors.onSurface)
+    val belowTargetColor = Color.Red.readableOn(sumRowBackground, textColor = colors.onSurface)
     
     // Auto-scroll to current player when turn changes
     LaunchedEffect(currentPlayerIndex) {
@@ -377,8 +384,8 @@ fun Scorecard(
                                     }
                                     when {
                                         score == expectedScore -> MaterialTheme.colorScheme.onSurface
-                                        score > expectedScore -> Color.Green
-                                        else -> Color.Red
+                                        score > expectedScore -> aboveTargetColor
+                                        else -> belowTargetColor
                                     }
                                 } else {
                                     MaterialTheme.colorScheme.onSurface
@@ -394,9 +401,9 @@ fun Scorecard(
                                 Text(
                                     potential.toString(),
                                     color = if (isSelectable && canScore) 
-                                        MaterialTheme.colorScheme.primary.copy(alpha = 0.8f) 
+                                        MaterialTheme.colorScheme.primary
                                     else 
-                                        MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
+                                        MaterialTheme.colorScheme.onSurfaceVariant,
                                     style = MaterialTheme.typography.bodyMedium
                                 )
                             }
@@ -423,7 +430,7 @@ fun Scorecard(
                                 Text(
                                     player.upperScore.toString(), 
                                     fontWeight = FontWeight.Bold,
-                                    color = if (player.upperScore >= 63) Color.Green else MaterialTheme.colorScheme.onSurface
+                                    color = if (player.upperScore >= 63) aboveTargetColor else MaterialTheme.colorScheme.onSurface
                                 )
                             }
                         }
@@ -446,7 +453,7 @@ fun Scorecard(
                                 Text(
                                     if (player.bonus > 0) "+${player.bonus}" else "0", 
                                     fontWeight = FontWeight.Bold,
-                                    color = if (player.bonus > 0) Color.Green else MaterialTheme.colorScheme.onSurface
+                                    color = if (player.bonus > 0) aboveTargetColor else MaterialTheme.colorScheme.onSurface
                                 )
                             }
                         }
@@ -462,11 +469,11 @@ fun Scorecard(
             // Totals
             Row(modifier = Modifier.weight(1.2f).background(MaterialTheme.colorScheme.secondaryContainer)) {
                  Box(modifier = Modifier.width(120.dp).padding(horizontal = 4.dp), contentAlignment = Alignment.CenterStart) {
-                    Text(stringResource(Res.string.yatzi_total), fontWeight = FontWeight.Bold)
+                    Text(stringResource(Res.string.yatzi_total), fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSecondaryContainer)
                  }
                  players.forEach { player ->
                      Box(modifier = Modifier.width(80.dp).fillMaxHeight().padding(horizontal = 4.dp), contentAlignment = Alignment.Center) {
-                         Text(player.totalScore.toString(), fontWeight = FontWeight.Bold)
+                         Text(player.totalScore.toString(), fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSecondaryContainer)
                      }
                  }
             }
