@@ -179,7 +179,9 @@ def dismiss_popups():
 def open_developer_settings():
     """One tap on the version text at the bottom of the settings opens the developer settings once they
     are unlocked; the "Entwickler" entry is hidden in demo mode. Up to 8 taps also unlock them."""
-    nav("Einstellungen")
+    nav("Chats")
+    tap_text("Einstellungen", exact=True)  # the gear in the top bar: the settings tab can be turned off
+    skip_tour()
     for _ in range(8):
         hits = find("Version:")
         if hits:

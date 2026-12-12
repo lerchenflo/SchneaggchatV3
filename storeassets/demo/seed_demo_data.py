@@ -1,7 +1,8 @@
 """Seed a pulled SchneaggchatV3 Room DB (schema v113) with German demo data for store screenshots.
 
-Usage: python3 seed_demo_data.py database.db [--no-wall]   (WAL-checkpointed copy; apply_demo_data.sh does all of it)
+Usage: python3 seed_demo_data.py database.db [--no-wall] [--android-user ID]   (WAL-checkpointed copy; apply_demo_data.sh does all of it)
 --no-wall leaves out the three open event invites (INVITES), so no answer wall covers the other screens.
+--android-user is the Android profile the app runs in (default 0, the owner); the picture paths contain it.
 
 Built for the test-server account "luca" whose friends vanessa/emma/noah already exist on the
 device; the logged-in user is detected automatically, missing old friends are simply skipped.
@@ -12,7 +13,8 @@ Times are relative to "now", so re-running later gives fresh "today" timestamps.
 import datetime, json, sqlite3, sys, time
 
 PKG = "org.lerchenflo.schneaggchatv3mp.debug"
-FILES = f"/data/user/0/{PKG}/files"
+ANDROID_USER = sys.argv[sys.argv.index("--android-user") + 1] if "--android-user" in sys.argv else "0"
+FILES = f"/data/user/{ANDROID_USER}/{PKG}/files"
 ME = None  # logged-in user, detected below (the only user row without a friendship status)
 VANESSA, EMMA, NOAH = "6a93f644c99a8eb72043ae00", "6a93f50ec99a8eb72043adcc", "6a93f46ac99a8eb72043adbf"
 NEW = {  # id: (name, birthDate, lat, long, battery, speed)
