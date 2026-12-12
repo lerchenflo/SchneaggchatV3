@@ -44,6 +44,18 @@ data class EventParticipation(
 fun Event.participationOf(userId: String): EventParticipation? =
     participations.firstOrNull { it.userId == userId }
 
+/**
+ * Lays [ownUserId]'s answer that still waits for the connection over the server's state, so every
+ * screen shows it at once. Opening the event never hides an answer the server already has.
+ */
+fun Event.withWaitingAnswer(ownUserId: String, status: EventParticipationStatus, answeredAt: Long): Event {
+    if (status == EventParticipationStatus.SEEN && participationOf(ownUserId) != null) return this
+    return copy(
+        participations = participations.filterNot { it.userId == ownUserId } +
+            EventParticipation(userId = ownUserId, status = status, updatedAt = answeredAt),
+    )
+}
+
 /** True while [userId] has not opened this event yet. The creator never counts as unseen. */
 fun Event.isUnseenBy(userId: String): Boolean =
     creatorId != userId && participationOf(userId) == null

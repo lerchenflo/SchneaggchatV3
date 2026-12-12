@@ -30,6 +30,8 @@ sealed interface QueuedAction {
         val eventTitle: String,
         val status: EventParticipationStatus,
         val joinsGroup: Boolean,
+        /** Epoch millis of the tap, shown as the answer time while it waits. */
+        val answeredAt: Long,
     ) : QueuedAction {
 
         override val target: String get() = "event:$eventId"

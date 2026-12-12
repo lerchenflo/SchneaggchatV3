@@ -38,7 +38,7 @@ messages can wait; every other change fails with an error, and a setting changed
   `C/chat/presentation/chatselector/ChatSelectorViewModel.kt`) and the background sending on Android and iOS
   (`C/chat/data/BackgroundMessageSender.kt`). Nothing new starts the queue.
 - Remote and local data sources and `ChatResponseWriter` stay as they are.
-- New and reusable: the package `C/offlinequeue/`. A new action needs its class, its sender and one overlay function.
+- New and reusable: the package `C/offlinequeue/`. A new action needs its class, `handles` + `send` in its feature's repository and one overlay function (no sender class per feature, user 2026-12-12).
 - Not copied: the locks and busy-wait of the message queue.
 
 ## Design
@@ -49,9 +49,11 @@ messages can wait; every other change fails with an error, and a setting changed
 
 ### Parts
 - `offlinequeue/domain/QueuedAction.kt`: sealed, serializable list of everything that works offline. First entry
-  `EventAnswer(eventId, eventTitle, status, joinsGroup)`; the title is stored for the error message.
+  `EventAnswer(eventId, eventTitle, status, joinsGroup, answeredAt)`; the title is stored for the error message, the time
+  is shown in the participation overview while it waits.
 - `offlinequeue/domain/OfflineQueue.kt`: `submit(action)`, the flow of waiting actions, `sendWaiting()`; and
-  `QueuedActionSender`, implemented per feature on its data sources, never on its repository (no dependency cycle).
+  `QueuedActionSender`, implemented by the feature's repository: online and offline run the same send code. The queue
+  loads its senders lazily (`lazy { getAll() }`, like `MessageHandler`'s lazy `ChatRepository`), so no dependency cycle.
 - `offlinequeue/data/RoomOfflineQueue.kt`: the only class that sends.
 
 ### Flow
@@ -98,10 +100,13 @@ messages can wait; every other change fails with an error, and a setting changed
 **Part A: events, for 3.1.2**
 1. [x] Table, action and interface - `QueuedAction.kt`, `OfflineQueue.kt`, `QueuedActionEntity.kt`, `Daos.kt`, `Database.kt`.
 2. [x] Sending - `RoomOfflineQueue.kt`, `QueuedActionEntityMapper.kt`, `DataError.kt` (`rejectsForGood`), `OfflineFirstMessageRepository.kt` (only the moved rule), `Modules.kt`.
-3. [ ] Event answers - `EventActionSender.kt`, `EventParticipation.kt` (overlay), `OfflineFirstEventRepository.kt`,
-   `EventRepository.kt`, `Modules.kt`.
-4. [ ] Event screens - `EventDetailViewModel.kt`, `EventInvitesViewModel.kt`, `FakeEventRepository.kt`.
-5. [ ] Send on reconnect, show late refusals - `GlobalViewModel.kt`, `ChatSelectorViewModel.kt`, `strings.xml`.
+3. [x] Overlay and lazy senders - `EventParticipation.kt` (`withWaitingAnswer`), `QueuedAction.kt` (answer time for the
+   participation overview), `OfflineQueue.kt`, `RoomOfflineQueue.kt`, `Modules.kt`.
+4. [ ] Repository sends through the queue and is the event sender - `OfflineFirstEventRepository.kt`, `EventRepository.kt`,
+   `Modules.kt` (bound as `QueuedActionSender`), `EventDetailViewModel.kt` (no chat id while waiting, waiting join counts as
+   joined), `FakeEventRepository.kt`.
+5. [ ] Send on reconnect, show late refusals - `GlobalViewModel.kt`, `ChatSelectorViewModel.kt`, `strings.xml`,
+   `EventInvitesViewModel.kt` (waiting join counts as joined).
 6. [ ] Send with the app closed - `BackgroundMessageSender.kt` (messages, then actions; renamed), Android worker,
    `IosBackgroundSending.kt`, `Modules.kt`.
 7. [ ] Logout warning - `PrivacyAndSecuritySettings.kt`, `PrivacyAndSecurityViewModel.kt`, `strings.xml`.

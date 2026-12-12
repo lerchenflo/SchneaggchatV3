@@ -32,9 +32,9 @@ enum class SubmitOutcome {
 }
 
 /**
- * Sends the actions of one feature through its remote data source and stores the server's answer
- * in its local data source. Built on the data sources, never on the repository, so the repository
- * can use [OfflineQueue] without a dependency cycle.
+ * Sends the actions of one feature and stores the server's answer. Implemented by the feature's
+ * repository, which uses [OfflineQueue] for the same actions: online and offline run the same code.
+ * The queue loads its senders lazily, so this is no dependency cycle.
  */
 interface QueuedActionSender {
 

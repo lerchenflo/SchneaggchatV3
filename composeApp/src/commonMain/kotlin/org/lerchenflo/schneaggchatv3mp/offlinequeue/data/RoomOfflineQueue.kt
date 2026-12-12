@@ -33,7 +33,8 @@ private const val MAX_ATTEMPTS = 10
  */
 class RoomOfflineQueue(
     private val database: AppDatabase,
-    private val senders: List<QueuedActionSender>,
+    /** Lazy: the senders are repositories that use this queue themselves. */
+    private val senders: Lazy<List<QueuedActionSender>>,
     private val logger: Logger,
 ) : OfflineQueue {
 
@@ -86,7 +87,7 @@ class RoomOfflineQueue(
 
     private suspend fun send(row: QueuedActionEntity, callerWaits: Boolean): SendOutcome {
         val action = row.toQueuedActionOrNull()
-        val sender = action?.let { readable -> senders.firstOrNull { it.handles(readable) } }
+        val sender = action?.let { readable -> senders.value.firstOrNull { it.handles(readable) } }
         if (action == null || sender == null) {
             database.queuedActionDao().delete(row.id)
             logger.logWarning("Offline queue: dropped ${row.target}, this app version can't read or send it")

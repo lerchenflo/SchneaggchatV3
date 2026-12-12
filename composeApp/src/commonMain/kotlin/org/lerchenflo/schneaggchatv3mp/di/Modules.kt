@@ -331,8 +331,8 @@ val sharedmodule = module{
         )
     }
     singleOf(::BackgroundMessageSender)
-    // Senders register with `bind QueuedActionSender::class`; the queue picks them up with getAll()
-    single<OfflineQueue> { RoomOfflineQueue(database = get(), senders = getAll(), logger = get()) }
+    // Senders are the repositories bound as QueuedActionSender; lazy, since they use the queue themselves
+    single<OfflineQueue> { RoomOfflineQueue(database = get(), senders = lazy { getAll() }, logger = get()) }
     // Explicit lambda so the dispatcher keeps its default (Dispatchers.Default); tests pass their own
     single<ChatListRepository> {
         OfflineFirstChatListRepository(
