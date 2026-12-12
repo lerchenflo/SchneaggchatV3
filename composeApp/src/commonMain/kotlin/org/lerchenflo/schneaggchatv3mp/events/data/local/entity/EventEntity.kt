@@ -25,6 +25,7 @@ data class EventEntity(
     val location: LatLong?,
     val startDate: Long,
     val closeDate: Long?,
+    val signupDeadline: Long?,
     val invitedUsers: List<String>,
     val reminderMinutes: List<Int> = emptyList(),
     val participations: List<EventParticipation>,

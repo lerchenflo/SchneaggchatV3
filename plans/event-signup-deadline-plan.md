@@ -72,14 +72,15 @@ resolved at the deadline.
   who was resolved beyond the participation list that is visible today.
 
 ## Steps
-0. [ ] Server handover: contract above to the server session (SendMessage) or its `Todo.md`.
-1. [ ] Field - `Event.kt`, `EventEntity.kt`, `EventEntityMapper.kt`, `Database.kt` (version), `EventNetworkDtos.kt`.
-2. [ ] Repository - `EventResponseMapper.kt`, `EventRepository.kt`, `OfflineFirstEventRepository.kt` (upsert
-   parameter, visibility filter + timer), `FakeEventRepository.kt`, `EventsViewModel.kt` (passes it on save).
-3. [ ] Rules + screens - `EventParticipation.kt` (closed / visible / Maybe moment), `EventEditPopup.kt`
-   (picker), `EventDetailScreen.kt`, `EventItem.kt` (deadline line), `values/strings.xml`.
-4. [ ] Pushes shared + Android - `PayloadDecoder.kt`, `EventUpdateChange.kt`, `NotificationContentResolver.kt`,
-   `values/strings.xml`.
+0. [x] Server handover: contract sent to the server session (2026-12-12), waiting for its contract reply.
+1. [x] Field - `Event.kt`, `EventEntity.kt`, `EventEntityMapper.kt`, `Database.kt` (version 113),
+   `datasource/network/dto/EventNetworkDtos.kt` (event response).
+2. [ ] Sending it - `events/data/remote/dto/EventNetworkDtos.kt` (event request), `EventResponseMapper.kt`,
+   `EventRepository.kt`, `OfflineFirstEventRepository.kt` (upsert parameter), `FakeEventRepository.kt`.
+3. [ ] Rules + editing - `EventParticipation.kt` (closed / visible / Maybe moment), `OfflineFirstEventRepository.kt`
+   (visibility filter + timer), `EventsViewModel.kt` (passes it on save), `EventEditPopup.kt` (picker), `values/strings.xml`.
+4. [ ] Showing it - `EventDetailScreen.kt`, `EventItem.kt`, `values/strings.xml`; pushes shared + Android -
+   `PayloadDecoder.kt`, `EventUpdateChange.kt`, `NotificationContentResolver.kt` (split when above 5 files).
 5. [ ] Pushes iOS - `NotificationPayload.swift`, `NotificationService.swift`, `NotificationStrings.swift`
    (en/de/it; the Vori table only through `vori-translator`).
 6. [ ] Finish - de/it strings, changelog, compile JVM + Android + iOS, then answer wall step 7 (store shots).

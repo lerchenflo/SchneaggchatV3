@@ -31,6 +31,8 @@ data class Event(
     val location: LatLong?, //Optional Location
     val startDate: Long,
     val closeDate: Long?,
+    /** Sign-up ends here: from then on only people who are going and the creator see the event. Null = open until the end. */
+    val signupDeadline: Long? = null,
 
     val invitedUsers: List<String>,
     /** Reminder lead times in minutes before [startDate], longest first. Empty = no reminders. */

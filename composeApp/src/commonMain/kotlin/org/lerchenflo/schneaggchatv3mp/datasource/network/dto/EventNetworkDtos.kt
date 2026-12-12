@@ -22,6 +22,7 @@ data class EventResponse(
     val location: LatLong?,
     val startDate: Long,
     val closeDate: Long?,
+    val signupDeadline: Long? = null, //default keeps decoding working against a server without the feature
     val invitedUsers: List<String>,
     val reminderMinutes: List<Int> = emptyList(),
     val participations: List<EventParticipation> = emptyList(), //default keeps decoding working against a server without the feature

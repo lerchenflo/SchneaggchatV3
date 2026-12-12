@@ -27,7 +27,7 @@ import org.lerchenflo.schneaggchatv3mp.tags.data.local.entity.TagEntity
 @Database(
     entities = [UserEntity::class, MessageEntity::class, MessageReaderEntity::class, ChatEntity::class, ChatMemberEntity::class, ChatHistoryEdgeEntity::class, LogEntry::class, PlayerEntity::class, MapEntryEntity::class, SnailTrailPointEntity::class, EventEntity::class, ChatExtensionEntity::class, FeedbackEntryEntity::class, FeedbackCommentSeenEntity::class, LookedUpUserEntity::class, TagEntity::class, SyncCursorEntity::class],
     exportSchema = true,
-    version = 112,
+    version = 113,
 )
 
 @ConstructedBy(AppDatabaseConstructor::class)
