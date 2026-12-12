@@ -37,11 +37,13 @@ import org.lerchenflo.schneaggchatv3mp.datasource.network.socket.SocketConnectio
 import org.lerchenflo.schneaggchatv3mp.events.domain.EventRepository
 import org.lerchenflo.schneaggchatv3mp.events.domain.hasEnded
 import org.lerchenflo.schneaggchatv3mp.events.domain.isUnseenBy
+import org.lerchenflo.schneaggchatv3mp.schneaggmap.domain.OwnLocationSendRule
 import org.lerchenflo.schneaggchatv3mp.settings.domain.SettingsRepository
 import org.lerchenflo.schneaggchatv3mp.utilities.battery.BatteryService
 import org.lerchenflo.schneaggchatv3mp.utilities.device.AppVersion
 import org.lerchenflo.schneaggchatv3mp.utilities.device.IncomingDataManager
 import org.lerchenflo.schneaggchatv3mp.utilities.device.PermissionState
+import org.lerchenflo.schneaggchatv3mp.utilities.location.DeviceLocation
 import org.lerchenflo.schneaggchatv3mp.utilities.location.LocationService
 import org.lerchenflo.schneaggchatv3mp.utilities.notifications.NotificationManager
 import org.lerchenflo.schneaggchatv3mp.utilities.notifications.Notifier
@@ -410,6 +412,7 @@ class GlobalViewModel(
             }
 
             locationTrackingJob = viewModelScope.launch {
+                val sendRule = OwnLocationSendRule()
 
                 locationService.getLocationFlow()
                     .filterNotNull() //filter location for not null
@@ -417,35 +420,28 @@ class GlobalViewModel(
                         if (connected) location else null
                     }
                     .filterNotNull() //filter for connected
-                    .collect { location ->
-
-                        // Speed and heading are sent if any user in the friends list has shareSpeedHeading enabled
-                        val shareSpeedHeading = userRepository.getFriends("").any { it.shareSpeedHeading }
-                        val update = SocketConnectionMessage.LocationUpdate(
-                            lat = location.coordinates.lat,
-                            long = location.coordinates.long,
-                            speed = if (shareSpeedHeading) location.speed else null,
-                            heading = if (shareSpeedHeading) location.heading?.toDouble() else null,
-                            altitude = location.altitude?.toDouble(),
-                            batteryLevel = batteryService.getBatteryLevel(),
-                        )
-                        socketConnectionManager.sendMessage(AppJson.instance.encodeToString(update as SocketConnectionMessage))
+                    .collect { fix ->
+                        val location = sendRule.locationToSend(fix, Clock.System.now()) ?: return@collect
+                        // A failed send isn't reported: the next fix tries again
+                        if (sendOwnLocation(location)) sendRule.onSent(location, Clock.System.now())
                     }
-
-
-
-                /*
-                locationService.getLocationFlow().collectLatest { location ->
-
-
-                    if (location != null && socketConnectionManager.isConnectedNow()) {
-
-                    }
-                }
-
-                 */
             }
         }
+    }
+
+    /** False when the location did not get out. */
+    private suspend fun sendOwnLocation(location: DeviceLocation): Boolean {
+        // Speed and heading are sent if any user in the friends list has shareSpeedHeading enabled
+        val shareSpeedHeading = userRepository.getFriends("").any { it.shareSpeedHeading }
+        val update = SocketConnectionMessage.LocationUpdate(
+            lat = location.coordinates.lat,
+            long = location.coordinates.long,
+            speed = if (shareSpeedHeading) location.speed else null,
+            heading = if (shareSpeedHeading) location.heading?.toDouble() else null,
+            altitude = location.altitude?.toDouble(),
+            batteryLevel = batteryService.getBatteryLevel(),
+        )
+        return socketConnectionManager.sendMessage(AppJson.instance.encodeToString(update as SocketConnectionMessage))
     }
 
     private fun stopLocationTracking() {

@@ -154,5 +154,7 @@ private fun CLLocation.toDeviceLocation(): DeviceLocation = DeviceLocation(
     heading = course.takeIf { it >= 0.0 }?.roundToInt(),
     // speed is negative when it couldn't be determined
     speed = speed.takeIf { it >= 0.0 },
+    // horizontalAccuracy is negative when the position is invalid
+    accuracyMeters = horizontalAccuracy.takeIf { it >= 0.0 },
     timestamp = (timestamp.timeIntervalSince1970 * 1000).toLong(),
 )
