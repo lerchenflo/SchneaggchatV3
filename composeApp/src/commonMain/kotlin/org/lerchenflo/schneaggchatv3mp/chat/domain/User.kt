@@ -3,7 +3,10 @@ package org.lerchenflo.schneaggchatv3mp.chat.domain
 import org.lerchenflo.schneaggchatv3mp.tags.domain.UserTag
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.hours
+import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
+
+private val OUTDATED_LOCATION_AGE = 10.minutes
 
 data class User(
     val id: String,
@@ -53,6 +56,16 @@ data class User(
         val dateI = Instant.fromEpochMilliseconds(location.date)
         return Clock.System.now() < (dateI + 24.hours)
 
+    }
+
+    /**
+     * The position is [OUTDATED_LOCATION_AGE] or more older than the last time online, so the user
+     * may be somewhere else by now. [isOnline]: online right now.
+     */
+    fun isLocationOutdated(isOnline: Boolean): Boolean {
+        val locationDate = location?.date ?: return false
+        val lastOnline = if (isOnline) Clock.System.now() else Instant.fromEpochMilliseconds(lastSeen ?: return false)
+        return lastOnline - Instant.fromEpochMilliseconds(locationDate) >= OUTDATED_LOCATION_AGE
     }
 
     val displayName: String get() = nickName?.takeIf { it.isNotBlank() } ?: name

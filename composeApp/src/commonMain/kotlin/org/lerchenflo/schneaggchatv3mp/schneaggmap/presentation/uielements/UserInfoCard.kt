@@ -48,7 +48,6 @@ import org.lerchenflo.schneaggchatv3mp.schneaggmap.domain.LatLong
 import org.lerchenflo.schneaggchatv3mp.sharedUi.buttons.NormalButton
 import org.lerchenflo.schneaggchatv3mp.utilities.device.ShareUtils
 import org.lerchenflo.schneaggchatv3mp.utilities.device.copyToClipboard
-import org.lerchenflo.schneaggchatv3mp.utilities.format.getCurrentTimeMillisLong
 import org.lerchenflo.schneaggchatv3mp.utilities.format.millisToTimeDateOrYesterday
 import org.lerchenflo.schneaggchatv3mp.utilities.geo.distanceMeters
 import org.lerchenflo.schneaggchatv3mp.utilities.geo.formatDistance
@@ -67,9 +66,6 @@ import schneaggchatv3mp.composeapp.generated.resources.schneaggmap_user_location
 import schneaggchatv3mp.composeapp.generated.resources.schneaggmap_user_online
 import schneaggchatv3mp.composeapp.generated.resources.schneaggmap_user_speed_label
 import kotlin.math.roundToInt
-
-/** 10 minutes: a friend's position counts as old when it is this much older than their last time online. */
-private const val OLD_LOCATION_THRESHOLD_MILLIS = 10 * 60 * 1000L
 
 /** One stat tile's content - an icon (with its own tint), a caption, and the formatted value. */
 private data class StatTileData(
@@ -225,9 +221,7 @@ fun UserInfoCard(
 
             // "Last online" says nothing about the position, a friend can be online on an old one
             val locationIsOld = remember(location, isOnline, user.lastSeen, isOwnUser) {
-                val lastOnline = if (isOnline) getCurrentTimeMillisLong() else user.lastSeen
-                !isOwnUser && location != null && lastOnline != null &&
-                    lastOnline - location.date > OLD_LOCATION_THRESHOLD_MILLIS
+                !isOwnUser && user.isLocationOutdated(isOnline)
             }
 
             if (locationIsOld) {

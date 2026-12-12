@@ -1,5 +1,7 @@
 package org.lerchenflo.schneaggchatv3mp.sharedUi.map
 
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -11,6 +13,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.decodeToImageBitmap
 import androidx.compose.ui.graphics.painter.BitmapPainter
+import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.rememberTextMeasurer
@@ -53,6 +57,8 @@ data class UserMarkerData(
     val username: String,
     val statusText: String,
     val isOnline: Boolean,
+    /** When the position is from, only set when it is outdated. */
+    val outdatedLocationText: String?,
     val speed: Double?,
     val heading: Double?,
 )
@@ -64,6 +70,7 @@ data class UserMarkerStyle(
     val offlineColor: Color,
     val headingColor: Color,
     val onlineLabel: String,
+    val locationPin: Painter,
 )
 
 @Composable
@@ -73,14 +80,19 @@ fun rememberUserMarkerStyle(): UserMarkerStyle = UserMarkerStyle(
     offlineColor = MaterialTheme.colorScheme.onSurface,
     headingColor = MaterialTheme.colorScheme.surface,
     onlineLabel = stringResource(Res.string.schneaggmap_user_online),
+    locationPin = rememberVectorPainter(Icons.Default.LocationOn),
 )
 
-/** The pill of [this] user: "online" when connected right now, else the last seen time. */
+/**
+ * The pill of [this] user: "online" when connected right now, else the last seen time. An outdated
+ * position adds its own time.
+ */
 @Composable
 private fun User.toUserMarkerData(isOnline: Boolean, style: UserMarkerStyle): UserMarkerData = UserMarkerData(
     username = displayName,
     statusText = if (isOnline) style.onlineLabel else lastSeen?.let { millisToTimeDateOrYesterday(it) } ?: "-",
     isOnline = isOnline,
+    outdatedLocationText = location?.takeIf { isLocationOutdated(isOnline) }?.let { millisToTimeDateOrYesterday(it.date) },
     speed = location?.speed,
     heading = location?.heading,
 )
@@ -108,6 +120,8 @@ private fun loadUserMarker(
             profilePicture = picture,
             username = data.username,
             statusText = data.statusText,
+            locationText = data.outdatedLocationText,
+            locationPin = style.locationPin,
             backgroundColor = style.pillColor,
             nameColor = style.offlineColor,
             statusColor = if (data.isOnline) style.onlineColor else style.offlineColor,

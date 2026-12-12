@@ -26,7 +26,7 @@ CMP Multiplatform Chat - App für Android, iOS und Desktop
 
 #### Features
 - Spiele: Neues Wabenrätsel, Morse: Bestätigung bei richtigem Buchstaben
-- Schneaggmap: Neuer Kartenstil Nachtstadt(GTAV), Polizei- und Radar-Meldungen verschwinden von selbst
+- Schneaggmap: Neuer Kartenstil Nachtstadt(GTAV), Polizei- und Radar-Meldungen verschwinden von selbst, Standort bleibt aktuell, Alter des Standorts am Marker
 - Chat: Durch Bilder wischen
 - Login: Passwort-Manager füllen Anmeldedaten aus
 
