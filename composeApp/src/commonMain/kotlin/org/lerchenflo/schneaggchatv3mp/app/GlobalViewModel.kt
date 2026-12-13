@@ -36,6 +36,8 @@ import org.lerchenflo.schneaggchatv3mp.datasource.network.socket.SocketConnectio
 import org.lerchenflo.schneaggchatv3mp.events.domain.EventRepository
 import org.lerchenflo.schneaggchatv3mp.events.domain.isUnseenBy
 import org.lerchenflo.schneaggchatv3mp.offlinequeue.domain.OfflineQueue
+import org.lerchenflo.schneaggchatv3mp.offlinequeue.domain.QueuedAction
+import org.lerchenflo.schneaggchatv3mp.offlinequeue.domain.Refusal
 import org.lerchenflo.schneaggchatv3mp.settings.domain.SettingsRepository
 import org.lerchenflo.schneaggchatv3mp.utilities.battery.BatteryService
 import org.lerchenflo.schneaggchatv3mp.utilities.device.AppVersion
@@ -44,8 +46,12 @@ import org.lerchenflo.schneaggchatv3mp.utilities.device.PermissionState
 import org.lerchenflo.schneaggchatv3mp.utilities.location.LocationService
 import org.lerchenflo.schneaggchatv3mp.utilities.notifications.NotificationManager
 import org.lerchenflo.schneaggchatv3mp.utilities.notifications.Notifier
+import org.lerchenflo.schneaggchatv3mp.utilities.ui.UiText
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.milliseconds
+import schneaggchatv3mp.composeapp.generated.resources.Res
+import schneaggchatv3mp.composeapp.generated.resources.offline_event_answer_refused
+import schneaggchatv3mp.composeapp.generated.resources.offline_event_answer_refused_reason
 
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -100,10 +106,33 @@ class GlobalViewModel(
         initialValue = NavigationBadgeCounts()
     )
 
+    /**
+     * Changes the server refused after the user made them offline: one popup each, then removed.
+     * The ids already shown are kept, since a list read before a dismiss can still come in.
+     */
+    private fun showLateRefusals() {
+        val shownIds = mutableSetOf<String>()
+        viewModelScope.launch {
+            offlineQueue.refusals.collect { refusals ->
+                refusals.filter { shownIds.add(it.id) }.forEach { refusal ->
+                    errorChannel.sendError(refusal.message())
+                    offlineQueue.dismissRefusal(refusal.id)
+                }
+            }
+        }
+    }
+
+    private fun Refusal.message(): UiText = when (val action = action) {
+        is QueuedAction.EventAnswer ->
+            if (reason.isBlank()) UiText.StringResourceText(Res.string.offline_event_answer_refused, arrayOf(action.eventTitle))
+            else UiText.StringResourceText(Res.string.offline_event_answer_refused_reason, arrayOf(action.eventTitle, reason))
+    }
+
     init {
 
         NotificationManager.initialize()
         clearPreChatNotificationsOnce()
+        showLateRefusals()
 
         //A chat on screen - just opened, or the app came back with it open - has its notifications
         //dismissed, messages and reactions alike. Deliberately not tied to marking it read: a chat

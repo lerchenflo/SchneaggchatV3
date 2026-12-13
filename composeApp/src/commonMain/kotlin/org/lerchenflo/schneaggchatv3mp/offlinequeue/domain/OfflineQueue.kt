@@ -22,7 +22,16 @@ interface OfflineQueue {
 
     /** Sends everything that waits, oldest first. Runs once at a time; a second call while one runs does nothing. */
     suspend fun sendWaiting()
+
+    /** Actions the server refused while no caller waited (sent later), to tell the user once; oldest first. */
+    val refusals: Flow<List<Refusal>>
+
+    /** Removes a refusal once the user was told. */
+    suspend fun dismissRefusal(id: String)
 }
+
+/** [action] was refused for good; [reason] is the server's readable text, empty when it gave none. */
+data class Refusal(val id: String, val action: QueuedAction, val reason: String)
 
 enum class SubmitOutcome {
     /** The server accepted it and its answer is stored. */

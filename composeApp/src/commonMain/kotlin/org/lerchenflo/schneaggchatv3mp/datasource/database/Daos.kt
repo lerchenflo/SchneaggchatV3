@@ -717,6 +717,9 @@ interface QueuedActionDao {
     @Query("SELECT * FROM queued_actions WHERE refusal IS NULL ORDER BY createdAt ASC")
     suspend fun getWaiting(): List<QueuedActionEntity>
 
+    @Query("SELECT * FROM queued_actions WHERE refusal IS NOT NULL ORDER BY createdAt ASC")
+    fun getRefusedFlow(): Flow<List<QueuedActionEntity>>
+
     @Query("UPDATE queued_actions SET attempts = attempts + 1 WHERE id = :id")
     suspend fun countFailedAttempt(id: String)
 

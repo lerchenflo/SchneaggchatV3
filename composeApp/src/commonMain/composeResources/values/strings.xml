@@ -2885,4 +2885,6 @@
     <string name="update_popup_close_app">Close App</string>
     <string name="update_popup_update">Update</string>
     <string name="update_popup_skip">I know what I am doing</string>
+    <string name="offline_event_answer_refused">Your answer to “%1$s” could not be sent</string>
+    <string name="offline_event_answer_refused_reason">Your answer to “%1$s” could not be sent: %2$s</string>
 </resources>

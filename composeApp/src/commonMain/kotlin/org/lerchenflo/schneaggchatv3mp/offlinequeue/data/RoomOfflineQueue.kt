@@ -17,6 +17,7 @@ import org.lerchenflo.schneaggchatv3mp.offlinequeue.data.local.entity.toQueuedAc
 import org.lerchenflo.schneaggchatv3mp.offlinequeue.domain.OfflineQueue
 import org.lerchenflo.schneaggchatv3mp.offlinequeue.domain.QueuedAction
 import org.lerchenflo.schneaggchatv3mp.offlinequeue.domain.QueuedActionSender
+import org.lerchenflo.schneaggchatv3mp.offlinequeue.domain.Refusal
 import org.lerchenflo.schneaggchatv3mp.offlinequeue.domain.SubmitOutcome
 import kotlin.time.Clock
 import kotlin.uuid.ExperimentalUuidApi
@@ -43,6 +44,15 @@ class RoomOfflineQueue(
     override val waitingActions: Flow<List<QueuedAction>> =
         database.queuedActionDao().getWaitingFlow()
             .map { rows -> rows.mapNotNull { it.toQueuedActionOrNull() } }
+
+    override val refusals: Flow<List<Refusal>> =
+        database.queuedActionDao().getRefusedFlow().map { rows ->
+            rows.mapNotNull { row ->
+                row.toQueuedActionOrNull()?.let { Refusal(id = row.id, action = it, reason = row.refusal.orEmpty()) }
+            }
+        }
+
+    override suspend fun dismissRefusal(id: String) = database.queuedActionDao().delete(id)
 
     override suspend fun submit(action: QueuedAction): DataResult<SubmitOutcome, DataError> {
         val row = store(action) ?: return DataResult.Success(SubmitOutcome.WAITING)

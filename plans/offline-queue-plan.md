@@ -110,7 +110,7 @@ messages can wait; every other change fails with an error, and a setting changed
    "Open chat" while the group isn't there), `OfflineFirstEventRepository.kt`.
 6. [x] Send on reconnect - `GlobalViewModel.kt` (app resume, the 5 s online check, opened from a notification). Not in the
    chat list refresh: the 5 s check already covers it, and its test would need a fake queue.
-7. [ ] Show late refusals - `OfflineQueue.kt` (refusals flow + dismiss), `RoomOfflineQueue.kt`, `Daos.kt`, `GlobalViewModel.kt`
+7. [x] Show late refusals - `OfflineQueue.kt` (refusals flow + dismiss), `RoomOfflineQueue.kt`, `Daos.kt`, `GlobalViewModel.kt`
    (popup through the error channel), `strings.xml`.
 8. [ ] Send with the app closed - `BackgroundMessageSender.kt` (messages, then actions; renamed), Android worker,
    `IosBackgroundSending.kt`, `Modules.kt`.
