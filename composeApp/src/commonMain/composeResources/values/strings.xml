@@ -97,6 +97,7 @@
     <string name="password_missing_requirements">Missing: %1$s</string>
     <string name="logout">logout</string>
     <string name="are_you_sure_you_want_to_logout">Are you sure you want to log out?</string>
+    <string name="logout_unsent_info">Messages and changes that are not sent yet will be lost.</string>
     <string name="yes">yes</string>
     <string name="no">no</string>
     <string name="ok">ok</string>

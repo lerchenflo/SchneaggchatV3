@@ -74,6 +74,7 @@ import schneaggchatv3mp.composeapp.generated.resources.logged_in_devices_descrip
 import schneaggchatv3mp.composeapp.generated.resources.logged_in_devices_logout_all
 import schneaggchatv3mp.composeapp.generated.resources.logged_in_devices_logout_all_confirm
 import schneaggchatv3mp.composeapp.generated.resources.logout
+import schneaggchatv3mp.composeapp.generated.resources.logout_unsent_info
 import schneaggchatv3mp.composeapp.generated.resources.privacy_and_security
 import schneaggchatv3mp.composeapp.generated.resources.privacy_group_legal
 import schneaggchatv3mp.composeapp.generated.resources.privacy_group_location
@@ -326,6 +327,14 @@ fun PrivacyAndSecuritySettings(
             text = {
                 Column {
                     Text(stringResource(Res.string.are_you_sure_you_want_to_logout))
+
+                    // Logging out deletes the account data on this device, the unsent messages and offline changes too
+                    Text(
+                        text = stringResource(Res.string.logout_unsent_info),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(top = 8.dp),
+                    )
 
                     // Hands over to the logout-all confirmation, which explains the 15 minute delay
                     TextButton(

@@ -26,7 +26,7 @@ messages can wait; every other change fails with an error, and a setting changed
 | 6 | Waiting mark | None (user) | these changes are almost never refused | 2026-12-12 |
 | 7 | Error when refused later | Only where it matters: event answers, edited messages, friend requests, profile, settings. Silent: reactions, votes, read state, opened events (user) | a message about an old reaction confuses | 2026-12-12 |
 | 8 | Two devices | Last arrival wins, no headers (user, changed) | two devices with one offline and two different answers are rare; a check needs a server field on every queued request (headers) or a sync before each send | 2026-12-12 |
-| 9 | Logout | Dialog warns that unsent changes and messages will be lost (user) | today unsent messages are lost without a word | 2026-12-12 |
+| 9 | Logout | A small info line in the logout dialog, always shown: unsent messages and changes will be lost (user, changed) | logging out is rare; checking whether something waits was not worth 4 more files | 2026-12-13 |
 | 10 | Order | Events first, release 3.1.2 waits for them (user); then chat changes, settings and profile, highscores | a mistake costs least there | 2026-12-12 |
 | 11 | Same thing changed twice while waiting | The newer action replaces the waiting one; "opened" never replaces an answer | only the last choice matters | 2026-12-12 |
 | 12 | Tour step | None | nothing new to tap | 2026-12-12 |
@@ -94,7 +94,7 @@ messages can wait; every other change fails with an error, and a setting changed
 ## Security + privacy
 - Actions go through the existing endpoints with the user's token; the server checks rights at arrival.
 - No message content is stored twice.
-- A session that ends by itself (not through the dialog) also deletes what is waiting, without a warning.
+- Logout (also a session that ends by itself) deletes what is waiting; the logout dialog says so (#9).
 
 ## Steps
 **Part A: events, for 3.1.2**
@@ -115,8 +115,9 @@ messages can wait; every other change fails with an error, and a setting changed
 8. [x] Send with the app closed - `BackgroundSender.kt` (was `BackgroundMessageSender`; messages, then actions; the job
    runs while either waits), `SendWaitingMessagesWorker.kt` (class, work name and iOS task id unchanged: stored by name),
    `IosBackgroundSending.kt`, `Modules.kt`.
-9. [ ] Logout warning - `PrivacyAndSecuritySettings.kt`, `PrivacyAndSecurityViewModel.kt`, `strings.xml`.
-10. [ ] German and Italian texts, changelog, demo seed, `answer-wall-plan.md`.
+9. [x] Logout info line - `PrivacyAndSecuritySettings.kt`, `strings.xml`.
+10. [ ] German and Italian texts, changelog, `answer-wall-plan.md`.
+11. [ ] Demo seed for database 114 - `seed_demo_data.py`, `apply_demo_data.sh`, `HOW-TO-RECREATE.md`.
 
 **Part B: chat changes** (reactions, votes, edit, delete, read state, mute) · needs the reaction add / remove field on the server.
 **Part C: settings, profile, friends, sharing permissions** · a sync must not overwrite a waiting setting.

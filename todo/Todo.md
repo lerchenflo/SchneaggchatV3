@@ -169,6 +169,7 @@ After the 3.1.1 release (shipped 2026-12-10):
 - `arch-8` · S · `ErrorEvent` (`C/app/domain/ErrorChannel.kt`) is UI-shaped: it carries `UiText`
 - `arch-9` · S · Nothing forces a caller to use a returned `DataResult`: a bare `repository.write()` call compiles …
 - `arch-10` · S · `DataResult<D, E : DataError>`: `E` is `DataError` at every use, and the bound rules out feature …
+- `arch-25` · S · Delete the unused `UserSettingsViewModel.logout()`
 - `arch-11` · M · Service locator calls via `KoinPlatform.getKoin()` outside ViewModels:
 - `arch-12` · M · Cross-feature `presentation/` imports, candidates for `sharedUi/`:
 - `arch-13` · M · Cross-feature `data/` imports:
