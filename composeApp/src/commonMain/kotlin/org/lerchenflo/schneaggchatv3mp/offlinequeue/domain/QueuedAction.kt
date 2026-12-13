@@ -44,17 +44,24 @@ sealed interface QueuedAction {
                 (waiting as? EventAnswer)?.status == EventParticipationStatus.SEEN
     }
 
+    /** A change to one message the server already has; the message repository sends it. */
+    @Serializable
+    sealed interface MessageChange : QueuedAction {
+        val messageId: String
+        val chatId: String
+    }
+
     /** The own reaction [content] on a message: [add] true puts it on, false takes it off. */
     @Serializable
     @SerialName("message_reaction")
     data class MessageReaction(
-        val messageId: String,
-        val chatId: String,
+        override val messageId: String,
+        override val chatId: String,
         val content: String,
         val add: Boolean,
         /** Epoch millis of the tap. */
         val reactedAt: Long,
-    ) : QueuedAction {
+    ) : MessageChange {
 
         override val target: String get() = "reaction:$messageId:$content"
 
@@ -65,13 +72,13 @@ sealed interface QueuedAction {
     @Serializable
     @SerialName("poll_option_vote")
     data class PollOptionVote(
-        val messageId: String,
-        val chatId: String,
+        override val messageId: String,
+        override val chatId: String,
         val optionId: String,
         val selected: Boolean,
         /** Epoch millis of the tap. */
         val votedAt: Long,
-    ) : QueuedAction {
+    ) : MessageChange {
 
         override val target: String get() = "vote:$messageId:$optionId"
 
@@ -82,10 +89,10 @@ sealed interface QueuedAction {
     @Serializable
     @SerialName("message_edit")
     data class MessageEdit(
-        val messageId: String,
-        val chatId: String,
+        override val messageId: String,
+        override val chatId: String,
         val content: String,
-    ) : QueuedAction {
+    ) : MessageChange {
 
         override val target: String get() = "message:$messageId"
 
@@ -99,9 +106,9 @@ sealed interface QueuedAction {
     @Serializable
     @SerialName("message_delete")
     data class MessageDelete(
-        val messageId: String,
-        val chatId: String,
-    ) : QueuedAction {
+        override val messageId: String,
+        override val chatId: String,
+    ) : MessageChange {
 
         override val target: String get() = "message:$messageId"
 

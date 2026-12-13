@@ -74,21 +74,24 @@ interface MessageRepository {
     // ─── Writes ───────────────────────────────────────────────────────────────
 
     /**
-     * Edits a message. A message that was never sent is only changed locally. A sent message
-     * needs the server: if the edit fails (e.g. offline) the message stays unchanged.
+     * Edits a message. A message that was never sent is only changed locally. A sent message goes
+     * through the offline queue: it shows the new text at once and is sent when the connection is back.
      */
     suspend fun editMessage(message: Message, newContent: String): EmptyDataResult<DataError>
 
     /** Deletes a message that was never sent, by its local primary key (local only). */
     suspend fun deleteLocalMessage(localpk: Long)
 
-    /** Deletes a sent message on the server, then locally. */
+    /** Deletes a sent message through the offline queue: hidden at once, sent when the connection is back. */
     suspend fun deleteMessage(messageId: String): EmptyDataResult<DataError>
 
-    /** Reacts to a message with [content]; the stored reactions are replaced by the server's list. */
+    /**
+     * Puts the own reaction [content] on, or takes it off when it is there; through the offline queue,
+     * so it shows at once.
+     */
     suspend fun reactToMessage(messageId: String, content: String): EmptyDataResult<DataError>
 
-    /** Votes in a poll, or adds a custom option ([PollVote.id] null). */
+    /** Votes in a poll (offline queue), or adds a custom option ([PollVote.id] null, online only). */
     suspend fun votePoll(ownId: String, pollVote: PollVote): EmptyDataResult<DataError>
 
     suspend fun deletePollOption(ownId: String, messageId: String, optionId: String): EmptyDataResult<DataError>

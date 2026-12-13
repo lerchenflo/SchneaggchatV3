@@ -26,6 +26,7 @@ import org.lerchenflo.schneaggchatv3mp.fakes.FakeChatRepository
 import org.lerchenflo.schneaggchatv3mp.fakes.FakeLogger
 import org.lerchenflo.schneaggchatv3mp.fakes.FakePictureManager
 import org.lerchenflo.schneaggchatv3mp.fakes.FakeSettingsRepository
+import org.lerchenflo.schneaggchatv3mp.offlinequeue.data.RoomOfflineQueue
 
 /** The logged-in user of the send-path tests. */
 const val OWN_USER_ID = "me"
@@ -87,7 +88,7 @@ class SendPathFixture(
         chatRepository = lazy { chatRepository },
     )
 
-    val repository = OfflineFirstMessageRepository(
+    val repository: OfflineFirstMessageRepository = OfflineFirstMessageRepository(
         database = database,
         messageLocalDataSource = messageLocalDataSource,
         messageRemoteDataSource = messageRemoteDataSource,
@@ -105,6 +106,8 @@ class SendPathFixture(
         ),
         messageHandler = messageHandler,
         chatHistoryLoader = ChatHistoryLoader(messageLocalDataSource, messageRemoteDataSource, messageHandler),
+        // The repository is the queue's only sender here, as in the app (edits go through the queue)
+        offlineQueue = RoomOfflineQueue(database = database, senders = lazy { listOf(repository) }, logger = logger),
         ioDispatcher = StandardTestDispatcher(testScope.testScheduler),
     )
 

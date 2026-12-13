@@ -3,6 +3,7 @@
 package org.lerchenflo.schneaggchatv3mp.chat.data
 
 import io.github.lerchenflo.voicemessages.VoiceMessageFiles
+import kotlin.time.Clock
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -13,6 +14,10 @@ import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -59,6 +64,9 @@ import org.lerchenflo.schneaggchatv3mp.datasource.database.AppDatabase
 import org.lerchenflo.schneaggchatv3mp.datasource.network.dto.MessageResponse
 import org.lerchenflo.schneaggchatv3mp.datasource.network.util.MediaDownloadThrottle
 import org.lerchenflo.schneaggchatv3mp.datasource.network.util.trackConnectivity
+import org.lerchenflo.schneaggchatv3mp.offlinequeue.domain.OfflineQueue
+import org.lerchenflo.schneaggchatv3mp.offlinequeue.domain.QueuedAction
+import org.lerchenflo.schneaggchatv3mp.offlinequeue.domain.QueuedActionSender
 import org.lerchenflo.schneaggchatv3mp.utilities.format.getCurrentTimeMillisLong
 import org.lerchenflo.schneaggchatv3mp.utilities.format.getCurrentTimeMillisString
 import org.lerchenflo.schneaggchatv3mp.utilities.media.PictureManager
@@ -94,13 +102,37 @@ class OfflineFirstMessageRepository(
     private val receivedImageGallerySaver: ReceivedImageGallerySaver,
     private val messageHandler: MessageHandler,
     private val chatHistoryLoader: ChatHistoryLoader,
+    private val offlineQueue: OfflineQueue,
     private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
-) : MessageRepository {
+) : MessageRepository, QueuedActionSender {
+
+    /** The own changes to sent messages that still wait for the connection, oldest first. */
+    private val waitingChangesFlow: Flow<List<QueuedAction.MessageChange>> =
+        offlineQueue.waitingActions.map { actions -> actions.filterIsInstance<QueuedAction.MessageChange>() }
+
+    /** Shows the waiting changes at once: reactions, votes and edits on the message, a waiting delete hides it. */
+    private fun Flow<List<Message>>.withWaitingChanges(): Flow<List<Message>> =
+        combine(this, waitingChangesFlow, SessionCache.ownUserIdFlow) { messages, changes, ownUserId ->
+            if (changes.isEmpty() || ownUserId == null) return@combine messages
+            val changesByMessage = changes.groupBy { it.messageId }
+            messages.mapNotNull { message ->
+                val waiting = message.id?.let { changesByMessage[it] } ?: return@mapNotNull message
+                waiting.fold(message as Message?) { current, change -> current?.withWaitingChange(change, ownUserId) }
+            }
+        }
+
+    /** Null when the change deletes the message. */
+    private fun Message.withWaitingChange(change: QueuedAction.MessageChange, ownUserId: String): Message? = when (change) {
+        is QueuedAction.MessageReaction -> withWaitingReaction(ownUserId, change.content, change.add, change.reactedAt)
+        is QueuedAction.PollOptionVote -> withWaitingVote(ownUserId, change.optionId, change.selected, change.votedAt)
+        is QueuedAction.MessageEdit -> withWaitingEdit(change.content)
+        is QueuedAction.MessageDelete -> null
+    }
 
     // ─── Reads ────────────────────────────────────────────────────────────────
 
     override fun getMessagesByChatIdFlow(chatId: String, limit: Int): Flow<List<Message>> =
-        messageLocalDataSource.getMessagesByChatIdFlow(chatId, limit)
+        messageLocalDataSource.getMessagesByChatIdFlow(chatId, limit).withWaitingChanges()
 
     override suspend fun getMessageCountSince(chatId: String, sinceMillis: Long): Int =
         messageLocalDataSource.getMessageCountSince(chatId, sinceMillis)
@@ -115,16 +147,16 @@ class OfflineFirstMessageRepository(
         messageLocalDataSource.getMessageEntitiesByIds(ids).map { it.toMessage() }
 
     override fun getImageMessagesForChatFlow(chatId: String): Flow<List<Message>> =
-        messageLocalDataSource.getImageMessagesForChatFlow(chatId)
+        messageLocalDataSource.getImageMessagesForChatFlow(chatId).withWaitingChanges()
 
     override fun getMessagesOfTypeForChatFlow(chatId: String, type: MessageType): Flow<List<Message>> =
-        messageLocalDataSource.getMessagesOfTypeForChatFlow(chatId, type)
+        messageLocalDataSource.getMessagesOfTypeForChatFlow(chatId, type).withWaitingChanges()
 
     override fun getMessageCountForChatFlow(chatId: String): Flow<Int> =
         messageLocalDataSource.getMessageCountForChatFlow(chatId)
 
     override fun getLinkCandidateMessagesForChatFlow(chatId: String): Flow<List<Message>> =
-        messageLocalDataSource.getLinkCandidateMessagesForChatFlow(chatId)
+        messageLocalDataSource.getLinkCandidateMessagesForChatFlow(chatId).withWaitingChanges()
 
     // ─── Loaded history ───────────────────────────────────────────────────────
 
@@ -268,19 +300,20 @@ class OfflineFirstMessageRepository(
             return DataResult.Success(Unit)
 
         } else {
-            val request = messageRemoteDataSource.editMessage(
-                messageId = message.id!!,
-                newContent = messageHandler.encodeOutgoing(newContent, message.chatId)
-            ).trackConnectivity()
-
-            //On an error the message stays as it is: marking a sent message unsent would make the
-            //offline queue resend it as a new message
-            return request
-                .onSuccess { response -> applyWriteResponse(response) }
-                .asEmptyDataResult()
+            // Through the offline queue, never by marking the row unsent: that would resend it as a new message
+            return offlineQueue.submit(
+                QueuedAction.MessageEdit(messageId = message.id!!, chatId = message.chatId, content = newContent)
+            ).asEmptyDataResult()
         }
 
     }
+
+    private suspend fun sendEdit(edit: QueuedAction.MessageEdit): EmptyDataResult<DataError> =
+        messageRemoteDataSource.editMessage(
+            messageId = edit.messageId,
+            newContent = messageHandler.encodeOutgoing(edit.content, edit.chatId),
+        ).onSuccess { response -> applyWriteResponse(response) }
+            .asEmptyDataResult()
 
     /**
      * A sent message (it has a server id) that an older version marked unsent after a failed
@@ -317,21 +350,88 @@ class OfflineFirstMessageRepository(
         message?.let { deleteUnsentMedia(localpk, it.msgType) }
     }
 
-    override suspend fun deleteMessage(messageId: String): EmptyDataResult<DataError> =
-        messageRemoteDataSource.deleteMessage(messageId = messageId).trackConnectivity()
+    override suspend fun deleteMessage(messageId: String): EmptyDataResult<DataError> {
+        val message = messageLocalDataSource.getMessageById(messageId) ?: return DataResult.Success(Unit)
+        return offlineQueue.submit(QueuedAction.MessageDelete(messageId = messageId, chatId = message.chatId)).asEmptyDataResult()
+    }
+
+    private suspend fun sendDelete(delete: QueuedAction.MessageDelete): EmptyDataResult<DataError> =
+        messageRemoteDataSource.deleteMessage(messageId = delete.messageId)
             // The answer is the tombstone: merged like every row, so the message is hidden and its media deleted
             .onSuccess { tombstone -> applyWriteResponse(tombstone) }
             .asEmptyDataResult()
 
-    override suspend fun reactToMessage(messageId: String, content: String): EmptyDataResult<DataError> =
-        messageRemoteDataSource.reactToMessage(messageId = messageId, content = content).trackConnectivity()
+    /** Puts the own reaction on, or takes it off when it is there, waiting changes included. */
+    override suspend fun reactToMessage(messageId: String, content: String): EmptyDataResult<DataError> {
+        val ownId = SessionCache.requireLoggedIn()?.userId ?: return DataResult.Success(Unit)
+        val message = messageWithWaitingChanges(messageId) ?: return DataResult.Success(Unit)
+        val isOn = message.reactions.any { it.userId == ownId && it.content == content }
+        return offlineQueue.submit(
+            QueuedAction.MessageReaction(
+                messageId = messageId,
+                chatId = message.chatId,
+                content = content,
+                add = !isOn,
+                reactedAt = Clock.System.now().toEpochMilliseconds(),
+            )
+        ).asEmptyDataResult()
+    }
+
+    private suspend fun sendReaction(reaction: QueuedAction.MessageReaction): EmptyDataResult<DataError> =
+        messageRemoteDataSource.reactToMessage(messageId = reaction.messageId, content = reaction.content)
             .onSuccess { response -> applyWriteResponse(response) }
             .asEmptyDataResult()
 
-    override suspend fun votePoll(ownId: String, pollVote: PollVote): EmptyDataResult<DataError> =
-        messageRemoteDataSource.votePoll(pollVote.toPollVoteRequest()).trackConnectivity()
+    /** A vote on an existing option goes through the offline queue; a new custom option needs the server's id, so online only. */
+    override suspend fun votePoll(ownId: String, pollVote: PollVote): EmptyDataResult<DataError> {
+        val optionId = pollVote.id
+            ?: return messageRemoteDataSource.votePoll(pollVote.toPollVoteRequest()).trackConnectivity()
+                .onSuccess { messageHandler.applyWriteResponse(it, ownId) }
+                .asEmptyDataResult()
+        val message = messageLocalDataSource.getMessageById(pollVote.messageId) ?: return DataResult.Success(Unit)
+        return offlineQueue.submit(
+            QueuedAction.PollOptionVote(
+                messageId = pollVote.messageId,
+                chatId = message.chatId,
+                optionId = optionId,
+                selected = pollVote.selected,
+                votedAt = Clock.System.now().toEpochMilliseconds(),
+            )
+        ).asEmptyDataResult()
+    }
+
+    private suspend fun sendVote(vote: QueuedAction.PollOptionVote): EmptyDataResult<DataError> {
+        val ownId = SessionCache.requireLoggedIn()?.userId
+            ?: return DataResult.Error(DataError.Unauthorized(debugInfo = "Not logged in"))
+        val request = PollVote(
+            messageId = vote.messageId,
+            id = vote.optionId,
+            text = null,
+            maxAllowedAnswers = null,
+            selected = vote.selected,
+        ).toPollVoteRequest()
+        return messageRemoteDataSource.votePoll(request)
             .onSuccess { messageHandler.applyWriteResponse(it, ownId) }
             .asEmptyDataResult()
+    }
+
+    /** The stored message as the chat shows it, own waiting changes included; null when unknown or deleted. */
+    private suspend fun messageWithWaitingChanges(messageId: String): Message? {
+        val message = messageLocalDataSource.getMessageById(messageId) ?: return null
+        return flowOf(listOf(message)).withWaitingChanges().first().firstOrNull()
+    }
+
+    // ─── Offline queue sender ─────────────────────────────────────────────────
+
+    override fun handles(action: QueuedAction): Boolean = action is QueuedAction.MessageChange
+
+    override suspend fun send(action: QueuedAction): EmptyDataResult<DataError> = when (action) {
+        is QueuedAction.MessageReaction -> sendReaction(action)
+        is QueuedAction.PollOptionVote -> sendVote(action)
+        is QueuedAction.MessageEdit -> sendEdit(action)
+        is QueuedAction.MessageDelete -> sendDelete(action)
+        else -> DataResult.Error(DataError.BadRequest(debugInfo = "Not a message change: $action"))
+    }
 
     override suspend fun deletePollOption(ownId: String, messageId: String, optionId: String): EmptyDataResult<DataError> =
         messageRemoteDataSource.deletePollOption(

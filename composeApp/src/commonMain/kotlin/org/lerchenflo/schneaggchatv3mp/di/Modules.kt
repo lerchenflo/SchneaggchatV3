@@ -317,7 +317,7 @@ val sharedmodule = module{
     singleOf(::MediaDownloadTracker)
     // Explicit lambda so the dispatcher keeps its default (Dispatchers.IO); tests pass their own.
     // Sends and mark-read run in the app-wide scope, so they outlive the screen that started them.
-    single<MessageRepository> {
+    single {
         OfflineFirstMessageRepository(
             database = get(),
             messageLocalDataSource = get(),
@@ -330,8 +330,9 @@ val sharedmodule = module{
             receivedImageGallerySaver = get(),
             messageHandler = get(),
             chatHistoryLoader = get(),
+            offlineQueue = get(),
         )
-    }
+    } binds arrayOf(MessageRepository::class, QueuedActionSender::class)
     singleOf(::BackgroundSender)
     // Senders are the repositories bound as QueuedActionSender; lazy, since they use the queue themselves
     single<OfflineQueue> { RoomOfflineQueue(database = get(), senders = lazy { getAll() }, logger = get()) }
