@@ -6,11 +6,13 @@ Usage: python3 seed_demo_data.py database.db [--no-wall] [--android-user ID]   (
 
 Built for the test-server account "luca" whose friends vanessa/emma/noah already exist on the
 device; the logged-in user is detected automatically, missing old friends are simply skipped.
+OWN_USER=<name> in the environment picks the logged-in user when several rows qualify (a non-friend
+group member also has no friendship status), e.g. OWN_USER=luca.
 All other people, chats, messages, the poll, the events and everyone's "Über mich" tags are
 fictional and created here (tags: hobbies, languages and "Ich suche" for sport partners; never
 relationship, gender or dating, user 2026-12-03).
 Times are relative to "now", so re-running later gives fresh "today" timestamps."""
-import datetime, json, sqlite3, sys, time
+import datetime, json, os, sqlite3, sys, time
 
 PKG = "org.lerchenflo.schneaggchatv3mp.debug"
 ANDROID_USER = sys.argv[sys.argv.index("--android-user") + 1] if "--android-user" in sys.argv else "0"
@@ -44,8 +46,10 @@ MIN, HOUR, DAY = 60_000, 3_600_000, 86_400_000
 db = sqlite3.connect(sys.argv[1])
 c = db.cursor()
 own = c.execute("select id, name from users where frienshipStatus is null or frienshipStatus = ''").fetchall()
+if len(own) > 1 and os.environ.get("OWN_USER"):
+    own = [row for row in own if row[1] == os.environ["OWN_USER"]]
 if len(own) != 1:
-    sys.exit(f"cannot tell the logged-in user apart, candidates: {own}")
+    sys.exit(f"cannot tell the logged-in user apart, candidates: {own} (set OWN_USER=<name>)")
 ME, ME_NAME = own[0]
 schema = c.execute("pragma user_version").fetchone()[0]
 if schema != SCHEMA:
