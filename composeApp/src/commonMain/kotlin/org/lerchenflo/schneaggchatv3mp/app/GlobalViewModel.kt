@@ -35,6 +35,7 @@ import org.lerchenflo.schneaggchatv3mp.datasource.network.socket.SocketConnectio
 import org.lerchenflo.schneaggchatv3mp.datasource.network.socket.SocketConnectionMessage
 import org.lerchenflo.schneaggchatv3mp.events.domain.EventRepository
 import org.lerchenflo.schneaggchatv3mp.events.domain.isUnseenBy
+import org.lerchenflo.schneaggchatv3mp.offlinequeue.domain.OfflineQueue
 import org.lerchenflo.schneaggchatv3mp.settings.domain.SettingsRepository
 import org.lerchenflo.schneaggchatv3mp.utilities.battery.BatteryService
 import org.lerchenflo.schneaggchatv3mp.utilities.device.AppVersion
@@ -64,6 +65,7 @@ class GlobalViewModel(
     private val batteryService: BatteryService,
     private val appVersion: AppVersion,
     private val notifier: Notifier,
+    private val offlineQueue: OfflineQueue,
 ): ViewModel() {
 
     /** Guards the app-resume handler so overlapping resume events are dropped instead of queued. */
@@ -154,6 +156,7 @@ class GlobalViewModel(
 
                             //println("App resumed and logged in, triggering sync...")
                             messageRepository.sendOfflineMessages(ownId) { errorChannel.sendError(it) }
+                            offlineQueue.sendWaiting()
                             dataSyncCoordinator.dataSync(reason = "appResumed")
 
                             //println("Incoming Data from app resume: ${IncomingDataManager.sharedText.value}")
@@ -203,6 +206,7 @@ class GlobalViewModel(
                     // raising a Login action from here every 5 s is what produced the refresh storm.
                     SessionCache.requireLoggedIn()?.userId?.let {
                         messageRepository.sendOfflineMessages(it) { error -> errorChannel.sendError(error) }
+                        offlineQueue.sendWaiting()
                     }
 
                 } else {
@@ -276,6 +280,7 @@ class GlobalViewModel(
                     // the chat up to date must not queue behind that.
                     viewModelScope.launch {
                         messageRepository.sendOfflineMessages(ownId) { errorChannel.sendError(it) }
+                        offlineQueue.sendWaiting()
                         dataSyncCoordinator.dataSync(reason = "notificationOpened")
                     }
 

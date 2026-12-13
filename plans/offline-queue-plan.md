@@ -108,11 +108,14 @@ messages can wait; every other change fails with an error, and a setting changed
 5. [x] A waiting join shows as going - `Event.kt` (`ownJoinWaiting`, not stored), `EventParticipation.kt` (`withWaitingAnswer`
    sets it, `isJoinedBy` counts it, so the invite list drops the event too), `EventDetailScreen.kt` ("You're going" instead of
    "Open chat" while the group isn't there), `OfflineFirstEventRepository.kt`.
-6. [ ] Send on reconnect, show late refusals - `GlobalViewModel.kt`, `ChatSelectorViewModel.kt`, `strings.xml`.
-7. [ ] Send with the app closed - `BackgroundMessageSender.kt` (messages, then actions; renamed), Android worker,
+6. [x] Send on reconnect - `GlobalViewModel.kt` (app resume, the 5 s online check, opened from a notification). Not in the
+   chat list refresh: the 5 s check already covers it, and its test would need a fake queue.
+7. [ ] Show late refusals - `OfflineQueue.kt` (refusals flow + dismiss), `RoomOfflineQueue.kt`, `Daos.kt`, `GlobalViewModel.kt`
+   (popup through the error channel), `strings.xml`.
+8. [ ] Send with the app closed - `BackgroundMessageSender.kt` (messages, then actions; renamed), Android worker,
    `IosBackgroundSending.kt`, `Modules.kt`.
-8. [ ] Logout warning - `PrivacyAndSecuritySettings.kt`, `PrivacyAndSecurityViewModel.kt`, `strings.xml`.
-9. [ ] German and Italian texts, changelog, demo seed, `answer-wall-plan.md`.
+9. [ ] Logout warning - `PrivacyAndSecuritySettings.kt`, `PrivacyAndSecurityViewModel.kt`, `strings.xml`.
+10. [ ] German and Italian texts, changelog, demo seed, `answer-wall-plan.md`.
 
 **Part B: chat changes** (reactions, votes, edit, delete, read state, mute) · needs the reaction add / remove field on the server.
 **Part C: settings, profile, friends, sharing permissions** · a sync must not overwrite a waiting setting.
