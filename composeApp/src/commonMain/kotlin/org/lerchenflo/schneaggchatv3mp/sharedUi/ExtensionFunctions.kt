@@ -8,6 +8,7 @@ import androidx.compose.foundation.gestures.calculateCentroid
 import androidx.compose.foundation.gestures.calculatePan
 import androidx.compose.foundation.gestures.calculateZoom
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
@@ -42,6 +43,17 @@ fun Modifier.clearFocusOnTap() : Modifier {
         }
     }
 }
+
+/**
+ * Empty space below the last item of a scrolling page. It scrolls with the content, so the last item
+ * can be moved above a floating button or whatever else covers the bottom edge (56 dp button plus
+ * 16 dp on both sides). The chat list and every settings page use it; for a `LazyColumn` it goes
+ * into `contentPadding`.
+ */
+val ScrollBottomSpace = 88.dp
+
+/** For a `Column` with `verticalScroll`: put it after `verticalScroll`, so the space scrolls with the content. */
+fun Modifier.scrollBottomSpace(): Modifier = padding(bottom = ScrollBottomSpace)
 
 // Desktop mouse wheels only report scroll input on the y axis, but horizontalScroll only
 // reacts to its own (x) axis - so without this, a horizontally scrolling row can't be

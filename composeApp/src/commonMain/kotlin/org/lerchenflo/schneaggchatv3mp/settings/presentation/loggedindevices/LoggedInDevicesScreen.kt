@@ -3,6 +3,7 @@ package org.lerchenflo.schneaggchatv3mp.settings.presentation.loggedindevices
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -35,6 +36,7 @@ import androidx.compose.ui.unit.dp
 import org.jetbrains.compose.resources.stringResource
 import org.lerchenflo.schneaggchatv3mp.chat.presentation.chatdetails.ConfirmationDialog
 import org.lerchenflo.schneaggchatv3mp.settings.presentation.uiElements.SettingsOption
+import org.lerchenflo.schneaggchatv3mp.sharedUi.ScrollBottomSpace
 import org.lerchenflo.schneaggchatv3mp.sharedUi.buttons.DeleteButton
 import org.lerchenflo.schneaggchatv3mp.sharedUi.core.ActivityTitle
 import org.lerchenflo.schneaggchatv3mp.utilities.device.DEVICETYPE
@@ -94,7 +96,7 @@ fun LoggedInDevicesScreen(
             }
 
             else -> {
-                LazyColumn(modifier = modifier) {
+                LazyColumn(modifier = modifier, contentPadding = PaddingValues(bottom = ScrollBottomSpace)) {
                     items(items = viewModel.devices, key = { it.id }) { device ->
                         LoggedInDeviceRow(
                             device = device,

@@ -47,6 +47,7 @@ import org.lerchenflo.schneaggchatv3mp.settings.domain.AreaFeature
 import org.lerchenflo.schneaggchatv3mp.settings.domain.AreaFeatureStatus
 import org.lerchenflo.schneaggchatv3mp.settings.domain.NotificationArea
 import org.lerchenflo.schneaggchatv3mp.settings.domain.NotificationAreaLimits
+import org.lerchenflo.schneaggchatv3mp.sharedUi.ScrollBottomSpace
 import org.lerchenflo.schneaggchatv3mp.sharedUi.core.ActivityTitle
 import schneaggchatv3mp.composeapp.generated.resources.Res
 import schneaggchatv3mp.composeapp.generated.resources.delete
@@ -91,7 +92,7 @@ fun NotificationAreasScreen(
 
         LazyColumn(
             modifier = Modifier.weight(1f),
-            contentPadding = PaddingValues(16.dp),
+            contentPadding = PaddingValues(start = 16.dp, top = 16.dp, end = 16.dp, bottom = ScrollBottomSpace),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             item {

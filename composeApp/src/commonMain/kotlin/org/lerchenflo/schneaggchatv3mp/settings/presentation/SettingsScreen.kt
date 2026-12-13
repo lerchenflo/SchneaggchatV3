@@ -54,6 +54,7 @@ import org.lerchenflo.schneaggchatv3mp.settings.presentation.privacysetup.Privac
 import org.lerchenflo.schneaggchatv3mp.settings.presentation.uiElements.SettingsOption
 import org.lerchenflo.schneaggchatv3mp.sharedUi.core.ActivityTitle
 import org.lerchenflo.schneaggchatv3mp.sharedUi.picture.ZoomableProfilePicture
+import org.lerchenflo.schneaggchatv3mp.sharedUi.scrollBottomSpace
 import org.lerchenflo.schneaggchatv3mp.utilities.format.millisToTimeDateOrYesterday
 import org.lerchenflo.schneaggchatv3mp.utilities.ui.SnackbarManager
 import schneaggchatv3mp.composeapp.generated.resources.Res
@@ -111,7 +112,7 @@ fun SettingsScreen(
     Column(
         modifier = modifier
             .verticalScroll(rememberScrollState())
-            .padding(bottom = 16.dp)
+            .scrollBottomSpace()
     ){
         ActivityTitle(
             title = stringResource(Res.string.settings),

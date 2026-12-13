@@ -55,6 +55,7 @@ import org.lerchenflo.schneaggchatv3mp.sharedUi.core.ActivityTitle
 import org.lerchenflo.schneaggchatv3mp.sharedUi.emailProviderWarning
 import org.lerchenflo.schneaggchatv3mp.sharedUi.popups.VisibilityDialog
 import org.lerchenflo.schneaggchatv3mp.sharedUi.popups.labelResource
+import org.lerchenflo.schneaggchatv3mp.sharedUi.scrollBottomSpace
 import org.lerchenflo.schneaggchatv3mp.utilities.format.isEmailValid
 import schneaggchatv3mp.composeapp.generated.resources.Res
 import schneaggchatv3mp.composeapp.generated.resources.are_you_sure_you_want_to_logout
@@ -120,6 +121,7 @@ fun PrivacyAndSecuritySettings(
         Column(
             modifier = modifier
                 .verticalScroll(rememberScrollState())
+                .scrollBottomSpace()
         ) {
             // Group 1: Security & Authentication
             SettingsDivider(

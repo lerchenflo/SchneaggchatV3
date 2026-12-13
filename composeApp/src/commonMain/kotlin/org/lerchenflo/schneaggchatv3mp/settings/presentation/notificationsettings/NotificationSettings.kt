@@ -52,6 +52,7 @@ import org.lerchenflo.schneaggchatv3mp.settings.presentation.uiElements.Settings
 import org.lerchenflo.schneaggchatv3mp.settings.presentation.uiElements.SettingsOption
 import org.lerchenflo.schneaggchatv3mp.settings.presentation.usersettings.WakeSettingsDialog
 import org.lerchenflo.schneaggchatv3mp.sharedUi.core.ActivityTitle
+import org.lerchenflo.schneaggchatv3mp.sharedUi.scrollBottomSpace
 import org.lerchenflo.schneaggchatv3mp.utilities.device.AppVersion
 import org.lerchenflo.schneaggchatv3mp.utilities.device.PermissionState
 import schneaggchatv3mp.composeapp.generated.resources.Res
@@ -117,6 +118,7 @@ fun NotificationSettings(
         Column(
             modifier = modifier
                 .verticalScroll(rememberScrollState())
+                .scrollBottomSpace()
         ) {
             // Group 1: General Notifications
             SettingsDivider(
