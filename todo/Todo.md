@@ -106,6 +106,7 @@ After the 3.1.1 release (shipped 2026-12-10):
 ### App UI → `ui.md`
 - `ui-2` · S · no code · User-tapped actions that fail with a 401 show no feedback any more: since 2026-10-21 …
 - `ui-5` · M · Error popup and snackbar live in `App.kt` as `Popup`s on the root window, and a code comment says a …
+- `ui-9` · S · Answer wall: the corners of the heading bar show the wrong background (ui.md)
 
 ### Sync and server → `sync.md`
 - `sync-4` · M · Server: socket push after every user/group mutation
@@ -259,6 +260,7 @@ After the 3.1.1 release (shipped 2026-12-10):
 - `tool-7` · S · no code · Compose resource generator goes stale after many string edits (twice on 2026-11-16): once the …
 - `tool-11` · M · no code · The project skill `schneaggchat-flow-stability` describes code that no longer exists: 25 …
 - `tool-12` · M · no code · Plans that still name old classes and paths:
+- `tool-13` · S · Demo seed: set the app settings through the preferences file, not by tapping (tooling.md)
 
 ## Side quests
 
