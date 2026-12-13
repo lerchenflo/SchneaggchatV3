@@ -33,7 +33,7 @@ import org.lerchenflo.schneaggchatv3mp.app.domain.SessionTerminator
 import org.lerchenflo.schneaggchatv3mp.app.logging.RoomLoggingRepository
 import org.lerchenflo.schneaggchatv3mp.app.navigation.Navigator
 import org.lerchenflo.schneaggchatv3mp.app.navigation.Route
-import org.lerchenflo.schneaggchatv3mp.chat.data.BackgroundMessageSender
+import org.lerchenflo.schneaggchatv3mp.chat.data.BackgroundSender
 import org.lerchenflo.schneaggchatv3mp.chat.data.ChatHistoryLoader
 import org.lerchenflo.schneaggchatv3mp.chat.data.ChatPictureDownloader
 import org.lerchenflo.schneaggchatv3mp.chat.data.ChatResponseWriter
@@ -332,7 +332,7 @@ val sharedmodule = module{
             chatHistoryLoader = get(),
         )
     }
-    singleOf(::BackgroundMessageSender)
+    singleOf(::BackgroundSender)
     // Senders are the repositories bound as QueuedActionSender; lazy, since they use the queue themselves
     single<OfflineQueue> { RoomOfflineQueue(database = get(), senders = lazy { getAll() }, logger = get()) }
     // Explicit lambda so the dispatcher keeps its default (Dispatchers.Default); tests pass their own

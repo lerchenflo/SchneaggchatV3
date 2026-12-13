@@ -112,7 +112,8 @@ messages can wait; every other change fails with an error, and a setting changed
    chat list refresh: the 5 s check already covers it, and its test would need a fake queue.
 7. [x] Show late refusals - `OfflineQueue.kt` (refusals flow + dismiss), `RoomOfflineQueue.kt`, `Daos.kt`, `GlobalViewModel.kt`
    (popup through the error channel), `strings.xml`.
-8. [ ] Send with the app closed - `BackgroundMessageSender.kt` (messages, then actions; renamed), Android worker,
+8. [x] Send with the app closed - `BackgroundSender.kt` (was `BackgroundMessageSender`; messages, then actions; the job
+   runs while either waits), `SendWaitingMessagesWorker.kt` (class, work name and iOS task id unchanged: stored by name),
    `IosBackgroundSending.kt`, `Modules.kt`.
 9. [ ] Logout warning - `PrivacyAndSecuritySettings.kt`, `PrivacyAndSecurityViewModel.kt`, `strings.xml`.
 10. [ ] German and Italian texts, changelog, demo seed, `answer-wall-plan.md`.

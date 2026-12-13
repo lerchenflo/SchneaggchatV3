@@ -24,6 +24,7 @@ When the user says "pick next todo", never start on your own: interview the user
 **Important (user, 2026-12-11):**
 
 - `sync-14` · L · Offline queue for changes made without internet, event answers first (3.1.2) (sync.md)
+- `arch-24` · M · Remove all migration code for 3.1.1 or earlier, app and server, after `sync-14` part A (architecture.md)
 
 After the 3.1.1 release (shipped 2026-12-10):
 

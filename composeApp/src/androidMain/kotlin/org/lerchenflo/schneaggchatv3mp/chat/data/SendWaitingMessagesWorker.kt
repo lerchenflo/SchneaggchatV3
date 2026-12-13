@@ -19,17 +19,17 @@ private const val SEND_WORK_NAME = "send_waiting_messages"
 private const val SEND_INTERVAL_MINUTES = 15L
 
 /**
- * Keeps one WorkManager job alive exactly as long as messages are waiting: it runs as soon as there
+ * Keeps one WorkManager job alive exactly as long as messages or offline changes are waiting: it runs as soon as there
  * is internet, then every [SEND_INTERVAL_MINUTES] minutes. WorkManager stores it, so it also runs
  * after the app was closed or the phone restarted. Called once per process start.
  */
 fun startBackgroundSending(context: Context) {
     val koin = KoinPlatform.getKoin()
-    val sender = koin.get<BackgroundMessageSender>()
+    val sender = koin.get<BackgroundSender>()
     val workManager = WorkManager.getInstance(context)
 
     koin.get<ApplicationScope>().launch {
-        sender.hasWaitingMessages.collect { waiting ->
+        sender.hasWaitingChanges.collect { waiting ->
             if (waiting) workManager.enqueueSendWork() else workManager.cancelUniqueWork(SEND_WORK_NAME)
         }
     }
@@ -43,12 +43,12 @@ private fun WorkManager.enqueueSendWork() {
     enqueueUniquePeriodicWork(SEND_WORK_NAME, ExistingPeriodicWorkPolicy.KEEP, request)
 }
 
-/** Created by WorkManager, so it gets the sender from Koin directly. */
+/** Created by WorkManager, so it gets the sender from Koin directly. Not renamed: WorkManager stores jobs by class name. */
 class SendWaitingMessagesWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
 
     override suspend fun doWork(): Result {
-        KoinPlatform.getKoin().get<BackgroundMessageSender>().sendWaitingMessages()
-        // Also when messages are left: the job runs again after the interval
+        KoinPlatform.getKoin().get<BackgroundSender>().sendWaitingChanges()
+        // Also when something is left: the job runs again after the interval
         return Result.success()
     }
 }
