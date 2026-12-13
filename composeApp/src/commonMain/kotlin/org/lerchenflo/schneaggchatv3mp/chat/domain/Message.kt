@@ -95,6 +95,26 @@ data class Message(
         systemEvent?.let { addAll(it.userIds()) }
     }
 
+    // The own changes that still wait for the connection (offline queue), laid over the server's
+    // state so the chat shows them at once. A waiting delete needs nothing here: the message is left out.
+
+    /** With the own reaction [content] put on ([add]) or taken off. */
+    fun withWaitingReaction(ownUserId: String, content: String, add: Boolean, reactedAt: Long): Message {
+        val isOn = reactions.any { it.userId == ownUserId && it.content == content }
+        if (isOn == add) return this
+        val others = reactions.filterNot { it.userId == ownUserId && it.content == content }
+        return copy(reactions = if (add) others + Reaction(userId = ownUserId, content = content, reactedAt = reactedAt) else others)
+    }
+
+    /** With the own vote on [optionId], in the poll or one of its sub polls. */
+    fun withWaitingVote(ownUserId: String, optionId: String, selected: Boolean, votedAt: Long): Message {
+        val poll = poll ?: return this
+        return copy(poll = poll.withOwnVote(ownUserId, optionId, selected, votedAt))
+    }
+
+    /** With the new text of an own message. */
+    fun withWaitingEdit(content: String): Message = copy(content = content, edited = true)
+
     /** Ids and flags only: the text never goes into logs. */
     override fun toString(): String = buildString {
         appendLine("Message {")

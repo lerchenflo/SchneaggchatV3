@@ -43,4 +43,68 @@ sealed interface QueuedAction {
             status != EventParticipationStatus.SEEN ||
                 (waiting as? EventAnswer)?.status == EventParticipationStatus.SEEN
     }
+
+    /** The own reaction [content] on a message: [add] true puts it on, false takes it off. */
+    @Serializable
+    @SerialName("message_reaction")
+    data class MessageReaction(
+        val messageId: String,
+        val chatId: String,
+        val content: String,
+        val add: Boolean,
+        /** Epoch millis of the tap. */
+        val reactedAt: Long,
+    ) : QueuedAction {
+
+        override val target: String get() = "reaction:$messageId:$content"
+
+        override val silentOnRefusal: Boolean get() = true
+    }
+
+    /** The own vote on an existing poll option (also in a sub poll): [selected] picks it, false takes the vote back. */
+    @Serializable
+    @SerialName("poll_option_vote")
+    data class PollOptionVote(
+        val messageId: String,
+        val chatId: String,
+        val optionId: String,
+        val selected: Boolean,
+        /** Epoch millis of the tap. */
+        val votedAt: Long,
+    ) : QueuedAction {
+
+        override val target: String get() = "vote:$messageId:$optionId"
+
+        override val silentOnRefusal: Boolean get() = true
+    }
+
+    /** The new text of an own message the server already has. */
+    @Serializable
+    @SerialName("message_edit")
+    data class MessageEdit(
+        val messageId: String,
+        val chatId: String,
+        val content: String,
+    ) : QueuedAction {
+
+        override val target: String get() = "message:$messageId"
+
+        override val silentOnRefusal: Boolean get() = false
+
+        /** An edit never brings back a message whose delete still waits. */
+        override fun canReplace(waiting: QueuedAction): Boolean = waiting !is MessageDelete
+    }
+
+    /** Deletes an own message the server already has. */
+    @Serializable
+    @SerialName("message_delete")
+    data class MessageDelete(
+        val messageId: String,
+        val chatId: String,
+    ) : QueuedAction {
+
+        override val target: String get() = "message:$messageId"
+
+        override val silentOnRefusal: Boolean get() = false
+    }
 }

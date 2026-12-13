@@ -52,6 +52,10 @@ import kotlin.time.Duration.Companion.milliseconds
 import schneaggchatv3mp.composeapp.generated.resources.Res
 import schneaggchatv3mp.composeapp.generated.resources.offline_event_answer_refused
 import schneaggchatv3mp.composeapp.generated.resources.offline_event_answer_refused_reason
+import schneaggchatv3mp.composeapp.generated.resources.offline_message_delete_refused
+import schneaggchatv3mp.composeapp.generated.resources.offline_message_delete_refused_reason
+import schneaggchatv3mp.composeapp.generated.resources.offline_message_edit_refused
+import schneaggchatv3mp.composeapp.generated.resources.offline_message_edit_refused_reason
 
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -115,17 +119,25 @@ class GlobalViewModel(
         viewModelScope.launch {
             offlineQueue.refusals.collect { refusals ->
                 refusals.filter { shownIds.add(it.id) }.forEach { refusal ->
-                    errorChannel.sendError(refusal.message())
+                    refusal.message()?.let { errorChannel.sendError(it) }
                     offlineQueue.dismissRefusal(refusal.id)
                 }
             }
         }
     }
 
-    private fun Refusal.message(): UiText = when (val action = action) {
+    /** Null for the kinds that are dropped without a word (the queue never keeps those). */
+    private fun Refusal.message(): UiText? = when (val action = action) {
         is QueuedAction.EventAnswer ->
             if (reason.isBlank()) UiText.StringResourceText(Res.string.offline_event_answer_refused, arrayOf(action.eventTitle))
             else UiText.StringResourceText(Res.string.offline_event_answer_refused_reason, arrayOf(action.eventTitle, reason))
+        is QueuedAction.MessageEdit ->
+            if (reason.isBlank()) UiText.StringResourceText(Res.string.offline_message_edit_refused)
+            else UiText.StringResourceText(Res.string.offline_message_edit_refused_reason, arrayOf(reason))
+        is QueuedAction.MessageDelete ->
+            if (reason.isBlank()) UiText.StringResourceText(Res.string.offline_message_delete_refused)
+            else UiText.StringResourceText(Res.string.offline_message_delete_refused_reason, arrayOf(reason))
+        is QueuedAction.MessageReaction, is QueuedAction.PollOptionVote -> null
     }
 
     init {

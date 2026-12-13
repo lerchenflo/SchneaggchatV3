@@ -33,7 +33,7 @@ messages can wait; every other change fails with an error, and a setting changed
 | 13 | Part B scope | Reactions, poll votes on existing options, message edit and delete; not read state and mute (user) | read state is sent again when the chat opens; mute is rare | 2026-12-13 |
 | 14 | New poll option offline | Online only, as today (user) | it needs the server's id; a resend could create it twice | 2026-12-13 |
 | 15 | Delete refused later | Error popup, the message shows again (user) | the user would think it is gone | 2026-12-13 |
-| 16 | Reactions on the server | Handed over 2026-12-13: optional `add` on `ReactionRequest` (true = make sure it exists, false = make sure it is gone, missing = toggle for released apps) (user) | a resend must not toggle the reaction off | 2026-12-13 |
+| 16 | Reactions on the server | Server 3.1.2 (commit acbb458, 2026-12-13): `ReactionRequest.add: Boolean` required, no toggle any more (user, server side: apps 3.1.1 and older get 400 on reactions). Repeats are 200 no-ops with the unchanged message: reaction, delete (403 if the caller lost access meanwhile), edit with the same text, vote on an existing option (also after the poll closed) | a resend must not toggle the reaction off or show a false refusal | 2026-12-13 |
 
 ## Reuse
 - Error rules: `isTransient()` (`C/app/domain/DataError.kt`) and `rejectsMessageForGood()` (private in
@@ -132,13 +132,14 @@ messages can wait; every other change fails with an error, and a setting changed
   new text + edited, hidden when deleted), used in the message flows of the chat screen. The chat list preview keeps
   the server's last message until it is sent (rare: an offline edit or delete of the newest message).
 - Unchanged: edits of a message that is not sent yet stay local as today; a new custom poll option needs internet (#14).
-1. [ ] Actions and overlay - `QueuedAction.kt`, `C/chat/domain/WaitingMessageChanges.kt` (new).
+1. [x] Actions, overlay and late refusal texts - `QueuedAction.kt` (`MessageReaction`, `PollOptionVote`, `MessageEdit`,
+   `MessageDelete`), `Message.kt` (`withWaiting*`), `Poll.kt` (`withOwnVote`), `GlobalViewModel.kt` (popup for edit and delete,
+   none for the silent kinds), `strings.xml`. Together, since new kinds break the exhaustive `when` of the popup.
 2. [ ] Message repository through the queue, it is the sender; overlay in the message flows - `OfflineFirstMessageRepository.kt`,
    `Modules.kt`, maybe `MessageRepository.kt` / `FakeMessageRepository.kt`.
-3. [ ] Late refusals for edit and delete - `GlobalViewModel.kt` (`Refusal.message()`), `strings.xml`.
-4. [ ] Reaction `add` field once the server has it - `MessageNetworkDtos.kt`, `KtorMessageRemoteDataSource.kt`,
-   `MessageRemoteDataSource.kt`.
-5. [ ] German and Italian texts, changelog.
+3. [ ] Reaction `add` field, always sent (server 3.1.2 requires it, decision #16); the caller decides add or remove
+   from the own reactions - `MessageNetworkDtos.kt`, `KtorMessageRemoteDataSource.kt`, `MessageRemoteDataSource.kt`.
+4. [ ] German and Italian texts, changelog.
 **Part C: settings, profile, friends, sharing permissions** · a sync must not overwrite a waiting setting.
 **Part D: highscores** · needs the play id on the server.
 Parts B to D each start with a short interview and get their steps then.
