@@ -1,4 +1,4 @@
-"""Seed a pulled SchneaggchatV3 Room DB (schema v113) with German demo data for store screenshots.
+"""Seed a pulled SchneaggchatV3 Room DB (schema v114) with German demo data for store screenshots.
 
 Usage: python3 seed_demo_data.py database.db [--no-wall] [--android-user ID]   (WAL-checkpointed copy; apply_demo_data.sh does all of it)
 --no-wall leaves out the three open event invites (INVITES), so no answer wall covers the other screens.
@@ -37,7 +37,7 @@ G_SKI, G_WG, G_FB = "de00000000000000000000a1", "de00000000000000000000a2", "de0
 G_BERG, G_BERG_FORK = "de00000000000000000000a4", "de00000000000000000000a5"
 
 WALL = "--no-wall" not in sys.argv[2:]
-SCHEMA = 113  # Database.kt version the inserts below are written for
+SCHEMA = 114  # Database.kt version the inserts below are written for
 
 now = int(time.time() * 1000)
 MIN, HOUR, DAY = 60_000, 3_600_000, 86_400_000
@@ -53,8 +53,9 @@ if schema != SCHEMA:
 # Only demo content in the shots, and re-runnable: every chat, message and event goes, also those of a previous
 # run and whatever the test account collected. Without the sync cursor the next sync with the real server loads
 # everything again; the server does not know the demo chats (ids start with "de0000"), so that sync removes them.
+# Waiting offline changes go too: a test answer still waiting would show over the demo events.
 for table in ("message_readers", "messages", "chat_members", "chat_history_edges", "chats", "chat_extensions",
-              "events", "sync_cursors"):
+              "events", "sync_cursors", "queued_actions"):
     c.execute(f"delete from {table}")
 keep_users = {ME, VANESSA, EMMA, NOAH} | set(NEW)
 marks = ",".join("?" * len(keep_users))
