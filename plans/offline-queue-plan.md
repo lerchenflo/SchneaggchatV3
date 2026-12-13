@@ -105,9 +105,9 @@ messages can wait; every other change fails with an error, and a setting changed
 4. [x] Repository sends through the queue and is the event sender - `OfflineFirstEventRepository.kt`, `EventRepository.kt`,
    `Modules.kt` (bound as `QueuedActionSender`), `EventDetailViewModel.kt` (no chat id while waiting: the screen stays),
    `FakeEventRepository.kt`.
-5. [ ] A waiting join shows as going - `Event.kt` (mark, not stored), `EventParticipation.kt` (`withWaitingAnswer` sets it,
-   `isJoinedBy` counts it), `EventDetailScreen.kt` ("You're going" instead of "Open chat" while the group isn't there),
-   `EventInvitesViewModel.kt` (check it follows `isJoinedBy`).
+5. [x] A waiting join shows as going - `Event.kt` (`ownJoinWaiting`, not stored), `EventParticipation.kt` (`withWaitingAnswer`
+   sets it, `isJoinedBy` counts it, so the invite list drops the event too), `EventDetailScreen.kt` ("You're going" instead of
+   "Open chat" while the group isn't there), `OfflineFirstEventRepository.kt`.
 6. [ ] Send on reconnect, show late refusals - `GlobalViewModel.kt`, `ChatSelectorViewModel.kt`, `strings.xml`.
 7. [ ] Send with the app closed - `BackgroundMessageSender.kt` (messages, then actions; renamed), Android worker,
    `IosBackgroundSending.kt`, `Modules.kt`.

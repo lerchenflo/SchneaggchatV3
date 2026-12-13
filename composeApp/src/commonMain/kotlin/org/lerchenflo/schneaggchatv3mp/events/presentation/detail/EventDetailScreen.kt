@@ -459,6 +459,8 @@ private fun EventDetailActionBar(
     val showMaybe = !state.isCreator && !state.isJoined && !isFull && state.ownStatus != EventParticipationStatus.MAYBE &&
         event.canAnswerMaybe(nowMillis)
     val mainAction: (@Composable (Modifier) -> Unit)? = when {
+        // The join waits for the connection: the group isn't here yet to open
+        event.ownJoinWaiting -> null
         groupId != null && state.isJoined -> { modifier ->
             NormalButton(
                 text = stringResource(Res.string.open_chat),
@@ -491,6 +493,7 @@ private fun EventDetailActionBar(
         else -> null
     }
     val statusTextRes = when {
+        event.ownJoinWaiting -> Res.string.event_you_are_going
         groupId != null -> null
         isGoing -> Res.string.event_you_are_going
         else -> Res.string.event_no_group

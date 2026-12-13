@@ -86,7 +86,7 @@ class OfflineFirstEventRepository(
 
     private fun Event.withWaitingAnswerOf(ownUserId: String?, waitingAnswers: Map<String, QueuedAction.EventAnswer>): Event {
         val answer = waitingAnswers[id]
-        return if (ownUserId == null || answer == null) this else withWaitingAnswer(ownUserId, answer.status, answer.answeredAt)
+        return if (ownUserId == null || answer == null) this else withWaitingAnswer(ownUserId, answer.status, answer.answeredAt, answer.joinsGroup)
     }
 
     override fun getEventChatIdsFlow(): Flow<Set<String>> =

@@ -6,6 +6,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.transformLatest
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.Transient
 import org.lerchenflo.schneaggchatv3mp.MAX_GROUPNAME_LENGTH
 import org.lerchenflo.schneaggchatv3mp.schneaggmap.domain.LatLong
 import org.lerchenflo.schneaggchatv3mp.tags.domain.TagLevel
@@ -46,6 +47,10 @@ data class Event(
 
     /** One entry per user at most - see [EventParticipation]. */
     val participations: List<EventParticipation> = emptyList(),
+
+    /** The own join waits for the connection (offline queue), so the group isn't here yet. Never stored or sent. */
+    @Transient
+    val ownJoinWaiting: Boolean = false,
 
     val visibility: EventVisibility,
 

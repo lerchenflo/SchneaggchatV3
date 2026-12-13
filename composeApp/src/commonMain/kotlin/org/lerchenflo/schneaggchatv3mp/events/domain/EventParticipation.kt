@@ -47,18 +47,22 @@ fun Event.participationOf(userId: String): EventParticipation? =
 /**
  * Lays [ownUserId]'s answer that still waits for the connection over the server's state, so every
  * screen shows it at once. Opening the event never hides an answer the server already has.
+ * A waiting join ([joinsGroup]) counts as joined, see [isJoinedBy].
  */
-fun Event.withWaitingAnswer(ownUserId: String, status: EventParticipationStatus, answeredAt: Long): Event {
+fun Event.withWaitingAnswer(ownUserId: String, status: EventParticipationStatus, answeredAt: Long, joinsGroup: Boolean): Event {
     if (status == EventParticipationStatus.SEEN && participationOf(ownUserId) != null) return this
     return copy(
         participations = participations.filterNot { it.userId == ownUserId } +
             EventParticipation(userId = ownUserId, status = status, updatedAt = answeredAt),
+        ownJoinWaiting = joinsGroup,
     )
 }
 
 /** True while [userId] has not opened this event yet. The creator never counts as unseen. */
 fun Event.isUnseenBy(userId: String): Boolean =
     creatorId != userId && participationOf(userId) == null
+
+
 
 /**
  * Everyone going, creator included. The creator is added unconditionally because events created
@@ -120,9 +124,10 @@ fun Event.canAnswerMaybe(nowMillis: Long): Boolean = nowMillis < maybeEndsAt()
 /**
  * True when [ownUserId] is an active member of the event's group chat. Group membership - not the
  * participation status - decides "joined": a user can accept a group event without joining its
- * chat, and a legacy member has no entry.
+ * chat, and a legacy member has no entry. A join that waits for the connection counts too.
  */
 fun Event.isJoinedBy(ownUserId: String?, chats: List<Chat>): Boolean {
+    if (ownJoinWaiting) return true
     if (chatId == null || ownUserId == null) return false
     val chat = chats.firstOrNull { it.id == chatId } ?: return false
     return chat.membershipState == MembershipState.ACTIVE && chat.members.any { it.userId == ownUserId }
