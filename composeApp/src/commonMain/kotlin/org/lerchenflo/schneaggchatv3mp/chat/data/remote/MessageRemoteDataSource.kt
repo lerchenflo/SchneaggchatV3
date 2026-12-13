@@ -57,7 +57,7 @@ interface MessageRemoteDataSource {
     /** The answer is the tombstone row of the deleted message. */
     suspend fun deleteMessage(messageId: String): DataResult<MessageResponse, DataError>
 
-    suspend fun reactToMessage(messageId: String, content: String): DataResult<MessageResponse, DataError>
+    suspend fun reactToMessage(messageId: String, content: String, add: Boolean): DataResult<MessageResponse, DataError>
 
     suspend fun getImageForImageMessage(messageId: String) : DataResult<ByteArray, DataError>
 

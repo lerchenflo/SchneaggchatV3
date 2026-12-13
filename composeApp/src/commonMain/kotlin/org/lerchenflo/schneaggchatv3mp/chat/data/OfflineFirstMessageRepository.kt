@@ -378,7 +378,7 @@ class OfflineFirstMessageRepository(
     }
 
     private suspend fun sendReaction(reaction: QueuedAction.MessageReaction): EmptyDataResult<DataError> =
-        messageRemoteDataSource.reactToMessage(messageId = reaction.messageId, content = reaction.content)
+        messageRemoteDataSource.reactToMessage(messageId = reaction.messageId, content = reaction.content, add = reaction.add)
             .onSuccess { response -> applyWriteResponse(response) }
             .asEmptyDataResult()
 

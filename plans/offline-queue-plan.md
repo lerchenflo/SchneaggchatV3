@@ -137,7 +137,7 @@ messages can wait; every other change fails with an error, and a setting changed
    none for the silent kinds), `strings.xml`. Together, since new kinds break the exhaustive `when` of the popup.
 2. [x] Message repository through the queue, it is the sender; overlay in the message flows - `OfflineFirstMessageRepository.kt`,
    `Modules.kt`, maybe `MessageRepository.kt` / `FakeMessageRepository.kt`.
-3. [ ] Reaction `add` field, always sent (server 3.1.2 requires it, decision #16); the caller decides add or remove
+3. [x] Reaction `add` field, always sent (server 3.1.2 requires it, decision #16); the caller decides add or remove
    from the own reactions - `MessageNetworkDtos.kt`, `KtorMessageRemoteDataSource.kt`, `MessageRemoteDataSource.kt`.
 4. [ ] German and Italian texts, changelog.
 **Part C: settings, profile, friends, sharing permissions** · a sync must not overwrite a waiting setting.
