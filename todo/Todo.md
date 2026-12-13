@@ -24,6 +24,7 @@ When the user says "pick next todo", never start on your own: interview the user
 **Important (user, 2026-12-11):**
 
 - `sync-14` · L · Offline queue for changes made without internet, event answers first (3.1.2) (sync.md)
+- `map-2` · M · Map sync: version-based instead of id + updatedAt, plus gzip; right after `sync-14` (user, 2026-12-13) (map.md)
 - `arch-24` · M · Remove all migration code for 3.1.1 or earlier, app and server, after `sync-14` part A (architecture.md)
 
 After the 3.1.1 release (shipped 2026-12-10):
@@ -32,11 +33,10 @@ After the 3.1.1 release (shipped 2026-12-10):
 - `tool-2` · M · Store screenshots also for iOS (tooling.md)
 - `tool-3` · L · Automated click test on the Android emulator and the iOS simulator at the same time (tooling.md)
 
-**Next important (user, 2026-12-10):** these three come right after 3.1.1.
+**Next important (user, 2026-12-10):** these come right after 3.1.1 (`map-2` moved up to Important, 2026-12-13).
 
 - `map-1` · L · no code · Radar warner (map.md)
 - `chat-3` · L · Mandatory answer for chat messages; event invites done as the answer wall (chat.md)
-- `map-2` · M · Map sync: version-based instead of id + updatedAt, plus gzip (map.md)
 
 **Top priority** (user, 2026-11-26): these come before everything else below, top to bottom. Each still needs an interview before building.
 

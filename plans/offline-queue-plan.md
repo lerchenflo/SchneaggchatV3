@@ -30,6 +30,10 @@ messages can wait; every other change fails with an error, and a setting changed
 | 10 | Order | Events first, release 3.1.2 waits for them (user); then chat changes, settings and profile, highscores | a mistake costs least there | 2026-12-12 |
 | 11 | Same thing changed twice while waiting | The newer action replaces the waiting one; "opened" never replaces an answer | only the last choice matters | 2026-12-12 |
 | 12 | Tour step | None | nothing new to tap | 2026-12-12 |
+| 13 | Part B scope | Reactions, poll votes on existing options, message edit and delete; not read state and mute (user) | read state is sent again when the chat opens; mute is rare | 2026-12-13 |
+| 14 | New poll option offline | Online only, as today (user) | it needs the server's id; a resend could create it twice | 2026-12-13 |
+| 15 | Delete refused later | Error popup, the message shows again (user) | the user would think it is gone | 2026-12-13 |
+| 16 | Reactions on the server | Handed over 2026-12-13: optional `add` on `ReactionRequest` (true = make sure it exists, false = make sure it is gone, missing = toggle for released apps) (user) | a resend must not toggle the reaction off | 2026-12-13 |
 
 ## Reuse
 - Error rules: `isTransient()` (`C/app/domain/DataError.kt`) and `rejectsMessageForGood()` (private in
@@ -119,7 +123,22 @@ messages can wait; every other change fails with an error, and a setting changed
 10. [x] German and Italian texts, changelog (+ feature quiz to-do, server seed to-do), `answer-wall-plan.md`.
 11. [x] Demo seed for database 114 (also clears `queued_actions`) - `seed_demo_data.py`, `apply_demo_data.sh`, `HOW-TO-RECREATE.md`.
 
-**Part B: chat changes** (reactions, votes, edit, delete, read state, mute) · needs the reaction add / remove field on the server.
+**Part B: chat changes** (reactions, poll votes, message edit and delete) · interview 2026-12-13, decisions #13-#16.
+- Actions: `Reaction(messageId, chatId, content, add, reactedAt)` (target `reaction:<message>:<content>`, silent),
+  `PollVote(messageId, chatId, optionId, selected, votedAt)` (target `vote:<message>:<option>`, silent),
+  `MessageEdit(messageId, chatId, content)` and `MessageDelete(messageId, chatId)` (both target `message:<id>`, error
+  popup when refused later; a delete replaces a waiting edit, an edit never replaces a waiting delete).
+- Overlay: one domain function lays the own waiting changes over a message (reaction added / removed, own vote set,
+  new text + edited, hidden when deleted), used in the message flows of the chat screen. The chat list preview keeps
+  the server's last message until it is sent (rare: an offline edit or delete of the newest message).
+- Unchanged: edits of a message that is not sent yet stay local as today; a new custom poll option needs internet (#14).
+1. [ ] Actions and overlay - `QueuedAction.kt`, `C/chat/domain/WaitingMessageChanges.kt` (new).
+2. [ ] Message repository through the queue, it is the sender; overlay in the message flows - `OfflineFirstMessageRepository.kt`,
+   `Modules.kt`, maybe `MessageRepository.kt` / `FakeMessageRepository.kt`.
+3. [ ] Late refusals for edit and delete - `GlobalViewModel.kt` (`Refusal.message()`), `strings.xml`.
+4. [ ] Reaction `add` field once the server has it - `MessageNetworkDtos.kt`, `KtorMessageRemoteDataSource.kt`,
+   `MessageRemoteDataSource.kt`.
+5. [ ] German and Italian texts, changelog.
 **Part C: settings, profile, friends, sharing permissions** · a sync must not overwrite a waiting setting.
 **Part D: highscores** · needs the play id on the server.
 Parts B to D each start with a short interview and get their steps then.
