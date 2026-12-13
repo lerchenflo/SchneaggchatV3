@@ -153,6 +153,8 @@ class EventDetailViewModel(
                         eventRepository.joinEvent(event.id)
                             .reportErrorTo(errorChannel)
                             .onSuccess { chatId ->
+                                // Null: the join waits for the connection, the screen stays and shows it
+                                if (chatId == null) return@onSuccess
                                 // UNDISPATCHED: started before the navigation can clear this ViewModel
                                 viewModelScope.launch(start = CoroutineStart.UNDISPATCHED) {
                                     dataSyncCoordinator.dataSync("Started after joining event to get messages")

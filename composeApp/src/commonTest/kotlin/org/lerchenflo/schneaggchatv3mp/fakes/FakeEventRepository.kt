@@ -86,7 +86,7 @@ class FakeEventRepository : EventRepository {
         return writeResult.toFakeResult()
     }
 
-    override suspend fun joinEvent(eventId: String): DataResult<String, DataError> {
+    override suspend fun joinEvent(eventId: String): DataResult<String?, DataError> {
         joinedEvents.record(eventId)
         return joinedGroupId.toFakeDataResult()
     }

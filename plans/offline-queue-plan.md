@@ -102,15 +102,17 @@ messages can wait; every other change fails with an error, and a setting changed
 2. [x] Sending - `RoomOfflineQueue.kt`, `QueuedActionEntityMapper.kt`, `DataError.kt` (`rejectsForGood`), `OfflineFirstMessageRepository.kt` (only the moved rule), `Modules.kt`.
 3. [x] Overlay and lazy senders - `EventParticipation.kt` (`withWaitingAnswer`), `QueuedAction.kt` (answer time for the
    participation overview), `OfflineQueue.kt`, `RoomOfflineQueue.kt`, `Modules.kt`.
-4. [ ] Repository sends through the queue and is the event sender - `OfflineFirstEventRepository.kt`, `EventRepository.kt`,
-   `Modules.kt` (bound as `QueuedActionSender`), `EventDetailViewModel.kt` (no chat id while waiting, waiting join counts as
-   joined), `FakeEventRepository.kt`.
-5. [ ] Send on reconnect, show late refusals - `GlobalViewModel.kt`, `ChatSelectorViewModel.kt`, `strings.xml`,
-   `EventInvitesViewModel.kt` (waiting join counts as joined).
-6. [ ] Send with the app closed - `BackgroundMessageSender.kt` (messages, then actions; renamed), Android worker,
+4. [x] Repository sends through the queue and is the event sender - `OfflineFirstEventRepository.kt`, `EventRepository.kt`,
+   `Modules.kt` (bound as `QueuedActionSender`), `EventDetailViewModel.kt` (no chat id while waiting: the screen stays),
+   `FakeEventRepository.kt`.
+5. [ ] A waiting join shows as going - `Event.kt` (mark, not stored), `EventParticipation.kt` (`withWaitingAnswer` sets it,
+   `isJoinedBy` counts it), `EventDetailScreen.kt` ("You're going" instead of "Open chat" while the group isn't there),
+   `EventInvitesViewModel.kt` (check it follows `isJoinedBy`).
+6. [ ] Send on reconnect, show late refusals - `GlobalViewModel.kt`, `ChatSelectorViewModel.kt`, `strings.xml`.
+7. [ ] Send with the app closed - `BackgroundMessageSender.kt` (messages, then actions; renamed), Android worker,
    `IosBackgroundSending.kt`, `Modules.kt`.
-7. [ ] Logout warning - `PrivacyAndSecuritySettings.kt`, `PrivacyAndSecurityViewModel.kt`, `strings.xml`.
-8. [ ] German and Italian texts, changelog, demo seed, `answer-wall-plan.md`.
+8. [ ] Logout warning - `PrivacyAndSecuritySettings.kt`, `PrivacyAndSecurityViewModel.kt`, `strings.xml`.
+9. [ ] German and Italian texts, changelog, demo seed, `answer-wall-plan.md`.
 
 **Part B: chat changes** (reactions, votes, edit, delete, read state, mute) · needs the reaction add / remove field on the server.
 **Part C: settings, profile, friends, sharing permissions** · a sync must not overwrite a waiting setting.

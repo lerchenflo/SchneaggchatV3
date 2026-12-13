@@ -55,14 +55,15 @@ interface EventRepository {
 
     /**
      * Records how the current user responded to an event (opened it, accepted or dismissed it).
+     * Also works offline: it counts at once and is sent when the connection is back.
      */
     suspend fun setEventParticipation(eventId: String, status: EventParticipationStatus): EmptyDataResult<DataError>
 
     /**
-     * Joins the event and stores the group belonging to it.
-     * @return The id of the group belonging to the event
+     * Joins the event and stores the group belonging to it. Also works offline, like [setEventParticipation].
+     * @return The id of the group belonging to the event, null while the join waits for the connection
      */
-    suspend fun joinEvent(eventId: String): DataResult<String, DataError>
+    suspend fun joinEvent(eventId: String): DataResult<String?, DataError>
 
     /**
      * Breaks the event <-> chat link, optionally deleting the chat (a group) and/or the event.

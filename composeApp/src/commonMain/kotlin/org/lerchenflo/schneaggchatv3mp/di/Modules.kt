@@ -6,6 +6,7 @@ import org.koin.core.module.dsl.viewModel
 import org.koin.core.module.dsl.viewModelOf
 import org.koin.core.qualifier.named
 import org.koin.dsl.bind
+import org.koin.dsl.binds
 import org.koin.dsl.module
 import org.lerchenflo.schneaggchatv3mp.VOICEMSG_FILE_NAME
 import org.lerchenflo.schneaggchatv3mp.announcement.data.RemoteAnnouncementRepository
@@ -91,6 +92,7 @@ import org.lerchenflo.schneaggchatv3mp.datasource.database.AppDatabase
 import org.lerchenflo.schneaggchatv3mp.datasource.database.CreateAppDatabase
 import org.lerchenflo.schneaggchatv3mp.offlinequeue.data.RoomOfflineQueue
 import org.lerchenflo.schneaggchatv3mp.offlinequeue.domain.OfflineQueue
+import org.lerchenflo.schneaggchatv3mp.offlinequeue.domain.QueuedActionSender
 import org.lerchenflo.schneaggchatv3mp.datasource.network.auth.AppAuthEventSink
 import org.lerchenflo.schneaggchatv3mp.datasource.network.auth.AuthClock
 import org.lerchenflo.schneaggchatv3mp.datasource.network.auth.AuthEventSink
@@ -350,7 +352,8 @@ val sharedmodule = module{
     singleOf(::OfflineFirstMapRepository) bind MapRepository::class
     // One per map screen, every map shows the same places, friends and events
     factory { MapLayersSource(get(), get(), get(), get(), ownUserIdFlow = SessionCache.ownUserIdFlow) }
-    singleOf(::OfflineFirstEventRepository) bind EventRepository::class
+    // Also the sender of its queued answers
+    singleOf(::OfflineFirstEventRepository) binds arrayOf(EventRepository::class, QueuedActionSender::class)
     singleOf(::RoomTagDataSource) bind TagLocalDataSource::class
     singleOf(::OfflineFirstTagRepository) bind TagRepository::class
     singleOf(::RemoteAppInfoRepository) bind AppInfoRepository::class
