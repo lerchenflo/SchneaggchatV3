@@ -96,6 +96,7 @@
     <string name="password_missing_requirements">Mancante: %1$s</string>
     <string name="logout">esci</string>
     <string name="are_you_sure_you_want_to_logout">Sei sicuro di voler uscire?</string>
+    <string name="logout_unsent_info">I messaggi e le modifiche non ancora inviati andranno persi.</string>
     <string name="yes">sì</string>
     <string name="no">no</string>
     <string name="ok">ok</string>
@@ -2874,4 +2875,6 @@
     <string name="update_popup_close_app">Chiudi app</string>
     <string name="update_popup_update">Aggiorna</string>
     <string name="update_popup_skip">So cosa sto facendo</string>
+    <string name="offline_event_answer_refused">Non è stato possibile inviare la tua risposta a «%1$s»</string>
+    <string name="offline_event_answer_refused_reason">Non è stato possibile inviare la tua risposta a «%1$s»: %2$s</string>
 </resources>

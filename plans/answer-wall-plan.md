@@ -135,7 +135,7 @@ can add their own cards to the same wall.
   - Maybe: card leaves, comes back 2 days before the start without the Maybe button; inside the last 2 days no Maybe;
   - Maybe on a group event: not added to the group chat;
   - an event that ends or gets full leaves the wall without a restart; the events badge drops ended events as before;
-  - offline answer: error popup, card stays;
+  - offline answer: card leaves at once, the answer goes out when the connection is back (offline queue, `offline-queue-plan.md`);
   - 6+ invites: wall stops at about half the screen and scrolls, chat list and floating button usable;
   - demo mode: wall shows (needs an open invite on the demo account for store screenshots).
 

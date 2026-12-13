@@ -27,9 +27,9 @@ CMP Multiplatform Chat - App für Android, iOS und Desktop
 #### Features
 - Spiele: Neues Wabenrätsel, Morse: Bestätigung bei richtigem Buchstaben
 - Schneaggmap: Neuer Kartenstil Nachtstadt(GTAV)
-- Chat: Durch Bilder wischen
+- Chat: Durch Bilder wischen, Download in Chat-Details
 - Login: Passwort-Manager füllen Anmeldedaten aus
-- Events: Antwortwand für Einladungen, Vielleicht-Antwort, Anmeldeschluss
+- Events: Antwortwand für Einladungen, Vielleicht-Antwort, Anmeldeschluss, Antworten auch offline
 
 #### Bugfixes
 - 12 Fehler behoben

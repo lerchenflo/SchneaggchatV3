@@ -116,7 +116,7 @@ messages can wait; every other change fails with an error, and a setting changed
    runs while either waits), `SendWaitingMessagesWorker.kt` (class, work name and iOS task id unchanged: stored by name),
    `IosBackgroundSending.kt`, `Modules.kt`.
 9. [x] Logout info line - `PrivacyAndSecuritySettings.kt`, `strings.xml`.
-10. [ ] German and Italian texts, changelog, `answer-wall-plan.md`.
+10. [x] German and Italian texts, changelog (+ feature quiz to-do, server seed to-do), `answer-wall-plan.md`.
 11. [ ] Demo seed for database 114 - `seed_demo_data.py`, `apply_demo_data.sh`, `HOW-TO-RECREATE.md`.
 
 **Part B: chat changes** (reactions, votes, edit, delete, read state, mute) · needs the reaction add / remove field on the server.

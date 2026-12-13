@@ -97,6 +97,7 @@
     <string name="password_missing_requirements">Fehlt: %1$s</string>
     <string name="logout">Ausloggen</string>
     <string name="are_you_sure_you_want_to_logout">Bist du dir sicher, dass du dich ausloggen willst?</string>
+    <string name="logout_unsent_info">Nachrichten und Änderungen, die noch nicht gesendet sind, gehen verloren.</string>
     <string name="yes">ja</string>
     <string name="no">nein</string>
     <string name="ok">ok</string>
@@ -2880,4 +2881,6 @@
     <string name="update_popup_close_app">App schließen</string>
     <string name="update_popup_update">Aktualisieren</string>
     <string name="update_popup_skip">Ich weiß, was ich tue</string>
+    <string name="offline_event_answer_refused">Deine Antwort auf „%1$s“ konnte nicht gesendet werden</string>
+    <string name="offline_event_answer_refused_reason">Deine Antwort auf „%1$s“ konnte nicht gesendet werden: %2$s</string>
 </resources>
