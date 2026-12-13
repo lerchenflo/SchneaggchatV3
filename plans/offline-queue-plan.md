@@ -139,7 +139,7 @@ messages can wait; every other change fails with an error, and a setting changed
    `Modules.kt`, maybe `MessageRepository.kt` / `FakeMessageRepository.kt`.
 3. [x] Reaction `add` field, always sent (server 3.1.2 requires it, decision #16); the caller decides add or remove
    from the own reactions - `MessageNetworkDtos.kt`, `KtorMessageRemoteDataSource.kt`, `MessageRemoteDataSource.kt`.
-4. [ ] German and Italian texts, changelog.
+4. [x] German and Italian texts, changelog.
 **Part C: settings, profile, friends, sharing permissions** · a sync must not overwrite a waiting setting.
 **Part D: highscores** · needs the play id on the server.
 Parts B to D each start with a short interview and get their steps then.

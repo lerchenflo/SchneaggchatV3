@@ -16,6 +16,7 @@ Index and rules: `todo/Todo.md`. Ids (`text-N`) are stable: grep the id. Paths: 
 - [ ] `text-7` **M** **Feature quiz: add and fix questions** (from the changelogs 3.0.19-3.1.2, merged 2026-12-11; new questions go here as sub-bullets):
   - add a question about the answer wall (open event invites as cards above the bottom bar until answered, Vielleicht comes back 2 days before the start) *(client changelog 3.1.2, 2026-12-12)*
   - add a question about answering event invites offline (the card leaves at once, the answer goes out by itself when the internet is back, also with the app closed; a later refusal shows a message and undoes it) *(client changelog 3.1.2, 2026-12-13)*
+  - add a question about chat changes offline (reactions, poll votes, editing and deleting own messages show at once and go out by themselves later; adding a new poll option still needs internet) *(client changelog 3.1.2, 2026-12-13)*
   - add a question about the sign-up deadline of an event (optional, set by the creator; after it only people who are going still see the event, open Vielleicht answers get the free places in the order they answered; seedKey `events`) *(client changelog 3.1.2, 2026-12-12)*
   - add a question about the map style Night city / Nachtstadt (dark map, white place symbols, events as the creator's first letter) *(client changelog 3.1.2, 2026-12-10)*
   - add a question about the Honeycomb puzzle / Wabenrätsel (each area holds 1 up to its size, touching cells differ) *(client changelog 3.1.2, 2026-12-09)*

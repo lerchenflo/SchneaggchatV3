@@ -2883,4 +2883,8 @@
     <string name="update_popup_skip">Ich weiß, was ich tue</string>
     <string name="offline_event_answer_refused">Deine Antwort auf „%1$s“ konnte nicht gesendet werden</string>
     <string name="offline_event_answer_refused_reason">Deine Antwort auf „%1$s“ konnte nicht gesendet werden: %2$s</string>
+    <string name="offline_message_edit_refused">Deine Änderung konnte nicht gespeichert werden, die Nachricht zeigt wieder den alten Text</string>
+    <string name="offline_message_edit_refused_reason">Deine Änderung konnte nicht gespeichert werden, die Nachricht zeigt wieder den alten Text: %1$s</string>
+    <string name="offline_message_delete_refused">Die Nachricht konnte nicht gelöscht werden, sie wird wieder angezeigt</string>
+    <string name="offline_message_delete_refused_reason">Die Nachricht konnte nicht gelöscht werden, sie wird wieder angezeigt: %1$s</string>
 </resources>

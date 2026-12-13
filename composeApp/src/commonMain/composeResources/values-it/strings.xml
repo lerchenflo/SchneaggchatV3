@@ -2877,4 +2877,8 @@
     <string name="update_popup_skip">So cosa sto facendo</string>
     <string name="offline_event_answer_refused">Non è stato possibile inviare la tua risposta a «%1$s»</string>
     <string name="offline_event_answer_refused_reason">Non è stato possibile inviare la tua risposta a «%1$s»: %2$s</string>
+    <string name="offline_message_edit_refused">Non è stato possibile salvare la modifica, il messaggio mostra di nuovo il testo precedente</string>
+    <string name="offline_message_edit_refused_reason">Non è stato possibile salvare la modifica, il messaggio mostra di nuovo il testo precedente: %1$s</string>
+    <string name="offline_message_delete_refused">Non è stato possibile eliminare il messaggio, viene mostrato di nuovo</string>
+    <string name="offline_message_delete_refused_reason">Non è stato possibile eliminare il messaggio, viene mostrato di nuovo: %1$s</string>
 </resources>
