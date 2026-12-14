@@ -34,6 +34,10 @@ messages can wait; every other change fails with an error, and a setting changed
 | 14 | New poll option offline | Online only, as today (user) | it needs the server's id; a resend could create it twice | 2026-12-13 |
 | 15 | Delete refused later | Error popup, the message shows again (user) | the user would think it is gone | 2026-12-13 |
 | 16 | Reactions on the server | Server 3.1.2 (commit acbb458, 2026-12-13): `ReactionRequest.add: Boolean` required, no toggle any more (user, server side: apps 3.1.1 and older get 400 on reactions). Repeats are 200 no-ops with the unchanged message: reaction, delete (403 if the caller lost access meanwhile), edit with the same text, vote on an existing option (also after the poll closed) | a resend must not toggle the reaction off or show a false refusal | 2026-12-13 |
+| 17 | Part C scope | Friend requests only: send, accept, decline, cancel (user) | the rest is rare or needs internet anyway | 2026-12-13 |
+| 18 | Accept offline | The request leaves the list at once, the new chat comes when the server took it (user) | the chat id comes from the server | 2026-12-13 |
+| 19 | Remove friend, sharing, profile, picture, e-mail | Online only (user) | rare and final; picture too big to wait; e-mail needs the mail | 2026-12-13 |
+| 20 | Repeated decline on the server | Handed over 2026-12-13: decline / cancel with nothing pending answers 200 without change (user) | a resend after a lost answer showed a false error | 2026-12-13 |
 
 ## Reuse
 - Error rules: `isTransient()` (`C/app/domain/DataError.kt`) and `rejectsMessageForGood()` (private in
@@ -140,7 +144,17 @@ messages can wait; every other change fails with an error, and a setting changed
 3. [x] Reaction `add` field, always sent (server 3.1.2 requires it, decision #16); the caller decides add or remove
    from the own reactions - `MessageNetworkDtos.kt`, `KtorMessageRemoteDataSource.kt`, `MessageRemoteDataSource.kt`.
 4. [x] German and Italian texts, changelog.
-**Part C: settings, profile, friends, sharing permissions** · a sync must not overwrite a waiting setting.
+**Part C: friend requests** · interview 2026-12-13, decisions #17-#20.
+- Action `FriendRequest(userId, userName, approve)` (target `friend:<user>`, error popup when refused later):
+  approve = send a request or accept theirs (`/users/addfriend`), false = decline theirs or cancel mine (`/users/denyfriend`).
+- Overlay `User.withWaitingFriendRequest`: accept -> ACCEPTED (the request leaves the list, the chat comes with the
+  next sync; the user popup already waits for an unsynced chat), send -> PENDING sent by me, decline/cancel -> DECLINED.
+  Used in the user repository's reads; the pending requests list reads through it.
+- Unchanged, online only: remove friend, sharing + wake, profile texts, tags, picture, e-mail, privacy settings.
+1. [ ] Action, overlay, late refusal texts - `QueuedAction.kt`, `User.kt`, `GlobalViewModel.kt`, `strings.xml`.
+2. [ ] User repository through the queue, it is the sender; overlay in its reads; pending list through it -
+   `OfflineFirstUserRepository.kt`, `UserRepository.kt`, `OfflineFirstChatListRepository.kt` (+ its test), `Modules.kt`.
+3. [ ] German and Italian texts, changelog, seed + quiz to-dos.
 **Part D: highscores** · needs the play id on the server.
 Parts B to D each start with a short interview and get their steps then.
 
