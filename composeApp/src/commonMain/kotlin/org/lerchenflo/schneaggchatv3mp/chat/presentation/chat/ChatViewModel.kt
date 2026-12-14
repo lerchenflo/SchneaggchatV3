@@ -857,7 +857,7 @@ class ChatViewModel(
             return
         }
         newMessagesBoundaryComputed = true
-        newMessagesBoundary = messages.newMessagesBoundary(ownId = SessionCache.requireLoggedIn()?.userId.orEmpty())
+        newMessagesBoundary = messages.newMessagesBoundary()
     }
 
 
