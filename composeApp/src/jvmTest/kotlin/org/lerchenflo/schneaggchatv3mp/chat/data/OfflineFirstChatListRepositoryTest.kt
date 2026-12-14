@@ -37,6 +37,7 @@ import org.lerchenflo.schneaggchatv3mp.datasource.preferences.PinnedChat
 import org.lerchenflo.schneaggchatv3mp.fakes.FakeLogger
 import org.lerchenflo.schneaggchatv3mp.fakes.FakeSettingsRepository
 import org.lerchenflo.schneaggchatv3mp.fakes.FakeUserIdentityRepository
+import org.lerchenflo.schneaggchatv3mp.offlinequeue.data.RoomOfflineQueue
 import org.lerchenflo.schneaggchatv3mp.testutil.createInMemoryAppDatabase
 import org.lerchenflo.schneaggchatv3mp.testutil.createTestSettingsRemoteDataSource
 import org.lerchenflo.schneaggchatv3mp.testutil.resetGlobalState
@@ -112,6 +113,7 @@ class OfflineFirstChatListRepositoryTest {
             userIdentityRepository = userIdentityRepository,
             settingsRepository = settingsRepository,
             settingsRemoteDataSource = createTestSettingsRemoteDataSource(httpClient, FakeLogger()),
+            offlineQueue = RoomOfflineQueue(database = database, senders = lazy { emptyList() }, logger = FakeLogger()),
             defaultDispatcher = StandardTestDispatcher(testScheduler),
         )
         testBody()

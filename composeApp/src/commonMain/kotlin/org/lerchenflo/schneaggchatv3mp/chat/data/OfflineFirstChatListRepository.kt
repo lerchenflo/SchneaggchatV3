@@ -27,6 +27,7 @@ import org.lerchenflo.schneaggchatv3mp.chat.presentation.chatselector.ChatFilter
 import org.lerchenflo.schneaggchatv3mp.datasource.network.dto.UserSettingsRequest
 import org.lerchenflo.schneaggchatv3mp.datasource.network.util.trackConnectivity
 import org.lerchenflo.schneaggchatv3mp.datasource.preferences.PinnedChat
+import org.lerchenflo.schneaggchatv3mp.offlinequeue.domain.OfflineQueue
 import org.lerchenflo.schneaggchatv3mp.settings.data.remote.SettingsRemoteDataSource
 import org.lerchenflo.schneaggchatv3mp.settings.domain.SettingsRepository
 import org.lerchenflo.schneaggchatv3mp.utilities.format.getCurrentTimeMillisString
@@ -50,11 +51,14 @@ class OfflineFirstChatListRepository(
     private val userIdentityRepository: UserIdentityRepository,
     private val settingsRepository: SettingsRepository,
     private val settingsRemoteDataSource: SettingsRemoteDataSource,
+    private val offlineQueue: OfflineQueue,
     private val defaultDispatcher: CoroutineDispatcher = Dispatchers.Default,
 ) : ChatListRepository {
 
+    /** A request answered offline leaves the list at once. */
     override fun getPendingFriends(searchTerm: String): Flow<List<ChatListItem>> {
         return userLocalDataSource.getAllUsersFlow(searchTerm)
+            .withWaitingFriendRequests(offlineQueue)
             .map { list ->
                 list.filter {
                     it.friendshipStatus == FriendshipStatus.PENDING

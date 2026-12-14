@@ -286,7 +286,7 @@ val sharedmodule = module{
     singleOf(::OfflineFirstChatRepository) bind ChatRepository::class
     singleOf(::RoomUserDataSource) bind UserLocalDataSource::class
     singleOf(::UserResponseWriter)
-    singleOf(::OfflineFirstUserRepository) bind UserRepository::class
+    singleOf(::OfflineFirstUserRepository) binds arrayOf(UserRepository::class, QueuedActionSender::class)
     singleOf(::RoomLookedUpUserDataSource) bind LookedUpUserLocalDataSource::class
     single<UserIdentityRepository> {
         OfflineFirstUserIdentityRepository(
@@ -345,6 +345,7 @@ val sharedmodule = module{
             userIdentityRepository = get(),
             settingsRepository = get(),
             settingsRemoteDataSource = get(),
+            offlineQueue = get(),
         )
     }
     singleOf(::RoomLoggingRepository) bind Logger::class

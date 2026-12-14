@@ -152,7 +152,7 @@ messages can wait; every other change fails with an error, and a setting changed
   Used in the user repository's reads; the pending requests list reads through it.
 - Unchanged, online only: remove friend, sharing + wake, profile texts, tags, picture, e-mail, privacy settings.
 1. [x] Action, overlay, late refusal texts - `QueuedAction.kt`, `User.kt`, `GlobalViewModel.kt`, `strings.xml`.
-2. [ ] User repository through the queue, it is the sender; overlay in its reads; pending list through it -
+2. [x] User repository through the queue, it is the sender; overlay in its reads; pending list through it -
    `OfflineFirstUserRepository.kt`, `UserRepository.kt`, `OfflineFirstChatListRepository.kt` (+ its test), `Modules.kt`.
 3. [ ] German and Italian texts, changelog, seed + quiz to-dos.
 **Part D: highscores** · needs the play id on the server.
