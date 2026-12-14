@@ -52,6 +52,10 @@ import kotlin.time.Duration.Companion.milliseconds
 import schneaggchatv3mp.composeapp.generated.resources.Res
 import schneaggchatv3mp.composeapp.generated.resources.offline_event_answer_refused
 import schneaggchatv3mp.composeapp.generated.resources.offline_event_answer_refused_reason
+import schneaggchatv3mp.composeapp.generated.resources.offline_friend_request_close_refused
+import schneaggchatv3mp.composeapp.generated.resources.offline_friend_request_close_refused_reason
+import schneaggchatv3mp.composeapp.generated.resources.offline_friend_request_refused
+import schneaggchatv3mp.composeapp.generated.resources.offline_friend_request_refused_reason
 import schneaggchatv3mp.composeapp.generated.resources.offline_message_delete_refused
 import schneaggchatv3mp.composeapp.generated.resources.offline_message_delete_refused_reason
 import schneaggchatv3mp.composeapp.generated.resources.offline_message_edit_refused
@@ -137,6 +141,12 @@ class GlobalViewModel(
         is QueuedAction.MessageDelete ->
             if (reason.isBlank()) UiText.StringResourceText(Res.string.offline_message_delete_refused)
             else UiText.StringResourceText(Res.string.offline_message_delete_refused_reason, arrayOf(reason))
+        is QueuedAction.FriendRequest -> when {
+            action.approve && reason.isBlank() -> UiText.StringResourceText(Res.string.offline_friend_request_refused, arrayOf(action.userName))
+            action.approve -> UiText.StringResourceText(Res.string.offline_friend_request_refused_reason, arrayOf(action.userName, reason))
+            reason.isBlank() -> UiText.StringResourceText(Res.string.offline_friend_request_close_refused, arrayOf(action.userName))
+            else -> UiText.StringResourceText(Res.string.offline_friend_request_close_refused_reason, arrayOf(action.userName, reason))
+        }
         is QueuedAction.MessageReaction, is QueuedAction.PollOptionVote -> null
     }
 

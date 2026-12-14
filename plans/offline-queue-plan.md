@@ -151,7 +151,7 @@ messages can wait; every other change fails with an error, and a setting changed
   next sync; the user popup already waits for an unsynced chat), send -> PENDING sent by me, decline/cancel -> DECLINED.
   Used in the user repository's reads; the pending requests list reads through it.
 - Unchanged, online only: remove friend, sharing + wake, profile texts, tags, picture, e-mail, privacy settings.
-1. [ ] Action, overlay, late refusal texts - `QueuedAction.kt`, `User.kt`, `GlobalViewModel.kt`, `strings.xml`.
+1. [x] Action, overlay, late refusal texts - `QueuedAction.kt`, `User.kt`, `GlobalViewModel.kt`, `strings.xml`.
 2. [ ] User repository through the queue, it is the sender; overlay in its reads; pending list through it -
    `OfflineFirstUserRepository.kt`, `UserRepository.kt`, `OfflineFirstChatListRepository.kt` (+ its test), `Modules.kt`.
 3. [ ] German and Italian texts, changelog, seed + quiz to-dos.

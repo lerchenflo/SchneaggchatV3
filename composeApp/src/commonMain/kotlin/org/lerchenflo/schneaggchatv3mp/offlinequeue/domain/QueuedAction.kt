@@ -114,4 +114,22 @@ sealed interface QueuedAction {
 
         override val silentOnRefusal: Boolean get() = false
     }
+
+    /**
+     * The own step in a friendship with [userId]: [approve] sends a request or accepts theirs,
+     * false declines theirs or takes back the own one.
+     */
+    @Serializable
+    @SerialName("friend_request")
+    data class FriendRequest(
+        val userId: String,
+        /** For the popup when the server refuses it later. */
+        val userName: String,
+        val approve: Boolean,
+    ) : QueuedAction {
+
+        override val target: String get() = "friend:$userId"
+
+        override val silentOnRefusal: Boolean get() = false
+    }
 }

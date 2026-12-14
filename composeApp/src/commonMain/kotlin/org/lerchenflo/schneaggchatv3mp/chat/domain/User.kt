@@ -57,6 +57,20 @@ data class User(
 
     val displayName: String get() = nickName?.takeIf { it.isNotBlank() } ?: name
 
+    /**
+     * With the own friend request step that still waits for the connection (offline queue):
+     * accepting their request makes a friend (the chat comes with the next sync), sending shows the
+     * request as sent, declining or taking it back closes the open request.
+     */
+    fun withWaitingFriendRequest(ownUserId: String, approve: Boolean): User = when {
+        approve && friendshipStatus == FriendshipStatus.PENDING && requesterId != ownUserId ->
+            copy(friendshipStatus = FriendshipStatus.ACCEPTED)
+        approve && (friendshipStatus == null || friendshipStatus == FriendshipStatus.DECLINED) ->
+            copy(friendshipStatus = FriendshipStatus.PENDING, requesterId = ownUserId)
+        !approve && friendshipStatus == FriendshipStatus.PENDING -> copy(friendshipStatus = FriendshipStatus.DECLINED)
+        else -> this
+    }
+
     override fun toString(): String {
         return """
         User(
