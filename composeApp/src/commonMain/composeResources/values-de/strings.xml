@@ -2887,4 +2887,8 @@
     <string name="offline_message_edit_refused_reason">Deine Änderung konnte nicht gespeichert werden, die Nachricht zeigt wieder den alten Text: %1$s</string>
     <string name="offline_message_delete_refused">Die Nachricht konnte nicht gelöscht werden, sie wird wieder angezeigt</string>
     <string name="offline_message_delete_refused_reason">Die Nachricht konnte nicht gelöscht werden, sie wird wieder angezeigt: %1$s</string>
+    <string name="offline_friend_request_refused">Deine Freundschaftsanfrage mit %1$s konnte nicht gesendet werden</string>
+    <string name="offline_friend_request_refused_reason">Deine Freundschaftsanfrage mit %1$s konnte nicht gesendet werden: %2$s</string>
+    <string name="offline_friend_request_close_refused">Die Freundschaftsanfrage mit %1$s konnte nicht geschlossen werden</string>
+    <string name="offline_friend_request_close_refused_reason">Die Freundschaftsanfrage mit %1$s konnte nicht geschlossen werden: %2$s</string>
 </resources>

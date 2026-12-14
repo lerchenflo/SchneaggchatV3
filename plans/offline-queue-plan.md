@@ -154,7 +154,7 @@ messages can wait; every other change fails with an error, and a setting changed
 1. [x] Action, overlay, late refusal texts - `QueuedAction.kt`, `User.kt`, `GlobalViewModel.kt`, `strings.xml`.
 2. [x] User repository through the queue, it is the sender; overlay in its reads; pending list through it -
    `OfflineFirstUserRepository.kt`, `UserRepository.kt`, `OfflineFirstChatListRepository.kt` (+ its test), `Modules.kt`.
-3. [ ] German and Italian texts, changelog, seed + quiz to-dos.
+3. [x] German and Italian texts, changelog, seed + quiz to-dos.
 **Part D: highscores** · needs the play id on the server.
 Parts B to D each start with a short interview and get their steps then.
 

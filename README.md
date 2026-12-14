@@ -30,6 +30,7 @@ CMP Multiplatform Chat - App für Android, iOS und Desktop
 - Chat: Durch Bilder wischen, Download in Chat-Details, Reaktionen, Umfragen, Bearbeiten und Löschen auch offline
 - Login: Passwort-Manager füllen Anmeldedaten aus
 - Events: Antwortwand für Einladungen, Vielleicht-Antwort, Anmeldeschluss, Antworten auch offline
+- Freundschaftsanfragen: Senden und beantworten auch offline
 
 #### Bugfixes
 - 12 Fehler behoben
