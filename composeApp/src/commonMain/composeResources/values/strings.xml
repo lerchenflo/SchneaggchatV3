@@ -1113,6 +1113,10 @@
     <string name="recap_hobbies_label">Friends with the most in common with you</string>
     <string name="recap_hobbies_count">%1$s in common</string>
     <string name="recap_hobbies_shared_label">You and %1$s share</string>
+    <string name="recap_global_title">Welcome aboard!</string>
+    <string name="recap_global_new_users_label">new Schneaggchat users this year</string>
+    <string name="recap_global_growth_percent">%1$s compared to last year (%2$s)</string>
+    <string name="recap_global_growth_factor">%1$s× as many as last year (%2$s)</string>
     <string name="recap_feedback_title">You made Schneaggchat better.</string>
     <string name="recap_feedback_reported_label">bugs and ideas sent this year</string>
     <string name="recap_feedback_reported_all_time_label">bugs and ideas sent so far</string>
