@@ -110,5 +110,5 @@ fun EventsRecapDto.toUi(catalog: List<Tag>): EventsRecapUi = EventsRecapUi(
 fun CommonHobbiesDto.toUi(catalog: List<Tag>): CommonHobbiesUi = CommonHobbiesUi(
     friendName = name,
     count = count,
-    tagNames = catalog.filter { it.id in tagIds }.map { it.names },
+    tagNames = tagIds.mapNotNull { tagId -> catalog.firstOrNull { it.id == tagId }?.names },
 )

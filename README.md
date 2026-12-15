@@ -29,7 +29,7 @@ CMP Multiplatform Chat - App für Android, iOS und Desktop
 - Schneaggmap: Neuer Kartenstil Nachtstadt(GTAV), Polizei- und Radar-Meldungen verschwinden von selbst, Standort bleibt aktuell, Alter des Standorts am Marker
 - Chat: Durch Bilder wischen
 - Login: Passwort-Manager füllen Anmeldedaten aus
-- Jahresrückblick: Events-Seite
+- Jahresrückblick: Events-Seite, gemeinsame Hobbys
 
 #### Bugfixes
 - 14 Fehler behoben
