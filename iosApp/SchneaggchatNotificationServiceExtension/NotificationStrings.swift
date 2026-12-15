@@ -29,6 +29,9 @@ enum NotificationStringKey: String {
     case eventReminderTitle
     case eventReminderBody
     case eventReminderBodyAt
+    case eventSignupReminderBody
+    case eventSignedUpBody
+    case eventNotSignedUpBody
     case leadDay
     case leadDays
     case leadHours
@@ -94,6 +97,9 @@ enum NotificationStrings {
         .eventReminderTitle: "Reminder: %1$@",
         .eventReminderBody: "Starts in %1$@",
         .eventReminderBodyAt: "Starts at %1$@",
+        .eventSignupReminderBody: "Sign-up ends on %1$@. Are you coming?",
+        .eventSignedUpBody: "You got a place, you're going! Starts on %1$@",
+        .eventNotSignedUpBody: "Sign-up is closed and the event is full, you didn't get a place",
         .leadDay: "%1$ld day",
         .leadDays: "%1$ld days",
         .leadHours: "%1$ld h",
@@ -134,6 +140,9 @@ enum NotificationStrings {
         .eventReminderTitle: "Erinnerung: %1$@",
         .eventReminderBody: "Beginnt in %1$@",
         .eventReminderBodyAt: "Beginnt am %1$@",
+        .eventSignupReminderBody: "Die Anmeldung endet am %1$@. Bist du dabei?",
+        .eventSignedUpBody: "Du hast einen Platz, du bist dabei! Beginnt am %1$@",
+        .eventNotSignedUpBody: "Die Anmeldung ist zu und das Event ist voll, du hast keinen Platz bekommen",
         .leadDay: "%1$ld Tag",
         .leadDays: "%1$ld Tage",
         .leadHours: "%1$ld Std.",
@@ -214,6 +223,9 @@ enum NotificationStrings {
         .eventReminderTitle: "Promemoria: %1$@",
         .eventReminderBody: "Inizia tra %1$@",
         .eventReminderBodyAt: "Inizia il %1$@",
+        .eventSignupReminderBody: "Le iscrizioni chiudono il %1$@. Partecipi?",
+        .eventSignedUpBody: "Hai un posto, partecipi! Inizia il %1$@",
+        .eventNotSignedUpBody: "Le iscrizioni sono chiuse e l'evento è al completo, non hai ottenuto un posto",
         .leadDay: "%1$ld giorno",
         .leadDays: "%1$ld giorni",
         .leadHours: "%1$ld h",

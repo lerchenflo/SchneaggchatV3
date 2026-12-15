@@ -18,6 +18,7 @@ fun EventResponse.toEvent(): Event = Event(
     location = location,
     startDate = startDate,
     closeDate = closeDate,
+    signupDeadline = signupDeadline,
     invitedUsers = invitedUsers,
     reminderMinutes = reminderMinutes,
     participations = participations,

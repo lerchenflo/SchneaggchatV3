@@ -62,7 +62,9 @@ import org.lerchenflo.schneaggchatv3mp.events.domain.EventParticipationStatus
 import org.lerchenflo.schneaggchatv3mp.events.domain.goingUserIds
 import org.lerchenflo.schneaggchatv3mp.events.domain.icon
 import org.lerchenflo.schneaggchatv3mp.events.domain.isFree
+import org.lerchenflo.schneaggchatv3mp.events.domain.canAnswerMaybe
 import org.lerchenflo.schneaggchatv3mp.events.domain.isFullFor
+import org.lerchenflo.schneaggchatv3mp.events.domain.isSignupClosed
 import org.lerchenflo.schneaggchatv3mp.events.domain.labelRes
 import org.lerchenflo.schneaggchatv3mp.events.presentation.uielements.EventMatchBadge
 import org.lerchenflo.schneaggchatv3mp.events.presentation.uielements.EventParticipationOverview
@@ -84,16 +86,20 @@ import schneaggchatv3mp.composeapp.generated.resources.event_closes_with_date
 import schneaggchatv3mp.composeapp.generated.resources.event_created_by
 import schneaggchatv3mp.composeapp.generated.resources.event_entry_fee_value
 import schneaggchatv3mp.composeapp.generated.resources.event_full
+import schneaggchatv3mp.composeapp.generated.resources.event_signup_closed
+import schneaggchatv3mp.composeapp.generated.resources.event_signup_until
 import schneaggchatv3mp.composeapp.generated.resources.event_going_count_of_max
 import schneaggchatv3mp.composeapp.generated.resources.event_join
 import schneaggchatv3mp.composeapp.generated.resources.event_no_group
 import schneaggchatv3mp.composeapp.generated.resources.event_not_available
 import schneaggchatv3mp.composeapp.generated.resources.event_not_interested
+import schneaggchatv3mp.composeapp.generated.resources.event_participation_maybe
 import schneaggchatv3mp.composeapp.generated.resources.event_show_on_map
 import schneaggchatv3mp.composeapp.generated.resources.event_starts_label
 import schneaggchatv3mp.composeapp.generated.resources.event_you_are_going
 import schneaggchatv3mp.composeapp.generated.resources.open_chat
 import schneaggchatv3mp.composeapp.generated.resources.open_location_in_maps
+import kotlin.time.Clock
 
 private const val DATE_FORMAT = "dd.MM.yyyy HH:mm"
 
@@ -367,6 +373,13 @@ private fun EventDateRow(
                         color = MaterialTheme.colorScheme.onSurface
                     )
                 }
+                event.signupDeadline?.let { deadline ->
+                    Text(
+                        text = stringResource(Res.string.event_signup_until, millisToStringWithWeekday(deadline, DATE_FORMAT)),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                }
             }
         }
         AssistChip(
@@ -429,12 +442,25 @@ private fun EventDetailActionBar(
 ) {
     val isGoing = state.ownStatus == EventParticipationStatus.ACCEPTED
     val groupId = event.chatId
-    // The server refuses the join of a full event, so the button says so instead
+    val nowMillis = Clock.System.now().toEpochMilliseconds()
     val isFull = event.isFullFor(state.ownUserId)
+    // The server refuses both joins, so the button says so instead
+    val joinBlockedTextRes = when {
+        !isGoing && event.isSignupClosed(nowMillis) -> Res.string.event_signup_closed
+        isFull -> Res.string.event_full
+        else -> null
+    }
     // A member of the event group is going by definition - the way out is leaving that group.
     // The creator can't leave their own event either.
     val showNotInterested = !state.isCreator && !state.isJoined && state.ownStatus != EventParticipationStatus.DISMISSED
+    // Same people as "not interested" (a group member can't say maybe either), not on a full event
+    // (no maybe for a spot that isn't there, user 2026-12-12), and not in the last days before the
+    // sign-up deadline or start, when the answer wall asks for the final answer
+    val showMaybe = !state.isCreator && !state.isJoined && !isFull && state.ownStatus != EventParticipationStatus.MAYBE &&
+        event.canAnswerMaybe(nowMillis)
     val mainAction: (@Composable (Modifier) -> Unit)? = when {
+        // The join waits for the connection: the group isn't here yet to open
+        event.ownJoinWaiting -> null
         groupId != null && state.isJoined -> { modifier ->
             NormalButton(
                 text = stringResource(Res.string.open_chat),
@@ -445,9 +471,9 @@ private fun EventDetailActionBar(
         }
         groupId != null -> { modifier ->
             NormalButton(
-                text = stringResource(if (isFull) Res.string.event_full else Res.string.event_join),
+                text = stringResource(joinBlockedTextRes ?: Res.string.event_join),
                 onClick = { onAction(EventDetailAction.OnJoinClick) },
-                disabled = isFull || state.isResponding,
+                disabled = joinBlockedTextRes != null || state.isResponding,
                 primary = true,
                 isLoading = state.isJoining,
                 modifier = modifier,
@@ -456,9 +482,9 @@ private fun EventDetailActionBar(
         // No group to join, so accepting is the only way to say you are coming
         !isGoing -> { modifier ->
             NormalButton(
-                text = stringResource(if (isFull) Res.string.event_full else Res.string.event_accept),
+                text = stringResource(joinBlockedTextRes ?: Res.string.event_accept),
                 onClick = { onAction(EventDetailAction.OnAcceptClick) },
-                disabled = isFull,
+                disabled = joinBlockedTextRes != null,
                 primary = true,
                 isLoading = state.isResponding,
                 modifier = modifier,
@@ -467,11 +493,12 @@ private fun EventDetailActionBar(
         else -> null
     }
     val statusTextRes = when {
+        event.ownJoinWaiting -> Res.string.event_you_are_going
         groupId != null -> null
         isGoing -> Res.string.event_you_are_going
         else -> Res.string.event_no_group
     }
-    if (!showNotInterested && mainAction == null && statusTextRes == null) return
+    if (!showNotInterested && !showMaybe && mainAction == null && statusTextRes == null) return
 
     Surface(
         tonalElevation = 3.dp,
@@ -486,9 +513,9 @@ private fun EventDetailActionBar(
                     textAlign = TextAlign.Center,
                     modifier = Modifier.fillMaxWidth()
                 )
-                if (showNotInterested || mainAction != null) Spacer(modifier = Modifier.height(8.dp))
+                if (showNotInterested || showMaybe || mainAction != null) Spacer(modifier = Modifier.height(8.dp))
             }
-            if (showNotInterested || mainAction != null) {
+            if (showNotInterested || showMaybe || mainAction != null) {
                 Row(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.CenterVertically,
@@ -502,6 +529,18 @@ private fun EventDetailActionBar(
                         ) {
                             Text(
                                 text = stringResource(Res.string.event_not_interested),
+                                maxLines = 1
+                            )
+                        }
+                    }
+                    if (showMaybe) {
+                        OutlinedButton(
+                            onClick = { onAction(EventDetailAction.OnMaybeClick) },
+                            enabled = !state.isJoining && !state.isResponding,
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Text(
+                                text = stringResource(Res.string.event_participation_maybe),
                                 maxLines = 1
                             )
                         }

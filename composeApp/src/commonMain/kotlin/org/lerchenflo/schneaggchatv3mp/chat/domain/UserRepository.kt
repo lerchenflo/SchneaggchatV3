@@ -58,10 +58,10 @@ interface UserRepository {
      */
     suspend fun getAvailableUsers(searchTerm: String, tagFilterIds: List<String> = emptyList()): DataResult<List<AvailableUser>, DataError>
 
-    /** Sends a friend request to [friendId], or accepts theirs. */
+    /** Sends a friend request to [friendId], or accepts theirs; through the offline queue, so it shows at once. */
     suspend fun sendFriendRequest(friendId: String): EmptyDataResult<DataError>
 
-    /** Denies a friend request from [friendId], or cancels an outgoing one. */
+    /** Denies a friend request from [friendId], or cancels an outgoing one; through the offline queue. */
     suspend fun denyFriendRequest(friendId: String): EmptyDataResult<DataError>
     suspend fun removeFriend(friendId: String): EmptyDataResult<DataError>
 

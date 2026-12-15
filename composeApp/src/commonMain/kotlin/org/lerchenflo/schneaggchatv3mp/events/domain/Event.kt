@@ -1,11 +1,18 @@
 package org.lerchenflo.schneaggchatv3mp.events.domain
 
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.transformLatest
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.Transient
 import org.lerchenflo.schneaggchatv3mp.MAX_GROUPNAME_LENGTH
 import org.lerchenflo.schneaggchatv3mp.schneaggmap.domain.LatLong
 import org.lerchenflo.schneaggchatv3mp.tags.domain.TagLevel
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.days
+import kotlin.time.Duration.Companion.milliseconds
 
 @Serializable
 data class Event(
@@ -31,6 +38,8 @@ data class Event(
     val location: LatLong?, //Optional Location
     val startDate: Long,
     val closeDate: Long?,
+    /** Sign-up ends here: from then on only people who are going and the creator see the event. Null = open until the end. */
+    val signupDeadline: Long? = null,
 
     val invitedUsers: List<String>,
     /** Reminder lead times in minutes before [startDate], longest first. Empty = no reminders. */
@@ -38,6 +47,10 @@ data class Event(
 
     /** One entry per user at most - see [EventParticipation]. */
     val participations: List<EventParticipation> = emptyList(),
+
+    /** The own join waits for the connection (offline queue), so the group isn't here yet. Never stored or sent. */
+    @Transient
+    val ownJoinWaiting: Boolean = false,
 
     val visibility: EventVisibility,
 
@@ -65,7 +78,31 @@ data class Event(
  * Only past events are dropped from the nav bar badge; they stay in the local database forever, so
  * without this a single never-opened old event would keep the badge lit for good.
  */
-fun Event.hasEnded(nowMillis: Long): Boolean = (closeDate ?: startDate) <= nowMillis
+fun Event.hasEnded(nowMillis: Long): Boolean = endMillis() <= nowMillis
+
+/** When the event is over: its close date, or its start when it has none. */
+fun Event.endMillis(): Long = closeDate ?: startDate
+
+/**
+ * For event rules that change with time and not with a new value (an event ends, sign-up closes, a
+ * Maybe ends): maps every value through [evaluate] with the current time, and again at the moment
+ * [nextChange] names (the next one after now, null = never). Waits exactly that long, no ticking.
+ *
+ * delay() runs on a monotonic clock that can stand still while the device sleeps. Collect with the
+ * lifecycle, so the flow restarts with a fresh "now" when the app comes back to the foreground.
+ */
+@OptIn(ExperimentalCoroutinesApi::class)
+fun <T, R> Flow<T>.evaluateOverTime(
+    nextChange: (value: T, nowMillis: Long) -> Long?,
+    evaluate: (value: T, nowMillis: Long) -> R,
+): Flow<R> = transformLatest { value ->
+    while (true) {
+        val nowMillis = Clock.System.now().toEpochMilliseconds()
+        emit(evaluate(value, nowMillis))
+        val nextMillis = nextChange(value, nowMillis)?.takeIf { it > nowMillis } ?: break
+        delay((nextMillis - nowMillis).milliseconds)
+    }
+}.distinctUntilChanged()
 
 /** Most tags one event may carry (server limit). */
 const val EVENT_TAGS_MAX: Int = 10

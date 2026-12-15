@@ -92,6 +92,7 @@ import org.lerchenflo.schneaggchatv3mp.desktopupdate.presentation.desktopUpdateB
 import org.lerchenflo.schneaggchatv3mp.games.domain.RecapAvailability
 import org.lerchenflo.schneaggchatv3mp.games.presentation.recap.RecapPalette
 import org.lerchenflo.schneaggchatv3mp.getDonationsUrl
+import org.lerchenflo.schneaggchatv3mp.sharedUi.ScrollBottomSpace
 import org.lerchenflo.schneaggchatv3mp.sharedUi.core.ListSectionHeader
 import org.lerchenflo.schneaggchatv3mp.sharedUi.ChatSelectorDismissableInfo
 import org.lerchenflo.schneaggchatv3mp.sharedUi.buttons.UserButton
@@ -136,9 +137,6 @@ import schneaggchatv3mp.composeapp.generated.resources.ttt_popup
 import schneaggchatv3mp.composeapp.generated.resources.ttt_popup_description
 import schneaggchatv3mp.composeapp.generated.resources.ttt_popup_start
 import schneaggchatv3mp.composeapp.generated.resources.unpin_chat
-
-/** Space below the last chat, so it can be scrolled above the new chat button (56 dp plus 16 dp on both sides). */
-private val ChatListBottomSpace = 88.dp
 
 @OptIn(ExperimentalMaterial3Api::class) // PullToRefreshBox is experimental
 @Composable
@@ -699,7 +697,7 @@ fun Chatauswahlscreen(
                     contentPadding = PaddingValues(
                         start = 16.dp,
                         end = 16.dp,
-                        bottom = ChatListBottomSpace,
+                        bottom = ScrollBottomSpace,
                     ),
                     state = liststate
                 ) {

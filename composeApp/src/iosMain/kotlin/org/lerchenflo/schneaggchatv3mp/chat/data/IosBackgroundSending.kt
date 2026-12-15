@@ -26,7 +26,7 @@ private const val SEND_TASK_ID = "org.lerchenflo.schneaggchatv3mp.SchneaggchatV3
 private const val SEND_INTERVAL_SECONDS = 15 * 60.0
 
 /**
- * Sends waiting messages after the user left the app. iOS gives the app about 30 seconds then, and
+ * Sends waiting messages and offline changes after the user left the app. iOS gives the app about 30 seconds then, and
  * later a background start (a refresh task) when iOS finds it suitable. After the user swiped the app
  * away, iOS starts nothing until the app is opened again. Everything here runs on the main thread.
  */
@@ -59,9 +59,9 @@ object IosBackgroundSending {
         }
         sending = applicationScope().launchOnMain {
             val sender = sender()
-            if (sender.hasWaitingMessages.first()) {
+            if (sender.hasWaitingChanges.first()) {
                 requestRefreshTask()
-                sender.hasWaitingMessages.first { waiting -> !waiting }
+                sender.hasWaitingChanges.first { waiting -> !waiting }
                 cancelRefreshTask()
             }
             letSleep()
@@ -74,8 +74,8 @@ object IosBackgroundSending {
         requestRefreshTask()
         val sending = applicationScope().launchOnMain {
             val sender = sender()
-            sender.sendWaitingMessages()
-            if (!sender.hasWaitingMessages.first()) cancelRefreshTask()
+            sender.sendWaitingChanges()
+            if (!sender.hasWaitingChanges.first()) cancelRefreshTask()
         }
         task.expirationHandler = { sending.cancel() }
         sending.invokeOnCompletion { error -> task.setTaskCompletedWithSuccess(error == null) }
@@ -95,5 +95,5 @@ object IosBackgroundSending {
 
     private fun applicationScope(): ApplicationScope = KoinPlatform.getKoin().get()
 
-    private fun sender(): BackgroundMessageSender = KoinPlatform.getKoin().get()
+    private fun sender(): BackgroundSender = KoinPlatform.getKoin().get()
 }

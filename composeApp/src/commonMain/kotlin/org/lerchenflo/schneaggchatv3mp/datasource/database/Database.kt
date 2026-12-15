@@ -20,14 +20,15 @@ import org.lerchenflo.schneaggchatv3mp.events.data.local.entity.EventEntity
 import org.lerchenflo.schneaggchatv3mp.feedback.data.local.entity.FeedbackCommentSeenEntity
 import org.lerchenflo.schneaggchatv3mp.feedback.data.local.entity.FeedbackEntryEntity
 import org.lerchenflo.schneaggchatv3mp.games.data.PlayerEntity
+import org.lerchenflo.schneaggchatv3mp.offlinequeue.data.local.entity.QueuedActionEntity
 import org.lerchenflo.schneaggchatv3mp.schneaggmap.data.local.entity.MapEntryEntity
 import org.lerchenflo.schneaggchatv3mp.tags.data.local.entity.TagEntity
 
 
 @Database(
-    entities = [UserEntity::class, MessageEntity::class, MessageReaderEntity::class, ChatEntity::class, ChatMemberEntity::class, ChatHistoryEdgeEntity::class, LogEntry::class, PlayerEntity::class, MapEntryEntity::class, SnailTrailPointEntity::class, EventEntity::class, ChatExtensionEntity::class, FeedbackEntryEntity::class, FeedbackCommentSeenEntity::class, LookedUpUserEntity::class, TagEntity::class, SyncCursorEntity::class],
+    entities = [UserEntity::class, MessageEntity::class, MessageReaderEntity::class, ChatEntity::class, ChatMemberEntity::class, ChatHistoryEdgeEntity::class, LogEntry::class, PlayerEntity::class, MapEntryEntity::class, SnailTrailPointEntity::class, EventEntity::class, ChatExtensionEntity::class, FeedbackEntryEntity::class, FeedbackCommentSeenEntity::class, LookedUpUserEntity::class, TagEntity::class, SyncCursorEntity::class, QueuedActionEntity::class],
     exportSchema = true,
-    version = 112,
+    version = 114,
 )
 
 @ConstructedBy(AppDatabaseConstructor::class)
@@ -58,6 +59,8 @@ abstract class AppDatabase: RoomDatabase() {
     abstract fun lookedUpUserDao(): LookedUpUserDao
 
     abstract fun tagDao(): TagDao
+
+    abstract fun queuedActionDao(): QueuedActionDao
 
     abstract fun allDatabaseDao(): AllDatabaseDao
 

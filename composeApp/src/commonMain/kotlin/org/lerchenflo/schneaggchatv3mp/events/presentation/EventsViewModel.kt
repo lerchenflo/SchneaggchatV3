@@ -226,6 +226,7 @@ class EventsViewModel(
                             location = event.location,
                             startDate = event.startDate,
                             closeDate = event.closeDate,
+                            signupDeadline = event.signupDeadline,
                             invitedUsers = event.invitedUsers,
                             visibility = event.visibility,
                             maxUsers = event.maxUsers,

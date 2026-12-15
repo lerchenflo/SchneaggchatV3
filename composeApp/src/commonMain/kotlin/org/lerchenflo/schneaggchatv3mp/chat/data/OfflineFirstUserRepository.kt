@@ -2,6 +2,8 @@ package org.lerchenflo.schneaggchatv3mp.chat.data
 
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -30,6 +32,9 @@ import org.lerchenflo.schneaggchatv3mp.chat.domain.WakeResult
 import org.lerchenflo.schneaggchatv3mp.datasource.network.dto.IdTimeStamp
 import org.lerchenflo.schneaggchatv3mp.datasource.network.util.MediaDownloadThrottle
 import org.lerchenflo.schneaggchatv3mp.datasource.network.util.trackConnectivity
+import org.lerchenflo.schneaggchatv3mp.offlinequeue.domain.OfflineQueue
+import org.lerchenflo.schneaggchatv3mp.offlinequeue.domain.QueuedAction
+import org.lerchenflo.schneaggchatv3mp.offlinequeue.domain.QueuedActionSender
 import org.lerchenflo.schneaggchatv3mp.utilities.media.PictureManager
 
 /**
@@ -44,18 +49,24 @@ class OfflineFirstUserRepository(
     private val pictureManager: PictureManager,
     private val loggingRepository: Logger,
     private val mediaDownloadThrottle: MediaDownloadThrottle,
-) : UserRepository {
+    private val offlineQueue: OfflineQueue,
+) : UserRepository, QueuedActionSender {
 
     // ─── Reads ────────────────────────────────────────────────────────────────
+    // With the own friend request steps that still wait for the connection laid over them
 
-    override fun getUserByIdFlow(userId: String): Flow<User?> =
-        userLocalDataSource.getUserFlow(userId)
+    override fun getUserByIdFlow(userId: String): Flow<User?> = combine(
+        userLocalDataSource.getUserFlow(userId),
+        offlineQueue.waitingFriendRequestsFlow(),
+        SessionCache.ownUserIdFlow,
+    ) { user, waiting, ownUserId -> user?.withWaitingFriendRequestOf(waiting, ownUserId) }
 
     override suspend fun getUserById(userId: String): User? =
         userLocalDataSource.getUserById(userId)
+            ?.withWaitingFriendRequestOf(offlineQueue.waitingFriendRequestsFlow().first(), SessionCache.ownUserIdFlow.first())
 
     override fun getAllUsersFlow(searchTerm: String): Flow<List<User>> =
-        userLocalDataSource.getAllUsersFlow(searchTerm)
+        userLocalDataSource.getAllUsersFlow(searchTerm).withWaitingFriendRequests(offlineQueue)
 
     override suspend fun getFriends(searchTerm: String): List<User> {
         return userLocalDataSource.getAllUsers().filter {
@@ -180,24 +191,32 @@ class OfflineFirstUserRepository(
     /**
      * Send or accept friend request from / to an userid
      */
+    /** Through the offline queue: shows at once, and without internet it is sent when the connection is back. */
     override suspend fun sendFriendRequest(friendId: String): EmptyDataResult<DataError> =
-        userRemoteDataSource.sendFriendRequest(friendId).trackConnectivity()
-            // Own sync instead of the full dataSync; can go once SchneaggchatV3server/Todo.md confirms the socket push.
-            .onSuccess {
-                syncUsers()
-            }
-            .asEmptyDataResult()
+        offlineQueue.submit(friendRequestStep(friendId, approve = true)).asEmptyDataResult()
 
-    /**
-     * deny a friendrequest from an userid / cancel an outgoing friend request to an userid
-     */
+    /** Declines a friend request from [friendId] or takes back the own one; through the offline queue. */
     override suspend fun denyFriendRequest(friendId: String): EmptyDataResult<DataError> =
-        userRemoteDataSource.denyFriendRequest(friendId).trackConnectivity()
-            // Own sync instead of the full dataSync; can go once SchneaggchatV3server/Todo.md confirms the socket push.
-            .onSuccess {
-                syncUsers()
-            }
-            .asEmptyDataResult()
+        offlineQueue.submit(friendRequestStep(friendId, approve = false)).asEmptyDataResult()
+
+    private suspend fun friendRequestStep(userId: String, approve: Boolean) = QueuedAction.FriendRequest(
+        userId = userId,
+        userName = userLocalDataSource.getUserById(userId)?.displayName.orEmpty(),
+        approve = approve,
+    )
+
+    // ─── Offline queue sender ─────────────────────────────────────────────────
+
+    override fun handles(action: QueuedAction): Boolean = action is QueuedAction.FriendRequest
+
+    override suspend fun send(action: QueuedAction): EmptyDataResult<DataError> {
+        val step = action as? QueuedAction.FriendRequest
+            ?: return DataResult.Error(DataError.BadRequest(debugInfo = "Not a friend request: $action"))
+        val result = if (step.approve) userRemoteDataSource.sendFriendRequest(step.userId)
+            else userRemoteDataSource.denyFriendRequest(step.userId)
+        // Own sync instead of the full dataSync; can go once SchneaggchatV3server/Todo.md confirms the socket push.
+        return result.onSuccess { syncUsers() }.asEmptyDataResult()
+    }
 
 
     override suspend fun removeFriend(friendId: String): EmptyDataResult<DataError> =
@@ -327,3 +346,18 @@ class OfflineFirstUserRepository(
         return userRemoteDataSource.sendWake(chatId, reason).trackConnectivity().map { it.toWakeResult() }
     }
 }
+
+/** The own friend request steps that still wait for the connection, by user id. */
+private fun OfflineQueue.waitingFriendRequestsFlow(): Flow<Map<String, QueuedAction.FriendRequest>> =
+    waitingActions.map { actions -> actions.filterIsInstance<QueuedAction.FriendRequest>().associateBy { it.userId } }
+
+private fun User.withWaitingFriendRequestOf(waiting: Map<String, QueuedAction.FriendRequest>, ownUserId: String?): User {
+    val step = waiting[id] ?: return this
+    return if (ownUserId == null) this else withWaitingFriendRequest(ownUserId, step.approve)
+}
+
+/** Every user with the own waiting friend request step laid over it (the chat list's pending requests use it too). */
+internal fun Flow<List<User>>.withWaitingFriendRequests(offlineQueue: OfflineQueue): Flow<List<User>> =
+    combine(this, offlineQueue.waitingFriendRequestsFlow(), SessionCache.ownUserIdFlow) { users, waiting, ownUserId ->
+        if (waiting.isEmpty()) users else users.map { it.withWaitingFriendRequestOf(waiting, ownUserId) }
+    }

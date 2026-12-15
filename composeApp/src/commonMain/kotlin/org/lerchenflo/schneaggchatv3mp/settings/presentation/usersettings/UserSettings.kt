@@ -52,6 +52,7 @@ import org.lerchenflo.schneaggchatv3mp.sharedUi.core.ActivityTitle
 import org.lerchenflo.schneaggchatv3mp.sharedUi.pickers.ImagePickPurpose
 import org.lerchenflo.schneaggchatv3mp.sharedUi.pickers.ImageSourcePickerDialog
 import org.lerchenflo.schneaggchatv3mp.sharedUi.picture.ProfilePictureView
+import org.lerchenflo.schneaggchatv3mp.sharedUi.scrollBottomSpace
 import org.lerchenflo.schneaggchatv3mp.utilities.format.NameError
 import org.lerchenflo.schneaggchatv3mp.utilities.format.isPhoneNumberValid
 import org.lerchenflo.schneaggchatv3mp.utilities.format.toStringResource
@@ -126,6 +127,7 @@ fun UserSettings(
         Column(
             modifier = modifier
                 .verticalScroll(rememberScrollState())
+                .scrollBottomSpace()
         ) {
 
             Box(

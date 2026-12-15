@@ -141,5 +141,7 @@ data class EditMessageRequest(
 @Serializable
 data class ReactionRequest(
     val messageId: String,
-    val content: String
+    val content: String,
+    /** True puts the own reaction on, false takes it off; a repeat changes nothing (server 3.1.2 requires it). */
+    val add: Boolean,
 )

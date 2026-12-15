@@ -1,17 +1,22 @@
-"""Seed a pulled SchneaggchatV3 Room DB (schema v112) with German demo data for store screenshots.
+"""Seed a pulled SchneaggchatV3 Room DB (schema v114) with German demo data for store screenshots.
 
-Usage: python3 seed_demo_data.py database.db   (WAL-checkpointed copy; apply_demo_data.sh does all of it)
+Usage: python3 seed_demo_data.py database.db [--no-wall] [--android-user ID]   (WAL-checkpointed copy; apply_demo_data.sh does all of it)
+--no-wall leaves out the three open event invites (INVITES), so no answer wall covers the other screens.
+--android-user is the Android profile the app runs in (default 0, the owner); the picture paths contain it.
 
 Built for the test-server account "luca" whose friends vanessa/emma/noah already exist on the
 device; the logged-in user is detected automatically, missing old friends are simply skipped.
+OWN_USER=<name> in the environment picks the logged-in user when several rows qualify (a non-friend
+group member also has no friendship status), e.g. OWN_USER=luca.
 All other people, chats, messages, the poll, the events and everyone's "Über mich" tags are
 fictional and created here (tags: hobbies, languages and "Ich suche" for sport partners; never
 relationship, gender or dating, user 2026-12-03).
 Times are relative to "now", so re-running later gives fresh "today" timestamps."""
-import datetime, json, sqlite3, sys, time
+import datetime, json, os, sqlite3, sys, time
 
 PKG = "org.lerchenflo.schneaggchatv3mp.debug"
-FILES = f"/data/user/0/{PKG}/files"
+ANDROID_USER = sys.argv[sys.argv.index("--android-user") + 1] if "--android-user" in sys.argv else "0"
+FILES = f"/data/user/{ANDROID_USER}/{PKG}/files"
 ME = None  # logged-in user, detected below (the only user row without a friendship status)
 VANESSA, EMMA, NOAH = "6a93f644c99a8eb72043ae00", "6a93f50ec99a8eb72043adcc", "6a93f46ac99a8eb72043adbf"
 NEW = {  # id: (name, birthDate, lat, long, battery, speed)
@@ -33,15 +38,18 @@ G_SKI, G_WG, G_FB = "de00000000000000000000a1", "de00000000000000000000a2", "de0
 # A group and a fork of it (group fork, 3.1.1): the fork's details show "Forked from Bergfreunde by Mia"
 G_BERG, G_BERG_FORK = "de00000000000000000000a4", "de00000000000000000000a5"
 
-SCHEMA = 112  # Database.kt version the inserts below are written for
+WALL = "--no-wall" not in sys.argv[2:]
+SCHEMA = 114  # Database.kt version the inserts below are written for
 
 now = int(time.time() * 1000)
 MIN, HOUR, DAY = 60_000, 3_600_000, 86_400_000
 db = sqlite3.connect(sys.argv[1])
 c = db.cursor()
 own = c.execute("select id, name from users where frienshipStatus is null or frienshipStatus = ''").fetchall()
+if len(own) > 1 and os.environ.get("OWN_USER"):
+    own = [row for row in own if row[1] == os.environ["OWN_USER"]]
 if len(own) != 1:
-    sys.exit(f"cannot tell the logged-in user apart, candidates: {own}")
+    sys.exit(f"cannot tell the logged-in user apart, candidates: {own} (set OWN_USER=<name>)")
 ME, ME_NAME = own[0]
 schema = c.execute("pragma user_version").fetchone()[0]
 if schema != SCHEMA:
@@ -49,8 +57,9 @@ if schema != SCHEMA:
 # Only demo content in the shots, and re-runnable: every chat, message and event goes, also those of a previous
 # run and whatever the test account collected. Without the sync cursor the next sync with the real server loads
 # everything again; the server does not know the demo chats (ids start with "de0000"), so that sync removes them.
+# Waiting offline changes go too: a test answer still waiting would show over the demo events.
 for table in ("message_readers", "messages", "chat_members", "chat_history_edges", "chats", "chat_extensions",
-              "events", "sync_cursors"):
+              "events", "sync_cursors", "queued_actions"):
     c.execute(f"delete from {table}")
 keep_users = {ME, VANESSA, EMMA, NOAH} | set(NEW)
 marks = ",".join("?" * len(keep_users))
@@ -301,21 +310,25 @@ msg(PAUL, ME, "Bist du schon zu Hause?", 7 * HOUR)
 msg(ME, PAUL, "In 10 Minuten 🚲", 6 * HOUR + 55 * MIN)
 
 # --- events --------------------------------------------------------------
-def event(eid, category, tag_ids, visibility, title, desc, start, invited, accepted, creator, location, chat_id=None, max_users=None):
-    """`creator` is one of the fictional friends, so every card shows a different face."""
+def event(eid, category, tag_ids, visibility, title, desc, start, invited, accepted, creator, location, chat_id=None,
+          max_users=None, invite_me=True, own_status=None, signup_deadline=None):
+    """`creator` is one of the fictional friends, so every card shows a different face. Invited without being in
+    `accepted`, luca still owes an answer: the event shows on the answer wall (see INVITES)."""
     check_tags(title, [category, *tag_ids])
-    invited = [u for u in invited if u in known and u != creator] + [ME]
+    invited = [u for u in invited if u in known and u != creator] + ([ME] if invite_me else [])
     parts = [{"userId": u, "status": "ACCEPTED", "updatedAt": now - HOUR} for u in accepted if u in known]
+    if own_status:
+        parts.append({"userId": ME, "status": own_status, "updatedAt": now - DAY})
     # Named columns: the events table changed its column order between schema versions.
     # reminderMinutes is a comma-separated int list (RoomTypeConverters.fromIntList), empty = no reminder.
     # categoryId is a catalog group (forEvents), tagIds its tags (JSON lists like the entity's converters)
     # location is a LatLong as JSON ({"lat", "long"}, RoomTypeConverters.latLongToString)
     c.execute("""insert or replace into events (id, creatorId, categoryId, tagIds, targetLevels, title, description, chatId,
-                 location, startDate, closeDate, invitedUsers, reminderMinutes, participations, visibility, maxUsers,
+                 location, startDate, closeDate, signupDeadline, invitedUsers, reminderMinutes, participations, visibility, maxUsers,
                  entryFeeCents, groupDeleteDelay, createdAt, updatedAt, updatedBy)
-                 values (?,?,?,?,?,?,?,?,?,?,null,?,?,?,?,?,0,?,?,?,?)""",
+                 values (?,?,?,?,?,?,?,?,?,?,null,?,?,?,?,?,?,0,?,?,?,?)""",
               (eid, creator, category, json.dumps(tag_ids), json.dumps(ALL_TAG_LEVELS), title, desc, chat_id,
-               json.dumps({"lat": location[0], "long": location[1]}), start,
+               json.dumps({"lat": location[0], "long": location[1]}), start, signup_deadline,
                json.dumps(invited), "", json.dumps(parts), visibility, max_users, "ONE_DAY", now - DAY, now - HOUR, creator))
 
 def at(days, hour, minute=0):
@@ -372,12 +385,29 @@ LATER = [
     (16, SOPHIE, ("creative", ["photography"], "PUBLIC", "Fotospaziergang 📷", "Handy reicht, Kamera geht auch.", 10, 30, None, (47.3720, 9.7570))),
     (20, LENA, ("games-tech", ["card-games"], "FRIENDS_ONLY", "Jassabend 🃏", "Auch für alle, die es erst lernen wollen.", 19, 30, 8, (47.3340, 9.6400))),
 ]
+# The answer wall: three open invites (user, 2026-12-12), so the last card is cut off and shows there is more to scroll.
+# Sorted by start like the wall. The first can still get a Maybe (more than 2 days ahead), the second is an own Maybe
+# that came back for the final answer, because its sign-up deadline is less than 2 days away.
+# (days, creator, details, accepted, own answer so far, sign-up deadline)
+INVITES = [
+    (4, LENA, ("food", ["cooking"], "INVITED_FRIENDS_ONLY", "Pizzaabend 🍕", "Der Teig ist fertig, bring deinen Lieblingsbelag mit.", 18, 30, None, (47.3640, 9.6790)),
+     [LENA, SOPHIE, PAUL], None, None),
+    (8, JONAS, ("outdoor", ["hiking"], "INVITED_FRIENDS_ONLY", "Hüttenwochenende 🏔️", "Die Hütte ist reserviert, wir brauchen noch die genaue Anzahl.", 14, 0, 8, (47.3900, 9.8200)),
+     [JONAS, MAX, SOPHIE, ALEX, MIA], "MAYBE", at(1, 20)),
+    (12, MIA, ("games-tech", ["board-games"], "INVITED_FRIENDS_ONLY", "Quizabend 🧠", "Teams zu viert, die Letzten zahlen die Getränke.", 20, 0, None, (47.5030, 9.7470)),
+     [MIA, TOBIAS], None, None),
+]
 planned = [(slot["days"], slot["creator"], details, slot["invited"], slot["accepted"])
            for details, slot in zip(seasonal_events(datetime.date.today().month), SLOTS)]
 planned += [(days, creator, details, everyone, [creator, JONAS, MIA]) for days, creator, details in LATER if creator in known]
 for i, (days, creator, (category, tag_ids, visibility, title, desc, hour, minute, max_users, location), invited, accepted) in enumerate(planned, start=1):
     event(f"de00000000000000000e{i:04d}", category, tag_ids, visibility, title, desc, at(days, hour, minute),
-          invited, accepted, creator, location, max_users=max_users)
+          invited, accepted, creator, location, max_users=max_users,
+          invite_me=ME in accepted)  # an unanswered invite would land on the answer wall
+if WALL:
+    for i, (days, creator, (category, tag_ids, visibility, title, desc, hour, minute, max_users, location), accepted, own_status, deadline) in enumerate(INVITES, start=1):
+        event(f"de00000000000000000f{i:04d}", category, tag_ids, visibility, title, desc, at(days, hour, minute),
+              everyone, accepted, creator, location, max_users=max_users, own_status=own_status, signup_deadline=deadline)
 
 db.commit()
 print("users", c.execute("select count(*) from users").fetchone()[0],

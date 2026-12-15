@@ -10,13 +10,17 @@
 #   4. Turn on airplane mode and keep it on - any sync overwrites the demo data.
 #   5. Run this script, then take the screenshots with the store-image-generator skill.
 #
-# Content lives in seed_demo_data.py (written for Room schema v112), faces in avatars/ (AI-generated,
+# WALL=0 leaves out the three open event invites, so no answer wall covers the screens (default: filled).
+#
+# Content lives in seed_demo_data.py (written for Room schema v114), faces in avatars/ (AI-generated,
 # not real people). The untouched DB is backed up to .last-backup-database.db next to this script.
 set -euo pipefail
 
 PKG="${PKG:-org.lerchenflo.schneaggchatv3mp.debug}"
 HERE="$(cd "$(dirname "$0")" && pwd)"
 command -v adb >/dev/null || PATH="$HOME/Library/Android/sdk/platform-tools:$PATH"   # macOS SDK default
+# The Android profile on screen: run-as alone always takes the owner (user 0), also while another profile is open
+ANDROID_USER="$(adb shell am get-current-user | tr -d '\r')"
 WORK="$(mktemp -d)"; trap 'rm -rf "$WORK"' EXIT
 
 # Online is only safe while the app points at an unreachable server (needed for map tiles):
@@ -30,7 +34,7 @@ fi
 echo "== stopping app and pulling the database"
 adb shell am force-stop "$PKG"
 for f in database.db database.db-wal database.db-shm; do
-  adb exec-out run-as "$PKG" cat "databases/$f" > "$WORK/$f" 2>/dev/null || rm -f "$WORK/$f"
+  adb exec-out run-as "$PKG" --user "$ANDROID_USER" cat "databases/$f" > "$WORK/$f" 2>/dev/null || rm -f "$WORK/$f"
 done
 cp "$WORK/database.db" "$HERE/.last-backup-database.db"   # untouched copy, in case you want it back
 [[ -f "$WORK/database.db-wal" ]] && cp "$WORK/database.db-wal" "$HERE/.last-backup-database.db-wal"
@@ -38,7 +42,8 @@ sqlite3 "$WORK/database.db" "PRAGMA wal_checkpoint(TRUNCATE);" >/dev/null
 rm -f "$WORK/database.db-wal" "$WORK/database.db-shm"
 
 echo "== seeding"
-python3 "$HERE/seed_demo_data.py" "$WORK/database.db"
+WALL_FLAG=""; [[ "${WALL:-1}" == "0" ]] && WALL_FLAG="--no-wall"
+python3 "$HERE/seed_demo_data.py" "$WORK/database.db" --android-user "$ANDROID_USER" $WALL_FLAG
 
 echo "== profile pictures"
 # avatars/<name>.jpeg -> <userId>.upb (PNG), user ids come from seed_demo_data.py
@@ -67,11 +72,11 @@ collage de00000000000000000000a5 mia sophie jonas alex
 echo "== pushing back"
 for f in "$WORK"/*.upb "$WORK"/*.gpb; do
   adb push "$f" "/data/local/tmp/$(basename "$f")" >/dev/null
-  adb shell run-as "$PKG" cp "/data/local/tmp/$(basename "$f")" "files/$(basename "$f")"
+  adb shell run-as "$PKG" --user "$ANDROID_USER" cp "/data/local/tmp/$(basename "$f")" "files/$(basename "$f")"
   adb shell rm "/data/local/tmp/$(basename "$f")"
 done
 adb push "$WORK/database.db" /data/local/tmp/database.db >/dev/null
-adb shell run-as "$PKG" sh -c "'rm -f databases/database.db-wal databases/database.db-shm && cp /data/local/tmp/database.db databases/database.db'"
+adb shell run-as "$PKG" --user "$ANDROID_USER" sh -c "'rm -f databases/database.db-wal databases/database.db-shm && cp /data/local/tmp/database.db databases/database.db'"
 adb shell rm /data/local/tmp/database.db
 
 echo "== starting app (German app locale - an unset device locale falls back to English)"

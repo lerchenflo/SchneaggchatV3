@@ -127,6 +127,32 @@ data class PollMessage(
     /** Whether userId answered anything inside this poll tree, sub polls included. */
     fun hasUserVotedAnywhere(userId: String): Boolean =
         hasUserVoted(userId) || voteOptions.any { it.subPoll?.hasUserVotedAnywhere(userId) == true }
+
+    /**
+     * This poll with the own vote on [optionId] set or taken back, also inside a sub poll; for a vote
+     * that still waits for the connection. Picking past the answer limit drops the own oldest vote,
+     * as the server does ([optionDroppedBySelecting]).
+     */
+    fun withOwnVote(ownUserId: String, optionId: String, selected: Boolean, votedAt: Long): PollMessage {
+        val option = voteOptions.firstOrNull { it.id == optionId }
+            ?: return copy(voteOptions = voteOptions.map { other ->
+                val subPoll = other.subPoll ?: return@map other
+                other.copy(subPoll = subPoll.withOwnVote(ownUserId, optionId, selected, votedAt))
+            })
+
+        val isMine = option.voters.any { it.userId == ownUserId }
+        if (isMine == selected) return this
+
+        val droppedId = if (selected) optionDroppedBySelecting(ownUserId)?.id else null
+        return copy(voteOptions = voteOptions.map { other ->
+            val withoutMine = other.voters.filterNot { it.userId == ownUserId }
+            when (other.id) {
+                optionId -> other.copy(voters = if (selected) withoutMine + PollVoter(userId = ownUserId, votedAt = votedAt) else withoutMine)
+                droppedId -> other.copy(voters = withoutMine)
+                else -> other
+            }
+        })
+    }
 }
 
 

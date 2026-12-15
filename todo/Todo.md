@@ -17,9 +17,15 @@ Topic files: `chat.md` (Chat, messages, media), `notifications.md` (Notification
 
 When the user says "pick next todo", never start on your own: interview the user first (which item, commit first?), offering the open items of this section first, top to bottom. Items keep their effort tag; their priority section is where they came from (P2).
 
-**Release 3.1.2** (user, 2026-12-10; 3.1.1 shipped 2026-12-10): carried over from 3.1.1, it did not make it in. Also planned for 3.1.2: the Firebase Installation ID and the new-friend tag search (Next important below), and the version-based map sync (built last, shortly before the release, see the block below).
+**Release 3.1.2** (user, 2026-12-10; 3.1.1 shipped 2026-12-10): carried over from 3.1.1, it did not make it in. Also planned for 3.1.2: the version-based map sync (built last, shortly before the release, see the block below).
 
 - `sync-1` · M · Every enum read from the server needs a fallback (sync.md)
+
+**Important (user, 2026-12-11):**
+
+- `sync-14` · L · Offline queue for changes made without internet, event answers first (3.1.2) (sync.md)
+- `map-2` · M · Map sync: version-based instead of id + updatedAt, plus gzip; right after `sync-14` (user, 2026-12-13) (map.md)
+- `arch-24` · M · Remove all migration code for 3.1.1 or earlier, app and server, after `sync-14` part A (architecture.md)
 
 After the 3.1.1 release (shipped 2026-12-10):
 
@@ -27,11 +33,10 @@ After the 3.1.1 release (shipped 2026-12-10):
 - `tool-2` · M · Store screenshots also for iOS (tooling.md)
 - `tool-3` · L · Automated click test on the Android emulator and the iOS simulator at the same time (tooling.md)
 
-**Next important (user, 2026-12-10):** these three come right after 3.1.1.
+**Next important (user, 2026-12-10):** these come right after 3.1.1 (`map-2` moved up to Important, 2026-12-13).
 
 - `map-1` · L · no code · Radar warner (map.md)
-- `chat-3` · L · Mandatory answer for chat messages and event invites (chat.md)
-- `map-2` · M · Map sync: version-based instead of id + updatedAt, plus gzip (map.md)
+- `chat-3` · L · Mandatory answer for chat messages; event invites done as the answer wall (chat.md)
 
 **Important** (user, 2026-12-12): needs a plan with the user first.
 
@@ -46,8 +51,6 @@ After the 3.1.1 release (shipped 2026-12-10):
 
 - `chat-2` · M · Paste images and keyboard stickers into the chat bar (chat.md)
 - `noti-1` · M · iOS: reply and "Mark as read" directly from a message notification, like Android (notifications.md)
-- `noti-2` · M · Register the Firebase Installation ID (FID) instead of the FCM token (notifications.md)
-- `prof-1` · M · New-friend tag search is not user-friendly (profile.md)
 - `game-1` · L · New game: Honeycomb puzzle / Wabenrätsel (games.md)
 
 ## P1: data loss, crashes, privacy, broken features
@@ -108,6 +111,7 @@ After the 3.1.1 release (shipped 2026-12-10):
 ### App UI → `ui.md`
 - `ui-2` · S · no code · User-tapped actions that fail with a 401 show no feedback any more: since 2026-10-21 …
 - `ui-5` · M · Error popup and snackbar live in `App.kt` as `Popup`s on the root window, and a code comment says a …
+- `ui-9` · S · Answer wall: the corners of the heading bar show the wrong background (ui.md)
 
 ### Sync and server → `sync.md`
 - `sync-14` · S · Failed sync jobs show a green check
@@ -121,6 +125,7 @@ After the 3.1.1 release (shipped 2026-12-10):
 
 ### Texts and translations → `texts.md`
 - `text-1` · M · no code · Review the big marketing texts in every language
+- `text-8` · S · Texts with `\'` show the backslash in the app (3 English, 30 Italian)
 
 ## P3: code quality and architecture
 
@@ -151,6 +156,7 @@ After the 3.1.1 release (shipped 2026-12-10):
 - `sync-9` · M · `MessageRepository.applyPushMessage` takes `utilities.notifications.DecodedNotification.Message`, …
 - `sync-11` · L · Two writers per table (plan R5):
 - `sync-12` · L · Split `OfflineFirstMessageRepository` after the move
+- `sync-15` · L · Move sending messages into the offline queue, one queue instead of two
 
 ### Chat model and E2E → `e2e.md`
 - `e2e-2` · S · no code · Decision for the user, E2E key backup (`plans/E2E_ROADMAP_PLAN.md` section 4.3 "Login secret"): the …
@@ -169,6 +175,7 @@ After the 3.1.1 release (shipped 2026-12-10):
 - `arch-8` · S · `ErrorEvent` (`C/app/domain/ErrorChannel.kt`) is UI-shaped: it carries `UiText`
 - `arch-9` · S · Nothing forces a caller to use a returned `DataResult`: a bare `repository.write()` call compiles …
 - `arch-10` · S · `DataResult<D, E : DataError>`: `E` is `DataError` at every use, and the bound rules out feature …
+- `arch-25` · S · Delete the unused `UserSettingsViewModel.logout()`
 - `arch-11` · M · Service locator calls via `KoinPlatform.getKoin()` outside ViewModels:
 - `arch-12` · M · Cross-feature `presentation/` imports, candidates for `sharedUi/`:
 - `arch-13` · M · Cross-feature `data/` imports:
@@ -177,6 +184,7 @@ After the 3.1.1 release (shipped 2026-12-10):
 - `arch-16` · M · taptarget library: drop the custom `CompositionLocal`
 - `arch-17` · M · Stable error codes from the server (e.g
 - `arch-18` · L · Move UI code out of the domain models (marked "Phase 7 at the latest", not covered by the Phase 7 …
+- `arch-19` · L · Remove `GlobalViewModel`, or at least split it
 - `arch-20` · L · Inject the global objects `SessionCache`, `SnackbarManager`, `AppLifecycleManager`, …
 - `arch-21` · L · Location and media repositories
 - `arch-22` · L · Global error/action events as app-level state
@@ -200,6 +208,7 @@ After the 3.1.1 release (shipped 2026-12-10):
 - `chat-26` · L · Idea: pin messages
 - `chat-27` · L · Idea: vote that a user must change an ugly profile picture (at least 50 % of the users who chatted …
 - `chat-28` · L · Idea: drunk mode
+- `chat-30` · L · Live activity in chats ("typing…", voice, poll) + setting to hide your online status
 
 ### Notifications → `notifications.md`
 - `noti-9` · M · Optional from the conversation docs: publish the conversation shortcut also when the user opens or …
@@ -255,6 +264,7 @@ After the 3.1.1 release (shipped 2026-12-10):
 - `tool-7` · S · no code · Compose resource generator goes stale after many string edits (twice on 2026-11-16): once the …
 - `tool-11` · M · no code · The project skill `schneaggchat-flow-stability` describes code that no longer exists: 25 …
 - `tool-12` · M · no code · Plans that still name old classes and paths:
+- `tool-13` · S · Demo seed: set the app settings through the preferences file, not by tapping (tooling.md)
 
 ## Side quests
 

@@ -96,6 +96,7 @@
     <string name="password_missing_requirements">Mancante: %1$s</string>
     <string name="logout">esci</string>
     <string name="are_you_sure_you_want_to_logout">Sei sicuro di voler uscire?</string>
+    <string name="logout_unsent_info">I messaggi e le modifiche non ancora inviati andranno persi.</string>
     <string name="yes">sì</string>
     <string name="no">no</string>
     <string name="ok">ok</string>
@@ -425,7 +426,11 @@
     <string name="event_starts_label">Inizio:</string>
     <string name="event_starts_with_date">Inizio: %1$s</string>
     <string name="event_has_end_time">Ha un orario di fine</string>
+    <string name="event_has_signup_deadline">Termine per iscriversi</string>
+    <string name="event_signup_deadline_info">Dopo questo termine solo chi partecipa vede ancora l'evento. Chi ha risposto Forse riceve i posti liberi, in ordine di risposta.</string>
     <string name="event_closes_with_date">Chiusura: %1$s</string>
+    <string name="event_signup_until">Iscrizioni fino al: %1$s</string>
+    <string name="event_signup_closed">Iscrizioni chiuse</string>
     <string name="event_group_delete_label">Elimina la chat di gruppo</string>
     <string name="event_group_marker">Gruppo dell'evento</string>
     <string name="chat_pinned">Fissata</string>
@@ -1746,6 +1751,7 @@
     <string name="event_new_badge">Nuovo</string>
     <string name="event_accept">Ci sarò</string>
     <string name="event_not_interested">Non mi interessa</string>
+    <string name="answer_wall_title">Richiede la tua attenzione</string>
     <string name="event_you_are_going">Parteciperai</string>
     <string name="event_going_count">%1$d partecipanti</string>
     <string name="event_going_count_of_max">%1$d / %2$d partecipanti</string>
@@ -1753,6 +1759,7 @@
     <string name="event_participation_accepted">Partecipa</string>
     <string name="event_participation_seen">Visto</string>
     <string name="event_participation_dismissed">Non interessato</string>
+    <string name="event_participation_maybe">Forse</string>
     <string name="event_participation_count">%1$s (%2$d)</string>
     <string name="event_not_available">Questo evento non è disponibile</string>
     <string name="event_show_on_map">Mostra sulla mappa</string>
@@ -1771,6 +1778,9 @@
     <string name="event_reminder_noti_title">Promemoria: %1$s</string>
     <string name="event_reminder_noti_body">Inizia tra %1$s</string>
     <string name="event_reminder_noti_body_at">Inizia il %1$s</string>
+    <string name="event_signup_reminder_noti_body">Le iscrizioni chiudono il %1$s. Partecipi?</string>
+    <string name="event_signed_up_noti_body">Hai un posto, partecipi! Inizia il %1$s</string>
+    <string name="event_not_signed_up_noti_body">Le iscrizioni sono chiuse e l'evento è al completo, non hai ottenuto un posto</string>
     <string name="event_update_start_and_location">%1$s ha spostato l'inizio a %2$s e cambiato il luogo</string>
     <string name="event_participation_no_answer">Nessuna risposta</string>
     <string name="event_participation_show_all">Mostra tutti (%1$d)</string>
@@ -2800,7 +2810,7 @@
     <string name="about_me_level_title">Livello</string>
     <string name="about_me_search_hint">Cerca tag</string>
     <string name="tag_picker_friends_title">Popolari tra i tuoi amici</string>
-    <string name="about_me_findable_hint">Per farti trovare per Partner o Date, gli altri devono poter vedere i tuoi tag «Cerco» e la tua foto profilo.</string>
+    <string name="about_me_findable_hint">Per farti trovare per Partner o Date, indica il tuo genere e lascia che gli altri vedano i tuoi tag «Cerco» e di genere e la tua foto profilo.</string>
     <string name="about_me_findable_switch">Mostra a tutti</string>
     <string name="tag_picker_for_you">Per te</string>
     <string name="tag_picker_all_groups">Tutti i gruppi</string>
@@ -2885,4 +2895,14 @@
     <string name="update_popup_close_app">Chiudi app</string>
     <string name="update_popup_update">Aggiorna</string>
     <string name="update_popup_skip">So cosa sto facendo</string>
+    <string name="offline_event_answer_refused">Non è stato possibile inviare la tua risposta a «%1$s»</string>
+    <string name="offline_event_answer_refused_reason">Non è stato possibile inviare la tua risposta a «%1$s»: %2$s</string>
+    <string name="offline_message_edit_refused">Non è stato possibile salvare la modifica, il messaggio mostra di nuovo il testo precedente</string>
+    <string name="offline_message_edit_refused_reason">Non è stato possibile salvare la modifica, il messaggio mostra di nuovo il testo precedente: %1$s</string>
+    <string name="offline_message_delete_refused">Non è stato possibile eliminare il messaggio, viene mostrato di nuovo</string>
+    <string name="offline_message_delete_refused_reason">Non è stato possibile eliminare il messaggio, viene mostrato di nuovo: %1$s</string>
+    <string name="offline_friend_request_refused">Non è stato possibile inviare la tua richiesta di amicizia con %1$s</string>
+    <string name="offline_friend_request_refused_reason">Non è stato possibile inviare la tua richiesta di amicizia con %1$s: %2$s</string>
+    <string name="offline_friend_request_close_refused">Non è stato possibile chiudere la richiesta di amicizia con %1$s</string>
+    <string name="offline_friend_request_close_refused_reason">Non è stato possibile chiudere la richiesta di amicizia con %1$s: %2$s</string>
 </resources>

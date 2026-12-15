@@ -36,16 +36,18 @@ class AppFirebaseMessagingService : FirebaseMessagingService() {
         val NOTIFICATION_TIMEOUT = 8.seconds
     }
 
-    override fun onNewToken(token: String) {
+    //Called at routine syncs on app start, after every register() and when the Firebase Installation ID
+    //changes. The FID goes to the server in the old token field: FCM accepts it there during the transition.
+    override fun onRegistered(installationId: String) {
         CoroutineScope(Dispatchers.IO).launch {
             runCatching {
-                //Before login there is no session to register the token with - the login uploads it then
+                //Before login there is no session to register the id with - the login uploads it then
                 if (!restoreSession()) {
-                    logInfo("New notification token while logged out, it is uploaded at the next login")
+                    logInfo("Registered with FCM while logged out, the installation id is uploaded at the next login")
                     return@launch
                 }
-                KoinPlatform.getKoin().get<AuthRepository>().setNotificationToken(token)
-            }.onFailure { e -> logError("Uploading the new notification token failed", e) }
+                KoinPlatform.getKoin().get<AuthRepository>().setNotificationToken(installationId)
+            }.onFailure { e -> logError("Uploading the Firebase installation id failed", e) }
         }
     }
 

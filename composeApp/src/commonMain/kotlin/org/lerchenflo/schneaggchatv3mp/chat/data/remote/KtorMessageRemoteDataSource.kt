@@ -183,10 +183,10 @@ class KtorMessageRemoteDataSource(
         )
     }
 
-    override suspend fun reactToMessage(messageId: String, content: String): DataResult<MessageResponse, DataError> {
+    override suspend fun reactToMessage(messageId: String, content: String, add: Boolean): DataResult<MessageResponse, DataError> {
         return server.safePost(
             endpoint = "/messages/react",
-            body = ReactionRequest(messageId = messageId, content = content)
+            body = ReactionRequest(messageId = messageId, content = content, add = add)
         )
     }
 

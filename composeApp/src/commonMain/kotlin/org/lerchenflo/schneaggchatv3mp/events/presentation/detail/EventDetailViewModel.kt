@@ -24,12 +24,12 @@ import org.lerchenflo.schneaggchatv3mp.app.domain.reportErrorTo
 import org.lerchenflo.schneaggchatv3mp.app.navigation.Navigator
 import org.lerchenflo.schneaggchatv3mp.app.navigation.Route
 import org.lerchenflo.schneaggchatv3mp.chat.domain.ChatRepository
-import org.lerchenflo.schneaggchatv3mp.chat.domain.MembershipState
 import org.lerchenflo.schneaggchatv3mp.chat.domain.UserIdentityRepository
 import org.lerchenflo.schneaggchatv3mp.chat.domain.UserRepository
 import org.lerchenflo.schneaggchatv3mp.events.domain.EventParticipationStatus
 import org.lerchenflo.schneaggchatv3mp.events.domain.EventRepository
 import org.lerchenflo.schneaggchatv3mp.events.domain.eventTagInfos
+import org.lerchenflo.schneaggchatv3mp.events.domain.isJoinedBy
 import org.lerchenflo.schneaggchatv3mp.events.domain.isUnseenBy
 import org.lerchenflo.schneaggchatv3mp.events.domain.shownUserIds
 import org.lerchenflo.schneaggchatv3mp.settings.domain.SettingsRepository
@@ -85,11 +85,7 @@ class EventDetailViewModel(
             isLoading = false,
             mapStyle = mapStyle,
             usersById = users,
-            // Group membership - not the participation status - decides Open chat: a user can
-            // accept a group event without joining its chat, and a legacy member has no entry.
-            isJoined = event?.chatId != null && chats.firstOrNull { it.id == event.chatId }
-                ?.takeIf { it.membershipState == MembershipState.ACTIVE }
-                ?.members?.any { it.userId == current.ownUserId } == true,
+            isJoined = event?.isJoinedBy(current.ownUserId, chats) == true,
         )
     }.stateIn(
         scope = viewModelScope,
@@ -157,6 +153,8 @@ class EventDetailViewModel(
                         eventRepository.joinEvent(event.id)
                             .reportErrorTo(errorChannel)
                             .onSuccess { chatId ->
+                                // Null: the join waits for the connection, the screen stays and shows it
+                                if (chatId == null) return@onSuccess
                                 // UNDISPATCHED: started before the navigation can clear this ViewModel
                                 viewModelScope.launch(start = CoroutineStart.UNDISPATCHED) {
                                     dataSyncCoordinator.dataSync("Started after joining event to get messages")
@@ -178,6 +176,12 @@ class EventDetailViewModel(
             EventDetailAction.OnAcceptClick -> {
                 if (event == null) return
                 respond { eventRepository.setEventParticipation(event.id, EventParticipationStatus.ACCEPTED).reportErrorTo(errorChannel) }
+            }
+
+            // Like accept: the screen stays, so the user sees themselves in the Maybe group
+            EventDetailAction.OnMaybeClick -> {
+                if (event == null) return
+                respond { eventRepository.setEventParticipation(event.id, EventParticipationStatus.MAYBE).reportErrorTo(errorChannel) }
             }
 
             EventDetailAction.OnNotInterestedClick -> {

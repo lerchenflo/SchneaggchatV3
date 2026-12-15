@@ -100,6 +100,8 @@ import schneaggchatv3mp.composeapp.generated.resources.event_everyone_can_invite
 import schneaggchatv3mp.composeapp.generated.resources.event_everyone_can_invite_label
 import schneaggchatv3mp.composeapp.generated.resources.event_group_delete_label
 import schneaggchatv3mp.composeapp.generated.resources.event_has_end_time
+import schneaggchatv3mp.composeapp.generated.resources.event_has_signup_deadline
+import schneaggchatv3mp.composeapp.generated.resources.event_signup_deadline_info
 import schneaggchatv3mp.composeapp.generated.resources.event_invite_friends
 import schneaggchatv3mp.composeapp.generated.resources.event_invited_users
 import schneaggchatv3mp.composeapp.generated.resources.event_location_label
@@ -185,6 +187,7 @@ fun EventEditPopup(
 
     var showStartDatePicker by remember { mutableStateOf(false) }
     var showEndDatePicker by remember { mutableStateOf(false) }
+    var showDeadlinePicker by remember { mutableStateOf(false) }
     var typeDropdownExpanded by remember { mutableStateOf(false) }
     var visibilityDropdownExpanded by remember { mutableStateOf(false) }
     var groupDeleteDelayDropdownExpanded by remember { mutableStateOf(false) }
@@ -480,49 +483,40 @@ fun EventEditPopup(
                 Spacer(modifier = Modifier.height(12.dp))
 
                 // End date (optional)
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Text(
-                        text = stringResource(Res.string.event_has_end_time),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.weight(1f)
-                    )
-                    Switch(
-                        checked = hasCloseDate,
-                        onCheckedChange = { checked ->
-                            hasCloseDate = checked
-                            if (checked) {
-                                val defaultClose = currentEvent.closeDate ?: (currentEvent.startDate + 60 * 60 * 1000L)
-                                currentEvent = currentEvent.copy(closeDate = defaultClose)
-                                showEndDatePicker = true
-                            } else {
-                                currentEvent = currentEvent.copy(closeDate = null)
-                            }
+                OptionalDateTimeField(
+                    label = stringResource(Res.string.event_has_end_time),
+                    millis = currentEvent.closeDate.takeIf { hasCloseDate },
+                    onEnabledChange = { checked ->
+                        hasCloseDate = checked
+                        if (checked) {
+                            val defaultClose = currentEvent.closeDate ?: (currentEvent.startDate + 60 * 60 * 1000L)
+                            currentEvent = currentEvent.copy(closeDate = defaultClose)
+                            showEndDatePicker = true
+                        } else {
+                            currentEvent = currentEvent.copy(closeDate = null)
                         }
-                    )
-                }
+                    },
+                    onPickClick = { showEndDatePicker = true },
+                )
 
-                if (hasCloseDate && currentEvent.closeDate != null) {
-                    Spacer(modifier = Modifier.height(4.dp))
+                Spacer(modifier = Modifier.height(4.dp))
 
-                    OutlinedButton(
-                        onClick = { showEndDatePicker = true },
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.CalendarMonth,
-                            contentDescription = null,
-                            modifier = Modifier.size(18.dp)
-                        )
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text(
-                            text = millisToStringWithWeekday(currentEvent.closeDate!!),
-                            color = MaterialTheme.colorScheme.onSurface
-                        )
-                    }
-                }
+                // Sign-up deadline (optional)
+                OptionalDateTimeField(
+                    label = stringResource(Res.string.event_has_signup_deadline),
+                    millis = currentEvent.signupDeadline,
+                    onEnabledChange = { checked ->
+                        if (checked) {
+                            currentEvent = currentEvent.copy(
+                                signupDeadline = defaultSignupDeadline(currentEvent.startDate, Clock.System.now().toEpochMilliseconds())
+                            )
+                            showDeadlinePicker = true
+                        } else {
+                            currentEvent = currentEvent.copy(signupDeadline = null)
+                        }
+                    },
+                    onPickClick = { showDeadlinePicker = true },
+                )
 
                 Spacer(modifier = Modifier.height(12.dp))
 
@@ -841,7 +835,12 @@ fun EventEditPopup(
                 }
                 currentEvent = currentEvent.copy(
                     startDate = newStartMillis,
-                    closeDate = newCloseDate
+                    closeDate = newCloseDate,
+                    // The server refuses a deadline at or after the start
+                    signupDeadline = currentEvent.signupDeadline?.let { deadline ->
+                        if (deadline < newStartMillis) deadline
+                        else defaultSignupDeadline(newStartMillis, Clock.System.now().toEpochMilliseconds())
+                    }
                 )
                 showStartDatePicker = false
             },
@@ -863,6 +862,25 @@ fun EventEditPopup(
                 showEndDatePicker = false
             },
             onDismiss = { showEndDatePicker = false },
+        )
+    }
+
+    // Sign-up deadline picker: from now (closes sign-up at once) until just before the start
+    if (showDeadlinePicker && currentEvent.signupDeadline != null) {
+        DateTimePickerPopup(
+            initialDateTime = Instant.fromEpochMilliseconds(currentEvent.signupDeadline!!)
+                .toLocalDateTime(TimeZone.currentSystemDefault()),
+            minDateTime = Clock.System.now().toLocalDateTime(TimeZone.currentSystemDefault()),
+            maxDateTime = Instant.fromEpochMilliseconds(currentEvent.startDate).minus(1.minutes)
+                .toLocalDateTime(TimeZone.currentSystemDefault()),
+            infoText = stringResource(Res.string.event_signup_deadline_info),
+            onConfirm = { pickedDeadline ->
+                currentEvent = currentEvent.copy(
+                    signupDeadline = pickedDeadline.toInstant(TimeZone.currentSystemDefault()).toEpochMilliseconds()
+                )
+                showDeadlinePicker = false
+            },
+            onDismiss = { showDeadlinePicker = false },
         )
     }
 
@@ -968,6 +986,65 @@ fun EventEditPopup(
                 }
             }
         }
+    }
+}
+
+/** A switch for an optional date and time of the event ([millis] null = off) and the button that changes it. */
+@Composable
+private fun OptionalDateTimeField(
+    label: String,
+    millis: Long?,
+    onEnabledChange: (Boolean) -> Unit,
+    onPickClick: () -> Unit,
+) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Text(
+            text = label,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.weight(1f)
+        )
+        Switch(
+            checked = millis != null,
+            onCheckedChange = onEnabledChange
+        )
+    }
+
+    if (millis != null) {
+        Spacer(modifier = Modifier.height(4.dp))
+
+        OutlinedButton(
+            onClick = onPickClick,
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Icon(
+                imageVector = Icons.Default.CalendarMonth,
+                contentDescription = null,
+                modifier = Modifier.size(18.dp)
+            )
+            Spacer(modifier = Modifier.width(8.dp))
+            Text(
+                text = millisToStringWithWeekday(millis),
+                color = MaterialTheme.colorScheme.onSurface
+            )
+        }
+    }
+}
+
+/** A day before the start, at least an hour from now; halfway between now and a start that is closer. */
+private fun defaultSignupDeadline(startMillis: Long, nowMillis: Long): Long {
+    val default = maxOf(startMillis - 24 * 60 * 60 * 1000L, nowMillis + 60 * 60 * 1000L)
+    return if (default < startMillis) default else (nowMillis + startMillis) / 2
+}
+
+@Preview
+@Composable
+private fun OptionalDateTimeFieldPreview() {
+    Column {
+        OptionalDateTimeField(label = "Sign-up deadline", millis = 1_800_000_000_000L, onEnabledChange = {}, onPickClick = {})
+        OptionalDateTimeField(label = "Has end time", millis = null, onEnabledChange = {}, onPickClick = {})
     }
 }
 

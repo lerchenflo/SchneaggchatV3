@@ -132,7 +132,10 @@ sealed interface SocketConnectionMessage {
         val areaName: String? = null,
     ) : SocketConnectionMessage
 
-    /** A reminder before an event the user is going to. The event data itself comes with [EventChange]. */
+    /**
+     * A reminder before an event the user is going to; with [signupDeadline] one for someone without a
+     * final answer that sign-up ends then. The event data itself comes with [EventChange].
+     */
     @Serializable
     @SerialName("eventreminder")
     data class EventReminder(
@@ -140,6 +143,7 @@ sealed interface SocketConnectionMessage {
         val eventTitle: String = "",
         val startDate: Long = 0L,
         val leadMinutes: Int = 0,
+        val signupDeadline: Long? = null,
     ) : SocketConnectionMessage
 
     /** What to tell the user about a changed or cancelled event. The event data itself comes with [EventChange]. */
@@ -427,7 +431,13 @@ suspend fun handleSocketConnectionMessage(ownId: String, message: String) {
             // Building the text can fail (resources); the plain fallback still tells the user
             is SocketConnectionMessage.EventReminder -> {
                 val content = try {
-                    eventReminderNotificationContent(socketMessage.eventId, socketMessage.eventTitle, socketMessage.leadMinutes, socketMessage.startDate)
+                    eventReminderNotificationContent(
+                        eventId = socketMessage.eventId,
+                        eventTitle = socketMessage.eventTitle,
+                        leadMinutes = socketMessage.leadMinutes,
+                        startDate = socketMessage.startDate,
+                        signupDeadline = socketMessage.signupDeadline,
+                    )
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {

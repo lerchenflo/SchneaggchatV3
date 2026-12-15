@@ -16,7 +16,6 @@ import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
-import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -35,9 +34,11 @@ import org.lerchenflo.schneaggchatv3mp.datasource.network.AppJson
 import org.lerchenflo.schneaggchatv3mp.datasource.network.socket.SocketConnectionManager
 import org.lerchenflo.schneaggchatv3mp.datasource.network.socket.SocketConnectionMessage
 import org.lerchenflo.schneaggchatv3mp.events.domain.EventRepository
-import org.lerchenflo.schneaggchatv3mp.events.domain.hasEnded
 import org.lerchenflo.schneaggchatv3mp.events.domain.isUnseenBy
 import org.lerchenflo.schneaggchatv3mp.schneaggmap.domain.OwnLocationSendRule
+import org.lerchenflo.schneaggchatv3mp.offlinequeue.domain.OfflineQueue
+import org.lerchenflo.schneaggchatv3mp.offlinequeue.domain.QueuedAction
+import org.lerchenflo.schneaggchatv3mp.offlinequeue.domain.Refusal
 import org.lerchenflo.schneaggchatv3mp.settings.domain.SettingsRepository
 import org.lerchenflo.schneaggchatv3mp.utilities.battery.BatteryService
 import org.lerchenflo.schneaggchatv3mp.utilities.device.AppVersion
@@ -47,9 +48,20 @@ import org.lerchenflo.schneaggchatv3mp.utilities.location.DeviceLocation
 import org.lerchenflo.schneaggchatv3mp.utilities.location.LocationService
 import org.lerchenflo.schneaggchatv3mp.utilities.notifications.NotificationManager
 import org.lerchenflo.schneaggchatv3mp.utilities.notifications.Notifier
+import org.lerchenflo.schneaggchatv3mp.utilities.ui.UiText
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.milliseconds
-import kotlin.time.Duration.Companion.minutes
+import schneaggchatv3mp.composeapp.generated.resources.Res
+import schneaggchatv3mp.composeapp.generated.resources.offline_event_answer_refused
+import schneaggchatv3mp.composeapp.generated.resources.offline_event_answer_refused_reason
+import schneaggchatv3mp.composeapp.generated.resources.offline_friend_request_close_refused
+import schneaggchatv3mp.composeapp.generated.resources.offline_friend_request_close_refused_reason
+import schneaggchatv3mp.composeapp.generated.resources.offline_friend_request_refused
+import schneaggchatv3mp.composeapp.generated.resources.offline_friend_request_refused_reason
+import schneaggchatv3mp.composeapp.generated.resources.offline_message_delete_refused
+import schneaggchatv3mp.composeapp.generated.resources.offline_message_delete_refused_reason
+import schneaggchatv3mp.composeapp.generated.resources.offline_message_edit_refused
+import schneaggchatv3mp.composeapp.generated.resources.offline_message_edit_refused_reason
 
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -69,29 +81,23 @@ class GlobalViewModel(
     private val batteryService: BatteryService,
     private val appVersion: AppVersion,
     private val notifier: Notifier,
+    private val offlineQueue: OfflineQueue,
 ): ViewModel() {
 
     /** Guards the app-resume handler so overlapping resume events are dropped instead of queued. */
     private var appResumeJob: Job? = null
     private var systemWakeJob: Job? = null
 
-    // Events fall out of the badge as they end, which no database write announces - so the count
-    // is re-evaluated on a slow tick as well as on every data change. A minute is far below the
-    // resolution anyone reads a badge at, and each tick only re-counts an in-memory list.
-    private val badgeClock = flow {
-        while (true) {
-            emit(Clock.System.now().toEpochMilliseconds())
-            delay(1.minutes)
-        }
-    }
-
-    /** Unread/unseen counts behind the bottom navigation bar's badges. */
+    /**
+     * Unread/unseen counts behind the bottom navigation bar's badges. Ended events fall out of the
+     * events badge: they stay in the local database forever, so one never-opened old event would
+     * otherwise keep the badge lit for good.
+     */
     val navigationBadgeCounts: StateFlow<NavigationBadgeCounts> = combine(
         SessionCache.authState,
         chatListRepository.getUnreadChatCountFlow(),
-        eventRepository.getAllEventsFlow(),
-        badgeClock,
-    ) { authState, unreadChats, events, nowMillis ->
+        eventRepository.getNotEndedEventsFlow(),
+    ) { authState, unreadChats, events ->
         // Logged out there is nobody to count for, and the local database still holds the previous
         // session's rows until it is cleared - badging those would leak them into the login screen.
         val ownUserId = (authState as? SessionCache.AuthState.LoggedIn)?.userId
@@ -101,7 +107,7 @@ class GlobalViewModel(
         } else {
             NavigationBadgeCounts(
                 unreadChats = unreadChats,
-                unseenEvents = events.count { it.isUnseenBy(ownUserId) && !it.hasEnded(nowMillis) }
+                unseenEvents = events.count { it.isUnseenBy(ownUserId) }
             )
         }
     }.stateIn(
@@ -110,10 +116,47 @@ class GlobalViewModel(
         initialValue = NavigationBadgeCounts()
     )
 
+    /**
+     * Changes the server refused after the user made them offline: one popup each, then removed.
+     * The ids already shown are kept, since a list read before a dismiss can still come in.
+     */
+    private fun showLateRefusals() {
+        val shownIds = mutableSetOf<String>()
+        viewModelScope.launch {
+            offlineQueue.refusals.collect { refusals ->
+                refusals.filter { shownIds.add(it.id) }.forEach { refusal ->
+                    refusal.message()?.let { errorChannel.sendError(it) }
+                    offlineQueue.dismissRefusal(refusal.id)
+                }
+            }
+        }
+    }
+
+    /** Null for the kinds that are dropped without a word (the queue never keeps those). */
+    private fun Refusal.message(): UiText? = when (val action = action) {
+        is QueuedAction.EventAnswer ->
+            if (reason.isBlank()) UiText.StringResourceText(Res.string.offline_event_answer_refused, arrayOf(action.eventTitle))
+            else UiText.StringResourceText(Res.string.offline_event_answer_refused_reason, arrayOf(action.eventTitle, reason))
+        is QueuedAction.MessageEdit ->
+            if (reason.isBlank()) UiText.StringResourceText(Res.string.offline_message_edit_refused)
+            else UiText.StringResourceText(Res.string.offline_message_edit_refused_reason, arrayOf(reason))
+        is QueuedAction.MessageDelete ->
+            if (reason.isBlank()) UiText.StringResourceText(Res.string.offline_message_delete_refused)
+            else UiText.StringResourceText(Res.string.offline_message_delete_refused_reason, arrayOf(reason))
+        is QueuedAction.FriendRequest -> when {
+            action.approve && reason.isBlank() -> UiText.StringResourceText(Res.string.offline_friend_request_refused, arrayOf(action.userName))
+            action.approve -> UiText.StringResourceText(Res.string.offline_friend_request_refused_reason, arrayOf(action.userName, reason))
+            reason.isBlank() -> UiText.StringResourceText(Res.string.offline_friend_request_close_refused, arrayOf(action.userName))
+            else -> UiText.StringResourceText(Res.string.offline_friend_request_close_refused_reason, arrayOf(action.userName, reason))
+        }
+        is QueuedAction.MessageReaction, is QueuedAction.PollOptionVote -> null
+    }
+
     init {
 
         NotificationManager.initialize()
         clearPreChatNotificationsOnce()
+        showLateRefusals()
 
         //A chat on screen - just opened, or the app came back with it open - has its notifications
         //dismissed, messages and reactions alike. Deliberately not tied to marking it read: a chat
@@ -166,6 +209,7 @@ class GlobalViewModel(
 
                             //println("App resumed and logged in, triggering sync...")
                             messageRepository.sendOfflineMessages(ownId) { errorChannel.sendError(it) }
+                            offlineQueue.sendWaiting()
                             dataSyncCoordinator.dataSync(reason = "appResumed")
 
                             //println("Incoming Data from app resume: ${IncomingDataManager.sharedText.value}")
@@ -215,6 +259,7 @@ class GlobalViewModel(
                     // raising a Login action from here every 5 s is what produced the refresh storm.
                     SessionCache.requireLoggedIn()?.userId?.let {
                         messageRepository.sendOfflineMessages(it) { error -> errorChannel.sendError(error) }
+                        offlineQueue.sendWaiting()
                     }
 
                 } else {
@@ -288,6 +333,7 @@ class GlobalViewModel(
                     // the chat up to date must not queue behind that.
                     viewModelScope.launch {
                         messageRepository.sendOfflineMessages(ownId) { errorChannel.sendError(it) }
+                        offlineQueue.sendWaiting()
                         dataSyncCoordinator.dataSync(reason = "notificationOpened")
                     }
 

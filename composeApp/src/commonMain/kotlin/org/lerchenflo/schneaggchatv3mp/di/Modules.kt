@@ -6,6 +6,7 @@ import org.koin.core.module.dsl.viewModel
 import org.koin.core.module.dsl.viewModelOf
 import org.koin.core.qualifier.named
 import org.koin.dsl.bind
+import org.koin.dsl.binds
 import org.koin.dsl.module
 import org.lerchenflo.schneaggchatv3mp.VOICEMSG_FILE_NAME
 import org.lerchenflo.schneaggchatv3mp.announcement.data.RemoteAnnouncementRepository
@@ -32,7 +33,7 @@ import org.lerchenflo.schneaggchatv3mp.app.domain.SessionTerminator
 import org.lerchenflo.schneaggchatv3mp.app.logging.RoomLoggingRepository
 import org.lerchenflo.schneaggchatv3mp.app.navigation.Navigator
 import org.lerchenflo.schneaggchatv3mp.app.navigation.Route
-import org.lerchenflo.schneaggchatv3mp.chat.data.BackgroundMessageSender
+import org.lerchenflo.schneaggchatv3mp.chat.data.BackgroundSender
 import org.lerchenflo.schneaggchatv3mp.chat.data.ChatHistoryLoader
 import org.lerchenflo.schneaggchatv3mp.chat.data.ChatPictureDownloader
 import org.lerchenflo.schneaggchatv3mp.chat.data.ChatResponseWriter
@@ -89,6 +90,9 @@ import org.lerchenflo.schneaggchatv3mp.chatextensions.presentation.split.SplitVi
 import org.lerchenflo.schneaggchatv3mp.chatextensions.presentation.split.editor.SplitExpenseEditorViewModel
 import org.lerchenflo.schneaggchatv3mp.datasource.database.AppDatabase
 import org.lerchenflo.schneaggchatv3mp.datasource.database.CreateAppDatabase
+import org.lerchenflo.schneaggchatv3mp.offlinequeue.data.RoomOfflineQueue
+import org.lerchenflo.schneaggchatv3mp.offlinequeue.domain.OfflineQueue
+import org.lerchenflo.schneaggchatv3mp.offlinequeue.domain.QueuedActionSender
 import org.lerchenflo.schneaggchatv3mp.datasource.network.auth.AppAuthEventSink
 import org.lerchenflo.schneaggchatv3mp.datasource.network.auth.AuthClock
 import org.lerchenflo.schneaggchatv3mp.datasource.network.auth.AuthEventSink
@@ -112,6 +116,7 @@ import org.lerchenflo.schneaggchatv3mp.events.domain.Event
 import org.lerchenflo.schneaggchatv3mp.events.domain.EventRepository
 import org.lerchenflo.schneaggchatv3mp.events.presentation.EventsViewModel
 import org.lerchenflo.schneaggchatv3mp.events.presentation.detail.EventDetailViewModel
+import org.lerchenflo.schneaggchatv3mp.events.presentation.invites.EventInvitesViewModel
 import org.lerchenflo.schneaggchatv3mp.feedback.data.OfflineFirstFeedbackRepository
 import org.lerchenflo.schneaggchatv3mp.feedback.data.local.FeedbackLocalDataSource
 import org.lerchenflo.schneaggchatv3mp.feedback.data.local.RoomFeedbackDataSource
@@ -281,7 +286,7 @@ val sharedmodule = module{
     singleOf(::OfflineFirstChatRepository) bind ChatRepository::class
     singleOf(::RoomUserDataSource) bind UserLocalDataSource::class
     singleOf(::UserResponseWriter)
-    singleOf(::OfflineFirstUserRepository) bind UserRepository::class
+    singleOf(::OfflineFirstUserRepository) binds arrayOf(UserRepository::class, QueuedActionSender::class)
     singleOf(::RoomLookedUpUserDataSource) bind LookedUpUserLocalDataSource::class
     single<UserIdentityRepository> {
         OfflineFirstUserIdentityRepository(
@@ -312,7 +317,7 @@ val sharedmodule = module{
     singleOf(::MediaDownloadTracker)
     // Explicit lambda so the dispatcher keeps its default (Dispatchers.IO); tests pass their own.
     // Sends and mark-read run in the app-wide scope, so they outlive the screen that started them.
-    single<MessageRepository> {
+    single {
         OfflineFirstMessageRepository(
             database = get(),
             messageLocalDataSource = get(),
@@ -325,9 +330,12 @@ val sharedmodule = module{
             receivedImageGallerySaver = get(),
             messageHandler = get(),
             chatHistoryLoader = get(),
+            offlineQueue = get(),
         )
-    }
-    singleOf(::BackgroundMessageSender)
+    } binds arrayOf(MessageRepository::class, QueuedActionSender::class)
+    singleOf(::BackgroundSender)
+    // Senders are the repositories bound as QueuedActionSender; lazy, since they use the queue themselves
+    single<OfflineQueue> { RoomOfflineQueue(database = get(), senders = lazy { getAll() }, logger = get()) }
     // Explicit lambda so the dispatcher keeps its default (Dispatchers.Default); tests pass their own
     single<ChatListRepository> {
         OfflineFirstChatListRepository(
@@ -337,6 +345,7 @@ val sharedmodule = module{
             userIdentityRepository = get(),
             settingsRepository = get(),
             settingsRemoteDataSource = get(),
+            offlineQueue = get(),
         )
     }
     singleOf(::RoomLoggingRepository) bind Logger::class
@@ -345,7 +354,8 @@ val sharedmodule = module{
     singleOf(::OfflineFirstMapRepository) bind MapRepository::class
     // One per map screen, every map shows the same places, friends and events
     factory { MapLayersSource(get(), get(), get(), get(), ownUserIdFlow = SessionCache.ownUserIdFlow) }
-    singleOf(::OfflineFirstEventRepository) bind EventRepository::class
+    // Also the sender of its queued answers
+    singleOf(::OfflineFirstEventRepository) binds arrayOf(EventRepository::class, QueuedActionSender::class)
     singleOf(::RoomTagDataSource) bind TagLocalDataSource::class
     singleOf(::OfflineFirstTagRepository) bind TagRepository::class
     singleOf(::RemoteAppInfoRepository) bind AppInfoRepository::class
@@ -673,6 +683,8 @@ val sharedmodule = module{
             locationService = get()
         )
     }
+
+    viewModelOf(::EventInvitesViewModel)
 
     viewModel { (eventId: String) ->
         EventDetailViewModel(

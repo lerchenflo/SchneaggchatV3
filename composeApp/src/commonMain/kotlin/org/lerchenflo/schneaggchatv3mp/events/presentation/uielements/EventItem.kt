@@ -5,6 +5,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -31,6 +32,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
 import org.jetbrains.compose.resources.stringResource
@@ -40,6 +42,7 @@ import org.lerchenflo.schneaggchatv3mp.events.domain.EventParticipationStatus
 import org.lerchenflo.schneaggchatv3mp.events.domain.EventTagInfo
 import org.lerchenflo.schneaggchatv3mp.events.domain.icon
 import org.lerchenflo.schneaggchatv3mp.events.domain.isFree
+import org.lerchenflo.schneaggchatv3mp.events.domain.isSignupClosed
 import org.lerchenflo.schneaggchatv3mp.events.domain.labelRes
 import org.lerchenflo.schneaggchatv3mp.sharedUi.picture.ProfilePictureView
 import org.lerchenflo.schneaggchatv3mp.utilities.format.millisToString
@@ -48,6 +51,7 @@ import schneaggchatv3mp.composeapp.generated.resources.event_ended
 import schneaggchatv3mp.composeapp.generated.resources.event_going_count
 import schneaggchatv3mp.composeapp.generated.resources.event_going_count_of_max
 import schneaggchatv3mp.composeapp.generated.resources.event_new_badge
+import schneaggchatv3mp.composeapp.generated.resources.event_signup_until
 import schneaggchatv3mp.composeapp.generated.resources.event_started
 import schneaggchatv3mp.composeapp.generated.resources.event_starts_in
 import kotlin.time.Clock
@@ -65,6 +69,9 @@ fun EventItem(
     goingCount: Int = 0,
     /** The event's tags and the own tag it fits, null without tags. */
     tagInfo: EventTagInfo? = null,
+    descriptionMaxLines: Int = Int.MAX_VALUE,
+    /** Full-width row under the card's content, e.g. the answer wall's buttons. */
+    bottomContent: (@Composable ColumnScope.() -> Unit)? = null,
 ) {
     Card(
         modifier = modifier
@@ -135,7 +142,7 @@ fun EventItem(
                         Spacer(modifier = Modifier.width(8.dp))
                     }
 
-                    if (ownStatus == EventParticipationStatus.ACCEPTED) {
+                    if (ownStatus == EventParticipationStatus.ACCEPTED || ownStatus == EventParticipationStatus.MAYBE) {
                         Icon(
                             imageVector = ownStatus.icon(),
                             contentDescription = stringResource(ownStatus.labelRes()),
@@ -167,7 +174,9 @@ fun EventItem(
                     Text(
                         text = event.description,
                         style = MaterialTheme.typography.bodyMedium,
-                        color = if (isOwnEvent) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant
+                        color = if (isOwnEvent) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = descriptionMaxLines,
+                        overflow = TextOverflow.Ellipsis
                     )
                 }
 
@@ -215,8 +224,24 @@ fun EventItem(
                     closeDate = event.closeDate,
                     textColor = secondaryTextColor
                 )
+                // Only while it still matters; after it the people going don't need it anymore
+                event.signupDeadline?.takeIf { !event.isSignupClosed(Clock.System.now().toEpochMilliseconds()) }?.let { deadline ->
+                    Text(
+                        text = stringResource(Res.string.event_signup_until, millisToString(deadline, "dd.MM.yyyy HH:mm")),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = secondaryTextColor
+                    )
+                }
                 tagInfo?.let { EventTagLine(info = it, textColor = secondaryTextColor) }
             }
+        }
+        if (bottomContent != null) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(start = 16.dp, end = 16.dp, bottom = 12.dp),
+                content = bottomContent
+            )
         }
     }
 }

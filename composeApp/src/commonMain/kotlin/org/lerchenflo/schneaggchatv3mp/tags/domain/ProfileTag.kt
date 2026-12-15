@@ -161,6 +161,10 @@ fun List<ProfileTag>.toSections(
     ProfileTagSection(group = group, visibility = visibilityByGroup[group.id] ?: rules.defaultVisibility, tags = tags)
 }
 
+/** Who sees the section of group [kind]; null when no tag of that group is set. */
+fun List<ProfileTagSection>.visibilityOf(kind: TagGroupKind): ProfilePicVisibility? =
+    firstOrNull { it.group.group?.kind == kind }?.visibility
+
 /**
  * These tags by their group: the fixed groups first (looking for, relationship, gender), then the
  * others A-Z by the shown name in [language]; within a group the tags keep their order. Tags whose
