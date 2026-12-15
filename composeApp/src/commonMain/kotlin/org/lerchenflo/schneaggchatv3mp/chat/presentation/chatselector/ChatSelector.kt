@@ -96,6 +96,7 @@ import org.lerchenflo.schneaggchatv3mp.sharedUi.core.ListSectionHeader
 import org.lerchenflo.schneaggchatv3mp.sharedUi.ChatSelectorDismissableInfo
 import org.lerchenflo.schneaggchatv3mp.sharedUi.buttons.UserButton
 import org.lerchenflo.schneaggchatv3mp.sharedUi.loading.RoundLoadingIndicator
+import org.lerchenflo.schneaggchatv3mp.sharedUi.modifiers.animatedGradientOutline
 import org.lerchenflo.schneaggchatv3mp.sharedUi.pickers.TagFilterPicker
 import org.lerchenflo.schneaggchatv3mp.sharedUi.pickers.TagFilterSummary
 import org.lerchenflo.schneaggchatv3mp.sharedUi.picture.BigPictureHost
@@ -401,6 +402,10 @@ fun Chatauswahlscreen(
                         modifier = Modifier
                             .padding(horizontal = 4.dp)
                             .height(32.dp)
+                            .animatedGradientOutline(
+                                colors = listOf(RecapPalette.Lemon, RecapPalette.Aqua, RecapPalette.Lilac),
+                                shape = CircleShape,
+                            )
                             .clip(CircleShape)
                             // Branded recap gradient, deliberately not a theme color
                             .background(Brush.horizontalGradient(listOf(RecapPalette.Pink, RecapPalette.Violet, RecapPalette.Blue)))
