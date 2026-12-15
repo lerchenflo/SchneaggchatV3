@@ -130,6 +130,8 @@ class RecapViewModel(
             )
         }
 
+        val tagCatalog = tagRepository.getAllTagsFlow().first()
+
         return RecapUi(
             year = year,
             username = account.username,
@@ -269,7 +271,8 @@ class RecapViewModel(
             feedback = feedback.toUi(),
             chatHabits = chatHabits.toUi(),
             wakes = wakes.toUi(),
-            events = events.toUi(catalog = tagRepository.getAllTagsFlow().first()),
+            events = events.toUi(tagCatalog),
+            commonHobbies = commonHobbies.map { it.toUi(tagCatalog) },
             badges = earnedBadges(),
         )
     }

@@ -32,6 +32,7 @@ data class RecapResponse(
     val chatHabits: ChatHabitsRecapDto = ChatHabitsRecapDto(),
     val wakes: WakeRecapDto = WakeRecapDto(),
     val events: EventsRecapDto = EventsRecapDto(),
+    val commonHobbies: List<CommonHobbiesDto> = emptyList(),
 )
 
 /** A text with how often it came up: a word, an opener, a wake reason, an exception class. */
@@ -331,6 +332,14 @@ data class BiggestEventDto(val title: String, val goingCount: Long, val startDat
 @Serializable
 data class CategoryCountDto(val categoryId: String, val count: Long)
 
+/**
+ * A friend and the tags they have in common with the requester, by the rule of the profile's
+ * "in common" section ([org.lerchenflo.schneaggchatv3mp.tags.domain.isInCommon]). The state of now,
+ * not of the recap season: tags have no history. Their names come from the local catalog.
+ */
+@Serializable
+data class CommonHobbiesDto(val id: String, val name: String, val count: Long, val tagIds: List<String> = emptyList())
+
 @Serializable
 data class DurationDayCountDto(val date: String, val millis: Long)
 
@@ -445,6 +454,7 @@ data class RecapUi(
     val chatHabits: ChatHabitsRecapUi,
     val wakes: WakeRecapUi,
     val events: EventsRecapUi,
+    val commonHobbies: List<CommonHobbiesUi>,
     val badges: List<RecapBadge>,
 )
 
@@ -617,4 +627,10 @@ data class BiggestEventUi(
 data class FavouriteCategoryUi(
     val names: TagNames,
     val count: Long,
+)
+
+data class CommonHobbiesUi(
+    val friendName: String,
+    val count: Long,
+    val tagNames: List<TagNames>,
 )

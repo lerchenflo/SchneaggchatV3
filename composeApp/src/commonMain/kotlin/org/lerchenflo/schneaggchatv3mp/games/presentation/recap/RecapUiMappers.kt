@@ -3,6 +3,8 @@ package org.lerchenflo.schneaggchatv3mp.games.presentation.recap
 import org.lerchenflo.schneaggchatv3mp.games.domain.BiggestEventUi
 import org.lerchenflo.schneaggchatv3mp.games.domain.ChatHabitsRecapDto
 import org.lerchenflo.schneaggchatv3mp.games.domain.ChatHabitsRecapUi
+import org.lerchenflo.schneaggchatv3mp.games.domain.CommonHobbiesDto
+import org.lerchenflo.schneaggchatv3mp.games.domain.CommonHobbiesUi
 import org.lerchenflo.schneaggchatv3mp.games.domain.EmojiCountUi
 import org.lerchenflo.schneaggchatv3mp.games.domain.EventsRecapDto
 import org.lerchenflo.schneaggchatv3mp.games.domain.EventsRecapUi
@@ -23,7 +25,7 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.WakeRecapUi
 import org.lerchenflo.schneaggchatv3mp.tags.domain.Tag
 import org.lerchenflo.schneaggchatv3mp.utilities.format.millisToString
 
-// Mappers from the /recap topics to their UI models (pure, no local data needed; events get the tag catalog passed in).
+// Mappers from the /recap topics to their UI models (pure, no local data needed; topics with tags get the tag catalog passed in).
 
 private const val RECAP_DATE_FORMAT = "dd.MM.yyyy"
 
@@ -102,4 +104,11 @@ fun EventsRecapDto.toUi(catalog: List<Tag>): EventsRecapUi = EventsRecapUi(
             ?.let { FavouriteCategoryUi(names = it.names, count = favourite.count) }
     },
     guestsThisYear = guestsThisYear,
+)
+
+/** [CommonHobbiesUi.count] stays the server's number, also when [catalog] misses some of the tags. */
+fun CommonHobbiesDto.toUi(catalog: List<Tag>): CommonHobbiesUi = CommonHobbiesUi(
+    friendName = name,
+    count = count,
+    tagNames = catalog.filter { it.id in tagIds }.map { it.names },
 )
