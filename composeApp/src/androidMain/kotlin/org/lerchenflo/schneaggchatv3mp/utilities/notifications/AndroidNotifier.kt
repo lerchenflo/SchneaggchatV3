@@ -574,8 +574,8 @@ class AndroidNotifier(private val context: Context, private val permissionManage
             .setGroup(CHAT_GROUP_KEY)
             .addExtras(Bundle().apply { putString(EXTRA_NOTIFICATION_CHAT_ID, record.chatId) })
             .setOnlyAlertOnce(silent)
-            .addAction(replyAction(record.chatId, notifId))
             .addAction(markAsReadAction(record.chatId, notifId))
+            .addAction(replyAction(record.chatId, notifId))
 
         if (shortcutId != null) {
             builder.setShortcutId(shortcutId)

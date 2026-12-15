@@ -32,7 +32,7 @@ CMP Multiplatform Chat - App für Android, iOS und Desktop
 - Jahresrückblick: Events-Seite, gemeinsame Hobbys
 
 #### Bugfixes
-- 14 Fehler behoben
+- 15 Fehler behoben
 - Themes: Texte und Icons besser lesbar
 - Chat: Neue-Nachrichten-Linie und Gelesen-Bilder wieder an der richtigen Stelle
 
