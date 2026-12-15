@@ -19,6 +19,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import org.jetbrains.compose.resources.stringResource
+import org.lerchenflo.schneaggchatv3mp.sharedUi.pickers.GermanTagHint
 import org.lerchenflo.schneaggchatv3mp.sharedUi.text.currentAppLanguage
 import org.lerchenflo.schneaggchatv3mp.tags.domain.RELATIONSHIP_SINGLE_ID
 import org.lerchenflo.schneaggchatv3mp.tags.domain.TagCategoryGroup
@@ -57,6 +58,7 @@ internal fun OneChoiceContent(
             text = option.tag.names.nameFor(language),
             selected = option.selected,
             onClick = { onAction(AboutMeAction.OnOneChoiceSelect(groupId, option.tag.id)) },
+            hint = { GermanTagHint(names = option.tag.names, language = language) },
         )
     }
     ChoiceRow(
@@ -72,13 +74,16 @@ internal fun OneChoiceContent(
 }
 
 @Composable
-private fun ChoiceRow(text: String, selected: Boolean, onClick: () -> Unit) {
+private fun ChoiceRow(text: String, selected: Boolean, onClick: () -> Unit, hint: @Composable () -> Unit = {}) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier.fillMaxWidth().clickable(onClick = onClick)
     ) {
         RadioButton(selected = selected, onClick = onClick)
-        Text(text = text, style = MaterialTheme.typography.bodyLarge)
+        Column {
+            Text(text = text, style = MaterialTheme.typography.bodyLarge)
+            hint()
+        }
     }
 }
 

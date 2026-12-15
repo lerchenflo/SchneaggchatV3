@@ -31,6 +31,7 @@ CMP Multiplatform Chat - App für Android, iOS und Desktop
 - Login: Passwort-Manager füllen Anmeldedaten aus
 - Events: Antwortwand für Einladungen, Vielleicht-Antwort, Anmeldeschluss, Antworten auch offline
 - Freundschaftsanfragen: Senden und beantworten auch offline
+- Über mich: Deutsche Namen bei Vori-Tags
 
 #### Bugfixes
 - 15 Fehler behoben

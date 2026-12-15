@@ -38,6 +38,7 @@ import org.lerchenflo.schneaggchatv3mp.app.domain.DataError
 import org.lerchenflo.schneaggchatv3mp.app.toUiText
 import org.lerchenflo.schneaggchatv3mp.sharedUi.badges.label
 import org.lerchenflo.schneaggchatv3mp.sharedUi.buttons.UserButton
+import org.lerchenflo.schneaggchatv3mp.sharedUi.pickers.GermanTagHint
 import org.lerchenflo.schneaggchatv3mp.sharedUi.popups.ChangeStringDialog
 import org.lerchenflo.schneaggchatv3mp.sharedUi.popups.FormDialog
 import org.lerchenflo.schneaggchatv3mp.sharedUi.popups.KeyboardSafeDialog
@@ -234,14 +235,18 @@ private fun TagParentDialog(
             Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
                 HintText(text = stringResource(Res.string.about_me_create_parent_hint), modifier = Modifier.padding(bottom = 8.dp))
                 parents.forEach { parent ->
-                    Text(
-                        text = parent.names.nameFor(language),
-                        style = if (parent.isCategory) MaterialTheme.typography.titleMedium else MaterialTheme.typography.bodyLarge,
+                    Column(
                         modifier = Modifier
                             .fillMaxWidth()
                             .clickable { onAction(AboutMeAction.OnCreateParentSelect(parent.id)) }
                             .padding(start = if (parent.isCategory) 0.dp else 24.dp, top = 12.dp, bottom = 12.dp)
-                    )
+                    ) {
+                        Text(
+                            text = parent.names.nameFor(language),
+                            style = if (parent.isCategory) MaterialTheme.typography.titleMedium else MaterialTheme.typography.bodyLarge,
+                        )
+                        GermanTagHint(names = parent.names, language = language)
+                    }
                 }
             }
         },
