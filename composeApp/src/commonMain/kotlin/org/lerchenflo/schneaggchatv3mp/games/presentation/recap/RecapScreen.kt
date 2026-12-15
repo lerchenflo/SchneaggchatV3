@@ -57,6 +57,7 @@ import org.lerchenflo.schneaggchatv3mp.games.presentation.recap.pages.RecapChatE
 import org.lerchenflo.schneaggchatv3mp.games.presentation.recap.pages.RecapChatSpeedPage
 import org.lerchenflo.schneaggchatv3mp.games.presentation.recap.pages.RecapChatStarterPage
 import org.lerchenflo.schneaggchatv3mp.games.presentation.recap.pages.RecapDowntimePage
+import org.lerchenflo.schneaggchatv3mp.games.presentation.recap.pages.RecapEventsPage
 import org.lerchenflo.schneaggchatv3mp.games.presentation.recap.pages.RecapFeedbackReportsPage
 import org.lerchenflo.schneaggchatv3mp.games.presentation.recap.pages.RecapFeedbackVotesPage
 import org.lerchenflo.schneaggchatv3mp.games.presentation.recap.pages.RecapGamesPage
@@ -223,7 +224,7 @@ private fun RecapScreenLoadingPreview() {
 // The recap story pages in display order. Pages without data are skipped when building the list.
 private enum class RecapPageKind {
     INTRO, USAGE_TIME, SENT, RECEIVED, TYPING, RHYTHM, CHAT_SPEED, CHAT_STARTER, CHAT_EMOJI, REACTIONS, TOP_CONTACTS,
-    SOCIAL, GROUPS, WAKES, LEADERBOARD, MAP, MAP_LEADERBOARD, GAMES, FEEDBACK_REPORTS, FEEDBACK_VOTES,
+    SOCIAL, GROUPS, EVENTS, WAKES, LEADERBOARD, MAP, MAP_LEADERBOARD, GAMES, FEEDBACK_REPORTS, FEEDBACK_VOTES,
     BETA_TESTER, PASSWORD_RESET, DOWNTIME, OUTRO
 }
 
@@ -245,6 +246,7 @@ private fun buildPages(recap: RecapUi): List<RecapPageKind> = buildList {
     if (recap.topPartners.isNotEmpty()) add(RecapPageKind.TOP_CONTACTS)
     add(RecapPageKind.SOCIAL)
     if (recap.groupsMemberOf > 0) add(RecapPageKind.GROUPS)
+    if (recap.events.totalThisYear > 0) add(RecapPageKind.EVENTS)
     if (recap.wakes.hasThisYear) add(RecapPageKind.WAKES)
     if (recap.myRank != null || recap.leaderboardTop.isNotEmpty()) add(RecapPageKind.LEADERBOARD)
     if (recap.mapEntriesCreated > 0 || recap.mapEntriesEdited > 0 || recap.mapEntriesCreatedAllTime > 0) add(RecapPageKind.MAP)
@@ -364,6 +366,7 @@ private fun RecapStories(
                     RecapPageKind.REACTIONS -> RecapReactionsPage(recap, visible)
                     RecapPageKind.SOCIAL -> RecapSocialPage(recap, visible)
                     RecapPageKind.GROUPS -> RecapGroupsPage(recap, visible)
+                    RecapPageKind.EVENTS -> RecapEventsPage(recap, visible)
                     RecapPageKind.LEADERBOARD -> RecapLeaderboardPage(recap, visible)
                     RecapPageKind.MAP -> RecapMapPage(recap, visible)
                     RecapPageKind.MAP_LEADERBOARD -> RecapMapLeaderboardPage(recap, visible)
