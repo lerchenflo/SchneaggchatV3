@@ -273,6 +273,7 @@ class RecapViewModel(
             wakes = wakes.toUi(),
             events = events.toUi(tagCatalog),
             commonHobbies = commonHobbies.map { it.toUi(tagCatalog) },
+            global = global.toUi(),
             badges = earnedBadges(),
         )
     }

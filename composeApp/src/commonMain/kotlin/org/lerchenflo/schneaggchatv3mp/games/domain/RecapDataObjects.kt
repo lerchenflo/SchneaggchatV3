@@ -33,6 +33,7 @@ data class RecapResponse(
     val wakes: WakeRecapDto = WakeRecapDto(),
     val events: EventsRecapDto = EventsRecapDto(),
     val commonHobbies: List<CommonHobbiesDto> = emptyList(),
+    val global: GlobalRecapDto = GlobalRecapDto(),
 )
 
 /** A text with how often it came up: a word, an opener, a wake reason, an exception class. */
@@ -340,6 +341,17 @@ data class CategoryCountDto(val categoryId: String, val count: Long)
 @Serializable
 data class CommonHobbiesDto(val id: String, val name: String, val count: Long, val tagIds: List<String> = emptyList())
 
+/**
+ * Numbers of the whole app, the same for every user. [newUsersGrowthPercent] compares the recap
+ * season with the one before it: negative when fewer joined, null when nobody joined last season.
+ */
+@Serializable
+data class GlobalRecapDto(
+    val newUsersThisYear: Long = 0,
+    val newUsersLastYear: Long = 0,
+    val newUsersGrowthPercent: Int? = null,
+)
+
 @Serializable
 data class DurationDayCountDto(val date: String, val millis: Long)
 
@@ -455,6 +467,7 @@ data class RecapUi(
     val wakes: WakeRecapUi,
     val events: EventsRecapUi,
     val commonHobbies: List<CommonHobbiesUi>,
+    val global: GlobalRecapUi,
     val badges: List<RecapBadge>,
 )
 
@@ -633,4 +646,10 @@ data class CommonHobbiesUi(
     val friendName: String,
     val count: Long,
     val tagNames: List<TagNames>,
+)
+
+data class GlobalRecapUi(
+    val newUsersThisYear: Long,
+    val newUsersLastYear: Long,
+    val growthPercent: Int?,
 )

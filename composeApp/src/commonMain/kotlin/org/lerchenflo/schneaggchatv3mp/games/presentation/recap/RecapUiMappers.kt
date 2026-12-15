@@ -14,6 +14,8 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.FeedbackRecapDto
 import org.lerchenflo.schneaggchatv3mp.games.domain.FeedbackRecapUi
 import org.lerchenflo.schneaggchatv3mp.games.domain.FeedbackTopEntryUi
 import org.lerchenflo.schneaggchatv3mp.games.domain.FeedbackVotesUi
+import org.lerchenflo.schneaggchatv3mp.games.domain.GlobalRecapDto
+import org.lerchenflo.schneaggchatv3mp.games.domain.GlobalRecapUi
 import org.lerchenflo.schneaggchatv3mp.games.domain.MonologueUi
 import org.lerchenflo.schneaggchatv3mp.games.domain.NamedCountDto
 import org.lerchenflo.schneaggchatv3mp.games.domain.NamedCountUi
@@ -111,4 +113,10 @@ fun CommonHobbiesDto.toUi(catalog: List<Tag>): CommonHobbiesUi = CommonHobbiesUi
     friendName = name,
     count = count,
     tagNames = tagIds.mapNotNull { tagId -> catalog.firstOrNull { it.id == tagId }?.names },
+)
+
+fun GlobalRecapDto.toUi(): GlobalRecapUi = GlobalRecapUi(
+    newUsersThisYear = newUsersThisYear,
+    newUsersLastYear = newUsersLastYear,
+    growthPercent = newUsersGrowthPercent,
 )
