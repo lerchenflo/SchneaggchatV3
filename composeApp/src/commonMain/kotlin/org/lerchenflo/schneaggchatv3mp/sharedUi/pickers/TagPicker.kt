@@ -35,6 +35,7 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
@@ -63,6 +64,7 @@ import org.lerchenflo.schneaggchatv3mp.sharedUi.text.currentAppLanguage
 import org.lerchenflo.schneaggchatv3mp.tags.domain.Tag
 import org.lerchenflo.schneaggchatv3mp.tags.domain.TagBranch
 import org.lerchenflo.schneaggchatv3mp.tags.domain.TagCategoryGroup
+import org.lerchenflo.schneaggchatv3mp.tags.domain.TagNames
 import org.lerchenflo.schneaggchatv3mp.tags.domain.TagPickerContent
 import org.lerchenflo.schneaggchatv3mp.tags.domain.TagSelection
 import org.lerchenflo.schneaggchatv3mp.tags.domain.TagSuggestion
@@ -220,7 +222,10 @@ private fun GroupTile(group: TagCategoryGroup, onClick: () -> Unit, modifier: Mo
     ) {
         Box(modifier = Modifier.fillMaxSize().padding(10.dp)) {
             Column(verticalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxSize().padding(end = if (group.selectedCount > 0) 20.dp else 0.dp)) {
-                Text(text = group.category.names.nameFor(language), style = MaterialTheme.typography.bodyMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Column {
+                    Text(text = group.category.names.nameFor(language), style = MaterialTheme.typography.bodyMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    GermanTagHint(names = group.category.names, language = language)
+                }
                 Text(
                     text = if (group.category.group?.selection == TagSelection.ONE) {
                         stringResource(Res.string.tag_picker_one_answer)
@@ -281,7 +286,10 @@ private fun BranchSection(
     onCreateClick: ((String?) -> Unit)?,
 ) {
     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().padding(top = 12.dp)) {
-        Text(text = branch.branch.names.nameFor(language), style = MaterialTheme.typography.titleSmall)
+        Column {
+            Text(text = branch.branch.names.nameFor(language), style = MaterialTheme.typography.titleSmall)
+            GermanTagHint(names = branch.branch.names, language = language)
+        }
         if (branch.selectedCount > 0) {
             Spacer(modifier = Modifier.width(6.dp))
             Badge { Text(text = branch.selectedCount.toString()) }
@@ -316,7 +324,10 @@ private fun SearchResults(
         )
     }
     content.searchResults.forEach { group ->
-        SectionLabel(text = highlighted(group.category.names.nameFor(language), query, MaterialTheme.colorScheme.primary), muted = true)
+        Column {
+            SectionLabel(text = highlighted(group.category.names.nameFor(language), query, MaterialTheme.colorScheme.primary), muted = true)
+            GermanTagHint(names = group.category.names, language = language, query = query)
+        }
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             group.categoryOption?.let { WholeChip(tag = group.category, option = it, label = Res.string.tag_picker_whole_group, language = language, onTagClick = onTagClick) }
             // A tag in a branch names it: "Skiing · Winter sports"
@@ -336,7 +347,7 @@ private fun SearchResults(
     }
 }
 
-/** A tag; selected ones are checked and show their level, [suffix] adds e.g. a friend count. */
+/** A tag; selected ones are checked and show their level, [suffix] adds e.g. a friend count. In Vori its German name is below. */
 @Composable
 private fun TagChip(
     option: TagSuggestion,
@@ -350,16 +361,43 @@ private fun TagChip(
         selected = option.selected,
         onClick = onClick,
         label = {
-            Text(text = buildAnnotatedString {
-                append(highlighted(option.tag.names.nameFor(language), query, MaterialTheme.colorScheme.primary))
-                if (extra.isNotEmpty()) {
-                    withStyle(SpanStyle(color = MaterialTheme.colorScheme.onSurfaceVariant)) { append(" · " + extra.joinToString(" · ")) }
-                }
-            })
+            // The padding only shows on two-line chips, one line fits the chip's minimum height
+            Column(modifier = Modifier.padding(vertical = 2.dp)) {
+                Text(text = buildAnnotatedString {
+                    append(highlighted(option.tag.names.nameFor(language), query, MaterialTheme.colorScheme.primary))
+                    if (extra.isNotEmpty()) {
+                        withStyle(SpanStyle(color = MaterialTheme.colorScheme.onSurfaceVariant)) { append(" · " + extra.joinToString(" · ")) }
+                    }
+                })
+                GermanTagHint(names = option.tag.names, language = language, query = query, color = LocalContentColor.current)
+            }
         },
         leadingIcon = if (option.selected) {
             { Icon(imageVector = Icons.Default.Check, contentDescription = null, modifier = Modifier.size(18.dp)) }
         } else null,
+    )
+}
+
+/**
+ * The German name in small text, for below a Vori tag name. Shows nothing in other languages or
+ * when both names are the same. The match of [query] is highlighted.
+ */
+@Composable
+internal fun GermanTagHint(
+    names: TagNames,
+    language: LanguageSetting,
+    modifier: Modifier = Modifier,
+    query: String = "",
+    color: Color = MaterialTheme.colorScheme.onSurfaceVariant,
+) {
+    val german = names.germanHintFor(language) ?: return
+    Text(
+        text = highlighted(german, query, MaterialTheme.colorScheme.primary),
+        style = MaterialTheme.typography.labelSmall,
+        color = color,
+        maxLines = 2,
+        overflow = TextOverflow.Ellipsis,
+        modifier = modifier,
     )
 }
 

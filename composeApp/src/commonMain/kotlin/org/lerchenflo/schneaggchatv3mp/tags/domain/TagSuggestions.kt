@@ -48,7 +48,8 @@ fun tagSuggestions(
 
 /**
  * The options matching [query]: an option matches when its name or the name of an entry above it
- * contains the query, in [language] or in English. A blank query keeps all; the order stays.
+ * contains the query, in [language] or in English (in Vori also in German). A blank query keeps
+ * all; the order stays.
  */
 fun List<TagSuggestion>.matching(query: String, catalog: List<Tag>, language: LanguageSetting): List<TagSuggestion> {
     val needle = query.trim().lowercase()
@@ -56,7 +57,7 @@ fun List<TagSuggestion>.matching(query: String, catalog: List<Tag>, language: La
     val byId = catalog.associateBy { it.id }
 
     fun Tag.matches(): Boolean =
-        names.nameFor(language).lowercase().contains(needle) || names.english.lowercase().contains(needle)
+        names.searchableNames(language).any { it.lowercase().contains(needle) }
 
     fun Tag.matchesHereOrAbove(): Boolean {
         var current: Tag? = this

@@ -21,6 +21,17 @@ data class TagNames(
         LanguageSetting.ITALIAN -> italian ?: english
         LanguageSetting.ENGLISH, LanguageSetting.SYSTEM -> english
     }
+
+    /**
+     * The German name to show next to the Vori one (user, 2026-12-15: there are several Vori words
+     * for the same thing). Null in other languages and when both names are the same.
+     */
+    fun germanHintFor(language: LanguageSetting): String? =
+        german?.takeIf { language == LanguageSetting.VORI && !it.equals(nameFor(language), ignoreCase = true) }
+
+    /** The names a search in [language] looks at: the shown one, its German hint and English. */
+    fun searchableNames(language: LanguageSetting): List<String> =
+        listOfNotNull(nameFor(language), germanHintFor(language), english)
 }
 
 /**
