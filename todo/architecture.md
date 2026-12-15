@@ -2,6 +2,21 @@
 
 Index and rules: `todo/Todo.md`. Ids (`arch-N`) are stable: grep the id. Paths: `C/` = `composeApp/src/commonMain/kotlin/org/lerchenflo/schneaggchatv3mp/`.
 
+## Next up
+
+- [ ] `arch-19` **L** **Important: split or remove `GlobalViewModel`** (user, 2026-12-12: raised to important, removing it completely is fine too; user, 2026-11-15: "we have to refactor the GlobalViewModel if possible"; first check how far a split is possible, then plan it with the user). `C/app/GlobalViewModel.kt` has 476 lines and 15 constructor dependencies (2026-12-12; the line numbers below are older). It is a Koin `single` (`C/di/Modules.kt:422`) that `C/app/App.kt:160` injects only so its collectors start, so its `viewModelScope` is never cleared. It mixes seven jobs:
+  1. Bottom bar badge counts (`navigationBadgeCounts`, the only real UI state).
+  2. Dismissing the open chat's notifications and the generic "new messages" notification on foreground.
+  3. The resume handler: socket, location, offline send, `dataSync`, shared-content navigation.
+  4. A 5 s loop: socket reconnect, offline send, server test while offline.
+  5. Closing the socket when the app goes to the background (mobile only).
+  6. Notification-tap routing (`pendingNotificationOpen`: chat, map entry, event).
+  7. Location tracking: own share setting, permission request, location and battery level to the socket.
+  - Target per the Android review (R8 in the deleted `REPOSITORY_INTERFACE_MIGRATION_PLAN.md`, text in git at `ca7d0ee7`): app-scoped managers in the data / domain layer, not more ViewModels. Only the badge counts are UI state.
+  - Clean up on the way: empty lines `:175-191`, the commented-out block `:401-410`, the commented-out lines in `startSocketConnection` (`:332-335`), the `println` calls (`:235`, `:262`, `:365`, `:372`, and `C/app/AppLifecycleManager.kt:141, :147`, added 2026-11-15 for debugging; drop them once no longer needed).
+  - Related smaller items in this list: the resume block re-running in the background (the dead `NotiIdType.ERROR` cancel was removed 2026-11-19). Until the split it must not grow (D14 of the same plan). *(plan review 2026-10-13; user 2026-11-15)*
+  - Merged: The resume block in `C/app/GlobalViewModel.kt` re-runs in the background: `combine` keeps the last resume event, so every token refresh or online change after backgrounding runs a full `dataSync` with no foreground check. Return early on mobile when not in the foreground; desktop must stay excluded (it syncs while minimized). The socket is safe, `SocketConnectionManager.connect()` refuses through `shouldHoldConnection()`. *(notification flow trace 2026-11-05)*
+
 ## P3
 
 - [ ] `arch-25` **S** Delete `UserSettingsViewModel.logout()` (`C/settings/presentation/usersettings/UserSettingsViewModel.kt:145`): nothing calls it, the logout runs through `PrivacyAndSecurityViewModel.logout()`. *(offline queue logout step, 2026-12-13)*

@@ -38,6 +38,10 @@ After the 3.1.1 release (shipped 2026-12-10):
 - `map-1` · L · no code · Radar warner (map.md)
 - `chat-3` · L · Mandatory answer for chat messages; event invites done as the answer wall (chat.md)
 
+**Important** (user, 2026-12-12): needs a plan with the user first.
+
+- `arch-19` · L · Important: split or remove `GlobalViewModel` (architecture.md)
+
 **Top priority** (user, 2026-11-26): these come before everything else below, top to bottom. Each still needs an interview before building.
 
 - `prof-2` · L · Hobby groups (profile.md)
@@ -56,6 +60,7 @@ After the 3.1.1 release (shipped 2026-12-10):
 
 ### Sync and server → `sync.md`
 - `sync-2` · M · no code · Important: too many unclear socket disconnects on the server
+- `sync-15` · M · Important: load all older messages in the background after the initial sync
 - `sync-13` · M · Important: load the older media files (older than 7 days, before the server deletes them at 60) in the background
 
 ## P2: user-visible bugs, texts, performance
@@ -100,8 +105,8 @@ After the 3.1.1 release (shipped 2026-12-10):
 - `fb-6` · M · Feedback board: pin specific requests, pinned entries stay on top
 
 ### Games → `games.md`
-- `game-2` · S · C coding game: contrast too low
 - `game-3` · S · English crossword leaderboard after the switch to generated puzzles
+- `game-12` · S · Games list forgets its open tab when you open a game and go back
 
 ### App UI → `ui.md`
 - `ui-2` · S · no code · User-tapped actions that fail with a 401 show no feedback any more: since 2026-10-21 …
@@ -109,6 +114,7 @@ After the 3.1.1 release (shipped 2026-12-10):
 - `ui-9` · S · Answer wall: the corners of the heading bar show the wrong background (ui.md)
 
 ### Sync and server → `sync.md`
+- `sync-14` · S · Failed sync jobs show a green check
 - `sync-4` · M · Server: socket push after every user/group mutation
 - `sync-5` · M · `syncUsers()` writes through `AppDatabase.userDao()` directly …
 
@@ -142,7 +148,6 @@ After the 3.1.1 release (shipped 2026-12-10):
 
 ### App UI → `ui.md`
 - `ui-6` · S · no code · Decide what happens to the custom type scale: `Typography` (`C/app/theme/Typography.kt:33`, Inter / …
-- `ui-7` · S · Other themes still have low contrast on the sent bubble after the 2026-11-05 switch to …
 
 ### Sync and server → `sync.md`
 - `sync-6` · M · no code · Open offline-first ideas from the deleted `plans/OFFLINE_FIRST_ANALYSIS.md` (2026-09; full text in …
@@ -196,7 +201,6 @@ After the 3.1.1 release (shipped 2026-12-10):
 ### Chat, messages, media → `chat.md`
 - `chat-18` · S · Image picker: hide the Camera button on a device without a camera (iOS simulator, some iPads), with …
 - `chat-19` · S · The "add custom answer" field of a poll inside a message bubble …
-- `chat-20` · S · Sync details popup: show how many items were synced
 - `chat-22` · M · Chat top bar onto `ActivityTitle`: `C/chat/presentation/chat/uielements/ChatTopBar.kt` is its own …
 - `chat-23` · M · "@" jump button in a group chat (next to the scroll-down button) that jumps to the oldest unread …
 - `chat-24` · M · Drafts only keep text: `saveDraft` (`C/chat/presentation/chat/ChatViewModel.kt:202`, `// todo wenn …

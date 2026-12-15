@@ -8,6 +8,7 @@ import android.hardware.SensorEventListener
 import android.hardware.SensorManager
 import android.location.Location
 import android.os.Looper
+import android.os.SystemClock
 import com.google.android.gms.location.LocationCallback
 import com.google.android.gms.location.LocationRequest
 import com.google.android.gms.location.LocationResult
@@ -45,9 +46,7 @@ class AndroidLocationService(
             val request = LocationRequest.Builder(
                 Priority.PRIORITY_HIGH_ACCURACY,   // or keep BALANCED if battery matters more
                 if (fastUpdates) 1_000L else 5_000L
-            )
-                .setMinUpdateDistanceMeters(if (fastUpdates) 0f else 20f)
-                .build()
+            ).build()
 
             // emit cached location immediately so the flow isn't empty at start
             fusedClient.lastLocation.addOnSuccessListener { loc ->
@@ -110,10 +109,15 @@ class AndroidLocationService(
     }
 }
 
+private val Location.millisSinceFix: Long
+    get() = (SystemClock.elapsedRealtimeNanos() - elapsedRealtimeNanos) / 1_000_000
+
 private fun Location.toDeviceLocation(): DeviceLocation = DeviceLocation(
     coordinates = LatLong(lat = latitude, long = longitude),
     altitude = if (hasAltitude()) altitude.roundToInt() else null,
     heading = if (hasBearing()) bearing.roundToInt() else null,
     speed = if (hasSpeed()) speed.toDouble() else null,
-    timestamp = time,
+    accuracyMeters = if (hasAccuracy()) accuracy.toDouble() else null,
+    // Not `time`: that is the GPS clock, so a wrong device clock would make every fix look old or new
+    timestamp = System.currentTimeMillis() - millisSinceFix,
 )

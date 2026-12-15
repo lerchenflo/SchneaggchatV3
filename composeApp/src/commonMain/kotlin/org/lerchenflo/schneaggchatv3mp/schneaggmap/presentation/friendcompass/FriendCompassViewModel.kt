@@ -36,7 +36,7 @@ class FriendCompassViewModel(
 
         viewModelScope.launch {
             // fastUpdates: the compass recomputes friend bearings on every tiny movement, so
-            // the default distance-filtered updates are too coarse and make it feel broken.
+            // the default slower updates are too coarse and make it feel broken.
             locationService.getLocationFlow(fastUpdates = true).collect { fix ->
                 fix?.let { deviceLocation ->
                     _state.update { it.copy(ownLocation = deviceLocation.coordinates) }

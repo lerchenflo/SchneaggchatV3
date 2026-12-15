@@ -64,20 +64,7 @@ class MessageDisplayMapper {
             inGroupChat = inGroupChat,
         )
 
-        // Find the LATEST message each user has read, so their avatar is placed only there
-        // (not repeated on every earlier message they've also read). System messages draw no
-        // reader bar, so a read on one would hide the reader everywhere: they are skipped and the
-        // bar stays on the last normal message the user read.
-        val latestReadMap = mutableMapOf<String, MessageReader>()
-        messages.filter { it.msgType != MessageType.SYSTEM }.forEach { message ->
-            message.readers.forEach { reader ->
-                val existing = latestReadMap[reader.readerId]
-                if (existing == null || reader.getReadDateAsLong() > existing.getReadDateAsLong()) {
-                    latestReadMap[reader.readerId] = reader
-                }
-            }
-        }
-        val readersToDisplayPerMessage = latestReadMap.values.groupBy { it.messageId }
+        val readersToDisplayPerMessage = newestReadPerReader(messages)
 
         val displayItems = mutableListOf<MessageDisplayItem>()
 
@@ -215,6 +202,21 @@ class MessageDisplayMapper {
         }
 
         return displayItems
+    }
+
+    /**
+     * Each reader under the newest message they read only (not repeated on every older one), keyed
+     * by message id. [messages] is newest first and a read covers every older message, so a
+     * reader's first hit is their place. Read times are not compared: they come from the reader's
+     * clock, the reader of an own message gets the server's send time. System messages draw no
+     * reader bar, so a read on one would hide the reader everywhere: they are skipped.
+     */
+    private fun newestReadPerReader(messages: List<Message>): Map<String, List<MessageReader>> {
+        val placedReaderIds = mutableSetOf<String>()
+        return messages
+            .filter { it.msgType != MessageType.SYSTEM }
+            .flatMap { message -> message.readers.filter { placedReaderIds.add(it.readerId) } }
+            .groupBy { it.messageId }
     }
 
     private fun formatDate(date: LocalDate): String = "${date.day}.${date.month.ordinal}.${date.year}"

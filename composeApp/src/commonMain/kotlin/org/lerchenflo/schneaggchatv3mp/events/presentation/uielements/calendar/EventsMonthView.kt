@@ -150,7 +150,7 @@ private fun MonthDayCell(
                 Icon(
                     imageVector = Icons.Default.Cake,
                     contentDescription = birthdayLabel,
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    tint = if (isToday) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.size(10.dp)
                 )
             }

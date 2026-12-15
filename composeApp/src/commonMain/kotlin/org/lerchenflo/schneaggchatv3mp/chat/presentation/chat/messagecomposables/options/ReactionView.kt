@@ -119,7 +119,7 @@ internal fun ReactionBadgeItem(
                     fontSize = 12.sp,
                     fontWeight = FontWeight.Medium,
                     color = if (reactionBadge.hasReacted) {
-                        MaterialTheme.colorScheme.primary
+                        MaterialTheme.colorScheme.onSurface
                     } else {
                         MaterialTheme.colorScheme.onSurfaceVariant
                     }

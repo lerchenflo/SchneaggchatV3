@@ -14,6 +14,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
@@ -226,7 +227,7 @@ private fun Puzzle(
                     CCodeRow(
                         text = line,
                         number = index + 1,
-                        background = if (index in state.wrongPicks) colors.errorContainer else null,
+                        mark = if (index in state.wrongPicks) CLineMark.WRONG else null,
                         onClick = if (line.isBlank()) null else ({ onAction(CChallengeAction.SelectLine(index)) }),
                     )
                 }
@@ -239,8 +240,8 @@ private fun Puzzle(
                     CCodeRow(
                         text = line,
                         number = index + 1,
-                        background = if (challenge.type == CChallengeType.FILL_BLANK && index == challenge.highlightLine) {
-                            colors.primaryContainer
+                        mark = if (challenge.type == CChallengeType.FILL_BLANK && index == challenge.highlightLine) {
+                            CLineMark.HIGHLIGHT
                         } else null,
                     )
                 }
@@ -264,6 +265,7 @@ private fun AnswerOptions(
             enabled = !wrong,
             shape = RoundedCornerShape(12.dp),
             colors = ButtonDefaults.outlinedButtonColors(
+                contentColor = MaterialTheme.colorScheme.onSurface,
                 disabledContainerColor = MaterialTheme.colorScheme.errorContainer,
                 disabledContentColor = MaterialTheme.colorScheme.onErrorContainer,
             ),
@@ -291,12 +293,12 @@ private fun OrderLinesPuzzle(
     val placed = state.orderPicked.mapIndexed { position, poolIndex ->
         CCodeRow(
             text = challenge.orderPool[poolIndex],
-            background = colors.primaryContainer,
+            mark = CLineMark.HIGHLIGHT,
             onClick = { onAction(CChallengeAction.RemoveOrderLine(position)) },
         )
     }
     val emptySlots = List(challenge.orderPool.size - state.orderPicked.size) {
-        CCodeRow(text = "    // $slotHint", background = colors.surfaceContainerHighest)
+        CCodeRow(text = "    // $slotHint", mark = CLineMark.EMPTY_SLOT)
     }
     val rows = challenge.codeLines.take(challenge.highlightLine).map { CCodeRow(it) } +
         placed + emptySlots +
@@ -309,6 +311,7 @@ private fun OrderLinesPuzzle(
             OutlinedButton(
                 onClick = { onAction(CChallengeAction.PickOrderLine(poolIndex)) },
                 shape = RoundedCornerShape(12.dp),
+                colors = ButtonDefaults.outlinedButtonColors(contentColor = colors.onSurface),
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Text(
@@ -382,6 +385,7 @@ private fun ResultCard(
             }
             OutlinedButton(
                 onClick = onExit,
+                colors = ButtonDefaults.outlinedButtonColors(contentColor = LocalContentColor.current),
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Text(stringResource(Res.string.game_exit))
@@ -417,7 +421,7 @@ private fun Solution(challenge: CChallenge) {
             CCodeRow(
                 text = line,
                 number = index + 1,
-                background = if (index in challenge.solutionHighlight) MaterialTheme.colorScheme.primaryContainer else null,
+                mark = if (index in challenge.solutionHighlight) CLineMark.HIGHLIGHT else null,
             )
         }
     )

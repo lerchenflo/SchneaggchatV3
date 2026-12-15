@@ -166,7 +166,7 @@ fun SettingsScreen(
                         text = stringResource(Res.string.user_since,
                             millisToTimeDateOrYesterday(ownuser.createdAt)
                         ),
-                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
             }
@@ -287,7 +287,7 @@ fun SettingsScreen(
         Text(
             text = stringResource(Res.string.version, settingsViewmodel.versionName) + " " + stringResource(Res.string.build_number, settingsViewmodel.versionCode),
             textAlign = TextAlign.Center,
-            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier
                 .padding(
                     top = 16.dp

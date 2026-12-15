@@ -39,6 +39,7 @@ import androidx.compose.ui.window.PopupProperties
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import org.lerchenflo.schneaggchatv3mp.app.theme.readableOn
 import org.lerchenflo.schneaggchatv3mp.utilities.ui.SnackbarManager
 import kotlin.time.Clock
 import kotlin.time.ExperimentalTime
@@ -118,7 +119,10 @@ fun SnackbarPopup(
                             ) {
                                 Text(
                                     text = action.label,
-                                    color = MaterialTheme.colorScheme.inversePrimary,
+                                    color = MaterialTheme.colorScheme.inversePrimary.readableOn(
+                                        background = MaterialTheme.colorScheme.inverseSurface,
+                                        textColor = MaterialTheme.colorScheme.inverseOnSurface,
+                                    ),
                                     style = MaterialTheme.typography.labelLarge,
                                 )
                             }

@@ -32,10 +32,16 @@ import kotlin.math.cos
 import kotlin.math.roundToInt
 import kotlin.math.sin
 
+/**
+ * The user marker: the picture with a pill under it that shows the name and the status. With a
+ * [locationText] the pill gets a third row: [locationPin] and that text.
+ */
 fun mergeProfilePictureWithStatusText(
     profilePicture: ImageBitmap,
     username: String,
     statusText: String,
+    locationText: String?,
+    locationPin: Painter,
     backgroundColor: Color,
     nameColor: Color,
     statusColor: Color,
@@ -58,6 +64,9 @@ fun mergeProfilePictureWithStatusText(
 
     val nameLayout = textMeasurer.measure(text = AnnotatedString(username), style = nameStyle)
     val statusLayout = textMeasurer.measure(text = AnnotatedString(statusText), style = statusStyle)
+    val locationLayout = locationText?.let {
+        textMeasurer.measure(text = AnnotatedString(it), style = statusStyle.copy(color = nameColor))
+    }
 
     val pictureSizePx = with(density) { pictureSize.toPx() }.roundToInt()
     val horizontalPaddingPx = with(density) { 6.dp.toPx() }
@@ -66,8 +75,13 @@ fun mergeProfilePictureWithStatusText(
     val spacingPx = with(density) { 4.dp.toPx() }
     val cornerRadiusPx = with(density) { 6.dp.toPx() }
 
-    val textBlockWidth = maxOf(nameLayout.size.width, statusLayout.size.width).toFloat()
-    val textBlockHeight = nameLayout.size.height + lineSpacingPx + statusLayout.size.height
+    val pinSizePx = with(density) { 10.dp.toPx() }
+    val pinGapPx = with(density) { 2.dp.toPx() }
+    val locationRowWidth = locationLayout?.let { pinSizePx + pinGapPx + it.size.width } ?: 0f
+    val locationRowHeight = locationLayout?.let { lineSpacingPx + it.size.height } ?: 0f
+
+    val textBlockWidth = maxOf(nameLayout.size.width.toFloat(), statusLayout.size.width.toFloat(), locationRowWidth)
+    val textBlockHeight = nameLayout.size.height + lineSpacingPx + statusLayout.size.height + locationRowHeight
 
     val pillWidth = textBlockWidth + horizontalPaddingPx * 2
     val pillHeight = textBlockHeight + verticalPaddingPx * 2
@@ -146,6 +160,18 @@ fun mergeProfilePictureWithStatusText(
             textLayoutResult = statusLayout,
             topLeft = Offset(pillLeft + (pillWidth - statusLayout.size.width) / 2f, statusTop),
         )
+
+        if (locationLayout != null) {
+            val rowLeft = pillLeft + (pillWidth - locationRowWidth) / 2f
+            val rowTop = statusTop + statusLayout.size.height + lineSpacingPx
+            translate(rowLeft, rowTop + (locationLayout.size.height - pinSizePx) / 2f) {
+                with(locationPin) { draw(Size(pinSizePx, pinSizePx), colorFilter = ColorFilter.tint(nameColor)) }
+            }
+            drawText(
+                textLayoutResult = locationLayout,
+                topLeft = Offset(rowLeft + pinSizePx + pinGapPx, rowTop),
+            )
+        }
     }
 
     return result

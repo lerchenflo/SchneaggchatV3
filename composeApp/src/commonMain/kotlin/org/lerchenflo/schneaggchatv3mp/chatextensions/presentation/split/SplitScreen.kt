@@ -50,6 +50,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
+import org.lerchenflo.schneaggchatv3mp.app.theme.LocalFloatingButtonContentColor
 import org.lerchenflo.schneaggchatv3mp.app.theme.SchneaggchatTheme
 import org.lerchenflo.schneaggchatv3mp.chatextensions.presentation.split.detail.SplitExpenseDetailDialog
 import org.lerchenflo.schneaggchatv3mp.sharedUi.buttons.CountSegmentedSwitch
@@ -143,7 +144,8 @@ fun SplitScreen(
                 ExtendedFloatingActionButton(
                     onClick = { onAction(SplitAction.OnAddExpenseClick) },
                     icon = { Icon(Icons.Default.Add, contentDescription = null) },
-                    text = { Text(stringResource(Res.string.split_add_expense)) }
+                    text = { Text(stringResource(Res.string.split_add_expense)) },
+                    contentColor = LocalFloatingButtonContentColor.current,
                 )
             }
         }

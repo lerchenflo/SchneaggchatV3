@@ -36,7 +36,7 @@ fun SettingsOption(
     modifier: Modifier = Modifier
 ){
     val contentColor = if (highlighted) MaterialTheme.colorScheme.onPrimaryContainer else LocalContentColor.current
-    val iconTint = if (highlighted) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.65f)
+    val iconTint = if (highlighted) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.65f)
 
     CompositionLocalProvider(LocalContentColor provides contentColor) {
         Box(
@@ -80,7 +80,7 @@ fun SettingsOption(
                         Text(
                             text = subtext,
                             style = MaterialTheme.typography.bodySmall,
-                            color = LocalContentColor.current.copy(alpha = 0.65f)
+                            color = if (highlighted) contentColor else contentColor.copy(alpha = 0.65f)
 
                         )
                     }

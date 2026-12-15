@@ -1,6 +1,7 @@
 package org.lerchenflo.schneaggchatv3mp.games.domain
 
 import kotlinx.serialization.Serializable
+import org.lerchenflo.schneaggchatv3mp.tags.domain.TagNames
 import org.lerchenflo.schneaggchatv3mp.utilities.ui.UiText
 
 // All recap data classes live in this single file on purpose:
@@ -30,6 +31,9 @@ data class RecapResponse(
     val feedback: FeedbackRecapDto = FeedbackRecapDto(),
     val chatHabits: ChatHabitsRecapDto = ChatHabitsRecapDto(),
     val wakes: WakeRecapDto = WakeRecapDto(),
+    val events: EventsRecapDto = EventsRecapDto(),
+    val commonHobbies: List<CommonHobbiesDto> = emptyList(),
+    val global: GlobalRecapDto = GlobalRecapDto(),
 )
 
 /** A text with how often it came up: a word, an opener, a wake reason, an exception class. */
@@ -306,6 +310,48 @@ data class WakeRecapDto(
     val groupWakesThisYear: Long = 0,
 )
 
+/**
+ * Events that started in the recap season. Joined = accepted events of other users, own events only
+ * count as created. [guestsThisYear] sums the people going to the own events, the requester excluded.
+ */
+@Serializable
+data class EventsRecapDto(
+    val eventsCreatedThisYear: Long = 0,
+    val eventsCreatedAllTime: Long = 0,
+    val eventsJoinedThisYear: Long = 0,
+    val eventsJoinedAllTime: Long = 0,
+    val biggestEvent: BiggestEventDto? = null,
+    val topBuddy: NamedCountDto? = null,
+    val favouriteCategory: CategoryCountDto? = null,
+    val guestsThisYear: Long = 0,
+)
+
+@Serializable
+data class BiggestEventDto(val title: String, val goingCount: Long, val startDate: Long)
+
+/** [categoryId] is an event category of the tag catalog, its name comes from the local catalog. */
+@Serializable
+data class CategoryCountDto(val categoryId: String, val count: Long)
+
+/**
+ * A friend and the tags they have in common with the requester, by the rule of the profile's
+ * "in common" section ([org.lerchenflo.schneaggchatv3mp.tags.domain.isInCommon]). The state of now,
+ * not of the recap season: tags have no history. Their names come from the local catalog.
+ */
+@Serializable
+data class CommonHobbiesDto(val id: String, val name: String, val count: Long, val tagIds: List<String> = emptyList())
+
+/**
+ * Numbers of the whole app, the same for every user. [newUsersGrowthPercent] compares the recap
+ * season with the one before it: negative when fewer joined, null when nobody joined last season.
+ */
+@Serializable
+data class GlobalRecapDto(
+    val newUsersThisYear: Long = 0,
+    val newUsersLastYear: Long = 0,
+    val newUsersGrowthPercent: Int? = null,
+)
+
 @Serializable
 data class DurationDayCountDto(val date: String, val millis: Long)
 
@@ -419,6 +465,9 @@ data class RecapUi(
     val feedback: FeedbackRecapUi,
     val chatHabits: ChatHabitsRecapUi,
     val wakes: WakeRecapUi,
+    val events: EventsRecapUi,
+    val commonHobbies: List<CommonHobbiesUi>,
+    val global: GlobalRecapUi,
     val badges: List<RecapBadge>,
 )
 
@@ -568,3 +617,39 @@ data class WakeRecapUi(
 ) {
     val hasThisYear: Boolean get() = sentThisYear > 0 || receivedThisYear > 0 || groupWakesThisYear > 0
 }
+
+data class EventsRecapUi(
+    val createdThisYear: Long,
+    val createdAllTime: Long,
+    val joinedThisYear: Long,
+    val joinedAllTime: Long,
+    val biggestEvent: BiggestEventUi?,
+    val topBuddy: NamedCountUi?,
+    val favouriteCategory: FavouriteCategoryUi?,
+    val guestsThisYear: Long,
+) {
+    val totalThisYear: Long get() = createdThisYear + joinedThisYear
+}
+
+data class BiggestEventUi(
+    val title: String,
+    val goingCount: Long,
+    val dateFormatted: String,
+)
+
+data class FavouriteCategoryUi(
+    val names: TagNames,
+    val count: Long,
+)
+
+data class CommonHobbiesUi(
+    val friendName: String,
+    val count: Long,
+    val tagNames: List<TagNames>,
+)
+
+data class GlobalRecapUi(
+    val newUsersThisYear: Long,
+    val newUsersLastYear: Long,
+    val growthPercent: Int?,
+)

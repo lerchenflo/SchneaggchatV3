@@ -379,6 +379,6 @@ fun VersionText(versionName: String, versionCode: String) {
             .padding(bottom = 16.dp),
         textAlign = TextAlign.Center,
         style = MaterialTheme.typography.labelSmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
+        color = MaterialTheme.colorScheme.onSurfaceVariant
     )
 }

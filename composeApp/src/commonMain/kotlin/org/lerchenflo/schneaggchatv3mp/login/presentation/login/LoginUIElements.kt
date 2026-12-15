@@ -349,7 +349,7 @@ fun LoginFormSection(
             )
             Text(
                 text = stringResource(Res.string.password_forgotten),
-                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier
                     .clickable {
                         onPasswordForgotClick()
@@ -434,7 +434,7 @@ fun TooltipIconButton(tooltip: String) {
                         }else tooltipState.show()
                     }
                 },
-            tint = MaterialTheme.colorScheme.primary.copy(alpha = 0.6f)
+            tint = MaterialTheme.colorScheme.primary
         )
     }
 }

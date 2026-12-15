@@ -19,7 +19,6 @@ import androidx.compose.material.icons.filled.TouchApp
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -126,7 +125,7 @@ private fun QuickReactionsDialog(
                 Text(
                     text = stringResource(Res.string.quick_reactions_info),
                     style = MaterialTheme.typography.bodySmall,
-                    color = LocalContentColor.current.copy(alpha = 0.65f)
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
 
                 Spacer(modifier = Modifier.size(12.dp))
@@ -135,7 +134,7 @@ private fun QuickReactionsDialog(
                     Text(
                         text = stringResource(Res.string.quick_reactions_empty),
                         style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.outline
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 } else {
                     // The first slot is the double tap reaction. It is marked on the slot, not on the

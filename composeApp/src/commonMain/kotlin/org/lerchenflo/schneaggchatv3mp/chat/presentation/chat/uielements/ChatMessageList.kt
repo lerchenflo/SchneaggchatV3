@@ -35,6 +35,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
+import org.lerchenflo.schneaggchatv3mp.app.theme.LocalFloatingButtonContentColor
 import org.lerchenflo.schneaggchatv3mp.chat.domain.MessageDisplayItem
 import org.lerchenflo.schneaggchatv3mp.chat.presentation.chat.MessageAction
 import org.lerchenflo.schneaggchatv3mp.chat.presentation.chat.messagecomposables.DayDivider
@@ -297,6 +298,7 @@ fun ChatMessageList(
         ) {
             if (newMessagesAvailable) {
                 ExtendedFloatingActionButton(
+                    contentColor = LocalFloatingButtonContentColor.current,
                     text = { Text(stringResource(Res.string.new_messages)) },
                     icon = { Icon(Icons.Default.KeyboardArrowDown, contentDescription = null) },
                     onClick = {
@@ -308,6 +310,7 @@ fun ChatMessageList(
                 )
             } else {
                 FloatingActionButton(
+                    contentColor = LocalFloatingButtonContentColor.current,
                     onClick = {
                         scope.launch {
                             listState.animateScrollToItem(0, scrollOffset = 2)

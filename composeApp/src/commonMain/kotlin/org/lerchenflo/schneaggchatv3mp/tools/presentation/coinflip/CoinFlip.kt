@@ -43,7 +43,7 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
-import org.koin.compose.koinInject
+import org.koin.compose.viewmodel.koinViewModel
 import org.lerchenflo.schneaggchatv3mp.sharedUi.core.ActivityTitle
 import schneaggchatv3mp.composeapp.generated.resources.Res
 import schneaggchatv3mp.composeapp.generated.resources.games_coinflip_flip
@@ -77,7 +77,7 @@ private const val MAX_WOBBLE_Z_DEGREES = 15
 
 @Composable
 fun CoinFlipScreen(
-    viewModel: CoinFlipViewModel = koinInject(),
+    viewModel: CoinFlipViewModel = koinViewModel(),
     onBackClick: () -> Unit = {}
 ) {
     val state by viewModel.state.collectAsState()

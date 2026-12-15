@@ -35,10 +35,12 @@ import schneaggchatv3mp.composeapp.generated.resources.recap_badge_ghost
 import schneaggchatv3mp.composeapp.generated.resources.recap_badge_icebreaker
 import schneaggchatv3mp.composeapp.generated.resources.recap_badge_idea_machine
 import schneaggchatv3mp.composeapp.generated.resources.recap_badge_night_owl
+import schneaggchatv3mp.composeapp.generated.resources.recap_badge_party_planner
 import schneaggchatv3mp.composeapp.generated.resources.recap_badge_quick_replier
 import schneaggchatv3mp.composeapp.generated.resources.recap_badge_speed_reader
 import schneaggchatv3mp.composeapp.generated.resources.recap_badge_streak_master
 import schneaggchatv3mp.composeapp.generated.resources.recap_outro_badges
+import schneaggchatv3mp.composeapp.generated.resources.recap_outro_events
 import schneaggchatv3mp.composeapp.generated.resources.recap_outro_friends
 import schneaggchatv3mp.composeapp.generated.resources.recap_outro_messages
 import schneaggchatv3mp.composeapp.generated.resources.recap_outro_rank_errors
@@ -130,11 +132,15 @@ private fun numberTiles(recap: RecapUi): List<OutroTileData> = buildList {
     add(OutroTileData(recap.longestStreakDays.toString(), stringResource(Res.string.recap_outro_streak), RecapPalette.Pink))
     add(OutroTileData(formatCount(recap.friendsCount.toLong()), stringResource(Res.string.recap_outro_friends), RecapPalette.Lemon))
     add(OutroTileData(formatCount(recap.reactionsGiven), stringResource(Res.string.recap_outro_reactions), RecapPalette.Lilac))
+    if (recap.events.totalThisYear > 0) {
+        add(OutroTileData(formatCount(recap.events.totalThisYear), stringResource(Res.string.recap_outro_events), RecapPalette.Orange))
+    }
 }
 
 private fun RecapBadge.label(): StringResource = when (this) {
     RecapBadge.BUG_HUNTER -> Res.string.recap_badge_bug_hunter
     RecapBadge.IDEA_MACHINE -> Res.string.recap_badge_idea_machine
+    RecapBadge.PARTY_PLANNER -> Res.string.recap_badge_party_planner
     RecapBadge.NIGHT_OWL -> Res.string.recap_badge_night_owl
     RecapBadge.EARLY_BIRD -> Res.string.recap_badge_early_bird
     RecapBadge.SPEED_READER -> Res.string.recap_badge_speed_reader

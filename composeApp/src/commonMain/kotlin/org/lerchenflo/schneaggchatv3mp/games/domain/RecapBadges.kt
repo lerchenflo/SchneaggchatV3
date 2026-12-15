@@ -7,6 +7,7 @@ package org.lerchenflo.schneaggchatv3mp.games.domain
 enum class RecapBadge {
     BUG_HUNTER,
     IDEA_MACHINE,
+    PARTY_PLANNER,
     NIGHT_OWL,
     EARLY_BIRD,
     SPEED_READER,
@@ -25,6 +26,7 @@ private const val HOUR_MILLIS = 60 * MINUTE_MILLIS
 
 private const val BUG_HUNTER_MIN_BUGS = 3L
 private const val IDEA_MACHINE_MIN_IDEAS = 3L
+private const val PARTY_PLANNER_MIN_EVENTS = 3L
 private val NIGHT_OWL_HOURS = setOf(22, 23, 0, 1, 2, 3, 4)
 private val EARLY_BIRD_HOURS = (5..8).toSet()
 private const val SPEED_READER_MAX_READ_MILLIS = 2 * MINUTE_MILLIS
@@ -48,6 +50,7 @@ fun RecapResponse.earnedBadges(): List<RecapBadge> = RecapBadge.entries.filter {
     when (badge) {
         RecapBadge.BUG_HUNTER -> feedback.bugsReportedThisYear >= BUG_HUNTER_MIN_BUGS
         RecapBadge.IDEA_MACHINE -> feedback.featuresRequestedThisYear >= IDEA_MACHINE_MIN_IDEAS
+        RecapBadge.PARTY_PLANNER -> events.eventsCreatedThisYear >= PARTY_PLANNER_MIN_EVENTS
         RecapBadge.NIGHT_OWL -> messaging.peakHourIn(NIGHT_OWL_HOURS)
         RecapBadge.EARLY_BIRD -> messaging.peakHourIn(EARLY_BIRD_HOURS)
         RecapBadge.SPEED_READER -> chatHabits.readSampleCount >= SPEED_READER_MIN_SAMPLES &&

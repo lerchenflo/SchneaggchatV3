@@ -64,6 +64,13 @@
 			);
 			target = A1B0000100010001000F0005 /* SchneaggchatNotificationServiceExtension */;
 		};
+		A1B0000100010001000F0020 /* Exceptions for "SchneaggchatNotificationServiceExtension" folder in "iosApp" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				ExpiringNotifications.swift,
+			);
+			target = B9DA97B02DC1472C00A4DA20 /* iosApp */;
+		};
 		B99700CA2DC9B8D800C7335B /* Exceptions for "iosApp" folder in "iosApp" target */ = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
@@ -85,6 +92,7 @@
 		A1B0000100010001000F0003 /* SchneaggchatNotificationServiceExtension */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			exceptions = (
+				A1B0000100010001000F0020 /* Exceptions for "SchneaggchatNotificationServiceExtension" folder in "iosApp" target */,
 				A1B0000100010001000F0004 /* Exceptions for "SchneaggchatNotificationServiceExtension" folder in "SchneaggchatNotificationServiceExtension" target */,
 			);
 			path = SchneaggchatNotificationServiceExtension;
