@@ -1,6 +1,7 @@
 package org.lerchenflo.schneaggchatv3mp.games.domain
 
 import kotlinx.serialization.Serializable
+import org.lerchenflo.schneaggchatv3mp.tags.domain.TagNames
 import org.lerchenflo.schneaggchatv3mp.utilities.ui.UiText
 
 // All recap data classes live in this single file on purpose:
@@ -30,6 +31,7 @@ data class RecapResponse(
     val feedback: FeedbackRecapDto = FeedbackRecapDto(),
     val chatHabits: ChatHabitsRecapDto = ChatHabitsRecapDto(),
     val wakes: WakeRecapDto = WakeRecapDto(),
+    val events: EventsRecapDto = EventsRecapDto(),
 )
 
 /** A text with how often it came up: a word, an opener, a wake reason, an exception class. */
@@ -306,6 +308,29 @@ data class WakeRecapDto(
     val groupWakesThisYear: Long = 0,
 )
 
+/**
+ * Events that started in the recap season. Joined = accepted events of other users, own events only
+ * count as created. [guestsThisYear] sums the people going to the own events, the requester excluded.
+ */
+@Serializable
+data class EventsRecapDto(
+    val eventsCreatedThisYear: Long = 0,
+    val eventsCreatedAllTime: Long = 0,
+    val eventsJoinedThisYear: Long = 0,
+    val eventsJoinedAllTime: Long = 0,
+    val biggestEvent: BiggestEventDto? = null,
+    val topBuddy: NamedCountDto? = null,
+    val favouriteCategory: CategoryCountDto? = null,
+    val guestsThisYear: Long = 0,
+)
+
+@Serializable
+data class BiggestEventDto(val title: String, val goingCount: Long, val startDate: Long)
+
+/** [categoryId] is an event category of the tag catalog, its name comes from the local catalog. */
+@Serializable
+data class CategoryCountDto(val categoryId: String, val count: Long)
+
 @Serializable
 data class DurationDayCountDto(val date: String, val millis: Long)
 
@@ -419,6 +444,7 @@ data class RecapUi(
     val feedback: FeedbackRecapUi,
     val chatHabits: ChatHabitsRecapUi,
     val wakes: WakeRecapUi,
+    val events: EventsRecapUi,
     val badges: List<RecapBadge>,
 )
 
@@ -568,3 +594,27 @@ data class WakeRecapUi(
 ) {
     val hasThisYear: Boolean get() = sentThisYear > 0 || receivedThisYear > 0 || groupWakesThisYear > 0
 }
+
+data class EventsRecapUi(
+    val createdThisYear: Long,
+    val createdAllTime: Long,
+    val joinedThisYear: Long,
+    val joinedAllTime: Long,
+    val biggestEvent: BiggestEventUi?,
+    val topBuddy: NamedCountUi?,
+    val favouriteCategory: FavouriteCategoryUi?,
+    val guestsThisYear: Long,
+) {
+    val totalThisYear: Long get() = createdThisYear + joinedThisYear
+}
+
+data class BiggestEventUi(
+    val title: String,
+    val goingCount: Long,
+    val dateFormatted: String,
+)
+
+data class FavouriteCategoryUi(
+    val names: TagNames,
+    val count: Long,
+)

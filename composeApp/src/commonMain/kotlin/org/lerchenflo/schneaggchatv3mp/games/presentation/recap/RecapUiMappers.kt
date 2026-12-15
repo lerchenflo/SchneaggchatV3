@@ -1,9 +1,13 @@
 package org.lerchenflo.schneaggchatv3mp.games.presentation.recap
 
+import org.lerchenflo.schneaggchatv3mp.games.domain.BiggestEventUi
 import org.lerchenflo.schneaggchatv3mp.games.domain.ChatHabitsRecapDto
 import org.lerchenflo.schneaggchatv3mp.games.domain.ChatHabitsRecapUi
 import org.lerchenflo.schneaggchatv3mp.games.domain.EmojiCountUi
+import org.lerchenflo.schneaggchatv3mp.games.domain.EventsRecapDto
+import org.lerchenflo.schneaggchatv3mp.games.domain.EventsRecapUi
 import org.lerchenflo.schneaggchatv3mp.games.domain.FastestReaderUi
+import org.lerchenflo.schneaggchatv3mp.games.domain.FavouriteCategoryUi
 import org.lerchenflo.schneaggchatv3mp.games.domain.FeedbackRecapDto
 import org.lerchenflo.schneaggchatv3mp.games.domain.FeedbackRecapUi
 import org.lerchenflo.schneaggchatv3mp.games.domain.FeedbackTopEntryUi
@@ -16,9 +20,10 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.TextCountDto
 import org.lerchenflo.schneaggchatv3mp.games.domain.TextCountUi
 import org.lerchenflo.schneaggchatv3mp.games.domain.WakeRecapDto
 import org.lerchenflo.schneaggchatv3mp.games.domain.WakeRecapUi
+import org.lerchenflo.schneaggchatv3mp.tags.domain.Tag
 import org.lerchenflo.schneaggchatv3mp.utilities.format.millisToString
 
-// Mappers from the /recap topics to their UI models (pure, no local data needed).
+// Mappers from the /recap topics to their UI models (pure, no local data needed; events get the tag catalog passed in).
 
 private const val RECAP_DATE_FORMAT = "dd.MM.yyyy"
 
@@ -80,4 +85,21 @@ fun WakeRecapDto.toUi(): WakeRecapUi = WakeRecapUi(
     receivedAllTime = wakesReceivedAllTime,
     topWaker = topWaker?.toUi(),
     groupWakesThisYear = groupWakesThisYear,
+)
+
+/** A favourite category that is not in [catalog] (deleted, or not synced yet) is left out. */
+fun EventsRecapDto.toUi(catalog: List<Tag>): EventsRecapUi = EventsRecapUi(
+    createdThisYear = eventsCreatedThisYear,
+    createdAllTime = eventsCreatedAllTime,
+    joinedThisYear = eventsJoinedThisYear,
+    joinedAllTime = eventsJoinedAllTime,
+    biggestEvent = biggestEvent?.let {
+        BiggestEventUi(title = it.title, goingCount = it.goingCount, dateFormatted = recapDate(it.startDate))
+    },
+    topBuddy = topBuddy?.toUi(),
+    favouriteCategory = favouriteCategory?.let { favourite ->
+        catalog.firstOrNull { it.id == favourite.categoryId }
+            ?.let { FavouriteCategoryUi(names = it.names, count = favourite.count) }
+    },
+    guestsThisYear = guestsThisYear,
 )

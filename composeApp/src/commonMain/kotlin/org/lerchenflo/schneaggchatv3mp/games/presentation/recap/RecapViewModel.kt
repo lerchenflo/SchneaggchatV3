@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import org.lerchenflo.schneaggchatv3mp.app.domain.onError
@@ -25,6 +26,7 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.RecapPartnerUi
 import org.lerchenflo.schneaggchatv3mp.games.domain.RecapResponse
 import org.lerchenflo.schneaggchatv3mp.games.domain.RecapUi
 import org.lerchenflo.schneaggchatv3mp.games.domain.earnedBadges
+import org.lerchenflo.schneaggchatv3mp.tags.domain.TagRepository
 import org.lerchenflo.schneaggchatv3mp.utilities.format.iso8601DateFormatter
 import org.lerchenflo.schneaggchatv3mp.utilities.format.millisToString
 import org.lerchenflo.schneaggchatv3mp.utilities.ui.UiText
@@ -61,6 +63,7 @@ class RecapViewModel(
     private val gameRemoteDataSource: GameRemoteDataSource,
     private val userRepository: UserLocalDataSource,
     private val chatLocalDataSource: ChatLocalDataSource,
+    private val tagRepository: TagRepository,
 ): ViewModel() {
 
     private val _state = MutableStateFlow(RecapState())
@@ -266,6 +269,7 @@ class RecapViewModel(
             feedback = feedback.toUi(),
             chatHabits = chatHabits.toUi(),
             wakes = wakes.toUi(),
+            events = events.toUi(catalog = tagRepository.getAllTagsFlow().first()),
             badges = earnedBadges(),
         )
     }
