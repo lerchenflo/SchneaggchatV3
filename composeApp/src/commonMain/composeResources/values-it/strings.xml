@@ -1053,6 +1053,7 @@
     <string name="recap_outro_messages">messaggi</string>
     <string name="recap_outro_friends">amici</string>
     <string name="recap_outro_reactions">reazioni</string>
+    <string name="recap_outro_events">eventi</string>
     <string name="recap_outro_streak">giorni di serie</string>
     <string name="recap_outro_rank_messages">classifica messaggi</string>
     <string name="recap_outro_rank_errors">classifica errori</string>
@@ -1091,6 +1092,15 @@
     <string name="recap_wakes_top_waker_label">Ti ha svegliato più spesso</string>
     <string name="recap_wakes_received">Quest\'anno hai ricevuto %1$s sveglie (%2$s in totale).</string>
     <string name="recap_wakes_group">%1$s sveglie di gruppo nei tuoi gruppi quest\'anno.</string>
+    <string name="recap_events_title">Fuori di casa!</string>
+    <string name="recap_events_label">eventi quest\'anno</string>
+    <string name="recap_events_created">%1$s creati (%2$s in totale)</string>
+    <string name="recap_events_joined">%1$s accettati (%2$s in totale)</string>
+    <string name="recap_events_biggest_label">Il tuo evento più grande</string>
+    <string name="recap_events_biggest">%1$s · %2$s persone · %3$s</string>
+    <string name="recap_events_buddy_label">Più spesso insieme a te</string>
+    <string name="recap_events_category_label">Il tuo tipo di evento preferito</string>
+    <string name="recap_events_guests_label">Ospiti ai tuoi eventi</string>
     <string name="recap_feedback_title">Hai reso Schneaggchat migliore.</string>
     <string name="recap_feedback_reported_label">bug e idee inviati quest\'anno</string>
     <string name="recap_feedback_reported_all_time_label">bug e idee inviati finora</string>
@@ -1118,6 +1128,7 @@
     <string name="recap_outro_badges">I tuoi badge</string>
     <string name="recap_badge_bug_hunter">🐞 Cacciatore di bug</string>
     <string name="recap_badge_idea_machine">💡 Macchina di idee</string>
+    <string name="recap_badge_party_planner">🎉 Organizzatore di feste</string>
     <string name="recap_badge_night_owl">🦉 Nottambulo</string>
     <string name="recap_badge_early_bird">🐦 Mattiniero</string>
     <string name="recap_badge_speed_reader">👀 Lettore lampo</string>

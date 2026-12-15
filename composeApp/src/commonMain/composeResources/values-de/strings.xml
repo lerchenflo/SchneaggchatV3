@@ -1059,6 +1059,7 @@
     <string name="recap_outro_messages">Nachrichten</string>
     <string name="recap_outro_friends">Freunde</string>
     <string name="recap_outro_reactions">Reaktionen</string>
+    <string name="recap_outro_events">Events</string>
     <string name="recap_outro_streak">Tage-Serie</string>
     <string name="recap_outro_rank_messages">Nachrichten-Rang</string>
     <string name="recap_outro_rank_errors">Fehler-Rang</string>
@@ -1097,6 +1098,15 @@
     <string name="recap_wakes_top_waker_label">Hat dich am öftesten geweckt</string>
     <string name="recap_wakes_received">Du hast dieses Jahr %1$s Weckrufe bekommen (%2$s insgesamt).</string>
     <string name="recap_wakes_group">%1$s Gruppen-Weckrufe in deinen Gruppen dieses Jahr.</string>
+    <string name="recap_events_title">Raus aus dem Haus!</string>
+    <string name="recap_events_label">Events dieses Jahr</string>
+    <string name="recap_events_created">%1$s erstellt (%2$s insgesamt)</string>
+    <string name="recap_events_joined">%1$s zugesagt (%2$s insgesamt)</string>
+    <string name="recap_events_biggest_label">Dein größtes Event</string>
+    <string name="recap_events_biggest">%1$s · %2$s Personen · %3$s</string>
+    <string name="recap_events_buddy_label">Am öftesten mit dir dabei</string>
+    <string name="recap_events_category_label">Deine liebste Event-Art</string>
+    <string name="recap_events_guests_label">Gäste bei deinen Events</string>
     <string name="recap_feedback_title">Du hast Schneaggchat besser gemacht.</string>
     <string name="recap_feedback_reported_label">Bugs und Ideen dieses Jahr eingereicht</string>
     <string name="recap_feedback_reported_all_time_label">Bugs und Ideen bisher eingereicht</string>
@@ -1124,6 +1134,7 @@
     <string name="recap_outro_badges">Deine Abzeichen</string>
     <string name="recap_badge_bug_hunter">🐞 Bugjäger</string>
     <string name="recap_badge_idea_machine">💡 Ideenmaschine</string>
+    <string name="recap_badge_party_planner">🎉 Partyplaner</string>
     <string name="recap_badge_night_owl">🦉 Nachteule</string>
     <string name="recap_badge_early_bird">🐦 Frühaufsteher</string>
     <string name="recap_badge_speed_reader">👀 Schnellleser</string>

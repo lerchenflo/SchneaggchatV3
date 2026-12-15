@@ -1060,6 +1060,7 @@
     <string name="recap_outro_messages">messages</string>
     <string name="recap_outro_friends">friends</string>
     <string name="recap_outro_reactions">reactions</string>
+    <string name="recap_outro_events">events</string>
     <string name="recap_outro_streak">day streak</string>
     <string name="recap_outro_rank_messages">messages rank</string>
     <string name="recap_outro_rank_errors">error rank</string>
@@ -1098,6 +1099,15 @@
     <string name="recap_wakes_top_waker_label">Woke you most</string>
     <string name="recap_wakes_received">You got %1$s wakes this year (%2$s all-time).</string>
     <string name="recap_wakes_group">%1$s group wakes in your groups this year.</string>
+    <string name="recap_events_title">Out of the house!</string>
+    <string name="recap_events_label">events this year</string>
+    <string name="recap_events_created">%1$s created (%2$s all-time)</string>
+    <string name="recap_events_joined">%1$s joined (%2$s all-time)</string>
+    <string name="recap_events_biggest_label">Your biggest event</string>
+    <string name="recap_events_biggest">%1$s · %2$s people · %3$s</string>
+    <string name="recap_events_buddy_label">Most often there with you</string>
+    <string name="recap_events_category_label">Your favourite kind of event</string>
+    <string name="recap_events_guests_label">Guests at your events</string>
     <string name="recap_feedback_title">You made Schneaggchat better.</string>
     <string name="recap_feedback_reported_label">bugs and ideas sent this year</string>
     <string name="recap_feedback_reported_all_time_label">bugs and ideas sent so far</string>
@@ -1125,6 +1135,7 @@
     <string name="recap_outro_badges">Your badges</string>
     <string name="recap_badge_bug_hunter">🐞 Bug hunter</string>
     <string name="recap_badge_idea_machine">💡 Idea machine</string>
+    <string name="recap_badge_party_planner">🎉 Party planner</string>
     <string name="recap_badge_night_owl">🦉 Night owl</string>
     <string name="recap_badge_early_bird">🐦 Early bird</string>
     <string name="recap_badge_speed_reader">👀 Speed reader</string>

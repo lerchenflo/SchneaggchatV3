@@ -60,6 +60,7 @@ object RecapPageThemes {
     val ChatSpeed = UsageTime.copy(accent = RecapPalette.Lemon, secondary = RecapPalette.Sky, decor = RecapPalette.Lemon)
     val ChatStarter = Received.copy(accent = RecapPalette.Lilac, secondary = RecapPalette.Lemon, decor = RecapPalette.Lilac)
     val ChatEmoji = Typing.copy(accent = RecapPalette.Lemon, secondary = RecapPalette.Aqua, decor = RecapPalette.Lemon)
+    val Events = Received.copy(accent = RecapPalette.Orange, secondary = RecapPalette.Lemon, decor = RecapPalette.Orange)
     val Wakes = Rhythm.copy(accent = RecapPalette.Coral, secondary = RecapPalette.Lemon, decor = RecapPalette.Coral)
     val FeedbackReports = Social.copy(accent = RecapPalette.Lemon, secondary = RecapPalette.Green, decor = RecapPalette.Lemon)
     val FeedbackVotes = Groups.copy(accent = RecapPalette.Green, secondary = RecapPalette.Lemon, decor = RecapPalette.Green)
