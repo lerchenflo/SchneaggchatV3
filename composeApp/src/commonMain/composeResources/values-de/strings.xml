@@ -1107,6 +1107,11 @@
     <string name="recap_events_buddy_label">Am öftesten mit dir dabei</string>
     <string name="recap_events_category_label">Deine liebste Event-Art</string>
     <string name="recap_events_guests_label">Gäste bei deinen Events</string>
+    <string name="recap_events_incomplete_note">Events vor Mitte Dezember 2026 fehlen großteils: Sie wurden kurz nach dem Ende gelöscht.</string>
+    <string name="recap_hobbies_title">Gleich und gleich gesellt sich gern.</string>
+    <string name="recap_hobbies_label">Freunde, mit denen du am meisten gemeinsam hast</string>
+    <string name="recap_hobbies_count">%1$s gemeinsam</string>
+    <string name="recap_hobbies_shared_label">Das verbindet dich und %1$s</string>
     <string name="recap_feedback_title">Du hast Schneaggchat besser gemacht.</string>
     <string name="recap_feedback_reported_label">Bugs und Ideen dieses Jahr eingereicht</string>
     <string name="recap_feedback_reported_all_time_label">Bugs und Ideen bisher eingereicht</string>

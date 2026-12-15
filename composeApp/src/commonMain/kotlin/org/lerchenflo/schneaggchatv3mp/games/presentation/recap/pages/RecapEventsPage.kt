@@ -21,16 +21,21 @@ import schneaggchatv3mp.composeapp.generated.resources.recap_events_buddy_label
 import schneaggchatv3mp.composeapp.generated.resources.recap_events_category_label
 import schneaggchatv3mp.composeapp.generated.resources.recap_events_created
 import schneaggchatv3mp.composeapp.generated.resources.recap_events_guests_label
+import schneaggchatv3mp.composeapp.generated.resources.recap_events_incomplete_note
 import schneaggchatv3mp.composeapp.generated.resources.recap_events_joined
 import schneaggchatv3mp.composeapp.generated.resources.recap_events_label
 import schneaggchatv3mp.composeapp.generated.resources.recap_events_title
 import schneaggchatv3mp.composeapp.generated.resources.recap_text_count
+
+/** Until December 2026 the server deleted an ended event together with its chat, so this recap misses most of them. */
+private const val INCOMPLETE_EVENTS_YEAR = 2026
 
 /** Events of this year: how many the user created and joined, then one card per highlight that has data. */
 @Composable
 fun RecapEventsPage(recap: RecapUi, visible: Boolean) {
     val theme = RecapPageThemes.Events
     val events = recap.events
+    val highlights = eventHighlights(events)
 
     RecapPage(theme = theme, visible = visible) {
         RevealItem(visible, 0) {
@@ -60,10 +65,21 @@ fun RecapEventsPage(recap: RecapUi, visible: Boolean) {
             modifier = Modifier.padding(top = 24.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            eventHighlights(events).forEachIndexed { index, highlight ->
+            highlights.forEachIndexed { index, highlight ->
                 RevealItem(visible, index + 3) {
                     RecapLabeledCard(label = highlight.label, text = highlight.text, theme = theme)
                 }
+            }
+        }
+
+        if (recap.year == INCOMPLETE_EVENTS_YEAR) {
+            Spacer(Modifier.height(20.dp))
+            RevealItem(visible, highlights.size + 3) {
+                RecapBody(
+                    text = stringResource(Res.string.recap_events_incomplete_note),
+                    color = theme.onBackground.copy(alpha = 0.7f),
+                    fontSize = 14.sp
+                )
             }
         }
     }

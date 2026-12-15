@@ -1108,6 +1108,11 @@
     <string name="recap_events_buddy_label">Most often there with you</string>
     <string name="recap_events_category_label">Your favourite kind of event</string>
     <string name="recap_events_guests_label">Guests at your events</string>
+    <string name="recap_events_incomplete_note">Events before mid-December 2026 are mostly missing: they were deleted soon after they ended.</string>
+    <string name="recap_hobbies_title">Birds of a feather.</string>
+    <string name="recap_hobbies_label">Friends with the most in common with you</string>
+    <string name="recap_hobbies_count">%1$s in common</string>
+    <string name="recap_hobbies_shared_label">You and %1$s share</string>
     <string name="recap_feedback_title">You made Schneaggchat better.</string>
     <string name="recap_feedback_reported_label">bugs and ideas sent this year</string>
     <string name="recap_feedback_reported_all_time_label">bugs and ideas sent so far</string>
