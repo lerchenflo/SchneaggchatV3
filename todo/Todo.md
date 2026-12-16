@@ -17,6 +17,10 @@ Topic files: `chat.md` (Chat, messages, media), `notifications.md` (Notification
 
 When the user says "pick next todo", never start on your own: interview the user first (which item, commit first?), offering the open items of this section first, top to bottom. Items keep their effort tag; their priority section is where they came from (P2).
 
+**Tackle next** (user, 2026-12-15):
+
+- `arch-26` · M · Work through the TODO comments in the code (architecture.md)
+
 **Release 3.1.2** (user, 2026-12-10; 3.1.1 shipped 2026-12-10): carried over from 3.1.1, it did not make it in. Also planned for 3.1.2: the version-based map sync (built last, shortly before the release, see the block below).
 
 - `sync-1` · M · Every enum read from the server needs a fallback (sync.md)
@@ -117,6 +121,10 @@ After the 3.1.1 release (shipped 2026-12-10):
 - `sync-14` · S · Failed sync jobs show a green check
 - `sync-4` · M · Server: socket push after every user/group mutation
 - `sync-5` · M · `syncUsers()` writes through `AppDatabase.userDao()` directly …
+- `sync-16` · M · Onboarding tour: sync "done", so it does not start again on a new device
+
+### Login, profile, tags, settings → `profile.md`
+- `prof-8` · M · Relationship: show the linked partner to others
 
 ### Platforms → `platforms.md`
 - `plat-1` · S · iOS update checker
@@ -184,7 +192,6 @@ After the 3.1.1 release (shipped 2026-12-10):
 - `arch-16` · M · taptarget library: drop the custom `CompositionLocal`
 - `arch-17` · M · Stable error codes from the server (e.g
 - `arch-18` · L · Move UI code out of the domain models (marked "Phase 7 at the latest", not covered by the Phase 7 …
-- `arch-19` · L · Remove `GlobalViewModel`, or at least split it
 - `arch-20` · L · Inject the global objects `SessionCache`, `SnackbarManager`, `AppLifecycleManager`, …
 - `arch-21` · L · Location and media repositories
 - `arch-22` · L · Global error/action events as app-level state

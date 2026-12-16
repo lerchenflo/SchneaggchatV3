@@ -6,6 +6,12 @@ Index and rules: `todo/Todo.md`. Ids (`prof-N`) are stable: grep the id. Paths: 
 
 - [ ] `prof-2` **L** **Hobby groups** (user, 2026-11-29: next up after "Send unsent messages" and the chat-based migration (builds on the new chat model), `plans/HOBBIES_PLAN.md` "Follow-ups"). Public groups per hobby (e.g. a motorcycle group) that everyone with that hobby can join, so riders find each other. Interview first; open: one server-made group per hobby or groups users create with a required hobby, whether a category group (e.g. Motor) is open to everyone below it, who is admin, how users find them (hobby page, friend search, popup), whether the skill level matters, what happens when someone removes the hobby from their profile, the privacy setting (hidden hobbies), and a hobby tag on groups in general.
 
+## P2
+
+- [ ] `prof-8` **M** **Relationship: show the linked partner to others** (user, 2026-12-16: only a todo for now). Two friends who linked each other are told "Linked with each other: the name is visible" (`tag_partner_mutual`), but nobody else sees the name: the server sends `partnerId` on a mutual link, `toProfileTags` (`C/tags/domain/ProfileTag.kt:100`) drops it, and the badge only says "Beziehung | Vergeben" (`badgeTexts` in `C/sharedUi/badges/TagBadges.kt`). Tapping the badge only opens a note.
+  - Decided (user, 2026-12-16): someone who doesn't know the partner sees no name, just "Vergeben", so no server change. The friend gets no notification when they are linked.
+  - Open: how it looks. In the badge ("Vergeben mit Anna") with a tap that opens the profile (a note then needs its own spot), in the badge only, or only on tap.
+
 ## P3
 
 - [ ] `prof-4` **S** After the release with `OldServerUrlMigration` is out: remove `C/datasource/preferences/OldServerUrlMigration.kt`, its entry in `C/di/createDataStore.kt` and set `Preferencemanager.PrefsKeys` back to `private`. A client that updates later than this keeps its old stored host, so the old hostnames `schneaggchatv3.lerchenflo.eu` and `schneaggchatv3test.lerchenflo.eu` must stay up until then. *(user request 2026-11-07)*
