@@ -3,6 +3,8 @@ package org.lerchenflo.schneaggchatv3mp.offlinequeue.domain
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import org.lerchenflo.schneaggchatv3mp.events.domain.EventParticipationStatus
+import org.lerchenflo.schneaggchatv3mp.games.domain.GameDifficulty
+import org.lerchenflo.schneaggchatv3mp.games.domain.GameId
 
 /**
  * A change the user made that also works without internet: it counts on this device at once and
@@ -131,5 +133,23 @@ sealed interface QueuedAction {
         override val target: String get() = "friend:$userId"
 
         override val silentOnRefusal: Boolean get() = false
+    }
+
+    /** The result of a finished game: the own one, or that of [friendId], who rode along (Schneagg Rodeo). */
+    @Serializable
+    @SerialName("game_score")
+    data class GameScore(
+        /** Random per result, so every result waits on its own; the server keeps the best. */
+        val playId: String,
+        val game: GameId,
+        val difficulty: GameDifficulty,
+        val score: Long,
+        val timeMillis: Long,
+        val friendId: String? = null,
+    ) : QueuedAction {
+
+        override val target: String get() = "score:$playId"
+
+        override val silentOnRefusal: Boolean get() = true
     }
 }

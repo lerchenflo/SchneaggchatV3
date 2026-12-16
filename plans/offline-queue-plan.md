@@ -38,6 +38,8 @@ messages can wait; every other change fails with an error, and a setting changed
 | 18 | Accept offline | The request leaves the list at once, the new chat comes when the server took it (user) | the chat id comes from the server | 2026-12-13 |
 | 19 | Remove friend, sharing, profile, picture, e-mail | Online only (user) | rare and final; picture too big to wait; e-mail needs the mail | 2026-12-13 |
 | 20 | Repeated decline on the server | Handed over 2026-12-13: decline / cancel with nothing pending answers 200 without change (user) | a resend after a lost answer showed a false error | 2026-12-13 |
+| 21 | Part D scope | Own scores of all single-player games and the Rodeo friend scores; the shared-phone upload (Undercover, Tic-Tac-Toe, Four in a row) stays online only (user) | those games count wins, a repeat would count twice; they have retry / skip buttons | 2026-12-14 |
+| 22 | Day / week board of an offline game | The day it reaches the server (user) | no server change | 2026-12-14 |
 
 ## Reuse
 - Error rules: `isTransient()` (`C/app/domain/DataError.kt`) and `rejectsMessageForGood()` (private in
@@ -91,7 +93,7 @@ messages can wait; every other change fails with an error, and a setting changed
 - A field only on requests where a repeat breaks something, each decided in its part:
   - reaction (part B): explicit add / remove instead of the toggle (server `MessageService.kt:638`: the same emoji
     again removes it, so a repeat after a lost answer would undo the reaction);
-  - highscore (part D): a play id so a repeat doesn't count twice, maybe the time it was played.
+  - highscore (part D): nothing needed (#21, #22), the server keeps the best result and the shared-phone upload stays online.
 - Poll votes (`selected: true/false`), edits, deletes, read state, mute and settings already ignore a repeat.
 
 ## Compatibility + migration
@@ -155,8 +157,11 @@ messages can wait; every other change fails with an error, and a setting changed
 2. [x] User repository through the queue, it is the sender; overlay in its reads; pending list through it -
    `OfflineFirstUserRepository.kt`, `UserRepository.kt`, `OfflineFirstChatListRepository.kt` (+ its test), `Modules.kt`.
 3. [x] German and Italian texts, changelog, seed + quiz to-dos.
-**Part D: highscores** · needs the play id on the server.
-Parts B to D each start with a short interview and get their steps then.
+**Part D: highscores** · interview 2026-12-14, decisions #21-#22 · no server change.
+- Action `GameScore(playId, game, difficulty, score, timeMillis, friendId?)` (target `score:<playId>`, so every result
+  waits on its own; silent). Nothing is laid over the leaderboards, they need internet anyway.
+1. [x] Action, highscore repository through the queue and as its sender, changelog, seed + quiz to-dos -
+   `QueuedAction.kt`, `GameHighscoreRepository.kt`, `GlobalViewModel.kt`, `Modules.kt`.
 
 Risk: steps 1 to 4 change nothing for messages; step 6 touches their background sending. Rollback: one commit per step.
 
