@@ -18,7 +18,6 @@ import org.lerchenflo.schneaggchatv3mp.app.domain.map
 import org.lerchenflo.schneaggchatv3mp.app.domain.onSuccess
 import org.lerchenflo.schneaggchatv3mp.chat.data.local.UserLocalDataSource
 import org.lerchenflo.schneaggchatv3mp.chat.data.local.entity.UserEntity
-import org.lerchenflo.schneaggchatv3mp.chat.data.local.entity.toEntity
 import org.lerchenflo.schneaggchatv3mp.chat.data.remote.UserRemoteDataSource
 import org.lerchenflo.schneaggchatv3mp.chat.data.remote.dto.UserSyncResponse
 import org.lerchenflo.schneaggchatv3mp.chat.data.remote.dto.toAvailableUser
@@ -30,6 +29,7 @@ import org.lerchenflo.schneaggchatv3mp.chat.domain.User
 import org.lerchenflo.schneaggchatv3mp.chat.domain.UserRepository
 import org.lerchenflo.schneaggchatv3mp.chat.domain.WakeResult
 import org.lerchenflo.schneaggchatv3mp.datasource.network.dto.IdTimeStamp
+import org.lerchenflo.schneaggchatv3mp.datasource.network.dto.UserResponse
 import org.lerchenflo.schneaggchatv3mp.datasource.network.util.MediaDownloadThrottle
 import org.lerchenflo.schneaggchatv3mp.datasource.network.util.trackConnectivity
 import org.lerchenflo.schneaggchatv3mp.offlinequeue.domain.OfflineQueue
@@ -39,8 +39,8 @@ import org.lerchenflo.schneaggchatv3mp.utilities.media.PictureManager
 
 /**
  * [UserRepository] on top of the local [UserLocalDataSource] and the server via [UserRemoteDataSource].
- * [syncUsers] stores the user rows through [UserResponseWriter], the same writer the socket
- * `UserChange` uses.
+ * [syncUsers] and the answers of user changes store the user rows through [UserResponseWriter], the
+ * same writer the socket `UserChange` uses.
  */
 class OfflineFirstUserRepository(
     private val userLocalDataSource: UserLocalDataSource,
@@ -93,11 +93,10 @@ class OfflineFirstUserRepository(
     // ─── User sync ────────────────────────────────────────────────────────────
 
     /**
-     * The user mutations below run their own [syncUsers] (until the server answers
-     * with the changed row) outside DataSyncCoordinator's dataSyncLock,
-     * so a full sync and a mutation's sync could otherwise run /users/sync at the same
-     * time. This lock makes the second one wait. Lock order is always dataSyncLock -> this lock,
-     * and nothing inside [syncUsers] calls [syncUsers] again (a Mutex is not reentrant).
+     * The user changes below store their answer outside DataSyncCoordinator's dataSyncLock. This
+     * lock makes them wait for a running [syncUsers], whose older rows would otherwise replace the
+     * answer. Lock order is always dataSyncLock -> this lock, and nothing inside [syncUsers] or
+     * [storeAnswer] takes it again (a Mutex is not reentrant).
      */
     private val userSyncLock = Mutex()
 
@@ -113,33 +112,48 @@ class OfflineFirstUserRepository(
 
             val userSyncResponse = userRemoteDataSource.userIdSync(localusers.map { (id, changedate) -> IdTimeStamp(id, changedate) }).trackConnectivity()
 
-            val profilePicsToGet = emptyList<String>().toMutableList()
-
             when (userSyncResponse) {
                 is DataResult.Error<*> -> {
                     loggingRepository.logWarning("userid sync error: ${userSyncResponse.error}")
                 }
-                is DataResult.Success<UserSyncResponse> -> {
-                    userSyncResponse.data.updatedUsers.forEach { newUser ->
-                        if (userResponseWriter.write(newUser)) {
-                            profilePicsToGet += newUser.id
-                        }
-                    }
-
-                    //Delete all non existing users
-                    userSyncResponse.data.deletedUsers.forEach { userId ->
-                        userResponseWriter.delete(userId)
-                    }
-                }
-            }
-            //println("profilepics to get count: ${profilePicsToGet.size}")
-
-            if (profilePicsToGet.isNotEmpty()) {
-                getProfilePicturesForUserIds(profilePicsToGet)
+                is DataResult.Success<UserSyncResponse> -> storeRows(userSyncResponse.data)
             }
 
             userSyncResponse.asEmptyDataResult()
         }
+    }
+
+    /** Stores the changed rows, removes the deleted ones and loads new profile pictures. Call under [userSyncLock]. */
+    private suspend fun storeRows(rows: UserSyncResponse) {
+        val changedPictureIds = rows.updatedUsers.filter { userResponseWriter.write(it) }.map { it.id }
+        rows.deletedUsers.forEach { userResponseWriter.delete(it) }
+        getProfilePicturesForUserIds(changedPictureIds)
+    }
+
+    // ─── Answers of user changes ──────────────────────────────────────────────
+
+    /** Stores what a change answered with: the rows a sync would bring, without a second request. */
+    private suspend fun storeAnswer(rows: UserSyncResponse) {
+        userSyncLock.withLock {
+            SessionCache.requireLoggedIn() ?: return
+            storeRows(rows)
+        }
+    }
+
+    private suspend fun storeAnswer(row: UserResponse) =
+        storeAnswer(UserSyncResponse(updatedUsers = listOf(row), deletedUsers = emptyList()))
+
+    /**
+     * Stores the row of another user. A 409 only says that this user changed at the same moment, the
+     * change itself can be saved: one sync brings the real state instead of an error. Not for the own
+     * row, there a 409 is a taken username or e-mail.
+     */
+    private suspend fun DataResult<UserResponse, DataError>.storeOtherUser(): EmptyDataResult<DataError> {
+        if (this is DataResult.Error && error is DataError.Conflict) {
+            syncUsers()
+            return DataResult.Success(Unit)
+        }
+        return onSuccess { storeAnswer(it) }.asEmptyDataResult()
     }
 
     /**
@@ -215,33 +229,26 @@ class OfflineFirstUserRepository(
     override suspend fun send(action: QueuedAction): EmptyDataResult<DataError> {
         val step = action as? QueuedAction.FriendRequest
             ?: return DataResult.Error(DataError.BadRequest(debugInfo = "Not a friend request: $action"))
-        val result = if (step.approve) userRemoteDataSource.sendFriendRequest(step.userId)
-            else userRemoteDataSource.denyFriendRequest(step.userId)
-        // Before the queue removes the action, else the screen falls back to the old state for a moment
-        return result.onSuccess { syncUsers() }.asEmptyDataResult()
+        // Stored before the queue removes the action, else the screen falls back to the old state for a moment
+        return if (step.approve) userRemoteDataSource.sendFriendRequest(step.userId).storeOtherUser()
+            else userRemoteDataSource.denyFriendRequest(step.userId).onSuccess { storeAnswer(it) }.asEmptyDataResult()
     }
 
 
     override suspend fun removeFriend(friendId: String): EmptyDataResult<DataError> =
         userRemoteDataSource.removeFriend(friendId).trackConnectivity()
-            .onSuccess {
-                syncUsers()
-            }
+            .onSuccess { storeAnswer(it) }
             .asEmptyDataResult()
 
 
     override suspend fun changeUsername(newUsername: String): EmptyDataResult<DataError> =
         userRemoteDataSource.changeUsername(newUsername).trackConnectivity()
-            .onSuccess {
-                syncUsers()
-            }
+            .onSuccess { storeAnswer(it) }
             .asEmptyDataResult()
 
     override suspend fun changeProfilePic(newPic: ByteArray): EmptyDataResult<DataError> =
         userRemoteDataSource.changeProfilePic(newPic).trackConnectivity()
-            .onSuccess {
-                syncUsers()
-            }
+            .onSuccess { storeAnswer(it) }
             .asEmptyDataResult()
 
     /**
@@ -255,8 +262,8 @@ class OfflineFirstUserRepository(
         newBirthDate: String?,
         newNickName: String?,
         newPhoneNumber: String?,
-        ): EmptyDataResult<DataError> =
-        userRemoteDataSource.changeProfile(
+        ): EmptyDataResult<DataError> {
+        val result = userRemoteDataSource.changeProfile(
             userId = userId,
             newStatus = newStatus,
             newDescription = newDescription,
@@ -265,7 +272,12 @@ class OfflineFirstUserRepository(
             newNickName = newNickName,
             newPhoneNumber = newPhoneNumber,
         ).trackConnectivity()
-            .asEmptyDataResult()
+        return if (userId == SessionCache.requireLoggedIn()?.userId) {
+            result.onSuccess { storeAnswer(it) }.asEmptyDataResult()
+        } else {
+            result.storeOtherUser()
+        }
+    }
 
 
     // ─── Location sharing ─────────────────────────────────────────────────────
@@ -282,17 +294,7 @@ class OfflineFirstUserRepository(
         snailTrail: Boolean,
     ): EmptyDataResult<DataError> =
         userRemoteDataSource.shareLocation(friendId, share, shareSpeedHeading, snailTrail).trackConnectivity()
-            // Optimistically reflect the new value locally so UI updates immediately;
-            // the next /users/sync or UserChange socket push reconciles the authoritative value.
-            .onSuccess {
-                userLocalDataSource.getUserById(friendId)?.let { friend ->
-                    userLocalDataSource.upsertUser(friend.copy(
-                        locationShared = share,
-                        shareSpeedHeading = shareSpeedHeading,
-                        snailTrail = snailTrail,
-                    ).toEntity())
-                }
-            }
+            .onSuccess { storeAnswer(it) }
             .asEmptyDataResult()
 
     /**
@@ -316,24 +318,12 @@ class OfflineFirstUserRepository(
      */
     override suspend fun setWakePermission(friendId: String, allowWake: Boolean): EmptyDataResult<DataError> =
         userRemoteDataSource.setWakePermission(friendId, allowWake).trackConnectivity()
-            // Optimistic local write, reconciled by the next /users/sync or UserChange push.
-            .onSuccess {
-                userLocalDataSource.getUserById(friendId)?.let { friend ->
-                    userLocalDataSource.upsertUser(friend.copy(wakeupEnabled = allowWake).toEntity())
-                }
-            }
-            .asEmptyDataResult()
+            .storeOtherUser()
 
     /** Master switch: while off nobody can wake us, whatever the per-friend toggles say. */
     override suspend fun setWakeGlobal(enabled: Boolean): EmptyDataResult<DataError> =
         userRemoteDataSource.setWakeGlobal(enabled).trackConnectivity()
-            .onSuccess {
-                SessionCache.requireLoggedIn()?.userId?.let { ownId ->
-                    userLocalDataSource.getUserById(ownId)?.let { own ->
-                        userLocalDataSource.upsertUser(own.copy(wakeupEnabled = enabled).toEntity())
-                    }
-                }
-            }
+            .onSuccess { storeAnswer(it) }
             .asEmptyDataResult()
 
 

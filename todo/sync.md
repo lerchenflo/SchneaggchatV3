@@ -22,7 +22,8 @@ Line references: items from Phase 4.5 / 5a cite `C/datasource/AppRepository.kt`,
   - Contract, `UserSyncResponse`: `sharelocation` (the friend, plus the own row only when its `locationShared` flipped); `denyfriend/{id}`, `removefriend/{id}` (still a shared chat: "simple" row with `friendShipStatus` and `requesterId` null, else the id in `deletedUsers`).
   - Contract, chats: `ChatResponse` from `setprofilepic` and `settings`; `ChatSyncResponse` from `changemembers` (caller left: `leftChats`, last member: `deletedChats`). `create` (`ChatResponse`) and `delete` (empty) unchanged.
   - Not in the answer: a partner tag removed by unfriending (push or next sync). An empty `newPhoneNumber` now clears the number, null keeps it.
-  - 409 from the `UserResponse` endpoints also means "saved, but the other user's row vanished at that moment": run one `syncUsers()` and show no error (user, 2026-12-17). Careful: the offline queue drops a 409 as rejected (`rejectsForGood()`, `C/app/domain/DataError.kt`). `/chats/settings` and `/chats/setprofilepic` can answer 404 when the chat is deleted at that moment.
+  - The answer of `/users/settings` stays unread (user, 2026-12-17): the value is already stored locally, and an older answer could undo a newer tap.
+  - 409 from the `UserResponse` endpoints also means "saved, but the other user's row vanished at that moment": run one `syncUsers()` and show no error (user, 2026-12-17). Only for another user's row (`addfriend`, `setwakepermission`, `changeprofile` of a friend): on the own row a 409 is a taken username or e-mail. Careful: the offline queue drops a 409 as rejected (`rejectsForGood()`, `C/app/domain/DataError.kt`). `/chats/settings` and `/chats/setprofilepic` can answer 404 when the chat is deleted at that moment.
 
   Client work:
   - `KtorUserRemoteDataSource` / `KtorChatRemoteDataSource` read the new answers (`UserResponse`, `UserSyncResponse`, `ChatResponse`, `ChatSyncResponse`) instead of `Any` / `Unit`.

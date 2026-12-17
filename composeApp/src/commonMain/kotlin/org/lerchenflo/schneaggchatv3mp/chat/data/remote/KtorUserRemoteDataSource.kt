@@ -17,6 +17,7 @@ import org.lerchenflo.schneaggchatv3mp.chat.data.remote.dto.WakeResponse
 import org.lerchenflo.schneaggchatv3mp.datasource.network.ServerClient
 import org.lerchenflo.schneaggchatv3mp.datasource.network.appendProfilePic
 import org.lerchenflo.schneaggchatv3mp.datasource.network.dto.IdTimeStamp
+import org.lerchenflo.schneaggchatv3mp.datasource.network.dto.UserResponse
 import org.lerchenflo.schneaggchatv3mp.datasource.preferences.Preferencemanager
 
 /** [UserRemoteDataSource] over Ktor, against the server URL from [Preferencemanager]. */
@@ -55,42 +56,42 @@ class KtorUserRemoteDataSource(
         )
     }
 
-    override suspend fun sendFriendRequest(friendId: String) : DataResult<Any, DataError> {
+    override suspend fun sendFriendRequest(friendId: String) : DataResult<UserResponse, DataError> {
         return server.safePost(
             endpoint = "/users/addfriend/$friendId",
             body = ""
         )
     }
 
-    override suspend fun denyFriendRequest(friendId: String) : DataResult<Any, DataError> {
+    override suspend fun denyFriendRequest(friendId: String) : DataResult<UserSyncResponse, DataError> {
         return server.safePost(
             endpoint = "/users/denyfriend/$friendId",
             body = ""
         )
     }
 
-    override suspend fun removeFriend(friendId: String) : DataResult<Any, DataError> {
+    override suspend fun removeFriend(friendId: String) : DataResult<UserSyncResponse, DataError> {
         return server.safePost(
             endpoint = "/users/removefriend/$friendId",
             body = ""
         )
     }
 
-    override suspend fun changeUsername(newUsername: String) : DataResult<Any, DataError> {
+    override suspend fun changeUsername(newUsername: String) : DataResult<UserResponse, DataError> {
         return server.safePost(
             endpoint = "/users/changeusername",
             body = newUsername
         )
     }
 
-    override suspend fun changeProfilePic(newProfilePic: ByteArray, fileName: String): DataResult<Unit, DataError> {
+    override suspend fun changeProfilePic(newProfilePic: ByteArray, fileName: String): DataResult<UserResponse, DataError> {
         return server.safePostMultipart(
             endpoint = "/users/setprofilepic",
             parts = { appendProfilePic(newProfilePic, fileName) }
         )
     }
 
-    override suspend fun changeProfile(userId: String, newStatus: String?, newDescription: String?, newEmail: String?, newBirthDate: String?, newNickName: String?, newPhoneNumber: String?): DataResult<Any, DataError> {
+    override suspend fun changeProfile(userId: String, newStatus: String?, newDescription: String?, newEmail: String?, newBirthDate: String?, newNickName: String?, newPhoneNumber: String?): DataResult<UserResponse, DataError> {
         return server.safePost(
             endpoint = "/users/changeprofile",
             body = UserRequest(
@@ -110,21 +111,21 @@ class KtorUserRemoteDataSource(
         share: Boolean,
         shareSpeedHeading: Boolean,
         shareSnailTrail: Boolean,
-    ): DataResult<Unit, DataError> {
+    ): DataResult<UserSyncResponse, DataError> {
         return server.safePost(
             endpoint = "/users/sharelocation",
             body = LocationShareRequest(friendId, share, shareSpeedHeading, shareSnailTrail)
         )
     }
 
-    override suspend fun setWakePermission(friendId: String, allowWake: Boolean): DataResult<Unit, DataError> {
+    override suspend fun setWakePermission(friendId: String, allowWake: Boolean): DataResult<UserResponse, DataError> {
         return server.safePost(
             endpoint = "/users/setwakepermission",
             body = WakePermissionRequest(friendId, allowWake)
         )
     }
 
-    override suspend fun setWakeGlobal(enabled: Boolean): DataResult<Unit, DataError> {
+    override suspend fun setWakeGlobal(enabled: Boolean): DataResult<UserResponse, DataError> {
         return server.safePost(
             endpoint = "/users/setwakeglobal",
             body = WakeGlobalRequest(enabled)
