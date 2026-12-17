@@ -20,7 +20,7 @@ When the user says "pick next todo", never start on your own: interview the user
 **Release 3.1.2** (user, 2026-12-10; 3.1.1 shipped 2026-12-10): carried over from 3.1.1, it did not make it in. Also planned for 3.1.2: the version-based map sync (built last, shortly before the release, see the block below).
 
 - `sync-1` · M · Every enum read from the server needs a fallback (sync.md)
-- `sync-4` · M · Requests answer with the changed user / chat row instead of an extra sync; waits for the server, ships together with it (sync.md)
+- `sync-4` · M · Requests answer with the changed user / chat row instead of an extra sync; server part built, contract in the item, deploy the server first (sync.md)
 
 **Important (user, 2026-12-11):**
 
@@ -113,7 +113,6 @@ After the 3.1.1 release (shipped 2026-12-10):
 - `ui-5` · M · Error popup and snackbar live in `App.kt` as `Popup`s on the root window, and a code comment says a …
 
 ### Sync and server → `sync.md`
-- `sync-14` · S · Failed sync jobs show a green check
 - `sync-5` · M · `syncUsers()` writes through `AppDatabase.userDao()` directly …
 - `sync-16` · M · Onboarding tour: sync "done", so it does not start again on a new device
 

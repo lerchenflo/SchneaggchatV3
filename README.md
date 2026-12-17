@@ -34,7 +34,7 @@ CMP Multiplatform Chat - App für Android, iOS und Desktop
 - Über mich: Deutsche Namen bei Vori-Tags
 
 #### Bugfixes
-- 18 Fehler behoben
+- 19 Fehler behoben
 - Themes: Texte und Icons besser lesbar
 - Chat: Neue-Nachrichten-Linie und Gelesen-Bilder wieder an der richtigen Stelle
 

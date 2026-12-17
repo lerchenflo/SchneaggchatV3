@@ -156,8 +156,9 @@ interface MessageRepository {
      *
      * @param fetchMedia whether to download the images/audios of the synced messages right away.
      * The full data sync passes false and downloads them in its own media step.
+     * @return the error that stopped the sync; the pages before it are stored, the next sync goes on there.
      */
-    suspend fun syncMessages(fetchMedia: Boolean = true)
+    suspend fun syncMessages(fetchMedia: Boolean = true): EmptyDataResult<DataError>
 
     // ─── Push apply / mark read ───────────────────────────────────────────────
 

@@ -27,8 +27,11 @@ interface EventRepository {
     /** Ids of all chats that are connected to an event, for marking them in chat lists. */
     fun getEventChatIdsFlow(): Flow<Set<String>>
 
-    /** Pulls changed and deleted events from the server into the local database. */
-    suspend fun syncEvents()
+    /**
+     * Pulls changed and deleted events from the server into the local database.
+     * @return the error that stopped the sync; the pages before it are stored.
+     */
+    suspend fun syncEvents(): EmptyDataResult<DataError>
 
     /** Creates ([eventId] null) or updates an event. */
     suspend fun upsertEvent(

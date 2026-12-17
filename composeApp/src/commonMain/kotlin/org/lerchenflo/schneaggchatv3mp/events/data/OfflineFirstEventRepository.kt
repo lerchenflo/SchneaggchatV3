@@ -96,8 +96,8 @@ class OfflineFirstEventRepository(
 
     // ─── Event sync ───────────────────────────────────────────────────────────
 
-    override suspend fun syncEvents() {
-        SessionCache.requireLoggedIn() ?: return
+    override suspend fun syncEvents(): EmptyDataResult<DataError> {
+        SessionCache.requireLoggedIn() ?: return DataResult.Success(Unit)
 
         val localEntries = eventLocalDataSource.getEventChangeIds()
         var currentPage = 0
@@ -108,7 +108,10 @@ class OfflineFirstEventRepository(
                 page = currentPage,
             ).trackConnectivity()
             when (response) {
-                is DataResult.Error<*> -> { loggingRepository.logWarning("Event sync error: ${response.error}"); break }
+                is DataResult.Error -> {
+                    loggingRepository.logWarning("Event sync error: ${response.error}")
+                    return response
+                }
                 is DataResult.Success -> {
                     response.data.updatedEvents.forEach { eventLocalDataSource.upsertEvent(it.toEvent()) }
                     response.data.deletedEvents.forEach { eventLocalDataSource.deleteEvent(it) }
@@ -117,6 +120,7 @@ class OfflineFirstEventRepository(
             }
             currentPage++
         }
+        return DataResult.Success(Unit)
     }
 
     // ─── Event CRUD ───────────────────────────────────────────────────────────

@@ -31,9 +31,9 @@ class OfflineFirstMapRepository(
 
     // ─── Map sync (the MAP job of the global dataSync) ─────────────────────────
 
-    override suspend fun syncMapEntries() {
+    override suspend fun syncMapEntries(): EmptyDataResult<DataError> {
 
-        SessionCache.requireLoggedIn() ?: return
+        SessionCache.requireLoggedIn() ?: return DataResult.Success(Unit)
 
 
         val localEntries = mapLocalDataSource.getMapEntryChangeIds()
@@ -45,7 +45,10 @@ class OfflineFirstMapRepository(
                 page = currentPage,
             ).trackConnectivity()
             when (response) {
-                is DataResult.Error<*> -> { loggingRepository.logWarning("Map entry sync error: ${response.error}"); break }
+                is DataResult.Error -> {
+                    loggingRepository.logWarning("Map entry sync error: ${response.error}")
+                    return response
+                }
                 is DataResult.Success -> {
                     //println("Map sync success, upserting ${response.data.updatedEntries} entrys")
                     response.data.updatedEntries.forEach { mapLocalDataSource.upsertMapEntry(it.toMapEntry()) }
@@ -55,6 +58,7 @@ class OfflineFirstMapRepository(
             }
             currentPage++
         }
+        return DataResult.Success(Unit)
     }
 
 

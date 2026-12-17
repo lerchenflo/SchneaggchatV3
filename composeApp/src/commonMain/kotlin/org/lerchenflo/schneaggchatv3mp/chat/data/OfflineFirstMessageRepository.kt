@@ -838,20 +838,23 @@ class OfflineFirstMessageRepository(
      * downloads happen as part of the MEDIA job (and its progress indicator) instead of inside
      * the MESSAGES job.
      */
-    override suspend fun syncMessages(fetchMedia: Boolean) {
+    override suspend fun syncMessages(fetchMedia: Boolean): EmptyDataResult<DataError> {
 
-        val ownId = SessionCache.requireLoggedIn()?.userId ?: return
+        val ownId = SessionCache.requireLoggedIn()?.userId ?: return DataResult.Success(Unit)
         receivedImageGallerySaver.ensureStartSet()
 
         val imagesToGet = mutableListOf<String>()
         val audiosToGet = mutableListOf<String>()
 
-        messageSyncLock.withLock {
+        val result: EmptyDataResult<DataError> = messageSyncLock.withLock {
 
             var since = messageLocalDataSource.getMessageSyncCursor()
             // No cursor (fresh install, login, database reset): the newest messages of every chat first
             if (since == 0L) {
-                since = loadInitialMessages(ownId) ?: return@withLock
+                when (val initialCursor = loadInitialMessages(ownId)) {
+                    is DataResult.Error -> return@withLock initialCursor
+                    is DataResult.Success -> since = initialCursor.data
+                }
             }
             var moreMessages = true
 
@@ -860,9 +863,9 @@ class OfflineFirstMessageRepository(
                 val messageSyncResponse = messageRemoteDataSource.messageSync(since = since).trackConnectivity()
 
                 when (messageSyncResponse) {
-                    is DataResult.Error<*> -> {
+                    is DataResult.Error -> {
                         loggingRepository.logWarning("messageid sync error: ${messageSyncResponse.error}")
-                        break // Stop on error, never advance past a batch we failed to fetch
+                        return@withLock messageSyncResponse // Stop on error, never advance past a batch we failed to fetch
                     }
 
                     is DataResult.Success<MessageSyncResponse> -> {
@@ -904,7 +907,7 @@ class OfflineFirstMessageRepository(
             }
 
             //println("Messagesync completed")
-
+            DataResult.Success(Unit)
         }
 
         if (fetchMedia) {
@@ -918,22 +921,23 @@ class OfflineFirstMessageRepository(
                 getAudiosForMessageIds(audiosToGet)
             }
         }
+        return result
     }
 
     /**
      * `/messages/initial`: stores the newest messages of every chat, the first cursor and every
      * chat's history edge. No media download: it loads when a row is shown.
-     * @return the new cursor, null when the call failed (the next sync tries again)
+     * @return the new cursor, or why the call failed (the next sync tries again)
      */
-    private suspend fun loadInitialMessages(ownId: String): Long? =
+    private suspend fun loadInitialMessages(ownId: String): DataResult<Long, DataError> =
         when (val initial = messageRemoteDataSource.initialMessages().trackConnectivity()) {
             is DataResult.Error -> {
                 loggingRepository.logWarning("Initial message load failed: ${initial.error}")
-                null
+                initial
             }
             is DataResult.Success -> {
                 messageHandler.applyInitialLoad(initial.data, ownId)
-                initial.data.cursor
+                DataResult.Success(initial.data.cursor)
             }
         }
 

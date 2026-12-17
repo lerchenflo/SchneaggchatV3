@@ -133,22 +133,15 @@ class DefaultDataSyncCoordinator(
                                 // Media is fetched afterwards as part of the MEDIA job so its
                                 // progress indicator covers the actual download work.
                                 messageRepository.syncMessages(fetchMedia = false)
-                                DataResult.Success(Unit)
                             }
                         }
 
                         val mapJob = async {
-                            runSyncJob(MAP, "Map") {
-                                mapRepository.syncMapEntries()
-                                DataResult.Success(Unit)
-                            }
+                            runSyncJob(MAP, "Map") { mapRepository.syncMapEntries() }
                         }
 
                         val eventJob = async {
-                            runSyncJob(EVENTS, "Event") {
-                                eventRepository.syncEvents()
-                                DataResult.Success(Unit)
-                            }
+                            runSyncJob(EVENTS, "Event") { eventRepository.syncEvents() }
                         }
 
                         // No line of their own in the sync progress: a failure is only logged

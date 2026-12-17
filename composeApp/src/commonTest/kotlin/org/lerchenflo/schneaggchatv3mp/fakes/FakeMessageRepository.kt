@@ -214,9 +214,10 @@ class FakeMessageRepository : MessageRepository {
         offlineQueueErrors.forEach { onError(it) }
     }
 
-    override suspend fun syncMessages(fetchMedia: Boolean) {
+    override suspend fun syncMessages(fetchMedia: Boolean): EmptyDataResult<DataError> {
         syncCalls.record(fetchMedia)
         onSyncMessages(fetchMedia)
+        return DataResult.Success(Unit)
     }
 
     // ─── Push apply / mark read ───────────────────────────────────────────────

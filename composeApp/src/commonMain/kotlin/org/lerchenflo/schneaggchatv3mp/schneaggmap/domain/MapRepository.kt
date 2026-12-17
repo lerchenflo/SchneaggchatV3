@@ -12,8 +12,11 @@ interface MapRepository {
 
     fun getAllMapEntriesFlow(): Flow<List<MapEntry>>
 
-    /** Pulls changed and deleted map entries from the server into the local database. */
-    suspend fun syncMapEntries()
+    /**
+     * Pulls changed and deleted map entries from the server into the local database.
+     * @return the error that stopped the sync; the pages before it are stored.
+     */
+    suspend fun syncMapEntries(): EmptyDataResult<DataError>
 
     /** Creates ([entryId] null) or updates a map entry. */
     suspend fun upsertMapEntry(

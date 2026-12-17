@@ -51,9 +51,10 @@ class FakeEventRepository : EventRepository {
 
     override fun getEventChatIdsFlow(): Flow<Set<String>> = eventsByChatId.map { it.keys }
 
-    override suspend fun syncEvents() {
+    override suspend fun syncEvents(): EmptyDataResult<DataError> {
         syncCalls.record(Unit)
         onSyncEvents()
+        return DataResult.Success(Unit)
     }
 
     override suspend fun upsertEvent(

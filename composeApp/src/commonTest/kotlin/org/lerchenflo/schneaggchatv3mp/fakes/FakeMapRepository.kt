@@ -3,6 +3,7 @@ package org.lerchenflo.schneaggchatv3mp.fakes
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.lerchenflo.schneaggchatv3mp.app.domain.DataError
+import org.lerchenflo.schneaggchatv3mp.app.domain.DataResult
 import org.lerchenflo.schneaggchatv3mp.app.domain.EmptyDataResult
 import org.lerchenflo.schneaggchatv3mp.schneaggmap.domain.LocationData
 import org.lerchenflo.schneaggchatv3mp.schneaggmap.domain.MapEntry
@@ -23,9 +24,10 @@ class FakeMapRepository : MapRepository {
 
     override fun getAllMapEntriesFlow(): Flow<List<MapEntry>> = entries
 
-    override suspend fun syncMapEntries() {
+    override suspend fun syncMapEntries(): EmptyDataResult<DataError> {
         syncCalls.record(Unit)
         onSyncMapEntries()
+        return DataResult.Success(Unit)
     }
 
     override suspend fun upsertMapEntry(
