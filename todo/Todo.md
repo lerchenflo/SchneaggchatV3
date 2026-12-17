@@ -20,7 +20,7 @@ When the user says "pick next todo", never start on your own: interview the user
 **Release 3.1.2** (user, 2026-12-10; 3.1.1 shipped 2026-12-10): carried over from 3.1.1, it did not make it in. Also planned for 3.1.2: the version-based map sync (built last, shortly before the release, see the block below).
 
 - `sync-1` · M · Every enum read from the server needs a fallback (sync.md)
-- `sync-4` · M · Requests answer with the changed user / chat row instead of an extra sync; server part built, contract in the item, deploy the server first (sync.md)
+- `sync-4` · M · Requests answer with the changed user / chat row instead of an extra sync; server part built, user part of the app done, chats open; deploy the server first (sync.md)
 
 **Important (user, 2026-12-11):**
 
