@@ -26,7 +26,6 @@ import org.lerchenflo.schneaggchatv3mp.chat.presentation.chatselector.ChatFilter
 import org.lerchenflo.schneaggchatv3mp.fakes.FakeChatListRepository
 import org.lerchenflo.schneaggchatv3mp.fakes.FakeChatListRepository.SelectorRequest
 import org.lerchenflo.schneaggchatv3mp.fakes.FakeChatRepository
-import org.lerchenflo.schneaggchatv3mp.fakes.FakeDataSyncCoordinator
 import org.lerchenflo.schneaggchatv3mp.fakes.FakeErrorChannel
 import org.lerchenflo.schneaggchatv3mp.fakes.FakePictureManager
 import org.lerchenflo.schneaggchatv3mp.fakes.FakeUserIdentityRepository
@@ -61,7 +60,6 @@ class GroupCreatorViewModelTest {
 
     private val chatListRepository = FakeChatListRepository()
     private val chatRepository = FakeChatRepository()
-    private val dataSyncCoordinator = FakeDataSyncCoordinator()
     private val pictureManager = FakePictureManager().apply { downscaledImage = byteArrayOf(1, 2, 3) }
     private val userIdentityRepository = FakeUserIdentityRepository()
     private val errorChannel = FakeErrorChannel()
@@ -88,7 +86,6 @@ class GroupCreatorViewModelTest {
     private fun createViewModel(forkFromChatId: String? = null) = viewModels.add(
         GroupCreatorViewModel(
             errorChannel = errorChannel,
-            dataSyncCoordinator = dataSyncCoordinator,
             chatListRepository = chatListRepository,
             chatRepository = chatRepository,
             userIdentityRepository = userIdentityRepository,
@@ -159,7 +156,7 @@ class GroupCreatorViewModelTest {
     }
 
     @Test
-    fun `creating sends the group, syncs and opens the new group chat`() = runViewModelTest(viewModels) {
+    fun `creating sends the group and opens the new group chat`() = runViewModelTest(viewModels) {
         chatRepository.createdGroupId = "new-group"
         val viewModel = createViewModel()
         viewModel.fillValidGroup()
@@ -181,12 +178,11 @@ class GroupCreatorViewModelTest {
         assertThat(created.memberIds).containsExactly("anna", "ben")
         assertThat(created.forkedFromChatId).isNull()
         assertThat(created.profilePic.toList()).containsExactly(1.toByte(), 2.toByte(), 3.toByte())
-        assertThat(dataSyncCoordinator.syncReasons.calls).containsExactly("groupCreated")
         assertThat(viewModel.state.isLoading).isFalse()
     }
 
     @Test
-    fun `a failed creation neither syncs nor navigates`() = runViewModelTest(viewModels) {
+    fun `a failed creation does not navigate`() = runViewModelTest(viewModels) {
         chatRepository.createdGroupId = null
         val viewModel = createViewModel()
         viewModel.fillValidGroup()
@@ -198,7 +194,6 @@ class GroupCreatorViewModelTest {
         }
 
         assertThat(chatRepository.createCalls.calls).single()
-        assertThat(dataSyncCoordinator.syncReasons.calls).isEmpty()
         assertThat(viewModel.state.isLoading).isFalse()
     }
 

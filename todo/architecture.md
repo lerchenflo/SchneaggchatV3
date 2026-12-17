@@ -4,8 +4,6 @@ Index and rules: `todo/Todo.md`. Ids (`arch-N`) are stable: grep the id. Paths: 
 
 ## Next up
 
-- [ ] `arch-26` **M** **Work through the TODO comments in the code** (user, 2026-12-15: "in code todos tackle next"). Go through them with the user one by one: build it, move it to its own item, or drop it; the comment goes away in every case. Found 2026-12-15 (`grep -rniE "//.*\btodo\b"`):
-  - `C/chat/data/OfflineFirstUserRepository.kt:217,224,233,241`: own sync "can go once SchneaggchatV3server/Todo.md confirms the socket push"; check the server first.
 - [ ] `arch-19` **L** **Important: split or remove `GlobalViewModel`** (user, 2026-12-12: raised to important, removing it completely is fine too; user, 2026-11-15: "we have to refactor the GlobalViewModel if possible"; first check how far removal or a split is possible, then plan it with the user). Cross-check 2026-12-11: an app-level ViewModel for app-wide UI state is not bad practice in itself, the problem is that this one mixes UI state with app-scoped work; the badge counts could move into a small bar ViewModel like the answer wall's `EventInvitesViewModel` (`plans/answer-wall-plan.md`), everything else into app-scoped managers (see target below). `C/app/GlobalViewModel.kt` has 476 lines and 15 constructor dependencies (2026-12-12; the line numbers below are older). It is a Koin `single` (`C/di/Modules.kt:422`) that `C/app/App.kt:160` injects only so its collectors start, so its `viewModelScope` is never cleared. It mixes seven jobs:
   1. Bottom bar badge counts (`navigationBadgeCounts`, the only real UI state).
   2. Dismissing the open chat's notifications and the generic "new messages" notification on foreground.

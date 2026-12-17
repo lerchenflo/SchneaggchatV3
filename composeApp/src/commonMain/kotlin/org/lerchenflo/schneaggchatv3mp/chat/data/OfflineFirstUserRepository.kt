@@ -93,7 +93,8 @@ class OfflineFirstUserRepository(
     // ─── User sync ────────────────────────────────────────────────────────────
 
     /**
-     * The user mutations below run their own [syncUsers] outside DataSyncCoordinator's dataSyncLock,
+     * The user mutations below run their own [syncUsers] (until the server answers
+     * with the changed row) outside DataSyncCoordinator's dataSyncLock,
      * so a full sync and a mutation's sync could otherwise run /users/sync at the same
      * time. This lock makes the second one wait. Lock order is always dataSyncLock -> this lock,
      * and nothing inside [syncUsers] calls [syncUsers] again (a Mutex is not reentrant).
@@ -214,14 +215,13 @@ class OfflineFirstUserRepository(
             ?: return DataResult.Error(DataError.BadRequest(debugInfo = "Not a friend request: $action"))
         val result = if (step.approve) userRemoteDataSource.sendFriendRequest(step.userId)
             else userRemoteDataSource.denyFriendRequest(step.userId)
-        // Own sync instead of the full dataSync; can go once SchneaggchatV3server/Todo.md confirms the socket push.
+        // Before the queue removes the action, else the screen falls back to the old state for a moment
         return result.onSuccess { syncUsers() }.asEmptyDataResult()
     }
 
 
     override suspend fun removeFriend(friendId: String): EmptyDataResult<DataError> =
         userRemoteDataSource.removeFriend(friendId).trackConnectivity()
-            // Own sync instead of the full dataSync; can go once SchneaggchatV3server/Todo.md confirms the socket push.
             .onSuccess {
                 syncUsers()
             }
@@ -230,7 +230,6 @@ class OfflineFirstUserRepository(
 
     override suspend fun changeUsername(newUsername: String): EmptyDataResult<DataError> =
         userRemoteDataSource.changeUsername(newUsername).trackConnectivity()
-            // Own sync instead of the full dataSync; can go once SchneaggchatV3server/Todo.md confirms the socket push.
             .onSuccess {
                 syncUsers()
             }
@@ -238,7 +237,6 @@ class OfflineFirstUserRepository(
 
     override suspend fun changeProfilePic(newPic: ByteArray): EmptyDataResult<DataError> =
         userRemoteDataSource.changeProfilePic(newPic).trackConnectivity()
-            // Own sync instead of the full dataSync; can go once SchneaggchatV3server/Todo.md confirms the socket push.
             .onSuccess {
                 syncUsers()
             }

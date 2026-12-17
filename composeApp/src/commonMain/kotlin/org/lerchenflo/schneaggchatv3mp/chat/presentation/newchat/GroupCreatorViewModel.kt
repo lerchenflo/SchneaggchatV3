@@ -9,7 +9,6 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import io.github.ismoy.imagepickerkmp.extensions.loadBytes
 import io.github.ismoy.imagepickerkmp.picker.GalleryPhotoResult
-import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
@@ -23,7 +22,6 @@ import org.jetbrains.compose.resources.getString
 import org.lerchenflo.schneaggchatv3mp.GROUPPROFILEPICTURE_FILE_NAME
 import org.lerchenflo.schneaggchatv3mp.app.SessionCache
 import org.lerchenflo.schneaggchatv3mp.app.domain.DataError
-import org.lerchenflo.schneaggchatv3mp.app.domain.DataSyncCoordinator
 import org.lerchenflo.schneaggchatv3mp.app.domain.ErrorChannel
 import org.lerchenflo.schneaggchatv3mp.app.domain.onSuccess
 import org.lerchenflo.schneaggchatv3mp.app.domain.reportErrorTo
@@ -132,7 +130,6 @@ sealed interface GroupCreatorAction {
 /** [forkFromChatId] set: fork mode. The group is a fork of that GROUP chat, only its members can be picked. */
 class GroupCreatorViewModel (
     private val errorChannel: ErrorChannel,
-    private val dataSyncCoordinator: DataSyncCoordinator,
     private val chatListRepository: ChatListRepository,
     private val chatRepository: ChatRepository,
     private val userIdentityRepository: UserIdentityRepository,
@@ -355,12 +352,6 @@ class GroupCreatorViewModel (
                     forkedFromChatId = forkFromChatId,
                 ).reportErrorTo(errorChannel).onSuccess { groupId ->
                     println("Group created: groupid: $groupId")
-
-                    //Launch sync. UNDISPATCHED: it is started before the navigation below can clear
-                    //this ViewModel; it then runs in the app-wide scope.
-                    viewModelScope.launch(start = CoroutineStart.UNDISPATCHED) {
-                        dataSyncCoordinator.dataSync(reason = "groupCreated")
-                    }
 
                     //Navigate directly into the new group chat, keeping only the chat selector below it
                     navigator.navigate(

@@ -17,13 +17,10 @@ Topic files: `chat.md` (Chat, messages, media), `notifications.md` (Notification
 
 When the user says "pick next todo", never start on your own: interview the user first (which item, commit first?), offering the open items of this section first, top to bottom. Items keep their effort tag; their priority section is where they came from (P2).
 
-**Tackle next** (user, 2026-12-15):
-
-- `arch-26` · M · Work through the TODO comments in the code (architecture.md)
-
 **Release 3.1.2** (user, 2026-12-10; 3.1.1 shipped 2026-12-10): carried over from 3.1.1, it did not make it in. Also planned for 3.1.2: the version-based map sync (built last, shortly before the release, see the block below).
 
 - `sync-1` · M · Every enum read from the server needs a fallback (sync.md)
+- `sync-4` · M · Requests answer with the changed user / chat row instead of an extra sync; waits for the server, ships together with it (sync.md)
 
 **Important (user, 2026-12-11):**
 
@@ -118,7 +115,6 @@ After the 3.1.1 release (shipped 2026-12-10):
 
 ### Sync and server → `sync.md`
 - `sync-14` · S · Failed sync jobs show a green check
-- `sync-4` · M · Server: socket push after every user/group mutation
 - `sync-5` · M · `syncUsers()` writes through `AppDatabase.userDao()` directly …
 - `sync-16` · M · Onboarding tour: sync "done", so it does not start again on a new device
 

@@ -478,7 +478,6 @@ val sharedmodule = module{
     viewModel { (forkFromChatId: String?) ->
         GroupCreatorViewModel(
             errorChannel = get(),
-            dataSyncCoordinator = get(),
             chatListRepository = get(),
             chatRepository = get(),
             userIdentityRepository = get(),
