@@ -23,6 +23,9 @@ import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.TouchApp
 import androidx.compose.material.icons.filled.ViewColumn
 import androidx.lifecycle.ViewModel
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import org.lerchenflo.schneaggchatv3mp.app.navigation.Route
 import org.lerchenflo.schneaggchatv3mp.games.domain.GameId
 import schneaggchatv3mp.composeapp.generated.resources.Res
@@ -69,8 +72,18 @@ import schneaggchatv3mp.composeapp.generated.resources.tools_fingerpicker_descri
 import schneaggchatv3mp.composeapp.generated.resources.tools_fuel_description
 import schneaggchatv3mp.composeapp.generated.resources.tools_fuel_title
 
+enum class SelectorTab { SOLO, MULTIPLAYER, TOOLS }
+
 //Shared over the whole games nav graph, owns the list of selectable games
 class GameSelectorViewModel : ViewModel() {
+
+    // Kept here and not in the screen: a game covers the list, and the open tab must still be there afterwards
+    private val _selectedTab = MutableStateFlow(SelectorTab.SOLO)
+    val selectedTab: StateFlow<SelectorTab> = _selectedTab.asStateFlow()
+
+    fun selectTab(tab: SelectorTab) {
+        _selectedTab.value = tab
+    }
 
     val gamesList = listOf(
         GameScreenElement(

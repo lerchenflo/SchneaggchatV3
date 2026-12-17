@@ -9,7 +9,7 @@ import org.lerchenflo.schneaggchatv3mp.utilities.notifications.Notifier
 /**
  * Starts a global Koin that only knows [notifier]. Some code under test still looks the
  * `Notifier` up with `KoinPlatform.getKoin()` instead of getting it injected
- * (`ChatSelectorViewModel`'s init, `NotificationManager`), see `plans/Todo.md`.
+ * (`ChatSelectorViewModel`'s init, `NotificationManager`), see `todo/Todo.md`.
  *
  * Global like the objects of `resetGlobalState()`: call [stopTestKoin] in `@AfterTest`.
  */

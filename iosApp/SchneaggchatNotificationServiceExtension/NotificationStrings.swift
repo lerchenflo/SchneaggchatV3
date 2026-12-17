@@ -207,7 +207,7 @@ enum NotificationStrings {
         .newFriendAcceptedTitle: "Richiesta di amicizia accettata",
         .newFriendAcceptedBody: "%1$@ è ora tuo amico",
         .ownBirthdayTitle: "Buon compleanno! 🎂",
-        .ownBirthdayBody: "Ti auguriamo una splendida giornata!",
+        .ownBirthdayBody: "Ti auguriamo una giornata meravigliosa!",
         .friendBirthdayTitle: "%1$@ oggi compie gli anni! 🎂",
         .friendBirthdayBody: "Non dimenticare di fargli gli auguri!",
         .newEventTitle: "%1$@ ha creato un nuovo evento",

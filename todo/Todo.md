@@ -110,7 +110,6 @@ After the 3.1.1 release (shipped 2026-12-10):
 
 ### Games → `games.md`
 - `game-3` · S · English crossword leaderboard after the switch to generated puzzles
-- `game-12` · S · Games list forgets its open tab when you open a game and go back
 
 ### App UI → `ui.md`
 - `ui-2` · S · no code · User-tapped actions that fail with a 401 show no feedback any more: since 2026-10-21 …
@@ -183,7 +182,6 @@ After the 3.1.1 release (shipped 2026-12-10):
 - `arch-8` · S · `ErrorEvent` (`C/app/domain/ErrorChannel.kt`) is UI-shaped: it carries `UiText`
 - `arch-9` · S · Nothing forces a caller to use a returned `DataResult`: a bare `repository.write()` call compiles …
 - `arch-10` · S · `DataResult<D, E : DataError>`: `E` is `DataError` at every use, and the bound rules out feature …
-- `arch-25` · S · Delete the unused `UserSettingsViewModel.logout()`
 - `arch-11` · M · Service locator calls via `KoinPlatform.getKoin()` outside ViewModels:
 - `arch-12` · M · Cross-feature `presentation/` imports, candidates for `sharedUi/`:
 - `arch-13` · M · Cross-feature `data/` imports:
@@ -263,7 +261,6 @@ After the 3.1.1 release (shipped 2026-12-10):
 ### Texts and translations → `texts.md`
 - `text-3` · S · Vori: `featurequiz_wake_question`, `featurequiz_wake_explanation`, `featurequiz_wake_none` missing …
 - `text-4` · S · Screen reader texts: low priority, keep them cheap
-- `text-5` · S · Italian own birthday text differs between platforms: `ownBirthdayBody` in …
 - `text-6` · S · SchneaggaHus instructions (`games_schneaggahus_instructions`) could mention the new shapes on …
 - `text-7` · M · Feature quiz: add and fix questions
 

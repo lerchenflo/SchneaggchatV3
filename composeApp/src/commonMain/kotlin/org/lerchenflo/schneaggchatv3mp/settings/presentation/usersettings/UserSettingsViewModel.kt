@@ -12,19 +12,14 @@ import org.lerchenflo.schneaggchatv3mp.app.ApplicationScope
 import org.lerchenflo.schneaggchatv3mp.app.SessionCache
 import org.lerchenflo.schneaggchatv3mp.app.domain.DataSyncCoordinator
 import org.lerchenflo.schneaggchatv3mp.app.domain.ErrorChannel
-import org.lerchenflo.schneaggchatv3mp.app.domain.Logger
-import org.lerchenflo.schneaggchatv3mp.app.domain.SessionTerminator
 import org.lerchenflo.schneaggchatv3mp.app.domain.isSuccess
 import org.lerchenflo.schneaggchatv3mp.app.domain.onError
 import org.lerchenflo.schneaggchatv3mp.app.domain.onSuccess
 import org.lerchenflo.schneaggchatv3mp.app.domain.reportErrorTo
 import org.lerchenflo.schneaggchatv3mp.app.domain.sendError
 import org.lerchenflo.schneaggchatv3mp.app.launchOnMain
-import org.lerchenflo.schneaggchatv3mp.app.navigation.Navigator
-import org.lerchenflo.schneaggchatv3mp.app.navigation.Route
 import org.lerchenflo.schneaggchatv3mp.chat.domain.UserRepository
 import org.lerchenflo.schneaggchatv3mp.login.domain.AuthRepository
-import org.lerchenflo.schneaggchatv3mp.utilities.device.PermissionManager
 import org.lerchenflo.schneaggchatv3mp.utilities.media.PictureManager
 import org.lerchenflo.schneaggchatv3mp.utilities.ui.SnackbarManager
 import org.lerchenflo.schneaggchatv3mp.utilities.ui.UiText
@@ -42,11 +37,7 @@ class UserSettingsViewModel(
     private val dataSyncCoordinator: DataSyncCoordinator,
     private val userRepository: UserRepository,
     private val authRepository: AuthRepository,
-    private val sessionTerminator: SessionTerminator,
     private val pictureManager: PictureManager,
-    private val navigator: Navigator,
-    private val loggingRepository: Logger,
-    private val permissionManager: PermissionManager,
     private val applicationScope: ApplicationScope,
 ): ViewModel() {
 
@@ -140,13 +131,4 @@ class UserSettingsViewModel(
             dataSyncCoordinator.dataSync(reason = "phoneNumberChanged")
         }
     }
-
-
-    fun logout(){
-        applicationScope.launchOnMain {
-            sessionTerminator.logout()
-            navigator.navigate(Route.Login, navigationOptions = Navigator.NavigationOptions(exitAllPreviousScreens = true))
-        }
-    }
-
 }

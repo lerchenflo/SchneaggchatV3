@@ -25,7 +25,6 @@ import platform.UserNotifications.UNUserNotificationCenter
 import platform.darwin.NSObject
 import kotlin.coroutines.resume
 
-// todo flo bitte testa
 class IosPermissionManager : PermissionManager {
 
     override suspend fun checkMicrophonePermission(): PermissionState {

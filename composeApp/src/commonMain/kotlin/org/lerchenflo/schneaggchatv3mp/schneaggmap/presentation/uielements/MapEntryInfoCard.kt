@@ -423,8 +423,6 @@ private fun EntryDetailView(entry: MapEntry, onQuickChange: (MapEntry) -> Unit) 
             )
         }
 
-        //TODO: Small row with ratings
-
         entry.locationData.forEach { locationData ->
             val shownAttributes = locationData.schema().mapNotNull { definition ->
                 val value = locationData.getValueByKey(definition.key)

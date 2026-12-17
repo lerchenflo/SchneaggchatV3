@@ -150,8 +150,6 @@ fun MessageContent(
                     // gelesen haken
                     // Cache expensive read state calculation
 
-                    //TODO: Readermap show pictures etc?
-
                     val readState = remember(message.sent, message.readers, selectedChatId, mymessage) {
                         when {
                             !mymessage -> ReadState.None

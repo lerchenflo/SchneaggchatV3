@@ -118,7 +118,6 @@ fun ChatExtensionScreen(
             when {
                 state.isLoading -> CircularProgressIndicator()
                 state.extension == null -> Text(stringResource(Res.string.group_extension_not_found))
-                // todo: dispatch the remaining types to their own screens in ChatExtensionScreenRoot (GROUP_EXTENSIONS_PLAN.md phases 3-5)
                 else -> Text(
                     stringResource(
                         Res.string.group_extension_under_construction,

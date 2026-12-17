@@ -48,6 +48,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.lerchenflo.taptarget.tapTarget
 import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.TimeZone
@@ -110,7 +111,7 @@ fun GameSelectorScreen(
 
     var highscoreGame by remember { mutableStateOf<GameId?>(null) }
     var showGlobalRanking by remember { mutableStateOf(false) }
-    var selectedTab by remember { mutableStateOf(SelectorTab.SOLO) }
+    val selectedTab by viewModel.selectedTab.collectAsStateWithLifecycle()
 
     Column{
         ActivityTitle(
@@ -121,7 +122,7 @@ fun GameSelectorScreen(
 
         SelectorTabSwitch(
             selected = selectedTab,
-            onSelect = { selectedTab = it },
+            onSelect = viewModel::selectTab,
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
         )
 
@@ -336,8 +337,6 @@ private fun SelectorTabSwitch(
         }
     }
 }
-
-private enum class SelectorTab { SOLO, MULTIPLAYER, TOOLS }
 
 private fun SelectorTab.labelRes(): StringResource = when (this) {
     SelectorTab.SOLO -> Res.string.games_tab_solo

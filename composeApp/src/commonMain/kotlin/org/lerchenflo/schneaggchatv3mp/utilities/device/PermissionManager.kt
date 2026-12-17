@@ -2,7 +2,7 @@ package org.lerchenflo.schneaggchatv3mp.utilities.device
 
 // commonMain
 /**
- * for checking and Requesting Permissions (todo JVM)
+ * for checking and Requesting Permissions
  */
 interface PermissionManager {
     /**

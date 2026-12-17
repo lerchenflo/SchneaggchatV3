@@ -12,7 +12,7 @@ import org.lerchenflo.schneaggchatv3mp.utilities.ui.SnackbarManager
  * every test that touches one of them.
  *
  * They are global, so tests that use them must not run in parallel. Injecting them instead is a
- * follow-up in `plans/Todo.md`.
+ * follow-up in `todo/Todo.md`.
  */
 fun resetGlobalState() {
     SessionCache.logout()

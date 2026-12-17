@@ -230,7 +230,6 @@ class ChatViewModel(
 
     // No scope needed: the repository writes in the app-wide scope, so this also works from onCleared
     private fun saveDraft(){
-        // todo wenn bild oder sprachnachricht oder so künnt ma des speichera
         val sendContent = state.value.sendContent
         if(sendContent is TextContent) { // schoua ob es textfeld leer isch
             settingsRepository.saveDraft(

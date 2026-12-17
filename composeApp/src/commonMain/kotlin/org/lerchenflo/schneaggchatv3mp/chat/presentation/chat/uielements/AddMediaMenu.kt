@@ -62,7 +62,7 @@ fun AddMediaMenu(
                         onDismiss()
                         option.getAction(
                             onPollAction = onPollClick,
-                            onImageAction = onImageClick, // todo actions übergeaba
+                            onImageAction = onImageClick,
                         )
                     }
                 )

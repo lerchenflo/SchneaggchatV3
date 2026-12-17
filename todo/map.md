@@ -20,5 +20,5 @@ Index and rules: `todo/Todo.md`. Ids (`map-N`) are stable: grep the id. Paths: `
 ## P4
 
 - [ ] `map-9` **S** Friend compass: name and distance labels of friends close together lie on top of each other (store shot `storeassets/shots/06-kompass.png`: Sophie/Alex at 1.6 km N, Tobias/Max/Paul near SO); the labels are drawn with no overlap check (`C/schneaggmap/presentation/friendcompass/FriendCompassScreen.kt:313-320`). Also visible in the store image. *(store screenshot rerun 2026-11-18)*
-- [ ] `map-10` **M** Map entry info card: small summary row with the entry's ratings (`C/schneaggmap/presentation/uielements/MapEntryInfoCard.kt:420`, `//TODO: Small row with ratings`). Rating attributes (`RatingDef`, `C/schneaggmap/domain/AttributeDefinition.kt:92`) only show in the attribute list below it today. *(code TODO sweep 2026-11-04)*
+- [ ] `map-10` **M** Map entry info card: small summary row with the entry's ratings (`C/schneaggmap/presentation/uielements/MapEntryInfoCard.kt:420`). Rating attributes (`RatingDef`, `C/schneaggmap/domain/AttributeDefinition.kt:92`) only show in the attribute list below it today. *(code TODO sweep 2026-11-04)*
 - [ ] `map-11` **L** Idea: reviews on map entries with image, text and stars, fetched live on click (label: "Cool aber bruchts des wirklich"). *(GitHub issue #617)*
