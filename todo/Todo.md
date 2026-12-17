@@ -111,7 +111,6 @@ After the 3.1.1 release (shipped 2026-12-10):
 ### App UI → `ui.md`
 - `ui-2` · S · no code · User-tapped actions that fail with a 401 show no feedback any more: since 2026-10-21 …
 - `ui-5` · M · Error popup and snackbar live in `App.kt` as `Popup`s on the root window, and a code comment says a …
-- `ui-9` · S · Answer wall: the corners of the heading bar show the wrong background (ui.md)
 
 ### Sync and server → `sync.md`
 - `sync-14` · S · Failed sync jobs show a green check
@@ -128,7 +127,6 @@ After the 3.1.1 release (shipped 2026-12-10):
 
 ### Texts and translations → `texts.md`
 - `text-1` · M · no code · Review the big marketing texts in every language
-- `text-8` · S · Texts with `\'` show the backslash in the app (3 English, 30 Italian)
 
 ## P3: code quality and architecture
 

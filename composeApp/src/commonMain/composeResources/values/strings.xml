@@ -521,7 +521,7 @@
     <string name="media_tap_to_download_image">Tap to download image</string>
     <string name="media_tap_to_download_voice">Tap to download voice message</string>
     <string name="media_downloading">Downloading…</string>
-    <string name="media_download_failed">Couldn\'t download. Check your connection and try again.</string>
+    <string name="media_download_failed">Couldn't download. Check your connection and try again.</string>
     <string name="voice_message_pause">Pause voice message</string>
     <string name="voice_message_position">Voice message position</string>
     <string name="voice_message_recording_level">Recording level</string>
@@ -2697,7 +2697,7 @@
     <string name="chat_tag_filter_title">Filter by tag</string>
     <string name="chat_tag_filter_clear">Remove all tag filters</string>
     <string name="chat_tag_filter_empty">None of your friends has added tags yet</string>
-    <string name="tag_visibility_info">Your tags with their level and note. Hidden from someone, you also don\'t show up in their tag search.</string>
+    <string name="tag_visibility_info">Your tags with their level and note. Hidden from someone, you also don't show up in their tag search.</string>
     <string name="tag_group_visibility_title">Who sees “%1$s”</string>
     <string name="tag_no_answer">No answer</string>
     <string name="tag_one_choice_hint">One choice, optional.</string>
@@ -2713,7 +2713,7 @@
     <string name="tag_link_title">%1$s: link tags</string>
     <string name="tag_link_info">Up to %1$d tags. Whoever searches for one of them finds you.</string>
     <string name="tag_link_count">%1$d of %2$d linked</string>
-    <string name="tag_link_full">That\'s the maximum of %1$d. Tap one on top to remove it.</string>
+    <string name="tag_link_full">That's the maximum of %1$d. Tap one on top to remove it.</string>
     <string name="tag_link_suggestions">Suggestions</string>
     <string name="tag_looking_for_expired">Ended: nobody sees it anymore</string>
     <string name="tag_looking_for_renew">Renew</string>

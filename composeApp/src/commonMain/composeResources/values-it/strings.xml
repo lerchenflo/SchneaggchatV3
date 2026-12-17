@@ -61,7 +61,7 @@
     <string name="email">Email</string>
     <string name="invalid_email">Inserisci un indirizzo email corretto</string>
     <string name="email_provider_warning">Questo indirizzo è stato segnalato perché non appartiene a un provider email comune. Usa un indirizzo email a cui solo tu hai accesso (ad es. Gmail, Outlook, iCloud, GMX). Chiunque possa leggere le tue email può reimpostare la tua password e prendere il controllo del tuo account, quindi gli indirizzi temporanei o usa e getta (come le email da 10 minuti) sono rischiosi.</string>    <string name="sign_up">Non ho un account</string>
-    <string name="loginsubtitle">Un\'app di chat alternativa con tante funzioni – gratuita, senza pubblicità, made in Vorarlberg.</string>
+    <string name="loginsubtitle">Un'app di chat alternativa con tante funzioni – gratuita, senza pubblicità, made in Vorarlberg.</string>
     <string name="create_account">Crea account</string>
     <string name="acc_not_exist">L'account non esiste</string>
     <string name="offline">Connessione al server persa</string>
@@ -200,7 +200,7 @@
     <string name="image_picker_error">Errore: %1$s</string>
     <string name="send_image_full_quality">Qualità piena</string>
     <string name="images_could_not_be_loaded">Impossibile caricare alcune immagini</string>
-    <string name="image_full_quality_failed">Non è stato possibile preparare un\'immagine in qualità piena, quindi non è stata inviata</string>
+    <string name="image_full_quality_failed">Non è stato possibile preparare un'immagine in qualità piena, quindi non è stata inviata</string>
 
     <string name="new_chat">nuova chat</string>
     <string name="new_group">crea gruppo</string>
@@ -516,7 +516,7 @@
     <string name="media_expired_image">Immagine non più disponibile</string>
     <string name="media_expired_voice">Messaggio vocale non più disponibile</string>
     <string name="media_image_unavailable">Immagine non disponibile</string>
-    <string name="media_tap_to_download_image">Tocca per scaricare l\'immagine</string>
+    <string name="media_tap_to_download_image">Tocca per scaricare l'immagine</string>
     <string name="media_tap_to_download_voice">Tocca per scaricare il messaggio vocale</string>
     <string name="media_downloading">Download in corso…</string>
     <string name="media_download_failed">Download non riuscito. Controlla la connessione e riprova.</string>
@@ -567,8 +567,8 @@
 
     <!-- Confirmation dialogs -->
     <string name="confirm_leave_group">Sei sicuro di voler abbandonare questo gruppo?</string>
-    <string name="confirm_leave_group_event">Non parteciperai più nemmeno all\'evento "%1$s".</string>
-    <string name="confirm_leave_group_own_event">L\'evento "%1$s" resta, come creatore risulti ancora partecipante.</string>
+    <string name="confirm_leave_group_event">Non parteciperai più nemmeno all'evento "%1$s".</string>
+    <string name="confirm_leave_group_own_event">L'evento "%1$s" resta, come creatore risulti ancora partecipante.</string>
     <string name="confirm_delete_group">Eliminare questo gruppo per tutti i membri? La chat e tutti i messaggi andranno persi per tutti. L'operazione non può essere annullata.</string>
     <string name="confirm_remove_friend">Sei sicuro di voler rimuovere %1$s dagli amici?</string>
     <string name="confirm_remove_member">Sei sicuro di voler rimuovere %1$s dal gruppo?</string>
@@ -915,7 +915,7 @@
 
     <!-- Games: Wordle -->
     <string name="games_wordle_title">Indovina la parola</string>
-    <string name="games_wordle_instructions">Indovina la parola di cinque lettere in sei tentativi, quante volte vuoi! Appena una riga è piena viene controllata automaticamente: verde significa che la lettera è al posto giusto, arancione significa che è nella parola ma altrove, e grigio significa che non c\'è affatto.\n\nLe parole inglesi e tedesche vengono dai nostri elenchi. Meno lettere ti servono e più sei veloce, migliore è il tuo posto in classifica.</string>
+    <string name="games_wordle_instructions">Indovina la parola di cinque lettere in sei tentativi, quante volte vuoi! Appena una riga è piena viene controllata automaticamente: verde significa che la lettera è al posto giusto, arancione significa che è nella parola ma altrove, e grigio significa che non c'è affatto.\n\nLe parole inglesi e tedesche vengono dai nostri elenchi. Meno lettere ti servono e più sei veloce, migliore è il tuo posto in classifica.</string>
     <string name="games_wordle_language_question">Scegli la lingua della parola</string>
     <string name="games_wordle_language_english">Inglese</string>
     <string name="games_wordle_language_german">Tedesco</string>
@@ -1089,19 +1089,19 @@
     <string name="recap_starter_partners_label">Con i tuoi contatti più stretti</string>
     <string name="recap_starter_partner">%1$s su %2$s da te</string>
     <string name="recap_starter_opener_label">Il tuo saluto preferito</string>
-    <string name="recap_emoji_title">La tua emoji dell\'anno.</string>
+    <string name="recap_emoji_title">La tua emoji dell'anno.</string>
     <string name="recap_emoji_typed">scritta %1$s volte nei tuoi messaggi</string>
     <string name="recap_emoji_more_label">Anche molto usate</string>
     <string name="recap_wakes_title">Sveglia!</string>
-    <string name="recap_wakes_sent_label">sveglie inviate quest\'anno</string>
-    <string name="recap_wakes_received_label">sveglie ricevute quest\'anno</string>
+    <string name="recap_wakes_sent_label">sveglie inviate quest'anno</string>
+    <string name="recap_wakes_received_label">sveglie ricevute quest'anno</string>
     <string name="recap_wakes_most_woken_label">Svegliato più spesso da te</string>
     <string name="recap_wakes_top_reason_label">Il tuo motivo preferito</string>
     <string name="recap_wakes_top_waker_label">Ti ha svegliato più spesso</string>
-    <string name="recap_wakes_received">Quest\'anno hai ricevuto %1$s sveglie (%2$s in totale).</string>
-    <string name="recap_wakes_group">%1$s sveglie di gruppo nei tuoi gruppi quest\'anno.</string>
+    <string name="recap_wakes_received">Quest'anno hai ricevuto %1$s sveglie (%2$s in totale).</string>
+    <string name="recap_wakes_group">%1$s sveglie di gruppo nei tuoi gruppi quest'anno.</string>
     <string name="recap_events_title">Fuori di casa!</string>
-    <string name="recap_events_label">eventi quest\'anno</string>
+    <string name="recap_events_label">eventi quest'anno</string>
     <string name="recap_events_created">%1$s creati (%2$s in totale)</string>
     <string name="recap_events_joined">%1$s accettati (%2$s in totale)</string>
     <string name="recap_events_biggest_label">Il tuo evento più grande</string>
@@ -1115,11 +1115,11 @@
     <string name="recap_hobbies_count">%1$s in comune</string>
     <string name="recap_hobbies_shared_label">Cosa avete in comune tu e %1$s</string>
     <string name="recap_global_title">Benvenuti a bordo!</string>
-    <string name="recap_global_new_users_label">nuovi utenti di Schneaggchat quest\'anno</string>
-    <string name="recap_global_growth_percent">%1$s rispetto all\'anno scorso (%2$s)</string>
-    <string name="recap_global_growth_factor">%1$s volte quelli dell\'anno scorso (%2$s)</string>
+    <string name="recap_global_new_users_label">nuovi utenti di Schneaggchat quest'anno</string>
+    <string name="recap_global_growth_percent">%1$s rispetto all'anno scorso (%2$s)</string>
+    <string name="recap_global_growth_factor">%1$s volte quelli dell'anno scorso (%2$s)</string>
     <string name="recap_feedback_title">Hai reso Schneaggchat migliore.</string>
-    <string name="recap_feedback_reported_label">bug e idee inviati quest\'anno</string>
+    <string name="recap_feedback_reported_label">bug e idee inviati quest'anno</string>
     <string name="recap_feedback_reported_all_time_label">bug e idee inviati finora</string>
     <string name="recap_feedback_bugs">🐞 %1$s bug</string>
     <string name="recap_feedback_ideas">💡 %1$s idee</string>
@@ -1133,14 +1133,14 @@
     <string name="recap_feedback_votes_title">La tua voce conta.</string>
     <string name="recap_feedback_votes_cast_label">voti dati nel feedback</string>
     <string name="recap_feedback_votes_received_label">%1$s voti sulle tue voci</string>
-    <string name="recap_feedback_comments">%1$s commenti scritti quest\'anno (%2$s in totale).</string>
-    <string name="recap_feedback_dev_replies">Gli sviluppatori hanno risposto alle tue voci %1$s volte quest\'anno (%2$s in totale).</string>
+    <string name="recap_feedback_comments">%1$s commenti scritti quest'anno (%2$s in totale).</string>
+    <string name="recap_feedback_dev_replies">Gli sviluppatori hanno risposto alle tue voci %1$s volte quest'anno (%2$s in totale).</string>
     <string name="recap_betatester_top_exception_label">Il tuo crash preferito</string>
     <string name="recap_betatester_top_endpoint_label">Dove si è rotto di più</string>
     <string name="recap_betatester_first_exception">Il tuo primo crash: %1$s</string>
-    <string name="recap_betatester_push_failures">%1$s notifiche non ti sono mai arrivate quest\'anno (%2$s in totale). Non è colpa tua, si sono perse sul server.</string>
+    <string name="recap_betatester_push_failures">%1$s notifiche non ti sono mai arrivate quest'anno (%2$s in totale). Non è colpa tua, si sono perse sul server.</string>
     <string name="recap_password_failed_label">password sbagliate inserite per il tuo account</string>
-    <string name="recap_password_failed_logins">Per il tuo account è stata inserita una password sbagliata %1$s volte finora, %2$s quest\'anno.</string>
+    <string name="recap_password_failed_logins">Per il tuo account è stata inserita una password sbagliata %1$s volte finora, %2$s quest'anno.</string>
     <string name="recap_outro_rank_games">classifica giochi</string>
     <string name="recap_outro_badges">I tuoi badge</string>
     <string name="recap_badge_bug_hunter">🐞 Cacciatore di bug</string>
@@ -1735,8 +1735,8 @@
     <string name="system_event_reminder">⏰ Promemoria: inizia tra %1$s</string>
     <string name="system_event_reminder_at">⏰ Promemoria: inizia il %1$s</string>
     <string name="system_event_reminder_generic">⏰ Promemoria evento</string>
-    <string name="system_event_detached">%1$s ha scollegato l\'evento «%2$s» da questa chat</string>
-    <string name="system_event_relinked">%1$s ha ricollegato l\'evento «%2$s» a questa chat</string>
+    <string name="system_event_detached">%1$s ha scollegato l'evento «%2$s» da questa chat</string>
+    <string name="system_event_relinked">%1$s ha ricollegato l'evento «%2$s» a questa chat</string>
     <string name="system_group_extension_created">%1$s ha creato l'estensione %2$s</string>
     <string name="system_group_extension_renamed">%1$s ha rinominato l'estensione %2$s in %3$s</string>
     <string name="system_group_extension_deleted">%1$s ha eliminato l'estensione %2$s</string>
@@ -1843,9 +1843,9 @@
     <string name="games_gridrush_description">Svuotare il campo collegando tessere uguali</string>
     <string name="games_oddoneout_description">Trovare l'unica tessera diversa</string>
     <string name="games_2048_description">Unire i numeri uguali fino a 2048</string>
-    <string name="games_honeycomb_title">Puzzle a nido d\'ape</string>
+    <string name="games_honeycomb_title">Puzzle a nido d'ape</string>
     <string name="games_honeycomb_description">Riempi ogni area da 1 alla sua grandezza</string>
-    <string name="games_honeycomb_instructions">Ogni area con il bordo spesso contiene i numeri da 1 fino alla sua grandezza, ognuno una sola volta: un\'area di 4 celle contiene 1, 2, 3 e 4. Due celle che si toccano non hanno mai lo stesso numero, anche tra aree diverse. Ogni puzzle ha una sola soluzione.\n\nTocca una cella e poi un numero nella prima riga. La riga "Forse" scrive piccoli candidati nella cella, la riga rossa "Non qui" esclude un numero. Un suggerimento riempie una cella ma aggiunge 30 secondi al tuo tempo.</string>
+    <string name="games_honeycomb_instructions">Ogni area con il bordo spesso contiene i numeri da 1 fino alla sua grandezza, ognuno una sola volta: un'area di 4 celle contiene 1, 2, 3 e 4. Due celle che si toccano non hanno mai lo stesso numero, anche tra aree diverse. Ogni puzzle ha una sola soluzione.\n\nTocca una cella e poi un numero nella prima riga. La riga "Forse" scrive piccoli candidati nella cella, la riga rossa "Non qui" esclude un numero. Un suggerimento riempie una cella ma aggiunge 30 secondi al tuo tempo.</string>
     <string name="honeycomb_row_number">Numero</string>
     <string name="honeycomb_row_maybe">Forse</string>
     <string name="honeycomb_row_not_here">Non qui</string>
@@ -1887,18 +1887,18 @@
     <string name="games_schneaggrodeo_lasso_hint_kaesknoepfle">Prendi i Käsknöpfle al lazo!</string>
     <string name="games_schneaggrodeo_lasso_hint_stanislaus">Prendi Stanislaus al lazo!</string>
     <string name="games_schneaggrodeo_goodbye">Saluti</string>
-    <string name="games_schneaggrodeo_golden_carriage">Carrozza d\'oro!</string>
-    <string name="games_schneaggrodeo_golden_carriage_button">Carrozza d\'oro</string>
+    <string name="games_schneaggrodeo_golden_carriage">Carrozza d'oro!</string>
+    <string name="games_schneaggrodeo_golden_carriage_button">Carrozza d'oro</string>
     <string name="games_schneaggrodeo_golden_carriage_controls">Niente da premere – 20 punti per recinto!</string>
     <string name="games_schneaggrodeo_traffic_jam">Ingorgo!</string>
     <string name="games_schneaggrodeo_traffic_jam_controls">Niente da premere – 15 punti per auto!</string>
     <string name="games_schneaggrodeo_helicopter">Elicottero!</string>
-    <string name="games_schneaggrodeo_helicopter_controls">Tieni premuto per salire – raggiungi l\'arcobaleno!</string>
-    <string name="games_schneaggrodeo_helicopter_controls_keys">Tieni premuto Spazio / W per salire – raggiungi l\'arcobaleno!</string>
+    <string name="games_schneaggrodeo_helicopter_controls">Tieni premuto per salire – raggiungi l'arcobaleno!</string>
+    <string name="games_schneaggrodeo_helicopter_controls_keys">Tieni premuto Spazio / W per salire – raggiungi l'arcobaleno!</string>
     <string name="games_schneaggrodeo_map_welcome">Benvenuto</string>
     <string name="games_schneaggrodeo_horse_restless">Il cavallo è agitato – solo salti piccoli!</string>
     <string name="games_schneaggrodeo_map_cave">nella grotta</string>
-    <string name="games_schneaggrodeo_map_rainbow">sull\'arcobaleno</string>
+    <string name="games_schneaggrodeo_map_rainbow">sull'arcobaleno</string>
     <string name="games_schneaggrodeo_map_fossil">nello strato fossile</string>
     <string name="games_schneaggrodeo_drill">Trivella!</string>
     <string name="games_schneaggrodeo_drill_controls">Tieni premuto: trivella · Rilascia: risali</string>
@@ -2078,7 +2078,7 @@
     <string name="group_extension_currency_hint">Codice di 3 lettere, ad es. EUR, CHF o USD</string>
     <string name="group_extension_rename">Rinomina</string>
     <string name="group_extension_delete">Elimina estensione</string>
-    <string name="group_extension_delete_confirm">Eliminare «%1$s» con tutte le voci per tutti in questa chat? L\'operazione non può essere annullata.</string>
+    <string name="group_extension_delete_confirm">Eliminare «%1$s» con tutte le voci per tutti in questa chat? L'operazione non può essere annullata.</string>
     <string name="more_options">Altre opzioni</string>
     <string name="shared_text_placeholder">Scrivete qualcosa insieme…</string>
     <string name="shared_text_show_author_colors">Mostra i colori degli autori</string>
@@ -2286,10 +2286,10 @@
     <string name="featurequiz_empty">Nessuna domanda al momento. Apri la bacheca feedback una volta con internet e riprova.</string>
     <string name="featurequiz_mode_title">Come vuoi giocare?</string>
     <string name="featurequiz_mode_quiz_title">Quiz</string>
-    <string name="featurequiz_mode_quiz_description">Domande sulle funzioni dell\'app, poi le valuti una per una. Il tuo punteggio va in classifica.</string>
+    <string name="featurequiz_mode_quiz_description">Domande sulle funzioni dell'app, poi le valuti una per una. Il tuo punteggio va in classifica.</string>
     <string name="featurequiz_mode_vote_title">Solo votare</string>
     <string name="featurequiz_mode_vote_description">Valuta ogni funzione e ogni desiderio che non hai ancora votato. Niente domande, niente punteggio.</string>
-    <string name="featurevoting_feature_title">Funzione nell\'app</string>
+    <string name="featurevoting_feature_title">Funzione nell'app</string>
     <string name="featurevoting_skip">Salta</string>
     <string name="featurevoting_finish">Fine</string>
     <string name="featurevoting_empty">Hai già votato ogni funzione e ogni desiderio. Grazie!</string>
@@ -2660,7 +2660,7 @@
     <string name="route_path_side_trip">Deviazione da %1$s</string>
     <string name="route_path_between">Da %1$s, rientro a %2$s</string>
     <string name="route_path_broken">Il punto di partenza o di rientro è stato eliminato</string>
-    <string name="route_path_delete_title">Eliminare l\'alternativa?</string>
+    <string name="route_path_delete_title">Eliminare l'alternativa?</string>
     <string name="route_path_delete_text">«%1$s» e i suoi punti verranno eliminati.</string>
     <string name="route_point_delete_paths_title">Eliminare punto e alternative?</string>
     <string name="route_point_delete_paths_text">Qui iniziano o finiscono delle alternative: %1$s. Verranno eliminate anche loro e i loro punti.</string>
@@ -2718,7 +2718,7 @@
     <string name="event_tags_label">Tag (facoltativi)</string>
     <string name="event_tags_add">Aggiungi tag</string>
     <string name="event_tags_edit">Modifica tag</string>
-    <string name="event_tags_picker_title">Tag dell\'evento</string>
+    <string name="event_tags_picker_title">Tag dell'evento</string>
     <string name="event_tags_info">Chi ha questi tag trova il tuo evento. Fino a %1$d.</string>
     <string name="event_tags_count">%1$d di %2$d scelti</string>
     <string name="event_tags_match">Fa per te: %1$s</string>
