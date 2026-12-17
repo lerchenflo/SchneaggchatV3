@@ -35,7 +35,7 @@ interface UserRepository {
     // ─── Sync / pictures ──────────────────────────────────────────────────────
 
     /** Pulls changed and deleted users from the server into the local database (incl. the own user's settings). */
-    suspend fun syncUsers()
+    suspend fun syncUsers(): EmptyDataResult<DataError>
 
     /** Downloads the profile pictures of [userIds] and stores their local paths. */
     suspend fun getProfilePicturesForUserIds(userIds: List<String>)

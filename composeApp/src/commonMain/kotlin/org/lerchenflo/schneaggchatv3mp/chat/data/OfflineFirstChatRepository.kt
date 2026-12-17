@@ -76,22 +76,22 @@ class OfflineFirstChatRepository(
      * Updated chats are written, left ones kept read-only (LEFT), deleted ones removed. Pictures
      * and first history pages load after the lock is released.
      */
-    override suspend fun syncChats(): List<String> {
-        val ownId = SessionCache.requireLoggedIn()?.userId ?: return emptyList()
+    override suspend fun syncChats(): DataResult<List<String>, DataError> {
+        val ownId = SessionCache.requireLoggedIn()?.userId ?: return DataResult.Success(emptyList())
         val pictureIds = mutableListOf<String>()
         val startedIds = mutableListOf<String>()
 
-        val deletedIds = chatSyncLock.withLock {
+        val result = chatSyncLock.withLock {
             // A LEFT chat is sent as never seen, so a rejoin always comes back in updatedChats
             val held = chatLocalDataSource.getAllChats().map { chat ->
                 val timeStamp = if (chat.membershipState == MembershipState.LEFT) "0" else chat.updatedAt.toString()
                 IdTimeStamp(chat.id, timeStamp)
             }
 
-            when (val response = chatRemoteDataSource.chatIdSync(held).trackConnectivity()) {
+            val response = chatRemoteDataSource.chatIdSync(held).trackConnectivity()
+            when (response) {
                 is DataResult.Error<*> -> {
                     loggingRepository.logWarning("Chat sync error: ${response.error}")
-                    emptyList()
                 }
                 is DataResult.Success<ChatSyncResponse> -> {
                     response.data.updatedChats.forEach { chatResponse ->
@@ -101,14 +101,14 @@ class OfflineFirstChatRepository(
                     }
                     response.data.leftChats.forEach { chatResponseWriter.markLeft(it) }
                     response.data.deletedChats.forEach { chatResponseWriter.delete(it) }
-                    response.data.deletedChats
                 }
             }
+            response.map { it.deletedChats }
         }
 
         if (pictureIds.isNotEmpty()) getProfilePicturesForChatIds(pictureIds)
         startedIds.forEach { chatHistoryLoader.loadOlderMessages(it) }
-        return deletedIds
+        return result
     }
 
     override suspend fun getProfilePicturesForChatIds(chatIds: List<String>) =

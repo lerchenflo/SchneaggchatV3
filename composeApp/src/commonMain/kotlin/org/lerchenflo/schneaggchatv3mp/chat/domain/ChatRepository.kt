@@ -40,7 +40,7 @@ interface ChatRepository {
      * @return the ids of the chats deleted during this sync, so the caller can purge their
      * messages once a parallel message sync settled.
      */
-    suspend fun syncChats(): List<String>
+    suspend fun syncChats(): DataResult<List<String>, DataError>
 
     /** Downloads the profile pictures of these GROUP chats and stores their local paths. */
     suspend fun getProfilePicturesForChatIds(chatIds: List<String>)

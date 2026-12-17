@@ -14,16 +14,24 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import org.lerchenflo.schneaggchatv3mp.app.SessionCache
+import org.lerchenflo.schneaggchatv3mp.app.domain.DataError
+import org.lerchenflo.schneaggchatv3mp.app.domain.DataResult
 import org.lerchenflo.schneaggchatv3mp.app.domain.DataSyncCoordinator
 import org.lerchenflo.schneaggchatv3mp.app.domain.DataSyncJobStatus
 import org.lerchenflo.schneaggchatv3mp.app.domain.DataSyncJobType
 import org.lerchenflo.schneaggchatv3mp.app.domain.DataSyncJobType.EVENTS
 import org.lerchenflo.schneaggchatv3mp.app.domain.DataSyncJobType.GROUPS
 import org.lerchenflo.schneaggchatv3mp.app.domain.DataSyncJobType.MAP
+import org.lerchenflo.schneaggchatv3mp.app.domain.DataSyncJobType.MEDIA
 import org.lerchenflo.schneaggchatv3mp.app.domain.DataSyncJobType.MESSAGES
 import org.lerchenflo.schneaggchatv3mp.app.domain.DataSyncJobType.USERS
 import org.lerchenflo.schneaggchatv3mp.app.domain.DataSyncState
+import org.lerchenflo.schneaggchatv3mp.app.domain.EmptyDataResult
 import org.lerchenflo.schneaggchatv3mp.app.domain.Logger
+import org.lerchenflo.schneaggchatv3mp.app.domain.asEmptyDataResult
+import org.lerchenflo.schneaggchatv3mp.app.domain.isNetworkerror
+import org.lerchenflo.schneaggchatv3mp.app.domain.onError
+import org.lerchenflo.schneaggchatv3mp.app.domain.onSuccess
 import org.lerchenflo.schneaggchatv3mp.chat.domain.ChatRepository
 import org.lerchenflo.schneaggchatv3mp.chat.domain.MessageRepository
 import org.lerchenflo.schneaggchatv3mp.chat.domain.UserIdentityRepository
@@ -58,17 +66,11 @@ class DefaultDataSyncCoordinator(
 
     private val dataSyncLock = Mutex()
 
-    private fun updateSyncJob(type: DataSyncJobType, status: DataSyncJobStatus, error: String? = null) {
+    private fun updateSyncJob(type: DataSyncJobType, status: DataSyncJobStatus, error: DataError? = null) {
         _dataSyncState.update { current ->
             current.copy(
-                jobs = current.jobs.map {
-                    if (it.type == type) {
-                        it.copy(
-                            status = status, error = error
-                        )
-                    } else it
-                },
-                exitedWithErrors = if (current.exitedWithErrors) true else error != null //Keep error if one is set
+                jobs = current.jobs.map { if (it.type == type) it.copy(status = status, error = error) else it },
+                exitedWithErrors = current.exitedWithErrors || (error != null && !error.isNetworkerror())
             )
         }
     }
@@ -113,129 +115,39 @@ class DefaultDataSyncCoordinator(
 
                         // Launch all sync operations concurrently
                         val userJob = async {
-                            try {
-                                updateSyncJob(
-                                    type = USERS,
-                                    status = DataSyncJobStatus.RUNNING,
-                                    error = null
-                                )
-                                userRepository.syncUsers()
-                                updateSyncJob(
-                                    type = USERS,
-                                    status = DataSyncJobStatus.SUCCESS,
-                                    error = null
-                                )
-                                //println("User sync completed successfully")
-                            } catch (e: Exception) {
-                                ensureActive()
-                                updateSyncJob(
-                                    type = USERS,
-                                    status = DataSyncJobStatus.FAILED,
-                                    error = e.message
-                                )
-                                loggingRepository.logWarning("User sync failed: ${e.message}")
-                            }
+                            runSyncJob(USERS, "User") { userRepository.syncUsers() }
                         }
 
                         // First: the message job needs every chat (initial load edges, unknown-chat rule)
                         val chatJob = async {
-                            try {
-                                updateSyncJob(
-                                    type = GROUPS,
-                                    status = DataSyncJobStatus.RUNNING,
-                                    error = null
-                                )
-                                removedChatIds += chatRepository.syncChats()
-                                updateSyncJob(
-                                    type = GROUPS,
-                                    status = DataSyncJobStatus.SUCCESS,
-                                    error = null
-                                )
-                                                            } catch (e: Exception) {
-                                ensureActive()
-                                updateSyncJob(
-                                    type = GROUPS,
-                                    status = DataSyncJobStatus.FAILED,
-                                    error = e.message
-                                )
-                                loggingRepository.logWarning("Chat sync failed: ${e.message}")
+                            runSyncJob(GROUPS, "Chat") {
+                                chatRepository.syncChats()
+                                    .onSuccess { removedChatIds += it }
+                                    .asEmptyDataResult()
                             }
                         }
 
                         val messageJob = async {
                             chatJob.join()
-                            try {
-                                updateSyncJob(
-                                    type = MESSAGES,
-                                    status = DataSyncJobStatus.RUNNING,
-                                    error = null
-                                )
+                            runSyncJob(MESSAGES, "Message") {
                                 // Media is fetched afterwards as part of the MEDIA job so its
                                 // progress indicator covers the actual download work.
                                 messageRepository.syncMessages(fetchMedia = false)
-                                updateSyncJob(
-                                    type = MESSAGES,
-                                    status = DataSyncJobStatus.SUCCESS,
-                                    error = null
-                                )
-                                //println("Message sync completed successfully")
-                            } catch (e: Exception) {
-                                ensureActive()
-                                updateSyncJob(
-                                    type = MESSAGES,
-                                    status = DataSyncJobStatus.FAILED,
-                                    error = e.message
-                                )
-                                loggingRepository.logWarning("Message sync failed: ${e.message}")
+                                DataResult.Success(Unit)
                             }
                         }
 
                         val mapJob = async {
-                            try {
-                                updateSyncJob(
-                                    type = MAP,
-                                    status = DataSyncJobStatus.RUNNING,
-                                    error = null
-                                )
+                            runSyncJob(MAP, "Map") {
                                 mapRepository.syncMapEntries()
-                                updateSyncJob(
-                                    type = MAP,
-                                    status = DataSyncJobStatus.SUCCESS,
-                                    error = null
-                                )
-                                //println("Map sync completed successfully")
-                            } catch (e: Exception) {
-                                ensureActive()
-                                updateSyncJob(
-                                    type = MAP,
-                                    status = DataSyncJobStatus.FAILED,
-                                    error = e.message
-                                )
-                                loggingRepository.logWarning("Map sync failed: ${e.message}")
+                                DataResult.Success(Unit)
                             }
                         }
 
                         val eventJob = async {
-                            try {
-                                updateSyncJob(
-                                    type = EVENTS,
-                                    status = DataSyncJobStatus.RUNNING,
-                                    error = null
-                                )
+                            runSyncJob(EVENTS, "Event") {
                                 eventRepository.syncEvents()
-                                updateSyncJob(
-                                    type = EVENTS,
-                                    status = DataSyncJobStatus.SUCCESS,
-                                    error = null
-                                )
-                            } catch (e: Exception) {
-                                ensureActive()
-                                updateSyncJob(
-                                    type = EVENTS,
-                                    status = DataSyncJobStatus.FAILED,
-                                    error = e.message
-                                )
-                                loggingRepository.logWarning("Event sync failed: ${e.message}")
+                                DataResult.Success(Unit)
                             }
                         }
 
@@ -258,26 +170,9 @@ class DefaultDataSyncCoordinator(
                         messageRepository.deleteMessagesForChats(removedChatIds)
                         chatExtensionRepository.deleteExtensionsForChats(removedChatIds)
 
-                        try {
-                            updateSyncJob(
-                                type = DataSyncJobType.MEDIA,
-                                status = DataSyncJobStatus.RUNNING,
-                                error = null
-                            )
+                        runSyncJob(MEDIA, "Media") {
                             getMissingPics()
-                            updateSyncJob(
-                                type = DataSyncJobType.MEDIA,
-                                status = DataSyncJobStatus.SUCCESS,
-                                error = null
-                            )
-                        } catch (e: Exception) {
-                            currentCoroutineContext().ensureActive()
-                            updateSyncJob(
-                                type = DataSyncJobType.MEDIA,
-                                status = DataSyncJobStatus.FAILED,
-                                error = e.message
-                            )
-                            loggingRepository.logWarning("Media sync failed: ${e.message}")
+                            DataResult.Success(Unit)
                         }
                     }
 
@@ -293,6 +188,27 @@ class DefaultDataSyncCoordinator(
                 dataSyncLock.unlock()
             }
         }.await()
+    }
+
+    /**
+     * Runs the job [type] and shows its progress and result in [dataSyncState]. An error [sync]
+     * returns was already logged where it happened; an exception is logged here.
+     */
+    private suspend fun runSyncJob(
+        type: DataSyncJobType,
+        name: String,
+        sync: suspend () -> EmptyDataResult<DataError>,
+    ) {
+        updateSyncJob(type, DataSyncJobStatus.RUNNING)
+        try {
+            sync()
+                .onSuccess { updateSyncJob(type, DataSyncJobStatus.SUCCESS) }
+                .onError { error -> updateSyncJob(type, DataSyncJobStatus.FAILED, error) }
+        } catch (e: Exception) {
+            currentCoroutineContext().ensureActive()
+            updateSyncJob(type, DataSyncJobStatus.FAILED, DataError.Unknown(message = e.message))
+            loggingRepository.logWarning("$name sync failed: ${e.message}")
+        }
     }
 
     /** Runs a sync that has no line in [dataSyncState]: a failure is only logged. */

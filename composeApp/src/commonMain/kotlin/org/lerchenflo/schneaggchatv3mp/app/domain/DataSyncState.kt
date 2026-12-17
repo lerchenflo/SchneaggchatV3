@@ -25,11 +25,13 @@ enum class DataSyncJobType {
 data class DataSyncJobState(
     val type: DataSyncJobType,
     val status: DataSyncJobStatus = DataSyncJobStatus.IDLE,
-    val error: String? = null
+    /** Why the job is [DataSyncJobStatus.FAILED], null otherwise. */
+    val error: DataError? = null
 )
 
 data class DataSyncState(
     val isSyncing: Boolean = false,
+    /** A job failed for a real reason. No network doesn't count, the offline bar shows that. */
     val exitedWithErrors: Boolean = false,
     val jobs: List<DataSyncJobState> = listOf(
         DataSyncJobState(type = USERS), DataSyncJobState(type = GROUPS),

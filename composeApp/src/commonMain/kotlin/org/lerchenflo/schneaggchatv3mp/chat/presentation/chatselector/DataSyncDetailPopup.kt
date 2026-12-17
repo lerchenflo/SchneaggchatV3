@@ -30,6 +30,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import org.jetbrains.compose.resources.stringResource
+import org.lerchenflo.schneaggchatv3mp.app.domain.DataError
 import org.lerchenflo.schneaggchatv3mp.app.domain.DataSyncJobStatus
 import org.lerchenflo.schneaggchatv3mp.app.domain.DataSyncState
 import org.lerchenflo.schneaggchatv3mp.app.toUiText
@@ -43,7 +44,7 @@ fun DataSyncDetailPopup(
     onDismiss: () -> Unit
 ) {
 
-    var errorDetail by remember { mutableStateOf<String?>(null) }
+    var errorDetail by remember { mutableStateOf<DataError?>(null) }
 
     Dialog(
         onDismissRequest = onDismiss,
@@ -72,9 +73,10 @@ fun DataSyncDetailPopup(
 
             ) {
 
-                if (errorDetail != null) {
+                val shownError = errorDetail
+                if (shownError != null) {
                     Text(
-                        text = errorDetail ?: "no error",
+                        text = shownError.message ?: shownError.toUiText().asString(),
                         color = MaterialTheme.colorScheme.error,
                         modifier = Modifier.padding(8.dp)
                     )

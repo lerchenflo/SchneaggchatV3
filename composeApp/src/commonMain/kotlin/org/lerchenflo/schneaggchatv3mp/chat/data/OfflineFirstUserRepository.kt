@@ -104,10 +104,10 @@ class OfflineFirstUserRepository(
     /**
      * Execute a useridsync
      */
-    override suspend fun syncUsers() {
-        userSyncLock.withLock {
+    override suspend fun syncUsers(): EmptyDataResult<DataError> {
+        return userSyncLock.withLock {
 
-            SessionCache.requireLoggedIn() ?: return
+            SessionCache.requireLoggedIn() ?: return DataResult.Success(Unit)
 
             val localusers = userLocalDataSource.getuserchangeid()
 
@@ -137,6 +137,8 @@ class OfflineFirstUserRepository(
             if (profilePicsToGet.isNotEmpty()) {
                 getProfilePicturesForUserIds(profilePicsToGet)
             }
+
+            userSyncResponse.asEmptyDataResult()
         }
     }
 

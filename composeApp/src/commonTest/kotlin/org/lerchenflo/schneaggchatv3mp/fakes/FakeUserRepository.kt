@@ -93,9 +93,10 @@ class FakeUserRepository : UserRepository {
 
     // ─── Sync / pictures ──────────────────────────────────────────────────────
 
-    override suspend fun syncUsers() {
+    override suspend fun syncUsers(): EmptyDataResult<DataError> {
         syncCalls.record(Unit)
         onSyncUsers()
+        return DataResult.Success(Unit)
     }
 
     override suspend fun getProfilePicturesForUserIds(userIds: List<String>) = profilePictureRequests.record(userIds)

@@ -77,9 +77,9 @@ class FakeChatRepository : ChatRepository {
 
     // ─── Sync / pictures ──────────────────────────────────────────────────────
 
-    override suspend fun syncChats(): List<String> {
+    override suspend fun syncChats(): DataResult<List<String>, DataError> {
         syncCalls.record(Unit)
-        return onSyncChats()
+        return DataResult.Success(onSyncChats())
     }
 
     override suspend fun getProfilePicturesForChatIds(chatIds: List<String>) = profilePictureRequests.record(chatIds)

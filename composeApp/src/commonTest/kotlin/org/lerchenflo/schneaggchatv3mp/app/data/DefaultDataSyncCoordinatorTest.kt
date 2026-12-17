@@ -13,6 +13,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import org.lerchenflo.schneaggchatv3mp.app.domain.DataError
 import org.lerchenflo.schneaggchatv3mp.app.domain.DataSyncJobStatus
 import org.lerchenflo.schneaggchatv3mp.app.domain.DataSyncJobStatus.FAILED
 import org.lerchenflo.schneaggchatv3mp.app.domain.DataSyncJobStatus.IDLE
@@ -165,7 +166,8 @@ class DefaultDataSyncCoordinatorTest {
 
         val failed = coordinator.dataSyncState.value
         assertThat(failed.exitedWithErrors).isTrue()
-        assertThat(failed.jobs.single { it.type == DataSyncJobType.USERS }.error).isEqualTo("users endpoint down")
+        assertThat(failed.jobs.single { it.type == DataSyncJobType.USERS }.error)
+            .isEqualTo(DataError.Unknown(message = "users endpoint down"))
         assertThat(failed.statusOf(DataSyncJobType.USERS)).isEqualTo(FAILED)
         assertThat(failed.jobs.filter { it.type != DataSyncJobType.USERS }.map { it.status }.distinct())
             .containsExactly(SUCCESS)
