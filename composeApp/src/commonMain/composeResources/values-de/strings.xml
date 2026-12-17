@@ -745,7 +745,10 @@
     <string name="poll_options_error">Du brauchst mindestens 2 Antwortmöglichkeiten</string>
 
     <string name="poll_settings_allowmultiple">Mehrere Antworten erlauben</string>
-    <string name="poll_settings_allowmultiple_withcount">%1$s Antworten pro Benutzer erlauben</string>
+    <plurals name="poll_settings_allowmultiple_withcount">
+        <item quantity="one">%1$s Antwort pro Benutzer erlauben</item>
+        <item quantity="other">%1$s Antworten pro Benutzer erlauben</item>
+    </plurals>
     <string name="poll_settings_allowmultiple_info">Benutzern erlauben, mehrere Antworten abzugeben</string>
 
     <string name="poll_settings_allowcustom">Eigene Antworten erlauben</string>

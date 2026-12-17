@@ -66,6 +66,7 @@ import kotlinx.datetime.TimeZone
 import kotlinx.datetime.number
 import kotlinx.datetime.toInstant
 import kotlinx.datetime.toLocalDateTime
+import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import org.lerchenflo.schneaggchatv3mp.app.theme.warningColors
 import org.lerchenflo.schneaggchatv3mp.chat.domain.NewPoll
@@ -803,14 +804,12 @@ private fun PollDraftEditor(
                 titletext = if (!draft.allowMultipleAnswers) {
                     stringResource(Res.string.poll_settings_allowmultiple)
                 }
-                else if (draft.allowedAnswerCount in 1..9) {
-                    stringResource(
-                        Res.string.poll_settings_allowmultiple_withcount, //TODO: Quantity string?? für 1 answer: https://developer.android.com/guide/topics/resources/string-resource
-                        draft.allowedAnswerCount.toString()
-                    )
-                }
                 else {
-                    stringResource(Res.string.poll_settings_allowmultiple_withcount, "∞")
+                    pluralStringResource(
+                        Res.plurals.poll_settings_allowmultiple_withcount,
+                        draft.allowedAnswerCount,
+                        if (draft.allowedAnswerCount in 1..9) draft.allowedAnswerCount.toString() else "∞"
+                    )
                 },
                 infotext = stringResource(Res.string.poll_settings_allowmultiple_info),
                 switchchecked = draft.allowMultipleAnswers,
