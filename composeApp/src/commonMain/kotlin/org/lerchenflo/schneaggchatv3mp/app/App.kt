@@ -799,7 +799,6 @@ fun App() {
                                         navigateAppearanceSettings = { scope.launch { navigator.navigate(Route.AppearanceSettings) } },
                                         navigateMiscSettings = { scope.launch { navigator.navigate(Route.MiscSettings) } },
                                         navigateSchneaggmapSettings = { scope.launch { navigator.navigate(Route.SchneaggmapSettings) } },
-                                        navigateRecap = { scope.launch { navigator.navigate(Route.Recap) } }
                                     )
                                 }
 

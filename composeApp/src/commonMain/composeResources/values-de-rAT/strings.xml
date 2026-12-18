@@ -1049,8 +1049,6 @@
     <string name="recap_password_reset_this_year">davon %1$d des Joar</string>
     <string name="recap_password_reset_subtitle">Schriebs da viellicht amol uf.</string>
     <string name="recap_button">Recap %1$d</string>
-    <string name="settings_recap">Din Recap %1$d</string>
-    <string name="settings_recap_info">Din Joar uf Schneaggchat</string>
     <string name="recap_downtime_title">Warum Schneaggchat %1$d offline war</string>
     <string name="recap_downtime_subtitle">Nach Chaos sortiert, s größte Chaos zersch.</string>
     <string name="recap_downtime_count">%1$d×</string>

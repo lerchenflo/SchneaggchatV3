@@ -24,6 +24,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Autorenew
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.FilterAlt
@@ -67,7 +68,6 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -97,7 +97,6 @@ import org.lerchenflo.schneaggchatv3mp.sharedUi.core.ListSectionHeader
 import org.lerchenflo.schneaggchatv3mp.sharedUi.ChatSelectorDismissableInfo
 import org.lerchenflo.schneaggchatv3mp.sharedUi.buttons.UserButton
 import org.lerchenflo.schneaggchatv3mp.sharedUi.loading.RoundLoadingIndicator
-import org.lerchenflo.schneaggchatv3mp.sharedUi.modifiers.animatedGradientOutline
 import org.lerchenflo.schneaggchatv3mp.sharedUi.pickers.TagFilterPicker
 import org.lerchenflo.schneaggchatv3mp.sharedUi.pickers.TagFilterSummary
 import org.lerchenflo.schneaggchatv3mp.sharedUi.picture.BigPictureHost
@@ -396,29 +395,33 @@ fun Chatauswahlscreen(
                 //Recap (only during the recap season, see RecapAvailability)
                 val showRecapButton = remember { RecapAvailability.isChatSelectorButtonVisible() }
                 if (showRecapButton) {
+                    // A small dot, so it takes no room from the title; the touch area stays as big as the other icons
+                    val recapLabel = stringResource(Res.string.recap_button, RecapAvailability.recapYear())
                     Box(
                         modifier = Modifier
-                            .padding(horizontal = 4.dp)
-                            .height(32.dp)
-                            .animatedGradientOutline(
-                                colors = listOf(RecapPalette.Lemon, RecapPalette.Aqua, RecapPalette.Lilac),
-                                shape = CircleShape,
-                            )
+                            .padding(2.dp)
+                            .size(touchSize)
                             .clip(CircleShape)
-                            // Branded recap gradient, deliberately not a theme color
-                            .background(Brush.horizontalGradient(listOf(RecapPalette.Pink, RecapPalette.Violet, RecapPalette.Blue)))
                             .clickable { viewModel.onRecapClick() }
-                            .tapTarget("chatselector_recap_button")
-                            .padding(horizontal = 12.dp),
+                            .semantics { contentDescription = recapLabel }
+                            .tapTarget("chatselector_recap_button"),
                         contentAlignment = Alignment.Center
                     ) {
-                        Text(
-                            text = stringResource(Res.string.recap_button, RecapAvailability.recapYear()),
-                            color = RecapPalette.Paper,
-                            fontSize = 14.sp,
-                            fontWeight = FontWeight.Bold,
-                            maxLines = 1
-                        )
+                        Box(
+                            modifier = Modifier
+                                .size(26.dp)
+                                .clip(CircleShape)
+                                // Branded recap gradient, deliberately not a theme color
+                                .background(Brush.horizontalGradient(listOf(RecapPalette.Pink, RecapPalette.Violet, RecapPalette.Blue))),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.AutoAwesome,
+                                contentDescription = null,
+                                modifier = Modifier.size(16.dp),
+                                tint = RecapPalette.Paper
+                            )
+                        }
                     }
                 }
 

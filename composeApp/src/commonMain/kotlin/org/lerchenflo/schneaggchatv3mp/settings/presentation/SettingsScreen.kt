@@ -16,7 +16,6 @@ import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Boy
-import androidx.compose.material.icons.filled.Celebration
 import androidx.compose.material.icons.filled.Code
 import androidx.compose.material.icons.filled.Interests
 import androidx.compose.material.icons.filled.Map
@@ -49,7 +48,6 @@ import io.github.lerchenflo.taptarget.tapTarget
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.stringResource
-import org.lerchenflo.schneaggchatv3mp.games.domain.RecapAvailability
 import org.lerchenflo.schneaggchatv3mp.settings.presentation.privacysetup.PrivacySetupNewChip
 import org.lerchenflo.schneaggchatv3mp.settings.presentation.uiElements.SettingsOption
 import org.lerchenflo.schneaggchatv3mp.sharedUi.core.ActivityTitle
@@ -76,8 +74,6 @@ import schneaggchatv3mp.composeapp.generated.resources.privacy_setup_entry_title
 import schneaggchatv3mp.composeapp.generated.resources.schneaggmap_settings
 import schneaggchatv3mp.composeapp.generated.resources.schneaggmap_settings_info
 import schneaggchatv3mp.composeapp.generated.resources.settings
-import schneaggchatv3mp.composeapp.generated.resources.settings_recap
-import schneaggchatv3mp.composeapp.generated.resources.settings_recap_info
 import schneaggchatv3mp.composeapp.generated.resources.steps_until_developer
 import schneaggchatv3mp.composeapp.generated.resources.user_settings
 import schneaggchatv3mp.composeapp.generated.resources.user_settingsinfo
@@ -101,7 +97,6 @@ fun SettingsScreen(
     navigateMiscSettings: () -> Unit,
     navigateAppearanceSettings: () -> Unit,
     navigateSchneaggmapSettings: () -> Unit,
-    navigateRecap: () -> Unit
 ){
 
 
@@ -253,20 +248,6 @@ fun SettingsScreen(
         )
 
         HorizontalDivider(Modifier, DividerDefaults.Thickness, DividerDefaults.color)
-
-        //Recap: one more month in the settings after the chat selector button is gone
-        val showRecapEntry = remember { RecapAvailability.isSettingsEntryVisible() }
-        if (showRecapEntry) {
-            SettingsOption(
-                icon = Icons.Default.Celebration,
-                text = stringResource(Res.string.settings_recap, RecapAvailability.recapYear()),
-                subtext = stringResource(Res.string.settings_recap_info),
-                onClick = navigateRecap,
-                highlighted = true
-            )
-
-            HorizontalDivider(Modifier, DividerDefaults.Thickness, DividerDefaults.color)
-        }
 
         //Hidden in demo mode (store screenshots); one tap on the version text below still opens the developer settings
         if(sharedSettingsViewmodel.devSettingsEnabled && !sharedSettingsViewmodel.demoMode){
