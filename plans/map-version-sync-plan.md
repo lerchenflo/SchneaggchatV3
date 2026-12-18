@@ -57,7 +57,7 @@ so a sync page that is older than a live change can't overwrite it. Deletes alwa
 No new data; the app no longer uploads its spot list. `since` is the app's own stored number.
 
 ## Steps
-1. [ ] Shared cursor - new `C/datasource/database/SyncCursorEntity.kt` (moved, with the names `messages` and `map`),
+1. [x] Shared cursor - new `C/datasource/database/SyncCursorEntity.kt` (moved, with the names `messages` and `map`),
    `C/datasource/database/Daos.kt` (`SyncCursorDao` with get/upsert, out of `MessageDao`), `C/datasource/database/Database.kt`,
    `C/chat/data/local/RoomMessageDataSource.kt`, old `C/chat/data/local/entity/SyncCursorEntity.kt` deleted - compile -
    risk: message sync cursor, no behaviour change

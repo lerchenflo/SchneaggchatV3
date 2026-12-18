@@ -13,7 +13,6 @@ import org.lerchenflo.schneaggchatv3mp.chat.data.local.entity.LookedUpUserEntity
 import org.lerchenflo.schneaggchatv3mp.chat.data.local.entity.MessageEntity
 import org.lerchenflo.schneaggchatv3mp.chat.data.local.entity.MessageReaderEntity
 import org.lerchenflo.schneaggchatv3mp.chat.data.local.entity.SnailTrailPointEntity
-import org.lerchenflo.schneaggchatv3mp.chat.data.local.entity.SyncCursorEntity
 import org.lerchenflo.schneaggchatv3mp.chat.data.local.entity.UserEntity
 import org.lerchenflo.schneaggchatv3mp.chatextensions.data.local.entity.ChatExtensionEntity
 import org.lerchenflo.schneaggchatv3mp.events.data.local.entity.EventEntity
@@ -61,6 +60,8 @@ abstract class AppDatabase: RoomDatabase() {
     abstract fun tagDao(): TagDao
 
     abstract fun queuedActionDao(): QueuedActionDao
+
+    abstract fun syncCursorDao(): SyncCursorDao
 
     abstract fun allDatabaseDao(): AllDatabaseDao
 

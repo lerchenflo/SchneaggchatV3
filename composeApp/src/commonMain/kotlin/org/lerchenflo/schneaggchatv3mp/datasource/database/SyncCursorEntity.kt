@@ -1,10 +1,13 @@
-package org.lerchenflo.schneaggchatv3mp.chat.data.local.entity
+package org.lerchenflo.schneaggchatv3mp.datasource.database
 
 import androidx.room.Entity
 import androidx.room.PrimaryKey
 
 /** Name of the `/messages/sync` cursor row. */
 const val MESSAGE_SYNC_CURSOR = "messages"
+
+/** Name of the `/map/sync` cursor row. */
+const val MAP_SYNC_CURSOR = "map"
 
 /**
  * The stored position of one server sync stream: the `newVersion` of the last page that was

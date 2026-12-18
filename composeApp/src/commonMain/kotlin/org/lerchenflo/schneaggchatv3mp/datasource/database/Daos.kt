@@ -18,7 +18,6 @@ import org.lerchenflo.schneaggchatv3mp.chat.data.local.entity.LookedUpUserEntity
 import org.lerchenflo.schneaggchatv3mp.chat.data.local.entity.MessageEntity
 import org.lerchenflo.schneaggchatv3mp.chat.data.local.entity.MessageReaderEntity
 import org.lerchenflo.schneaggchatv3mp.chat.data.local.entity.SnailTrailPointEntity
-import org.lerchenflo.schneaggchatv3mp.chat.data.local.entity.SyncCursorEntity
 import org.lerchenflo.schneaggchatv3mp.chat.data.local.entity.UserEntity
 import org.lerchenflo.schneaggchatv3mp.chat.data.local.entity.relations.ChatWithMembers
 import org.lerchenflo.schneaggchatv3mp.chat.data.local.entity.relations.MessageWithReaders
@@ -340,12 +339,6 @@ interface MessageDao {
     @Query("SELECT * FROM messages WHERE localPK = :msgid")
     suspend fun getMessageById(msgid: Long): MessageWithReaders?
 
-
-    @Query("SELECT version FROM sync_cursors WHERE name = :name")
-    suspend fun getSyncCursor(name: String): Long?
-
-    @Upsert
-    suspend fun upsertSyncCursor(cursor: SyncCursorEntity)
 
     @Query("DELETE FROM messages WHERE chatId = :chatId")
     suspend fun deleteMessagesForChat(chatId: String)
@@ -728,6 +721,17 @@ interface QueuedActionDao {
 
     @Query("DELETE FROM queued_actions WHERE id = :id")
     suspend fun delete(id: String)
+}
+
+/** The stored positions of the server sync streams ([SyncCursorEntity]); shared by every feature that syncs by version. */
+@Dao
+interface SyncCursorDao {
+
+    @Query("SELECT version FROM sync_cursors WHERE name = :name")
+    suspend fun getSyncCursor(name: String): Long?
+
+    @Upsert
+    suspend fun upsertSyncCursor(cursor: SyncCursorEntity)
 }
 
 @Dao
