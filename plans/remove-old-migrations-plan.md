@@ -1,5 +1,5 @@
 # Remove migration code for old app versions - Plan
-Status: in progress (approved 2026-12-18) · Date: 2026-12-18 · To-do: `arch-24`
+Status: done (app 2026-12-18; server part built by the server session, not deployed yet) · Date: 2026-12-18 · To-do: `arch-24`
 
 ## Goal
 Less code to keep alive: remove app code that only exists for installs older than 3.1.1, and let
@@ -64,9 +64,19 @@ No new data flows. The old push key stays on jumping installs only; it is no lon
 2. [x] Old push key + comment - `Preferencemanager.kt`, `iosMain/.../initKoin.kt`, `iosMain/.../SharedNotificationDefaults.kt`, `AppLifecycleManager.kt` - compile incl. iOS - risk low
 3. [x] Old server address + stuck edit - `OldServerUrlMigration.kt` (deleted), `createDataStore.kt`, `OfflineFirstMessageRepository.kt` - compile - risk: unsent queue path, test send offline
 4. [x] Old-server fallbacks - `NotificationContentResolver.kt`, `UserNetworkDtos.kt`, `MessageNetworkDtos.kt`, `FeedbackNetworkDtos.kt` - compile - risk low
-5. [ ] Server handover (SendMessage to the server session, else server `Todo.md`): drop support for apps 3.1.0 or older only, list first; then delete `arch-24`
+5. [x] Server handover (SendMessage to the server session, else server `Todo.md`): drop support for apps 3.1.0 or older only, list first; then delete `arch-24`
 
 Each step: review, commit on OK. Rollback: revert the step's commit.
+
+## Server contract (server session, 2026-12-18)
+- Nothing changes for apps 3.1.1 and 3.1.2 in normal use; the app needs no change.
+- Removed: `games` in `GET /recap` (only apps 3.0.17 and older read it); the old push token storage per user.
+  A token now lives only on the login of its phone: phones not opened since 2026-11-06 get pushes again
+  once opened; `POST /users/setnotificationtoken` answers 404 for an access token without a device (admin page only).
+- Kept for 3.1.1: `/auth/logout` with `notificationToken` / `isAndroid`, feedback `isNotNeeded` and `premium`
+  on edit, `messageack`, `messagechange` with `newMessage = false` for the own new message.
+- `requesterId` in the friend request push is always the other user, `birthdayUserId` is always set.
+- Release order: the 3.1.2 server goes live before or together with the app (step 4 relies on it).
 
 ## Done criteria + verification
 - Compile desktop, Android, iOS (`compileKotlinIosSimulatorArm64`) and the JVM tests once at the end.
