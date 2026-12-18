@@ -606,6 +606,7 @@
     <string name="dartcounter_add_players">Aggiungi giocatori</string>
     <string name="dartcounter_start_game">Inizia partita</string>
     <string name="dartcounter_stop_game">Termina partita</string>
+    <string name="dartcounter_play_again">Gioca ancora</string>
     <string name="dartcounter_highscores">Classifiche</string>
     <string name="dartcounter_configure_game_hint">Configura la partita e aggiungi giocatori per iniziare</string>
     <string name="dartcounter_multiplier_single">Singolo</string>

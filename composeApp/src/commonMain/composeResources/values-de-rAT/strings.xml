@@ -97,6 +97,7 @@
     <string name="password_missing_requirements">Es fehlt: %1$s</string>
     <string name="logout">Uslogga</string>
     <string name="are_you_sure_you_want_to_logout">Magsch di wirklich uslogga?</string>
+    <string name="logout_unsent_info">Nochrichta und Änderunga, die no ned gschickt sind, gond verlora.</string>
     <string name="yes">mol</string>
     <string name="no">na</string>
     <string name="ok">passt</string>
@@ -426,7 +427,11 @@
     <string name="event_starts_label">Beginnt:</string>
     <string name="event_starts_with_date">Beginnt: %1$s</string>
     <string name="event_has_end_time">Hot Endzit</string>
+    <string name="event_has_signup_deadline">Anmeldeschluss</string>
+    <string name="event_signup_deadline_info">Danoch seahand nur no Lüt, die dabei sind, des Event. Wer no bei Villicht isch, kriagt die freia Plätz, in da Reihafolg, wia se gantwortet hond.</string>
     <string name="event_closes_with_date">Endet: %1$s</string>
+    <string name="event_signup_until">Anmeldung bis: %1$s</string>
+    <string name="event_signup_closed">Anmeldung zua</string>
     <string name="event_group_delete_label">Gruppenchat löscha</string>
     <string name="event_group_marker">Event-Gruppe</string>
     <string name="chat_pinned">Apinnt</string>
@@ -603,6 +608,7 @@
     <string name="dartcounter_add_players">Neua Spiela</string>
     <string name="dartcounter_start_game">Spiel Starta</string>
     <string name="dartcounter_stop_game">Stopp</string>
+    <string name="dartcounter_play_again">Nomml spiela</string>
     <string name="dartcounter_highscores">Highscores</string>
     <string name="dartcounter_configure_game_hint">Mach paar Spiela denn kannsch starta</string>
     <string name="dartcounter_multiplier_single">Single</string>
@@ -741,6 +747,10 @@
     <string name="poll_options_error">Du bruchsch mindestens zwoa Antwortmöglichkeita</string>
 
     <string name="poll_settings_allowmultiple">Mehrere Antworta zualo</string>
+    <plurals name="poll_settings_allowmultiple_withcount">
+        <item quantity="one">%1$s Antwort pro Benutzer zualo</item>
+        <item quantity="other">%1$s Antworta pro Benutzer zualo</item>
+    </plurals>
     <string name="poll_settings_allowmultiple_info">jeder darf mehr als ua mol abstimma</string>
 
     <string name="poll_settings_allowcustom">Eigene Antworta erlauba</string>
@@ -1058,6 +1068,7 @@
     <string name="recap_outro_messages">Nochrichta</string>
     <string name="recap_outro_friends">Freunde</string>
     <string name="recap_outro_reactions">Reaktiona</string>
+    <string name="recap_outro_events">Events</string>
     <string name="recap_outro_streak">Tagesstreak</string>
     <string name="recap_outro_rank_messages">Nochrichta-Rang</string>
     <string name="recap_outro_rank_errors">Fehler-Rang</string>
@@ -1096,6 +1107,24 @@
     <string name="recap_wakes_top_waker_label">Hot di am öftesta gweckt</string>
     <string name="recap_wakes_received">Du bisch des Joar %1$s mol gweckt worra (%2$s mol insgesamt).</string>
     <string name="recap_wakes_group">In dina Gruppa isch des Joar %1$s mol gweckt worra.</string>
+    <string name="recap_events_title">Usse usam Hus!</string>
+    <string name="recap_events_label">Events dieses Joar</string>
+    <string name="recap_events_created">%1$s erstellt (%2$s insgesamt)</string>
+    <string name="recap_events_joined">%1$s zuasägt (%2$s insgesamt)</string>
+    <string name="recap_events_biggest_label">Din größts Event</string>
+    <string name="recap_events_biggest">%1$s · %2$s Persona · %3$s</string>
+    <string name="recap_events_buddy_label">Am meischta mit dir dabei</string>
+    <string name="recap_events_category_label">Dine liabschte Event-Art</string>
+    <string name="recap_events_guests_label">Gäscht bei dina Events</string>
+    <string name="recap_events_incomplete_note">Events vor Mitte Dezember 2026 fehland großteils: Die sind kurz noch am End glöscht worra.</string>
+    <string name="recap_hobbies_title">Glich und glich gsellt si gern.</string>
+    <string name="recap_hobbies_label">Freunde, mit deana du am meischta gmeinsam hosch</string>
+    <string name="recap_hobbies_count">%1$s gmeinsam</string>
+    <string name="recap_hobbies_shared_label">Des hosch mit %1$s gmeinsam</string>
+    <string name="recap_global_title">Willkomma an Bord!</string>
+    <string name="recap_global_new_users_label">neue Schneaggchat-User dieses Joar</string>
+    <string name="recap_global_growth_percent">%1$s im Vergleich zum Vorjoar (%2$s)</string>
+    <string name="recap_global_growth_factor">%1$s-mol so viel wia im Vorjoar (%2$s)</string>
     <string name="recap_feedback_title">Du hosch Schneaggchat besser gmacht.</string>
     <string name="recap_feedback_reported_label">Bugs und Idea des Joar gmealdat</string>
     <string name="recap_feedback_reported_all_time_label">Bugs und Idea bis jetzt gmealdat</string>
@@ -1123,6 +1152,7 @@
     <string name="recap_outro_badges">Dine Abzeicha</string>
     <string name="recap_badge_bug_hunter">🐞 Bugjäger</string>
     <string name="recap_badge_idea_machine">💡 Ideamaschina</string>
+    <string name="recap_badge_party_planner">🎉 Partyplaner</string>
     <string name="recap_badge_night_owl">🦉 Nachteula</string>
     <string name="recap_badge_early_bird">🐦 Früahufsteher</string>
     <string name="recap_badge_speed_reader">👀 Schneallleaser</string>
@@ -1732,6 +1762,7 @@ Mealds, egal wie klenn.</string>
     <string name="event_new_badge">Neu</string>
     <string name="event_accept">I kumm</string>
     <string name="event_not_interested">Kua Interesse</string>
+    <string name="answer_wall_title">Do bruchts di</string>
     <string name="event_you_are_going">Du bisch dabei</string>
     <string name="event_going_count">%1$d dabei</string>
     <string name="event_going_count_of_max">%1$d / %2$d dabei</string>
@@ -1739,6 +1770,7 @@ Mealds, egal wie klenn.</string>
     <string name="event_participation_accepted">Dabei</string>
     <string name="event_participation_seen">Gseaha</string>
     <string name="event_participation_dismissed">Kua Interesse</string>
+    <string name="event_participation_maybe">Villicht</string>
     <string name="event_participation_count">%1$s (%2$d)</string>
     <string name="event_not_available">Des Event isch ned verfügbar</string>
     <string name="event_show_on_map">Uf da Karta azoaga</string>
@@ -1757,6 +1789,9 @@ Mealds, egal wie klenn.</string>
     <string name="event_reminder_noti_title">Erinnerung: %1$s</string>
     <string name="event_reminder_noti_body">Startet in %1$s</string>
     <string name="event_reminder_noti_body_at">Startet am %1$s</string>
+    <string name="event_signup_reminder_noti_body">D Anmeldung endet am %1$s. Bisch dabei?</string>
+    <string name="event_signed_up_noti_body">Du hosch an Platz, du bisch dabei! Startet am %1$s</string>
+    <string name="event_not_signed_up_noti_body">D Anmeldung isch zua und s Event isch voll, du hosch kuan Platz kriagt</string>
     <string name="event_update_start_and_location">%1$s hot da Start uf %2$s verschoba und da Ort gändert</string>
     <string name="event_participation_no_answer">No kua Antwort</string>
     <string name="event_participation_show_all">Alle azoaga (%1$d)</string>
@@ -2482,6 +2517,7 @@ Mealds, egal wie klenn.</string>
     <string name="about_me_level_title">Level</string>
     <string name="about_me_search_hint">Tags suacha</string>
     <string name="tag_picker_friends_title">Beliebt bei dina Freunde</string>
+    <string name="about_me_findable_hint">Damit di andre für Partner oda Date findand, gib di Gschlecht a und zoag dine „I suach“- und Gschlechts-Tags und di Profilbild o andra.</string>
     <string name="about_me_findable_switch">Allna zoaga</string>
     <string name="tag_picker_for_you">Für di</string>
     <string name="tag_picker_all_groups">Alle Gruppa</string>
@@ -2564,5 +2600,15 @@ Mealds, egal wie klenn.</string>
     <string name="update_popup_close_app">App schlüßa</string>
     <string name="update_popup_update">Aktualisiera</string>
     <string name="update_popup_skip">I woaß, was i tua</string>
+    <string name="offline_event_answer_refused">Dine Antwort uf „%1$s“ hot ned gschickt werra künna</string>
+    <string name="offline_event_answer_refused_reason">Dine Antwort uf „%1$s“ hot ned gschickt werra künna: %2$s</string>
+    <string name="offline_message_edit_refused">Dine Änderung hot ned gspeichert werra künna, d Nochricht zoagt wieder da alta Text</string>
+    <string name="offline_message_edit_refused_reason">Dine Änderung hot ned gspeichert werra künna, d Nochricht zoagt wieder da alta Text: %1$s</string>
+    <string name="offline_message_delete_refused">D Nochricht hot ned glöscht werra künna, se wird wieder azoagt</string>
+    <string name="offline_message_delete_refused_reason">D Nochricht hot ned glöscht werra künna, se wird wieder azoagt: %1$s</string>
+    <string name="offline_friend_request_refused">Dine Freundschaftsanfrog mit %1$s hot ned gschickt werra künna</string>
+    <string name="offline_friend_request_refused_reason">Dine Freundschaftsanfrog mit %1$s hot ned gschickt werra künna: %2$s</string>
+    <string name="offline_friend_request_close_refused">D Freundschaftsanfrog mit %1$s hot ned gschlossa werra künna</string>
+    <string name="offline_friend_request_close_refused_reason">D Freundschaftsanfrog mit %1$s hot ned gschlossa werra künna: %2$s</string>
     <string name="app_name">Schneaggchat</string>
 </resources>

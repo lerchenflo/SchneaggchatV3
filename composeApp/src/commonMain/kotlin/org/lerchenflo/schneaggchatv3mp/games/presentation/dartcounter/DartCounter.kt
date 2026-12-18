@@ -90,6 +90,7 @@ import schneaggchatv3mp.composeapp.generated.resources.dartcounter_multiplier_tr
 import schneaggchatv3mp.composeapp.generated.resources.dartcounter_out_mode_double_out
 import schneaggchatv3mp.composeapp.generated.resources.dartcounter_out_mode_label
 import schneaggchatv3mp.composeapp.generated.resources.dartcounter_out_mode_single_out
+import schneaggchatv3mp.composeapp.generated.resources.dartcounter_play_again
 import schneaggchatv3mp.composeapp.generated.resources.dartcounter_players_format
 import schneaggchatv3mp.composeapp.generated.resources.dartcounter_please_add_players_first
 import schneaggchatv3mp.composeapp.generated.resources.dartcounter_segment_bull
@@ -150,7 +151,7 @@ fun DartCounterScreen(
                     modifier = Modifier.fillMaxSize(),
                     horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    GameStatusOrHint(state = state, modifier = Modifier.weight(1f).fillMaxHeight())
+                    GameStatusOrHint(state = state, onAction = onAction, modifier = Modifier.weight(1f).fillMaxHeight())
                     DartBoard(
                         state = state,
                         onAction = onAction,
@@ -163,7 +164,7 @@ fun DartCounterScreen(
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     DartBoard(state = state, onAction = onAction, modifier = Modifier.weight(1.3f))
-                    GameStatusOrHint(state = state, modifier = Modifier.weight(1f))
+                    GameStatusOrHint(state = state, onAction = onAction, modifier = Modifier.weight(1f))
                 }
             }
         }
@@ -270,9 +271,13 @@ private fun TopActionRow(state: DartCounterState, onAction: (DartCounterAction) 
 }
 
 @Composable
-private fun GameStatusOrHint(state: DartCounterState, modifier: Modifier = Modifier) {
+private fun GameStatusOrHint(
+    state: DartCounterState,
+    onAction: (DartCounterAction) -> Unit,
+    modifier: Modifier = Modifier,
+) {
     if (state.gameStarted) {
-        GameStatusDisplay(state = state, modifier = modifier)
+        GameStatusDisplay(state = state, onAction = onAction, modifier = modifier)
     } else {
         Card(modifier = modifier.fillMaxWidth()) {
             Box(
@@ -454,7 +459,11 @@ private fun DartPadButton(
  * checkout path, see DartCheckout.findCheckouts) above the scoreboard of all players.
  */
 @Composable
-private fun GameStatusDisplay(state: DartCounterState, modifier: Modifier = Modifier) {
+private fun GameStatusDisplay(
+    state: DartCounterState,
+    onAction: (DartCounterAction) -> Unit,
+    modifier: Modifier = Modifier,
+) {
     Card(modifier = modifier.fillMaxWidth()) {
         Column(
             modifier = Modifier
@@ -473,6 +482,12 @@ private fun GameStatusDisplay(state: DartCounterState, modifier: Modifier = Modi
                     color = MaterialTheme.colorScheme.primary
                 )
                 HighscoreUploadDoneText(state = state.highscoreUpload)
+                Button(
+                    onClick = { onAction(DartCounterAction.OnPlayAgainClick) },
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(stringResource(Res.string.dartcounter_play_again))
+                }
             } else {
                 CurrentTurnHeader(
                     playerName = state.currentPlayerName,

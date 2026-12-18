@@ -99,6 +99,7 @@ sealed interface DartCounterAction {
     data object OnStopGameClick : DartCounterAction
     data object OnStopGameDismiss : DartCounterAction
     data object OnConfirmStopGame : DartCounterAction
+    data object OnPlayAgainClick : DartCounterAction
 
     data object OnHighscoresClick : DartCounterAction
     data object OnHighscoresDismiss : DartCounterAction

@@ -78,6 +78,7 @@ class DartCounterViewModel(
             DartCounterAction.OnStopGameClick -> _state.update { it.copy(showStopGameDialog = true) }
             DartCounterAction.OnStopGameDismiss -> _state.update { it.copy(showStopGameDialog = false) }
             DartCounterAction.OnConfirmStopGame -> stopGame()
+            DartCounterAction.OnPlayAgainClick -> playAgain()
 
             DartCounterAction.OnHighscoresClick -> _state.update { it.copy(showHighscores = true) }
             DartCounterAction.OnHighscoresDismiss -> _state.update { it.copy(showHighscores = false) }
@@ -118,6 +119,17 @@ class DartCounterViewModel(
             )
         }
         projectGame()
+    }
+
+    /**
+     * A new leg with the same players and rules after a finished one. The first thrower moves one
+     * place on, like alternating legs in darts; the leaderboard ids move with their names.
+     */
+    private fun playAgain() {
+        if (game?.gameOver != true) return
+        gamePlayers = gamePlayers.drop(1) + gamePlayers.take(1)
+        _state.update { it.copy(playerNames = it.playerNames.drop(1) + it.playerNames.take(1)) }
+        startGame()
     }
 
     private fun stopGame() {

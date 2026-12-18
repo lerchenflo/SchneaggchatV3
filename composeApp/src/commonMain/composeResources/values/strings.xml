@@ -608,6 +608,7 @@
     <string name="dartcounter_add_players">Add Players</string>
     <string name="dartcounter_start_game">Start Game</string>
     <string name="dartcounter_stop_game">Stop Game</string>
+    <string name="dartcounter_play_again">Play again</string>
     <string name="dartcounter_highscores">Highscores</string>
     <string name="dartcounter_configure_game_hint">Configure game and add players to start</string>
     <string name="dartcounter_multiplier_single">Single</string>
