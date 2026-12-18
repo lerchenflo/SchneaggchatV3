@@ -83,7 +83,7 @@ object AppLifecycleManager {
     }
 
     data class NotificationOpenData(
-        /** A chat id; a notification posted before the chat migration carries a user id instead. */
+        /** The chat of the tapped notification. */
         val chatId: String? = null,
         val mapEntryId: String? = null,
         val eventId: String? = null,

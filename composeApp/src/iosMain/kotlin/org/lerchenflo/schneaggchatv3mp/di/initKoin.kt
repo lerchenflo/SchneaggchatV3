@@ -7,7 +7,6 @@ import org.koin.core.context.startKoin
 import org.koin.mp.KoinPlatform
 import org.lerchenflo.schneaggchatv3mp.sharedUi.picture.setupImageLoader
 import org.lerchenflo.schneaggchatv3mp.utilities.device.LanguageService
-import org.lerchenflo.schneaggchatv3mp.utilities.notifications.SharedNotificationDefaults
 
 fun initKoin(){
     if (KoinPlatform.getKoinOrNull() == null) {
@@ -36,13 +35,11 @@ fun initKoin(){
 
         // Seed shared App Group defaults so the Notification Service Extension
         // can localize pushes for users who already had the app installed before
-        // this version landed, and drop the push key older versions published there.
+        // this version landed.
         CoroutineScope(Dispatchers.Default).launch {
             runCatching {
                 val languageService = KoinPlatform.getKoin().get<LanguageService>()
                 languageService.applyLanguage(languageService.getCurrentLanguage())
-
-                SharedNotificationDefaults.purgeLegacyEncryptionKey()
             }
         }
     }

@@ -57,9 +57,6 @@ class Preferencemanager(
         }
     }
 
-    // Key under which the pre-E2E push decryption key used to live. Only referenced to purge it.
-    private val legacyEncryptionKey = "encryption_key"
-
     suspend fun saveTokens(tokenPair: TokenPair) {
         try {
             //loggingRepository.logDebug("Secure storage: Saving access token")
@@ -67,10 +64,6 @@ class Preferencemanager(
             
             //loggingRepository.logDebug("Secure storage: Saving refresh token")
             securePrefs.put(SecureKey.REFRESH_TOKEN.key, tokenPair.refreshToken)
-            
-            // Installs from before push encryption was removed still hold the old shared key.
-            // Drop it on the next login/refresh so nothing derived from the server secret lingers.
-            securePrefs.delete(legacyEncryptionKey)
 
             //loggingRepository.logInfo("Secure storage: All tokens saved successfully")
         } catch (e: Exception) {
@@ -99,7 +92,7 @@ class Preferencemanager(
 
 
     /**
-     * Drops the session credentials (both tokens, own id) and the legacy push key, nothing else. Logout calls this first,
+     * Drops the session credentials (both tokens, own id), nothing else. Logout calls this first,
      * before the server-side session kill and the data wipe, so a throw anywhere later can never
      * leave a usable session on disk.
      */
@@ -107,7 +100,6 @@ class Preferencemanager(
         SecureKey.entries.forEach { secureKey ->
             securePrefs.delete(secureKey.key)
         }
-        securePrefs.delete(legacyEncryptionKey)
     }
 
     suspend fun clearAll() {

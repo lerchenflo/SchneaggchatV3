@@ -10,7 +10,7 @@ the server drop what only apps 3.1.0 or older need. Ships with 3.1.2.
   servers older than 3.1.2 (logic only); handover to the server session for its old-app support.
 - Not in: server one-time DB migrations; anything added for the step 3.1.1 -> 3.1.2 (stays until a
   later release); a minimum app version / forced update (user: no); the iOS language seed at start
-  (`C/../iosMain/.../di/initKoin.kt:43`, also needed for background starts); version-only tour tag
+  (`iosMain/.../di/initKoin.kt:43`, from 3.0.16; `C/app/App.kt:191` writes the same on every UI start, so it is redundant, but it was not on the approved list); version-only tour tag
   `ABOUT_ME` (`C/app/onboarding/onboardingtour.kt:142`: removing the entry would start its steps
   again for everyone); defensive `lastShown == 0L` in `C/chat/presentation/chatselector/ChatSelectorViewModel.kt:430`
   (also covers a sync that has not landed yet).
@@ -60,7 +60,7 @@ entries in the preferences file; DataStore ignores unknown keys.
 No new data flows. The old push key stays on jumping installs only; it is no longer used for anything.
 
 ## Steps
-1. [ ] Old notifications - `GlobalViewModel.kt`, `SettingsRepository.kt`, `DataStoreSettingsRepository.kt`, `Preferencemanager.kt`, `FakeSettingsRepository.kt` - compile - risk low
+1. [x] Old notifications - `GlobalViewModel.kt`, `SettingsRepository.kt`, `DataStoreSettingsRepository.kt`, `Preferencemanager.kt`, `FakeSettingsRepository.kt` - compile - risk low
 2. [ ] Old push key + comment - `Preferencemanager.kt`, `iosMain/.../initKoin.kt`, `iosMain/.../SharedNotificationDefaults.kt`, `AppLifecycleManager.kt` - compile incl. iOS - risk low
 3. [ ] Old server address + stuck edit - `OldServerUrlMigration.kt` (deleted), `createDataStore.kt`, `OfflineFirstMessageRepository.kt` - compile - risk: unsent queue path, test send offline
 4. [ ] Old-server fallbacks - `NotificationContentResolver.kt`, `UserNetworkDtos.kt`, `MessageNetworkDtos.kt`, `FeedbackNetworkDtos.kt` - compile - risk low
