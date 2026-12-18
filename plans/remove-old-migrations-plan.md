@@ -61,8 +61,8 @@ No new data flows. The old push key stays on jumping installs only; it is no lon
 
 ## Steps
 1. [x] Old notifications - `GlobalViewModel.kt`, `SettingsRepository.kt`, `DataStoreSettingsRepository.kt`, `Preferencemanager.kt`, `FakeSettingsRepository.kt` - compile - risk low
-2. [ ] Old push key + comment - `Preferencemanager.kt`, `iosMain/.../initKoin.kt`, `iosMain/.../SharedNotificationDefaults.kt`, `AppLifecycleManager.kt` - compile incl. iOS - risk low
-3. [ ] Old server address + stuck edit - `OldServerUrlMigration.kt` (deleted), `createDataStore.kt`, `OfflineFirstMessageRepository.kt` - compile - risk: unsent queue path, test send offline
+2. [x] Old push key + comment - `Preferencemanager.kt`, `iosMain/.../initKoin.kt`, `iosMain/.../SharedNotificationDefaults.kt`, `AppLifecycleManager.kt` - compile incl. iOS - risk low
+3. [x] Old server address + stuck edit - `OldServerUrlMigration.kt` (deleted), `createDataStore.kt`, `OfflineFirstMessageRepository.kt` - compile - risk: unsent queue path, test send offline
 4. [ ] Old-server fallbacks - `NotificationContentResolver.kt`, `UserNetworkDtos.kt`, `MessageNetworkDtos.kt`, `FeedbackNetworkDtos.kt` - compile - risk low
 5. [ ] Server handover (SendMessage to the server session, else server `Todo.md`): drop support for apps 3.1.0 or older only, list first; then delete `arch-24`
 

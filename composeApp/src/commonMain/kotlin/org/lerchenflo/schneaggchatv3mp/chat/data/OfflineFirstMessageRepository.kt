@@ -30,7 +30,6 @@ import org.lerchenflo.schneaggchatv3mp.app.domain.DataResult
 import org.lerchenflo.schneaggchatv3mp.app.domain.EmptyDataResult
 import org.lerchenflo.schneaggchatv3mp.app.domain.Logger
 import org.lerchenflo.schneaggchatv3mp.app.domain.asEmptyDataResult
-import org.lerchenflo.schneaggchatv3mp.app.domain.isNetworkerror
 import org.lerchenflo.schneaggchatv3mp.app.domain.isTransient
 import org.lerchenflo.schneaggchatv3mp.app.domain.rejectsForGood
 import org.lerchenflo.schneaggchatv3mp.app.domain.onSuccess
@@ -314,35 +313,6 @@ class OfflineFirstMessageRepository(
             newContent = messageHandler.encodeOutgoing(edit.content, edit.chatId),
         ).onSuccess { response -> applyWriteResponse(response) }
             .asEmptyDataResult()
-
-    /**
-     * A sent message (it has a server id) that an older version marked unsent after a failed
-     * edit. It is not a send: retries the edit once. Offline it stays queued for the next drain;
-     * any other result marks it sent, so it never blocks the queue again.
-     * @return false while offline
-     */
-    private suspend fun retryStuckEdit(m: Message): Boolean {
-        val result = messageRemoteDataSource.editMessage(
-            messageId = m.id!!,
-            newContent = messageHandler.encodeOutgoing(m.content, m.chatId),
-        ).trackConnectivity()
-        if (result is DataResult.Error && result.error.isNetworkerror()) return false
-
-        val existing = messageLocalDataSource.getMessageById(m.localPK) ?: return true
-        when (result) {
-            is DataResult.Success -> {
-                // Not applied (the stored copy is as new): the row still has to leave the queue
-                if (applyWriteResponse(result.data)?.applied != true) {
-                    messageLocalDataSource.upsertMessage(existing.copy(sent = true))
-                }
-            }
-            is DataResult.Error -> {
-                loggingRepository.logWarning("Offline queue: edit of message ${m.id} failed for good (${result.error}), marked sent")
-                messageLocalDataSource.upsertMessage(existing.copy(sent = true))
-            }
-        }
-        return true
-    }
 
     override suspend fun deleteLocalMessage(localpk: Long) {
         val message = messageLocalDataSource.getMessageById(localpk)
@@ -748,9 +718,9 @@ class OfflineFirstMessageRepository(
                 val m = messageLocalDataSource.getMessageById(queued.localPK)
                 if (m == null || m.sent) continue
 
-                //Has a server id, so it is a stuck edit, not a send (see retryStuckEdit)
+                //Has a server id, so the server has it already: it only leaves the queue, never sent twice
                 if (m.id != null) {
-                    if (!retryStuckEdit(m)) return
+                    messageLocalDataSource.upsertMessage(m.copy(sent = true))
                     continue
                 }
 
