@@ -12,7 +12,6 @@ import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.getString
 import org.lerchenflo.schneaggchatv3mp.app.ApplicationScope
 import org.lerchenflo.schneaggchatv3mp.app.SessionCache
-import org.lerchenflo.schneaggchatv3mp.app.domain.DataSyncCoordinator
 import org.lerchenflo.schneaggchatv3mp.app.domain.ErrorChannel
 import org.lerchenflo.schneaggchatv3mp.app.domain.Logger
 import org.lerchenflo.schneaggchatv3mp.app.domain.SessionTerminator
@@ -43,7 +42,6 @@ import kotlin.time.Instant
 
 class PrivacyAndSecurityViewModel(
     private val errorChannel: ErrorChannel,
-    private val dataSyncCoordinator: DataSyncCoordinator,
     private val userRepository: UserRepository,
     private val authRepository: AuthRepository,
     private val sessionTerminator: SessionTerminator,
@@ -148,7 +146,6 @@ class PrivacyAndSecurityViewModel(
 
         applicationScope.launchOnMain {
             userRepository.changeUserDetails(newEmail = newEmail, userId = userId).reportErrorTo(errorChannel)
-            dataSyncCoordinator.dataSync(reason = "emailChanged")
         }
     }
 

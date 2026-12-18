@@ -10,7 +10,6 @@ import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.getString
 import org.lerchenflo.schneaggchatv3mp.app.ApplicationScope
 import org.lerchenflo.schneaggchatv3mp.app.SessionCache
-import org.lerchenflo.schneaggchatv3mp.app.domain.DataSyncCoordinator
 import org.lerchenflo.schneaggchatv3mp.app.domain.ErrorChannel
 import org.lerchenflo.schneaggchatv3mp.app.domain.isSuccess
 import org.lerchenflo.schneaggchatv3mp.app.domain.onError
@@ -34,7 +33,6 @@ import kotlin.time.Instant
 
 class UserSettingsViewModel(
     private val errorChannel: ErrorChannel,
-    private val dataSyncCoordinator: DataSyncCoordinator,
     private val userRepository: UserRepository,
     private val authRepository: AuthRepository,
     private val pictureManager: PictureManager,
@@ -101,7 +99,6 @@ class UserSettingsViewModel(
 
         applicationScope.launchOnMain {
             userRepository.changeUserDetails(newEmail = newEmail, userId = userId).reportErrorTo(errorChannel)
-            dataSyncCoordinator.dataSync(reason = "emailChanged")
         }
     }
 
@@ -110,7 +107,6 @@ class UserSettingsViewModel(
             val userId = SessionCache.requireLoggedIn()?.userId ?: return@launchOnMain
 
             userRepository.changeUserDetails(newStatus = newStatus, userId = userId).reportErrorTo(errorChannel)
-            dataSyncCoordinator.dataSync(reason = "statusChanged")
         }
     }
 
@@ -119,7 +115,6 @@ class UserSettingsViewModel(
 
         applicationScope.launchOnMain {
             userRepository.changeUserDetails(newBirthDate = newBirthDate, userId = userId).reportErrorTo(errorChannel)
-            dataSyncCoordinator.dataSync(reason = "birthDateChanged")
         }
     }
 
@@ -128,7 +123,6 @@ class UserSettingsViewModel(
 
         applicationScope.launchOnMain {
             userRepository.changeUserDetails(newPhoneNumber = newPhoneNumber, userId = userId).reportErrorTo(errorChannel)
-            dataSyncCoordinator.dataSync(reason = "phoneNumberChanged")
         }
     }
 }

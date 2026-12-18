@@ -27,12 +27,20 @@ interface ChatRemoteDataSource {
 
     suspend fun chatIdSync(chatIds: List<IdTimeStamp>): DataResult<ChatSyncResponse, DataError>
 
-    suspend fun changeGroupProfilePic(newProfilePic: ByteArray, chatId: String, fileName: String = "profile.jpg"): DataResult<Unit, DataError>
+    /** Answers with the changed chat (new `profilePicUpdatedAt`). */
+    suspend fun changeGroupProfilePic(newProfilePic: ByteArray, chatId: String, fileName: String = "profile.jpg"): DataResult<ChatResponse, DataError>
 
-    suspend fun changeGroupMembers(action: NetworkChatMemberAction, userId: String, chatId: String): DataResult<Any, DataError>
+    /**
+     * Answers with the chat in `updatedChats`; the own user left: its id in `leftChats`, or in
+     * `deletedChats` when they were the last member.
+     */
+    suspend fun changeGroupMembers(action: NetworkChatMemberAction, userId: String, chatId: String): DataResult<ChatSyncResponse, DataError>
 
-    /** One partial update (name, description, delete timer, members-can-add, own mute); only the set fields change. */
-    suspend fun updateChatSettings(request: ChatSettingsRequest): DataResult<Any, DataError>
+    /**
+     * One partial update (name, description, delete timer, members-can-add, own mute); only the set
+     * fields change. Answers with the chat, also when nothing changed.
+     */
+    suspend fun updateChatSettings(request: ChatSettingsRequest): DataResult<ChatResponse, DataError>
 
     /** Deletes the whole GROUP chat for every member (admins only). */
     suspend fun deleteGroup(chatId: String): DataResult<Unit, DataError>

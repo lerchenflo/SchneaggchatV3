@@ -23,6 +23,7 @@ import org.lerchenflo.schneaggchatv3mp.chat.domain.ChatRepository
 import org.lerchenflo.schneaggchatv3mp.chat.domain.ChatType
 import org.lerchenflo.schneaggchatv3mp.chat.domain.HistoryVisibility
 import org.lerchenflo.schneaggchatv3mp.chat.domain.MembershipState
+import org.lerchenflo.schneaggchatv3mp.datasource.network.dto.ChatResponse
 import org.lerchenflo.schneaggchatv3mp.datasource.network.dto.IdTimeStamp
 import org.lerchenflo.schneaggchatv3mp.datasource.network.util.trackConnectivity
 import org.lerchenflo.schneaggchatv3mp.utilities.media.PictureManager
@@ -65,10 +66,10 @@ class OfflineFirstChatRepository(
     // ─── Chat sync ────────────────────────────────────────────────────────────
 
     /**
-     * The chat writes below run their own [syncChats] outside DataSyncCoordinator's dataSyncLock,
-     * and MessageHandler runs one for a message of an unknown chat, so two syncs could otherwise
-     * run `/chats/sync` at the same time. This lock makes the second one wait. Nothing inside
-     * [syncChats] calls [syncChats] again (a Mutex is not reentrant).
+     * The chat writes below store their answers, and MessageHandler runs a [syncChats] for a message
+     * of an unknown chat, all outside DataSyncCoordinator's dataSyncLock. This lock keeps a sync and
+     * an answer from writing at the same time, so a sync answer that left the server before a change
+     * can't undo it. Nothing inside the lock calls [syncChats] (a Mutex is not reentrant).
      */
     private val chatSyncLock = Mutex()
 
@@ -78,8 +79,7 @@ class OfflineFirstChatRepository(
      */
     override suspend fun syncChats(): DataResult<List<String>, DataError> {
         val ownId = SessionCache.requireLoggedIn()?.userId ?: return DataResult.Success(emptyList())
-        val pictureIds = mutableListOf<String>()
-        val startedIds = mutableListOf<String>()
+        var written = emptyMap<String, ChatWriteResult>()
 
         val result = chatSyncLock.withLock {
             // A LEFT chat is sent as never seen, so a rejoin always comes back in updatedChats
@@ -94,21 +94,32 @@ class OfflineFirstChatRepository(
                     loggingRepository.logWarning("Chat sync error: ${response.error}")
                 }
                 is DataResult.Success<ChatSyncResponse> -> {
-                    response.data.updatedChats.forEach { chatResponse ->
-                        val written = chatResponseWriter.write(chatResponse, ownId)
-                        if (written.pictureChanged) pictureIds += chatResponse.id
-                        if (written.historyStarted) startedIds += chatResponse.id
-                    }
-                    response.data.leftChats.forEach { chatResponseWriter.markLeft(it) }
-                    response.data.deletedChats.forEach { chatResponseWriter.delete(it) }
+                    written = writeRows(response.data, ownId)
                 }
             }
             response.map { it.deletedChats }
         }
 
-        if (pictureIds.isNotEmpty()) getProfilePicturesForChatIds(pictureIds)
-        startedIds.forEach { chatHistoryLoader.loadOlderMessages(it) }
+        loadAfterWrite(written)
         return result
+    }
+
+    /**
+     * Writes the chats of a sync or of a change's answer; call under [chatSyncLock]. Returns what
+     * each written chat still has to load.
+     */
+    private suspend fun writeRows(rows: ChatSyncResponse, ownId: String): Map<String, ChatWriteResult> {
+        val written = rows.updatedChats.associate { it.id to chatResponseWriter.write(it, ownId) }
+        rows.leftChats.forEach { chatResponseWriter.markLeft(it) }
+        rows.deletedChats.forEach { chatResponseWriter.delete(it) }
+        return written
+    }
+
+    /** Pictures and first history pages of [written], after [chatSyncLock] is released. */
+    private suspend fun loadAfterWrite(written: Map<String, ChatWriteResult>) {
+        val pictureIds = written.filterValues { it.pictureChanged }.keys.toList()
+        if (pictureIds.isNotEmpty()) getProfilePicturesForChatIds(pictureIds)
+        written.filterValues { it.historyStarted }.keys.forEach { chatHistoryLoader.loadOlderMessages(it) }
     }
 
     override suspend fun getProfilePicturesForChatIds(chatIds: List<String>) =
@@ -150,13 +161,11 @@ class OfflineFirstChatRepository(
             }
             .map { it.id }
 
-    // The writes below run their own syncChats instead of a full dataSync; the socket chatchange
-    // brings the same result, the sync only makes it visible without waiting for it.
+    // The writes below store the chat the server answers with (the rows a chat sync would bring),
+    // so the change shows without waiting for the socket chatchange.
 
     override suspend fun changeGroupProfilePic(chatId: String, newPic: ByteArray): EmptyDataResult<DataError> =
-        chatRemoteDataSource.changeGroupProfilePic(newPic, chatId).trackConnectivity()
-            .onSuccess { syncChats() }
-            .asEmptyDataResult()
+        chatRemoteDataSource.changeGroupProfilePic(newPic, chatId).trackConnectivity().storeChat()
 
     override suspend fun changeGroupMembers(action: ChatMemberAction, memberId: String, chatId: String): EmptyDataResult<DataError> =
         chatRemoteDataSource.changeGroupMembers(
@@ -164,7 +173,7 @@ class OfflineFirstChatRepository(
             userId = memberId,
             chatId = chatId,
         ).trackConnectivity()
-            .onSuccess { syncChats() }
+            .onSuccess { storeAnswer(it) }
             .asEmptyDataResult()
 
     override suspend fun changeGroupSettings(
@@ -185,9 +194,7 @@ class OfflineFirstChatRepository(
     )
 
     private suspend fun updateChatSettings(request: ChatSettingsRequest): EmptyDataResult<DataError> =
-        chatRemoteDataSource.updateChatSettings(request).trackConnectivity()
-            .onSuccess { syncChats() }
-            .asEmptyDataResult()
+        chatRemoteDataSource.updateChatSettings(request).trackConnectivity().storeChat()
 
     /**
      * The local delete is only an optimistic fast path (it also purges the chat's messages);
@@ -202,5 +209,26 @@ class OfflineFirstChatRepository(
         // Only a LEFT chat: an active one would come back with the next sync
         if (chatLocalDataSource.getChatById(chatId)?.membershipState != MembershipState.LEFT) return
         chatResponseWriter.delete(chatId)
+    }
+
+    // ─── Answers of chat changes ──────────────────────────────────────────────
+
+    /** Stores what a change answered with: the rows a sync would bring, without a second request. */
+    private suspend fun storeAnswer(rows: ChatSyncResponse) {
+        val ownId = SessionCache.requireLoggedIn()?.userId ?: return
+        val written = chatSyncLock.withLock { writeRows(rows, ownId) }
+        loadAfterWrite(written)
+    }
+
+    /**
+     * Stores the chat a picture or settings change answered with. A 404 only says that the group was
+     * deleted at the same moment: one sync removes it here instead of an error.
+     */
+    private suspend fun DataResult<ChatResponse, DataError>.storeChat(): EmptyDataResult<DataError> {
+        if (this is DataResult.Error && error is DataError.NotFound) {
+            syncChats()
+            return DataResult.Success(Unit)
+        }
+        return onSuccess { storeAnswer(ChatSyncResponse(updatedChats = listOf(it))) }.asEmptyDataResult()
     }
 }

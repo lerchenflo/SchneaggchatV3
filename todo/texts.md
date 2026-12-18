@@ -8,7 +8,6 @@ Index and rules: `todo/Todo.md`. Ids (`text-N`) are stable: grep the id. Paths: 
 
 ## P4
 
-- [ ] `text-3` **S** Vori: `featurequiz_wake_question`, `featurequiz_wake_explanation`, `featurequiz_wake_none` missing in values-de-rAT (the rest of 3.1.2 got its Vori in `d4903096`) *(Night city session, 2026-12-10; checked 2026-12-11)*
 - [ ] `text-4` **S** **Screen reader texts: low priority, keep them cheap** (user, 2026-11-20). Missing Vori for them is no release blocker; the pre-release check flagged 4 missing `values-de-rAT` keys for the 3.0.20 beta: `voice_message_play`, `voice_message_pause`, `voice_message_position`, `voice_message_recording_level` (`values/strings.xml`, voice screen reader texts from `1b1ae604`). User's options, pick one next time: reuse existing texts for `contentDescription`, one shared list of basic screen reader texts (play, pause, position, level, close, back ...) that every screen takes from, or hardcode them. Also consider: let `.claude/skills/pre-release-check` report missing screen reader keys as WARN, not BLOCKER. *(pre-release check 3.0.20 beta)*
 - [ ] `text-6` **S** SchneaggaHus instructions (`games_schneaggahus_instructions`) could mention the new shapes on houses and snails (en/de/it, delete the de-rAT key so Vori gets redone). *(SchneaggaHus colour fix 2026-11-20)*
 - [ ] `text-7` **M** **Feature quiz: add and fix questions** (from the changelogs 3.0.19-3.1.2, merged 2026-12-11; new questions go here as sub-bullets):

@@ -19,7 +19,6 @@ When the user says "pick next todo", never start on your own: interview the user
 
 **Release 3.1.2** (user, 2026-12-10; 3.1.1 shipped 2026-12-10): carried over from 3.1.1, it did not make it in.
 
-- `sync-1` · M · Every enum read from the server needs a fallback (sync.md)
 - `sync-4` · M · Requests answer with the changed user / chat row instead of an extra sync; server part built, user part of the app done, chats open; deploy the server first (sync.md)
 
 After the 3.1.1 release (shipped 2026-12-10):
@@ -249,7 +248,6 @@ After the 3.1.1 release (shipped 2026-12-10):
 - `plat-10` · L · In-app updater for desktop
 
 ### Texts and translations → `texts.md`
-- `text-3` · S · Vori: `featurequiz_wake_question`, `featurequiz_wake_explanation`, `featurequiz_wake_none` missing …
 - `text-4` · S · Screen reader texts: low priority, keep them cheap
 - `text-6` · S · SchneaggaHus instructions (`games_schneaggahus_instructions`) could mention the new shapes on …
 - `text-7` · M · Feature quiz: add and fix questions

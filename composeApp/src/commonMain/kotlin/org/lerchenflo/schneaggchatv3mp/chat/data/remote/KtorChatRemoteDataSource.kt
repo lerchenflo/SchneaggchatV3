@@ -58,21 +58,21 @@ class KtorChatRemoteDataSource(
         )
     }
 
-    override suspend fun changeGroupProfilePic(newProfilePic: ByteArray, chatId: String, fileName: String): DataResult<Unit, DataError> {
+    override suspend fun changeGroupProfilePic(newProfilePic: ByteArray, chatId: String, fileName: String): DataResult<ChatResponse, DataError> {
         return server.safePostMultipart(
             endpoint = "/chats/setprofilepic?chatid=$chatId",
             parts = { appendProfilePic(newProfilePic, fileName) }
         )
     }
 
-    override suspend fun changeGroupMembers(action: NetworkChatMemberAction, userId: String, chatId: String): DataResult<Any, DataError> {
+    override suspend fun changeGroupMembers(action: NetworkChatMemberAction, userId: String, chatId: String): DataResult<ChatSyncResponse, DataError> {
         return server.safePost(
             endpoint = "/chats/changemembers",
             body = ChatMemberActionRequest(action = action, chatId = chatId, userId = userId)
         )
     }
 
-    override suspend fun updateChatSettings(request: ChatSettingsRequest): DataResult<Any, DataError> {
+    override suspend fun updateChatSettings(request: ChatSettingsRequest): DataResult<ChatResponse, DataError> {
         return server.safePost(
             endpoint = "/chats/settings",
             body = request
