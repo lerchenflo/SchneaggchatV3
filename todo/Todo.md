@@ -24,7 +24,6 @@ When the user says "pick next todo", never start on your own: interview the user
 
 **Important (user, 2026-12-11):**
 
-- `sync-14` · L · Offline queue for changes made without internet, event answers first (3.1.2) (sync.md)
 - `map-2` · M · Map sync: version-based instead of id + updatedAt, plus gzip; right after `sync-14` (user, 2026-12-13) (map.md)
 - `arch-24` · M · Remove all migration code for 3.1.1 or earlier, app and server, after `sync-14` part A (architecture.md)
 
@@ -67,6 +66,7 @@ After the 3.1.1 release (shipped 2026-12-10):
 ## P2: user-visible bugs, texts, performance
 
 ### Chat, messages, media → `chat.md`
+- `chat-31` · M · Share a group's old messages with new members, app part (waits for the user's go) (chat.md)
 - `chat-4` · S · no code · Voice messages: error popup when recording or playback is refused?
 - `chat-6` · S · ImagePickerKMP: once a release contains the iOS camera metadata fix (PR from the fork …
 - `chat-7` · S · Poll edit: removing a sub poll and adding a new one on the same option in one edit is a 400 …
@@ -75,7 +75,6 @@ After the 3.1.1 release (shipped 2026-12-10):
 - `chat-11` · M · Poll: new dropdown entry in the create popup for a list with presets
 - `chat-12` · M · A message can be marked read without being seen
 - `chat-13` · L · Rebuild message sending
-- `chat-14` · L · Send more things offline: highscores and everything else that needs the network today, not only …
 
 ### Notifications → `notifications.md`
 - `noti-4` · M · Clicking a desktop notification does nothing: it neither brings the window to the front nor opens …
@@ -107,6 +106,9 @@ After the 3.1.1 release (shipped 2026-12-10):
 
 ### Games → `games.md`
 - `game-3` · S · English crossword leaderboard after the switch to generated puzzles
+
+### Login, profile, tags, settings → `profile.md`
+- `prof-9` · S · Password manager fills and saves logins (profile.md)
 
 ### App UI → `ui.md`
 - `ui-2` · S · no code · User-tapped actions that fail with a 401 show no feedback any more: since 2026-10-21 …

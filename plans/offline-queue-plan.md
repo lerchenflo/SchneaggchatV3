@@ -1,5 +1,5 @@
 # Offline queue - Plan
-Status: in progress · Date: 2026-12-12 (approved 2026-12-12) · To-do: `sync-14`
+Status: done (device test on Android 2026-12-16) · Date: 2026-12-12 (approved 2026-12-12) · To-do: `sync-14`
 
 Paths: `C/` = `composeApp/src/commonMain/kotlin/org/lerchenflo/schneaggchatv3mp/`.
 
