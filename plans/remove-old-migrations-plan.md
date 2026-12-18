@@ -71,7 +71,7 @@ Each step: review, commit on OK. Rollback: revert the step's commit.
 ## Server contract (server session, 2026-12-18)
 - Nothing changes for apps 3.1.1 and 3.1.2 in normal use; the app needs no change.
 - Removed: `games` in `GET /recap` (only apps 3.0.17 and older read it); the old push token storage per user.
-  A token now lives only on the login of its phone: phones not opened since 2026-11-06 get pushes again
+  A token now lives only on the login of its phone: phones not opened since 2026-11-21 at the latest get pushes again
   once opened; `POST /users/setnotificationtoken` answers 404 for an access token without a device (admin page only).
 - Kept for 3.1.1: `/auth/logout` with `notificationToken` / `isAndroid`, feedback `isNotNeeded` and `premium`
   on edit, `messageack`, `messagechange` with `newMessage = false` for the own new message.
