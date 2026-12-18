@@ -1,5 +1,5 @@
 # Map version sync, app part - Plan
-Status: in progress (approved 2026-12-18) · Date: 2026-12-18 · To-do: `map-2` · Server plan: `docs/map-version-sync-plan.md` in the server repo (approved 2026-12-16, its decisions are settled here too)
+Status: done (app 2026-12-18; waits for the server part and the user's device check) · Date: 2026-12-18 · To-do: `map-2` · Server plan: `docs/map-version-sync-plan.md` in the server repo (approved 2026-12-16, its decisions are settled here too)
 
 ## Goal
 The app downloads only the spots that changed, instead of uploading its whole id + updatedAt list with
@@ -61,12 +61,12 @@ No new data; the app no longer uploads its spot list. `since` is the app's own s
    `C/datasource/database/Daos.kt` (`SyncCursorDao` with get/upsert, out of `MessageDao`), `C/datasource/database/Database.kt`,
    `C/chat/data/local/RoomMessageDataSource.kt`, old `C/chat/data/local/entity/SyncCursorEntity.kt` deleted - compile -
    risk: message sync cursor, no behaviour change
-2. [ ] Remote - `MapSyncResponse` (+ `newVersion`), `MapRemoteDataSource.kt`, `KtorMapRemoteDataSource.kt` (GET with `since`, `page_size`) - compile - risk low
-3. [ ] Local - `MapLocalDataSource.kt`, `RoomMapDataSource.kt` (`getSyncCursor`, `applySyncPage`, `upsertIfNewer`),
+2. [x] Remote - `MapSyncResponse` (+ `newVersion`), `MapRemoteDataSource.kt`, `KtorMapRemoteDataSource.kt` (GET with `since`, `page_size`) - compile - risk low
+3. [x] Local - `MapLocalDataSource.kt`, `RoomMapDataSource.kt` (`getSyncCursor`, `applySyncPage`, `upsertIfNewer`),
    `Daos.kt` (`MapEntryDao`: `updatedAt` by ids, delete all, old id query out) - compile - risk: page transaction
-4. [ ] Sync + writers - `OfflineFirstMapRepository.kt`, `SocketConnectionMessage.kt` (`mapchange` through `upsertIfNewer`),
+4. [x] Sync + writers - `OfflineFirstMapRepository.kt`, `SocketConnectionMessage.kt` (`mapchange` through `upsertIfNewer`),
    README changelog - compile all targets + JVM tests - risk: beta map sync fails until the server is live
-5. [ ] Tell the server session the app part is in; delete `map-2`
+5. [x] Tell the server session the app part is in; delete `map-2`
 
 Each step: review, commit on OK. Rollback: revert the step's commit.
 

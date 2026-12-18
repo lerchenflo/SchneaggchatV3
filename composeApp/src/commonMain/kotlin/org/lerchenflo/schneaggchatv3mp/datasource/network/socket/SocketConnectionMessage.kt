@@ -364,7 +364,7 @@ suspend fun handleSocketConnectionMessage(ownId: String, message: String) {
                 if (socketMessage.deleted) {
                     mapLocalDataSource.deleteMapEntry(socketMessage.mapEntry.id)
                 } else {
-                    mapLocalDataSource.upsertMapEntry(socketMessage.mapEntry.toMapEntry())
+                    mapLocalDataSource.upsertIfNewer(socketMessage.mapEntry.toMapEntry())
                 }
             }
 

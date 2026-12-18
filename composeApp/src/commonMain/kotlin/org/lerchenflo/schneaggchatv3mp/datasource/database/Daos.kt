@@ -740,8 +740,11 @@ interface MapEntryDao {
     @Upsert
     suspend fun upsert(mapEntryEntity: MapEntryEntity)
 
-    @Query("SELECT id, updatedAt FROM map_entries")
-    suspend fun getMapEntryIdsWithChangeDates(): List<IdChangeDate>
+    @Query("SELECT updatedAt FROM map_entries WHERE id = :id")
+    suspend fun getUpdatedAt(id: String): Long?
+
+    @Query("DELETE FROM map_entries WHERE id IN (:ids)")
+    suspend fun deleteByIds(ids: List<String>)
 
     @Query("SELECT * FROM map_entries")
     fun getAllFlow(): Flow<List<MapEntryEntity>>

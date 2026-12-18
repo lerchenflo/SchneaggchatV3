@@ -8,7 +8,6 @@ import org.lerchenflo.schneaggchatv3mp.app.domain.EmptyDataResult
 import org.lerchenflo.schneaggchatv3mp.app.domain.Logger
 import org.lerchenflo.schneaggchatv3mp.app.domain.asEmptyDataResult
 import org.lerchenflo.schneaggchatv3mp.app.domain.onSuccess
-import org.lerchenflo.schneaggchatv3mp.datasource.network.dto.IdTimeStamp
 import org.lerchenflo.schneaggchatv3mp.datasource.network.util.trackConnectivity
 import org.lerchenflo.schneaggchatv3mp.schneaggmap.data.local.MapLocalDataSource
 import org.lerchenflo.schneaggchatv3mp.schneaggmap.data.remote.MapRemoteDataSource
@@ -36,27 +35,25 @@ class OfflineFirstMapRepository(
         SessionCache.requireLoggedIn() ?: return DataResult.Success(Unit)
 
 
-        val localEntries = mapLocalDataSource.getMapEntryChangeIds()
-        var currentPage = 0
-        var moreEntries = true
-        while (moreEntries) {
-            val response = mapRemoteDataSource.mapSync(
-                entries = localEntries.map { IdTimeStamp(it.id, it.updatedAt) },
-                page = currentPage,
-            ).trackConnectivity()
-            when (response) {
+        var since = mapLocalDataSource.getSyncCursor()
+        while (true) {
+            val page = when (val response = mapRemoteDataSource.mapSync(since).trackConnectivity()) {
                 is DataResult.Error -> {
                     loggingRepository.logWarning("Map entry sync error: ${response.error}")
                     return response
                 }
-                is DataResult.Success -> {
-                    //println("Map sync success, upserting ${response.data.updatedEntries} entrys")
-                    response.data.updatedEntries.forEach { mapLocalDataSource.upsertMapEntry(it.toMapEntry()) }
-                    response.data.deletedEntries.forEach { mapLocalDataSource.deleteMapEntry(it) }
-                    moreEntries = response.data.moreEntries
-                }
+                is DataResult.Success -> response.data
             }
-            currentPage++
+            mapLocalDataSource.applySyncPage(
+                updated = page.updatedEntries.map { it.toMapEntry() },
+                deletedIds = page.deletedEntries,
+                newCursor = page.newVersion,
+                // First sync, or the server started over: its pages replace every stored spot
+                startOver = since == 0L || page.newVersion < since,
+            )
+            // A page that doesn't move the cursor ends the run, so a server bug can't loop forever
+            if (!page.moreEntries || page.newVersion == since) break
+            since = page.newVersion
         }
         return DataResult.Success(Unit)
     }
@@ -83,7 +80,7 @@ class OfflineFirstMapRepository(
                 locationData = locationData,
             )
         ).trackConnectivity()
-            .onSuccess { mapLocalDataSource.upsertMapEntry(it.toMapEntry()) }
+            .onSuccess { mapLocalDataSource.upsertIfNewer(it.toMapEntry()) }
             .asEmptyDataResult()
 
     override suspend fun deleteMapEntry(entryId: String): EmptyDataResult<DataError> =

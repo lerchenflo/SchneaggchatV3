@@ -5,7 +5,6 @@ import org.lerchenflo.schneaggchatv3mp.app.domain.DataError
 import org.lerchenflo.schneaggchatv3mp.app.domain.DataResult
 import org.lerchenflo.schneaggchatv3mp.app.domain.Logger
 import org.lerchenflo.schneaggchatv3mp.datasource.network.ServerClient
-import org.lerchenflo.schneaggchatv3mp.datasource.network.dto.IdTimeStamp
 import org.lerchenflo.schneaggchatv3mp.datasource.network.dto.MapEntryResponse
 import org.lerchenflo.schneaggchatv3mp.datasource.preferences.Preferencemanager
 import org.lerchenflo.schneaggchatv3mp.schneaggmap.data.remote.dto.MapEntryRequest
@@ -20,15 +19,8 @@ class KtorMapRemoteDataSource(
 
     private val server = ServerClient(httpClient, preferenceManager, loggingRepository)
 
-    override suspend fun mapSync(
-        entries: List<IdTimeStamp>,
-        page: Int,
-    ): DataResult<MapSyncResponse, DataError> {
-        return server.safePost(
-            endpoint = "/map/sync?page=$page&page_size=400",
-            body = entries,
-        )
-    }
+    override suspend fun mapSync(since: Long): DataResult<MapSyncResponse, DataError> =
+        server.safeGet(endpoint = "/map/sync?since=$since&page_size=400")
 
     override suspend fun upsertMapEntry(
         request: MapEntryRequest,

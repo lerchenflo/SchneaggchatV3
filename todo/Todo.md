@@ -24,7 +24,6 @@ When the user says "pick next todo", never start on your own: interview the user
 
 **Important (user, 2026-12-11):**
 
-- `map-2` · M · Map sync: version-based instead of id + updatedAt, plus gzip; right after `sync-14` (user, 2026-12-13) (map.md)
 
 After the 3.1.1 release (shipped 2026-12-10):
 

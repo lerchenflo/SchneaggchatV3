@@ -380,7 +380,6 @@ class Preferencemanager(
         return prefs.data.first()[PrefsKeys.LAST_STARTED_VERSION] ?: ""
     }
 
-
     suspend fun saveLastContributePopupShown(epochMillis: Long) {
         prefs.edit { it[PrefsKeys.LAST_CONTRIBUTE_POPUP_SHOWN] = epochMillis }
     }
