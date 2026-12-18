@@ -52,7 +52,7 @@ data class FeedbackEntryResponse(
     val creatorId: String? = null,
     val isOwn: Boolean,
     val canDelete: Boolean,
-    /** Viewer is the creator or an admin and the entry is not seeded. Missing on older servers: then false. */
+    /** Viewer is the creator or an admin and the entry is not seeded. Missing: false. */
     val canEdit: Boolean = false,
     val isSeeded: Boolean,
     /** Key of a seeded entry, null for user entries. Missing on servers before the seed key: then null. */
@@ -85,7 +85,7 @@ data class FeedbackCommentResponse(
     val text: String,
     val isDevComment: Boolean,
     val canDelete: Boolean,
-    /** Viewer is the author. Missing on older servers: then false. */
+    /** Viewer is the author. Missing: false. */
     val canEdit: Boolean = false,
     val appVersion: String? = null,
     val platform: String? = null,

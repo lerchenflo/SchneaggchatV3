@@ -30,7 +30,7 @@ data class MessageResponse(
     // reconciliation find a still-pending local row before the send's own response arrives.
     val clientMessageId: String? = null,
     // The server deleted the image / voice file (older than 60 days); the message itself stays.
-    // Default for an older server that doesn't send it yet.
+    // Default only so a missing field doesn't fail the whole answer.
     val mediaExpired: Boolean = false,
 )
 

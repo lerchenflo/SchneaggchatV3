@@ -4,7 +4,6 @@ import kotlinx.datetime.TimeZone
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.getString
 import org.koin.mp.KoinPlatform
-import org.lerchenflo.schneaggchatv3mp.app.SessionCache
 import org.lerchenflo.schneaggchatv3mp.chat.domain.MessageType
 import org.lerchenflo.schneaggchatv3mp.schneaggmap.domain.policeActiveUntil
 import org.lerchenflo.schneaggchatv3mp.schneaggmap.domain.radarActiveUntil
@@ -134,13 +133,11 @@ private suspend fun resolveFriendRequest(
         title = getString(Res.string.new_friend_request_noti, decoded.requesterName)
         body = getString(Res.string.new_friend_request_noti_body, decoded.requesterName)
     }
-    //Older servers put our own id into requesterId - never show our own picture on someone else's request
-    val ownId = SessionCache.requireLoggedIn()?.userId
     return NotificationContent(
         id = NotificationManager.NotiIdType.FRIEND_REQUEST.baseId,
         title = title,
         body = body,
-        avatarUserId = decoded.requesterId.takeIf { ownId != null && it.isNotBlank() && it != ownId },
+        avatarUserId = decoded.requesterId.takeIf { it.isNotBlank() },
         kind = NotificationKind.SOCIAL,
     )
 }
@@ -273,12 +270,10 @@ private fun mapSightingExpiry(type: MapSightingType): Instant {
 
 /**
  * One notification per birthday user, so two birthdays on the same day (or the own birthday and a
- * friend's) don't replace each other. Older servers may send no user id; the name keeps them apart then.
+ * friend's) don't replace each other.
  */
-private fun birthdayNotificationId(decoded: DecodedNotification.Birthday): Int {
-    val birthdayUserKey = decoded.birthdayUserId.ifBlank { decoded.birthdayUserName }
-    return "birthday:$birthdayUserKey".hashCode().absoluteValue
-}
+private fun birthdayNotificationId(decoded: DecodedNotification.Birthday): Int =
+    "birthday:${decoded.birthdayUserId}".hashCode().absoluteValue
 
 /**
  * Last-resort content for when [resolveLocalizedContent] failed or timed out: built from the raw
