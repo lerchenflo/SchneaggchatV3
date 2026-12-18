@@ -398,12 +398,6 @@ class DataStoreSettingsRepository(
         preferencemanager.saveLastStartedVersion(value)
     }
 
-    override suspend fun isPreChatNotificationsCleared(): Boolean = preferencemanager.isPreChatNotificationsCleared()
-
-    override suspend fun setPreChatNotificationsCleared() {
-        preferencemanager.setPreChatNotificationsCleared()
-    }
-
     override fun getEventsViewModeFlow(): Flow<EventsViewMode> {
         return preferencemanager.getEventsViewModeFlow()
     }

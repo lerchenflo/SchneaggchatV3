@@ -2,7 +2,6 @@ package org.lerchenflo.schneaggchatv3mp.app
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -155,7 +154,6 @@ class GlobalViewModel(
     init {
 
         NotificationManager.initialize()
-        clearPreChatNotificationsOnce()
         showLateRefusals()
 
         //A chat on screen - just opened, or the app came back with it open - has its notifications
@@ -495,29 +493,7 @@ class GlobalViewModel(
         locationTrackingJob = null
     }
 
-    /**
-     * The chat a tapped notification belongs to. Notifications posted before the chat migration
-     * carry the partner's user id: that one maps to the DIRECT chat. Null when neither is stored.
-     */
-    /**
-     * Notifications posted before the chat migration carry user ids: their reply and mark-as-read
-     * would hit the wrong id, and a new message of the same chat would post a second one. Cleared
-     * once on the first start after the update. A failure only leaves them showing.
-     */
-    private fun clearPreChatNotificationsOnce() {
-        viewModelScope.launch {
-            try {
-                if (settingsRepository.isPreChatNotificationsCleared()) return@launch
-                notifier.cancelAllNotifications()
-                settingsRepository.setPreChatNotificationsCleared()
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                println("[GlobalViewModel] Clearing notifications from before the chat migration failed: $e")
-            }
-        }
-    }
-
+    /** The chat a tapped notification belongs to, null when it is not stored. */
     private suspend fun resolveNotifiedChatId(notifiedId: String): String? =
-        chatRepository.getChatById(notifiedId)?.id ?: chatRepository.getDirectChatIdForUser(notifiedId)
+        chatRepository.getChatById(notifiedId)?.id
 }

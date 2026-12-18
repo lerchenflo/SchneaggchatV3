@@ -224,12 +224,6 @@ class FakeSettingsRepository : SettingsRepository {
         lastStartedVersion.value = value
     }
 
-    var preChatNotificationsCleared: Boolean = false
-    override suspend fun isPreChatNotificationsCleared(): Boolean = preChatNotificationsCleared
-    override suspend fun setPreChatNotificationsCleared() {
-        preChatNotificationsCleared = true
-    }
-
     override fun getEventsViewModeFlow(): Flow<EventsViewMode> = eventsViewMode
     override suspend fun saveEventsViewMode(mode: EventsViewMode) {
         eventsViewMode.value = mode
