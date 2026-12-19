@@ -3,7 +3,7 @@ agp = "9.5.3"
 
 
 # ATTENTION WHEN UPDATING
-kotlinx-datetime = "0.9.0" #Check for voice message crash when updating
+kotlinx-datetime = "0.8.0" #Check for voice message crash when updating
 material3 = "1.13.0" #Must be the material3 version listed next to composeMultiplatform in the CMP release notes, otherwise iOS crashes with an IrLinkage error (e.g. when tapping a text field)
 cryptographyProviderOptimal = "0.6.0" #update same as material3
 
