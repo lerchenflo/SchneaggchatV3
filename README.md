@@ -30,18 +30,19 @@ CMP Multiplatform Chat - App für Android, iOS und Desktop
 - Chat: Durch Bilder wischen, Download in Chat-Details, Reaktionen, Umfragen, Bearbeiten und Löschen auch offline, Kartenvorschau fasst nahe Freunde zusammen
 - Login: Passwort-Manager füllen Anmeldedaten aus, Registrierung übernimmt Name und Passwort
 - Events: Antwortwand für Einladungen, Vielleicht-Antwort, Anmeldeschluss, Antworten auch offline
-- Freundschaftsanfragen: Senden und beantworten auch offline
+- Freundschaftsanfragen: Senden und beantworten auch offline, Leute aus deinen Gruppen stehen oben
 - Über mich: Deutsche Namen bei Vori-Tags
 - Feedback: Gegenstimmen zählen bei Top-Sortierung, Zähler zeigt nur echte Neuigkeiten
 - Neues Gerät: Tour und Changelog erscheinen nicht nochmal
 
 #### Bugfixes
-- 19 Fehler behoben
+- 21 Fehler behoben
 - Themes: Texte und Icons besser lesbar
 - Chat: Neue-Nachrichten-Linie und Gelesen-Bilder wieder an der richtigen Stelle, Umfragetext bei vielen Stimmen wieder lesbar
 - Gemeinsamer Text: Schnelles Tippen verliert keine Buchstaben mehr
 - Teilen: Geteilter Link erscheint nur noch im gewählten Chat
 - Benachrichtigungen: Keine mehr für eigene Antworten
+- Freundschaftsanfragen: Entfernte Freunde und Gruppenmitglieder wieder auffindbar
 
 ### 3.1.1
 

@@ -2849,6 +2849,8 @@
         <item quantity="one">Show %1$d friend</item>
         <item quantity="other">Show %1$d friends</item>
     </plurals>
+    <string name="new_chat_from_groups">People from your groups (%1$s)</string>
+    <string name="new_chat_common_groups">common groups: %1$s</string>
     <plurals name="new_chat_tag_filter_show_people">
         <item quantity="one">Show %1$d person</item>
         <item quantity="other">Show %1$d people</item>

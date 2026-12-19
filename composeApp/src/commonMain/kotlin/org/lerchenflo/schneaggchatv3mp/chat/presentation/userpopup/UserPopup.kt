@@ -1,7 +1,10 @@
 package org.lerchenflo.schneaggchatv3mp.chat.presentation.userpopup
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -12,6 +15,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.Chat
@@ -19,7 +23,6 @@ import androidx.compose.material.icons.outlined.Call
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.PersonAdd
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -29,7 +32,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -63,6 +68,9 @@ import schneaggchatv3mp.composeapp.generated.resources.user_popup_message
 
 /** Share of the avatar the placeholder figure stays away from each edge. */
 private const val PLACEHOLDER_INSET = 0.15f
+
+/** Room around an action's icon and label that reacts to taps too. */
+private val ACTION_BUTTON_PADDING = 8.dp
 
 @Composable
 fun UserPopupRoot(route: Route.UserPopup) {
@@ -211,7 +219,7 @@ private fun ActionRow(
     onAction: (UserPopupAction) -> Unit,
 ) {
     Row(
-        horizontalArrangement = Arrangement.spacedBy(24.dp, Alignment.CenterHorizontally),
+        horizontalArrangement = Arrangement.spacedBy(24.dp - ACTION_BUTTON_PADDING * 2, Alignment.CenterHorizontally),
         modifier = Modifier.fillMaxWidth()
     ) {
         when {
@@ -252,11 +260,27 @@ private fun ActionRow(
     }
 }
 
+/** Icon and label are one button. */
 @Composable
 private fun ActionButton(icon: ImageVector, label: String, onClick: () -> Unit) {
-    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        FilledTonalIconButton(onClick = onClick, modifier = Modifier.size(56.dp)) {
-            Icon(imageVector = icon, contentDescription = null)
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        modifier = Modifier
+            .clip(RoundedCornerShape(16.dp))
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(ACTION_BUTTON_PADDING)
+    ) {
+        Box(
+            contentAlignment = Alignment.Center,
+            modifier = Modifier
+                .size(56.dp)
+                .background(MaterialTheme.colorScheme.secondaryContainer, CircleShape)
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSecondaryContainer,
+            )
         }
         Spacer(modifier = Modifier.height(4.dp))
         Text(

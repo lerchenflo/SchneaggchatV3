@@ -2840,6 +2840,8 @@
         <item quantity="one">Mostra %1$d amico</item>
         <item quantity="other">Mostra %1$d amici</item>
     </plurals>
+    <string name="new_chat_from_groups">Persone dei tuoi gruppi (%1$s)</string>
+    <string name="new_chat_common_groups">gruppi in comune: %1$s</string>
     <plurals name="new_chat_tag_filter_show_people">
         <item quantity="one">Mostra %1$d persona</item>
         <item quantity="other">Mostra %1$d persone</item>

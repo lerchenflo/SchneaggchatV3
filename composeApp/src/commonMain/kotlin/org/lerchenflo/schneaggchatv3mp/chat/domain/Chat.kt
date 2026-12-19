@@ -52,3 +52,9 @@ data class Chat(
 /** Admins always add members; everyone else only while [Chat.membersCanAdd] is on. Never in a DIRECT chat. */
 fun Chat.canAddMembers(userId: String): Boolean =
     type == ChatType.GROUP && (membersCanAdd || members.any { it.userId == userId && it.admin })
+
+/** Per user id: the names of the groups the own user is in together with them. Groups the own user left don't count. */
+fun List<Chat>.commonGroupNamesByUser(): Map<String, List<String>> =
+    filter { it.type == ChatType.GROUP && it.membershipState == MembershipState.ACTIVE }
+        .flatMap { group -> group.members.map { member -> member.userId to group.name } }
+        .groupBy(keySelector = { (userId, _) -> userId }, valueTransform = { (_, groupName) -> groupName })

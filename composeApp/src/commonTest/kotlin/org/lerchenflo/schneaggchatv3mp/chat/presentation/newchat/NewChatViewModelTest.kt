@@ -116,7 +116,7 @@ class NewChatViewModelTest {
 
         assertThat(userRepository.availableUserSearches.calls).containsExactly("be")
         // Shared only while collected (stateIn WhileSubscribed), so wait for it instead of reading .value
-        assertThat(viewModel.availableChats.awaitMatching { it.isNotEmpty() }.map { it.id }).containsExactly("bernd", "ben")
+        assertThat(viewModel.searchResults.awaitMatching { it.others.isNotEmpty() }.others.map { it.id }).containsExactly("bernd", "ben")
     }
 
     @Test

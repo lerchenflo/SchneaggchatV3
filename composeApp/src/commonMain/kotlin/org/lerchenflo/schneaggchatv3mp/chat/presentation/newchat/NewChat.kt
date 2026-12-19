@@ -17,7 +17,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -39,6 +42,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -46,6 +50,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.lerchenflo.taptarget.tapTarget
@@ -54,6 +60,9 @@ import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import org.lerchenflo.schneaggchatv3mp.app.SessionCache
+import org.lerchenflo.schneaggchatv3mp.app.theme.SchneaggchatTheme
+import org.lerchenflo.schneaggchatv3mp.chat.domain.AvailableUser
+import org.lerchenflo.schneaggchatv3mp.chat.domain.ChatListItem
 import org.lerchenflo.schneaggchatv3mp.chat.domain.FriendRequestState
 import org.lerchenflo.schneaggchatv3mp.chat.domain.friendRequestState
 import org.lerchenflo.schneaggchatv3mp.sharedUi.core.ListSectionHeader
@@ -81,6 +90,8 @@ import schneaggchatv3mp.composeapp.generated.resources.friend_request_deny
 import schneaggchatv3mp.composeapp.generated.resources.friend_request_title
 import schneaggchatv3mp.composeapp.generated.resources.invite_friend
 import schneaggchatv3mp.composeapp.generated.resources.new_chat
+import schneaggchatv3mp.composeapp.generated.resources.new_chat_common_groups
+import schneaggchatv3mp.composeapp.generated.resources.new_chat_from_groups
 import schneaggchatv3mp.composeapp.generated.resources.new_chat_tag_filter_show_people
 import schneaggchatv3mp.composeapp.generated.resources.new_group
 import schneaggchatv3mp.composeapp.generated.resources.pending_friend_requests
@@ -100,7 +111,8 @@ fun NewChat(
     val tagFilterGroups by viewModel.tagFilterGroups.collectAsStateWithLifecycle()
     val tagPicker by viewModel.tagPicker.collectAsStateWithLifecycle()
     val appLanguage = currentAppLanguage()
-    val newChats by viewModel.availableChats.collectAsStateWithLifecycle()
+    val searchResults by viewModel.searchResults.collectAsStateWithLifecycle()
+    val commonGroupNamesByUser by viewModel.commonGroupNamesByUser.collectAsStateWithLifecycle()
     val searchResultPictures by viewModel.searchResultPictures.collectAsStateWithLifecycle()
     val sharedTagsByUser by viewModel.sharedTagsByUser.collectAsStateWithLifecycle()
 
@@ -208,7 +220,7 @@ fun NewChat(
                     filterGroups = tagFilterGroups,
                     quickPicksTitle = stringResource(Res.string.tag_picker_own_tags_title),
                     applyText = if (tagFilterGroups.isEmpty()) stringResource(Res.string.tag_filter_done)
-                    else pluralStringResource(Res.plurals.new_chat_tag_filter_show_people, newChats.size, newChats.size),
+                    else pluralStringResource(Res.plurals.new_chat_tag_filter_show_people, searchResults.others.size, searchResults.others.size),
                     onQueryChange = viewModel::onTagPickerQueryChange,
                     onGroupSelect = viewModel::onTagPickerGroupSelect,
                     onToggle = viewModel::toggleTagFilter,
@@ -218,8 +230,27 @@ fun NewChat(
                 )
             }
 
-            // Pending friend requests + search results in one list with sticky section headers
+            val userResultCard: @Composable (AvailableUser) -> Unit = { user ->
+                LaunchedEffect(user.id) { viewModel.onSearchResultShown(user) }
+
+                UserResultCard(
+                    username = user.username,
+                    commonFriendCount = user.commonFriendCount,
+                    commonGroupNames = commonGroupNamesByUser[user.id].orEmpty(),
+                    sharedTags = sharedTagsByUser[user.id].orEmpty(),
+                    picture = searchResultPictures[user.id],
+                    onClick = { viewModel.onSearchResultClick(user) },
+                    onPictureClick = { searchResultPictures[user.id]?.let(bigPicture::show) }
+                )
+            }
+
+            val listState = rememberLazyListState()
+            StayAtTop(listState, pendingFriends, searchResults)
+
+            // Pending friend requests, people from the own groups and everyone else in one list
+            // with sticky section headers
             LazyColumn(
+                state = listState,
                 modifier = Modifier
                     .fillMaxWidth()
                     .weight(1f),
@@ -256,31 +287,18 @@ fun NewChat(
                     )
                 }
 
-                if (newChats.isNotEmpty()) {
-                    stickyHeader(key = "search_results_header") {
-                        ListSectionHeader(
-                            text = stringResource(Res.string.search_results, newChats.size),
-                            sticky = true,
-                        )
-                    }
-                }
-
-                items(
-                    items = newChats,
-                    key = { "search_${it.id}" }
-                ) { user ->
-                    LaunchedEffect(user.id) { viewModel.onSearchResultShown(user) }
-
-                    UserResultCard(
-                        username = user.username,
-                        commonFriendCount = user.commonFriendCount,
-                        sharedTags = sharedTagsByUser[user.id].orEmpty(),
-                        picture = searchResultPictures[user.id],
-                        onClick = { viewModel.onSearchResultClick(user) },
-                        onPictureClick = { searchResultPictures[user.id]?.let(bigPicture::show) }
-                    )
-                    Spacer(modifier = Modifier.height(8.dp))
-                }
+                userResultSection(
+                    headerKey = "from_groups_header",
+                    title = { stringResource(Res.string.new_chat_from_groups, searchResults.fromGroups.size) },
+                    users = searchResults.fromGroups,
+                    card = userResultCard,
+                )
+                userResultSection(
+                    headerKey = "search_results_header",
+                    title = { stringResource(Res.string.search_results, searchResults.others.size) },
+                    users = searchResults.others,
+                    card = userResultCard,
+                )
             }
 
         }
@@ -375,6 +393,48 @@ fun NewChat(
 
 
 
+/** One titled part of the people list; nothing when there is nobody in it. */
+@OptIn(ExperimentalFoundationApi::class)
+private fun LazyListScope.userResultSection(
+    headerKey: String,
+    title: @Composable () -> String,
+    users: List<AvailableUser>,
+    card: @Composable (AvailableUser) -> Unit,
+) {
+    if (users.isEmpty()) return
+    stickyHeader(key = headerKey) {
+        ListSectionHeader(text = title(), sticky = true)
+    }
+    items(
+        items = users,
+        key = { "search_${it.id}" }
+    ) { user ->
+        card(user)
+        Spacer(modifier = Modifier.height(8.dp))
+    }
+}
+
+/**
+ * Rows added above the first one (e.g. a request that just came in) stay in view: on its own the list
+ * holds on to its first visible row, so they would land above the screen. A list that is scrolled
+ * down stays where it is.
+ */
+@Composable
+private fun StayAtTop(
+    listState: LazyListState,
+    pendingFriends: List<ChatListItem>,
+    searchResults: NewChatResults,
+) {
+    // Not a LaunchedEffect: this runs before the new rows are laid out, while the position still is
+    // the one from before the change
+    DisposableEffect(listState, pendingFriends, searchResults) {
+        if (listState.firstVisibleItemIndex == 0 && listState.firstVisibleItemScrollOffset == 0) {
+            listState.requestScrollToItem(0)
+        }
+        onDispose {}
+    }
+}
+
 @Composable
 fun ActionCard(
     text: String,
@@ -434,6 +494,8 @@ fun UserResultCard(
     onClick: () -> Unit,
     /** A tap on the picture opens it big; the rest of the card opens the user popup. */
     onPictureClick: () -> Unit = {},
+    /** Groups the own user is in together with them. */
+    commonGroupNames: List<String> = emptyList(),
     /** Tags in common with the own user (user, 2026-12-05), shown in one short row. */
     sharedTags: List<ProfileTag> = emptyList(),
     modifier: Modifier = Modifier
@@ -501,6 +563,15 @@ fun UserResultCard(
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
+                if (commonGroupNames.isNotEmpty()) {
+                    Text(
+                        text = stringResource(Res.string.new_chat_common_groups, commonGroupNames.joinToString()),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
                 if (sharedTags.isNotEmpty()) {
                     Spacer(modifier = Modifier.height(4.dp))
                     SharedTagsRow(tags = sharedTags, onMoreClick = onClick)
@@ -545,5 +616,19 @@ private fun SharedTagsRow(tags: List<ProfileTag>, onMoreClick: () -> Unit) {
         if (tags.size > shown.size) {
             MoreTagsBadge(moreCount = tags.size - shown.size, totalCount = tags.size, onClick = onMoreClick)
         }
+    }
+}
+
+@Preview
+@Composable
+private fun UserResultCardPreview() {
+    SchneaggchatTheme {
+        UserResultCard(
+            username = "Max Muster",
+            commonFriendCount = 3,
+            picture = null,
+            onClick = {},
+            commonGroupNames = listOf("Skiurlaub", "Fußball am Mittwoch"),
+        )
     }
 }
