@@ -63,6 +63,8 @@ data class FeedbackEntryResponse(
     /** Sync cursor, sent back as the IdTimeStamp timestamp on /feedback/sync. */
     val updatedAt: Long,
     val activityAt: Long,
+    /** Epoch millis the entry became implemented or fixed. Null while it is open, and for everything done before the server had this field. */
+    val doneAt: Long? = null,
     /** Epoch millis of the last edit, null when never edited. */
     val editedAt: Long? = null,
 )

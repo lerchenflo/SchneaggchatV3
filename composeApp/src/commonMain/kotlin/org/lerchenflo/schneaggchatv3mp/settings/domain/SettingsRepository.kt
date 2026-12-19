@@ -73,13 +73,45 @@ interface SettingsRepository {
     suspend fun setNavigationBar(entries: List<NavigationBarEntry>)
     suspend fun resetNavigationBar()
 
+    // ─── Already seen (synced, added up over all devices, see SeenState) ───────
+    /**
+     * Called after every user sync, when the server's state is already merged: from now on "not seen"
+     * is certain. Sends what this device has seen and the server doesn't know yet, e.g. seen while
+     * offline or with an app version that didn't sync it.
+     */
+    suspend fun syncSeenState()
+
+    /**
+     * Null after a login until the server has answered: nothing that shows only once (tour,
+     * changelog, contribute popup) may start before, the user may know it from another device.
+     */
+    fun getOnboardingSeenFlow(): Flow<Boolean?>
+
+    /** Tags of the onboarding tour steps the user has seen; steps with other tags start on their screen. */
+    fun getSeenTourTagsFlow(): Flow<Set<String>>
+
+    /** The tour, or the steps with [seenTags] that started on their own screen, were finished or skipped. */
+    suspend fun finishTour(seenTags: Set<String>)
+
+    /** Shows the whole tour and the privacy setup's card again, on this device only. */
+    suspend fun retakeTour()
+
+    /** Version the user last finished the privacy setup at, null = never (see [isPrivacySetupHighlighted]). */
+    fun getPrivacySetupSeenVersionFlow(): Flow<String?>
+    suspend fun setPrivacySetupSeenVersion(version: String)
+
+    /** Newest app version whose changelog was shown, empty = none yet. */
+    suspend fun getLastStartedVersion(): String
+    suspend fun saveLastStartedVersion(value: String)
+
     suspend fun getLastContributePopupShown(): Long
     suspend fun setLastContributePopupShown(epochMillis: Long)
 
+    /** The user opened the feedback board's [tab] (a FeedbackTab name), [serverTime] = the server's time then. */
+    suspend fun markFeedbackTabSeen(tab: String, serverTime: Long)
+
     // ─── Announcements (synced) ────────────────────────────────────────────────
-    // Number of the newest announcement dismissed on any device of this account. A dismissal
-    // that fails to send is not retried - the next sync restores the server's number and the
-    // announcement shows once more.
+    // Number of the newest announcement dismissed on any device of this account, part of SeenState
     fun getLastDismissedAnnouncementIdFlow(): Flow<Long>
     suspend fun setLastDismissedAnnouncementId(id: Long)
 
@@ -123,21 +155,6 @@ interface SettingsRepository {
     fun getDemoModeFlow(): Flow<Boolean>
     suspend fun saveDemoMode(value: Boolean)
 
-    fun getOnboardingSeenFlow(): Flow<Boolean>
-    suspend fun setOnboardingSeen(value: Boolean)
-
-    /** Tags of the onboarding tour steps the user has seen; steps with other tags start on their screen. */
-    fun getSeenTourTagsFlow(): Flow<Set<String>>
-    suspend fun addSeenTourTags(tags: Set<String>)
-    suspend fun clearSeenTourTags()
-
-    /** Version of the privacy setup the user last finished on this device, null = never (see [isPrivacySetupHighlighted]). */
-    fun getPrivacySetupSeenVersionFlow(): Flow<String?>
-    suspend fun setPrivacySetupSeenVersion(version: String)
-    suspend fun clearPrivacySetupSeenVersion()
-
-    suspend fun getLastStartedVersion(): String
-    suspend fun saveLastStartedVersion(value: String)
 
     fun getEventsViewModeFlow(): Flow<EventsViewMode>
     suspend fun saveEventsViewMode(mode: EventsViewMode)

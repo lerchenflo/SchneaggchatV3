@@ -40,6 +40,7 @@ import org.lerchenflo.schneaggchatv3mp.chatextensions.domain.ChatExtensionReposi
 import org.lerchenflo.schneaggchatv3mp.events.domain.EventRepository
 import org.lerchenflo.schneaggchatv3mp.feedback.domain.FeedbackRepository
 import org.lerchenflo.schneaggchatv3mp.schneaggmap.domain.MapRepository
+import org.lerchenflo.schneaggchatv3mp.settings.domain.SettingsRepository
 import org.lerchenflo.schneaggchatv3mp.tags.domain.TagRepository
 
 /**
@@ -60,6 +61,7 @@ class DefaultDataSyncCoordinator(
     private val feedbackRepository: FeedbackRepository,
     private val tagRepository: TagRepository,
     private val userIdentityRepository: UserIdentityRepository,
+    private val settingsRepository: SettingsRepository,
     private val loggingRepository: Logger,
     private val externalScope: CoroutineScope,
 ) : DataSyncCoordinator {
@@ -115,7 +117,9 @@ class DefaultDataSyncCoordinator(
 
                         // Launch all sync operations concurrently
                         val userJob = async {
-                            runSyncJob(USERS, "User") { userRepository.syncUsers() }
+                            runSyncJob(USERS, "User") {
+                                userRepository.syncUsers().onSuccess { settingsRepository.syncSeenState() }
+                            }
                         }
 
                         // First: the message job needs every chat (initial load edges, unknown-chat rule)

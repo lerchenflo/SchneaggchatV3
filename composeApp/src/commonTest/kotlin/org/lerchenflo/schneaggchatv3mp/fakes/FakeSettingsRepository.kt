@@ -50,7 +50,7 @@ class FakeSettingsRepository : SettingsRepository {
     val publicEventPush = MutableStateFlow(PublicEventPush.DEFAULT)
     val pinnedChats = MutableStateFlow<List<PinnedChat>>(emptyList())
     val demoMode = MutableStateFlow(false)
-    val onboardingSeen = MutableStateFlow(true)
+    val onboardingSeen = MutableStateFlow<Boolean?>(true)
     val seenTourTags = MutableStateFlow<Set<String>>(emptySet())
     val privacySetupSeenVersion = MutableStateFlow<String?>(null)
     val lastStartedVersion = MutableStateFlow("")
@@ -148,6 +148,9 @@ class FakeSettingsRepository : SettingsRepository {
         navigationBar.value = DEFAULT_NAVIGATION_BAR
     }
 
+    override suspend fun syncSeenState() = Unit
+    override suspend fun markFeedbackTabSeen(tab: String, serverTime: Long) = Unit
+
     override suspend fun getLastContributePopupShown(): Long = lastContributePopupShown.value
     override suspend fun setLastContributePopupShown(epochMillis: Long) {
         lastContributePopupShown.value = epochMillis
@@ -198,25 +201,22 @@ class FakeSettingsRepository : SettingsRepository {
         demoMode.value = value
     }
 
-    override fun getOnboardingSeenFlow(): Flow<Boolean> = onboardingSeen
-    override suspend fun setOnboardingSeen(value: Boolean) {
-        onboardingSeen.value = value
+    override fun getOnboardingSeenFlow(): Flow<Boolean?> = onboardingSeen
+    override suspend fun finishTour(seenTags: Set<String>) {
+        onboardingSeen.value = true
+        seenTourTags.value += seenTags
+    }
+    override suspend fun retakeTour() {
+        onboardingSeen.value = false
+        seenTourTags.value = emptySet()
+        privacySetupSeenVersion.value = null
     }
 
     override fun getSeenTourTagsFlow(): Flow<Set<String>> = seenTourTags
-    override suspend fun addSeenTourTags(tags: Set<String>) {
-        seenTourTags.value += tags
-    }
-    override suspend fun clearSeenTourTags() {
-        seenTourTags.value = emptySet()
-    }
 
     override fun getPrivacySetupSeenVersionFlow(): Flow<String?> = privacySetupSeenVersion
     override suspend fun setPrivacySetupSeenVersion(version: String) {
         privacySetupSeenVersion.value = version
-    }
-    override suspend fun clearPrivacySetupSeenVersion() {
-        privacySetupSeenVersion.value = null
     }
 
     override suspend fun getLastStartedVersion(): String = lastStartedVersion.value

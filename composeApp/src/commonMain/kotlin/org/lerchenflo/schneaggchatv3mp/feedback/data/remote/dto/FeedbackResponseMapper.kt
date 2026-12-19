@@ -109,6 +109,7 @@ fun FeedbackEntryResponse.toFeedbackEntry(): FeedbackEntry = FeedbackEntry(
     createdAt = createdAt,
     updatedAt = updatedAt,
     activityAt = activityAt,
+    doneAt = doneAt,
     editedAt = editedAt,
 )
 

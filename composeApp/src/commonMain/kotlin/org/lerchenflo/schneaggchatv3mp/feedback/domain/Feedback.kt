@@ -59,10 +59,13 @@ data class FeedbackEntry(
     /** Server time of the last change of any kind (votes too). Sent back as the sync cursor. */
     val updatedAt: Long,
     /**
-     * Server time of the last change worth showing: creation, a status change or a comment by
-     * someone other than the creator. Votes don't move it.
+     * Server time of the last change worth showing: creation, a comment by someone other than the
+     * creator, or the entry becoming implemented or fixed. Votes and other status changes don't
+     * move it.
      */
     val activityAt: Long,
+    /** Server time the entry became IMPLEMENTED or FIXED, null when it is open or was done before the server stored this. */
+    val doneAt: Long?,
     /** Server time of the last edit, null when never edited. An edit doesn't move [activityAt]. */
     val editedAt: Long?,
     /**
@@ -90,23 +93,30 @@ data class FeedbackEntry(
         !isSeeded && nowMillis - createdAt < NEW_ENTRY_PIN_MILLIS
 
     /**
-     * What happened since [lastSeen] (a server time): an entry by someone else that is newer, or
-     * news on one of the user's own entries. `activityAt > createdAt` keeps the user's own new
-     * entry from showing as updated. Null when there is nothing new.
+     * What happened since [lastSeen] (a server time), null when there is nothing new:
+     * - an entry by someone else that is newer
+     * - an own entry that was commented on by someone else, implemented or fixed. `activityAt >
+     *   createdAt` keeps the user's own new entry from showing as updated
+     * - a wish by someone else that was implemented, or a bug the user has too that was fixed
+     *
+     * Planned, confirmed, votes and edits are no news (user, 2026-12-19).
      */
     fun markSince(lastSeen: Long): FeedbackMark? = when {
         !isOwn && createdAt > lastSeen -> FeedbackMark.NEW
         isOwn && activityAt > lastSeen && activityAt > createdAt -> FeedbackMark.UPDATED
+        concernsViewerWhenDone && (doneAt ?: 0L) > lastSeen -> FeedbackMark.UPDATED
         else -> null
     }
 
-    /**
-     * A feature (wish or implemented one) someone else added after [lastSeen] (a server time): the
-     * only news the home badge counts. Bugs, comments and status changes don't, and an entry
-     * moving to another status keeps its creation time, so it never counts again.
-     */
-    fun isNewFeatureSince(lastSeen: Long): Boolean =
-        type == FeedbackType.FEATURE && !isOwn && createdAt > lastSeen
+    private val concernsViewerWhenDone: Boolean
+        get() = type == FeedbackType.FEATURE || myVote == FeedbackVote.UP
+
+    /** News for the home badge: all of [markSince] except new bugs by others, which only count on the Bugs tab. */
+    fun isHomeNewsSince(lastSeen: Long): Boolean = when (markSince(lastSeen)) {
+        FeedbackMark.NEW -> type == FeedbackType.FEATURE
+        FeedbackMark.UPDATED -> true
+        null -> false
+    }
 
     /** Local vote change, so the buttons react before the server answers. */
     fun withVote(vote: FeedbackVote): FeedbackEntry {

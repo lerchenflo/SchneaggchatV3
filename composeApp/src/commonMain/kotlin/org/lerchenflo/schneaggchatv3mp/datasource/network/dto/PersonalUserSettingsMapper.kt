@@ -4,6 +4,7 @@ import org.lerchenflo.schneaggchatv3mp.settings.domain.AreaFeature
 import org.lerchenflo.schneaggchatv3mp.settings.domain.NavigationBarEntry
 import org.lerchenflo.schneaggchatv3mp.settings.domain.NavigationBarScreen
 import org.lerchenflo.schneaggchatv3mp.settings.domain.NotificationArea
+import org.lerchenflo.schneaggchatv3mp.settings.domain.SeenState
 import org.lerchenflo.schneaggchatv3mp.settings.domain.SyncedSettings
 import org.lerchenflo.schneaggchatv3mp.settings.domain.toValidNavigationBar
 
@@ -21,12 +22,31 @@ fun PersonalUserSettings.toSyncedSettings(): SyncedSettings = SyncedSettings(
     quickReactions = quickReactions,
     navigationBar = navigationBar?.toNavigationBar(),
     developerSettings = developerSettings,
-    lastContributePopupShown = lastContributePopupShown,
-    lastDismissedAnnouncementId = lastDismissedAnnouncementId,
     profilePicVisibility = profilePicVisibility,
     tagVisibility = tagVisibility,
     notificationAreas = notificationAreas.map { it.toNotificationArea() },
     publicEventPush = publicEventPush,
+    seen = seen.toSeenState(),
+)
+
+fun SeenStateDto.toSeenState(): SeenState = SeenState(
+    onboardingSeen = onboardingSeen,
+    tourTags = tourTags.toSet(),
+    privacySetupVersion = privacySetupVersion,
+    changelogVersion = changelogVersion,
+    feedbackTabs = feedbackTabs,
+    lastContributePopupShown = lastContributePopupShown,
+    lastDismissedAnnouncementId = lastDismissedAnnouncementId,
+)
+
+fun SeenState.toSeenStateDto(): SeenStateDto = SeenStateDto(
+    onboardingSeen = onboardingSeen,
+    tourTags = tourTags.toList(),
+    privacySetupVersion = privacySetupVersion,
+    changelogVersion = changelogVersion,
+    feedbackTabs = feedbackTabs,
+    lastContributePopupShown = lastContributePopupShown,
+    lastDismissedAnnouncementId = lastDismissedAnnouncementId,
 )
 
 /** A screen this app version doesn't know is dropped; the bar keeps the others. */

@@ -47,6 +47,7 @@ import org.lerchenflo.schneaggchatv3mp.app.domain.DataSyncCoordinator
 import org.lerchenflo.schneaggchatv3mp.app.domain.DataSyncState
 import org.lerchenflo.schneaggchatv3mp.app.domain.ErrorChannel
 import org.lerchenflo.schneaggchatv3mp.app.domain.Logger
+import org.lerchenflo.schneaggchatv3mp.app.domain.higherVersion
 import org.lerchenflo.schneaggchatv3mp.app.domain.isNetworkerror
 import org.lerchenflo.schneaggchatv3mp.app.domain.sendError
 import org.lerchenflo.schneaggchatv3mp.app.navigation.Navigator
@@ -155,7 +156,7 @@ class ChatSelectorViewModel(
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
-    /** Features others added since the board was last opened, for the badge on its icon. */
+    /** News since the feedback board was last opened on any device, for the badge on its icon. */
     val feedbackBadgeCount: StateFlow<Int> = feedbackRepository.getUnseenCountFlow()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), 0)
 
@@ -165,7 +166,9 @@ class ChatSelectorViewModel(
     /** Desktop has a reload button and no notification permission banner. */
     val isDesktop: Boolean = appVersion.isDesktop()
 
-    val onboardingCompleted: StateFlow<Boolean> = settingsRepository.getOnboardingSeenFlow()
+    /** The tour was not finished on any device yet. False as long as that is not known. */
+    val showTourStart: StateFlow<Boolean> = settingsRepository.getOnboardingSeenFlow()
+        .map { seen -> seen == false }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
 
     val highlightTodaysTimestamp: StateFlow<Boolean> = settingsRepository.getHighlightTodaysMessageTimestampFlow()
@@ -405,10 +408,14 @@ class ChatSelectorViewModel(
         // The chat selector only shows its content once logged in (autologin may still be running),
         // and the contribute timestamp is written to the server
         SessionCache.authState.first { it is SessionCache.AuthState.LoggedIn }
+        // After a login: wait for what the user has already seen on other devices
+        settingsRepository.getOnboardingSeenFlow().first { it != null }
 
         val currentVersion = appInfoRepository.getVersionName()
+        val lastSeenVersion = settingsRepository.getLastStartedVersion()
 
-        if (settingsRepository.getLastStartedVersion() != currentVersion) {
+        // Another device with a newer app may have seen a later changelog, that counts too
+        if (higherVersion(lastSeenVersion, currentVersion) != lastSeenVersion) {
             val changelog = appInfoRepository.getChangeLog(currentVersion)
             if (changelog != null) {
                 // The version is only saved on dismiss, so a changelog that was never seen

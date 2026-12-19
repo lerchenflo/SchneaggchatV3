@@ -1,4 +1,9 @@
-package org.lerchenflo.schneaggchatv3mp.desktopupdate.domain
+package org.lerchenflo.schneaggchatv3mp.app.domain
+
+// Accepts both '-' and '_' before the tag, and within the tag itself
+private val VERSION_REGEX = Regex("^v?\\d+(\\.\\d+)*([-_][a-zA-Z0-9._-]+)?$")
+
+private val PLAIN_VERSION_REGEX = Regex("^\\d+(\\.\\d+){0,3}$")
 
 private val BETA_TAG_REGEX = Regex("beta(\\d*)", RegexOption.IGNORE_CASE)
 
@@ -10,13 +15,10 @@ fun isBetaVersion(version: String): Boolean = betaNumber(version) != null
 
 fun isNewVersionHigher(currentVersion: String, newVersion: String): Boolean {
     // 1. Validate parameters using Regex
-    // Now accepts both '-' and '_' before the tag, and within the tag itself
-    val versionRegex = Regex("^v?\\d+(\\.\\d+)*([-_][a-zA-Z0-9._-]+)?$")
-
-    require(currentVersion.isNotBlank() && versionRegex.matches(currentVersion)) {
+    require(VERSION_REGEX.matches(currentVersion)) {
         "Invalid currentVersion format: '$currentVersion'. Expected format like 'v1.2.3' or '3.0.16_beta'."
     }
-    require(newVersion.isNotBlank() && versionRegex.matches(newVersion)) {
+    require(VERSION_REGEX.matches(newVersion)) {
         "Invalid newVersion format: '$newVersion'. Expected format like 'v1.2.3' or '3.0.16_beta'."
     }
 
@@ -47,3 +49,12 @@ fun isNewVersionHigher(currentVersion: String, newVersion: String): Boolean {
     val betaNew = betaNumber(preNew) ?: return true
     return betaNew > betaCurrent
 }
+
+/** Numbers only, like "3.1.2": no beta tag, no "unknown" from a platform that can't tell its version. */
+fun isPlainVersion(version: String): Boolean = PLAIN_VERSION_REGEX.matches(version)
+
+/** The higher of two app versions. Anything that is no version (null, blank) is ignored, null when both are none. */
+fun higherVersion(first: String?, second: String?): String? =
+    listOfNotNull(first, second)
+        .filter(VERSION_REGEX::matches)
+        .reduceOrNull { highest, version -> if (isNewVersionHigher(highest, version)) version else highest }

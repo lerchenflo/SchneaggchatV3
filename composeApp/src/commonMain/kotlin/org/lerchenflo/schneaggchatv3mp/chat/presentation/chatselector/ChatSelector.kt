@@ -171,7 +171,7 @@ fun Chatauswahlscreen(
     val dataSyncState by viewModel.dataSyncState.collectAsStateWithLifecycle()
     val demoMode by viewModel.demoMode.collectAsStateWithLifecycle()
 
-    val onboardingCompleted by viewModel.onboardingCompleted.collectAsStateWithLifecycle()
+    val showTourStart by viewModel.showTourStart.collectAsStateWithLifecycle()
     
     val highlightTodaysTimestamp by viewModel.highlightTodaysTimestamp.collectAsStateWithLifecycle()
 
@@ -730,7 +730,7 @@ fun Chatauswahlscreen(
                         }
                     }
 
-                    if (!onboardingCompleted) {
+                    if (showTourStart) {
                         item {
                             ChatSelectorDismissableInfo(
                                 title = stringResource(Res.string.ttt_popup),

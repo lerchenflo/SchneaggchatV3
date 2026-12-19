@@ -43,6 +43,7 @@ import org.lerchenflo.schneaggchatv3mp.feedback.domain.FeedbackTab
 import org.lerchenflo.schneaggchatv3mp.feedback.domain.FeedbackType
 import org.lerchenflo.schneaggchatv3mp.feedback.domain.FeedbackVote
 import org.lerchenflo.schneaggchatv3mp.feedback.domain.NewFeedbackEntry
+import org.lerchenflo.schneaggchatv3mp.settings.domain.SettingsRepository
 import org.lerchenflo.schneaggchatv3mp.utilities.device.AppVersion
 
 /**
@@ -55,6 +56,7 @@ class OfflineFirstFeedbackRepository(
     private val feedbackLocalDataSource: FeedbackLocalDataSource,
     private val feedbackRemoteDataSource: FeedbackRemoteDataSource,
     private val preferencemanager: Preferencemanager,
+    private val settingsRepository: SettingsRepository,
     private val appVersion: AppVersion,
     private val loggingRepository: Logger,
 ) : FeedbackRepository {
@@ -124,10 +126,14 @@ class OfflineFirstFeedbackRepository(
             feedbackLocalDataSource.getAllFeedbackEntriesFlow(),
             tabsLastSeenFlow(),
         ) { entries, lastSeen ->
-            // Opening any tab marks it seen after a sync, so the latest tab visit is the last board visit
-            val boardLastSeen = lastSeen.values.maxOrNull() ?: 0L
-            entries.count { it.isNewFeatureSince(boardLastSeen) }
+            if (lastSeen == null) 0 else entries.homeNewsCount(lastSeen)
         }.distinctUntilChanged()
+
+    private fun List<FeedbackEntry>.homeNewsCount(lastSeen: Map<FeedbackTab, Long>): Int {
+        // Opening any tab marks it seen after a sync, so the latest tab visit is the last board visit
+        val boardLastSeen = lastSeen.values.maxOrNull() ?: 0L
+        return count { it.isHomeNewsSince(boardLastSeen) }
+    }
 
     override fun getTabUnseenCountsFlow(): Flow<Map<FeedbackTab, Int>> =
         combine(
@@ -136,21 +142,29 @@ class OfflineFirstFeedbackRepository(
         ) { entries, lastSeen ->
             // Every entry is in exactly one tab, so the sum counts each entry once
             FeedbackTab.entries.associateWith { tab ->
-                entries.count { tab.contains(it) && it.markSince(lastSeen.getValue(tab)) != null }
+                if (lastSeen == null) 0 else entries.tabNewsCount(tab, lastSeen.getValue(tab))
             }
         }.distinctUntilChanged()
 
-    override suspend fun getTabsLastSeen(): Map<FeedbackTab, Long> = tabsLastSeenFlow().first()
+    private fun List<FeedbackEntry>.tabNewsCount(tab: FeedbackTab, lastSeen: Long): Int =
+        count { tab.contains(it) && it.markSince(lastSeen) != null }
 
-    private fun tabsLastSeenFlow(): Flow<Map<FeedbackTab, Long>> =
+    override suspend fun getTabsLastSeen(): Map<FeedbackTab, Long>? = tabsLastSeenFlow().first()
+
+    private fun tabsLastSeenFlow(): Flow<Map<FeedbackTab, Long>?> =
         preferencemanager.getFeedbackTabsLastSeenFlow(FeedbackTab.entries.map { it.name })
-            .map { byName -> FeedbackTab.entries.associateWith { byName[it.name] ?: 0L } }
+            .map { byName -> byName?.let { times -> FeedbackTab.entries.associateWith { times.getValue(it.name) } } }
 
     override suspend fun markTabSeen(tab: FeedbackTab) {
         // Server time, never the device clock: the marks compare server times
         val lastSyncServerTime = preferencemanager.getFeedbackLastSyncServerTime() ?: return
-        if (lastSyncServerTime > getTabsLastSeen().getValue(tab)) {
-            preferencemanager.saveFeedbackTabLastSeen(tab.name, lastSyncServerTime)
+        val lastSeen = getTabsLastSeen() ?: return
+        if (lastSyncServerTime <= lastSeen.getValue(tab)) return
+
+        // A visit without news clears no badge, so the other devices don't need to hear of it
+        val entries = feedbackLocalDataSource.getAllFeedbackEntriesFlow().first()
+        if (entries.tabNewsCount(tab, lastSeen.getValue(tab)) > 0 || entries.homeNewsCount(lastSeen) > 0) {
+            settingsRepository.markFeedbackTabSeen(tab.name, lastSyncServerTime)
         }
     }
 

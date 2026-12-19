@@ -20,6 +20,7 @@ When the user says "pick next todo", never start on your own: interview the user
 **Release 3.1.2** (user, 2026-12-10; 3.1.1 shipped 2026-12-10): carried over from 3.1.1, it did not make it in.
 
 - `sync-4` · M · Requests answer with the changed user / chat row instead of an extra sync; server part and app part done (user and chats), only the device test is open; deploy the server first (sync.md)
+- `sync-16` · M · no code · "Already seen" follows the account (tour, popups, feedback badge): app part done, server part in work, then the two-device test (sync.md)
 
 After the 3.1.1 release (shipped 2026-12-10):
 
@@ -110,7 +111,6 @@ After the 3.1.1 release (shipped 2026-12-10):
 
 ### Sync and server → `sync.md`
 - `sync-5` · M · `syncUsers()` writes through `AppDatabase.userDao()` directly …
-- `sync-16` · M · Onboarding tour: sync "done", so it does not start again on a new device
 
 ### Login, profile, tags, settings → `profile.md`
 - `prof-8` · M · Relationship: show the linked partner to others

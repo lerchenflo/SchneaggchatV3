@@ -1,5 +1,7 @@
 package org.lerchenflo.schneaggchatv3mp.settings.domain
 
+import org.lerchenflo.schneaggchatv3mp.app.domain.isNewVersionHigher
+
 /**
  * The cards of the privacy setup (`plans/PRIVACY_SETUP_PLAN.md`), in the order they show.
  * [mobileOnly] cards are hidden on desktop (no notification permission, no wake, no gallery).
@@ -36,10 +38,11 @@ val currentPrivacySetupVersion: String get() = PRIVACY_SETUP_REVISIONS.last().ve
 
 /**
  * True while the user has not finished the setup since its newest cards came ([seenVersion] = the
- * version stored when they last finished it, null = never); the settings show its card that long.
- * Plain equality is enough: the list only holds versions up to the running build.
+ * version stored when they last finished it on any device, null = never); the settings show its card
+ * that long. A device with a newer app may have finished it at a version this build doesn't know.
  */
-fun isPrivacySetupHighlighted(seenVersion: String?): Boolean = seenVersion != currentPrivacySetupVersion
+fun isPrivacySetupHighlighted(seenVersion: String?): Boolean =
+    seenVersion == null || isNewVersionHigher(currentVersion = seenVersion, newVersion = currentPrivacySetupVersion)
 
 /**
  * Cards added since the user last finished the setup, marked "New" inside it. Empty when they never

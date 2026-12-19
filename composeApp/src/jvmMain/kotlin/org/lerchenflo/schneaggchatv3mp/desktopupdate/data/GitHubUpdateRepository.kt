@@ -13,7 +13,7 @@ import org.lerchenflo.schneaggchatv3mp.datasource.network.util.safeNetworkCall
 import org.lerchenflo.schneaggchatv3mp.desktopupdate.data.remote.parseGitHubReleases
 import org.lerchenflo.schneaggchatv3mp.desktopupdate.domain.AppRelease
 import org.lerchenflo.schneaggchatv3mp.desktopupdate.domain.DesktopUpdateRepository
-import org.lerchenflo.schneaggchatv3mp.desktopupdate.domain.isBetaVersion
+import org.lerchenflo.schneaggchatv3mp.app.domain.isBetaVersion
 
 private const val GITHUB_RELEASES_API_URL = "https://api.github.com/repos/lerchenflo/SchneaggchatV3/releases?per_page=20"
 

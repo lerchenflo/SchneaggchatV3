@@ -74,7 +74,7 @@ class DevSettingsViewModel(
 
     fun skipOnboardingTour() {
         viewModelScope.launch {
-            settingsRepository.setOnboardingSeen(true)
+            settingsRepository.finishTour(seenTags = emptySet())
             SnackbarManager.showMessage(getString(Res.string.dev_settings_tour_skipped))
         }
     }

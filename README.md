@@ -32,7 +32,8 @@ CMP Multiplatform Chat - App für Android, iOS und Desktop
 - Events: Antwortwand für Einladungen, Vielleicht-Antwort, Anmeldeschluss, Antworten auch offline
 - Freundschaftsanfragen: Senden und beantworten auch offline
 - Über mich: Deutsche Namen bei Vori-Tags
-- Feedback: Gegenstimmen zählen bei Top-Sortierung
+- Feedback: Gegenstimmen zählen bei Top-Sortierung, Zähler zeigt nur echte Neuigkeiten
+- Neues Gerät: Tour und Changelog erscheinen nicht nochmal
 
 #### Bugfixes
 - 19 Fehler behoben

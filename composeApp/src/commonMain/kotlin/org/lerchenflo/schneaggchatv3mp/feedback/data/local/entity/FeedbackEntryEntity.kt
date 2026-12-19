@@ -32,5 +32,6 @@ data class FeedbackEntryEntity(
     val createdAt: Long,
     val updatedAt: Long,
     val activityAt: Long,
+    val doneAt: Long?,
     val editedAt: Long?,
 )

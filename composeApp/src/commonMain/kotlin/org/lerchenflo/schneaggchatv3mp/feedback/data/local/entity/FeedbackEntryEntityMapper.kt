@@ -32,6 +32,7 @@ fun FeedbackEntry.toEntity(): FeedbackEntryEntity = FeedbackEntryEntity(
     createdAt = createdAt,
     updatedAt = updatedAt,
     activityAt = activityAt,
+    doneAt = doneAt,
     editedAt = editedAt,
 )
 
@@ -63,6 +64,7 @@ fun FeedbackEntryEntity.toFeedbackEntry(): FeedbackEntry? {
         createdAt = createdAt,
         updatedAt = updatedAt,
         activityAt = activityAt,
+        doneAt = doneAt,
         editedAt = editedAt,
     )
 }

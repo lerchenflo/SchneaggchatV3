@@ -14,6 +14,7 @@ import org.lerchenflo.schneaggchatv3mp.app.domain.onSuccess
 import org.lerchenflo.schneaggchatv3mp.datasource.network.dto.UserSettingsRequest
 import org.lerchenflo.schneaggchatv3mp.datasource.network.dto.toNavigationBarDtos
 import org.lerchenflo.schneaggchatv3mp.datasource.network.dto.toNotificationAreaDto
+import org.lerchenflo.schneaggchatv3mp.datasource.network.dto.toSeenStateDto
 import org.lerchenflo.schneaggchatv3mp.datasource.network.util.trackConnectivity
 import org.lerchenflo.schneaggchatv3mp.datasource.preferences.Draft
 import org.lerchenflo.schneaggchatv3mp.datasource.preferences.PinnedChat
@@ -248,27 +249,64 @@ class DataStoreSettingsRepository(
         }
     }
 
+    // ─── Already seen (synced, added up over all devices) ──────────────────────
+
+    override suspend fun syncSeenState() {
+        preferencemanager.confirmSeenState()
+        sendSeenState()
+    }
+
+    // Always the whole state: the server adds it up, so a value it already has changes nothing
+    private suspend fun sendSeenState() {
+        val unsent = preferencemanager.getUnsentSeenState() ?: return
+        settingsRemoteDataSource.updateSettings(UserSettingsRequest(seen = unsent.toSeenStateDto()))
+            .trackConnectivity()
+            .onSuccess { preferencemanager.markSeenStateSent(unsent) }
+    }
+
+    /**
+     * Stores what was just seen with [save] and sends it without waiting, so closing a popup or the
+     * privacy setup never hangs on the network. When sending fails, the next user sync does it.
+     */
+    private suspend fun saveSeen(save: suspend () -> Unit) = outliveCaller {
+        save()
+        externalScope.launch { sendSeenState() }
+    }
+
+    override fun getOnboardingSeenFlow(): Flow<Boolean?> = preferencemanager.getOnboardingSeenFlow()
+
+    override fun getSeenTourTagsFlow(): Flow<Set<String>> = preferencemanager.getSeenTourTagsFlow()
+
+    override suspend fun finishTour(seenTags: Set<String>) = saveSeen { preferencemanager.finishTour(seenTags) }
+
+    override suspend fun retakeTour() = preferencemanager.retakeTour()
+
+    override fun getPrivacySetupSeenVersionFlow(): Flow<String?> = preferencemanager.getPrivacySetupSeenVersionFlow()
+
+    override suspend fun setPrivacySetupSeenVersion(version: String) =
+        saveSeen { preferencemanager.setPrivacySetupSeenVersion(version) }
+
+    override suspend fun getLastStartedVersion(): String = preferencemanager.getLastStartedVersion()
+
+    override suspend fun saveLastStartedVersion(value: String) =
+        saveSeen { preferencemanager.saveLastStartedVersion(value) }
+
     override suspend fun getLastContributePopupShown(): Long {
         return preferencemanager.getLastContributePopupShown()
     }
 
-    override suspend fun setLastContributePopupShown(epochMillis: Long) {
-        outliveCaller {
-            preferencemanager.saveLastContributePopupShown(epochMillis)
-            settingsRemoteDataSource.updateSettings(UserSettingsRequest(lastContributePopupShown = epochMillis)).trackConnectivity()
-        }
-    }
+    override suspend fun setLastContributePopupShown(epochMillis: Long) =
+        saveSeen { preferencemanager.saveLastContributePopupShown(epochMillis) }
+
+    override suspend fun markFeedbackTabSeen(tab: String, serverTime: Long) =
+        saveSeen { preferencemanager.saveFeedbackTabLastSeen(tab, serverTime) }
 
     override fun getLastDismissedAnnouncementIdFlow(): Flow<Long> {
         return preferencemanager.getLastDismissedAnnouncementIdFlow()
     }
 
-    override suspend fun setLastDismissedAnnouncementId(id: Long) {
-        outliveCaller {
-            preferencemanager.saveLastDismissedAnnouncementId(id)
-            settingsRemoteDataSource.updateSettings(UserSettingsRequest(lastDismissedAnnouncementId = id)).trackConnectivity()
-        }
-    }
+    override suspend fun setLastDismissedAnnouncementId(id: Long) =
+        saveSeen { preferencemanager.saveLastDismissedAnnouncementId(id) }
 
     // ─── Profile picture visibility (server first) ─────────────────────────────
 
@@ -358,44 +396,6 @@ class DataStoreSettingsRepository(
 
     override suspend fun saveDemoMode(value: Boolean) {
         preferencemanager.saveDemoMode(value)
-    }
-
-    override fun getOnboardingSeenFlow(): Flow<Boolean> {
-        return preferencemanager.getOnboardingSeenFlow()
-    }
-
-    override suspend fun setOnboardingSeen(value: Boolean) {
-        preferencemanager.setOnboardingSeen(value)
-    }
-
-    override fun getSeenTourTagsFlow(): Flow<Set<String>> {
-        return preferencemanager.getSeenTourTagsFlow()
-    }
-
-    override suspend fun addSeenTourTags(tags: Set<String>) {
-        preferencemanager.addSeenTourTags(tags)
-    }
-
-    override suspend fun clearSeenTourTags() {
-        preferencemanager.clearSeenTourTags()
-    }
-
-    override fun getPrivacySetupSeenVersionFlow(): Flow<String?> = preferencemanager.getPrivacySetupSeenVersionFlow()
-
-    override suspend fun setPrivacySetupSeenVersion(version: String) {
-        preferencemanager.setPrivacySetupSeenVersion(version)
-    }
-
-    override suspend fun clearPrivacySetupSeenVersion() {
-        preferencemanager.clearPrivacySetupSeenVersion()
-    }
-
-    override suspend fun getLastStartedVersion(): String {
-        return preferencemanager.getLastStartedVersion()
-    }
-
-    override suspend fun saveLastStartedVersion(value: String) {
-        preferencemanager.saveLastStartedVersion(value)
     }
 
     override fun getEventsViewModeFlow(): Flow<EventsViewMode> {

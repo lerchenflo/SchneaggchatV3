@@ -1,6 +1,7 @@
 package org.lerchenflo.schneaggchatv3mp.datasource.preferences
 
 import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.MutablePreferences
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
@@ -16,14 +17,19 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import org.lerchenflo.schneaggchatv3mp.BASE_SERVER_URL
 import org.lerchenflo.schneaggchatv3mp.app.domain.Logger
+import org.lerchenflo.schneaggchatv3mp.app.domain.higherVersion
+import org.lerchenflo.schneaggchatv3mp.app.domain.isPlainVersion
 import org.lerchenflo.schneaggchatv3mp.chat.domain.DEFAULT_QUICK_REACTIONS
 import org.lerchenflo.schneaggchatv3mp.datasource.network.dto.NavigationBarEntryDto
 import org.lerchenflo.schneaggchatv3mp.datasource.network.dto.NotificationAreaDto
+import org.lerchenflo.schneaggchatv3mp.datasource.network.dto.SeenStateDto
 import org.lerchenflo.schneaggchatv3mp.datasource.network.dto.TokenPair
 import org.lerchenflo.schneaggchatv3mp.datasource.network.dto.toNavigationBar
 import org.lerchenflo.schneaggchatv3mp.datasource.network.dto.toNavigationBarDtos
 import org.lerchenflo.schneaggchatv3mp.datasource.network.dto.toNotificationArea
 import org.lerchenflo.schneaggchatv3mp.datasource.network.dto.toNotificationAreaDto
+import org.lerchenflo.schneaggchatv3mp.datasource.network.dto.toSeenState
+import org.lerchenflo.schneaggchatv3mp.datasource.network.dto.toSeenStateDto
 import org.lerchenflo.schneaggchatv3mp.settings.domain.DEFAULT_NAVIGATION_BAR
 import org.lerchenflo.schneaggchatv3mp.settings.domain.EventsViewMode
 import org.lerchenflo.schneaggchatv3mp.settings.domain.LanguageSetting
@@ -32,8 +38,12 @@ import org.lerchenflo.schneaggchatv3mp.settings.domain.NavigationBarEntry
 import org.lerchenflo.schneaggchatv3mp.settings.domain.NotificationArea
 import org.lerchenflo.schneaggchatv3mp.settings.domain.ProfilePicVisibility
 import org.lerchenflo.schneaggchatv3mp.settings.domain.PublicEventPush
+import org.lerchenflo.schneaggchatv3mp.settings.domain.SeenState
 import org.lerchenflo.schneaggchatv3mp.settings.domain.SyncedSettings
 import org.lerchenflo.schneaggchatv3mp.settings.domain.ThemeSetting
+
+/** Followed by the name of a feedback board tab. */
+private const val FEEDBACK_TAB_LAST_SEEN_PREFIX = "feedback_last_seen_tab_"
 
 class Preferencemanager(
     private val prefs: DataStore<Preferences>,
@@ -139,6 +149,7 @@ class Preferencemanager(
         val NAVIGATION_BAR = stringPreferencesKey("navigation_bar")
         // New key with the chat migration: drafts from before it are not read (user, 2026-12-05)
         val CHAT_DRAFTS = stringPreferencesKey("chat_drafts")
+        // Newest version whose changelog was shown
         val LAST_STARTED_VERSION = stringPreferencesKey("last_started_version")
         val LAST_CONTRIBUTE_POPUP_SHOWN = longPreferencesKey("last_contribute_popup_shown")
         val LAST_DISMISSED_ANNOUNCEMENT_ID = longPreferencesKey("last_dismissed_announcement_id")
@@ -148,10 +159,15 @@ class Preferencemanager(
         val PUBLIC_EVENT_PUSH = stringPreferencesKey("public_event_push")
         val ONBOARDING_SEEN = booleanPreferencesKey("onboarding_seen")
         val ONBOARDING_SEEN_TOUR_TAGS = stringSetPreferencesKey("onboarding_seen_tour_tags")
+        // "Retake the tour" on this device: what other devices have seen doesn't count here until it is finished
+        val ONBOARDING_RETAKEN = booleanPreferencesKey("onboarding_retaken")
         val PRIVACY_SETUP_SEEN_VERSION = stringPreferencesKey("privacy_setup_seen_version")
+        val PRIVACY_SETUP_RETAKEN = booleanPreferencesKey("privacy_setup_retaken")
+        // Last state of the server this device knows, so it only sends what is missing there
+        val SEEN_STATE_ON_SERVER = stringPreferencesKey("seen_state_on_server")
         val EVENTS_VIEW_MODE = stringPreferencesKey("events_view_mode")
         val FEEDBACK_LAST_SYNC_SERVER_TIME = longPreferencesKey("feedback_last_sync_server_time")
-        /** Board-wide "last seen" from before the per-tab values (2026-11-18); only read as each tab's start value. */
+        /** Start value of every feedback tab without a visit of its own, see [startFeedbackTimes]. */
         val FEEDBACK_LAST_SEEN = longPreferencesKey("feedback_last_seen")
         val FEEDBACK_VIEWER_IS_ADMIN = booleanPreferencesKey("feedback_viewer_is_admin")
         val TAG_CATALOG_VERSION = longPreferencesKey("tag_catalog_version")
@@ -410,6 +426,7 @@ class Preferencemanager(
         prefs.edit {
             it[PrefsKeys.FEEDBACK_LAST_SYNC_SERVER_TIME] = serverTime
             it[PrefsKeys.FEEDBACK_VIEWER_IS_ADMIN] = viewerIsAdmin
+            it.startFeedbackTimes()
         }
     }
 
@@ -430,55 +447,77 @@ class Preferencemanager(
         prefs[PrefsKeys.FEEDBACK_VIEWER_IS_ADMIN] ?: false
     }
 
-    private fun feedbackTabLastSeenKey(tab: String) = longPreferencesKey("feedback_last_seen_tab_$tab")
+    private fun feedbackTabLastSeenKey(tab: String) = longPreferencesKey("$FEEDBACK_TAB_LAST_SEEN_PREFIX$tab")
 
     /**
-     * Server time each feedback board tab was last opened at, 0 if never. A tab without its own value
-     * starts from the old board-wide one, so the update does not mark old entries as new.
+     * Server time each feedback board tab was last opened at. A tab nobody has opened yet starts
+     * from the board-wide time, see [startFeedbackTimes]. Null while that isn't set.
      */
-    fun getFeedbackTabsLastSeenFlow(tabs: List<String>): Flow<Map<String, Long>> = prefs.data.map { prefs ->
-        val boardWide = prefs[PrefsKeys.FEEDBACK_LAST_SEEN] ?: 0L
-        tabs.associateWith { tab -> prefs[feedbackTabLastSeenKey(tab)] ?: boardWide }
+    fun getFeedbackTabsLastSeenFlow(tabs: List<String>): Flow<Map<String, Long>?> = prefs.data.map { prefs ->
+        prefs[PrefsKeys.FEEDBACK_LAST_SEEN]?.let { boardWide ->
+            tabs.associateWith { tab -> maxOf(prefs[feedbackTabLastSeenKey(tab)] ?: 0L, boardWide) }
+        }
+    }
+
+    /**
+     * Sets the time the tabs without an own visit start at, once: the last known visit of the board
+     * on any device, else now (the last feedback sync), so entries from before never count as new.
+     * Waits for the server's state and the first feedback sync, whichever comes last. Never sent to
+     * the server: it is no visit and must not clear the badge of another device.
+     */
+    private fun MutablePreferences.startFeedbackTimes() {
+        if (this[PrefsKeys.FEEDBACK_LAST_SEEN] != null || this[PrefsKeys.ONBOARDING_SEEN] == null) return
+        val start = feedbackTabsLastSeen().values.maxOrNull() ?: this[PrefsKeys.FEEDBACK_LAST_SYNC_SERVER_TIME] ?: return
+        this[PrefsKeys.FEEDBACK_LAST_SEEN] = start
     }
 
     suspend fun saveFeedbackTabLastSeen(tab: String, serverTime: Long) {
         prefs.edit { it[feedbackTabLastSeenKey(tab)] = serverTime }
     }
 
-    // Onboarding Seen
-    suspend fun setOnboardingSeen(value: Boolean) {
-        prefs.edit { it[PrefsKeys.ONBOARDING_SEEN] = value }
+    /**
+     * The tour or some of its steps ([seenTags]) were finished or skipped. After a retake the steps
+     * seen on other devices count here again too.
+     */
+    suspend fun finishTour(seenTags: Set<String>) {
+        prefs.edit {
+            it[PrefsKeys.ONBOARDING_SEEN] = true
+            it[PrefsKeys.ONBOARDING_SEEN_TOUR_TAGS] =
+                it[PrefsKeys.ONBOARDING_SEEN_TOUR_TAGS].orEmpty() + seenTags + it.seenStateOnServer().tourTags
+            it.remove(PrefsKeys.ONBOARDING_RETAKEN)
+        }
     }
 
-    suspend fun getOnboardingSeen(): Boolean {
-        return prefs.data.first()[PrefsKeys.ONBOARDING_SEEN] ?: false
+    /** Starts the tour again and shows the privacy setup's card, on this device only (see [mergeSeenState]). */
+    suspend fun retakeTour() {
+        prefs.edit {
+            it[PrefsKeys.ONBOARDING_SEEN] = false
+            // The full tour shows everything again, also the steps that start on their own screen
+            it.remove(PrefsKeys.ONBOARDING_SEEN_TOUR_TAGS)
+            it[PrefsKeys.ONBOARDING_RETAKEN] = true
+            it.remove(PrefsKeys.PRIVACY_SETUP_SEEN_VERSION)
+            it[PrefsKeys.PRIVACY_SETUP_RETAKEN] = true
+        }
     }
 
-    fun getOnboardingSeenFlow(): Flow<Boolean> = prefs.data.map { prefs ->
-        prefs[PrefsKeys.ONBOARDING_SEEN] ?: false
+    /** Null after a login until the server's state is known ([mergeSeenState], [confirmSeenState]). */
+    fun getOnboardingSeenFlow(): Flow<Boolean?> = prefs.data.map { prefs ->
+        prefs[PrefsKeys.ONBOARDING_SEEN]
     }
 
     fun getSeenTourTagsFlow(): Flow<Set<String>> = prefs.data.map { prefs ->
         prefs[PrefsKeys.ONBOARDING_SEEN_TOUR_TAGS] ?: emptySet()
     }
 
-    suspend fun addSeenTourTags(tags: Set<String>) {
-        prefs.edit { it[PrefsKeys.ONBOARDING_SEEN_TOUR_TAGS] = it[PrefsKeys.ONBOARDING_SEEN_TOUR_TAGS].orEmpty() + tags }
-    }
-
-    suspend fun clearSeenTourTags() {
-        prefs.edit { it.remove(PrefsKeys.ONBOARDING_SEEN_TOUR_TAGS) }
-    }
-
-    // Privacy setup: version last opened on this device
+    // Privacy setup: version it was last finished at
     fun getPrivacySetupSeenVersionFlow(): Flow<String?> = prefs.data.map { it[PrefsKeys.PRIVACY_SETUP_SEEN_VERSION] }
 
     suspend fun setPrivacySetupSeenVersion(version: String) {
-        prefs.edit { it[PrefsKeys.PRIVACY_SETUP_SEEN_VERSION] = version }
-    }
-
-    suspend fun clearPrivacySetupSeenVersion() {
-        prefs.edit { it.remove(PrefsKeys.PRIVACY_SETUP_SEEN_VERSION) }
+        prefs.edit {
+            higherVersion(it[PrefsKeys.PRIVACY_SETUP_SEEN_VERSION], version)
+                ?.let { highest -> it[PrefsKeys.PRIVACY_SETUP_SEEN_VERSION] = highest }
+            it.remove(PrefsKeys.PRIVACY_SETUP_RETAKEN)
+        }
     }
 
 
@@ -624,15 +663,89 @@ class Preferencemanager(
                 it[PrefsKeys.NAVIGATION_BAR] = json.encodeToString(navigationBar.toNavigationBarDtos())
             }
             it[PrefsKeys.DEVELOPER_SETTINGS] = settings.developerSettings
-            it[PrefsKeys.LAST_CONTRIBUTE_POPUP_SHOWN] = settings.lastContributePopupShown
-            // A dismissal made offline is undone here - the announcement simply shows once more
-            it[PrefsKeys.LAST_DISMISSED_ANNOUNCEMENT_ID] = settings.lastDismissedAnnouncementId
             it[PrefsKeys.PROFILE_PIC_VISIBILITY] = ProfilePicVisibility.fromName(settings.profilePicVisibility).name
             it[PrefsKeys.TAG_VISIBILITY] = json.encodeToString(settings.tagVisibility)
             it[PrefsKeys.NOTIFICATION_AREAS] = json.encodeToString(settings.notificationAreas.map { area -> area.toNotificationAreaDto() })
             it[PrefsKeys.PUBLIC_EVENT_PUSH] = PublicEventPush.fromName(settings.publicEventPush).name
+            it.mergeSeenState(settings.seen)
         }
     }
+
+    // ========== ALREADY SEEN (synced, added up with the server's state instead of overwritten) ==========
+
+    /**
+     * Adds what the account has seen on other devices. Unlike the other synced settings the server
+     * doesn't win here: what this device has seen itself stays, also when it was seen offline.
+     */
+    private fun MutablePreferences.mergeSeenState(onServer: SeenState) {
+        val merged = toSeenState().mergedWith(onServer)
+
+        if (this[PrefsKeys.ONBOARDING_RETAKEN] != true) {
+            this[PrefsKeys.ONBOARDING_SEEN] = merged.onboardingSeen
+            this[PrefsKeys.ONBOARDING_SEEN_TOUR_TAGS] = merged.tourTags
+        }
+        if (this[PrefsKeys.PRIVACY_SETUP_RETAKEN] != true) {
+            merged.privacySetupVersion?.let { this[PrefsKeys.PRIVACY_SETUP_SEEN_VERSION] = it }
+        }
+        merged.changelogVersion?.let { this[PrefsKeys.LAST_STARTED_VERSION] = it }
+        merged.feedbackTabs.forEach { (tab, serverTime) -> this[feedbackTabLastSeenKey(tab)] = serverTime }
+        // The only time from the device clock. The server lowers one that lies in its future, so once
+        // this device's time was sent, the server's counts; else it would be sent again on every sync
+        val contributeTimeSent = toSeenState().lastContributePopupShown <= seenStateOnServer().lastContributePopupShown
+        this[PrefsKeys.LAST_CONTRIBUTE_POPUP_SHOWN] =
+            if (contributeTimeSent) onServer.lastContributePopupShown else merged.lastContributePopupShown
+        this[PrefsKeys.LAST_DISMISSED_ANNOUNCEMENT_ID] = merged.lastDismissedAnnouncementId
+
+        setSeenStateOnServer(onServer)
+    }
+
+    private fun Preferences.toSeenState(): SeenState = SeenState(
+        onboardingSeen = this[PrefsKeys.ONBOARDING_SEEN] ?: false,
+        tourTags = this[PrefsKeys.ONBOARDING_SEEN_TOUR_TAGS].orEmpty(),
+        // The server refuses the whole state when a version isn't plain
+        privacySetupVersion = this[PrefsKeys.PRIVACY_SETUP_SEEN_VERSION]?.takeIf(::isPlainVersion),
+        changelogVersion = this[PrefsKeys.LAST_STARTED_VERSION]?.takeIf(::isPlainVersion),
+        feedbackTabs = feedbackTabsLastSeen(),
+        lastContributePopupShown = this[PrefsKeys.LAST_CONTRIBUTE_POPUP_SHOWN] ?: 0L,
+        lastDismissedAnnouncementId = this[PrefsKeys.LAST_DISMISSED_ANNOUNCEMENT_ID] ?: 0L,
+    )
+
+    /**
+     * The server has answered: a tour nobody has finished yet is really unseen. Also covers an
+     * answer without the own row (nothing changed since the last sync).
+     */
+    suspend fun confirmSeenState() {
+        prefs.edit {
+            if (it[PrefsKeys.ONBOARDING_SEEN] == null) it[PrefsKeys.ONBOARDING_SEEN] = false
+            it.startFeedbackTimes()
+        }
+    }
+
+    /** What this device has seen, null when the server has all of it already. */
+    suspend fun getUnsentSeenState(): SeenState? = prefs.data.first().let { prefs ->
+        prefs.toSeenState().takeUnless { it.isCoveredBy(prefs.seenStateOnServer()) }
+    }
+
+    /** The server has stored [sent]. */
+    suspend fun markSeenStateSent(sent: SeenState) {
+        prefs.edit { it.setSeenStateOnServer(it.seenStateOnServer().mergedWith(sent)) }
+    }
+
+    private fun Preferences.seenStateOnServer(): SeenState {
+        val stored = this[PrefsKeys.SEEN_STATE_ON_SERVER] ?: return SeenState()
+        return json.decodeFromString<SeenStateDto>(stored).toSeenState()
+    }
+
+    private fun MutablePreferences.setSeenStateOnServer(seen: SeenState) {
+        this[PrefsKeys.SEEN_STATE_ON_SERVER] = json.encodeToString(seen.toSeenStateDto())
+    }
+
+    /** Only the tabs that were really opened, without the board-wide start time. */
+    private fun Preferences.feedbackTabsLastSeen(): Map<String, Long> =
+        asMap().mapNotNull { (key, value) ->
+            val tab = key.name.removePrefix(FEEDBACK_TAB_LAST_SEEN_PREFIX)
+            if (tab != key.name && value is Long) tab to value else null
+        }.toMap()
 
     // Drafts - Stored as JSON, one entry per chat
 

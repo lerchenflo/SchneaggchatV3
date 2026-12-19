@@ -1,5 +1,7 @@
 package org.lerchenflo.schneaggchatv3mp.desktopupdate.domain
 
+import org.lerchenflo.schneaggchatv3mp.app.domain.isNewVersionHigher
+
 /** A release on GitHub. A beta is an optional test version of the next final version. */
 data class AppRelease(
     val tagName: String,

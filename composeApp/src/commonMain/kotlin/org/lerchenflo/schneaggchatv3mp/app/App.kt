@@ -529,7 +529,8 @@ fun App() {
 
 
         val tour = rememberOnboardingTour(appVersion.isAndroid(), appVersion.isDesktop())
-        val onboardingSeen by settingsRepository.getOnboardingSeenFlow().collectAsStateWithLifecycle(false)
+        val onboardingSeen by settingsRepository.getOnboardingSeenFlow()
+            .collectAsStateWithLifecycle<Boolean?>(initialValue = null) // null until the server has answered after a login
         val seenTourTags by settingsRepository.getSeenTourTagsFlow()
             .collectAsStateWithLifecycle<Set<String>?>(initialValue = null) // null until loaded
 
@@ -561,11 +562,10 @@ fun App() {
             // Called after the full tour, a tagged run and a run that started on its own screen
             onFinished = { seenTags ->
                 scope.launch {
-                    settingsRepository.setOnboardingSeen(true)
-                    settingsRepository.addSeenTourTags(seenTags)
+                    settingsRepository.finishTour(seenTags)
                 }
             },
-            autoStartTags = pendingTourTags(tour, onboardingSeen, seenTourTags, appVersion.getVersionName()),
+            autoStartTags = pendingTourTags(tour, onboardingSeen == true, seenTourTags, appVersion.getVersionName()),
             tourSettings = TourSettings(
                 iconPadding = 12.dp,
                 highlightColor = tourHighlightColor(),

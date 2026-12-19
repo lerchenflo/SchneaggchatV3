@@ -4,6 +4,7 @@ import kotlinx.coroutines.flow.Flow
 import org.lerchenflo.schneaggchatv3mp.app.domain.DataError
 import org.lerchenflo.schneaggchatv3mp.app.domain.DataResult
 import org.lerchenflo.schneaggchatv3mp.app.domain.EmptyDataResult
+import org.lerchenflo.schneaggchatv3mp.settings.domain.SeenState
 
 /**
  * The feedback board (feature requests and bug reports). The entries are stored locally and kept
@@ -22,18 +23,21 @@ interface FeedbackRepository {
     suspend fun syncFeedback(): EmptyDataResult<DataError>
 
     /**
-     * Home screen badge: features others added since the board was last opened (any tab), see
-     * [FeedbackEntry.isNewFeatureSince]. The tabs' own badges ([getTabUnseenCountsFlow]) show more.
+     * Home screen badge: news since the board was last opened (any tab, on any device), see
+     * [FeedbackEntry.isHomeNewsSince]. The tabs' own badges ([getTabUnseenCountsFlow]) show more.
      */
     fun getUnseenCountFlow(): Flow<Int>
 
     /** Per tab: entries with a [FeedbackMark] since the user last opened that tab. */
     fun getTabUnseenCountsFlow(): Flow<Map<FeedbackTab, Int>>
 
-    /** Server time the user last opened each tab at, 0 if never. */
-    suspend fun getTabsLastSeen(): Map<FeedbackTab, Long>
+    /** Server time the user last opened each tab at, null until it is known after a login (see [SeenState]). */
+    suspend fun getTabsLastSeen(): Map<FeedbackTab, Long>?
 
-    /** The user opened [tab]: everything stored in it counts as seen (server time of the last successful sync). */
+    /**
+     * The user opened [tab]: everything stored in it counts as seen, on every device of the account
+     * (server time of the last successful sync).
+     */
     suspend fun markTabSeen(tab: FeedbackTab)
 
     /** The user opened [entryId]: its [commentCount] comments count as seen on this device. */

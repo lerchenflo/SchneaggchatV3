@@ -29,6 +29,7 @@ import org.lerchenflo.schneaggchatv3mp.fakes.FakeFeedbackRepository
 import org.lerchenflo.schneaggchatv3mp.fakes.FakeLogger
 import org.lerchenflo.schneaggchatv3mp.fakes.FakeMapRepository
 import org.lerchenflo.schneaggchatv3mp.fakes.FakeMessageRepository
+import org.lerchenflo.schneaggchatv3mp.fakes.FakeSettingsRepository
 import org.lerchenflo.schneaggchatv3mp.fakes.FakeTagRepository
 import org.lerchenflo.schneaggchatv3mp.fakes.FakeUserIdentityRepository
 import org.lerchenflo.schneaggchatv3mp.fakes.FakeUserRepository
@@ -79,6 +80,7 @@ class DefaultDataSyncCoordinatorTest {
         feedbackRepository = FakeFeedbackRepository(),
         tagRepository = FakeTagRepository(),
         userIdentityRepository = FakeUserIdentityRepository(),
+        settingsRepository = FakeSettingsRepository(),
         loggingRepository = logger,
         externalScope = backgroundScope,
     )

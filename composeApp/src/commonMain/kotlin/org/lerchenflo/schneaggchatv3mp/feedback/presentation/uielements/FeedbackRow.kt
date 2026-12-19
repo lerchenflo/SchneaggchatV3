@@ -510,5 +510,6 @@ internal val previewFeedbackEntry = FeedbackEntry(
     createdAt = 0L,
     updatedAt = 0L,
     activityAt = 0L,
+    doneAt = null,
     editedAt = null,
 )

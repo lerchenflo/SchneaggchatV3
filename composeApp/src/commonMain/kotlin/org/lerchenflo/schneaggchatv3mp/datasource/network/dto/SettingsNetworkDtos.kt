@@ -38,14 +38,6 @@ data class PersonalUserSettings(
 
     val developerSettings: Boolean = false,
 
-    // Epoch millis of the last time the contribute popup was shown on any device.
-    // 0 means never seeded - the server backfills this at registration and via migration.
-    val lastContributePopupShown: Long = 0L,
-
-    // Number of the newest announcement dismissed on any device - dismissing one also covers
-    // every older announcement. 0 means none dismissed yet.
-    val lastDismissedAnnouncementId: Long = 0L,
-
     // Who may see the own profile picture: PUBLIC, FRIENDS_AND_GROUPS or FRIENDS
     val profilePicVisibility: String = "FRIENDS_AND_GROUPS",
 
@@ -58,6 +50,25 @@ data class PersonalUserSettings(
 
     // Push for a new public event: OFF, HOBBIES or ALL
     val publicEventPush: String = "ALL",
+
+    // What the user has already seen on any device
+    val seen: SeenStateDto = SeenStateDto(),
+)
+
+/**
+ * What the user has already seen, see SeenState for the fields. Always sent as a whole: the server
+ * adds it to what it has stored (tags added up, the higher number, time or version wins), so a
+ * default value changes nothing there.
+ */
+@Serializable
+data class SeenStateDto(
+    val onboardingSeen: Boolean = false,
+    val tourTags: List<String> = emptyList(),
+    val privacySetupVersion: String? = null,
+    val changelogVersion: String? = null,
+    val feedbackTabs: Map<String, Long> = emptyMap(),
+    val lastContributePopupShown: Long = 0L,
+    val lastDismissedAnnouncementId: Long = 0L,
 )
 
 /** One screen of the bottom navigation; [id] is a NavigationBarScreen name, opaque to the server. */
@@ -102,13 +113,11 @@ data class UserSettingsRequest(
     val navigationBar: List<NavigationBarEntryDto>? = null,
     val resetNavigationBar: Boolean? = null,
     val developerSettings: Boolean? = null,
-    val lastContributePopupShown: Long? = null,
-    // The server keeps the higher of its stored and this value
-    val lastDismissedAnnouncementId: Long? = null,
     val profilePicVisibility: String? = null,
     // Replaced wholesale like pinnedChats; null leaves it unchanged
     val tagVisibility: Map<String, String>? = null,
     // Replaced wholesale: a list replaces all areas, [] removes all, null leaves them unchanged
     val notificationAreas: List<NotificationAreaDto>? = null,
     val publicEventPush: String? = null,
+    val seen: SeenStateDto? = null,
 )
