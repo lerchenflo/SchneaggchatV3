@@ -192,6 +192,9 @@ enum NotificationStrings {
         .eventStartBody: "%1$@ hot da Start uf %2$@ verschoba",
         .eventLocationBody: "%1$@ hot da Ort gändert",
         .eventChangedBody: "%1$@ hot s Event aktualisiert",
+        .eventSignupReminderBody: "D Anmeldung endet am %1$@. Bisch dabei?",
+        .eventSignedUpBody: "Du hosch an Platz, du bisch dabei! Startet am %1$@",
+        .eventNotSignedUpBody: "D Anmeldung isch zua und s Event isch voll, du hosch kuan Platz kriagt",
     ]
 
     private static let italianStrings: [NotificationStringKey: String] = [

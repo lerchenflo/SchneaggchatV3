@@ -29,7 +29,7 @@ CMP Multiplatform Chat - App für Android, iOS und Desktop
 - Schneaggmap: Neuer Kartenstil Nachtstadt(GTAV), Polizei- und Radar-Meldungen verschwinden von selbst, Standort bleibt aktuell, Alter des Standorts am Marker, Orte laden schneller, Kartenstil auf allen Karten
 - Chat: Durch Bilder wischen, Download in Chat-Details, Reaktionen, Umfragen, Bearbeiten und Löschen auch offline, Kartenvorschau fasst nahe Freunde zusammen
 - Login: Passwort-Manager füllen Anmeldedaten aus, Registrierung übernimmt Name und Passwort
-- Events: Antwortwand für Einladungen, Vielleicht-Antwort, Anmeldeschluss, Antworten auch offline
+- Events: Antwortwand für Einladungen, Vielleicht-Antwort, Anmeldeschluss, Antworten auch offline, volle Events sehen nur noch Teilnehmer
 - Freundschaftsanfragen: Senden und beantworten auch offline, Leute aus deinen Gruppen stehen oben
 - Über mich: Deutsche Namen bei Vori-Tags
 - Feedback: Gegenstimmen zählen bei Top-Sortierung, Zähler zeigt nur echte Neuigkeiten

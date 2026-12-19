@@ -2539,6 +2539,8 @@ Mealds, egal wie klenn.</string>
     <string name="tag_filter_remove">%1$s entferna</string>
     <string name="tag_filter_done">Fertig</string>
     <string name="tag_picker_own_tags_title">Dine Tags</string>
+    <string name="new_chat_from_groups">Lüt us dina Gruppa (%1$s)</string>
+    <string name="new_chat_common_groups">gemeinsame Gruppa: %1$s</string>
     <plurals name="chat_tag_filter_show_friends">
         <item quantity="one">%1$d Freund azoaga</item>
         <item quantity="other">%1$d Freunde azoaga</item>
