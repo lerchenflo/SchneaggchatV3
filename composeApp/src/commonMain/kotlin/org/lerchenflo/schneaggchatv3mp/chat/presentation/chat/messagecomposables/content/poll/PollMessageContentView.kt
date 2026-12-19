@@ -6,7 +6,6 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -89,6 +88,7 @@ import org.lerchenflo.schneaggchatv3mp.chat.presentation.chat.MessageAction
 import org.lerchenflo.schneaggchatv3mp.chat.presentation.chat.messagecomposables.errorOnOwnBubble
 import org.lerchenflo.schneaggchatv3mp.sharedUi.buttons.NormalButton
 import org.lerchenflo.schneaggchatv3mp.sharedUi.pickers.ValueSlider
+import org.lerchenflo.schneaggchatv3mp.sharedUi.picture.LimitedProfilePictures
 import org.lerchenflo.schneaggchatv3mp.sharedUi.picture.ProfilePictureView
 import org.lerchenflo.schneaggchatv3mp.sharedUi.text.ComboAnnotationSource
 import org.lerchenflo.schneaggchatv3mp.sharedUi.text.ComboInputField
@@ -981,34 +981,12 @@ fun PollMessageOptionView(
 
                     Spacer(modifier = Modifier.width(4.dp))
 
-
-
-                    val nonNullVoterIds = voterIds.filterNotNull()
-                    val anonymousVoterCount = voterIds.count { it == null }
-
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(2.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier.horizontalScroll(rememberScrollState())
-                    ) {
-
-                        // Show profile pictures for identified voters
-                        nonNullVoterIds.forEach { userId ->
-                            ProfilePictureView(
-                                filepath = voters[userId]?.profilePictureUrl.orEmpty(),
-                                modifier = Modifier.size(24.dp)
-                            )
-                        }
-
-                        // Show count of anonymous voters if any
-                        if (anonymousVoterCount > 0) {
-                            Text(
-                                text = "+$anonymousVoterCount",
-                                fontSize = 12.sp,
-                                color = if (myMessage) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-                    }
+                    val knownVoterIds = voterIds.filterNotNull()
+                    LimitedProfilePictures(
+                        filepaths = knownVoterIds.map { voters[it]?.profilePictureUrl.orEmpty() },
+                        withoutPicture = voterIds.size - knownVoterIds.size,
+                        textColor = if (myMessage) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant
+                    )
                 }
 
                 if (canDelete) {

@@ -66,3 +66,4 @@ Index and rules: `todo/Todo.md`. Ids (`chat-N`) are stable: grep the id. Paths: 
 
   Needs the server (flag field, delete on read, group modes): hand over once planned.
   - Merged: Idea: one-time image viewing, Snapchat style. Optional setting that jumps straight to the image screen, skips cropping, goes to the edit screen and sends at once. *(GitHub issue #920)*
+- [ ] `chat-32` **S** Text shared into the app from another app is printed to the log in plain text (`println`, `C/utilities/device/IncomingDataManager.kt:16`): remove it or log only its length. *(share fix, 2026-12-19)*

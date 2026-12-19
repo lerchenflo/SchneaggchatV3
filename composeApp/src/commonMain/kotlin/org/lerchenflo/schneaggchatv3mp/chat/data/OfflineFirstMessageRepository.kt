@@ -917,10 +917,12 @@ class OfflineFirstMessageRepository(
      * Instantly stores a message delivered via push notification (FCM/APNs), so a chat opened
      * before the next sync already shows it ([MessageHandler.applyPush]). The provisional
      * row has version 0, so the caller's follow-up [MessageRepository.syncMessages] replaces it
-     * with the real one (readers, reactions, version).
+     * with the real one (readers, reactions, version). An own message is left to that sync: the
+     * provisional row always counts as someone else's.
      */
     override suspend fun applyPushMessage(decoded: DecodedNotification.Message) {
-        if (SessionCache.requireLoggedIn()?.userId == null) return
+        val ownId = SessionCache.requireLoggedIn()?.userId ?: return
+        if (decoded.senderId == ownId) return
         messageHandler.applyPush(decoded)
     }
 

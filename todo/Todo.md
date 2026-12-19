@@ -19,7 +19,7 @@ When the user says "pick next todo", never start on your own: interview the user
 
 **Release 3.1.2** (user, 2026-12-10; 3.1.1 shipped 2026-12-10): carried over from 3.1.1, it did not make it in.
 
-- `sync-4` · M · Requests answer with the changed user / chat row instead of an extra sync; server part built, user part of the app done, chats open; deploy the server first (sync.md)
+- `sync-4` · M · Requests answer with the changed user / chat row instead of an extra sync; server part and app part done (user and chats), only the device test is open; deploy the server first (sync.md)
 
 After the 3.1.1 release (shipped 2026-12-10):
 
@@ -134,6 +134,7 @@ After the 3.1.1 release (shipped 2026-12-10):
 ### Schneaggmap → `map.md`
 - `map-6` · S · While a coordinate is picked (Schneaggmap event location, route "Verschieben"), `BaseMap` hides the …
 - `map-7` · S · `LocationPickOverlay` is shared now (`C/sharedUi/map/LocationPickOverlay.kt`, used by the …
+- `map-13` · L · MapLibre Compose 0.22 migration, after 3.1.2 (plan first)
 
 ### Games → `games.md`
 - `game-4` · S · Games: use the shared app language
@@ -264,6 +265,7 @@ Done only when tokens are left over (user, 2026-11-20). Each needs an interview 
 
 ### Chat, messages, media → `chat.md`
 - `chat-29` · L · View-once messages, Snapchat-like, devs first
+- `chat-32` · S · Shared text from other apps is printed to the log in plain text
 
 ### Games → `games.md`
 - `game-11` · L · Schneagg.io + game sessions/lobby

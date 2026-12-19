@@ -64,12 +64,13 @@ class ReplyReceiver : BroadcastReceiver() {
                     answerid = null,
                 ).onError { logError("Sending the reply failed: $it") }
 
+                //Before the read mark: that one waits for the server and a sync
+                notifier.appendSentReply(notifId, chatId, replyText)
+
                 messageRepository.setAllChatMessagesRead(
                     chatId = chatId,
                     timestamp = getCurrentTimeMillisString()
                 )
-
-                notifier.appendSentReply(notifId, chatId, replyText)
             }.onFailure { e ->
                 logError("Sending the reply failed: ${e::class.simpleName}: ${e.message}")
                 runCatching { notifier.refreshConversation(notifId, chatId) }

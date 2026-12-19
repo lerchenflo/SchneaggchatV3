@@ -11,6 +11,10 @@ interface ChatExtensionLocalDataSource {
 
     suspend fun getExtensionChangeIds(): List<IdChangeDate>
 
+    /**
+     * Stores [extension] unless the stored copy has a newer `updatedAt`: the live change of an older
+     * save can arrive after the answer of a newer one.
+     */
     suspend fun upsertExtension(extension: ChatExtension)
 
     suspend fun deleteExtension(id: String)

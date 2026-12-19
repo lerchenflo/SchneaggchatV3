@@ -35,7 +35,11 @@ class MainActivity : ComponentActivity() {
         installSplashScreen()
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
-        handleIntent(intent)
+        //A recreated activity (dark mode, language, app killed in the background) and a start from the
+        //recent apps get the old intent again. Its shared text was taken the first time: taking it
+        //again would put it into the next chat that is opened.
+        if (savedInstanceState == null && !intent.isFromRecentApps()) takeSharedContent(intent)
+        openNotificationTarget(intent)
         WindowCompat.setDecorFitsSystemWindows(window, false)
 
         val appUpdateManager = AppUpdateManagerFactory.create(this)
@@ -76,7 +80,8 @@ class MainActivity : ComponentActivity() {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
-        handleIntent(intent)
+        takeSharedContent(intent)
+        openNotificationTarget(intent)
     }
 
     override fun onDestroy() {
@@ -84,13 +89,16 @@ class MainActivity : ComponentActivity() {
         ActivityHolder.clear()
     }
 
-    private fun handleIntent(intent: Intent?) {
-        when {
-            intent?.action == Intent.ACTION_SEND && intent.type == "text/plain" -> {
+    private fun Intent.isFromRecentApps(): Boolean = flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0
+
+    /** Hands text or pictures shared from another app to the chat the user picks next. */
+    private fun takeSharedContent(intent: Intent) {
+        when (intent.action) {
+            Intent.ACTION_SEND if intent.type == "text/plain" -> {
                 val sharedText = intent.getStringExtra(Intent.EXTRA_TEXT)
                 IncomingDataManager.updateText(sharedText)
             }
-            intent?.action == Intent.ACTION_SEND && intent.type?.startsWith("image/") == true -> {
+            Intent.ACTION_SEND if intent.type?.startsWith("image/") == true -> {
                 val imageUri = IntentCompat.getParcelableExtra(intent, Intent.EXTRA_STREAM, Uri::class.java)
                 imageUri?.let { uri ->
                     readBytesFromUri(uri)?.let { bytes ->
@@ -98,7 +106,7 @@ class MainActivity : ComponentActivity() {
                     }
                 }
             }
-            intent?.action == Intent.ACTION_SEND_MULTIPLE && intent.type?.startsWith("image/") == true -> {
+            Intent.ACTION_SEND_MULTIPLE if intent.type?.startsWith("image/") == true -> {
                 val imageUris = IntentCompat.getParcelableArrayListExtra(intent, Intent.EXTRA_STREAM, Uri::class.java)
                 imageUris?.let { uris ->
                     val bytesList = uris.mapNotNull { readBytesFromUri(it) }
@@ -108,7 +116,11 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
-        if (intent?.getBooleanExtra(EXTRA_FROM_NOTIFICATION, false) == true) {
+    }
+
+    /** Opens the chat, map entry or event of a tapped notification. */
+    private fun openNotificationTarget(intent: Intent) {
+        if (intent.getBooleanExtra(EXTRA_FROM_NOTIFICATION, false)) {
             val chatId = intent.getStringExtra(EXTRA_CHAT_ID)
             val mapEntryId = intent.getStringExtra(EXTRA_MAP_ENTRY_ID)
             val eventId = intent.getStringExtra(EXTRA_EVENT_ID)

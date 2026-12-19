@@ -161,8 +161,8 @@ suspend fun notifyNewReactions(
  * Banner for a pushed message or reaction (Android). Stores the push through [MessageHandler.applyPush]
  * first, like the socket path, then shows the banner unless the message was stored already (the
  * socket or a sync was first and showed it), its chat is muted (the server skips the push
- * too, this covers a mute that crossed it) or its chat is still on screen after the confirm delay.
- * Returns once the banner is posted or skipped: the push service holds the process until then.
+ * too, this covers a mute that crossed it), the own user sent it, or its chat is still on screen after
+ * the confirm delay. Returns once the banner is posted or skipped: the push service holds the process until then.
  * [markHandled] runs once the banner is posted or deliberately skipped, so a failure after that adds
  * no second, fallback banner. Throws when it fails before; the push service then shows the fallback.
  */
@@ -172,8 +172,17 @@ suspend fun showPushMessageNotification(
     chatLocalDataSource: ChatLocalDataSource,
     markHandled: () -> Unit,
 ) {
+    // The server pushes to everyone but the sender: an own message only arrives here when the server
+    // still has this phone registered for another account. The sync brings the message itself.
+    val ownId = SessionCache.requireLoggedIn()?.userId
+    if (push.senderId == ownId) {
+        markHandled()
+        logPushInfo("Push for message ${push.msgId} skipped, it is an own message (phone still registered for another account?)")
+        return
+    }
+
     // Without a session nothing is stored; the banner still shows, without the text
-    val stored = if (SessionCache.isLoggedIn()) messageHandler.applyPush(push) else null
+    val stored = if (ownId != null) messageHandler.applyPush(push) else null
     // Not for reactions: their msgId is the existing message they react to
     if (!push.reaction && stored?.alreadyStored == true) {
         markHandled()

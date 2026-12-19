@@ -1,7 +1,7 @@
 package org.lerchenflo.schneaggchatv3mp.chatextensions.presentation.sharedtext
 
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.text.TextRange
-import androidx.compose.ui.text.input.TextFieldValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -35,7 +35,6 @@ import org.lerchenflo.schneaggchatv3mp.chatextensions.domain.ChatExtension
 import org.lerchenflo.schneaggchatv3mp.chatextensions.domain.ChatExtensionRepository
 import org.lerchenflo.schneaggchatv3mp.chatextensions.domain.ExtensionItemData.SharedText
 import org.lerchenflo.schneaggchatv3mp.chatextensions.domain.sharedtext.AuthoredText
-import org.lerchenflo.schneaggchatv3mp.chatextensions.domain.sharedtext.MAX_SHARED_TEXT_LENGTH
 import org.lerchenflo.schneaggchatv3mp.chatextensions.domain.sharedtext.mergeTextEdits
 import org.lerchenflo.schneaggchatv3mp.chatextensions.domain.sharedtext.textChange
 import org.lerchenflo.schneaggchatv3mp.sharedUi.text.userIdentityNameText
@@ -50,6 +49,9 @@ private const val SAVE_DELAY_MS = 1_000L
  * its writer's name color. Edits are saved shortly after the last keystroke; the server keeps the
  * whole text (last save wins) and works out who wrote what. Changes of others that arrive while
  * the user types are merged into the editor ([mergeTextEdits]), so the own unsaved edits stay.
+ *
+ * The editor's text lives only in [SharedTextState.editor]. [takeTypedText] reads it right before
+ * anything is merged or saved (all on the main thread, like typing), so no keystroke falls between.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class SharedTextViewModel(
@@ -68,11 +70,25 @@ class SharedTextViewModel(
 
     private val ownId = SessionCache.requireLoggedIn()?.userId.orEmpty()
 
-    /** The server version the own edits are based on; set to the saved text as soon as a save starts. */
+    private val editor get() = _state.value.editor
+
+    /** The server version the own edits are based on. */
     private var base = AuthoredText.EMPTY
 
-    /** What the editor shows: [base] plus the own unsaved edits. */
+    /** `updatedAt` of the extension [base] comes from; anything older is outdated. */
+    private var baseUpdatedAt = 0L
+
+    /** What the editor shows, with its writers: [base] plus the own unsaved edits. */
     private var local = AuthoredText.EMPTY
+
+    /** The text of the last save. Coming back from the server it is no change of someone else. */
+    private var lastSent: AuthoredText? = null
+
+    /**
+     * While a save is on its way nothing is merged: a version arriving now can be from before or after
+     * that save, and merging it on the wrong base removes or doubles what was just typed.
+     */
+    private var isSaving = false
 
     /** The item holding the text, null until the first save created it. */
     private var itemId: String? = null
@@ -85,6 +101,7 @@ class SharedTextViewModel(
 
     init {
         observeExtension()
+        observeEditor()
         observeAuthors()
     }
 
@@ -94,8 +111,6 @@ class SharedTextViewModel(
                 navigator.navigateBack()
             }
 
-            is SharedTextAction.OnTextChange -> onTextChange(action.value)
-
             SharedTextAction.OnToggleAuthorColors ->
                 _state.update { it.copy(showAuthorColors = !it.showAuthorColors) }
         }
@@ -103,23 +118,33 @@ class SharedTextViewModel(
 
     override fun onCleared() {
         // Leaving the screen must not drop the last keystrokes still waiting for the save delay
+        takeTypedText()
         if (local.text != base.text) save()
     }
 
     // ─── Editing ──────────────────────────────────────────────────────────────
 
-    private fun onTextChange(value: TextFieldValue) {
-        // Cursor or keyboard composition moved, the text is the same
-        if (value.text == local.text) {
-            _state.update { it.copy(text = value) }
-            return
+    private fun observeEditor() {
+        viewModelScope.launch {
+            snapshotFlow { editor.text.toString() }.collect {
+                if (takeTypedText()) scheduleSave()
+            }
         }
-        if (value.text.length > MAX_SHARED_TEXT_LENGTH) return
+    }
 
-        local = local.edit(value.text, ownId)
-        writerIds.value = local.writerIds
-        _state.update { it.copy(text = value, writerRuns = local.runs) }
-        scheduleSave()
+    /** Brings [local] up to what the editor shows. Returns false when nothing was typed since. */
+    private fun takeTypedText(): Boolean {
+        val typed = editor.text.toString()
+        if (typed == local.text) return false
+
+        showWriters(local.edit(typed, ownId))
+        return true
+    }
+
+    private fun showWriters(newLocal: AuthoredText) {
+        local = newLocal
+        writerIds.value = newLocal.writerIds
+        _state.update { it.copy(writerRuns = newLocal.runs) }
     }
 
     private fun scheduleSave() {
@@ -133,32 +158,29 @@ class SharedTextViewModel(
     /** Sends the editor text. Runs in the app scope, so a save also finishes after the screen is left. */
     private fun save(): Job = applicationScope.launchOnMain {
         saveMutex.withLock {
+            takeTypedText()
             if (local.text != base.text) sendLocalText()
         }
     }
 
     /** Sends [local] to the server; only called under [saveMutex], so saves never overlap. */
     private suspend fun sendLocalText() {
-        val saving = local
-        val previousBase = base
-        // The server holds this text once the save is through, so its echo is no foreign change
-        base = saving
-
-        when (val result = chatExtensionRepository.upsertItem(extensionId, itemId, SharedText(saving.text))) {
-            is DataResult.Success -> {
-                // Picks up the new itemId before the next save starts
-                chatExtensionRepository.getExtensionFlow(extensionId).first()?.let(::applyServerVersion)
-            }
-            is DataResult.Error -> {
-                if (base === saving) base = previousBase
+        val sent = local
+        lastSent = sent
+        isSaving = true
+        val stored = try {
+            when (val result = chatExtensionRepository.upsertItem(extensionId, itemId, SharedText(sent.text))) {
+                is DataResult.Success -> base = sent
                 // Someone else created the text item at the same time: load theirs, the merge saves again
-                if (result.error is DataError.Conflict) {
-                    chatExtensionRepository.syncChatExtensions()
-                } else {
-                    result.reportLastingErrorTo(errorChannel)
-                }
+                is DataResult.Error if result.error is DataError.Conflict -> chatExtensionRepository.syncChatExtensions()
+                is DataResult.Error -> result.reportLastingErrorTo(errorChannel)
             }
+            // The answer of this save (with the new itemId), or what arrived while it was on its way
+            chatExtensionRepository.getExtensionFlow(extensionId).first()
+        } finally {
+            isSaving = false
         }
+        stored?.let(::applyServerVersion)
     }
 
     // ─── Server state ─────────────────────────────────────────────────────────
@@ -178,33 +200,34 @@ class SharedTextViewModel(
 
     /** Takes over the server's text, keeping the own unsaved edits on top of it. */
     private fun applyServerVersion(extension: ChatExtension) {
+        if (isSaving || extension.updatedAt < baseUpdatedAt) return
+        baseUpdatedAt = extension.updatedAt
+
         val item = extension.items.firstOrNull { it.data is SharedText }
         val sharedText = item?.data as? SharedText
         val remote = sharedText?.let { AuthoredText.fromServer(it.text, it.writers) } ?: AuthoredText.EMPTY
         if (item != null) itemId = item.id
         if (remote == base) return
 
-        val merged = mergeTextEdits(base = base, local = local, remote = remote)
+        takeTypedText()
+        // The last save can have reached the server although its answer got lost
+        val mergeBase = lastSent?.takeIf { it.text == remote.text } ?: base
+        val merged = mergeTextEdits(base = mergeBase, local = local, remote = remote)
         base = remote
         showText(merged)
         if (merged.text != remote.text) scheduleSave()
     }
 
-    /** Puts [newLocal] into the editor; the cursor stays at the same place of the text. */
+    /** Puts [newLocal] into the editor; only the changed part is replaced and the cursor stays at its place in the text. */
     private fun showText(newLocal: AuthoredText) {
         val change = textChange(local.text, newLocal.text)
-        local = newLocal
-        writerIds.value = newLocal.writerIds
-        _state.update { state ->
-            val selection = state.text.selection
-            val newSelection = if (change == null) selection else TextRange(
-                change.mapOffset(selection.start),
-                change.mapOffset(selection.end),
-            )
-            state.copy(
-                text = TextFieldValue(text = newLocal.text, selection = newSelection),
-                writerRuns = newLocal.runs,
-            )
+        showWriters(newLocal)
+        if (change == null) return
+
+        editor.edit {
+            val cursor = selection
+            replace(change.start, change.oldEnd, newLocal.text.substring(change.start, change.newEnd))
+            selection = TextRange(change.mapOffset(cursor.start), change.mapOffset(cursor.end))
         }
     }
 

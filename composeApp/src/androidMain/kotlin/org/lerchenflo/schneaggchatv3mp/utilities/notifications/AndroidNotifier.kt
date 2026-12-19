@@ -416,9 +416,12 @@ class AndroidNotifier(private val context: Context, private val permissionManage
     /**
      * Appends the reply we just sent to the conversation's history and re-posts it silently. The
      * update is required: it ends the inline reply's spinner and confirms the reply went out.
+     * Nothing is posted when the notification is gone (the chat was opened while the reply was being
+     * sent): it would come back as a new, alerting notification showing only our own message.
      */
     @Synchronized
     fun appendSentReply(notifId: Int, chatId: String, replyText: String) {
+        if (shownNotification(notifId) == null) return
         val record = conversationRecord(notifId, chatId, inGroupChat = false)
         record.messages.add(StyledMessage(text = replyText, timestamp = System.currentTimeMillis(), senderName = null, senderId = null))
         while (record.messages.size > MAX_HISTORY_PER_CHAT) record.messages.removeAt(0)

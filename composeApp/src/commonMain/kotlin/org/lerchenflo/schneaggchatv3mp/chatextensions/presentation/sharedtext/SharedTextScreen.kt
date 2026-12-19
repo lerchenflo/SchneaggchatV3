@@ -12,6 +12,9 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.input.InputTransformation
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.maxLength
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.FormatColorFill
 import androidx.compose.material.icons.filled.FormatColorReset
@@ -24,10 +27,10 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -36,10 +39,10 @@ import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 import org.lerchenflo.schneaggchatv3mp.app.theme.SchneaggchatTheme
 import org.lerchenflo.schneaggchatv3mp.chatextensions.domain.TextWriterRun
+import org.lerchenflo.schneaggchatv3mp.chatextensions.domain.sharedtext.MAX_SHARED_TEXT_LENGTH
 import org.lerchenflo.schneaggchatv3mp.sharedUi.core.ActivityTitle
 import org.lerchenflo.schneaggchatv3mp.sharedUi.core.TitleMenuItem
 import org.lerchenflo.schneaggchatv3mp.sharedUi.memberNameColor
-import org.lerchenflo.schneaggchatv3mp.sharedUi.text.rememberSyncedTextFieldState
 import schneaggchatv3mp.composeapp.generated.resources.Res
 import schneaggchatv3mp.composeapp.generated.resources.group_extension_not_found
 import schneaggchatv3mp.composeapp.generated.resources.shared_text_hide_author_colors
@@ -98,11 +101,10 @@ fun SharedTextScreen(
                     HorizontalDivider()
                 }
                 SharedTextEditor(
-                    value = state.text,
+                    editor = state.editor,
                     writerRuns = state.writerRuns,
                     authors = state.authors,
                     showAuthorColors = state.showAuthorColors,
-                    onValueChange = { onAction(SharedTextAction.OnTextChange(it)) },
                     modifier = Modifier.fillMaxSize()
                 )
             }
@@ -171,36 +173,29 @@ private fun AuthorLegend(
 
 @Composable
 private fun SharedTextEditor(
-    value: TextFieldValue,
+    editor: TextFieldState,
     writerRuns: List<TextWriterRun>,
     authors: List<SharedTextAuthorUi>,
     showAuthorColors: Boolean,
-    onValueChange: (TextFieldValue) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val authorColors = remember(writerRuns, authors, showAuthorColors) {
-        if (showAuthorColors) {
-            AuthorColorsTransformation(
-                writerRuns = writerRuns,
-                colorOf = authors.associate { it.userId to memberNameColor(it.color) }
-            )
-        } else {
-            null
-        }
-    }
+    val currentRuns by rememberUpdatedState(writerRuns)
+    val currentColors by rememberUpdatedState(
+        if (showAuthorColors) authors.associate { it.userId to memberNameColor(it.color) } else emptyMap()
+    )
+    val authorColors = remember { AuthorColorsTransformation(writerRuns = { currentRuns }, colorOf = { currentColors }) }
     val textStyle = MaterialTheme.typography.bodyLarge.copy(color = MaterialTheme.colorScheme.onSurface)
 
-    val textFieldState = rememberSyncedTextFieldState(value, onValueChange)
-
     BasicTextField(
-        state = textFieldState,
+        state = editor,
         modifier = modifier.padding(16.dp),
+        inputTransformation = InputTransformation.maxLength(MAX_SHARED_TEXT_LENGTH),
         textStyle = textStyle,
         cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
         outputTransformation = authorColors,
         decorator = { innerTextField ->
             Box {
-                if (value.text.isEmpty()) {
+                if (editor.text.isEmpty()) {
                     Text(
                         text = stringResource(Res.string.shared_text_placeholder),
                         style = textStyle,
@@ -221,7 +216,7 @@ private fun SharedTextScreenPreview() {
         SharedTextScreen(
             state = SharedTextState(
                 title = "Camping 2026",
-                text = TextFieldValue(text),
+                editor = TextFieldState(text),
                 writerRuns = listOf(
                     TextWriterRun(length = 13, writtenBy = "me"),
                     TextWriterRun(length = 15, writtenBy = "anna"),

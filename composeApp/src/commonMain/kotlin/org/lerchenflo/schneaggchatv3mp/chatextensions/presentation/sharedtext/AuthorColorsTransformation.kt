@@ -12,18 +12,23 @@ const val AUTHOR_COLOR_ALPHA = 0.35f
 /**
  * Etherpad style author colors: paints a light background in each writer's color behind the
  * text they wrote. [writerRuns] cover the text the field shows; writers missing in [colorOf] stay plain.
+ *
+ * One instance for the whole life of the text field, so both are read each time instead of passed
+ * as values: the field restarts its keyboard connection for every new transformation, and the runs
+ * change with every keystroke, so fast typing would lose letters.
  */
-data class AuthorColorsTransformation(
-    private val writerRuns: List<TextWriterRun>,
-    private val colorOf: Map<String, Color>,
+class AuthorColorsTransformation(
+    private val writerRuns: () -> List<TextWriterRun>,
+    private val colorOf: () -> Map<String, Color>,
 ) : OutputTransformation {
 
     override fun TextFieldBuffer.transformOutput() {
+        val colors = colorOf()
         var start = 0
-        for ((length1, writtenBy) in writerRuns) {
+        for ((length1, writtenBy) in writerRuns()) {
             if (start >= length) break
             val end = minOf(start + length1, length)
-            colorOf[writtenBy]?.let { color ->
+            colors[writtenBy]?.let { color ->
                 addStyle(SpanStyle(background = color.copy(alpha = AUTHOR_COLOR_ALPHA)), start, end)
             }
             start = end

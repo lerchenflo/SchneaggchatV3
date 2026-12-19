@@ -812,6 +812,9 @@ interface ChatExtensionDao {
     @Upsert
     suspend fun upsert(extension: ChatExtensionEntity)
 
+    @Query("SELECT updatedAt FROM chat_extensions WHERE id = :id")
+    suspend fun getUpdatedAt(id: String): Long?
+
     @Query("SELECT id, updatedAt FROM chat_extensions")
     suspend fun getExtensionIdsWithChangeDates(): List<IdChangeDate>
 
