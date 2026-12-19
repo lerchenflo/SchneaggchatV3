@@ -65,7 +65,7 @@ class KtorEventRemoteDataSource(
     override suspend fun setEventParticipation(
         eventId: String,
         status: EventParticipationStatus,
-    ): DataResult<EventResponse, DataError> {
+    ): DataResult<EventResponse?, DataError> {
         return server.safePost(
             endpoint = "/events/participation",
             body = EventParticipationRequest(

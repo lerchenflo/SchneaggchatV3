@@ -26,10 +26,14 @@ interface EventRemoteDataSource {
         eventId: String
     ): DataResult<EventJoinResponse, DataError>
 
+    /**
+     * Null: the answer is saved, but the own user can't see the event any more (full, or its sign-up
+     * is closed), so it has to go from the device.
+     */
     suspend fun setEventParticipation(
         eventId: String,
         status: EventParticipationStatus,
-    ): DataResult<EventResponse, DataError>
+    ): DataResult<EventResponse?, DataError>
 
     suspend fun detachEvent(eventId: String, deleteGroup: Boolean = false, deleteEvent: Boolean = false): DataResult<Unit, DataError>
 }

@@ -205,10 +205,15 @@ class OfflineFirstEventRepository(
         return if (answer.joinsGroup) sendJoin(answer.eventId) else sendParticipation(answer.eventId, answer.status)
     }
 
-    /** The server answers with the full event, so the local row is fresh before the EventChange push arrives. */
+    /**
+     * The server answers with the full event, so the local row is fresh before the EventChange push
+     * arrives, or with nothing when the own user can't see the event any more.
+     */
     private suspend fun sendParticipation(eventId: String, status: EventParticipationStatus): EmptyDataResult<DataError> =
         eventRemoteDataSource.setEventParticipation(eventId, status)
-            .onSuccess { eventLocalDataSource.upsertEvent(it.toEvent()) }
+            .onSuccess { event ->
+                if (event != null) eventLocalDataSource.upsertEvent(event.toEvent()) else eventLocalDataSource.deleteEvent(eventId)
+            }
             .asEmptyDataResult()
 
     /** Stores the event and its group chat. */

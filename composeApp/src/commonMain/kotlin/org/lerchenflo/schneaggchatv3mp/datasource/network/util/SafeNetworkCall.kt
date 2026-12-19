@@ -5,6 +5,7 @@ import io.ktor.client.network.sockets.ConnectTimeoutException
 import io.ktor.client.network.sockets.SocketTimeoutException
 import io.ktor.client.plugins.HttpRequestTimeoutException
 import io.ktor.client.statement.HttpResponse
+import io.ktor.http.HttpStatusCode
 import io.ktor.http.isSuccess
 import io.ktor.util.network.UnresolvedAddressException
 import kotlinx.coroutines.currentCoroutineContext
@@ -45,7 +46,7 @@ suspend inline fun <reified R> safeNetworkCall(
         val response = block()
 
         if (response.status.isSuccess()) {
-            DataResult.Success(response.body())
+            DataResult.Success(response.bodyOrNullIfNoContent())
         } else {
             val error = mapHttpStatusToError(response.status.value, response.body<String>())
             loggingRepository.logRequestFailure(request, error)
@@ -59,6 +60,11 @@ suspend inline fun <reified R> safeNetworkCall(
         DataResult.Error(error)
     }
 }
+
+/** The decoded body. A 204 has none: null where [R] allows it (a call that may answer without a body). */
+@PublishedApi
+internal suspend inline fun <reified R> HttpResponse.bodyOrNullIfNoContent(): R =
+    if (status == HttpStatusCode.NoContent && null is R) null as R else body()
 
 /** Maps an exception thrown by a request to a [DataError]. Its text stays out of the popup. */
 @PublishedApi
