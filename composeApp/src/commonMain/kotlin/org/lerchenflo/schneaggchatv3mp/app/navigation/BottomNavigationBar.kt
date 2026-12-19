@@ -1,15 +1,23 @@
 package org.lerchenflo.schneaggchatv3mp.app.navigation
 
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.exclude
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.tappableElement
+import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.BottomAppBar
+import androidx.compose.material3.BottomAppBarDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation3.runtime.NavKey
 import io.github.lerchenflo.taptarget.tapTarget
@@ -41,6 +49,19 @@ fun getVisibleTopLevelDestinations(
         .map { it.screen.route }
         .filter { mobile || TOP_LEVEL_DESTINATIONS[it]?.mobileOnly != true }
 
+/** Empty space a [NavigationBarItem] keeps below its label. */
+private val SpaceBelowLabel = 16.dp
+
+/**
+ * Space for the system bar below the tabs. [SpaceBelowLabel] counts as part of it, else the bar looks
+ * too high above the home line. System buttons (Android without gestures) keep their full height.
+ */
+@Composable
+private fun bottomBarInsets(): WindowInsets =
+    BottomAppBarDefaults.windowInsets
+        .exclude(WindowInsets(bottom = SpaceBelowLabel))
+        .union(WindowInsets.tappableElement.only(WindowInsetsSides.Bottom))
+
 @Composable
 fun BottomAppBar(
     destinations: List<NavKey>,
@@ -50,7 +71,8 @@ fun BottomAppBar(
     modifier: Modifier = Modifier
 ) {
     BottomAppBar(
-        modifier = modifier
+        modifier = modifier,
+        windowInsets = bottomBarInsets(),
     ) {
         destinations.forEach { key ->
             val data = TOP_LEVEL_DESTINATIONS[key] ?: return@forEach
