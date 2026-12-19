@@ -5,8 +5,8 @@
     python3 storeassets/demo/capture_store_shots.py --seed-only   # demo data incl. the answer wall, no shots: to test the app
 
 What it does, in order (see HOW-TO-RECREATE.md for the background):
-  1. Developer settings: turns on Demo-Modus and points the app at a dead server URL, so the map
-     tiles still load (internet stays on) but no sync can overwrite the demo data.
+  1. Writes into the app's saved settings (app_settings.py): Demo-Modus on and a dead server URL, so the
+     map tiles still load (internet stays on) but no sync can overwrite the demo data.
   2. Sets the emulator's own GPS position to Dornbirn (the compass and the map's "me" dot).
   3. Runs apply_demo_data.sh (fictional friends, groups, poll, events, "Über mich" tags) and pins vanessa's chat.
   4. Captures 8 screens into storeassets/shots/ with a clean status bar (09:41, full battery).
@@ -28,6 +28,8 @@ import subprocess
 import sys
 import time
 import xml.etree.ElementTree as ET
+
+from app_settings import SERVERS, write_settings
 
 PKG = "org.lerchenflo.schneaggchatv3mp.debug"
 ACTIVITY = f"{PKG}/org.lerchenflo.androidApp.MainActivity"
@@ -176,65 +178,20 @@ def dismiss_popups():
         back()
 
 
-def open_developer_settings():
-    """One tap on the version text at the bottom of the settings opens the developer settings once they
-    are unlocked; the "Entwickler" entry is hidden in demo mode. Up to 8 taps also unlock them."""
-    nav("Chats")
-    tap_text("Einstellungen", exact=True)  # the gear in the top bar: the settings tab can be turned off
-    skip_tour()
-    for _ in range(8):
-        hits = find("Version:")
-        if hits:
-            break
-        swipe(640, 2200, 640, 700, 300)
-        pause(STEP)
-    else:
-        sys.exit("version text not found at the bottom of the settings")
-    for _ in range(8):
-        tap(hits[0]["cx"], hits[0]["cy"], 0.3)
-        if find("Demo-Modus", exact=True):
-            return
-    wait_for("Demo-Modus", exact=True)
-
-
-def set_demo_mode(on):
-    tree = nodes()
-    row = find("Demo-Modus", exact=True, tree=tree)[0]
-    switch = min((n for n in tree if n["checkable"]), key=lambda n: abs(n["cy"] - row["cy"]))
-    if switch["checked"] != on:
-        tap(switch["cx"], switch["cy"])
-
-
-def developer_settings():
-    open_developer_settings()
-    set_demo_mode(True)
-
-    tap_text("Server URL ändern")
-    field = wait_for("http")
-    if field["text"] != DEAD_URL:
-        tap(field["cx"], field["cy"], 0.6)
-        sh("input keycombination 113 29")  # Ctrl+A
-        sh("input keyevent 67")            # Del
-        sh(f"input text '{DEAD_URL}'")
-        pause(STEP)
-    tap_text("Speichern", exact=True)
-    back()
+def demo_settings():
+    """Demo mode on, and a dead server URL so no sync can overwrite the demo data."""
+    write_settings(server_url=DEAD_URL, demo_mode=True)
 
 
 def restore_server():
     """Back to normal use: test server and demo mode off."""
-    open_developer_settings()
-    set_demo_mode(False)
-    tap_text("Server URL ändern")
-    tap_text("Testserver verwenden")
-    if find("Speichern", exact=True):  # newer builds save and close the dialog with the button above
-        tap_text("Speichern", exact=True)
-    back()
+    write_settings(server_url=SERVERS["test"], demo_mode=False)
+    launch()
 
 
 def seed_demo_data(wall):
     """`wall`: with the open event invites that fill the answer wall."""
-    env = dict(os.environ, ONLINE_OK="1", WALL="1" if wall else "0", PATH=os.path.dirname(ADB) + os.pathsep + os.environ["PATH"])
+    env = dict(os.environ, ONLINE_OK="1", OWN_USER=os.environ.get("OWN_USER", "luca"), WALL="1" if wall else "0", PATH=os.path.dirname(ADB) + os.pathsep + os.environ["PATH"])
     subprocess.run(["bash", os.path.join(HERE, "apply_demo_data.sh")], env=env, check=True,
                    stdout=subprocess.DEVNULL)
     pause(1)
@@ -435,8 +392,7 @@ def main():
     if "device" not in adb("get-state"):
         sys.exit("no emulator/device attached")
 
-    launch()
-    developer_settings()
+    demo_settings()
     adb("emu", "geo", "fix", *OWN_POSITION)
     seed_demo_data(wall=False)
     nav("Chats")
@@ -453,7 +409,7 @@ def main():
         restore_server()
         print("server switched back - the next sync replaces the demo data")
     else:
-        print(f"app still points at {DEAD_URL}; run with --restore (or switch it in the developer settings) when done")
+        print(f"app still points at {DEAD_URL}; run with --restore (or app_settings.py server_url=test demo_mode=false) when done")
 
 
 if __name__ == "__main__":

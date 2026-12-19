@@ -26,8 +26,9 @@ everything filled; she is in no store shot.
    the 600 px WebP copies the website shows; leave it out if you only need the raw shots.
    `--out DIR` writes the captures somewhere else (e.g. a test run that must not replace the set).
    `--seed-only` only puts the demo data in the app, answer wall included: to test a screen with real-looking content.
-3. When done: run it once more with `--restore` (test server, demo mode off), or do both by hand in
-   the developer settings. The next sync then replaces the demo data.
+3. When done: run it once more with `--restore` (test server, demo mode off), the same as
+   `python3 storeassets/demo/app_settings.py server_url=test demo_mode=false --start`. The next sync then
+   replaces the demo data.
 
 With a phone connected next to the emulator, add `ANDROID_SERIAL=emulator-5554` in front of each
 command, otherwise `adb` refuses to pick a device.
@@ -44,6 +45,9 @@ Limits:
   account, the screen shows the result instead.
 
 ## What the script does (manual steps, if you need them)
+
+The script does steps 1 and 2 without tapping: `app_settings.py` writes both values straight into the app's
+settings file on the emulator (debug build only).
 
 1. Developer settings → turn on **Demo-Modus**. This hides the offline and test-server bars, the sync
    indicator in the chat list and the "Entwickler" entry in the settings. Once unlocked, one tap on the
@@ -88,6 +92,7 @@ on the machine that made them; rerun the capture and render steps to get them on
 | File | What it is |
 |---|---|
 | `capture_store_shots.py` | Runs all steps above unattended and captures the raw shots (optionally website copies) |
+| `app_settings.py` | Prints or changes the app's saved settings on the emulator (server URL, demo mode, ...) without the UI |
 | `apply_demo_data.sh` | Pulls the DB, seeds it, pushes the DB and the profile/group pictures back, then restarts the app |
 | `seed_demo_data.py` | All demo content: names, positions, messages, poll, events. Times are relative to "now"; the first three events fit the current month (no barbecue at the lake in November), nine more follow later so the list scrolls, and `INVITES` holds the three unanswered ones for the answer wall. Every event has a location in a real place around Vorarlberg, at least ~1 km from every friend, so event markers never sit on the friends cluster the script taps on the map. Written for Room schema v114 and stops on any other: update the inserts, then raise `SCHEMA`. It also stops when a tag is not in the synced catalog |
 | `render_store_images.sh` | Renders the store images from `storeassets/shots/` |
