@@ -32,7 +32,6 @@ After the 3.1.1 release (shipped 2026-12-10):
 
 - `tool-1` · M · Screenshot tour (tooling.md)
 - `tool-2` · M · Store screenshots also for iOS (tooling.md)
-- `tool-3` · L · Automated click test on the Android emulator and the iOS simulator at the same time (tooling.md)
 
 **Next important (user, 2026-12-10):** these come right after 3.1.1 (`map-2` moved up to Important, 2026-12-13).
 
@@ -271,3 +270,6 @@ Done only when tokens are left over (user, 2026-11-20). Each needs an interview 
 
 ### Games → `games.md`
 - `game-11` · L · Schneagg.io + game sessions/lobby
+
+### Docs and tooling → `tooling.md`
+- `tool-3` · L · Click test for Android and iOS, reusable for all projects
