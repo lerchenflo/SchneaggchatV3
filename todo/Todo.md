@@ -85,6 +85,8 @@ After the 3.1.1 release (shipped 2026-12-10):
 - `event-1` · S · Event re-link to its old group chat: client part
 - `event-2` · M · Event detail: the edit pencil opens no edit popup
 - `event-3` · M · Events: enter an address instead of coordinates
+- `event-7` · S · no code · Old event categories `games-tech` and `meetup` still in the tag catalog
+- `event-8` · S · Answer wall: the three buttons of an invite break into two lines in Vori
 
 ### Schneaggmap → `map.md`
 - `map-4` · M · Map: quick "seen now" reaction for police and radar
@@ -189,6 +191,7 @@ After the 3.1.1 release (shipped 2026-12-10):
 - `arch-21` · L · Location and media repositories
 - `arch-22` · L · Global error/action events as app-level state
 - `arch-23` · L · Add tests to everything
+- `arch-28` · L · A small set of shared UI components (about 10 to 15), one button everywhere
 
 ### Platforms → `platforms.md`
 - `plat-6` · M · Several KMP libraries are built against an older material3 than the app resolves (1.12.0-alpha03): …
@@ -239,6 +242,7 @@ After the 3.1.1 release (shipped 2026-12-10):
 - `game-8` · L · Schneagg Rodeo item shop
 - `game-9` · L · Games: rewrite or align `games/` with the feature structure (low priority, games rule):
 - `game-10` · L · Idea: live online Jass game, similar to Mohrajass (label: "Cool aber bruchts des wirklich")
+- `game-13` · M · New game: Jass counter, like the dart counter
 
 ### Login, profile, tags, settings → `profile.md`
 - `prof-6` · S · no code · Hobby filter in the chat selector: decide how group chats behave (hide them, event groups by their …

@@ -47,6 +47,7 @@ import org.lerchenflo.schneaggchatv3mp.sharedUi.map.layers.reduce
 import org.lerchenflo.schneaggchatv3mp.sharedUi.map.layers.showingTypes
 import org.lerchenflo.schneaggchatv3mp.sharedUi.map.layers.withPlacesDropdownClosed
 import org.lerchenflo.schneaggchatv3mp.utilities.device.PermissionState
+import org.lerchenflo.schneaggchatv3mp.utilities.geo.distanceMeters
 import org.lerchenflo.schneaggchatv3mp.utilities.location.LocationService
 import org.lerchenflo.schneaggchatv3mp.utilities.ui.SnackbarManager
 import schneaggchatv3mp.composeapp.generated.resources.Res
@@ -359,8 +360,12 @@ class SchneaggmapViewModel(
             }
 
             is SchneaggmapAction.OnEventPinClick -> {
+                // Picking a place for another event: leaving the map would lose it
+                if (_state.value.pickLocationMode) return
+                val eventLocation = state.value.layers.eventsWithLocation.firstOrNull { it.id == action.eventId }?.location
+                val distance = if (eventLocation != null && action.ownLocation != null) distanceMeters(action.ownLocation, eventLocation) else null
                 viewModelScope.launch {
-                    navigator.navigate(Route.EventDetail(eventId = action.eventId))
+                    navigator.navigate(Route.EventDetail(eventId = action.eventId, distanceMeters = distance))
                 }
             }
 

@@ -5,6 +5,7 @@ package org.lerchenflo.schneaggchatv3mp.utilities.format
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -49,6 +50,7 @@ import schneaggchatv3mp.composeapp.generated.resources.weekday_tuesday_short
 import schneaggchatv3mp.composeapp.generated.resources.weekday_wednesday_short
 import schneaggchatv3mp.composeapp.generated.resources.yesterday
 import kotlin.time.Clock
+import kotlin.time.Duration.Companion.minutes
 import kotlin.time.ExperimentalTime
 import kotlin.time.Instant
 
@@ -342,6 +344,21 @@ fun rememberToday(): LocalDate {
     }
 
     return today
+}
+
+/** The current time in epoch milliseconds, updated every minute. */
+@Composable
+fun rememberNowMillis(): Long {
+    var nowMillis by remember { mutableLongStateOf(getCurrentTimeMillisLong()) }
+
+    LaunchedEffect(Unit) {
+        while (true) {
+            delay(1.minutes)
+            nowMillis = getCurrentTimeMillisLong()
+        }
+    }
+
+    return nowMillis
 }
 
 /** Today's local date — the non-composable twin of [rememberToday]. */

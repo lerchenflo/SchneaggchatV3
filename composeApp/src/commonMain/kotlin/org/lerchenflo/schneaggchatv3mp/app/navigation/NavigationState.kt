@@ -131,6 +131,15 @@ fun NavigationState.resetAllTabs() {
 }
 
 /**
+ * Closes every open sheet or dialog (see [dialogRoutes]) on all tabs, so none stays open behind the
+ * next screen or on a hidden tab: back leads to the screen below it. A sheet that was built again on
+ * the way back could stay visible but ignore taps (the old event edit popup, 2026-08-27).
+ */
+fun NavigationState.closePopups() {
+    backStacks.values.forEach { stack -> stack.removeAll { it::class in dialogRoutes } }
+}
+
+/**
  * Selects the home tab (chat list) for a route that only lives there (see [homeTabOnlyRoutes]),
  * cleared down to its root when it comes from another tab: a chat opened from the map or the
  * events tab then lands on the chat tab instead of on that tab's own stack, back goes to the
@@ -245,11 +254,6 @@ private val mapRoutes: Set<KClass<out NavKey>> = setOf(
     Route.NotificationAreaEditor::class
 )
 
-// The event detail screen has its own bottom action bar
-private val eventRoutes: Set<KClass<out NavKey>> = setOf(
-    Route.EventDetail::class
-)
-
 // Step flows have their own Back / Continue bar at the bottom
 private val stepFlowRoutes: Set<KClass<out NavKey>> = setOf(
     Route.PrivacySetup::class
@@ -264,12 +268,13 @@ private val homeTabOnlyRoutes: Set<KClass<out NavKey>> = setOf(
     Route.ChatDetails::class
 )
 
-/** Routes shown as a dialog over the screen below (DialogSceneStrategy metadata in App.kt). */
+/** Routes shown as a dialog or bottom sheet over the screen below (scene strategy metadata in App.kt). */
 private val dialogRoutes: Set<KClass<out NavKey>> = setOf(
-    Route.UserPopup::class
+    Route.UserPopup::class,
+    Route.EventDetail::class
 )
 
-private val hiddenNavBarRoutes: Set<KClass<out NavKey>> = authFlowRoutes + gameRoutes + chatRoutes + mapRoutes + eventRoutes + stepFlowRoutes
+private val hiddenNavBarRoutes: Set<KClass<out NavKey>> = authFlowRoutes + gameRoutes + chatRoutes + mapRoutes + stepFlowRoutes
 
 val backStackConfiguration = SavedStateConfiguration {
     serializersModule = SerializersModule {

@@ -32,7 +32,6 @@ data class EventDetailState(
 }
 
 sealed interface EventDetailAction {
-    data object OnBackClick : EventDetailAction
     /** Creator only: opens the edit popup on the events screen. */
     data object OnEditClick : EventDetailAction
     data object OnJoinClick : EventDetailAction

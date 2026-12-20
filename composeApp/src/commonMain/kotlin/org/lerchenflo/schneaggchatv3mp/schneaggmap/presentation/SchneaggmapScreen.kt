@@ -20,6 +20,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -54,6 +55,7 @@ import org.lerchenflo.schneaggchatv3mp.sharedUi.map.layers.MapLayersAction
 import org.lerchenflo.schneaggchatv3mp.sharedUi.map.layers.friendPositions
 import org.lerchenflo.schneaggchatv3mp.sharedUi.map.look
 import org.lerchenflo.schneaggchatv3mp.sharedUi.map.rememberBaseMapState
+import org.lerchenflo.schneaggchatv3mp.sharedUi.map.toLatLong
 import org.lerchenflo.schneaggchatv3mp.utilities.battery.BatteryService
 import org.maplibre.compose.camera.CameraUpdate
 import org.maplibre.spatialk.geojson.Position
@@ -100,19 +102,21 @@ fun SchneaggmapScreen(
     val onLayersAction: (MapLayersAction) -> Unit = remember(onAction) {
         { action -> onAction(SchneaggmapAction.OnLayersAction(action)) }
     }
-    val layerClicks = remember(onAction) {
-        MapLayerClicks(
-            onEntryClick = { onAction(SchneaggmapAction.OnEntryClick(it)) },
-            onUserClick = { onAction(SchneaggmapAction.OnUserClick(it)) },
-            onEventClick = { onAction(SchneaggmapAction.OnEventPinClick(it)) },
-            onOwnUserClick = { onAction(SchneaggmapAction.OnOwnUserClick) },
-        )
-    }
 
     val baseMapState = rememberBaseMapState(
         mapStyle = state.mapStyle,
         locationPermissionGranted = state.locationPermissionGranted,
     ) { mapState, ownLocation, ownHeading ->
+        // Read when a pin is tapped, so a new position doesn't redraw every pin
+        val currentOwnLocation by rememberUpdatedState(ownLocation)
+        val layerClicks = remember(onAction) {
+            MapLayerClicks(
+                onEntryClick = { onAction(SchneaggmapAction.OnEntryClick(it)) },
+                onUserClick = { onAction(SchneaggmapAction.OnUserClick(it)) },
+                onEventClick = { onAction(SchneaggmapAction.OnEventPinClick(it, currentOwnLocation?.position?.toLatLong())) },
+                onOwnUserClick = { onAction(SchneaggmapAction.OnOwnUserClick) },
+            )
+        }
         MapContentLayers(
             data = state.layers,
             display = state.layerDisplay,
@@ -336,9 +340,7 @@ fun SchneaggmapScreen(
             UserInfoCard(
                 user = displayUser,
                 isOnline = isOwnUser || user.id in state.layers.onlineFriendIds,
-                ownLocation = ownLocation?.position?.let { position ->
-                    LatLong(lat = position.latitude, long = position.longitude)
-                },
+                ownLocation = ownLocation?.position?.toLatLong(),
                 onDismiss = {
                     onAction(SchneaggmapAction.OnPopupDismiss)
                 },

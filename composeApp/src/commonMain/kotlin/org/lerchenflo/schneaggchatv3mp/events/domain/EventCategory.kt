@@ -33,28 +33,45 @@ object EventCategories {
     /** New events start in "other"; it always exists in the catalog. */
     const val DEFAULT_ID = "other"
 
+    /** How the app draws a category: its icon and the fixed color of its tile. */
+    private class Look(val id: String, val icon: ImageVector, val tileColor: Color)
+
+    // Fixed (non-theme) tile colors (user, 2026-12-20): the same in every app theme, dark enough for a
+    // white icon. Related categories share one, 17 clearly different colors don't exist.
+    private val Blue = Color(0xFF1565C0)
+    private val Green = Color(0xFF2E7D32)
+    private val Purple = Color(0xFF7B1FA2)
+    private val Orange = Color(0xFFC43E00)
+    private val Crimson = Color(0xFFA3195B)
+    private val Indigo = Color(0xFF4A3AB5)
+    private val Teal = Color(0xFF00796B)
+    private val Slate = Color(0xFF546E7A)
+
+    /** Icons and text on a [tileColor]. */
+    val onTileColor: Color = Color.White
+
     // Seed ids (the starter list), in a fixed order for the calendar dot color
-    private val icons: List<Pair<String, ImageVector>> = listOf(
-        "sport" to Icons.Default.FitnessCenter,
-        "winter-sports" to Icons.Default.DownhillSkiing,
-        "outdoor" to Icons.Default.Terrain,
-        "motor" to Icons.Default.DirectionsCar,
-        "music" to Icons.Default.MusicNote,
-        "creative" to Icons.Default.Brush,
-        "games" to Icons.Default.SportsEsports,
-        "tech" to Icons.Default.Memory,
-        "food" to Icons.Default.Restaurant,
-        "culture" to Icons.Default.TheaterComedy,
-        "media" to Icons.Default.Movie,
-        "community" to Icons.Default.VolunteerActivism,
-        "animals" to Icons.Default.Pets,
-        "other" to Icons.Default.Event,
-        "party" to Icons.Default.Celebration,
-        "trip" to Icons.Default.Luggage,
-        "work" to Icons.Default.Work,
+    private val looks: List<Look> = listOf(
+        Look("sport", Icons.Default.FitnessCenter, Blue),
+        Look("winter-sports", Icons.Default.DownhillSkiing, Blue),
+        Look("outdoor", Icons.Default.Terrain, Green),
+        Look("motor", Icons.Default.DirectionsCar, Slate),
+        Look("music", Icons.Default.MusicNote, Purple),
+        Look("creative", Icons.Default.Brush, Crimson),
+        Look("games", Icons.Default.SportsEsports, Indigo),
+        Look("tech", Icons.Default.Memory, Indigo),
+        Look("food", Icons.Default.Restaurant, Orange),
+        Look("culture", Icons.Default.TheaterComedy, Crimson),
+        Look("media", Icons.Default.Movie, Crimson),
+        Look("community", Icons.Default.VolunteerActivism, Teal),
+        Look("animals", Icons.Default.Pets, Green),
+        Look("other", Icons.Default.Event, Slate),
+        Look("party", Icons.Default.Celebration, Purple),
+        Look("trip", Icons.Default.Luggage, Teal),
+        Look("work", Icons.Default.Work, Slate),
     )
-    private val iconById: Map<String, ImageVector> = icons.toMap()
-    private val orderById: Map<String, Int> = icons.mapIndexed { index, (id, _) -> id to index }.toMap()
+    private val lookById: Map<String, Look> = looks.associateBy { it.id }
+    private val orderById: Map<String, Int> = looks.mapIndexed { index, look -> look.id to index }.toMap()
 
     /** The catalog categories an event can have, in picker order: the seed order, then new ones A-Z. */
     fun sorted(catalog: List<Tag>): List<Tag> =
@@ -62,7 +79,10 @@ object EventCategories {
             .filter { it.isCategory && it.group?.forEvents == true }
             .sortedWith(compareBy<Tag> { orderById[it.id] ?: Int.MAX_VALUE }.thenBy { it.names.english.lowercase() })
 
-    fun icon(categoryId: String): ImageVector = iconById[categoryId] ?: Icons.Default.Event
+    fun icon(categoryId: String): ImageVector = lookById[categoryId]?.icon ?: Icons.Default.Event
+
+    /** Background of the category's icon everywhere an event is shown (map, list, event sheet, group picture), with [onTileColor] on it. */
+    fun tileColor(categoryId: String): Color = lookById[categoryId]?.tileColor ?: Slate
 
     /**
      * Calendar-view dot color. Cycles through the theme's three accent roles - not a decodable

@@ -12,7 +12,8 @@ sealed interface SchneaggmapAction {
     /** A filter chip or the place types dropdown changed what the shared layers show. */
     data class OnLayersAction(val action: MapLayersAction) : SchneaggmapAction
 
-    data class OnEventPinClick(val eventId: String) : SchneaggmapAction
+    /** [ownLocation]: the own position right now, null while unknown. */
+    data class OnEventPinClick(val eventId: String, val ownLocation: LatLong?) : SchneaggmapAction
     data class SelectEntry(val entry: MapEntry?) : SchneaggmapAction
 
     data class OnMapClick(val coordinates: LatLong, val longClick: Boolean) : SchneaggmapAction

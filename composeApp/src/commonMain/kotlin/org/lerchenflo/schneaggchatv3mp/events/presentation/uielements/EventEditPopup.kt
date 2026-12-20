@@ -62,6 +62,7 @@ import org.lerchenflo.schneaggchatv3mp.chat.domain.toChatListItem
 import org.lerchenflo.schneaggchatv3mp.events.domain.EVENT_TITLE_MAX_LENGTH
 import org.lerchenflo.schneaggchatv3mp.events.domain.Event
 import org.lerchenflo.schneaggchatv3mp.events.domain.EventCategories
+import org.lerchenflo.schneaggchatv3mp.events.domain.EventParticipationStatus
 import org.lerchenflo.schneaggchatv3mp.events.domain.EventTitleError
 import org.lerchenflo.schneaggchatv3mp.events.domain.EventVisibility
 import org.lerchenflo.schneaggchatv3mp.events.domain.GroupDeleteDelay
@@ -453,8 +454,8 @@ fun EventEditPopup(
                             EventMarkerLayer(
                                 eventId = currentEvent.id,
                                 position = location.toPosition(),
-                                icon = EventCategories.icon(currentEvent.categoryId),
-                                isJoined = true,
+                                categoryId = currentEvent.categoryId,
+                                ownStatus = EventParticipationStatus.ACCEPTED,
                             )
                         }
                     }

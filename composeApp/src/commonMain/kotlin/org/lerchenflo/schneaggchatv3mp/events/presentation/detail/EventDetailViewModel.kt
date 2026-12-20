@@ -131,16 +131,9 @@ class EventDetailViewModel(
     fun onAction(action: EventDetailAction) {
         val event = state.value.event
         when (action) {
-            EventDetailAction.OnBackClick -> viewModelScope.launch { navigator.navigateBack() }
-
             EventDetailAction.OnEditClick -> {
                 if (event == null) return
-                viewModelScope.launch {
-                    navigator.navigate(
-                        Route.Events(selectedEvent = event),
-                        navigationOptions = Navigator.NavigationOptions(exitPreviousScreen = true)
-                    )
-                }
+                viewModelScope.launch { navigator.navigate(Route.Events(selectedEvent = event)) }
             }
 
             EventDetailAction.OnJoinClick -> {

@@ -26,6 +26,8 @@ CMP Multiplatform Chat - App für Android, iOS und Desktop
 
 #### Features
 - Chat: Bilder der Abstimmenden in Umfragen durchscrollen, Rechtsklick für Menüs am Desktop, Suchtext wird beim Freunde-Suchen übernommen
+- Schneaggmap: Neue Event-Pins mit Farben und Zeitangabe
+- Events: Details öffnen sich überall als Kurzinfo von unten, zum Hochziehen
 
 #### Bugfixes
 - Events: Events ohne Ende verschwinden nicht mehr schon beim Start

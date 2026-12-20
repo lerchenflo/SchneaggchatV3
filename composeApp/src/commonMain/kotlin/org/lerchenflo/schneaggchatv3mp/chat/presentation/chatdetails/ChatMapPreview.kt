@@ -7,7 +7,7 @@ import androidx.compose.ui.unit.dp
 import org.jetbrains.compose.resources.stringResource
 import org.lerchenflo.schneaggchatv3mp.chat.domain.User
 import org.lerchenflo.schneaggchatv3mp.events.domain.Event
-import org.lerchenflo.schneaggchatv3mp.events.domain.EventCategories
+import org.lerchenflo.schneaggchatv3mp.events.domain.EventParticipationStatus
 import org.lerchenflo.schneaggchatv3mp.schneaggmap.domain.LatLong
 import org.lerchenflo.schneaggchatv3mp.settings.domain.MapStyleSetting
 import org.lerchenflo.schneaggchatv3mp.sharedUi.map.EventMarkerLayer
@@ -28,8 +28,8 @@ data class ChatMapPreviewState(
     val onlineUserIds: Set<String>,
     /** The event the group was created for, only when it has a location. */
     val event: Event?,
-    /** The own answer to [event] is "going"; decides the pin color, same as on the Schneaggmap. */
-    val isEventJoined: Boolean,
+    /** The own answer to [event], decides the pin's look, same as on the Schneaggmap. */
+    val ownEventStatus: EventParticipationStatus?,
     val mapStyle: MapStyleSetting,
     /** Setting "merge map users": nearby users share one hock marker, same as on the Schneaggmap. */
     val mergeUsers: Boolean,
@@ -65,8 +65,8 @@ fun ChatMapPreview(
             EventMarkerLayer(
                 eventId = event.id,
                 position = location.toPosition(),
-                icon = EventCategories.icon(event.categoryId),
-                isJoined = preview.isEventJoined,
+                categoryId = event.categoryId,
+                ownStatus = preview.ownEventStatus,
             )
         }
         // Inside the map content, so the scale is the preview's own after the camera fit

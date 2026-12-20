@@ -177,7 +177,7 @@ class EventsViewModel(
 
     fun onAction(action: EventsAction) {
         when (action) {
-            // Guests and the creator both get the detail screen; it marks the event seen
+            // Guests and the creator both get the event's sheet; it marks the event seen
             is EventsAction.OnEventClick -> {
                 viewModelScope.launch { navigator.navigate(Route.EventDetail(eventId = action.eventId)) }
             }

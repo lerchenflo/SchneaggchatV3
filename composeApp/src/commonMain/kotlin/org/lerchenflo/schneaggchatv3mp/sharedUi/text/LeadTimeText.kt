@@ -1,14 +1,19 @@
 package org.lerchenflo.schneaggchatv3mp.sharedUi.text
 
 import androidx.compose.runtime.Composable
+import kotlinx.datetime.daysUntil
 import org.jetbrains.compose.resources.getPluralString
 import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
+import org.lerchenflo.schneaggchatv3mp.utilities.format.millisToLocalDate
 import schneaggchatv3mp.composeapp.generated.resources.Res
+import schneaggchatv3mp.composeapp.generated.resources.birthday_tomorrow
 import schneaggchatv3mp.composeapp.generated.resources.event_lead_days
 import schneaggchatv3mp.composeapp.generated.resources.event_lead_hours
 import schneaggchatv3mp.composeapp.generated.resources.event_lead_minutes
+import schneaggchatv3mp.composeapp.generated.resources.schneaggmap_datetime_now
+import kotlin.math.roundToInt
 
 private const val MINUTES_PER_DAY = 24 * 60
 
@@ -39,4 +44,21 @@ suspend fun leadTimeTextOf(totalMinutes: Int): String {
     if (parts.hours > 0) texts += getString(Res.string.event_lead_hours, parts.hours)
     if (parts.minutes > 0 || texts.isEmpty()) texts += getString(Res.string.event_lead_minutes, parts.minutes)
     return texts.joinToString(" ")
+}
+
+/**
+ * How soon [startMillis] is, in one word or number: "9 days", "tomorrow", "3 h", "20 min", and "now"
+ * once it is reached. Less than 12 hours ahead the hours say more than "tomorrow".
+ */
+@Composable
+fun timeUntilText(startMillis: Long, nowMillis: Long): String {
+    val minutes = ((startMillis - nowMillis) / 60_000.0).roundToInt()
+    val days = millisToLocalDate(nowMillis).daysUntil(millisToLocalDate(startMillis))
+    return when {
+        startMillis <= nowMillis -> stringResource(Res.string.schneaggmap_datetime_now)
+        days > 1 -> leadTimeText(days * MINUTES_PER_DAY)
+        days == 1 && minutes >= 12 * 60 -> stringResource(Res.string.birthday_tomorrow)
+        minutes >= 60 -> leadTimeText((minutes / 60.0).roundToInt() * 60)
+        else -> leadTimeText(minutes.coerceAtLeast(1))
+    }
 }

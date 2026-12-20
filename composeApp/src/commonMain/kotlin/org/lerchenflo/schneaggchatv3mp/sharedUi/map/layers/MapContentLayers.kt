@@ -16,7 +16,8 @@ import kotlinx.serialization.json.buildJsonObject
 import org.jetbrains.compose.resources.imageResource
 import org.koin.compose.koinInject
 import org.lerchenflo.schneaggchatv3mp.chat.domain.UserLocation
-import org.lerchenflo.schneaggchatv3mp.events.domain.EventCategories
+import org.lerchenflo.schneaggchatv3mp.events.domain.EventParticipationStatus
+import org.lerchenflo.schneaggchatv3mp.events.domain.statusOf
 import org.lerchenflo.schneaggchatv3mp.schneaggmap.domain.LocationType
 import org.lerchenflo.schneaggchatv3mp.schneaggmap.domain.LocationType.entries
 import org.lerchenflo.schneaggchatv3mp.schneaggmap.domain.MapLayersData
@@ -393,11 +394,10 @@ fun MapContentLayers(
     }
 
     //Show events with a location set, gated by the "Events" toggle in the filter dropdown.
-    //Each pin uses the same icon as the event's type (see EventCategories.icon).
-    //Joined events are drawn in the primary color, all others in the error color.
-    if (data.eventsWithLocation.isNotEmpty() && display.showEvents) {
+    if (display.showEvents) {
         data.eventsWithLocation.forEach { event ->
             val location = event.location ?: return@forEach
+            val ownStatus = ownId?.let { event.statusOf(it) }
             val onEventClick: FeaturesClickHandler = { clickedItems ->
                 if (clickedItems.isNotEmpty()) {
                     clicks.onEventClick(clickedItems.first().id!!.content)
@@ -414,10 +414,11 @@ fun MapContentLayers(
                     letter = eventLetter(creatorName, event.title),
                     kind = when {
                         event.creatorId == ownId -> EventLetterKind.OWN
-                        event.id in data.joinedEventIds -> EventLetterKind.JOINED
+                        ownStatus == EventParticipationStatus.ACCEPTED -> EventLetterKind.JOINED
                         else -> EventLetterKind.OTHER
                     },
                     look = markers,
+                    isDismissed = ownStatus == EventParticipationStatus.DISMISSED,
                     onClick = onEventClick,
                 )
                 return@forEach
@@ -425,8 +426,9 @@ fun MapContentLayers(
             EventMarkerLayer(
                 eventId = event.id,
                 position = Position(longitude = location.long, latitude = location.lat),
-                icon = EventCategories.icon(event.categoryId),
-                isJoined = event.id in data.joinedEventIds,
+                categoryId = event.categoryId,
+                ownStatus = ownStatus,
+                startDate = event.startDate,
                 onClick = onEventClick,
             )
         }

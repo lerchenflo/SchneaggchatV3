@@ -18,10 +18,8 @@ data class MapLayersData(
     // Own user id while logged in (the own marker, hocks, own trail)
     val ownUserId: String? = null,
     val ownUser: User? = null,
-    // Events with a location, without the ones the own user marked as not interested
+    // Events with a location that are not over yet
     val eventsWithLocation: List<Event> = emptyList(),
-    // Events the own user is going to (accepted, joined or created) - their pins use the primary color
-    val joinedEventIds: Set<String> = emptySet(),
     // Display names of the creators of eventsWithLocation, by user id (the event letter of glyph map styles)
     val eventCreatorNames: Map<String, String> = emptyMap(),
     // Settings "merge map locations" (cluster places) and "merge map users" (hocks)

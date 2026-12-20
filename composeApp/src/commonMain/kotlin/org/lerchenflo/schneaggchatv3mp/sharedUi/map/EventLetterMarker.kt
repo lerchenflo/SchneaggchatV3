@@ -54,8 +54,8 @@ private fun String.firstLetterOrDigit(): Char? = firstOrNull { it.isLetterOrDigi
 
 /**
  * The event pin of a [MapMarkerLook.Glyph] map: a big bold [letter] with a rim and no background,
- * colored by [kind] from [look]; own and joined events are drawn bigger. Same layer and feature id
- * `event-<eventId>` as [EventMarkerLayer].
+ * colored by [kind] from [look]; own and joined events are drawn bigger,
+ * an [isDismissed] one is nearly invisible. Same layer and feature id `event-<eventId>` as [EventMarkerLayer].
  */
 @Composable
 @MaplibreComposable
@@ -65,6 +65,7 @@ fun EventLetterMarkerLayer(
     letter: String,
     kind: EventLetterKind,
     look: MapMarkerLook.Glyph,
+    isDismissed: Boolean = false,
     onClick: FeaturesClickHandler? = null,
 ) {
     val density = LocalDensity.current
@@ -99,6 +100,7 @@ fun EventLetterMarkerLayer(
             source = source,
             onClick = onClick,
             iconImage = image(letterIcon),
+            iconOpacity = const(if (isDismissed) DISMISSED_EVENT_OPACITY else 1f),
             iconAllowOverlap = const(true),
         )
     }

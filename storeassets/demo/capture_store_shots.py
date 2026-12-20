@@ -301,6 +301,22 @@ def tap_friend_chip(name):
     sys.exit(f"chip '{name}' not found below the map")
 
 
+def zoom_map_to_friends():
+    """From the map's default view to the framing of the map shot. Events are hidden meanwhile: zoomed
+    far out their pins lie over the friends cluster and would take the taps."""
+    def toggle_events():
+        tap_text("Events", exact=True, above=int(screen_height() * 0.25))  # the filter chip, not the tab
+
+    toggle_events()
+    for kind, x, y in MAP_TAPS:
+        if kind == "tap":
+            tap(x, y, MAP_SETTLE)
+        else:
+            double_tap(x, y)
+    toggle_events()
+    pause(MAP_SETTLE)
+
+
 def take_shots():
     demo_status_bar(True)
 
@@ -333,11 +349,7 @@ def take_shots():
     # The app was just restarted by the seeding, so the map opens in its default view
     nav("Karte")
     pause(MAP_LOAD)
-    for kind, x, y in MAP_TAPS:
-        if kind == "tap":
-            tap(x, y, MAP_SETTLE)
-        else:
-            double_tap(x, y)
+    zoom_map_to_friends()
     capture("03-karte")
 
     # Compass towards Mia: her chip centres the map on her, her marker (then in the middle) opens the sheet

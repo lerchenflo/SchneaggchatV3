@@ -12,7 +12,7 @@
 #
 # WALL=0 leaves out the three open event invites, so no answer wall covers the screens (default: filled).
 #
-# Content lives in seed_demo_data.py (written for Room schema v114), faces in avatars/ (AI-generated,
+# Content lives in seed_demo_data.py (written for Room schema v115), faces in avatars/ (AI-generated,
 # not real people). The untouched DB is backed up to .last-backup-database.db next to this script.
 set -euo pipefail
 

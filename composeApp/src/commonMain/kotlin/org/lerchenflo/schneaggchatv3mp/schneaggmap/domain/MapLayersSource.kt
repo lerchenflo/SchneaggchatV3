@@ -15,9 +15,7 @@ import kotlinx.datetime.TimeZone
 import org.lerchenflo.schneaggchatv3mp.chat.domain.User
 import org.lerchenflo.schneaggchatv3mp.chat.domain.UserRepository
 import org.lerchenflo.schneaggchatv3mp.events.domain.Event
-import org.lerchenflo.schneaggchatv3mp.events.domain.EventParticipationStatus
 import org.lerchenflo.schneaggchatv3mp.events.domain.EventRepository
-import org.lerchenflo.schneaggchatv3mp.events.domain.statusOf
 import org.lerchenflo.schneaggchatv3mp.settings.domain.SettingsRepository
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.minutes
@@ -52,7 +50,6 @@ class MapLayersSource(
                 ownUserId = people.ownUserId,
                 ownUser = people.ownUser,
                 eventsWithLocation = events.withLocation,
-                joinedEventIds = events.joinedIds,
                 eventCreatorNames = events.creatorNames,
                 useClustering = settings.useClustering,
                 mergeUsers = settings.mergeUsers,
@@ -95,28 +92,17 @@ class MapLayersSource(
 
     private data class Events(
         val withLocation: List<Event>,
-        val joinedIds: Set<String>,
         val creatorNames: Map<String, String>,
     )
 
     private fun eventsFlow(): Flow<Events> = combine(
-        eventRepository.getAllEventsFlow(),
-        ownUserIdFlow,
+        eventRepository.getNotEndedEventsFlow(),
         userRepository.getAllUsersFlow(),
-    ) { events, ownUserId, users ->
-        // Events the user marked as not interested are hidden from the map
-        val withLocation = events.filter { event ->
-            event.location != null &&
-                (ownUserId == null || event.statusOf(ownUserId) != EventParticipationStatus.DISMISSED)
-        }
-        val joinedIds = ownUserId?.let { id ->
-            withLocation
-                .filter { it.statusOf(id) == EventParticipationStatus.ACCEPTED }
-                .mapTo(mutableSetOf()) { it.id }
-        } ?: emptySet()
+    ) { events, users ->
+        val withLocation = events.filter { it.location != null }
         val creatorIds = withLocation.mapTo(mutableSetOf()) { it.creatorId }
         val creatorNames = users.filter { it.id in creatorIds }.associate { it.id to it.displayName }
-        Events(withLocation, joinedIds, creatorNames)
+        Events(withLocation, creatorNames)
     }
 
     private data class LayerSettings(val useClustering: Boolean, val mergeUsers: Boolean)

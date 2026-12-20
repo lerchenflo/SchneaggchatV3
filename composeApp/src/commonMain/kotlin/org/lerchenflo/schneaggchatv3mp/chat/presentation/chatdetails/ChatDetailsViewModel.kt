@@ -55,7 +55,6 @@ import org.lerchenflo.schneaggchatv3mp.chat.domain.WakeOutcome
 import org.lerchenflo.schneaggchatv3mp.chat.domain.toChatListItem
 import org.lerchenflo.schneaggchatv3mp.chatextensions.domain.ChatExtensionRepository
 import org.lerchenflo.schneaggchatv3mp.chatextensions.presentation.ExtensionListAction
-import org.lerchenflo.schneaggchatv3mp.events.domain.EventParticipationStatus
 import org.lerchenflo.schneaggchatv3mp.events.domain.EventRepository
 import org.lerchenflo.schneaggchatv3mp.events.domain.statusOf
 import org.lerchenflo.schneaggchatv3mp.settings.domain.SettingsRepository
@@ -334,7 +333,7 @@ class ChatDetailsViewModel(
                 users = users,
                 onlineUserIds = onlineUserIds,
                 event = eventWithLocation,
-                isEventJoined = ownId != null && eventWithLocation?.statusOf(ownId) == EventParticipationStatus.ACCEPTED,
+                ownEventStatus = ownId?.let { eventWithLocation?.statusOf(it) },
                 mapStyle = mapStyle,
                 mergeUsers = mergeUsers,
             )

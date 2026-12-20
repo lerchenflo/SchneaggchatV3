@@ -15,6 +15,8 @@ private val FIT_PADDING = 48.dp
 
 fun LatLong.toPosition(): Position = Position(longitude = long, latitude = lat)
 
+fun Position.toLatLong(): LatLong = LatLong(lat = latitude, long = longitude)
+
 /** Middle of [positions], for a camera that starts there before it fits them. Null when empty. */
 fun centerOf(positions: List<LatLong>): LatLong? {
     if (positions.isEmpty()) return null

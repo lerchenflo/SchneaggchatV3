@@ -64,6 +64,7 @@ import org.lerchenflo.schneaggchatv3mp.app.navigation.Navigator
 import org.lerchenflo.schneaggchatv3mp.app.navigation.ObserveAsEvents
 import org.lerchenflo.schneaggchatv3mp.app.navigation.Route
 import org.lerchenflo.schneaggchatv3mp.app.navigation.TOP_LEVEL_DESTINATIONS
+import org.lerchenflo.schneaggchatv3mp.app.navigation.closePopups
 import org.lerchenflo.schneaggchatv3mp.app.navigation.decoratedEntriesMap
 import org.lerchenflo.schneaggchatv3mp.app.navigation.getVisibleTopLevelDestinations
 import org.lerchenflo.schneaggchatv3mp.app.navigation.openAuthScreen
@@ -411,6 +412,7 @@ fun App() {
 
             when (action) {
                 is NavigationAction.Navigate -> {
+                    navigationState.closePopups()
 
                     //Navigate
                     val destination = action.destination
@@ -613,7 +615,7 @@ fun App() {
                 contentWindowInsets = WindowInsets.systemBars.union(WindowInsets.ime),
                 bottomBar = {
 
-                    // Tab screens only: full-screen routes (open chat, games, map, event detail) and the login
+                    // Tab screens only: full-screen routes (open chat, games, map) and the login
                     // flow hide both the answer wall and the bar
                     if (navigationState.showNavBar) {
                         Column {
@@ -889,8 +891,11 @@ fun App() {
                                     FeedbackScreenRoot(openEntryId = route.openEntryId)
                                 }
 
-                                entry<Route.EventDetail> {
-                                    EventDetailScreenRoot(eventId = it.eventId)
+                                // Bottom sheet over the current screen, see BottomSheetSceneStrategy below
+                                entry<Route.EventDetail>(
+                                    metadata = BottomSheetSceneStrategy.bottomSheet()
+                                ) { route ->
+                                    EventDetailScreenRoot(route = route)
                                 }
 
                                 entry<Route.Events> {
@@ -1069,7 +1074,7 @@ fun App() {
                                 NavDisplay(
                                     entries = entries.withPageSavedState(),
                                     onBack = { scope.launch { navigator.navigateBack() } },
-                                    // Routes marked as bottom sheet (UserPopup) or dialog are drawn over the screen below
+                                    // Routes marked as bottom sheet (UserPopup, EventDetail) or dialog are drawn over the screen below
                                     sceneStrategies = listOf(BottomSheetSceneStrategy(), DialogSceneStrategy()),
                                     // HorizontalPager centers pages vertically by default; without an explicit
                                     // fillMaxSize, screens shorter than the viewport wrap-size and get centered,

@@ -21,7 +21,7 @@ data class EventInviteCard(
 )
 
 sealed interface EventInvitesAction {
-    /** Opens the event detail screen. */
+    /** Opens the event's sheet. */
     data class OnInviteClick(val eventId: String) : EventInvitesAction
     /** Joins the event's group chat, or accepts an event without a group. */
     data class OnJoinClick(val eventId: String) : EventInvitesAction

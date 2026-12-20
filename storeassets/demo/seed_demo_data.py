@@ -1,4 +1,4 @@
-"""Seed a pulled SchneaggchatV3 Room DB (schema v114) with German demo data for store screenshots.
+"""Seed a pulled SchneaggchatV3 Room DB (schema v115) with German demo data for store screenshots.
 
 Usage: python3 seed_demo_data.py database.db [--no-wall] [--android-user ID]   (WAL-checkpointed copy; apply_demo_data.sh does all of it)
 --no-wall leaves out the three open event invites (INVITES), so no answer wall covers the other screens.
@@ -39,7 +39,7 @@ G_SKI, G_WG, G_FB = "de00000000000000000000a1", "de00000000000000000000a2", "de0
 G_BERG, G_BERG_FORK = "de00000000000000000000a4", "de00000000000000000000a5"
 
 WALL = "--no-wall" not in sys.argv[2:]
-SCHEMA = 114  # Database.kt version the inserts below are written for
+SCHEMA = 115  # Database.kt version the inserts below are written for
 
 now = int(time.time() * 1000)
 MIN, HOUR, DAY = 60_000, 3_600_000, 86_400_000
@@ -336,10 +336,14 @@ def at(days, hour, minute=0):
     day = datetime.datetime.now().astimezone() + datetime.timedelta(days=days)
     return int(day.replace(hour=hour, minute=minute, second=0, microsecond=0).timestamp() * 1000)
 
+def half_hour_before(millis):
+    """The last full or half hour before `millis`, for events that start around now."""
+    return millis - millis % (30 * MIN)
+
 everyone = [JONAS, SOPHIE, MAX, MIA, PAUL, LENA, TOBIAS, ALEX, VANESSA, EMMA, NOAH]
 
 # Every event has a location (event markers on the map, the location preview in the event detail). They lie
-# at least ~1 km from every friend, most in other towns, so at the map shot's zoom no event marker sits on a
+# at least ~1 km from every friend, most in other towns (MAP_EVENTS: in the free spots of the map shot), so at the map shot's zoom no event marker sits on a
 # friends cluster and the scripted cluster taps (MAP_TAPS) still hit the friends.
 # (category, tags, visibility, title, description, hour, minute, max users, (lat, long)) - three events that fit the month the
 # shots are taken in. Each month has one public event with a tag luca has, so the events shot shows the
@@ -352,7 +356,7 @@ RADTOUR = ("sport", ["road-cycling"], "PUBLIC", "Radtour an den Bodensee 🚴", 
 GRILLEN = ("food", ["barbecue"], "FRIENDS_ONLY", "Grillabend am See 🔥", "Bring was zum Grillen mit, Getränke sind organisiert!", 18, 30, None, (47.5120, 9.7280))
 BADEN = ("outdoor", ["swimming"], "PUBLIC", "Baden im Bodensee 🏊", "Treffpunkt beim Strand, Sonnencreme nicht vergessen.", 14, 0, None, (47.5060, 9.7360))
 KINO = ("culture", ["movies"], "PUBLIC", "Kinoabend 🍿", "Wir schauen den neuen Film, Popcorn geht auf mich.", 20, 0, None, (47.3655, 9.6860))
-SPIELEABEND = ("games-tech", ["board-games", "card-games"], "FRIENDS_ONLY", "Spieleabend 🎲", "Catan, Uno und Pizza.", 19, 30, None, (47.4290, 9.7360))
+SPIELEABEND = ("games", ["board-games", "card-games"], "FRIENDS_ONLY", "Spieleabend 🎲", "Catan, Uno und Pizza.", 19, 30, None, (47.4290, 9.7360))
 
 def seasonal_events(month):
     if month == 12:
@@ -376,14 +380,33 @@ SLOTS = [
 # Any season, further ahead than the three above, so the events shot stays the same and the list is long enough to scroll
 LATER = [
     (7, PAUL, ("sport", ["football"], "PUBLIC", "Hallenfußball ⚽", "Wir suchen noch zwei Leute, Niveau egal.", 18, 30, 12, (47.4380, 9.6560))),
-    (8, NOAH, ("sport", ["climbing", "bouldering"], "PUBLIC", "Klettern in der Halle 🧗", "Gurt und Schuhe kann man ausleihen.", 17, 0, 6, (47.3990, 9.7420))),
+    (8, NOAH, ("sport", ["climbing", "bouldering"], "PUBLIC", "Klettern in der Halle 🧗", "Gurt und Schuhe kann man ausleihen.", 17, 0, 6, (47.3835, 9.7174))),
     (9, EMMA, ("food", ["baking", "coffee"], "FRIENDS_ONLY", "Kaffee und Apfelstrudel ☕", "Ich backe, ihr esst.", 15, 0, None, (47.4660, 9.7500))),
     (9, ALEX, ("music", ["djing"], "FRIENDS_ONLY", "DJ-Abend im Keller 🎧", "Bringt gute Laune und Ohrstöpsel mit.", 21, 0, None, (47.2380, 9.5980))),
     (11, MAX, ("motor", ["motorcycling"], "PUBLIC", "Schraubertreff 🏍️", "Ölwechsel, Kette, Benzingespräche.", 14, 0, None, (47.4760, 9.7300))),
-    (13, VANESSA, ("culture", ["travelling"], "FRIENDS_ONLY", "Reisefotos aus Wien 📸", "Mit Punsch und viel zu vielen Bildern.", 19, 0, None, (47.4480, 9.7610))),
+    (13, VANESSA, ("culture", ["travelling"], "FRIENDS_ONLY", "Reisefotos aus Wien 📸", "Mit Punsch und viel zu vielen Bildern.", 19, 0, None, (47.4700, 9.7610))),
     (14, TOBIAS, ("sport", ["road-cycling"], "PUBLIC", "Radtraining auf der Rolle 🚴", "Eine Stunde, danach Pasta.", 18, 0, 5, (47.4800, 9.7650))),
-    (16, SOPHIE, ("creative", ["photography"], "PUBLIC", "Fotospaziergang 📷", "Handy reicht, Kamera geht auch.", 10, 30, None, (47.3720, 9.7570))),
-    (20, LENA, ("games-tech", ["card-games"], "FRIENDS_ONLY", "Jassabend 🃏", "Auch für alle, die es erst lernen wollen.", 19, 30, 8, (47.3340, 9.6400))),
+    (16, SOPHIE, ("creative", ["photography"], "PUBLIC", "Fotospaziergang 📷", "Handy reicht, Kamera geht auch.", 10, 30, None, (47.3560, 9.7570))),
+    (20, LENA, ("games", ["card-games"], "FRIENDS_ONLY", "Jassabend 🃏", "Auch für alle, die es erst lernen wollen.", 19, 30, 8, (47.3340, 9.6400))),
+]
+# One event per look of the event pin, all inside the map shot (user, 2026-12-20): running now, in a few hours,
+# tomorrow, Maybe, not interested, not joined. With SPIELEABEND and the climbing above all 8 category colors show.
+# No invite, so none lands on the answer wall. The hike is public with a tag luca has: "Passt zu dir" at the top of
+# the events shot.
+# (start, creator, own answer, category, tags, visibility, title, description, max users, (lat, long))
+MAP_EVENTS = [
+    (half_hour_before(now - HOUR), ALEX, "ACCEPTED", "music", ["guitar"], "FRIENDS_ONLY", "Jam-Session im Proberaum 🎸",
+     "Instrumente sind da, einfach vorbeikommen.", None, (47.4388, 9.7621)),
+    (half_hour_before(now + 3 * HOUR), LENA, None, "outdoor", ["hiking"], "PUBLIC", "Spontane Wanderung 🥾",
+     "Wer hat Lust? Eine kleine Runde, danach einkehren.", 10, (47.4279, 9.7712)),
+    (at(1, 19), TOBIAS, "ACCEPTED", "food", ["cooking"], "FRIENDS_ONLY", "Burgerabend 🍔",
+     "Ich mach die Patties, ihr bringt den Rest.", None, (47.3983, 9.7163)),
+    (at(4, 8), SOPHIE, "MAYBE", "trip", [], "FRIENDS_ONLY", "Tagesausflug nach Zürich 🚆",
+     "Wir fahren mit dem Zug, Treffpunkt am Bahnsteig.", 6, (47.4279, 9.7163)),
+    (at(6, 9), MAX, "DISMISSED", "other", [], "FRIENDS_ONLY", "Umzugshilfe 📦",
+     "Vierter Stock, kein Lift. Pizza gibts danach!", None, (47.3897, 9.7449)),
+    (at(9, 18), MIA, None, "creative", ["painting"], "FRIENDS_ONLY", "Malabend 🎨",
+     "Farben und Leinwand sind da, Talent ist keine Pflicht.", 8, (47.4030, 9.7746)),
 ]
 # The answer wall: three open invites (user, 2026-12-12), so the last card is cut off and shows there is more to scroll.
 # Sorted by start like the wall. The first can still get a Maybe (more than 2 days ahead), the second is an own Maybe
@@ -394,7 +417,7 @@ INVITES = [
      [LENA, SOPHIE, PAUL], None, None),
     (8, JONAS, ("outdoor", ["hiking"], "INVITED_FRIENDS_ONLY", "Hüttenwochenende 🏔️", "Die Hütte ist reserviert, wir brauchen noch die genaue Anzahl.", 14, 0, 8, (47.3900, 9.8200)),
      [JONAS, MAX, SOPHIE, ALEX, MIA], "MAYBE", at(1, 20)),
-    (12, MIA, ("games-tech", ["board-games"], "INVITED_FRIENDS_ONLY", "Quizabend 🧠", "Teams zu viert, die Letzten zahlen die Getränke.", 20, 0, None, (47.5030, 9.7470)),
+    (12, MIA, ("games", ["board-games"], "INVITED_FRIENDS_ONLY", "Quizabend 🧠", "Teams zu viert, die Letzten zahlen die Getränke.", 20, 0, None, (47.5030, 9.7470)),
      [MIA, TOBIAS], None, None),
 ]
 planned = [(slot["days"], slot["creator"], details, slot["invited"], slot["accepted"])
@@ -404,6 +427,9 @@ for i, (days, creator, (category, tag_ids, visibility, title, desc, hour, minute
     event(f"de00000000000000000e{i:04d}", category, tag_ids, visibility, title, desc, at(days, hour, minute),
           invited, accepted, creator, location, max_users=max_users,
           invite_me=ME in accepted)  # an unanswered invite would land on the answer wall
+for i, (start, creator, own_status, category, tag_ids, visibility, title, desc, max_users, location) in enumerate(MAP_EVENTS, start=1):
+    event(f"de00000000000000000c{i:04d}", category, tag_ids, visibility, title, desc, start, [], [creator, JONAS, EMMA],
+          creator, location, max_users=max_users, invite_me=False, own_status=own_status)
 if WALL:
     for i, (days, creator, (category, tag_ids, visibility, title, desc, hour, minute, max_users, location), accepted, own_status, deadline) in enumerate(INVITES, start=1):
         event(f"de00000000000000000f{i:04d}", category, tag_ids, visibility, title, desc, at(days, hour, minute),

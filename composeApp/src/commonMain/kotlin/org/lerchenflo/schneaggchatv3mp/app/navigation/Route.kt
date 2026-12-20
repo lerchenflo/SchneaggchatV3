@@ -94,9 +94,9 @@ sealed interface Route : NavKey {
     @Serializable
     data class Events(val selectedEventId: String? = null, val selectedEvent: Event? = null): Route
 
-    /** Full screen details of one event, for guests and its creator. */
+    /** One event as a bottom sheet, for guests and its creator. [distanceMeters] from the own position, null when unknown. */
     @Serializable
-    data class EventDetail(val eventId: String): Route
+    data class EventDetail(val eventId: String, val distanceMeters: Double? = null): Route
 
 
 

@@ -67,7 +67,7 @@ settings file on the emulator (debug build only).
    - `05-umfrage`: same chat scrolled up, the whole poll with the message above it
    - `04-events`: Events tab (the public demo event that fits one of luca's tags shows "Passt zu dir")
    - `08-tags`: chat list → "Emmi" → her name in the top bar: emma's chat details with her tags
-   - `03-karte`: Karte tab from its default view: tap the friends cluster, tap it again, double-tap
+   - `03-karte`: Karte tab from its default view: switch the "Events" chip off (the pins cover the friends there) and on again at the end; tap the friends cluster, tap it again, double-tap
      once more (two clusters, single faces around them)
    - `06-kompass`: tap the "Mia" chip, tap her marker, "Kompass"
    - `07-spiel`: Spiele → C-Challenge, intro dismissed
@@ -94,7 +94,7 @@ on the machine that made them; rerun the capture and render steps to get them on
 | `capture_store_shots.py` | Runs all steps above unattended and captures the raw shots (optionally website copies) |
 | `app_settings.py` | Prints or changes the app's saved settings on the emulator (server URL, demo mode, ...) without the UI |
 | `apply_demo_data.sh` | Pulls the DB, seeds it, pushes the DB and the profile/group pictures back, then restarts the app |
-| `seed_demo_data.py` | All demo content: names, positions, messages, poll, events. Times are relative to "now"; the first three events fit the current month (no barbecue at the lake in November), nine more follow later so the list scrolls, and `INVITES` holds the three unanswered ones for the answer wall. Every event has a location in a real place around Vorarlberg, at least ~1 km from every friend, so event markers never sit on the friends cluster the script taps on the map. Written for Room schema v114 and stops on any other: update the inserts, then raise `SCHEMA`. It also stops when a tag is not in the synced catalog |
+| `seed_demo_data.py` | All demo content: names, positions, messages, poll, events. Times are relative to "now"; the first three events fit the current month (no barbecue at the lake in November), nine more follow later so the list scrolls, and `INVITES` holds the three unanswered ones for the answer wall. Every event has a location in a real place around Vorarlberg, at least ~1 km from every friend, so event markers never sit on the friends cluster the script taps on the map. `MAP_EVENTS` adds one event per look of the event pin (running, in a few hours, tomorrow, Maybe, not interested, not joined) inside the map shot. Written for Room schema v115 and stops on any other: update the inserts, then raise `SCHEMA`. It also stops when a tag is not in the synced catalog |
 | `render_store_images.sh` | Renders the store images from `storeassets/shots/` |
 | `avatars/` | AI-generated faces (not real people), one per demo user, named like the user |
 | `../shots/` | The raw captures (1280x2856), kept in git for reuse |
