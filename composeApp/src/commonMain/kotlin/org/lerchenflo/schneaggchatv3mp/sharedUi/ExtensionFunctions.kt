@@ -1,6 +1,7 @@
 package org.lerchenflo.schneaggchatv3mp.sharedUi
 
 import androidx.compose.foundation.ScrollState
+import androidx.compose.foundation.gestures.ScrollableState
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -27,6 +28,7 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 
@@ -55,9 +57,9 @@ val ScrollBottomSpace = 88.dp
 /** For a `Column` with `verticalScroll`: put it after `verticalScroll`, so the space scrolls with the content. */
 fun Modifier.scrollBottomSpace(): Modifier = padding(bottom = ScrollBottomSpace)
 
-// Desktop mouse wheels only report scroll input on the y axis, but horizontalScroll only
-// reacts to its own (x) axis - so without this, a horizontally scrolling row can't be
-// scrolled with a mouse wheel on desktop, only by dragging.
+// Desktop mouse wheels only report scroll input on the y axis, but a row that scrolls sideways only
+// reacts to its own (x) axis - so without this, it can't be scrolled with a mouse wheel on desktop,
+// only by dragging.
 private val MOUSE_WHEEL_SCROLL_STEP = 48.dp
 
 /**
@@ -65,26 +67,35 @@ private val MOUSE_WHEEL_SCROLL_STEP = 48.dp
  * wheel by forwarding its (vertical) scroll delta into [state].
  */
 @Composable
-fun Modifier.horizontalScrollWithMouseWheel(state: ScrollState = rememberScrollState()): Modifier {
-    val density = LocalDensity.current
-    val mouseWheelScrollStepPx = with(density) { MOUSE_WHEEL_SCROLL_STEP.toPx() }
+fun Modifier.horizontalScrollWithMouseWheel(state: ScrollState = rememberScrollState()): Modifier =
+    horizontalScroll(state).mouseWheelScrollsSideways(state)
 
-    return this
-        .horizontalScroll(state)
-        .pointerInput(state) {
-            awaitPointerEventScope {
-                while (true) {
-                    val event = awaitPointerEvent()
-                    if (event.type == PointerEventType.Scroll) {
-                        val scrollDelta = event.changes.firstOrNull()?.scrollDelta?.y ?: 0f
-                        if (scrollDelta != 0f) {
-                            state.dispatchRawDelta(scrollDelta * mouseWheelScrollStepPx)
-                            event.changes.forEach { it.consume() }
-                        }
+/**
+ * A desktop mouse wheel scrolls [state] sideways, [step] per notch. With [passOnAtEnd] the wheel goes
+ * on to the page around it once [state] is at its end; needed for a row inside a list that scrolls itself.
+ */
+@Composable
+fun Modifier.mouseWheelScrollsSideways(
+    state: ScrollableState,
+    step: Dp = MOUSE_WHEEL_SCROLL_STEP,
+    passOnAtEnd: Boolean = false,
+): Modifier {
+    val stepPx = with(LocalDensity.current) { step.toPx() }
+
+    return this.pointerInput(state, stepPx, passOnAtEnd) {
+        awaitPointerEventScope {
+            while (true) {
+                val event = awaitPointerEvent()
+                if (event.type == PointerEventType.Scroll) {
+                    val scrollDelta = event.changes.firstOrNull()?.scrollDelta?.y ?: 0f
+                    if (scrollDelta != 0f) {
+                        val scrolled = state.dispatchRawDelta(scrollDelta * stepPx)
+                        if (scrolled != 0f || !passOnAtEnd) event.changes.forEach { it.consume() }
                     }
                 }
             }
         }
+    }
 }
 
 private const val MOUSE_WHEEL_ZOOM_IN = 1.1f

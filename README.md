@@ -25,6 +25,7 @@ CMP Multiplatform Chat - App für Android, iOS und Desktop
 ##### Highlights
 
 #### Features
+- Chat: Bilder der Abstimmenden in Umfragen durchscrollen
 
 #### Bugfixes
 
