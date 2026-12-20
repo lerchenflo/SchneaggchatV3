@@ -40,6 +40,7 @@ import org.lerchenflo.schneaggchatv3mp.chat.domain.Reaction
 import org.lerchenflo.schneaggchatv3mp.chat.domain.SenderInfo
 import org.lerchenflo.schneaggchatv3mp.chat.domain.UserIdentity
 import org.lerchenflo.schneaggchatv3mp.chat.presentation.chat.MessageAction
+import org.lerchenflo.schneaggchatv3mp.sharedUi.onRightClick
 
 @Composable
 fun MessageViewWithActions(
@@ -93,18 +94,15 @@ fun MessageViewWithActions(
             shadowElevation = 0.dp,
             modifier = Modifier
                 .fillMaxWidth()
+                .onRightClick(onLongPress)
                 .pointerInput(Unit) {
                     awaitEachGesture {
                         val viewConfig = this@pointerInput.viewConfiguration
 
-                        val down = awaitFirstDown(requireUnconsumed = false)
+                        awaitFirstDown(requireUnconsumed = false)
 
-                        // ── Desktop right-click → long press ──────────────────────────
-                        if (currentEvent.buttons.isSecondaryPressed) {
-                            currentOnLongPress()
-                            down.consume()
-                            return@awaitEachGesture
-                        }
+                        // The right mouse button has its own handler (onRightClick)
+                        if (currentEvent.buttons.isSecondaryPressed) return@awaitEachGesture
 
                         // ── Long press detection ───────────────────────────────────────
                         var gestureCancelled = false

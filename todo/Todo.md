@@ -24,7 +24,6 @@ When the user says "pick next todo", never start on your own: interview the user
 - `chat-29` · L · View-once messages and media (chat.md)
 - `chat-36` · S · "Friend not found?" takes the search text along (chat.md)
 - `event-6` · S · An event stays until it is over, not only until it starts; server and app (events.md)
-- `chat-37` · S · Desktop: right click opens the message menu (chat.md)
 - `ui-10` · M · iPhone: the keyboard can't be closed in a chat (ui.md)
 - `prof-8` · M · Relationship: show the linked partner to others (profile.md)
 - `chat-33` · M · Changed pictures show right away, no app restart (chat.md)

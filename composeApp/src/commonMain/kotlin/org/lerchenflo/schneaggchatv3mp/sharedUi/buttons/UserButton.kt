@@ -49,6 +49,7 @@ import org.lerchenflo.schneaggchatv3mp.chat.domain.MessageType
 import org.lerchenflo.schneaggchatv3mp.chat.domain.UserIdentityName
 import org.lerchenflo.schneaggchatv3mp.chat.domain.friendRequestState
 import org.lerchenflo.schneaggchatv3mp.chat.presentation.chat.messagecomposables.systemEventText
+import org.lerchenflo.schneaggchatv3mp.sharedUi.onRightClick
 import org.lerchenflo.schneaggchatv3mp.sharedUi.picture.ProfilePictureView
 import org.lerchenflo.schneaggchatv3mp.sharedUi.picture.rememberProfilePicturePlaceholder
 import org.lerchenflo.schneaggchatv3mp.sharedUi.text.rememberComboAnnotationSources
@@ -81,7 +82,7 @@ import schneaggchatv3mp.composeapp.generated.resources.you_sender
  * @param useOnClickGes select one OnClickListener for everything or separate listeners for text and Image
  * @param onClickGes OnClickListener for everything
  * @param onClickText OnClickListener only for the Text
- * @param onLongClickText OnLongClickListener only for the Text
+ * @param onLongClickText OnLongClickListener only for the Text, also the right click on desktop
  * @param onClickImage OnClickListener only for the Image (profile picture)
  */
 
@@ -173,10 +174,12 @@ fun UserButton(
             .fillMaxHeight()
             .weight(1f)
         if(!useOnClickGes){
-            modifierInfo = modifierInfo.combinedClickable(
-                onClick = onClickText,
-                onLongClick = onLongClickText
-            ) // onclick to open chat
+            modifierInfo = modifierInfo
+                .combinedClickable(
+                    onClick = onClickText,
+                    onLongClick = onLongClickText
+                ) // onclick to open chat
+                .onRightClick(onLongClickText)
         }
         Column(
             modifier = modifierInfo,

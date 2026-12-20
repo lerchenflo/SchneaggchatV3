@@ -68,6 +68,7 @@ import org.lerchenflo.schneaggchatv3mp.chat.presentation.chat.messagecomposables
 import org.lerchenflo.schneaggchatv3mp.chat.presentation.chat.messagecomposables.systemEventText
 import org.lerchenflo.schneaggchatv3mp.sharedUi.buttons.CountSegmentedSwitch
 import org.lerchenflo.schneaggchatv3mp.sharedUi.core.ActivityTitle
+import org.lerchenflo.schneaggchatv3mp.sharedUi.onRightClick
 import org.lerchenflo.schneaggchatv3mp.sharedUi.text.rememberComboAnnotationSources
 import org.lerchenflo.schneaggchatv3mp.sharedUi.text.rememberComboPlainText
 import org.lerchenflo.schneaggchatv3mp.sharedUi.text.text
@@ -236,6 +237,7 @@ private fun SharedImageCell(
                 onClick = onClick,
                 onLongClick = { menuExpanded = true }
             )
+            .onRightClick { if (!loading) menuExpanded = true }
         if (image.pictureUrl != null) {
             AsyncImage(
                 model = image.pictureUrl,
@@ -347,10 +349,12 @@ private fun SharedLinkRow(
                     tint = MaterialTheme.colorScheme.primary
                 )
             },
-            modifier = Modifier.combinedClickable(
-                onClick = onClick,
-                onLongClick = { menuExpanded = true }
-            )
+            modifier = Modifier
+                .combinedClickable(
+                    onClick = onClick,
+                    onLongClick = { menuExpanded = true }
+                )
+                .onRightClick { menuExpanded = true }
         )
 
         SharedContentMenu(

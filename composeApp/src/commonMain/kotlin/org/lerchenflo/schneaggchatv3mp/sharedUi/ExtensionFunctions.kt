@@ -17,11 +17,13 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.PointerEventType
+import androidx.compose.ui.input.pointer.isSecondaryPressed
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChanged
 import androidx.compose.ui.layout.onSizeChanged
@@ -42,6 +44,29 @@ fun Modifier.clearFocusOnTap() : Modifier {
         detectTapGestures {
             keyboardController?.hide() // IOSKEYBOARDFIX
             focusManager.clearFocus()
+        }
+    }
+}
+
+/**
+ * [onRightClick] for the right mouse button, e.g. for a menu that opens with a long press on a phone.
+ * Compose's tap and long press detection only knows the left button on desktop.
+ */
+@Composable
+fun Modifier.onRightClick(onRightClick: () -> Unit): Modifier {
+    val currentOnRightClick by rememberUpdatedState(onRightClick)
+
+    return this.pointerInput(Unit) {
+        awaitPointerEventScope {
+            while (true) {
+                val event = awaitPointerEvent()
+                val isRightClick = event.type == PointerEventType.Press && event.buttons.isSecondaryPressed
+                // Consumed: something inside has its own right click, e.g. the copy menu of a text field
+                if (isRightClick && event.changes.none { it.isConsumed }) {
+                    event.changes.forEach { it.consume() }
+                    currentOnRightClick()
+                }
+            }
         }
     }
 }
