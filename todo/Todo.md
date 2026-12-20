@@ -87,6 +87,7 @@ After the 3.1.1 release (shipped 2026-12-10):
 - `event-3` · M · Events: enter an address instead of coordinates
 - `event-7` · S · no code · Old event categories `games-tech` and `meetup` still in the tag catalog
 - `event-8` · S · Answer wall: the three buttons of an invite break into two lines in Vori
+- `event-9` · S · A group chat added to an existing event gets no picture
 
 ### Schneaggmap → `map.md`
 - `map-4` · M · Map: quick "seen now" reaction for police and radar

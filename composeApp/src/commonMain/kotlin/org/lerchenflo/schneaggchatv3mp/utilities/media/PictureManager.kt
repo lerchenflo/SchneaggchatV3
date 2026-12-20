@@ -4,12 +4,14 @@ import androidx.compose.ui.graphics.ImageBitmap
 import kotlinx.io.buffered
 import kotlinx.io.files.Path
 import kotlinx.io.files.SystemFileSystem
+import org.lerchenflo.schneaggchatv3mp.utilities.format.getCurrentTimeMillisLong
 
 /**
  * The picture files of the app (profile, group and message pictures), all in one app-private folder
  * and addressed by their file name. Every function that takes a stored picture also accepts an old
  * absolute path and uses only its file name: on iOS the app folder moves with app updates, so a
- * stored absolute path points to nothing afterwards.
+ * stored absolute path points to nothing afterwards. A picture that can change under the same file
+ * name is stored with [versionedPictureName].
  */
 interface PictureManager {
 
@@ -116,8 +118,22 @@ suspend fun PictureManager.fullQualityImage(original: ByteArray, maxBytes: Int =
     if (isUploadableImage(original) && original.size <= maxBytes) original
     else encodeJpegKeepingMetadata(original, maxBytes)
 
-/** The file name of a stored picture: [stored] itself, or the last part of an old absolute path. */
-internal fun storedFileName(stored: String): String = stored.substringAfterLast('/').substringAfterLast('\\')
+private const val PICTURE_VERSION_SEPARATOR = '#'
+
+/**
+ * The value to store for a picture just saved as [fileName] that can change later (profile and group
+ * pictures): the file name plus the time it was saved. The file itself is overwritten, so storage
+ * does not grow, but the new stored value makes every screen showing the picture load it again.
+ */
+fun versionedPictureName(fileName: String): String =
+    "$fileName$PICTURE_VERSION_SEPARATOR${getCurrentTimeMillisLong()}"
+
+/**
+ * The file name in [stored], which is the file name itself, one from [versionedPictureName] or an
+ * old absolute path.
+ */
+internal fun storedFileName(stored: String): String =
+    stored.substringAfterLast('/').substringAfterLast('\\').substringBefore(PICTURE_VERSION_SEPARATOR)
 
 /**
  * Writes [data] to [fileName] in [directory], replacing an older file. It is written next to it first

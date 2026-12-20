@@ -433,6 +433,7 @@
     <string name="event_signup_until">Anmeldung bis: %1$s</string>
     <string name="event_signup_closed">Anmeldung zu</string>
     <string name="event_group_delete_label">Gruppenchat löschen</string>
+    <string name="event_group_delete_time_over">Diese Zeit ist schon vorbei. Wähle eine längere oder „Nie“.</string>
     <string name="event_group_marker">Event-Gruppe</string>
     <string name="chat_pinned">Angeheftet</string>
     <string name="birthday_today">Hat heute Geburtstag</string>

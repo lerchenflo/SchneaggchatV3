@@ -432,6 +432,7 @@
     <string name="event_signup_until">Iscrizioni fino al: %1$s</string>
     <string name="event_signup_closed">Iscrizioni chiuse</string>
     <string name="event_group_delete_label">Elimina la chat di gruppo</string>
+    <string name="event_group_delete_time_over">Questo tempo è già scaduto. Scegline uno più lungo o "Mai".</string>
     <string name="event_group_marker">Gruppo dell'evento</string>
     <string name="chat_pinned">Fissata</string>
     <string name="birthday_today">Compleanno oggi</string>

@@ -56,7 +56,7 @@ private class InsetPainter(
  */
 @Composable
 fun ProfilePictureView(
-    filepath: String, //Absolute filepath
+    filepath: String, //As stored in the database, see rememberStoredPicture
     modifier: Modifier = Modifier
         .size(40.dp)
         .padding(end = 8.dp)
@@ -64,11 +64,11 @@ fun ProfilePictureView(
     contentDescription: String? = "Profile picture",
     placeholder: Painter = rememberProfilePicturePlaceholder()
 ) {
-    ProfilePictureImage(model = filepath, modifier = modifier, contentDescription = contentDescription, placeholder = placeholder)
+    ProfilePictureImage(model = rememberStoredPicture(filepath), modifier = modifier, contentDescription = contentDescription, placeholder = placeholder)
 }
 
 /**
- * Same as the file path variant, for a picture held in memory only (strangers' pictures are never
+ * Same as the stored picture variant, for a picture held in memory only (strangers' pictures are never
  * saved on the device). A null [picture] shows the placeholder.
  */
 @Composable

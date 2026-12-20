@@ -43,7 +43,7 @@ private const val CIRCLE_TO_SQUARE_SCALE = 1.5f
 @Composable
 fun ProfilePictureBigDialog(
     onDismiss: () -> Unit,
-    /** A file path or the picture's bytes, anything the image loader takes. */
+    /** A picture as the database stores it ([rememberStoredPicture]) or the picture's bytes. */
     picture: Any,
     onEdit: () -> Unit = {},
     showEditButton: Boolean = false
@@ -80,7 +80,7 @@ fun ProfilePictureBigDialog(
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 AsyncImage(
-                    model = picture,
+                    model = if (picture is String) rememberStoredPicture(picture) else picture,
                     contentDescription = stringResource(Res.string.profile_picture),
                     modifier = Modifier
                         .fillMaxWidth()

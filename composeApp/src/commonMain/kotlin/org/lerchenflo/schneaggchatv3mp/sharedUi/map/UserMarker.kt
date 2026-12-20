@@ -29,8 +29,10 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
+import org.koin.compose.koinInject
 import org.lerchenflo.schneaggchatv3mp.chat.domain.User
 import org.lerchenflo.schneaggchatv3mp.utilities.format.millisToTimeDateOrYesterday
+import org.lerchenflo.schneaggchatv3mp.utilities.media.PictureManager
 import org.maplibre.compose.expressions.dsl.const
 import org.maplibre.compose.expressions.dsl.image
 import org.maplibre.compose.layers.FeaturesClickHandler
@@ -146,14 +148,15 @@ fun rememberUserMarkers(users: List<User>, isOnline: (User) -> Boolean): Map<Str
     val style = rememberUserMarkerStyle()
     val textMeasurer = rememberTextMeasurer()
     val density = LocalDensity.current
+    val pictureManager = koinInject<PictureManager>()
     val markerData = users.associate { user -> user.id to user.toUserMarkerData(isOnline(user), style) }
-    val picturePaths = users.map { it.profilePictureUrl }
+    val storedPictures = users.map { it.profilePictureUrl }
 
     var markers by remember { mutableStateOf<Map<String, LoadedUserMarker>>(emptyMap()) }
-    LaunchedEffect(picturePaths, markerData, style) {
+    LaunchedEffect(storedPictures, markerData, style) {
         markers = users.mapNotNull { user ->
             val data = markerData[user.id] ?: return@mapNotNull null
-            loadUserMarker(user.profilePictureUrl, data, style, textMeasurer, density)?.let { user.id to it }
+            loadUserMarker(pictureManager.path(user.profilePictureUrl), data, style, textMeasurer, density)?.let { user.id to it }
         }.toMap()
     }
     return markers

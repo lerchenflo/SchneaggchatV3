@@ -20,12 +20,13 @@ import javax.imageio.ImageWriteParam
 import javax.imageio.ImageWriter
 import java.awt.Image as AwtImage
 
-class DesktopPictureManager : PictureManager {
+/** [folder] holds the stored pictures. Tests pass their own, so they never touch the app's real files. */
+class DesktopPictureManager(private val folder: File = desktopAppDataDir()) : PictureManager {
 
-    private fun getPath(filename: String): String = File(desktopAppDataDir(), filename).absolutePath
+    private fun getPath(filename: String): String = File(folder, filename).absolutePath
 
     private fun saveBytesToFile(data: ByteArray, filename: String): String {
-        writeWholeFile(getPath(""), filename, data)
+        writeWholeFile(folder.absolutePath, filename, data)
         return path(filename)
     }
 
@@ -57,8 +58,7 @@ class DesktopPictureManager : PictureManager {
     }
 
     override suspend fun deleteAllStoredPictures(): Int = withContext(Dispatchers.IO) {
-        // getPath("") is the app data folder itself
-        File(getPath(""))
+        folder
             .listFiles { file -> file.isFile && STORED_PICTURE_FILE_ENDINGS.any { file.name.endsWith(it) } }
             .orEmpty()
             .count { it.delete() }
