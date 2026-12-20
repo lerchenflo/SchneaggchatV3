@@ -1,9 +1,17 @@
 package org.lerchenflo.schneaggchatv3mp.utilities.media
 
 import androidx.compose.ui.graphics.ImageBitmap
+import kotlinx.io.buffered
+import kotlinx.io.files.Path
+import kotlinx.io.files.SystemFileSystem
 
+/**
+ * The picture files of the app (profile, group and message pictures), all in one app-private folder
+ * and addressed by their file name. Every function that takes a stored picture also accepts an old
+ * absolute path and uses only its file name: on iOS the app folder moves with app updates, so a
+ * stored absolute path points to nothing afterwards.
+ */
 interface PictureManager {
-
 
     /**
      * Save a base64 encoded picture under [filename].
@@ -34,17 +42,11 @@ interface PictureManager {
      */
     suspend fun deleteAllStoredPictures(): Int
 
-    /**
-     * Get the filepath for an image message.
-     * Generates the same path that savePictureToStorage would produce
-     * when saving an image message with the given [messageId].
-     */
-    fun getImageMessageFilePath(messageId: String): String
+    /** Where the stored picture [fileName] is on this device right now, "" for a blank name. */
+    fun path(fileName: String): String
 
-    /**
-     * Check if a image with this name is in the storage
-     */
-    fun checkImageExists(filePath: String) : Boolean
+    /** Whether the stored picture [fileName] is on this device. False for a blank name. */
+    fun checkImageExists(fileName: String): Boolean
 
     /**
      * Downscale an image to approximately the target size in bytes.
@@ -72,11 +74,11 @@ interface PictureManager {
     suspend fun encodeJpegKeepingMetadata(imageBytes: ByteArray, maxBytes: Int): ByteArray
 
     /**
-     * Saves a ByteArray image to the device's external storage / photo gallery.
+     * Saves the stored picture [storedPicture] to the device's external storage / photo gallery.
      * @return The path or URI string where the file was saved.
      */
     suspend fun downloadImage(
-        filePath: String,
+        storedPicture: String,
         fileName: String
     ): String
 
@@ -84,7 +86,8 @@ interface PictureManager {
      * Copies the picture file at [filePath] into the device's gallery as it is: full quality, all
      * metadata. Android: album Pictures/Schneaggchat, iOS: Photos (add-only permission, asked on
      * the first save), desktop: ~/Pictures/Schneaggchat. [baseName] gets the extension of the
-     * file's real format ([ImageFileFormat]).
+     * file's real format ([ImageFileFormat]). [filePath] is a real path, for a stored picture the one
+     * from [path]: camera photos that are not in the app's storage are saved this way too.
      * @return where the copy landed, "" when it failed or the permission was denied
      */
     suspend fun saveToGallery(filePath: String, baseName: String): String
@@ -112,3 +115,23 @@ internal const val FULL_QUALITY_SCALE_STEPS = 8
 suspend fun PictureManager.fullQualityImage(original: ByteArray, maxBytes: Int = MAX_FULL_QUALITY_IMAGE_BYTES): ByteArray =
     if (isUploadableImage(original) && original.size <= maxBytes) original
     else encodeJpegKeepingMetadata(original, maxBytes)
+
+/** The file name of a stored picture: [stored] itself, or the last part of an old absolute path. */
+internal fun storedFileName(stored: String): String = stored.substringAfterLast('/').substringAfterLast('\\')
+
+/**
+ * Writes [data] to [fileName] in [directory], replacing an older file. It is written next to it first
+ * and then renamed, so an app killed in the middle never leaves a half-written file under the real
+ * name. The temporary name keeps the file ending, so a logout deletes a leftover too.
+ */
+internal fun writeWholeFile(directory: String, fileName: String, data: ByteArray) {
+    val directoryPath = Path(directory)
+    SystemFileSystem.createDirectories(directoryPath)
+    val unfinished = Path(directoryPath, "unfinished_$fileName")
+    try {
+        SystemFileSystem.sink(unfinished).buffered().use { it.write(data) }
+        SystemFileSystem.atomicMove(unfinished, Path(directoryPath, fileName))
+    } finally {
+        SystemFileSystem.delete(unfinished, mustExist = false)
+    }
+}

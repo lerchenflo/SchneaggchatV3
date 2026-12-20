@@ -2,6 +2,7 @@ package org.lerchenflo.schneaggchatv3mp.fakes
 
 import androidx.compose.ui.graphics.ImageBitmap
 import org.lerchenflo.schneaggchatv3mp.utilities.media.PictureManager
+import org.lerchenflo.schneaggchatv3mp.utilities.media.storedFileName
 
 /**
  * In-memory [PictureManager]: "files" live in [storedPictures], paths are `pictures/<name>`.
@@ -31,9 +32,12 @@ class FakePictureManager : PictureManager {
 
     override suspend fun deleteAllStoredPictures(): Int = storedPictures.size.also { storedPictures.clear() }
 
-    override fun getImageMessageFilePath(messageId: String): String = path("message_$messageId")
+    override fun path(fileName: String): String {
+        val name = storedFileName(fileName)
+        return if (name.isBlank()) "" else "pictures/$name"
+    }
 
-    override fun checkImageExists(filePath: String): Boolean = storedPictures.keys.any { path(it) == filePath }
+    override fun checkImageExists(fileName: String): Boolean = storedFileName(fileName) in storedPictures
 
     override suspend fun downscaleImage(imageBytes: ByteArray, targetSizeBytes: Int): ByteArray {
         downscaleRequests.record(imageBytes)
@@ -50,8 +54,8 @@ class FakePictureManager : PictureManager {
         return imageBytes
     }
 
-    override suspend fun downloadImage(filePath: String, fileName: String): String {
-        downloadedImages.record(filePath to fileName)
+    override suspend fun downloadImage(storedPicture: String, fileName: String): String {
+        downloadedImages.record(storedPicture to fileName)
         return path(fileName)
     }
 
@@ -61,6 +65,4 @@ class FakePictureManager : PictureManager {
     }
 
     override suspend fun encodeImageBitmap(bitmap: ImageBitmap): ByteArray = ByteArray(0)
-
-    private fun path(filename: String) = "pictures/$filename"
 }

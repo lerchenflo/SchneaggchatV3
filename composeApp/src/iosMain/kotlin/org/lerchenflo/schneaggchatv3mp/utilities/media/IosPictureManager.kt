@@ -18,7 +18,6 @@ import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
 import org.jetbrains.skia.EncodedImageFormat
 import org.jetbrains.skia.Image
-import org.lerchenflo.schneaggchatv3mp.PICTURE_FILE_NAME
 import org.lerchenflo.schneaggchatv3mp.STORED_PICTURE_FILE_ENDINGS
 import platform.CoreFoundation.CFDataRef
 import platform.CoreFoundation.CFDictionaryRef
@@ -164,14 +163,14 @@ class IosPictureManager : PictureManager {
         }
     }
 
-    override fun getImageMessageFilePath(messageId: String): String {
-        val filename = messageId + PICTURE_FILE_NAME
-        return "$basePath/$filename"
+    override fun path(fileName: String): String {
+        val name = storedFileName(fileName)
+        return if (name.isBlank()) "" else "$basePath/$name"
     }
 
-    override fun checkImageExists(filePath: String): Boolean {
-        val fileManager = NSFileManager.defaultManager
-        return fileManager.fileExistsAtPath(filePath)
+    override fun checkImageExists(fileName: String): Boolean {
+        val filePath = path(fileName)
+        return filePath.isNotEmpty() && NSFileManager.defaultManager.fileExistsAtPath(filePath)
     }
 
     override suspend fun downscaleImage(
@@ -289,9 +288,9 @@ class IosPictureManager : PictureManager {
     }
 
     override suspend fun downloadImage(
-        filePath: String,
+        storedPicture: String,
         fileName: String
-    ): String = saveToGallery(filePath, baseName = fileName.substringBeforeLast('.'))
+    ): String = saveToGallery(path(storedPicture), baseName = fileName.substringBeforeLast('.'))
 
     override suspend fun encodeJpegKeepingMetadata(imageBytes: ByteArray, maxBytes: Int): ByteArray =
         withContext(Dispatchers.Default) {

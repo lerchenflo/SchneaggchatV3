@@ -7,7 +7,6 @@ import kotlinx.coroutines.withContext
 import okio.ByteString.Companion.decodeBase64
 import org.jetbrains.skia.EncodedImageFormat
 import org.jetbrains.skia.Image
-import org.lerchenflo.schneaggchatv3mp.PICTURE_FILE_NAME
 import org.lerchenflo.schneaggchatv3mp.STORED_PICTURE_FILE_ENDINGS
 import org.lerchenflo.schneaggchatv3mp.utilities.device.desktopAppDataDir
 import java.awt.image.BufferedImage
@@ -26,10 +25,8 @@ class DesktopPictureManager : PictureManager {
     private fun getPath(filename: String): String = File(desktopAppDataDir(), filename).absolutePath
 
     private fun saveBytesToFile(data: ByteArray, filename: String): String {
-        val file = File(getPath(filename))
-        file.parentFile?.mkdirs()
-        file.outputStream().use { it.write(data) }
-        return file.absolutePath
+        writeWholeFile(getPath(""), filename, data)
+        return path(filename)
     }
 
     override suspend fun savePictureToStorage(base64Pic: String, filename: String): String {
@@ -67,14 +64,12 @@ class DesktopPictureManager : PictureManager {
             .count { it.delete() }
     }
 
-    override fun getImageMessageFilePath(messageId: String): String {
-        val filename = messageId + PICTURE_FILE_NAME
-        return getPath(filename)
+    override fun path(fileName: String): String {
+        val name = storedFileName(fileName)
+        return if (name.isBlank()) "" else getPath(name)
     }
 
-    override fun checkImageExists(filePath: String): Boolean {
-        return File(filePath).exists()
-    }
+    override fun checkImageExists(fileName: String): Boolean = File(path(fileName)).isFile
 
     // Decoding and re-encoding a big picture takes a while: never on the caller's (UI) thread
     override suspend fun downscaleImage(
@@ -193,12 +188,12 @@ class DesktopPictureManager : PictureManager {
     }
 
     override suspend fun downloadImage(
-        filePath: String,
+        storedPicture: String,
         fileName: String
     ): String = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-        val sourceFile = File(filePath)
+        val sourceFile = File(path(storedPicture))
         if (!sourceFile.exists()) {
-            println("Desktop Download: Source file not found: $filePath")
+            println("Desktop Download: Source file not found: $sourceFile")
             return@withContext ""
         }
 

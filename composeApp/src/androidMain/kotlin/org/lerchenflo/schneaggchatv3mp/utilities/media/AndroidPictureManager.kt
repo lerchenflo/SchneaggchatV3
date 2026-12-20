@@ -16,7 +16,6 @@ import androidx.exifinterface.media.ExifInterface
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import okio.ByteString.Companion.decodeBase64
-import org.lerchenflo.schneaggchatv3mp.PICTURE_FILE_NAME
 import org.lerchenflo.schneaggchatv3mp.STORED_PICTURE_FILE_ENDINGS
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
@@ -42,10 +41,8 @@ class AndroidPictureManager(private val context: Context) : PictureManager {
         }
 
     private fun savePictureBytes(data: ByteArray, filename: String): String {
-        val file = File(context.filesDir, filename)
-        file.parentFile?.mkdirs()
-        file.outputStream().use { it.write(data) }
-        return file.absolutePath
+        writeWholeFile(context.filesDir.absolutePath, filename, data)
+        return path(filename)
     }
 
     override suspend fun loadPictureFromStorage(filename: String): ByteArray? =
@@ -79,15 +76,12 @@ class AndroidPictureManager(private val context: Context) : PictureManager {
                 .count { it.delete() }
         }
 
-    override fun getImageMessageFilePath(messageId: String): String {
-        val filename = messageId + PICTURE_FILE_NAME
-        return File(context.filesDir, filename).absolutePath
+    override fun path(fileName: String): String {
+        val name = storedFileName(fileName)
+        return if (name.isBlank()) "" else File(context.filesDir, name).absolutePath
     }
 
-    override fun checkImageExists(filePath: String): Boolean {
-        val file = File(filePath)
-        return file.exists()
-    }
+    override fun checkImageExists(fileName: String): Boolean = File(path(fileName)).isFile
 
     override suspend fun downscaleImage(
         imageBytes: ByteArray,
@@ -170,9 +164,9 @@ class AndroidPictureManager(private val context: Context) : PictureManager {
     }
 
     override suspend fun downloadImage(
-        filePath: String,
+        storedPicture: String,
         fileName: String
-    ): String = saveToGallery(filePath, baseName = fileName.substringBeforeLast('.'))
+    ): String = saveToGallery(path(storedPicture), baseName = fileName.substringBeforeLast('.'))
 
     override suspend fun readPickedImage(uri: String): ByteArray? = withContext(Dispatchers.IO) {
         runCatching {
