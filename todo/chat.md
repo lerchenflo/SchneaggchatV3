@@ -68,7 +68,3 @@ Index and rules: `todo/Todo.md`. Ids (`chat-N`) are stable: grep the id. Paths: 
   - New setting "hide online status": also hides the activity and last seen. The server must enforce it (no online / last seen / activity frames, not in the online snapshot), not only the app. Needs a downside so people keep it on, like WhatsApp: open which one, e.g. you can't see other people's online / activity yourself, and/or you lose read receipts (can't see that your message was read).
   - Reuse: inbound socket path like `LocationUpdate` (server `SocketConnectionHandler.kt:127`), socket-only fan-out like `notifyFriendOnlineStatusChange` (server `NotificationService.kt:300`), membership check `ChatLookupService.isMember` (server `ChatLookupService.kt:109`), in-memory store like `onlineFriendIds` (`C/chat/data/local/RoomUserDataSource.kt:162`).
   - Server first; old apps ignore an unknown `_class`. Every frame goes to every group member, so the throttle matters in big groups.
-
-## Side quest
-
-- [ ] `chat-32` **S** Text shared into the app from another app is printed to the log in plain text (`println`, `C/utilities/device/IncomingDataManager.kt:16`): remove it or log only its length. *(share fix, 2026-12-19)*

@@ -76,8 +76,8 @@ class ShareViewController: UIViewController {
         if let userDefaults = UserDefaults(suiteName: suiteName) {
             userDefaults.set(text, forKey: "sharedTextKey")
             let success = userDefaults.synchronize()
-            NSLog("DEBUG: Saved text: \(text ?? "nil") - Success: \(success)")
-            logger.info("DEBUG: Saved text: \(text ?? "nil", privacy: .public)) - Success: \(success, privacy: .public)")
+            NSLog("DEBUG: Saved text - Success: \(success)")
+            logger.info("DEBUG: Saved text - Success: \(success, privacy: .public)")
         } else {
             NSLog("DEBUG: ERROR - Could not initialize UserDefaults with suiteName")
             logger.info("DEBUG: ERROR - Could not initialize UserDefaults with suiteName")

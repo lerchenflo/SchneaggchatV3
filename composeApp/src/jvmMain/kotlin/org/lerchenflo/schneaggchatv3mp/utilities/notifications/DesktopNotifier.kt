@@ -49,7 +49,7 @@ class DesktopNotifier(private val trayState: TrayState) : Notifier {
         // Windows / macOS (and Linux without libnotify): the tray balloon maps to a native toast.
         if (showViaSystemTray(content)) return
 
-        println("[Notifier.jvm] skipped notification: ${content.title} — ${content.body}")
+        println("[Notifier.jvm] skipped notification: no way to show it")
     }
 
     // Only Linux notifications can be dismissed programmatically (via D-Bus); once shown, a

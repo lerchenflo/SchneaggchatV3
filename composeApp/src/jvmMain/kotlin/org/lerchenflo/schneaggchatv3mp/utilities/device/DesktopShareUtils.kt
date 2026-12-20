@@ -17,7 +17,6 @@ class DesktopShareUtils : ShareUtils {
             val stringSelection = StringSelection(string)
             val clipboard: Clipboard = Toolkit.getDefaultToolkit().systemClipboard
             clipboard.setContents(stringSelection, null)
-            println("Text copied to clipboard: $string")
         } catch (e: Exception) {
             println("Failed to copy to clipboard: ${e.message}")
         }

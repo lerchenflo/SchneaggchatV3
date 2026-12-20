@@ -101,7 +101,7 @@ After the 3.1.1 release (shipped 2026-12-10):
 - `fb-1` · S · no code · Seed text: "Unterumfragen" (README special features) has no own seed; it falls under …
 - `fb-2` · S · Feedback sync known limits (server): a username change does not move `updatedAt`, so `creatorName` …
 - `fb-3` · S · Feedback board: "To do" filter for admins, a simple list of what really needs to be done
-- `fb-4` · M · Feedback: push to voters when their wish is done
+- `fb-4` · M · Feedback: push to voters when their wish is done, and for new comments (creator + commenters)
 - `fb-5` · M · Feedback board: slot machine for random unrated features
 - `fb-6` · M · Feedback board: pin specific requests, pinned entries stay on top
 
@@ -192,7 +192,6 @@ After the 3.1.1 release (shipped 2026-12-10):
 - `arch-23` · L · Add tests to everything
 
 ### Platforms → `platforms.md`
-- `plat-12` · S · Desktop started from the IDE or Gradle has no version, the update check logs an error
 - `plat-6` · M · Several KMP libraries are built against an older material3 than the app resolves (1.12.0-alpha03): …
 
 ### Docs and tooling → `tooling.md`
@@ -269,9 +268,6 @@ After the 3.1.1 release (shipped 2026-12-10):
 ## Side quests
 
 Done only when tokens are left over (user, 2026-11-20). Each needs an interview before building.
-
-### Chat, messages, media → `chat.md`
-- `chat-32` · S · Shared text from other apps is printed to the log in plain text
 
 ### Games → `games.md`
 - `game-11` · L · Schneagg.io + game sessions/lobby

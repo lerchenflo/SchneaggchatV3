@@ -13,7 +13,6 @@ object IncomingDataManager {
 
     fun updateText(text: String?) {
         _sharedText.value = text
-        println("new intent text: $text")
     }
 
     fun updateImages(images: List<ByteArray>?) {

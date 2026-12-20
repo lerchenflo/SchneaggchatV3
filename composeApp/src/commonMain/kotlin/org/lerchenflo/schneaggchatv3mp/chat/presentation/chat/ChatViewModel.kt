@@ -574,8 +574,6 @@ class ChatViewModel(
                 newContent = content.textMessage.text
             ).reportErrorTo(errorChannel).isSuccess
 
-            println("Edit: Newcontent: ${content.textMessage}")
-
             //Clear text after editing message - a failed edit keeps it, so it can be sent again
             if (saved) onMessageAction(MessageAction.CancelEditMessage)
         }

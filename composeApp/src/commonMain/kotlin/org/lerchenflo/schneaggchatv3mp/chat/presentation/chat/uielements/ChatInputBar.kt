@@ -118,7 +118,6 @@ fun ChatInputBar(
                 PollDialog(
                     onDismiss = { showPollDialog = false },
                     onSubmit = { poll ->
-                        println("Poll created: $poll")
                         onAction(ChatAction.OnCreatePoll(poll))
                     },
                     mentionContextIds = mentionContextIds,

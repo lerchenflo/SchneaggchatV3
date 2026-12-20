@@ -284,9 +284,6 @@ class SchneaggmapViewModel(
                 }
 
                 viewModelScope.launch {
-
-                    println("Map upsert: $entry")
-
                     mapRepository.upsertMapEntry(
                         entryId = entry.id.ifEmpty { null },
                         name = entry.name,

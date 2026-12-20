@@ -259,7 +259,6 @@ class NewChatViewModel (
     private suspend fun loadAvailableUsers(searchTerm: String, tagFilterIds: List<String>) {
         try {
             val response = userRepository.getAvailableUsers(searchTerm, tagFilterIds).reportLastingErrorTo(errorChannel)
-            println("reloading users: $response")
             val users = response.getOrNull().orEmpty()
             // With a tag filter the server's order counts (a starred match first)
             _loadedUsers.value = LoadedUsers(

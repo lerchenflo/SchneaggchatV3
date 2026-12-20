@@ -235,8 +235,6 @@ class SignUpViewModel(
             agbsErrorText = if (!state.agbsAccepted) mustBeAcceptedError else null
         )
 
-        println("Setting errors finished: $state")
-
         return false
     }
 
