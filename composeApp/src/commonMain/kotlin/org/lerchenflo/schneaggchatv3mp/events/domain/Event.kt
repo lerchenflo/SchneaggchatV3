@@ -11,7 +11,9 @@ import org.lerchenflo.schneaggchatv3mp.MAX_GROUPNAME_LENGTH
 import org.lerchenflo.schneaggchatv3mp.schneaggmap.domain.LatLong
 import org.lerchenflo.schneaggchatv3mp.tags.domain.TagLevel
 import kotlin.time.Clock
+import kotlin.time.Duration
 import kotlin.time.Duration.Companion.days
+import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.milliseconds
 
 @Serializable
@@ -73,15 +75,18 @@ data class Event(
      */
 }
 
+/** How long an event without an end date lasts. The server has the same rule: until then the event stays in the sync (user, 2026-12-20). */
+private val DURATION_WITHOUT_CLOSE_DATE: Duration = 8.hours
+
 /**
- * True once the event is over: past its close date, or - when it has none - past its start.
+ * True once the event is over, see [endMillis].
  * Only past events are dropped from the nav bar badge; they stay in the local database forever, so
  * without this a single never-opened old event would keep the badge lit for good.
  */
 fun Event.hasEnded(nowMillis: Long): Boolean = endMillis() <= nowMillis
 
-/** When the event is over: its close date, or its start when it has none. */
-fun Event.endMillis(): Long = closeDate ?: startDate
+/** When the event is over: its close date, or some hours after its start when it has none. */
+fun Event.endMillis(): Long = closeDate ?: (startDate + DURATION_WITHOUT_CLOSE_DATE.inWholeMilliseconds)
 
 /**
  * For event rules that change with time and not with a new value (an event ends, sign-up closes, a
