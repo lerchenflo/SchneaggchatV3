@@ -16,8 +16,9 @@ sealed interface Route : NavKey {
     data object MessageChatSelector: Route
     @Serializable
     data class Chat(val chatId: String, val highlightMessageId: String? = null): Route
+    /** [searchText] fills the search box, e.g. with the name the chat list had no friend for. */
     @Serializable
-    data object NewChat: Route
+    data class NewChat(val searchText: String = ""): Route
 
     /**
      * Popup over the current screen for a user the own user is not friends with: send or accept a

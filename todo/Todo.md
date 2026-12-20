@@ -22,7 +22,6 @@ When the user says "pick next todo", never start on your own: interview the user
 - `plat-11` · M · Arch Linux: the app in the AUR (platforms.md)
 - `chat-35` · L · Send documents (chat.md)
 - `chat-29` · L · View-once messages and media (chat.md)
-- `chat-36` · S · "Friend not found?" takes the search text along (chat.md)
 - `event-6` · S · An event stays until it is over, not only until it starts; server and app (events.md)
 - `ui-10` · M · iPhone: the keyboard can't be closed in a chat (ui.md)
 - `prof-8` · M · Relationship: show the linked partner to others (profile.md)
@@ -193,6 +192,7 @@ After the 3.1.1 release (shipped 2026-12-10):
 - `arch-23` · L · Add tests to everything
 
 ### Platforms → `platforms.md`
+- `plat-12` · S · Desktop started from the IDE or Gradle has no version, the update check logs an error
 - `plat-6` · M · Several KMP libraries are built against an older material3 than the app resolves (1.12.0-alpha03): …
 
 ### Docs and tooling → `tooling.md`

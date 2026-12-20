@@ -101,9 +101,10 @@ class NewChatViewModel (
     private val notifier: Notifier,
     private val applicationScope: ApplicationScope,
     private val tagRepository: TagRepository,
+    initialSearchText: String,
 ): ViewModel() {
 
-    private val _searchTerm = MutableStateFlow("")
+    private val _searchTerm = MutableStateFlow(initialSearchText)
     val searchterm: StateFlow<String> = _searchTerm.asStateFlow()
 
     fun updateSearchterm(newValue: String) {

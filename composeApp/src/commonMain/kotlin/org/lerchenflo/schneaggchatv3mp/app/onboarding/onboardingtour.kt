@@ -204,7 +204,7 @@ fun rememberOnboardingTour(isAndroid: Boolean, isDesktop: Boolean): TapTargetTou
                     id = "new_chat_search_friends",
                     title = Res.string.ttt_new_chat_search_friends,
                     description = Res.string.ttt_new_chat_search_friends_description,
-                    route = Route.NewChat,
+                    route = Route.NewChat(),
                     passTapToTarget = true,
                 )
 
@@ -212,7 +212,7 @@ fun rememberOnboardingTour(isAndroid: Boolean, isDesktop: Boolean): TapTargetTou
                     title = Res.string.ttt_new_chat_search_friends_freeroam,
                     position = FreeRoamBarPosition.Bottom,
                     continueButtonText = Res.string.ttt_continue,
-                    route = Route.NewChat
+                    route = Route.NewChat()
                 )
 
                 //Only informs about the button: "Got it" or a tap next to it continues, a tap on it does nothing
@@ -220,14 +220,14 @@ fun rememberOnboardingTour(isAndroid: Boolean, isDesktop: Boolean): TapTargetTou
                     id = "new_chat_create_group",
                     title = Res.string.ttt_new_chat_create_group,
                     description = Res.string.ttt_new_chat_create_group_description,
-                    route = Route.NewChat, //Set route in case the user navigated from the screen in the free roam
+                    route = Route.NewChat(), //Set route in case the user navigated from the screen in the free roam
                 )
 
                 //Point to the back button to navigate back
                 tapStep(
                     id = "new_chat_back_button",
                     title = Res.string.ttt_new_chat_go_back,
-                    route = Route.NewChat
+                    route = Route.NewChat()
                 )
             }
 

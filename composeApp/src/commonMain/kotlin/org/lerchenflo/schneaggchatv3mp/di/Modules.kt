@@ -473,7 +473,23 @@ val sharedmodule = module{
         )
     }
 
-    viewModelOf(::NewChatViewModel)
+    viewModel { (initialSearchText: String) ->
+        NewChatViewModel(
+            errorChannel = get(),
+            appVersion = get(),
+            chatListRepository = get(),
+            chatRepository = get(),
+            userRepository = get(),
+            navigator = get(),
+            loggingRepository = get(),
+            shareUtils = get(),
+            settingsRepository = get(),
+            notifier = get(),
+            applicationScope = get(),
+            tagRepository = get(),
+            initialSearchText = initialSearchText,
+        )
+    }
 
     // Explicit lambda because the nullable forkFromChatId can't be resolved by viewModelOf
     viewModel { (forkFromChatId: String?) ->

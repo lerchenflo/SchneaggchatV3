@@ -11,6 +11,7 @@ Index and rules: `todo/Todo.md`. Ids (`plat-N`) are stable: grep the id. Paths: 
 
 ## P3
 
+- [ ] `plat-12` **S** **Desktop started from the IDE or Gradle has no version** (user, 2026-12-20): the log says "Error checking version: Invalid currentVersion format: 'Desktop'". `DesktopAppVersion.getVersionName` (`composeApp/src/jvmMain/.../utilities/device/DesktopAppVersion.kt:8`) reads `Implementation-Version` from the jar, which only a packaged app has, else it returns "Desktop". Installed apps are fine; in a dev run the update check stops there, and everything else that asks for the version (changelog, tour, feedback) gets "Desktop" too. Idea: hand `desktopReportedVersion` over as a system property (`composeApp/build.gradle.kts`, `jvmArgs`) and use it as the fallback. The "App paused" line next to it is only a normal log line (`AppLifecycleManager.kt:168`).
 - [ ] `plat-6` **M** Several KMP libraries are built against an older material3 than the app resolves (1.12.0-alpha03): `com.stevdza-san:swipeable-kmp:1.0.7` and `io.github.ismoy:imagepickerkmp:1.1.7` (1.10.0-alpha05), `io.github.darkokoa:datetime-wheel-picker:1.5.0` (1.9.0). Gradle lifts material3 under them; if one of them calls material3 API that changed, iOS fails at runtime with an IrLinkage error (the new Compose core guard in `composeApp/build.gradle.kts` doesn't cover material3). Check for updates built against material3 1.12 or replace them. *(dependency investigation 2026-10-26)*
 
 ## P4

@@ -59,6 +59,7 @@ import org.jetbrains.compose.resources.InternalResourceApi
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
+import org.koin.core.parameter.parametersOf
 import org.lerchenflo.schneaggchatv3mp.app.SessionCache
 import org.lerchenflo.schneaggchatv3mp.app.theme.SchneaggchatTheme
 import org.lerchenflo.schneaggchatv3mp.chat.domain.AvailableUser
@@ -103,10 +104,11 @@ import schneaggchatv3mp.composeapp.generated.resources.tag_picker_own_tags_title
 @OptIn(InternalResourceApi::class, ExperimentalFoundationApi::class)
 @Composable
 fun NewChat(
+    initialSearchText: String,
     modifier: Modifier = Modifier
         .fillMaxWidth()
 ){
-    val viewModel = koinViewModel<NewChatViewModel>()
+    val viewModel = koinViewModel<NewChatViewModel> { parametersOf(initialSearchText) }
     val searchterm by viewModel.searchterm.collectAsStateWithLifecycle()
     val tagFilterGroups by viewModel.tagFilterGroups.collectAsStateWithLifecycle()
     val tagPicker by viewModel.tagPicker.collectAsStateWithLifecycle()

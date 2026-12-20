@@ -279,9 +279,10 @@ class ChatSelectorViewModel(
         }
     }
 
+    /** Someone who is searched for and not found here may be found there: the search text goes along. */
     fun onNewChatClick(){
         viewModelScope.launch {
-            navigator.navigate(Route.NewChat)
+            navigator.navigate(Route.NewChat(searchText = _searchTerm.value.trim()))
         }
     }
     fun onSettingsClick() {

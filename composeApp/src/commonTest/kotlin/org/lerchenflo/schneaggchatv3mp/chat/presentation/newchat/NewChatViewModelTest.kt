@@ -92,6 +92,7 @@ class NewChatViewModelTest {
             notifier = notifier,
             applicationScope = ApplicationScope(),
             tagRepository = FakeTagRepository(),
+            initialSearchText = "",
         )
     )
 

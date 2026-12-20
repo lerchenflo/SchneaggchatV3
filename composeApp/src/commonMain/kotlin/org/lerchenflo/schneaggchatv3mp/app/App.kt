@@ -750,8 +750,8 @@ fun App() {
 
 
                                 //New chat
-                                entry<Route.NewChat> {
-                                    NewChat()
+                                entry<Route.NewChat> { route ->
+                                    NewChat(initialSearchText = route.searchText)
                                 }
 
                                 // Bottom sheet over the current screen, see BottomSheetSceneStrategy below
