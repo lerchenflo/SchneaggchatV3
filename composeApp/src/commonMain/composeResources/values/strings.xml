@@ -433,6 +433,7 @@
     <string name="event_signup_until">Sign-up until: %1$s</string>
     <string name="event_signup_closed">Sign-up closed</string>
     <string name="event_group_delete_label">Delete group chat</string>
+    <string name="event_group_delete_time_over">This time is already over. Choose a longer one or "Never".</string>
     <string name="event_group_marker">Event group</string>
     <string name="chat_pinned">Pinned</string>
     <string name="birthday_today">Birthday today</string>

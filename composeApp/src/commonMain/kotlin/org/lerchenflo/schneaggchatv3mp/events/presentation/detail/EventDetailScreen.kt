@@ -446,7 +446,8 @@ private fun EventDetailActionBar(
     val isFull = event.isFullFor(state.ownUserId)
     // The server refuses both joins, so the button says so instead
     val joinBlockedTextRes = when {
-        !isGoing && event.isSignupClosed(nowMillis) -> Res.string.event_signup_closed
+        // Also for someone still going who left the group after the start (user, 2026-12-20)
+        event.isSignupClosed(nowMillis) -> Res.string.event_signup_closed
         isFull -> Res.string.event_full
         else -> null
     }

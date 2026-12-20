@@ -68,6 +68,7 @@ import org.lerchenflo.schneaggchatv3mp.events.domain.GroupDeleteDelay
 import org.lerchenflo.schneaggchatv3mp.events.domain.defaultMembersCanAdd
 import org.lerchenflo.schneaggchatv3mp.events.domain.icon
 import org.lerchenflo.schneaggchatv3mp.events.domain.isFree
+import org.lerchenflo.schneaggchatv3mp.events.domain.isGroupDeleteTimeOver
 import org.lerchenflo.schneaggchatv3mp.events.domain.isValidEntryFee
 import org.lerchenflo.schneaggchatv3mp.events.domain.labelRes
 import org.lerchenflo.schneaggchatv3mp.events.domain.validateEventTitle
@@ -99,6 +100,7 @@ import schneaggchatv3mp.composeapp.generated.resources.event_description_label
 import schneaggchatv3mp.composeapp.generated.resources.event_everyone_can_invite_info
 import schneaggchatv3mp.composeapp.generated.resources.event_everyone_can_invite_label
 import schneaggchatv3mp.composeapp.generated.resources.event_group_delete_label
+import schneaggchatv3mp.composeapp.generated.resources.event_group_delete_time_over
 import schneaggchatv3mp.composeapp.generated.resources.event_has_end_time
 import schneaggchatv3mp.composeapp.generated.resources.event_has_signup_deadline
 import schneaggchatv3mp.composeapp.generated.resources.event_signup_deadline_info
@@ -169,6 +171,11 @@ fun EventEditPopup(
     // the previous always-create-a-group behavior) and off for an existing event that was
     // detached from its group - re-adding one is then an explicit choice.
     var createGroup by remember(draftKey) { mutableStateOf(isNewEvent) }
+
+    // Set on save, gone as soon as the group, the delete time or the event's dates change
+    var groupDeleteTimeError by remember(draftKey, createGroup, currentEvent.groupDeleteDelay, currentEvent.startDate, currentEvent.closeDate) {
+        mutableStateOf(false)
+    }
 
     // "Everyone can invite" lives on the event's group and every save writes it. A new event starts
     // with the visibility's preset; an existing one shows its group's value (the preset only while
@@ -599,6 +606,14 @@ fun EventEditPopup(
                         }
                     }
 
+                    if (groupDeleteTimeError) {
+                        Text(
+                            text = stringResource(Res.string.event_group_delete_time_over),
+                            color = MaterialTheme.colorScheme.error,
+                            style = MaterialTheme.typography.bodySmall
+                        )
+                    }
+
                     Spacer(modifier = Modifier.height(12.dp))
 
                     SettingsSwitch(
@@ -801,8 +816,10 @@ fun EventEditPopup(
                         titleError = validateEventTitle(currentEvent.title)
                         maxUsersError = maxUsersInvalid
                         entryFeeError = entryFeeInvalid
+                        groupDeleteTimeError = createGroup && currentEvent.chatId == null &&
+                            currentEvent.isGroupDeleteTimeOver(Clock.System.now().toEpochMilliseconds())
 
-                        if (titleError == null && !maxUsersInvalid && !entryFeeInvalid) {
+                        if (titleError == null && !maxUsersInvalid && !entryFeeInvalid && !groupDeleteTimeError) {
                             onSave(currentEvent, typeIconBitmap, createGroup, membersCanAdd)
                         }
                     },
