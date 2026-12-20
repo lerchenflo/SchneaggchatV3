@@ -38,11 +38,14 @@ import coil3.compose.AsyncImage
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
+import org.lerchenflo.schneaggchatv3mp.sharedUi.picture.rememberPictureMissing
+import org.lerchenflo.schneaggchatv3mp.sharedUi.picture.rememberStoredPicture
 import org.lerchenflo.schneaggchatv3mp.sharedUi.rememberZoomState
 import org.lerchenflo.schneaggchatv3mp.sharedUi.zoomable
 import schneaggchatv3mp.composeapp.generated.resources.Res
 import schneaggchatv3mp.composeapp.generated.resources.close
 import schneaggchatv3mp.composeapp.generated.resources.download
+import schneaggchatv3mp.composeapp.generated.resources.media_expired_image
 import schneaggchatv3mp.composeapp.generated.resources.media_tap_to_download_image
 
 /**
@@ -180,8 +183,9 @@ private fun ImageCaption(caption: String, modifier: Modifier = Modifier) {
 }
 
 /**
- * One picture: the image, a spinner while it loads, or a download button while it is not on this
- * device (a tap loads it, after a failed load a tap tries again).
+ * One picture: the image, a spinner while it loads, or a download button while its file is not on this
+ * device (a tap loads it, after a failed load a tap tries again). A text when it can't come back
+ * because the server deleted it too.
  */
 @Composable
 private fun ViewerPage(
@@ -190,15 +194,23 @@ private fun ViewerPage(
     onLoadClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    var pictureMissing by rememberPictureMissing(image.pictureUrl, downloading = loading)
+
     Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         when {
-            image.pictureUrl != null -> AsyncImage(
-                model = image.pictureUrl,
+            image.pictureUrl != null && !pictureMissing -> AsyncImage(
+                model = rememberStoredPicture(image.pictureUrl),
                 contentDescription = image.message.content.ifEmpty { null },
                 contentScale = ContentScale.Fit,
+                onError = { pictureMissing = true },
                 modifier = modifier.fillMaxWidth()
             )
             loading -> CircularProgressIndicator(color = Color.White)
+            image.message.mediaExpired -> Text(
+                text = stringResource(Res.string.media_expired_image),
+                color = Color.White,
+                style = MaterialTheme.typography.bodyLarge,
+            )
             else -> IconButton(onClick = onLoadClick, modifier = Modifier.size(72.dp)) {
                 Icon(
                     imageVector = Icons.Default.Download,

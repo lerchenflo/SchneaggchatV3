@@ -69,6 +69,8 @@ import org.lerchenflo.schneaggchatv3mp.chat.presentation.chat.messagecomposables
 import org.lerchenflo.schneaggchatv3mp.sharedUi.buttons.CountSegmentedSwitch
 import org.lerchenflo.schneaggchatv3mp.sharedUi.core.ActivityTitle
 import org.lerchenflo.schneaggchatv3mp.sharedUi.onRightClick
+import org.lerchenflo.schneaggchatv3mp.sharedUi.picture.rememberPictureMissing
+import org.lerchenflo.schneaggchatv3mp.sharedUi.picture.rememberStoredPicture
 import org.lerchenflo.schneaggchatv3mp.sharedUi.text.rememberComboAnnotationSources
 import org.lerchenflo.schneaggchatv3mp.sharedUi.text.rememberComboPlainText
 import org.lerchenflo.schneaggchatv3mp.sharedUi.text.text
@@ -226,6 +228,8 @@ private fun SharedImageCell(
     onAction: (SharedContentAction) -> Unit,
 ) {
     var menuExpanded by remember { mutableStateOf(false) }
+    var pictureMissing by rememberPictureMissing(image.pictureUrl, downloading = loading)
+    val showsPicture = image.pictureUrl != null && !pictureMissing
 
     Box(modifier = Modifier.padding(2.dp)) {
         val cellModifier = Modifier
@@ -238,11 +242,12 @@ private fun SharedImageCell(
                 onLongClick = { menuExpanded = true }
             )
             .onRightClick { if (!loading) menuExpanded = true }
-        if (image.pictureUrl != null) {
+        if (showsPicture) {
             AsyncImage(
-                model = image.pictureUrl,
+                model = rememberStoredPicture(image.pictureUrl),
                 contentDescription = image.caption.ifEmpty { null },
                 contentScale = ContentScale.Crop,
+                onError = { pictureMissing = true },
                 modifier = cellModifier
             )
         } else {
@@ -255,7 +260,7 @@ private fun SharedImageCell(
             onDismiss = { menuExpanded = false },
             onAction = onAction,
             extraItems = {
-                if (image.pictureUrl != null) {
+                if (showsPicture) {
                     DropdownMenuItem(
                         text = { Text(stringResource(Res.string.download)) },
                         leadingIcon = { Icon(Icons.Default.Download, contentDescription = null) },
@@ -490,7 +495,7 @@ private fun SharedMessageRow(
             val pictureUrl = message.pictureUrl
             if (message.type == MessageType.IMAGE && !pictureUrl.isNullOrEmpty()) {
                 AsyncImage(
-                    model = pictureUrl,
+                    model = rememberStoredPicture(pictureUrl),
                     contentDescription = null,
                     contentScale = ContentScale.Crop,
                     modifier = Modifier

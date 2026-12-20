@@ -32,6 +32,8 @@ import org.lerchenflo.schneaggchatv3mp.chat.presentation.imageviewer.ImageViewer
 import org.lerchenflo.schneaggchatv3mp.chat.presentation.chat.MessageAction
 import org.lerchenflo.schneaggchatv3mp.chat.presentation.chat.messagecomposables.content.ImagePlaceholder
 import org.lerchenflo.schneaggchatv3mp.chat.presentation.chat.messagecomposables.content.text.TextMessageContentView
+import org.lerchenflo.schneaggchatv3mp.sharedUi.picture.rememberPictureMissing
+import org.lerchenflo.schneaggchatv3mp.sharedUi.picture.rememberStoredPicture
 import schneaggchatv3mp.composeapp.generated.resources.Res
 import schneaggchatv3mp.composeapp.generated.resources.media_expired_image
 import schneaggchatv3mp.composeapp.generated.resources.media_image_unavailable
@@ -82,14 +84,14 @@ fun ImageMessageContentView(
             .widthIn(max = 600.dp)
             .fillMaxWidth(0.67f)
     ) {
-        // A stored path whose file is gone or broken: Coil reports it, the placeholder takes over
-        var loadFailed by remember(message.pictureUrl) { mutableStateOf(false) }
         val downloadingIds by mediaDownloadTracker.downloading.collectAsState()
+        val downloading = message.id in downloadingIds
+        var pictureMissing by rememberPictureMissing(message.pictureUrl, downloading)
         val placeholderColor = if (myMessage) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant
 
         when {
-            message.pictureUrl != null && !loadFailed -> AsyncImage(
-                model = message.pictureUrl,
+            !message.pictureUrl.isNullOrEmpty() && !pictureMissing -> AsyncImage(
+                model = rememberStoredPicture(message.pictureUrl),
                 modifier = imageModifier,
                 contentDescription = "image",
                 contentScale = ContentScale.Crop,
@@ -97,7 +99,7 @@ fun ImageMessageContentView(
                     val image = state.result.image
                     if (image.width > 0 && image.height > 0) aspectRatio = image.width.toFloat() / image.height
                 },
-                onError = { loadFailed = true },
+                onError = { pictureMissing = true },
             )
             // Deleted on the server and not on this device: it will never come
             message.mediaExpired -> ImagePlaceholder(
@@ -106,19 +108,21 @@ fun ImageMessageContentView(
                 color = placeholderColor,
                 shape = PictureShape,
             )
-            loadFailed -> ImagePlaceholder(
+            // An unsent message whose file is gone: the server never had it
+            message.id == null -> ImagePlaceholder(
                 icon = Icons.Outlined.BrokenImage,
                 text = stringResource(Res.string.media_image_unavailable),
                 color = placeholderColor,
                 shape = PictureShape,
             )
-            // Not downloaded yet (older than the auto-download window, or still on its way): a tap loads it
+            // Not downloaded yet (older than the auto-download window, or still on its way) or the file
+            // is gone from this device: a tap loads it
             else -> ImagePlaceholder(
                 icon = Icons.Outlined.Download,
                 text = stringResource(Res.string.media_tap_to_download_image),
                 color = placeholderColor,
                 shape = PictureShape,
-                downloading = message.id in downloadingIds,
+                downloading = downloading,
                 onClick = { onAction(MessageAction.DownloadMedia(message)) },
             )
         }

@@ -1,6 +1,9 @@
 package org.lerchenflo.schneaggchatv3mp.sharedUi.picture
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalInspectionMode
 import coil3.ImageLoader
@@ -49,6 +52,20 @@ fun rememberStoredPicture(storedPicture: String?): ImageRequest? {
     return remember(storedPicture, pictureManager, context) {
         storedPictureRequest(context, pictureManager, storedPicture)
     }
+}
+
+/**
+ * Whether the file of [storedPicture] is missing or broken: set it from `AsyncImage`'s `onError`, the
+ * caller then offers to load the picture again. A finished download clears it, because the file comes
+ * back under the same name and [storedPicture] alone would not show the change.
+ */
+@Composable
+fun rememberPictureMissing(storedPicture: String?, downloading: Boolean): MutableState<Boolean> {
+    val missing = remember(storedPicture) { mutableStateOf(false) }
+    LaunchedEffect(missing, downloading) {
+        if (!downloading) missing.value = false
+    }
+    return missing
 }
 
 /**

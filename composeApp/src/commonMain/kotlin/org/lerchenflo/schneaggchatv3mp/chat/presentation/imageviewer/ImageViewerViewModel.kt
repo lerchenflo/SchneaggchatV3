@@ -52,7 +52,7 @@ class ImageViewerViewModel(
 
     fun onAction(action: ImageViewerAction) {
         when (action) {
-            is ImageViewerAction.OnLoadImage -> if (action.image.pictureUrl == null) mediaDownloadTracker.download(action.image.message)
+            is ImageViewerAction.OnLoadImage -> mediaDownloadTracker.download(action.image.message)
             is ImageViewerAction.OnSaveClick -> saveImage(action.image)
         }
     }
