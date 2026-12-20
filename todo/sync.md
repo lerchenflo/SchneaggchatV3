@@ -13,8 +13,6 @@ Line references: items from Phase 4.5 / 5a cite `C/datasource/AppRepository.kt`,
 ## P2
 
 - [ ] `sync-5` **M** `syncUsers()` writes through `AppDatabase.userDao()` directly (`C/chat/data/OfflineFirstUserRepository.kt:88-231`, moved verbatim from `userIdSync`) instead of `UserLocalDataSource`. Its delete path (`:227`, `userDao().delete`) leaves the deleted user's snail-trail points behind, while `UserLocalDataSource.deleteUser` (used by the socket `UserChange`) deletes them first. Route the sync through the local data source (needs a `UserEntity` getter there) and the orphaned trail points go away too. *(Phase 3a)*
-- [ ] `sync-16` **M** **no code** **"Already seen" follows the account: tour, privacy card, changelog, contribute popup, announcements, feedback badge** (user, 2026-12-16; for 3.1.2, plan approved 2026-12-19). App part done (2026-12-19): one block `seen` in the settings sync (`SeenState`, `C/settings/domain/SyncedSettings.kt`), sent after every user sync and when something was seen; popups wait after a login for the server's answer; badge rule in `FeedbackEntry.markSince` / `isHomeNewsSince`. Server part in work in the server session (`SchneaggchatV3server/Todo.md`, "Release 3.1.2"); it has to be deployed before the app.
-  - Open: the test against the test server once the server part is there: two devices on one account (no tour, changelog or old feedback news on the second), a new account (tour shows), login with a bad connection, "Retake the tour" on one device only, a wish set to planned (no badge) and to implemented (badge), a fixed bug with and without "I have this too".
 
 ## P3
 

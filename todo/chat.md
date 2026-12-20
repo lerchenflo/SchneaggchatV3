@@ -7,6 +7,30 @@ Index and rules: `todo/Todo.md`. Ids (`chat-N`) are stable: grep the id. Paths: 
 - [ ] `chat-1` **M** **Chat backgrounds** (user, 2026-12-04: next up right after the chat-based migration). Interview first; open: per chat or one for all chats, own image or a built-in set, only for me or synced to all members (groups), and how message bubbles stay readable on top of it in every theme (see the contrast fixes of 2026-12-04).
 - [ ] `chat-2` **M** **Paste images and keyboard stickers into the chat bar** (merged 2026-11-20 from the stickers decision and "Paste images into the chat bar", GitHub #865; user: next up, interview first). Stickers and GIFs from the phone keyboard (Gboard, Samsung, iOS) reach the app like a pasted screenshot: the input field receives image content (Android: Compose `contentReceiver` / commitContent, iOS: paste of an image, desktop: clipboard image) and the app sends it as a normal image message. Own sticker packs (sticker id, shown without bubble) are not part of this. **Not built yet (user, 2026-11-20): first decide whether to implement it at all; make a plan only.** Interview answers so far (2026-11-20), for the plan: a pasted image or keyboard sticker joins the pending images in the input like a gallery pick (preview, caption, sent on tap of send; reuses `ChatViewModel.onImagesSelected` :329 and `SendMessageContent.ImageContent`); animated GIFs/stickers go out as a still image (first frame), transparency kept where the pipeline allows, no server change (images are downscaled on the client and converted to PNG on the server); platforms: Android (clipboard + keyboard stickers/GIFs via the Compose content receiver), iOS (paste + keyboard stickers), desktop (Ctrl+V / Cmd+V clipboard image). *(user requests 2026-11-20)*
 - [ ] `chat-3` **L** **Mandatory answer for chat messages** (user, 2026-12-10: real important; plan later). The event invite part is built: the answer wall (`plans/answer-wall-plan.md`, 2026-12-11), a shared container above the bottom bar (`C/sharedUi/answerwall/AnswerWall.kt`) with the event section `C/events/presentation/invites/`. Left: a chat message marked as needing an answer gets its own section in the same wall (own ViewModel, put in by `App.kt` next to `EventInvitesRoot`). Run the `planning` skill first (interview: who may mark it, what counts as an answer, groups vs direct chats, Maybe or not, how long it stays). *(user, 2026-12-10)*
+- [ ] `chat-35` **L** **Send documents** (user, 2026-12-20: for 3.1.3, the biggest change of the release). New message type for files, so: plan and interview first (types, size limit, how long the server keeps them, preview, opening and saving per platform, offline sending, what apps up to 3.1.2 show for an unknown type), server part with its own contract, iOS notification texts, chat list preview, shared content tab.
+- [ ] `chat-29` **L** **View-once messages, Snapchat-like, devs first** (user, 2026-12-09; interview started; user, 2026-12-20: for 3.1.3, also for media in general, everything viewed once is deleted from the server and from the app, "maybe not, we will decide on this later"). Interview first: who can send it (devs only or everyone), which types. Decided so far:
+  - New boolean on the normal message, no new type. Works for image, text and voice.
+  - Sending only with developer settings on. Receiving works for everyone on the new version. Old apps show it as normal: accepted, users have to update anyway.
+  - "View once" tick next to "Full quality" in the image send bar (`C/chat/presentation/chat/uielements/SendContentInput.kt:93`, `SendMessageContent.ImageContent`).
+  - Dev setting (`DeveloperSettings.kt`) gives both: tick on by default, and a quick snap camera button (photo sent at once as view-once).
+  - Seen = normal chat read (`/messages/setread`, `OfflineFirstMessageRepository.setAllChatMessagesRead`); the server then deletes the content.
+  - Receiver: the bubble stays covered, a tap opens a Snapchat-like popup once. Closing it, or leaving the chat without tapping, deletes the local copy.
+  - The sender's own copy is deleted too once it was seen.
+  - Groups: the sender picks per message "everyone once" (gone when all members read it) or "first opener only".
+
+  Open, ask before building:
+  - File not downloaded yet at the read (slow net, other device): short server grace time for the reader, or lost.
+  - How text and voice get marked: long-press send, or a toggle in the input bar.
+  - Popup: block screenshots, tell the sender, timer.
+  - Group mode for quick snap.
+  - Push text, chat list preview, reply quote, forward, copy and gallery auto-save (`SAVE_RECEIVED_IMAGES_TO_GALLERY`) without the content.
+  - Several own devices.
+
+  Needs the server (flag field, delete on read, group modes): hand over once planned.
+  - Merged: Idea: one-time image viewing, Snapchat style. Optional setting that jumps straight to the image screen, skips cropping, goes to the edit screen and sends at once. *(GitHub issue #920)*
+- [ ] `chat-36` **S** **"Friend not found?" takes the search text along** (user, 2026-12-20: for 3.1.3). The button in the chat list (`C/chat/presentation/chatselector/ChatSelector.kt:828`, `onNewChatClick`) opens New chat with an empty search box; the typed name should already be in it. `Route.NewChat` is a `data object`: give it an optional search text like `Route.SignUp(identifier)` has (also used by the tour, `onboardingtour.kt`, and `NavigationState.kt`).
+  - Other places checked: the login already passes its text to the sign-up. Same dead end without a way to New chat: the member picker (`C/sharedUi/popups/MemberSelector.kt`: new group, add members, invite to an event), the forward / share target list (`MessageChatSelector.kt`) and the partner picker (`AboutMeDialogs.kt`, `PartnerPickerDialog`). Ask the user whether they get the same button.
+- [ ] `chat-37` **S** **Desktop: right click opens the message menu** (user, 2026-12-20: for 3.1.3). Today only a long left click does. The code for it exists (`C/chat/presentation/chat/messagecomposables/MessageViewWithActions.kt:102`) but never runs: `awaitFirstDown` ignores every button but the left one on desktop (Compose `firstDownRefersToPrimaryMouseButtonOnly`). Wait for the press with `awaitPointerEvent` instead. Check the other long press menus too (`SharedContentScreen.kt:234`, `UserButton.kt:176`).
 - [ ] `chat-33` **M** **Changed pictures show right away, no app restart** (user, 2026-12-19: for 3.1.3). A changed profile or group picture is saved under the same file name (`<id>.upb` / `.gpb`), so the database path stays the same and Coil's memory cache keeps the old picture on every screen until a restart (seen on the emulator with a group picture: file new, screens old, right after a restart). 3.1.1 has it too.
   - Solution: the file name stays (no growing storage). Saving a picture file counts up a version for its path (in common code next to `PictureManager`, callers: `C/chat/data/ChatPictureDownloader.kt:27`, `C/chat/data/OfflineFirstUserRepository.kt:168`, `C/chat/data/OfflineFirstUserIdentityRepository.kt:236`); `C/sharedUi/picture/ProfilePictureView.kt` and `C/sharedUi/picture/ProfilePictureBigDialog.kt` observe it and use path + version as Coil's memory cache key, so shown pictures reload too.
   - Then remove the "Please restart the app" message (`please_restart_app`, all languages) in `C/settings/presentation/usersettings/UserSettingsViewModel.kt:57` and `C/chat/presentation/chatdetails/ChatDetailsViewModel.kt:543`.
@@ -50,24 +74,4 @@ Index and rules: `todo/Todo.md`. Ids (`chat-N`) are stable: grep the id. Paths: 
 
 ## Side quest
 
-- [ ] `chat-29` **L** **View-once messages, Snapchat-like, devs first** (user, 2026-12-09; interview started, parked for later). Decided:
-  - New boolean on the normal message, no new type. Works for image, text and voice.
-  - Sending only with developer settings on. Receiving works for everyone on the new version. Old apps show it as normal: accepted, users have to update anyway.
-  - "View once" tick next to "Full quality" in the image send bar (`C/chat/presentation/chat/uielements/SendContentInput.kt:93`, `SendMessageContent.ImageContent`).
-  - Dev setting (`DeveloperSettings.kt`) gives both: tick on by default, and a quick snap camera button (photo sent at once as view-once).
-  - Seen = normal chat read (`/messages/setread`, `OfflineFirstMessageRepository.setAllChatMessagesRead`); the server then deletes the content.
-  - Receiver: the bubble stays covered, a tap opens a Snapchat-like popup once. Closing it, or leaving the chat without tapping, deletes the local copy.
-  - The sender's own copy is deleted too once it was seen.
-  - Groups: the sender picks per message "everyone once" (gone when all members read it) or "first opener only".
-
-  Open, ask before building:
-  - File not downloaded yet at the read (slow net, other device): short server grace time for the reader, or lost.
-  - How text and voice get marked: long-press send, or a toggle in the input bar.
-  - Popup: block screenshots, tell the sender, timer.
-  - Group mode for quick snap.
-  - Push text, chat list preview, reply quote, forward, copy and gallery auto-save (`SAVE_RECEIVED_IMAGES_TO_GALLERY`) without the content.
-  - Several own devices.
-
-  Needs the server (flag field, delete on read, group modes): hand over once planned.
-  - Merged: Idea: one-time image viewing, Snapchat style. Optional setting that jumps straight to the image screen, skips cropping, goes to the edit screen and sends at once. *(GitHub issue #920)*
 - [ ] `chat-32` **S** Text shared into the app from another app is printed to the log in plain text (`println`, `C/utilities/device/IncomingDataManager.kt:16`): remove it or log only its length. *(share fix, 2026-12-19)*

@@ -17,13 +17,18 @@ Topic files: `chat.md` (Chat, messages, media), `notifications.md` (Notification
 
 When the user says "pick next todo", never start on your own: interview the user first (which item, commit first?), offering the open items of this section first, top to bottom. Items keep their effort tag; their priority section is where they came from (P2).
 
-**Release 3.1.2** (user, 2026-12-10; 3.1.1 shipped 2026-12-10): carried over from 3.1.1, it did not make it in.
+**Release 3.1.3** (user, 2026-12-19/20; 3.1.2 shipped 2026-12-20): all of it goes into this version.
 
-- `sync-16` · M · no code · "Already seen" follows the account (tour, popups, feedback badge): app part done, server part in work, then the two-device test (sync.md)
-
-**Release 3.1.3** (user, 2026-12-19):
-
+- `plat-11` · M · Arch Linux: the app in the AUR (platforms.md)
+- `chat-35` · L · Send documents (chat.md)
+- `chat-29` · L · View-once messages and media (chat.md)
+- `chat-36` · S · "Friend not found?" takes the search text along (chat.md)
+- `event-6` · S · An event stays until it is over, not only until it starts; server and app (events.md)
+- `chat-37` · S · Desktop: right click opens the message menu (chat.md)
+- `ui-10` · M · iPhone: the keyboard can't be closed in a chat (ui.md)
+- `prof-8` · M · Relationship: show the linked partner to others (profile.md)
 - `chat-33` · M · Changed pictures show right away, no app restart (chat.md)
+- `arch-27` · M · Fix all compile warnings from the dependency bumps (architecture.md)
 
 After the 3.1.1 release (shipped 2026-12-10):
 
@@ -116,7 +121,6 @@ After the 3.1.1 release (shipped 2026-12-10):
 - `sync-5` · M · `syncUsers()` writes through `AppDatabase.userDao()` directly …
 
 ### Login, profile, tags, settings → `profile.md`
-- `prof-8` · M · Relationship: show the linked partner to others
 
 ### Platforms → `platforms.md`
 - `plat-1` · S · iOS update checker
@@ -268,7 +272,6 @@ After the 3.1.1 release (shipped 2026-12-10):
 Done only when tokens are left over (user, 2026-11-20). Each needs an interview before building.
 
 ### Chat, messages, media → `chat.md`
-- `chat-29` · L · View-once messages, Snapchat-like, devs first
 - `chat-32` · S · Shared text from other apps is printed to the log in plain text
 
 ### Games → `games.md`
