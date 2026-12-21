@@ -266,6 +266,7 @@ After the 3.1.1 release (shipped 2026-12-10):
 - `tool-11` · M · no code · The project skill `schneaggchat-flow-stability` describes code that no longer exists: 25 …
 - `tool-12` · M · no code · Plans that still name old classes and paths:
 - `tool-13` · S · Demo seed: set the app settings through the preferences file, not by tapping (tooling.md)
+- `tool-14` · S · Contrast checker crashes on `colors = if (...) cardColors(...) else cardColors()` (tooling.md)
 
 ## Side quests
 

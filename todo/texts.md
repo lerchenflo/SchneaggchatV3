@@ -35,3 +35,4 @@ Index and rules: `todo/Todo.md`. Ids (`text-N`) are stable: grep the id. Paths: 
   - add a question about the tour steps that start by themselves on their screen (first chat: long press, swipe to reply, polls; chat / group details) *(client changelog 3.0.20, 2026-11-19)*
   - add a question about the random game button (seedKey `games`, Spiele tab next to the global ranking) *(client changelog 3.0.19, 2026-11-16)*
   - add a question about swiping through the pictures of a chat in the fullscreen view (seedKey `image-messages`) *(client changelog 3.1.2, 2026-12-11)*
+  - add a question about the new Jass-Zähler (e.g. how many points one round with two card decks is worth: 314) (seedKey `game-jasscounter`) *(client changelog 3.1.3, 2026-12-21)*

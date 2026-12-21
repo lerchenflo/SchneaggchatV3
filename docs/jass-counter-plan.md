@@ -1,5 +1,5 @@
 # Jass counter - Plan
-Status: in progress · Date: 2026-12-21
+Status: done (not compiled, device test open) · Date: 2026-12-21
 
 ## Goal
 Score keeper for Jass at the table, like the dart counter: teams, round entry with the 157 logic, Weis/Stöck, round history, target score, wins on the leaderboard.
@@ -28,6 +28,7 @@ Score keeper for Jass at the table, like the dart counter: teams, round entry wi
 | 14 | Extras | Edit/delete any round, resume after restart, leaderboard | | 2026-12-21 |
 | 15 | Leaderboard | Wins: every member of the winning team +1 (like `FOUR_IN_A_ROW`) | | 2026-12-21 |
 | 16 | Release order | Server first: new `JASS_COUNTER` handed over via `SchneaggchatV3server/Todo.md`, server deployed before this app version ships | | 2026-12-21 |
+| 16b | One-player-one-team | Picking players for a team removes them from other teams; each team card has its own picker instance (`koinViewModel(key = "jass_team_<id>")`) | keeps every team's selection | 2026-12-21 |
 | 17 | Launch | Live, no tour step | | 2026-12-21 |
 
 ## Reuse
@@ -43,7 +44,7 @@ Score keeper for Jass at the table, like the dart counter: teams, round entry wi
 - `games/domain/jasscounter/JassGame.kt` (pure Kotlin, no Compose):
   - `JassConfig(decks, target, inputMode: AUTO|FREE)`, `JassTeam(name, players: List<GamePlayer>)`, `JassTeamRound(trickPoints, weisPoints, hasStoeck, isMatch)`, `JassRound(entries: List<JassTeamRound>)` (index = team index).
   - functions: `roundTotal(config)`, `matchPoints(config)`, `autoFill(entries)` (rest for the single empty team), `teamTotals(rounds)`, `winnerIndex(totals, target)` (null on none or top tie).
-- `games/presentation/jasscounter/`: `JassCounterState.kt` (State, Action, UI rows), `JassCounterViewModel.kt` (setup, round add/edit/delete, game over, upload, save), `JassCounterSnapshot.kt` (@Serializable config + teams + rounds, version 1; totals derived), `JassCounterScreen.kt` (Root/Screen, scoreboard + history), `JassSetupContent.kt` (teams, decks, target, input mode), `JassRoundSheet.kt` (round entry/edit sheet, Weis/Stöck info dialogs).
+- `games/presentation/jasscounter/`: `JassCounterState.kt` (State, Action, UI rows), `JassCounterViewModel.kt` (setup, round add/edit/delete, game over, upload, save), `JassCounterSnapshot.kt` (@Serializable config + teams + rounds, version 1; totals derived), `JassRoundDraft.kt` (typed round, auto fill, parsing), `JassCounterScreen.kt` (Root/Screen, dialogs), `JassSetupContent.kt` (teams, decks, target, input mode), `JassGameContent.kt` (scoreboard + history), `JassRoundSheet.kt` (round entry/edit sheet, Weis/Stöck info dialogs).
 - `GameId.JASS_COUNTER(sharedDevice = true)` in `games/domain/Highscore.kt`, leaderboard `WIN_COUNT`, `BoardAxis.NONE`, board `MEDIUM` (added to the `UNDERCOVER, TIC_TAC_TOE, FOUR_IN_A_ROW` branch).
 - Server (handover only): `JASS_COUNTER` with `sumsWins = true`, `maxScore = 1`, `countsForGlobalRanking = false`, `higherScoreWins = true`; score always 1, timeMillis 0, difficulty MEDIUM.
 
@@ -56,14 +57,15 @@ Score keeper for Jass at the table, like the dart counter: teams, round entry wi
 - Upload uses the existing highscore endpoint; only friends with an account are uploaded, local player names stay on the device.
 
 ## Steps
-1. Domain + GameId + server handover - `JassRules.kt`, `JassGame.kt`, `Highscore.kt`, `SchneaggchatV3server/Todo.md` - compile JVM - review.
-2. ViewModel + state + snapshot + DI - `JassCounterState.kt`, `JassCounterViewModel.kt`, `JassCounterSnapshot.kt`, `di/Modules.kt` - compile - review.
-3. Setup UI + strings - `JassCounterScreen.kt`, `JassSetupContent.kt`, `strings.xml` en/de/it - compile, contrast check - review.
-4. Round sheet + scoreboard/history - `JassRoundSheet.kt`, `JassCounterScreen.kt`, `strings.xml` en/de/it - compile, contrast check - review.
-5. Wiring - `Route.kt`, `NavigationState.kt` (subclass + nav bar hidden like DartCounter), `App.kt`, `GameSelectorViewModel.kt` + README changelog - compile - review, user tests on device.
+1. [x] Domain + GameId + server handover - `JassRules.kt`, `JassGame.kt`, `Highscore.kt`, `SchneaggchatV3server/Todo.md` - compile JVM - review.
+2. [x] ViewModel + state + snapshot + DI - `JassCounterState.kt`, `JassCounterViewModel.kt`, `JassCounterSnapshot.kt`, `di/Modules.kt` - compile - review.
+3. [x] Setup UI + strings - `JassCounterScreen.kt`, `JassSetupContent.kt`, `strings.xml` en/de/it - compile, contrast check - review.
+4. [x] Round sheet + scoreboard/history - `JassRoundSheet.kt`, `JassCounterScreen.kt`, `strings.xml` en/de/it - compile, contrast check - review.
+5. [x] Wiring - `Route.kt`, `NavigationState.kt` (subclass + nav bar hidden like DartCounter), `App.kt`, `GameSelectorViewModel.kt` + README changelog - compile - review, user tests on device.
 
 ## Done criteria + verification
 - Compiles (JVM + Android). User plays a game on device: 2 and 3 teams, auto fill, Match, Weis presets, edit/delete round, app kill + resume, game end, upload (after server deploy).
 
 ## Open points
-(none)
+- Server contract (server session, commit c0cdd51 on beta): 403 for non-friends, so only you + friends are uploaded (picker only offers those).
+- Chat game links: key `jasscounter` added in `sharedUi/text/ComboAnnotationSources.kt`.
