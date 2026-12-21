@@ -24,6 +24,7 @@ import org.lerchenflo.schneaggchatv3mp.datasource.network.util.MediaDownloadThro
 import org.lerchenflo.schneaggchatv3mp.fakes.FakeAppVersion
 import org.lerchenflo.schneaggchatv3mp.fakes.FakeChatRepository
 import org.lerchenflo.schneaggchatv3mp.fakes.FakeLogger
+import org.lerchenflo.schneaggchatv3mp.fakes.FakeErrorChannel
 import org.lerchenflo.schneaggchatv3mp.fakes.FakePictureManager
 import org.lerchenflo.schneaggchatv3mp.fakes.FakeSettingsRepository
 import org.lerchenflo.schneaggchatv3mp.offlinequeue.data.RoomOfflineQueue
@@ -110,6 +111,7 @@ class SendPathFixture(
             settingsRepository = FakeSettingsRepository(),
             appVersion = FakeAppVersion(),
             logger = logger,
+            errorChannel = FakeErrorChannel(),
         ),
         messageHandler = messageHandler,
         chatHistoryLoader = ChatHistoryLoader(messageLocalDataSource, messageRemoteDataSource, messageHandler),

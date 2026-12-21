@@ -655,6 +655,7 @@ val sharedmodule = module{
             messageRepository = get(),
             mediaDownloadTracker = get(),
             pictureManager = get(),
+            errorChannel = get(),
             chatId = chatId,
         )
     }
@@ -667,6 +668,7 @@ val sharedmodule = module{
             navigator = get(),
             pictureManager = get(),
             mediaDownloadTracker = get(),
+            errorChannel = get(),
             chatId = chatId,
             initialTab = initialTab
         )

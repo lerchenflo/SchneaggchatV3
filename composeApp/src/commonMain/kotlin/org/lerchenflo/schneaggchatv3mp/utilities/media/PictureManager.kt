@@ -76,13 +76,13 @@ interface PictureManager {
     suspend fun encodeJpegKeepingMetadata(imageBytes: ByteArray, maxBytes: Int): ByteArray
 
     /**
-     * Saves the stored picture [storedPicture] to the device's external storage / photo gallery.
-     * @return The path or URI string where the file was saved.
+     * The save button of a stored picture: copies [storedPicture] into the gallery like
+     * [saveToGallery], on desktop into the Downloads folder as [fileName].
      */
     suspend fun downloadImage(
         storedPicture: String,
         fileName: String
-    ): String
+    ): GallerySave
 
     /**
      * Copies the picture file at [filePath] into the device's gallery as it is: full quality, all
@@ -90,15 +90,17 @@ interface PictureManager {
      * the first save), desktop: ~/Pictures/Schneaggchat. [baseName] gets the extension of the
      * file's real format ([ImageFileFormat]). [filePath] is a real path, for a stored picture the one
      * from [path]: camera photos that are not in the app's storage are saved this way too.
-     * @return where the copy landed, "" when it failed or the permission was denied
      */
-    suspend fun saveToGallery(filePath: String, baseName: String): String
+    suspend fun saveToGallery(filePath: String, baseName: String): GallerySave
 
     /**
      * Encode a Compose [ImageBitmap] to PNG bytes.
      */
     suspend fun encodeImageBitmap(bitmap: ImageBitmap): ByteArray
 }
+
+/** How a copy into the gallery ended; anything but [SAVED] is shown as an error popup. */
+enum class GallerySave { SAVED, NO_PERMISSION, FILE_MISSING, FAILED }
 
 /** The server's cap for a message image (413 above 6 MiB), a bit lower for the multipart overhead. */
 const val MAX_FULL_QUALITY_IMAGE_BYTES = 6_000_000

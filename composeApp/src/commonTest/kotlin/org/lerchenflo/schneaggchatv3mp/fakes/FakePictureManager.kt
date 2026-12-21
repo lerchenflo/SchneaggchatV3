@@ -1,6 +1,7 @@
 package org.lerchenflo.schneaggchatv3mp.fakes
 
 import androidx.compose.ui.graphics.ImageBitmap
+import org.lerchenflo.schneaggchatv3mp.utilities.media.GallerySave
 import org.lerchenflo.schneaggchatv3mp.utilities.media.PictureManager
 import org.lerchenflo.schneaggchatv3mp.utilities.media.storedFileName
 
@@ -54,14 +55,14 @@ class FakePictureManager : PictureManager {
         return imageBytes
     }
 
-    override suspend fun downloadImage(storedPicture: String, fileName: String): String {
+    override suspend fun downloadImage(storedPicture: String, fileName: String): GallerySave {
         downloadedImages.record(storedPicture to fileName)
-        return path(fileName)
+        return GallerySave.SAVED
     }
 
-    override suspend fun saveToGallery(filePath: String, baseName: String): String {
+    override suspend fun saveToGallery(filePath: String, baseName: String): GallerySave {
         galleryCopies.record(filePath to baseName)
-        return path(baseName)
+        return GallerySave.SAVED
     }
 
     override suspend fun encodeImageBitmap(bitmap: ImageBitmap): ByteArray = ByteArray(0)

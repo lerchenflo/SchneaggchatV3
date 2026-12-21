@@ -50,6 +50,7 @@ import org.lerchenflo.schneaggchatv3mp.app.domain.sendError
 import org.lerchenflo.schneaggchatv3mp.app.launchOnMain
 import org.lerchenflo.schneaggchatv3mp.app.navigation.Navigator
 import org.lerchenflo.schneaggchatv3mp.app.navigation.Route
+import org.lerchenflo.schneaggchatv3mp.app.reportGallerySave
 import org.lerchenflo.schneaggchatv3mp.chat.domain.Chat
 import org.lerchenflo.schneaggchatv3mp.chat.domain.ChatListItem
 import org.lerchenflo.schneaggchatv3mp.chat.domain.ChatRepository
@@ -78,6 +79,7 @@ import org.lerchenflo.schneaggchatv3mp.sharedUi.text.userIdentityNameText
 import org.lerchenflo.schneaggchatv3mp.utilities.device.IncomingDataManager
 import org.lerchenflo.schneaggchatv3mp.utilities.device.PermissionManager
 import org.lerchenflo.schneaggchatv3mp.utilities.device.PermissionState
+import org.lerchenflo.schneaggchatv3mp.utilities.media.GallerySave
 import org.lerchenflo.schneaggchatv3mp.utilities.media.PictureManager
 import org.lerchenflo.schneaggchatv3mp.utilities.media.fileUriToPath
 import org.lerchenflo.schneaggchatv3mp.utilities.media.fullQualityImage
@@ -403,8 +405,11 @@ class ChatViewModel(
         val takenAt = Clock.System.now().toEpochMilliseconds()
         applicationScope.launch {
             photos.forEachIndexed { index, photo ->
-                val savedTo = pictureManager.saveToGallery(fileUriToPath(photo.uri), "Schneaggchat_${takenAt}_$index")
-                if (savedTo.isEmpty()) loggingRepository.logWarning("Camera photo: gallery copy failed")
+                val result = pictureManager.saveToGallery(fileUriToPath(photo.uri), "Schneaggchat_${takenAt}_$index")
+                if (result != GallerySave.SAVED) {
+                    loggingRepository.logWarning("Camera photo: gallery copy failed ($result)")
+                    errorChannel.reportGallerySave(result)
+                }
             }
         }
     }

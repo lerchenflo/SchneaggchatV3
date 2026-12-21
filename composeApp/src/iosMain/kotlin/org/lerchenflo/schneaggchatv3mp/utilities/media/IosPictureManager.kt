@@ -34,6 +34,7 @@ import platform.Foundation.NSDataBase64DecodingIgnoreUnknownCharacters
 import platform.Foundation.NSDocumentDirectory
 import platform.Foundation.NSFileManager
 import platform.Foundation.NSMakeRange
+import platform.Foundation.NSMutableArray
 import platform.Foundation.NSMutableData
 import platform.Foundation.NSMutableDictionary
 import platform.Foundation.NSNumber
@@ -54,12 +55,19 @@ import platform.ImageIO.kCGImageDestinationImageMaxPixelSize
 import platform.ImageIO.kCGImageDestinationLossyCompressionQuality
 import platform.ImageIO.kCGImagePropertyPixelHeight
 import platform.ImageIO.kCGImagePropertyPixelWidth
+import platform.Foundation.NSPredicate
 import platform.Photos.PHAccessLevelAddOnly
+import platform.Photos.PHAccessLevelReadWrite
+import platform.Photos.PHAssetCollection
+import platform.Photos.PHAssetCollectionChangeRequest
+import platform.Photos.PHAssetCollectionSubtypeAlbumRegular
+import platform.Photos.PHAssetCollectionTypeAlbum
 import platform.Photos.PHAssetCreationRequest
 import platform.Photos.PHAssetResourceCreationOptions
 import platform.Photos.PHAssetResourceTypePhoto
 import platform.Photos.PHAuthorizationStatusAuthorized
 import platform.Photos.PHAuthorizationStatusLimited
+import platform.Photos.PHFetchOptions
 import platform.Photos.PHPhotoLibrary
 import platform.UIKit.UIGraphicsBeginImageContextWithOptions
 import platform.UIKit.UIGraphicsEndImageContext
@@ -290,7 +298,7 @@ class IosPictureManager : PictureManager {
     override suspend fun downloadImage(
         storedPicture: String,
         fileName: String
-    ): String = saveToGallery(path(storedPicture), baseName = fileName.substringBeforeLast('.'))
+    ): GallerySave = saveToGallery(path(storedPicture), baseName = fileName.substringBeforeLast('.'))
 
     override suspend fun encodeJpegKeepingMetadata(imageBytes: ByteArray, maxBytes: Int): ByteArray =
         withContext(Dispatchers.Default) {
@@ -301,15 +309,15 @@ class IosPictureManager : PictureManager {
     override suspend fun readPickedImage(uri: String): ByteArray? =
         readFile(fileUriToPath(uri))?.toByteArray()
 
-    override suspend fun saveToGallery(filePath: String, baseName: String): String {
+    override suspend fun saveToGallery(filePath: String, baseName: String): GallerySave {
         val data = readFile(filePath) ?: run {
             println("iOS gallery copy: source file not found: $filePath")
-            return ""
+            return GallerySave.FILE_MISSING
         }
         val headerLength = minOf(ImageFileFormat.HEADER_SIZE.toULong(), data.length)
         val header = data.subdataWithRange(NSMakeRange(0u, headerLength)).toByteArray()
         val format = ImageFileFormat.detect(header) ?: ImageFileFormat.JPEG
-        return if (addToPhotos(data, "$baseName.${format.extension}")) "Saved to Photos" else ""
+        return addToPhotos(data, "$baseName.${format.extension}")
     }
 
     /**
@@ -317,23 +325,79 @@ class IosPictureManager : PictureManager {
      * only carry the pixels). Needs the add-only permission (NSPhotoLibraryAddUsageDescription),
      * asked on the first save.
      */
-    private suspend fun addToPhotos(data: NSData, fileName: String): Boolean {
-        if (!requestAddToPhotosAccess()) {
+    /**
+     * Adds the picture to Photos. With full access it goes into the album [PHOTOS_ALBUM_NAME] too
+     * (created on first use); without it (refused, or only some photos allowed) it is saved without
+     * album, the add-only permission is enough for that (user, 2026-12-20).
+     */
+    private suspend fun addToPhotos(data: NSData, fileName: String): GallerySave {
+        val album = if (requestFullPhotosAccess()) findOrCreateAlbum() else null
+        if (album == null && !requestAddToPhotosAccess()) {
             println("iOS Photos: add permission denied")
-            return false
+            return GallerySave.NO_PERMISSION
         }
-        return suspendCancellableCoroutine { continuation ->
+        val result = createAsset(data, fileName, album)
+        // The album may be gone since it was looked up: the picture still goes into Photos
+        return if (result == GallerySave.FAILED && album != null) createAsset(data, fileName, album = null) else result
+    }
+
+    private suspend fun createAsset(data: NSData, fileName: String, album: PHAssetCollection?): GallerySave =
+        suspendCancellableCoroutine { continuation ->
             PHPhotoLibrary.sharedPhotoLibrary().performChanges(
                 changeBlock = {
                     val options = PHAssetResourceCreationOptions().apply { originalFilename = fileName }
-                    PHAssetCreationRequest.creationRequestForAsset()
-                        .addResourceWithType(PHAssetResourceTypePhoto, data = data, options = options)
+                    val request = PHAssetCreationRequest.creationRequestForAsset()
+                    request.addResourceWithType(PHAssetResourceTypePhoto, data = data, options = options)
+                    val asset = request.placeholderForCreatedAsset
+                    if (album != null && asset != null) {
+                        PHAssetCollectionChangeRequest.changeRequestForAssetCollection(album)
+                            ?.addAssets(NSMutableArray().apply { addObject(asset) })
+                    }
                 },
                 completionHandler = { success, error ->
                     if (!success) println("iOS Photos: save failed: ${error?.localizedDescription}")
-                    continuation.resume(success)
+                    continuation.resume(if (success) GallerySave.SAVED else GallerySave.FAILED)
                 }
             )
+        }
+
+    /** The album [PHOTOS_ALBUM_NAME], created when it is missing; null when that does not work. */
+    private suspend fun findOrCreateAlbum(): PHAssetCollection? {
+        existingAlbum()?.let { return it }
+        val createdId = suspendCancellableCoroutine<String?> { continuation ->
+            var albumId: String? = null
+            PHPhotoLibrary.sharedPhotoLibrary().performChanges(
+                changeBlock = {
+                    albumId = PHAssetCollectionChangeRequest
+                        .creationRequestForAssetCollectionWithTitle(PHOTOS_ALBUM_NAME)
+                        .placeholderForCreatedAssetCollection
+                        .localIdentifier
+                },
+                completionHandler = { success, error ->
+                    if (!success) println("iOS Photos: album not created: ${error?.localizedDescription}")
+                    continuation.resume(if (success) albumId else null)
+                }
+            )
+        } ?: return null
+        return PHAssetCollection.fetchAssetCollectionsWithLocalIdentifiers(listOf(createdId), options = null)
+            .firstObject as? PHAssetCollection
+    }
+
+    private fun existingAlbum(): PHAssetCollection? {
+        val options = PHFetchOptions().apply {
+            predicate = NSPredicate.predicateWithFormat("title = %@", argumentArray = listOf(PHOTOS_ALBUM_NAME))
+        }
+        return PHAssetCollection.fetchAssetCollectionsWithType(
+            PHAssetCollectionTypeAlbum,
+            subtype = PHAssetCollectionSubtypeAlbumRegular,
+            options = options,
+        ).firstObject as? PHAssetCollection
+    }
+
+    /** Full access (needed for the album); asks on the first save. "Some photos only" is not enough. */
+    private suspend fun requestFullPhotosAccess(): Boolean = suspendCancellableCoroutine { continuation ->
+        PHPhotoLibrary.requestAuthorizationForAccessLevel(PHAccessLevelReadWrite) { status ->
+            continuation.resume(status == PHAuthorizationStatusAuthorized)
         }
     }
 
@@ -441,3 +505,6 @@ private fun writeJpegFromSource(source: CGImageSourceRef, quality: Double, maxPi
 private fun CFStringRef?.asKey(): String = CFBridgingRelease(CFRetain(this)) as String
 
 private fun Any?.asDouble(): Double? = (this as? NSNumber)?.doubleValue ?: (this as? Number)?.toDouble()
+
+/** The Photos album the app's pictures go into on iOS (with full photo access). */
+private const val PHOTOS_ALBUM_NAME = "Schneaggchat"

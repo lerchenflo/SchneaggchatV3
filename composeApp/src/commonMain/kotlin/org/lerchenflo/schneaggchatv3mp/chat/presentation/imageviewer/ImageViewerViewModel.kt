@@ -9,16 +9,24 @@ import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.getString
+import org.lerchenflo.schneaggchatv3mp.app.domain.ErrorChannel
+import org.lerchenflo.schneaggchatv3mp.app.reportGallerySave
 import org.lerchenflo.schneaggchatv3mp.chat.domain.MessageRepository
 import org.lerchenflo.schneaggchatv3mp.chat.domain.isViewableImage
 import org.lerchenflo.schneaggchatv3mp.chat.presentation.chat.MediaDownloadTracker
+import org.lerchenflo.schneaggchatv3mp.utilities.media.GallerySave
 import org.lerchenflo.schneaggchatv3mp.utilities.media.PictureManager
+import org.lerchenflo.schneaggchatv3mp.utilities.ui.SnackbarManager
+import schneaggchatv3mp.composeapp.generated.resources.Res
+import schneaggchatv3mp.composeapp.generated.resources.picture_saved
 
 /** Backs the fullscreen image viewer: every image of one chat, to swipe through. */
 class ImageViewerViewModel(
     private val messageRepository: MessageRepository,
     private val mediaDownloadTracker: MediaDownloadTracker,
     private val pictureManager: PictureManager,
+    private val errorChannel: ErrorChannel,
 
     private val chatId: String,
 ) : ViewModel() {
@@ -60,7 +68,26 @@ class ImageViewerViewModel(
     private fun saveImage(image: ViewerImage) {
         val pictureUrl = image.pictureUrl ?: return
         viewModelScope.launch {
-            pictureManager.downloadImage(pictureUrl, "Schneaggchat_${image.sendDate}.jpeg")
+            saveStoredPictureByHand(pictureManager, errorChannel, pictureUrl, image.sendDate)
         }
+    }
+}
+
+/**
+ * The save button of a stored picture (image viewer, shared images): copies it into the gallery
+ * (desktop: Downloads), then "Picture saved" as a snackbar or an error popup that says why it did
+ * not work (user, 2026-12-21).
+ */
+internal suspend fun saveStoredPictureByHand(
+    pictureManager: PictureManager,
+    errorChannel: ErrorChannel,
+    storedPicture: String,
+    sendDate: Long,
+) {
+    val result = pictureManager.downloadImage(storedPicture, "Schneaggchat_$sendDate.jpeg")
+    if (result == GallerySave.SAVED) {
+        SnackbarManager.showMessage(getString(Res.string.picture_saved))
+    } else {
+        errorChannel.reportGallerySave(result)
     }
 }

@@ -190,11 +190,11 @@ class DesktopPictureManager(private val folder: File = desktopAppDataDir()) : Pi
     override suspend fun downloadImage(
         storedPicture: String,
         fileName: String
-    ): String = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+    ): GallerySave = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
         val sourceFile = File(path(storedPicture))
         if (!sourceFile.exists()) {
             println("Desktop Download: Source file not found: $sourceFile")
-            return@withContext ""
+            return@withContext GallerySave.FILE_MISSING
         }
 
         try {
@@ -219,10 +219,10 @@ class DesktopPictureManager(private val folder: File = desktopAppDataDir()) : Pi
             }
 
             println("Desktop Download: File exported to ${destinationFile.absolutePath}")
-            destinationFile.absolutePath
+            GallerySave.SAVED
         } catch (e: Exception) {
             e.printStackTrace()
-            ""
+            GallerySave.FAILED
         }
     }
 
@@ -239,12 +239,12 @@ class DesktopPictureManager(private val folder: File = desktopAppDataDir()) : Pi
     }
 
     /** Into ~/Pictures/Schneaggchat; a picture saved there before under the same name stays. */
-    override suspend fun saveToGallery(filePath: String, baseName: String): String =
+    override suspend fun saveToGallery(filePath: String, baseName: String): GallerySave =
         withContext(Dispatchers.IO) {
             val sourceFile = File(filePath)
             if (!sourceFile.exists()) {
                 println("Desktop gallery copy: source file not found: $filePath")
-                return@withContext ""
+                return@withContext GallerySave.FILE_MISSING
             }
             try {
                 val header = sourceFile.inputStream().use { it.readNBytes(ImageFileFormat.HEADER_SIZE) }
@@ -252,10 +252,10 @@ class DesktopPictureManager(private val folder: File = desktopAppDataDir()) : Pi
                 val galleryDir = File(System.getProperty("user.home"), "Pictures/Schneaggchat").apply { mkdirs() }
                 val destinationFile = File(galleryDir, "$baseName.${format.extension}")
                 if (!destinationFile.exists()) sourceFile.copyTo(destinationFile)
-                destinationFile.absolutePath
+                GallerySave.SAVED
             } catch (e: Exception) {
                 e.printStackTrace()
-                ""
+                GallerySave.FAILED
             }
         }
 
