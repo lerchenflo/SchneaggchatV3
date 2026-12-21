@@ -38,9 +38,11 @@ import org.koin.core.parameter.parametersOf
 import org.lerchenflo.schneaggchatv3mp.games.domain.schneaggguess.SchneaggguessGame
 import org.lerchenflo.schneaggchatv3mp.games.domain.schneaggguess.SchneaggguessPlayedRound
 import org.lerchenflo.schneaggchatv3mp.games.domain.schneaggguess.SchneaggguessRegion
+import org.lerchenflo.schneaggchatv3mp.games.domain.schneaggguess.isPerfectRound
 import org.lerchenflo.schneaggchatv3mp.games.presentation.formatGameTime
 import org.lerchenflo.schneaggchatv3mp.settings.domain.MapStyleSetting
 import org.lerchenflo.schneaggchatv3mp.sharedUi.core.ActivityTitle
+import org.lerchenflo.schneaggchatv3mp.sharedUi.core.ConfettiBurst
 import org.lerchenflo.schneaggchatv3mp.utilities.geo.formatDistance
 import org.lerchenflo.schneaggchatv3mp.utilities.ui.UiText
 import schneaggchatv3mp.composeapp.generated.resources.Res
@@ -50,6 +52,7 @@ import schneaggchatv3mp.composeapp.generated.resources.games_schneaggguess_title
 import schneaggchatv3mp.composeapp.generated.resources.schneaggguess_guess
 import schneaggchatv3mp.composeapp.generated.resources.schneaggguess_guess_map
 import schneaggchatv3mp.composeapp.generated.resources.schneaggguess_next_round
+import schneaggchatv3mp.composeapp.generated.resources.schneaggguess_perfect
 import schneaggchatv3mp.composeapp.generated.resources.schneaggguess_retry
 import schneaggchatv3mp.composeapp.generated.resources.schneaggguess_round
 import schneaggchatv3mp.composeapp.generated.resources.schneaggguess_round_result
@@ -228,29 +231,40 @@ private fun RoundResult(
     onNextClick: () -> Unit,
 ) {
     val playedRound = game.playedRound(round) ?: return
+    val isPerfect = isPerfectRound(playedRound.guess.points)
 
-    Column(modifier = Modifier.fillMaxSize()) {
-        SchneaggguessResultMap(
-            mapStyle = mapStyle,
-            rounds = listOf(playedRound),
-            modifier = Modifier.fillMaxWidth().weight(1f),
-        )
-        Column(
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-            modifier = Modifier.padding(16.dp),
-        ) {
-            Text(
-                text = roundResultText(playedRound),
-                style = MaterialTheme.typography.titleMedium,
+    Box(modifier = Modifier.fillMaxSize()) {
+        Column(modifier = Modifier.fillMaxSize()) {
+            SchneaggguessResultMap(
+                mapStyle = mapStyle,
+                rounds = listOf(playedRound),
+                modifier = Modifier.fillMaxWidth().weight(1f),
             )
-            Button(onClick = onNextClick, modifier = Modifier.fillMaxWidth()) {
-                Text(
-                    stringResource(
-                        if (game.isFinished) Res.string.schneaggguess_show_result else Res.string.schneaggguess_next_round
+            Column(
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+                modifier = Modifier.padding(16.dp),
+            ) {
+                if (isPerfect) {
+                    Text(
+                        text = stringResource(Res.string.schneaggguess_perfect),
+                        style = MaterialTheme.typography.headlineSmall,
+                        color = MaterialTheme.colorScheme.primary,
                     )
+                }
+                Text(
+                    text = roundResultText(playedRound),
+                    style = MaterialTheme.typography.titleMedium,
                 )
+                Button(onClick = onNextClick, modifier = Modifier.fillMaxWidth()) {
+                    Text(
+                        stringResource(
+                            if (game.isFinished) Res.string.schneaggguess_show_result else Res.string.schneaggguess_next_round
+                        )
+                    )
+                }
             }
         }
+        if (isPerfect) ConfettiBurst(key = round)
     }
 }
 

@@ -666,6 +666,7 @@
     <string name="schneaggguess_round_result">%1$s away, %2$d points</string>
     <string name="schneaggguess_next_round">Next round</string>
     <string name="schneaggguess_show_result">Show result</string>
+    <string name="schneaggguess_perfect">Perfect!</string>
     <string name="jasscounter_teams_hint">Make as many teams as you like and pick their players. A player can only be in one team.</string>
     <string name="jasscounter_team_number">Team %1$d</string>
     <string name="jasscounter_team_name">Team name</string>
