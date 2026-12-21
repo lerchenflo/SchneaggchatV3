@@ -86,12 +86,12 @@ fun ImageMessageContentView(
     ) {
         val downloadingIds by mediaDownloadTracker.downloading.collectAsState()
         val downloading = message.id in downloadingIds
-        var pictureMissing by rememberPictureMissing(message.pictureUrl, downloading)
+        var pictureMissing by rememberPictureMissing(message.mediaPath, downloading)
         val placeholderColor = if (myMessage) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant
 
         when {
-            !message.pictureUrl.isNullOrEmpty() && !pictureMissing -> AsyncImage(
-                model = rememberStoredPicture(message.pictureUrl),
+            !message.mediaPath.isNullOrEmpty() && !pictureMissing -> AsyncImage(
+                model = rememberStoredPicture(message.mediaPath),
                 modifier = imageModifier,
                 contentDescription = "image",
                 contentScale = ContentScale.Crop,

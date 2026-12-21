@@ -36,7 +36,7 @@ class ImageViewerViewModel(
                         .map { message ->
                             ViewerImage(
                                 localPK = message.localPK,
-                                pictureUrl = message.pictureUrl?.ifEmpty { null },
+                                pictureUrl = message.mediaPath?.ifEmpty { null },
                                 sendDate = message.getSendDateAsLong(),
                                 message = message,
                             )

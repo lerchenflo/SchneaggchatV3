@@ -296,7 +296,7 @@ class ChatDetailsViewModel(
      */
     private fun observeCounts() {
         messageRepository.getImageMessagesForChatFlow(chatId)
-            .map { messages -> messages.count { !it.pictureUrl.isNullOrEmpty() } }
+            .map { messages -> messages.count { !it.mediaPath.isNullOrEmpty() } }
             .flowOn(Dispatchers.Default)
             .onEach { count -> _state.update { it.copy(sharedImageCount = count) } }
             .launchIn(viewModelScope)

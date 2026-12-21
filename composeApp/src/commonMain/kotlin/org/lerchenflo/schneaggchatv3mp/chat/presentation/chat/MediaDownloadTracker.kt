@@ -44,10 +44,7 @@ class MediaDownloadTracker(
                     else -> return@launchOnMain
                 }
                 val stored = messageRepository.getMessageById(messageId)
-                val loaded = when (message.msgType) {
-                    MessageType.AUDIO -> !stored?.audioPath.isNullOrBlank()
-                    else -> !stored?.pictureUrl.isNullOrBlank()
-                }
+                val loaded = !stored?.mediaPath.isNullOrBlank()
                 // Expired (410) shows its own placeholder, no popup for it
                 if (!loaded && stored?.mediaExpired != true) {
                     errorChannel.sendError(UiText.StringResourceText(Res.string.media_download_failed))
