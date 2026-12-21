@@ -5,6 +5,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -15,6 +16,7 @@ import androidx.compose.material.icons.filled.CloseFullscreen
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledTonalIconButton
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -34,13 +36,16 @@ import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 import org.lerchenflo.schneaggchatv3mp.games.domain.schneaggguess.SchneaggguessGame
+import org.lerchenflo.schneaggchatv3mp.games.domain.schneaggguess.SchneaggguessPlayedRound
 import org.lerchenflo.schneaggchatv3mp.games.domain.schneaggguess.SchneaggguessRegion
+import org.lerchenflo.schneaggchatv3mp.games.presentation.formatGameTime
 import org.lerchenflo.schneaggchatv3mp.settings.domain.MapStyleSetting
 import org.lerchenflo.schneaggchatv3mp.sharedUi.core.ActivityTitle
 import org.lerchenflo.schneaggchatv3mp.utilities.geo.formatDistance
 import org.lerchenflo.schneaggchatv3mp.utilities.ui.UiText
 import schneaggchatv3mp.composeapp.generated.resources.Res
 import schneaggchatv3mp.composeapp.generated.resources.close
+import schneaggchatv3mp.composeapp.generated.resources.game_over_final_time
 import schneaggchatv3mp.composeapp.generated.resources.games_schneaggguess_title
 import schneaggchatv3mp.composeapp.generated.resources.schneaggguess_guess
 import schneaggchatv3mp.composeapp.generated.resources.schneaggguess_guess_map
@@ -104,7 +109,7 @@ fun SchneaggguessGameScreen(
                     onRetryClick = { onAction(SchneaggguessGameAction.OnStartRetryClick) },
                 )
                 state.isStarting || game == null || region == null || mapStyle == null -> CenteredSpinner()
-                state.isGameOver -> GameOverSummary(game = game)
+                state.isGameOver -> GameOverSummary(game = game, mapStyle = mapStyle)
                 state.resultRound != null -> RoundResult(
                     game = game,
                     round = state.resultRound,
@@ -222,15 +227,12 @@ private fun RoundResult(
     mapStyle: MapStyleSetting,
     onNextClick: () -> Unit,
 ) {
-    val guess = game.guesses.firstOrNull { it.round == round } ?: return
-    val photo = game.photos.getOrNull(round - 1) ?: return
-    val distanceMeters = game.distanceMetersOf(round) ?: return
+    val playedRound = game.playedRound(round) ?: return
 
     Column(modifier = Modifier.fillMaxSize()) {
         SchneaggguessResultMap(
             mapStyle = mapStyle,
-            guess = guess.position,
-            actual = photo.position,
+            rounds = listOf(playedRound),
             modifier = Modifier.fillMaxWidth().weight(1f),
         )
         Column(
@@ -238,7 +240,7 @@ private fun RoundResult(
             modifier = Modifier.padding(16.dp),
         ) {
             Text(
-                text = stringResource(Res.string.schneaggguess_round_result, formatDistance(distanceMeters), guess.points),
+                text = roundResultText(playedRound),
                 style = MaterialTheme.typography.titleMedium,
             )
             Button(onClick = onNextClick, modifier = Modifier.fillMaxWidth()) {
@@ -252,16 +254,54 @@ private fun RoundResult(
     }
 }
 
-// Placeholder until the end-of-game map (plan step 6)
 @Composable
-private fun GameOverSummary(game: SchneaggguessGame) {
-    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-        Text(
-            text = stringResource(Res.string.schneaggguess_total_points, game.totalPoints),
-            style = MaterialTheme.typography.headlineMedium,
+private fun GameOverSummary(game: SchneaggguessGame, mapStyle: MapStyleSetting) {
+    val playedRounds = game.playedRounds
+    Column(modifier = Modifier.fillMaxSize()) {
+        SchneaggguessResultMap(
+            mapStyle = mapStyle,
+            rounds = playedRounds,
+            modifier = Modifier.fillMaxWidth().weight(1f),
         )
+        Column(
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+            modifier = Modifier.padding(16.dp),
+        ) {
+            playedRounds.forEach { playedRound ->
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text(
+                        text = stringResource(Res.string.schneaggguess_round, playedRound.guess.round, game.photos.size),
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                    Text(
+                        text = roundResultText(playedRound),
+                        style = MaterialTheme.typography.bodyMedium,
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+            }
+            HorizontalDivider()
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text(
+                    text = stringResource(Res.string.schneaggguess_total_points, game.totalPoints),
+                    style = MaterialTheme.typography.titleMedium,
+                    modifier = Modifier.weight(1f),
+                )
+                Text(
+                    text = stringResource(Res.string.game_over_final_time, formatGameTime(game.totalTimeMillis)),
+                    style = MaterialTheme.typography.titleMedium,
+                )
+            }
+        }
     }
 }
+
+@Composable
+private fun roundResultText(playedRound: SchneaggguessPlayedRound): String = stringResource(
+    Res.string.schneaggguess_round_result,
+    formatDistance(playedRound.distanceMeters),
+    playedRound.guess.points,
+)
 
 @Composable
 private fun StartError(error: UiText, onRetryClick: () -> Unit) {

@@ -791,7 +791,9 @@ val sharedmodule = module{
         SchneaggguessGameViewModel(
             regionId = regionId,
             repository = get(),
+            gameHighscoreRepository = get(),
             settingsRepository = get(),
+            applicationScope = get(),
         )
     }
 

@@ -62,13 +62,22 @@ data class SchneaggguessGame(
         return copy(guesses = guesses + guess)
     }
 
-    /** Distance between a round's guess and its photo, null while the round is unplayed. */
-    fun distanceMetersOf(round: Int): Double? {
-        val guess = guesses.firstOrNull { it.round == round } ?: return null
-        val photo = photos.getOrNull(round - 1) ?: return null
-        return distanceMeters(guess.position, photo.position)
-    }
+    val playedRounds: List<SchneaggguessPlayedRound>
+        get() = guesses.mapNotNull { guess ->
+            val photo = photos.getOrNull(guess.round - 1) ?: return@mapNotNull null
+            SchneaggguessPlayedRound(guess, photo, distanceMeters(guess.position, photo.position))
+        }
+
+    /** Null while [round] is unplayed. */
+    fun playedRound(round: Int): SchneaggguessPlayedRound? = playedRounds.firstOrNull { it.guess.round == round }
 
     /** A resumed game whose photo URLs no longer load is dropped (they expire after about 30 days). */
     fun hasExpiredPhotos(nowMillis: Long): Boolean = photos.any { it.urlExpiresAt <= nowMillis }
 }
+
+/** A guess together with its photo, for the round result and the end-of-game map. */
+data class SchneaggguessPlayedRound(
+    val guess: SchneaggguessGuess,
+    val photo: SchneaggguessPhoto,
+    val distanceMeters: Double,
+)

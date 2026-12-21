@@ -6,10 +6,13 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import org.lerchenflo.schneaggchatv3mp.app.ApplicationScope
 import org.lerchenflo.schneaggchatv3mp.app.domain.DataError
 import org.lerchenflo.schneaggchatv3mp.app.domain.DataResult
 import org.lerchenflo.schneaggchatv3mp.app.domain.map
+import org.lerchenflo.schneaggchatv3mp.app.launchOnMain
 import org.lerchenflo.schneaggchatv3mp.app.toUiText
+import org.lerchenflo.schneaggchatv3mp.games.data.GameHighscoreRepository
 import org.lerchenflo.schneaggchatv3mp.games.domain.schneaggguess.SCHNEAGGGUESS_DAILY_REGION_ID
 import org.lerchenflo.schneaggchatv3mp.games.domain.schneaggguess.SchneaggguessGame
 import org.lerchenflo.schneaggchatv3mp.games.domain.schneaggguess.SchneaggguessRegion
@@ -25,7 +28,9 @@ import kotlin.time.TimeSource
 class SchneaggguessGameViewModel(
     private val regionId: String?,
     private val repository: SchneaggguessRepository,
+    private val gameHighscoreRepository: GameHighscoreRepository,
     private val settingsRepository: SettingsRepository,
+    private val applicationScope: ApplicationScope,
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(SchneaggguessGameState())
@@ -68,29 +73,30 @@ class SchneaggguessGameViewModel(
         viewModelScope.launch {
             when (val result = loadRegionAndStart()) {
                 is DataResult.Success -> {
-                    val (region, game) = result.data
+                    val (region, game, scoreSubmitted) = result.data
                     _state.update {
                         it.copy(isStarting = false, region = region, game = game, isGameOver = game.isFinished)
                     }
+                    // A daily finished on another device (or before the app was closed) whose total never reached the server
+                    if (game.isFinished && !scoreSubmitted) submitScore(game)
                 }
                 is DataResult.Error -> _state.update { it.copy(isStarting = false, startError = result.error.toUiText()) }
             }
         }
     }
 
-    private suspend fun loadRegionAndStart(): DataResult<Pair<SchneaggguessRegion, SchneaggguessGame>, DataError> {
+    private suspend fun loadRegionAndStart(): DataResult<StartedGame, DataError> {
         val regions = when (val result = repository.getRegions()) {
             is DataResult.Success -> result.data
             is DataResult.Error -> return result
         }
         val region = regions.firstOrNull { it.id == (regionId ?: SCHNEAGGGUESS_DAILY_REGION_ID) }
             ?: return DataResult.Error(DataError.NotFound())
-        val game = if (regionId == null) {
-            repository.startDaily(region).map { it.game }
+        return if (regionId == null) {
+            repository.startDaily(region).map { StartedGame(region, it.game, it.scoreSubmitted) }
         } else {
-            repository.startGame(region)
+            repository.startGame(region).map { StartedGame(region, it, scoreSubmitted = false) }
         }
-        return game.map { region to it }
     }
 
     private fun onPhotoLoaded() {
@@ -114,13 +120,19 @@ class SchneaggguessGameViewModel(
         val playedGame = game.withGuess(position, timeMillis = roundTimer.stop())
         _state.update { it.copy(game = playedGame, pendingGuess = null, resultRound = game.currentRound) }
         uploadDailyGuess(playedGame)
+        if (playedGame.isFinished) submitScore(playedGame)
     }
 
-    // Friends' pins and resuming on another device need every daily round on the server right away
+    // Friends' pins and resuming on another device need every daily round on the server right away.
+    // App-wide scope: leaving the screen right after Guess must not cancel the upload.
     private fun uploadDailyGuess(game: SchneaggguessGame) {
         val day = game.dailyDay ?: return
         val guess = game.guesses.lastOrNull() ?: return
-        viewModelScope.launch { repository.submitDailyGuess(day, guess) }
+        applicationScope.launchOnMain { repository.submitDailyGuess(day, guess) }
+    }
+
+    private fun submitScore(game: SchneaggguessGame) {
+        applicationScope.launchOnMain { gameHighscoreRepository.submitSchneaggguessScore(game) }
     }
 
     private fun nextRound() {
@@ -132,6 +144,12 @@ class SchneaggguessGameViewModel(
         _state.update { it.copy(resultRound = null, isPhotoLoaded = false, photoLoadFailed = false) }
     }
 }
+
+private data class StartedGame(
+    val region: SchneaggguessRegion,
+    val game: SchneaggguessGame,
+    val scoreSubmitted: Boolean,
+)
 
 /** Sums the time a round's photo was really visible, across pauses. */
 private class RoundTimer {

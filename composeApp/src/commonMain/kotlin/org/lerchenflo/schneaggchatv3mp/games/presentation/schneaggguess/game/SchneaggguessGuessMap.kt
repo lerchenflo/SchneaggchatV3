@@ -3,9 +3,11 @@ package org.lerchenflo.schneaggchatv3mp.games.presentation.schneaggguess.game
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import kotlinx.serialization.json.buildJsonObject
+import org.lerchenflo.schneaggchatv3mp.games.domain.schneaggguess.SchneaggguessPlayedRound
 import org.lerchenflo.schneaggchatv3mp.games.domain.schneaggguess.SchneaggguessRegion
 import org.lerchenflo.schneaggchatv3mp.games.presentation.schneaggguess.selector.toMapOutline
 import org.lerchenflo.schneaggchatv3mp.schneaggmap.domain.LatLong
@@ -55,7 +57,7 @@ fun SchneaggguessGuessMap(
             selected = null,
             layerIdPrefix = "schneaggguess-guess-area",
         )
-        GuessMarkers(guess = pendingGuess, actual = null)
+        GuessMarkers(spots = listOf(RoundSpots(guess = pendingGuess, actual = null)))
     }
 
     LaunchedEffect(region.id) {
@@ -65,44 +67,48 @@ fun SchneaggguessGuessMap(
     BaseMap(state = baseMapState, modifier = modifier, onMapClick = onMapClick)
 }
 
-/** A played round: the guess, the real photo spot and the line between them. */
+/** Played rounds (one after a round, all at the end): each guess, its photo spot and the line between them. */
 @Composable
 fun SchneaggguessResultMap(
     mapStyle: MapStyleSetting,
-    guess: LatLong,
-    actual: LatLong,
+    rounds: List<SchneaggguessPlayedRound>,
     modifier: Modifier = Modifier,
 ) {
+    val spots = remember(rounds) { rounds.map { RoundSpots(guess = it.guess.position, actual = it.photo.position) } }
     val baseMapState = rememberBaseMapState(
         mapStyle = mapStyle,
         locationPermissionGranted = false,
-        initialCamera = CameraPosition(center = actual.toPosition(), zoom = 12.0),
+        initialCamera = rounds.firstOrNull()
+            ?.let { CameraPosition(center = it.photo.position.toPosition(), zoom = 12.0) }
+            ?: WORLD_CAMERA,
     ) { _, _, _ ->
-        GuessMarkers(guess = guess, actual = actual)
+        GuessMarkers(spots = spots)
     }
 
-    LaunchedEffect(guess, actual) {
-        baseMapState.mapState.fitCameraTo(listOf(guess, actual), animate = false)
+    LaunchedEffect(spots) {
+        baseMapState.mapState.fitCameraTo(spots.flatMap { listOfNotNull(it.guess, it.actual) }, animate = false)
     }
 
     BaseMap(state = baseMapState, modifier = modifier)
 }
 
+private data class RoundSpots(val guess: LatLong?, val actual: LatLong?)
+
 /** Every source always exists (empty when there is nothing to draw), so none is removed and added again. */
 @Composable
 @MaplibreComposable
-private fun GuessMarkers(guess: LatLong?, actual: LatLong?) {
+private fun GuessMarkers(spots: List<RoundSpots>) {
     val scheme = MaterialTheme.colorScheme
     LineLayer(
         id = "schneaggguess-distance-line",
-        source = rememberGeoJsonSource(data = lineData(guess, actual)),
+        source = rememberGeoJsonSource(data = lineData(spots)),
         color = const(scheme.onSurface),
         width = const(2.dp),
         dasharray = const(listOf<Number>(2, 1.5)),
     )
     CircleLayer(
         id = "schneaggguess-actual-spot",
-        source = rememberGeoJsonSource(data = pointData(actual)),
+        source = rememberGeoJsonSource(data = pointData(spots.mapNotNull { it.actual })),
         color = const(scheme.tertiary),
         radius = const(MARKER_RADIUS),
         strokeColor = const(scheme.onTertiary),
@@ -110,7 +116,7 @@ private fun GuessMarkers(guess: LatLong?, actual: LatLong?) {
     )
     CircleLayer(
         id = "schneaggguess-guess",
-        source = rememberGeoJsonSource(data = pointData(guess)),
+        source = rememberGeoJsonSource(data = pointData(spots.mapNotNull { it.guess })),
         color = const(scheme.primary),
         radius = const(MARKER_RADIUS),
         strokeColor = const(scheme.onPrimary),
@@ -118,18 +124,19 @@ private fun GuessMarkers(guess: LatLong?, actual: LatLong?) {
     )
 }
 
-private fun pointData(point: LatLong?) = GeoJsonData.Features(
+private fun pointData(points: List<LatLong>) = GeoJsonData.Features(
     FeatureCollection(
-        features = listOfNotNull(point).map {
+        features = points.map {
             Feature(geometry = Point(it.toPosition()), properties = buildJsonObject {})
         }
     )
 )
 
-private fun lineData(from: LatLong?, to: LatLong?) = GeoJsonData.Features(
+private fun lineData(spots: List<RoundSpots>) = GeoJsonData.Features(
     FeatureCollection(
-        features = if (from == null || to == null) emptyList() else listOf(
-            Feature(geometry = LineString(listOf(from.toPosition(), to.toPosition())), properties = buildJsonObject {})
-        )
+        features = spots.mapNotNull { (guess, actual) ->
+            if (guess == null || actual == null) return@mapNotNull null
+            Feature(geometry = LineString(listOf(guess.toPosition(), actual.toPosition())), properties = buildJsonObject {})
+        }
     )
 )
