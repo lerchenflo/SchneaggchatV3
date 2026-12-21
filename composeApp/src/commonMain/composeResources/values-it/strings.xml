@@ -1712,6 +1712,10 @@
     <string name="misc_group_media">Immagini e media</string>
     <string name="save_received_images_to_gallery">Salva le immagini ricevute nella galleria</string>
     <string name="save_received_images_to_gallery_info">Le nuove immagini degli altri vengono salvate anche nella galleria di questo dispositivo, nella migliore qualità disponibile. Le immagini più vecchie e la sincronizzazione dopo un accesso restano escluse.</string>
+    <string name="picture_saved">Immagine salvata</string>
+    <string name="gallery_save_no_permission">Immagine non salvata: Schneaggchat non può aggiungere foto. Consentilo nelle impostazioni del tuo dispositivo.</string>
+    <string name="gallery_save_file_missing">Immagine non salvata: non è più su questo dispositivo.</string>
+    <string name="gallery_save_failed">Impossibile salvare l'immagine.</string>
     <string name="misc_group_diagnostics">Diagnostica &amp; Risoluzione problemi</string>
     <string name="misc_group_data_reset">Ripristino &amp; Riparazione</string>
 

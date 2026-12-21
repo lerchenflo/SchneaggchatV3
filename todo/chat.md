@@ -28,10 +28,6 @@ Index and rules: `todo/Todo.md`. Ids (`chat-N`) are stable: grep the id. Paths: 
 
   Needs the server (flag field, delete on read, group modes): hand over once planned.
   - Merged: Idea: one-time image viewing, Snapchat style. Optional setting that jumps straight to the image screen, skips cropping, goes to the edit screen and sends at once. *(GitHub issue #920)*
-- [ ] `chat-33` **M** **Changed pictures show right away, no app restart** (user, 2026-12-19: for 3.1.3). A changed profile or group picture is saved under the same file name (`<id>.upb` / `.gpb`), so the database path stays the same and Coil's memory cache keeps the old picture on every screen until a restart (seen on the emulator with a group picture: file new, screens old, right after a restart). 3.1.1 has it too.
-  - Solution: the file name stays (no growing storage). Saving a picture file counts up a version for its path (in common code next to `PictureManager`, callers: `C/chat/data/ChatPictureDownloader.kt:27`, `C/chat/data/OfflineFirstUserRepository.kt:168`, `C/chat/data/OfflineFirstUserIdentityRepository.kt:236`); `C/sharedUi/picture/ProfilePictureView.kt` and `C/sharedUi/picture/ProfilePictureBigDialog.kt` observe it and use path + version as Coil's memory cache key, so shown pictures reload too.
-  - Then remove the "Please restart the app" message (`please_restart_app`, all languages) in `C/settings/presentation/usersettings/UserSettingsViewModel.kt:57` and `C/chat/presentation/chatdetails/ChatDetailsViewModel.kt:543`.
-  - Test: own, friend's and group picture, changed on this and on another device, also the big picture.
 
 ## P2
 
@@ -50,7 +46,6 @@ Index and rules: `todo/Todo.md`. Ids (`chat-N`) are stable: grep the id. Paths: 
 
 ## P3
 
-- [ ] `chat-16` **M** **One `mediaPath` for image and voice messages** (user idea, 2026-11-28; after the full-quality images feature). `Message.pictureUrl` and `audioPath` are two parallel fields with parallel code (`updatePictureUrl` / `updateAudioPath`, `hasMediaFile`, the mapper that dropped `audioPath` until 2026-11-28); one `mediaPath` read by the message type. Store bare file names for both: images keep the absolute path from `savePictureToStorage` (`file.absolutePath`), which goes stale on iOS when the container path changes with an update or reinstall (why voice messages store only the name, see `getAudiosForMessageIds` in `C/chat/data/OfflineFirstMessageRepository.kt`), so images get downloaded again there. About 16 files (data layer, chat UI, shared content, notifications, socket) plus the DB column, in steps of at most 5 files. *(user idea 2026-11-28)*
 
 ## P4
 

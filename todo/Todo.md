@@ -25,7 +25,6 @@ When the user says "pick next todo", never start on your own: interview the user
 - `event-6` · S · An event stays until it is over, not only until it starts; server and app (events.md)
 - `ui-10` · M · iPhone: the keyboard can't be closed in a chat (ui.md)
 - `prof-8` · M · Relationship: show the linked partner to others (profile.md)
-- `chat-33` · M · Changed pictures show right away, no app restart (chat.md)
 - `arch-27` · M · Fix all compile warnings from the dependency bumps (architecture.md)
 - `game-12` · L · Schneaggguess (geo guesser), plan `docs/geoguesser-plan.md` (games.md)
 
@@ -135,7 +134,6 @@ After the 3.1.1 release (shipped 2026-12-10):
 ## P3: code quality and architecture
 
 ### Chat, messages, media → `chat.md`
-- `chat-16` · M · One `mediaPath` for image and voice messages
 
 ### Notifications → `notifications.md`
 - `noti-7` · S · no code · An unknown push `_class` now shows the generic "You have new messages" notification
