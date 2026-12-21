@@ -5,6 +5,7 @@ import androidx.compose.material.icons.automirrored.filled.ViewQuilt
 import androidx.compose.material.icons.filled.Abc
 import androidx.compose.material.icons.filled.AdsClick
 import androidx.compose.material.icons.filled.Style
+import androidx.compose.material.icons.filled.TravelExplore
 import androidx.compose.material.icons.filled.Apps
 import androidx.compose.material.icons.filled.BedroomBaby
 import androidx.compose.material.icons.filled.Blind
@@ -43,6 +44,8 @@ import schneaggchatv3mp.composeapp.generated.resources.games_dartcounter_descrip
 import schneaggchatv3mp.composeapp.generated.resources.games_dartcounter_title
 import schneaggchatv3mp.composeapp.generated.resources.games_jasscounter_description
 import schneaggchatv3mp.composeapp.generated.resources.games_jasscounter_title
+import schneaggchatv3mp.composeapp.generated.resources.games_schneaggguess_description
+import schneaggchatv3mp.composeapp.generated.resources.games_schneaggguess_title
 import schneaggchatv3mp.composeapp.generated.resources.games_fingerpicker_title
 import schneaggchatv3mp.composeapp.generated.resources.games_fourinarow_description
 import schneaggchatv3mp.composeapp.generated.resources.games_fourinarow_title
@@ -105,6 +108,15 @@ class GameSelectorViewModel : ViewModel() {
             route = Route.CChallenge,
             inDev = GameId.C_CHALLENGE.indev,
             gameId = GameId.C_CHALLENGE,
+            daily = true
+        ),
+        GameScreenElement(
+            title = Res.string.games_schneaggguess_title,
+            description = Res.string.games_schneaggguess_description,
+            icon = Icons.Default.TravelExplore,
+            route = Route.Schneaggguess,
+            inDev = GameId.SCHNEAGGGUESS.indev,
+            gameId = GameId.SCHNEAGGGUESS,
             daily = true
         ),
         GameScreenElement(

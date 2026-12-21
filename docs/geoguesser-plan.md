@@ -50,6 +50,12 @@ Bring V2's geo guesser ("Schneaggguess") to V3 on Android, iOS and desktop: gues
 | 38 | Photo size | `thumb_2048` (about 250 KB per photo) | sharper zoom (server decision, user 2026-12-21) | 2026-12-21 |
 | 39 | Mapillary down | Server answers 503 → the round shows the Retry button (decision 32) | server decision | 2026-12-21 |
 | 37 | Pictures of non-friends | King and leaderboard pictures follow the existing profile picture visibility rules; a hidden picture shows the initial letter | privacy rules already in place | 2026-12-21 |
+| 40 | Build order | Domain → data layer (real calls against the contract, no fake) → navigation skeleton → selector → round; live from the start, no in-dev flag | server not reachable yet, UI first | 2026-12-21 |
+| 41 | Screens | Two routes: selector (`Route.Schneaggguess`) and game; back from the game returns to the selector | user | 2026-12-21 |
+| 42 | Resume entry | An unfinished region game shows a 'Continue' card on top of the selector (region, round x/5); starting another region drops it after a confirm | user | 2026-12-21 |
+| 43 | Leaving a round | Back leaves at once, no dialog; the game stays saved (the daily resumes the same attempt anyway) | user | 2026-12-21 |
+| 44 | Games list | In the daily games section on top | it has a daily challenge and daily boards | 2026-12-21 |
+| 45 | Daily first | Opening Schneaggguess while today's daily is not finished goes straight into the daily (so opening the game uses the daily up, decision 13); once it is finished today, opening shows the selector and region games work as planned (random photos in the picked region) | user | 2026-12-21 |
 
 ## Reuse
 - `C/games/domain/Highscore.kt:13` `GameId`: new `SCHNEAGGGUESS(daily = true)` and its `leaderboard` spec (`:149`).
@@ -110,12 +116,12 @@ User ids (king, friends' pins) resolve through the existing user lookup (`C/chat
 
 ## Steps
 1. ~~**Server hand-over**~~ - done 2026-12-21, contract above.
-2. **Domain** - `Highscore.kt` (`GameId` + leaderboard spec), `domain/schneaggguess/` models + scoring, `utilities/geo/` point-in-polygon + diagonal - compile - rollback: revert the files.
-3. **Data layer** - DTOs, remote data source, repository, DI in `di/Modules.kt` - compile.
+2. ~~**Domain**~~ - done 2026-12-21. `Highscore.kt` (`GameId` + leaderboard spec), `domain/schneaggguess/` models + scoring, `utilities/geo/` point-in-polygon + diagonal - compile - rollback: revert the files.
+3. ~~**Data layer**~~ - done 2026-12-21 (score upload with `regionId` / `dailyDay` included). DTOs, remote data source, repository, DI in `di/Modules.kt` - compile.
 4. **Region selector** - outline map layer (`sharedUi/map/`), selector screen + ViewModel (MVI), region sheet, daily card - compile, desktop check.
 5. **Round screen + result** - photo with zoom + photo credit, mini map, Guess, result map with line and friends' pins - compile.
 6. **End of game + badge + upload + resume** - end-of-game map, perfect-guess badge, score and daily guess upload, game save with URL expiry check - compile.
-7. **Wiring** - `Route.kt`, `NavigationState.kt` (subclass + nav bar), `App.kt`, `GameSelectorViewModel.kt`, `di/Modules.kt` - compile.
+7. **Wiring** - selector part done 2026-12-21 (route, back stack, App entry, games list, DI); game route left. `Route.kt`, `NavigationState.kt` (subclass + nav bar), `App.kt`, `GameSelectorViewModel.kt`, `di/Modules.kt` - compile.
 8. **Texts + changelog** - EN / DE / IT strings (game description with the privacy note and the Mapillary / OSM credit), delete changed keys from `values-de-rAT`, README changelog - contrast check, compile.
 
 Every step: at most 5 files, compile check (when not on a laptop), stop for review.
