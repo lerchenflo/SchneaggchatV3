@@ -4,8 +4,10 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import org.lerchenflo.schneaggchatv3mp.app.AppLifecycleManager
 import org.lerchenflo.schneaggchatv3mp.app.ApplicationScope
 import org.lerchenflo.schneaggchatv3mp.app.domain.DataError
 import org.lerchenflo.schneaggchatv3mp.app.domain.DataResult
@@ -13,22 +15,30 @@ import org.lerchenflo.schneaggchatv3mp.app.domain.map
 import org.lerchenflo.schneaggchatv3mp.app.launchOnMain
 import org.lerchenflo.schneaggchatv3mp.app.toUiText
 import org.lerchenflo.schneaggchatv3mp.games.data.GameHighscoreRepository
+import org.lerchenflo.schneaggchatv3mp.games.data.GameSaveRepository
 import org.lerchenflo.schneaggchatv3mp.games.domain.schneaggguess.SCHNEAGGGUESS_DAILY_REGION_ID
+import org.lerchenflo.schneaggchatv3mp.games.domain.schneaggguess.SCHNEAGGGUESS_SAVE_VERSION
 import org.lerchenflo.schneaggchatv3mp.games.domain.schneaggguess.SchneaggguessGame
 import org.lerchenflo.schneaggchatv3mp.games.domain.schneaggguess.SchneaggguessRegion
+import org.lerchenflo.schneaggchatv3mp.games.domain.schneaggguess.SchneaggguessRegionSaveSlot
 import org.lerchenflo.schneaggchatv3mp.games.domain.schneaggguess.SchneaggguessRepository
+import org.lerchenflo.schneaggchatv3mp.games.domain.schneaggguess.SchneaggguessSnapshot
+import org.lerchenflo.schneaggchatv3mp.games.presentation.GameSaveSession
 import org.lerchenflo.schneaggchatv3mp.schneaggmap.domain.LatLong
 import org.lerchenflo.schneaggchatv3mp.settings.domain.SettingsRepository
+import org.lerchenflo.schneaggchatv3mp.utilities.format.getCurrentTimeMillisLong
 import kotlin.time.TimeSource
 
 /**
  * One game of 5 rounds in [regionId], or today's daily when it is null. The round time only runs
- * while the photo is visible and no result is shown.
+ * while the photo is visible, no result is shown and the app is in front. An unfinished region
+ * game is saved and resumed (the daily resumes from the server).
  */
 class SchneaggguessGameViewModel(
     private val regionId: String?,
     private val repository: SchneaggguessRepository,
     private val gameHighscoreRepository: GameHighscoreRepository,
+    private val gameSaveRepository: GameSaveRepository,
     private val settingsRepository: SettingsRepository,
     private val applicationScope: ApplicationScope,
 ) : ViewModel() {
@@ -38,8 +48,19 @@ class SchneaggguessGameViewModel(
 
     private val roundTimer = RoundTimer()
 
+    private val saveSession = GameSaveSession(
+        game = SchneaggguessRegionSaveSlot,
+        serializer = SchneaggguessSnapshot.serializer(),
+        schemaVersion = SCHNEAGGGUESS_SAVE_VERSION,
+        repository = gameSaveRepository,
+        scope = viewModelScope,
+    )
+    private var savedSnapshot: SchneaggguessSnapshot? = null
+
     init {
         observeMapStyle()
+        saveSession.start(onRestore = { savedSnapshot = it.data }, onAppBackgrounded = ::onAppBackgrounded)
+        observeAppResumed()
         startGame()
     }
 
@@ -60,6 +81,13 @@ class SchneaggguessGameViewModel(
         }
     }
 
+    override fun onCleared() {
+        super.onCleared()
+        // viewModelScope is already cancelled here; the write runs on the application scope
+        roundTimer.pause()
+        persist()
+    }
+
     private fun observeMapStyle() {
         viewModelScope.launch {
             settingsRepository.getMapStyleSettingFlow().collect { style ->
@@ -68,17 +96,31 @@ class SchneaggguessGameViewModel(
         }
     }
 
+    private fun observeAppResumed() {
+        viewModelScope.launch {
+            AppLifecycleManager.appResumedEvent.collect { if (isRoundRunning()) roundTimer.resume() }
+        }
+    }
+
+    private fun onAppBackgrounded() {
+        roundTimer.pause()
+        persist()
+    }
+
     private fun startGame() {
         _state.update { it.copy(isStarting = true, startError = null) }
         viewModelScope.launch {
             when (val result = loadRegionAndStart()) {
                 is DataResult.Success -> {
-                    val (region, game, scoreSubmitted) = result.data
+                    val started = result.data
+                    val game = started.game
+                    roundTimer.reset(alreadyElapsedMillis = started.roundElapsedMillis)
                     _state.update {
-                        it.copy(isStarting = false, region = region, game = game, isGameOver = game.isFinished)
+                        it.copy(isStarting = false, region = started.region, game = game, isGameOver = game.isFinished)
                     }
+                    persist()
                     // A daily finished on another device (or before the app was closed) whose total never reached the server
-                    if (game.isFinished && !scoreSubmitted) submitScore(game)
+                    if (game.isFinished && !started.scoreSubmitted) submitScore(game)
                 }
                 is DataResult.Error -> _state.update { it.copy(isStarting = false, startError = result.error.toUiText()) }
             }
@@ -95,13 +137,40 @@ class SchneaggguessGameViewModel(
         return if (regionId == null) {
             repository.startDaily(region).map { StartedGame(region, it.game, it.scoreSubmitted) }
         } else {
-            repository.startGame(region).map { StartedGame(region, it, scoreSubmitted = false) }
+            resumableGame(region)?.let { DataResult.Success(it) }
+                ?: repository.startGame(region).map { StartedGame(region, it, scoreSubmitted = false) }
         }
+    }
+
+    /** The saved game of this region, unless it is finished or its photo URLs have expired. */
+    private suspend fun resumableGame(region: SchneaggguessRegion): StartedGame? {
+        saveSession.restoreChecked.first { it }
+        val saved = savedSnapshot ?: return null
+        val game = saved.game
+        if (game.regionId != region.id || game.isFinished || game.hasExpiredPhotos(getCurrentTimeMillisLong())) return null
+        return StartedGame(region, game, scoreSubmitted = false, roundElapsedMillis = saved.roundElapsedMillis)
+    }
+
+    /**
+     * Region games only: the daily lives on the server. A finished game is removed, another
+     * region's saved game is replaced (the selector asked before starting this one).
+     */
+    private fun persist() {
+        val game = _state.value.game ?: return
+        if (game.isDaily) return
+        saveSession.persist(
+            SchneaggguessSnapshot(game, roundTimer.elapsedMillis()).takeUnless { game.isFinished }
+        )
+    }
+
+    private fun isRoundRunning(): Boolean {
+        val state = _state.value
+        return state.game != null && state.isPhotoLoaded && state.resultRound == null && !state.isGameOver
     }
 
     private fun onPhotoLoaded() {
         _state.update { it.copy(isPhotoLoaded = true, photoLoadFailed = false) }
-        if (_state.value.resultRound == null) roundTimer.resume()
+        if (isRoundRunning()) roundTimer.resume()
     }
 
     // Outside the played region a tap is ignored, the World takes any spot
@@ -119,6 +188,7 @@ class SchneaggguessGameViewModel(
 
         val playedGame = game.withGuess(position, timeMillis = roundTimer.stop())
         _state.update { it.copy(game = playedGame, pendingGuess = null, resultRound = game.currentRound) }
+        persist()
         uploadDailyGuess(playedGame)
         if (playedGame.isFinished) submitScore(playedGame)
     }
@@ -149,11 +219,13 @@ private data class StartedGame(
     val region: SchneaggguessRegion,
     val game: SchneaggguessGame,
     val scoreSubmitted: Boolean,
+    /** Time already spent on the current round of a resumed game. */
+    val roundElapsedMillis: Long = 0L,
 )
 
 /** Sums the time a round's photo was really visible, across pauses. */
 private class RoundTimer {
-    private var elapsedMillis = 0L
+    private var pausedTotalMillis = 0L
     private var runningSince: TimeSource.Monotonic.ValueTimeMark? = null
 
     fun resume() {
@@ -161,13 +233,21 @@ private class RoundTimer {
     }
 
     fun pause() {
-        runningSince?.let { elapsedMillis += it.elapsedNow().inWholeMilliseconds }
+        runningSince?.let { pausedTotalMillis += it.elapsedNow().inWholeMilliseconds }
         runningSince = null
     }
+
+    fun elapsedMillis(): Long = pausedTotalMillis + (runningSince?.elapsedNow()?.inWholeMilliseconds ?: 0L)
 
     /** Ends the round and returns its time; the next round starts from 0. */
     fun stop(): Long {
         pause()
-        return elapsedMillis.also { elapsedMillis = 0L }
+        return pausedTotalMillis.also { pausedTotalMillis = 0L }
+    }
+
+    /** A new or resumed round, paused until its photo shows. */
+    fun reset(alreadyElapsedMillis: Long) {
+        pausedTotalMillis = alreadyElapsedMillis
+        runningSince = null
     }
 }
