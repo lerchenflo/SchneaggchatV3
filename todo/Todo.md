@@ -24,6 +24,7 @@ When the user says "pick next todo", never start on your own: interview the user
 - `chat-29` · L · View-once messages and media (chat.md)
 - `event-6` · S · An event stays until it is over, not only until it starts; server and app (events.md)
 - `ui-10` · M · iPhone: the keyboard can't be closed in a chat (ui.md)
+- `ui-12` · S · Android: bottom bar a little higher above the system bar, iOS stays (ui.md)
 - `prof-8` · M · Relationship: show the linked partner to others (profile.md)
 - `chat-33` · M · Changed pictures show right away, no app restart (chat.md)
 - `arch-27` · M · Fix all compile warnings from the dependency bumps (architecture.md)

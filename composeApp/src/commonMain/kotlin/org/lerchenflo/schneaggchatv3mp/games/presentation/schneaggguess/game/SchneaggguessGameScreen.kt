@@ -2,6 +2,9 @@ package org.lerchenflo.schneaggchatv3mp.games.presentation.schneaggguess.game
 
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.hoverable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -22,8 +25,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -32,6 +37,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import kotlinx.coroutines.delay
+import kotlin.time.Duration.Companion.milliseconds
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
@@ -65,6 +72,9 @@ import schneaggchatv3mp.composeapp.generated.resources.schneaggguess_total_point
 private val MINI_MAP_WIDTH = 180.dp
 private val MINI_MAP_HEIGHT = 130.dp
 private const val EXPANDED_MAP_HEIGHT_FRACTION = 0.6f
+
+/** A mouse that slips out of the panel for a moment doesn't make the map jump (plan decision 71). */
+private val HOVER_CLOSE_DELAY = 500.milliseconds
 
 /** [regionId] null plays today's daily. */
 @Composable
@@ -172,7 +182,8 @@ private fun RoundContent(
 
 /**
  * Small map in the corner so the photo stays visible; a tap makes it big enough to place the
- * guess precisely. The first tap only opens it, so it never places a guess by accident.
+ * guess precisely. The first tap only opens it, so it never places a guess by accident. A mouse
+ * over the panel opens it too, until the mouse leaves (plan decisions 21, 71).
  */
 @Composable
 private fun GuessPanel(
@@ -182,7 +193,10 @@ private fun GuessPanel(
     onAction: (SchneaggguessGameAction) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    var isMapExpanded by rememberSaveable { mutableStateOf(false) }
+    var isMapPinned by rememberSaveable { mutableStateOf(false) }
+    val hoverSource = remember { MutableInteractionSource() }
+    val isHoverOpen = rememberHoverOpen(hoverSource)
+    val isMapExpanded = isMapPinned || isHoverOpen
     val mapSize = if (isMapExpanded) {
         Modifier.fillMaxWidth().fillMaxHeight(EXPANDED_MAP_HEIGHT_FRACTION)
     } else {
@@ -192,7 +206,7 @@ private fun GuessPanel(
     Column(
         horizontalAlignment = Alignment.End,
         verticalArrangement = Arrangement.spacedBy(8.dp),
-        modifier = modifier.padding(12.dp),
+        modifier = modifier.padding(12.dp).hoverable(hoverSource),
     ) {
         Box(
             modifier = Modifier
@@ -206,21 +220,21 @@ private fun GuessPanel(
                 pendingGuess = state.pendingGuess,
                 onMapClick = { onAction(SchneaggguessGameAction.OnMapClick(it)) },
             )
-            if (isMapExpanded) {
+            if (isMapPinned) {
                 FilledTonalIconButton(
-                    onClick = { isMapExpanded = false },
+                    onClick = { isMapPinned = false },
                     modifier = Modifier.align(Alignment.TopStart).padding(4.dp),
                 ) {
                     Icon(Icons.Default.CloseFullscreen, contentDescription = stringResource(Res.string.close))
                 }
-            } else {
+            } else if (!isMapExpanded) {
                 Box(
                     modifier = Modifier
                         .matchParentSize()
                         .clickable(
                             onClickLabel = stringResource(Res.string.schneaggguess_guess_map),
                             role = Role.Button,
-                        ) { isMapExpanded = true }
+                        ) { isMapPinned = true }
                 )
             }
         }
@@ -231,6 +245,19 @@ private fun GuessPanel(
             Text(stringResource(Res.string.schneaggguess_guess))
         }
     }
+}
+
+
+/** True while the mouse is over [hoverSource]'s element, and [HOVER_CLOSE_DELAY] after it left. */
+@Composable
+private fun rememberHoverOpen(hoverSource: MutableInteractionSource): Boolean {
+    val isHovered by hoverSource.collectIsHoveredAsState()
+    var isOpen by remember { mutableStateOf(false) }
+    LaunchedEffect(isHovered) {
+        if (!isHovered) delay(HOVER_CLOSE_DELAY)
+        isOpen = isHovered
+    }
+    return isOpen
 }
 
 @Composable
