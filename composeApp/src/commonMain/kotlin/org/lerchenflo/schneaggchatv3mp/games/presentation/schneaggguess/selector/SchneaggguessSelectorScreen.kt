@@ -65,6 +65,16 @@ fun SchneaggguessSelectorScreen(
             },
         )
 
+        val savedGame = state.savedGame
+        val savedGameRegion = state.savedGameRegion
+        if (savedGame != null && savedGameRegion != null) {
+            SchneaggguessContinueCard(
+                game = savedGame,
+                region = savedGameRegion,
+                onContinueClick = { onAction(SchneaggguessSelectorAction.OnContinueClick) },
+            )
+        }
+
         when {
             state.isLoading || state.mapStyle == null -> CenteredBox { CircularProgressIndicator() }
             state.loadError != null -> LoadError(
@@ -103,6 +113,15 @@ fun SchneaggguessSelectorScreen(
             onLeaderboardRetry = { onAction(SchneaggguessSelectorAction.OnLeaderboardRetryClick) },
             onPlayClick = { onAction(SchneaggguessSelectorAction.OnPlayClick(region.id)) },
             onDismiss = { onAction(SchneaggguessSelectorAction.OnRegionSheetDismiss) },
+        )
+    }
+
+    val savedGameRegion = state.savedGameRegion
+    if (state.regionToConfirm != null && savedGameRegion != null) {
+        SchneaggguessNewGameDialog(
+            savedRegion = savedGameRegion,
+            onConfirm = { onAction(SchneaggguessSelectorAction.OnNewGameConfirm) },
+            onDismiss = { onAction(SchneaggguessSelectorAction.OnNewGameDismiss) },
         )
     }
 }

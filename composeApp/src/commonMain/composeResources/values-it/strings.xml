@@ -666,6 +666,11 @@
     <string name="schneaggguess_show_result">Mostra risultato</string>
     <string name="schneaggguess_perfect">Perfetto!</string>
     <string name="schneaggguess_panorama">360°</string>
+    <string name="schneaggguess_continue">Continua</string>
+    <string name="schneaggguess_saved_game">%1$s, round %2$d/%3$d</string>
+    <string name="schneaggguess_new_game_title">Iniziare una nuova partita?</string>
+    <string name="schneaggguess_new_game_message">La tua partita non finita in %1$s andrà persa.</string>
+    <string name="schneaggguess_new_game_confirm">Nuova partita</string>
     <string name="jasscounter_teams_hint">Crea tutte le squadre che vuoi e scegli i giocatori. Un giocatore può stare in una sola squadra.</string>
     <string name="jasscounter_team_number">Squadra %1$d</string>
     <string name="jasscounter_team_name">Nome della squadra</string>
