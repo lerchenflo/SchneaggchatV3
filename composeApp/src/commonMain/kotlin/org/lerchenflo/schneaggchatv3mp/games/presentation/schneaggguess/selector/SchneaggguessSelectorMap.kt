@@ -1,0 +1,114 @@
+package org.lerchenflo.schneaggchatv3mp.games.presentation.schneaggguess.selector
+
+import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import org.lerchenflo.schneaggchatv3mp.games.domain.schneaggguess.ConquestTier
+import org.lerchenflo.schneaggchatv3mp.games.domain.schneaggguess.RegionLevel
+import org.lerchenflo.schneaggchatv3mp.games.domain.schneaggguess.SchneaggguessRegion
+import org.lerchenflo.schneaggchatv3mp.schneaggmap.domain.LatLong
+import org.lerchenflo.schneaggchatv3mp.settings.domain.MapStyleSetting
+import org.lerchenflo.schneaggchatv3mp.sharedUi.map.BaseMap
+import org.lerchenflo.schneaggchatv3mp.sharedUi.map.BaseMapState
+import org.lerchenflo.schneaggchatv3mp.sharedUi.map.MapRegionOutline
+import org.lerchenflo.schneaggchatv3mp.sharedUi.map.RegionOutlineLayers
+import org.lerchenflo.schneaggchatv3mp.sharedUi.map.fitCameraTo
+import org.lerchenflo.schneaggchatv3mp.sharedUi.map.rememberBaseMapState
+import org.maplibre.compose.camera.CameraPosition
+import org.maplibre.spatialk.geojson.Position
+
+// Vorarlberg fills most of a phone screen
+private val SELECTOR_START_CAMERA = CameraPosition(center = Position(longitude = 9.85, latitude = 47.25), zoom = 7.5)
+
+// Upper zoom bound per level, picked so a region fitted to a phone screen shows its own level
+private const val CONTINENT_MAX_ZOOM = 3.5
+private const val COUNTRY_MAX_ZOOM = 6.5
+private const val STATE_MAX_ZOOM = 9.0
+private const val DISTRICT_MAX_ZOOM = 10.5
+
+private val BRONZE = Color(0xFFCD7F32)
+private val SILVER = Color(0xFFA8A9AD)
+private val GOLD = Color(0xFFE6B422)
+
+/**
+ * The region picker: shows the outlines of the level that fits the zoom (zooming in goes down to
+ * districts and municipalities), coloured by the player's best game there. The own position is
+ * never shown, it would give photo spots away.
+ */
+@Composable
+fun SchneaggguessSelectorMap(
+    mapStyle: MapStyleSetting,
+    regionsByLevel: Map<RegionLevel, List<SchneaggguessRegion>>,
+    conquestTiers: Map<String, ConquestTier>,
+    selectedRegion: SchneaggguessRegion?,
+    cameraFit: List<LatLong>?,
+    onAction: (SchneaggguessSelectorAction) -> Unit,
+    modifier: Modifier = Modifier,
+    content: @Composable BoxScope.() -> Unit = {},
+) {
+    val noTierColor = MaterialTheme.colorScheme.outline
+    val baseMapState = rememberBaseMapState(
+        mapStyle = mapStyle,
+        locationPermissionGranted = false,
+        initialCamera = SELECTOR_START_CAMERA,
+    ) { mapState, _, _ ->
+        val level by remember { derivedStateOf { regionLevelForZoom(mapState.cameraPosition.zoom) } }
+        val outlines = remember(level, regionsByLevel, conquestTiers, noTierColor) {
+            regionsByLevel[level].orEmpty().mapNotNull { region ->
+                region.toMapOutline(conquestTiers[region.id].outlineColor(noTierColor))
+            }
+        }
+        RegionOutlineLayers(
+            outlines = outlines,
+            selected = selectedRegion?.toMapOutline(noTierColor),
+            onClick = { onAction(SchneaggguessSelectorAction.OnMapRegionClick(it)) },
+            layerIdPrefix = "schneaggguess-region",
+        )
+    }
+
+    CameraFitEffect(
+        fit = cameraFit,
+        baseMapState = baseMapState,
+        onHandled = { onAction(SchneaggguessSelectorAction.OnCameraFitHandled) },
+    )
+
+    BaseMap(
+        state = baseMapState,
+        modifier = modifier,
+        content = content,
+    )
+}
+
+/** Null for the World: it has no outline to draw. */
+private fun SchneaggguessRegion.toMapOutline(color: Color): MapRegionOutline? =
+    outline?.let { MapRegionOutline(id = id, polygons = it, color = color) }
+
+fun ConquestTier?.outlineColor(noTierColor: Color): Color = when (this) {
+    ConquestTier.BRONZE -> BRONZE
+    ConquestTier.SILVER -> SILVER
+    ConquestTier.GOLD -> GOLD
+    ConquestTier.NONE, null -> noTierColor
+}
+
+private fun regionLevelForZoom(zoom: Double): RegionLevel = when {
+    zoom < CONTINENT_MAX_ZOOM -> RegionLevel.CONTINENT
+    zoom < COUNTRY_MAX_ZOOM -> RegionLevel.COUNTRY
+    zoom < STATE_MAX_ZOOM -> RegionLevel.STATE
+    zoom < DISTRICT_MAX_ZOOM -> RegionLevel.DISTRICT
+    else -> RegionLevel.MUNICIPALITY
+}
+
+@Composable
+private fun CameraFitEffect(fit: List<LatLong>?, baseMapState: BaseMapState, onHandled: () -> Unit) {
+    LaunchedEffect(fit) {
+        if (fit == null) return@LaunchedEffect
+        baseMapState.mapState.fitCameraTo(fit, animate = true)
+        onHandled()
+    }
+}

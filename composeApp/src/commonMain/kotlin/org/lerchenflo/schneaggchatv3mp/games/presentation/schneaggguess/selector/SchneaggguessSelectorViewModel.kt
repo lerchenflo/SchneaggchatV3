@@ -11,21 +11,41 @@ import org.lerchenflo.schneaggchatv3mp.app.domain.onSuccess
 import org.lerchenflo.schneaggchatv3mp.app.toUiText
 import org.lerchenflo.schneaggchatv3mp.games.domain.schneaggguess.SchneaggguessRegion
 import org.lerchenflo.schneaggchatv3mp.games.domain.schneaggguess.SchneaggguessRepository
+import org.lerchenflo.schneaggchatv3mp.settings.domain.SettingsRepository
 
 class SchneaggguessSelectorViewModel(
     private val repository: SchneaggguessRepository,
+    private val settingsRepository: SettingsRepository,
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(SchneaggguessSelectorState())
     val state = _state.asStateFlow()
 
     init {
+        observeMapStyle()
         loadRegions()
+        loadConquestTiers()
     }
 
     fun onAction(action: SchneaggguessSelectorAction) {
         when (action) {
-            SchneaggguessSelectorAction.OnRetryClick -> loadRegions()
+            SchneaggguessSelectorAction.OnRetryClick -> {
+                loadRegions()
+                loadConquestTiers()
+            }
+            is SchneaggguessSelectorAction.OnMapRegionClick -> _state.update { it.copy(selectedRegionId = action.regionId) }
+            is SchneaggguessSelectorAction.OnListRegionClick -> selectFromList(action.regionId)
+            SchneaggguessSelectorAction.OnRegionListClick -> _state.update { it.copy(isRegionListOpen = true) }
+            SchneaggguessSelectorAction.OnRegionListDismiss -> _state.update { it.copy(isRegionListOpen = false) }
+            SchneaggguessSelectorAction.OnCameraFitHandled -> _state.update { it.copy(cameraFit = null) }
+        }
+    }
+
+    private fun observeMapStyle() {
+        viewModelScope.launch {
+            settingsRepository.getMapStyleSettingFlow().collect { style ->
+                _state.update { it.copy(mapStyle = style) }
+            }
         }
     }
 
@@ -39,6 +59,29 @@ class SchneaggguessSelectorViewModel(
                 .onError { error ->
                     _state.update { it.copy(isLoading = false, loadError = error.toUiText()) }
                 }
+        }
+    }
+
+    // Without the overview every region just stays grey, so a failure is not worth an error
+    private fun loadConquestTiers() {
+        viewModelScope.launch {
+            repository.getRegionOverview().onSuccess { overviews ->
+                _state.update { state ->
+                    state.copy(conquestTiers = overviews.associate { it.regionId to it.conquestTier })
+                }
+            }
+        }
+    }
+
+    // The World has no outline to move the camera to, it is only selected
+    private fun selectFromList(regionId: String) {
+        _state.update { state ->
+            val outline = state.regionsByLevel.values.flatten().firstOrNull { it.id == regionId }?.outline
+            state.copy(
+                selectedRegionId = regionId,
+                isRegionListOpen = false,
+                cameraFit = outline?.flatMap { it.border },
+            )
         }
     }
 }

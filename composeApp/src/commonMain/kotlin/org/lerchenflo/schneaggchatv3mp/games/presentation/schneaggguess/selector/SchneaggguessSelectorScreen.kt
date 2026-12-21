@@ -1,5 +1,6 @@
 package org.lerchenflo.schneaggchatv3mp.games.presentation.schneaggguess.selector
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -8,8 +9,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ListItem
+import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -60,18 +64,14 @@ fun SchneaggguessSelectorScreen(
     onBackClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Column(
-        modifier = modifier
-            .fillMaxSize()
-            .padding(16.dp)
-    ) {
+    Column(modifier = modifier.fillMaxSize()) {
         ActivityTitle(
             title = stringResource(Res.string.games_schneaggguess_title),
             onBackClick = onBackClick,
         )
 
         when {
-            state.isLoading -> CenteredBox { CircularProgressIndicator() }
+            state.isLoading || state.mapStyle == null -> CenteredBox { CircularProgressIndicator() }
             state.loadError != null -> LoadError(
                 error = state.loadError,
                 onRetryClick = { onAction(SchneaggguessSelectorAction.OnRetryClick) },
@@ -79,8 +79,23 @@ fun SchneaggguessSelectorScreen(
             state.regionsByLevel.isEmpty() -> CenteredBox {
                 Text(stringResource(Res.string.schneaggguess_no_regions))
             }
-            else -> RegionList(regionsByLevel = state.regionsByLevel)
+            else -> SchneaggguessSelectorMap(
+                mapStyle = state.mapStyle,
+                regionsByLevel = state.regionsByLevel,
+                conquestTiers = state.conquestTiers,
+                selectedRegion = state.selectedRegion,
+                cameraFit = state.cameraFit,
+                onAction = onAction,
+            )
         }
+    }
+
+    if (state.isRegionListOpen) {
+        RegionListSheet(
+            regionsByLevel = state.regionsByLevel,
+            onRegionClick = { onAction(SchneaggguessSelectorAction.OnListRegionClick(it)) },
+            onDismiss = { onAction(SchneaggguessSelectorAction.OnRegionListDismiss) },
+        )
     }
 }
 
@@ -106,10 +121,28 @@ private fun LoadError(error: UiText, onRetryClick: () -> Unit) {
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun RegionList(regionsByLevel: Map<RegionLevel, List<SchneaggguessRegion>>) {
+private fun RegionListSheet(
+    regionsByLevel: Map<RegionLevel, List<SchneaggguessRegion>>,
+    onRegionClick: (String) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        containerColor = MaterialTheme.colorScheme.background,
+    ) {
+        RegionList(regionsByLevel = regionsByLevel, onRegionClick = onRegionClick)
+    }
+}
+
+@Composable
+private fun RegionList(
+    regionsByLevel: Map<RegionLevel, List<SchneaggguessRegion>>,
+    onRegionClick: (String) -> Unit,
+) {
     val language = currentAppLanguage()
-    LazyColumn(modifier = Modifier.fillMaxSize()) {
+    LazyColumn(modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
         regionsByLevel.forEach { (level, regions) ->
             item(key = "level_${level.name}") {
                 Text(
@@ -122,7 +155,11 @@ private fun RegionList(regionsByLevel: Map<RegionLevel, List<SchneaggguessRegion
                 )
             }
             items(regions, key = { it.id }) { region ->
-                ListItem(headlineContent = { Text(region.localizedName(language)) })
+                ListItem(
+                    headlineContent = { Text(region.localizedName(language)) },
+                    colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.background),
+                    modifier = Modifier.clickable { onRegionClick(region.id) },
+                )
             }
         }
     }
