@@ -14,7 +14,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.input.InputTransformation
 import androidx.compose.foundation.text.input.TextFieldState
-import androidx.compose.foundation.text.input.maxLength
+import androidx.compose.foundation.text.input.maxLengthReject
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.FormatColorFill
 import androidx.compose.material.icons.filled.FormatColorReset
@@ -189,7 +189,7 @@ private fun SharedTextEditor(
     BasicTextField(
         state = editor,
         modifier = modifier.padding(16.dp),
-        inputTransformation = InputTransformation.maxLength(MAX_SHARED_TEXT_LENGTH),
+        inputTransformation = InputTransformation.maxLengthReject(MAX_SHARED_TEXT_LENGTH),
         textStyle = textStyle,
         cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
         outputTransformation = authorColors,
