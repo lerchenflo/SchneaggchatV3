@@ -274,5 +274,8 @@ Done only when tokens are left over (user, 2026-11-20). Each needs an interview 
 ### Chat, messages, media → `chat.md`
 - `chat-32` · S · Shared text from other apps is printed to the log in plain text
 
+### App UI → `ui.md`
+- `ui-11` · L · Design system: paddings, corners etc. in one place; all buttons via `NormalButton`, then more shared UI items
+
 ### Games → `games.md`
 - `game-11` · L · Schneagg.io + game sessions/lobby
