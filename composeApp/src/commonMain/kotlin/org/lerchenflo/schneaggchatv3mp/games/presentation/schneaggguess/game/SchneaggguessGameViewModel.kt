@@ -189,16 +189,23 @@ class SchneaggguessGameViewModel(
         val playedGame = game.withGuess(position, timeMillis = roundTimer.stop())
         _state.update { it.copy(game = playedGame, pendingGuess = null, resultRound = game.currentRound) }
         persist()
-        uploadDailyGuess(playedGame)
-        if (playedGame.isFinished) submitScore(playedGame)
+        uploadResults(playedGame)
+    }
+
+    // App-wide scope: leaving the screen right after Guess must not cancel the uploads. One chain, so
+    // the daily's last round reaches the server before its total (both wait in the offline queue).
+    private fun uploadResults(game: SchneaggguessGame) {
+        applicationScope.launchOnMain {
+            uploadDailyGuess(game)
+            if (game.isFinished) gameHighscoreRepository.submitSchneaggguessScore(game)
+        }
     }
 
     // Friends' pins and resuming on another device need every daily round on the server right away.
-    // App-wide scope: leaving the screen right after Guess must not cancel the upload.
-    private fun uploadDailyGuess(game: SchneaggguessGame) {
+    private suspend fun uploadDailyGuess(game: SchneaggguessGame) {
         val day = game.dailyDay ?: return
         val guess = game.guesses.lastOrNull() ?: return
-        applicationScope.launchOnMain { repository.submitDailyGuess(day, guess) }
+        repository.submitDailyGuess(day, guess)
     }
 
     private fun submitScore(game: SchneaggguessGame) {
