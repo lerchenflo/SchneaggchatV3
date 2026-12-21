@@ -86,7 +86,7 @@ fun SchneaggguessSelectorMap(
 }
 
 /** Null for the World: it has no outline to draw. */
-private fun SchneaggguessRegion.toMapOutline(color: Color): MapRegionOutline? =
+fun SchneaggguessRegion.toMapOutline(color: Color): MapRegionOutline? =
     outline?.let { MapRegionOutline(id = id, polygons = it, color = color) }
 
 fun ConquestTier?.outlineColor(noTierColor: Color): Color = when (this) {

@@ -11,6 +11,7 @@ import org.lerchenflo.schneaggchatv3mp.utilities.geo.GeoPolygon
 import org.maplibre.compose.expressions.dsl.const
 import org.maplibre.compose.expressions.value.LineJoin
 import org.maplibre.compose.interaction.ClickResult
+import org.maplibre.compose.layers.FeaturesClickHandler
 import org.maplibre.compose.layers.FillLayer
 import org.maplibre.compose.layers.LineLayer
 import org.maplibre.compose.sources.GeoJsonData
@@ -30,16 +31,17 @@ data class MapRegionOutline(
 /**
  * Filled outlines, one layer pair per colour (the colours come from the caller, e.g. a progress
  * tier). [selected] gets a thick border in the theme's primary colour, also when it is not one of
- * [outlines]. A tap on an area calls [onClick] with its id. [layerIdPrefix] keeps the layer ids
- * unique per screen.
+ * [outlines]. A tap on an area calls [onClick] with its id; without [onClick] taps go through to
+ * the map (e.g. to place a point inside the area). [layerIdPrefix] keeps the layer ids unique per
+ * screen.
  */
 @Composable
 @MaplibreComposable
 fun RegionOutlineLayers(
     outlines: List<MapRegionOutline>,
     selected: MapRegionOutline?,
-    onClick: (String) -> Unit,
     layerIdPrefix: String,
+    onClick: ((String) -> Unit)? = null,
 ) {
     val outlinesByColor = remember(outlines) { outlines.groupBy { it.color } }
     outlinesByColor.forEach { (color, group) ->
@@ -60,7 +62,7 @@ fun RegionOutlineLayers(
 private fun OutlineLayerPair(
     outlines: List<MapRegionOutline>,
     color: Color,
-    onClick: (String) -> Unit,
+    onClick: ((String) -> Unit)?,
     layerId: String,
 ) {
     val source = rememberGeoJsonSource(data = outlinesData(outlines))
@@ -69,13 +71,7 @@ private fun OutlineLayerPair(
         source = source,
         color = const(color),
         opacity = const(0.2f),
-        onClick = { clicked ->
-            val regionId = clicked.firstOrNull()?.id?.content
-            if (regionId != null) {
-                onClick(regionId)
-                ClickResult.Consume
-            } else ClickResult.Pass
-        },
+        onClick = onClick?.let(::regionClickHandler),
     )
     LineLayer(
         id = "$layerId-line",
@@ -97,6 +93,14 @@ private fun SelectedOutlineLayer(outline: MapRegionOutline?, layerId: String) {
         width = const(4.dp),
         join = const(LineJoin.Round),
     )
+}
+
+private fun regionClickHandler(onClick: (String) -> Unit): FeaturesClickHandler = { clicked ->
+    val regionId = clicked.firstOrNull()?.id?.content
+    if (regionId != null) {
+        onClick(regionId)
+        ClickResult.Consume
+    } else ClickResult.Pass
 }
 
 private fun outlinesData(outlines: List<MapRegionOutline>) = GeoJsonData.Features(
