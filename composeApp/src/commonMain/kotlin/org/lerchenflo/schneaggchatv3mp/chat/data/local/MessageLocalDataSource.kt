@@ -108,9 +108,8 @@ interface MessageLocalDataSource {
 
     suspend fun getMessageById(id: Long): Message?
 
-    suspend fun updatePictureUrl(messageId: String, newUrl: String)
-
-    suspend fun updateAudioPath(messageId: String, newPath: String)
+    /** The picture or voice file of the message is on this device now, under [fileName]. */
+    suspend fun updateMediaPath(messageId: String, fileName: String)
 
     /** The server deleted the message's media file: it is never downloaded again. */
     suspend fun markMediaExpired(messageId: String)

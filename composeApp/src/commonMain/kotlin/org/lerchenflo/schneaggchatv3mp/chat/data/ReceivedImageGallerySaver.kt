@@ -40,7 +40,7 @@ class ReceivedImageGallerySaver(
         val ownId = SessionCache.requireLoggedIn()?.userId ?: return false
         return appVersion.isMobile() &&
             message.senderId != ownId &&
-            message.pictureUrl.isNullOrBlank() &&
+            message.mediaPath.isNullOrBlank() &&
             settingsRepository.getSaveReceivedImagesToGalleryFlow().first() &&
             message.getSendDateAsLong() >= settingsRepository.getReceivedImagesGalleryStart()
     }

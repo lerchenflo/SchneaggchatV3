@@ -178,7 +178,7 @@ class OfflineFirstMessageRepository(
                     val storedMessage = messageLocalDataSource.getMessageById(messageId)
                     val filepath = pictureManager.savePictureToStorage(picture.data, savefilename)
 
-                    messageLocalDataSource.updatePictureUrl(messageId, filepath)
+                    messageLocalDataSource.updateMediaPath(messageId, filepath)
                     // Own scope: the iOS photo permission prompt must not hold up the next downloads
                     storedMessage?.let { externalScope.launch { receivedImageGallerySaver.saveIfWanted(it, filepath) } }
                 }
@@ -198,7 +198,7 @@ class OfflineFirstMessageRepository(
                     // Persist the bare filename, not the absolute container path: on iOS the
                     // container UUID in an absolute path changes across reinstalls/updates and
                     // would go stale. The absolute path is re-derived at use-time.
-                    messageLocalDataSource.updateAudioPath(messageId, savefilename)
+                    messageLocalDataSource.updateMediaPath(messageId, savefilename)
                 }
             }
         }
@@ -663,13 +663,13 @@ class OfflineFirstMessageRepository(
             when (content) {
                 is ImageContent -> {
                     val path = pictureManager.savePictureToStorage(content.image, messageId + PICTURE_FILE_NAME)
-                    messageLocalDataSource.updatePictureUrl(messageId, path)
+                    messageLocalDataSource.updateMediaPath(messageId, path)
                     deleteUnsentMedia(localPK, MessageType.IMAGE)
                 }
                 is AudioContent -> {
                     val fileName = messageId + VOICEMSG_FILE_NAME
                     voiceFiles.save(fileName, content.audio)
-                    messageLocalDataSource.updateAudioPath(messageId, fileName)
+                    messageLocalDataSource.updateMediaPath(messageId, fileName)
                     deleteUnsentMedia(localPK, MessageType.AUDIO)
                 }
                 is TextContent, is PollContent -> {}

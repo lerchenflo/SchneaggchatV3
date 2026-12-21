@@ -18,4 +18,4 @@ fun isInMediaAutoDownloadWindow(sendDateMillis: Long, nowMillis: Long): Boolean 
  * loaded (on the server, not deleted there). Deleted on the server and not here: it never comes.
  */
 fun Message.isViewableImage(): Boolean =
-    !pictureUrl.isNullOrEmpty() || (id != null && !mediaExpired)
+    !mediaPath.isNullOrEmpty() || (id != null && !mediaExpired)
