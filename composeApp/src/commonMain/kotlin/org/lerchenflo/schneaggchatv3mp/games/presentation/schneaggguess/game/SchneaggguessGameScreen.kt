@@ -119,12 +119,14 @@ fun SchneaggguessGameScreen(
                     game = game,
                     mapStyle = mapStyle,
                     dailyRanking = state.dailyRanking,
+                    friendPins = state.friendPins.values.flatten(),
                     onRankingRetry = { onAction(SchneaggguessGameAction.OnDailyRankingRetryClick) },
                 )
                 state.resultRound != null -> RoundResult(
                     game = game,
                     round = state.resultRound,
                     mapStyle = mapStyle,
+                    friendPins = state.friendPins[state.resultRound].orEmpty(),
                     onNextClick = { onAction(SchneaggguessGameAction.OnNextRoundClick) },
                 )
                 else -> RoundContent(state = state, region = region, mapStyle = mapStyle, onAction = onAction)
@@ -236,6 +238,7 @@ private fun RoundResult(
     game: SchneaggguessGame,
     round: Int,
     mapStyle: MapStyleSetting,
+    friendPins: List<SchneaggguessFriendPin>,
     onNextClick: () -> Unit,
 ) {
     val playedRound = game.playedRound(round) ?: return
@@ -247,6 +250,7 @@ private fun RoundResult(
                 mapStyle = mapStyle,
                 rounds = listOf(playedRound),
                 modifier = Modifier.fillMaxWidth().weight(1f),
+                friendPins = friendPins,
             )
             Column(
                 verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -281,6 +285,7 @@ private fun GameOverSummary(
     game: SchneaggguessGame,
     mapStyle: MapStyleSetting,
     dailyRanking: HighscoresState?,
+    friendPins: List<SchneaggguessFriendPin>,
     onRankingRetry: () -> Unit,
 ) {
     val playedRounds = game.playedRounds
@@ -289,6 +294,7 @@ private fun GameOverSummary(
             mapStyle = mapStyle,
             rounds = playedRounds,
             modifier = Modifier.fillMaxWidth().weight(1f),
+            friendPins = friendPins,
         )
         Column(
             verticalArrangement = Arrangement.spacedBy(8.dp),

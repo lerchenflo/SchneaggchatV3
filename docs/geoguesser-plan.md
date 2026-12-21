@@ -76,6 +76,10 @@ Bring V2's geo guesser ("Schneaggguess") to V3 on Android, iOS and desktop: gues
 | 64 | King marker look | Round picture + pill with the king's name and best score (the Schneaggmap user marker drawing) | user | 2026-12-22 |
 | 65 | King without picture | Hidden or missing picture: a crown drawn in code in theme colours | Material icons have no crown (user) | 2026-12-22 |
 | 66 | King marker position | Computed in the app: a point inside the region's largest outline part (centre, else middle of the widest inside stretch) | no server change (user) | 2026-12-22 |
+| 67 | Friends' pins: no picture | A friend with a hidden or missing picture shows the app's avatar placeholder (person icon) | same placeholder as everywhere else in the app | 2026-12-22 |
+| 68 | Friends' pins: where | On the round result and also on the end-of-game map (all rounds, reloaded at game over so rounds from before a resume show too) | see where friends guessed over the whole daily | 2026-12-22 |
+| 69 | Friends' pins: offline | While the own guess waits in the offline queue the round shows no friends' pins and no hint | the server answers only after the own guess; keeps the screen calm | 2026-12-22 |
+| 70 | Friends' pins: line | Friends' dotted lines are thinner and in another theme colour than the own line | the own result stays the main thing | 2026-12-22 |
 | 46 | Conquest colours | Fixed metal colours, the same in every theme: bronze `#CD7F32`, silver `#A8A9AD`, gold `#E6B422`; never played / below bronze = theme `outline` | user (fixed colours approved) | 2026-12-21 |
 
 ## Reuse
@@ -142,7 +146,7 @@ User ids (king, friends' pins) resolve through the existing user lookup (`C/chat
 2. ~~**Domain**~~ - done 2026-12-21. `Highscore.kt` (`GameId` + leaderboard spec), `domain/schneaggguess/` models + scoring, `utilities/geo/` point-in-polygon + diagonal - compile - rollback: revert the files.
 3. ~~**Data layer**~~ - done 2026-12-21 (score upload with `regionId` / `dailyDay` included). DTOs, remote data source, repository, DI in `di/Modules.kt` - compile.
 4. **Region selector** - mostly done 2026-12-21: outline layer (`sharedUi/map/RegionOutlineLayers.kt`), level per zoom, conquest colours, region sheet (best score, region board, Play), region list with search, daily opens first (decision 45). Daily card done 2026-12-22 (decisions 60-62), king pictures done 2026-12-22 (decisions 63-66). Step 4 done.
-5. **Round screen + result** - mostly done 2026-12-21: zoomable photo + credit + retry, growing guess map (tap), Guess only inside the region, round time, result map with line, distance and points. Left: friends' pins in the daily (decision 17), desktop hover for the map (decision 21).
+5. **Round screen + result** - mostly done 2026-12-21: zoomable photo + credit + retry, growing guess map (tap), Guess only inside the region, round time, result map with line, distance and points. Friends' pins in the daily done 2026-12-22 (decisions 17, 67-70). Left: desktop hover for the map (decision 21).
 6. **End of game + badge + upload + resume** - end-of-game map, perfect-guess badge, score and daily guess upload, game save with URL expiry check - compile. Done 2026-12-21: end-of-game map + round list, score upload (also for a finished daily the server has no total for), perfect badge + confetti, region game save (own non-daily slot `schneaggguess_region`, resumes with the round time so far, dropped when finished or URLs expired), time paused while the app is in the background, Continue card + confirm before another region drops the saved game, daily guesses through the offline queue (sent in one chain with the daily total, 2026-12-22).
 7. ~~**Wiring**~~ - done 2026-12-21: `Route.Schneaggguess` + `Route.SchneaggguessGame(regionId?)`, back stack, App entries, games list (daily section), DI.
 9. ~~**Panorama data**~~ - done 2026-12-21: `panorama` + `compassAngle` on `SchneaggguessPhoto` (saved games decode with defaults), DTO + mapper.
