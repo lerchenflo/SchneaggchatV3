@@ -56,6 +56,7 @@ Bring V2's geo guesser ("Schneaggguess") to V3 on Android, iOS and desktop: gues
 | 43 | Leaving a round | Back leaves at once, no dialog; the game stays saved (the daily resumes the same attempt anyway) | user | 2026-12-21 |
 | 44 | Games list | In the daily games section on top | it has a daily challenge and daily boards | 2026-12-21 |
 | 45 | Daily first | Opening Schneaggguess while today's daily is not finished goes straight into the daily (so opening the game uses the daily up, decision 13); once it is finished today, opening shows the selector and region games work as planned (random photos in the picked region) | user | 2026-12-21 |
+| 46 | Conquest colours | Fixed metal colours, the same in every theme: bronze `#CD7F32`, silver `#A8A9AD`, gold `#E6B422`; never played / below bronze = theme `outline` | user (fixed colours approved) | 2026-12-21 |
 
 ## Reuse
 - `C/games/domain/Highscore.kt:13` `GameId`: new `SCHNEAGGGUESS(daily = true)` and its `leaderboard` spec (`:149`).

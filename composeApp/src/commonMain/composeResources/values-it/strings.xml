@@ -649,6 +649,8 @@
     <string name="schneaggguess_level_state">Stati federati</string>
     <string name="schneaggguess_level_district">Distretti</string>
     <string name="schneaggguess_level_municipality">Comuni</string>
+    <string name="schneaggguess_region_list">Tutte le regioni</string>
+    <string name="schneaggguess_region_search">Cerca regione</string>
     <string name="jasscounter_teams_hint">Crea tutte le squadre che vuoi e scegli i giocatori. Un giocatore può stare in una sola squadra.</string>
     <string name="jasscounter_team_number">Squadra %1$d</string>
     <string name="jasscounter_team_name">Nome della squadra</string>

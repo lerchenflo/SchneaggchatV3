@@ -8,8 +8,12 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
@@ -41,6 +45,7 @@ import schneaggchatv3mp.composeapp.generated.resources.schneaggguess_level_munic
 import schneaggchatv3mp.composeapp.generated.resources.schneaggguess_level_state
 import schneaggchatv3mp.composeapp.generated.resources.schneaggguess_level_world
 import schneaggchatv3mp.composeapp.generated.resources.schneaggguess_no_regions
+import schneaggchatv3mp.composeapp.generated.resources.schneaggguess_region_list
 import schneaggchatv3mp.composeapp.generated.resources.schneaggguess_retry
 
 @Composable
@@ -68,6 +73,16 @@ fun SchneaggguessSelectorScreen(
         ActivityTitle(
             title = stringResource(Res.string.games_schneaggguess_title),
             onBackClick = onBackClick,
+            actions = {
+                if (state.regionsByLevel.isNotEmpty()) {
+                    IconButton(onClick = { onAction(SchneaggguessSelectorAction.OnRegionListClick) }) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.List,
+                            contentDescription = stringResource(Res.string.schneaggguess_region_list),
+                        )
+                    }
+                }
+            },
         )
 
         when {
