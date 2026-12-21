@@ -1,6 +1,5 @@
 package org.lerchenflo.schneaggchatv3mp.games.presentation.schneaggguess.selector
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -100,10 +99,11 @@ private fun RegionList(
             }
             items(regions, key = { it.id }) { region ->
                 ListItem(
-                    headlineContent = { Text(region.localizedName(language)) },
+                    onClick = { onRegionClick(region.id) },
                     colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.background),
-                    modifier = Modifier.clickable { onRegionClick(region.id) },
-                )
+                ) {
+                    Text(region.localizedName(language))
+                }
             }
         }
     }
