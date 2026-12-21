@@ -220,7 +220,7 @@ class OfflineFirstMessageRepository(
             val missingImageMessageIds = messages.filter { image ->
                 image.id != null && !image.mediaExpired &&
                     isInMediaAutoDownloadWindow(image.getSendDateAsLong(), now) &&
-                    !pictureManager.checkImageExists(image.pictureUrl ?: "")
+                    !pictureManager.checkImageExists(image.mediaPath.orEmpty())
             }.map { it.id!! }
 
             if (missingImageMessageIds.isNotEmpty()) {
@@ -235,8 +235,8 @@ class OfflineFirstMessageRepository(
             val missingAudioMessageIds = messages.filter { audio ->
                 if (audio.id == null || audio.mediaExpired) return@filter false
                 if (!isInMediaAutoDownloadWindow(audio.getSendDateAsLong(), now)) return@filter false
-                // A null or empty audioPath means the file was never downloaded; exists() is false for it
-                !voiceFiles.exists(audio.audioPath.orEmpty())
+                // A null or empty mediaPath means the file was never downloaded; exists() is false for it
+                !voiceFiles.exists(audio.mediaPath.orEmpty())
             }.map { it.id!! }
 
             //println("Missing audio ids: $missingAudioMessageIds -------------------------------------")
@@ -268,8 +268,8 @@ class OfflineFirstMessageRepository(
 
     /** Whether the picture / voice file of this stored image or audio message is on this device. */
     private fun Message.hasMediaFile(): Boolean = when (msgType) {
-        MessageType.IMAGE -> pictureManager.checkImageExists(pictureUrl.orEmpty())
-        MessageType.AUDIO -> voiceFiles.exists(audioPath.orEmpty())
+        MessageType.IMAGE -> pictureManager.checkImageExists(mediaPath.orEmpty())
+        MessageType.AUDIO -> voiceFiles.exists(mediaPath.orEmpty())
         else -> false
     }
 

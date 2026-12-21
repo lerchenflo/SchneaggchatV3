@@ -2,15 +2,13 @@ package org.lerchenflo.schneaggchatv3mp.chat.data.remote.dto
 
 import org.lerchenflo.schneaggchatv3mp.chat.domain.Message
 import org.lerchenflo.schneaggchatv3mp.chat.domain.MessageReader
-import org.lerchenflo.schneaggchatv3mp.chat.domain.MessageType
 import org.lerchenflo.schneaggchatv3mp.chat.domain.Reaction
 import org.lerchenflo.schneaggchatv3mp.datasource.network.dto.MessageResponse
 
 fun MessageResponse.toDomainMessage(
     ownId: String,
     existingLocalPK: Long = 0L,
-    existingPictureUrl: String? = null,
-    existingAudioPath: String? = null,
+    existingMediaPath: String? = null,
     existingClientMessageId: String? = null,
     version: Long = 0L,
     // The stored text: MessageHandler passes what MessageContentCodec decoded
@@ -20,8 +18,7 @@ fun MessageResponse.toDomainMessage(
     id = messageId,
     msgType = msgType,
     content = content,
-    pictureUrl = if (msgType == MessageType.IMAGE) existingPictureUrl else null,
-    audioPath = if (msgType == MessageType.AUDIO) existingAudioPath else null,
+    mediaPath = existingMediaPath,
     poll = pollResponse?.toPollMessage(ownId),
     systemEvent = systemEventResponse?.toSystemEventMessage(),
     senderId = senderId,

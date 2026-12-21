@@ -36,8 +36,8 @@ data class Message(
     var content: String = "",
     var poll: PollMessage? = null,
     var systemEvent: SystemEventMessage? = null,
-    var pictureUrl: String? = null,
-    var audioPath: String? = null,
+    /** File name of the picture (IMAGE) or voice message (AUDIO) on this device, null until it is here. */
+    var mediaPath: String? = null,
 
     /** Null for SYSTEM messages: the server writes them, the actor is in [systemEvent]. */
     var senderId: String?,
@@ -66,6 +66,10 @@ data class Message(
     /** The server deleted the image / voice file (older than 60 days): never download it again. */
     var mediaExpired: Boolean = false,
 ) {
+    // Temporary: the screens still read these, they move to mediaPath in the next part of this change
+    val pictureUrl: String? get() = mediaPath.takeIf { isPicture() }
+    val audioPath: String? get() = mediaPath.takeIf { isAudio() }
+
     fun isPicture(): Boolean = msgType == MessageType.IMAGE
     fun isAudio(): Boolean = msgType == MessageType.AUDIO
 

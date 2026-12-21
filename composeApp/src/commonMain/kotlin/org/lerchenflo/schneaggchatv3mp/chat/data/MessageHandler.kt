@@ -323,8 +323,7 @@ class MessageHandler(
         response.toDomainMessage(
             ownId = ownId,
             existingLocalPK = stored?.localPK ?: 0L,
-            existingPictureUrl = stored?.pictureUrl.takeUnless { response.deleted },
-            existingAudioPath = stored?.audioPath.takeUnless { response.deleted },
+            existingMediaPath = stored?.mediaPath.takeUnless { response.deleted },
             existingClientMessageId = stored?.clientMessageId,
             version = response.version,
             content = if (response.deleted) "" else codec.decode(response, stored),
