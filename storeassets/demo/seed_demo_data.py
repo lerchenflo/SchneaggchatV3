@@ -1,4 +1,4 @@
-"""Seed a pulled SchneaggchatV3 Room DB (schema v115) with German demo data for store screenshots.
+"""Seed a pulled SchneaggchatV3 Room DB (schema v116) with German demo data for store screenshots.
 
 Usage: python3 seed_demo_data.py database.db [--no-wall] [--android-user ID]   (WAL-checkpointed copy; apply_demo_data.sh does all of it)
 --no-wall leaves out the three open event invites (INVITES), so no answer wall covers the other screens.
@@ -39,7 +39,7 @@ G_SKI, G_WG, G_FB = "de00000000000000000000a1", "de00000000000000000000a2", "de0
 G_BERG, G_BERG_FORK = "de00000000000000000000a4", "de00000000000000000000a5"
 
 WALL = "--no-wall" not in sys.argv[2:]
-SCHEMA = 115  # Database.kt version the inserts below are written for
+SCHEMA = 116  # Database.kt version the inserts below are written for
 
 now = int(time.time() * 1000)
 MIN, HOUR, DAY = 60_000, 3_600_000, 86_400_000
@@ -214,9 +214,9 @@ def msg(sender, receiver, text, ago, group=False, read=True, reactions=(), msg_t
     send = now - ago
     chat_id = receiver if group else DIRECT[receiver if sender == ME else sender]
     react = [{"userId": u, "content": e, "reactedAt": send + MIN} for u, e in reactions]
-    c.execute("""insert into messages (id, msgType, content, poll, systemEvent, pictureUrl, audioPath, senderId, chatId,
+    c.execute("""insert into messages (id, msgType, content, poll, systemEvent, mediaPath, senderId, chatId,
         sendDate, updatedAt, deleted, edited, myMessage, readByMe, answerId, sent, reactions, version, createdVersion,
-        clientMessageId, mediaExpired) values (?,?,?,?,null,null,null,?,?,?,?,0,0,?,?,?,1,?,?,?,null,0)""",
+        clientMessageId, mediaExpired) values (?,?,?,?,null,null,?,?,?,?,0,0,?,?,?,1,?,?,?,null,0)""",
               (mid, msg_type, text, json.dumps(poll, ensure_ascii=False) if poll else None, sender, chat_id, send, str(send),
                int(sender == ME), int(read or sender == ME), answer, json.dumps(react, ensure_ascii=False), msg_no, msg_no))
     if sender == ME:  # read ticks

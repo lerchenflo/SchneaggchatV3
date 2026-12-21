@@ -43,8 +43,8 @@ data class MessageEntity(
     var content: String = "",
     var poll: PollMessage? = null,
     var systemEvent: SystemEventMessage? = null,
-    var pictureUrl: String? = null,
-    var audioPath: String? = null,
+    // File name of the picture (IMAGE) or voice message (AUDIO) on this device, null until it is here
+    var mediaPath: String? = null,
 
     // Null for SYSTEM messages (written by the server)
     var senderId: String?,

@@ -229,7 +229,7 @@ class RoomMessageDataSource(
         if (dbMessage != null) {
             database.messageDao().upsertMessageEntity(
                 dbMessage.messageEntity.copy(
-                    pictureUrl = newUrl
+                    mediaPath = newUrl
                 )
             )
         }
@@ -251,7 +251,7 @@ class RoomMessageDataSource(
         if (dbMessage != null) {
             database.messageDao().upsertMessageEntity(
                 dbMessage.messageEntity.copy(
-                    audioPath = newPath
+                    mediaPath = newPath
                 )
             )
         }

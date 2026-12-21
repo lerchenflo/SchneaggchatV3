@@ -639,12 +639,12 @@ class OfflineFirstMessageRepository(
             when (content) {
                 is ImageContent -> {
                     val path = pictureManager.savePictureToStorage(content.image, unsentPictureName(message.localPK))
-                    database.messageDao().updateMessageEntity(message.copy(pictureUrl = path))
+                    database.messageDao().updateMessageEntity(message.copy(mediaPath = path))
                 }
                 is AudioContent -> {
                     val fileName = unsentVoiceName(message.localPK)
                     voiceFiles.save(fileName, content.audio)
-                    database.messageDao().updateMessageEntity(message.copy(audioPath = fileName))
+                    database.messageDao().updateMessageEntity(message.copy(mediaPath = fileName))
                 }
                 is TextContent, is PollContent -> {}
             }

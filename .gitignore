@@ -26,10 +26,14 @@ captures
 !*.xcworkspace/contents.xcworkspacedata
 **/xcshareddata/WorkspaceSettings.xcsettings
 
-# R8 mapping and Room schema exports
+# R8 mapping
 mapping.txt
 **/mapping.txt
+
+# Room schema exports: only the versions from 115 on, they are needed to test the migrations
 **/schemas/**/*.json
+!**/schemas/**/11[5-9].json
+!**/schemas/**/1[2-9][0-9].json
 
 # Scratch/temp working files
 .scratch
