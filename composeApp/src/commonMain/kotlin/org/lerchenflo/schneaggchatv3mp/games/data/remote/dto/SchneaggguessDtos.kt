@@ -37,6 +37,8 @@ data class SchneaggguessPhotoResponse(
     val photographer: String = "",
     val mapillaryUrl: String = "",
     val urlExpiresAt: Long,
+    val panorama: Boolean = false,
+    val compassAngle: Double? = null,
 )
 
 @Serializable
@@ -130,6 +132,8 @@ fun SchneaggguessPhotoResponse.toPhoto(): SchneaggguessPhoto = SchneaggguessPhot
     photographer = photographer,
     mapillaryUrl = mapillaryUrl,
     urlExpiresAt = urlExpiresAt,
+    panorama = panorama,
+    compassAngle = compassAngle,
 )
 
 fun SchneaggguessDailyGuessResponse.toGuess(): SchneaggguessGuess = SchneaggguessGuess(

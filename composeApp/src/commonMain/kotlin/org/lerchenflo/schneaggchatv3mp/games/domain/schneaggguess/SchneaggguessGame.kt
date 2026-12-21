@@ -14,6 +14,10 @@ data class SchneaggguessPhoto(
     /** The photo's page on mapillary.com, opened from the photo credit. */
     val mapillaryUrl: String,
     val urlExpiresAt: Long,
+    /** A 360° equirectangular photo (2:1) for the look-around view; false = a flat photo. */
+    val panorama: Boolean = false,
+    /** Degrees clockwise from north the photo's centre faces; null = unknown, no compass. */
+    val compassAngle: Double? = null,
 )
 
 @Serializable

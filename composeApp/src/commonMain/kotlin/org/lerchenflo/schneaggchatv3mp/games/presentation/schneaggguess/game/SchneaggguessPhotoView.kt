@@ -1,37 +1,63 @@
 package org.lerchenflo.schneaggchatv3mp.games.presentation.schneaggguess.game
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.Row
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
+import coil3.compose.LocalPlatformContext
+import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
+import org.koin.compose.koinInject
 import org.lerchenflo.schneaggchatv3mp.games.domain.schneaggguess.SchneaggguessPhoto
+import org.lerchenflo.schneaggchatv3mp.sharedUi.buttons.CompassButton
+import org.lerchenflo.schneaggchatv3mp.sharedUi.panorama.PanoramaView
+import org.lerchenflo.schneaggchatv3mp.sharedUi.panorama.PanoramaViewState
+import org.lerchenflo.schneaggchatv3mp.sharedUi.panorama.isPanoramaShaped
+import org.lerchenflo.schneaggchatv3mp.sharedUi.panorama.rememberPanoramaViewState
+import org.lerchenflo.schneaggchatv3mp.sharedUi.picture.loadRemoteImageBitmap
 import org.lerchenflo.schneaggchatv3mp.sharedUi.rememberZoomState
 import org.lerchenflo.schneaggchatv3mp.sharedUi.zoomable
+import org.lerchenflo.schneaggchatv3mp.utilities.media.PictureManager
 import schneaggchatv3mp.composeapp.generated.resources.Res
+import schneaggchatv3mp.composeapp.generated.resources.schneaggguess_panorama
 import schneaggchatv3mp.composeapp.generated.resources.schneaggguess_photo_credit
 import schneaggchatv3mp.composeapp.generated.resources.schneaggguess_photo_load_error
 import schneaggchatv3mp.composeapp.generated.resources.schneaggguess_retry
 
+/** Largest panorama kept in memory; a bigger original is scaled down while loading (plan decision 52). */
+private const val PANORAMA_MAX_WIDTH = 4096
+private const val PANORAMA_MAX_HEIGHT = 2048
+
 /**
- * The round's photo as Mapillary delivers it, fitted to the space and zoomable (pinch, mouse
- * wheel), with the photographer credit that opens the photo on mapillary.com (CC BY-SA).
+ * The round's photo with the photographer credit that opens it on mapillary.com (CC BY-SA) and a
+ * compass when its direction is known. A 360° photo opens in the look-around view, any other
+ * photo is shown as Mapillary delivers it, fitted and zoomable (pinch, mouse wheel).
  * [loadAttempt] changes on Retry, so the photo is requested again.
  */
 @Composable
@@ -49,16 +75,21 @@ fun SchneaggguessPhotoView(
         if (loadFailed) {
             PhotoLoadError(onRetryClick = onRetryClick)
         } else {
-            // A new photo starts unzoomed
+            // A new photo starts unzoomed and facing its centre
             key(photo.imageId, loadAttempt) {
-                AsyncImage(
-                    model = photo.url,
-                    contentDescription = null,
-                    contentScale = ContentScale.Fit,
-                    onSuccess = { onLoaded() },
-                    onError = { onLoadFailed() },
-                    modifier = Modifier.fillMaxSize().zoomable(rememberZoomState()),
-                )
+                if (photo.panorama) {
+                    PanoramaPhoto(photo = photo, onLoaded = onLoaded, onLoadFailed = onLoadFailed)
+                } else {
+                    AsyncImage(
+                        model = photo.url,
+                        contentDescription = null,
+                        contentScale = ContentScale.Fit,
+                        onSuccess = { onLoaded() },
+                        onError = { onLoadFailed() },
+                        modifier = Modifier.fillMaxSize().zoomable(rememberZoomState()),
+                    )
+                    PhotoCompass(photo = photo)
+                }
             }
             if (!isLoaded) CircularProgressIndicator()
         }
@@ -66,6 +97,81 @@ fun SchneaggguessPhotoView(
             photo = photo,
             modifier = Modifier.align(Alignment.TopStart),
         )
+    }
+}
+
+/** A 360° photo that isn't 2:1 after all is shown flat, so the round still works (plan decision 55). */
+@Composable
+private fun BoxScope.PanoramaPhoto(
+    photo: SchneaggguessPhoto,
+    onLoaded: () -> Unit,
+    onLoadFailed: () -> Unit,
+) {
+    val context = LocalPlatformContext.current
+    val pictureManager = koinInject<PictureManager>()
+    var image by remember { mutableStateOf<ImageBitmap?>(null) }
+
+    LaunchedEffect(Unit) {
+        val loaded = pictureManager.loadRemoteImageBitmap(context, photo.url, PANORAMA_MAX_WIDTH, PANORAMA_MAX_HEIGHT)
+        if (loaded == null) {
+            onLoadFailed()
+        } else {
+            image = loaded
+            onLoaded()
+        }
+    }
+
+    val loadedImage = image ?: return
+    if (isPanoramaShaped(loadedImage)) {
+        val viewState = rememberPanoramaViewState()
+        PanoramaView(image = loadedImage, state = viewState)
+        PhotoCompass(photo = photo, panoramaState = viewState)
+    } else {
+        Image(
+            bitmap = loadedImage,
+            contentDescription = null,
+            contentScale = ContentScale.Fit,
+            modifier = Modifier.fillMaxSize().zoomable(rememberZoomState()),
+        )
+        PhotoCompass(photo = photo)
+    }
+}
+
+/**
+ * Top right: '360°' for a look-around photo ([panoramaState]), and the compass. In a panorama it
+ * turns with the view and a tap faces north; on a flat photo it only shows where north is.
+ * No compass when the photo's direction is unknown.
+ */
+@Composable
+private fun BoxScope.PhotoCompass(
+    photo: SchneaggguessPhoto,
+    panoramaState: PanoramaViewState? = null,
+) {
+    val compassAngle = photo.compassAngle?.toFloat()
+    val scope = rememberCoroutineScope()
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier.align(Alignment.TopEnd).padding(8.dp),
+    ) {
+        if (panoramaState != null) {
+            Text(
+                text = stringResource(Res.string.schneaggguess_panorama),
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier
+                    .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.7f), MaterialTheme.shapes.small)
+                    .padding(horizontal = 6.dp, vertical = 2.dp),
+            )
+        }
+        if (compassAngle != null) {
+            CompassButton(
+                headingDegrees = { compassAngle + (panoramaState?.yawDegrees ?: 0f) },
+                onClick = panoramaState?.let { state ->
+                    { scope.launch { state.animateYawTo(-compassAngle) } }
+                },
+            )
+        }
     }
 }
 

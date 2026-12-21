@@ -56,6 +56,19 @@ Bring V2's geo guesser ("Schneaggguess") to V3 on Android, iOS and desktop: gues
 | 43 | Leaving a round | Back leaves at once, no dialog; the game stays saved (the daily resumes the same attempt anyway) | user | 2026-12-21 |
 | 44 | Games list | In the daily games section on top | it has a daily challenge and daily boards | 2026-12-21 |
 | 45 | Daily first | Opening Schneaggguess while today's daily is not finished goes straight into the daily (so opening the game uses the daily up, decision 13); once it is finished today, opening shows the selector and region games work as planned (random photos in the picked region) | user | 2026-12-21 |
+| 47 | 360° photos | Panoramas (Mapillary spherical / equirectangular, 2:1) open in a look-around view: drag turns left / right / up / down, pinch / mouse wheel zooms; you stay at the photo spot (no walking to other photos). Flat photos keep decision 3 | user | 2026-12-21 |
+| 48 | Photo pool | The server picks panoramas first and tops up with flat photos where a region has too few (Vorarlberg, the daily and the districts are panorama-only in practice; Mäder flat only) | user (server session) | 2026-12-21 |
+| 49 | Panorama release | Ships with 3.1.3, built after step 6 and before texts (step 8) | user | 2026-12-21 |
+| 50 | Panorama drawing | One shared implementation: a textured sphere mesh drawn with Compose `Canvas.drawVertices` + `ImageShader` (GPU, no new library; Android supports it hardware-accelerated from API 29 = minSdk) | real 3D on every platform, one code path | 2026-12-21 |
+| 51 | Panorama field | `panorama: Boolean` on every photo (true = 360° 2:1), missing = false | user (server already built it) | 2026-12-21 |
+| 52 | Panorama size | Server starts with `thumb_2048` (2048×1024); the app decodes any panorama to at most 4096×2048, so the server can switch to the original without an app release if it looks too soft on the device test | user | 2026-12-21 |
+| 53 | Compass | Round needle button in a top corner on both photo kinds; panorama: turns as you look around, tap animates the view to north; flat photo: shows north relative to the photo, display only; hidden when the photo has no `compassAngle` | user | 2026-12-21 |
+| 54 | 360° hint | Small '360°' chip in a corner of every panorama round; no tour step (decision 26) | user | 2026-12-21 |
+| 55 | Panorama fallback | `panorama` true but the image is not 2:1 → shown as a flat photo, the round works normally | user | 2026-12-21 |
+| 56 | Panorama start view | Image centre (camera direction), horizon level, ~75° vertical view; zoom ~30°-100°; up / down stops just before straight up / down (constants, tuned after the device test) | user | 2026-12-21 |
+| 57 | Photo download | Coil with `coil-network-ktor3` (own Ktor client, never the app's auth token): caching and downscaling on every platform; Coil had no network module, so https photos could not load at all | user | 2026-12-21 |
+| 58 | Compass look | MapLibre's needle (`CompassDefaults.needlePainter()` and its content description) in a small button like the map's compass (`MapLocateButton`); shared `sharedUi/buttons/CompassButton.kt` | user (reuse the MapLibre compass; its button only works inside a map) | 2026-12-21 |
+| 59 | Bitmap for drawing | `PictureManager.toImageBitmap(coil3.Image)` per platform + `PictureManager.loadRemoteImageBitmap` (Coil, cache, downscale) in `sharedUi/picture/` | user (reuse PictureManager, keep the Coil type) | 2026-12-21 |
 | 46 | Conquest colours | Fixed metal colours, the same in every theme: bronze `#CD7F32`, silver `#A8A9AD`, gold `#E6B422`; never played / below bronze = theme `outline` | user (fixed colours approved) | 2026-12-21 |
 
 ## Reuse
@@ -79,7 +92,7 @@ Bring V2's geo guesser ("Schneaggguess") to V3 on Android, iOS and desktop: gues
 
 **Server contract (agreed 2026-12-21; server plan `SchneaggchatV3server/docs/schneaggguess-plan.md`, built 2026-12-22, ships before 3.1.3).** Every route needs the token. `day` = epoch millis of 00:00 Europe/Vienna. Region ids: `world`, `europe`, `AT`, `AT-8` (Vorarlberg), `AT-8-80x` (districts), `AT-8-80xyy` (municipalities); a region is listed only with ≥ 100 photos.
 1. `GET /games/schneaggguess/regions?version=` → `{version, regions: [{id, parentId?, level, names{en,de,it}, outline: MultiPolygon [[[[lon,lat]]]] or null (World: guess anywhere), diagonalMeters: Long}] | null}`; `regions` null when the version matches; cache list + version. `version` is a String (first 16 hex chars of a SHA-256, sent back unchanged; server session 2026-12-21).
-2. `POST /games/schneaggguess/start {regionId}` → `{regionId, photos: [5 × {imageId, url, lat, long, photographer, mapillaryUrl, urlExpiresAt}]}`; skips your last 50 photos there. 404 unknown region, 429 > 60 starts/hour, 503 Mapillary.
+2. `POST /games/schneaggguess/start {regionId}` → `{regionId, photos: [5 × {imageId, url, lat, long, photographer, mapillaryUrl, urlExpiresAt, panorama, compassAngle?}]}` (`panorama: Boolean`, decision 51; `compassAngle: Double?` = degrees clockwise from true north of the photo's centre direction, for a panorama the image's horizontal centre, 0 ≤ angle < 360, null = no compass; Mapillary `computed_compass_angle`, else `compass_angle`; same in the daily and a resumed attempt; confirmed by the server session 2026-12-21, centre convention checked on the Bregenz test panorama: 157.06°); skips your last 50 photos there. 404 unknown region, 429 > 60 starts/hour, 503 Mapillary.
 3. `POST /games/schneaggguess/daily/start` → `{day, regionId: "AT-8", photos, guesses: [{round, lat, long, points, timeMillis}], scoreSubmitted}`; first call of the day uses it up, later calls (any device) return the same attempt. 429, 503.
 4. `POST /games/schneaggguess/daily/guess {day, round 1-5, lat, long, points 0-5000, timeMillis}` → saved guess; same guess again = 200. 400 out of range, 404 no attempt, 409 day over / round not next / round already guessed differently.
 5. `GET /games/schneaggguess/daily/friends?day=&round=` → `[{userId, lat, long, points, timeMillis}]`; 403 before you guessed that round.
@@ -98,6 +111,8 @@ User ids (king, friends' pins) resolve through the existing user lookup (`C/chat
 - **Daily ranking:** today's daily scores of all players, for the daily card (decision 34).
 - **Daily guesses:** upload your guess right after each round (`round`, `lat`, `long`, `points`, `timeMillis`); the daily total is the sum of the rounds, unplayed rounds count 0 (decision 35); the start-game answer for a resumed daily says which rounds are already done (with their guesses); fetch friends' guesses for a round, only for the caller's accepted friends who already guessed that round, and only after the caller has guessed it.
 - **Photo picking (server side):** random point in the region outline → Mapillary search around it → retry until the photo's position (`computed_geometry`, else `geometry`) is inside the outline; fresh photo URLs on every start, never stored long-term (they expire).
+
+**Panorama view (decisions 47-56).** `sharedUi/panorama/`: pure math (sphere mesh, yaw / pitch rotation, perspective projection into `Vertices` with texture coordinates in image pixels; triangles behind the camera are skipped) and a composable that draws an `ImageBitmap` with `Canvas.drawVertices` + `ImageShader`, with drag / pinch / wheel gestures and an exposed view direction (yaw) for the compass. Reusable for other 360° photos later. The photo view picks it when `panorama` is true and the decoded image is 2:1, else the flat view. Compass bearing = `compassAngle` + yaw; needle rotation = −bearing; "face north" animates yaw to −`compassAngle`. The round time starts when the panorama image is decoded, as for a flat photo.
 
 **Client structure** (`games/` feature):
 - `domain/schneaggguess/`: region, photo and game models, scoring (`pointsFor(distance, diagonal)`, perfect radius 25 m), conquest tier, round and game state logic.
@@ -123,6 +138,10 @@ User ids (king, friends' pins) resolve through the existing user lookup (`C/chat
 5. **Round screen + result** - mostly done 2026-12-21: zoomable photo + credit + retry, growing guess map (tap), Guess only inside the region, round time, result map with line, distance and points. Left: friends' pins in the daily (decision 17), desktop hover for the map (decision 21).
 6. **End of game + badge + upload + resume** - end-of-game map, perfect-guess badge, score and daily guess upload, game save with URL expiry check - compile.
 7. ~~**Wiring**~~ - done 2026-12-21: `Route.Schneaggguess` + `Route.SchneaggguessGame(regionId?)`, back stack, App entries, games list (daily section), DI.
+9. ~~**Panorama data**~~ - done 2026-12-21: `panorama` + `compassAngle` on `SchneaggguessPhoto` (saved games decode with defaults), DTO + mapper.
+10. ~~**Panorama renderer**~~ - done 2026-12-21 (emulator demo with the test panorama), - `sharedUi/panorama/` projection math + view composable (image decode capped at 4096×2048, gestures), not wired yet - compile - risk: Android hardware `drawVertices` with an image shader, verify on device.
+11. ~~**Panorama in the round**~~ - built 2026-12-21, device test in a real round waits for the server: - photo view picks panorama or flat (2:1 check), '360°' chip, compass needle (both kinds, tap → north in panoramas), EN / DE / IT strings - contrast check, compile, device test with the server session's test photos.
+Order: 6 → 9 → 10 → 11 → 8.
 8. **Texts + changelog** - EN / DE / IT strings (game description with the privacy note and the Mapillary / OSM credit), delete changed keys from `values-de-rAT`, README changelog - contrast check, compile.
 
 Every step: at most 5 files, compile check (when not on a laptop), stop for review.
@@ -135,6 +154,7 @@ Every step: at most 5 files, compile check (when not on a laptop), stop for revi
 - The daily can't be restarted after it was started (also not on another device); it resumes instead.
 - Guesses outside the region are ignored; the time only runs while the photo is visible.
 - Closing the app mid-game resumes the game; expired photo URLs drop it.
+- A 360° round looks around on Android, iOS and desktop; straight lines stay straight; the compass points north (check on the Bregenz test panorama); a non-2:1 panorama shows flat.
 - Device test by the user.
 
 ## Open points

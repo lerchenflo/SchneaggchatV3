@@ -1,10 +1,13 @@
 package org.lerchenflo.schneaggchatv3mp.utilities.media
 
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asComposeImageBitmap
 import androidx.compose.ui.graphics.asSkiaBitmap
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import okio.ByteString.Companion.decodeBase64
+import coil3.Image as CoilImage
+import coil3.toBitmap
 import org.jetbrains.skia.EncodedImageFormat
 import org.jetbrains.skia.Image
 import org.lerchenflo.schneaggchatv3mp.STORED_PICTURE_FILE_ENDINGS
@@ -265,4 +268,6 @@ class DesktopPictureManager(private val folder: File = desktopAppDataDir()) : Pi
             ?.bytes
             ?: throw RuntimeException("Failed to encode ImageBitmap to PNG")
     }
+
+    override fun toImageBitmap(image: CoilImage): ImageBitmap = image.toBitmap().asComposeImageBitmap()
 }

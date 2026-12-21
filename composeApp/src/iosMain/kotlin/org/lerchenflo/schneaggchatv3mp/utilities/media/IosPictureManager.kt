@@ -3,6 +3,7 @@
 package org.lerchenflo.schneaggchatv3mp.utilities.media
 
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asComposeImageBitmap
 import androidx.compose.ui.graphics.asSkiaBitmap
 import androidx.compose.ui.graphics.toComposeImageBitmap
 import kotlinx.cinterop.BetaInteropApi
@@ -16,6 +17,8 @@ import kotlinx.cinterop.usePinned
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
+import coil3.Image as CoilImage
+import coil3.toBitmap
 import org.jetbrains.skia.EncodedImageFormat
 import org.jetbrains.skia.Image
 import org.lerchenflo.schneaggchatv3mp.STORED_PICTURE_FILE_ENDINGS
@@ -206,7 +209,7 @@ class IosPictureManager : PictureManager {
         }
 
         // Estimate if we need resizing based on compression ratio
-        var estimatedScale = if (compressionRatio < 0.5f) {
+        val estimatedScale = if (compressionRatio < 0.5f) {
             kotlin.math.sqrt(compressionRatio.toDouble())
         } else {
             1.0
@@ -354,6 +357,8 @@ class IosPictureManager : PictureManager {
                 ?.bytes
                 ?: throw RuntimeException("Failed to encode ImageBitmap to PNG")
         }
+
+    override fun toImageBitmap(image: CoilImage): ImageBitmap = image.toBitmap().asComposeImageBitmap()
 }
 
 /**

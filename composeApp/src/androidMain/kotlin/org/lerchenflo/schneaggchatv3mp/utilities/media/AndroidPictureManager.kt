@@ -10,6 +10,9 @@ import android.provider.MediaStore
 import android.util.Log
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.graphics.asImageBitmap
+import coil3.Image as CoilImage
+import coil3.toBitmap
 import androidx.core.graphics.scale
 import androidx.core.net.toUri
 import androidx.exifinterface.media.ExifInterface
@@ -273,6 +276,8 @@ class AndroidPictureManager(private val context: Context) : PictureManager {
             bitmap.asAndroidBitmap().compress(Bitmap.CompressFormat.PNG, 100, outputStream)
             outputStream.toByteArray()
         }
+
+    override fun toImageBitmap(image: CoilImage): ImageBitmap = image.toBitmap().asImageBitmap()
 }
 
 private const val MAX_DECODE_DIMENSION_PX = 2048

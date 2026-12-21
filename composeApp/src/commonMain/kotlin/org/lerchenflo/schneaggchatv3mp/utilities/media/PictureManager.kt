@@ -1,6 +1,7 @@
 package org.lerchenflo.schneaggchatv3mp.utilities.media
 
 import androidx.compose.ui.graphics.ImageBitmap
+import coil3.Image as CoilImage
 import kotlinx.io.buffered
 import kotlinx.io.files.Path
 import kotlinx.io.files.SystemFileSystem
@@ -98,6 +99,9 @@ interface PictureManager {
      * Encode a Compose [ImageBitmap] to PNG bytes.
      */
     suspend fun encodeImageBitmap(bitmap: ImageBitmap): ByteArray
+
+    /** A picture Coil loaded, as a Compose [ImageBitmap] for code that draws it itself (the 360° photo view). */
+    fun toImageBitmap(image: CoilImage): ImageBitmap
 }
 
 /** The server's cap for a message image (413 above 6 MiB), a bit lower for the multipart overhead. */

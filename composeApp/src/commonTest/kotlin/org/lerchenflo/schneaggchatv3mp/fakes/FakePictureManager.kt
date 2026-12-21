@@ -1,6 +1,7 @@
 package org.lerchenflo.schneaggchatv3mp.fakes
 
 import androidx.compose.ui.graphics.ImageBitmap
+import coil3.Image as CoilImage
 import org.lerchenflo.schneaggchatv3mp.utilities.media.PictureManager
 import org.lerchenflo.schneaggchatv3mp.utilities.media.storedFileName
 
@@ -65,4 +66,6 @@ class FakePictureManager : PictureManager {
     }
 
     override suspend fun encodeImageBitmap(bitmap: ImageBitmap): ByteArray = ByteArray(0)
+
+    override fun toImageBitmap(image: CoilImage): ImageBitmap = ImageBitmap(image.width, image.height)
 }

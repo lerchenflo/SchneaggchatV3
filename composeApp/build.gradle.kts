@@ -218,6 +218,8 @@ kotlin {
 
             //Image loading async
             implementation(libs.coil3.coil.compose)
+            // https images (Schneaggguess photos); its own Ktor client, never our auth token
+            implementation(libs.coil3.coil.network.ktor3)
 
             //map
             implementation(libs.maplibre.compose)
