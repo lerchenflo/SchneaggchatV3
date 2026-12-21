@@ -100,6 +100,7 @@ fun SchneaggguessSelectorScreen(
                 mapStyle = state.mapStyle,
                 regionsByLevel = state.regionsByLevel,
                 conquestTiers = state.conquestTiers,
+                kings = state.kings,
                 selectedRegion = state.selectedRegion,
                 cameraFit = state.cameraFit,
                 onAction = onAction,

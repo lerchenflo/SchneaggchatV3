@@ -46,6 +46,7 @@ fun SchneaggguessSelectorMap(
     mapStyle: MapStyleSetting,
     regionsByLevel: Map<RegionLevel, List<SchneaggguessRegion>>,
     conquestTiers: Map<String, ConquestTier>,
+    kings: Map<String, SchneaggguessKing>,
     selectedRegion: SchneaggguessRegion?,
     cameraFit: List<LatLong>?,
     onAction: (SchneaggguessSelectorAction) -> Unit,
@@ -53,6 +54,7 @@ fun SchneaggguessSelectorMap(
     content: @Composable BoxScope.() -> Unit = {},
 ) {
     val noTierColor = MaterialTheme.colorScheme.outline
+    val kingMarkers = rememberKingMarkers(kings)
     val baseMapState = rememberBaseMapState(
         mapStyle = mapStyle,
         locationPermissionGranted = false,
@@ -70,6 +72,11 @@ fun SchneaggguessSelectorMap(
             selected = selectedRegion?.toMapOutline(noTierColor),
             onClick = { onAction(SchneaggguessSelectorAction.OnMapRegionClick(it)) },
             layerIdPrefix = "schneaggguess-region",
+        )
+        KingMarkerLayers(
+            regions = regionsByLevel[level].orEmpty(),
+            markers = kingMarkers,
+            onClick = { onAction(SchneaggguessSelectorAction.OnMapRegionClick(it)) },
         )
     }
 
