@@ -2,7 +2,11 @@ package org.lerchenflo.schneaggchatv3mp.games.presentation.schneaggguess.selecto
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
@@ -13,6 +17,7 @@ import org.lerchenflo.schneaggchatv3mp.app.domain.onSuccess
 import org.lerchenflo.schneaggchatv3mp.app.navigation.Navigator
 import org.lerchenflo.schneaggchatv3mp.app.navigation.Route
 import org.lerchenflo.schneaggchatv3mp.app.toUiText
+import org.lerchenflo.schneaggchatv3mp.chat.domain.UserIdentityRepository
 import org.lerchenflo.schneaggchatv3mp.games.data.GameSaveRepository
 import org.lerchenflo.schneaggchatv3mp.games.domain.schneaggguess.SCHNEAGGGUESS_DAILY_REGION_ID
 import org.lerchenflo.schneaggchatv3mp.games.domain.schneaggguess.SCHNEAGGGUESS_SAVE_VERSION
@@ -33,6 +38,7 @@ class SchneaggguessSelectorViewModel(
     private val repository: SchneaggguessRepository,
     private val settingsRepository: SettingsRepository,
     private val gameSaveRepository: GameSaveRepository,
+    private val userIdentityRepository: UserIdentityRepository,
     private val navigator: Navigator,
 ) : ViewModel() {
 
@@ -47,6 +53,7 @@ class SchneaggguessSelectorViewModel(
     init {
         observeMapStyle()
         observeSavedGame()
+        observeKings()
         loadRegions()
         loadConquestTiers()
     }
@@ -66,6 +73,7 @@ class SchneaggguessSelectorViewModel(
             SchneaggguessSelectorAction.OnNewGameDismiss -> _state.update { it.copy(regionToConfirm = null) }
             SchneaggguessSelectorAction.OnDailyCardClick -> openGame(regionId = null)
             SchneaggguessSelectorAction.OnScreenResumed -> refreshDaily()
+            is SchneaggguessSelectorAction.OnVisibleLevelChange -> _state.update { it.copy(visibleLevel = action.level) }
             SchneaggguessSelectorAction.OnLeaderboardRetryClick -> _state.value.selectedRegionId?.let(::loadRegionLeaderboard)
             SchneaggguessSelectorAction.OnRegionListClick -> _state.update { it.copy(isRegionListOpen = true) }
             SchneaggguessSelectorAction.OnRegionListDismiss -> _state.update { it.copy(isRegionListOpen = false) }
@@ -84,6 +92,26 @@ class SchneaggguessSelectorViewModel(
                         ?.takeUnless { it.isFinished || it.hasExpiredPhotos(getCurrentTimeMillisLong()) }
                     _state.update { it.copy(savedGame = game) }
                 }
+        }
+    }
+
+    // Like group members: friends from the users table, strangers looked up once and kept for a few days
+    @OptIn(ExperimentalCoroutinesApi::class)
+    private fun observeKings() {
+        viewModelScope.launch {
+            _state
+                .map { it.kingUserIdsByRegion }
+                .distinctUntilChanged()
+                .flatMapLatest { kingIds ->
+                    userIdentityRepository.observeUsers(kingIds.values.toSet()).map { identities ->
+                        kingIds.mapNotNull { (regionId, userId) ->
+                            val identity = identities[userId] ?: return@mapNotNull null
+                            val bestScore = _state.value.regionOverviews[regionId]?.kingScore ?: 0L
+                            regionId to SchneaggguessKing(identity, bestScore)
+                        }.toMap()
+                    }
+                }
+                .collect { kings -> _state.update { it.copy(kings = kings) } }
         }
     }
 

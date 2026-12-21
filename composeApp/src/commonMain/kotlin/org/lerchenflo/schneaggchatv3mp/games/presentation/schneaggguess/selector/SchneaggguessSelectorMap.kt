@@ -59,6 +59,7 @@ fun SchneaggguessSelectorMap(
         initialCamera = SELECTOR_START_CAMERA,
     ) { mapState, _, _ ->
         val level by remember { derivedStateOf { regionLevelForZoom(mapState.cameraPosition.zoom) } }
+        LaunchedEffect(level) { onAction(SchneaggguessSelectorAction.OnVisibleLevelChange(level)) }
         val outlines = remember(level, regionsByLevel, conquestTiers, noTierColor) {
             regionsByLevel[level].orEmpty().mapNotNull { region ->
                 region.toMapOutline(conquestTiers[region.id].outlineColor(noTierColor))

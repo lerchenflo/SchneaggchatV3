@@ -72,6 +72,10 @@ Bring V2's geo guesser ("Schneaggguess") to V3 on Android, iOS and desktop: gues
 | 60 | Daily card | Compact card under the title (above a region 'Continue' card): finished = points + own rank in today's ranking ('rank 3/42', rank left out while the total still waits), running = round x/5 with Continue; refreshed whenever the selector is shown again | user | 2026-12-22 |
 | 61 | Daily result view | Tapping the card opens the daily in the game screen (existing end-of-game map + rounds), today's ranking below the rounds | reuse, no second result screen (user) | 2026-12-22 |
 | 62 | Friends in the daily ranking | Not highlighted for now (decision 34 narrowed): only the own row stands out, as on every board | user | 2026-12-22 |
+| 63 | King pictures: which | Only the regions of the zoom level on screen; name + picture through `UserIdentityRepository` like group members (friends from the users table, strangers looked up and cached) | hundreds of municipalities, one lookup per king | 2026-12-22 |
+| 64 | King marker look | Round picture + pill with the king's name and best score (the Schneaggmap user marker drawing) | user | 2026-12-22 |
+| 65 | King without picture | Hidden or missing picture: a crown drawn in code in theme colours | Material icons have no crown (user) | 2026-12-22 |
+| 66 | King marker position | Computed in the app: a point inside the region's largest outline part (centre, else middle of the widest inside stretch) | no server change (user) | 2026-12-22 |
 | 46 | Conquest colours | Fixed metal colours, the same in every theme: bronze `#CD7F32`, silver `#A8A9AD`, gold `#E6B422`; never played / below bronze = theme `outline` | user (fixed colours approved) | 2026-12-21 |
 
 ## Reuse

@@ -1,5 +1,6 @@
 package org.lerchenflo.schneaggchatv3mp.games.presentation.schneaggguess.selector
 
+import org.lerchenflo.schneaggchatv3mp.chat.domain.UserIdentity
 import org.lerchenflo.schneaggchatv3mp.games.domain.GameId
 import org.lerchenflo.schneaggchatv3mp.games.domain.leaderboard
 import org.lerchenflo.schneaggchatv3mp.games.domain.schneaggguess.ConquestTier
@@ -37,10 +38,20 @@ data class SchneaggguessSelectorState(
     val regionToConfirm: String? = null,
     /** Today's daily for its card; null until loaded or when the server has none. */
     val daily: SchneaggguessDailyCard? = null,
+    /** Zoom level the map shows; kings are loaded for its regions only. */
+    val visibleLevel: RegionLevel? = null,
+    /** The all-time #1 of each region on [visibleLevel], keyed by region id (plan decision 16). */
+    val kings: Map<String, SchneaggguessKing> = emptyMap(),
 ) {
     val selectedRegion: SchneaggguessRegion? get() = regionById(selectedRegionId)
 
     val savedGameRegion: SchneaggguessRegion? get() = regionById(savedGame?.regionId)
+
+    /** Region id to the user id of its king, for the regions of [visibleLevel]. */
+    val kingUserIdsByRegion: Map<String, String>
+        get() = regionsByLevel[visibleLevel].orEmpty()
+            .mapNotNull { region -> regionOverviews[region.id]?.kingUserId?.let { region.id to it } }
+            .toMap()
 
     private fun regionById(id: String?): SchneaggguessRegion? =
         id?.let { regionsByLevel.values.flatten().firstOrNull { region -> region.id == it } }
@@ -52,6 +63,12 @@ data class SchneaggguessDailyCard(
     val isOver: Boolean,
     val rank: Int? = null,
     val playerCount: Int = 0,
+)
+
+/** A region's all-time #1: name and picture like everywhere else in the app, and the score that made them king. */
+data class SchneaggguessKing(
+    val identity: UserIdentity,
+    val bestScore: Long,
 )
 
 fun schneaggguessBoardState(isLoading: Boolean = false): HighscoresState = HighscoresState(
@@ -76,4 +93,5 @@ sealed interface SchneaggguessSelectorAction {
     data object OnNewGameDismiss : SchneaggguessSelectorAction
     data object OnDailyCardClick : SchneaggguessSelectorAction
     data object OnScreenResumed : SchneaggguessSelectorAction
+    data class OnVisibleLevelChange(val level: RegionLevel) : SchneaggguessSelectorAction
 }
