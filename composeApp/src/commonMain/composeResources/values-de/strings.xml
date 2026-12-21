@@ -640,6 +640,16 @@
     <string name="dartcounter_double_in_hint">Triff ein Double, um zu punkten</string>
     <string name="games_jasscounter_title">Jass-Zähler</string>
     <string name="games_jasscounter_description">Jass-Punkte für beliebig viele Teams zählen, mit Weis, Stöck und Match</string>
+    <string name="games_schneaggguess_title">Schneaggguess</string>
+    <string name="games_schneaggguess_description">Errate, wo ein Straßenfoto aufgenommen wurde: 5 Runden, Punkte nach Entfernung und eine tägliche Challenge in Vorarlberg. Die Fotos werden direkt von Mapillary (Meta) geladen, das deine IP-Adresse sieht.</string>
+    <string name="schneaggguess_retry">Erneut versuchen</string>
+    <string name="schneaggguess_no_regions">Gerade sind keine Regionen verfügbar</string>
+    <string name="schneaggguess_level_world">Welt</string>
+    <string name="schneaggguess_level_continent">Kontinente</string>
+    <string name="schneaggguess_level_country">Länder</string>
+    <string name="schneaggguess_level_state">Bundesländer</string>
+    <string name="schneaggguess_level_district">Bezirke</string>
+    <string name="schneaggguess_level_municipality">Gemeinden</string>
     <string name="jasscounter_teams_hint">Mach so viele Teams, wie du willst, und wähle ihre Spieler. Ein Spieler kann nur in einem Team sein.</string>
     <string name="jasscounter_team_number">Team %1$d</string>
     <string name="jasscounter_team_name">Teamname</string>

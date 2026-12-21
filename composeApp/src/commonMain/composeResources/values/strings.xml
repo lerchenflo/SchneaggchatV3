@@ -641,6 +641,16 @@
     <string name="dartcounter_double_in_hint">Hit a double to start scoring</string>
     <string name="games_jasscounter_title">Jass counter</string>
     <string name="games_jasscounter_description">Count Jass points for any number of teams, with Weis, Stöck and Match</string>
+    <string name="games_schneaggguess_title">Schneaggguess</string>
+    <string name="games_schneaggguess_description">Guess where a street photo was taken: 5 rounds, points by distance, and a daily challenge in Vorarlberg. The photos load straight from Mapillary (Meta), which sees your IP address.</string>
+    <string name="schneaggguess_retry">Retry</string>
+    <string name="schneaggguess_no_regions">No regions available right now</string>
+    <string name="schneaggguess_level_world">World</string>
+    <string name="schneaggguess_level_continent">Continents</string>
+    <string name="schneaggguess_level_country">Countries</string>
+    <string name="schneaggguess_level_state">States</string>
+    <string name="schneaggguess_level_district">Districts</string>
+    <string name="schneaggguess_level_municipality">Municipalities</string>
     <string name="jasscounter_teams_hint">Make as many teams as you like and pick their players. A player can only be in one team.</string>
     <string name="jasscounter_team_number">Team %1$d</string>
     <string name="jasscounter_team_name">Team name</string>

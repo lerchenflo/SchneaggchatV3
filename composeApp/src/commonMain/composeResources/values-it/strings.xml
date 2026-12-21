@@ -639,6 +639,16 @@
     <string name="dartcounter_double_in_hint">Colpisci un doppio per iniziare a segnare</string>
     <string name="games_jasscounter_title">Segnapunti Jass</string>
     <string name="games_jasscounter_description">Conta i punti del Jass per quante squadre vuoi, con Weis, Stöck e Match</string>
+    <string name="games_schneaggguess_title">Schneaggguess</string>
+    <string name="games_schneaggguess_description">Indovina dove è stata scattata una foto di strada: 5 round, punti in base alla distanza e una sfida giornaliera nel Vorarlberg. Le foto vengono caricate direttamente da Mapillary (Meta), che vede il tuo indirizzo IP.</string>
+    <string name="schneaggguess_retry">Riprova</string>
+    <string name="schneaggguess_no_regions">Al momento non ci sono regioni disponibili</string>
+    <string name="schneaggguess_level_world">Mondo</string>
+    <string name="schneaggguess_level_continent">Continenti</string>
+    <string name="schneaggguess_level_country">Paesi</string>
+    <string name="schneaggguess_level_state">Stati federati</string>
+    <string name="schneaggguess_level_district">Distretti</string>
+    <string name="schneaggguess_level_municipality">Comuni</string>
     <string name="jasscounter_teams_hint">Crea tutte le squadre che vuoi e scegli i giocatori. Un giocatore può stare in una sola squadra.</string>
     <string name="jasscounter_team_number">Squadra %1$d</string>
     <string name="jasscounter_team_name">Nome della squadra</string>
