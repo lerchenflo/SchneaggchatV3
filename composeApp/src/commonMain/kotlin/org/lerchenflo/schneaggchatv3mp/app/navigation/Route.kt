@@ -227,4 +227,7 @@ sealed interface Route : NavKey {
     @Serializable
     data object FeatureQuiz: Route
 
+    @Serializable
+    data object Schneaggguess: Route
+
 }
