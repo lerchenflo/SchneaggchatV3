@@ -235,7 +235,8 @@ private val gameRoutes: Set<KClass<out NavKey>> = setOf(
     Route.Crossword::class,
     Route.Wordle::class,
     Route.FeatureQuiz::class,
-    Route.Schneaggguess::class
+    Route.Schneaggguess::class,
+    Route.SchneaggguessGame::class
 )
 
 private val chatRoutes: Set<KClass<out NavKey>> = setOf(
@@ -328,6 +329,7 @@ val backStackConfiguration = SavedStateConfiguration {
             subclass(Route.Wordle::class, Route.Wordle.serializer())
             subclass(Route.FeatureQuiz::class, Route.FeatureQuiz.serializer())
             subclass(Route.Schneaggguess::class, Route.Schneaggguess.serializer())
+            subclass(Route.SchneaggguessGame::class, Route.SchneaggguessGame.serializer())
 
 
             //Settings

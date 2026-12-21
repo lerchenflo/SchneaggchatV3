@@ -102,6 +102,7 @@ import org.lerchenflo.schneaggchatv3mp.games.presentation.crossword.CrosswordScr
 import org.lerchenflo.schneaggchatv3mp.games.presentation.dartcounter.DartCounterRoot
 import org.lerchenflo.schneaggchatv3mp.games.presentation.jasscounter.JassCounterRoot
 import org.lerchenflo.schneaggchatv3mp.games.presentation.featurequiz.FeatureQuizScreenRoot
+import org.lerchenflo.schneaggchatv3mp.games.presentation.schneaggguess.game.SchneaggguessGameRoot
 import org.lerchenflo.schneaggchatv3mp.games.presentation.schneaggguess.selector.SchneaggguessSelectorRoot
 import org.lerchenflo.schneaggchatv3mp.games.presentation.fourinarow.FourInARowRoot
 import org.lerchenflo.schneaggchatv3mp.games.presentation.game2048.Game2048ScreenRoot
@@ -1067,6 +1068,13 @@ fun App() {
 
                                 entry<Route.Schneaggguess> {
                                     SchneaggguessSelectorRoot(
+                                        onBackClick = { scope.launch { navigator.navigateBack() } }
+                                    )
+                                }
+
+                                entry<Route.SchneaggguessGame> { route ->
+                                    SchneaggguessGameRoot(
+                                        regionId = route.regionId,
                                         onBackClick = { scope.launch { navigator.navigateBack() } }
                                     )
                                 }

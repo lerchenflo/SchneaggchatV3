@@ -142,6 +142,7 @@ import org.lerchenflo.schneaggchatv3mp.games.presentation.crossword.CrosswordVie
 import org.lerchenflo.schneaggchatv3mp.games.presentation.dartcounter.DartCounterViewModel
 import org.lerchenflo.schneaggchatv3mp.games.presentation.jasscounter.JassCounterViewModel
 import org.lerchenflo.schneaggchatv3mp.games.presentation.featurequiz.FeatureQuizViewModel
+import org.lerchenflo.schneaggchatv3mp.games.presentation.schneaggguess.game.SchneaggguessGameViewModel
 import org.lerchenflo.schneaggchatv3mp.games.presentation.schneaggguess.selector.SchneaggguessSelectorViewModel
 import org.lerchenflo.schneaggchatv3mp.games.presentation.fourinarow.FourInARowViewModel
 import org.lerchenflo.schneaggchatv3mp.games.presentation.game2048.Game2048ViewModel
@@ -786,6 +787,13 @@ val sharedmodule = module{
     viewModelOf(::WordleViewModel)
     viewModelOf(::FeatureQuizViewModel)
     viewModelOf(::SchneaggguessSelectorViewModel)
+    viewModel { (regionId: String?) ->
+        SchneaggguessGameViewModel(
+            regionId = regionId,
+            repository = get(),
+            settingsRepository = get(),
+        )
+    }
 
     viewModelOf(::PlayerSelectorViewModel)
     viewModelOf(::HighscoresViewModel)

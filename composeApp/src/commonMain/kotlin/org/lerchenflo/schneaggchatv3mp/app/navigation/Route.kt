@@ -230,4 +230,8 @@ sealed interface Route : NavKey {
     @Serializable
     data object Schneaggguess: Route
 
+    /** One game of 5 rounds in [regionId], or today's daily when it is null. */
+    @Serializable
+    data class SchneaggguessGame(val regionId: String?): Route
+
 }
