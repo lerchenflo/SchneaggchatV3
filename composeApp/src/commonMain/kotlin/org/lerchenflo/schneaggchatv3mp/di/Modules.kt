@@ -136,6 +136,7 @@ import org.lerchenflo.schneaggchatv3mp.games.presentation.PlayerSelector.PlayerS
 import org.lerchenflo.schneaggchatv3mp.games.presentation.cchallenge.CChallengeViewmodel
 import org.lerchenflo.schneaggchatv3mp.games.presentation.crossword.CrosswordViewmodel
 import org.lerchenflo.schneaggchatv3mp.games.presentation.dartcounter.DartCounterViewModel
+import org.lerchenflo.schneaggchatv3mp.games.presentation.jasscounter.JassCounterViewModel
 import org.lerchenflo.schneaggchatv3mp.games.presentation.featurequiz.FeatureQuizViewModel
 import org.lerchenflo.schneaggchatv3mp.games.presentation.fourinarow.FourInARowViewModel
 import org.lerchenflo.schneaggchatv3mp.games.presentation.game2048.Game2048ViewModel
@@ -749,6 +750,7 @@ val sharedmodule = module{
     viewModelOf(::DevSettingsViewModel)
     viewModelOf(::AnnouncementAdminViewModel)
     viewModelOf(::DartCounterViewModel)
+    viewModelOf(::JassCounterViewModel)
     viewModelOf(::TowerstackViewModel)
     viewModelOf(::UndercoverViewModel)
     viewModelOf(::TicTacToeViewModel)

@@ -1,0 +1,137 @@
+# Schneaggguess (geo guesser) - Plan
+Status: approved, server contract agreed 2026-12-21 · Date: 2026-12-21
+
+## Goal
+Bring V2's geo guesser ("Schneaggguess") to V3 on Android, iOS and desktop: guess where a street photo was taken, 5 rounds, points by distance, highscores. Regions are picked on a map that starts at Vorarlberg; zooming changes the region level. A daily challenge gives everyone the same 5 Vorarlberg photos.
+
+## Scope / non-goals
+- In: single player, 5 rounds; fixed regions on a selector map; daily challenge; region conquest colours; king of the region; friends' pins in the daily; end-of-game map; perfect-guess badge; photo credit link; resume after restart.
+- Not now: live multiplayer (maybe later), chat challenge links, daily streak, drawing your own regions, hints, unlocking smaller regions, postcard album, share result, recap stats, onboarding tour step, daily layer on the Schneaggmap (todo item for after the release).
+
+## Decisions
+| # | Question | Decision | Why | Date |
+|---|---|---|---|---|
+| 1 | Platforms | Android, iOS, desktop; one shared implementation, no native Street View | Google has no Street View for desktop | 2026-12-21 |
+| 2 | Image source | Mapillary API v4, any photo (not only 360°) | free, open licence (CC-BY-SA), allowed to show in our own UI | 2026-12-21 |
+| 3 | Photo view | Plain photo as Mapillary delivers it, no cropping; fitted to the screen, pinch / mouse wheel zoom, drag while zoomed | user | 2026-12-21 |
+| 4 | Mapillary token | Only on the server; the server picks photos and sends photo URL + position + photographer | token never in the app, swappable without an app release | 2026-12-21 |
+| 5 | Photo download | Phone loads the photo directly from Mapillary's image server (`fbcdn.net`); privacy note in the game description | random photos, low risk; no server traffic | 2026-12-21 |
+| 6 | Cheating | Positions come with the photos, the app scores itself | simple; accepted that it is cheatable | 2026-12-21 |
+| 7 | Mode | Single player, 5 rounds; time is measured, no limit | like V2 | 2026-12-21 |
+| 8 | Scoring | `5000 · e^(−10 · d / D)`, D = diagonal of the region's bounding box; 5000 within 25 m; max 25,000 per game; ties broken by time | GeoGuessr-style (community formula, not official) | 2026-12-21 |
+| 9 | Region levels | World → Europe → Austria → Vorarlberg → 4 districts → municipalities; the selector starts at Vorarlberg; zooming in/out shows the next level's outlines; tapping a region selects it | user | 2026-12-21 |
+| 10 | First region set | World, Europe, Austria, Vorarlberg, the 4 districts (Bregenz, Dornbirn, Feldkirch, Bludenz), about 10 bigger municipalities (Dornbirn, Bregenz, Feldkirch, Lustenau, Hohenems, Bludenz, Hard, Rankweil, Götzis, Mäder) | not too extreme at first; more regions are added on the server without an app release | 2026-12-21 |
+| 11 | Region data | Built-in outlines: a one-time script turns OpenStreetMap admin boundaries into simplified outlines stored on the server; the server serves the region list + outlines, the app caches them | the server needs them for random points too; one copy | 2026-12-21 |
+| 12 | Outline source | OpenStreetMap (ODbL, credit "© OpenStreetMap contributors") | covers every level | 2026-12-21 |
+| 13 | Daily challenge | Same 5 photos for everyone per day, always from Vorarlberg; once per day: **starting the daily uses it up** (server-side, all devices); quitting resumes the same attempt; a daily not finished never reaches any board (unplayed rounds count 0 only on the device; server decision, user 2026-12-21); afterwards the daily card shows your result and the end-of-game map | restart would reveal the photos | 2026-12-21 |
+| 14 | Region leaderboards | One board per region, **all time only**; shown on the selector map (region sheet: leaderboard + Play) | matches the king and the conquest colour | 2026-12-21 |
+| 15 | Region conquest | A region's outline colour = your best score there: grey = never played, bronze ≥ 10,000, silver ≥ 17,500, gold ≥ 22,500 | user | 2026-12-21 |
+| 16 | King of the region | Profile picture of the region's all-time #1 shown on its outline | stable, hard to take | 2026-12-21 |
+| 17 | Friends' pins | Daily only: after you guessed a round, the result map also shows the guesses of friends who already played that round: profile picture pin, dotted line to the real spot, points and metres | everyone has the same photos only in the daily | 2026-12-21 |
+| 18 | Global ranking | Schneaggguess is ONE board: each player's best game from any region or the daily | regions must not dominate the ranking | 2026-12-21 |
+| 19 | Shared leaderboard dialog | One board (best game from any region or the daily) with the usual periods: daily / weekly / yearly / all time; the daily challenge result is shown on its card | no second 'daily'; region boards are on the map | 2026-12-21 |
+| 20 | Name | "Schneaggguess" in every language | V2 name | 2026-12-21 |
+| 21 | Round layout | Photo fills the screen; a small map in a corner grows when tapped (desktop: on hover); Guess button under it | user | 2026-12-21 |
+| 22 | Resume | Game is saved and resumes after restart; if the saved photo URLs have expired, the saved game is dropped and a new one starts | photo URLs expire after about 30 days | 2026-12-21 |
+| 23 | End of game | One map with all 5 real spots, your guesses, lines between them and points per round | user | 2026-12-21 |
+| 24 | Perfect guess | 5000-point round (within 25 m): confetti and 'Perfect!' on the round result; no stored counter | user | 2026-12-21 |
+| 25 | Photo credit | Photographer's name under the photo; tap opens the photo on mapillary.com | CC-BY-SA credit | 2026-12-21 |
+| 26 | Tour step | None | user | 2026-12-21 |
+| 27 | Release | 3.1.3, live (no in-dev flag); the server ships first | user | 2026-12-21 |
+| 28 | Region list | The selector map plus a button that opens a searchable list of all regions (World included), grouped by level | World has no outline to tap; small municipalities are hard to hit | 2026-12-21 |
+| 29 | Guess area | Guesses only inside the played region's outline; taps outside are ignored (World: anywhere) | user | 2026-12-21 |
+| 30 | Time | Per round from 'photo visible' until 'Guess' is tapped, summed over 5 rounds; paused while the app is in the background, a photo is loading, or the result screen is open | fair tiebreaker | 2026-12-21 |
+| 31 | Thin coverage | The server checks Mapillary coverage when a region is added and only lists regions where it finds photos | the app never gets an empty region | 2026-12-21 |
+| 32 | Photo load error | The round waits with a 'Retry' button; the time doesn't run; the game stays saved | offline / server down | 2026-12-21 |
+| 33 | Daily reset | 00:00 Europe/Vienna for everyone | everyone shares the same day | 2026-12-21 |
+| 34 | Daily ranking | After you played, the daily card shows today's daily ranking (everyone, friends highlighted) | the shared dialog has no daily-challenge board | 2026-12-21 |
+| 35 | Daily rounds | Each daily guess is uploaded right after its round (round, position, points, time), in order; resuming on another device continues after the last uploaded round; the daily **total is uploaded once after round 5** through the normal score upload (server decision, user 2026-12-21) | friends' pins after each round, resume | 2026-12-21 |
+| 36 | Daily vs Vorarlberg | A daily result also counts on the Vorarlberg region board (king, conquest colour) | user | 2026-12-21 |
+| 38 | Photo size | `thumb_2048` (about 250 KB per photo) | sharper zoom (server decision, user 2026-12-21) | 2026-12-21 |
+| 39 | Mapillary down | Server answers 503 → the round shows the Retry button (decision 32) | server decision | 2026-12-21 |
+| 37 | Pictures of non-friends | King and leaderboard pictures follow the existing profile picture visibility rules; a hidden picture shows the initial letter | privacy rules already in place | 2026-12-21 |
+
+## Reuse
+- `C/games/domain/Highscore.kt:13` `GameId`: new `SCHNEAGGGUESS(daily = true)` and its `leaderboard` spec (`:149`).
+- `C/games/data/GameHighscoreRepository.kt` `submitScore` / `getHighscores`: score upload through the existing queue, extended with the region board (see Design).
+- `C/games/data/GameSaveRepository.kt` + `C/games/presentation/GameSaveSession.kt`: resume (decision 22).
+- `C/sharedUi/map/BaseMap.kt:183` `BaseMap`: selector map, mini guess map, result and end-of-game maps (`onMapClick` gives the guess position).
+- `C/schneaggmap/presentation/uielements/SnailTrailLayers.kt`, `C/chatextensions/presentation/route/RouteMapLayers.kt`: patterns for line and polygon layers (outlines, guess lines).
+- `C/sharedUi/map/MapAttributionBar.kt`: OpenStreetMap credit on the maps.
+- `C/utilities/geo/MapUtils.kt:22` `distanceMeters`, `:50` `formatDistance`: scoring and result text.
+- `C/sharedUi/ExtensionFunctions.kt:162` `Modifier.zoomable(ZoomState)`: photo zoom.
+- Coil (`coil3-coil-compose`): photo loading.
+- `C/games/presentation/GameSelectorViewModel.kt:219` pattern: games list entry.
+- Duplicates merged: none found.
+- New reusable pieces: `pointInPolygon` / bounding-box diagonal in `C/utilities/geo/` (useful for notification areas and the map later); a region outline map layer in `C/sharedUi/map/` (filled outline coloured per region, tap → region).
+
+`C/` = `composeApp/src/commonMain/kotlin/org/lerchenflo/schneaggchatv3mp/`.
+
+## Design
+**Flow:** the app loads regions → the player picks a region (or the daily) → the app asks the server to start a game → the server returns 5 photos with their positions → the phone loads the photos from Mapillary → the player guesses each round on the map → the app scores → daily: each round's guess is uploaded right away (decision 35) → after round 5 the app uploads the game score.
+
+**Server contract (agreed 2026-12-21; server plan `SchneaggchatV3server/docs/schneaggguess-plan.md`, built 2026-12-22, ships before 3.1.3).** Every route needs the token. `day` = epoch millis of 00:00 Europe/Vienna. Region ids: `world`, `europe`, `AT`, `AT-8` (Vorarlberg), `AT-8-80x` (districts), `AT-8-80xyy` (municipalities); a region is listed only with ≥ 100 photos.
+1. `GET /games/schneaggguess/regions?version=` → `{version, regions: [{id, parentId?, level, names{en,de,it}, outline: MultiPolygon [[[[lon,lat]]]] or null (World: guess anywhere), diagonalMeters: Long}] | null}`; `regions` null when the version matches; cache list + version.
+2. `POST /games/schneaggguess/start {regionId}` → `{regionId, photos: [5 × {imageId, url, lat, long, photographer, mapillaryUrl, urlExpiresAt}]}`; skips your last 50 photos there. 404 unknown region, 429 > 60 starts/hour, 503 Mapillary.
+3. `POST /games/schneaggguess/daily/start` → `{day, regionId: "AT-8", photos, guesses: [{round, lat, long, points, timeMillis}], scoreSubmitted}`; first call of the day uses it up, later calls (any device) return the same attempt. 429, 503.
+4. `POST /games/schneaggguess/daily/guess {day, round 1-5, lat, long, points 0-5000, timeMillis}` → saved guess; same guess again = 200. 400 out of range, 404 no attempt, 409 day over / round not next / round already guessed differently.
+5. `GET /games/schneaggguess/daily/friends?day=&round=` → `[{userId, lat, long, points, timeMillis}]`; 403 before you guessed that round.
+6. `GET /games/schneaggguess/daily/ranking?day=` → `{day, entries: [{rank, userId, username, score, timeMillis, achievedAt}]}`; finished dailies only.
+7. `GET /games/schneaggguess/overview` → `[{regionId, myBestScore?, myBestTimeMillis?, topUserId?, topScore?}]`; dailies count for `AT-8`.
+8. `POST /games/upsert {gameId: "SCHNEAGGGUESS", score, timeMillis, + exactly one of regionId | dailyDay}`; daily stored as `AT-8`; a daily total is accepted after midnight once; **409 = already submitted → treat as done**. 400 neither/both, unknown region, bad day, difficulty not MEDIUM, score > 25,000. `upsertbatch` refuses the game.
+9. `GET /games/highscores?gameid=SCHNEAGGGUESS&period=` → overall board; `&regionId=` (period ALL_TIME) → region board. Global ranking unchanged, one board.
+Credits: outlines © OpenStreetMap contributors (ODbL), Europe from Natural Earth (public domain), photos Mapillary CC-BY-SA with photographer.
+User ids (king, friends' pins) resolve through the existing user lookup (`C/chat/data/OfflineFirstUserIdentityRepository.kt`). The server confirmed 2026-12-21: `POST /users/lookup` returns non-friends too (with picture visibility); a deleted king comes back in `deletedUserIds` → neutral placeholder (no picture, no name), no retry. Friends' pins never name deleted users.
+
+**What the client asked the server for** (original proposal, kept for reference) (handed over to `SchneaggchatV3server`; the server designs its side and replies with the contract it built, so the field names below are a proposal):
+- **Region list:** only regions with enough photos (decision 31); `id`, `parentId`, `level` (WORLD / CONTINENT / COUNTRY / STATE / DISTRICT / MUNICIPALITY), names (en / de / it), simplified outline (polygon or multipolygon), `diagonalMeters`. Changes rarely; the app caches it.
+- **Start game:** input `regionId` or daily. Output: 5 photos, each with `imageId`, `url`, `lat`, `long`, `photographer`, `mapillaryUrl`, `urlExpiresAt`. Daily: the same 5 photos for everyone that day (Vorarlberg, day from 00:00 Europe/Vienna); the first start uses the daily up for that user on every device, and a later start returns the same attempt to resume (decision 13).
+- **Score upload:** the existing upsert with game `SCHNEAGGGUESS` plus a board for the region or the daily; a daily result also counts on the Vorarlberg board (decision 36). The global ranking counts one board per user: their best game from any board (decision 18). The shared dialog reads that same overall board with the usual periods (decision 19).
+- **Region overview** (for the selector map): per region, the requester's best score (conquest colour) and the all-time #1 (`userId`, score) for the king.
+- **Daily ranking:** today's daily scores of all players, for the daily card (decision 34).
+- **Daily guesses:** upload your guess right after each round (`round`, `lat`, `long`, `points`, `timeMillis`); the daily total is the sum of the rounds, unplayed rounds count 0 (decision 35); the start-game answer for a resumed daily says which rounds are already done (with their guesses); fetch friends' guesses for a round, only for the caller's accepted friends who already guessed that round, and only after the caller has guessed it.
+- **Photo picking (server side):** random point in the region outline → Mapillary search around it → retry until the photo's position (`computed_geometry`, else `geometry`) is inside the outline; fresh photo URLs on every start, never stored long-term (they expire).
+
+**Client structure** (`games/` feature):
+- `domain/schneaggguess/`: region, photo and game models, scoring (`pointsFor(distance, diagonal)`, perfect radius 25 m), conquest tier, round and game state logic.
+- `data/`: remote data source + DTOs + repository for regions, game start, region overview, daily guesses; in-memory region cache for the app session.
+- `presentation/schneaggguess/`: selector (map with outlines per zoom level, conquest colours, king pictures, region sheet with leaderboard and Play, searchable region list, daily card), round screen (photo + mini map + Guess), round result (line, distance, points, friends' pins in the daily), end-of-game map, perfect-guess badge.
+
+## Compatibility + migration
+- New game: older app versions don't know `SCHNEAGGGUESS` and simply don't show it. The server must not break older clients' leaderboard and global ranking calls (new board field optional, MEDIUM / empty by default).
+- No local data migration: only a new game save slot.
+- The server ships before 3.1.3.
+
+## Security + privacy
+- The Mapillary token stays only on the server.
+- Phones contact `fbcdn.net` (Meta) directly; the game description gets a short privacy note.
+- Friends' pins: only accepted friends, only after you guessed that round yourself, caller identity only from the token (server side).
+- Scores are computed by the client and can be faked (accepted, decision 6). The server should still reject anything above 25,000.
+
+## Steps
+1. ~~**Server hand-over**~~ - done 2026-12-21, contract above.
+2. **Domain** - `Highscore.kt` (`GameId` + leaderboard spec), `domain/schneaggguess/` models + scoring, `utilities/geo/` point-in-polygon + diagonal - compile - rollback: revert the files.
+3. **Data layer** - DTOs, remote data source, repository, DI in `di/Modules.kt` - compile.
+4. **Region selector** - outline map layer (`sharedUi/map/`), selector screen + ViewModel (MVI), region sheet, daily card - compile, desktop check.
+5. **Round screen + result** - photo with zoom + photo credit, mini map, Guess, result map with line and friends' pins - compile.
+6. **End of game + badge + upload + resume** - end-of-game map, perfect-guess badge, score and daily guess upload, game save with URL expiry check - compile.
+7. **Wiring** - `Route.kt`, `NavigationState.kt` (subclass + nav bar), `App.kt`, `GameSelectorViewModel.kt`, `di/Modules.kt` - compile.
+8. **Texts + changelog** - EN / DE / IT strings (game description with the privacy note and the Mapillary / OSM credit), delete changed keys from `values-de-rAT`, README changelog - contrast check, compile.
+
+Every step: at most 5 files, compile check (when not on a laptop), stop for review.
+
+## Done criteria + verification
+- A game in a region and the daily can be played start to finish on Android, iOS and desktop.
+- Scores show on the region sheet, in the shared dialog (one overall board, all periods), on the daily card (today's ranking) and in the global ranking (one board).
+- Conquest colours and king pictures match the server data.
+- Friends' pins appear only after you guessed the round, and only for friends.
+- The daily can't be restarted after it was started (also not on another device); it resumes instead.
+- Guesses outside the region are ignored; the time only runs while the photo is visible.
+- Closing the app mid-game resumes the game; expired photo URLs drop it.
+- Device test by the user.
+
+## Open points
+- Server: Mapillary batch URL fetch and search box limits unchecked (internal); which municipalities reach 100 photos is known only after the first pool run, so the app shows only what `/regions` lists.
+- Mapillary access test 2026-12-21 (token in server `.env`, `Authorization: OAuth` header works): Mäder centre had photos; only 1 of 5 random points in Vorarlberg had photos within about 500 m, so the server needs a photo pool or larger searches (sent to the server session); `computed_geometry` filled 10 of 10; photo URL loads without the token. Coverage of the other first-set regions: the server checks it (decision 31).
+- The scoring formula is the community version, not official GeoGuessr (decided anyway).
+- Size: this is L work for 3.1.3, with the server shipping first.

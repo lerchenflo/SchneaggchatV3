@@ -162,6 +162,9 @@ sealed interface Route : NavKey {
     data object DartCounter: Route
 
     @Serializable
+    data object JassCounter: Route
+
+    @Serializable
     data object Undercover: Route
 
     @Serializable

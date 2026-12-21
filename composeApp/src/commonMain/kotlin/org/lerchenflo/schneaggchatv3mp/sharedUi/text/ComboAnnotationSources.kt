@@ -25,6 +25,7 @@ import schneaggchatv3mp.composeapp.generated.resources.games_coinflip_title
 import schneaggchatv3mp.composeapp.generated.resources.games_dartcounter_title
 import schneaggchatv3mp.composeapp.generated.resources.games_fingerpicker_title
 import schneaggchatv3mp.composeapp.generated.resources.games_fourinarow_title
+import schneaggchatv3mp.composeapp.generated.resources.games_jasscounter_title
 import schneaggchatv3mp.composeapp.generated.resources.games_gridrush_title
 import schneaggchatv3mp.composeapp.generated.resources.games_morse_title
 import schneaggchatv3mp.composeapp.generated.resources.games_oddoneout_title
@@ -99,6 +100,7 @@ fun rememberComboAnnotationSources(): List<ComboAnnotationSource> {
     val gameCoinFlipTitle = stringResource(Res.string.games_coinflip_title)
     val gameFingerPickerTitle = stringResource(Res.string.games_fingerpicker_title)
     val gameDartCounterTitle = stringResource(Res.string.games_dartcounter_title)
+    val gameJassCounterTitle = stringResource(Res.string.games_jasscounter_title)
     val gameUndercoverTitle = stringResource(Res.string.games_undercover_title)
     val gameTicTacToeTitle = stringResource(Res.string.games_tictactoe_title)
     val gameFourInARowTitle = stringResource(Res.string.games_fourinarow_title)
@@ -108,7 +110,7 @@ fun rememberComboAnnotationSources(): List<ComboAnnotationSource> {
     val gameNames = remember(
         gameTetrisTitle, gameTowerstackTitle, gameMorseTitle, gameSchneaggaHusTitle,
         gameGridRushTitle, gameOddOneOutTitle, gameCoinFlipTitle, gameFingerPickerTitle,
-        gameDartCounterTitle, gameUndercoverTitle, gameTicTacToeTitle, gameFourInARowTitle, gameYatziTitle, game2048Title
+        gameDartCounterTitle, gameJassCounterTitle, gameUndercoverTitle, gameTicTacToeTitle, gameFourInARowTitle, gameYatziTitle, game2048Title
     ) {
         mapOf(
             "tetris" to gameTetrisTitle,
@@ -120,6 +122,7 @@ fun rememberComboAnnotationSources(): List<ComboAnnotationSource> {
             "coinflip" to gameCoinFlipTitle,
             "fingerpicker" to gameFingerPickerTitle,
             "dartcounter" to gameDartCounterTitle,
+            "jasscounter" to gameJassCounterTitle,
             "undercover" to gameUndercoverTitle,
             "tictactoe" to gameTicTacToeTitle,
             "fourinarow" to gameFourInARowTitle,
@@ -194,6 +197,7 @@ fun rememberComboAnnotationSources(): List<ComboAnnotationSource> {
                         "coinflip" -> Route.CoinFlip
                         "fingerpicker" -> Route.FingerPicker
                         "dartcounter" -> Route.DartCounter
+                        "jasscounter" -> Route.JassCounter
                         "undercover" -> Route.Undercover
                         "tictactoe" -> Route.TicTacToe
                         "fourinarow" -> Route.FourInARow

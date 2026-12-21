@@ -100,6 +100,7 @@ import org.lerchenflo.schneaggchatv3mp.games.presentation.GameSelectorViewModel
 import org.lerchenflo.schneaggchatv3mp.games.presentation.cchallenge.CChallengeScreenRoot
 import org.lerchenflo.schneaggchatv3mp.games.presentation.crossword.CrosswordScreenRoot
 import org.lerchenflo.schneaggchatv3mp.games.presentation.dartcounter.DartCounterRoot
+import org.lerchenflo.schneaggchatv3mp.games.presentation.jasscounter.JassCounterRoot
 import org.lerchenflo.schneaggchatv3mp.games.presentation.featurequiz.FeatureQuizScreenRoot
 import org.lerchenflo.schneaggchatv3mp.games.presentation.fourinarow.FourInARowRoot
 import org.lerchenflo.schneaggchatv3mp.games.presentation.game2048.Game2048ScreenRoot
@@ -923,6 +924,12 @@ fun App() {
 
                                 entry<Route.DartCounter> {
                                     DartCounterRoot(
+                                        onBackClick = { scope.launch { navigator.navigateBack() } }
+                                    )
+                                }
+
+                                entry<Route.JassCounter> {
+                                    JassCounterRoot(
                                         onBackClick = { scope.launch { navigator.navigateBack() } }
                                     )
                                 }

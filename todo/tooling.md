@@ -22,6 +22,7 @@ Index and rules: `todo/Todo.md`. Ids (`tool-N`) are stable: grep the id. Paths: 
   - `EVENT_RSVP_PLAN.md` (:139, :148, :171, :193) still says "nothing implemented yet" and names `AppRepository`, but the feature looks implemented as `EventRepository.setEventParticipation` (`C/events/data/OfflineFirstEventRepository.kt:123`); mark the plan done or re-point it. *(Phase 8)*
   - `plans/EVENT_RSVP_PLAN.md:138, :193` still names `NetworkUtils`. *(NetworkUtils split)*
   - `plans/EVENT_RSVP_PLAN.md:21-22, :46, :133` still names `requestResponseDataClasses/`, `data/dtos/` or the `*Dto` entities. *(DTO move)*
+- [ ] `tool-14` **S** `scripts/check_contrast.py` crashes with `KeyError: None` (`shown`, line 454) on a Card whose colors come from an if: `colors = if (x) CardDefaults.cardColors(containerColor = ..., contentColor = ...) else CardDefaults.cardColors()`. Worked around in `JassGameContent.kt` (`TeamScoreCard`, color in a val + `contentColorFor`); the script should handle the branch or report it as unknown instead of crashing. *(Jass counter, 2026-12-21)*
 
 ## Side quest
 

@@ -27,6 +27,7 @@ When the user says "pick next todo", never start on your own: interview the user
 - `prof-8` · M · Relationship: show the linked partner to others (profile.md)
 - `chat-33` · M · Changed pictures show right away, no app restart (chat.md)
 - `arch-27` · M · Fix all compile warnings from the dependency bumps (architecture.md)
+- `game-12` · L · Schneaggguess (geo guesser), plan `docs/geoguesser-plan.md` (games.md)
 
 After the 3.1.1 release (shipped 2026-12-10):
 
@@ -239,6 +240,7 @@ After the 3.1.1 release (shipped 2026-12-10):
 
 ### Games → `games.md`
 - `game-5` · L · no code · Schneagg Rodeo worlds behind doors
+- `game-13` · M · Schneaggguess daily on the Schneaggmap (after 3.1.3)
 - `game-6` · M · Schneagg Rodeo UX update (input, portrait view, fairness): implement `plans/RODEO_UX_PLAN.md` (17 …
 - `game-7` · M · Schneagg Rodeo follow-ups
 - `game-8` · L · Schneagg Rodeo item shop
@@ -269,10 +271,14 @@ After the 3.1.1 release (shipped 2026-12-10):
 - `tool-11` · M · no code · The project skill `schneaggchat-flow-stability` describes code that no longer exists: 25 …
 - `tool-12` · M · no code · Plans that still name old classes and paths:
 - `tool-13` · S · Demo seed: set the app settings through the preferences file, not by tapping (tooling.md)
+- `tool-14` · S · Contrast checker crashes on `colors = if (...) cardColors(...) else cardColors()` (tooling.md)
 
 ## Side quests
 
 Done only when tokens are left over (user, 2026-11-20). Each needs an interview before building.
+
+### App UI → `ui.md`
+- `ui-11` · L · Design system: paddings, corners etc. in one place; all buttons via `NormalButton`, then more shared UI items
 
 ### Games → `games.md`
 - `game-11` · L · Schneagg.io + game sessions/lobby

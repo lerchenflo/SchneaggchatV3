@@ -4,6 +4,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ViewQuilt
 import androidx.compose.material.icons.filled.Abc
 import androidx.compose.material.icons.filled.AdsClick
+import androidx.compose.material.icons.filled.Style
 import androidx.compose.material.icons.filled.Apps
 import androidx.compose.material.icons.filled.BedroomBaby
 import androidx.compose.material.icons.filled.Blind
@@ -40,6 +41,8 @@ import schneaggchatv3mp.composeapp.generated.resources.games_crossword_descripti
 import schneaggchatv3mp.composeapp.generated.resources.games_crossword_title
 import schneaggchatv3mp.composeapp.generated.resources.games_dartcounter_description
 import schneaggchatv3mp.composeapp.generated.resources.games_dartcounter_title
+import schneaggchatv3mp.composeapp.generated.resources.games_jasscounter_description
+import schneaggchatv3mp.composeapp.generated.resources.games_jasscounter_title
 import schneaggchatv3mp.composeapp.generated.resources.games_fingerpicker_title
 import schneaggchatv3mp.composeapp.generated.resources.games_fourinarow_description
 import schneaggchatv3mp.composeapp.generated.resources.games_fourinarow_title
@@ -208,6 +211,14 @@ class GameSelectorViewModel : ViewModel() {
             route = Route.DartCounter,
             inDev = GameId.DART_COUNTER.indev,
             gameId = GameId.DART_COUNTER
+        ),
+        GameScreenElement(
+            title = Res.string.games_jasscounter_title,
+            description = Res.string.games_jasscounter_description,
+            icon = Icons.Default.Style,
+            route = Route.JassCounter,
+            inDev = GameId.JASS_COUNTER.indev,
+            gameId = GameId.JASS_COUNTER
         ),
         GameScreenElement(
             title = Res.string.games_undercover_title,

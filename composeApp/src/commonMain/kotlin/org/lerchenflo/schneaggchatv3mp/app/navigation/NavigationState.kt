@@ -213,6 +213,7 @@ private val authFlowRoutes: Set<KClass<out NavKey>> = setOf(
 
 private val gameRoutes: Set<KClass<out NavKey>> = setOf(
     Route.DartCounter::class,
+    Route.JassCounter::class,
     Route.Undercover::class,
     Route.TicTacToe::class,
     Route.FourInARow::class,
@@ -303,6 +304,7 @@ val backStackConfiguration = SavedStateConfiguration {
             //Games
             subclass(Route.GamesSelector::class, Route.GamesSelector.serializer())
             subclass(Route.DartCounter::class, Route.DartCounter.serializer())
+            subclass(Route.JassCounter::class, Route.JassCounter.serializer())
             subclass(Route.Undercover::class, Route.Undercover.serializer())
             subclass(Route.TicTacToe::class, Route.TicTacToe.serializer())
             subclass(Route.FourInARow::class, Route.FourInARow.serializer())
