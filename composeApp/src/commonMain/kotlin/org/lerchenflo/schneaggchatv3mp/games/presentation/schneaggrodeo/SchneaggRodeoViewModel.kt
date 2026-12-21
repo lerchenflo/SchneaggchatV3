@@ -31,11 +31,13 @@ import org.lerchenflo.schneaggchatv3mp.games.presentation.schneaggrodeo.engine.R
 import org.lerchenflo.schneaggchatv3mp.games.presentation.schneaggrodeo.engine.RodeoLevel
 import org.lerchenflo.schneaggchatv3mp.games.presentation.schneaggrodeo.engine.SchneaggRodeoEngine
 import org.lerchenflo.schneaggchatv3mp.games.presentation.schneaggrodeo.engine.WORLD_HEIGHT_UNITS
+import org.lerchenflo.schneaggchatv3mp.utilities.media.PictureManager
 
 class SchneaggRodeoViewModel(
     private val gameHighscoreRepository: GameHighscoreRepository,
     gameSaveRepository: GameSaveRepository,
     private val userRepository: UserRepository,
+    private val pictureManager: PictureManager,
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(SchneaggRodeoState())
@@ -293,10 +295,10 @@ class SchneaggRodeoViewModel(
         }
     }
 
-    private fun loadPicture(path: String): ImageBitmap? {
-        if (path.isBlank()) return null
+    private fun loadPicture(storedPicture: String): ImageBitmap? {
+        if (storedPicture.isBlank()) return null
         return runCatching {
-            SystemFileSystem.source(Path(path)).buffered().use { it.readByteArray() }.decodeToImageBitmap()
+            SystemFileSystem.source(Path(pictureManager.path(storedPicture))).buffered().use { it.readByteArray() }.decodeToImageBitmap()
         }.getOrNull()
     }
 

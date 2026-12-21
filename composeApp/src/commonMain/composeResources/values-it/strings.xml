@@ -151,7 +151,6 @@
 
     <string name="app_broken_desc">Risolve la maggior parte degli errori</string>
     <string name="app_broken_are_you_sure">Questo eliminerà il database locale e recupererà tutti i dati dal server.\nSei sicuro di voler continuare?</string>
-    <string name="please_restart_app">Riavvia l'app</string>
     <string name="press_back_again_to_exit">Premi di nuovo indietro per uscire</string>
     <string name="verification_email_sent">Email di verifica inviata</string>
     <string name="status_info">Questo testo è scritto dall'utente stesso</string>

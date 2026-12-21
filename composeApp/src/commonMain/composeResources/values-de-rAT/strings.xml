@@ -152,7 +152,6 @@
 
     <string name="app_broken_desc">Behebt die meista fehler mit da App</string>
     <string name="app_broken_are_you_sure">Löscht alle Appdaten vom handy und startet d App neu.\nBisch da sicha dassd des willsch?</string>
-    <string name="please_restart_app">Bitte start dine App neu</string>
     <string name="press_back_again_to_exit">Nomml zruck drucka zum Beenda</string>
     <string name="verification_email_sent">Verifizierungs-E-Mail gschickt</string>
     <string name="status_info">Der Text isch vo eam verfasst worra</string>

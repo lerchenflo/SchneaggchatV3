@@ -42,6 +42,7 @@ import org.lerchenflo.schneaggchatv3mp.chat.data.local.UserLocalDataSource
 import org.lerchenflo.schneaggchatv3mp.chat.domain.ChatType
 import org.lerchenflo.schneaggchatv3mp.utilities.device.PermissionManager
 import org.lerchenflo.schneaggchatv3mp.utilities.device.PermissionState
+import org.lerchenflo.schneaggchatv3mp.utilities.media.PictureManager
 import org.lerchenflo.schneaggchatv3mp.utilities.notifications.NotificationManager.NotiIdType
 import schneaggchatv3mp.composeapp.generated.resources.Res
 import schneaggchatv3mp.composeapp.generated.resources.mark_as_read
@@ -59,6 +60,7 @@ import kotlin.coroutines.resumeWithException
 import kotlin.math.absoluteValue
 import kotlin.math.roundToInt
 import kotlin.time.Clock
+import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Instant
 
 //One channel per NotificationKind, so users can tune each kind in the system settings. The
@@ -783,16 +785,17 @@ class AndroidNotifier(private val context: Context, private val permissionManage
     private fun avatarBitmap(cacheKey: String, candidatePaths: suspend () -> List<String>): Bitmap? {
         return try {
             val paths = runBlocking {
-                withTimeoutOrNull(AVATAR_LOOKUP_TIMEOUT_MS) { candidatePaths() }
+                withTimeoutOrNull(AVATAR_LOOKUP_TIMEOUT_MS.milliseconds) { candidatePaths() }
             }
             if (paths == null) {
                 logError("Looking up the picture for $cacheKey timed out, using default icon")
                 return null
             }
 
+            val pictureManager = KoinPlatform.getKoin().get<PictureManager>()
             val file = paths.asSequence()
                 .filter { it.isNotBlank() }
-                .map { File(it) }
+                .map { File(pictureManager.path(it)) }
                 .firstOrNull { it.isFile && it.canRead() && it.length() > 0L }
                 ?: return null
             val path = file.absolutePath

@@ -24,7 +24,6 @@ import org.lerchenflo.schneaggchatv3mp.utilities.ui.SnackbarManager
 import org.lerchenflo.schneaggchatv3mp.utilities.ui.UiText
 import schneaggchatv3mp.composeapp.generated.resources.Res
 import schneaggchatv3mp.composeapp.generated.resources.error_username_must_not_be_empty
-import schneaggchatv3mp.composeapp.generated.resources.please_restart_app
 import schneaggchatv3mp.composeapp.generated.resources.verification_email_sent
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.minutes
@@ -51,11 +50,8 @@ class UserSettingsViewModel(
 
             val bytearray = pictureManager.downscaleImage(bytearrayfullsize)
 
-            val success = userRepository.changeProfilePic(bytearray).reportErrorTo(errorChannel).isSuccess
-
-            if (success) {
-                SnackbarManager.showMessage(getString(Res.string.please_restart_app)) //Des image caching vo coil isch so guat dassas sich ned abtöta loht. ma künnt profilbild mit datum speichra aber denn wirds ned überschrieba und unendlich speicherverbrauch
-            }
+            // The new picture shows by itself once it is downloaded again (stored under a new name)
+            userRepository.changeProfilePic(bytearray).reportErrorTo(errorChannel)
         }
     }
 

@@ -70,7 +70,6 @@ import schneaggchatv3mp.composeapp.generated.resources.Res
 import schneaggchatv3mp.composeapp.generated.resources.event_friends_invited
 import schneaggchatv3mp.composeapp.generated.resources.network_error_no_internet
 import schneaggchatv3mp.composeapp.generated.resources.network_error_timeout
-import schneaggchatv3mp.composeapp.generated.resources.please_restart_app
 import schneaggchatv3mp.composeapp.generated.resources.wake_failed
 import schneaggchatv3mp.composeapp.generated.resources.wake_no_devices
 import schneaggchatv3mp.composeapp.generated.resources.wake_not_allowed_group
@@ -535,12 +534,8 @@ class ChatDetailsViewModel(
     private fun updateGroupPicture(photo: GalleryPhotoResult) {
         applicationScope.launchOnMain {
             val picture = pictureManager.downscaleImage(photo.loadBytes())
-            val success = chatRepository.changeGroupProfilePic(chatId = chatId, newPic = picture)
-                .reportErrorTo(errorChannel).isSuccess
-            if (success) {
-                // Coil's image cache keeps the old picture until the app restarts
-                SnackbarManager.showMessage(getString(Res.string.please_restart_app))
-            }
+            // The new picture shows by itself once it is downloaded again (stored under a new name)
+            chatRepository.changeGroupProfilePic(chatId = chatId, newPic = picture).reportErrorTo(errorChannel)
         }
     }
 
