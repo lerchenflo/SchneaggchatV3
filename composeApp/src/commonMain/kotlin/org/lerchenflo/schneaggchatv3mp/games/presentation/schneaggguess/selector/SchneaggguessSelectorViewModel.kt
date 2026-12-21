@@ -7,6 +7,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import org.lerchenflo.schneaggchatv3mp.app.SessionCache
 import org.lerchenflo.schneaggchatv3mp.app.domain.onError
 import org.lerchenflo.schneaggchatv3mp.app.domain.onSuccess
 import org.lerchenflo.schneaggchatv3mp.app.navigation.Navigator
@@ -26,6 +27,7 @@ import org.lerchenflo.schneaggchatv3mp.utilities.format.getCurrentTimeMillisLong
  * The region picker. Opening it while today's daily is not finished goes straight into the daily
  * (plan decision 45): the daily always comes first, region games after it. An unfinished region
  * game is offered as 'Continue'; starting another region drops it after a confirm (decision 42).
+ * Today's daily stays on a card: running, or finished with the player's rank (decision 34).
  */
 class SchneaggguessSelectorViewModel(
     private val repository: SchneaggguessRepository,
@@ -40,6 +42,7 @@ class SchneaggguessSelectorViewModel(
     private var leaderboardJob: Job? = null
 
     private var hasCheckedDaily = false
+    private var dailyJob: Job? = null
 
     init {
         observeMapStyle()
@@ -61,6 +64,8 @@ class SchneaggguessSelectorViewModel(
             SchneaggguessSelectorAction.OnContinueClick -> _state.value.savedGame?.let { openGame(it.regionId) }
             SchneaggguessSelectorAction.OnNewGameConfirm -> startConfirmedRegion()
             SchneaggguessSelectorAction.OnNewGameDismiss -> _state.update { it.copy(regionToConfirm = null) }
+            SchneaggguessSelectorAction.OnDailyCardClick -> openGame(regionId = null)
+            SchneaggguessSelectorAction.OnScreenResumed -> refreshDaily()
             SchneaggguessSelectorAction.OnLeaderboardRetryClick -> _state.value.selectedRegionId?.let(::loadRegionLeaderboard)
             SchneaggguessSelectorAction.OnRegionListClick -> _state.update { it.copy(isRegionListOpen = true) }
             SchneaggguessSelectorAction.OnRegionListDismiss -> _state.update { it.copy(isRegionListOpen = false) }
@@ -113,7 +118,7 @@ class SchneaggguessSelectorViewModel(
             repository.getRegions()
                 .onSuccess { regions ->
                     _state.update { it.copy(isLoading = false, regionsByLevel = regions.groupedByLevel()) }
-                    openDailyIfUnfinished(regions)
+                    openDailyIfUnfinished()
                 }
                 .onError { error ->
                     _state.update { it.copy(isLoading = false, loadError = error.toUiText()) }
@@ -135,13 +140,38 @@ class SchneaggguessSelectorViewModel(
         }
     }
 
-    // Starting the daily is what uses it up, so the game screen asks the server again and gets the same attempt
-    private suspend fun openDailyIfUnfinished(regions: List<SchneaggguessRegion>) {
+    private fun openDailyIfUnfinished() {
         if (hasCheckedDaily) return
         hasCheckedDaily = true
-        val dailyRegion = regions.firstOrNull { it.id == SCHNEAGGGUESS_DAILY_REGION_ID } ?: return
-        repository.startDaily(dailyRegion).onSuccess { attempt ->
-            if (!attempt.scoreSubmitted && !attempt.game.isFinished) openGame(regionId = null)
+        loadDaily(openIfUnfinished = true)
+    }
+
+    // Back from the daily (or the app back after midnight): the card shows the new state
+    private fun refreshDaily() {
+        if (!hasCheckedDaily || dailyJob?.isActive == true) return
+        loadDaily(openIfUnfinished = false)
+    }
+
+    // Starting the daily is what uses it up, so the game screen asks the server again and gets the same attempt
+    private fun loadDaily(openIfUnfinished: Boolean) {
+        val dailyRegion = _state.value.regionsByLevel.values.flatten().firstOrNull { it.id == SCHNEAGGGUESS_DAILY_REGION_ID } ?: return
+        dailyJob = viewModelScope.launch {
+            repository.startDaily(dailyRegion).onSuccess { attempt ->
+                _state.update { it.copy(daily = SchneaggguessDailyCard(game = attempt.game, isOver = attempt.isOver)) }
+                when {
+                    !attempt.isOver && openIfUnfinished -> openGame(regionId = null)
+                    attempt.isOver -> attempt.game.dailyDay?.let { loadDailyRank(it) }
+                }
+            }
+        }
+    }
+
+    // Right after the last round the total may still wait in the offline queue: then there is no rank yet
+    private suspend fun loadDailyRank(day: Long) {
+        val ownUserId = SessionCache.requireLoggedIn()?.userId ?: return
+        repository.getDailyRanking(day).onSuccess { entries ->
+            val rank = entries.firstOrNull { it.userId == ownUserId }?.rank
+            _state.update { it.copy(daily = it.daily?.copy(rank = rank, playerCount = entries.size)) }
         }
     }
 

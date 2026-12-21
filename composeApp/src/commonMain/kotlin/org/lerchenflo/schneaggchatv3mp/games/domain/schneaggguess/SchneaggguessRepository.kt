@@ -35,7 +35,9 @@ data class SchneaggguessDailyAttempt(
     val game: SchneaggguessGame,
     /** The total already reached the boards, the daily is over for today. */
     val scoreSubmitted: Boolean,
-)
+) {
+    val isOver: Boolean get() = scoreSubmitted || game.isFinished
+}
 
 data class SchneaggguessFriendGuess(
     val userId: String,

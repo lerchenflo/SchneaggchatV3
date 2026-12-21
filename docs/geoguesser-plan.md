@@ -69,6 +69,9 @@ Bring V2's geo guesser ("Schneaggguess") to V3 on Android, iOS and desktop: gues
 | 57 | Photo download | Coil with `coil-network-ktor3` (own Ktor client, never the app's auth token): caching and downscaling on every platform; Coil had no network module, so https photos could not load at all | user | 2026-12-21 |
 | 58 | Compass look | MapLibre's needle (`CompassDefaults.needlePainter()` and its content description) in a small button like the map's compass (`MapLocateButton`); shared `sharedUi/buttons/CompassButton.kt` | user (reuse the MapLibre compass; its button only works inside a map) | 2026-12-21 |
 | 59 | Bitmap for drawing | `PictureManager.toImageBitmap(coil3.Image)` per platform + `PictureManager.loadRemoteImageBitmap` (Coil, cache, downscale) in `sharedUi/picture/` | user (reuse PictureManager, keep the Coil type) | 2026-12-21 |
+| 60 | Daily card | Compact card under the title (above a region 'Continue' card): finished = points + own rank in today's ranking ('rank 3/42', rank left out while the total still waits), running = round x/5 with Continue; refreshed whenever the selector is shown again | user | 2026-12-22 |
+| 61 | Daily result view | Tapping the card opens the daily in the game screen (existing end-of-game map + rounds), today's ranking below the rounds | reuse, no second result screen (user) | 2026-12-22 |
+| 62 | Friends in the daily ranking | Not highlighted for now (decision 34 narrowed): only the own row stands out, as on every board | user | 2026-12-22 |
 | 46 | Conquest colours | Fixed metal colours, the same in every theme: bronze `#CD7F32`, silver `#A8A9AD`, gold `#E6B422`; never played / below bronze = theme `outline` | user (fixed colours approved) | 2026-12-21 |
 
 ## Reuse

@@ -35,6 +35,8 @@ data class SchneaggguessSelectorState(
     val savedGame: SchneaggguessGame? = null,
     /** Region the player wants to start while another region's game is saved; the screen asks first. */
     val regionToConfirm: String? = null,
+    /** Today's daily for its card; null until loaded or when the server has none. */
+    val daily: SchneaggguessDailyCard? = null,
 ) {
     val selectedRegion: SchneaggguessRegion? get() = regionById(selectedRegionId)
 
@@ -43,6 +45,14 @@ data class SchneaggguessSelectorState(
     private fun regionById(id: String?): SchneaggguessRegion? =
         id?.let { regionsByLevel.values.flatten().firstOrNull { region -> region.id == it } }
 }
+
+/** Today's daily: still running, or [isOver] with the player's [rank] once the server counted the total. */
+data class SchneaggguessDailyCard(
+    val game: SchneaggguessGame,
+    val isOver: Boolean,
+    val rank: Int? = null,
+    val playerCount: Int = 0,
+)
 
 fun schneaggguessBoardState(isLoading: Boolean = false): HighscoresState = HighscoresState(
     game = GameId.SCHNEAGGGUESS,
@@ -64,4 +74,6 @@ sealed interface SchneaggguessSelectorAction {
     data object OnContinueClick : SchneaggguessSelectorAction
     data object OnNewGameConfirm : SchneaggguessSelectorAction
     data object OnNewGameDismiss : SchneaggguessSelectorAction
+    data object OnDailyCardClick : SchneaggguessSelectorAction
+    data object OnScreenResumed : SchneaggguessSelectorAction
 }
