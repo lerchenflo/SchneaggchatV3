@@ -1,8 +1,12 @@
 package org.lerchenflo.schneaggchatv3mp.games.presentation.schneaggguess.selector
 
+import org.lerchenflo.schneaggchatv3mp.games.domain.GameId
+import org.lerchenflo.schneaggchatv3mp.games.domain.leaderboard
 import org.lerchenflo.schneaggchatv3mp.games.domain.schneaggguess.ConquestTier
 import org.lerchenflo.schneaggchatv3mp.games.domain.schneaggguess.RegionLevel
 import org.lerchenflo.schneaggchatv3mp.games.domain.schneaggguess.SchneaggguessRegion
+import org.lerchenflo.schneaggchatv3mp.games.domain.schneaggguess.SchneaggguessRegionOverview
+import org.lerchenflo.schneaggchatv3mp.games.presentation.HighscoresState
 import org.lerchenflo.schneaggchatv3mp.schneaggmap.domain.LatLong
 import org.lerchenflo.schneaggchatv3mp.settings.domain.MapStyleSetting
 import org.lerchenflo.schneaggchatv3mp.utilities.ui.UiText
@@ -14,11 +18,16 @@ data class SchneaggguessSelectorState(
     /** From the widest level to the smallest, only levels that have regions. */
     val regionsByLevel: Map<RegionLevel, List<SchneaggguessRegion>> = emptyMap(),
     /** Regions missing here were never played (or the overview could not be loaded). */
+    val regionOverviews: Map<String, SchneaggguessRegionOverview> = emptyMap(),
     val conquestTiers: Map<String, ConquestTier> = emptyMap(),
     /** Null until the setting is read; the map waits for it. */
     val mapStyle: MapStyleSetting? = null,
+    /** The region sheet is open while a region is selected. */
     val selectedRegionId: String? = null,
+    /** All-time board of the selected region. */
+    val regionLeaderboard: HighscoresState = schneaggguessBoardState(),
     val isRegionListOpen: Boolean = false,
+    val regionSearchQuery: String = "",
     /** Area the camera should move to once (a region picked in the list), cleared after. */
     val cameraFit: List<LatLong>? = null,
 ) {
@@ -26,11 +35,20 @@ data class SchneaggguessSelectorState(
         get() = selectedRegionId?.let { id -> regionsByLevel.values.flatten().firstOrNull { it.id == id } }
 }
 
+fun schneaggguessBoardState(isLoading: Boolean = false): HighscoresState = HighscoresState(
+    game = GameId.SCHNEAGGGUESS,
+    spec = GameId.SCHNEAGGGUESS.leaderboard,
+    isLoading = isLoading,
+)
+
 sealed interface SchneaggguessSelectorAction {
     data object OnRetryClick : SchneaggguessSelectorAction
     data class OnMapRegionClick(val regionId: String) : SchneaggguessSelectorAction
     data class OnListRegionClick(val regionId: String) : SchneaggguessSelectorAction
+    data object OnRegionSheetDismiss : SchneaggguessSelectorAction
+    data object OnLeaderboardRetryClick : SchneaggguessSelectorAction
     data object OnRegionListClick : SchneaggguessSelectorAction
     data object OnRegionListDismiss : SchneaggguessSelectorAction
+    data class OnRegionSearchChange(val query: String) : SchneaggguessSelectorAction
     data object OnCameraFitHandled : SchneaggguessSelectorAction
 }

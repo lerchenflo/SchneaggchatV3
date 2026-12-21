@@ -653,6 +653,10 @@
     <string name="schneaggguess_level_municipality">Municipalities</string>
     <string name="schneaggguess_region_list">All regions</string>
     <string name="schneaggguess_region_search">Search region</string>
+    <string name="schneaggguess_no_region_found">No region found</string>
+    <string name="schneaggguess_play">Play</string>
+    <string name="schneaggguess_your_best">Your best: %1$s</string>
+    <string name="schneaggguess_not_played">Not played yet</string>
     <string name="jasscounter_teams_hint">Make as many teams as you like and pick their players. A player can only be in one team.</string>
     <string name="jasscounter_team_number">Team %1$d</string>
     <string name="jasscounter_team_name">Team name</string>

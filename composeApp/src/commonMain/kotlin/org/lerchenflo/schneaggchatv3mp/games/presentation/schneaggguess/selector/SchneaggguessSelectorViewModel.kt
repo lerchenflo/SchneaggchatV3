@@ -2,6 +2,7 @@ package org.lerchenflo.schneaggchatv3mp.games.presentation.schneaggguess.selecto
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
@@ -21,6 +22,8 @@ class SchneaggguessSelectorViewModel(
     private val _state = MutableStateFlow(SchneaggguessSelectorState())
     val state = _state.asStateFlow()
 
+    private var leaderboardJob: Job? = null
+
     init {
         observeMapStyle()
         loadRegions()
@@ -33,10 +36,13 @@ class SchneaggguessSelectorViewModel(
                 loadRegions()
                 loadConquestTiers()
             }
-            is SchneaggguessSelectorAction.OnMapRegionClick -> _state.update { it.copy(selectedRegionId = action.regionId) }
+            is SchneaggguessSelectorAction.OnMapRegionClick -> selectRegion(action.regionId)
             is SchneaggguessSelectorAction.OnListRegionClick -> selectFromList(action.regionId)
+            SchneaggguessSelectorAction.OnRegionSheetDismiss -> _state.update { it.copy(selectedRegionId = null) }
+            SchneaggguessSelectorAction.OnLeaderboardRetryClick -> _state.value.selectedRegionId?.let(::loadRegionLeaderboard)
             SchneaggguessSelectorAction.OnRegionListClick -> _state.update { it.copy(isRegionListOpen = true) }
             SchneaggguessSelectorAction.OnRegionListDismiss -> _state.update { it.copy(isRegionListOpen = false) }
+            is SchneaggguessSelectorAction.OnRegionSearchChange -> _state.update { it.copy(regionSearchQuery = action.query) }
             SchneaggguessSelectorAction.OnCameraFitHandled -> _state.update { it.copy(cameraFit = null) }
         }
     }
@@ -67,21 +73,41 @@ class SchneaggguessSelectorViewModel(
         viewModelScope.launch {
             repository.getRegionOverview().onSuccess { overviews ->
                 _state.update { state ->
-                    state.copy(conquestTiers = overviews.associate { it.regionId to it.conquestTier })
+                    state.copy(
+                        regionOverviews = overviews.associateBy { it.regionId },
+                        conquestTiers = overviews.associate { it.regionId to it.conquestTier },
+                    )
                 }
             }
         }
+    }
+
+    private fun selectRegion(regionId: String) {
+        _state.update { it.copy(selectedRegionId = regionId) }
+        loadRegionLeaderboard(regionId)
     }
 
     // The World has no outline to move the camera to, it is only selected
     private fun selectFromList(regionId: String) {
         _state.update { state ->
             val outline = state.regionsByLevel.values.flatten().firstOrNull { it.id == regionId }?.outline
-            state.copy(
-                selectedRegionId = regionId,
-                isRegionListOpen = false,
-                cameraFit = outline?.flatMap { it.border },
-            )
+            state.copy(isRegionListOpen = false, cameraFit = outline?.flatMap { it.border })
+        }
+        selectRegion(regionId)
+    }
+
+    // A region tapped while the previous board still loads must not get that board
+    private fun loadRegionLeaderboard(regionId: String) {
+        leaderboardJob?.cancel()
+        _state.update { it.copy(regionLeaderboard = schneaggguessBoardState(isLoading = true)) }
+        leaderboardJob = viewModelScope.launch {
+            repository.getRegionLeaderboard(regionId)
+                .onSuccess { entries ->
+                    _state.update { it.copy(regionLeaderboard = it.regionLeaderboard.copy(isLoading = false, entries = entries)) }
+                }
+                .onError {
+                    _state.update { it.copy(regionLeaderboard = it.regionLeaderboard.copy(isLoading = false, hasError = true)) }
+                }
         }
     }
 }
