@@ -647,10 +647,10 @@
     <string name="jasscounter_add_team">Team hinzufügen</string>
     <string name="jasscounter_remove_team">Team entfernen</string>
     <string name="jasscounter_team_needs_players">Jedes Team braucht mindestens einen Spieler</string>
-    <string name="jasscounter_decks_title">Kartenspiele</string>
+    <string name="jasscounter_decks_title">Decks</string>
     <string name="jasscounter_decks_description">%1$d Punkte pro Runde, Match %2$d</string>
-    <string name="jasscounter_fewer_decks">Ein Kartenspiel weniger</string>
-    <string name="jasscounter_more_decks">Ein Kartenspiel mehr</string>
+    <string name="jasscounter_fewer_decks">Ein Deck weniger</string>
+    <string name="jasscounter_more_decks">Ein Deck mehr</string>
     <string name="jasscounter_target_title">Spielen bis</string>
     <string name="jasscounter_target_custom">Anderes Ziel</string>
     <string name="jasscounter_auto_title">Rest ausrechnen</string>
