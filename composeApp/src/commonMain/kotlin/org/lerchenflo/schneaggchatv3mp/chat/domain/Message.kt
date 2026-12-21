@@ -66,10 +66,6 @@ data class Message(
     /** The server deleted the image / voice file (older than 60 days): never download it again. */
     var mediaExpired: Boolean = false,
 ) {
-    // Temporary: the screens still read these, they move to mediaPath in the next part of this change
-    val pictureUrl: String? get() = mediaPath.takeIf { isPicture() }
-    val audioPath: String? get() = mediaPath.takeIf { isAudio() }
-
     fun isPicture(): Boolean = msgType == MessageType.IMAGE
     fun isAudio(): Boolean = msgType == MessageType.AUDIO
 

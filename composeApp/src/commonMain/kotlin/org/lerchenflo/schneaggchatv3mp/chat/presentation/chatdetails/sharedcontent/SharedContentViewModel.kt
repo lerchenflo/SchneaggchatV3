@@ -71,7 +71,7 @@ class SharedContentViewModel(
                     .map { message ->
                         SharedImageItem(
                             messageId = message.id,
-                            pictureUrl = message.pictureUrl?.ifEmpty { null },
+                            pictureUrl = message.mediaPath?.ifEmpty { null },
                             message = message,
                             caption = message.content,
                             senderName = message.senderName(senderNames),
@@ -133,7 +133,7 @@ class SharedContentViewModel(
             localPK = localPK,
             type = msgType,
             text = poll?.title ?: content,
-            pictureUrl = pictureUrl,
+            pictureUrl = mediaPath.takeIf { isPicture() },
             systemEvent = systemEvent,
             systemEventNames = systemEvent?.userIds()?.associateWith { senderNames[it] ?: UserIdentityName.Unknown }.orEmpty(),
             senderName = senderName(senderNames),

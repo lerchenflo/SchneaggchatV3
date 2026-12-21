@@ -100,11 +100,10 @@ class DatabaseMigrationTest {
         openLikeTheApp(file) { database ->
             suspend fun message(id: String) = assertNotNull(database.messageDao().getMessageById(id), "$id is gone").toMessage()
 
-            assertEquals("/old/folder/image_bild.drawable", message("image").pictureUrl)
-            assertNull(message("image").audioPath)
-            assertEquals("voice_voicemsg.m4a", message("voice").audioPath)
-            assertNull(message("voice").pictureUrl)
-            assertNull(message("emptyImage").pictureUrl)
+            assertEquals("/old/folder/image_bild.drawable", message("image").mediaPath)
+            assertEquals("voice_voicemsg.m4a", message("voice").mediaPath)
+            assertNull(message("emptyImage").mediaPath)
+            assertNull(message("text").mediaPath)
 
             val text = message("text")
             assertEquals("text of text", text.content)
