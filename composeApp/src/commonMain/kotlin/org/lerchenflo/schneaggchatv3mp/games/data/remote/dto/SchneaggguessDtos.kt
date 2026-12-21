@@ -7,6 +7,7 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.schneaggguess.SchneaggguessG
 import org.lerchenflo.schneaggchatv3mp.games.domain.schneaggguess.SchneaggguessPhoto
 import org.lerchenflo.schneaggchatv3mp.games.domain.schneaggguess.SchneaggguessRegion
 import org.lerchenflo.schneaggchatv3mp.games.domain.schneaggguess.SchneaggguessRegionOverview
+import org.lerchenflo.schneaggchatv3mp.offlinequeue.domain.QueuedAction
 import org.lerchenflo.schneaggchatv3mp.schneaggmap.domain.LatLong
 import org.lerchenflo.schneaggchatv3mp.utilities.geo.GeoPolygon
 
@@ -143,11 +144,11 @@ fun SchneaggguessDailyGuessResponse.toGuess(): SchneaggguessGuess = Schneagggues
     timeMillis = timeMillis,
 )
 
-fun SchneaggguessGuess.toDailyGuessRequest(day: Long): SchneaggguessDailyGuessRequest = SchneaggguessDailyGuessRequest(
+fun QueuedAction.SchneaggguessDailyGuess.toRequest(): SchneaggguessDailyGuessRequest = SchneaggguessDailyGuessRequest(
     day = day,
     round = round,
-    lat = position.lat,
-    long = position.long,
+    lat = lat,
+    long = long,
     points = points,
     timeMillis = timeMillis,
 )

@@ -406,7 +406,7 @@ val sharedmodule = module{
     singleOf(::RoomChatExtensionDataSource) bind ChatExtensionLocalDataSource::class
     singleOf(::OfflineFirstChatExtensionRepository) bind ChatExtensionRepository::class
     singleOf(::GameHighscoreRepository) bind QueuedActionSender::class
-    singleOf(::RemoteSchneaggguessRepository) bind SchneaggguessRepository::class
+    singleOf(::RemoteSchneaggguessRepository) binds arrayOf(SchneaggguessRepository::class, QueuedActionSender::class)
     singleOf(::PlayerRepository)
     singleOf(::GameSaveRepository)
     singleOf(::CChallengeStreakRepository)

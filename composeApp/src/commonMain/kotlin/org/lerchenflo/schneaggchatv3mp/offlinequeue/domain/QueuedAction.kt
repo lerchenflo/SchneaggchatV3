@@ -155,4 +155,24 @@ sealed interface QueuedAction {
 
         override val silentOnRefusal: Boolean get() = true
     }
+
+    /**
+     * One round of the Schneaggguess daily of [day]; the server needs the rounds in order, which the
+     * queue keeps by sending oldest first. Flat fields, so a change in the game classes can't break waiting ones.
+     */
+    @Serializable
+    @SerialName("schneaggguess_daily_guess")
+    data class SchneaggguessDailyGuess(
+        val day: Long,
+        val round: Int,
+        val lat: Double,
+        val long: Double,
+        val points: Int,
+        val timeMillis: Long,
+    ) : QueuedAction {
+
+        override val target: String get() = "schneaggguess_guess:$day:$round"
+
+        override val silentOnRefusal: Boolean get() = true
+    }
 }

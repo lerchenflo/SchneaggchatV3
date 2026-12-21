@@ -148,7 +148,8 @@ class GlobalViewModel(
             reason.isBlank() -> UiText.StringResourceText(Res.string.offline_friend_request_close_refused, arrayOf(action.userName))
             else -> UiText.StringResourceText(Res.string.offline_friend_request_close_refused_reason, arrayOf(action.userName, reason))
         }
-        is QueuedAction.MessageReaction, is QueuedAction.PollOptionVote, is QueuedAction.GameScore -> null
+        is QueuedAction.MessageReaction, is QueuedAction.PollOptionVote, is QueuedAction.GameScore,
+            is QueuedAction.SchneaggguessDailyGuess -> null
     }
 
     init {
