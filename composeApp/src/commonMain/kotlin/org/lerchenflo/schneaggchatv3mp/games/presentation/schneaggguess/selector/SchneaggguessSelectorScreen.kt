@@ -14,6 +14,9 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -21,8 +24,12 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
+import org.lerchenflo.schneaggchatv3mp.games.presentation.GameStartOverlay
 import org.lerchenflo.schneaggchatv3mp.sharedUi.core.ActivityTitle
 import org.lerchenflo.schneaggchatv3mp.utilities.ui.UiText
+import schneaggchatv3mp.composeapp.generated.resources.schneaggguess_credits
+import schneaggchatv3mp.composeapp.generated.resources.schneaggguess_privacy_note
+import schneaggchatv3mp.composeapp.generated.resources.schneaggguess_instructions
 import schneaggchatv3mp.composeapp.generated.resources.Res
 import schneaggchatv3mp.composeapp.generated.resources.games_schneaggguess_title
 import schneaggchatv3mp.composeapp.generated.resources.schneaggguess_no_regions
@@ -55,6 +62,8 @@ fun SchneaggguessSelectorScreen(
     onBackClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    // Shown each time the screen opens, like the other games before a run (plan decision 72)
+    var isExplanationShown by rememberSaveable { mutableStateOf(true) }
     Column(modifier = modifier.fillMaxSize()) {
         ActivityTitle(
             title = stringResource(Res.string.games_schneaggguess_title),
@@ -71,40 +80,15 @@ fun SchneaggguessSelectorScreen(
             },
         )
 
-        state.daily?.let { daily ->
-            SchneaggguessDailyChallengeCard(
-                daily = daily,
-                onClick = { onAction(SchneaggguessSelectorAction.OnDailyCardClick) },
-            )
-        }
-        val savedGame = state.savedGame
-        val savedGameRegion = state.savedGameRegion
-        if (savedGame != null && savedGameRegion != null) {
-            SchneaggguessContinueCard(
-                game = savedGame,
-                region = savedGameRegion,
-                onContinueClick = { onAction(SchneaggguessSelectorAction.OnContinueClick) },
-            )
-        }
-
-        when {
-            state.isLoading || state.mapStyle == null -> CenteredBox { CircularProgressIndicator() }
-            state.loadError != null -> LoadError(
-                error = state.loadError,
-                onRetryClick = { onAction(SchneaggguessSelectorAction.OnRetryClick) },
-            )
-            state.regionsByLevel.isEmpty() -> CenteredBox {
-                Text(stringResource(Res.string.schneaggguess_no_regions))
+        Box(modifier = Modifier.weight(1f)) {
+            SelectorContent(state = state, onAction = onAction)
+            if (isExplanationShown) {
+                GameStartOverlay(
+                    title = stringResource(Res.string.games_schneaggguess_title),
+                    explanation = schneaggguessExplanation(),
+                    onStart = { isExplanationShown = false },
+                )
             }
-            else -> SchneaggguessSelectorMap(
-                mapStyle = state.mapStyle,
-                regionsByLevel = state.regionsByLevel,
-                conquestTiers = state.conquestTiers,
-                kings = state.kings,
-                selectedRegion = state.selectedRegion,
-                cameraFit = state.cameraFit,
-                onAction = onAction,
-            )
         }
     }
 
@@ -160,3 +144,55 @@ private fun LoadError(error: UiText, onRetryClick: () -> Unit) {
         }
     }
 }
+
+@Composable
+private fun SelectorContent(
+    state: SchneaggguessSelectorState,
+    onAction: (SchneaggguessSelectorAction) -> Unit,
+) {
+    Column(modifier = Modifier.fillMaxSize()) {
+        state.daily?.let { daily ->
+            SchneaggguessDailyChallengeCard(
+                daily = daily,
+                onClick = { onAction(SchneaggguessSelectorAction.OnDailyCardClick) },
+            )
+        }
+        val savedGame = state.savedGame
+        val savedGameRegion = state.savedGameRegion
+        if (savedGame != null && savedGameRegion != null) {
+            SchneaggguessContinueCard(
+                game = savedGame,
+                region = savedGameRegion,
+                onContinueClick = { onAction(SchneaggguessSelectorAction.OnContinueClick) },
+            )
+        }
+
+        when {
+            state.isLoading || state.mapStyle == null -> CenteredBox { CircularProgressIndicator() }
+            state.loadError != null -> LoadError(
+                error = state.loadError,
+                onRetryClick = { onAction(SchneaggguessSelectorAction.OnRetryClick) },
+            )
+            state.regionsByLevel.isEmpty() -> CenteredBox {
+                Text(stringResource(Res.string.schneaggguess_no_regions))
+            }
+            else -> SchneaggguessSelectorMap(
+                mapStyle = state.mapStyle,
+                regionsByLevel = state.regionsByLevel,
+                conquestTiers = state.conquestTiers,
+                kings = state.kings,
+                selectedRegion = state.selectedRegion,
+                cameraFit = state.cameraFit,
+                onAction = onAction,
+            )
+        }
+    }
+}
+
+/** How to play, the privacy note (photos come straight from Meta) and the data credits. */
+@Composable
+private fun schneaggguessExplanation(): String = listOf(
+    stringResource(Res.string.schneaggguess_instructions),
+    stringResource(Res.string.schneaggguess_privacy_note),
+    stringResource(Res.string.schneaggguess_credits),
+).joinToString(separator = "\n\n")

@@ -81,6 +81,7 @@ Bring V2's geo guesser ("Schneaggguess") to V3 on Android, iOS and desktop: gues
 | 69 | Friends' pins: offline | While the own guess waits in the offline queue the round shows no friends' pins and no hint | the server answers only after the own guess; keeps the screen calm | 2026-12-22 |
 | 70 | Friends' pins: line | Friends' dotted lines are thinner and in another theme colour than the own line | the own result stays the main thing | 2026-12-22 |
 | 71 | Mini map hover | A mouse over the guess panel (map + Guess button) opens the map on every platform (touch never hovers); it shrinks 0.5 s after the mouse left; a tap still pins it open with the close button | no jumping when the mouse slips out for a moment, no platform check | 2026-12-22 |
+| 72 | Privacy note + credits | On the game explain screen (shared `GameStartOverlay`) over the selector each time it opens: how to play, privacy note (photos load from Mapillary / Meta, Meta sees the IP), credits (Mapillary CC BY-SA, © OpenStreetMap contributors ODbL, Natural Earth); tap anywhere closes it, no info button to reopen | the short games list description has no room for it (user) | 2026-12-22 |
 | 46 | Conquest colours | Fixed metal colours, the same in every theme: bronze `#CD7F32`, silver `#A8A9AD`, gold `#E6B422`; never played / below bronze = theme `outline` | user (fixed colours approved) | 2026-12-21 |
 
 ## Reuse
@@ -154,7 +155,7 @@ User ids (king, friends' pins) resolve through the existing user lookup (`C/chat
 10. ~~**Panorama renderer**~~ - done 2026-12-21 (emulator demo with the test panorama), - `sharedUi/panorama/` projection math + view composable (image decode capped at 4096×2048, gestures), not wired yet - compile - risk: Android hardware `drawVertices` with an image shader, verify on device.
 11. ~~**Panorama in the round**~~ - built 2026-12-21, device test in a real round waits for the server: - photo view picks panorama or flat (2:1 check), '360°' chip, compass needle (both kinds, tap → north in panoramas), EN / DE / IT strings - contrast check, compile, device test with the server session's test photos.
 Order: 6 → 9 → 10 → 11 → 8.
-8. **Texts + changelog** - EN / DE / IT strings (game description with the privacy note and the Mapillary / OSM credit), delete changed keys from `values-de-rAT`, README changelog - contrast check, compile.
+8. **Texts + changelog** - EN / DE / IT strings (game description with the privacy note and the Mapillary / OSM credit), delete changed keys from `values-de-rAT`, README changelog - contrast check, compile. Done 2026-12-22 (decision 72); changelog bullet already in README; Vori texts left for `vori-translator`.
 
 Every step: at most 5 files, compile check (when not on a laptop), stop for review.
 
