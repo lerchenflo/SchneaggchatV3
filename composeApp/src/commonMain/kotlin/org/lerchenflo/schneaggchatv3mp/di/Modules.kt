@@ -332,6 +332,7 @@ val sharedmodule = module{
             messageHandler = get(),
             chatHistoryLoader = get(),
             offlineQueue = get(),
+            appVersion = get(),
         )
     } binds arrayOf(MessageRepository::class, QueuedActionSender::class)
     singleOf(::BackgroundSender)

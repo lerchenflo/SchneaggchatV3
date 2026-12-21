@@ -85,6 +85,9 @@ class SendPathFixture(
     val pictureManager = FakePictureManager()
 
     /** Voice files of messages, real files in a temporary folder that [close] deletes. */
+    /** Mobile data by default: media older than 7 days does not download by itself. */
+    val appVersion = FakeAppVersion(onWifi = false)
+
     val voiceFiles = VoiceMessageFiles(directory = Files.createTempDirectory("send-path-voice").toString())
 
     /** The one door for message data, on the same local data source as [repository]. */
@@ -117,6 +120,7 @@ class SendPathFixture(
         chatHistoryLoader = ChatHistoryLoader(messageLocalDataSource, messageRemoteDataSource, messageHandler),
         // The repository is the queue's only sender here, as in the app (edits go through the queue)
         offlineQueue = RoomOfflineQueue(database = database, senders = lazy { listOf(repository) }, logger = logger),
+        appVersion = appVersion,
         ioDispatcher = StandardTestDispatcher(testScope.testScheduler),
     )
 

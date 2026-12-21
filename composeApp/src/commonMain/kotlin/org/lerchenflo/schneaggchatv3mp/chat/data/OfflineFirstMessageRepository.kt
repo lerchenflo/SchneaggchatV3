@@ -66,6 +66,7 @@ import org.lerchenflo.schneaggchatv3mp.datasource.network.util.trackConnectivity
 import org.lerchenflo.schneaggchatv3mp.offlinequeue.domain.OfflineQueue
 import org.lerchenflo.schneaggchatv3mp.offlinequeue.domain.QueuedAction
 import org.lerchenflo.schneaggchatv3mp.offlinequeue.domain.QueuedActionSender
+import org.lerchenflo.schneaggchatv3mp.utilities.device.AppVersion
 import org.lerchenflo.schneaggchatv3mp.utilities.format.getCurrentTimeMillisLong
 import org.lerchenflo.schneaggchatv3mp.utilities.format.getCurrentTimeMillisString
 import org.lerchenflo.schneaggchatv3mp.utilities.media.PictureManager
@@ -102,6 +103,7 @@ class OfflineFirstMessageRepository(
     private val messageHandler: MessageHandler,
     private val chatHistoryLoader: ChatHistoryLoader,
     private val offlineQueue: OfflineQueue,
+    private val appVersion: AppVersion,
     private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
 ) : MessageRepository, QueuedActionSender {
 
@@ -242,11 +244,12 @@ class OfflineFirstMessageRepository(
     /**
      * Of these image or voice messages, the ids whose file must be downloaded. A file still on this
      * device under the message's own name is linked instead, also when the server deleted it already.
-     * Expired media is gone on the server (410), so it is never requested again; older than the
-     * auto-download window only on a tap.
+     * Expired media is gone on the server (410), so it is never requested again; outside the
+     * auto-download window (older than 7 days off Wi-Fi) only on a tap.
      */
     private suspend fun linkOrListForDownload(messages: List<Message>): List<String> {
         val now = getCurrentTimeMillisLong()
+        val onWifi = appVersion.isOnWifi()
         return messages.filter { it.id != null && !it.hasMediaFile() }.mapNotNull { message ->
             val id = message.id!!
             val onDevice = messageHandler.mediaFileOnDevice(id, message.msgType)
@@ -255,7 +258,7 @@ class OfflineFirstMessageRepository(
                     messageLocalDataSource.updateMediaPath(id, onDevice)
                     null
                 }
-                message.mediaExpired || !isInMediaAutoDownloadWindow(message.getSendDateAsLong(), now) -> null
+                message.mediaExpired || !isInMediaAutoDownloadWindow(message.getSendDateAsLong(), now, onWifi) -> null
                 else -> id
             }
         }
@@ -865,15 +868,16 @@ class OfflineFirstMessageRepository(
 
                         // Only media missing on this device: an update for a reaction or the read
                         // state must not download the file again. Expired media is gone on the
-                        // server; a copy already on this device stays. Older than the
-                        // auto-download window: only on a tap (the login sync stays small)
+                        // server; a copy already on this device stays. Outside the auto-download
+                        // window (older than 7 days off Wi-Fi): only on a tap (the login sync stays small)
                         val now = getCurrentTimeMillisLong()
+                        val onWifi = appVersion.isOnWifi()
                         results.filter { result ->
                             result.applied &&
                                 // A new message or a stored one; a change to an old message below the loaded history waits for the backfill
                                 (result.previous != null || result.message.version == result.message.createdVersion) &&
                                 !result.message.mediaExpired &&
-                                isInMediaAutoDownloadWindow(result.message.getSendDateAsLong(), now) &&
+                                isInMediaAutoDownloadWindow(result.message.getSendDateAsLong(), now, onWifi) &&
                                 result.previous?.hasMediaFile() != true
                         }.forEach { result ->
                             val messageId = result.message.id ?: return@forEach
