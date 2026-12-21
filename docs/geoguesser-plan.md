@@ -119,10 +119,10 @@ User ids (king, friends' pins) resolve through the existing user lookup (`C/chat
 1. ~~**Server hand-over**~~ - done 2026-12-21, contract above.
 2. ~~**Domain**~~ - done 2026-12-21. `Highscore.kt` (`GameId` + leaderboard spec), `domain/schneaggguess/` models + scoring, `utilities/geo/` point-in-polygon + diagonal - compile - rollback: revert the files.
 3. ~~**Data layer**~~ - done 2026-12-21 (score upload with `regionId` / `dailyDay` included). DTOs, remote data source, repository, DI in `di/Modules.kt` - compile.
-4. **Region selector** - outline map layer (`sharedUi/map/`), selector screen + ViewModel (MVI), region sheet, daily card - compile, desktop check.
-5. **Round screen + result** - photo with zoom + photo credit, mini map, Guess, result map with line and friends' pins - compile.
+4. **Region selector** - mostly done 2026-12-21: outline layer (`sharedUi/map/RegionOutlineLayers.kt`), level per zoom, conquest colours, region sheet (best score, region board, Play), region list with search, daily opens first (decision 45). Left: daily card (result + today's ranking, decision 34), king pictures (decision 16).
+5. **Round screen + result** - mostly done 2026-12-21: zoomable photo + credit + retry, growing guess map (tap), Guess only inside the region, round time, result map with line, distance and points. Left: friends' pins in the daily (decision 17), desktop hover for the map (decision 21).
 6. **End of game + badge + upload + resume** - end-of-game map, perfect-guess badge, score and daily guess upload, game save with URL expiry check - compile.
-7. **Wiring** - selector part done 2026-12-21 (route, back stack, App entry, games list, DI); game route left. `Route.kt`, `NavigationState.kt` (subclass + nav bar), `App.kt`, `GameSelectorViewModel.kt`, `di/Modules.kt` - compile.
+7. ~~**Wiring**~~ - done 2026-12-21: `Route.Schneaggguess` + `Route.SchneaggguessGame(regionId?)`, back stack, App entries, games list (daily section), DI.
 8. **Texts + changelog** - EN / DE / IT strings (game description with the privacy note and the Mapillary / OSM credit), delete changed keys from `values-de-rAT`, README changelog - contrast check, compile.
 
 Every step: at most 5 files, compile check (when not on a laptop), stop for review.

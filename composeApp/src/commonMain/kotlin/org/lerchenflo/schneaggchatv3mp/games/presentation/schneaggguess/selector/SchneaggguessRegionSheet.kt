@@ -5,9 +5,11 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
@@ -24,6 +26,7 @@ import org.lerchenflo.schneaggchatv3mp.games.presentation.HighscoresState
 import org.lerchenflo.schneaggchatv3mp.sharedUi.text.currentAppLanguage
 import schneaggchatv3mp.composeapp.generated.resources.Res
 import schneaggchatv3mp.composeapp.generated.resources.schneaggguess_not_played
+import schneaggchatv3mp.composeapp.generated.resources.schneaggguess_play
 import schneaggchatv3mp.composeapp.generated.resources.schneaggguess_your_best
 
 /** A picked region: its name, the player's best game there and the region's all-time board. */
@@ -34,6 +37,7 @@ fun SchneaggguessRegionSheet(
     overview: SchneaggguessRegionOverview?,
     leaderboard: HighscoresState,
     onLeaderboardRetry: () -> Unit,
+    onPlayClick: () -> Unit,
     onDismiss: () -> Unit,
 ) {
     ModalBottomSheet(
@@ -49,6 +53,9 @@ fun SchneaggguessRegionSheet(
                 style = MaterialTheme.typography.titleLarge,
             )
             BestScoreRow(overview = overview)
+            Button(onClick = onPlayClick, modifier = Modifier.fillMaxWidth()) {
+                Text(stringResource(Res.string.schneaggguess_play))
+            }
             GameHighscores(state = leaderboard, onRetry = onLeaderboardRetry)
         }
     }

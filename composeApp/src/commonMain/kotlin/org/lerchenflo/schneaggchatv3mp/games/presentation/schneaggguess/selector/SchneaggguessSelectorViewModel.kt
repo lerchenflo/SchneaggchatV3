@@ -9,20 +9,30 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import org.lerchenflo.schneaggchatv3mp.app.domain.onError
 import org.lerchenflo.schneaggchatv3mp.app.domain.onSuccess
+import org.lerchenflo.schneaggchatv3mp.app.navigation.Navigator
+import org.lerchenflo.schneaggchatv3mp.app.navigation.Route
 import org.lerchenflo.schneaggchatv3mp.app.toUiText
+import org.lerchenflo.schneaggchatv3mp.games.domain.schneaggguess.SCHNEAGGGUESS_DAILY_REGION_ID
 import org.lerchenflo.schneaggchatv3mp.games.domain.schneaggguess.SchneaggguessRegion
 import org.lerchenflo.schneaggchatv3mp.games.domain.schneaggguess.SchneaggguessRepository
 import org.lerchenflo.schneaggchatv3mp.settings.domain.SettingsRepository
 
+/**
+ * The region picker. Opening it while today's daily is not finished goes straight into the daily
+ * (plan decision 45): the daily always comes first, region games after it.
+ */
 class SchneaggguessSelectorViewModel(
     private val repository: SchneaggguessRepository,
     private val settingsRepository: SettingsRepository,
+    private val navigator: Navigator,
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(SchneaggguessSelectorState())
     val state = _state.asStateFlow()
 
     private var leaderboardJob: Job? = null
+
+    private var hasCheckedDaily = false
 
     init {
         observeMapStyle()
@@ -39,6 +49,10 @@ class SchneaggguessSelectorViewModel(
             is SchneaggguessSelectorAction.OnMapRegionClick -> selectRegion(action.regionId)
             is SchneaggguessSelectorAction.OnListRegionClick -> selectFromList(action.regionId)
             SchneaggguessSelectorAction.OnRegionSheetDismiss -> _state.update { it.copy(selectedRegionId = null) }
+            is SchneaggguessSelectorAction.OnPlayClick -> {
+                _state.update { it.copy(selectedRegionId = null) }
+                openGame(regionId = action.regionId)
+            }
             SchneaggguessSelectorAction.OnLeaderboardRetryClick -> _state.value.selectedRegionId?.let(::loadRegionLeaderboard)
             SchneaggguessSelectorAction.OnRegionListClick -> _state.update { it.copy(isRegionListOpen = true) }
             SchneaggguessSelectorAction.OnRegionListDismiss -> _state.update { it.copy(isRegionListOpen = false) }
@@ -61,6 +75,7 @@ class SchneaggguessSelectorViewModel(
             repository.getRegions()
                 .onSuccess { regions ->
                     _state.update { it.copy(isLoading = false, regionsByLevel = regions.groupedByLevel()) }
+                    openDailyIfUnfinished(regions)
                 }
                 .onError { error ->
                     _state.update { it.copy(isLoading = false, loadError = error.toUiText()) }
@@ -80,6 +95,20 @@ class SchneaggguessSelectorViewModel(
                 }
             }
         }
+    }
+
+    // Starting the daily is what uses it up, so the game screen asks the server again and gets the same attempt
+    private suspend fun openDailyIfUnfinished(regions: List<SchneaggguessRegion>) {
+        if (hasCheckedDaily) return
+        hasCheckedDaily = true
+        val dailyRegion = regions.firstOrNull { it.id == SCHNEAGGGUESS_DAILY_REGION_ID } ?: return
+        repository.startDaily(dailyRegion).onSuccess { attempt ->
+            if (!attempt.scoreSubmitted && !attempt.game.isFinished) openGame(regionId = null)
+        }
+    }
+
+    private fun openGame(regionId: String?) {
+        viewModelScope.launch { navigator.navigate(Route.SchneaggguessGame(regionId = regionId)) }
     }
 
     private fun selectRegion(regionId: String) {

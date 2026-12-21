@@ -101,6 +101,7 @@ fun SchneaggguessSelectorScreen(
             overview = state.regionOverviews[region.id],
             leaderboard = state.regionLeaderboard,
             onLeaderboardRetry = { onAction(SchneaggguessSelectorAction.OnLeaderboardRetryClick) },
+            onPlayClick = { onAction(SchneaggguessSelectorAction.OnPlayClick(region.id)) },
             onDismiss = { onAction(SchneaggguessSelectorAction.OnRegionSheetDismiss) },
         )
     }

@@ -46,6 +46,7 @@ sealed interface SchneaggguessSelectorAction {
     data class OnMapRegionClick(val regionId: String) : SchneaggguessSelectorAction
     data class OnListRegionClick(val regionId: String) : SchneaggguessSelectorAction
     data object OnRegionSheetDismiss : SchneaggguessSelectorAction
+    data class OnPlayClick(val regionId: String) : SchneaggguessSelectorAction
     data object OnLeaderboardRetryClick : SchneaggguessSelectorAction
     data object OnRegionListClick : SchneaggguessSelectorAction
     data object OnRegionListDismiss : SchneaggguessSelectorAction
