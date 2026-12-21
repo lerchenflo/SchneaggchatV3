@@ -677,6 +677,7 @@
     <string name="schneaggguess_daily_over">Daily challenge: %1$d points</string>
     <string name="schneaggguess_daily_over_rank">Daily challenge: %1$d points, rank %2$d/%3$d</string>
     <string name="schneaggguess_daily_show">Show</string>
+    <string name="schneaggguess_daily_ranking">Today's ranking</string>
     <string name="jasscounter_teams_hint">Make as many teams as you like and pick their players. A player can only be in one team.</string>
     <string name="jasscounter_team_number">Team %1$d</string>
     <string name="jasscounter_team_name">Team name</string>

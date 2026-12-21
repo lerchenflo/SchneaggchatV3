@@ -39,6 +39,8 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.schneaggguess.SchneaggguessG
 import org.lerchenflo.schneaggchatv3mp.games.domain.schneaggguess.SchneaggguessPlayedRound
 import org.lerchenflo.schneaggchatv3mp.games.domain.schneaggguess.SchneaggguessRegion
 import org.lerchenflo.schneaggchatv3mp.games.domain.schneaggguess.isPerfectRound
+import org.lerchenflo.schneaggchatv3mp.games.presentation.GameHighscores
+import org.lerchenflo.schneaggchatv3mp.games.presentation.HighscoresState
 import org.lerchenflo.schneaggchatv3mp.games.presentation.formatGameTime
 import org.lerchenflo.schneaggchatv3mp.settings.domain.MapStyleSetting
 import org.lerchenflo.schneaggchatv3mp.sharedUi.core.ActivityTitle
@@ -54,6 +56,7 @@ import schneaggchatv3mp.composeapp.generated.resources.schneaggguess_guess_map
 import schneaggchatv3mp.composeapp.generated.resources.schneaggguess_next_round
 import schneaggchatv3mp.composeapp.generated.resources.schneaggguess_perfect
 import schneaggchatv3mp.composeapp.generated.resources.schneaggguess_retry
+import schneaggchatv3mp.composeapp.generated.resources.schneaggguess_daily_ranking
 import schneaggchatv3mp.composeapp.generated.resources.schneaggguess_round
 import schneaggchatv3mp.composeapp.generated.resources.schneaggguess_round_result
 import schneaggchatv3mp.composeapp.generated.resources.schneaggguess_show_result
@@ -112,7 +115,12 @@ fun SchneaggguessGameScreen(
                     onRetryClick = { onAction(SchneaggguessGameAction.OnStartRetryClick) },
                 )
                 state.isStarting || game == null || region == null || mapStyle == null -> CenteredSpinner()
-                state.isGameOver -> GameOverSummary(game = game, mapStyle = mapStyle)
+                state.isGameOver -> GameOverSummary(
+                    game = game,
+                    mapStyle = mapStyle,
+                    dailyRanking = state.dailyRanking,
+                    onRankingRetry = { onAction(SchneaggguessGameAction.OnDailyRankingRetryClick) },
+                )
                 state.resultRound != null -> RoundResult(
                     game = game,
                     round = state.resultRound,
@@ -269,7 +277,12 @@ private fun RoundResult(
 }
 
 @Composable
-private fun GameOverSummary(game: SchneaggguessGame, mapStyle: MapStyleSetting) {
+private fun GameOverSummary(
+    game: SchneaggguessGame,
+    mapStyle: MapStyleSetting,
+    dailyRanking: HighscoresState?,
+    onRankingRetry: () -> Unit,
+) {
     val playedRounds = game.playedRounds
     Column(modifier = Modifier.fillMaxSize()) {
         SchneaggguessResultMap(
@@ -307,6 +320,24 @@ private fun GameOverSummary(game: SchneaggguessGame, mapStyle: MapStyleSetting) 
                 )
             }
         }
+        dailyRanking?.let { ranking ->
+            DailyRanking(ranking = ranking, onRetry = onRankingRetry, modifier = Modifier.weight(1f))
+        }
+    }
+}
+
+// Shares the height with the map: GameHighscores scrolls itself, so no scrolling around it
+@Composable
+private fun DailyRanking(ranking: HighscoresState, onRetry: () -> Unit, modifier: Modifier = Modifier) {
+    Column(
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+        modifier = modifier.padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
+    ) {
+        Text(
+            text = stringResource(Res.string.schneaggguess_daily_ranking),
+            style = MaterialTheme.typography.titleSmall,
+        )
+        GameHighscores(state = ranking, onRetry = onRetry)
     }
 }
 

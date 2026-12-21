@@ -675,6 +675,7 @@
     <string name="schneaggguess_daily_over">Sfida giornaliera: %1$d punti</string>
     <string name="schneaggguess_daily_over_rank">Sfida giornaliera: %1$d punti, posizione %2$d/%3$d</string>
     <string name="schneaggguess_daily_show">Mostra</string>
+    <string name="schneaggguess_daily_ranking">Classifica di oggi</string>
     <string name="jasscounter_teams_hint">Crea tutte le squadre che vuoi e scegli i giocatori. Un giocatore può stare in una sola squadra.</string>
     <string name="jasscounter_team_number">Squadra %1$d</string>
     <string name="jasscounter_team_name">Nome della squadra</string>
