@@ -9,6 +9,7 @@ class FakeAppVersion(
     var version: String = "1.0.0",
     var build: String = "1",
     var deviceLabel: String = "Test device",
+    var onWifi: Boolean = true,
 ) : AppVersion {
     override fun getVersionName(): String = version
     override fun getVersionCode(): String = build
@@ -18,4 +19,5 @@ class FakeAppVersion(
     override fun isIOS(): Boolean = device == DEVICETYPE.IOS
     override fun getDeviceType(): DEVICETYPE = device
     override fun getDeviceName(): String = deviceLabel
+    override fun isOnWifi(): Boolean = onWifi
 }

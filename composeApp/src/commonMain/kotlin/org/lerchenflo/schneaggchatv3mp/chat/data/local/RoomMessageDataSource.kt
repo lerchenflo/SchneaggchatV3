@@ -101,6 +101,9 @@ class RoomMessageDataSource(
     override fun isHistoryCompleteFlow(chatId: String): Flow<Boolean> =
         database.messageDao().isHistoryCompleteFlow(chatId).map { it == true }
 
+    override suspend fun getChatsWithOpenHistory(): List<String> =
+        database.messageDao().getChatsWithOpenHistory()
+
     override suspend fun startChatHistory(chatId: String, edge: Long) {
         database.messageDao().upsertHistoryEdges(listOf(ChatHistoryEdgeEntity(chatId, edge, complete = false)))
     }

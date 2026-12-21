@@ -393,6 +393,7 @@ val sharedmodule = module{
             userIdentityRepository = get(),
             settingsRepository = get(),
             loggingRepository = get(),
+            appVersion = get(),
             externalScope = get<ApplicationScope>(),
         )
     }

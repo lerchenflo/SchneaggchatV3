@@ -165,6 +165,10 @@ class OfflineFirstMessageRepository(
     override fun isChatHistoryCompleteFlow(chatId: String): Flow<Boolean> =
         messageLocalDataSource.isHistoryCompleteFlow(chatId)
 
+    override suspend fun loadFullHistory(mayContinue: () -> Boolean) {
+        if (chatHistoryLoader.loadAllHistory(mayContinue)) fetchMissingMessageMedia()
+    }
+
     // ─── Media ────────────────────────────────────────────────────────────────
 
     override suspend fun getPicturesForMessageIds(ids: List<String>){

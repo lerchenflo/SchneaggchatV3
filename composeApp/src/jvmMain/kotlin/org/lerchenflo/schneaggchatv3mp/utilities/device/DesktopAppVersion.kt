@@ -62,4 +62,7 @@ class DesktopAppVersion : AppVersion {
             }
         }
     }
+
+    // A desktop is treated as always on Wi-Fi (user, 2026-12-20)
+    override fun isOnWifi(): Boolean = true
 }

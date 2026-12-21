@@ -71,6 +71,13 @@ interface MessageRepository {
     /** True once every older message of the chat is loaded (nothing left to load on scroll). */
     fun isChatHistoryCompleteFlow(chatId: String): Flow<Boolean>
 
+    /**
+     * Loads the whole history of every active chat, then links or downloads the pictures and
+     * voice messages it brought. Stops as soon as [mayContinue] says no; the next call goes on
+     * where it stopped.
+     */
+    suspend fun loadFullHistory(mayContinue: () -> Boolean)
+
     // ─── Writes ───────────────────────────────────────────────────────────────
 
     /**

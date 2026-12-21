@@ -57,6 +57,9 @@ interface MessageLocalDataSource {
     /** True once nothing older is left to load; false while unknown (no edge yet). */
     fun isHistoryCompleteFlow(chatId: String): Flow<Boolean>
 
+    /** Active chats with older history still to load, the chat with the newest message first. */
+    suspend fun getChatsWithOpenHistory(): List<String>
+
     /** A chat that appears while a cursor exists (new or joined): its history starts at [edge]. */
     suspend fun startChatHistory(chatId: String, edge: Long)
 

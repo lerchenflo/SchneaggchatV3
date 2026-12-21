@@ -355,6 +355,15 @@ interface MessageDao {
     @Query("SELECT complete FROM chat_history_edges WHERE chatId = :chatId")
     fun isHistoryCompleteFlow(chatId: String): Flow<Boolean?>
 
+    /** Active chats with older history still to load, the chat with the newest message first. */
+    @Query("""
+        SELECT e.chatId FROM chat_history_edges e
+        JOIN chats c ON c.id = e.chatId
+        WHERE e.complete = 0 AND c.membershipState = :active
+        ORDER BY COALESCE((SELECT MAX(m.sendDate) FROM messages m WHERE m.chatId = e.chatId), c.updatedAt) DESC
+    """)
+    suspend fun getChatsWithOpenHistory(active: String = MembershipState.ACTIVE.name): List<String>
+
     @Upsert
     suspend fun upsertHistoryEdges(edges: List<ChatHistoryEdgeEntity>)
 
