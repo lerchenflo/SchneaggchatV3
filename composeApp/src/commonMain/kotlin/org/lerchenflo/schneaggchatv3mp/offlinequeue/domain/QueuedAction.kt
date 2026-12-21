@@ -146,6 +146,9 @@ sealed interface QueuedAction {
         val score: Long,
         val timeMillis: Long,
         val friendId: String? = null,
+        /** Schneaggguess only: the region board, or [dailyDay] for the daily (never both). */
+        val regionId: String? = null,
+        val dailyDay: Long? = null,
     ) : QueuedAction {
 
         override val target: String get() = "score:$playId"

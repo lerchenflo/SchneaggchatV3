@@ -1,13 +1,21 @@
 package org.lerchenflo.schneaggchatv3mp.games.data.remote.dto
 
+import kotlinx.serialization.EncodeDefault
+import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.Serializable
 
+/** Schneaggguess sends exactly one of [regionId] / [dailyDay]; every other game leaves both out. */
+@OptIn(ExperimentalSerializationApi::class)
 @Serializable
 data class SubmitGameScoreRequest(
     val gameId: String,
     val difficulty: String,
     val score: Long,
     val timeMillis: Long,
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
+    val regionId: String? = null,
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
+    val dailyDay: Long? = null,
 )
 
 @Serializable

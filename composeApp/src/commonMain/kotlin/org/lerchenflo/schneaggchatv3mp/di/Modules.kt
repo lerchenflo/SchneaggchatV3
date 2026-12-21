@@ -126,10 +126,14 @@ import org.lerchenflo.schneaggchatv3mp.feedback.domain.FeedbackRepository
 import org.lerchenflo.schneaggchatv3mp.feedback.presentation.FeedbackViewModel
 import org.lerchenflo.schneaggchatv3mp.games.data.CChallengeStreakRepository
 import org.lerchenflo.schneaggchatv3mp.games.data.GameHighscoreRepository
+import org.lerchenflo.schneaggchatv3mp.games.data.RemoteSchneaggguessRepository
+import org.lerchenflo.schneaggchatv3mp.games.domain.schneaggguess.SchneaggguessRepository
 import org.lerchenflo.schneaggchatv3mp.games.data.GameSaveRepository
 import org.lerchenflo.schneaggchatv3mp.games.data.PlayerRepository
 import org.lerchenflo.schneaggchatv3mp.games.data.remote.GameRemoteDataSource
 import org.lerchenflo.schneaggchatv3mp.games.data.remote.KtorGameRemoteDataSource
+import org.lerchenflo.schneaggchatv3mp.games.data.remote.KtorSchneaggguessRemoteDataSource
+import org.lerchenflo.schneaggchatv3mp.games.data.remote.SchneaggguessRemoteDataSource
 import org.lerchenflo.schneaggchatv3mp.games.presentation.GameSelectorViewModel
 import org.lerchenflo.schneaggchatv3mp.games.presentation.HighscoresViewModel
 import org.lerchenflo.schneaggchatv3mp.games.presentation.PlayerSelector.PlayerSelectorViewModel
@@ -259,6 +263,7 @@ val sharedmodule = module{
     single<FeedbackRemoteDataSource> { KtorFeedbackRemoteDataSource(get(named(HTTPCLIENTTYPE.AUTHENTICATED)), get(), get()) }
     single<AnnouncementRemoteDataSource> { KtorAnnouncementRemoteDataSource(get(named(HTTPCLIENTTYPE.AUTHENTICATED)), get(), get()) }
     single<GameRemoteDataSource> { KtorGameRemoteDataSource(get(named(HTTPCLIENTTYPE.AUTHENTICATED)), get(), get()) }
+    single<SchneaggguessRemoteDataSource> { KtorSchneaggguessRemoteDataSource(get(named(HTTPCLIENTTYPE.AUTHENTICATED)), get(), get()) }
 
     // AUTHENTICATED / NOT_AUTHENTICATED / SOCKET HttpClients are platform-specific (they need a
     // concrete HttpClientEngine) - see androidHttpModule, IosHttpModule, desktopHttpModule. Not
@@ -399,6 +404,7 @@ val sharedmodule = module{
     singleOf(::RoomChatExtensionDataSource) bind ChatExtensionLocalDataSource::class
     singleOf(::OfflineFirstChatExtensionRepository) bind ChatExtensionRepository::class
     singleOf(::GameHighscoreRepository) bind QueuedActionSender::class
+    singleOf(::RemoteSchneaggguessRepository) bind SchneaggguessRepository::class
     singleOf(::PlayerRepository)
     singleOf(::GameSaveRepository)
     singleOf(::CChallengeStreakRepository)

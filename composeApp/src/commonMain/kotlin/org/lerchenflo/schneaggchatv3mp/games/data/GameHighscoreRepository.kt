@@ -16,6 +16,7 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.GameId
 import org.lerchenflo.schneaggchatv3mp.games.domain.GlobalRankingEntry
 import org.lerchenflo.schneaggchatv3mp.games.domain.HighscoreEntry
 import org.lerchenflo.schneaggchatv3mp.games.domain.LeaderboardPeriod
+import org.lerchenflo.schneaggchatv3mp.games.domain.schneaggguess.SchneaggguessGame
 import org.lerchenflo.schneaggchatv3mp.games.domain.toGlobalRankingEntry
 import org.lerchenflo.schneaggchatv3mp.games.domain.toHighscoreEntry
 import org.lerchenflo.schneaggchatv3mp.offlinequeue.domain.OfflineQueue
@@ -78,6 +79,23 @@ class GameHighscoreRepository(
         return submitThroughQueue(game, difficulty, score, timeMillis, friendId)
     }
 
+    /**
+     * A finished Schneaggguess game on its region board, or a daily on the daily board (the server
+     * also counts it for Vorarlberg). Through the offline queue; a daily the server already has (409)
+     * is dropped silently.
+     */
+    suspend fun submitSchneaggguessScore(game: SchneaggguessGame): EmptyDataResult<DataError> = offlineQueue.submit(
+        QueuedAction.GameScore(
+            playId = Uuid.random().toString(),
+            game = GameId.SCHNEAGGGUESS,
+            difficulty = GameDifficulty.MEDIUM,
+            score = game.totalPoints.toLong(),
+            timeMillis = game.totalTimeMillis,
+            regionId = game.regionId.takeUnless { game.isDaily },
+            dailyDay = game.dailyDay,
+        )
+    ).asEmptyDataResult()
+
     private suspend fun submitThroughQueue(
         game: GameId,
         difficulty: GameDifficulty,
@@ -133,6 +151,8 @@ class GameHighscoreRepository(
                 difficulty = result.difficulty.name,
                 score = result.score,
                 timeMillis = result.timeMillis,
+                regionId = result.regionId,
+                dailyDay = result.dailyDay,
             )
         ).asEmptyDataResult()
 
