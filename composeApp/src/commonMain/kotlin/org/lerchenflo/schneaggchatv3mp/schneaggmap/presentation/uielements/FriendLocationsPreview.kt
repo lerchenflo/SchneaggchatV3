@@ -36,9 +36,11 @@ import kotlinx.io.files.SystemFileSystem
 import kotlinx.io.readByteArray
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
+import org.koin.compose.koinInject
 import org.lerchenflo.schneaggchatv3mp.chat.domain.User
 import org.lerchenflo.schneaggchatv3mp.sharedUi.horizontalScrollWithMouseWheel
 import org.lerchenflo.schneaggchatv3mp.utilities.format.millisToTimeDateOrYesterday
+import org.lerchenflo.schneaggchatv3mp.utilities.media.PictureManager
 import schneaggchatv3mp.composeapp.generated.resources.Res
 import schneaggchatv3mp.composeapp.generated.resources.icon_nutzer
 import schneaggchatv3mp.composeapp.generated.resources.schneaggmap_user_online
@@ -78,11 +80,12 @@ private fun FriendChip(user: User, isOnline: Boolean, onUserClick: (User) -> Uni
         else -> "-"
     }
 
+    val pictureManager = koinInject<PictureManager>()
     var profileBitmap by remember(user.profilePictureUrl) { mutableStateOf<ImageBitmap?>(null) }
     LaunchedEffect(user.profilePictureUrl) {
         if (user.profilePictureUrl.isNotBlank()) {
             profileBitmap = runCatching {
-                SystemFileSystem.source(Path(user.profilePictureUrl)).buffered().readByteArray()
+                SystemFileSystem.source(Path(pictureManager.path(user.profilePictureUrl))).buffered().readByteArray()
                     .decodeToImageBitmap()
             }.getOrNull()
         }

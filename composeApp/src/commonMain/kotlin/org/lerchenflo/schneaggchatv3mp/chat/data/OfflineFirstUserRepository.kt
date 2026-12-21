@@ -36,6 +36,7 @@ import org.lerchenflo.schneaggchatv3mp.offlinequeue.domain.OfflineQueue
 import org.lerchenflo.schneaggchatv3mp.offlinequeue.domain.QueuedAction
 import org.lerchenflo.schneaggchatv3mp.offlinequeue.domain.QueuedActionSender
 import org.lerchenflo.schneaggchatv3mp.utilities.media.PictureManager
+import org.lerchenflo.schneaggchatv3mp.utilities.media.versionedPictureName
 
 /**
  * [UserRepository] on top of the local [UserLocalDataSource] and the server via [UserRemoteDataSource].
@@ -165,9 +166,9 @@ class OfflineFirstUserRepository(
             when (val picture = mediaDownloadThrottle.download { userRemoteDataSource.getProfilePicForUserId(userId) }.trackConnectivity()) {
                 is DataResult.Error<*> -> {loggingRepository.logWarning("Profilepic error for userid $userId")}
                 is DataResult.Success<ByteArray> -> {
-                    val filepath = pictureManager.savePictureToStorage(picture.data, savefilename)
-
-                    userLocalDataSource.updateUserProfilePicUrl(userId, filepath)
+                    pictureManager.savePictureToStorage(picture.data, savefilename)
+                    // A new stored value per download, so every screen shows the changed picture
+                    userLocalDataSource.updateUserProfilePicUrl(userId, versionedPictureName(savefilename))
                 }
             }
         }

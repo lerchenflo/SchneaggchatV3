@@ -32,6 +32,7 @@ import org.lerchenflo.schneaggchatv3mp.datasource.network.util.MediaDownloadThro
 import org.lerchenflo.schneaggchatv3mp.datasource.network.util.trackConnectivity
 import org.lerchenflo.schneaggchatv3mp.utilities.format.getCurrentTimeMillisLong
 import org.lerchenflo.schneaggchatv3mp.utilities.media.PictureManager
+import org.lerchenflo.schneaggchatv3mp.utilities.media.versionedPictureName
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.milliseconds
@@ -233,8 +234,9 @@ class OfflineFirstUserIdentityRepository(
         when (val picture = mediaDownloadThrottle.download { userRemoteDataSource.getProfilePicForUserId(userId) }.trackConnectivity()) {
             is DataResult.Error -> logger.logWarning("looked-up profile picture error for userid $userId")
             is DataResult.Success -> {
-                val path = pictureManager.savePictureToStorage(picture.data, userId + LOOKEDUPUSERPICTURE_FILE_NAME)
-                val stored = lookedUpUserLocalDataSource.updateProfilePictureUrl(userId, path, pictureUpdatedAt)
+                val fileName = userId + LOOKEDUPUSERPICTURE_FILE_NAME
+                pictureManager.savePictureToStorage(picture.data, fileName)
+                val stored = lookedUpUserLocalDataSource.updateProfilePictureUrl(userId, versionedPictureName(fileName), pictureUpdatedAt)
                 // A lookup hid or changed the picture during the download
                 if (!stored) deleteStoredPicture(userId)
             }

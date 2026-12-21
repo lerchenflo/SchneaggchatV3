@@ -8,6 +8,7 @@ import org.lerchenflo.schneaggchatv3mp.chat.data.remote.ChatRemoteDataSource
 import org.lerchenflo.schneaggchatv3mp.datasource.network.util.MediaDownloadThrottle
 import org.lerchenflo.schneaggchatv3mp.datasource.network.util.trackConnectivity
 import org.lerchenflo.schneaggchatv3mp.utilities.media.PictureManager
+import org.lerchenflo.schneaggchatv3mp.utilities.media.versionedPictureName
 
 /** Downloads GROUP chat pictures and stores their local paths. A DIRECT chat shows its partner's user picture. */
 class ChatPictureDownloader(
@@ -24,8 +25,8 @@ class ChatPictureDownloader(
             when (val picture = mediaDownloadThrottle.download { chatRemoteDataSource.getProfilePicForChatId(chatId) }.trackConnectivity()) {
                 is DataResult.Error<*> -> loggingRepository.logWarning("Profilepic error for chatid $chatId")
                 is DataResult.Success<ByteArray> -> {
-                    val filepath = pictureManager.savePictureToStorage(picture.data, savefilename)
-                    chatLocalDataSource.updateChatProfilePicUrl(chatId, filepath)
+                    pictureManager.savePictureToStorage(picture.data, savefilename)
+                    chatLocalDataSource.updateChatProfilePicUrl(chatId, versionedPictureName(savefilename))
                 }
             }
         }

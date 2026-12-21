@@ -178,7 +178,7 @@ class OfflineFirstMessageRepository(
                     val storedMessage = messageLocalDataSource.getMessageById(messageId)
                     val filepath = pictureManager.savePictureToStorage(picture.data, savefilename)
 
-                    messageLocalDataSource.updateMediaPath(messageId, filepath)
+                    messageLocalDataSource.updateMediaPath(messageId, savefilename)
                     // Own scope: the iOS photo permission prompt must not hold up the next downloads
                     storedMessage?.let { externalScope.launch { receivedImageGallerySaver.saveIfWanted(it, filepath) } }
                 }
@@ -638,8 +638,9 @@ class OfflineFirstMessageRepository(
         try {
             when (content) {
                 is ImageContent -> {
-                    val path = pictureManager.savePictureToStorage(content.image, unsentPictureName(message.localPK))
-                    database.messageDao().updateMessageEntity(message.copy(mediaPath = path))
+                    val fileName = unsentPictureName(message.localPK)
+                    pictureManager.savePictureToStorage(content.image, fileName)
+                    database.messageDao().updateMessageEntity(message.copy(mediaPath = fileName))
                 }
                 is AudioContent -> {
                     val fileName = unsentVoiceName(message.localPK)
@@ -662,8 +663,9 @@ class OfflineFirstMessageRepository(
         try {
             when (content) {
                 is ImageContent -> {
-                    val path = pictureManager.savePictureToStorage(content.image, messageId + PICTURE_FILE_NAME)
-                    messageLocalDataSource.updateMediaPath(messageId, path)
+                    val fileName = messageId + PICTURE_FILE_NAME
+                    pictureManager.savePictureToStorage(content.image, fileName)
+                    messageLocalDataSource.updateMediaPath(messageId, fileName)
                     deleteUnsentMedia(localPK, MessageType.IMAGE)
                 }
                 is AudioContent -> {
