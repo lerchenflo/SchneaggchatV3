@@ -3,6 +3,7 @@ package org.lerchenflo.schneaggchatv3mp.games.presentation.schneaggguess.game
 import org.lerchenflo.schneaggchatv3mp.games.domain.schneaggguess.SchneaggguessGame
 import org.lerchenflo.schneaggchatv3mp.games.domain.schneaggguess.SchneaggguessPhoto
 import org.lerchenflo.schneaggchatv3mp.games.domain.schneaggguess.SchneaggguessRegion
+import org.lerchenflo.schneaggchatv3mp.games.presentation.HighscoresState
 import org.lerchenflo.schneaggchatv3mp.schneaggmap.domain.LatLong
 import org.lerchenflo.schneaggchatv3mp.settings.domain.MapStyleSetting
 import org.lerchenflo.schneaggchatv3mp.utilities.ui.UiText
@@ -24,6 +25,8 @@ data class SchneaggguessGameState(
     /** Round whose result is shown; null while the player is guessing. */
     val resultRound: Int? = null,
     val isGameOver: Boolean = false,
+    /** Today's ranking under the daily's result; null for region games. */
+    val dailyRanking: HighscoresState? = null,
 ) {
     val currentPhoto: SchneaggguessPhoto? get() = game?.currentPhoto
 
@@ -38,4 +41,5 @@ sealed interface SchneaggguessGameAction {
     data class OnMapClick(val position: LatLong) : SchneaggguessGameAction
     data object OnGuessClick : SchneaggguessGameAction
     data object OnNextRoundClick : SchneaggguessGameAction
+    data object OnDailyRankingRetryClick : SchneaggguessGameAction
 }
