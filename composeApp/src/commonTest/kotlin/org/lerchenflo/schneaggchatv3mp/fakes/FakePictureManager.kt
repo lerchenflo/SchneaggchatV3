@@ -33,6 +33,8 @@ class FakePictureManager : PictureManager {
 
     override suspend fun deleteAllStoredPictures(): Int = storedPictures.size.also { storedPictures.clear() }
 
+    override suspend fun storedPictureNames(): List<String> = storedPictures.keys.toList()
+
     override fun path(fileName: String): String {
         val name = storedFileName(fileName)
         return if (name.isBlank()) "" else "pictures/$name"

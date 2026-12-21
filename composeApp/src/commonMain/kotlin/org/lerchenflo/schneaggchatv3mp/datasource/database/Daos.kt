@@ -364,6 +364,15 @@ interface MessageDao {
     """)
     suspend fun getChatsWithOpenHistory(active: String = MembershipState.ACTIVE.name): List<String>
 
+    /** True when every active chat's history is fully loaded; a chat without an edge counts as not loaded. */
+    @Query("""
+        SELECT NOT EXISTS (
+            SELECT 1 FROM chats c LEFT JOIN chat_history_edges e ON e.chatId = c.id
+            WHERE c.membershipState = :active AND (e.chatId IS NULL OR e.complete = 0)
+        )
+    """)
+    suspend fun isEveryActiveHistoryComplete(active: String = MembershipState.ACTIVE.name): Boolean
+
     @Upsert
     suspend fun upsertHistoryEdges(edges: List<ChatHistoryEdgeEntity>)
 
@@ -403,6 +412,29 @@ interface MessageDao {
     suspend fun getAudioMessages(
         type: String = MessageType.AUDIO.name,
         active: String = MembershipState.ACTIVE.name,
+    ): List<MessageWithReaders>
+
+    /** Ids of the picture and voice messages that are not deleted: the sweep of stray files keeps their files. */
+    @Query("SELECT id FROM messages WHERE id IS NOT NULL AND deleted = 0 AND msgType IN (:image, :audio)")
+    suspend fun getMediaMessageIds(
+        image: String = MessageType.IMAGE.name,
+        audio: String = MessageType.AUDIO.name,
+    ): List<String>
+
+    /** Local numbers of every picture and voice message: the sweep keeps the files of unsent ones. */
+    @Query("SELECT localPK FROM messages WHERE msgType IN (:image, :audio)")
+    suspend fun getMediaMessageLocalPKs(
+        image: String = MessageType.IMAGE.name,
+        audio: String = MessageType.AUDIO.name,
+    ): List<Long>
+
+    /** Every picture and voice message of one chat, whatever its state (deleted, unsent, outside the loaded history). */
+    @Transaction
+    @Query("SELECT * FROM messages WHERE chatId = :chatId AND msgType IN (:image, :audio)")
+    suspend fun getMediaMessagesOfChat(
+        chatId: String,
+        image: String = MessageType.IMAGE.name,
+        audio: String = MessageType.AUDIO.name,
     ): List<MessageWithReaders>
 
     @Transaction

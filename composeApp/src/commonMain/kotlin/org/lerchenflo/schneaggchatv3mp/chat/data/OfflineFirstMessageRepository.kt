@@ -167,7 +167,16 @@ class OfflineFirstMessageRepository(
 
     override suspend fun loadFullHistory(mayContinue: () -> Boolean) {
         if (chatHistoryLoader.loadAllHistory(mayContinue)) fetchMissingMessageMedia()
+        if (isEveryHistoryLoaded()) messageHandler.deleteStrayMediaFiles()
     }
+
+    /**
+     * Whether every message this device can load is here, so a file no message uses may go (user,
+     * 2026-12-21). Cursor 0: the first message load has not run yet (new or wiped database), so no
+     * edge exists and nothing counts as loaded.
+     */
+    private suspend fun isEveryHistoryLoaded(): Boolean =
+        messageLocalDataSource.getMessageSyncCursor() != 0L && messageLocalDataSource.isEveryActiveHistoryComplete()
 
     // ─── Media ────────────────────────────────────────────────────────────────
 
@@ -631,9 +640,9 @@ class OfflineFirstMessageRepository(
         )
     }
 
-    private fun unsentPictureName(localPK: Long) = "unsent_$localPK$PICTURE_FILE_NAME"
+    private fun unsentPictureName(localPK: Long) = "$UNSENT_MEDIA_PREFIX$localPK$PICTURE_FILE_NAME"
 
-    private fun unsentVoiceName(localPK: Long) = "unsent_$localPK$VOICEMSG_FILE_NAME"
+    private fun unsentVoiceName(localPK: Long) = "$UNSENT_MEDIA_PREFIX$localPK$VOICEMSG_FILE_NAME"
 
     /**
      * Stores the file of an unsent image or voice message and its path in the row, so the chat shows it

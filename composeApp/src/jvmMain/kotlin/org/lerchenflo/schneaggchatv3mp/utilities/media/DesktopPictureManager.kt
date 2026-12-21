@@ -64,6 +64,9 @@ class DesktopPictureManager(private val folder: File = desktopAppDataDir()) : Pi
             .count { it.delete() }
     }
 
+    override suspend fun storedPictureNames(): List<String> =
+        withContext(Dispatchers.IO) { listStoredPictureNames(folder.absolutePath) }
+
     override fun path(fileName: String): String {
         val name = storedFileName(fileName)
         return if (name.isBlank()) "" else getPath(name)

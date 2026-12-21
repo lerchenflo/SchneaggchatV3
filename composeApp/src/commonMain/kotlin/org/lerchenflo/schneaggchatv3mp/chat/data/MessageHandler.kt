@@ -347,9 +347,35 @@ class MessageHandler(
         else -> null
     }
 
+    /**
+     * Deletes the picture and voice files no message on this device uses any more (user,
+     * 2026-12-21): left by an older wipe, a rejoin, a deleted message or an app killed mid-write.
+     * Only when every active chat's history is loaded, else the file of a message still to load
+     * would go. Files are listed before the messages are read: a message gets its row (and id)
+     * before its file, so a file that is just arriving always finds its message.
+     * @return the number of deleted files
+     */
+    suspend fun deleteStrayMediaFiles(): Int = writeLock.withLock {
+        val pictures = pictureManager.storedPictureNames()
+        val voiceMessages = voiceFiles.fileNames()
+        val ids = messageLocalDataSource.getMediaMessageIds()
+        val localPKs = messageLocalDataSource.getMediaMessageLocalPKs()
+        pictures.filter { isStrayMediaFile(it, PICTURE_FILE_NAME, ids, localPKs) }.count { pictureManager.deletePicture(it) } +
+            voiceMessages.filter { isStrayMediaFile(it, VOICEMSG_FILE_NAME, ids, localPKs) }.count { voiceFiles.delete(it) }
+    }
+
+    /** A chat's picture and voice messages: read before the chat is deleted, for [deleteMediaFiles] after it. */
+    suspend fun mediaMessagesOfChat(chatId: String): List<Message> = messageLocalDataSource.getMediaMessagesOfChat(chatId)
+
     /** The picture / voice file of a deleted message leaves the device with it. */
-    private suspend fun deleteMediaOfTombstones(messages: List<Message>) {
-        messages.filter { it.deleted }.forEach { message ->
+    private suspend fun deleteMediaOfTombstones(messages: List<Message>) = deleteMediaFiles(messages.filter { it.deleted })
+
+    /**
+     * The picture / voice files stored under these messages' ids leave the device. Files of unsent
+     * messages have other names: the sweep of stray files takes them.
+     */
+    suspend fun deleteMediaFiles(messages: List<Message>) {
+        messages.forEach { message ->
             val id = message.id ?: return@forEach
             when (message.msgType) {
                 MessageType.IMAGE -> pictureManager.deletePicture(id + PICTURE_FILE_NAME)
@@ -357,5 +383,30 @@ class MessageHandler(
                 else -> Unit
             }
         }
+    }
+}
+
+/** Name start of an unsent message's file, followed by its local number (OfflineFirstMessageRepository). */
+internal const val UNSENT_MEDIA_PREFIX = "unsent_"
+
+/** Name start of a file still being written (PictureManager, VoiceMessageFiles); left over by an app kill. */
+private const val UNFINISHED_PREFIX = "unfinished_"
+
+/** Server message ids are MongoDB ObjectIds, 24 hex digits; a recording (`<epoch ms>_voicemsg.m4a`) never matches. */
+private val SERVER_MESSAGE_ID = Regex("[0-9a-fA-F]{24}")
+
+/**
+ * Whether the stored file [name] belongs to no message any more: a half-written `unfinished_` file,
+ * `<server id>[suffix]` without a not-deleted message of that id, or `unsent_<local number>[suffix]`
+ * without a message of that number. Every other name (recording, profile picture) stays.
+ */
+internal fun isStrayMediaFile(name: String, suffix: String, messageIds: Set<String>, localPKs: Set<Long>): Boolean {
+    if (name.startsWith(UNFINISHED_PREFIX)) return true
+    if (!name.endsWith(suffix)) return false
+    val key = name.removeSuffix(suffix)
+    return when {
+        key.startsWith(UNSENT_MEDIA_PREFIX) -> key.removePrefix(UNSENT_MEDIA_PREFIX).toLongOrNull()?.let { it !in localPKs } ?: false
+        SERVER_MESSAGE_ID.matches(key) -> key !in messageIds
+        else -> false
     }
 }

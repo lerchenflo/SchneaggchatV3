@@ -145,6 +145,9 @@ class IosPictureManager : PictureManager {
                 .count { name -> fileManager.removeItemAtPath("$basePath/$name", null) }
         }
 
+    override suspend fun storedPictureNames(): List<String> =
+        withContext(Dispatchers.Default) { listStoredPictureNames(basePath) }
+
     private fun ByteArray.toNSData(): NSData = memScoped {
         NSData.create(
             bytes = allocArrayOf(this@toNSData),

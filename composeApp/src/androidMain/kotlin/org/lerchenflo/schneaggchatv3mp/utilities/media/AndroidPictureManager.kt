@@ -76,6 +76,9 @@ class AndroidPictureManager(private val context: Context) : PictureManager {
                 .count { it.delete() }
         }
 
+    override suspend fun storedPictureNames(): List<String> =
+        withContext(Dispatchers.IO) { listStoredPictureNames(context.filesDir.absolutePath) }
+
     override fun path(fileName: String): String {
         val name = storedFileName(fileName)
         return if (name.isBlank()) "" else File(context.filesDir, name).absolutePath

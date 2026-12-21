@@ -60,6 +60,9 @@ interface MessageLocalDataSource {
     /** Active chats with older history still to load, the chat with the newest message first. */
     suspend fun getChatsWithOpenHistory(): List<String>
 
+    /** True when every active chat's history is fully loaded; a chat without an edge counts as not loaded. */
+    suspend fun isEveryActiveHistoryComplete(): Boolean
+
     /** A chat that appears while a cursor exists (new or joined): its history starts at [edge]. */
     suspend fun startChatHistory(chatId: String, edge: Long)
 
@@ -106,6 +109,15 @@ interface MessageLocalDataSource {
     suspend fun getImageMessages(): List<Message>
 
     suspend fun getAudioMessages(): List<Message>
+
+    /** Ids of the picture and voice messages that are not deleted. */
+    suspend fun getMediaMessageIds(): Set<String>
+
+    /** Local numbers of every picture and voice message (an unsent one's file is named by it). */
+    suspend fun getMediaMessageLocalPKs(): Set<Long>
+
+    /** Every picture and voice message of one chat, whatever its state. */
+    suspend fun getMediaMessagesOfChat(chatId: String): List<Message>
 
     suspend fun getMessageById(id: String): Message?
 

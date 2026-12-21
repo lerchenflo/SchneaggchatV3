@@ -4,6 +4,7 @@ import androidx.compose.ui.graphics.ImageBitmap
 import kotlinx.io.buffered
 import kotlinx.io.files.Path
 import kotlinx.io.files.SystemFileSystem
+import org.lerchenflo.schneaggchatv3mp.STORED_PICTURE_FILE_ENDINGS
 import org.lerchenflo.schneaggchatv3mp.utilities.format.getCurrentTimeMillisLong
 
 /**
@@ -43,6 +44,12 @@ interface PictureManager {
      * app files. Used on logout. @return the number of deleted files
      */
     suspend fun deleteAllStoredPictures(): Int
+
+    /**
+     * Names of every picture this app stored, matched like [deleteAllStoredPictures] (half-written
+     * `unfinished_` files too), for the sweep of stray files.
+     */
+    suspend fun storedPictureNames(): List<String>
 
     /** Where the stored picture [fileName] is on this device right now, "" for a blank name. */
     fun path(fileName: String): String
@@ -136,6 +143,14 @@ fun versionedPictureName(fileName: String): String =
  */
 internal fun storedFileName(stored: String): String =
     stored.substringAfterLast('/').substringAfterLast('\\').substringBefore(PICTURE_VERSION_SEPARATOR)
+
+/** The files in [directory] with a stored picture's ending ([STORED_PICTURE_FILE_ENDINGS]); the folder also holds other app files. */
+internal fun listStoredPictureNames(directory: String): List<String> {
+    val directoryPath = Path(directory)
+    if (!SystemFileSystem.exists(directoryPath)) return emptyList()
+    return SystemFileSystem.list(directoryPath).map { it.name }
+        .filter { name -> STORED_PICTURE_FILE_ENDINGS.any { name.endsWith(it) } }
+}
 
 /**
  * Writes [data] to [fileName] in [directory], replacing an older file. It is written next to it first
