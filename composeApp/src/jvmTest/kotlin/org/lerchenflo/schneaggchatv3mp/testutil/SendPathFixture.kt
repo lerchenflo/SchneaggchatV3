@@ -27,6 +27,8 @@ import org.lerchenflo.schneaggchatv3mp.fakes.FakeLogger
 import org.lerchenflo.schneaggchatv3mp.fakes.FakePictureManager
 import org.lerchenflo.schneaggchatv3mp.fakes.FakeSettingsRepository
 import org.lerchenflo.schneaggchatv3mp.offlinequeue.data.RoomOfflineQueue
+import java.io.File
+import java.nio.file.Files
 
 /** The logged-in user of the send-path tests. */
 const val OWN_USER_ID = "me"
@@ -45,8 +47,8 @@ const val CHAT_ID = "chat-friend"
  *   built by the app's own `createHttpClient()` (JSON set up like in the app), whose engine is
  *   [FakeMessageServer]'s `MockEngine`;
  * - a [FakeLogger];
- * - [unusedDependency] stubs for every constructor parameter the send path never touches. Text
- *   messages never use `PictureManager` / `AudioManager`, so they are stubs too.
+ * - a [FakePictureManager] and voice files in a temporary folder, for the media files of messages;
+ * - [unusedDependency] stubs for every constructor parameter the send path never touches.
  *
  * The object under test is the [OfflineFirstMessageRepository] ([repository]); Phase 5b moved
  * `sendMessage`, `sendOfflineMessages` and `messageIdSync` (now `syncMessages`) there from
@@ -78,13 +80,19 @@ class SendPathFixture(
 
     val messageRemoteDataSource: MessageRemoteDataSource = createTestMessageRemoteDataSource(httpClient, logger)
 
+    /** Picture files of messages, in memory. */
+    val pictureManager = FakePictureManager()
+
+    /** Voice files of messages, real files in a temporary folder that [close] deletes. */
+    val voiceFiles = VoiceMessageFiles(directory = Files.createTempDirectory("send-path-voice").toString())
+
     /** The one door for message data, on the same local data source as [repository]. */
     val messageHandler = MessageHandler(
         messageLocalDataSource = messageLocalDataSource,
         chatLocalDataSource = chatLocalDataSource,
         codec = codec,
-        pictureManager = FakePictureManager(),
-        voiceFiles = VoiceMessageFiles(directory = "unused-voice-files"),
+        pictureManager = pictureManager,
+        voiceFiles = voiceFiles,
         chatRepository = lazy { chatRepository },
     )
 
@@ -92,9 +100,8 @@ class SendPathFixture(
         database = database,
         messageLocalDataSource = messageLocalDataSource,
         messageRemoteDataSource = messageRemoteDataSource,
-        pictureManager = unusedDependency(),
-        // A plain class, so no unusedDependency() stub; the text send path never touches it
-        voiceFiles = VoiceMessageFiles(directory = "unused-voice-files"),
+        pictureManager = pictureManager,
+        voiceFiles = voiceFiles,
         loggingRepository = logger,
         externalScope = testScope.backgroundScope,
         mediaDownloadThrottle = MediaDownloadThrottle(),
@@ -147,5 +154,6 @@ class SendPathFixture(
     fun close() {
         httpClient.close()
         database.close()
+        File(voiceFiles.directory).deleteRecursively()
     }
 }

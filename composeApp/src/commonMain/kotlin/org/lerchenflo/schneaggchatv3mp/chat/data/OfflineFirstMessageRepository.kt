@@ -212,36 +212,38 @@ class OfflineFirstMessageRepository(
      */
     override suspend fun fetchMissingMessageMedia() {
         coroutineScope {
-            // Check image messages
-            val messages = messageLocalDataSource.getImageMessages()
-            val now = getCurrentTimeMillisLong()
-            // Expired media is gone on the server (410), so it is never requested again; older
-            // than the auto-download window only on a tap
-            val missingImageMessageIds = messages.filter { image ->
-                image.id != null && !image.mediaExpired &&
-                    isInMediaAutoDownloadWindow(image.getSendDateAsLong(), now) &&
-                    !pictureManager.checkImageExists(image.mediaPath.orEmpty())
-            }.map { it.id!! }
-
+            val missingImageMessageIds = linkOrListForDownload(messageLocalDataSource.getImageMessages())
             if (missingImageMessageIds.isNotEmpty()) {
                 launch { getPicturesForMessageIds(missingImageMessageIds) }
             }
         }
 
         coroutineScope {
-            // Check audio messages
-            val messages = messageLocalDataSource.getAudioMessages()
-            val now = getCurrentTimeMillisLong()
-            val missingAudioMessageIds = messages.filter { audio ->
-                if (audio.id == null || audio.mediaExpired) return@filter false
-                if (!isInMediaAutoDownloadWindow(audio.getSendDateAsLong(), now)) return@filter false
-                // A null or empty mediaPath means the file was never downloaded; exists() is false for it
-                !voiceFiles.exists(audio.mediaPath.orEmpty())
-            }.map { it.id!! }
-
-            //println("Missing audio ids: $missingAudioMessageIds -------------------------------------")
+            val missingAudioMessageIds = linkOrListForDownload(messageLocalDataSource.getAudioMessages())
             if (missingAudioMessageIds.isNotEmpty()) {
                 launch { getAudiosForMessageIds(missingAudioMessageIds) }
+            }
+        }
+    }
+
+    /**
+     * Of these image or voice messages, the ids whose file must be downloaded. A file still on this
+     * device under the message's own name is linked instead, also when the server deleted it already.
+     * Expired media is gone on the server (410), so it is never requested again; older than the
+     * auto-download window only on a tap.
+     */
+    private suspend fun linkOrListForDownload(messages: List<Message>): List<String> {
+        val now = getCurrentTimeMillisLong()
+        return messages.filter { it.id != null && !it.hasMediaFile() }.mapNotNull { message ->
+            val id = message.id!!
+            val onDevice = messageHandler.mediaFileOnDevice(id, message.msgType)
+            when {
+                onDevice != null -> {
+                    messageLocalDataSource.updateMediaPath(id, onDevice)
+                    null
+                }
+                message.mediaExpired || !isInMediaAutoDownloadWindow(message.getSendDateAsLong(), now) -> null
+                else -> id
             }
         }
     }

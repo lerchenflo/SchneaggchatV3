@@ -323,7 +323,7 @@ class MessageHandler(
         response.toDomainMessage(
             ownId = ownId,
             existingLocalPK = stored?.localPK ?: 0L,
-            existingMediaPath = stored?.mediaPath.takeUnless { response.deleted },
+            existingMediaPath = if (response.deleted) null else stored?.mediaPath ?: mediaFileOnDevice(response.messageId, response.msgType),
             existingClientMessageId = stored?.clientMessageId,
             version = response.version,
             content = if (response.deleted) "" else codec.decode(response, stored),
@@ -333,6 +333,18 @@ class MessageHandler(
         if (!result.applied) return
         messageLocalDataSource.upsertMessage(result.message)
         deleteMediaOfTombstones(listOf(result.message))
+    }
+
+    /**
+     * The picture or voice file of message [messageId] when it is on this device under the message's
+     * own name, else null. A message whose link was lost (an older app update wiped the database, the
+     * message was loaded again) gets its file back this way, without a download and without a
+     * second gallery copy.
+     */
+    fun mediaFileOnDevice(messageId: String, type: MessageType): String? = when (type) {
+        MessageType.IMAGE -> (messageId + PICTURE_FILE_NAME).takeIf { pictureManager.checkImageExists(it) }
+        MessageType.AUDIO -> (messageId + VOICEMSG_FILE_NAME).takeIf { voiceFiles.exists(it) }
+        else -> null
     }
 
     /** The picture / voice file of a deleted message leaves the device with it. */
