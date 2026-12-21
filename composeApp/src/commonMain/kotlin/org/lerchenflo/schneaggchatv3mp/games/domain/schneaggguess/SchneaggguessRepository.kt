@@ -2,8 +2,8 @@ package org.lerchenflo.schneaggchatv3mp.games.domain.schneaggguess
 
 import org.lerchenflo.schneaggchatv3mp.app.domain.DataError
 import org.lerchenflo.schneaggchatv3mp.app.domain.DataResult
-import org.lerchenflo.schneaggchatv3mp.app.domain.EmptyDataResult
 import org.lerchenflo.schneaggchatv3mp.games.domain.HighscoreEntry
+import org.lerchenflo.schneaggchatv3mp.offlinequeue.domain.SubmitOutcome
 import org.lerchenflo.schneaggchatv3mp.schneaggmap.domain.LatLong
 
 interface SchneaggguessRepository {
@@ -17,7 +17,8 @@ interface SchneaggguessRepository {
     /** Uses today's daily up on every device; a later call resumes the same attempt. */
     suspend fun startDaily(dailyRegion: SchneaggguessRegion): DataResult<SchneaggguessDailyAttempt, DataError>
 
-    suspend fun submitDailyGuess(day: Long, guess: SchneaggguessGuess): EmptyDataResult<DataError>
+    /** [SubmitOutcome.SENT] once the server has it, [SubmitOutcome.WAITING] while it waits in the offline queue. */
+    suspend fun submitDailyGuess(day: Long, guess: SchneaggguessGuess): DataResult<SubmitOutcome, DataError>
 
     /** Only friends who already guessed [round]; refused until the player guessed it too. */
     suspend fun getDailyFriendGuesses(day: Long, round: Int): DataResult<List<SchneaggguessFriendGuess>, DataError>

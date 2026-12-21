@@ -1,5 +1,6 @@
 package org.lerchenflo.schneaggchatv3mp.games.presentation.schneaggguess.game
 
+import org.lerchenflo.schneaggchatv3mp.chat.domain.UserIdentity
 import org.lerchenflo.schneaggchatv3mp.games.domain.schneaggguess.SchneaggguessGame
 import org.lerchenflo.schneaggchatv3mp.games.domain.schneaggguess.SchneaggguessPhoto
 import org.lerchenflo.schneaggchatv3mp.games.domain.schneaggguess.SchneaggguessRegion
@@ -27,11 +28,23 @@ data class SchneaggguessGameState(
     val isGameOver: Boolean = false,
     /** Today's ranking under the daily's result; null for region games. */
     val dailyRanking: HighscoresState? = null,
+    /** Friends' guesses in the daily by round (plan decision 17); empty for region games. */
+    val friendPins: Map<Int, List<SchneaggguessFriendPin>> = emptyMap(),
 ) {
     val currentPhoto: SchneaggguessPhoto? get() = game?.currentPhoto
 
     val canGuess: Boolean get() = pendingGuess != null && isPhotoLoaded && resultRound == null
 }
+
+/** A friend's guess of one daily round, shown with a line to the photo spot. */
+data class SchneaggguessFriendPin(
+    val round: Int,
+    val friend: UserIdentity,
+    val guess: LatLong,
+    val actual: LatLong,
+    val points: Int,
+    val distanceMeters: Double,
+)
 
 sealed interface SchneaggguessGameAction {
     data object OnStartRetryClick : SchneaggguessGameAction

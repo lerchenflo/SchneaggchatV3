@@ -28,6 +28,7 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.toHighscoreEntry
 import org.lerchenflo.schneaggchatv3mp.offlinequeue.domain.OfflineQueue
 import org.lerchenflo.schneaggchatv3mp.offlinequeue.domain.QueuedAction
 import org.lerchenflo.schneaggchatv3mp.offlinequeue.domain.QueuedActionSender
+import org.lerchenflo.schneaggchatv3mp.offlinequeue.domain.SubmitOutcome
 
 /**
  * [SchneaggguessRepository] live via [SchneaggguessRemoteDataSource], with the region list kept in memory.
@@ -79,7 +80,7 @@ class RemoteSchneaggguessRepository(
             )
         }
 
-    override suspend fun submitDailyGuess(day: Long, guess: SchneaggguessGuess): EmptyDataResult<DataError> =
+    override suspend fun submitDailyGuess(day: Long, guess: SchneaggguessGuess): DataResult<SubmitOutcome, DataError> =
         offlineQueue.submit(
             QueuedAction.SchneaggguessDailyGuess(
                 day = day,
@@ -89,7 +90,7 @@ class RemoteSchneaggguessRepository(
                 points = guess.points,
                 timeMillis = guess.timeMillis,
             )
-        ).asEmptyDataResult()
+        )
 
     override suspend fun getDailyFriendGuesses(day: Long, round: Int): DataResult<List<SchneaggguessFriendGuess>, DataError> =
         remoteDataSource.getDailyFriendGuesses(day, round).trackConnectivity().map { guesses ->
