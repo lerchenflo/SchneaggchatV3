@@ -1,0 +1,56 @@
+package org.lerchenflo.schneaggchatv3mp.games.domain.schneaggguess
+
+import org.lerchenflo.schneaggchatv3mp.app.domain.DataError
+import org.lerchenflo.schneaggchatv3mp.app.domain.DataResult
+import org.lerchenflo.schneaggchatv3mp.app.domain.EmptyDataResult
+import org.lerchenflo.schneaggchatv3mp.games.domain.HighscoreEntry
+import org.lerchenflo.schneaggchatv3mp.schneaggmap.domain.LatLong
+
+interface SchneaggguessRepository {
+
+    /** Kept for the app session; later calls only ask the server whether the list changed. */
+    suspend fun getRegions(): DataResult<List<SchneaggguessRegion>, DataError>
+
+    /** 5 fresh photos in [region]; the server skips the player's last 50 photos there. */
+    suspend fun startGame(region: SchneaggguessRegion): DataResult<SchneaggguessGame, DataError>
+
+    /** Uses today's daily up on every device; a later call resumes the same attempt. */
+    suspend fun startDaily(dailyRegion: SchneaggguessRegion): DataResult<SchneaggguessDailyAttempt, DataError>
+
+    suspend fun submitDailyGuess(day: Long, guess: SchneaggguessGuess): EmptyDataResult<DataError>
+
+    /** Only friends who already guessed [round]; refused until the player guessed it too. */
+    suspend fun getDailyFriendGuesses(day: Long, round: Int): DataResult<List<SchneaggguessFriendGuess>, DataError>
+
+    /** Finished dailies of everyone on [day]. */
+    suspend fun getDailyRanking(day: Long): DataResult<List<HighscoreEntry>, DataError>
+
+    suspend fun getRegionOverview(): DataResult<List<SchneaggguessRegionOverview>, DataError>
+
+    /** All-time board of one region. */
+    suspend fun getRegionLeaderboard(regionId: String): DataResult<List<HighscoreEntry>, DataError>
+}
+
+data class SchneaggguessDailyAttempt(
+    val game: SchneaggguessGame,
+    /** The total already reached the boards, the daily is over for today. */
+    val scoreSubmitted: Boolean,
+)
+
+data class SchneaggguessFriendGuess(
+    val userId: String,
+    val position: LatLong,
+    val points: Int,
+    val timeMillis: Long,
+)
+
+/** The player's best game in a region and the region's all-time #1 (the king). */
+data class SchneaggguessRegionOverview(
+    val regionId: String,
+    val myBestScore: Long?,
+    val myBestTimeMillis: Long?,
+    val kingUserId: String?,
+    val kingScore: Long?,
+) {
+    val conquestTier: ConquestTier get() = ConquestTier.of(myBestScore)
+}

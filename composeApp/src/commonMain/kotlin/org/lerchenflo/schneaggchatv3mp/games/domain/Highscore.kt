@@ -43,7 +43,9 @@ enum class GameId(
     // Daily C puzzle without a difficulty: 100 / 60 / 30 points for solving on the first / second / third try
     C_CHALLENGE(daily = true),
     // Correct answers of a round, the answering time as tiebreaker; one board, no difficulty
-    FEATURE_QUIZ;
+    FEATURE_QUIZ,
+    // Geo guesser: the overall board holds each player's best game from any region or the daily
+    SCHNEAGGGUESS(daily = true);
 
     override val saveKey: String get() = name.lowercase()
 }
@@ -180,6 +182,12 @@ val GameId.leaderboard: LeaderboardSpec
             scoreKind = ScoreKind.TIME_RACE,
             boardAxis = BoardAxis.DIFFICULTY,
             boards = GameDifficulty.entries,
+        )
+        // Region boards live on the selector map, the dialog only shows the overall board
+        GameId.SCHNEAGGGUESS -> LeaderboardSpec(
+            scoreKind = ScoreKind.POINTS,
+            boardAxis = BoardAxis.NONE,
+            boards = listOf(GameDifficulty.MEDIUM),
         )
         GameId.FEATURE_QUIZ -> LeaderboardSpec(
             scoreKind = ScoreKind.POINTS,
