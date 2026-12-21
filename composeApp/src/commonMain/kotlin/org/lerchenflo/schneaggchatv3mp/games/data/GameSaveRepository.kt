@@ -8,7 +8,10 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.IO
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.json.Json
@@ -48,15 +51,23 @@ class GameSaveRepository(
         // A ViewModel recreated right after the previous one was cleared must see that write
         lastWrite?.join()
         val raw = prefs.data.first()[key(game)] ?: return null
-        val save = runCatching { json.decodeFromString(GameSave.serializer(serializer), raw) }.getOrNull()
-        val usable = save != null &&
-            save.schemaVersion == schemaVersion &&
-            (!game.daily || save.epochDay == today().toEpochDays())
-        if (!usable) {
-            clearAsync(game)
-            return null
-        }
+        val save = decodeUsable(game, serializer, schemaVersion, raw)
+        if (save == null) clearAsync(game)
         return save
+    }
+
+    /** [load] as a flow that follows every save and clear, e.g. for a 'continue' entry; unusable saves come as null. */
+    fun <T> observe(game: GameSaveSlot, serializer: KSerializer<T>, schemaVersion: Int): Flow<GameSave<T>?> =
+        prefs.data
+            .map { it[key(game)] }
+            .distinctUntilChanged()
+            .map { raw -> raw?.let { decodeUsable(game, serializer, schemaVersion, it) } }
+
+    private fun <T> decodeUsable(game: GameSaveSlot, serializer: KSerializer<T>, schemaVersion: Int, raw: String): GameSave<T>? {
+        val save = runCatching { json.decodeFromString(GameSave.serializer(serializer), raw) }.getOrNull() ?: return null
+        val usable = save.schemaVersion == schemaVersion &&
+            (!game.daily || save.epochDay == today().toEpochDays())
+        return save.takeIf { usable }
     }
 
     fun <T> saveAsync(

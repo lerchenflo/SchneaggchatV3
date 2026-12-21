@@ -4,6 +4,7 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.GameId
 import org.lerchenflo.schneaggchatv3mp.games.domain.leaderboard
 import org.lerchenflo.schneaggchatv3mp.games.domain.schneaggguess.ConquestTier
 import org.lerchenflo.schneaggchatv3mp.games.domain.schneaggguess.RegionLevel
+import org.lerchenflo.schneaggchatv3mp.games.domain.schneaggguess.SchneaggguessGame
 import org.lerchenflo.schneaggchatv3mp.games.domain.schneaggguess.SchneaggguessRegion
 import org.lerchenflo.schneaggchatv3mp.games.domain.schneaggguess.SchneaggguessRegionOverview
 import org.lerchenflo.schneaggchatv3mp.games.presentation.HighscoresState
@@ -30,9 +31,17 @@ data class SchneaggguessSelectorState(
     val regionSearchQuery: String = "",
     /** Area the camera should move to once (a region picked in the list), cleared after. */
     val cameraFit: List<LatLong>? = null,
+    /** The unfinished region game, offered as 'Continue' on top. */
+    val savedGame: SchneaggguessGame? = null,
+    /** Region the player wants to start while another region's game is saved; the screen asks first. */
+    val regionToConfirm: String? = null,
 ) {
-    val selectedRegion: SchneaggguessRegion?
-        get() = selectedRegionId?.let { id -> regionsByLevel.values.flatten().firstOrNull { it.id == id } }
+    val selectedRegion: SchneaggguessRegion? get() = regionById(selectedRegionId)
+
+    val savedGameRegion: SchneaggguessRegion? get() = regionById(savedGame?.regionId)
+
+    private fun regionById(id: String?): SchneaggguessRegion? =
+        id?.let { regionsByLevel.values.flatten().firstOrNull { region -> region.id == it } }
 }
 
 fun schneaggguessBoardState(isLoading: Boolean = false): HighscoresState = HighscoresState(
@@ -52,4 +61,7 @@ sealed interface SchneaggguessSelectorAction {
     data object OnRegionListDismiss : SchneaggguessSelectorAction
     data class OnRegionSearchChange(val query: String) : SchneaggguessSelectorAction
     data object OnCameraFitHandled : SchneaggguessSelectorAction
+    data object OnContinueClick : SchneaggguessSelectorAction
+    data object OnNewGameConfirm : SchneaggguessSelectorAction
+    data object OnNewGameDismiss : SchneaggguessSelectorAction
 }

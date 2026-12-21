@@ -12,18 +12,25 @@ import org.lerchenflo.schneaggchatv3mp.app.domain.onSuccess
 import org.lerchenflo.schneaggchatv3mp.app.navigation.Navigator
 import org.lerchenflo.schneaggchatv3mp.app.navigation.Route
 import org.lerchenflo.schneaggchatv3mp.app.toUiText
+import org.lerchenflo.schneaggchatv3mp.games.data.GameSaveRepository
 import org.lerchenflo.schneaggchatv3mp.games.domain.schneaggguess.SCHNEAGGGUESS_DAILY_REGION_ID
+import org.lerchenflo.schneaggchatv3mp.games.domain.schneaggguess.SCHNEAGGGUESS_SAVE_VERSION
 import org.lerchenflo.schneaggchatv3mp.games.domain.schneaggguess.SchneaggguessRegion
+import org.lerchenflo.schneaggchatv3mp.games.domain.schneaggguess.SchneaggguessRegionSaveSlot
 import org.lerchenflo.schneaggchatv3mp.games.domain.schneaggguess.SchneaggguessRepository
+import org.lerchenflo.schneaggchatv3mp.games.domain.schneaggguess.SchneaggguessSnapshot
 import org.lerchenflo.schneaggchatv3mp.settings.domain.SettingsRepository
+import org.lerchenflo.schneaggchatv3mp.utilities.format.getCurrentTimeMillisLong
 
 /**
  * The region picker. Opening it while today's daily is not finished goes straight into the daily
- * (plan decision 45): the daily always comes first, region games after it.
+ * (plan decision 45): the daily always comes first, region games after it. An unfinished region
+ * game is offered as 'Continue'; starting another region drops it after a confirm (decision 42).
  */
 class SchneaggguessSelectorViewModel(
     private val repository: SchneaggguessRepository,
     private val settingsRepository: SettingsRepository,
+    private val gameSaveRepository: GameSaveRepository,
     private val navigator: Navigator,
 ) : ViewModel() {
 
@@ -36,6 +43,7 @@ class SchneaggguessSelectorViewModel(
 
     init {
         observeMapStyle()
+        observeSavedGame()
         loadRegions()
         loadConquestTiers()
     }
@@ -49,16 +57,46 @@ class SchneaggguessSelectorViewModel(
             is SchneaggguessSelectorAction.OnMapRegionClick -> selectRegion(action.regionId)
             is SchneaggguessSelectorAction.OnListRegionClick -> selectFromList(action.regionId)
             SchneaggguessSelectorAction.OnRegionSheetDismiss -> _state.update { it.copy(selectedRegionId = null) }
-            is SchneaggguessSelectorAction.OnPlayClick -> {
-                _state.update { it.copy(selectedRegionId = null) }
-                openGame(regionId = action.regionId)
-            }
+            is SchneaggguessSelectorAction.OnPlayClick -> startRegion(action.regionId)
+            SchneaggguessSelectorAction.OnContinueClick -> _state.value.savedGame?.let { openGame(it.regionId) }
+            SchneaggguessSelectorAction.OnNewGameConfirm -> startConfirmedRegion()
+            SchneaggguessSelectorAction.OnNewGameDismiss -> _state.update { it.copy(regionToConfirm = null) }
             SchneaggguessSelectorAction.OnLeaderboardRetryClick -> _state.value.selectedRegionId?.let(::loadRegionLeaderboard)
             SchneaggguessSelectorAction.OnRegionListClick -> _state.update { it.copy(isRegionListOpen = true) }
             SchneaggguessSelectorAction.OnRegionListDismiss -> _state.update { it.copy(isRegionListOpen = false) }
             is SchneaggguessSelectorAction.OnRegionSearchChange -> _state.update { it.copy(regionSearchQuery = action.query) }
             SchneaggguessSelectorAction.OnCameraFitHandled -> _state.update { it.copy(cameraFit = null) }
         }
+    }
+
+    // Follows the save, so the card is right again when the player comes back from a game
+    private fun observeSavedGame() {
+        viewModelScope.launch {
+            gameSaveRepository
+                .observe(SchneaggguessRegionSaveSlot, SchneaggguessSnapshot.serializer(), SCHNEAGGGUESS_SAVE_VERSION)
+                .collect { save ->
+                    val game = save?.data?.game
+                        ?.takeUnless { it.isFinished || it.hasExpiredPhotos(getCurrentTimeMillisLong()) }
+                    _state.update { it.copy(savedGame = game) }
+                }
+        }
+    }
+
+    private fun startRegion(regionId: String) {
+        _state.update { it.copy(selectedRegionId = null) }
+        val savedRegionId = _state.value.savedGame?.regionId
+        if (savedRegionId != null && savedRegionId != regionId) {
+            _state.update { it.copy(regionToConfirm = regionId) }
+        } else {
+            openGame(regionId)
+        }
+    }
+
+    private fun startConfirmedRegion() {
+        val regionId = _state.value.regionToConfirm ?: return
+        _state.update { it.copy(regionToConfirm = null) }
+        gameSaveRepository.clearAsync(SchneaggguessRegionSaveSlot)
+        openGame(regionId)
     }
 
     private fun observeMapStyle() {
