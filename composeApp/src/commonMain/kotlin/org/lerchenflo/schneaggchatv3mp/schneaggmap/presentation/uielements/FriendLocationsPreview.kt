@@ -24,21 +24,17 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.decodeToImageBitmap
 import androidx.compose.ui.graphics.painter.BitmapPainter
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import kotlinx.io.buffered
-import kotlinx.io.files.Path
-import kotlinx.io.files.SystemFileSystem
-import kotlinx.io.readByteArray
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 import org.lerchenflo.schneaggchatv3mp.chat.domain.User
 import org.lerchenflo.schneaggchatv3mp.sharedUi.horizontalScrollWithMouseWheel
+import org.lerchenflo.schneaggchatv3mp.sharedUi.picture.readStoredBitmap
 import org.lerchenflo.schneaggchatv3mp.utilities.format.millisToTimeDateOrYesterday
 import org.lerchenflo.schneaggchatv3mp.utilities.media.PictureManager
 import schneaggchatv3mp.composeapp.generated.resources.Res
@@ -83,12 +79,7 @@ private fun FriendChip(user: User, isOnline: Boolean, onUserClick: (User) -> Uni
     val pictureManager = koinInject<PictureManager>()
     var profileBitmap by remember(user.profilePictureUrl) { mutableStateOf<ImageBitmap?>(null) }
     LaunchedEffect(user.profilePictureUrl) {
-        if (user.profilePictureUrl.isNotBlank()) {
-            profileBitmap = runCatching {
-                SystemFileSystem.source(Path(pictureManager.path(user.profilePictureUrl))).buffered().readByteArray()
-                    .decodeToImageBitmap()
-            }.getOrNull()
-        }
+        profileBitmap = pictureManager.readStoredBitmap(user.profilePictureUrl)
     }
 
     val onlineColor = MaterialTheme.colorScheme.primary

@@ -11,7 +11,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.decodeToImageBitmap
 import androidx.compose.ui.graphics.painter.BitmapPainter
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
@@ -21,16 +20,13 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
-import kotlinx.io.buffered
-import kotlinx.io.files.Path
-import kotlinx.io.files.SystemFileSystem
-import kotlinx.io.readByteArray
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 import org.lerchenflo.schneaggchatv3mp.chat.domain.User
+import org.lerchenflo.schneaggchatv3mp.sharedUi.picture.readStoredBitmap
 import org.lerchenflo.schneaggchatv3mp.utilities.format.millisToTimeDateOrYesterday
 import org.lerchenflo.schneaggchatv3mp.utilities.media.PictureManager
 import org.maplibre.compose.expressions.dsl.const
@@ -103,21 +99,17 @@ private fun User.toUserMarkerData(isOnline: Boolean, style: UserMarkerStyle): Us
 data class LoadedUserMarker(val picture: ImageBitmap, val marker: MarkerIcon)
 
 /**
- * Reads the profile picture at [pictureFilePath] and draws the user marker with [data]. Reads a
- * file, so call it off the composition. Null when there is no picture or it can't be read: the
- * marker layer shows the placeholder then.
+ * Draws the user marker of [picture] with [data]. Null when it can't be drawn: the marker layer
+ * shows the placeholder then.
  */
 private fun loadUserMarker(
-    pictureFilePath: String,
+    picture: ImageBitmap,
     data: UserMarkerData,
     style: UserMarkerStyle,
     textMeasurer: TextMeasurer,
     density: Density,
 ): LoadedUserMarker? {
-    if (pictureFilePath.isBlank()) return null
     return runCatching {
-        val bytes = SystemFileSystem.source(Path(pictureFilePath)).buffered().readByteArray()
-        val picture = bytes.decodeToImageBitmap()
         val bitmap = mergeProfilePictureWithStatusText(
             profilePicture = picture,
             username = data.username,
@@ -156,7 +148,8 @@ fun rememberUserMarkers(users: List<User>, isOnline: (User) -> Boolean): Map<Str
     LaunchedEffect(storedPictures, markerData, style) {
         markers = users.mapNotNull { user ->
             val data = markerData[user.id] ?: return@mapNotNull null
-            loadUserMarker(pictureManager.path(user.profilePictureUrl), data, style, textMeasurer, density)?.let { user.id to it }
+            val picture = pictureManager.readStoredBitmap(user.profilePictureUrl) ?: return@mapNotNull null
+            loadUserMarker(picture, data, style, textMeasurer, density)?.let { user.id to it }
         }.toMap()
     }
     return markers
