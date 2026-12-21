@@ -657,6 +657,15 @@
     <string name="schneaggguess_play">Play</string>
     <string name="schneaggguess_your_best">Your best: %1$s</string>
     <string name="schneaggguess_not_played">Not played yet</string>
+    <string name="schneaggguess_round">Round %1$d/%2$d</string>
+    <string name="schneaggguess_total_points">%1$d points</string>
+    <string name="schneaggguess_guess">Guess</string>
+    <string name="schneaggguess_guess_map">Map for your guess</string>
+    <string name="schneaggguess_photo_credit">Photo: %1$s, Mapillary (CC BY-SA)</string>
+    <string name="schneaggguess_photo_load_error">The photo could not be loaded</string>
+    <string name="schneaggguess_round_result">%1$s away, %2$d points</string>
+    <string name="schneaggguess_next_round">Next round</string>
+    <string name="schneaggguess_show_result">Show result</string>
     <string name="jasscounter_teams_hint">Make as many teams as you like and pick their players. A player can only be in one team.</string>
     <string name="jasscounter_team_number">Team %1$d</string>
     <string name="jasscounter_team_name">Team name</string>

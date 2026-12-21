@@ -656,6 +656,15 @@
     <string name="schneaggguess_play">Spielen</string>
     <string name="schneaggguess_your_best">Dein Bestwert: %1$s</string>
     <string name="schneaggguess_not_played">Noch nicht gespielt</string>
+    <string name="schneaggguess_round">Runde %1$d/%2$d</string>
+    <string name="schneaggguess_total_points">%1$d Punkte</string>
+    <string name="schneaggguess_guess">Tippen</string>
+    <string name="schneaggguess_guess_map">Karte für deinen Tipp</string>
+    <string name="schneaggguess_photo_credit">Foto: %1$s, Mapillary (CC BY-SA)</string>
+    <string name="schneaggguess_photo_load_error">Das Foto konnte nicht geladen werden</string>
+    <string name="schneaggguess_round_result">%1$s daneben, %2$d Punkte</string>
+    <string name="schneaggguess_next_round">Nächste Runde</string>
+    <string name="schneaggguess_show_result">Ergebnis anzeigen</string>
     <string name="jasscounter_teams_hint">Mach so viele Teams, wie du willst, und wähle ihre Spieler. Ein Spieler kann nur in einem Team sein.</string>
     <string name="jasscounter_team_number">Team %1$d</string>
     <string name="jasscounter_team_name">Teamname</string>

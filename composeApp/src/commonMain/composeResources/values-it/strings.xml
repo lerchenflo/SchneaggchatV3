@@ -655,6 +655,15 @@
     <string name="schneaggguess_play">Gioca</string>
     <string name="schneaggguess_your_best">Il tuo record: %1$s</string>
     <string name="schneaggguess_not_played">Non ancora giocata</string>
+    <string name="schneaggguess_round">Round %1$d/%2$d</string>
+    <string name="schneaggguess_total_points">%1$d punti</string>
+    <string name="schneaggguess_guess">Indovina</string>
+    <string name="schneaggguess_guess_map">Mappa per la tua risposta</string>
+    <string name="schneaggguess_photo_credit">Foto: %1$s, Mapillary (CC BY-SA)</string>
+    <string name="schneaggguess_photo_load_error">Impossibile caricare la foto</string>
+    <string name="schneaggguess_round_result">A %1$s di distanza, %2$d punti</string>
+    <string name="schneaggguess_next_round">Prossimo round</string>
+    <string name="schneaggguess_show_result">Mostra risultato</string>
     <string name="jasscounter_teams_hint">Crea tutte le squadre che vuoi e scegli i giocatori. Un giocatore può stare in una sola squadra.</string>
     <string name="jasscounter_team_number">Squadra %1$d</string>
     <string name="jasscounter_team_name">Nome della squadra</string>
