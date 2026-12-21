@@ -1,0 +1,82 @@
+package org.lerchenflo.schneaggchatv3mp.games.presentation.schneaggguess.selector
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import org.jetbrains.compose.resources.stringResource
+import org.lerchenflo.schneaggchatv3mp.games.domain.schneaggguess.SchneaggguessRegion
+import org.lerchenflo.schneaggchatv3mp.games.domain.schneaggguess.SchneaggguessRegionOverview
+import org.lerchenflo.schneaggchatv3mp.games.presentation.GameHighscores
+import org.lerchenflo.schneaggchatv3mp.games.presentation.HighscoresState
+import org.lerchenflo.schneaggchatv3mp.sharedUi.text.currentAppLanguage
+import schneaggchatv3mp.composeapp.generated.resources.Res
+import schneaggchatv3mp.composeapp.generated.resources.schneaggguess_not_played
+import schneaggchatv3mp.composeapp.generated.resources.schneaggguess_your_best
+
+/** A picked region: its name, the player's best game there and the region's all-time board. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun SchneaggguessRegionSheet(
+    region: SchneaggguessRegion,
+    overview: SchneaggguessRegionOverview?,
+    leaderboard: HighscoresState,
+    onLeaderboardRetry: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        containerColor = MaterialTheme.colorScheme.background,
+    ) {
+        Column(
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+            modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
+        ) {
+            Text(
+                text = region.localizedName(currentAppLanguage()),
+                style = MaterialTheme.typography.titleLarge,
+            )
+            BestScoreRow(overview = overview)
+            GameHighscores(state = leaderboard, onRetry = onLeaderboardRetry)
+        }
+    }
+}
+
+@Composable
+private fun BestScoreRow(overview: SchneaggguessRegionOverview?) {
+    val bestScore = overview?.myBestScore
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Box(
+            modifier = Modifier
+                .size(12.dp)
+                .background(
+                    color = overview?.conquestTier.outlineColor(MaterialTheme.colorScheme.outline),
+                    shape = CircleShape,
+                )
+        )
+        Text(
+            text = if (bestScore != null) {
+                stringResource(Res.string.schneaggguess_your_best, bestScore.toString())
+            } else {
+                stringResource(Res.string.schneaggguess_not_played)
+            },
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}
