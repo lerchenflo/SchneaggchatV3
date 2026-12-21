@@ -31,7 +31,7 @@ class KtorSchneaggguessRemoteDataSource(
 
     private val server = ServerClient(httpClient, preferenceManager, loggingRepository)
 
-    override suspend fun getRegions(knownVersion: Long?): DataResult<SchneaggguessRegionsResponse, DataError> {
+    override suspend fun getRegions(knownVersion: String?): DataResult<SchneaggguessRegionsResponse, DataError> {
         val versionQuery = knownVersion?.let { "?version=$it" }.orEmpty()
         return server.safeGet(endpoint = "$BASE/regions$versionQuery")
     }

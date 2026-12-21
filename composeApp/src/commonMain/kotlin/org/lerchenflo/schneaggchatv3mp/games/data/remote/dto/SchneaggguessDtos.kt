@@ -10,10 +10,10 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.schneaggguess.SchneaggguessR
 import org.lerchenflo.schneaggchatv3mp.schneaggmap.domain.LatLong
 import org.lerchenflo.schneaggchatv3mp.utilities.geo.GeoPolygon
 
-/** [regions] is null when the app's cached [version] is still current. */
+/** [regions] is null when the app's cached [version] (a hash, sent back unchanged) is still current. */
 @Serializable
 data class SchneaggguessRegionsResponse(
-    val version: Long,
+    val version: String,
     val regions: List<SchneaggguessRegionResponse>? = null,
 )
 

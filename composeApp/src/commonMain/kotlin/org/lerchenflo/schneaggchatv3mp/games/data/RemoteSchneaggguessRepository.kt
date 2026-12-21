@@ -32,7 +32,7 @@ class RemoteSchneaggguessRepository(
 ) : SchneaggguessRepository {
 
     private val regionCacheLock = Mutex()
-    private var cachedRegionsVersion: Long? = null
+    private var cachedRegionsVersion: String? = null
     private var cachedRegions: List<SchneaggguessRegion> = emptyList()
 
     override suspend fun getRegions(): DataResult<List<SchneaggguessRegion>, DataError> = regionCacheLock.withLock {

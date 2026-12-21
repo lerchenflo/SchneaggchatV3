@@ -16,7 +16,7 @@ import org.lerchenflo.schneaggchatv3mp.games.data.remote.dto.SchneaggguessStartR
 /** Server calls of the Schneaggguess geo guesser; the score itself goes through the normal games upsert. */
 interface SchneaggguessRemoteDataSource {
 
-    suspend fun getRegions(knownVersion: Long?): DataResult<SchneaggguessRegionsResponse, DataError>
+    suspend fun getRegions(knownVersion: String?): DataResult<SchneaggguessRegionsResponse, DataError>
 
     suspend fun startGame(request: SchneaggguessStartRequest): DataResult<SchneaggguessStartResponse, DataError>
 
