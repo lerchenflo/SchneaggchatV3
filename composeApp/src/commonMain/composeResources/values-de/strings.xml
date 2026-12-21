@@ -641,7 +641,7 @@
     <string name="games_jasscounter_title">Jass-Zähler</string>
     <string name="games_jasscounter_description">Jass-Punkte für beliebig viele Teams zählen, mit Weis, Stöck und Match</string>
     <string name="games_schneaggguess_title">Schneaggguess</string>
-    <string name="games_schneaggguess_description">Errate, wo ein Straßenfoto aufgenommen wurde: 5 Runden, Punkte nach Entfernung und eine tägliche Challenge in Vorarlberg. Die Fotos werden direkt von Mapillary (Meta) geladen, das deine IP-Adresse sieht.</string>
+    <string name="games_schneaggguess_description">Errate, wo ein Straßenfoto aufgenommen wurde, mit täglicher Challenge</string>
     <string name="schneaggguess_retry">Erneut versuchen</string>
     <string name="schneaggguess_no_regions">Gerade sind keine Regionen verfügbar</string>
     <string name="schneaggguess_level_world">Welt</string>

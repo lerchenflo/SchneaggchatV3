@@ -640,7 +640,7 @@
     <string name="games_jasscounter_title">Segnapunti Jass</string>
     <string name="games_jasscounter_description">Conta i punti del Jass per quante squadre vuoi, con Weis, Stöck e Match</string>
     <string name="games_schneaggguess_title">Schneaggguess</string>
-    <string name="games_schneaggguess_description">Indovina dove è stata scattata una foto di strada: 5 round, punti in base alla distanza e una sfida giornaliera nel Vorarlberg. Le foto vengono caricate direttamente da Mapillary (Meta), che vede il tuo indirizzo IP.</string>
+    <string name="games_schneaggguess_description">Indovina dove è stata scattata una foto di strada, con una sfida giornaliera</string>
     <string name="schneaggguess_retry">Riprova</string>
     <string name="schneaggguess_no_regions">Al momento non ci sono regioni disponibili</string>
     <string name="schneaggguess_level_world">Mondo</string>
