@@ -71,6 +71,12 @@ fun SchneaggguessSelectorScreen(
             },
         )
 
+        state.daily?.let { daily ->
+            SchneaggguessDailyChallengeCard(
+                daily = daily,
+                onClick = { onAction(SchneaggguessSelectorAction.OnDailyCardClick) },
+            )
+        }
         val savedGame = state.savedGame
         val savedGameRegion = state.savedGameRegion
         if (savedGame != null && savedGameRegion != null) {
