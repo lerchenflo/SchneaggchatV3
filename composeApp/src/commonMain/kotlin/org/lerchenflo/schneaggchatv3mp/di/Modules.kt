@@ -124,16 +124,25 @@ import org.lerchenflo.schneaggchatv3mp.feedback.data.remote.FeedbackRemoteDataSo
 import org.lerchenflo.schneaggchatv3mp.feedback.data.remote.KtorFeedbackRemoteDataSource
 import org.lerchenflo.schneaggchatv3mp.feedback.domain.FeedbackRepository
 import org.lerchenflo.schneaggchatv3mp.feedback.presentation.FeedbackViewModel
-import org.lerchenflo.schneaggchatv3mp.games.data.CChallengeStreakRepository
-import org.lerchenflo.schneaggchatv3mp.games.data.GameHighscoreRepository
+import org.lerchenflo.schneaggchatv3mp.games.domain.cchallenge.CChallengeStreakRepository
+import org.lerchenflo.schneaggchatv3mp.games.domain.GameHighscoreRepository
 import org.lerchenflo.schneaggchatv3mp.games.data.RemoteSchneaggguessRepository
+import org.lerchenflo.schneaggchatv3mp.games.data.DataStoreCChallengeStreakRepository
+import org.lerchenflo.schneaggchatv3mp.games.data.DataStoreGameSaveRepository
+import org.lerchenflo.schneaggchatv3mp.games.data.InMemoryGameDifficultyRepository
+import org.lerchenflo.schneaggchatv3mp.games.data.LocalPlayerRepository
+import org.lerchenflo.schneaggchatv3mp.games.domain.GameDifficultyRepository
+import org.lerchenflo.schneaggchatv3mp.games.presentation.GameDifficultyViewModel
+import org.lerchenflo.schneaggchatv3mp.games.data.RemoteGameHighscoreRepository
+import org.lerchenflo.schneaggchatv3mp.games.data.local.PlayerLocalDataSource
+import org.lerchenflo.schneaggchatv3mp.games.data.local.RoomPlayerDataSource
 import org.lerchenflo.schneaggchatv3mp.games.domain.schneaggguess.SchneaggguessRepository
-import org.lerchenflo.schneaggchatv3mp.games.data.GameSaveRepository
+import org.lerchenflo.schneaggchatv3mp.games.domain.GameSaveRepository
 import org.lerchenflo.schneaggchatv3mp.games.data.local.SCHNEAGGGUESS_REGION_FILE_NAME
 import org.lerchenflo.schneaggchatv3mp.games.data.local.SchneaggguessRegionFile
 import org.lerchenflo.schneaggchatv3mp.utilities.media.PictureManager
 import kotlinx.io.files.Path
-import org.lerchenflo.schneaggchatv3mp.games.data.PlayerRepository
+import org.lerchenflo.schneaggchatv3mp.games.domain.PlayerRepository
 import org.lerchenflo.schneaggchatv3mp.games.data.remote.GameRemoteDataSource
 import org.lerchenflo.schneaggchatv3mp.games.data.remote.KtorGameRemoteDataSource
 import org.lerchenflo.schneaggchatv3mp.games.data.remote.KtorSchneaggguessRemoteDataSource
@@ -411,13 +420,15 @@ val sharedmodule = module{
     }
     singleOf(::RoomChatExtensionDataSource) bind ChatExtensionLocalDataSource::class
     singleOf(::OfflineFirstChatExtensionRepository) bind ChatExtensionRepository::class
-    singleOf(::GameHighscoreRepository) bind QueuedActionSender::class
+    singleOf(::RemoteGameHighscoreRepository) binds arrayOf(GameHighscoreRepository::class, QueuedActionSender::class)
     // Next to the pictures, in the app-private folder
     single { SchneaggguessRegionFile(file = Path(get<PictureManager>().path(SCHNEAGGGUESS_REGION_FILE_NAME)), logger = get()) }
     singleOf(::RemoteSchneaggguessRepository) binds arrayOf(SchneaggguessRepository::class, QueuedActionSender::class)
-    singleOf(::PlayerRepository)
-    singleOf(::GameSaveRepository)
-    singleOf(::CChallengeStreakRepository)
+    singleOf(::RoomPlayerDataSource) bind PlayerLocalDataSource::class
+    singleOf(::LocalPlayerRepository) bind PlayerRepository::class
+    singleOf(::InMemoryGameDifficultyRepository) bind GameDifficultyRepository::class
+    singleOf(::DataStoreGameSaveRepository) bind GameSaveRepository::class
+    singleOf(::DataStoreCChallengeStreakRepository) bind CChallengeStreakRepository::class
     // External puzzle archive fetch — no app auth, plain client
 
 
@@ -812,6 +823,7 @@ val sharedmodule = module{
 
     viewModelOf(::PlayerSelectorViewModel)
     viewModelOf(::HighscoresViewModel)
+    viewModelOf(::GameDifficultyViewModel)
     viewModelOf(::RecapViewModel)
     viewModelOf(::GameSelectorViewModel)
 
