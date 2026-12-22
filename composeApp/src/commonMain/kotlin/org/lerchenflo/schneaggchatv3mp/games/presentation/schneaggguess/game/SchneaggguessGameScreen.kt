@@ -2,6 +2,10 @@ package org.lerchenflo.schneaggchatv3mp.games.presentation.schneaggguess.game
 
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.hoverable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
@@ -160,8 +164,16 @@ private fun RoundContent(
     onAction: (SchneaggguessGameAction) -> Unit,
 ) {
     val photo = state.currentPhoto ?: return
+    var isMapPinned by rememberSaveable { mutableStateOf(false) }
     Box(modifier = Modifier.fillMaxSize()) {
         SchneaggguessPhotoView(
+            // Seen before the photo's zoom and look-around take the touch, which still works as usual
+            modifier = Modifier.pointerInput(Unit) {
+                awaitEachGesture {
+                    awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+                    isMapPinned = false
+                }
+            },
             photo = photo,
             isLoaded = state.isPhotoLoaded,
             loadFailed = state.photoLoadFailed,
@@ -174,6 +186,8 @@ private fun RoundContent(
             state = state,
             region = region,
             mapStyle = mapStyle,
+            isMapPinned = isMapPinned,
+            onMapPinnedChange = { isMapPinned = it },
             onAction = onAction,
             modifier = Modifier.align(Alignment.BottomEnd),
         )
@@ -182,18 +196,20 @@ private fun RoundContent(
 
 /**
  * Small map in the corner so the photo stays visible; a tap makes it big enough to place the
- * guess precisely. The first tap only opens it, so it never places a guess by accident. A mouse
- * over the panel opens it too, until the mouse leaves (plan decisions 21, 71).
+ * guess precisely ([isMapPinned], a touch on the photo closes it again). The first tap only opens
+ * it, so it never places a guess by accident. A mouse over the panel opens it too, until the mouse
+ * leaves (plan decisions 21, 71).
  */
 @Composable
 private fun GuessPanel(
     state: SchneaggguessGameState,
     region: SchneaggguessRegion,
     mapStyle: MapStyleSetting,
+    isMapPinned: Boolean,
+    onMapPinnedChange: (Boolean) -> Unit,
     onAction: (SchneaggguessGameAction) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    var isMapPinned by rememberSaveable { mutableStateOf(false) }
     val hoverSource = remember { MutableInteractionSource() }
     val isHoverOpen = rememberHoverOpen(hoverSource)
     val isMapExpanded = isMapPinned || isHoverOpen
@@ -222,7 +238,7 @@ private fun GuessPanel(
             )
             if (isMapPinned) {
                 FilledTonalIconButton(
-                    onClick = { isMapPinned = false },
+                    onClick = { onMapPinnedChange(false) },
                     modifier = Modifier.align(Alignment.TopStart).padding(4.dp),
                 ) {
                     Icon(Icons.Default.CloseFullscreen, contentDescription = stringResource(Res.string.close))
@@ -234,7 +250,7 @@ private fun GuessPanel(
                         .clickable(
                             onClickLabel = stringResource(Res.string.schneaggguess_guess_map),
                             role = Role.Button,
-                        ) { isMapPinned = true }
+                        ) { onMapPinnedChange(true) }
                 )
             }
         }

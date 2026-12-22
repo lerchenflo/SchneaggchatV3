@@ -48,6 +48,9 @@ class SchneaggguessSelectorViewModel(
     private var leaderboardJob: Job? = null
 
     private var hasCheckedDaily = false
+
+    /** The unfinished daily waits until the explain screen is closed (user, 2026-12-22). */
+    private var opensDailyAfterExplanation = false
     private var dailyJob: Job? = null
 
     init {
@@ -79,6 +82,7 @@ class SchneaggguessSelectorViewModel(
             SchneaggguessSelectorAction.OnRegionListDismiss -> _state.update { it.copy(isRegionListOpen = false) }
             is SchneaggguessSelectorAction.OnRegionSearchChange -> _state.update { it.copy(regionSearchQuery = action.query) }
             SchneaggguessSelectorAction.OnCameraFitHandled -> _state.update { it.copy(cameraFit = null) }
+            SchneaggguessSelectorAction.OnExplanationDismiss -> dismissExplanation()
         }
     }
 
@@ -187,10 +191,22 @@ class SchneaggguessSelectorViewModel(
             repository.startDaily(dailyRegion).onSuccess { attempt ->
                 _state.update { it.copy(daily = SchneaggguessDailyCard(game = attempt.game, isOver = attempt.isOver)) }
                 when {
-                    !attempt.isOver && openIfUnfinished -> openGame(regionId = null)
+                    !attempt.isOver && openIfUnfinished -> openDailyOnceExplained()
                     attempt.isOver -> attempt.game.dailyDay?.let { loadDailyRank(it) }
                 }
             }
+        }
+    }
+
+    private fun openDailyOnceExplained() {
+        if (_state.value.isExplanationShown) opensDailyAfterExplanation = true else openGame(regionId = null)
+    }
+
+    private fun dismissExplanation() {
+        _state.update { it.copy(isExplanationShown = false) }
+        if (opensDailyAfterExplanation) {
+            opensDailyAfterExplanation = false
+            openGame(regionId = null)
         }
     }
 

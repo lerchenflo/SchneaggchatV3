@@ -1,5 +1,6 @@
 package org.lerchenflo.schneaggchatv3mp.sharedUi.map
 
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import org.lerchenflo.schneaggchatv3mp.schneaggmap.domain.LatLong
 import org.maplibre.compose.camera.CameraFit
@@ -27,17 +28,17 @@ fun centerOf(positions: List<LatLong>): LatLong? {
 fun needsFit(positions: List<LatLong>): Boolean = positions.distinct().size > 1
 
 /**
- * Moves the camera so every one of [positions] is visible with some room around it. Does nothing
+ * Moves the camera so every one of [positions] is visible with [padding] around it. Does nothing
  * for fewer than two distinct positions (a single point has no area to fit) or when the map can't
  * calculate the camera.
  */
-suspend fun MapState.fitCameraTo(positions: List<LatLong>, animate: Boolean) {
+suspend fun MapState.fitCameraTo(positions: List<LatLong>, animate: Boolean, padding: Dp = FIT_PADDING) {
     if (!needsFit(positions)) return
     val bounds = BoundingBox(
         Position(longitude = positions.minOf { it.long }, latitude = positions.minOf { it.lat }),
         Position(longitude = positions.maxOf { it.long }, latitude = positions.maxOf { it.lat }),
     )
-    val fit = CameraFit(fitPadding = DpPadding(FIT_PADDING, FIT_PADDING, FIT_PADDING, FIT_PADDING))
+    val fit = CameraFit(fitPadding = DpPadding(padding, padding, padding, padding))
     try {
         if (animate) animateCameraToBounds(bounds, fit) else fitCameraToBounds(bounds, fit)
     } catch (_: IllegalStateException) {

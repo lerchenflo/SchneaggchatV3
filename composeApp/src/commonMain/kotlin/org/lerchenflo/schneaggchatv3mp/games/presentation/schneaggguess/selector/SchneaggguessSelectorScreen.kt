@@ -14,9 +14,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -62,8 +59,6 @@ fun SchneaggguessSelectorScreen(
     onBackClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    // Shown each time the screen opens, like the other games before a run (plan decision 72)
-    var isExplanationShown by rememberSaveable { mutableStateOf(true) }
     Column(modifier = modifier.fillMaxSize()) {
         ActivityTitle(
             title = stringResource(Res.string.games_schneaggguess_title),
@@ -82,11 +77,11 @@ fun SchneaggguessSelectorScreen(
 
         Box(modifier = Modifier.weight(1f)) {
             SelectorContent(state = state, onAction = onAction)
-            if (isExplanationShown) {
+            if (state.isExplanationShown) {
                 GameStartOverlay(
                     title = stringResource(Res.string.games_schneaggguess_title),
                     explanation = schneaggguessExplanation(),
-                    onStart = { isExplanationShown = false },
+                    onStart = { onAction(SchneaggguessSelectorAction.OnExplanationDismiss) },
                 )
             }
         }

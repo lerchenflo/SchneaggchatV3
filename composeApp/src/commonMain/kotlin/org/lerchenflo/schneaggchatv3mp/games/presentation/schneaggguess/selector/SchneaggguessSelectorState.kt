@@ -29,6 +29,8 @@ data class SchneaggguessSelectorState(
     /** All-time board of the selected region. */
     val regionLeaderboard: HighscoresState = schneaggguessBoardState(),
     val isRegionListOpen: Boolean = false,
+    /** The game explain screen, shown each time the screen opens (plan decision 72). */
+    val isExplanationShown: Boolean = true,
     val regionSearchQuery: String = "",
     /** Area the camera should move to once (a region picked in the list), cleared after. */
     val cameraFit: List<LatLong>? = null,
@@ -88,6 +90,7 @@ sealed interface SchneaggguessSelectorAction {
     data object OnRegionListDismiss : SchneaggguessSelectorAction
     data class OnRegionSearchChange(val query: String) : SchneaggguessSelectorAction
     data object OnCameraFitHandled : SchneaggguessSelectorAction
+    data object OnExplanationDismiss : SchneaggguessSelectorAction
     data object OnContinueClick : SchneaggguessSelectorAction
     data object OnNewGameConfirm : SchneaggguessSelectorAction
     data object OnNewGameDismiss : SchneaggguessSelectorAction

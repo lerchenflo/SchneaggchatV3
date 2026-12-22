@@ -82,6 +82,7 @@ Bring V2's geo guesser ("Schneaggguess") to V3 on Android, iOS and desktop: gues
 | 70 | Friends' pins: line | Friends' dotted lines are thinner and in another theme colour than the own line | the own result stays the main thing | 2026-12-22 |
 | 71 | Mini map hover | A mouse over the guess panel (map + Guess button) opens the map on every platform (touch never hovers); it shrinks 0.5 s after the mouse left; a tap still pins it open with the close button | no jumping when the mouse slips out for a moment, no platform check | 2026-12-22 |
 | 72 | Privacy note + credits | On the game explain screen (shared `GameStartOverlay`) over the selector each time it opens: how to play, privacy note (photos load from Mapillary / Meta, Meta sees the IP), credits (Mapillary CC BY-SA, © OpenStreetMap contributors ODbL, Natural Earth); tap anywhere closes it, no info button to reopen | the short games list description has no room for it (user) | 2026-12-22 |
+| 73 | Round + selector tweaks | A touch on the photo closes the opened guess map; the guess map starts fitted to the region with a 4 dp margin (more zoomed in); an unfinished daily opens only after the explain screen is closed | user feedback | 2026-12-22 |
 | 46 | Conquest colours | Fixed metal colours, the same in every theme: bronze `#CD7F32`, silver `#A8A9AD`, gold `#E6B422`; never played / below bronze = theme `outline` | user (fixed colours approved) | 2026-12-21 |
 
 ## Reuse

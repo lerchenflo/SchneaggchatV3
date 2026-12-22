@@ -47,6 +47,9 @@ private val WORLD_CAMERA = CameraPosition(center = Position(longitude = 0.0, lat
 
 private val MARKER_RADIUS = 7.dp
 
+/** The small guess map shows the region big; the shared fit margin would leave it a dot (user, 2026-12-22). */
+private val GUESS_MAP_FIT_PADDING = 4.dp
+
 private val FRIEND_LINE_WIDTH = 1.dp
 
 /**
@@ -76,7 +79,9 @@ fun SchneaggguessGuessMap(
     }
 
     LaunchedEffect(region.id) {
-        region.outline?.let { outline -> baseMapState.mapState.fitCameraTo(outline.flatMap { it.border }, animate = false) }
+        region.outline?.let { outline ->
+            baseMapState.mapState.fitCameraTo(outline.flatMap { it.border }, animate = false, padding = GUESS_MAP_FIT_PADDING)
+        }
     }
 
     BaseMap(state = baseMapState, modifier = modifier, onMapClick = onMapClick)
