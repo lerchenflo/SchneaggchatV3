@@ -335,6 +335,8 @@
     <string name="map_sighting_push">Polizei- und Radarwarnunga</string>
     <string name="map_sighting_push_info">Benachrichtigung kriaga, wenn Polizei oda a mobils Radar gseaha wird</string>
     <string name="schneaggmap_map_style">Mapdesign</string>
+    <string name="map_data_title">Kartadata</string>
+    <string name="map_data_info">Quella und Lizenza vo da Karta</string>
     <string name="map_style_liberty">Liberty</string>
     <string name="map_style_bright">Hell</string>
     <string name="map_style_positron">Positron</string>
@@ -658,6 +660,7 @@
     <string name="schneaggguess_no_region_found">Kua Region gfunda</string>
     <string name="schneaggguess_play">Spiela</string>
     <string name="schneaggguess_your_best">Din Bestwert: %1$s</string>
+    <string name="schneaggguess_your_best_place">Din Bestwert: %1$s · Platz %2$d vo %3$d</string>
     <string name="schneaggguess_not_played">No ned gspielt</string>
     <string name="schneaggguess_round">Runde %1$d/%2$d</string>
     <string name="schneaggguess_total_points">%1$d Punkte</string>
@@ -679,11 +682,19 @@
     <string name="schneaggguess_panorama">360°</string>
     <string name="schneaggguess_continue">Wittaspiela</string>
     <string name="schneaggguess_saved_game">%1$s, Runde %2$d/%3$d</string>
+    <string name="schneaggguess_saved_game_label">Do hosch grad gspielt</string>
     <string name="schneaggguess_new_game_title">Neus Spiel starta?</string>
     <string name="schneaggguess_new_game_message">Din unfertigs Spiel in %1$s goht verlora.</string>
     <string name="schneaggguess_new_game_confirm">Neu starta</string>
     <string name="schneaggguess_daily_challenge">Tägliche Challenge</string>
+    <string name="schneaggguess_daily_round">Daily %1$d/%2$d</string>
+    <string name="schneaggguess_daily_intro">Du spielsch jetzt die tägliche Challenge: 5 Fotos us Vorarlberg, für alle die glicha. Du kannsch se nur uamol am Tag spiela.</string>
     <string name="schneaggguess_daily_ranking">Rangliste vo hüt</string>
+    <string name="schneaggguess_instructions">5 Stroßafotos pro Spiel: Errot, wo se gmacht worra sind.\n\nJe näher din Pin, desto meh Punkte.\n\nTägliche Challenge: für alle die glicha 5 Fotos us Vorarlberg, uamol am Tag.</string>
+    <string name="schneaggguess_colors_note">Farba: A Region zoagt din Platz döt. Gold, Silber und Bronze für die Top 3, Rot, wenn du Letzter bisch.</string>
+    <string name="schneaggguess_more_info">Farba, Datenschutz und Quella</string>
+    <string name="schneaggguess_new_record">Neuer Rekord! Platz %1$d</string>
+    <string name="schneaggguess_place_today">Hüt Platz %1$d</string>
     <string name="schneaggguess_privacy_note">Datenschutz: D Fotos ladand direkt vo da Server vo Mapillary (Meta), Meta siaht dabei dine IP-Adresse.</string>
     <string name="schneaggguess_credits">Fotos: Mapillary-Beitragende (CC BY-SA). Regionsgrenza: © OpenStreetMap-Mitwirkende (ODbL), Natural Earth. Orte: GeoNames (CC BY 4.0).</string>
     <string name="jasscounter_teams_hint">Mach so viele Teams wie du willsch und wähl d Spieler us. A Spieler kann nur in uam Team si.</string>
@@ -1940,6 +1951,7 @@ Mealds, egal wie klenn.</string>
     <string name="games_2048_description">Gliche Zahla bis 2048 zemmaschieba</string>
     <string name="games_honeycomb_title">Wabarätsel</string>
     <string name="games_honeycomb_description">Füll jeds Gebiet mit 1 bis zu sina Größe</string>
+    <string name="games_honeycomb_instructions">Jeds Gebiet mitam dicka Rand hot d Zahla vo 1 bis zu sina Größe genau uamol: a Gebiet mit 4 Waba hot 1, 2, 3 und 4. Zwoa Waba, die sich berührand, hond nia die gliche Zahl, o zwüschat zwoa Gebieten. Jeds Rätsel hot genau ua Lösung.\n\nTipp uf a Wabe und denn uf a Zahl in da Reihe ganz oba. D Reihe „Viellicht“ schriebt klenne Kandidata in d Wabe, die rote Reihe „Ned do“ schlüßt a Zahl us. Züh mitam Finger über mehrere Waba, zum a Zahl in alle uf uamol notiera, mit zwoa Finger zoomsch und verschiabsch du s Feald. An Tipp füllt a Wabe, kostet aber 30 Sekunda.</string>
     <string name="honeycomb_row_number">Zahl</string>
     <string name="honeycomb_row_maybe">Viellicht</string>
     <string name="honeycomb_row_not_here">Ned do</string>

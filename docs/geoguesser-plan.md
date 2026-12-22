@@ -135,7 +135,7 @@ Bring V2's geo guesser ("Schneaggguess") to V3 on Android, iOS and desktop: gues
 | 107 | Own score rows | Outline in the main color instead of a fill, in the rankings of all games too | looked like the play button (user) | 2026-12-22 |
 | 108 | Start screen | 3 short lines, opaque; colors, privacy and sources behind an info button | too much text, buttons shone through (user) | 2026-12-22 |
 | 109 | Round result on phones | The points bar of the desktop, counting up | too plain (user) | 2026-12-22 |
-| 110 | Photos | No photos by "trekviewed" (logo) and none away from roads; the server filters | nearly impossible to guess (user) | 2026-12-22 |
+| 110 | Photos | The server leaves out photos by "trekviewed" (logo) and those with snow but no road; hiking trails and cycle paths stay. A region is listed from 50 photos (was 100) | nearly impossible to guess (user) | 2026-12-22 |
 | 111 | Unfinished game | Card "You were just playing here" at the bottom right above the hint, slides down when the hint goes | easier to reach and to understand (user) | 2026-12-22 |
 | 112 | Button without a guess | Says "Place your pin on the map" and opens the map on a tap | a gray "Guess" didn't say what to do (user) | 2026-12-22 |
 | 46 | Conquest colours | Fixed metal colours, the same in every theme: bronze `#CD7F32`, silver `#A8A9AD`, gold `#E6B422`; never played / below bronze = theme `outline` | user (fixed colours approved) | 2026-12-21 |
@@ -227,7 +227,7 @@ Every step: at most 5 files, compile check (when not on a laptop), stop for revi
 - Device test by the user.
 
 ## Open points
-- Server: Mapillary batch URL fetch and search box limits unchecked (internal); which municipalities reach 100 photos is known only after the first pool run, so the app shows only what `/regions` lists.
+- Server: Mapillary batch URL fetch and search box limits unchecked (internal); which municipalities reach 50 photos is known only after the first pool run, so the app shows only what `/regions` lists.
 - Mapillary access test 2026-12-21 (token in server `.env`, `Authorization: OAuth` header works): Mäder centre had photos; only 1 of 5 random points in Vorarlberg had photos within about 500 m, so the server needs a photo pool or larger searches (sent to the server session); `computed_geometry` filled 10 of 10; photo URL loads without the token. Coverage of the other first-set regions: the server checks it (decision 31).
 - The scoring formula is the community version, not official GeoGuessr (decided anyway).
 - Size: this is L work for 3.1.3, with the server shipping first.
