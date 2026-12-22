@@ -1,13 +1,10 @@
 package org.lerchenflo.schneaggchatv3mp.games.presentation.live.schneaggguess
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.MaterialTheme
@@ -17,15 +14,13 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import org.jetbrains.compose.resources.stringResource
 import org.lerchenflo.schneaggchatv3mp.app.theme.SchneaggchatTheme
-import org.lerchenflo.schneaggchatv3mp.chat.domain.UserIdentity
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.GuessRoundResult
 import org.lerchenflo.schneaggchatv3mp.games.domain.schneaggguess.isPerfectRound
-import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveAvatar
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LivePlayerLine
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.rememberSecondsUntil
 import org.lerchenflo.schneaggchatv3mp.games.presentation.schneaggguess.game.DistanceText
 import org.lerchenflo.schneaggchatv3mp.games.presentation.schneaggguess.game.MapWithDetails
@@ -90,7 +85,11 @@ private fun OwnResult(state: GuessLiveState) {
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
-        state.ownStanding?.health?.takeIf { state.isDuel }?.let { HealthBar(health = it) }
+        val health = state.ownStanding?.health
+        when {
+            !state.isPlaying -> WatchedStandings(state)
+            state.isDuel && health != null -> HealthBar(health = health)
+        }
     }
 }
 
@@ -129,9 +128,10 @@ private fun ResultList(rows: List<GuessResultRow>, isDuel: Boolean, modifier: Mo
 
 @Composable
 private fun ResultRow(position: Int, row: GuessResultRow, isDuel: Boolean) {
-    PlayerLine(
+    LivePlayerLine(
         place = position,
         user = row.user,
+        name = row.user?.name.text(),
         isOwn = row.isOwn,
         detail = row.distanceMeters?.let(::formatDistance) ?: stringResource(Res.string.live_guess_none),
     ) {
@@ -152,46 +152,6 @@ private fun ResultRow(position: Int, row: GuessResultRow, isDuel: Boolean) {
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
-    }
-}
-
-/** Place, picture and name of a player in a result list; the own line stands out. */
-@Composable
-internal fun PlayerLine(
-    place: Int,
-    user: UserIdentity?,
-    isOwn: Boolean,
-    modifier: Modifier = Modifier,
-    detail: String? = null,
-    end: @Composable () -> Unit,
-) {
-    val background = if (isOwn) MaterialTheme.colorScheme.surfaceVariant else MaterialTheme.colorScheme.surface
-    Row(
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        modifier = modifier.fillMaxWidth().background(background, MaterialTheme.shapes.medium).padding(horizontal = 12.dp, vertical = 6.dp),
-    ) {
-        Text(
-            text = place.toString(),
-            style = MaterialTheme.typography.titleMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.width(28.dp),
-        )
-        LiveAvatar(user = user, size = 36.dp)
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = user?.name.text(),
-                style = MaterialTheme.typography.bodyLarge,
-                fontWeight = if (isOwn) FontWeight.Bold else null,
-                color = MaterialTheme.colorScheme.onSurface,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            if (detail != null) {
-                Text(text = detail, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-        }
-        end()
     }
 }
 

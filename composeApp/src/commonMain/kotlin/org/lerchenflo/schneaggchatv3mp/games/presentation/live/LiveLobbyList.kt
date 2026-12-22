@@ -1,21 +1,23 @@
 package org.lerchenflo.schneaggchatv3mp.games.presentation.live
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.People
-import androidx.compose.material.icons.filled.SportsEsports
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
@@ -25,6 +27,9 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import org.jetbrains.compose.resources.pluralStringResource
@@ -47,15 +52,19 @@ import schneaggchatv3mp.composeapp.generated.resources.live_host_game
 import schneaggchatv3mp.composeapp.generated.resources.live_invite_decline
 import schneaggchatv3mp.composeapp.generated.resources.live_invite_text
 import schneaggchatv3mp.composeapp.generated.resources.live_join
-import schneaggchatv3mp.composeapp.generated.resources.live_lobby_of
 import schneaggchatv3mp.composeapp.generated.resources.live_lobbies_empty
 import schneaggchatv3mp.composeapp.generated.resources.live_lobbies_empty_hint
 import schneaggchatv3mp.composeapp.generated.resources.live_lobbies_open
+import schneaggchatv3mp.composeapp.generated.resources.live_lobby_of
 import schneaggchatv3mp.composeapp.generated.resources.live_lobby_running
 import schneaggchatv3mp.composeapp.generated.resources.live_online_friends
 import schneaggchatv3mp.composeapp.generated.resources.live_online_total
 import schneaggchatv3mp.composeapp.generated.resources.live_player_count
 import schneaggchatv3mp.composeapp.generated.resources.live_watch
+
+private val CARD_SCENERY_HEIGHT = 104.dp
+private val EMPTY_SCENERY_HEIGHT = 220.dp
+private val FRIEND_WIDTH = 72.dp
 
 /** The first screen of the live games: who is here, invites, open lobbies and the way to host one. */
 @Composable
@@ -75,11 +84,14 @@ fun LiveLobbyList(
             modifier = Modifier.weight(1f).widthIn(max = LIVE_CONTENT_MAX_WIDTH),
         ) {
             item(key = "online") { OnlineLine(friendCount = state.online.friendIds.size, total = state.online.total) }
+            if (state.online.friendIds.isNotEmpty()) {
+                item(key = "friends") { FriendsHere(friends = state.online.friendIds.map { it to state.users[it] }) }
+            }
             items(state.invites, key = { "invite_${it.lobbyId}" }) { invite ->
                 InviteCard(invite = invite, sender = state.users[invite.fromUserId], onAction = onAction)
             }
             if (state.lobbies.isEmpty()) {
-                item(key = "empty") { EmptyLobbies() }
+                item(key = "empty") { EmptyLobbies(ownUser = state.users[state.ownUserId]) }
             } else {
                 item(key = "header") { ListSectionHeader(stringResource(Res.string.live_lobbies_open)) }
                 items(state.lobbies, key = { it.lobbyId }) { lobby ->
@@ -108,41 +120,26 @@ private fun OnlineLine(friendCount: Int, total: Int) {
         val here = pluralStringResource(Res.plurals.live_online_total, total, total)
         val friends = pluralStringResource(Res.plurals.live_online_friends, friendCount, friendCount)
         Text(
-            text = if (friendCount > 0) "$here · $friends" else here,
+            text = if (friendCount > 0) "$here, $friends" else here,
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
     }
 }
 
+/** Friends in the live games area right now, one after the other to swipe through. */
 @Composable
-private fun InviteCard(invite: LiveInvite, sender: UserIdentity?, onAction: (LiveGamesAction) -> Unit) {
-    Card(
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.primaryContainer,
-            contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-        ),
-        modifier = Modifier.fillMaxWidth(),
-    ) {
-        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                LiveAvatar(user = sender)
+private fun FriendsHere(friends: List<Pair<String, UserIdentity?>>) {
+    LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        items(friends, key = { it.first }) { (_, friend) ->
+            Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.width(FRIEND_WIDTH).animateItem()) {
+                LiveSnail(user = friend, isOut = true, height = 44.dp)
                 Text(
-                    text = stringResource(
-                        Res.string.live_invite_text,
-                        sender?.name.text(),
-                        stringResource(LiveGameId.ofWireId(invite.gameWireId).title),
-                    ),
-                    style = MaterialTheme.typography.titleMedium,
-                )
-            }
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End), modifier = Modifier.fillMaxWidth()) {
-                TextButton(onClick = { onAction(LiveGamesAction.OnInviteAnswer(invite.lobbyId, accept = false)) }) {
-                    Text(stringResource(Res.string.live_invite_decline), color = MaterialTheme.colorScheme.onPrimaryContainer)
-                }
-                NormalButton(
-                    text = stringResource(Res.string.live_join),
-                    onClick = { onAction(LiveGamesAction.OnInviteAnswer(invite.lobbyId, accept = true)) },
+                    text = friend?.name.text(),
+                    style = MaterialTheme.typography.labelMedium,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.padding(top = 4.dp),
                 )
             }
         }
@@ -150,60 +147,94 @@ private fun InviteCard(invite: LiveInvite, sender: UserIdentity?, onAction: (Liv
 }
 
 @Composable
-private fun LobbyCard(lobby: LiveLobbyListItem, host: UserIdentity?, onAction: (LiveGamesAction) -> Unit) {
-    val gameId = LiveGameId.ofWireId(lobby.gameWireId)
+private fun InviteCard(invite: LiveInvite, sender: UserIdentity?, onAction: (LiveGamesAction) -> Unit) {
+    val gameId = LiveGameId.ofWireId(invite.gameWireId)
+    SceneryCard(gameId = gameId, host = sender) {
+        Text(
+            text = stringResource(Res.string.live_invite_text, sender?.name.text(), stringResource(gameId.title)),
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.Bold,
+            modifier = Modifier.weight(1f),
+        )
+        TextButton(onClick = { onAction(LiveGamesAction.OnInviteAnswer(invite.lobbyId, accept = false)) }) {
+            Text(stringResource(Res.string.live_invite_decline))
+        }
+        NormalButton(
+            text = stringResource(Res.string.live_join),
+            onClick = { onAction(LiveGamesAction.OnInviteAnswer(invite.lobbyId, accept = true)) },
+        )
+    }
+}
+
+/** The game's scenery with the host's snail in it, waiting for others; below it what the card is about. */
+@Composable
+private fun SceneryCard(gameId: LiveGameId?, host: UserIdentity?, content: @Composable RowScope.() -> Unit) {
+    val cardColor = MaterialTheme.colorScheme.surfaceContainerHigh
     Card(
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-            contentColor = MaterialTheme.colorScheme.onSurface,
-        ),
+        colors = CardDefaults.cardColors(containerColor = cardColor, contentColor = MaterialTheme.colorScheme.onSurface),
+        shape = MaterialTheme.shapes.large,
         modifier = Modifier.fillMaxWidth(),
     ) {
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.padding(12.dp),
-        ) {
-            LiveGameIcon(gameId = gameId)
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = stringResource(gameId.title),
-                    style = MaterialTheme.typography.titleMedium,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
-                    if (lobby.visibility == LiveVisibility.PRIVATE) {
-                        Icon(
-                            imageVector = Icons.Default.Lock,
-                            contentDescription = stringResource(lobby.visibility.label),
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.size(14.dp),
-                        )
-                    }
-                    Text(
-                        text = stringResource(Res.string.live_lobby_of, host?.name.text()),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-                Text(
-                    text = playersText(lobby),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-            // A game from a newer app version can't be joined, nor a lobby that is closed for the user
-            if (lobby.joinAs != null && gameId != null) {
-                NormalButton(
-                    text = stringResource(if (lobby.joinAs == LiveRole.PLAYER) Res.string.live_join else Res.string.live_watch),
-                    onClick = { onAction(LiveGamesAction.OnLobbyClick(lobby)) },
-                    primary = lobby.joinAs == LiveRole.PLAYER,
-                )
-            }
+        LiveScenery(gameId = gameId, ground = cardColor, modifier = Modifier.fillMaxWidth().height(CARD_SCENERY_HEIGHT)) {
+            LiveSnail(user = host, isOut = true, height = 52.dp, modifier = Modifier.align(Alignment.BottomStart).padding(start = 16.dp))
         }
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.padding(start = 16.dp, end = 12.dp, top = 8.dp, bottom = 12.dp),
+            content = content,
+        )
+    }
+}
+
+@Composable
+private fun LobbyCard(lobby: LiveLobbyListItem, host: UserIdentity?, onAction: (LiveGamesAction) -> Unit) {
+    val gameId = LiveGameId.ofWireId(lobby.gameWireId)
+    SceneryCard(gameId = gameId, host = host) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = stringResource(gameId.title),
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.Bold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            HostLine(lobby = lobby, host = host)
+            Text(
+                text = playersText(lobby),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        // A game from a newer app version can't be joined, nor a lobby that is closed for the user
+        if (lobby.joinAs != null && gameId != null) {
+            NormalButton(
+                text = stringResource(if (lobby.joinAs == LiveRole.PLAYER) Res.string.live_join else Res.string.live_watch),
+                onClick = { onAction(LiveGamesAction.OnLobbyClick(lobby)) },
+                primary = lobby.joinAs == LiveRole.PLAYER,
+            )
+        }
+    }
+}
+
+@Composable
+private fun HostLine(lobby: LiveLobbyListItem, host: UserIdentity?) {
+    Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
+        if (lobby.visibility == LiveVisibility.PRIVATE) {
+            Icon(
+                imageVector = Icons.Default.Lock,
+                contentDescription = stringResource(lobby.visibility.label),
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(14.dp),
+            )
+        }
+        Text(
+            text = stringResource(Res.string.live_lobby_of, host?.name.text()),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
     }
 }
 
@@ -211,25 +242,28 @@ private fun LobbyCard(lobby: LiveLobbyListItem, host: UserIdentity?, onAction: (
 private fun playersText(lobby: LiveLobbyListItem): String {
     val players = stringResource(Res.string.live_player_count, lobby.players, lobby.maxPlayers)
     val isPlaying = lobby.phase == LiveLobbyPhase.RUNNING || lobby.phase == LiveLobbyPhase.STARTING
-    return if (isPlaying) "$players · ${stringResource(Res.string.live_lobby_running)}" else players
+    return if (isPlaying) "$players, ${stringResource(Res.string.live_lobby_running)}" else players
 }
 
+/** The user's own snail, still asleep: hosting a game wakes it up. */
 @Composable
-private fun EmptyLobbies() {
-    Box(modifier = Modifier.fillMaxWidth().padding(vertical = 48.dp), contentAlignment = Alignment.Center) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Icon(
-                imageVector = Icons.Default.SportsEsports,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(56.dp),
-            )
-            Text(text = stringResource(Res.string.live_lobbies_empty), style = MaterialTheme.typography.titleMedium)
-            Text(
-                text = stringResource(Res.string.live_lobbies_empty_hint),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+private fun EmptyLobbies(ownUser: UserIdentity?) {
+    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        LiveScenery(gameId = null, modifier = Modifier.fillMaxWidth().height(EMPTY_SCENERY_HEIGHT).clip(SCENERY_SHAPE)) {
+            LiveSnail(user = ownUser, isOut = false, height = 84.dp, modifier = Modifier.align(Alignment.BottomCenter))
         }
+        Text(
+            text = stringResource(Res.string.live_lobbies_empty),
+            style = MaterialTheme.typography.headlineSmall,
+            fontWeight = FontWeight.Bold,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.padding(top = 8.dp),
+        )
+        Text(
+            text = stringResource(Res.string.live_lobbies_empty_hint),
+            style = MaterialTheme.typography.bodyLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
+        )
     }
 }

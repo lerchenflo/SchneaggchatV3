@@ -88,6 +88,9 @@ data class LiveLobby(
     val spectators: List<LiveMember> get() = members.filter { it.role == LiveRole.SPECTATOR }
 
     fun member(userId: String): LiveMember? = members.find { it.userId == userId }
+
+    /** The host's Start counts as their ready. */
+    fun isReady(member: LiveMember): Boolean = member.ready || member.userId == hostId
 }
 
 /** An invite into someone else's lobby, waiting for the user's answer. */

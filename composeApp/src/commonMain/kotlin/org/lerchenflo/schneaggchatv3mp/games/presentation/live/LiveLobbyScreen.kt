@@ -1,40 +1,47 @@
 package org.lerchenflo.schneaggchatv3mp.games.presentation.live
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.filled.Logout
-import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
 import org.jetbrains.compose.resources.stringResource
 import org.lerchenflo.schneaggchatv3mp.app.theme.SchneaggchatTheme
-import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveGameProposal
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveGameId
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveGameProposal
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveLobby
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveLobbyPhase
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveRole
@@ -44,27 +51,32 @@ import org.lerchenflo.schneaggchatv3mp.sharedUi.core.ActivityTitle
 import org.lerchenflo.schneaggchatv3mp.sharedUi.core.TitleMenuItem
 import org.lerchenflo.schneaggchatv3mp.sharedUi.text.text
 import schneaggchatv3mp.composeapp.generated.resources.Res
-import schneaggchatv3mp.composeapp.generated.resources.cancel
 import schneaggchatv3mp.composeapp.generated.resources.live_change_game
-import schneaggchatv3mp.composeapp.generated.resources.live_get_ready
 import schneaggchatv3mp.composeapp.generated.resources.live_leave
 import schneaggchatv3mp.composeapp.generated.resources.live_lobby_of
 import schneaggchatv3mp.composeapp.generated.resources.live_play_along
-import schneaggchatv3mp.composeapp.generated.resources.live_propose_game
 import schneaggchatv3mp.composeapp.generated.resources.live_proposal_accept
 import schneaggchatv3mp.composeapp.generated.resources.live_proposal_text
 import schneaggchatv3mp.composeapp.generated.resources.live_proposal_withdraw
+import schneaggchatv3mp.composeapp.generated.resources.live_propose_game
 import schneaggchatv3mp.composeapp.generated.resources.live_ready
+import schneaggchatv3mp.composeapp.generated.resources.live_ready_count
 import schneaggchatv3mp.composeapp.generated.resources.live_ready_undo
+import schneaggchatv3mp.composeapp.generated.resources.live_settings
 import schneaggchatv3mp.composeapp.generated.resources.live_start
 import schneaggchatv3mp.composeapp.generated.resources.live_waiting_for_host
-import schneaggchatv3mp.composeapp.generated.resources.live_waiting_for_players
 import schneaggchatv3mp.composeapp.generated.resources.live_watch_only
 import schneaggchatv3mp.composeapp.generated.resources.live_watching
 
 private const val COUNTDOWN_REFRESH_MILLIS = 100L
 
-/** The lobby before a match: game and settings on top, who is in it below, ready or start at the bottom. */
+/** From this width on the game is beside the seats. */
+private val SIDE_BY_SIDE_MIN_WIDTH = 760.dp
+private val WIDE_LOBBY_MAX_WIDTH = 1100.dp
+
+private val SCENERY_HEIGHT = 170.dp
+
+/** The lobby before a match: the game on top, who is in it on their seats, ready or start at the bottom. */
 @Composable
 fun LiveLobbyContent(
     state: LiveGamesState,
@@ -73,6 +85,7 @@ fun LiveLobbyContent(
     onAction: (LiveGamesAction) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val knownUserIds = remember(lobby.lobbyId) { lobby.members.map { it.userId }.toSet() }
     Box(modifier = modifier.fillMaxSize()) {
         Column(modifier = Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
             ActivityTitle(
@@ -80,28 +93,49 @@ fun LiveLobbyContent(
                 onBackClick = { onAction(LiveGamesAction.OnBackClick) },
                 menuItems = lobbyMenu(state, onAction),
             )
-            LazyColumn(
-                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-                modifier = Modifier.weight(1f).widthIn(max = LIVE_CONTENT_MAX_WIDTH),
-            ) {
-                item(key = "game") { GameCard(state = state, lobby = lobby, onAction = onAction) }
-                if (lobby.proposals.isNotEmpty()) {
-                    item(key = "proposals") { ProposalsCard(state = state, proposals = lobby.proposals, onAction = onAction) }
+            BoxWithConstraints(modifier = Modifier.weight(1f), contentAlignment = Alignment.TopCenter) {
+                if (maxWidth >= SIDE_BY_SIDE_MIN_WIDTH) {
+                    Row(modifier = Modifier.widthIn(max = WIDE_LOBBY_MAX_WIDTH), horizontalArrangement = Arrangement.spacedBy(24.dp)) {
+                        Column(modifier = Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(start = 16.dp)) {
+                            LobbyGame(state = state, lobby = lobby, onAction = onAction)
+                        }
+                        Seats(state, lobby, knownUserIds, onAction, modifier = Modifier.weight(1f), isGameShown = false)
+                    }
+                } else {
+                    Seats(state, lobby, knownUserIds, onAction, modifier = Modifier.widthIn(max = LIVE_CONTENT_MAX_WIDTH), isGameShown = true)
                 }
-                item(key = "settings") { LiveSettingsCard(state = state, lobby = lobby, onAction = onAction) }
-                liveMembers(state = state, lobby = lobby, onAction = onAction)
             }
             LobbyBottomBar(state = state, lobby = lobby, onAction = onAction)
         }
         val startsAt = lobby.startsAt
         if (lobby.phase == LiveLobbyPhase.STARTING && startsAt != null) {
-            StartCountdown(
+            LiveStartCountdown(
+                gameId = lobby.gameId,
+                players = lobby.players.map { state.users[it.userId] },
                 startsAt = startsAt,
                 serverNow = serverNow,
                 onCancelClick = { onAction(LiveGamesAction.OnCancelStartClick) }.takeIf { state.isHost },
             )
         }
+    }
+}
+
+@Composable
+private fun Seats(
+    state: LiveGamesState,
+    lobby: LiveLobby,
+    knownUserIds: Set<String>,
+    onAction: (LiveGamesAction) -> Unit,
+    modifier: Modifier,
+    isGameShown: Boolean,
+) {
+    LazyVerticalGrid(
+        columns = GridCells.Adaptive(SEAT_MIN_WIDTH),
+        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+        modifier = modifier,
+    ) {
+        if (isGameShown) fullWidthItem("game") { LobbyGame(state = state, lobby = lobby, onAction = onAction) }
+        lobbySeats(state = state, lobby = lobby, knownUserIds = knownUserIds, onAction = onAction)
     }
 }
 
@@ -126,42 +160,68 @@ private fun lobbyMenu(state: LiveGamesState, onAction: (LiveGamesAction) -> Unit
     )
 }
 
+/** The game's scenery with its name, what is set, and what the others would rather play. */
 @Composable
-private fun GameCard(state: LiveGamesState, lobby: LiveLobby, onAction: (LiveGamesAction) -> Unit) {
-    Card(
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.primaryContainer,
-            contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-        ),
-        modifier = Modifier.fillMaxWidth(),
-    ) {
-        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Row(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
-                LiveGameIcon(gameId = lobby.gameId)
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = stringResource(lobby.gameId.title),
-                        style = MaterialTheme.typography.headlineSmall,
-                        fontWeight = FontWeight.Bold,
-                    )
-                    Text(text = stringResource(lobby.gameId.description), style = MaterialTheme.typography.bodyMedium)
-                }
-            }
+private fun LobbyGame(state: LiveGamesState, lobby: LiveLobby, onAction: (LiveGamesAction) -> Unit) {
+    Column(modifier = Modifier.padding(bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        LiveScenery(
+            gameId = lobby.gameId,
+            modifier = Modifier.fillMaxWidth().height(SCENERY_HEIGHT).clip(SCENERY_SHAPE),
+        )
+        Text(
+            text = stringResource(lobby.gameId.title),
+            style = MaterialTheme.typography.headlineMedium,
+            fontWeight = FontWeight.Black,
+        )
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                text = stringResource(lobby.gameId.description),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.weight(1f),
+            )
             // With a single game there is nothing to change or propose
             if (state.games.size > 1) {
-                val isHost = state.isHost
                 TextButton(
                     onClick = {
-                        onAction(LiveGamesAction.OnSheetOpen(if (isHost) LiveSheet.CHANGE_GAME else LiveSheet.PROPOSE_GAME))
+                        onAction(LiveGamesAction.OnSheetOpen(if (state.isHost) LiveSheet.CHANGE_GAME else LiveSheet.PROPOSE_GAME))
                     },
-                    modifier = Modifier.align(Alignment.End),
                 ) {
-                    Text(
-                        text = stringResource(if (isHost) Res.string.live_change_game else Res.string.live_propose_game),
-                        color = MaterialTheme.colorScheme.onPrimaryContainer,
-                    )
+                    Text(stringResource(if (state.isHost) Res.string.live_change_game else Res.string.live_propose_game))
                 }
             }
+        }
+        SettingsLine(state = state, lobby = lobby, onClick = { onAction(LiveGamesAction.OnSheetOpen(LiveSheet.SETTINGS)) })
+        if (lobby.proposals.isNotEmpty()) ProposalsCard(state = state, proposals = lobby.proposals, onAction = onAction)
+    }
+}
+
+/** What is set, at a glance; a tap opens all settings. */
+@Composable
+private fun SettingsLine(state: LiveGamesState, lobby: LiveLobby, onClick: () -> Unit) {
+    Surface(
+        onClick = onClick,
+        shape = MaterialTheme.shapes.medium,
+        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        contentColor = MaterialTheme.colorScheme.onSurface,
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
+        ) {
+            Icon(imageVector = Icons.Default.Tune, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+            Text(
+                text = settingsSummary(state, lobby),
+                style = MaterialTheme.typography.bodyLarge,
+                modifier = Modifier.weight(1f),
+            )
+            Icon(
+                imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                contentDescription = stringResource(Res.string.live_settings),
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
     }
 }
@@ -218,11 +278,12 @@ private fun ProposalsCard(
 private fun LobbyBottomBar(state: LiveGamesState, lobby: LiveLobby, onAction: (LiveGamesAction) -> Unit) {
     val own = state.ownMember ?: return
     val isPlayer = own.role == LiveRole.PLAYER
-    val waitingCount = lobby.players.count { !it.ready && it.userId != lobby.hostId }
+    val playerCount = lobby.players.size
+    val readyCount = lobby.players.count { lobby.isReady(it) }
     val hint = when {
-        state.isHost && waitingCount > 0 -> stringResource(Res.string.live_waiting_for_players, waitingCount)
-        !isPlayer -> stringResource(Res.string.live_watching)
-        !state.isHost && own.ready -> stringResource(Res.string.live_waiting_for_host)
+        !isPlayer && !state.isHost -> stringResource(Res.string.live_watching)
+        readyCount < playerCount -> stringResource(Res.string.live_ready_count, readyCount, playerCount)
+        !state.isHost -> stringResource(Res.string.live_waiting_for_host)
         else -> null
     }
     Column(
@@ -265,36 +326,6 @@ private fun LobbyBottomBar(state: LiveGamesState, lobby: LiveLobby, onAction: (L
     }
 }
 
-/** Counts down over the lobby and keeps touches away from it; only the host can stop it. */
-@Composable
-private fun StartCountdown(startsAt: Long, serverNow: () -> Long, onCancelClick: (() -> Unit)?) {
-    val seconds by rememberSecondsUntil(startsAt, serverNow)
-    Column(
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
-        modifier = Modifier
-            .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
-            .pointerInput(Unit) { },
-    ) {
-        Text(
-            text = stringResource(Res.string.live_get_ready),
-            style = MaterialTheme.typography.titleLarge,
-            color = MaterialTheme.colorScheme.onBackground,
-            textAlign = TextAlign.Center,
-        )
-        Text(
-            text = seconds.coerceAtLeast(1).toString(),
-            style = MaterialTheme.typography.displayLarge,
-            fontWeight = FontWeight.Bold,
-            color = MaterialTheme.colorScheme.primary,
-        )
-        if (onCancelClick != null) {
-            NormalButton(text = stringResource(Res.string.cancel), onClick = onCancelClick, primary = false)
-        }
-    }
-}
-
 /** Whole seconds left until [serverTime], rounded up, 0 once it is over. */
 @Composable
 internal fun rememberSecondsUntil(serverTime: Long, serverNow: () -> Long) =
@@ -306,12 +337,6 @@ internal fun rememberSecondsUntil(serverTime: Long, serverNow: () -> Long) =
     }
 
 private fun secondsBetween(now: Long, serverTime: Long): Int = ((serverTime - now + 999) / 1000).coerceAtLeast(0).toInt()
-
-@Preview
-@Composable
-private fun StartCountdownPreview() {
-    SchneaggchatTheme { StartCountdown(startsAt = 3000L, serverNow = { 0L }, onCancelClick = {}) }
-}
 
 @Preview
 @Composable

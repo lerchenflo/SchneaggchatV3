@@ -18,7 +18,7 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.schneaggguess.RegionLevel
 import org.lerchenflo.schneaggchatv3mp.games.domain.schneaggguess.SchneaggguessRegion
 
 /** What lies over the lobby list or the lobby. */
-enum class LiveSheet { HOST_GAME, CHANGE_GAME, PROPOSE_GAME, INVITE, REGION }
+enum class LiveSheet { HOST_GAME, CHANGE_GAME, PROPOSE_GAME, INVITE, SETTINGS, REGION }
 
 @Stable
 data class LiveGamesState(

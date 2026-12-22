@@ -23,15 +23,18 @@ import org.jetbrains.compose.resources.stringResource
 import org.lerchenflo.schneaggchatv3mp.app.theme.SchneaggchatTheme
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.GuessMatchEnd
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.GuessStanding
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveGameId
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LIVE_CONTENT_MAX_WIDTH
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveBackToLobby
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LivePlayerLine
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LivePodium
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LivePodiumPlace
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveWinnerTitle
 import org.lerchenflo.schneaggchatv3mp.sharedUi.core.ConfettiBurst
 import org.lerchenflo.schneaggchatv3mp.sharedUi.text.currentAppLanguage
+import org.lerchenflo.schneaggchatv3mp.sharedUi.text.text
 import schneaggchatv3mp.composeapp.generated.resources.Res
 import schneaggchatv3mp.composeapp.generated.resources.live_guess_counts
-import schneaggchatv3mp.composeapp.generated.resources.live_guess_health
-import schneaggchatv3mp.composeapp.generated.resources.schneaggguess_total_points
 
 /** Who won, everyone's place, and the way back to the lobby for the next match. */
 @Composable
@@ -63,7 +66,14 @@ private fun WinnerHeader(state: GuessLiveState, end: GuessMatchEnd) {
         verticalArrangement = Arrangement.spacedBy(8.dp),
         modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp),
     ) {
-        LiveWinnerTitle(winners = end.winnerIds.map { state.users[it] }, isOwnWin = state.ownUserId in end.winnerIds)
+        LivePodium(
+            places = state.match?.standings.orEmpty().take(3).map {
+                val user = state.users[it.userId]
+                LivePodiumPlace(user = user, name = user?.name.text())
+            },
+            gameId = LiveGameId.SCHNEAGGGUESS_LIVE,
+        )
+        LiveWinnerTitle(winnerNames = end.winnerIds.map { state.users[it]?.name.text() }, isOwnWin = state.ownUserId in end.winnerIds)
         val region = state.region
         if (end.countsForHighscore && region != null) {
             Text(
@@ -78,10 +88,10 @@ private fun WinnerHeader(state: GuessLiveState, end: GuessMatchEnd) {
 
 @Composable
 private fun StandingLine(state: GuessLiveState, standing: GuessStanding) {
-    PlayerLine(place = standing.place, user = state.users[standing.userId], isOwn = standing.userId == state.ownUserId) {
+    val user = state.users[standing.userId]
+    LivePlayerLine(place = standing.place, user = user, name = user?.name.text(), isOwn = standing.userId == state.ownUserId) {
         Text(
-            text = standing.health?.let { stringResource(Res.string.live_guess_health, it) }
-                ?: stringResource(Res.string.schneaggguess_total_points, standing.totalPoints),
+            text = standing.score(),
             style = MaterialTheme.typography.titleMedium,
             fontWeight = FontWeight.Bold,
             color = MaterialTheme.colorScheme.onSurface,

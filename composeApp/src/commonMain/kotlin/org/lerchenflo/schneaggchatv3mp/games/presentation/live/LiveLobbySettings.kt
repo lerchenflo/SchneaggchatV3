@@ -7,11 +7,8 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -35,39 +32,44 @@ import schneaggchatv3mp.composeapp.generated.resources.live_no
 import schneaggchatv3mp.composeapp.generated.resources.live_visibility_title
 import schneaggchatv3mp.composeapp.generated.resources.live_yes
 
+/** The own values of a lobby in one line, e.g. "Everyone, Points, Vorarlberg, 60 s". */
+@Composable
+internal fun settingsSummary(state: LiveGamesState, lobby: LiveLobby): String {
+    val values = state.lobbyGame?.settings.orEmpty().mapNotNull { spec ->
+        val value = lobby.settings[spec.key].orEmpty()
+        when (spec.kind) {
+            LiveSettingKind.CHOICE -> settingOptionLabel(spec.key, value, state.regions)
+            LiveSettingKind.BOOL -> if (value.toBoolean()) settingTitle(spec.key) else null
+        }
+    }
+    return (listOf(stringResource(lobby.visibility.label)) + values).joinToString()
+}
+
 /** Who may join, and every setting the server's catalog has for the game. Only the host changes them. */
 @Composable
-fun LiveSettingsCard(
+internal fun LiveSettings(
     state: LiveGamesState,
     lobby: LiveLobby,
     onAction: (LiveGamesAction) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Card(
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-            contentColor = MaterialTheme.colorScheme.onSurface,
-        ),
-        modifier = modifier.fillMaxWidth(),
-    ) {
-        Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            val specs = state.lobbyGame?.settings.orEmpty()
-            if (state.isHost) {
-                ChoiceRow(
-                    title = stringResource(Res.string.live_visibility_title),
-                    options = LiveVisibility.entries,
-                    selected = lobby.visibility,
-                    label = { stringResource(it.label) },
-                    onSelect = { onAction(LiveGamesAction.OnVisibilityChange(it)) },
-                )
-                specs.forEach { spec ->
-                    HostSetting(spec = spec, value = lobby.settings[spec.key].orEmpty(), regions = state.regions, onAction = onAction)
-                }
-            } else {
-                ValueRow(title = stringResource(Res.string.live_visibility_title), value = stringResource(lobby.visibility.label))
-                specs.forEach { spec ->
-                    ValueRow(title = settingTitle(spec.key), value = settingValue(spec, lobby.settings[spec.key].orEmpty(), state.regions))
-                }
+    val specs = state.lobbyGame?.settings.orEmpty()
+    Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        if (state.isHost) {
+            ChoiceRow(
+                title = stringResource(Res.string.live_visibility_title),
+                options = LiveVisibility.entries,
+                selected = lobby.visibility,
+                label = { stringResource(it.label) },
+                onSelect = { onAction(LiveGamesAction.OnVisibilityChange(it)) },
+            )
+            specs.forEach { spec ->
+                HostSetting(spec = spec, value = lobby.settings[spec.key].orEmpty(), regions = state.regions, onAction = onAction)
+            }
+        } else {
+            ValueRow(title = stringResource(Res.string.live_visibility_title), value = stringResource(lobby.visibility.label))
+            specs.forEach { spec ->
+                ValueRow(title = settingTitle(spec.key), value = settingValue(spec, lobby.settings[spec.key].orEmpty(), state.regions))
             }
         }
     }
@@ -179,7 +181,7 @@ private fun ValueRow(title: String, value: String, onClick: (() -> Unit)? = null
 
 @Preview
 @Composable
-private fun LiveSettingsCardPreview() {
+private fun LiveSettingsPreview() {
     val state = previewLobbyState()
-    SchneaggchatTheme { state.lobby?.let { LiveSettingsCard(state = state, lobby = it, onAction = {}) } }
+    SchneaggchatTheme { state.lobby?.let { LiveSettings(state = state, lobby = it, onAction = {}) } }
 }

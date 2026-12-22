@@ -9,6 +9,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.HowToReg
 import androidx.compose.material.icons.filled.Timer
@@ -29,13 +31,17 @@ import org.jetbrains.compose.resources.stringResource
 import org.lerchenflo.schneaggchatv3mp.app.theme.SchneaggchatTheme
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.GUESS_DUEL_HEALTH
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.GuessRound
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.GuessStanding
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveAvatar
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.rememberSecondsUntil
+import org.lerchenflo.schneaggchatv3mp.sharedUi.text.text
 import schneaggchatv3mp.composeapp.generated.resources.Res
 import schneaggchatv3mp.composeapp.generated.resources.live_guess_count
 import schneaggchatv3mp.composeapp.generated.resources.live_guess_health
 import schneaggchatv3mp.composeapp.generated.resources.live_guess_place_points
 import schneaggchatv3mp.composeapp.generated.resources.live_guess_time_left
 import schneaggchatv3mp.composeapp.generated.resources.live_seconds
+import schneaggchatv3mp.composeapp.generated.resources.schneaggguess_total_points
 
 private const val LOW_TIME_SECONDS = 10
 private const val LOW_HEALTH_FRACTION = 0.3f
@@ -69,8 +75,8 @@ internal fun GuessLiveStatusBar(
                     description = stringResource(Res.string.live_guess_count, round.guessedUserIds.size, state.guesserCount),
                     text = "${round.guessedUserIds.size}/${state.guesserCount}",
                 )
-                val standing = state.ownStanding
-                if (standing != null && !state.isDuel) {
+                val standing = state.ownStanding?.takeIf { state.isPlaying && !state.isDuel }
+                if (standing != null) {
                     Text(
                         text = stringResource(Res.string.live_guess_place_points, standing.place, standing.totalPoints),
                         style = MaterialTheme.typography.titleMedium,
@@ -79,7 +85,10 @@ internal fun GuessLiveStatusBar(
                 }
             }
             val health = state.ownStanding?.health
-            if (state.isDuel && health != null) HealthBar(health = health)
+            when {
+                !state.isPlaying -> WatchedStandings(state)
+                state.isDuel && health != null -> HealthBar(health = health)
+            }
         }
     }
 }
@@ -92,6 +101,34 @@ private fun StatusValue(icon: ImageVector, description: String, text: String, is
         Text(text = text, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = color, maxLines = 1)
     }
 }
+
+/** For who only watches: everyone still in the match with their points or health, the best first. */
+@Composable
+internal fun WatchedStandings(state: GuessLiveState, modifier: Modifier = Modifier) {
+    val standings = state.match?.standings.orEmpty().filterNot { it.eliminated }
+    LazyRow(horizontalArrangement = Arrangement.spacedBy(16.dp), modifier = modifier) {
+        items(standings, key = { it.userId }) { standing ->
+            val user = state.users[standing.userId]
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.animateItem(),
+            ) {
+                LiveAvatar(user = user, size = 32.dp)
+                Column {
+                    Text(text = user?.name.text(), style = MaterialTheme.typography.labelMedium, maxLines = 1)
+                    Text(text = standing.score(), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
+                }
+            }
+        }
+    }
+}
+
+/** Health in a duel, else the points. */
+@Composable
+internal fun GuessStanding.score(): String =
+    health?.let { stringResource(Res.string.live_guess_health, it) }
+        ?: stringResource(Res.string.schneaggguess_total_points, totalPoints)
 
 /** Runs down to the new value after a round; red once little is left. */
 @Composable
@@ -122,4 +159,10 @@ private fun HealthBarPreview() {
             HealthBar(health = 900)
         }
     }
+}
+
+@Preview
+@Composable
+private fun WatchedStandingsPreview() {
+    SchneaggchatTheme { WatchedStandings(state = previewGuessEndState()) }
 }

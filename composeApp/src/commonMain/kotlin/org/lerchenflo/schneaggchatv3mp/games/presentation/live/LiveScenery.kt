@@ -1,0 +1,193 @@
+package org.lerchenflo.schneaggchatv3mp.games.presentation.live
+
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.graphics.vector.rememberVectorPainter
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
+import kotlin.math.PI
+import kotlin.math.sin
+import org.lerchenflo.schneaggchatv3mp.app.theme.SchneaggchatTheme
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveGameId
+
+/** The scenery ends in the page below, so only its upper corners are round. */
+internal val SCENERY_SHAPE = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)
+
+/** The things in a scenery grow with its height, but not beyond this share of its width. */
+private const val MAX_UNIT_TO_WIDTH = 0.55f
+
+/** Points a ridge is drawn with, enough to look round. */
+private const val RIDGE_STEPS = 48
+
+private class SceneryColors(
+    val sky: Color,
+    val sun: Color,
+    val onSun: Color,
+    val farRidge: Color,
+    val middleRidge: Color,
+    val nearRidge: Color,
+    val ground: Color,
+    val accent: Color,
+    val secondAccent: Color,
+)
+
+/**
+ * Mountains in the colors of the theme with the game's sign as the sun, so every game has a picture,
+ * also a new one. A game can add its own touch in [drawTouchOf]. The lowest hill is the [ground]
+ * below the scenery, so what follows there stands on it.
+ */
+@Composable
+internal fun LiveScenery(
+    gameId: LiveGameId?,
+    modifier: Modifier = Modifier,
+    ground: Color = MaterialTheme.colorScheme.background,
+    content: @Composable BoxScope.() -> Unit = {},
+) {
+    val colors = rememberSceneryColors(ground)
+    val sign = rememberVectorPainter(gameId.icon)
+    Box(modifier = modifier) {
+        Canvas(modifier = Modifier.matchParentSize().clipToBounds()) {
+            drawRect(colors.sky)
+            drawSun(sign, colors)
+            drawRidge(colors.farRidge, top = 0.42f, swing = 0.16f, waves = 1.6f, shift = 0.4f)
+            drawRidge(colors.middleRidge, top = 0.6f, swing = 0.12f, waves = 1.1f, shift = 2.4f)
+            drawRidge(colors.nearRidge, top = 0.76f, swing = 0.07f, waves = 0.8f, shift = 4.6f)
+            drawTouchOf(gameId, colors)
+            drawRidge(colors.ground, top = 0.93f, swing = 0.03f, waves = 0.9f, shift = 1f)
+        }
+        content()
+    }
+}
+
+@Composable
+private fun rememberSceneryColors(ground: Color): SceneryColors {
+    val scheme = MaterialTheme.colorScheme
+    return remember(scheme, ground) {
+        SceneryColors(
+            sky = lerp(scheme.background, scheme.secondary, 0.22f),
+            sun = scheme.primary,
+            onSun = scheme.onPrimary,
+            farRidge = lerp(scheme.background, scheme.secondary, 0.42f),
+            middleRidge = lerp(scheme.background, scheme.primary, 0.42f),
+            nearRidge = lerp(scheme.background, scheme.primary, 0.7f),
+            ground = ground,
+            accent = scheme.error,
+            secondAccent = scheme.secondary,
+        )
+    }
+}
+
+private val DrawScope.unit: Float get() = minOf(size.height, size.width * MAX_UNIT_TO_WIDTH)
+
+private fun DrawScope.drawSun(sign: Painter, colors: SceneryColors) {
+    val radius = unit * 0.19f
+    val center = Offset(size.width * 0.74f, size.height * 0.33f)
+    drawCircle(colors.sun.copy(alpha = 0.18f), radius * 1.45f, center)
+    drawCircle(colors.sun, radius, center)
+    val side = radius * 1.15f
+    translate(center.x - side / 2, center.y - side / 2) {
+        with(sign) { draw(Size(side, side), colorFilter = ColorFilter.tint(colors.onSun)) }
+    }
+}
+
+/** A line of hills: [top] and [swing] in heights of the picture, [waves] over its width. */
+private fun DrawScope.drawRidge(color: Color, top: Float, swing: Float, waves: Float, shift: Float) {
+    val path = Path().apply {
+        moveTo(0f, size.height)
+        for (step in 0..RIDGE_STEPS) {
+            val share = step / RIDGE_STEPS.toFloat()
+            lineTo(share * size.width, ridgeHeight(share, top, swing, waves, shift) * size.height)
+        }
+        lineTo(size.width, size.height)
+        close()
+    }
+    drawPath(path, color)
+}
+
+private fun ridgeHeight(share: Float, top: Float, swing: Float, waves: Float, shift: Float): Float {
+    val position = share * waves * 2 * PI.toFloat() + shift
+    return top + swing * (0.7f * sin(position) + 0.3f * sin(position * 2.7f))
+}
+
+private fun DrawScope.drawTouchOf(gameId: LiveGameId?, colors: SceneryColors) {
+    when (gameId) {
+        LiveGameId.SCHNEAGGGUESS_LIVE -> {
+            drawPin(Offset(size.width * 0.2f, size.height * 0.62f), unit * 0.3f, colors.accent, colors.ground)
+            drawPin(Offset(size.width * 0.46f, size.height * 0.72f), unit * 0.18f, colors.secondAccent, colors.ground)
+        }
+        LiveGameId.SCHNEAGG_IO -> drawTrail(colors)
+        null -> Unit
+    }
+}
+
+/** A map pin whose tip stands on [tip]. */
+private fun DrawScope.drawPin(tip: Offset, height: Float, color: Color, hole: Color) {
+    val radius = height * 0.34f
+    val head = tip - Offset(0f, height - radius)
+    val point = Path().apply {
+        moveTo(tip.x, tip.y)
+        lineTo(head.x - radius * 0.9f, head.y + radius * 0.45f)
+        lineTo(head.x + radius * 0.9f, head.y + radius * 0.45f)
+        close()
+    }
+    drawPath(point, color)
+    drawCircle(color, radius, head)
+    drawCircle(hole, radius * 0.4f, head)
+}
+
+/** Claimed tiles on the slope, and a trail that leaves them. */
+private fun DrawScope.drawTrail(colors: SceneryColors) {
+    val tile = unit * 0.085f
+    listOf(0 to 0, 1 to 0, 2 to 0, 0 to 1, 1 to 1, 2 to 1, 3 to 1, 1 to 2, 2 to 2).forEach { (column, row) ->
+        drawRoundRect(
+            color = colors.accent,
+            topLeft = Offset(size.width * 0.3f + column * tile * 1.1f, size.height * 0.6f + row * tile * 1.1f),
+            size = Size(tile, tile),
+            cornerRadius = CornerRadius(tile * 0.2f),
+        )
+    }
+    val trail = Path().apply {
+        moveTo(size.width * 0.3f + tile * 4.4f, size.height * 0.72f)
+        cubicTo(size.width * 0.58f, size.height * 0.5f, size.width * 0.64f, size.height * 0.95f, size.width * 0.84f, size.height * 0.68f)
+    }
+    drawPath(
+        path = trail,
+        color = colors.secondAccent,
+        style = Stroke(tile * 0.5f, cap = StrokeCap.Round, pathEffect = PathEffect.dashPathEffect(floatArrayOf(tile * 0.6f, tile * 0.8f))),
+    )
+}
+
+@Preview
+@Composable
+private fun LiveSceneryPreview() {
+    SchneaggchatTheme {
+        Column {
+            listOf(LiveGameId.SCHNEAGGGUESS_LIVE, LiveGameId.SCHNEAGG_IO, null).forEach {
+                LiveScenery(gameId = it, modifier = Modifier.fillMaxWidth().height(170.dp))
+            }
+        }
+    }
+}

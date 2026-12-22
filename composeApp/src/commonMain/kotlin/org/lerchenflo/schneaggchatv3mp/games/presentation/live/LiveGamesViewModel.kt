@@ -125,7 +125,10 @@ class LiveGamesViewModel(
         viewModelScope.launch { schneaggguessRepository.refreshRegions() }
     }
 
-    private fun closeSheet() = _state.update { it.copy(openSheet = null) }
+    /** The region is picked from the settings, so they are there again afterwards. */
+    private fun closeSheet() = _state.update {
+        it.copy(openSheet = if (it.openSheet == LiveSheet.REGION) LiveSheet.SETTINGS else null)
+    }
 
     // A waiting lobby can be joined again, so only a running match asks first
     private fun onBackClick() {
@@ -141,7 +144,7 @@ class LiveGamesViewModel(
             LiveSheet.HOST_GAME -> request { createLobby(gameWireId, LiveVisibility.PUBLIC) }
             LiveSheet.CHANGE_GAME -> request { setGame(gameWireId) }
             LiveSheet.PROPOSE_GAME -> request { proposeGame(gameWireId) }
-            LiveSheet.INVITE, LiveSheet.REGION, null -> return
+            LiveSheet.INVITE, LiveSheet.SETTINGS, LiveSheet.REGION, null -> return
         }
         closeSheet()
     }
