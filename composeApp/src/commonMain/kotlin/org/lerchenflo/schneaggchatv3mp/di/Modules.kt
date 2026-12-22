@@ -127,6 +127,9 @@ import org.lerchenflo.schneaggchatv3mp.feedback.presentation.FeedbackViewModel
 import org.lerchenflo.schneaggchatv3mp.games.data.CChallengeStreakRepository
 import org.lerchenflo.schneaggchatv3mp.games.data.GameHighscoreRepository
 import org.lerchenflo.schneaggchatv3mp.games.data.RemoteSchneaggguessRepository
+import org.lerchenflo.schneaggchatv3mp.games.data.live.LiveGameSocket
+import org.lerchenflo.schneaggchatv3mp.games.data.live.SocketLiveGamesRepository
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveGamesRepository
 import org.lerchenflo.schneaggchatv3mp.games.domain.schneaggguess.SchneaggguessRepository
 import org.lerchenflo.schneaggchatv3mp.games.data.GameSaveRepository
 import org.lerchenflo.schneaggchatv3mp.games.data.local.SCHNEAGGGUESS_REGION_FILE_NAME
@@ -430,6 +433,19 @@ val sharedmodule = module{
             keepAliveInBackground = get<AppVersion>().isDesktop(),
         )
     }
+
+    // Live games: own socket, only open while the user is in the live games area
+    single {
+        LiveGameSocket(
+            httpClient = get(named(HTTPCLIENTTYPE.SOCKET)),
+            authSession = get(),
+            settingsRepository = get(),
+            logger = get(),
+            scope = get<ApplicationScope>(),
+            keepAliveInBackground = get<AppVersion>().isDesktop(),
+        )
+    }
+    single<LiveGamesRepository> { SocketLiveGamesRepository(socket = get(), logger = get(), scope = get<ApplicationScope>()) }
 
 
     //Preferences
