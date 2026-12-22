@@ -31,7 +31,7 @@ import schneaggchatv3mp.composeapp.generated.resources.game_tap_anywhere_to_star
  * Unified pre-game explanation screen shown before a run starts. Explains how
  * the game works; tapping anywhere starts the game instantly via [onStart].
  * [options] (e.g. one start button per level) replace tapping anywhere: they go under the
- * explanation and start the game themselves.
+ * explanation and start the game themselves. [footer] goes below everything, e.g. a button for more information.
  */
 @Composable
 fun GameStartOverlay(
@@ -40,11 +40,12 @@ fun GameStartOverlay(
     onStart: () -> Unit,
     modifier: Modifier = Modifier,
     options: (@Composable () -> Unit)? = null,
+    footer: @Composable () -> Unit = {},
 ) {
     Box(
         modifier = modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background.copy(alpha = 0.95f))
+            .background(MaterialTheme.colorScheme.background)
             .pointerInput(options == null) { if (options == null) detectTapGestures { onStart() } else detectTapGestures { } },
         contentAlignment = Alignment.Center
     ) {
@@ -100,6 +101,8 @@ fun GameStartOverlay(
                     color = MaterialTheme.colorScheme.primary
                 )
             }
+
+            footer()
         }
     }
 }

@@ -69,10 +69,7 @@ fun StaticMapPreview(
             )
 
             // Legally required copyright notice, same strip as on the Schneaggmap
-            MapAttributionBar(
-                mapState = mapState,
-                modifier = Modifier.align(Alignment.BottomCenter),
-            )
+            MapAttributionBar(modifier = Modifier.align(Alignment.BottomCenter))
 
             // On top of the native map view, so the tap reaches Compose on every platform
             Box(

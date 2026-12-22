@@ -671,7 +671,6 @@
     <string name="schneaggguess_map_keep_open">Karte offen lassen</string>
     <string name="schneaggguess_photo_credit">Foto: %1$s, Mapillary (CC BY-SA)</string>
     <string name="schneaggguess_photo_load_error">Das Foto konnte nicht geladen werden</string>
-    <string name="schneaggguess_round_result">%1$s daneben, %2$d Punkte</string>
     <string name="schneaggguess_distance_away">%1$s daneben</string>
     <string name="schneaggguess_next_round">Nächste Runde</string>
     <string name="schneaggguess_show_result">Ergebnis anzeigen</string>
@@ -682,6 +681,7 @@
     <string name="schneaggguess_panorama">360°</string>
     <string name="schneaggguess_continue">Weiterspielen</string>
     <string name="schneaggguess_saved_game">%1$s, Runde %2$d/%3$d</string>
+    <string name="schneaggguess_saved_game_label">Hier hast du gerade gespielt</string>
     <string name="schneaggguess_new_game_title">Neues Spiel starten?</string>
     <string name="schneaggguess_new_game_message">Dein unfertiges Spiel in %1$s geht verloren.</string>
     <string name="schneaggguess_new_game_confirm">Neu starten</string>
@@ -689,7 +689,11 @@
     <string name="schneaggguess_daily_round">Daily %1$d/%2$d</string>
     <string name="schneaggguess_daily_intro">Du spielst jetzt die tägliche Challenge: 5 Fotos aus Vorarlberg, für alle dieselben. Du kannst sie nur einmal am Tag spielen.</string>
     <string name="schneaggguess_daily_ranking">Heutige Rangliste</string>
-    <string name="schneaggguess_instructions">Jedes Spiel hat 5 Straßenfotos aus der Region, die du auf der Karte wählst. Setz deinen Tipp auf der kleinen Karte und drück auf Tippen: je näher, desto mehr Punkte (bis 5000 pro Foto). Die tägliche Challenge hat für alle dieselben 5 Fotos aus Vorarlberg, einmal am Tag. Die Farbe einer Region zeigt deinen Platz dort: Gold, Silber und Bronze für die Top 3, Rot, wenn du Letzter bist.</string>
+    <string name="schneaggguess_instructions">5 Straßenfotos pro Spiel: Errate, wo sie aufgenommen wurden.\n\nJe näher dein Pin, desto mehr Punkte.\n\nTägliche Challenge: für alle dieselben 5 Fotos aus Vorarlberg, einmal am Tag.</string>
+    <string name="schneaggguess_colors_note">Farben: Eine Region zeigt deinen Platz dort. Gold, Silber und Bronze für die Top 3, Rot, wenn du Letzter bist.</string>
+    <string name="schneaggguess_more_info">Farben, Datenschutz und Quellen</string>
+    <string name="schneaggguess_new_record">Neuer Rekord! Platz %1$d</string>
+    <string name="schneaggguess_place_today">Heute Platz %1$d</string>
     <string name="schneaggguess_privacy_note">Datenschutz: Die Fotos laden direkt von den Servern von Mapillary (Meta), Meta sieht dabei deine IP-Adresse.</string>
     <string name="schneaggguess_credits">Fotos: Mapillary-Beitragende (CC BY-SA). Regionsgrenzen: © OpenStreetMap-Mitwirkende (ODbL), Natural Earth. Orte: GeoNames (CC BY 4.0).</string>
     <string name="jasscounter_teams_hint">Mach so viele Teams, wie du willst, und wähle ihre Spieler. Ein Spieler kann nur in einem Team sein.</string>

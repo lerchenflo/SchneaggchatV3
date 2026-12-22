@@ -30,6 +30,8 @@ data class SchneaggguessGameState(
     val isDailyIntroShown: Boolean = false,
     /** Today's ranking under the daily's result; null for region games. */
     val dailyRanking: HighscoresState? = null,
+    /** How a finished region game did on the region's all-time board; null until known, or outside its top 20. */
+    val regionStanding: SchneaggguessStanding? = null,
     /** The other players' guesses in the daily by round (plan decision 91); empty for region games. */
     val playerPins: Map<Int, List<SchneaggguessPlayerPin>> = emptyMap(),
     val pinFilter: SchneaggguessPinFilter = SchneaggguessPinFilter.ALL,
@@ -47,6 +49,9 @@ data class SchneaggguessGameState(
 
     val canGuess: Boolean get() = pendingGuess != null && isPhotoLoaded && resultRound == null
 }
+
+/** The player's place with their best game; [isNewRecord] when that is the game just played. */
+data class SchneaggguessStanding(val rank: Int, val bestScore: Long, val isNewRecord: Boolean)
 
 /** Another player's guess of one daily round, shown with a line to the photo spot. */
 data class SchneaggguessPlayerPin(

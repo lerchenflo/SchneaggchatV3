@@ -178,7 +178,8 @@ class MapPickRequest(
  * bar). [pickLocation] swaps all of that for the crosshair overlay. With
  * [centerOnOwnLocationOnce] the camera flies to the own position once, when it is first known.
  * With [onLocateWithoutPermission] the locate button shows without the location permission too,
- * and a tap then calls it instead of following (e.g. to ask for the permission).
+ * and a tap then calls it instead of following (e.g. to ask for the permission). A small map can
+ * leave out the zoom scrollbar and the scale bar with [showZoomControls].
  */
 @Composable
 fun BaseMap(
@@ -191,6 +192,7 @@ fun BaseMap(
     onLocateWithoutPermission: (() -> Unit)? = null,
     pickLocation: MapPickRequest? = null,
     cameraConstraints: CameraConstraints = CameraConstraints.Standard,
+    showZoomControls: Boolean = true,
     bottomCenter: @Composable BoxScope.() -> Unit = {},
     bottomContent: @Composable ColumnScope.() -> Unit = {},
     content: @Composable BoxScope.() -> Unit = {},
@@ -216,13 +218,15 @@ fun BaseMap(
                 // Right edge: vertical zoom scrollbar. Its touch target is invisible but always mounted,
                 // so it is placed first - every button drawn after it (here and in the top bar) sits above
                 // it and keeps its taps where they overlap, e.g. on short/landscape screens.
-                MapZoomSlider(
-                    zoom = mapState.cameraPosition.zoom,
-                    onZoomChange = { newZoom -> mapState.zoomTo(newZoom, zoomSnapCandidates) },
-                    modifier = Modifier
-                        .align(Alignment.CenterEnd)
-                        .padding(end = 8.dp)
-                )
+                if (showZoomControls) {
+                    MapZoomSlider(
+                        zoom = mapState.cameraPosition.zoom,
+                        onZoomChange = { newZoom -> mapState.zoomTo(newZoom, zoomSnapCandidates) },
+                        modifier = Modifier
+                            .align(Alignment.CenterEnd)
+                            .padding(end = 8.dp)
+                    )
+                }
 
                 if (pickLocation == null) {
                     //Bottom column: map info row, screen content (friends bar), attribution line
@@ -237,12 +241,14 @@ fun BaseMap(
                                 .padding(horizontal = 8.dp)
                         ) {
                             // Left: scale bar, only visible while zooming
-                            DisappearingScaleBar(
-                                metersPerDp = { mapState.metersPerDpAtTarget },
-                                color = MaterialTheme.colorScheme.background,
-                                zoom = { mapState.cameraPosition.zoom },
-                                modifier = Modifier.align(Alignment.BottomStart)
-                            )
+                            if (showZoomControls) {
+                                DisappearingScaleBar(
+                                    metersPerDp = { mapState.metersPerDpAtTarget },
+                                    color = MaterialTheme.colorScheme.background,
+                                    zoom = { mapState.cameraPosition.zoom },
+                                    modifier = Modifier.align(Alignment.BottomStart)
+                                )
+                            }
 
                             bottomCenter()
 
@@ -276,7 +282,7 @@ fun BaseMap(
                         Spacer(modifier = Modifier.height(4.dp))
 
                         // Legally required OSM/OpenFreeMap copyright notice, always visible
-                        MapAttributionBar(mapState = mapState)
+                        MapAttributionBar()
                     }
                 }
             },

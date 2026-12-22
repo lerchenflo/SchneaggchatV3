@@ -672,7 +672,6 @@
     <string name="schneaggguess_map_keep_open">Keep map open</string>
     <string name="schneaggguess_photo_credit">Photo: %1$s, Mapillary (CC BY-SA)</string>
     <string name="schneaggguess_photo_load_error">The photo could not be loaded</string>
-    <string name="schneaggguess_round_result">%1$s away, %2$d points</string>
     <string name="schneaggguess_distance_away">%1$s away</string>
     <string name="schneaggguess_next_round">Next round</string>
     <string name="schneaggguess_show_result">Show result</string>
@@ -683,6 +682,7 @@
     <string name="schneaggguess_panorama">360°</string>
     <string name="schneaggguess_continue">Continue</string>
     <string name="schneaggguess_saved_game">%1$s, round %2$d/%3$d</string>
+    <string name="schneaggguess_saved_game_label">You were just playing here</string>
     <string name="schneaggguess_new_game_title">Start a new game?</string>
     <string name="schneaggguess_new_game_message">Your unfinished game in %1$s will be lost.</string>
     <string name="schneaggguess_new_game_confirm">Start new</string>
@@ -690,7 +690,11 @@
     <string name="schneaggguess_daily_round">Daily %1$d/%2$d</string>
     <string name="schneaggguess_daily_intro">You are now playing the daily challenge: 5 photos from Vorarlberg, the same for everyone. You can play it only once a day.</string>
     <string name="schneaggguess_daily_ranking">Today's ranking</string>
-    <string name="schneaggguess_instructions">Each game has 5 street photos from the region you pick on the map. Place your guess on the small map and tap Guess: the closer, the more points (up to 5000 per photo). The daily challenge has the same 5 Vorarlberg photos for everyone, once a day. The colour of a region shows your place there: gold, silver and bronze for the top 3, red if you are last.</string>
+    <string name="schneaggguess_instructions">5 street photos per game: guess where each was taken.\n\nThe closer your pin, the more points.\n\nDaily challenge: the same 5 photos from Vorarlberg for everyone, once a day.</string>
+    <string name="schneaggguess_colors_note">Colors: a region shows your place there. Gold, silver and bronze for the top 3, red if you are last.</string>
+    <string name="schneaggguess_more_info">Colors, privacy and sources</string>
+    <string name="schneaggguess_new_record">New record! Place %1$d</string>
+    <string name="schneaggguess_place_today">Place %1$d today</string>
     <string name="schneaggguess_privacy_note">Privacy: the photos load straight from the servers of Mapillary (Meta), so Meta sees your IP address.</string>
     <string name="schneaggguess_credits">Photos: Mapillary contributors (CC BY-SA). Region outlines: © OpenStreetMap contributors (ODbL), Natural Earth. Towns: GeoNames (CC BY 4.0).</string>
     <string name="jasscounter_teams_hint">Make as many teams as you like and pick their players. A player can only be in one team.</string>

@@ -1,5 +1,6 @@
 package org.lerchenflo.schneaggchatv3mp.games.presentation
 
+import androidx.compose.foundation.border
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -27,7 +28,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -272,17 +272,13 @@ private fun HighscoreRow(
     showTime: Boolean,
     textStyle: TextStyle,
 ) {
-    val contentColor = if (isOwn) MaterialTheme.colorScheme.onPrimaryContainer else Color.Unspecified
-
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
             .fillMaxWidth()
             .then(
-                if (isOwn) Modifier.background(
-                    color = MaterialTheme.colorScheme.primaryContainer,
-                    shape = RoundedCornerShape(8.dp)
-                ) else Modifier
+                // No fill, that looked like a button (user, 2026-12-22)
+                if (isOwn) Modifier.border(1.dp, MaterialTheme.colorScheme.primary, RoundedCornerShape(8.dp)) else Modifier
             )
             .padding(horizontal = 8.dp, vertical = 4.dp)
     ) {
@@ -290,14 +286,12 @@ private fun HighscoreRow(
             text = "${entry.rank}.",
             style = textStyle,
             fontWeight = FontWeight.Bold,
-            color = contentColor,
             modifier = Modifier.width(32.dp)
         )
         Text(
             text = entry.username,
             style = textStyle,
             fontWeight = if (isOwn) FontWeight.Bold else FontWeight.Normal,
-            color = contentColor,
             modifier = Modifier.weight(1f),
             maxLines = 1,
         )
@@ -307,15 +301,14 @@ private fun HighscoreRow(
                 text = scoreText,
                 style = textStyle,
                 fontWeight = FontWeight.Bold,
-                color = contentColor,
-            )
+                )
         }
         if (showTime) {
             Spacer(modifier = Modifier.width(8.dp))
             Text(
                 text = formatGameTime(entry.timeMillis),
                 style = MaterialTheme.typography.bodySmall,
-                color = if (isOwn) contentColor else MaterialTheme.colorScheme.onSurfaceVariant,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
     }

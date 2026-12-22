@@ -1,5 +1,11 @@
 package org.lerchenflo.schneaggchatv3mp.games.presentation.schneaggguess.game
 
+import org.maplibre.compose.map.MapEvent
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withTimeoutOrNull
+import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.background
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -80,6 +86,9 @@ private val RESULT_ZOOM_DURATION = 1200.milliseconds
 /** Closer than other maps, or the line of a guess only a few metres off would stay short. */
 private val GUESS_MAP_CONSTRAINTS = CameraConstraints { maxZoom = 22.0 }
 
+/** The map shows after this even without a word from the library. */
+private val FIRST_FRAME_TIMEOUT = 1500.milliseconds
+
 /** Zoom levels and degrees. */
 private const val SAME_VIEW_TOLERANCE = 0.001
 
@@ -109,6 +118,8 @@ data class SchneaggguessMapContent(
     val rounds: List<SchneaggguessPlayedRound> = emptyList(),
     val playerPins: List<SchneaggguessPlayerPin> = emptyList(),
     val isGameOver: Boolean = false,
+    /** The small map in the corner, which only opens the big one. */
+    val isMini: Boolean = false,
 ) {
     val isResult: Boolean get() = rounds.isNotEmpty()
 }
@@ -175,8 +186,24 @@ private fun SchneaggguessMap(
             state = baseMapState,
             modifier = modifier,
             cameraConstraints = GUESS_MAP_CONSTRAINTS,
+            showZoomControls = !content.isMini,
             onMapClick = { if (content.isResult) openPinKey = null else onMapClick(it) },
-        )
+        ) {
+            FirstFrameCover(mapState = baseMapState.mapState)
+        }
+    }
+}
+
+/** A new view is black on Android until the map has drawn into it. */
+@Composable
+private fun BoxScope.FirstFrameCover(mapState: MapState) {
+    var hasDrawn by remember { mutableStateOf(false) }
+    LaunchedEffect(mapState) {
+        withTimeoutOrNull(FIRST_FRAME_TIMEOUT) { mapState.events.first { it is MapEvent.FrameRendered } }
+        hasDrawn = true
+    }
+    if (!hasDrawn) {
+        Box(modifier = Modifier.matchParentSize().background(MaterialTheme.colorScheme.surfaceVariant))
     }
 }
 

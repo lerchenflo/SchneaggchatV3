@@ -131,6 +131,13 @@ Bring V2's geo guesser ("Schneaggguess") to V3 on Android, iOS and desktop: gues
 | 103 | Guess button on phones | Full-width button in a bar below the photo instead of a small one on it | easier to hit (user) | 2026-12-22 |
 | 104 | Panorama start zoom | Changes decision 56: starts zoomed out completely, 110° over the longer side of the view, zoom only goes in (to 35°) | too much turning to look around (user) | 2026-12-22 |
 | 105 | End screen on phones | Sheet over the map: closed only the total and the buttons, pulled up the rounds and the ranking in one scrolling list; a tap on a round closes it | the details took more than half of the screen (user) | 2026-12-22 |
+| 106 | End of a game | Says "New record! Place N" with confetti, else the own best; the daily says today's place. Read from the region's top 20 after the upload | a record passed without a word (user, test game) | 2026-12-22 |
+| 107 | Own score rows | Outline in the main color instead of a fill, in the rankings of all games too | looked like the play button (user) | 2026-12-22 |
+| 108 | Start screen | 3 short lines, opaque; colors, privacy and sources behind an info button | too much text, buttons shone through (user) | 2026-12-22 |
+| 109 | Round result on phones | The points bar of the desktop, counting up | too plain (user) | 2026-12-22 |
+| 110 | Photos | No photos by "trekviewed" (logo) and none away from roads; the server filters | nearly impossible to guess (user) | 2026-12-22 |
+| 111 | Unfinished game | Card "You were just playing here" at the bottom right above the hint, slides down when the hint goes | easier to reach and to understand (user) | 2026-12-22 |
+| 112 | Button without a guess | Says "Place your pin on the map" and opens the map on a tap | a gray "Guess" didn't say what to do (user) | 2026-12-22 |
 | 46 | Conquest colours | Fixed metal colours, the same in every theme: bronze `#CD7F32`, silver `#A8A9AD`, gold `#E6B422`; never played / below bronze = theme `outline` | user (fixed colours approved) | 2026-12-21 |
 
 ## Reuse

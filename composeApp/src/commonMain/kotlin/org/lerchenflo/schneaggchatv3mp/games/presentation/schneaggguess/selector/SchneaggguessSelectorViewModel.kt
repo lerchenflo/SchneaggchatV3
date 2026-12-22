@@ -59,7 +59,6 @@ class SchneaggguessSelectorViewModel(
         observeKings()
         observeRegions()
         refreshRegions()
-        loadConquestTiers()
     }
 
     fun onAction(action: SchneaggguessSelectorAction) {
@@ -80,7 +79,11 @@ class SchneaggguessSelectorViewModel(
             SchneaggguessSelectorAction.OnDailyCornerClick -> _state.update { it.copy(isDailyRankingOpen = true, isMapHintShown = false) }
             SchneaggguessSelectorAction.OnDailyRankingDismiss -> _state.update { it.copy(isDailyRankingOpen = false) }
             SchneaggguessSelectorAction.OnDailyRankingRetryClick -> loadDailyRanking()
-            SchneaggguessSelectorAction.OnScreenResumed -> refreshDaily()
+            SchneaggguessSelectorAction.OnScreenResumed -> {
+                // A game may have just changed the best players and the own places
+                loadConquestTiers()
+                refreshDaily()
+            }
             is SchneaggguessSelectorAction.OnVisibleLevelChange -> _state.update { it.copy(visibleLevel = action.level) }
             SchneaggguessSelectorAction.OnLeaderboardRetryClick -> _state.value.selectedRegionId?.let(::loadRegionLeaderboard)
             SchneaggguessSelectorAction.OnRegionListClick -> _state.update { it.copy(isRegionListOpen = true) }
@@ -109,13 +112,13 @@ class SchneaggguessSelectorViewModel(
     private fun observeKings() {
         viewModelScope.launch {
             _state
-                .map { it.kingUserIdsByRegion }
+                .map { it.kingUserIdsByRegion to it.regionOverviews }
                 .distinctUntilChanged()
-                .flatMapLatest { kingIds ->
+                .flatMapLatest { (kingIds, overviews) ->
                     userIdentityRepository.observeUsers(kingIds.values.toSet()).map { identities ->
                         kingIds.mapNotNull { (regionId, userId) ->
                             val identity = identities[userId] ?: return@mapNotNull null
-                            val bestScore = _state.value.regionOverviews[regionId]?.kingScore ?: 0L
+                            val bestScore = overviews[regionId]?.kingScore ?: 0L
                             regionId to SchneaggguessKing(identity, bestScore)
                         }.toMap()
                     }

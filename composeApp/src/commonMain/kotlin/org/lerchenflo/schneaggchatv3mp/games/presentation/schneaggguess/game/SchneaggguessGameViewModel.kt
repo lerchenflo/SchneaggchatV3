@@ -1,5 +1,6 @@
 package org.lerchenflo.schneaggchatv3mp.games.presentation.schneaggguess.game
 
+import org.lerchenflo.schneaggchatv3mp.app.SessionCache
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.CompletableDeferred
@@ -295,10 +296,32 @@ class SchneaggguessGameViewModel(
     // of rounds played before a resume
     private fun loadGameOverExtras(game: SchneaggguessGame) {
         loadDailyRanking(game)
-        if (!game.isDaily) return
+        if (!game.isDaily) {
+            loadRegionStanding(game)
+            return
+        }
         viewModelScope.launch {
             resultUploadJob?.join()
             loadPlayerGuesses(game, rounds = game.guesses.map { it.round })
+        }
+    }
+
+    // The board keeps only each player's best game, so finding this one there means a new record.
+    // Without an answer the end screen just doesn't show a place
+    private fun loadRegionStanding(game: SchneaggguessGame) {
+        val ownUserId = SessionCache.requireLoggedIn()?.userId ?: return
+        viewModelScope.launch {
+            resultUploadJob?.join()
+            repository.getRegionLeaderboard(game.regionId).onSuccess { entries ->
+                val own = entries.find { it.userId == ownUserId } ?: return@onSuccess
+                val standing = SchneaggguessStanding(
+                    rank = own.rank,
+                    bestScore = own.score,
+                    isNewRecord = own.score == game.totalPoints.toLong() && own.timeMillis == game.totalTimeMillis,
+                )
+                // Restart may have begun another game meanwhile
+                _state.update { if (it.isGameOver) it.copy(regionStanding = standing) else it }
+            }
         }
     }
 

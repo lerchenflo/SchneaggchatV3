@@ -1,5 +1,7 @@
 package org.lerchenflo.schneaggchatv3mp.games.presentation.schneaggguess.selector
 
+import schneaggchatv3mp.composeapp.generated.resources.schneaggguess_saved_game_label
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -36,6 +38,7 @@ fun SchneaggguessContinueCard(
     modifier: Modifier = Modifier,
 ) {
     SelectorActionCard(
+        label = stringResource(Res.string.schneaggguess_saved_game_label),
         text = stringResource(
             Res.string.schneaggguess_saved_game,
             region.localizedName(currentAppLanguage()),
@@ -50,6 +53,7 @@ fun SchneaggguessContinueCard(
 
 @Composable
 private fun SelectorActionCard(
+    label: String,
     text: String,
     actionLabel: String,
     onActionClick: () -> Unit,
@@ -60,14 +64,17 @@ private fun SelectorActionCard(
             containerColor = MaterialTheme.colorScheme.secondaryContainer,
             contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
         ),
-        modifier = modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp),
+        modifier = modifier.fillMaxWidth(),
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             modifier = Modifier.padding(start = 16.dp, end = 12.dp, top = 8.dp, bottom = 8.dp),
         ) {
-            Text(text = text, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(text = label, style = MaterialTheme.typography.labelMedium)
+                Text(text = text, style = MaterialTheme.typography.bodyLarge)
+            }
             Button(onClick = onActionClick) {
                 Text(actionLabel)
             }

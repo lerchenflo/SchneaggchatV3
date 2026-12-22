@@ -669,7 +669,6 @@
     <string name="schneaggguess_map_keep_open">Karta offa lo</string>
     <string name="schneaggguess_photo_credit">Foto: %1$s, Mapillary (CC BY-SA)</string>
     <string name="schneaggguess_photo_load_error">S Foto hot ned glada werra künna</string>
-    <string name="schneaggguess_round_result">%1$s danebat, %2$d Punkte</string>
     <string name="schneaggguess_distance_away">%1$s danebat</string>
     <string name="schneaggguess_next_round">Nächste Runde</string>
     <string name="schneaggguess_show_result">Ergebnis azoaga</string>

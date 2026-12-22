@@ -1,5 +1,6 @@
 package org.lerchenflo.schneaggchatv3mp.games.presentation.schneaggguess.game
 
+import schneaggchatv3mp.composeapp.generated.resources.schneaggguess_place_pin
 import androidx.compose.ui.tooling.preview.Preview
 import org.lerchenflo.schneaggchatv3mp.app.theme.SchneaggchatTheme
 import schneaggchatv3mp.composeapp.generated.resources.schneaggguess_play
@@ -55,14 +56,12 @@ import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 import org.lerchenflo.schneaggchatv3mp.games.domain.schneaggguess.SchneaggguessGame
 import org.lerchenflo.schneaggchatv3mp.games.domain.schneaggguess.SchneaggguessPhoto
-import org.lerchenflo.schneaggchatv3mp.games.domain.schneaggguess.SchneaggguessPlayedRound
 import org.lerchenflo.schneaggchatv3mp.games.domain.schneaggguess.isPerfectRound
 import org.lerchenflo.schneaggchatv3mp.sharedUi.buttons.NormalButton
 import org.lerchenflo.schneaggchatv3mp.sharedUi.core.ActivityTitle
 import org.lerchenflo.schneaggchatv3mp.sharedUi.core.ConfettiBurst
 import org.lerchenflo.schneaggchatv3mp.sharedUi.text.currentAppLanguage
 import org.lerchenflo.schneaggchatv3mp.utilities.device.AppVersion
-import org.lerchenflo.schneaggchatv3mp.utilities.geo.formatDistance
 import org.lerchenflo.schneaggchatv3mp.utilities.ui.UiText
 import schneaggchatv3mp.composeapp.generated.resources.Res
 import schneaggchatv3mp.composeapp.generated.resources.close
@@ -70,10 +69,8 @@ import schneaggchatv3mp.composeapp.generated.resources.games_schneaggguess_title
 import schneaggchatv3mp.composeapp.generated.resources.schneaggguess_guess
 import schneaggchatv3mp.composeapp.generated.resources.schneaggguess_guess_map
 import schneaggchatv3mp.composeapp.generated.resources.schneaggguess_next_round
-import schneaggchatv3mp.composeapp.generated.resources.schneaggguess_perfect
 import schneaggchatv3mp.composeapp.generated.resources.schneaggguess_retry
 import schneaggchatv3mp.composeapp.generated.resources.schneaggguess_round
-import schneaggchatv3mp.composeapp.generated.resources.schneaggguess_round_result
 import schneaggchatv3mp.composeapp.generated.resources.schneaggguess_show_result
 import schneaggchatv3mp.composeapp.generated.resources.schneaggguess_total_points
 
@@ -164,6 +161,7 @@ fun SchneaggguessGameScreen(
                     game = game,
                     map = resultMap,
                     dailyRanking = state.dailyRanking,
+                    regionStanding = state.regionStanding,
                     onRankingRetry = { onAction(SchneaggguessGameAction.OnDailyRankingRetryClick) },
                     onRestartClick = { onAction(SchneaggguessGameAction.OnRestartClick) },
                     onBackToMapClick = onBackClick,
@@ -346,10 +344,13 @@ private fun RoundContent(
                 )
             }
             // Same size and place as the button of the round result
+            val hasGuess = state.pendingGuess != null
             NormalButton(
-                text = stringResource(Res.string.schneaggguess_guess),
-                onClick = { onAction(SchneaggguessGameAction.OnGuessClick) },
-                disabled = !state.canGuess,
+                text = stringResource(if (hasGuess) Res.string.schneaggguess_guess else Res.string.schneaggguess_place_pin),
+                onClick = { if (hasGuess) onAction(SchneaggguessGameAction.OnGuessClick) else isMapPinned = true },
+                disabled = hasGuess && !state.canGuess,
+                // Without a guess it only says what to do and opens the map
+                primary = hasGuess,
                 modifier = Modifier.fillMaxWidth().padding(16.dp),
             )
         }
@@ -388,7 +389,7 @@ private fun GuessPanel(
             .then(mapSize)
             .clip(MaterialTheme.shapes.medium)
     ) {
-        map(mapContent, Modifier)
+        map(mapContent.copy(isMini = !isMapExpanded), Modifier)
         if (isMapPinned) {
             FilledTonalIconButton(
                 onClick = { onMapPinnedChange(false) },
@@ -438,17 +439,8 @@ private fun RoundResult(
                 verticalArrangement = Arrangement.spacedBy(12.dp),
                 modifier = Modifier.padding(16.dp),
             ) {
-                if (isPerfect) {
-                    Text(
-                        text = stringResource(Res.string.schneaggguess_perfect),
-                        style = MaterialTheme.typography.headlineSmall,
-                        color = MaterialTheme.colorScheme.primary,
-                    )
-                }
-                Text(
-                    text = roundResultText(playedRound),
-                    style = MaterialTheme.typography.titleMedium,
-                )
+                PointsBar(points = playedRound.guess.points, modifier = Modifier.fillMaxWidth())
+                DistanceText(playedRound = playedRound, isPerfect = isPerfect)
                 NormalButton(
                     text = nextStepText(game),
                     onClick = onNextClick,
@@ -459,13 +451,6 @@ private fun RoundResult(
         if (isPerfect) ConfettiBurst(key = round)
     }
 }
-
-@Composable
-private fun roundResultText(playedRound: SchneaggguessPlayedRound): String = stringResource(
-    Res.string.schneaggguess_round_result,
-    formatDistance(playedRound.distanceMeters),
-    playedRound.guess.points,
-)
 
 @Composable
 private fun StartError(error: UiText, onRetryClick: () -> Unit) {

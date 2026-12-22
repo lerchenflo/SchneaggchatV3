@@ -136,7 +136,7 @@ private fun ResultBar(
 }
 
 @Composable
-private fun DistanceText(playedRound: SchneaggguessPlayedRound, isPerfect: Boolean, modifier: Modifier = Modifier) {
+internal fun DistanceText(playedRound: SchneaggguessPlayedRound, isPerfect: Boolean, modifier: Modifier = Modifier) {
     Column(modifier = modifier) {
         if (isPerfect) {
             Text(
@@ -154,7 +154,7 @@ private fun DistanceText(playedRound: SchneaggguessPlayedRound, isPerfect: Boole
 
 /** The round's points, counting up together with the bar that is full at the most points possible. */
 @Composable
-private fun PointsBar(points: Int, modifier: Modifier = Modifier) {
+internal fun PointsBar(points: Int, modifier: Modifier = Modifier) {
     val progress = remember(points) { Animatable(0f) }
     LaunchedEffect(points) {
         progress.animateTo(points.toFloat() / SCHNEAGGGUESS_MAX_ROUND_POINTS, tween(POINTS_ANIMATION_MILLIS))

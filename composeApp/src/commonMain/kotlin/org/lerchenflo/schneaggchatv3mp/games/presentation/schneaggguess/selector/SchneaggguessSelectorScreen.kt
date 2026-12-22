@@ -1,5 +1,21 @@
 package org.lerchenflo.schneaggchatv3mp.games.presentation.schneaggguess.selector
 
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.AnimatedVisibility
+import schneaggchatv3mp.composeapp.generated.resources.schneaggguess_colors_note
+import schneaggchatv3mp.composeapp.generated.resources.schneaggguess_more_info
+import schneaggchatv3mp.composeapp.generated.resources.close
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material3.AlertDialog
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -51,6 +67,7 @@ private val DAILY_CORNER_MIN_HEIGHT = 220.dp
 
 /** Keeps the daily panel off the map's zoom slider and its copyright line. */
 private val ZOOM_SLIDER_SPACE = 48.dp
+private val CONTINUE_CARD_MAX_WIDTH = 480.dp
 private val ATTRIBUTION_SPACE = 32.dp
 
 @Composable
@@ -100,8 +117,9 @@ fun SchneaggguessSelectorScreen(
             if (state.isExplanationShown) {
                 GameStartOverlay(
                     title = stringResource(Res.string.games_schneaggguess_title),
-                    explanation = schneaggguessExplanation(),
+                    explanation = stringResource(Res.string.schneaggguess_instructions),
                     onStart = { onAction(SchneaggguessSelectorAction.OnExplanationDismiss) },
+                    footer = { MoreInfoButton() },
                 )
             }
         }
@@ -176,16 +194,6 @@ private fun SelectorContent(
     onAction: (SchneaggguessSelectorAction) -> Unit,
 ) {
     Column(modifier = Modifier.fillMaxSize()) {
-        val savedGame = state.savedGame
-        val savedGameRegion = state.savedGameRegion
-        if (savedGame != null && savedGameRegion != null) {
-            SchneaggguessContinueCard(
-                game = savedGame,
-                region = savedGameRegion,
-                onContinueClick = { onAction(SchneaggguessSelectorAction.OnContinueClick) },
-            )
-        }
-
         when {
             state.isLoading || state.mapStyle == null -> CenteredBox { CircularProgressIndicator() }
             state.loadError != null -> LoadError(
@@ -242,7 +250,7 @@ private fun RegionMap(
                     contentAlignment = if (hasRoomForPanel) Alignment.TopCenter else Alignment.BottomCenter,
                     modifier = Modifier.weight(1f).fillMaxHeight().padding(bottom = ATTRIBUTION_SPACE),
                 ) {
-                    if (state.isMapHintShown) RegionMapHint(onClick = { onAction(SchneaggguessSelectorAction.OnMapClick) })
+                    ContinueCardAndHint(state = state, onAction = onAction)
                 }
                 if (state.daily != null && hasRoomForPanel) {
                     SchneaggguessDailyPanel(
@@ -253,6 +261,34 @@ private fun RegionMap(
                         modifier = Modifier.padding(end = ZOOM_SLIDER_SPACE, bottom = ATTRIBUTION_SPACE),
                     )
                 }
+            }
+        }
+    }
+}
+
+/** The unfinished game right above the hint; once the hint is gone the card slides into its place. */
+@Composable
+private fun ContinueCardAndHint(state: SchneaggguessSelectorState, onAction: (SchneaggguessSelectorAction) -> Unit) {
+    val savedGame = state.savedGame
+    val savedGameRegion = state.savedGameRegion
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        modifier = Modifier.widthIn(max = CONTINUE_CARD_MAX_WIDTH),
+    ) {
+        if (savedGame != null && savedGameRegion != null) {
+            SchneaggguessContinueCard(
+                game = savedGame,
+                region = savedGameRegion,
+                onContinueClick = { onAction(SchneaggguessSelectorAction.OnContinueClick) },
+            )
+        }
+        AnimatedVisibility(
+            visible = state.isMapHintShown,
+            enter = expandVertically() + fadeIn(),
+            exit = shrinkVertically() + fadeOut(),
+        ) {
+            Box(modifier = Modifier.padding(top = 8.dp)) {
+                RegionMapHint(onClick = { onAction(SchneaggguessSelectorAction.OnMapClick) })
             }
         }
     }
@@ -276,10 +312,30 @@ private fun RegionMapHint(onClick: () -> Unit) {
     }
 }
 
-/** How to play, the privacy note (photos come straight from Meta) and the data credits. */
+/** Opens what is too long for the start screen: the region colours, privacy and the sources. */
 @Composable
-private fun schneaggguessExplanation(): String = listOf(
-    stringResource(Res.string.schneaggguess_instructions),
+private fun MoreInfoButton() {
+    var isInfoShown by remember { mutableStateOf(false) }
+    TextButton(onClick = { isInfoShown = true }, modifier = Modifier.padding(top = 16.dp)) {
+        Icon(Icons.Outlined.Info, contentDescription = null, modifier = Modifier.padding(end = 8.dp))
+        Text(stringResource(Res.string.schneaggguess_more_info))
+    }
+    if (isInfoShown) {
+        AlertDialog(
+            onDismissRequest = { isInfoShown = false },
+            title = { Text(stringResource(Res.string.schneaggguess_more_info)) },
+            text = { Text(text = moreInfoText(), modifier = Modifier.verticalScroll(rememberScrollState())) },
+            confirmButton = {
+                TextButton(onClick = { isInfoShown = false }) { Text(stringResource(Res.string.close)) }
+            },
+        )
+    }
+}
+
+/** The region colours, the privacy note (photos come straight from Meta) and the data credits. */
+@Composable
+private fun moreInfoText(): String = listOf(
+    stringResource(Res.string.schneaggguess_colors_note),
     stringResource(Res.string.schneaggguess_privacy_note),
     stringResource(Res.string.schneaggguess_credits),
 ).joinToString(separator = "\n\n")

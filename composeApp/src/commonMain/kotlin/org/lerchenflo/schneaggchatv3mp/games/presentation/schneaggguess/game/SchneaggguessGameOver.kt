@@ -1,5 +1,12 @@
 package org.lerchenflo.schneaggchatv3mp.games.presentation.schneaggguess.game
 
+import schneaggchatv3mp.composeapp.generated.resources.schneaggguess_your_best
+import schneaggchatv3mp.composeapp.generated.resources.schneaggguess_new_record
+import schneaggchatv3mp.composeapp.generated.resources.schneaggguess_place_today
+import org.lerchenflo.schneaggchatv3mp.app.SessionCache
+import org.lerchenflo.schneaggchatv3mp.sharedUi.core.ConfettiBurst
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.material3.Surface
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.rememberScrollState
@@ -71,6 +78,7 @@ fun SchneaggguessGameOver(
     game: SchneaggguessGame,
     map: SchneaggguessResultMapSlot,
     dailyRanking: HighscoresState?,
+    regionStanding: SchneaggguessStanding?,
     onRankingRetry: () -> Unit,
     onRestartClick: () -> Unit,
     onBackToMapClick: () -> Unit,
@@ -78,6 +86,7 @@ fun SchneaggguessGameOver(
     var selectedRound by rememberSaveable { mutableStateOf<Int?>(null) }
     val roundsOnMap = game.playedRounds.filter { selectedRound == null || it.guess.round == selectedRound }
     val total: @Composable () -> Unit = {
+        StandingText(game = game, dailyRanking = dailyRanking, regionStanding = regionStanding)
         SelectableRow(isSelected = selectedRound == null, onClick = { selectedRound = null }) { TotalRow(game = game) }
     }
     val buttons: @Composable () -> Unit = {
@@ -124,6 +133,31 @@ fun SchneaggguessGameOver(
             details = roundsAndRanking,
         )
     }
+    if (regionStanding?.isNewRecord == true) ConfettiBurst(key = regionStanding)
+}
+
+/** The place this game brought: today's for the daily, the region's all-time one with a new record, else the best so far. */
+@Composable
+private fun StandingText(
+    game: SchneaggguessGame,
+    dailyRanking: HighscoresState?,
+    regionStanding: SchneaggguessStanding?,
+) {
+    val ownUserId = SessionCache.requireLoggedIn()?.userId
+    val placeToday = dailyRanking?.entries?.find { it.userId == ownUserId }?.rank
+    val text = when {
+        game.isDaily -> placeToday?.let { stringResource(Res.string.schneaggguess_place_today, it) }
+        regionStanding == null -> null
+        regionStanding.isNewRecord -> stringResource(Res.string.schneaggguess_new_record, regionStanding.rank)
+        else -> stringResource(Res.string.schneaggguess_your_best, regionStanding.bestScore.toString())
+    } ?: return
+    Text(
+        text = text,
+        style = MaterialTheme.typography.titleLarge,
+        color = MaterialTheme.colorScheme.primary,
+        textAlign = TextAlign.Center,
+        modifier = Modifier.fillMaxWidth(),
+    )
 }
 
 /**
@@ -146,6 +180,8 @@ private fun GameOverSheet(
     var headerHeight by remember { mutableIntStateOf(0) }
 
     BottomSheetScaffold(
+        // The closed sheet is only moved down, it would show behind the system's home bar
+        modifier = Modifier.clipToBounds(),
         scaffoldState = scaffoldState,
         sheetPeekHeight = with(density) { (handleHeight + headerHeight).toDp() },
         sheetMaxWidth = DETAILS_MAX_WIDTH,
@@ -252,8 +288,10 @@ private fun SelectableRow(isSelected: Boolean, onClick: () -> Unit, content: @Co
         selected = isSelected,
         onClick = onClick,
         shape = MaterialTheme.shapes.small,
-        color = if (isSelected) MaterialTheme.colorScheme.primaryContainer else Color.Transparent,
-        contentColor = if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface,
+        color = Color.Transparent,
+        contentColor = MaterialTheme.colorScheme.onSurface,
+        // No fill, that looked like a button (user, 2026-12-22)
+        border = if (isSelected) BorderStroke(1.dp, MaterialTheme.colorScheme.primary) else null,
     ) {
         Box(modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp)) { content() }
     }
