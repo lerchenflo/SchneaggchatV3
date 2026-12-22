@@ -19,6 +19,7 @@ struct ContentView: View {
             // handles the keyboard itself via WindowInsets.ime. Without this, on some devices
             // the two keyboard-avoidance mechanisms fight, leaving a stale gap under the input.
             .ignoresSafeArea(.keyboard, edges: .bottom)
+            .background(KeyboardPullDown().ignoresSafeArea())
     }
 }
 
