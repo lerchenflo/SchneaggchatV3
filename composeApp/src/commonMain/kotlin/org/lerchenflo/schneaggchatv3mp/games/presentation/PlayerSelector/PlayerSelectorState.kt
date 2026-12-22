@@ -1,8 +1,8 @@
 package org.lerchenflo.schneaggchatv3mp.games.presentation.PlayerSelector
 
 import org.lerchenflo.schneaggchatv3mp.chat.domain.User
-import org.lerchenflo.schneaggchatv3mp.games.data.PlayerEntity
 import org.lerchenflo.schneaggchatv3mp.games.domain.GamePlayer
+import org.lerchenflo.schneaggchatv3mp.games.domain.SavedPlayer
 
 /**
  * An entry of the player picker. A [Local] player only exists on this device, a [Friend] is a
@@ -12,9 +12,9 @@ sealed interface SelectablePlayer {
     val key: String
     val name: String
 
-    data class Local(val entity: PlayerEntity) : SelectablePlayer {
-        override val key: String get() = "local:${entity.id}"
-        override val name: String get() = entity.name
+    data class Local(val player: SavedPlayer) : SelectablePlayer {
+        override val key: String get() = "local:${player.id}"
+        override val name: String get() = player.name
     }
 
     data class Friend(val user: User) : SelectablePlayer {

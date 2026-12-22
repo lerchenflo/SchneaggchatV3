@@ -1,6 +1,6 @@
 package org.lerchenflo.schneaggchatv3mp.games.presentation.cchallenge
 
-import org.lerchenflo.schneaggchatv3mp.games.data.CChallengeStreak
+import org.lerchenflo.schneaggchatv3mp.games.domain.cchallenge.CChallengeStreak
 
 const val C_CHALLENGE_MAX_TRIES = 3
 

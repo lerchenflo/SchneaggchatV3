@@ -35,7 +35,7 @@ import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 import org.lerchenflo.schneaggchatv3mp.app.SessionCache
 import org.lerchenflo.schneaggchatv3mp.app.domain.DataResult
-import org.lerchenflo.schneaggchatv3mp.games.data.GameHighscoreRepository
+import org.lerchenflo.schneaggchatv3mp.games.domain.GameHighscoreRepository
 import org.lerchenflo.schneaggchatv3mp.games.domain.GlobalRankingEntry
 import org.lerchenflo.schneaggchatv3mp.games.domain.LeaderboardPeriod
 import schneaggchatv3mp.composeapp.generated.resources.Res

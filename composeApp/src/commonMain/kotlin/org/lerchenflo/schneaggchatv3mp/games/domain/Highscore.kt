@@ -1,7 +1,6 @@
 package org.lerchenflo.schneaggchatv3mp.games.domain
 
-import org.lerchenflo.schneaggchatv3mp.games.data.remote.dto.GlobalRankingEntryResponse
-import org.lerchenflo.schneaggchatv3mp.games.data.remote.dto.HighscoreEntryResponse
+import org.lerchenflo.schneaggchatv3mp.games.domain.wordle.WORDLE_WORD_LENGTH
 
 /**
  * Games with a server-side leaderboard. The name must match the server's Game enum.
@@ -232,15 +231,6 @@ data class HighscoreEntry(
     val achievedAt: Long,
 )
 
-fun HighscoreEntryResponse.toHighscoreEntry(): HighscoreEntry = HighscoreEntry(
-    rank = rank,
-    userId = userId,
-    username = username,
-    score = score,
-    timeMillis = timeMillis,
-    achievedAt = achievedAt,
-)
-
 /**
  * One row of the cross-game leaderboard. [points] is the sum of percentile points the user
  * scored over every (game, difficulty) board they played — up to 100 per board.
@@ -252,13 +242,4 @@ data class GlobalRankingEntry(
     val points: Long,
     val boardsPlayed: Int,
     val gamesPlayed: Int,
-)
-
-fun GlobalRankingEntryResponse.toGlobalRankingEntry(): GlobalRankingEntry = GlobalRankingEntry(
-    rank = rank,
-    userId = userId,
-    username = username,
-    points = points,
-    boardsPlayed = boardsPlayed,
-    gamesPlayed = gamesPlayed,
 )

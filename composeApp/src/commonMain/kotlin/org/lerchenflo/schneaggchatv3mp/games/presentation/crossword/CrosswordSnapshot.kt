@@ -1,9 +1,9 @@
 package org.lerchenflo.schneaggchatv3mp.games.presentation.crossword
 
 import kotlinx.serialization.Serializable
-import org.lerchenflo.schneaggchatv3mp.games.domain.CrosswordDirection
-import org.lerchenflo.schneaggchatv3mp.games.domain.CrosswordLanguage
-import org.lerchenflo.schneaggchatv3mp.games.domain.CrosswordPuzzle
+import org.lerchenflo.schneaggchatv3mp.games.domain.crossword.CrosswordDirection
+import org.lerchenflo.schneaggchatv3mp.games.domain.crossword.CrosswordLanguage
+import org.lerchenflo.schneaggchatv3mp.games.domain.crossword.CrosswordPuzzle
 
 const val CROSSWORD_SNAPSHOT_VERSION = 1
 

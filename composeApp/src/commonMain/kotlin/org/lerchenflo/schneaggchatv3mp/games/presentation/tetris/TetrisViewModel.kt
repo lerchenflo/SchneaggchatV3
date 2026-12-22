@@ -10,12 +10,12 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import org.lerchenflo.schneaggchatv3mp.games.data.GameHighscoreRepository
-import org.lerchenflo.schneaggchatv3mp.games.data.GameSaveRepository
+import org.lerchenflo.schneaggchatv3mp.games.domain.GameHighscoreRepository
+import org.lerchenflo.schneaggchatv3mp.games.domain.GameSaveRepository
 import org.lerchenflo.schneaggchatv3mp.games.domain.GameDifficulty
+import org.lerchenflo.schneaggchatv3mp.games.domain.GameDifficultyRepository
 import org.lerchenflo.schneaggchatv3mp.games.domain.GameId
 import org.lerchenflo.schneaggchatv3mp.games.domain.GameSave
-import org.lerchenflo.schneaggchatv3mp.games.presentation.GameDifficultySelection
 import org.lerchenflo.schneaggchatv3mp.games.presentation.GameSaveSession
 import org.lerchenflo.schneaggchatv3mp.games.presentation.awaitResume
 import kotlin.time.Clock
@@ -108,6 +108,7 @@ private const val LOOP_RESOLUTION = 25L
 class TetrisViewModel(
     private val gameHighscoreRepository: GameHighscoreRepository,
     gameSaveRepository: GameSaveRepository,
+    private val gameDifficultyRepository: GameDifficultyRepository,
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(TetrisState())
@@ -164,7 +165,7 @@ class TetrisViewModel(
     }
 
     fun startGame() {
-        applyDifficulty(GameDifficultySelection.selected)
+        applyDifficulty(gameDifficultyRepository.selected.value)
         gameStartTime = Clock.System.now().toEpochMilliseconds()
         _state.value = TetrisState(isPlaying = true)
         spawnPiece()

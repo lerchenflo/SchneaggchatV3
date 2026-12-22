@@ -68,8 +68,8 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
-import org.lerchenflo.schneaggchatv3mp.games.domain.CrosswordDirection
-import org.lerchenflo.schneaggchatv3mp.games.domain.CrosswordLanguage
+import org.lerchenflo.schneaggchatv3mp.games.domain.crossword.CrosswordDirection
+import org.lerchenflo.schneaggchatv3mp.games.domain.crossword.CrosswordLanguage
 import org.lerchenflo.schneaggchatv3mp.games.presentation.formatGameTime
 import org.lerchenflo.schneaggchatv3mp.sharedUi.core.ActivityTitle
 import schneaggchatv3mp.composeapp.generated.resources.Res

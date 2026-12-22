@@ -11,15 +11,15 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import org.lerchenflo.schneaggchatv3mp.games.data.GameHighscoreRepository
-import org.lerchenflo.schneaggchatv3mp.games.data.GameSaveRepository
+import org.lerchenflo.schneaggchatv3mp.games.domain.GameHighscoreRepository
+import org.lerchenflo.schneaggchatv3mp.games.domain.GameSaveRepository
 import org.lerchenflo.schneaggchatv3mp.games.domain.GameDifficulty
+import org.lerchenflo.schneaggchatv3mp.games.domain.GameDifficultyRepository
 import org.lerchenflo.schneaggchatv3mp.games.domain.GameId
 import org.lerchenflo.schneaggchatv3mp.games.domain.GameSave
 import org.lerchenflo.schneaggchatv3mp.games.domain.SplitMix64
 import org.lerchenflo.schneaggchatv3mp.games.domain.honeycomb.HoneycombBoard
 import org.lerchenflo.schneaggchatv3mp.games.domain.honeycomb.HoneycombGenerator
-import org.lerchenflo.schneaggchatv3mp.games.presentation.GameDifficultySelection
 import org.lerchenflo.schneaggchatv3mp.games.presentation.GameSaveSession
 import org.lerchenflo.schneaggchatv3mp.games.presentation.awaitResume
 import kotlin.time.Clock
@@ -28,6 +28,7 @@ import kotlin.time.Duration.Companion.milliseconds
 class HoneycombViewModel(
     private val gameHighscoreRepository: GameHighscoreRepository,
     gameSaveRepository: GameSaveRepository,
+    private val gameDifficultyRepository: GameDifficultyRepository,
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(HoneycombState())
@@ -73,7 +74,7 @@ class HoneycombViewModel(
     }
 
     private fun startGame() {
-        currentDifficulty = GameDifficultySelection.selected
+        currentDifficulty = gameDifficultyRepository.selected.value
         timerJob?.cancel()
         generateJob?.cancel()
         undoHistory.clear()

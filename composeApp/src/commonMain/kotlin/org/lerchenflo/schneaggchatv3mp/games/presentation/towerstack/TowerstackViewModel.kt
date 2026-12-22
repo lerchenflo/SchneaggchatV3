@@ -10,12 +10,12 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
-import org.lerchenflo.schneaggchatv3mp.games.data.GameHighscoreRepository
-import org.lerchenflo.schneaggchatv3mp.games.data.GameSaveRepository
+import org.lerchenflo.schneaggchatv3mp.games.domain.GameHighscoreRepository
+import org.lerchenflo.schneaggchatv3mp.games.domain.GameSaveRepository
 import org.lerchenflo.schneaggchatv3mp.games.domain.GameDifficulty
+import org.lerchenflo.schneaggchatv3mp.games.domain.GameDifficultyRepository
 import org.lerchenflo.schneaggchatv3mp.games.domain.GameId
 import org.lerchenflo.schneaggchatv3mp.games.domain.GameSave
-import org.lerchenflo.schneaggchatv3mp.games.presentation.GameDifficultySelection
 import org.lerchenflo.schneaggchatv3mp.games.presentation.GameSaveSession
 import org.lerchenflo.schneaggchatv3mp.games.presentation.awaitResume
 import kotlin.time.Clock
@@ -76,6 +76,7 @@ sealed class GameAction {
 class TowerstackViewModel(
     private val gameHighscoreRepository: GameHighscoreRepository,
     gameSaveRepository: GameSaveRepository,
+    private val gameDifficultyRepository: GameDifficultyRepository,
 ) : ViewModel() {
 
     private val _gameState = MutableStateFlow(GameState())
@@ -189,7 +190,7 @@ class TowerstackViewModel(
             direction = 1f
         )
         
-        currentDifficulty = GameDifficultySelection.selected
+        currentDifficulty = gameDifficultyRepository.selected.value
         gameStartTime = Clock.System.now().toEpochMilliseconds()
         _gameState.value = currentState.copy(
             platforms = listOf(basePlatform),

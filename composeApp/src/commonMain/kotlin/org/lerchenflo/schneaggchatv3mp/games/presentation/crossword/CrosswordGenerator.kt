@@ -1,8 +1,8 @@
 package org.lerchenflo.schneaggchatv3mp.games.presentation.crossword
 
-import org.lerchenflo.schneaggchatv3mp.games.domain.CrosswordClue
-import org.lerchenflo.schneaggchatv3mp.games.domain.CrosswordDirection
-import org.lerchenflo.schneaggchatv3mp.games.domain.CrosswordPuzzle
+import org.lerchenflo.schneaggchatv3mp.games.domain.crossword.CrosswordClue
+import org.lerchenflo.schneaggchatv3mp.games.domain.crossword.CrosswordDirection
+import org.lerchenflo.schneaggchatv3mp.games.domain.crossword.CrosswordPuzzle
 import org.lerchenflo.schneaggchatv3mp.games.domain.SplitMix64
 
 private const val WORKSPACE_SIZE = 15

@@ -57,6 +57,7 @@ import kotlinx.datetime.plus
 import kotlinx.datetime.toLocalDateTime
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
+import org.koin.compose.viewmodel.koinViewModel
 import org.lerchenflo.schneaggchatv3mp.app.SessionCache
 import org.lerchenflo.schneaggchatv3mp.app.navigation.Route
 import org.lerchenflo.schneaggchatv3mp.games.domain.BoardAxis
@@ -102,8 +103,10 @@ private fun dailyChallengeTimeRemainingText(): String {
 fun GameSelectorScreen(
     onBackClick: () -> Unit,
     onGameSelection: (Route) -> Unit,
-    viewModel: GameSelectorViewModel
+    viewModel: GameSelectorViewModel,
+    difficultyViewModel: GameDifficultyViewModel = koinViewModel(),
 ){
+    val selectedDifficulty by difficultyViewModel.selected.collectAsStateWithLifecycle()
     val gamesList = viewModel.gamesList
 
     SessionCache.authStateValue // reactive read: recompose once autologin finishes instead of staying blank
@@ -133,6 +136,8 @@ fun GameSelectorScreen(
             SelectorTab.SOLO -> GamesTabContent(
                 gamesList = soloGames,
                 dev = dev,
+                selectedDifficulty = selectedDifficulty,
+                onSelectDifficulty = difficultyViewModel::select,
                 onGameSelection = onGameSelection,
                 onShowGlobalRanking = { showGlobalRanking = true },
                 onShowHighscores = { highscoreGame = it },
@@ -143,6 +148,8 @@ fun GameSelectorScreen(
             SelectorTab.MULTIPLAYER -> GamesTabContent(
                 gamesList = multiplayerGames,
                 dev = dev,
+                selectedDifficulty = selectedDifficulty,
+                onSelectDifficulty = difficultyViewModel::select,
                 onGameSelection = onGameSelection,
                 onShowGlobalRanking = { showGlobalRanking = true },
                 onShowHighscores = { highscoreGame = it },
@@ -160,7 +167,7 @@ fun GameSelectorScreen(
     highscoreGame?.let { game ->
         HighscoresDialog(
             game = game,
-            initialDifficulty = game.initialBoard(),
+            initialDifficulty = game.initialBoard(selectedDifficulty),
             onDismiss = { highscoreGame = null }
         )
     }
@@ -177,10 +184,10 @@ fun GameSelectorScreen(
  * The wording that used to be a text line survives as the content description.
  */
 @Composable
-private fun GameDifficultyIcon(gameId: GameId?) {
+private fun GameDifficultyIcon(gameId: GameId?, selectedDifficulty: GameDifficulty) {
     val axis = gameId?.leaderboard?.boardAxis ?: return
     val icon = when (axis) {
-        BoardAxis.DIFFICULTY -> when (GameDifficultySelection.selected) {
+        BoardAxis.DIFFICULTY -> when (selectedDifficulty) {
             GameDifficulty.LOW -> Icons.Default.SignalCellularAlt1Bar
             GameDifficulty.MEDIUM -> Icons.Default.SignalCellularAlt2Bar
             GameDifficulty.HIGH -> Icons.Default.SignalCellularAlt
@@ -191,7 +198,7 @@ private fun GameDifficultyIcon(gameId: GameId?) {
     val description = when (axis) {
         BoardAxis.DIFFICULTY -> stringResource(
             Res.string.games_difficulty_info_global,
-            stringResource(GameDifficultySelection.selected.stringRes())
+            stringResource(selectedDifficulty.stringRes())
         )
         BoardAxis.LANGUAGE -> stringResource(Res.string.games_difficulty_info_language)
         BoardAxis.DART_COUNTDOWN -> stringResource(Res.string.games_difficulty_info_countdown)
@@ -310,9 +317,9 @@ fun GameElementView(
  * games keyed by one - for a language or a dart countdown they would silently pick English or 501,
  * so those games open on their own first board instead.
  */
-private fun GameId.initialBoard(): GameDifficulty {
+private fun GameId.initialBoard(selectedDifficulty: GameDifficulty): GameDifficulty {
     val spec = leaderboard
-    return if (spec.boardAxis == BoardAxis.DIFFICULTY) GameDifficultySelection.selected
+    return if (spec.boardAxis == BoardAxis.DIFFICULTY) selectedDifficulty
     else spec.boards.first()
 }
 
@@ -353,6 +360,8 @@ private fun SelectorTab.labelRes(): StringResource = when (this) {
 private fun GamesTabContent(
     gamesList: List<GameScreenElement>,
     dev: Boolean,
+    selectedDifficulty: GameDifficulty,
+    onSelectDifficulty: (GameDifficulty) -> Unit,
     onGameSelection: (Route) -> Unit,
     onShowGlobalRanking: () -> Unit,
     onShowHighscores: (GameId?) -> Unit,
@@ -381,8 +390,8 @@ private fun GamesTabContent(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         DifficultySelector(
-                            selected = GameDifficultySelection.selected,
-                            onSelect = { GameDifficultySelection.selected = it },
+                            selected = selectedDifficulty,
+                            onSelect = onSelectDifficulty,
                             modifier = Modifier.weight(1f).tapTarget("games_difficulty_selector")
                         )
 
@@ -437,7 +446,7 @@ private fun GamesTabContent(
                     icon = game.icon,
                     text = stringResource(game.title),
                     subtext = game.description?.let { stringResource(it) },
-                    badgeIcon = { GameDifficultyIcon(game.gameId) },
+                    badgeIcon = { GameDifficultyIcon(game.gameId, selectedDifficulty) },
                     onClick = { onGameSelection(game.route) },
                     rightSideIcon = {
                         if (game.gameId != null) {
@@ -466,7 +475,7 @@ private fun GamesTabContent(
                 icon = game.icon,
                 text = stringResource(game.title),
                 subtext = game.description?.let { stringResource(it) },
-                badgeIcon = { GameDifficultyIcon(game.gameId) },
+                badgeIcon = { GameDifficultyIcon(game.gameId, selectedDifficulty) },
                 onClick = { onGameSelection(game.route) },
                 rightSideIcon = {
                     IconButton(onClick = { onShowHighscores(game.gameId) }) {
@@ -500,7 +509,7 @@ private fun GamesTabContent(
                     icon = game.icon,
                     text = stringResource(game.title),
                     subtext = game.description?.let { stringResource(it) },
-                    badgeIcon = { GameDifficultyIcon(game.gameId) },
+                    badgeIcon = { GameDifficultyIcon(game.gameId, selectedDifficulty) },
                     onClick = { onGameSelection(game.route) }
                 )
 

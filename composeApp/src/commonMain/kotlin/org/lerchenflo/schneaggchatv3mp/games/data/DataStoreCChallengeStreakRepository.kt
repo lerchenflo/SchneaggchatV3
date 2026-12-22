@@ -6,21 +6,14 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import kotlinx.coroutines.flow.first
+import org.lerchenflo.schneaggchatv3mp.games.domain.cchallenge.CChallengeStreak
+import org.lerchenflo.schneaggchatv3mp.games.domain.cchallenge.CChallengeStreakRepository
 
-data class CChallengeStreak(
-    /** Days solved in a row, ending today or yesterday; 0 once a day was missed or failed. */
-    val current: Int = 0,
-    val best: Int = 0,
-)
-
-/**
- * Local daily streak of the C challenge. Unlike the run save it has to outlive the day,
- * so it lives in its own keys instead of the (daily-expiring) game save.
- */
-class CChallengeStreakRepository(
+/** The streak outlives the day, so it has its own keys instead of the (daily-expiring) game save. */
+class DataStoreCChallengeStreakRepository(
     private val prefs: DataStore<Preferences>,
-) {
-    suspend fun load(todayEpochDay: Long): CChallengeStreak {
+) : CChallengeStreakRepository {
+    override suspend fun load(todayEpochDay: Long): CChallengeStreak {
         val data = prefs.data.first()
         val lastSolved = data[LAST_SOLVED_DAY] ?: Long.MIN_VALUE
         val stored = data[STREAK] ?: 0
@@ -29,8 +22,7 @@ class CChallengeStreakRepository(
         return CChallengeStreak(current = current, best = data[BEST_STREAK] ?: 0)
     }
 
-    /** Records the result of [epochDay]'s challenge once; later calls for the same day are ignored. */
-    suspend fun recordResult(epochDay: Long, solved: Boolean) {
+    override suspend fun recordResult(epochDay: Long, solved: Boolean) {
         prefs.edit { data ->
             if (data[LAST_PLAYED_DAY] == epochDay) return@edit
             data[LAST_PLAYED_DAY] = epochDay

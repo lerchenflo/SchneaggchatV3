@@ -33,7 +33,7 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.schneaggguess.SchneaggguessG
 import org.lerchenflo.schneaggchatv3mp.games.domain.schneaggguess.SchneaggguessRegion
 import org.lerchenflo.schneaggchatv3mp.games.domain.schneaggguess.SchneaggguessRegionOverview
 import org.lerchenflo.schneaggchatv3mp.games.domain.schneaggguess.SchneaggguessRepository
-import org.lerchenflo.schneaggchatv3mp.games.domain.toHighscoreEntry
+import org.lerchenflo.schneaggchatv3mp.games.data.remote.dto.toHighscoreEntry
 import org.lerchenflo.schneaggchatv3mp.offlinequeue.domain.OfflineQueue
 import org.lerchenflo.schneaggchatv3mp.offlinequeue.domain.QueuedAction
 import org.lerchenflo.schneaggchatv3mp.offlinequeue.domain.QueuedActionSender

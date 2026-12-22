@@ -1,4 +1,4 @@
-package org.lerchenflo.schneaggchatv3mp.games.domain
+package org.lerchenflo.schneaggchatv3mp.games.domain.crossword
 
 import kotlinx.serialization.Serializable
 

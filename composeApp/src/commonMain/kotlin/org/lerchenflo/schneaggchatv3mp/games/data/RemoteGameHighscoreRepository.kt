@@ -11,47 +11,43 @@ import org.lerchenflo.schneaggchatv3mp.games.data.remote.GameRemoteDataSource
 import org.lerchenflo.schneaggchatv3mp.games.data.remote.dto.BatchScoreEntryRequest
 import org.lerchenflo.schneaggchatv3mp.games.data.remote.dto.SubmitGameScoreRequest
 import org.lerchenflo.schneaggchatv3mp.games.data.remote.dto.SubmitGameScoresBatchRequest
+import org.lerchenflo.schneaggchatv3mp.games.data.remote.dto.toGlobalRankingEntry
+import org.lerchenflo.schneaggchatv3mp.games.data.remote.dto.toHighscoreEntry
 import org.lerchenflo.schneaggchatv3mp.games.domain.GameDifficulty
+import org.lerchenflo.schneaggchatv3mp.games.domain.GameHighscoreRepository
 import org.lerchenflo.schneaggchatv3mp.games.domain.GameId
 import org.lerchenflo.schneaggchatv3mp.games.domain.GlobalRankingEntry
 import org.lerchenflo.schneaggchatv3mp.games.domain.HighscoreEntry
 import org.lerchenflo.schneaggchatv3mp.games.domain.LeaderboardPeriod
 import org.lerchenflo.schneaggchatv3mp.games.domain.schneaggguess.SchneaggguessGame
-import org.lerchenflo.schneaggchatv3mp.games.domain.toGlobalRankingEntry
-import org.lerchenflo.schneaggchatv3mp.games.domain.toHighscoreEntry
 import org.lerchenflo.schneaggchatv3mp.offlinequeue.domain.OfflineQueue
 import org.lerchenflo.schneaggchatv3mp.offlinequeue.domain.QueuedAction
 import org.lerchenflo.schneaggchatv3mp.offlinequeue.domain.QueuedActionSender
 
-class GameHighscoreRepository(
+class RemoteGameHighscoreRepository(
     private val gameRemoteDataSource: GameRemoteDataSource,
     private val offlineQueue: OfflineQueue,
-) : QueuedActionSender {
+) : GameHighscoreRepository, QueuedActionSender {
 
-    suspend fun getHighscores(
+    override suspend fun getHighscores(
         game: GameId,
         difficulty: GameDifficulty,
-        period: LeaderboardPeriod = LeaderboardPeriod.ALL_TIME,
+        period: LeaderboardPeriod,
     ): DataResult<List<HighscoreEntry>, DataError> {
         return gameRemoteDataSource.getGameHighscores(game.name, difficulty.name, period.name).trackConnectivity().map { response ->
             response.entries.map { it.toHighscoreEntry() }
         }
     }
 
-    /** Cross-game leaderboard over all games and difficulties. */
-    suspend fun getGlobalRanking(
-        period: LeaderboardPeriod = LeaderboardPeriod.ALL_TIME,
+    override suspend fun getGlobalRanking(
+        period: LeaderboardPeriod,
     ): DataResult<List<GlobalRankingEntry>, DataError> {
         return gameRemoteDataSource.getGlobalRanking(period.name).trackConnectivity().map { response ->
             response.entries.map { it.toGlobalRankingEntry() }
         }
     }
 
-    /**
-     * Through the offline queue: a game played without internet is sent when the connection is back.
-     * It counts for the day / week it reaches the server.
-     */
-    suspend fun submitScore(
+    override suspend fun submitScore(
         game: GameId,
         difficulty: GameDifficulty,
         score: Long,
@@ -63,11 +59,7 @@ class GameHighscoreRepository(
         return submitThroughQueue(game, difficulty, score, timeMillis, friendId = null)
     }
 
-    /**
-     * Submits [score] for the friend [friendId] - a friend who rode along in the player's run
-     * (Schneagg Rodeo). Through the offline queue, like [submitScore].
-     */
-    suspend fun submitFriendScore(
+    override suspend fun submitFriendScore(
         game: GameId,
         difficulty: GameDifficulty,
         friendId: String,
@@ -79,12 +71,7 @@ class GameHighscoreRepository(
         return submitThroughQueue(game, difficulty, score, timeMillis, friendId)
     }
 
-    /**
-     * A finished Schneaggguess game on its region board, or a daily on the daily board (the server
-     * also counts it for Vorarlberg). Through the offline queue; a daily the server already has (409)
-     * is dropped silently.
-     */
-    suspend fun submitSchneaggguessScore(game: SchneaggguessGame): EmptyDataResult<DataError> = offlineQueue.submit(
+    override suspend fun submitSchneaggguessScore(game: SchneaggguessGame): EmptyDataResult<DataError> = offlineQueue.submit(
         QueuedAction.GameScore(
             playId = Uuid.random().toString(),
             game = GameId.SCHNEAGGGUESS,
@@ -113,12 +100,7 @@ class GameHighscoreRepository(
         )
     ).asEmptyDataResult()
 
-    /**
-     * Uploads the results of a shared-device game for several platform users at once.
-     * [scores] maps user id to score. Only call this after the user explicitly agreed to upload.
-     * Online only, not through the offline queue: these games count wins, so a repeat would count twice.
-     */
-    suspend fun submitBatchScores(
+    override suspend fun submitBatchScores(
         game: GameId,
         difficulty: GameDifficulty,
         scores: Map<String, Long>,

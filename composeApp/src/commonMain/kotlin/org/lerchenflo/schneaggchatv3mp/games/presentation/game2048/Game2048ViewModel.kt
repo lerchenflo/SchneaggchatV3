@@ -9,12 +9,12 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
-import org.lerchenflo.schneaggchatv3mp.games.data.GameHighscoreRepository
-import org.lerchenflo.schneaggchatv3mp.games.data.GameSaveRepository
+import org.lerchenflo.schneaggchatv3mp.games.domain.GameHighscoreRepository
+import org.lerchenflo.schneaggchatv3mp.games.domain.GameSaveRepository
 import org.lerchenflo.schneaggchatv3mp.games.domain.GameDifficulty
+import org.lerchenflo.schneaggchatv3mp.games.domain.GameDifficultyRepository
 import org.lerchenflo.schneaggchatv3mp.games.domain.GameId
 import org.lerchenflo.schneaggchatv3mp.games.domain.GameSave
-import org.lerchenflo.schneaggchatv3mp.games.presentation.GameDifficultySelection
 import org.lerchenflo.schneaggchatv3mp.games.presentation.GameSaveSession
 import org.lerchenflo.schneaggchatv3mp.games.presentation.awaitResume
 import kotlin.random.Random
@@ -62,6 +62,7 @@ private fun gridSizeFor(difficulty: GameDifficulty): Int = when (difficulty) {
 class Game2048ViewModel(
     private val gameHighscoreRepository: GameHighscoreRepository,
     gameSaveRepository: GameSaveRepository,
+    private val gameDifficultyRepository: GameDifficultyRepository,
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(Game2048State())
@@ -97,7 +98,7 @@ class Game2048ViewModel(
     }
 
     private fun startGame() {
-        currentDifficulty = GameDifficultySelection.selected
+        currentDifficulty = gameDifficultyRepository.selected.value
         val size = gridSizeFor(currentDifficulty)
         timerJob?.cancel()
         gameStartTime = Clock.System.now().toEpochMilliseconds()

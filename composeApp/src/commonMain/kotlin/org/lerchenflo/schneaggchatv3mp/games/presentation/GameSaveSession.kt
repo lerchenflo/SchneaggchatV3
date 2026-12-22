@@ -7,7 +7,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.serialization.KSerializer
 import org.lerchenflo.schneaggchatv3mp.app.AppLifecycleManager
-import org.lerchenflo.schneaggchatv3mp.games.data.GameSaveRepository
+import org.lerchenflo.schneaggchatv3mp.games.domain.GameSaveRepository
 import org.lerchenflo.schneaggchatv3mp.games.domain.GameDifficulty
 import org.lerchenflo.schneaggchatv3mp.games.domain.GameSave
 import org.lerchenflo.schneaggchatv3mp.games.domain.GameSaveSlot
@@ -29,6 +29,28 @@ class GameSaveSession<T>(
 
     /** True once the stored run was loaded (and restored if it was usable). */
     val restoreChecked: StateFlow<Boolean> = _restoreChecked.asStateFlow()
+
+    private var snapshot: () -> T? = { null }
+    private var difficulty: () -> GameDifficulty = { GameDifficulty.MEDIUM }
+
+    /**
+     * Connects the game: restores its save once, and on every app background pauses it through
+     * [onAppBackgrounded] and persists right after. [snapshot] returns null when there is nothing
+     * worth keeping; games without a difficulty setting leave [difficulty] at its default.
+     */
+    fun bind(
+        snapshot: () -> T?,
+        onRestore: (GameSave<T>) -> Unit,
+        onAppBackgrounded: () -> Unit,
+        difficulty: () -> GameDifficulty = { GameDifficulty.MEDIUM },
+    ) {
+        this.snapshot = snapshot
+        this.difficulty = difficulty
+        start(onRestore = onRestore, onAppBackgrounded = { onAppBackgrounded(); persistNow() })
+    }
+
+    /** Persists the current run, also from ViewModel.onCleared(): the write runs on the application scope. */
+    fun persistNow() = persist(difficulty(), snapshot())
 
     fun start(onRestore: (GameSave<T>) -> Unit, onAppBackgrounded: () -> Unit) {
         scope.launch {

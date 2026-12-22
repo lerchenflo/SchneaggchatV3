@@ -11,8 +11,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import org.lerchenflo.schneaggchatv3mp.app.SessionCache
 import org.lerchenflo.schneaggchatv3mp.chat.domain.UserRepository
-import org.lerchenflo.schneaggchatv3mp.games.data.PlayerEntity
-import org.lerchenflo.schneaggchatv3mp.games.data.PlayerRepository
+import org.lerchenflo.schneaggchatv3mp.games.domain.PlayerRepository
 
 class PlayerSelectorViewModel(
     private val playerRepository: PlayerRepository,
@@ -67,13 +66,13 @@ class PlayerSelectorViewModel(
         if (name.isBlank()) return
         _state.update { it.copy(newPlayerName = "") }
         viewModelScope.launch {
-            playerRepository.upsertPlayer(PlayerEntity(name = name))
+            playerRepository.addPlayer(name)
         }
     }
 
     private fun deleteLocalPlayer(player: SelectablePlayer.Local) {
         viewModelScope.launch {
-            playerRepository.deletePlayer(player.entity.id)
+            playerRepository.deletePlayer(player.player.id)
             _state.update { it.copy(selectedKeys = it.selectedKeys - player.key) }
         }
     }

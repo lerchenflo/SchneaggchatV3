@@ -9,12 +9,12 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
-import org.lerchenflo.schneaggchatv3mp.games.data.GameHighscoreRepository
-import org.lerchenflo.schneaggchatv3mp.games.data.GameSaveRepository
+import org.lerchenflo.schneaggchatv3mp.games.domain.GameHighscoreRepository
+import org.lerchenflo.schneaggchatv3mp.games.domain.GameSaveRepository
 import org.lerchenflo.schneaggchatv3mp.games.domain.GameDifficulty
+import org.lerchenflo.schneaggchatv3mp.games.domain.GameDifficultyRepository
 import org.lerchenflo.schneaggchatv3mp.games.domain.GameId
 import org.lerchenflo.schneaggchatv3mp.games.domain.GameSave
-import org.lerchenflo.schneaggchatv3mp.games.presentation.GameDifficultySelection
 import org.lerchenflo.schneaggchatv3mp.games.presentation.GameSaveSession
 import org.lerchenflo.schneaggchatv3mp.games.presentation.awaitResume
 import kotlin.random.Random
@@ -26,6 +26,7 @@ private const val CORRECT_HIGHLIGHT_MILLIS = 500L
 class OddOneOutViewmodel(
     private val gameHighscoreRepository: GameHighscoreRepository,
     gameSaveRepository: GameSaveRepository,
+    private val gameDifficultyRepository: GameDifficultyRepository,
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(OddOneOutState())
@@ -45,8 +46,8 @@ class OddOneOutViewmodel(
     private var runStartTime = 0L
     private var roundStartTime = 0L
     private var roundDeadline = 0L
-    private var config = difficultyConfig(GameDifficultySelection.selected)
-    private var currentDifficulty = GameDifficultySelection.selected
+    private var config = difficultyConfig(gameDifficultyRepository.selected.value)
+    private var currentDifficulty = gameDifficultyRepository.selected.value
 
     /** False while a life is being lost and the miss is briefly shown, so timeouts/taps don't double-count. */
     private var roundActive = false
@@ -146,7 +147,7 @@ class OddOneOutViewmodel(
     }
 
     private fun startGame() {
-        applyDifficulty(GameDifficultySelection.selected)
+        applyDifficulty(gameDifficultyRepository.selected.value)
         timerJob?.cancel()
         runStartTime = Clock.System.now().toEpochMilliseconds()
         _state.value = OddOneOutState(gridSize = config.gridSize, isPlaying = true)

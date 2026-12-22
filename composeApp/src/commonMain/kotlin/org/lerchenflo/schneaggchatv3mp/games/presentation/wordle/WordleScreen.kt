@@ -67,10 +67,10 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.delay
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
-import org.lerchenflo.schneaggchatv3mp.games.domain.WORDLE_MAX_GUESSES
-import org.lerchenflo.schneaggchatv3mp.games.domain.WORDLE_WORD_LENGTH
-import org.lerchenflo.schneaggchatv3mp.games.domain.WordleLanguage
-import org.lerchenflo.schneaggchatv3mp.games.domain.WordleLetterState
+import org.lerchenflo.schneaggchatv3mp.games.domain.wordle.WORDLE_MAX_GUESSES
+import org.lerchenflo.schneaggchatv3mp.games.domain.wordle.WORDLE_WORD_LENGTH
+import org.lerchenflo.schneaggchatv3mp.games.domain.wordle.WordleLanguage
+import org.lerchenflo.schneaggchatv3mp.games.domain.wordle.WordleLetterState
 import org.lerchenflo.schneaggchatv3mp.games.presentation.formatGameTime
 import org.lerchenflo.schneaggchatv3mp.sharedUi.core.ActivityTitle
 import schneaggchatv3mp.composeapp.generated.resources.Res

@@ -11,12 +11,12 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.getString
 import org.lerchenflo.schneaggchatv3mp.app.AppLifecycleManager
-import org.lerchenflo.schneaggchatv3mp.games.data.GameHighscoreRepository
-import org.lerchenflo.schneaggchatv3mp.games.data.GameSaveRepository
+import org.lerchenflo.schneaggchatv3mp.games.domain.GameHighscoreRepository
+import org.lerchenflo.schneaggchatv3mp.games.domain.GameSaveRepository
 import org.lerchenflo.schneaggchatv3mp.games.domain.GameDifficulty
+import org.lerchenflo.schneaggchatv3mp.games.domain.GameDifficultyRepository
 import org.lerchenflo.schneaggchatv3mp.games.domain.GameId
 import org.lerchenflo.schneaggchatv3mp.games.domain.GameSave
-import org.lerchenflo.schneaggchatv3mp.games.presentation.GameDifficultySelection
 import org.lerchenflo.schneaggchatv3mp.games.presentation.GameSaveSession
 import org.lerchenflo.schneaggchatv3mp.games.presentation.awaitResume
 import org.lerchenflo.schneaggchatv3mp.utilities.format.today
@@ -30,12 +30,13 @@ import kotlin.time.Duration.Companion.milliseconds
 class GridRushViewmodel(
     private val gameHighscoreRepository: GameHighscoreRepository,
     gameSaveRepository: GameSaveRepository,
+    private val gameDifficultyRepository: GameDifficultyRepository,
 ) : ViewModel() {
 
     /** Local day the current board was generated for (declared before the state, which sets it). */
     private var boardEpochDay = 0L
 
-    private val _state = MutableStateFlow(baseState(GameDifficultySelection.selected))
+    private val _state = MutableStateFlow(baseState(gameDifficultyRepository.selected.value))
     val state = _state.asStateFlow()
 
     private val saveSession = GameSaveSession(
@@ -94,7 +95,7 @@ class GridRushViewmodel(
     }
 
     private fun startGame() {
-        currentDifficulty = GameDifficultySelection.selected
+        currentDifficulty = gameDifficultyRepository.selected.value
         timerJob?.cancel()
         runStartTime = 0L // the timer only starts on the first tile press, planning is free
         _state.value = baseState(currentDifficulty).copy(isPlaying = true)
@@ -108,7 +109,7 @@ class GridRushViewmodel(
         // A finished run is today's result and is kept on purpose (see snapshotOrNull); clearing it
         // here handed out a second scoring attempt on the same daily board
         if (!wasGameOver) saveSession.clear()
-        _state.value = baseState(GameDifficultySelection.selected)
+        _state.value = baseState(gameDifficultyRepository.selected.value)
     }
 
     /** Leaving the screen or backgrounding the app: freeze the run and keep it for the next visit. */
@@ -176,7 +177,7 @@ class GridRushViewmodel(
         timerJob?.cancel()
         runStartTime = 0L
         saveSession.clear()
-        currentDifficulty = GameDifficultySelection.selected
+        currentDifficulty = gameDifficultyRepository.selected.value
         // Straight into a fresh planning phase: the screen's start overlay is already dismissed
         _state.value = baseState(currentDifficulty).copy(isPlaying = wasStarted)
         if (wasStarted) {

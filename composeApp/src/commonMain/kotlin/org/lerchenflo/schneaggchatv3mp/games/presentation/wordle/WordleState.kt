@@ -1,9 +1,9 @@
 package org.lerchenflo.schneaggchatv3mp.games.presentation.wordle
 
-import org.lerchenflo.schneaggchatv3mp.games.domain.WordleGuess
-import org.lerchenflo.schneaggchatv3mp.games.domain.WordleLanguage
-import org.lerchenflo.schneaggchatv3mp.games.domain.WordleLetterState
-import org.lerchenflo.schneaggchatv3mp.games.domain.WordlePuzzle
+import org.lerchenflo.schneaggchatv3mp.games.domain.wordle.WordleGuess
+import org.lerchenflo.schneaggchatv3mp.games.domain.wordle.WordleLanguage
+import org.lerchenflo.schneaggchatv3mp.games.domain.wordle.WordleLetterState
+import org.lerchenflo.schneaggchatv3mp.games.domain.wordle.WordlePuzzle
 
 sealed interface WordleAction {
     data class SelectLanguage(val language: WordleLanguage) : WordleAction

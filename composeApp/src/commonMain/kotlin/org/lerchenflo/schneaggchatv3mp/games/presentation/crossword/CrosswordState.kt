@@ -1,9 +1,9 @@
 package org.lerchenflo.schneaggchatv3mp.games.presentation.crossword
 
-import org.lerchenflo.schneaggchatv3mp.games.domain.CrosswordClue
-import org.lerchenflo.schneaggchatv3mp.games.domain.CrosswordDirection
-import org.lerchenflo.schneaggchatv3mp.games.domain.CrosswordLanguage
-import org.lerchenflo.schneaggchatv3mp.games.domain.CrosswordPuzzle
+import org.lerchenflo.schneaggchatv3mp.games.domain.crossword.CrosswordClue
+import org.lerchenflo.schneaggchatv3mp.games.domain.crossword.CrosswordDirection
+import org.lerchenflo.schneaggchatv3mp.games.domain.crossword.CrosswordLanguage
+import org.lerchenflo.schneaggchatv3mp.games.domain.crossword.CrosswordPuzzle
 
 sealed interface CrosswordAction {
     data class SelectLanguage(val language: CrosswordLanguage) : CrosswordAction

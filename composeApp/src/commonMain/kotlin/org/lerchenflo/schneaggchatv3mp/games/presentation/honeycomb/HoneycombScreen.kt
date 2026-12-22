@@ -61,7 +61,7 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.GameId
 import org.lerchenflo.schneaggchatv3mp.games.domain.honeycomb.HoneycombBoard
 import org.lerchenflo.schneaggchatv3mp.games.domain.honeycomb.allHaveNote
 import org.lerchenflo.schneaggchatv3mp.games.presentation.DifficultySelector
-import org.lerchenflo.schneaggchatv3mp.games.presentation.GameDifficultySelection
+import org.lerchenflo.schneaggchatv3mp.games.presentation.GameDifficultyViewModel
 import org.lerchenflo.schneaggchatv3mp.games.presentation.GamePauseOverlay
 import org.lerchenflo.schneaggchatv3mp.games.presentation.GameStartOverlay
 import org.lerchenflo.schneaggchatv3mp.games.presentation.HighscoresDialog
@@ -175,15 +175,19 @@ fun HoneycombScreen(
 
 /** One start button per level: picks the level and starts at once (the overlay has no tap-to-start then). */
 @Composable
-private fun LevelStartButtons(onStart: () -> Unit) {
+private fun LevelStartButtons(
+    onStart: () -> Unit,
+    difficultyViewModel: GameDifficultyViewModel = koinViewModel(),
+) {
+    val selectedDifficulty by difficultyViewModel.selected.collectAsStateWithLifecycle()
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         GameDifficulty.entries.forEach { difficulty ->
             val modifier = Modifier.width(220.dp)
             val start = {
-                GameDifficultySelection.selected = difficulty
+                difficultyViewModel.select(difficulty)
                 onStart()
             }
-            if (difficulty == GameDifficultySelection.selected) {
+            if (difficulty == selectedDifficulty) {
                 Button(onClick = start, modifier = modifier) { Text(stringResource(difficulty.stringRes())) }
             } else {
                 OutlinedButton(onClick = start, modifier = modifier) { Text(stringResource(difficulty.stringRes())) }
@@ -396,10 +400,16 @@ private fun GeneratingOverlay() {
 
 /** Shown when the puzzle is solved: time, hint penalty, total; next puzzle (with the difficulty), highscores or exit. */
 @Composable
-private fun SolvedOverlay(state: HoneycombState, onNewPuzzle: () -> Unit, onExit: () -> Unit) {
+private fun SolvedOverlay(
+    state: HoneycombState,
+    onNewPuzzle: () -> Unit,
+    onExit: () -> Unit,
+    difficultyViewModel: GameDifficultyViewModel = koinViewModel(),
+) {
+    val selectedDifficulty by difficultyViewModel.selected.collectAsStateWithLifecycle()
     var showHighscores by remember { mutableStateOf(false) }
     // The puzzle just solved was played on what was selected when this appeared; the chips below pick the next one
-    val playedDifficulty = remember { GameDifficultySelection.selected }
+    val playedDifficulty = remember { selectedDifficulty }
     if (showHighscores) {
         HighscoresDialog(game = GameId.HONEYCOMB, initialDifficulty = playedDifficulty, onDismiss = { showHighscores = false })
     }
@@ -428,8 +438,8 @@ private fun SolvedOverlay(state: HoneycombState, onNewPuzzle: () -> Unit, onExit
                     )
                 }
                 DifficultySelector(
-                    selected = GameDifficultySelection.selected,
-                    onSelect = { GameDifficultySelection.selected = it },
+                    selected = selectedDifficulty,
+                    onSelect = difficultyViewModel::select,
                 )
                 Button(onClick = onNewPuzzle, modifier = Modifier.fillMaxWidth()) {
                     Text(stringResource(Res.string.honeycomb_new_puzzle), textAlign = TextAlign.Center)

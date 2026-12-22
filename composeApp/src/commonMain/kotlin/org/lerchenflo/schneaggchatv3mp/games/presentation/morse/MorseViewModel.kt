@@ -13,12 +13,12 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import org.lerchenflo.schneaggchatv3mp.app.domain.Logger
-import org.lerchenflo.schneaggchatv3mp.games.data.GameHighscoreRepository
-import org.lerchenflo.schneaggchatv3mp.games.data.GameSaveRepository
+import org.lerchenflo.schneaggchatv3mp.games.domain.GameHighscoreRepository
+import org.lerchenflo.schneaggchatv3mp.games.domain.GameSaveRepository
 import org.lerchenflo.schneaggchatv3mp.games.domain.GameDifficulty
+import org.lerchenflo.schneaggchatv3mp.games.domain.GameDifficultyRepository
 import org.lerchenflo.schneaggchatv3mp.games.domain.GameId
 import org.lerchenflo.schneaggchatv3mp.games.domain.GameSave
-import org.lerchenflo.schneaggchatv3mp.games.presentation.GameDifficultySelection
 import org.lerchenflo.schneaggchatv3mp.games.presentation.GameSaveSession
 import org.lerchenflo.schneaggchatv3mp.games.presentation.awaitResume
 import org.lerchenflo.schneaggchatv3mp.settings.domain.LanguageSetting
@@ -64,6 +64,7 @@ class MorseViewModel(
     private val loggingRepository: Logger,
     private val languageService: LanguageService,
     gameSaveRepository: GameSaveRepository,
+    private val gameDifficultyRepository: GameDifficultyRepository,
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(MorseState())
@@ -217,7 +218,7 @@ class MorseViewModel(
             }
             return (challenge.charTimeLimitMs * ratio).toLong().coerceAtLeast(80L)
         } else {
-            return when (GameDifficultySelection.selected) {
+            return when (gameDifficultyRepository.selected.value) {
                 GameDifficulty.LOW -> 1200L
                 GameDifficulty.MEDIUM -> 800L
                 GameDifficulty.HIGH -> 500L
@@ -259,7 +260,7 @@ class MorseViewModel(
 
     fun startChallenge() {
         autoCommitJob?.cancel()
-        challengeDifficulty = GameDifficultySelection.selected
+        challengeDifficulty = gameDifficultyRepository.selected.value
         val initialText = ensureInfiniteText("", 0)
         val initialTimeLimit = getInitialCharTimeLimitMs(challengeDifficulty)
         challengeStartTime = Clock.System.now().toEpochMilliseconds()

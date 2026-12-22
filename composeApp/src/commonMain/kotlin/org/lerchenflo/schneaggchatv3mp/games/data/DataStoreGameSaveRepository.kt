@@ -18,6 +18,7 @@ import kotlinx.serialization.json.Json
 import org.lerchenflo.schneaggchatv3mp.app.ApplicationScope
 import org.lerchenflo.schneaggchatv3mp.games.domain.GameDifficulty
 import org.lerchenflo.schneaggchatv3mp.games.domain.GameSave
+import org.lerchenflo.schneaggchatv3mp.games.domain.GameSaveRepository
 import org.lerchenflo.schneaggchatv3mp.games.domain.GameSaveSlot
 import org.lerchenflo.schneaggchatv3mp.utilities.format.today
 import kotlin.time.Clock
@@ -28,10 +29,10 @@ import kotlin.time.Clock
  * still complete when triggered from ViewModel.onCleared(), where viewModelScope
  * is already cancelled.
  */
-class GameSaveRepository(
+class DataStoreGameSaveRepository(
     private val prefs: DataStore<Preferences>,
     private val applicationScope: ApplicationScope,
-) {
+) : GameSaveRepository {
     private val json = Json {
         ignoreUnknownKeys = true
         encodeDefaults = true
@@ -42,12 +43,7 @@ class GameSaveRepository(
     private val writeDispatcher = Dispatchers.IO.limitedParallelism(1)
     private var lastWrite: Job? = null
 
-    /**
-     * The stored run, or null when there is none, it cannot be decoded, its
-     * [schemaVersion] differs, or (daily games) it was taken on another day.
-     * Unusable saves are removed.
-     */
-    suspend fun <T> load(game: GameSaveSlot, serializer: KSerializer<T>, schemaVersion: Int): GameSave<T>? {
+    override suspend fun <T> load(game: GameSaveSlot, serializer: KSerializer<T>, schemaVersion: Int): GameSave<T>? {
         // A ViewModel recreated right after the previous one was cleared must see that write
         lastWrite?.join()
         val raw = prefs.data.first()[key(game)] ?: return null
@@ -56,8 +52,7 @@ class GameSaveRepository(
         return save
     }
 
-    /** [load] as a flow that follows every save and clear, e.g. for a 'continue' entry; unusable saves come as null. */
-    fun <T> observe(game: GameSaveSlot, serializer: KSerializer<T>, schemaVersion: Int): Flow<GameSave<T>?> =
+    override fun <T> observe(game: GameSaveSlot, serializer: KSerializer<T>, schemaVersion: Int): Flow<GameSave<T>?> =
         prefs.data
             .map { it[key(game)] }
             .distinctUntilChanged()
@@ -70,7 +65,7 @@ class GameSaveRepository(
         return save.takeIf { usable }
     }
 
-    fun <T> saveAsync(
+    override fun <T> saveAsync(
         game: GameSaveSlot,
         serializer: KSerializer<T>,
         schemaVersion: Int,
@@ -90,7 +85,7 @@ class GameSaveRepository(
         }
     }
 
-    fun clearAsync(game: GameSaveSlot) {
+    override fun clearAsync(game: GameSaveSlot) {
         lastWrite = applicationScope.launch(writeDispatcher) {
             prefs.edit { it.remove(key(game)) }
         }
