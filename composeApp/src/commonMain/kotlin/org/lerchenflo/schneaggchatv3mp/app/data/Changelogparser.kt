@@ -1,9 +1,12 @@
 package org.lerchenflo.schneaggchatv3mp.app.data
 
+import org.lerchenflo.schneaggchatv3mp.app.domain.finalVersionOf
+
 /**
  * Parses a changelog section for a specific version from a Markdown README string.
  *
- * Versions are expected to be marked as `### X.Y.Z` headings.
+ * Versions are expected to be marked as `### X.Y.Z` headings, a version still in beta as
+ * `### X.Y.Z_beta` or `### X.Y.Z_beta1`: it is found with and without the beta part.
  */
 object ChangelogParser {
 
@@ -24,7 +27,7 @@ object ChangelogParser {
         val startIndex = lines.indexOfFirst { line ->
             val trimmed = line.trimStart()
             trimmed.startsWith("### ") &&
-                    trimmed.removePrefix("### ").trim().substringBefore(' ') == version
+                    finalVersionOf(headingVersion(line)) == finalVersionOf(version)
         }
 
         if (startIndex == -1) return null
@@ -43,6 +46,7 @@ object ChangelogParser {
     /**
      * Returns a [ChangelogEntry] with parsed [ChangelogEntry.features] and
      * [ChangelogEntry.bugfixes] lists for the given [version], or `null` if not found.
+     * [ChangelogEntry.version] is the one of the heading, so with its beta part.
      */
     fun getParsedChangelog(readme: String, version: String): ChangelogEntry? {
         val raw = getChangelog(readme, version) ?: return null
@@ -65,8 +69,11 @@ object ChangelogParser {
             }
         }
 
-        return ChangelogEntry(version = version, highlights = highlights, features = features, bugfixes = bugfixes, announcements = announcements)
+        return ChangelogEntry(version = headingVersion(lines.first()), highlights = highlights, features = features, bugfixes = bugfixes, announcements = announcements)
     }
+
+    private fun headingVersion(line: String): String =
+        line.trim().removePrefix("### ").trim().substringBefore(' ')
 }
 
 data class ChangelogEntry(

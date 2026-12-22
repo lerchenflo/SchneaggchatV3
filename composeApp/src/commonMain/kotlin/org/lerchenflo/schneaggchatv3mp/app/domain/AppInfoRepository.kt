@@ -12,6 +12,9 @@ interface AppInfoRepository {
     /** @return true if the server at [serverUrl] answers */
     suspend fun testServer(serverUrl: String = BASE_SERVER_URL): Boolean
 
-    /** The changelog entry for [version] from the README on GitHub, null if offline or not found. */
+    /**
+     * The changelog entry for [version] from the README on GitHub, null if offline or not found. While
+     * the version is in beta there, the entry's version says so ("3.1.3_beta1").
+     */
     suspend fun getChangeLog(version: String): ChangelogEntry?
 }

@@ -47,6 +47,7 @@ import org.lerchenflo.schneaggchatv3mp.app.domain.DataSyncCoordinator
 import org.lerchenflo.schneaggchatv3mp.app.domain.DataSyncState
 import org.lerchenflo.schneaggchatv3mp.app.domain.ErrorChannel
 import org.lerchenflo.schneaggchatv3mp.app.domain.Logger
+import org.lerchenflo.schneaggchatv3mp.app.domain.finalVersionOf
 import org.lerchenflo.schneaggchatv3mp.app.domain.higherVersion
 import org.lerchenflo.schneaggchatv3mp.app.domain.isNetworkerror
 import org.lerchenflo.schneaggchatv3mp.app.domain.sendError
@@ -412,20 +413,11 @@ class ChatSelectorViewModel(
         // After a login: wait for what the user has already seen on other devices
         settingsRepository.getOnboardingSeenFlow().first { it != null }
 
-        val currentVersion = appInfoRepository.getVersionName()
-        val lastSeenVersion = settingsRepository.getLastStartedVersion()
-
-        // Another device with a newer app may have seen a later changelog, that counts too
-        if (higherVersion(lastSeenVersion, currentVersion) != lastSeenVersion) {
-            val changelog = appInfoRepository.getChangeLog(currentVersion)
-            if (changelog != null) {
-                // The version is only saved on dismiss, so a changelog that was never seen
-                // (process death before it appeared) shows again on the next start
-                _changelogPopup.value = changelog
-            } else {
-                // Nothing to show (offline or no entry for this version)
-                settingsRepository.saveLastStartedVersion(currentVersion)
-            }
+        val changelog = unseenChangelog()
+        if (changelog != null) {
+            // The version is only saved on dismiss, so a changelog that was never seen
+            // (process death before it appeared) shows again on the next start
+            _changelogPopup.value = changelog
             return
         }
 
@@ -444,6 +436,22 @@ class ChatSelectorViewModel(
                 settingsRepository.setLastContributePopupShown(now)
             }
         }
+    }
+
+    /**
+     * The installed version's changelog if this account hasn't seen it. The heading in the README decides:
+     * it goes from 3.1.3_beta over 3.1.3_beta1 to 3.1.3, and each of them is shown once. The README is
+     * only loaded until the final version was seen.
+     */
+    private suspend fun unseenChangelog(): ChangelogEntry? {
+        val installedVersion = finalVersionOf(appInfoRepository.getVersionName())
+        val lastSeenVersion = settingsRepository.getLastStartedVersion()
+
+        // Another device with a newer app may have seen a later changelog, that counts too
+        fun isUnseen(version: String) = higherVersion(lastSeenVersion, version) != lastSeenVersion
+
+        if (!isUnseen(installedVersion)) return null
+        return appInfoRepository.getChangeLog(installedVersion)?.takeIf { isUnseen(it.version) }
     }
 
     private suspend fun loadAnnouncement() {
@@ -467,9 +475,10 @@ class ChatSelectorViewModel(
     }
 
     fun onChangelogDismiss() {
+        val seenVersion = _changelogPopup.value?.version ?: return
         _changelogPopup.value = null
         viewModelScope.launch {
-            settingsRepository.saveLastStartedVersion(appInfoRepository.getVersionName())
+            settingsRepository.saveLastStartedVersion(seenVersion)
         }
     }
 

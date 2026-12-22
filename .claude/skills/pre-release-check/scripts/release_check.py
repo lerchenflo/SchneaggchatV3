@@ -170,14 +170,13 @@ def versions(args):
     readme = read("README.md")
     changelog = readme.split("# Changelog", 1)[-1]
     server_gradle = os.path.join(args.server, "build.gradle.kts")
-    android_name = first(r'versionName\s*=\s*"([^"]+)"', android)
-    ios_suffix = (re.search(r"^VERSION_SUFFIX=(\S*)", read("iosApp/Configuration/Config.xcconfig"), re.M) or [None, "missing"])[1]
+    heading = first(r"^###\s+(\S+)", changelog)
     spots = {
-        "Android versionName": re.sub(r"_beta\d*$", "", android_name),
+        "Android versionName": first(r'versionName\s*=\s*"([^"]+)"', android),
         "Desktop desktopVersion": first(r'val desktopVersion\s*=\s*"([^"]+)"', read("composeApp/build.gradle.kts")),
         "iOS MARKETING_VERSION": ",".join(sorted(set(re.findall(r"MARKETING_VERSION = ([^;]+);", pbx)))),
         "Server version": first(r'^version\s*=\s*"([^"]+)"', read(server_gradle)) if os.path.isfile(server_gradle) else "missing",
-        "README changelog top": first(r"^###\s+(\S+)", changelog),
+        "README changelog top": re.sub(r"_beta\d*$", "", heading),
     }
     for spot, value in spots.items():
         say("INFO", f"{spot}: {value}")
@@ -185,10 +184,8 @@ def versions(args):
     say("INFO", f"Android versionCode: {version_code}")
     builds = sorted(set(re.findall(r"CURRENT_PROJECT_VERSION = ([^;]+);", pbx)))
     say("OK" if len(builds) == 1 else "WARN", f"iOS build numbers: {', '.join(builds)} (expected one number, higher than the last upload of this version)")
-    android_suffix = (re.search(r"_beta\d*$", android_name) or [""])[0]
-    expected = r"_beta\d*" if args.beta else ""
-    suffixes_ok = android_suffix == ios_suffix and re.fullmatch(expected, android_suffix) is not None
-    say("OK" if suffixes_ok else "BLOCKER", f"version suffix: Android '{android_suffix}', iOS '{ios_suffix}', expected {'the same _beta or _beta<n> in both' if args.beta else 'none in both for the final release'}")
+    is_beta_heading = re.search(r"_beta\d*$", heading) is not None
+    say("OK" if is_beta_heading == args.beta else "BLOCKER", f"README changelog heading is '{heading}', expected {'_beta or _beta<n> at the end' if args.beta else 'no _beta for the final release'}")
 
     values = set(spots.values())
     version = spots["Android versionName"]
