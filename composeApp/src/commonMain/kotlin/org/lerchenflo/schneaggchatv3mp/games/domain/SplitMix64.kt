@@ -3,7 +3,6 @@ package org.lerchenflo.schneaggchatv3mp.games.domain
 /**
  * splitmix64 — tiny explicit PRNG so daily content is identical on every
  * platform and Kotlin version (kotlin.random.Random does not guarantee that).
- * GridRush keeps its own private copy of the same algorithm.
  */
 class SplitMix64(private var state: Long) {
     fun nextLong(): Long {

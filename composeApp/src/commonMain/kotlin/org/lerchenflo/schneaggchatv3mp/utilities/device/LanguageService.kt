@@ -28,14 +28,6 @@ class LanguageService(
     }
 
     /**
-     * Resolves the system's current language string (e.g. "DE", "EN")
-     * into a LanguageSetting.
-     */
-    fun getSystemLanguageSetting(): LanguageSetting {
-        return LanguageSetting.fromIsoCode(getSystemLanguage())
-    }
-
-    /**
      * The language the app's texts actually show (never [LanguageSetting.SYSTEM]): the saved
      * setting, or the system language when it follows the system. Composables use
      * [org.lerchenflo.schneaggchatv3mp.sharedUi.text.currentAppLanguage].

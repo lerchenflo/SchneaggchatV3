@@ -110,11 +110,11 @@ class GridRushViewmodel(
         _state.value = freshState().copy(isStarted = true)
     }
 
-    /** Ends the current run without submitting a score and returns to the start screen. */
+    /** Drops a running game. Today's finished board stays, however the screen is left. */
     private fun stopGame() {
+        if (_state.value.game.isOver) return
         timer.stop()
-        // A finished run is today's result, not a run to throw away
-        if (!_state.value.game.isOver) saveSession.clear()
+        saveSession.clear()
         _state.value = freshState()
     }
 
