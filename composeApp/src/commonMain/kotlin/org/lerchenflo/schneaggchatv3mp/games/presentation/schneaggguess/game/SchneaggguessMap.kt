@@ -255,10 +255,13 @@ private suspend fun MapState.zoomToResult(spots: List<LatLong>, mapSize: DpSize)
 }
 
 private fun SchneaggguessMapContent.positionsInView(): List<LatLong> = when {
-    actualSpot != null -> rounds.map { it.guess.position } + playerPins.map { it.guess } + actualSpot
+    // Without any guess the region shows where the spot lies
+    actualSpot != null -> (rounds.map { it.guess.position } + playerPins.map { it.guess }).ifEmpty { regionBorder() } + actualSpot
     isResult -> rounds.flatMap { listOf(it.guess.position, it.photo.position) }
-    else -> region?.outline?.flatMap { it.border }.orEmpty()
+    else -> regionBorder()
 }
+
+private fun SchneaggguessMapContent.regionBorder(): List<LatLong> = region?.outline?.flatMap { it.border }.orEmpty()
 
 private fun SchneaggguessMapContent.spots(): List<RoundSpots> = when {
     rounds.isNotEmpty() -> rounds.map {
