@@ -9,7 +9,7 @@ data class GeneratedGridRushBoard(
 )
 
 /**
- * Generates the daily board for [epochDay] (UTC) and [difficulty] — everyone
+ * Generates the daily board for [epochDay] (local date) and [difficulty] — everyone
  * gets the same board on the same day, and restarting reproduces it exactly.
  *
  * Reverse construction: the grid is filled bottom-up by stacking chains onto

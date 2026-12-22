@@ -46,36 +46,30 @@ class GameSaveSession<T>(
     ) {
         this.snapshot = snapshot
         this.difficulty = difficulty
-        start(onRestore = onRestore, onAppBackgrounded = { onAppBackgrounded(); persistNow() })
-    }
-
-    /**
-     * Persists the current run, also from ViewModel.onCleared(): the write runs on the application
-     * scope. Does nothing until the stored run was loaded: leaving that early must not remove it.
-     */
-    fun persistNow() {
-        if (_restoreChecked.value) persist(difficulty(), snapshot())
-    }
-
-    fun start(onRestore: (GameSave<T>) -> Unit, onAppBackgrounded: () -> Unit) {
         scope.launch {
             repository.load(game, serializer, schemaVersion)?.let(onRestore)
             _restoreChecked.value = true
-            AppLifecycleManager.appBackgroundedEvent.collect { onAppBackgrounded() }
+            AppLifecycleManager.appBackgroundedEvent.collect {
+                onAppBackgrounded()
+                persistNow()
+            }
         }
     }
 
-    /** Persists [snapshot]; null means there is nothing worth keeping and removes the save. */
-    fun persist(difficulty: GameDifficulty, snapshot: T?) {
-        if (snapshot == null) {
-            repository.clearAsync(game)
+    /**
+     * Persists the current run, or removes the save when there is nothing worth keeping. Works from
+     * ViewModel.onCleared() too, because the write runs on the application scope. Does nothing until
+     * the stored run was loaded: leaving that early must not remove it.
+     */
+    fun persistNow() {
+        if (!_restoreChecked.value) return
+        val current = snapshot()
+        if (current == null) {
+            clear()
         } else {
-            repository.saveAsync(game, serializer, schemaVersion, difficulty, snapshot)
+            repository.saveAsync(game, serializer, schemaVersion, difficulty(), current)
         }
     }
-
-    /** For games without a difficulty setting; the envelope still needs one, so the default is stored. */
-    fun persist(snapshot: T?) = persist(GameDifficulty.MEDIUM, snapshot)
 
     fun clear() = repository.clearAsync(game)
 }
