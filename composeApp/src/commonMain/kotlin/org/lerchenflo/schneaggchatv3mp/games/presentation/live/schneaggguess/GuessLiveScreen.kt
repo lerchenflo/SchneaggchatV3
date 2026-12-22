@@ -28,8 +28,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import coil3.compose.LocalPlatformContext
 import org.jetbrains.compose.resources.stringResource
-import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 import org.lerchenflo.schneaggchatv3mp.app.theme.SchneaggchatTheme
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.GuessRound
@@ -39,12 +39,12 @@ import org.lerchenflo.schneaggchatv3mp.games.presentation.schneaggguess.game.Des
 import org.lerchenflo.schneaggchatv3mp.games.presentation.schneaggguess.game.GuessPanel
 import org.lerchenflo.schneaggchatv3mp.games.presentation.schneaggguess.game.SchneaggguessMapContent
 import org.lerchenflo.schneaggchatv3mp.games.presentation.schneaggguess.game.SchneaggguessMapSlot
+import org.lerchenflo.schneaggchatv3mp.games.presentation.schneaggguess.game.SchneaggguessPhotoLoader
 import org.lerchenflo.schneaggchatv3mp.games.presentation.schneaggguess.game.SchneaggguessPhotoView
 import org.lerchenflo.schneaggchatv3mp.games.presentation.schneaggguess.game.rememberSchneaggguessMap
 import org.lerchenflo.schneaggchatv3mp.sharedUi.buttons.NormalButton
 import org.lerchenflo.schneaggchatv3mp.sharedUi.core.ActivityTitle
 import org.lerchenflo.schneaggchatv3mp.sharedUi.text.currentAppLanguage
-import org.lerchenflo.schneaggchatv3mp.utilities.device.AppVersion
 import schneaggchatv3mp.composeapp.generated.resources.Res
 import schneaggchatv3mp.composeapp.generated.resources.games_schneaggguess_title
 import schneaggchatv3mp.composeapp.generated.resources.live_get_ready
@@ -62,12 +62,13 @@ import schneaggchatv3mp.composeapp.generated.resources.schneaggguess_round
 @Composable
 fun GuessLiveRoot(onBackClick: () -> Unit, viewModel: GuessLiveViewModel = koinViewModel()) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    val appVersion = koinInject<AppVersion>()
+    val context = LocalPlatformContext.current
 
     GuessLiveScreen(
         state = state,
-        isDesktop = remember(appVersion) { appVersion.isDesktop() },
+        isDesktop = viewModel.isDesktop,
         map = rememberSchneaggguessMap(onMapClick = { viewModel.onAction(GuessLiveAction.OnMapClick(it)) }),
+        loadPhoto = { photo -> viewModel.loadPhoto(context, photo) },
         serverNow = viewModel::serverNow,
         onAction = viewModel::onAction,
         onBackClick = onBackClick,
@@ -80,6 +81,7 @@ internal fun GuessLiveScreen(
     state: GuessLiveState,
     isDesktop: Boolean,
     map: SchneaggguessMapSlot,
+    loadPhoto: SchneaggguessPhotoLoader,
     serverNow: () -> Long,
     onAction: (GuessLiveAction) -> Unit,
     onBackClick: () -> Unit,
@@ -92,7 +94,7 @@ internal fun GuessLiveScreen(
             when (state.step) {
                 GuessLiveStep.LOADING -> LoadingPhotos()
                 GuessLiveStep.GUESSING -> if (round != null) {
-                    GuessingContent(state, round, isDesktop, map, serverNow, onAction)
+                    GuessingContent(state, round, isDesktop, map, loadPhoto, serverNow, onAction)
                 }
                 GuessLiveStep.ROUND_RESULT -> GuessLiveRoundResult(state, map, serverNow, onAction)
                 GuessLiveStep.MATCH_END -> GuessLiveEnd(state, onAction)
@@ -129,6 +131,7 @@ private fun GuessingContent(
     round: GuessRound,
     isDesktop: Boolean,
     map: SchneaggguessMapSlot,
+    loadPhoto: SchneaggguessPhotoLoader,
     serverNow: () -> Long,
     onAction: (GuessLiveAction) -> Unit,
 ) {
@@ -144,6 +147,7 @@ private fun GuessingContent(
                 RoundPhoto(
                     state = state,
                     round = round,
+                    loadPhoto = loadPhoto,
                     compassAlignment = if (isDesktop) Alignment.BottomStart else Alignment.TopEnd,
                     onAction = onAction,
                     onTouch = { isMapPinned = false },
@@ -184,6 +188,7 @@ private fun GuessingContent(
 private fun RoundPhoto(
     state: GuessLiveState,
     round: GuessRound,
+    loadPhoto: SchneaggguessPhotoLoader,
     compassAlignment: Alignment,
     onAction: (GuessLiveAction) -> Unit,
     onTouch: () -> Unit,
@@ -193,6 +198,7 @@ private fun RoundPhoto(
         isLoaded = state.isPhotoLoaded,
         loadFailed = state.photoLoadFailed,
         loadAttempt = state.photoLoadAttempt,
+        loadPhoto = loadPhoto,
         onLoaded = { onAction(GuessLiveAction.OnPhotoLoaded) },
         onLoadFailed = { onAction(GuessLiveAction.OnPhotoLoadFailed) },
         onRetryClick = { onAction(GuessLiveAction.OnPhotoRetryClick) },
@@ -279,17 +285,17 @@ private fun RoundCountdown(state: GuessLiveState, round: GuessRound, serverNow: 
 @Preview
 @Composable
 private fun GuessLiveLoadingPreview() {
-    SchneaggchatTheme { GuessLiveScreen(GuessLiveState(), false, { _, _ -> }, { 0L }, {}, {}) }
+    SchneaggchatTheme { GuessLiveScreen(GuessLiveState(), false, { _, _ -> }, { null }, { 0L }, {}, {}) }
 }
 
 @Preview
 @Composable
 private fun GuessLiveRoundPreview() {
-    SchneaggchatTheme { GuessLiveScreen(previewGuessState(), false, { _, _ -> }, { 1000L }, {}, {}) }
+    SchneaggchatTheme { GuessLiveScreen(previewGuessState(), false, { _, _ -> }, { null }, { 1000L }, {}, {}) }
 }
 
 @Preview
 @Composable
 private fun GuessLiveCountdownPreview() {
-    SchneaggchatTheme { GuessLiveScreen(previewGuessState(isDuel = true), false, { _, _ -> }, { -2500L }, {}, {}) }
+    SchneaggchatTheme { GuessLiveScreen(previewGuessState(isDuel = true), false, { _, _ -> }, { null }, { -2500L }, {}, {}) }
 }

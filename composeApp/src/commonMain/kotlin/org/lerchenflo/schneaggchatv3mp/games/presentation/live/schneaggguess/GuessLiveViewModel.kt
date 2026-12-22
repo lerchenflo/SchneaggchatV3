@@ -1,7 +1,9 @@
 package org.lerchenflo.schneaggchatv3mp.games.presentation.live.schneaggguess
 
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import coil3.PlatformContext
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
@@ -19,11 +21,15 @@ import org.lerchenflo.schneaggchatv3mp.chat.domain.UserIdentityRepository
 import org.lerchenflo.schneaggchatv3mp.chat.domain.UserRepository
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.GuessMatch
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveGamesRepository
+import org.lerchenflo.schneaggchatv3mp.games.domain.schneaggguess.SchneaggguessPhoto
 import org.lerchenflo.schneaggchatv3mp.games.domain.schneaggguess.SchneaggguessRepository
+import org.lerchenflo.schneaggchatv3mp.games.presentation.schneaggguess.game.loadSchneaggguessPhoto
 import org.lerchenflo.schneaggchatv3mp.schneaggmap.domain.LatLong
 import org.lerchenflo.schneaggchatv3mp.settings.domain.SettingsRepository
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
+import org.lerchenflo.schneaggchatv3mp.utilities.device.AppVersion
+import org.lerchenflo.schneaggchatv3mp.utilities.media.PictureManager
 
 /** The last round's result stays as long as the others do between two rounds. */
 private val LAST_RESULT_DURATION = 12.seconds
@@ -35,7 +41,11 @@ class GuessLiveViewModel(
     private val userIdentityRepository: UserIdentityRepository,
     private val userRepository: UserRepository,
     private val settingsRepository: SettingsRepository,
+    private val pictureManager: PictureManager,
+    appVersion: AppVersion,
 ) : ViewModel() {
+
+    val isDesktop: Boolean = appVersion.isDesktop()
 
     private val _state = MutableStateFlow(GuessLiveState(ownUserId = SessionCache.requireLoggedIn()?.userId.orEmpty()))
     val state = _state.asStateFlow()
@@ -54,6 +64,9 @@ class GuessLiveViewModel(
     }
 
     fun serverNow(): Long = repository.serverNow()
+
+    suspend fun loadPhoto(context: PlatformContext, photo: SchneaggguessPhoto): ImageBitmap? =
+        pictureManager.loadSchneaggguessPhoto(context, photo)
 
     fun onAction(action: GuessLiveAction) {
         when (action) {

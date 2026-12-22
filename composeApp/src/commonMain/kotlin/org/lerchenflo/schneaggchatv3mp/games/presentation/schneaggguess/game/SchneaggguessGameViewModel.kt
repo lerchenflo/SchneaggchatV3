@@ -46,15 +46,10 @@ import org.lerchenflo.schneaggchatv3mp.games.presentation.schneaggguess.selector
 import org.lerchenflo.schneaggchatv3mp.offlinequeue.domain.SubmitOutcome
 import org.lerchenflo.schneaggchatv3mp.schneaggmap.domain.LatLong
 import org.lerchenflo.schneaggchatv3mp.settings.domain.SettingsRepository
-import org.lerchenflo.schneaggchatv3mp.sharedUi.picture.loadRemoteImageBitmap
 import org.lerchenflo.schneaggchatv3mp.utilities.device.AppVersion
 import org.lerchenflo.schneaggchatv3mp.utilities.format.getCurrentTimeMillisLong
 import org.lerchenflo.schneaggchatv3mp.utilities.geo.distanceMeters
 import org.lerchenflo.schneaggchatv3mp.utilities.media.PictureManager
-
-/** Largest panorama kept in memory; a bigger original is scaled down while loading (plan decision 52). */
-private const val PANORAMA_MAX_WIDTH = 4096
-private const val PANORAMA_MAX_HEIGHT = 2048
 
 /**
  * One game of 5 rounds in [regionId], or today's daily when it is null. The round time only runs
@@ -145,7 +140,7 @@ class SchneaggguessGameViewModel(
 
     /** One photo as a bitmap, through the image cache; null when it can't be loaded. */
     suspend fun loadPhoto(context: PlatformContext, photo: SchneaggguessPhoto): ImageBitmap? =
-        pictureManager.loadRemoteImageBitmap(context, photo.url, PANORAMA_MAX_WIDTH, PANORAMA_MAX_HEIGHT)
+        pictureManager.loadSchneaggguessPhoto(context, photo)
 
     private fun observeAppVisibility() {
         viewModelScope.launch {

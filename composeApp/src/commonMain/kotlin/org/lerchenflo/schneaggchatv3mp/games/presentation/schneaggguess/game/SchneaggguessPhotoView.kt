@@ -29,6 +29,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
+import coil3.PlatformContext
 import coil3.compose.AsyncImage
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
@@ -40,14 +41,24 @@ import org.lerchenflo.schneaggchatv3mp.sharedUi.panorama.isPanoramaShaped
 import org.lerchenflo.schneaggchatv3mp.sharedUi.panorama.rememberPanoramaViewState
 import org.lerchenflo.schneaggchatv3mp.sharedUi.rememberZoomState
 import org.lerchenflo.schneaggchatv3mp.sharedUi.zoomable
+import org.lerchenflo.schneaggchatv3mp.sharedUi.picture.loadRemoteImageBitmap
+import org.lerchenflo.schneaggchatv3mp.utilities.media.PictureManager
 import schneaggchatv3mp.composeapp.generated.resources.Res
 import schneaggchatv3mp.composeapp.generated.resources.schneaggguess_panorama
 import schneaggchatv3mp.composeapp.generated.resources.schneaggguess_photo_credit
 import schneaggchatv3mp.composeapp.generated.resources.schneaggguess_photo_load_error
 import schneaggchatv3mp.composeapp.generated.resources.schneaggguess_retry
 
+/** Largest panorama kept in memory; a bigger original is scaled down while loading (plan decision 52). */
+private const val PANORAMA_MAX_WIDTH = 4096
+private const val PANORAMA_MAX_HEIGHT = 2048
+
 /** Loads a photo for code that draws it itself; null when it can't be loaded. */
 typealias SchneaggguessPhotoLoader = suspend (SchneaggguessPhoto) -> ImageBitmap?
+
+/** One photo as a bitmap, through the image cache; null when it can't be loaded. */
+suspend fun PictureManager.loadSchneaggguessPhoto(context: PlatformContext, photo: SchneaggguessPhoto): ImageBitmap? =
+    loadRemoteImageBitmap(context, photo.url, PANORAMA_MAX_WIDTH, PANORAMA_MAX_HEIGHT)
 
 /**
  * The round's photo with the photographer credit that opens it on mapillary.com (CC BY-SA) and a
