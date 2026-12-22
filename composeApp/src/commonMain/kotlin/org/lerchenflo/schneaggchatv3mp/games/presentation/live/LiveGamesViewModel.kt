@@ -163,8 +163,9 @@ class LiveGamesViewModel(
 
     private fun startMatch() {
         if (!_state.value.canStart) return
+        val isPlayer = _state.value.ownMember?.role == LiveRole.PLAYER
         request {
-            setReady(true)
+            if (isPlayer) setReady(true)
             start()
         }
     }

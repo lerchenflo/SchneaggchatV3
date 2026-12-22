@@ -64,9 +64,10 @@ private fun WinnerHeader(state: GuessLiveState, end: GuessMatchEnd) {
         modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp),
     ) {
         LiveWinnerTitle(winners = end.winnerIds.map { state.users[it] }, isOwnWin = state.ownUserId in end.winnerIds)
-        if (end.countsForHighscore) {
+        val region = state.region
+        if (end.countsForHighscore && region != null) {
             Text(
-                text = stringResource(Res.string.live_guess_counts, state.region?.localizedName(currentAppLanguage()).orEmpty()),
+                text = stringResource(Res.string.live_guess_counts, region.localizedName(currentAppLanguage())),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center,

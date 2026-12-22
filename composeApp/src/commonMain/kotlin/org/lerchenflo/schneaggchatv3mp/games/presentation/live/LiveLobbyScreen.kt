@@ -213,15 +213,15 @@ private fun ProposalsCard(
     }
 }
 
-/** The host starts, the other players say ready, who only watches can take a free seat. */
+/** The host starts, also when they only watch; the other players say ready; who watches can take a free seat. */
 @Composable
 private fun LobbyBottomBar(state: LiveGamesState, lobby: LiveLobby, onAction: (LiveGamesAction) -> Unit) {
     val own = state.ownMember ?: return
     val isPlayer = own.role == LiveRole.PLAYER
     val waitingCount = lobby.players.count { !it.ready && it.userId != lobby.hostId }
     val hint = when {
-        !isPlayer -> stringResource(Res.string.live_watching)
         state.isHost && waitingCount > 0 -> stringResource(Res.string.live_waiting_for_players, waitingCount)
+        !isPlayer -> stringResource(Res.string.live_watching)
         !state.isHost && own.ready -> stringResource(Res.string.live_waiting_for_host)
         else -> null
     }
@@ -233,19 +233,23 @@ private fun LobbyBottomBar(state: LiveGamesState, lobby: LiveLobby, onAction: (L
         if (hint != null) {
             Text(text = hint, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        when {
-            !isPlayer -> NormalButton(
+        if (!isPlayer) {
+            NormalButton(
                 text = stringResource(Res.string.live_play_along),
                 onClick = { onAction(LiveGamesAction.OnRoleChange(LiveRole.PLAYER)) },
+                primary = !state.isHost,
                 disabled = !state.hasFreeSeat,
                 modifier = Modifier.fillMaxWidth(),
             )
+        }
+        when {
             state.isHost -> ProminentButton(
                 text = stringResource(Res.string.live_start),
                 onClick = { onAction(LiveGamesAction.OnStartClick) },
                 enabled = state.canStart,
                 modifier = Modifier.fillMaxWidth(),
             )
+            !isPlayer -> Unit
             own.ready -> NormalButton(
                 text = stringResource(Res.string.live_ready_undo),
                 onClick = { onAction(LiveGamesAction.OnReadyChange(false)) },

@@ -88,9 +88,6 @@ data class LiveLobby(
     val spectators: List<LiveMember> get() = members.filter { it.role == LiveRole.SPECTATOR }
 
     fun member(userId: String): LiveMember? = members.find { it.userId == userId }
-
-    /** The server refuses the start until every player is ready. */
-    val isEveryoneReady: Boolean get() = players.isNotEmpty() && players.all { it.ready }
 }
 
 /** An invite into someone else's lobby, waiting for the user's answer. */

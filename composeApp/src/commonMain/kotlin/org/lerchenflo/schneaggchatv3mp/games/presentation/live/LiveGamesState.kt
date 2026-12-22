@@ -52,13 +52,13 @@ data class LiveGamesState(
 
     val hasFreeSeat: Boolean get() = lobby != null && lobby.players.size < (lobbyGame?.maxPlayers ?: 0)
 
-    /** Everyone but the host said ready; the host's Start counts as their own ready. */
+    /** Every player but the host said ready; the host's Start counts as their own ready. A host who only watches can start too. */
     val canStart: Boolean
         get() {
             val current = lobby ?: return false
             val playerCount = current.players.size
             val others = current.players.filter { it.userId != ownUserId }
-            return ownMember?.role == LiveRole.PLAYER &&
+            return isHost &&
                 playerCount >= (lobbyGame?.minPlayers ?: 1) &&
                 others.all { it.ready && it.connected }
         }
