@@ -672,10 +672,7 @@
     <string name="schneaggguess_new_game_title">Neues Spiel starten?</string>
     <string name="schneaggguess_new_game_message">Dein unfertiges Spiel in %1$s geht verloren.</string>
     <string name="schneaggguess_new_game_confirm">Neu starten</string>
-    <string name="schneaggguess_daily_running">Tägliche Challenge: Runde %1$d/%2$d</string>
-    <string name="schneaggguess_daily_over">Tägliche Challenge: %1$d Punkte</string>
-    <string name="schneaggguess_daily_over_rank">Tägliche Challenge: %1$d Punkte, Platz %2$d/%3$d</string>
-    <string name="schneaggguess_daily_show">Anzeigen</string>
+    <string name="schneaggguess_daily_challenge">Tägliche Challenge</string>
     <string name="schneaggguess_daily_ranking">Heutige Rangliste</string>
     <string name="schneaggguess_instructions">Jedes Spiel hat 5 Straßenfotos aus der Region, die du auf der Karte wählst. Setz deinen Tipp auf der kleinen Karte und drück auf Tippen: je näher, desto mehr Punkte (bis 5000 pro Foto). Die tägliche Challenge hat für alle dieselben 5 Fotos aus Vorarlberg, einmal am Tag. Dein bestes Spiel färbt eine Region bronze, silber oder gold.</string>
     <string name="schneaggguess_privacy_note">Datenschutz: Die Fotos laden direkt von den Servern von Mapillary (Meta), Meta sieht dabei deine IP-Adresse.</string>

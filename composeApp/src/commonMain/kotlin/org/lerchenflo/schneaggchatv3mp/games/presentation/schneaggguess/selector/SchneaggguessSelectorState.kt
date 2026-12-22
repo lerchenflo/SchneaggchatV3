@@ -59,12 +59,10 @@ data class SchneaggguessSelectorState(
         id?.let { regionsByLevel.values.flatten().firstOrNull { region -> region.id == it } }
 }
 
-/** Today's daily: still running, or [isOver] with the player's [rank] once the server counted the total. */
+/** Today's daily: still running, or [isOver]. */
 data class SchneaggguessDailyCard(
     val game: SchneaggguessGame,
     val isOver: Boolean,
-    val rank: Int? = null,
-    val playerCount: Int = 0,
 )
 
 /** A region's all-time #1: name and picture like everywhere else in the app, and the score that made them king. */

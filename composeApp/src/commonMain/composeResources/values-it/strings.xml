@@ -671,10 +671,7 @@
     <string name="schneaggguess_new_game_title">Iniziare una nuova partita?</string>
     <string name="schneaggguess_new_game_message">La tua partita non finita in %1$s andrà persa.</string>
     <string name="schneaggguess_new_game_confirm">Nuova partita</string>
-    <string name="schneaggguess_daily_running">Sfida giornaliera: round %1$d/%2$d</string>
-    <string name="schneaggguess_daily_over">Sfida giornaliera: %1$d punti</string>
-    <string name="schneaggguess_daily_over_rank">Sfida giornaliera: %1$d punti, posizione %2$d/%3$d</string>
-    <string name="schneaggguess_daily_show">Mostra</string>
+    <string name="schneaggguess_daily_challenge">Sfida giornaliera</string>
     <string name="schneaggguess_daily_ranking">Classifica di oggi</string>
     <string name="schneaggguess_instructions">Ogni partita ha 5 foto di strada della regione che scegli sulla mappa. Metti la tua risposta sulla mappa piccola e tocca Indovina: più sei vicino, più punti ottieni (fino a 5000 per foto). La sfida giornaliera ha le stesse 5 foto del Vorarlberg per tutti, una volta al giorno. La tua partita migliore colora una regione di bronzo, argento o oro.</string>
     <string name="schneaggguess_privacy_note">Privacy: le foto vengono caricate direttamente dai server di Mapillary (Meta), quindi Meta vede il tuo indirizzo IP.</string>

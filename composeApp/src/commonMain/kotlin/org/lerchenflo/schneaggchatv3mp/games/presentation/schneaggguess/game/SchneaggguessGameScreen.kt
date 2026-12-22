@@ -54,6 +54,7 @@ import org.lerchenflo.schneaggchatv3mp.games.presentation.GameHighscores
 import org.lerchenflo.schneaggchatv3mp.games.presentation.HighscoresState
 import org.lerchenflo.schneaggchatv3mp.games.presentation.formatGameTime
 import org.lerchenflo.schneaggchatv3mp.settings.domain.MapStyleSetting
+import org.lerchenflo.schneaggchatv3mp.sharedUi.buttons.NormalButton
 import org.lerchenflo.schneaggchatv3mp.sharedUi.core.ActivityTitle
 import org.lerchenflo.schneaggchatv3mp.sharedUi.core.ConfettiBurst
 import org.lerchenflo.schneaggchatv3mp.utilities.geo.formatDistance
@@ -310,13 +311,13 @@ private fun RoundResult(
                     text = roundResultText(playedRound),
                     style = MaterialTheme.typography.titleMedium,
                 )
-                Button(onClick = onNextClick, modifier = Modifier.fillMaxWidth()) {
-                    Text(
-                        stringResource(
-                            if (game.isFinished) Res.string.schneaggguess_show_result else Res.string.schneaggguess_next_round
-                        )
-                    )
-                }
+                NormalButton(
+                    text = stringResource(
+                        if (game.isFinished) Res.string.schneaggguess_show_result else Res.string.schneaggguess_next_round
+                    ),
+                    onClick = onNextClick,
+                    modifier = Modifier.fillMaxWidth(),
+                )
             }
         }
         if (isPerfect) ConfettiBurst(key = round)

@@ -11,7 +11,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import org.lerchenflo.schneaggchatv3mp.app.SessionCache
 import org.lerchenflo.schneaggchatv3mp.app.domain.onError
 import org.lerchenflo.schneaggchatv3mp.app.domain.onSuccess
 import org.lerchenflo.schneaggchatv3mp.app.navigation.Navigator
@@ -190,10 +189,7 @@ class SchneaggguessSelectorViewModel(
         dailyJob = viewModelScope.launch {
             repository.startDaily(dailyRegion).onSuccess { attempt ->
                 _state.update { it.copy(daily = SchneaggguessDailyCard(game = attempt.game, isOver = attempt.isOver)) }
-                when {
-                    !attempt.isOver && openIfUnfinished -> openDailyOnceExplained()
-                    attempt.isOver -> attempt.game.dailyDay?.let { loadDailyRank(it) }
-                }
+                if (!attempt.isOver && openIfUnfinished) openDailyOnceExplained()
             }
         }
     }
@@ -207,15 +203,6 @@ class SchneaggguessSelectorViewModel(
         if (opensDailyAfterExplanation) {
             opensDailyAfterExplanation = false
             openGame(regionId = null)
-        }
-    }
-
-    // Right after the last round the total may still wait in the offline queue: then there is no rank yet
-    private suspend fun loadDailyRank(day: Long) {
-        val ownUserId = SessionCache.requireLoggedIn()?.userId ?: return
-        repository.getDailyRanking(day).onSuccess { entries ->
-            val rank = entries.firstOrNull { it.userId == ownUserId }?.rank
-            _state.update { it.copy(daily = it.daily?.copy(rank = rank, playerCount = entries.size)) }
         }
     }
 

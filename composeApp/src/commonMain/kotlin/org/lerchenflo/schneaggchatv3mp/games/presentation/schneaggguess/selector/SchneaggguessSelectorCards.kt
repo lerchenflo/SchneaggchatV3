@@ -22,31 +22,10 @@ import org.lerchenflo.schneaggchatv3mp.sharedUi.text.currentAppLanguage
 import schneaggchatv3mp.composeapp.generated.resources.Res
 import schneaggchatv3mp.composeapp.generated.resources.game_reset_cancel
 import schneaggchatv3mp.composeapp.generated.resources.schneaggguess_continue
-import schneaggchatv3mp.composeapp.generated.resources.schneaggguess_daily_over
-import schneaggchatv3mp.composeapp.generated.resources.schneaggguess_daily_over_rank
-import schneaggchatv3mp.composeapp.generated.resources.schneaggguess_daily_running
-import schneaggchatv3mp.composeapp.generated.resources.schneaggguess_daily_show
 import schneaggchatv3mp.composeapp.generated.resources.schneaggguess_new_game_confirm
 import schneaggchatv3mp.composeapp.generated.resources.schneaggguess_new_game_message
 import schneaggchatv3mp.composeapp.generated.resources.schneaggguess_new_game_title
 import schneaggchatv3mp.composeapp.generated.resources.schneaggguess_saved_game
-
-/** Today's daily on top of the selector: Continue while it runs, the result once it is over (plan decision 60). */
-@Composable
-fun SchneaggguessDailyChallengeCard(
-    daily: SchneaggguessDailyCard,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val game = daily.game
-    val text = when {
-        !daily.isOver -> stringResource(Res.string.schneaggguess_daily_running, game.currentRound, game.photos.size)
-        daily.rank != null -> stringResource(Res.string.schneaggguess_daily_over_rank, game.totalPoints, daily.rank, daily.playerCount)
-        else -> stringResource(Res.string.schneaggguess_daily_over, game.totalPoints)
-    }
-    val actionLabel = stringResource(if (daily.isOver) Res.string.schneaggguess_daily_show else Res.string.schneaggguess_continue)
-    SelectorActionCard(text = text, actionLabel = actionLabel, onActionClick = onClick, modifier = modifier)
-}
 
 /** The unfinished region game on top of the selector (plan decision 42). */
 @Composable

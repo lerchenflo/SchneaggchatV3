@@ -32,6 +32,10 @@ import schneaggchatv3mp.composeapp.generated.resources.games_schneaggguess_title
 import schneaggchatv3mp.composeapp.generated.resources.schneaggguess_no_regions
 import schneaggchatv3mp.composeapp.generated.resources.schneaggguess_region_list
 import schneaggchatv3mp.composeapp.generated.resources.schneaggguess_retry
+import androidx.compose.material.icons.filled.Today
+import androidx.compose.material3.Badge
+import androidx.compose.material3.BadgedBox
+import schneaggchatv3mp.composeapp.generated.resources.schneaggguess_daily_challenge
 
 @Composable
 fun SchneaggguessSelectorRoot(
@@ -64,6 +68,12 @@ fun SchneaggguessSelectorScreen(
             title = stringResource(Res.string.games_schneaggguess_title),
             onBackClick = onBackClick,
             actions = {
+                state.daily?.let { daily ->
+                    DailyChallengeButton(
+                        isOver = daily.isOver,
+                        onClick = { onAction(SchneaggguessSelectorAction.OnDailyCardClick) },
+                    )
+                }
                 if (state.regionsByLevel.isNotEmpty()) {
                     IconButton(onClick = { onAction(SchneaggguessSelectorAction.OnRegionListClick) }) {
                         Icon(
@@ -146,12 +156,6 @@ private fun SelectorContent(
     onAction: (SchneaggguessSelectorAction) -> Unit,
 ) {
     Column(modifier = Modifier.fillMaxSize()) {
-        state.daily?.let { daily ->
-            SchneaggguessDailyChallengeCard(
-                daily = daily,
-                onClick = { onAction(SchneaggguessSelectorAction.OnDailyCardClick) },
-            )
-        }
         val savedGame = state.savedGame
         val savedGameRegion = state.savedGameRegion
         if (savedGame != null && savedGameRegion != null) {
@@ -191,3 +195,16 @@ private fun schneaggguessExplanation(): String = listOf(
     stringResource(Res.string.schneaggguess_privacy_note),
     stringResource(Res.string.schneaggguess_credits),
 ).joinToString(separator = "\n\n")
+
+/** Today's daily (plan decision 74); the dot says it isn't played to the end yet. */
+@Composable
+private fun DailyChallengeButton(isOver: Boolean, onClick: () -> Unit) {
+    IconButton(onClick = onClick) {
+        BadgedBox(badge = { if (!isOver) Badge() }) {
+            Icon(
+                imageVector = Icons.Default.Today,
+                contentDescription = stringResource(Res.string.schneaggguess_daily_challenge),
+            )
+        }
+    }
+}
