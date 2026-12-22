@@ -28,7 +28,7 @@ CMP Multiplatform Chat - App für Android, iOS und Desktop
 - Beta-Version: Das ist noch keine offizielle Version, es kann noch Fehler geben. Bitte melde sie in der App unter Feedback.
 
 #### Features
-- Chat: Bilder der Abstimmenden in Umfragen durchscrollen, Rechtsklick für Menüs am Desktop, Suchtext wird beim Freunde-Suchen übernommen, Bilder und Sprachnachrichten bleiben dauerhaft gespeichert
+- Chat: Bilder der Abstimmenden in Umfragen durchscrollen, Rechtsklick für Menüs am Desktop, Suchtext wird beim Freunde-Suchen übernommen, Bilder und Sprachnachrichten bleiben dauerhaft gespeichert, Tastatur am iPhone nach unten wegziehen
 - Schneaggmap: Neue Event-Pins mit Farben und Zeitangabe
 - Events: Details öffnen sich überall als Kurzinfo von unten, zum Hochziehen
 - Spiele: Neuer Jass-Zähler, neues Geo-Ratespiel Schneaggguess, Wabenrätsel: Mehrere Waben auf einmal markieren
