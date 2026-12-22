@@ -122,6 +122,7 @@ Bring V2's geo guesser ("Schneaggguess") to V3 on Android, iOS and desktop: gues
 | 92 | Towns | New level TOWN below the municipalities (10 towns, e.g. Dornbirn without Ebnit and the mountains; server session): shown from zoom 11.5 on top of the municipalities, which stay; a municipality whose town is shown has no king picture there; own group in the region list | user (server session) | 2026-12-22 |
 | 93 | Region list on the device | Kept as a file (`SchneaggguessRegionFile`): the selector shows it at once and asks the server for a newer one at every opening, a game start uses it without asking; stays on a logout | not loaded again after every app start or login (user) | 2026-12-22 |
 | 94 | Daily bar on phones | Changes the bar of decision 87: small, at the top of the map; still the top 3, plus the own place when it is further down | took too much of the screen (user) | 2026-12-22 |
+| 95 | Selector outlines | The level a tap selects has strong lines (3 dp), the next smaller level shows as faint 1 dp lines without taps; never more than one level below, so the world view stays light | see where zooming in leads (user) | 2026-12-22 |
 | 46 | Conquest colours | Fixed metal colours, the same in every theme: bronze `#CD7F32`, silver `#A8A9AD`, gold `#E6B422`; never played / below bronze = theme `outline` | user (fixed colours approved) | 2026-12-21 |
 
 ## Reuse

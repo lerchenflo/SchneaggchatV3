@@ -9,6 +9,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.dp
 import org.lerchenflo.schneaggchatv3mp.games.domain.schneaggguess.ConquestTier
 import org.lerchenflo.schneaggchatv3mp.games.domain.schneaggguess.RegionLevel
 import org.lerchenflo.schneaggchatv3mp.games.domain.schneaggguess.SchneaggguessRegion
@@ -16,6 +17,7 @@ import org.lerchenflo.schneaggchatv3mp.schneaggmap.domain.LatLong
 import org.lerchenflo.schneaggchatv3mp.settings.domain.MapStyleSetting
 import org.lerchenflo.schneaggchatv3mp.sharedUi.map.BaseMap
 import org.lerchenflo.schneaggchatv3mp.sharedUi.map.BaseMapState
+import org.lerchenflo.schneaggchatv3mp.sharedUi.map.FaintOutlineLayer
 import org.lerchenflo.schneaggchatv3mp.sharedUi.map.MapRegionOutline
 import org.lerchenflo.schneaggchatv3mp.sharedUi.map.RegionOutlineLayers
 import org.lerchenflo.schneaggchatv3mp.sharedUi.map.fitCameraTo
@@ -33,14 +35,16 @@ private const val STATE_MAX_ZOOM = 8.5
 private const val DISTRICT_MAX_ZOOM = 10.0
 private const val MUNICIPALITY_MAX_ZOOM = 11.5
 
+private val TAPPABLE_LINE_WIDTH = 3.dp
+
 private val BRONZE = Color(0xFFCD7F32)
 private val SILVER = Color(0xFFA8A9AD)
 private val GOLD = Color(0xFFE6B422)
 
 /**
  * The region picker: shows the outlines of the level that fits the zoom (zooming in goes down to
- * districts, municipalities and towns), coloured by the player's best game there. The own position is
- * never shown, it would give photo spots away.
+ * districts, municipalities and towns), coloured by the player's best game there. The next smaller
+ * level shows as faint lines, only the strong outlines can be tapped. The own position is never shown, it would give photo spots away.
  */
 @Composable
 fun SchneaggguessSelectorMap(
@@ -65,11 +69,14 @@ fun SchneaggguessSelectorMap(
         LaunchedEffect(level) { onAction(SchneaggguessSelectorAction.OnVisibleLevelChange(level)) }
         val areas = rememberOutlines(regionsByLevel[level.areaLevel], conquestTiers, noTierColor)
         val towns = rememberOutlines(regionsByLevel[RegionLevel.TOWN].takeIf { level == RegionLevel.TOWN }, conquestTiers, noTierColor)
+        val smallerRegions = rememberOutlines(regionsByLevel[level.nextSmaller], conquestTiers, noTierColor)
+        FaintOutlineLayer(outlines = smallerRegions, color = noTierColor, layerId = "schneaggguess-smaller-region")
         RegionOutlineLayers(
             outlines = areas,
             selected = null,
             onClick = { onAction(SchneaggguessSelectorAction.OnMapRegionClick(it)) },
             layerIdPrefix = "schneaggguess-region",
+            lineWidth = TAPPABLE_LINE_WIDTH,
         )
         // Above the municipalities, so a tap on a town picks the town
         RegionOutlineLayers(
@@ -77,6 +84,7 @@ fun SchneaggguessSelectorMap(
             selected = selectedRegion?.toMapOutline(noTierColor),
             onClick = { onAction(SchneaggguessSelectorAction.OnMapRegionClick(it)) },
             layerIdPrefix = "schneaggguess-town",
+            lineWidth = TAPPABLE_LINE_WIDTH,
         )
         KingMarkerLayers(
             regions = regionsByLevel.regionsWithKing(level),
@@ -117,6 +125,10 @@ fun ConquestTier?.outlineColor(noTierColor: Color): Color = when (this) {
     ConquestTier.GOLD -> GOLD
     ConquestTier.NONE, null -> noTierColor
 }
+
+/** Null for the smallest level. */
+private val RegionLevel.nextSmaller: RegionLevel?
+    get() = RegionLevel.entries.getOrNull(ordinal + 1)
 
 private fun regionLevelForZoom(zoom: Double): RegionLevel = when {
     zoom < CONTINENT_MAX_ZOOM -> RegionLevel.CONTINENT

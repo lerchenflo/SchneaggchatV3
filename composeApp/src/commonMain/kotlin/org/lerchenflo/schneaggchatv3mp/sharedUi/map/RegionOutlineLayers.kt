@@ -4,6 +4,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
@@ -33,7 +34,7 @@ data class MapRegionOutline(
  * tier). [selected] gets a thick border in the theme's primary colour, also when it is not one of
  * [outlines]. A tap on an area calls [onClick] with its id; without [onClick] taps go through to
  * the map (e.g. to place a point inside the area). [layerIdPrefix] keeps the layer ids unique per
- * screen.
+ * screen. [lineWidth] is the border of the areas that are not selected.
  */
 @Composable
 @MaplibreComposable
@@ -42,6 +43,7 @@ fun RegionOutlineLayers(
     selected: MapRegionOutline?,
     layerIdPrefix: String,
     onClick: ((String) -> Unit)? = null,
+    lineWidth: Dp = 2.dp,
 ) {
     val outlinesByColor = remember(outlines) { outlines.groupBy { it.color } }
     outlinesByColor.forEach { (color, group) ->
@@ -50,11 +52,29 @@ fun RegionOutlineLayers(
                 outlines = group,
                 color = color,
                 onClick = onClick,
+                lineWidth = lineWidth,
                 layerId = "$layerIdPrefix-${color.value}",
             )
         }
     }
     SelectedOutlineLayer(outline = selected, layerId = "$layerIdPrefix-selected")
+}
+
+/**
+ * Only thin, half see-through borders that take no taps, e.g. the smaller areas inside the ones of
+ * [RegionOutlineLayers]. Call it before those, so their borders are drawn on top.
+ */
+@Composable
+@MaplibreComposable
+fun FaintOutlineLayer(outlines: List<MapRegionOutline>, color: Color, layerId: String) {
+    LineLayer(
+        id = layerId,
+        source = rememberGeoJsonSource(data = remember(outlines) { outlinesData(outlines) }),
+        color = const(color),
+        opacity = const(0.5f),
+        width = const(1.dp),
+        join = const(LineJoin.Round),
+    )
 }
 
 @Composable
@@ -63,6 +83,7 @@ private fun OutlineLayerPair(
     outlines: List<MapRegionOutline>,
     color: Color,
     onClick: ((String) -> Unit)?,
+    lineWidth: Dp,
     layerId: String,
 ) {
     val source = rememberGeoJsonSource(data = outlinesData(outlines))
@@ -77,7 +98,7 @@ private fun OutlineLayerPair(
         id = "$layerId-line",
         source = source,
         color = const(color),
-        width = const(2.dp),
+        width = const(lineWidth),
         join = const(LineJoin.Round),
     )
 }
