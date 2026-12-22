@@ -1,16 +1,13 @@
 package org.lerchenflo.schneaggchatv3mp.games.presentation.wordle
 
-import org.lerchenflo.schneaggchatv3mp.games.domain.wordle.WordleGuess
+import org.lerchenflo.schneaggchatv3mp.games.domain.wordle.WordleGame
 import org.lerchenflo.schneaggchatv3mp.games.domain.wordle.WordleLanguage
-import org.lerchenflo.schneaggchatv3mp.games.domain.wordle.WordleLetterState
-import org.lerchenflo.schneaggchatv3mp.games.domain.wordle.WordlePuzzle
 
 sealed interface WordleAction {
     data class SelectLanguage(val language: WordleLanguage) : WordleAction
-    /** Screen is leaving (back, rotation, tab switch): keep the progress for the next visit. */
     /** The screen became visible; the clock only runs while someone is looking at it. */
     data object EnterGame : WordleAction
-
+    /** Screen is leaving (back, rotation, tab switch): keep the progress for the next visit. */
     data object LeaveGame : WordleAction
     /** Throw the current word away and start a fresh random one. */
     data object NewWord : WordleAction
@@ -25,43 +22,10 @@ enum class WordleInputError {
 }
 
 data class WordleState(
-    val language: WordleLanguage? = null,
-    val puzzle: WordlePuzzle? = null,
-    /** Submitted guesses with their feedback, oldest first. */
-    val guesses: List<WordleGuess> = emptyList(),
-    /** Letters typed into the row below [guesses], not submitted yet. */
-    val currentInput: String = "",
-    val isSolved: Boolean = false,
-    val isFailed: Boolean = false,
+    /** Null until a language was picked. */
+    val game: WordleGame? = null,
     val elapsedMillis: Long = 0L,
     val inputError: WordleInputError? = null,
     /** Bumped on every rejection so the same error can re-trigger the shake. */
     val errorNonce: Int = 0,
-) {
-    val isFinished: Boolean
-        get() = isSolved || isFailed
-
-    /**
-     * Best feedback seen per letter, for coloring the on-screen keyboard.
-     * CORRECT outranks PRESENT outranks ABSENT, so a letter never downgrades.
-     */
-    fun keyStates(): Map<Char, WordleLetterState> {
-        val states = mutableMapOf<Char, WordleLetterState>()
-        for (guess in guesses) {
-            guess.word.forEachIndexed { index, letter ->
-                val next = guess.states.getOrNull(index) ?: return@forEachIndexed
-                val current = states[letter]
-                if (current == null || next.rank > current.rank) states[letter] = next
-            }
-        }
-        return states
-    }
-}
-
-private val WordleLetterState.rank: Int
-    get() = when (this) {
-        WordleLetterState.UNUSED -> 0
-        WordleLetterState.ABSENT -> 1
-        WordleLetterState.PRESENT -> 2
-        WordleLetterState.CORRECT -> 3
-    }
+)

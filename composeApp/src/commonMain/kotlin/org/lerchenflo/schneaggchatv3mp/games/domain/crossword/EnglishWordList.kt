@@ -1,4 +1,4 @@
-package org.lerchenflo.schneaggchatv3mp.games.presentation.crossword
+package org.lerchenflo.schneaggchatv3mp.games.domain.crossword
 
 /**
  * Word/clue pool for the locally generated English crosswords: our own words and

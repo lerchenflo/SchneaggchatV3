@@ -1,4 +1,4 @@
-package org.lerchenflo.schneaggchatv3mp.games.presentation.wordle
+package org.lerchenflo.schneaggchatv3mp.games.domain.wordle
 
 /**
  * Solution pool for the German Word Guess. Every entry is exactly five A-Z

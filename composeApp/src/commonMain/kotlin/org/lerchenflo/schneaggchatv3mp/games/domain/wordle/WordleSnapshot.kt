@@ -1,8 +1,6 @@
-package org.lerchenflo.schneaggchatv3mp.games.presentation.wordle
+package org.lerchenflo.schneaggchatv3mp.games.domain.wordle
 
 import kotlinx.serialization.Serializable
-import org.lerchenflo.schneaggchatv3mp.games.domain.wordle.WordleGuess
-import org.lerchenflo.schneaggchatv3mp.games.domain.wordle.WordlePuzzle
 
 const val WORDLE_SNAPSHOT_VERSION = 1
 

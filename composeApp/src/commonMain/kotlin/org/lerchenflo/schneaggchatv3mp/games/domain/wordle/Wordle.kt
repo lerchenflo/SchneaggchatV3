@@ -1,6 +1,7 @@
 package org.lerchenflo.schneaggchatv3mp.games.domain.wordle
 
 import kotlinx.serialization.Serializable
+import org.lerchenflo.schneaggchatv3mp.games.domain.GameDifficulty
 
 /** Classic Wordle rules: five letters, six tries. */
 const val WORDLE_WORD_LENGTH = 5
@@ -37,41 +38,47 @@ data class WordlePuzzle(
     val sourceInfo: String? = null,
 )
 
+/** One game: the word to find and what was guessed so far. */
+data class WordleGame(
+    val puzzle: WordlePuzzle,
+    /** Submitted guesses with their feedback, oldest first. */
+    val guesses: List<WordleGuess> = emptyList(),
+    /** Letters typed into the row below [guesses], not submitted yet. */
+    val currentInput: String = "",
+    val isSolved: Boolean = false,
+    val isFailed: Boolean = false,
+) {
+    val isFinished: Boolean
+        get() = isSolved || isFailed
+}
+
+/** The leaderboard difficulty encodes the word language (LOW = German, HIGH = English). */
+val WordleLanguage.leaderboardDifficulty: GameDifficulty
+    get() = when (this) {
+        WordleLanguage.GERMAN -> GameDifficulty.LOW
+        WordleLanguage.ENGLISH -> GameDifficulty.HIGH
+    }
+
 /**
- * Standard Wordle marking: exact hits are taken first, then the remaining
- * letters are matched against the solution's leftovers, so a repeated letter is
- * only marked PRESENT as often as it actually occurs in the solution.
+ * Best feedback seen per letter, for coloring the on-screen keyboard.
+ * CORRECT outranks PRESENT outranks ABSENT, so a letter never downgrades.
  */
-fun evaluateWordleGuess(guess: String, solution: String): List<WordleLetterState> {
-    val states = MutableList(guess.length) { WordleLetterState.ABSENT }
-    val leftovers = mutableMapOf<Char, Int>()
-
-    for (i in guess.indices) {
-        val solutionLetter = solution.getOrNull(i) ?: continue
-        if (guess[i] == solutionLetter) {
-            states[i] = WordleLetterState.CORRECT
-        } else {
-            leftovers[solutionLetter] = (leftovers[solutionLetter] ?: 0) + 1
+fun List<WordleGuess>.keyStates(): Map<Char, WordleLetterState> {
+    val states = mutableMapOf<Char, WordleLetterState>()
+    for (guess in this) {
+        guess.word.forEachIndexed { index, letter ->
+            val next = guess.states.getOrNull(index) ?: return@forEachIndexed
+            val current = states[letter]
+            if (current == null || next.rank > current.rank) states[letter] = next
         }
     }
-
-    for (i in guess.indices) {
-        if (states[i] == WordleLetterState.CORRECT) continue
-        val available = leftovers[guess[i]] ?: 0
-        if (available > 0) {
-            states[i] = WordleLetterState.PRESENT
-            leftovers[guess[i]] = available - 1
-        }
-    }
-
     return states
 }
 
-/**
- * Leaderboard score: the number of letters typed to get there, so solving on the
- * first try scores [WORDLE_WORD_LENGTH] and the sixth try scores six times that.
- * Fewer is better here (the server ranks WORDLE ascending), the elapsed time
- * breaks ties.
- */
-fun wordleScoreFor(guessesUsed: Int): Long =
-    (guessesUsed.coerceAtLeast(1) * WORDLE_WORD_LENGTH).toLong()
+private val WordleLetterState.rank: Int
+    get() = when (this) {
+        WordleLetterState.UNUSED -> 0
+        WordleLetterState.ABSENT -> 1
+        WordleLetterState.PRESENT -> 2
+        WordleLetterState.CORRECT -> 3
+    }

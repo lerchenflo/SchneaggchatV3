@@ -28,7 +28,7 @@ data class DartPlayerUi(
 )
 
 fun DartPlayer.toDartPlayerUi(countdown: Int, isCurrent: Boolean) = DartPlayerUi(
-    name = name,
+    name = player.name,
     score = score,
     averageText = (round(threeDartAverage(countdown) * 10) / 10).toString(),
     dartsThrown = totalDartsThrown,
@@ -59,7 +59,7 @@ data class DartCounterState(
     val selectedMultiplier: DartMultiplier = DartMultiplier.SINGLE,
 
     // Setup
-    val playerNames: List<String> = emptyList(),
+    val selectedPlayers: List<GamePlayer> = emptyList(),
     val selectedCountdown: Int = 501,
     val selectedInMode: DartInMode = DartInMode.SINGLE_IN,
     val selectedOutMode: DartOutMode = DartOutMode.DOUBLE_OUT,
@@ -81,7 +81,7 @@ data class DartCounterState(
     val undoEnabled: Boolean
         get() = canUndo && highscoreUpload.status != HighscoreUploadStatus.UPLOADED
 
-    val canStartGame: Boolean get() = playerNames.isNotEmpty()
+    val canStartGame: Boolean get() = selectedPlayers.isNotEmpty()
 }
 
 sealed interface DartCounterAction {
@@ -100,6 +100,8 @@ sealed interface DartCounterAction {
     data object OnStopGameDismiss : DartCounterAction
     data object OnConfirmStopGame : DartCounterAction
     data object OnPlayAgainClick : DartCounterAction
+    /** The screen is left (e.g. opening a chat from a notification): keep the running game. */
+    data object OnLeaveScreen : DartCounterAction
 
     data object OnHighscoresClick : DartCounterAction
     data object OnHighscoresDismiss : DartCounterAction
