@@ -24,6 +24,9 @@ import io.github.lerchenflo.taptarget.tapTarget
 import org.jetbrains.compose.resources.stringResource
 import org.lerchenflo.schneaggchatv3mp.settings.domain.NavigationBarEntry
 import org.lerchenflo.schneaggchatv3mp.settings.domain.NavigationBarScreen
+import androidx.compose.ui.platform.LocalInspectionMode
+import org.koin.compose.koinInject
+import org.lerchenflo.schneaggchatv3mp.utilities.device.AppVersion
 
 /** The tab a screen of the user's bar stands for, a key of [TOP_LEVEL_DESTINATIONS]. */
 val NavigationBarScreen.route: NavKey
@@ -52,15 +55,22 @@ fun getVisibleTopLevelDestinations(
 /** Empty space a [NavigationBarItem] keeps below its label. */
 private val SpaceBelowLabel = 16.dp
 
+/** On Android the whole [SpaceBelowLabel] put the tabs too close to the gesture bar (user, 2026-12-22). */
+private val SpaceBelowLabelInAndroidSystemBar = 8.dp
+
 /**
- * Space for the system bar below the tabs. [SpaceBelowLabel] counts as part of it, else the bar looks
- * too high above the home line. System buttons (Android without gestures) keep their full height.
+ * Space for the system bar below the tabs. [SpaceBelowLabel] (on Android a part of it) counts as part
+ * of it, else the bar looks too high above the home line. System buttons (Android without gestures)
+ * keep their full height.
  */
 @Composable
-private fun bottomBarInsets(): WindowInsets =
-    BottomAppBarDefaults.windowInsets
-        .exclude(WindowInsets(bottom = SpaceBelowLabel))
+private fun bottomBarInsets(): WindowInsets {
+    val isAndroid = !LocalInspectionMode.current && koinInject<AppVersion>().isAndroid()
+    val spaceInSystemBar = if (isAndroid) SpaceBelowLabelInAndroidSystemBar else SpaceBelowLabel
+    return BottomAppBarDefaults.windowInsets
+        .exclude(WindowInsets(bottom = spaceInSystemBar))
         .union(WindowInsets.tappableElement.only(WindowInsetsSides.Bottom))
+}
 
 @Composable
 fun BottomAppBar(
