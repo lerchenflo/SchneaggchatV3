@@ -1,6 +1,5 @@
-package org.lerchenflo.schneaggchatv3mp.games.presentation.schneaggahus
+package org.lerchenflo.schneaggchatv3mp.games.domain.schneaggahus
 
-import androidx.compose.ui.graphics.Color
 import org.lerchenflo.schneaggchatv3mp.games.domain.GameDifficulty
 import kotlin.random.Random
 
@@ -12,25 +11,8 @@ data class SchneaggaHusMap(
     val houseList: List<Schneaggahus>,
 )
 
-/**
- * Identity colors shared by houses and schneaggs; the theme has no eight distinguishable hues.
- * Ordered so each color differs as much as possible from the ones before it: a map with N houses
- * uses the first N, so the look-alike pairs (blue / cyan, red / orange / pink) only meet on the
- * biggest maps. The board also draws a shape per entry (same index, ColorMark in SchneaggaHusScreen.kt).
- */
-internal val HOUSE_COLORS = listOf(
-    Color(0xFFEF5350), // red
-    Color(0xFF42A5F5), // blue
-    Color(0xFFFFCA28), // yellow
-    Color(0xFFAB47BC), // purple
-    Color(0xFF66BB6A), // green
-    Color(0xFF26C6DA), // cyan
-    Color(0xFFFF7043), // orange
-    Color(0xFFEC407A), // pink
-)
-
 /** Portrait grids (width × height): phones are tall, and the tree grows downwards from the tunnel. */
-internal fun gridSize(difficulty: GameDifficulty): Pair<Int, Int> = when (difficulty) {
+private fun gridSize(difficulty: GameDifficulty): Pair<Int, Int> = when (difficulty) {
     GameDifficulty.LOW -> 6 to 9
     GameDifficulty.MEDIUM -> 7 to 11
     GameDifficulty.HIGH -> 8 to 13
@@ -63,11 +45,11 @@ private const val CROWDED_WEIGHT = 0.25f
  */
 fun generateSchneaggaHusMap(
     difficulty: GameDifficulty,
-    houseCount: Int = baseHouseCount(difficulty),
-    random: Random = Random.Default,
+    houseCount: Int,
+    random: Random,
 ): SchneaggaHusMap {
     val (width, height) = gridSize(difficulty)
-    val requested = houseCount.coerceIn(2, HOUSE_COLORS.size)
+    val requested = houseCount.coerceIn(2, HouseColor.entries.size)
     for (houses in requested downTo 2) {
         repeat(ATTEMPTS_PER_HOUSE_COUNT) {
             MapBuilder(width, height, houses, random).build()?.let { return it }
@@ -87,7 +69,7 @@ private fun fallbackMap(width: Int, height: Int): SchneaggaHusMap {
         gridHeight = height,
         spawn = spawn,
         trackList = tracks,
-        houseList = listOf(Schneaggahus(Position(spawn.x, height - 1), HOUSE_COLORS.first())),
+        houseList = listOf(Schneaggahus(Position(spawn.x, height - 1), HouseColor.entries.first())),
     )
 }
 
@@ -111,7 +93,7 @@ private class MapBuilder(
         carve(spawn, DIRECTION.SOUTH, houseCount, remainingSteps = random.nextInt(2, 4)) ?: return null
 
         // The most distinct colors for this house count, on random houses
-        val colors = HOUSE_COLORS.take(houseCount).shuffled(random)
+        val colors = HouseColor.entries.take(houseCount).shuffled(random)
         return SchneaggaHusMap(
             gridWidth = width,
             gridHeight = height,

@@ -22,14 +22,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -74,10 +69,23 @@ import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import org.lerchenflo.schneaggchatv3mp.app.theme.SchneaggchatTheme
 import org.lerchenflo.schneaggchatv3mp.games.domain.GameId
+import org.lerchenflo.schneaggchatv3mp.games.domain.schneaggahus.DIRECTION
+import org.lerchenflo.schneaggchatv3mp.games.domain.schneaggahus.FEEDBACK_DURATION_MS
+import org.lerchenflo.schneaggchatv3mp.games.domain.schneaggahus.HouseColor
+import org.lerchenflo.schneaggchatv3mp.games.domain.schneaggahus.Position
+import org.lerchenflo.schneaggchatv3mp.games.domain.schneaggahus.SCHNEAGGHUS_MAX_LIVES
+import org.lerchenflo.schneaggchatv3mp.games.domain.schneaggahus.SchneaggaHusGame
+import org.lerchenflo.schneaggchatv3mp.games.domain.schneaggahus.TrackPoint
+import org.lerchenflo.schneaggchatv3mp.games.domain.schneaggahus.TrackTile
+import org.lerchenflo.schneaggchatv3mp.games.domain.schneaggahus.arcSpec
+import org.lerchenflo.schneaggchatv3mp.games.domain.schneaggahus.isTurn
+import org.lerchenflo.schneaggchatv3mp.games.domain.schneaggahus.pathLength
+import org.lerchenflo.schneaggchatv3mp.games.domain.schneaggahus.trackPoint
+import org.lerchenflo.schneaggchatv3mp.games.presentation.CommonGameAction
 import org.lerchenflo.schneaggchatv3mp.games.presentation.GameHud
-import org.lerchenflo.schneaggchatv3mp.games.presentation.GameOverOverlay
-import org.lerchenflo.schneaggchatv3mp.games.presentation.GamePauseOverlay
-import org.lerchenflo.schneaggchatv3mp.games.presentation.GameStartOverlay
+import org.lerchenflo.schneaggchatv3mp.games.presentation.GameRun
+import org.lerchenflo.schneaggchatv3mp.games.presentation.GameRunOverlays
+import org.lerchenflo.schneaggchatv3mp.games.presentation.rememberGameRun
 import org.lerchenflo.schneaggchatv3mp.sharedUi.core.ActivityTitle
 import schneaggchatv3mp.composeapp.generated.resources.Res
 import schneaggchatv3mp.composeapp.generated.resources.games_schneaggahus_instructions
@@ -94,6 +102,9 @@ import kotlin.math.hypot
 import kotlin.math.roundToInt
 import kotlin.math.sin
 
+/** How long the "Wave N" banner stays after a wave started. */
+private const val WAVE_BANNER_MS = 1200L
+
 private const val DEG_TO_RAD = (PI / 180.0).toFloat()
 
 @Composable
@@ -104,32 +115,14 @@ fun SchneaggaHusScreenRoot(
     val state by viewmodel.state.collectAsStateWithLifecycle()
     val restoreChecked by viewmodel.restoreChecked.collectAsStateWithLifecycle()
 
-    var explanationDismissed by rememberSaveable { mutableStateOf(false) }
-    val isStarted = state.isPlaying || state.isGameOver
-
-    // After process death the dismissed flag is restored but the ViewModel is new. Wait for the
-    // saved-run check first, otherwise this would start a fresh run over the restored one.
-    LaunchedEffect(restoreChecked) {
-        if (restoreChecked && explanationDismissed && !isStarted) viewmodel.onAction(SchneaggaHusAction.StartGame)
-    }
-
-    // Leaving the screen pauses and persists the run so it can be picked up again later
-    DisposableEffect(Unit) {
-        onDispose { viewmodel.onAction(SchneaggaHusAction.LeaveGame) }
-    }
-
     SchneaggaHusScreen(
         state = state,
-        showStartOverlay = restoreChecked && !explanationDismissed && !isStarted,
+        run = rememberGameRun(
+            restoreChecked = restoreChecked,
+            isStarted = state.isStarted,
+            onAction = { viewmodel.onAction(SchneaggaHusAction.Common(it)) },
+        ),
         onAction = viewmodel::onAction,
-        onStart = {
-            explanationDismissed = true
-            viewmodel.onAction(SchneaggaHusAction.StartGame)
-        },
-        onStop = {
-            explanationDismissed = false
-            viewmodel.onAction(SchneaggaHusAction.StopGame)
-        },
         onBackClick = onBackClick,
     )
 }
@@ -137,13 +130,11 @@ fun SchneaggaHusScreenRoot(
 @Composable
 internal fun SchneaggaHusScreen(
     state: SchneaggaHusState,
-    showStartOverlay: Boolean,
+    run: GameRun,
     onAction: (SchneaggaHusAction) -> Unit,
-    onStart: () -> Unit,
-    onStop: () -> Unit,
     onBackClick: () -> Unit,
 ) {
-    val isStarted = state.isPlaying || state.isGameOver
+    val game = state.game
 
     Column(
         modifier = Modifier.fillMaxSize()
@@ -161,7 +152,7 @@ internal fun SchneaggaHusScreen(
                 .weight(1f)
         ) {
             SchneaggaHusBoard(
-                state = state,
+                game = game,
                 onSwitchClick = { onAction(SchneaggaHusAction.OnSwitchClick(it)) },
                 modifier = Modifier
                     .align(Alignment.Center)
@@ -170,60 +161,52 @@ internal fun SchneaggaHusScreen(
                     .padding(top = 96.dp, bottom = 8.dp)
             )
 
-            if (isStarted) {
+            if (state.isStarted) {
                 LivesRow(
-                    lives = state.lives,
+                    lives = game.lives,
                     modifier = Modifier
                         .align(Alignment.TopStart)
                         .padding(start = 16.dp, top = 12.dp)
                 )
 
                 GameHud(
-                    score = state.score.toLong(),
-                    timeMillis = state.elapsedMillis,
-                    onStop = onStop,
+                    score = game.score.toLong(),
+                    timeMillis = game.elapsedMillis,
+                    onStop = { run.onAction(CommonGameAction.Stop) },
                     isPaused = state.isPaused,
-                    onTogglePause = { onAction(SchneaggaHusAction.TogglePause) },
+                    onTogglePause = { run.onAction(CommonGameAction.TogglePause) },
                     modifier = Modifier
                         .align(Alignment.TopEnd)
                         .padding(8.dp)
                 )
 
                 WaveProgressRow(
-                    state = state,
+                    game = game,
                     modifier = Modifier
                         .align(Alignment.TopCenter)
                         .padding(top = 60.dp)
                 )
             }
 
-            WaveBanner(
-                state = state,
-                modifier = Modifier.align(Alignment.Center)
+            if (state.isRunning) {
+                WaveBanner(
+                    game = game,
+                    modifier = Modifier.align(Alignment.Center)
+                )
+            }
+
+            GameRunOverlays(
+                run = run,
+                game = GameId.SCHNEAGGAHUS,
+                title = stringResource(Res.string.games_schneaggahus_title),
+                explanation = stringResource(Res.string.games_schneaggahus_instructions),
+                isPaused = state.isPaused,
+                isGameOver = game.isOver,
+                finalScore = game.score.toLong(),
+                finalTimeMillis = game.elapsedMillis,
+                playedDifficulty = game.difficulty,
+                onExit = onBackClick,
             )
-
-            if (showStartOverlay) {
-                GameStartOverlay(
-                    title = stringResource(Res.string.games_schneaggahus_title),
-                    explanation = stringResource(Res.string.games_schneaggahus_instructions),
-                    onStart = onStart
-                )
-            }
-
-            if (state.isGameOver) {
-                GameOverOverlay(
-                    game = GameId.SCHNEAGGAHUS,
-                    finalScore = state.score.toLong(),
-                    finalTimeMillis = state.elapsedMillis,
-                    onRestart = { onAction(SchneaggaHusAction.RestartGame) },
-                    onExit = {
-                        onAction(SchneaggaHusAction.StopGame)
-                        onBackClick()
-                    }
-                )
-            } else if (state.isPaused) {
-                GamePauseOverlay(onResume = { onAction(SchneaggaHusAction.TogglePause) })
-            }
         }
     }
 }
@@ -258,25 +241,25 @@ private fun LivesRow(
 /** "Wave N" plus one dot per schneagg of the wave: delivered, on the track, still to come. */
 @Composable
 private fun WaveProgressRow(
-    state: SchneaggaHusState,
+    game: SchneaggaHusGame,
     modifier: Modifier = Modifier,
 ) {
-    val description = stringResource(Res.string.games_schneaggahus_wave_progress, state.waveDelivered, state.waveSnailTotal)
+    val description = stringResource(Res.string.games_schneaggahus_wave_progress, game.waveDelivered, game.waveSnailTotal)
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         modifier = modifier.semantics { contentDescription = description }
     ) {
         Text(
-            text = stringResource(Res.string.games_schneaggahus_wave, state.wave),
+            text = stringResource(Res.string.games_schneaggahus_wave, game.wave),
             style = MaterialTheme.typography.labelLarge,
             fontWeight = FontWeight.SemiBold,
             color = MaterialTheme.colorScheme.onBackground,
         )
         WaveProgressDots(
-            delivered = state.waveDelivered,
-            inFlight = state.schneaggList.size,
-            total = state.waveSnailTotal,
+            delivered = game.waveDelivered,
+            inFlight = game.schneaggList.size,
+            total = game.waveSnailTotal,
         )
     }
 }
@@ -324,21 +307,17 @@ private fun WaveProgressDots(
  */
 @Composable
 private fun WaveBanner(
-    state: SchneaggaHusState,
+    game: SchneaggaHusGame,
     modifier: Modifier = Modifier,
 ) {
     val (wave, alpha) = when {
-        state.isIntermission -> state.wave + 1 to 1f
-        state.isPlaying && !state.isGameOver -> {
-            val age = state.elapsedMillis - state.waveStartedAtElapsed
-            if (age in 0 until WAVE_BANNER_MS) {
-                val t = age.toFloat() / WAVE_BANNER_MS
-                state.wave to (if (t > 0.6f) (1f - t) / 0.4f else 1f)
-            } else {
-                return
-            }
+        game.isIntermission -> game.wave + 1 to 1f
+        else -> {
+            val age = game.elapsedMillis - game.waveStartedAtElapsed
+            if (age !in 0 until WAVE_BANNER_MS) return
+            val t = age.toFloat() / WAVE_BANNER_MS
+            game.wave to (if (t > 0.6f) (1f - t) / 0.4f else 1f)
         }
-        else -> return
     }
 
     val colors = MaterialTheme.colorScheme
@@ -440,7 +419,7 @@ private class RailSegment(
  */
 @Composable
 internal fun SchneaggaHusBoard(
-    state: SchneaggaHusState,
+    game: SchneaggaHusGame,
     onSwitchClick: (Position) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -452,9 +431,9 @@ internal fun SchneaggaHusBoard(
     val labelStyle = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold)
     val pointsStyle = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold)
     val nextUpLayout = remember(nextUpLabel, labelStyle) { textMeasurer.measure(nextUpLabel, labelStyle) }
-    val switches by rememberUpdatedState(state.trackList.filter { it.isSwitch })
-    val gridWidth = state.gridWidth
-    val gridHeight = state.gridHeight
+    val switches by rememberUpdatedState(game.trackList.filter { it.isSwitch })
+    val gridWidth = game.gridWidth
+    val gridHeight = game.gridHeight
 
     Box(
         // Largest board that fits both the available width and height
@@ -474,7 +453,7 @@ internal fun SchneaggaHusBoard(
                 }
         ) {
             drawSchneaggaHus(
-                state = state,
+                game = game,
                 style = style,
                 snailImage = snailImage,
                 housePainter = housePainter,
@@ -500,7 +479,7 @@ private fun hitSwitch(switches: List<TrackTile>, tap: Offset, tilePx: Float): Tr
 }
 
 private fun DrawScope.drawSchneaggaHus(
-    state: SchneaggaHusState,
+    game: SchneaggaHusGame,
     style: BoardStyle,
     snailImage: ImageBitmap,
     housePainter: Painter,
@@ -508,7 +487,7 @@ private fun DrawScope.drawSchneaggaHus(
     nextUpLayout: TextLayoutResult,
     pointsStyle: TextStyle,
 ) {
-    val tile = size.width / state.gridWidth
+    val tile = size.width / game.gridWidth
     val railGap = tile * 0.12f
     val railWidth = tile * 0.045f
     val sleeperHalf = tile * 0.09f
@@ -519,15 +498,15 @@ private fun DrawScope.drawSchneaggaHus(
 
     fun center(position: Position) = Offset((position.x + 0.5f) * tile, (position.y + 0.5f) * tile)
 
-    val housePositions = state.schneagghusList.mapTo(HashSet()) { it.position }
-    val trackPositions = state.trackList.mapTo(HashSet()) { it.position }
+    val housePositions = game.schneagghusList.mapTo(HashSet()) { it.position }
+    val trackPositions = game.trackList.mapTo(HashSet()) { it.position }
 
     // 1. Scenery: pines on free cells (same spots every frame for a given map) and the tunnel mountain
-    for (y in 1 until state.gridHeight) {
-        for (x in 0 until state.gridWidth) {
+    for (y in 1 until game.gridHeight) {
+        for (x in 0 until game.gridWidth) {
             val cell = Position(x, y)
             if (cell in trackPositions || cell in housePositions) continue
-            val hash = sceneryHash(x, y, state.spawn.x, state.gridHeight)
+            val hash = sceneryHash(x, y, game.spawn.x, game.gridHeight)
             if (hash % 5 >= 2) continue
             val pineSize = tile * (0.26f + (hash % 7) / 7f * 0.2f)
             val pineX = (x + 0.3f + (hash % 11) / 11f * 0.4f) * tile
@@ -536,8 +515,8 @@ private fun DrawScope.drawSchneaggaHus(
         }
     }
 
-    val spawnLeft = state.spawn.x * tile
-    val spawnTop = state.spawn.y * tile
+    val spawnLeft = game.spawn.x * tile
+    val spawnTop = game.spawn.y * tile
     val mountain = Path().apply {
         moveTo(spawnLeft - tile * 0.4f, spawnTop + tile * 0.98f)
         lineTo(spawnLeft + tile * 0.22f, spawnTop + tile * 0.14f)
@@ -562,8 +541,8 @@ private fun DrawScope.drawSchneaggaHus(
     // 2. Every piece of rail: full tiles (both branches of a switch), the lower
     //    half of the tunnel tile and a stub leading into each house.
     val segments = ArrayList<RailSegment>()
-    state.trackList.forEach { track ->
-        val from = if (track.position == state.spawn) 0.5f else 0f
+    game.trackList.forEach { track ->
+        val from = if (track.position == game.spawn) 0.5f else 0f
         track.exits.forEachIndexed { index, exit ->
             val kind = when {
                 !track.isSwitch -> RailKind.PLAIN
@@ -628,7 +607,7 @@ private fun DrawScope.drawSchneaggaHus(
     segments.forEach { if (it.kind == RailKind.PLAIN) drawTrack(it, style.rail) }
 
     // 3. Switches: a disc with the inactive branch faint and the active one lit.
-    state.trackList.forEach { track ->
+    game.trackList.forEach { track ->
         if (!track.isSwitch) return@forEach
         val at = center(track.position)
         val discRadius = tile * 0.4f
@@ -663,10 +642,10 @@ private fun DrawScope.drawSchneaggaHus(
         addRoundRect(mouth)
         addRect(
             Rect(
-                left = (state.spawn.x - 1) * tile,
+                left = (game.spawn.x - 1) * tile,
                 top = spawnTop + tile * 0.98f,
-                right = (state.spawn.x + 2) * tile,
-                bottom = (state.spawn.y + 2) * tile,
+                right = (game.spawn.x + 2) * tile,
+                bottom = (game.spawn.y + 2) * tile,
             )
         )
     }
@@ -674,7 +653,7 @@ private fun DrawScope.drawSchneaggaHus(
     // The icon's center lies on the shell however the schneagg turns
     val snailMarkRadius = snailSize * 0.15f
 
-    fun drawSchneagg(point: TrackPoint, color: Color) {
+    fun drawSchneagg(point: TrackPoint, houseColor: HouseColor) {
         withTransform({
             translate(point.x * tile - snailSize / 2f, point.y * tile - snailSize / 2f)
             rotate(point.headingDeg, pivot = snailPivot)
@@ -691,17 +670,17 @@ private fun DrawScope.drawSchneaggaHus(
                 image = snailImage,
                 dstOffset = IntOffset.Zero,
                 dstSize = snailDstSize,
-                colorFilter = ColorFilter.tint(color),
+                colorFilter = ColorFilter.tint(houseColor.color),
                 filterQuality = FilterQuality.Medium,
             )
         }
         // Drawn upright, outside the turn, so a square never tilts into a diamond
-        colorMarkOf(color)?.let { drawColorMark(it, Offset(point.x * tile, point.y * tile), snailMarkRadius, style.mark) }
+        drawColorMark(houseColor.mark, Offset(point.x * tile, point.y * tile), snailMarkRadius, style.mark)
     }
 
-    state.schneaggList.forEach { schneagg ->
+    game.schneaggList.forEach { schneagg ->
         val point = trackPoint(schneagg.tile, schneagg.entry, schneagg.exit, schneagg.progress)
-        if (schneagg.tile == state.spawn) {
+        if (schneagg.tile == game.spawn) {
             clipPath(tunnelClip) { drawSchneagg(point, schneagg.color) }
         } else {
             drawSchneagg(point, schneagg.color)
@@ -710,7 +689,7 @@ private fun DrawScope.drawSchneaggaHus(
 
     // 5. Houses above the schneaggs so they disappear inside
     val houseSize = tile * 0.72f
-    state.schneagghusList.forEach { house ->
+    game.schneagghusList.forEach { house ->
         val at = center(house.position)
         val outlineSize = houseSize * outlineScale
         translate(at.x - outlineSize / 2f, at.y - outlineSize / 2f) {
@@ -720,42 +699,40 @@ private fun DrawScope.drawSchneaggaHus(
         }
         translate(at.x - houseSize / 2f, at.y - houseSize / 2f) {
             with(housePainter) {
-                draw(Size(houseSize, houseSize), colorFilter = ColorFilter.tint(house.color))
+                draw(Size(houseSize, houseSize), colorFilter = ColorFilter.tint(house.color.color))
             }
         }
         // In the roof, above the shell cut-out (icon viewport 24: center y 7.8, room for a radius of 3.3)
-        colorMarkOf(house.color)?.let {
-            drawColorMark(it, at + Offset(0f, -houseSize * 0.175f), houseSize * 0.135f, style.mark)
-        }
+        drawColorMark(house.color.mark, at + Offset(0f, -houseSize * 0.175f), houseSize * 0.135f, style.mark)
     }
 
     // 6. Next-up preview beside the mountain (the top row is kept free for it)
-    if (state.upcoming.isNotEmpty()) {
-        val discs = state.upcoming.take(3)
+    if (game.upcoming.isNotEmpty()) {
+        val discs = game.upcoming.take(3)
         val discStep = tile * 0.42f
         val labelWidth = nextUpLayout.size.width.toFloat()
         val totalWidth = labelWidth + tile * 0.3f + discs.size * discStep
         val margin = tile * 0.45f
-        val rightSpace = (state.gridWidth - state.spawn.x - 1) * tile - margin
+        val rightSpace = (game.gridWidth - game.spawn.x - 1) * tile - margin
         val startX = if (rightSpace >= totalWidth) {
-            (state.spawn.x + 1) * tile + margin
+            (game.spawn.x + 1) * tile + margin
         } else {
             spawnLeft - margin - totalWidth
         }
         val midY = tile * 0.5f
         drawText(nextUpLayout, color = style.label, topLeft = Offset(startX, midY - nextUpLayout.size.height / 2f))
-        discs.forEachIndexed { index, color ->
+        discs.forEachIndexed { index, houseColor ->
             val centerX = startX + labelWidth + tile * 0.3f + index * discStep + discStep / 2f
             val radius = if (index == 0) tile * 0.17f else tile * 0.13f
-            drawCircle(color, radius = radius, center = Offset(centerX, midY))
+            drawCircle(houseColor.color, radius = radius, center = Offset(centerX, midY))
             drawCircle(style.outline, radius = radius, center = Offset(centerX, midY), style = Stroke(width = thinStroke))
-            colorMarkOf(color)?.let { drawColorMark(it, Offset(centerX, midY), radius * 0.65f, style.mark) }
+            drawColorMark(houseColor.mark, Offset(centerX, midY), radius * 0.65f, style.mark)
         }
     }
 
     // 7. Delivery pulses
-    state.feedback.forEach { feedback ->
-        val t = ((state.elapsedMillis - feedback.atElapsedMillis).toFloat() / FEEDBACK_DURATION_MS).coerceIn(0f, 1f)
+    game.feedback.forEach { feedback ->
+        val t = ((game.elapsedMillis - feedback.atElapsedMillis).toFloat() / FEEDBACK_DURATION_MS).coerceIn(0f, 1f)
         val fade = 1f - t
         val at = center(feedback.position)
         if (feedback.correct) {
@@ -815,24 +792,26 @@ private fun DrawScope.drawPine(centerX: Float, baseY: Float, size: Float, color:
     drawPath(pine, color)
 }
 
+private val HouseColor.color: Color get() = Color(argb)
+
 /**
  * Second cue beside each identity color, so look-alike colors and color blindness never decide
- * alone. One entry per [HOUSE_COLORS] entry, same order: the colors that are easy to mix up
- * (red / orange / pink and, for red-green color blindness, green; blue / cyan) get shapes that
- * look nothing alike.
+ * alone. The colors that are easy to mix up (red / orange / pink and, for red-green color
+ * blindness, green; blue / cyan) get shapes that look nothing alike.
  */
-private enum class ColorMark {
-    CIRCLE,   // red
-    STAR,     // blue
-    SQUARE,   // yellow
-    BAR,      // purple
-    PLUS,     // green
-    RING,     // cyan
-    TRIANGLE, // orange
-    DIAMOND,  // pink
-}
+private enum class ColorMark { CIRCLE, STAR, SQUARE, BAR, PLUS, RING, TRIANGLE, DIAMOND }
 
-private fun colorMarkOf(color: Color): ColorMark? = ColorMark.entries.getOrNull(HOUSE_COLORS.indexOf(color))
+private val HouseColor.mark: ColorMark
+    get() = when (this) {
+        HouseColor.RED -> ColorMark.CIRCLE
+        HouseColor.BLUE -> ColorMark.STAR
+        HouseColor.YELLOW -> ColorMark.SQUARE
+        HouseColor.PURPLE -> ColorMark.BAR
+        HouseColor.GREEN -> ColorMark.PLUS
+        HouseColor.CYAN -> ColorMark.RING
+        HouseColor.ORANGE -> ColorMark.TRIANGLE
+        HouseColor.PINK -> ColorMark.DIAMOND
+    }
 
 /** [mark] upright inside a circle of [radius] around [center]. */
 private fun DrawScope.drawColorMark(mark: ColorMark, center: Offset, radius: Float, color: Color) {
@@ -876,6 +855,8 @@ private fun pointedPath(center: Offset, radius: Float, corners: Int, innerRadius
     close()
 }
 
+private val previewRun = GameRun(showStartOverlay = false, onAction = {}, endForExit = {})
+
 @Composable
 @Preview(showBackground = true)
 private fun SchneaggaHusMidGamePreview() {
@@ -883,10 +864,8 @@ private fun SchneaggaHusMidGamePreview() {
         Box(modifier = Modifier.size(360.dp, 720.dp)) {
             SchneaggaHusScreen(
                 state = previewSchneaggaHusState(),
-                showStartOverlay = false,
+                run = previewRun,
                 onAction = {},
-                onStart = {},
-                onStop = {},
                 onBackClick = {},
             )
         }
@@ -900,10 +879,8 @@ private fun SchneaggaHusWaveBannerPreview() {
         Box(modifier = Modifier.size(360.dp, 720.dp)) {
             SchneaggaHusScreen(
                 state = previewSchneaggaHusState(showBanner = true),
-                showStartOverlay = false,
+                run = previewRun,
                 onAction = {},
-                onStart = {},
-                onStop = {},
                 onBackClick = {},
             )
         }
@@ -917,10 +894,8 @@ private fun SchneaggaHusMidGameDarkPreview() {
         Box(modifier = Modifier.size(360.dp, 720.dp).background(MaterialTheme.colorScheme.background)) {
             SchneaggaHusScreen(
                 state = previewSchneaggaHusState(),
-                showStartOverlay = false,
+                run = previewRun,
                 onAction = {},
-                onStart = {},
-                onStop = {},
                 onBackClick = {},
             )
         }
@@ -933,7 +908,7 @@ private fun SchneaggaHusBoardPreview() {
     SchneaggchatTheme {
         Box(modifier = Modifier.size(320.dp, 500.dp).padding(8.dp)) {
             SchneaggaHusBoard(
-                state = previewSchneaggaHusState(),
+                game = previewSchneaggaHusState().game,
                 onSwitchClick = {},
             )
         }

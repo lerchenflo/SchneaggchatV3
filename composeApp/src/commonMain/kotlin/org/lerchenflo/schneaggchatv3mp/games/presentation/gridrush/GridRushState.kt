@@ -1,12 +1,12 @@
 package org.lerchenflo.schneaggchatv3mp.games.presentation.gridrush
 
+import org.lerchenflo.schneaggchatv3mp.games.domain.GameDifficulty
+import org.lerchenflo.schneaggchatv3mp.games.domain.gridrush.Cell
+import org.lerchenflo.schneaggchatv3mp.games.domain.gridrush.GridRushGame
+import org.lerchenflo.schneaggchatv3mp.games.presentation.CommonGameAction
+
 sealed interface GridRushAction {
-    data object StartGame : GridRushAction
-    data object StopGame : GridRushAction
-    data object RestartGame : GridRushAction
-    data object TogglePause : GridRushAction
-    /** Screen is leaving (back, rotation, tab switch): pause and keep the run for the next visit. */
-    data object LeaveGame : GridRushAction
+    data class Common(val action: CommonGameAction) : GridRushAction
     /** The screen noticed a possible day change (midnight passed or app resumed). */
     data object CheckDayChanged : GridRushAction
     data class OnDragStart(val cell: Cell) : GridRushAction
@@ -14,30 +14,15 @@ sealed interface GridRushAction {
     data object OnDragEnd : GridRushAction
 }
 
-/** Logical tile colors; the screen maps them to actual render colors. */
-enum class GridTileColor { A, B, C, D, E }
-
-data class Cell(
-    val row: Int,
-    val col: Int,
-)
-
 data class GridRushState(
-    val isPlaying: Boolean = false,
-    val isGameOver: Boolean = false,
-    val won: Boolean = false,
-    val score: Int = 0,
-    val movesUsed: Int = 0,
-    val parMoves: Int = 0,
-    val elapsedMillis: Long = 0L,
-    val rows: Int = 8,
-    val cols: Int = 8,
-    /** rows x cols grid, row 0 is the top; null = empty cell */
-    val board: List<List<GridTileColor?>> = emptyList(),
-    /** Cells of the drag currently in progress, in drag order */
-    val dragPath: List<Cell> = emptyList(),
+    val game: GridRushGame,
+    /** Difficulty of the run on screen; the global selector may have changed since. */
+    val difficulty: GameDifficulty,
+    val isStarted: Boolean = false,
+    /** False during the free planning phase before the first tile press. */
+    val clockStarted: Boolean = false,
     val isPaused: Boolean = false,
+    val elapsedMillis: Long = 0L,
 ) {
-    /** A chain only clears when it contains at least two tiles */
-    val dragValid: Boolean get() = dragPath.size >= 2
+    val isRunning: Boolean get() = isStarted && !game.isOver
 }

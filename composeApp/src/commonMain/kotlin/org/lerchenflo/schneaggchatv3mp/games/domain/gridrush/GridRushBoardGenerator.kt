@@ -1,37 +1,12 @@
-package org.lerchenflo.schneaggchatv3mp.games.presentation.gridrush
+package org.lerchenflo.schneaggchatv3mp.games.domain.gridrush
 
 import org.lerchenflo.schneaggchatv3mp.games.domain.GameDifficulty
-import kotlin.math.abs
-
-const val FULL_CLEAR_BONUS = 500
-const val EFFICIENCY_BONUS_PER_MOVE = 100
-
-/** Points for clearing a chain of [n] tiles. */
-fun chainScore(n: Int): Int = n * (n - 1) * 10
+import org.lerchenflo.schneaggchatv3mp.games.domain.SplitMix64
 
 data class GeneratedGridRushBoard(
     val board: List<List<GridTileColor?>>,
     val parMoves: Int,
 )
-
-/**
- * splitmix64 — tiny explicit PRNG so the daily board is identical on every
- * platform and Kotlin version (kotlin.random.Random does not guarantee that).
- */
-private class SplitMix64(private var state: Long) {
-    fun nextLong(): Long {
-        state += -0x61c8864680b583ebL
-        var z = state
-        z = (z xor (z ushr 30)) * -0x40a7b892e31b1a47L
-        z = (z xor (z ushr 27)) * -0x6b2fb644ecceee15L
-        return z xor (z ushr 31)
-    }
-
-    fun nextInt(bound: Int): Int = ((nextLong() ushr 1) % bound).toInt()
-
-    /** Random value in [from, until) */
-    fun nextInt(from: Int, until: Int): Int = from + nextInt(until - from)
-}
 
 /**
  * Generates the daily board for [epochDay] (UTC) and [difficulty] — everyone
@@ -128,46 +103,4 @@ private fun chainsToBoard(
 private fun stripeFallback(rows: Int, cols: Int, colorCount: Int): GeneratedGridRushBoard {
     val board = List(rows) { row -> List<GridTileColor?>(cols) { GridTileColor.entries[row % colorCount] } }
     return GeneratedGridRushBoard(board = board, parMoves = rows)
-}
-
-/** Whether [next] may be appended to [path]: adjacent, same color, unused, non-empty. */
-fun isValidExtension(board: List<List<GridTileColor?>>, path: List<Cell>, next: Cell): Boolean {
-    if (path.isEmpty()) return false
-    if (next.row !in board.indices || next.col !in board[0].indices) return false
-    val color = board[path.first().row][path.first().col] ?: return false
-    val last = path.last()
-    return abs(next.row - last.row) + abs(next.col - last.col) == 1 &&
-            board[next.row][next.col] == color &&
-            next !in path
-}
-
-/** Removes the chain cells and lets the remaining tiles fall down per column. */
-fun applyChain(board: List<List<GridTileColor?>>, path: List<Cell>): List<List<GridTileColor?>> {
-    val rows = board.size
-    val cols = board[0].size
-    val result = Array(rows) { row -> Array(cols) { col -> board[row][col] } }
-    path.forEach { cell -> result[cell.row][cell.col] = null }
-    for (col in 0 until cols) {
-        val stack = (0 until rows).mapNotNull { row -> result[row][col] }
-        for (row in 0 until rows) {
-            val fromBottom = rows - 1 - row
-            result[row][col] = if (fromBottom < stack.size) stack[stack.size - 1 - fromBottom] else null
-        }
-    }
-    return result.map { it.toList() }
-}
-
-fun isBoardEmpty(board: List<List<GridTileColor?>>): Boolean =
-    board.all { row -> row.all { it == null } }
-
-/** True while any two orthogonally adjacent tiles share a color (a 2-chain is always clearable). */
-fun hasAnyValidChain(board: List<List<GridTileColor?>>): Boolean {
-    for (row in board.indices) {
-        for (col in board[row].indices) {
-            val color = board[row][col] ?: continue
-            if (row + 1 < board.size && board[row + 1][col] == color) return true
-            if (col + 1 < board[row].size && board[row][col + 1] == color) return true
-        }
-    }
-    return false
 }

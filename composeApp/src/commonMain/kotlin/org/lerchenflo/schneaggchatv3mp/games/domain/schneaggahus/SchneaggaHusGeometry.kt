@@ -1,4 +1,4 @@
-package org.lerchenflo.schneaggchatv3mp.games.presentation.schneaggahus
+package org.lerchenflo.schneaggchatv3mp.games.domain.schneaggahus
 
 import kotlin.math.PI
 import kotlin.math.atan2
