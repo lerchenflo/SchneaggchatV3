@@ -150,12 +150,16 @@ private fun SchneaggguessMap(
 
     FitCameraEffect(content = content, mapState = baseMapState.mapState)
 
-    BaseMap(
-        state = baseMapState,
-        modifier = modifier,
-        cameraConstraints = GUESS_MAP_CONSTRAINTS,
-        onMapClick = { if (!content.isResult) onMapClick(it) },
-    )
+    // A new view for each step, the map behind it keeps running: a view that moved from the guess
+    // panel to the result kept drawing in its old size on Android and looked stretched (2026-12-22)
+    key(content.rounds.size) {
+        BaseMap(
+            state = baseMapState,
+            modifier = modifier,
+            cameraConstraints = GUESS_MAP_CONSTRAINTS,
+            onMapClick = { if (!content.isResult) onMapClick(it) },
+        )
+    }
 }
 
 /**
