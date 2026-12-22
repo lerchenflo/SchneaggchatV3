@@ -237,7 +237,6 @@ After the 3.1.1 release (shipped 2026-12-10):
 
 ### Games → `games.md`
 - `game-5` · L · no code · Schneagg Rodeo worlds behind doors
-- `game-13` · M · Schneaggguess daily on the Schneaggmap (after 3.1.3)
 - `game-14` · M · Schneaggguess background music
 - `game-15` · S · Schneaggguess: best players of a region easier to see
 - `game-6` · M · Schneagg Rodeo UX update (input, portrait view, fairness): implement `plans/RODEO_UX_PLAN.md` (17 …
