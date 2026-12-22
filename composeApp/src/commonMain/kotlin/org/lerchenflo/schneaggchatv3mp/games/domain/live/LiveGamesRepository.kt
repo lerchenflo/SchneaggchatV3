@@ -1,0 +1,97 @@
+package org.lerchenflo.schneaggchatv3mp.games.domain.live
+
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.StateFlow
+import org.lerchenflo.schneaggchatv3mp.schneaggmap.domain.LatLong
+
+enum class LiveConnectionState {
+    /** Outside the live games area. */
+    CLOSED,
+    CONNECTING,
+    CONNECTED,
+
+    /** Was connected and tries to get back; the seat in the lobby is kept for a while. */
+    RECONNECTING,
+
+    /** Never got through since the area was opened: no internet, or a server without live games. Keeps trying. */
+    UNAVAILABLE,
+
+    /** The server speaks a newer protocol. Doesn't try again. */
+    UPDATE_REQUIRED,
+
+    /** Another device of the user took over. Doesn't try again until [LiveGamesRepository.retry]. */
+    REPLACED,
+}
+
+/** Things to tell the user once. */
+sealed interface LiveNotice {
+    /** The server refused something; [code] is one of its error codes. */
+    data class Refused(val code: String) : LiveNotice
+    data object Kicked : LiveNotice
+    data object LobbyClosed : LiveNotice
+}
+
+/**
+ * The live online games: one own connection that is only open between [enter] and [leave], and the
+ * lobby and match the server holds for the user. Everything is state, so a screen that opens late
+ * still gets all of it.
+ *
+ * Requests return nothing: the answer is the next [lobby] or [match], a refusal comes as [notices].
+ */
+interface LiveGamesRepository {
+    val connection: StateFlow<LiveConnectionState>
+    val catalog: StateFlow<List<LiveGameInfo>>
+    val online: StateFlow<LiveOnline>
+    val lobbies: StateFlow<List<LiveLobbyListItem>>
+    val invites: StateFlow<List<LiveInvite>>
+
+    /** Null while the user is in no lobby. */
+    val lobby: StateFlow<LiveLobby?>
+
+    /** The running match of [lobby], and its result until the lobby is back in its waiting phase. */
+    val match: StateFlow<LiveMatch?>
+
+    val notices: Flow<LiveNotice>
+
+    /** The user opened the live games area: connects and stays connected until [leave]. */
+    fun enter()
+
+    fun leave()
+
+    /** Connects right away instead of waiting for the next attempt. */
+    fun retry()
+
+    /** Now on the server's clock, which all times in [lobby] and [match] use. */
+    fun serverNow(): Long
+
+    suspend fun createLobby(gameWireId: String, visibility: LiveVisibility)
+    suspend fun joinLobby(lobbyId: String, asSpectator: Boolean = false)
+    suspend fun leaveLobby()
+    suspend fun setVisibility(visibility: LiveVisibility)
+    suspend fun setGame(gameWireId: String)
+
+    /** [value] as in [LiveLobby.settings]. */
+    suspend fun setSetting(spec: LiveSettingSpec, value: String)
+    suspend fun setTeam(team: Int?)
+    suspend fun shuffleTeams()
+    suspend fun setReady(ready: Boolean)
+    suspend fun setRole(role: LiveRole)
+    suspend fun invite(userId: String)
+    suspend fun answerInvite(lobbyId: String, accept: Boolean)
+    suspend fun kick(userId: String)
+
+    /** Null takes the own proposal back. */
+    suspend fun proposeGame(gameWireId: String?)
+    suspend fun start()
+    suspend fun cancelStart()
+    suspend fun backToLobby()
+
+    /** Schneaggguess: the final guess of [round]. */
+    suspend fun sendGuess(round: Int, position: LatLong)
+
+    /** Schneaggguess: done with the result of [round]. */
+    suspend fun continueAfterRound(round: Int)
+
+    /** Schneagg.io: the direction to turn to, in radians (0 = right, pi/2 = down). */
+    suspend fun steer(angle: Double)
+}

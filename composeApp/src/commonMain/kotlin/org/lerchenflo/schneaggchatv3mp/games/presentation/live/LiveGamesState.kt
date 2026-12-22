@@ -1,0 +1,108 @@
+package org.lerchenflo.schneaggchatv3mp.games.presentation.live
+
+import androidx.compose.runtime.Stable
+import org.lerchenflo.schneaggchatv3mp.chat.domain.UserIdentity
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveConnectionState
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveGameId
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveGameInfo
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveInvite
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveLobby
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveLobbyListItem
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveLobbyPhase
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveMember
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveOnline
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveRole
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveSettingSpec
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveVisibility
+import org.lerchenflo.schneaggchatv3mp.games.domain.schneaggguess.RegionLevel
+import org.lerchenflo.schneaggchatv3mp.games.domain.schneaggguess.SchneaggguessRegion
+
+/** What lies over the lobby list or the lobby. */
+enum class LiveSheet { HOST_GAME, CHANGE_GAME, PROPOSE_GAME, INVITE, REGION }
+
+@Stable
+data class LiveGamesState(
+    val ownUserId: String = "",
+    val connection: LiveConnectionState = LiveConnectionState.CLOSED,
+    /** Only games this app version can play. */
+    val games: List<LiveGameInfo> = emptyList(),
+    val online: LiveOnline = LiveOnline(),
+    val lobbies: List<LiveLobbyListItem> = emptyList(),
+    val invites: List<LiveInvite> = emptyList(),
+    val lobby: LiveLobby? = null,
+    /** Name and picture of everyone shown, by user id. */
+    val users: Map<String, UserIdentity> = emptyMap(),
+    /** All Schneaggguess regions, for the names of the region setting. */
+    val regions: List<SchneaggguessRegion> = emptyList(),
+    val regionSearchQuery: String = "",
+    val openSheet: LiveSheet? = null,
+    /** Asks before leaving a running match. */
+    val isLeaveDialogShown: Boolean = false,
+) {
+    val isHost: Boolean get() = lobby != null && lobby.hostId == ownUserId
+
+    val ownMember: LiveMember? get() = lobby?.member(ownUserId)
+
+    /** The game of the lobby as the server describes it. */
+    val lobbyGame: LiveGameInfo? get() = lobby?.let { current -> games.find { it.wireId == current.gameWireId } }
+
+    /** The game whose own screen covers the lobby now, from the start until everyone is back in the lobby. */
+    val playedGame: LiveGameId?
+        get() = lobby?.gameId.takeIf { lobby?.phase == LiveLobbyPhase.RUNNING || lobby?.phase == LiveLobbyPhase.ENDED }
+
+    val hasFreeSeat: Boolean get() = lobby != null && lobby.players.size < (lobbyGame?.maxPlayers ?: 0)
+
+    /** Every player but the host said ready; the host's Start counts as their own ready. A host who only watches can start too. */
+    val canStart: Boolean
+        get() {
+            val current = lobby ?: return false
+            val playerCount = current.players.size
+            val others = current.players.filter { it.userId != ownUserId }
+            return isHost &&
+                playerCount >= (lobbyGame?.minPlayers ?: 1) &&
+                others.all { it.ready && it.connected }
+        }
+
+    /** Friends in the live games area who could still come into the lobby. */
+    val invitableFriendIds: List<String>
+        get() {
+            val current = lobby ?: return emptyList()
+            val taken = current.members.map { it.userId } + current.invites.map { it.userId }
+            return online.friendIds.filterNot { it in taken }
+        }
+
+    /** The regions the server offers for the match, for the region list. */
+    val offeredRegions: Map<RegionLevel, List<SchneaggguessRegion>>
+        get() {
+            val offeredIds = lobbyGame?.settings?.find { it.key == REGION_SETTING }?.options.orEmpty().toSet()
+            return regions.filter { it.id in offeredIds }.groupBy { it.level }.toList().sortedBy { it.first }.toMap()
+        }
+}
+
+sealed interface LiveGamesAction {
+    data object OnBackClick : LiveGamesAction
+    data object OnRetryClick : LiveGamesAction
+    data class OnSheetOpen(val sheet: LiveSheet) : LiveGamesAction
+    data object OnSheetDismiss : LiveGamesAction
+
+    /** A game picked in the open sheet: host it, switch to it or propose it. */
+    data class OnGamePick(val gameWireId: String) : LiveGamesAction
+    data class OnLobbyClick(val lobby: LiveLobbyListItem) : LiveGamesAction
+    data class OnInviteAnswer(val lobbyId: String, val accept: Boolean) : LiveGamesAction
+
+    data class OnVisibilityChange(val visibility: LiveVisibility) : LiveGamesAction
+    data class OnSettingChange(val spec: LiveSettingSpec, val value: String) : LiveGamesAction
+    data class OnRegionPick(val regionId: String) : LiveGamesAction
+    data class OnRegionSearchChange(val query: String) : LiveGamesAction
+    data class OnProposalAccept(val gameWireId: String) : LiveGamesAction
+    data object OnProposalWithdraw : LiveGamesAction
+    data class OnFriendInvite(val userId: String) : LiveGamesAction
+    data class OnKickClick(val userId: String) : LiveGamesAction
+    data class OnTeamPick(val team: Int?) : LiveGamesAction
+    data class OnRoleChange(val role: LiveRole) : LiveGamesAction
+    data class OnReadyChange(val isReady: Boolean) : LiveGamesAction
+    data object OnStartClick : LiveGamesAction
+    data object OnCancelStartClick : LiveGamesAction
+    data object OnLeaveConfirm : LiveGamesAction
+    data object OnLeaveDismiss : LiveGamesAction
+}

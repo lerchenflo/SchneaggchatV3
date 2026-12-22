@@ -1,0 +1,184 @@
+package org.lerchenflo.schneaggchatv3mp.games.presentation.live
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import org.lerchenflo.schneaggchatv3mp.app.SessionCache
+import org.lerchenflo.schneaggchatv3mp.app.domain.ErrorChannel
+import org.lerchenflo.schneaggchatv3mp.app.domain.sendError
+import org.lerchenflo.schneaggchatv3mp.app.navigation.Navigator
+import org.lerchenflo.schneaggchatv3mp.chat.domain.UserIdentityRepository
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveGamesRepository
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveLobbyListItem
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveLobbyPhase
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveRole
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveVisibility
+import org.lerchenflo.schneaggchatv3mp.games.domain.schneaggguess.SchneaggguessRepository
+
+/**
+ * Lobby list and lobby. Its lifetime is the time the user spends in the live games area: the
+ * connection opens with it and closes when it is cleared. The match has its own ViewModel per game.
+ */
+class LiveGamesViewModel(
+    private val repository: LiveGamesRepository,
+    private val schneaggguessRepository: SchneaggguessRepository,
+    private val userIdentityRepository: UserIdentityRepository,
+    private val errorChannel: ErrorChannel,
+    private val navigator: Navigator,
+) : ViewModel() {
+
+    private val _state = MutableStateFlow(LiveGamesState(ownUserId = SessionCache.requireLoggedIn()?.userId.orEmpty()))
+    val state = _state.asStateFlow()
+
+    init {
+        repository.enter()
+        repository.connection.collectInto { copy(connection = it) }
+        repository.catalog.collectInto { games -> copy(games = games.filter { it.gameId != null }) }
+        repository.online.collectInto { copy(online = it) }
+        repository.lobbies.collectInto { copy(lobbies = it) }
+        repository.invites.collectInto { copy(invites = it) }
+        repository.lobby.collectInto { lobby ->
+            // The match starts or the lobby is gone: nothing may stay open over it
+            val isWaiting = lobby?.phase == LiveLobbyPhase.LOBBY
+            copy(
+                lobby = lobby,
+                openSheet = openSheet.takeIf { isWaiting == (this.lobby?.phase == LiveLobbyPhase.LOBBY) },
+                isLeaveDialogShown = isLeaveDialogShown && lobby != null,
+            )
+        }
+        schneaggguessRepository.observeRegions().collectInto { copy(regions = it) }
+        observeShownUsers()
+        observeNotices()
+        loadRegions()
+    }
+
+    fun serverNow(): Long = repository.serverNow()
+
+    fun onAction(action: LiveGamesAction) {
+        when (action) {
+            LiveGamesAction.OnBackClick -> onBackClick()
+            LiveGamesAction.OnRetryClick -> repository.retry()
+            is LiveGamesAction.OnSheetOpen -> _state.update { it.copy(openSheet = action.sheet, regionSearchQuery = "") }
+            LiveGamesAction.OnSheetDismiss -> closeSheet()
+            is LiveGamesAction.OnGamePick -> onGamePick(action.gameWireId)
+            is LiveGamesAction.OnLobbyClick -> joinLobby(action.lobby)
+            is LiveGamesAction.OnInviteAnswer -> request { answerInvite(action.lobbyId, action.accept) }
+            is LiveGamesAction.OnVisibilityChange -> request { setVisibility(action.visibility) }
+            is LiveGamesAction.OnSettingChange -> request { setSetting(action.spec, action.value) }
+            is LiveGamesAction.OnRegionPick -> onRegionPick(action.regionId)
+            is LiveGamesAction.OnRegionSearchChange -> _state.update { it.copy(regionSearchQuery = action.query) }
+            is LiveGamesAction.OnProposalAccept -> request { setGame(action.gameWireId) }
+            LiveGamesAction.OnProposalWithdraw -> request { proposeGame(null) }
+            is LiveGamesAction.OnFriendInvite -> request { invite(action.userId) }
+            is LiveGamesAction.OnKickClick -> request { kick(action.userId) }
+            is LiveGamesAction.OnTeamPick -> request { setTeam(action.team) }
+            is LiveGamesAction.OnRoleChange -> request { setRole(action.role) }
+            is LiveGamesAction.OnReadyChange -> request { setReady(action.isReady) }
+            LiveGamesAction.OnStartClick -> startMatch()
+            LiveGamesAction.OnCancelStartClick -> request { cancelStart() }
+            LiveGamesAction.OnLeaveConfirm -> {
+                _state.update { it.copy(isLeaveDialogShown = false) }
+                request { leaveLobby() }
+            }
+            LiveGamesAction.OnLeaveDismiss -> _state.update { it.copy(isLeaveDialogShown = false) }
+        }
+    }
+
+    override fun onCleared() {
+        super.onCleared()
+        repository.leave()
+    }
+
+    private fun <T> Flow<T>.collectInto(change: LiveGamesState.(T) -> LiveGamesState) {
+        viewModelScope.launch { collect { value -> _state.update { it.change(value) } } }
+    }
+
+    /** The answer comes back as a new state or as a notice. */
+    private fun request(send: suspend LiveGamesRepository.() -> Unit) {
+        viewModelScope.launch { repository.send() }
+    }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    private fun observeShownUsers() {
+        state.map { it.shownUserIds() }
+            .distinctUntilChanged()
+            .flatMapLatest { userIdentityRepository.observeUsers(it) }
+            .collectInto { copy(users = it) }
+    }
+
+    private fun observeNotices() {
+        viewModelScope.launch {
+            repository.notices.collect { notice -> notice.toUiText()?.let { errorChannel.sendError(it) } }
+        }
+    }
+
+    /** Only for the names in the settings; without the list the region shows its id. */
+    private fun loadRegions() {
+        viewModelScope.launch { schneaggguessRepository.refreshRegions() }
+    }
+
+    private fun closeSheet() = _state.update { it.copy(openSheet = null) }
+
+    // A waiting lobby can be joined again, so only a running match asks first
+    private fun onBackClick() {
+        when (_state.value.lobby?.phase) {
+            null -> viewModelScope.launch { navigator.navigateBack() }
+            LiveLobbyPhase.RUNNING -> _state.update { it.copy(isLeaveDialogShown = true) }
+            else -> request { leaveLobby() }
+        }
+    }
+
+    private fun onGamePick(gameWireId: String) {
+        when (_state.value.openSheet) {
+            LiveSheet.HOST_GAME -> request { createLobby(gameWireId, LiveVisibility.PUBLIC) }
+            LiveSheet.CHANGE_GAME -> request { setGame(gameWireId) }
+            LiveSheet.PROPOSE_GAME -> request { proposeGame(gameWireId) }
+            LiveSheet.INVITE, LiveSheet.REGION, null -> return
+        }
+        closeSheet()
+    }
+
+    private fun joinLobby(lobby: LiveLobbyListItem) {
+        val role = lobby.joinAs ?: return
+        // An invite lets the user in whatever the visibility is
+        request {
+            if (lobby.invited) answerInvite(lobby.lobbyId, accept = true)
+            else joinLobby(lobby.lobbyId, asSpectator = role == LiveRole.SPECTATOR)
+        }
+    }
+
+    private fun onRegionPick(regionId: String) {
+        val spec = _state.value.lobbyGame?.settings?.find { it.key == REGION_SETTING } ?: return
+        closeSheet()
+        request { setSetting(spec, regionId) }
+    }
+
+    private fun startMatch() {
+        if (!_state.value.canStart) return
+        val isPlayer = _state.value.ownMember?.role == LiveRole.PLAYER
+        request {
+            if (isPlayer) setReady(true)
+            start()
+        }
+    }
+}
+
+private fun LiveGamesState.shownUserIds(): Set<String> = buildSet {
+    if (ownUserId.isNotEmpty()) add(ownUserId)
+    addAll(online.friendIds)
+    lobbies.forEach { add(it.hostId) }
+    invites.forEach { add(it.fromUserId) }
+    lobby?.let { current ->
+        current.members.forEach { add(it.userId) }
+        current.invites.forEach { add(it.userId) }
+        current.proposals.forEach { add(it.userId) }
+    }
+}

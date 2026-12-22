@@ -1,0 +1,225 @@
+package org.lerchenflo.schneaggchatv3mp.games.data.live
+
+import kotlinx.serialization.ExperimentalSerializationApi
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.JsonClassDiscriminator
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.IoFeedEvent
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.IoFeedType
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.IoLand
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.IoMap
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.IoMatch
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.IoPlayerResult
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.IoResult
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.IoRound
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.IoScore
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.IoSlot
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.IoSnail
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.IoTeamResult
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.IoTile
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.IoTuning
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.IoZoneStep
+
+private const val MAX_FEED_EVENTS = 6
+
+private const val FLAG_PROTECTED = 1
+private const val FLAG_BOOSTED = 2
+
+/** Schneagg.io, server to app. Rows are plain number lists to keep the 15 ticks per second small. */
+@OptIn(ExperimentalSerializationApi::class)
+@Serializable
+@JsonClassDiscriminator("t")
+sealed interface IoFrame {
+    @Serializable
+    @SerialName("roundStart")
+    data class RoundStart(
+        val round: Int = 1,
+        val startsAt: Long,
+        val protectionUntil: Long = 0,
+        val endsAt: Long,
+        val map: MapDto,
+        val slots: List<SlotDto>,
+        val zone: List<ZoneStepDto> = emptyList(),
+        val tuning: TuningDto,
+    ) : IoFrame
+
+    /** After [RoundStart] for everyone who comes into a running round. */
+    @Serializable
+    @SerialName("snapshot")
+    data class Snapshot(
+        val tick: Long,
+        val owners: List<List<Int>> = emptyList(),
+        val trails: List<List<Int>> = emptyList(),
+        val snails: List<List<Double>> = emptyList(),
+        val scores: List<List<Int>> = emptyList(),
+    ) : IoFrame
+
+    @Serializable
+    @SerialName("tick")
+    data class Tick(
+        val tick: Long,
+        val snails: List<List<Double>> = emptyList(),
+        val trailAdd: List<List<Int>> = emptyList(),
+        val trailClear: List<Int> = emptyList(),
+        val own: List<List<Int>> = emptyList(),
+        val scores: List<List<Int>>? = null,
+        val slots: List<SlotDto>? = null,
+        val feed: List<FeedEventDto> = emptyList(),
+    ) : IoFrame
+
+    @Serializable
+    @SerialName("roundEnd")
+    data class RoundEnd(
+        val winnerTeam: Int? = null,
+        val results: List<PlayerResultDto> = emptyList(),
+        val teamResults: List<TeamResultDto> = emptyList(),
+    ) : IoFrame
+
+    @Serializable
+    @SerialName("matchEnd")
+    data class MatchEnd(
+        val winnerTeam: Int? = null,
+        val results: List<PlayerResultDto> = emptyList(),
+        val teamResults: List<TeamResultDto> = emptyList(),
+    ) : IoFrame
+}
+
+@Serializable
+data class MapDto(val size: Int, val radius: Double, val tiles: String)
+
+@Serializable
+data class SlotDto(
+    val slot: Int,
+    val userId: String? = null,
+    val bot: Boolean = false,
+    val standIn: Boolean = false,
+    val team: Int,
+    val shade: Int = 0,
+)
+
+@Serializable
+data class ZoneStepDto(val startAt: Long, val endAt: Long, val fromRadius: Double, val toRadius: Double)
+
+@Serializable
+data class TuningDto(
+    val tickMillis: Double,
+    val speed: Double,
+    val turnRate: Double,
+    val boostFactor: Double = 1.0,
+    val hillFactor: Double = 1.0,
+    val respawnMs: Long = 0,
+)
+
+@Serializable
+data class FeedEventDto(val e: String, val slot: Int? = null, val by: Int? = null, val team: Int? = null)
+
+@Serializable
+data class PlayerResultDto(
+    val slot: Int,
+    val userId: String? = null,
+    val points: Int = 0,
+    val kills: Int = 0,
+    val landTiles: Int = 0,
+)
+
+@Serializable
+data class TeamResultDto(val team: Int, val score: Int = 0, val roundsWon: Int = 0)
+
+/** The match after [frame]; frames about a round this device knows nothing of change nothing. */
+fun IoMatch?.after(frame: IoFrame): IoMatch? = when (frame) {
+    is IoFrame.RoundStart -> frame.toMatch()
+    is IoFrame.Snapshot -> this?.copy(
+        tick = frame.tick,
+        snails = frame.snails.mapNotNull { it.toSnail() },
+        land = IoLand.empty(land.size).with(frame.owners),
+        trails = emptyMap<Int, List<Int>>().withAdded(frame.trails),
+        scores = frame.scores.toScores(),
+    )
+    is IoFrame.Tick -> this?.afterTick(frame)
+    is IoFrame.RoundEnd -> this?.copy(roundResult = resultOf(frame.winnerTeam, frame.results, frame.teamResults))
+    is IoFrame.MatchEnd ->
+        (this ?: IoMatch(round = null)).copy(end = resultOf(frame.winnerTeam, frame.results, frame.teamResults))
+}
+
+private fun IoMatch.afterTick(frame: IoFrame.Tick): IoMatch {
+    val firstFeedId = (feed.lastOrNull()?.id ?: 0) + 1
+    val newEvents = frame.feed.mapNotNull { it.toEventOrNull() }
+        .mapIndexed { index, event -> event.copy(id = firstFeedId + index) }
+    return copy(
+        round = if (frame.slots == null) round else round?.withChangedSlots(frame.slots),
+        tick = frame.tick,
+        snails = frame.snails.mapNotNull { it.toSnail() },
+        land = land.with(frame.own),
+        // Cleared first: a snail that closed its area can already be out again
+        trails = (trails - frame.trailClear.toSet()).withAdded(frame.trailAdd),
+        scores = if (frame.scores == null) scores else scores + frame.scores.toScores(),
+        feed = if (newEvents.isEmpty()) feed else (feed + newEvents).takeLast(MAX_FEED_EVENTS),
+    )
+}
+
+private fun IoRound.withChangedSlots(changed: List<SlotDto>): IoRound {
+    val bySlot = changed.associateBy { it.slot }
+    return copy(slots = slots.map { bySlot[it.slot]?.toSlot() ?: it })
+}
+
+private fun IoFrame.RoundStart.toMatch() = IoMatch(
+    round = IoRound(
+        round = round,
+        startsAt = startsAt,
+        endsAt = endsAt,
+        protectionUntil = protectionUntil,
+        map = IoMap(size = map.size, radius = map.radius, tiles = map.tiles.map(IoTile::ofCode)),
+        slots = slots.map { it.toSlot() },
+        zone = zone.map { IoZoneStep(it.startAt, it.endAt, it.fromRadius, it.toRadius) },
+        tuning = IoTuning(
+            tickMillis = tuning.tickMillis.toLong(),
+            speed = tuning.speed,
+            turnRate = tuning.turnRate,
+            boostFactor = tuning.boostFactor,
+            hillFactor = tuning.hillFactor,
+            respawnMillis = tuning.respawnMs,
+        ),
+    ),
+    land = IoLand.empty(map.size * map.size),
+)
+
+private fun SlotDto.toSlot() = IoSlot(slot, userId, bot, standIn, team, shade)
+
+/** Row: slot, x, y, angle, flags. */
+private fun List<Double>.toSnail(): IoSnail? {
+    if (size < 4) return null
+    val flags = getOrNull(4)?.toInt() ?: 0
+    return IoSnail(
+        slot = this[0].toInt(),
+        x = this[1],
+        y = this[2],
+        angle = this[3],
+        isProtected = flags and FLAG_PROTECTED != 0,
+        isBoosted = flags and FLAG_BOOSTED != 0,
+    )
+}
+
+/** Rows: slot, then tile indexes. */
+private fun Map<Int, List<Int>>.withAdded(rows: List<List<Int>>): Map<Int, List<Int>> {
+    if (rows.isEmpty()) return this
+    val changed = toMutableMap()
+    rows.forEach { row ->
+        val slot = row.firstOrNull() ?: return@forEach
+        changed[slot] = changed[slot].orEmpty() + row.drop(1)
+    }
+    return changed
+}
+
+/** Rows: slot, points, kills. */
+private fun List<List<Int>>.toScores(): Map<Int, IoScore> =
+    filter { it.size >= 3 }.associate { (slot, points, kills) -> slot to IoScore(points, kills) }
+
+/** Null for an event this app version doesn't know. */
+private fun FeedEventDto.toEventOrNull(): IoFeedEvent? =
+    IoFeedType.entries.find { it.name == e }?.let { IoFeedEvent(id = 0, type = it, slot = slot, by = by, team = team) }
+
+private fun resultOf(winnerTeam: Int?, players: List<PlayerResultDto>, teams: List<TeamResultDto>) = IoResult(
+    winnerTeam = winnerTeam,
+    players = players.map { IoPlayerResult(it.slot, it.userId, it.points, it.kills, it.landTiles) },
+    teams = teams.map { IoTeamResult(it.team, it.score, it.roundsWon) },
+)

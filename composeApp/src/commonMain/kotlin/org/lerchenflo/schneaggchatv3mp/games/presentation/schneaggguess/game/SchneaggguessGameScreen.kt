@@ -274,10 +274,9 @@ private fun DesktopRoundContent(
             compassAlignment = Alignment.BottomStart,
         )
         DesktopGuessPanel(
-            state = state,
             mapState = guessMapState,
             map = { map(mapContent, Modifier) },
-            onAction = onAction,
+            guessButton = { DesktopGuessButton(state = state, onGuessClick = { onAction(SchneaggguessGameAction.OnGuessClick) }) },
         )
         if (!state.isPhotoLoaded && !state.photoLoadFailed) PhotoLoadingCover()
     }
@@ -374,7 +373,7 @@ private fun RoundContent(
  * leaves (plan decisions 21, 71).
  */
 @Composable
-private fun GuessPanel(
+internal fun GuessPanel(
     mapContent: SchneaggguessMapContent,
     map: SchneaggguessMapSlot,
     isMapPinned: Boolean,

@@ -109,7 +109,8 @@ private val DASHES = listOf<Number>(2, 1.5)
 /**
  * What the map of a round shows: the [region] to guess in (its outline, the World has none) with the
  * [pendingGuess], or, once [rounds] were played, each guess, its photo spot and the line between
- * them plus the [playerPins] of the daily.
+ * them plus the [playerPins] of the daily. A live round shows its [actualSpot] and everyone's pins
+ * also to who has no guess of their own.
  */
 data class SchneaggguessMapContent(
     val mapStyle: MapStyleSetting,
@@ -117,11 +118,12 @@ data class SchneaggguessMapContent(
     val pendingGuess: LatLong? = null,
     val rounds: List<SchneaggguessPlayedRound> = emptyList(),
     val playerPins: List<SchneaggguessPlayerPin> = emptyList(),
+    val actualSpot: LatLong? = null,
     val isGameOver: Boolean = false,
     /** The small map in the corner, which only opens the big one. */
     val isMini: Boolean = false,
 ) {
-    val isResult: Boolean get() = rounds.isNotEmpty()
+    val isResult: Boolean get() = rounds.isNotEmpty() || actualSpot != null
 }
 
 /** A place in the layout that shows the map, see [rememberSchneaggguessMap]. */
@@ -150,10 +152,10 @@ private fun SchneaggguessMap(
     modifier: Modifier = Modifier,
 ) {
     val outlineColor = MaterialTheme.colorScheme.primary
-    val spots = remember(content.rounds, content.pendingGuess) { content.spots() }
+    val spots = remember(content.rounds, content.pendingGuess, content.actualSpot) { content.spots() }
     val icons = rememberGuessMarkerIcons()
     val distanceLabels = rememberDistanceLabels(spots.map { spot -> spot.distanceMeters?.let(::formatDistance).orEmpty() })
-    var openPinKey by remember(content.rounds) { mutableStateOf<String?>(null) }
+    var openPinKey by remember(content.rounds, content.actualSpot) { mutableStateOf<String?>(null) }
     val openPin = content.playerPins.find { it.markerKey == openPinKey }
     val playerPinIcons = rememberPlayerPinIcons(pins = content.playerPins, openPin = openPin)
     val baseMapState = rememberBaseMapState(
@@ -214,7 +216,7 @@ private fun BoxScope.FirstFrameCover(mapState: MapState) {
  */
 @Composable
 private fun FitCameraEffect(content: SchneaggguessMapContent, mapState: MapState) {
-    LaunchedEffect(content.region, content.rounds) {
+    LaunchedEffect(content.region, content.rounds, content.actualSpot) {
         val positions = content.positionsInView()
         if (positions.isEmpty()) {
             mapState.setCameraPosition(WORLD_CAMERA)
@@ -252,16 +254,18 @@ private suspend fun MapState.zoomToResult(spots: List<LatLong>, mapSize: DpSize)
     )
 }
 
-private fun SchneaggguessMapContent.positionsInView(): List<LatLong> =
-    if (isResult) rounds.flatMap { listOf(it.guess.position, it.photo.position) }
-    else region?.outline?.flatMap { it.border }.orEmpty()
+private fun SchneaggguessMapContent.positionsInView(): List<LatLong> = when {
+    actualSpot != null -> rounds.map { it.guess.position } + playerPins.map { it.guess } + actualSpot
+    isResult -> rounds.flatMap { listOf(it.guess.position, it.photo.position) }
+    else -> region?.outline?.flatMap { it.border }.orEmpty()
+}
 
-private fun SchneaggguessMapContent.spots(): List<RoundSpots> =
-    if (isResult) {
-        rounds.map { RoundSpots(guess = it.guess.position, actual = it.photo.position, distanceMeters = it.distanceMeters) }
-    } else {
-        listOf(RoundSpots(guess = pendingGuess, actual = null))
+private fun SchneaggguessMapContent.spots(): List<RoundSpots> = when {
+    rounds.isNotEmpty() -> rounds.map {
+        RoundSpots(guess = it.guess.position, actual = it.photo.position, distanceMeters = it.distanceMeters)
     }
+    else -> listOf(RoundSpots(guess = pendingGuess, actual = actualSpot))
+}
 
 private data class RoundSpots(val guess: LatLong?, val actual: LatLong?, val distanceMeters: Double? = null)
 

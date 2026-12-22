@@ -1,0 +1,254 @@
+package org.lerchenflo.schneaggchatv3mp.games.presentation.live
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.CloudOff
+import androidx.compose.material.icons.filled.Devices
+import androidx.compose.material.icons.filled.SystemUpdate
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.navigationevent.NavigationEventInfo
+import androidx.navigationevent.compose.NavigationBackHandler
+import androidx.navigationevent.compose.rememberNavigationEventState
+import org.jetbrains.compose.resources.stringResource
+import org.koin.compose.viewmodel.koinViewModel
+import org.lerchenflo.schneaggchatv3mp.app.theme.SchneaggchatTheme
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveConnectionState
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveGameId
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.schneaggguess.GuessLiveRoot
+import org.lerchenflo.schneaggchatv3mp.sharedUi.buttons.NormalButton
+import org.lerchenflo.schneaggchatv3mp.sharedUi.core.ActivityTitle
+import schneaggchatv3mp.composeapp.generated.resources.Res
+import schneaggchatv3mp.composeapp.generated.resources.cancel
+import schneaggchatv3mp.composeapp.generated.resources.live_games_title
+import schneaggchatv3mp.composeapp.generated.resources.live_leave
+import schneaggchatv3mp.composeapp.generated.resources.live_leave_match_message
+import schneaggchatv3mp.composeapp.generated.resources.live_leave_match_title
+import schneaggchatv3mp.composeapp.generated.resources.live_play_here
+import schneaggchatv3mp.composeapp.generated.resources.live_reconnecting
+import schneaggchatv3mp.composeapp.generated.resources.live_replaced
+import schneaggchatv3mp.composeapp.generated.resources.live_unavailable
+import schneaggchatv3mp.composeapp.generated.resources.live_unavailable_hint
+import schneaggchatv3mp.composeapp.generated.resources.live_update_required
+import schneaggchatv3mp.composeapp.generated.resources.schneaggguess_retry
+
+/** Lists and forms stay readable on tablets and desktop. */
+internal val LIVE_CONTENT_MAX_WIDTH = 640.dp
+
+@Composable
+fun LiveGamesRoot(viewModel: LiveGamesViewModel = koinViewModel()) {
+    val state by viewModel.state.collectAsStateWithLifecycle()
+
+    // Leaves the lobby first, then the area
+    NavigationBackHandler(
+        state = rememberNavigationEventState(currentInfo = NavigationEventInfo.None),
+        isBackEnabled = state.lobby != null,
+        onBackCompleted = { viewModel.onAction(LiveGamesAction.OnBackClick) },
+    )
+
+    LiveGamesScreen(
+        state = state,
+        serverNow = viewModel::serverNow,
+        onAction = viewModel::onAction,
+        match = { gameId ->
+            when (gameId) {
+                LiveGameId.SCHNEAGGGUESS_LIVE -> GuessLiveRoot(onBackClick = { viewModel.onAction(LiveGamesAction.OnBackClick) })
+                LiveGameId.SCHNEAGG_IO -> Unit
+            }
+        },
+    )
+}
+
+/** [match] shows the running game over the whole screen. */
+@Composable
+fun LiveGamesScreen(
+    state: LiveGamesState,
+    serverNow: () -> Long,
+    onAction: (LiveGamesAction) -> Unit,
+    match: @Composable (LiveGameId) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val playedGame = state.playedGame
+    Column(modifier = modifier.fillMaxSize()) {
+        if (state.connection == LiveConnectionState.RECONNECTING) ReconnectingBar()
+        Box(modifier = Modifier.weight(1f)) {
+            when {
+                state.connection == LiveConnectionState.UNAVAILABLE -> WithTitle(onAction) {
+                    LiveMessage(
+                        icon = Icons.Default.CloudOff,
+                        title = stringResource(Res.string.live_unavailable),
+                        text = stringResource(Res.string.live_unavailable_hint),
+                        buttonText = stringResource(Res.string.schneaggguess_retry),
+                        onButtonClick = { onAction(LiveGamesAction.OnRetryClick) },
+                    )
+                }
+                state.connection == LiveConnectionState.UPDATE_REQUIRED -> WithTitle(onAction) {
+                    LiveMessage(icon = Icons.Default.SystemUpdate, title = stringResource(Res.string.live_update_required))
+                }
+                state.connection == LiveConnectionState.REPLACED -> WithTitle(onAction) {
+                    LiveMessage(
+                        icon = Icons.Default.Devices,
+                        title = stringResource(Res.string.live_replaced),
+                        buttonText = stringResource(Res.string.live_play_here),
+                        onButtonClick = { onAction(LiveGamesAction.OnRetryClick) },
+                    )
+                }
+                state.lobby != null && playedGame != null -> match(playedGame)
+                state.lobby != null -> LiveLobbyContent(state = state, lobby = state.lobby, serverNow = serverNow, onAction = onAction)
+                state.connection == LiveConnectionState.CONNECTED ||
+                    state.connection == LiveConnectionState.RECONNECTING -> LiveLobbyList(state = state, onAction = onAction)
+                else -> WithTitle(onAction) { CenteredProgress() }
+            }
+        }
+    }
+
+    LiveSheets(state = state, onAction = onAction)
+    if (state.isLeaveDialogShown) LeaveMatchDialog(onAction = onAction)
+}
+
+@Composable
+private fun WithTitle(onAction: (LiveGamesAction) -> Unit, content: @Composable () -> Unit) {
+    Column(modifier = Modifier.fillMaxSize()) {
+        ActivityTitle(
+            title = stringResource(Res.string.live_games_title),
+            onBackClick = { onAction(LiveGamesAction.OnBackClick) },
+        )
+        content()
+    }
+}
+
+/** A calm full-screen note instead of an error popup. */
+@Composable
+internal fun LiveMessage(
+    icon: ImageVector,
+    title: String,
+    modifier: Modifier = Modifier,
+    text: String? = null,
+    buttonText: String? = null,
+    onButtonClick: () -> Unit = {},
+) {
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically),
+        modifier = modifier.fillMaxSize().padding(32.dp),
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.size(56.dp),
+        )
+        Text(text = title, style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center)
+        if (text != null) {
+            Text(
+                text = text,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.widthIn(max = 360.dp),
+            )
+        }
+        if (buttonText != null) NormalButton(text = buttonText, onClick = onButtonClick)
+    }
+}
+
+@Composable
+internal fun CenteredProgress(modifier: Modifier = Modifier) {
+    Box(modifier = modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
+}
+
+@Composable
+private fun ReconnectingBar() {
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.secondaryContainer).padding(8.dp),
+    ) {
+        CircularProgressIndicator(
+            color = MaterialTheme.colorScheme.onSecondaryContainer,
+            strokeWidth = 2.dp,
+            modifier = Modifier.size(16.dp),
+        )
+        Text(
+            text = stringResource(Res.string.live_reconnecting),
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.onSecondaryContainer,
+        )
+    }
+}
+
+@Composable
+private fun LeaveMatchDialog(onAction: (LiveGamesAction) -> Unit) {
+    AlertDialog(
+        onDismissRequest = { onAction(LiveGamesAction.OnLeaveDismiss) },
+        title = { Text(stringResource(Res.string.live_leave_match_title)) },
+        text = { Text(stringResource(Res.string.live_leave_match_message)) },
+        confirmButton = {
+            TextButton(onClick = { onAction(LiveGamesAction.OnLeaveConfirm) }) {
+                Text(stringResource(Res.string.live_leave))
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = { onAction(LiveGamesAction.OnLeaveDismiss) }) {
+                Text(stringResource(Res.string.cancel))
+            }
+        },
+    )
+}
+
+@Preview
+@Composable
+private fun LiveUnavailablePreview() {
+    SchneaggchatTheme {
+        LiveGamesScreen(
+            state = LiveGamesState(connection = LiveConnectionState.UNAVAILABLE),
+            serverNow = { 0L },
+            onAction = {},
+            match = {},
+        )
+    }
+}
+
+@Preview
+@Composable
+private fun LiveLobbyListPreview() {
+    SchneaggchatTheme {
+        LiveGamesScreen(state = previewListState(), serverNow = { 0L }, onAction = {}, match = {})
+    }
+}
+
+@Preview
+@Composable
+private fun LiveLobbyPreview() {
+    SchneaggchatTheme {
+        LiveGamesScreen(state = previewLobbyState(), serverNow = { 0L }, onAction = {}, match = {})
+    }
+}
+
+@Preview
+@Composable
+private fun LeaveMatchDialogPreview() {
+    SchneaggchatTheme { LeaveMatchDialog(onAction = {}) }
+}

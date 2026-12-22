@@ -139,6 +139,9 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.RecapRepository
 import org.lerchenflo.schneaggchatv3mp.games.presentation.GlobalRankingViewModel
 import org.lerchenflo.schneaggchatv3mp.games.data.local.PlayerLocalDataSource
 import org.lerchenflo.schneaggchatv3mp.games.data.local.RoomPlayerDataSource
+import org.lerchenflo.schneaggchatv3mp.games.data.live.LiveGameSocket
+import org.lerchenflo.schneaggchatv3mp.games.data.live.SocketLiveGamesRepository
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveGamesRepository
 import org.lerchenflo.schneaggchatv3mp.games.domain.schneaggguess.SchneaggguessRepository
 import org.lerchenflo.schneaggchatv3mp.games.domain.GameSaveRepository
 import org.lerchenflo.schneaggchatv3mp.games.data.local.SCHNEAGGGUESS_REGION_FILE_NAME
@@ -158,6 +161,8 @@ import org.lerchenflo.schneaggchatv3mp.games.presentation.crossword.CrosswordVie
 import org.lerchenflo.schneaggchatv3mp.games.presentation.dartcounter.DartCounterViewModel
 import org.lerchenflo.schneaggchatv3mp.games.presentation.jasscounter.JassCounterViewModel
 import org.lerchenflo.schneaggchatv3mp.games.presentation.featurequiz.FeatureQuizViewModel
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveGamesViewModel
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.schneaggguess.GuessLiveViewModel
 import org.lerchenflo.schneaggchatv3mp.games.presentation.schneaggguess.game.SchneaggguessGameViewModel
 import org.lerchenflo.schneaggchatv3mp.games.presentation.schneaggguess.selector.SchneaggguessSelectorViewModel
 import org.lerchenflo.schneaggchatv3mp.games.presentation.fourinarow.FourInARowViewModel
@@ -445,6 +450,19 @@ val sharedmodule = module{
             keepAliveInBackground = get<AppVersion>().isDesktop(),
         )
     }
+
+    // Live games: own socket, only open while the user is in the live games area
+    single {
+        LiveGameSocket(
+            httpClient = get(named(HTTPCLIENTTYPE.SOCKET)),
+            authSession = get(),
+            settingsRepository = get(),
+            logger = get(),
+            scope = get<ApplicationScope>(),
+            keepAliveInBackground = get<AppVersion>().isDesktop(),
+        )
+    }
+    singleOf(::SocketLiveGamesRepository) bind LiveGamesRepository::class
 
 
     //Preferences
@@ -826,6 +844,9 @@ val sharedmodule = module{
             appVersion = get(),
         )
     }
+
+    viewModelOf(::LiveGamesViewModel)
+    viewModelOf(::GuessLiveViewModel)
 
     viewModelOf(::PlayerSelectorViewModel)
     viewModelOf(::HighscoresViewModel)

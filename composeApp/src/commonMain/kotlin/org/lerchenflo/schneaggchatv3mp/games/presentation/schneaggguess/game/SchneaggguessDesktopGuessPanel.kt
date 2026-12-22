@@ -126,10 +126,9 @@ class DesktopGuessMapState {
  */
 @Composable
 fun DesktopGuessPanel(
-    state: SchneaggguessGameState,
     mapState: DesktopGuessMapState,
     map: @Composable () -> Unit,
-    onAction: (SchneaggguessGameAction) -> Unit,
+    guessButton: @Composable () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val hoverSource = remember { MutableInteractionSource() }
@@ -156,7 +155,7 @@ fun DesktopGuessPanel(
                 // Touch screens have no hover: the first tap opens the map instead of placing a guess
                 if (!isOpen) OpenMapTapArea(onClick = { mapState.isKeptOpen = true })
             }
-            GuessButton(state = state, onGuessClick = { onAction(SchneaggguessGameAction.OnGuessClick) })
+            guessButton()
         }
     }
 }
@@ -254,7 +253,7 @@ private fun WithTooltip(text: String, content: @Composable () -> Unit) {
 
 /** As wide as the map. Says what to do as long as no guess is placed, then becomes the Guess button. */
 @Composable
-private fun GuessButton(state: SchneaggguessGameState, onGuessClick: () -> Unit) {
+internal fun DesktopGuessButton(state: SchneaggguessGameState, onGuessClick: () -> Unit) {
     if (state.pendingGuess == null) {
         Surface(
             shape = CircleShape,

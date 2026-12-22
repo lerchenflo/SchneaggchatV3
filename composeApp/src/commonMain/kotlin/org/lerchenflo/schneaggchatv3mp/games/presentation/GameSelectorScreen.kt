@@ -40,6 +40,7 @@ import androidx.compose.material.icons.filled.Leaderboard
 import androidx.compose.material.icons.filled.LocalGasStation
 import androidx.compose.material.icons.filled.MonetizationOn
 import androidx.compose.material.icons.filled.Psychology
+import androidx.compose.material.icons.filled.Public
 import androidx.compose.material.icons.filled.Quiz
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.SignalCellularAlt
@@ -102,6 +103,8 @@ import schneaggchatv3mp.composeapp.generated.resources.games_tab_multiplayer
 import schneaggchatv3mp.composeapp.generated.resources.games_tab_solo
 import schneaggchatv3mp.composeapp.generated.resources.games_tab_tools
 import schneaggchatv3mp.composeapp.generated.resources.games_without_highscores
+import schneaggchatv3mp.composeapp.generated.resources.live_games_description
+import schneaggchatv3mp.composeapp.generated.resources.live_games_title
 import schneaggchatv3mp.composeapp.generated.resources.show_global_ranking
 import schneaggchatv3mp.composeapp.generated.resources.show_highscores
 import schneaggchatv3mp.composeapp.generated.resources.tools_and_games
@@ -194,6 +197,14 @@ fun GameSelectorScreen(
                 onAction = onAction,
                 onGameSelection = onGameSelection,
                 showDifficultyRow = false,
+                header = {
+                    GameElementView(
+                        icon = Icons.Default.Public,
+                        text = stringResource(Res.string.live_games_title),
+                        subtext = stringResource(Res.string.live_games_description),
+                        onClick = { onGameSelection(Route.LiveGames) },
+                    )
+                },
             )
 
             SelectorTab.TOOLS -> ToolsTabContent(
@@ -420,6 +431,8 @@ private fun GamesTabContent(
     onAction: (GameSelectorAction) -> Unit,
     onGameSelection: (Route) -> Unit,
     showDifficultyRow: Boolean = true,
+    /** Above all games, e.g. the way to the online games. */
+    header: (@Composable () -> Unit)? = null,
 ) {
     val visibleGames = gamesList.filter { !it.inDev || dev }
     val (dailyGames, regularGames) = visibleGames.partition { it.daily }
@@ -429,6 +442,13 @@ private fun GamesTabContent(
     LazyColumn(
         contentPadding = PaddingValues(16.dp),
     ) {
+        if (header != null) {
+            item {
+                header()
+                HorizontalDivider(modifier = Modifier.padding(vertical = 16.dp))
+            }
+        }
+
         if (showDifficultyRow) {
             item {
                 Column(modifier = Modifier.padding(bottom = 16.dp)) {
