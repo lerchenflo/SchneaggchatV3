@@ -37,7 +37,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.min
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.jetbrains.compose.resources.stringResource
-import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 import org.lerchenflo.schneaggchatv3mp.app.theme.SchneaggchatTheme
 import org.lerchenflo.schneaggchatv3mp.games.domain.GameDifficulty
@@ -57,7 +56,6 @@ import org.lerchenflo.schneaggchatv3mp.games.presentation.schneaggrodeo.ui.Rodeo
 import org.lerchenflo.schneaggchatv3mp.games.presentation.schneaggrodeo.ui.rodeoInput
 import org.lerchenflo.schneaggchatv3mp.sharedUi.core.ActivityTitle
 import org.lerchenflo.schneaggchatv3mp.sharedUi.core.BackButton
-import org.lerchenflo.schneaggchatv3mp.utilities.device.AppVersion
 import schneaggchatv3mp.composeapp.generated.resources.Res
 import schneaggchatv3mp.composeapp.generated.resources.game_restart
 import schneaggchatv3mp.composeapp.generated.resources.games_schneaggrodeo_friend_joined
@@ -94,9 +92,6 @@ fun SchneaggRodeoRoot(
     val frame = viewModel.frame.collectAsStateWithLifecycle()
     val people = viewModel.people.collectAsStateWithLifecycle()
     val restoreChecked by viewModel.restoreChecked.collectAsStateWithLifecycle()
-    // Desktop has a keyboard: the buttons show their keys
-    val appVersion = koinInject<AppVersion>()
-    val showKeyHints = remember(appVersion) { appVersion.isDesktop() }
 
     var explanationDismissed by rememberSaveable { mutableStateOf(false) }
     val isStarted = state.isPlaying || state.isGameOver
@@ -124,7 +119,7 @@ fun SchneaggRodeoRoot(
         frame = { frame.value },
         people = { people.value },
         showStartOverlay = restoreChecked && !explanationDismissed && !isStarted,
-        showKeyHints = showKeyHints,
+        showKeyHints = viewModel.showKeyHints,
         onAction = { action ->
             when (action) {
                 SchneaggRodeoAction.StartGame -> explanationDismissed = true

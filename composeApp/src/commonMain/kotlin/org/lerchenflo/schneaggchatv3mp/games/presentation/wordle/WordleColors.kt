@@ -4,7 +4,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
-import org.lerchenflo.schneaggchatv3mp.games.domain.WordleLetterState
+import org.lerchenflo.schneaggchatv3mp.games.domain.wordle.WordleLetterState
 
 /**
  * Wordle's feedback colors belong to the game's rules rather than to the app

@@ -1,9 +1,18 @@
 package org.lerchenflo.schneaggchatv3mp.games.presentation.schneaggahus
 
-import org.lerchenflo.schneaggchatv3mp.games.presentation.schneaggahus.DIRECTION.EAST
-import org.lerchenflo.schneaggchatv3mp.games.presentation.schneaggahus.DIRECTION.NORTH
-import org.lerchenflo.schneaggchatv3mp.games.presentation.schneaggahus.DIRECTION.SOUTH
-import org.lerchenflo.schneaggchatv3mp.games.presentation.schneaggahus.DIRECTION.WEST
+import org.lerchenflo.schneaggchatv3mp.games.domain.GameDifficulty
+import org.lerchenflo.schneaggchatv3mp.games.domain.schneaggahus.DIRECTION
+import org.lerchenflo.schneaggchatv3mp.games.domain.schneaggahus.DIRECTION.EAST
+import org.lerchenflo.schneaggchatv3mp.games.domain.schneaggahus.DIRECTION.NORTH
+import org.lerchenflo.schneaggchatv3mp.games.domain.schneaggahus.DIRECTION.SOUTH
+import org.lerchenflo.schneaggchatv3mp.games.domain.schneaggahus.DIRECTION.WEST
+import org.lerchenflo.schneaggchatv3mp.games.domain.schneaggahus.DeliveryFeedback
+import org.lerchenflo.schneaggchatv3mp.games.domain.schneaggahus.HouseColor
+import org.lerchenflo.schneaggchatv3mp.games.domain.schneaggahus.Position
+import org.lerchenflo.schneaggchatv3mp.games.domain.schneaggahus.Schneagg
+import org.lerchenflo.schneaggchatv3mp.games.domain.schneaggahus.SchneaggaHusGame
+import org.lerchenflo.schneaggchatv3mp.games.domain.schneaggahus.Schneaggahus
+import org.lerchenflo.schneaggchatv3mp.games.domain.schneaggahus.TrackTile
 
 /**
  * Deterministic mid-game state for previews: a hand-built 7×11 map with straights,
@@ -20,10 +29,10 @@ internal fun previewSchneaggaHusState(showBanner: Boolean = false): SchneaggaHus
     fun switch(x: Int, y: Int, entry: DIRECTION, exits: List<DIRECTION>, active: Int) =
         TrackTile(Position(x, y), entry, exits, active)
 
-    val red = HOUSE_COLORS[0]
-    val blue = HOUSE_COLORS[1]
-    val yellow = HOUSE_COLORS[2]
-    val green = HOUSE_COLORS[4]
+    val red = HouseColor.RED
+    val blue = HouseColor.BLUE
+    val yellow = HouseColor.YELLOW
+    val green = HouseColor.GREEN
 
     val tracks = listOf(
         straight(3, 0), straight(3, 1), straight(3, 2),
@@ -54,8 +63,8 @@ internal fun previewSchneaggaHusState(showBanner: Boolean = false): SchneaggaHus
         Schneagg(4, red, spawn, NORTH, SOUTH, 0.3f),
     )
 
-    return SchneaggaHusState(
-        isPlaying = true,
+    val game = SchneaggaHusGame(
+        difficulty = GameDifficulty.MEDIUM,
         score = 140,
         lives = 2,
         elapsedMillis = elapsed,
@@ -75,4 +84,5 @@ internal fun previewSchneaggaHusState(showBanner: Boolean = false): SchneaggaHus
             DeliveryFeedback(Position(1, 7), correct = false, points = 0, atElapsedMillis = elapsed - 200),
         ),
     )
+    return SchneaggaHusState(game = game, isStarted = true)
 }

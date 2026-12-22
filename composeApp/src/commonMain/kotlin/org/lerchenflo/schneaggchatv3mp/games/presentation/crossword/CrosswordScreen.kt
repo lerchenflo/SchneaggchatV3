@@ -63,13 +63,18 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
-import org.lerchenflo.schneaggchatv3mp.games.domain.CrosswordDirection
-import org.lerchenflo.schneaggchatv3mp.games.domain.CrosswordLanguage
+import org.lerchenflo.schneaggchatv3mp.app.theme.SchneaggchatTheme
+import org.lerchenflo.schneaggchatv3mp.games.domain.crossword.CrosswordClue
+import org.lerchenflo.schneaggchatv3mp.games.domain.crossword.CrosswordDirection
+import org.lerchenflo.schneaggchatv3mp.games.domain.crossword.CrosswordGame
+import org.lerchenflo.schneaggchatv3mp.games.domain.crossword.CrosswordLanguage
+import org.lerchenflo.schneaggchatv3mp.games.domain.crossword.CrosswordPuzzle
 import org.lerchenflo.schneaggchatv3mp.games.presentation.formatGameTime
 import org.lerchenflo.schneaggchatv3mp.sharedUi.core.ActivityTitle
 import schneaggchatv3mp.composeapp.generated.resources.Res
@@ -99,6 +104,21 @@ fun CrosswordScreenRoot(
         onDispose { viewmodel.onAction(CrosswordAction.LeaveGame) }
     }
 
+    CrosswordScreen(
+        state = state,
+        restoreChecked = restoreChecked,
+        onAction = viewmodel::onAction,
+        onBackClick = onBackClick,
+    )
+}
+
+@Composable
+fun CrosswordScreen(
+    state: CrosswordState,
+    restoreChecked: Boolean,
+    onAction: (CrosswordAction) -> Unit,
+    onBackClick: () -> Unit,
+) {
     Column(
         modifier = Modifier.fillMaxSize()
     ) {
@@ -116,13 +136,14 @@ fun CrosswordScreenRoot(
                 CircularProgressIndicator()
             }
 
-            state.language == null -> LanguageSelection(
-                onSelect = { viewmodel.onAction(CrosswordAction.SelectLanguage(it)) }
+            state.game == null -> LanguageSelection(
+                onSelect = { onAction(CrosswordAction.SelectLanguage(it)) }
             )
 
-            state.puzzle != null -> CrosswordContent(
-                state = state,
-                onAction = viewmodel::onAction,
+            else -> CrosswordContent(
+                game = state.game,
+                elapsedMillis = state.elapsedMillis,
+                onAction = onAction,
             )
         }
     }
@@ -203,15 +224,16 @@ private fun LanguageSelection(
 
 @Composable
 private fun CrosswordContent(
-    state: CrosswordState,
+    game: CrosswordGame,
+    elapsedMillis: Long,
     onAction: (CrosswordAction) -> Unit,
 ) {
-    val puzzle = state.puzzle ?: return
+    val puzzle = game.puzzle
     val focusRequester = remember { FocusRequester() }
 
     // Grab the keyboard as soon as the puzzle is playable (and again after restart)
-    LaunchedEffect(puzzle, state.isSolved) {
-        if (!state.isSolved) focusRequester.requestFocus()
+    LaunchedEffect(puzzle, game.isSolved) {
+        if (!game.isSolved) focusRequester.requestFocus()
     }
 
     Column(
@@ -224,7 +246,7 @@ private fun CrosswordContent(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
-                text = formatGameTime(state.elapsedMillis),
+                text = formatGameTime(elapsedMillis),
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold,
                 modifier = Modifier.padding(start = 8.dp)
@@ -257,7 +279,7 @@ private fun CrosswordContent(
             }
         }
 
-        ClueBanner(state = state, onAction = onAction)
+        ClueBanner(game = game, onAction = onAction)
 
         Spacer(modifier = Modifier.height(8.dp))
 
@@ -267,7 +289,7 @@ private fun CrosswordContent(
                 .fillMaxWidth(),
             contentAlignment = Alignment.TopCenter
         ) {
-            if (!state.isSolved) {
+            if (!game.isSolved) {
                 CrosswordInputField(
                     focusRequester = focusRequester,
                     onAction = onAction,
@@ -290,11 +312,11 @@ private fun CrosswordContent(
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     CrosswordGrid(
-                        state = state,
+                        game = game,
                         onCellTapped = {
                             onAction(CrosswordAction.CellTapped(it))
                             // Re-tapping the grid brings the soft keyboard back on mobile
-                            if (!state.isSolved) focusRequester.requestFocus()
+                            if (!game.isSolved) focusRequester.requestFocus()
                         },
                         modifier = Modifier.size(
                             width = cellSize * puzzle.cols,
@@ -314,8 +336,8 @@ private fun CrosswordContent(
                 }
             }
 
-            if (state.isSolved) {
-                SolvedCard(elapsedMillis = state.elapsedMillis)
+            if (game.isSolved) {
+                SolvedCard(elapsedMillis = elapsedMillis)
             }
         }
     }
@@ -407,10 +429,10 @@ private fun CrosswordInputField(
 
 @Composable
 private fun ClueBanner(
-    state: CrosswordState,
+    game: CrosswordGame,
     onAction: (CrosswordAction) -> Unit,
 ) {
-    val clue = state.currentClue
+    val clue = game.currentClue
 
     Row(
         modifier = Modifier.fillMaxWidth(),
@@ -453,11 +475,11 @@ private fun ClueBanner(
 
 @Composable
 private fun CrosswordGrid(
-    state: CrosswordState,
+    game: CrosswordGame,
     onCellTapped: (Int) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val puzzle = state.puzzle ?: return
+    val puzzle = game.puzzle
     val textMeasurer = rememberTextMeasurer()
 
     // Every background is paired with its matching "on" color so letters stay
@@ -474,7 +496,7 @@ private fun CrosswordGrid(
     val wrongLetterColor = MaterialTheme.colorScheme.onErrorContainer
     val gridLineColor = MaterialTheme.colorScheme.outlineVariant
 
-    val highlightedCells = state.currentClue?.cells?.toSet() ?: emptySet()
+    val highlightedCells = game.currentClue?.cells?.toSet() ?: emptySet()
 
     Canvas(
         modifier = modifier
@@ -508,8 +530,8 @@ private fun CrosswordGrid(
             }
 
             val (background, foreground) = when {
-                index == state.selectedCell -> selectedColor to selectedLetterColor
-                index in state.wrongCells -> wrongColor to wrongLetterColor
+                index == game.selectedCell -> selectedColor to selectedLetterColor
+                index in game.wrongCells -> wrongColor to wrongLetterColor
                 index in highlightedCells -> wordHighlightColor to wordLetterColor
                 else -> cellColor to cellLetterColor
             }
@@ -521,13 +543,13 @@ private fun CrosswordGrid(
                     textMeasurer = textMeasurer,
                     text = AnnotatedString(number.toString()),
                     style = numberStyle.copy(
-                        color = if (index == state.selectedCell) selectedLetterColor else cellNumberColor
+                        color = if (index == game.selectedCell) selectedLetterColor else cellNumberColor
                     ),
                     topLeft = topLeft + Offset(cellSize * 0.06f, 0f)
                 )
             }
 
-            state.entries[index]?.let { letter ->
+            game.entries[index]?.let { letter ->
                 val layout = textMeasurer.measure(AnnotatedString(letter.toString()), letterStyle)
                 drawText(
                     textLayoutResult = layout,
@@ -559,7 +581,7 @@ private fun CrosswordGrid(
         }
 
         // Outline around the boxes of the active word so its span is obvious
-        state.currentClue?.cells?.let { cells ->
+        game.currentClue?.cells?.let { cells ->
             if (cells.isNotEmpty()) {
                 val startRow = cells.first() / puzzle.cols
                 val startCol = cells.first() % puzzle.cols
@@ -612,5 +634,36 @@ private fun SolvedCard(
                 )
             }
         }
+    }
+}
+
+@Preview
+@Composable
+private fun CrosswordScreenPreview() {
+    SchneaggchatTheme {
+        CrosswordScreen(
+            state = CrosswordState(
+                game = CrosswordGame(
+                    language = CrosswordLanguage.ENGLISH,
+                    puzzle = CrosswordPuzzle(
+                        rows = 3,
+                        cols = 3,
+                        solution = listOf('T', 'I', 'P', 'E', null, null, 'A', null, null),
+                        cellNumbers = listOf(1, 0, 0, 0, 0, 0, 0, 0, 0),
+                        clues = listOf(
+                            CrosswordClue(1, CrosswordDirection.ACROSS, "Extra money for service", listOf(0, 1, 2)),
+                            CrosswordClue(1, CrosswordDirection.DOWN, "Hot drink", listOf(0, 3, 6)),
+                        ),
+                    ),
+                    entries = listOf('T', 'I', null, null, null, null, null, null, null),
+                    selectedCell = 2,
+                    direction = CrosswordDirection.ACROSS,
+                ),
+                elapsedMillis = 42_000,
+            ),
+            restoreChecked = true,
+            onAction = {},
+            onBackClick = {},
+        )
     }
 }

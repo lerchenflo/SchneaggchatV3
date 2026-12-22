@@ -30,6 +30,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.jetbrains.compose.resources.StringResource
@@ -37,6 +38,11 @@ import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import org.lerchenflo.schneaggchatv3mp.games.domain.GameDifficulty
 import org.lerchenflo.schneaggchatv3mp.games.domain.GameId
+import org.lerchenflo.schneaggchatv3mp.games.domain.cchallenge.CChallenge
+import org.lerchenflo.schneaggchatv3mp.games.domain.cchallenge.CChallengeEngine
+import org.lerchenflo.schneaggchatv3mp.games.domain.cchallenge.CChallengeMove
+import org.lerchenflo.schneaggchatv3mp.games.domain.cchallenge.CChallengeType
+import org.lerchenflo.schneaggchatv3mp.games.domain.cchallenge.CSyntaxBug
 import org.lerchenflo.schneaggchatv3mp.games.presentation.GameStartOverlay
 import org.lerchenflo.schneaggchatv3mp.games.presentation.HighscoresDialog
 import org.lerchenflo.schneaggchatv3mp.games.presentation.formatGameTime
@@ -127,23 +133,23 @@ private fun CChallengeScreen(
             ) {
                 ChallengeHeader(state)
 
-                if (state.isFinished) {
+                if (state.game.isFinished) {
                     ResultCard(
                         state = state,
                         onShowHighscores = { showHighscores = true },
                         onExit = onBackClick,
                     )
-                    Solution(state.challenge)
+                    Solution(state.game.challenge)
                 } else {
                     Puzzle(state = state, onAction = onAction)
                 }
             }
 
-            if (restoreChecked && !state.isStarted && !state.isFinished) {
+            if (restoreChecked && !state.game.isStarted && !state.game.isFinished) {
                 GameStartOverlay(
                     title = stringResource(Res.string.games_cchallenge_title),
                     explanation = stringResource(Res.string.games_cchallenge_instructions),
-                    onStart = { onAction(CChallengeAction.Start) }
+                    onStart = { onAction(CChallengeAction.Play(CChallengeMove.Start)) }
                 )
             }
         }
@@ -165,12 +171,12 @@ private fun ChallengeHeader(state: CChallengeState) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
-            text = stringResource(Res.string.games_cchallenge_number, state.challenge.number),
+            text = stringResource(Res.string.games_cchallenge_number, state.game.challenge.number),
             style = MaterialTheme.typography.titleMedium,
             fontWeight = FontWeight.Bold,
             modifier = Modifier.weight(1f),
         )
-        if (!state.isFinished) {
+        if (!state.game.isFinished) {
             Text(
                 text = formatGameTime(state.elapsedMillis),
                 style = MaterialTheme.typography.titleMedium,
@@ -196,7 +202,7 @@ private fun Puzzle(
     state: CChallengeState,
     onAction: (CChallengeAction) -> Unit,
 ) {
-    val challenge = state.challenge
+    val challenge = state.game.challenge
     val colors = MaterialTheme.colorScheme
 
     Text(
@@ -206,12 +212,12 @@ private fun Puzzle(
 
     Row(verticalAlignment = Alignment.CenterVertically) {
         Text(
-            text = stringResource(Res.string.games_cchallenge_tries_left, state.triesLeft),
+            text = stringResource(Res.string.games_cchallenge_tries_left, state.game.triesLeft),
             style = MaterialTheme.typography.labelLarge,
             color = colors.onSurfaceVariant,
             modifier = Modifier.weight(1f),
         )
-        if (state.triesUsed > 0) {
+        if (state.game.triesUsed > 0) {
             Text(
                 text = stringResource(Res.string.games_cchallenge_wrong),
                 style = MaterialTheme.typography.labelLarge,
@@ -227,8 +233,8 @@ private fun Puzzle(
                     CCodeRow(
                         text = line,
                         number = index + 1,
-                        mark = if (index in state.wrongPicks) CLineMark.WRONG else null,
-                        onClick = if (line.isBlank()) null else ({ onAction(CChallengeAction.SelectLine(index)) }),
+                        mark = if (index in state.game.wrongPicks) CLineMark.WRONG else null,
+                        onClick = if (line.isBlank()) null else ({ onAction(CChallengeAction.Play(CChallengeMove.SelectLine(index))) }),
                     )
                 }
             )
@@ -258,10 +264,10 @@ private fun AnswerOptions(
     state: CChallengeState,
     onAction: (CChallengeAction) -> Unit,
 ) {
-    state.challenge.options.forEachIndexed { index, option ->
-        val wrong = index in state.wrongPicks
+    state.game.challenge.options.forEachIndexed { index, option ->
+        val wrong = index in state.game.wrongPicks
         OutlinedButton(
-            onClick = { onAction(CChallengeAction.SelectOption(index)) },
+            onClick = { onAction(CChallengeAction.Play(CChallengeMove.SelectOption(index))) },
             enabled = !wrong,
             shape = RoundedCornerShape(12.dp),
             colors = ButtonDefaults.outlinedButtonColors(
@@ -285,19 +291,19 @@ private fun OrderLinesPuzzle(
     state: CChallengeState,
     onAction: (CChallengeAction) -> Unit,
 ) {
-    val challenge = state.challenge
+    val challenge = state.game.challenge
     val colors = MaterialTheme.colorScheme
     val slotHint = stringResource(Res.string.games_cchallenge_order_slot)
 
     // Fixed code with the block being built spliced in; placed lines can be tapped to take them back
-    val placed = state.orderPicked.mapIndexed { position, poolIndex ->
+    val placed = state.game.orderPicked.mapIndexed { position, poolIndex ->
         CCodeRow(
             text = challenge.orderPool[poolIndex],
             mark = CLineMark.HIGHLIGHT,
-            onClick = { onAction(CChallengeAction.RemoveOrderLine(position)) },
+            onClick = { onAction(CChallengeAction.Play(CChallengeMove.RemoveOrderLine(position))) },
         )
     }
-    val emptySlots = List(challenge.orderPool.size - state.orderPicked.size) {
+    val emptySlots = List(challenge.orderPool.size - state.game.orderPicked.size) {
         CCodeRow(text = "    // $slotHint", mark = CLineMark.EMPTY_SLOT)
     }
     val rows = challenge.codeLines.take(challenge.highlightLine).map { CCodeRow(it) } +
@@ -307,9 +313,9 @@ private fun OrderLinesPuzzle(
 
     // Remaining lines, without indentation so it does not give the nesting away
     challenge.orderPool.forEachIndexed { poolIndex, line ->
-        if (poolIndex !in state.orderPicked) {
+        if (poolIndex !in state.game.orderPicked) {
             OutlinedButton(
-                onClick = { onAction(CChallengeAction.PickOrderLine(poolIndex)) },
+                onClick = { onAction(CChallengeAction.Play(CChallengeMove.PickOrderLine(poolIndex))) },
                 shape = RoundedCornerShape(12.dp),
                 colors = ButtonDefaults.outlinedButtonColors(contentColor = colors.onSurface),
                 modifier = Modifier.fillMaxWidth(),
@@ -323,7 +329,7 @@ private fun OrderLinesPuzzle(
         }
     }
 
-    state.orderCorrectCount?.let { correct ->
+    state.game.orderCorrectCount?.let { correct ->
         Text(
             text = stringResource(Res.string.games_cchallenge_order_feedback, correct, challenge.orderPool.size),
             style = MaterialTheme.typography.bodyMedium,
@@ -332,8 +338,8 @@ private fun OrderLinesPuzzle(
     }
 
     Button(
-        onClick = { onAction(CChallengeAction.SubmitOrder) },
-        enabled = state.orderPicked.size == challenge.orderPool.size,
+        onClick = { onAction(CChallengeAction.Play(CChallengeMove.SubmitOrder)) },
+        enabled = state.game.orderPicked.size == challenge.orderPool.size,
         modifier = Modifier.fillMaxWidth(),
     ) {
         Text(stringResource(Res.string.games_cchallenge_check))
@@ -349,7 +355,7 @@ private fun ResultCard(
     Card(
         modifier = Modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(
-            containerColor = if (state.solved) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.errorContainer,
+            containerColor = if (state.game.solved) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.errorContainer,
         ),
     ) {
         Column(
@@ -360,12 +366,12 @@ private fun ResultCard(
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Text(
-                text = stringResource(if (state.solved) Res.string.games_cchallenge_solved else Res.string.games_cchallenge_failed),
+                text = stringResource(if (state.game.solved) Res.string.games_cchallenge_solved else Res.string.games_cchallenge_failed),
                 style = MaterialTheme.typography.headlineSmall,
                 fontWeight = FontWeight.Bold,
             )
             Text(
-                text = stringResource(Res.string.games_cchallenge_result_points, state.score, formatGameTime(state.elapsedMillis)),
+                text = stringResource(Res.string.games_cchallenge_result_points, state.game.score, formatGameTime(state.elapsedMillis)),
                 style = MaterialTheme.typography.titleMedium,
             )
             Text(
@@ -440,4 +446,16 @@ private fun CSyntaxBug.explanation(): StringResource = when (this) {
     CSyntaxBug.MISSING_QUOTE -> Res.string.games_cchallenge_bug_missing_quote
     CSyntaxBug.KEYWORD_TYPO -> Res.string.games_cchallenge_bug_keyword_typo
     CSyntaxBug.WRONG_BRACKET -> Res.string.games_cchallenge_bug_wrong_bracket
+}
+
+@Preview
+@Composable
+private fun CChallengeScreenPreview() {
+    val game = CChallengeEngine().newGame(epochDay = 20_800L)
+    CChallengeScreen(
+        state = CChallengeState(game = game.copy(isStarted = true, triesUsed = 1), elapsedMillis = 42_000L),
+        restoreChecked = true,
+        onAction = {},
+        onBackClick = {},
+    )
 }

@@ -1,7 +1,8 @@
 package org.lerchenflo.schneaggchatv3mp.games.domain.tictactoe
 
-import kotlinx.serialization.Serializable
 import kotlin.random.Random
+import kotlinx.serialization.Serializable
+import org.lerchenflo.schneaggchatv3mp.games.domain.engine.GameRules
 
 const val TIC_TAC_TOE_MIN_PLAYERS = 2
 const val TIC_TAC_TOE_MAX_PLAYERS = 4
@@ -103,34 +104,33 @@ sealed interface TicTacToeMove {
 /**
  * Pure rules: no Compose, coroutines or clock. Randomness (chaos shuffle) comes in through [random].
  */
-class TicTacToeEngine(private val random: Random = Random.Default) {
+class TicTacToeEngine(private val random: Random = Random.Default) : GameRules<TicTacToeRound, TicTacToeMove> {
 
     fun newRound(config: TicTacToeConfig, startingPlayer: Int): TicTacToeRound =
         TicTacToeRound(config = config, startingPlayer = startingPlayer)
 
-    /** The round after [move]; returns [round] unchanged when the move is not allowed. */
-    fun apply(round: TicTacToeRound, move: TicTacToeMove): TicTacToeRound {
-        if (round.isOver) return round
-        val config = round.config
-        val mover = round.currentPlayer
+    override fun apply(state: TicTacToeRound, move: TicTacToeMove): TicTacToeRound {
+        if (state.isOver) return state
+        val config = state.config
+        val mover = state.currentPlayer
 
-        var marks = round.marks
-        var nextMarkId = round.nextMarkId
-        var bombsUsed = round.bombsUsed
+        var marks = state.marks
+        var nextMarkId = state.nextMarkId
+        var bombsUsed = state.bombsUsed
         var placedId: Long? = null
         var bombCell: Cell? = null
 
         when (move) {
             is TicTacToeMove.Place -> {
-                val target = landingCell(round, move.cell) ?: return round
+                val target = landingCell(state, move.cell) ?: return state
                 // The oldest mark fades out as the new one comes in, so it can never block it
-                round.nextToVanish(mover)?.let { oldest -> marks = marks - oldest }
+                state.nextToVanish(mover)?.let { oldest -> marks = marks - oldest }
                 placedId = nextMarkId++
                 marks = marks + TicTacToeMark(id = placedId, owner = mover, cell = target)
             }
             is TicTacToeMove.Bomb -> {
-                if (!round.canBomb(mover)) return round
-                val victim = round.markAt(move.cell)?.takeIf { it.owner != mover } ?: return round
+                if (!state.canBomb(mover)) return state
+                val victim = state.markAt(move.cell)?.takeIf { it.owner != mover } ?: return state
                 marks = marks - victim
                 bombsUsed = bombsUsed + mover
                 bombCell = victim.cell
@@ -138,7 +138,7 @@ class TicTacToeEngine(private val random: Random = Random.Default) {
         }
         if (config.gravity) marks = settle(marks, config.boardSize)
 
-        val turnCount = round.turnCount + 1
+        val turnCount = state.turnCount + 1
         var shift: BoardShift? = null
         if (config.chaos && turnCount % config.turnsPerShift == 0) {
             shift = BoardShift(
@@ -153,7 +153,7 @@ class TicTacToeEngine(private val random: Random = Random.Default) {
         val (winner, winLine) = decideWinner(marks, config, mover)
         val draw = winner == null && marks.size == config.boardSize * config.boardSize
 
-        return round.copy(
+        return state.copy(
             currentPlayer = if (winner != null || draw) mover else (mover + 1) % config.playerCount,
             marks = marks,
             turnCount = turnCount,
@@ -167,6 +167,10 @@ class TicTacToeEngine(private val random: Random = Random.Default) {
             lastShift = shift,
         )
     }
+
+    override fun isOver(state: TicTacToeRound): Boolean = state.isOver
+
+    fun nextStartingPlayer(round: TicTacToeRound): Int = (round.startingPlayer + 1) % round.config.playerCount
 
     /** Where a mark tapped on [cell] ends up: the cell itself, or with gravity the lowest free cell of its column. */
     fun landingCell(round: TicTacToeRound, cell: Cell): Cell? {

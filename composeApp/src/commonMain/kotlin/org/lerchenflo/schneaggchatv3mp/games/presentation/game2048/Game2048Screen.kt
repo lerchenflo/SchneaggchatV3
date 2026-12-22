@@ -23,13 +23,11 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -45,17 +43,24 @@ import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
+import org.lerchenflo.schneaggchatv3mp.app.theme.SchneaggchatTheme
+import org.lerchenflo.schneaggchatv3mp.games.domain.GameDifficulty
 import org.lerchenflo.schneaggchatv3mp.games.domain.GameId
+import org.lerchenflo.schneaggchatv3mp.games.domain.game2048.DEFAULT_GRID_SIZE
+import org.lerchenflo.schneaggchatv3mp.games.domain.game2048.Game2048Game
+import org.lerchenflo.schneaggchatv3mp.games.domain.game2048.MoveDirection
+import org.lerchenflo.schneaggchatv3mp.games.presentation.CommonGameAction
 import org.lerchenflo.schneaggchatv3mp.games.presentation.GameHud
-import org.lerchenflo.schneaggchatv3mp.games.presentation.GameOverOverlay
-import org.lerchenflo.schneaggchatv3mp.games.presentation.GamePauseOverlay
-import org.lerchenflo.schneaggchatv3mp.games.presentation.GameStartOverlay
+import org.lerchenflo.schneaggchatv3mp.games.presentation.GameRun
+import org.lerchenflo.schneaggchatv3mp.games.presentation.GameRunOverlays
+import org.lerchenflo.schneaggchatv3mp.games.presentation.rememberGameRun
 import org.lerchenflo.schneaggchatv3mp.sharedUi.core.ActivityTitle
 import schneaggchatv3mp.composeapp.generated.resources.Res
 import schneaggchatv3mp.composeapp.generated.resources.games_2048_instructions
@@ -71,26 +76,29 @@ fun Game2048ScreenRoot(
     val state by viewModel.state.collectAsStateWithLifecycle()
     val restoreChecked by viewModel.restoreChecked.collectAsStateWithLifecycle()
 
-    var explanationDismissed by rememberSaveable { mutableStateOf(false) }
-    val isStarted = state.isGameStarted || state.isGameOver
+    Game2048Screen(
+        state = state,
+        run = rememberGameRun(
+            restoreChecked = restoreChecked,
+            isStarted = state.isStarted,
+            onAction = { viewModel.onAction(Game2048Action.Common(it)) },
+        ),
+        onAction = viewModel::onAction,
+        onBackClick = onBackClick,
+    )
+}
 
-    // After process death the dismissed flag is restored but the ViewModel is new. Wait for the
-    // saved-run check first, otherwise this would start a fresh run over the restored one.
-    LaunchedEffect(restoreChecked) {
-        if (restoreChecked && explanationDismissed && !isStarted) {
-            viewModel.onAction(Game2048Action.StartGame)
-        }
-    }
-
-    // Leaving the screen pauses and persists the run so it can be picked up again later
-    DisposableEffect(Unit) {
-        onDispose { viewModel.onAction(Game2048Action.LeaveGame) }
-    }
-
+@Composable
+fun Game2048Screen(
+    state: Game2048State,
+    run: GameRun,
+    onAction: (Game2048Action) -> Unit,
+    onBackClick: () -> Unit,
+) {
     val focusRequester = remember { FocusRequester() }
 
-    LaunchedEffect(isStarted) {
-        if (isStarted && !state.isGameOver) {
+    LaunchedEffect(state.isStarted) {
+        if (state.isRunning) {
             try {
                 focusRequester.requestFocus()
             } catch (_: Exception) {
@@ -104,24 +112,24 @@ fun Game2048ScreenRoot(
             .focusRequester(focusRequester)
             .focusable()
             .onKeyEvent { keyEvent ->
-                if (keyEvent.type != KeyEventType.KeyDown || state.isGameOver || !state.isGameStarted || state.isPaused) {
+                if (keyEvent.type != KeyEventType.KeyDown || !state.acceptsMoves) {
                     return@onKeyEvent false
                 }
                 when (keyEvent.key) {
                     Key.DirectionUp, Key.W -> {
-                        viewModel.onAction(Game2048Action.Move(MoveDirection.UP))
+                        onAction(Game2048Action.Move(MoveDirection.UP))
                         true
                     }
                     Key.DirectionDown, Key.S -> {
-                        viewModel.onAction(Game2048Action.Move(MoveDirection.DOWN))
+                        onAction(Game2048Action.Move(MoveDirection.DOWN))
                         true
                     }
                     Key.DirectionLeft, Key.A -> {
-                        viewModel.onAction(Game2048Action.Move(MoveDirection.LEFT))
+                        onAction(Game2048Action.Move(MoveDirection.LEFT))
                         true
                     }
                     Key.DirectionRight, Key.D -> {
-                        viewModel.onAction(Game2048Action.Move(MoveDirection.RIGHT))
+                        onAction(Game2048Action.Move(MoveDirection.RIGHT))
                         true
                     }
                     else -> false
@@ -141,41 +149,23 @@ fun Game2048ScreenRoot(
         ) {
             Game2048Content(
                 state = state,
-                onMove = { direction -> viewModel.onAction(Game2048Action.Move(direction)) },
-                onStop = {
-                    explanationDismissed = false
-                    viewModel.onAction(Game2048Action.StopGame)
-                },
-                onTogglePause = { viewModel.onAction(Game2048Action.TogglePause) }
+                onMove = { direction -> onAction(Game2048Action.Move(direction)) },
+                onStop = { run.onAction(CommonGameAction.Stop) },
+                onTogglePause = { run.onAction(CommonGameAction.TogglePause) }
             )
 
-            if (restoreChecked && !explanationDismissed && !isStarted) {
-                GameStartOverlay(
-                    title = stringResource(Res.string.games_2048_title),
-                    explanation = stringResource(Res.string.games_2048_instructions),
-                    onStart = {
-                        explanationDismissed = true
-                        viewModel.onAction(Game2048Action.StartGame)
-                    }
-                )
-            }
-
-            if (state.isGameOver) {
-                GameOverOverlay(
-                    game = GameId.GAME_2048,
-                    finalScore = state.score.toLong(),
-                    finalTimeMillis = state.elapsedMillis,
-                    onRestart = { viewModel.onAction(Game2048Action.RestartGame) },
-                    onExit = {
-                        viewModel.onAction(Game2048Action.StopGame)
-                        onBackClick()
-                    }
-                )
-            } else if (state.isPaused) {
-                GamePauseOverlay(
-                    onResume = { viewModel.onAction(Game2048Action.TogglePause) }
-                )
-            }
+            GameRunOverlays(
+                run = run,
+                game = GameId.GAME_2048,
+                title = stringResource(Res.string.games_2048_title),
+                explanation = stringResource(Res.string.games_2048_instructions),
+                isPaused = state.isPaused,
+                isGameOver = state.game.isOver,
+                finalScore = state.game.score.toLong(),
+                finalTimeMillis = state.elapsedMillis,
+                playedDifficulty = state.game.difficulty,
+                onExit = onBackClick,
+            )
         }
     }
 }
@@ -187,6 +177,7 @@ private fun Game2048Content(
     onStop: () -> Unit,
     onTogglePause: () -> Unit,
 ) {
+    val game = state.game
     val colors = MaterialTheme.colorScheme
     val density = LocalDensity.current
     val swipeThresholdPx = with(density) { 30.dp.toPx() }
@@ -198,8 +189,8 @@ private fun Game2048Content(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .pointerInput(state.isGameStarted, state.isGameOver, state.isPaused) {
-                if (!state.isGameStarted || state.isGameOver || state.isPaused) return@pointerInput
+            .pointerInput(state.acceptsMoves) {
+                if (!state.acceptsMoves) return@pointerInput
                 detectDragGestures(
                     onDragStart = {
                         dragAmountX = 0f
@@ -242,9 +233,9 @@ private fun Game2048Content(
                 )
             }
     ) {
-        if (state.isGameStarted) {
+        if (state.isStarted) {
             GameHud(
-                score = state.score.toLong(),
+                score = game.score.toLong(),
                 timeMillis = state.elapsedMillis,
                 onStop = onStop,
                 isPaused = state.isPaused,
@@ -262,7 +253,7 @@ private fun Game2048Content(
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             AnimatedVisibility(
-                visible = state.hasReached2048,
+                visible = game.hasReached2048,
                 enter = fadeIn(),
                 exit = fadeOut()
             ) {
@@ -283,7 +274,7 @@ private fun Game2048Content(
 
             // Board shrinks with the grid size so tiles stay roughly the same
             // physical size across difficulties instead of always filling the width.
-            val boardWidthFraction = (state.gridSize.toFloat() / DEFAULT_GRID_SIZE).coerceIn(0.4f, 1f)
+            val boardWidthFraction = (game.gridSize.toFloat() / DEFAULT_GRID_SIZE).coerceIn(0.4f, 1f)
 
             BoxWithConstraints(
                 modifier = Modifier
@@ -293,21 +284,21 @@ private fun Game2048Content(
                     .background(colors.surfaceVariant.copy(alpha = 0.5f))
                     .padding(8.dp)
             ) {
-                val cellSize = maxWidth / state.gridSize
+                val cellSize = maxWidth / game.gridSize
 
                 Column(
                     modifier = Modifier.fillMaxSize(),
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    for (row in 0 until state.gridSize) {
+                    for (row in 0 until game.gridSize) {
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .weight(1f),
                             horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
-                            for (col in 0 until state.gridSize) {
-                                val value = state.grid[row * state.gridSize + col]
+                            for (col in 0 until game.gridSize) {
+                                val value = game.grid[row * game.gridSize + col]
                                 TileView(
                                     value = value,
                                     colors = colors,
@@ -379,5 +370,28 @@ private fun getTileColors(value: Int, colors: ColorScheme): Pair<Color, Color> {
         1024 -> Pair(colors.tertiary, colors.onTertiary)
         2048 -> Pair(colors.primary, colors.onPrimary)
         else -> Pair(colors.error, colors.onError)
+    }
+}
+
+@Preview(showBackground = true, widthDp = 360, heightDp = 720)
+@Composable
+private fun Game2048ScreenPreview() {
+    SchneaggchatTheme {
+        Game2048Screen(
+            state = Game2048State(
+                game = Game2048Game(
+                    grid = listOf(2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 2048, 2, 0, 0, 4, 2),
+                    score = 20_480,
+                    bestTile = 2048,
+                    hasReached2048 = true,
+                    difficulty = GameDifficulty.LOW,
+                ),
+                isStarted = true,
+                elapsedMillis = 245_000L,
+            ),
+            run = GameRun(showStartOverlay = false, onAction = {}, endForExit = {}),
+            onAction = {},
+            onBackClick = {},
+        )
     }
 }

@@ -21,23 +21,20 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.jetbrains.compose.resources.stringResource
-import org.koin.compose.koinInject
+import org.koin.compose.viewmodel.koinViewModel
 import org.lerchenflo.schneaggchatv3mp.app.SessionCache
-import org.lerchenflo.schneaggchatv3mp.app.domain.DataResult
-import org.lerchenflo.schneaggchatv3mp.games.data.GameHighscoreRepository
+import org.lerchenflo.schneaggchatv3mp.app.theme.SchneaggchatTheme
 import org.lerchenflo.schneaggchatv3mp.games.domain.GlobalRankingEntry
-import org.lerchenflo.schneaggchatv3mp.games.domain.LeaderboardPeriod
 import schneaggchatv3mp.composeapp.generated.resources.Res
 import schneaggchatv3mp.composeapp.generated.resources.close
 import schneaggchatv3mp.composeapp.generated.resources.global_ranking_boards
@@ -49,37 +46,35 @@ import schneaggchatv3mp.composeapp.generated.resources.global_ranking_title
 import schneaggchatv3mp.composeapp.generated.resources.highscores_retry
 
 /**
- * UI state for the cross-game leaderboard.
- */
-data class GlobalRankingUiState(
-    val entries: List<GlobalRankingEntry> = emptyList(),
-    val isLoading: Boolean = false,
-    val hasError: Boolean = false,
-)
-
-/**
- * Self-contained ranking dialog over all games: fetches the global leaderboard from the server
- * every time it is opened or another period is selected. Unlike the per-game highscores this
+ * Ranking dialog over all games: its ViewModel fetches the global leaderboard from the server
+ * every time the dialog is opened or another period is selected. Unlike the per-game highscores this
  * has no difficulty filter — the server sums points over every game and difficulty.
  */
 @Composable
 fun GlobalRankingDialog(
     onDismiss: () -> Unit,
+    viewModel: GlobalRankingViewModel = koinViewModel(),
 ) {
-    val repository = koinInject<GameHighscoreRepository>()
-    var selectedPeriod by remember { mutableStateOf(LeaderboardPeriod.YEARLY) }
-    var state by remember { mutableStateOf(GlobalRankingUiState(isLoading = true)) }
-    // Bumped by the retry button so the same period is fetched again
-    var reloadCount by remember { mutableStateOf(0) }
+    val state by viewModel.state.collectAsStateWithLifecycle()
 
-    LaunchedEffect(selectedPeriod, reloadCount) {
-        state = GlobalRankingUiState(isLoading = true)
-        state = when (val result = repository.getGlobalRanking(selectedPeriod)) {
-            is DataResult.Success -> GlobalRankingUiState(entries = result.data)
-            is DataResult.Error -> GlobalRankingUiState(hasError = true)
-        }
+    DisposableEffect(viewModel) {
+        viewModel.onAction(GlobalRankingAction.OnOpen)
+        onDispose { viewModel.onAction(GlobalRankingAction.OnClose) }
     }
 
+    GlobalRankingDialogContent(
+        state = state,
+        onAction = viewModel::onAction,
+        onDismiss = onDismiss,
+    )
+}
+
+@Composable
+private fun GlobalRankingDialogContent(
+    state: GlobalRankingState,
+    onAction: (GlobalRankingAction) -> Unit,
+    onDismiss: () -> Unit,
+) {
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(Res.string.global_ranking_title)) },
@@ -98,15 +93,15 @@ fun GlobalRankingDialog(
                 )
 
                 PeriodSelector(
-                    selected = selectedPeriod,
-                    onSelect = { selectedPeriod = it },
+                    selected = state.selectedPeriod,
+                    onSelect = { onAction(GlobalRankingAction.OnSelectPeriod(it)) },
                 )
 
                 Spacer(modifier = Modifier.height(8.dp))
 
                 GlobalRanking(
                     state = state,
-                    onRetry = { reloadCount++ },
+                    onRetry = { onAction(GlobalRankingAction.OnRetry) },
                     modifier = Modifier.heightIn(max = 400.dp)
                 )
             }
@@ -119,7 +114,7 @@ fun GlobalRankingDialog(
  */
 @Composable
 fun GlobalRanking(
-    state: GlobalRankingUiState,
+    state: GlobalRankingState,
     onRetry: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -222,6 +217,24 @@ private fun GlobalRankingRow(
             style = MaterialTheme.typography.bodyMedium,
             fontWeight = FontWeight.Bold,
             color = contentColor,
+        )
+    }
+}
+
+@Preview
+@Composable
+private fun GlobalRankingDialogPreview() {
+    SchneaggchatTheme {
+        GlobalRankingDialogContent(
+            state = GlobalRankingState(
+                entries = listOf(
+                    GlobalRankingEntry(rank = 1, userId = "1", username = "Luca", points = 940, boardsPlayed = 12, gamesPlayed = 7),
+                    GlobalRankingEntry(rank = 2, userId = "2", username = "Emma", points = 815, boardsPlayed = 9, gamesPlayed = 5),
+                ),
+                isLoading = false,
+            ),
+            onAction = {},
+            onDismiss = {},
         )
     }
 }

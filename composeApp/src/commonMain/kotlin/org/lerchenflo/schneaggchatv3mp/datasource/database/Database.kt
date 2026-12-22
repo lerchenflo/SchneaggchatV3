@@ -18,7 +18,7 @@ import org.lerchenflo.schneaggchatv3mp.chatextensions.data.local.entity.ChatExte
 import org.lerchenflo.schneaggchatv3mp.events.data.local.entity.EventEntity
 import org.lerchenflo.schneaggchatv3mp.feedback.data.local.entity.FeedbackCommentSeenEntity
 import org.lerchenflo.schneaggchatv3mp.feedback.data.local.entity.FeedbackEntryEntity
-import org.lerchenflo.schneaggchatv3mp.games.data.PlayerEntity
+import org.lerchenflo.schneaggchatv3mp.games.data.local.entity.PlayerEntity
 import org.lerchenflo.schneaggchatv3mp.offlinequeue.data.local.entity.QueuedActionEntity
 import org.lerchenflo.schneaggchatv3mp.schneaggmap.data.local.entity.MapEntryEntity
 import org.lerchenflo.schneaggchatv3mp.tags.data.local.entity.TagEntity

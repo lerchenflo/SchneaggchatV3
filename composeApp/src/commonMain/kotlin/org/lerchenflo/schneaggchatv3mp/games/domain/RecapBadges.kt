@@ -46,7 +46,7 @@ private const val FORGETFUL_MIN_RESETS = 2L
  * The badges the requester earned this year. Failed logins never earn [RecapBadge.FORGETFUL]:
  * anyone who knows the username can cause one.
  */
-fun RecapResponse.earnedBadges(): List<RecapBadge> = RecapBadge.entries.filter { badge ->
+fun Recap.earnedBadges(): List<RecapBadge> = RecapBadge.entries.filter { badge ->
     when (badge) {
         RecapBadge.BUG_HUNTER -> feedback.bugsReportedThisYear >= BUG_HUNTER_MIN_BUGS
         RecapBadge.IDEA_MACHINE -> feedback.featuresRequestedThisYear >= IDEA_MACHINE_MIN_IDEAS
@@ -69,5 +69,5 @@ fun RecapResponse.earnedBadges(): List<RecapBadge> = RecapBadge.entries.filter {
     }
 }
 
-private fun MessagingRecapDto.peakHourIn(hours: Set<Int>): Boolean =
+private fun RecapMessaging.peakHourIn(hours: Set<Int>): Boolean =
     messagesSentThisYear > 0 && busiestHourOfDay?.let { it in hours } == true

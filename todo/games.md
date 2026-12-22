@@ -8,11 +8,18 @@ Index and rules: `todo/Todo.md`. Ids (`game-N`) are stable: grep the id. Paths: 
 
 ## P2
 
-- [ ] `game-3` **S** **English crossword leaderboard after the switch to generated puzzles** (game rename work 2026-11-24). The score is the number of letters in the grid (`C/games/domain/Crossword.kt`, `letterCellCount`); old NYT puzzles were dense grids, the generated criss-cross ones (`C/games/presentation/crossword/CrosswordGenerator.kt`, 14 words) have far fewer letters, so old English (HIGH) scores can no longer be beaten. Same for Word Guess English only if the new list feels much easier or harder. Open: reset the English crossword board on the server, keep it, or change the score. *(game rename work 2026-11-24)*
+- [ ] `game-3` **S** **English crossword leaderboard after the switch to generated puzzles** (game rename work 2026-11-24). The score is the number of letters in the grid (`C/games/domain/crossword/Crossword.kt`, `letterCellCount`); old NYT puzzles were dense grids, the generated criss-cross ones (`C/games/domain/crossword/CrosswordGenerator.kt`, 14 words) have far fewer letters, so old English (HIGH) scores can no longer be beaten. Same for Word Guess English only if the new list feels much easier or harder. Open: reset the English crossword board on the server, keep it, or change the score. *(game rename work 2026-11-24)*
+- [ ] `game-16` **M** **Small bugs found during the games restructure** (all old behaviour, left as they were): *(games restructure 2026-12-23)*
+  - Morse: the red "?" never shows for a wrong character, only for a code that is too long or a time-out (`C/games/domain/morse/MorseEngine.kt`, `commit`).
+  - Undercover: a word that is open when the screen is left stays open in the ViewModel (`C/games/presentation/undercover/UndercoverViewModel.kt`, `OnLeave`).
+  - Yatzi: a tie names only the first winner; category names are hardcoded English; "Play again" keeps the old save until the next background or leave.
+  - Crossword is shown under the daily challenges though every puzzle is random.
+  - Stack Tower: the platform speed depends on the frame rate.
+  - Blockfall: a soft drop held while pausing keeps dropping after the pause.
 
 ## P3
 
-- [ ] `game-4` **S** **Games: use the shared app language** (noticed 2026-11-29 while unifying it): `C/games/presentation/undercover/UndercoverWordList.kt:794` and `C/games/presentation/morse/MorseViewModel.kt:90` resolve `LanguageSetting.SYSTEM` themselves through `LanguageService.getSystemLanguageSetting()`; the rest of the app now uses `LanguageSetting.resolve` / `LanguageService.getAppLanguage()` / `currentAppLanguage()`. Switch them over and drop `getSystemLanguageSetting` (games task, games code was not touched).
+- [ ] `game-17` **S** **Win count of Tic Tac Toe and Four in a Row out of the ViewModels**: `C/games/presentation/tictactoe/TicTacToeViewModel.kt`, `C/games/presentation/fourinarow/FourInARowViewModel.kt` count the wins of a match themselves; the engines own every other rule. *(games restructure 2026-12-23)*
 
 ## P4
 
@@ -45,16 +52,6 @@ Index and rules: `todo/Todo.md`. Ids (`game-N`) are stable: grep the id. Paths: 
   - **Upgrades for the current world / vehicle** - whatever map the run is on (cave, rainbow, a door world: the car in the hill climb, the sledge, ...), so the shop content depends on where the player is.
   - **Multipliers** - e.g. x2 points for a while (like the rainbow's double points, `RodeoSkyWonders.doublePointsSeconds`), more lasso points, a lucky horseshoe (absorbs one crash, `R/engine/SchneaggRodeoEngine.kt:72, :219`).
   - **Open decisions:** the currency - snails (they already buy super jump / rocket / carriage), horseshoes, or points spent from the score (would lower the highscore, so probably not); whether the shop is always reachable or only at stops (e.g. the pizza oven / Käsknöpfle kiosk, `R/engine/RodeoPizzaOvens.kt`); limits so a run cannot be bought endless (prices rising per purchase); how pausing to shop fits the ravens chase and the leaderboard fairness; works together with "Lasso catches must pay off" (catches as income) and the door worlds (per-world items).
-- [ ] `game-9` **L** Games: rewrite or align `games/` with the feature structure (low priority, games rule):
-  - **Next step:** launch `plans/GAMES_ARCHITECTURE_PLAN.md` (Phase 0a ∥ 0b, then 12 Phase 1 agents, then Phase 2). Postponed: weekly limit (user, 2026-10-21). Ask about the 90% stop before starting.
-  - **Plan written 2026-10-21:** `plans/GAMES_ARCHITECTURE_PLAN.md` (data-layer interfaces, engines, session contract, MVI; 12 parallel work packages).
-  - **Tic Tac Toe (added 2026-10-26) is not in the plan's 12 work packages yet.** Its rules are already pure (`C/games/domain/tictactoe/TicTacToeEngine.kt`, shaped like the planned `SharedDeviceGameRules`), but `TicTacToeViewModel` injects `games.data.GameSaveRepository` / `GameHighscoreRepository` because the domain interfaces do not exist yet. Add it to Phase 1 (or Phase 2) so it moves to the interfaces and `GameSaveSession.bind` with the rest.
-  - Games: rewrite or align `games/` with the feature structure (domain/, data/local/, data/remote/dto/); today `games/domain` imports data DTOs and the code is low quality (user, 2026-10-16). Left out of the structure cleanup on purpose. *(repository migration follow-ups)*
-  - `C/games/presentation/recap/RecapViewModel.kt:62` also injects `GroupLocalDataSource` (only `getGroupById`). Swap it to `GroupRepository.getGroupById` (mechanical, games) before the Phase 7 presentation grep. *(Phase 3b)*
-  - A ViewModel calls a data source directly: `RecapViewModel` takes `GameRemoteDataSource` (`C/games/presentation/recap/RecapViewModel.kt:47, :60, :81`) as it took `NetworkUtils` before (kept mechanical). Route `getRecap` through a games repository. *(NetworkUtils split)*
-  - `games/domain` imports data DTOs: `C/games/domain/Highscore.kt:3-4` (`HighscoreEntryResponse`, `GlobalRankingEntryResponse`, now in `C/games/data/remote/dto/`). Map them to domain models in `games/data/`. *(DTO move)*
-  - Pre-existing `presentation/` imports of `data` / `datasource.` packages (step-4 grep): besides the Phase 7 exception (`C/feedback/presentation/FeedbackViewModel.kt:12-16`; chat details has none since its MVI rebuild), the games feature: `C/games/presentation/recap/RecapViewModel.kt:9-14, :47` (`chat.data.local.GroupLocalDataSource` / `UserLocalDataSource`, `games.data.remote.GameRemoteDataSource` (was `datasource.network.NetworkUtils`), `datasource.network.util.*`), `datasource.network.util.NetworkResult` in `C/games/presentation/GlobalRanking.kt:37`, `HighscoresViewModel.kt:10`, `HighscoreUploadController.kt:10`, `schneaggrodeo/SchneaggRodeoViewModel.kt:22`, and 22 files under `C/games/presentation/` that import their own `games.data`. *(feature-domain move)*
-  - Phase 7 grep exceptions in `games/` (left alone, games rule): `C/games/presentation/recap/RecapViewModel.kt:9-14, :47` (`UserLocalDataSource`, `GroupLocalDataSource`, `GameRemoteDataSource` (was `NetworkUtils`), see the Phase 3a/3b items) and every games ViewModel importing its `games.data` repositories directly. *(Phase 7)*
 - [ ] `game-10` **L** Idea: live online Jass game, similar to Mohrajass (label: "Cool aber bruchts des wirklich"). *(GitHub issue #823)*
 
 ## Side quest

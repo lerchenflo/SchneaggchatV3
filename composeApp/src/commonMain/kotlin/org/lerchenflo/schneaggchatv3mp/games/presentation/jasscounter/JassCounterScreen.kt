@@ -16,10 +16,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
+import org.lerchenflo.schneaggchatv3mp.app.theme.SchneaggchatTheme
 import org.lerchenflo.schneaggchatv3mp.games.domain.GameDifficulty
 import org.lerchenflo.schneaggchatv3mp.games.domain.GameId
 import org.lerchenflo.schneaggchatv3mp.games.presentation.GameResetButton
@@ -47,7 +49,7 @@ fun JassCounterRoot(
 
     // Leaving the screen (e.g. opening a chat from a notification) keeps the running game
     DisposableEffect(Unit) {
-        onDispose { viewModel.persist() }
+        onDispose { viewModel.onAction(JassCounterAction.OnLeave) }
     }
 
     JassCounterScreen(
@@ -157,4 +159,12 @@ private fun JassInfoDialog(title: String, text: String, onDismiss: () -> Unit) {
             }
         }
     )
+}
+
+@Preview
+@Composable
+private fun JassCounterScreenPreview() {
+    SchneaggchatTheme {
+        JassCounterScreen(state = JassCounterState(), onAction = {})
+    }
 }

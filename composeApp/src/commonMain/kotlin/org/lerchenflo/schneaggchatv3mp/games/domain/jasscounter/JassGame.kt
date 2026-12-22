@@ -15,6 +15,27 @@ data class JassConfig(
 ) {
     val roundPoints: Int get() = JASS_ROUND_POINTS_PER_DECK * decks
     val matchPoints: Int get() = JASS_MATCH_POINTS_PER_DECK * decks
+
+    /**
+     * Auto mode: the team whose trick points are calculated, and the value; null when nothing is
+     * filled in. [typed] has one entry per team, null where nothing is typed in.
+     */
+    fun autoFill(typed: List<Int?>, matchTeam: Int?): Pair<Int, Int>? {
+        if (inputMode != JassInputMode.AUTO || matchTeam != null) return null
+        return autoFilledTrickPoints(typed, roundPoints)
+    }
+
+    /** Every team's trick points from what is [typed] in; null while auto mode still misses some. */
+    fun completeTrickPoints(typed: List<Int?>, matchTeam: Int?): List<Int>? {
+        if (matchTeam != null) return matchTrickPoints(typed.size, matchTeam, this)
+        val autoFill = autoFill(typed, matchTeam)
+        return typed.mapIndexed { index, points ->
+            points
+                ?: autoFill?.takeIf { it.first == index }?.second
+                // Free mode counts an empty field as 0; auto mode needs every team but one typed in
+                ?: if (inputMode == JassInputMode.FREE) 0 else return null
+        }
+    }
 }
 
 data class JassTeam(
@@ -58,6 +79,10 @@ data class JassGame(
 
     val isOver: Boolean get() = winnerIndex != null
 
+    /** Leaderboard results: one win for every member of the winning team, empty without a winner. */
+    val results: List<Pair<GamePlayer, Long>>
+        get() = winnerIndex?.let { winner -> teams[winner].players.map { it to 1L } }.orEmpty()
+
     fun withRound(round: JassRound) = copy(rounds = rounds + round)
 
     fun withRoundReplaced(index: Int, round: JassRound) =
@@ -71,14 +96,14 @@ data class JassGame(
  * Auto mode: when exactly one team has no trick points typed in, returns that team's index and the
  * rest of the round; null otherwise or when the typed points already exceed the round.
  */
-fun autoFilledTrickPoints(typedTrickPoints: List<Int?>, roundPoints: Int): Pair<Int, Int>? {
+private fun autoFilledTrickPoints(typedTrickPoints: List<Int?>, roundPoints: Int): Pair<Int, Int>? {
     val openIndex = typedTrickPoints.indexOfSingleNull() ?: return null
     val rest = roundPoints - typedTrickPoints.sumOf { it ?: 0 }
     return if (rest >= 0) openIndex to rest else null
 }
 
 /** Trick points of a Match: the [matchTeam] gets the Match value, every other team 0. */
-fun matchTrickPoints(teamCount: Int, matchTeam: Int, config: JassConfig): List<Int> =
+private fun matchTrickPoints(teamCount: Int, matchTeam: Int, config: JassConfig): List<Int> =
     List(teamCount) { if (it == matchTeam) config.matchPoints else 0 }
 
 private fun List<Int?>.indexOfSingleNull(): Int? =

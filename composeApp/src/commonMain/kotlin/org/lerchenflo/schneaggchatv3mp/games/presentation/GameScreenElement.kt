@@ -1,20 +1,236 @@
 package org.lerchenflo.schneaggchatv3mp.games.presentation
 
-import androidx.compose.ui.graphics.vector.ImageVector
 import org.jetbrains.compose.resources.StringResource
 import org.lerchenflo.schneaggchatv3mp.app.navigation.Route
 import org.lerchenflo.schneaggchatv3mp.games.domain.GameId
-
+import schneaggchatv3mp.composeapp.generated.resources.Res
+import schneaggchatv3mp.composeapp.generated.resources.featurequiz_description
+import schneaggchatv3mp.composeapp.generated.resources.featurequiz_title
+import schneaggchatv3mp.composeapp.generated.resources.games_2048_description
+import schneaggchatv3mp.composeapp.generated.resources.games_2048_title
+import schneaggchatv3mp.composeapp.generated.resources.games_cchallenge_description
+import schneaggchatv3mp.composeapp.generated.resources.games_cchallenge_title
+import schneaggchatv3mp.composeapp.generated.resources.games_coinflip_title
+import schneaggchatv3mp.composeapp.generated.resources.games_crossword_description
+import schneaggchatv3mp.composeapp.generated.resources.games_crossword_title
+import schneaggchatv3mp.composeapp.generated.resources.games_dartcounter_description
+import schneaggchatv3mp.composeapp.generated.resources.games_dartcounter_title
+import schneaggchatv3mp.composeapp.generated.resources.games_fingerpicker_title
+import schneaggchatv3mp.composeapp.generated.resources.games_fourinarow_description
+import schneaggchatv3mp.composeapp.generated.resources.games_fourinarow_title
+import schneaggchatv3mp.composeapp.generated.resources.games_gridrush_description
+import schneaggchatv3mp.composeapp.generated.resources.games_gridrush_title
+import schneaggchatv3mp.composeapp.generated.resources.games_honeycomb_description
+import schneaggchatv3mp.composeapp.generated.resources.games_honeycomb_title
+import schneaggchatv3mp.composeapp.generated.resources.games_jasscounter_description
+import schneaggchatv3mp.composeapp.generated.resources.games_jasscounter_title
+import schneaggchatv3mp.composeapp.generated.resources.games_morse_description
+import schneaggchatv3mp.composeapp.generated.resources.games_morse_title
+import schneaggchatv3mp.composeapp.generated.resources.games_oddoneout_description
+import schneaggchatv3mp.composeapp.generated.resources.games_oddoneout_title
+import schneaggchatv3mp.composeapp.generated.resources.games_schneaggahus_description
+import schneaggchatv3mp.composeapp.generated.resources.games_schneaggahus_title
+import schneaggchatv3mp.composeapp.generated.resources.games_schneaggguess_description
+import schneaggchatv3mp.composeapp.generated.resources.games_schneaggguess_title
+import schneaggchatv3mp.composeapp.generated.resources.games_schneaggrodeo_description
+import schneaggchatv3mp.composeapp.generated.resources.games_schneaggrodeo_title
+import schneaggchatv3mp.composeapp.generated.resources.games_stack_tower
+import schneaggchatv3mp.composeapp.generated.resources.games_stack_tower_description
+import schneaggchatv3mp.composeapp.generated.resources.games_tetris_description
+import schneaggchatv3mp.composeapp.generated.resources.games_tetris_title
+import schneaggchatv3mp.composeapp.generated.resources.games_tictactoe_description
+import schneaggchatv3mp.composeapp.generated.resources.games_tictactoe_title
+import schneaggchatv3mp.composeapp.generated.resources.games_undercover_description
+import schneaggchatv3mp.composeapp.generated.resources.games_undercover_title
+import schneaggchatv3mp.composeapp.generated.resources.games_wordle_description
+import schneaggchatv3mp.composeapp.generated.resources.games_wordle_title
+import schneaggchatv3mp.composeapp.generated.resources.games_yahtzee_description
+import schneaggchatv3mp.composeapp.generated.resources.games_yahtzee_title
+import schneaggchatv3mp.composeapp.generated.resources.tools_coinflip_description
+import schneaggchatv3mp.composeapp.generated.resources.tools_fingerpicker_description
+import schneaggchatv3mp.composeapp.generated.resources.tools_fuel_description
+import schneaggchatv3mp.composeapp.generated.resources.tools_fuel_title
 
 // Des isch für an GameSelector zum des hoffentlich a kle cleaner macha
 data class GameScreenElement(
     val title: StringResource,
     val description: StringResource? = null,
-    val icon: ImageVector,
     val route: Route,
     val inDev : Boolean,
     // Set for games with a server leaderboard: enables the highscore button + difficulty selection
     val gameId: GameId? = null,
     // Daily games get their own section at the top of the selector
     val daily: Boolean = false
+)
+
+/** Every game of the selector in show order. The icons are picked in GameSelectorScreen.kt. */
+val selectorGames = listOf(
+    GameScreenElement(
+        title = Res.string.games_gridrush_title,
+        description = Res.string.games_gridrush_description,
+        route = Route.GridRush,
+        inDev = GameId.GRIDRUSH.indev,
+        gameId = GameId.GRIDRUSH,
+        daily = true
+    ),
+    GameScreenElement(
+        title = Res.string.games_cchallenge_title,
+        description = Res.string.games_cchallenge_description,
+        route = Route.CChallenge,
+        inDev = GameId.C_CHALLENGE.indev,
+        gameId = GameId.C_CHALLENGE,
+        daily = true
+    ),
+    GameScreenElement(
+        title = Res.string.games_schneaggguess_title,
+        description = Res.string.games_schneaggguess_description,
+        route = Route.Schneaggguess,
+        inDev = GameId.SCHNEAGGGUESS.indev,
+        gameId = GameId.SCHNEAGGGUESS,
+        daily = true
+    ),
+    GameScreenElement(
+        title = Res.string.games_schneaggrodeo_title,
+        description = Res.string.games_schneaggrodeo_description,
+        route = Route.SchneaggRodeo,
+        inDev = GameId.SCHNEAGG_RODEO.indev,
+        gameId = GameId.SCHNEAGG_RODEO
+    ),
+    GameScreenElement(
+        title = Res.string.games_crossword_title,
+        description = Res.string.games_crossword_description,
+        route = Route.Crossword,
+        inDev = GameId.CROSSWORD.indev,
+        gameId = GameId.CROSSWORD
+    ),
+    GameScreenElement(
+        title = Res.string.games_wordle_title,
+        description = Res.string.games_wordle_description,
+        route = Route.Wordle,
+        inDev = GameId.WORDLE.indev,
+        gameId = GameId.WORDLE
+    ),
+    GameScreenElement(
+        title = Res.string.games_schneaggahus_title,
+        description = Res.string.games_schneaggahus_description,
+        route = Route.SchneaggaHus,
+        inDev = GameId.SCHNEAGGAHUS.indev,
+        gameId = GameId.SCHNEAGGAHUS
+    ),
+    GameScreenElement(
+        title = Res.string.games_tetris_title,
+        description = Res.string.games_tetris_description,
+        route = Route.Tetris,
+        inDev = GameId.TETRIS.indev,
+        gameId = GameId.TETRIS
+    ),
+    GameScreenElement(
+        title = Res.string.games_stack_tower,
+        description = Res.string.games_stack_tower_description,
+        route = Route.TowerStack,
+        inDev = GameId.TOWERSTACK.indev,
+        gameId = GameId.TOWERSTACK
+    ),
+    GameScreenElement(
+        title = Res.string.games_2048_title,
+        description = Res.string.games_2048_description,
+        route = Route.Game2048,
+        inDev = GameId.GAME_2048.indev,
+        gameId = GameId.GAME_2048
+    ),
+    GameScreenElement(
+        title = Res.string.games_honeycomb_title,
+        description = Res.string.games_honeycomb_description,
+        route = Route.Honeycomb,
+        inDev = GameId.HONEYCOMB.indev,
+        gameId = GameId.HONEYCOMB
+    ),
+    GameScreenElement(
+        title = Res.string.games_morse_title,
+        description = Res.string.games_morse_description,
+        route = Route.Morse,
+        inDev = GameId.MORSE.indev,
+        gameId = GameId.MORSE
+    ),
+    GameScreenElement(
+        title = Res.string.games_oddoneout_title,
+        description = Res.string.games_oddoneout_description,
+        route = Route.OddOneOut,
+        inDev = GameId.ODDONEOUT.indev,
+        gameId = GameId.ODDONEOUT
+    ),
+    GameScreenElement(
+        title = Res.string.featurequiz_title,
+        description = Res.string.featurequiz_description,
+        route = Route.FeatureQuiz,
+        inDev = GameId.FEATURE_QUIZ.indev,
+        gameId = GameId.FEATURE_QUIZ,
+    ),
+    GameScreenElement(
+        title = Res.string.games_dartcounter_title,
+        description = Res.string.games_dartcounter_description,
+        route = Route.DartCounter,
+        inDev = GameId.DART_COUNTER.indev,
+        gameId = GameId.DART_COUNTER
+    ),
+    GameScreenElement(
+        title = Res.string.games_jasscounter_title,
+        description = Res.string.games_jasscounter_description,
+        route = Route.JassCounter,
+        inDev = GameId.JASS_COUNTER.indev,
+        gameId = GameId.JASS_COUNTER
+    ),
+    GameScreenElement(
+        title = Res.string.games_undercover_title,
+        description = Res.string.games_undercover_description,
+        route = Route.Undercover,
+        inDev = GameId.UNDERCOVER.indev,
+        gameId = GameId.UNDERCOVER
+    ),
+    GameScreenElement(
+        title = Res.string.games_tictactoe_title,
+        description = Res.string.games_tictactoe_description,
+        route = Route.TicTacToe,
+        inDev = GameId.TIC_TAC_TOE.indev,
+        gameId = GameId.TIC_TAC_TOE
+    ),
+    GameScreenElement(
+        title = Res.string.games_fourinarow_title,
+        description = Res.string.games_fourinarow_description,
+        route = Route.FourInARow,
+        inDev = GameId.FOUR_IN_A_ROW.indev,
+        gameId = GameId.FOUR_IN_A_ROW
+    ),
+    GameScreenElement(
+        title = Res.string.games_yahtzee_title,
+        description = Res.string.games_yahtzee_description,
+        route = Route.Yatzi,
+        inDev = GameId.YATZI.indev,
+        gameId = GameId.YATZI
+    ),
+)
+
+/**
+ * Utilities rather than games: nothing here is played, scored or has a leaderboard, so they
+ * live behind their own tab instead of a "games without highscores" leftover section.
+ */
+val selectorTools = listOf(
+    GameScreenElement(
+        title = Res.string.games_coinflip_title,
+        description = Res.string.tools_coinflip_description,
+        route = Route.CoinFlip,
+        inDev = false
+    ),
+    GameScreenElement(
+        title = Res.string.games_fingerpicker_title,
+        description = Res.string.tools_fingerpicker_description,
+        route = Route.FingerPicker,
+        inDev = false
+    ),
+    GameScreenElement(
+        title = Res.string.tools_fuel_title,
+        description = Res.string.tools_fuel_description,
+        route = Route.FuelCalculator,
+        inDev = false
+    ),
 )

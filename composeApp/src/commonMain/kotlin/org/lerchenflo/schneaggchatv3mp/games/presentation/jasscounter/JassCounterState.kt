@@ -126,6 +126,8 @@ sealed interface JassCounterAction {
     // Game
     data object OnPlayAgain : JassCounterAction
     data object OnResetGame : JassCounterAction
+    /** The screen is left; the running game is kept for the next visit. */
+    data object OnLeave : JassCounterAction
 
     // Info and leaderboard
     data object OnWeisInfoClick : JassCounterAction

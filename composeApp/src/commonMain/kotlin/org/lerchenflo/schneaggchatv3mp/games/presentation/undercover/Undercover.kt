@@ -41,8 +41,13 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
+import org.lerchenflo.schneaggchatv3mp.games.domain.undercover.UndercoverPhase
+import org.lerchenflo.schneaggchatv3mp.games.domain.undercover.UndercoverRole
+import org.lerchenflo.schneaggchatv3mp.games.domain.undercover.UndercoverSetup
+import org.lerchenflo.schneaggchatv3mp.games.domain.undercover.UndercoverWinner
 import org.lerchenflo.schneaggchatv3mp.games.presentation.GameResetButton
 import org.lerchenflo.schneaggchatv3mp.games.presentation.HighscoreUploadDialog
 import org.lerchenflo.schneaggchatv3mp.games.presentation.HighscoreUploadDoneText
@@ -114,6 +119,9 @@ import schneaggchatv3mp.composeapp.generated.resources.undercover_starting_playe
 import schneaggchatv3mp.composeapp.generated.resources.undercover_starting_player_title
 import schneaggchatv3mp.composeapp.generated.resources.undercover_submit_guess
 import schneaggchatv3mp.composeapp.generated.resources.undercover_voting_title
+import schneaggchatv3mp.composeapp.generated.resources.undercover_winner_civilians
+import schneaggchatv3mp.composeapp.generated.resources.undercover_winner_mr_white
+import schneaggchatv3mp.composeapp.generated.resources.undercover_winner_undercover
 import schneaggchatv3mp.composeapp.generated.resources.undercover_word_guess_label
 
 @Composable
@@ -126,7 +134,7 @@ fun UndercoverRoot(
 
     // Leaving the screen (e.g. opening a chat from a notification) keeps the running game
     DisposableEffect(Unit) {
-        onDispose { viewModel.persist() }
+        onDispose { viewModel.onAction(UndercoverAction.OnLeave) }
     }
 
     UndercoverScreen(
@@ -155,12 +163,12 @@ fun UndercoverScreen(
             onBackClick = onBackClick,
             // Back to setup with the same players and settings; also drops the saved game
             actions = {
-                if (state.phase != UndercoverPhase.SETUP) {
+                if (state.game.phase != UndercoverPhase.SETUP) {
                     GameResetButton(onReset = { onAction(UndercoverAction.OnResetGame) })
                 }
             }
         )
-        when (state.phase) {
+        when (state.game.phase) {
             UndercoverPhase.SETUP -> SetupPhase(state = state, onAction = onAction)
             UndercoverPhase.PASS_PHONE -> PassPhonePhase(state = state, onAction = onAction)
             UndercoverPhase.REVEAL -> RevealPhase(state = state, onAction = onAction)
@@ -171,7 +179,7 @@ fun UndercoverScreen(
             UndercoverPhase.GAME_OVER -> GameOverPhase(state = state, onAction = onAction)
         }
 
-        if (state.canSniff) {
+        if (state.game.canSniff) {
             Spacer(Modifier.height(8.dp))
             OutlinedButton(
                 onClick = { onAction(UndercoverAction.OnOpenSniff) },
@@ -240,7 +248,7 @@ private fun ColumnScope.SetupPhase(
             .weight(1f, fill = true),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        items(state.setupPlayers) { name ->
+        items(state.setup.players) { name ->
             Card(modifier = Modifier.fillMaxWidth()) {
                 Row(
                     modifier = Modifier
@@ -271,7 +279,7 @@ private fun ColumnScope.SetupPhase(
 
             RoleCounterRow(
                 title = stringResource(Res.string.undercover_role_mr_white),
-                value = state.setupMrWhiteCount,
+                value = state.setup.mrWhiteCount,
                 onMinus = { onAction(UndercoverAction.OnDecrementMrWhiteCount) },
                 onPlus = { onAction(UndercoverAction.OnIncrementMrWhiteCount) }
             )
@@ -280,7 +288,7 @@ private fun ColumnScope.SetupPhase(
 
             RoleCounterRow(
                 title = stringResource(Res.string.undercover_role_undercover),
-                value = state.setupUndercoverCount,
+                value = state.setup.undercoverCount,
                 onMinus = { onAction(UndercoverAction.OnDecrementUndercoverCount) },
                 onPlus = { onAction(UndercoverAction.OnIncrementUndercoverCount) }
             )
@@ -377,7 +385,7 @@ private fun ColumnScope.PassPhonePhase(
     state: UndercoverState,
     onAction: (UndercoverAction) -> Unit,
 ) {
-    val name = state.currentRevealPlayerName
+    val name = state.game.currentRevealPlayer?.name.orEmpty()
 
     Spacer(Modifier.weight(1f))
 
@@ -408,7 +416,7 @@ private fun ColumnScope.RevealPhase(
     state: UndercoverState,
     onAction: (UndercoverAction) -> Unit,
 ) {
-    val player = state.currentRevealPlayer
+    val player = state.game.currentRevealPlayer
     if (player == null) {
         Text(stringResource(Res.string.undercover_no_player))
         Spacer(Modifier.height(12.dp))
@@ -497,7 +505,7 @@ private fun ColumnScope.ChooseStarterPhase(
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Text(
-                text = state.selectedStarterName
+                text = state.game.selectedStarterName
                     ?.let { stringResource(Res.string.undercover_starting_player_format, it) }
                     ?: stringResource(Res.string.undercover_no_valid_starter),
                 style = MaterialTheme.typography.titleLarge,
@@ -512,7 +520,7 @@ private fun ColumnScope.ChooseStarterPhase(
 
     Button(
         onClick = { onAction(UndercoverAction.OnConfirmStarter) },
-        enabled = state.selectedStarterPlayerId != null,
+        enabled = state.game.selectedStarterPlayerId != null,
         modifier = Modifier.fillMaxWidth()
     ) {
         Text(stringResource(Res.string.undercover_continue))
@@ -559,7 +567,7 @@ private fun ColumnScope.VotingPhase(
     )
     Spacer(Modifier.height(12.dp))
 
-    val result = state.votingResult
+    val result = state.game.votingResult
     if (result == null) {
         LazyColumn(
             modifier = Modifier
@@ -567,8 +575,8 @@ private fun ColumnScope.VotingPhase(
                 .weight(1f, fill = true),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            items(state.votingCandidates, key = { it.id }) { player ->
-                val isSelected = state.votingSelectedPlayerId == player.id
+            items(state.game.alivePlayers, key = { it.id }) { player ->
+                val isSelected = state.game.votingSelectedPlayerId == player.id
                 Card(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -605,7 +613,7 @@ private fun ColumnScope.VotingPhase(
 
         Button(
             onClick = { onAction(UndercoverAction.OnConfirmVote) },
-            enabled = state.votingSelectedPlayerId != null,
+            enabled = state.game.votingSelectedPlayerId != null,
             modifier = Modifier.fillMaxWidth()
         ) {
             Text(stringResource(Res.string.undercover_eliminate))
@@ -649,6 +657,12 @@ private fun roleText(role: UndercoverRole): String = when (role) {
     UndercoverRole.CIVILIAN -> stringResource(Res.string.undercover_role_civilian)
     UndercoverRole.UNDERCOVER -> stringResource(Res.string.undercover_role_undercover)
     UndercoverRole.MR_WHITE -> stringResource(Res.string.undercover_role_mr_white)
+}
+
+private fun UndercoverWinner.text(): StringResource = when (this) {
+    UndercoverWinner.CIVILIANS -> Res.string.undercover_winner_civilians
+    UndercoverWinner.UNDERCOVERS -> Res.string.undercover_winner_undercover
+    UndercoverWinner.MR_WHITE -> Res.string.undercover_winner_mr_white
 }
 
 @Composable
@@ -708,7 +722,7 @@ private fun ColumnScope.GameOverPhase(
             )
             Spacer(Modifier.height(12.dp))
             Text(
-                text = state.winnerText?.asString() ?: "",
+                text = state.game.winner?.let { stringResource(it.text()) }.orEmpty(),
                 style = MaterialTheme.typography.titleLarge,
                 textAlign = TextAlign.Center
             )
@@ -777,7 +791,7 @@ private fun SniffDialogs(state: UndercoverState, onAction: (UndercoverAction) ->
                 title = { Text(stringResource(Res.string.undercover_sniff_select_title)) },
                 text = {
                     LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        items(state.sniffCandidates, key = { it.id }) { player ->
+                        items(state.game.alivePlayers, key = { it.id }) { player ->
                             Card(
                                 modifier = Modifier
                                     .fillMaxWidth()
@@ -980,7 +994,7 @@ private fun RulesSection(title: String, body: String, titleStyle: RulesTitleStyl
 private fun UndercoverScreenPreview() {
     UndercoverScreen(
         state = UndercoverState(
-            setupPlayers = listOf("Flo", "Manu", "Lisa"),
+            setup = UndercoverSetup(players = listOf("Flo", "Manu", "Lisa")),
             wordListReady = true,
         ),
         onAction = {},

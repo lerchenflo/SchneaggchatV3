@@ -12,7 +12,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import org.jetbrains.compose.resources.stringResource
-import org.lerchenflo.schneaggchatv3mp.games.domain.RecapUi
+import org.lerchenflo.schneaggchatv3mp.games.presentation.recap.RecapUi
 import org.lerchenflo.schneaggchatv3mp.games.presentation.recap.RecapPageThemes
 import schneaggchatv3mp.composeapp.generated.resources.Res
 import schneaggchatv3mp.composeapp.generated.resources.recap_all_time_messages

@@ -2,35 +2,36 @@ package org.lerchenflo.schneaggchatv3mp.games.presentation.honeycomb
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import kotlin.time.Clock
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
-import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import org.lerchenflo.schneaggchatv3mp.games.data.GameHighscoreRepository
-import org.lerchenflo.schneaggchatv3mp.games.data.GameSaveRepository
-import org.lerchenflo.schneaggchatv3mp.games.domain.GameDifficulty
+import org.lerchenflo.schneaggchatv3mp.games.domain.GameDifficultyRepository
+import org.lerchenflo.schneaggchatv3mp.games.domain.GameHighscoreRepository
 import org.lerchenflo.schneaggchatv3mp.games.domain.GameId
 import org.lerchenflo.schneaggchatv3mp.games.domain.GameSave
+import org.lerchenflo.schneaggchatv3mp.games.domain.GameSaveRepository
 import org.lerchenflo.schneaggchatv3mp.games.domain.SplitMix64
+import org.lerchenflo.schneaggchatv3mp.games.domain.honeycomb.HONEYCOMB_SNAPSHOT_VERSION
 import org.lerchenflo.schneaggchatv3mp.games.domain.honeycomb.HoneycombBoard
 import org.lerchenflo.schneaggchatv3mp.games.domain.honeycomb.HoneycombGenerator
-import org.lerchenflo.schneaggchatv3mp.games.presentation.GameDifficultySelection
+import org.lerchenflo.schneaggchatv3mp.games.domain.honeycomb.HoneycombSnapshot
+import org.lerchenflo.schneaggchatv3mp.games.presentation.CommonGameAction
 import org.lerchenflo.schneaggchatv3mp.games.presentation.GameSaveSession
-import org.lerchenflo.schneaggchatv3mp.games.presentation.awaitResume
-import kotlin.time.Clock
-import kotlin.time.Duration.Companion.milliseconds
+import org.lerchenflo.schneaggchatv3mp.games.presentation.GameScoreSubmitter
+import org.lerchenflo.schneaggchatv3mp.games.presentation.PausableGameTimer
 
 class HoneycombViewModel(
-    private val gameHighscoreRepository: GameHighscoreRepository,
+    gameHighscoreRepository: GameHighscoreRepository,
     gameSaveRepository: GameSaveRepository,
+    private val gameDifficultyRepository: GameDifficultyRepository,
 ) : ViewModel() {
 
-    private val _state = MutableStateFlow(HoneycombState())
+    private val _state = MutableStateFlow(HoneycombState(selectedDifficulty = gameDifficultyRepository.selected.value))
     val state = _state.asStateFlow()
 
     private val saveSession = GameSaveSession(
@@ -41,26 +42,36 @@ class HoneycombViewModel(
         scope = viewModelScope,
     )
 
+    private val scoreSubmitter = GameScoreSubmitter(GameId.HONEYCOMB, gameHighscoreRepository, viewModelScope)
+
+    private val timer = PausableGameTimer(
+        scope = viewModelScope,
+        tickMillis = TIMER_TICK_MILLIS,
+        isPaused = { _state.value.isPaused },
+        onTick = { elapsed -> _state.update { it.copy(elapsedMillis = elapsed) } },
+    )
+
     /** The screen waits for this before starting a puzzle, so a restored one is never overwritten. */
     val restoreChecked = saveSession.restoreChecked
 
     /** Earlier boards, newest last; hints are not undone (their time penalty stays). */
     private val undoHistory = ArrayDeque<HoneycombBoard>()
-    private var timerJob: Job? = null
     private var generateJob: Job? = null
-    private var gameStartTime = 0L
-    private var currentDifficulty = GameDifficulty.MEDIUM
 
     init {
-        saveSession.start(onRestore = ::restore, onAppBackgrounded = ::pauseAndPersist)
+        saveSession.bind(
+            snapshot = ::snapshotOrNull,
+            onRestore = ::restore,
+            onAppBackgrounded = ::pause,
+            difficulty = { _state.value.difficulty },
+        )
+        observeSelectedDifficulty()
     }
 
     fun onAction(action: HoneycombAction) {
         when (action) {
-            HoneycombAction.StartGame -> startGame()
-            HoneycombAction.StopGame -> stopGame()
-            HoneycombAction.LeaveGame -> pauseAndPersist()
-            HoneycombAction.TogglePause -> togglePause()
+            is HoneycombAction.Common -> onCommonAction(action.action)
+            is HoneycombAction.SelectDifficulty -> gameDifficultyRepository.select(action.difficulty)
             is HoneycombAction.SelectCell -> _state.update { it.copy(selectedCells = setOf(action.cell)) }
             is HoneycombAction.PaintCells -> _state.update { it.copy(selectedCells = it.selectedCells + action.cells) }
             is HoneycombAction.EnterNumber -> enterNumber(action.number)
@@ -72,29 +83,55 @@ class HoneycombViewModel(
         }
     }
 
+    private fun onCommonAction(action: CommonGameAction) {
+        when (action) {
+            CommonGameAction.Start, CommonGameAction.Restart -> startGame()
+            CommonGameAction.Stop -> stopGame()
+            CommonGameAction.TogglePause -> togglePause()
+            CommonGameAction.Leave -> {
+                pause()
+                saveSession.persistNow()
+            }
+        }
+    }
+
+    private fun observeSelectedDifficulty() {
+        viewModelScope.launch {
+            gameDifficultyRepository.selected.collect { selected ->
+                _state.update { it.copy(selectedDifficulty = selected) }
+            }
+        }
+    }
+
     private fun startGame() {
-        currentDifficulty = GameDifficultySelection.selected
-        timerJob?.cancel()
+        val difficulty = gameDifficultyRepository.selected.value
+        timer.stop()
         generateJob?.cancel()
         undoHistory.clear()
-        _state.value = HoneycombState(isGenerating = true)
+        _state.value = HoneycombState(isGenerating = true, difficulty = difficulty, selectedDifficulty = difficulty)
         generateJob = viewModelScope.launch {
             val seed = Clock.System.now().toEpochMilliseconds()
             val puzzle = withContext(Dispatchers.Default) {
-                HoneycombGenerator(SplitMix64(seed)).generate(currentDifficulty)
+                HoneycombGenerator(SplitMix64(seed)).generate(difficulty)
             }
-            gameStartTime = Clock.System.now().toEpochMilliseconds()
-            _state.value = HoneycombState(board = HoneycombBoard(puzzle), isGameStarted = true)
-            startTimer()
+            _state.update {
+                HoneycombState(
+                    board = HoneycombBoard(puzzle),
+                    isGameStarted = true,
+                    difficulty = difficulty,
+                    selectedDifficulty = it.selectedDifficulty,
+                )
+            }
+            timer.start()
         }
     }
 
     private fun stopGame() {
-        timerJob?.cancel()
+        timer.stop()
         generateJob?.cancel()
         undoHistory.clear()
         saveSession.clear()
-        _state.value = HoneycombState()
+        _state.update { HoneycombState(selectedDifficulty = it.selectedDifficulty) }
     }
 
     private fun enterNumber(number: Int) {
@@ -142,23 +179,12 @@ class HoneycombViewModel(
     }
 
     private fun finishGame() {
-        timerJob?.cancel()
-        _state.update { it.copy(elapsedMillis = Clock.System.now().toEpochMilliseconds() - gameStartTime, selectedCells = emptySet()) }
+        timer.stop()
+        _state.update { it.copy(elapsedMillis = timer.elapsedNow(), selectedCells = emptySet()) }
         saveSession.clear()
-        submitTime(_state.value.totalMillis)
-    }
-
-    /** A race board: the score is always 0, the time with the hint penalty ranks. */
-    private fun submitTime(totalMillis: Long) {
-        val difficulty = currentDifficulty
-        viewModelScope.launch {
-            gameHighscoreRepository.submitScore(
-                game = GameId.HONEYCOMB,
-                difficulty = difficulty,
-                score = 0L,
-                timeMillis = totalMillis,
-            )
-        }
+        val solved = _state.value
+        // A race board: the score is always 0, the time with the hint penalty ranks
+        scoreSubmitter.submit(difficulty = solved.difficulty, score = 0L, timeMillis = solved.totalMillis)
     }
 
     private fun togglePause() {
@@ -167,14 +193,11 @@ class HoneycombViewModel(
         _state.update { it.copy(isPaused = !it.isPaused) }
     }
 
-    /** Leaving the screen or backgrounding the app: freeze the puzzle and keep it for the next visit. */
-    private fun pauseAndPersist() {
+    /** Leaving the screen or backgrounding the app freezes the puzzle. */
+    private fun pause() {
         val current = _state.value
         if (current.isGameStarted && !current.isSolved) _state.update { it.copy(isPaused = true) }
-        persist()
     }
-
-    private fun persist() = saveSession.persist(currentDifficulty, snapshotOrNull())
 
     /** Null when there is nothing worth keeping (no puzzle or already solved). */
     private fun snapshotOrNull(): HoneycombSnapshot? {
@@ -184,40 +207,28 @@ class HoneycombViewModel(
         return HoneycombSnapshot.of(board, current.hintsUsed, current.elapsedMillis)
     }
 
-    /** Brings a saved puzzle back paused; the timer waits in awaitResume until the user resumes. */
+    /** Brings a saved puzzle back paused; the timer waits until the user resumes. */
     private fun restore(save: GameSave<HoneycombSnapshot>) {
         val data = save.data
-        currentDifficulty = save.difficulty
-        timerJob?.cancel()
         undoHistory.clear()
-        gameStartTime = Clock.System.now().toEpochMilliseconds() - data.elapsedMillis
-        _state.value = HoneycombState(
-            board = data.toBoard(),
-            isGameStarted = true,
-            isPaused = true,
-            elapsedMillis = data.elapsedMillis,
-            hintsUsed = data.hintsUsed,
-        )
-        startTimer()
-    }
-
-    private fun startTimer() {
-        timerJob?.cancel()
-        timerJob = viewModelScope.launch {
-            while (isActive) {
-                val drift = awaitResume { _state.value.isPaused }
-                if (drift > 0) gameStartTime += drift
-                _state.update { it.copy(elapsedMillis = Clock.System.now().toEpochMilliseconds() - gameStartTime) }
-                delay(TIMER_TICK_MILLIS.milliseconds)
-            }
+        _state.update {
+            HoneycombState(
+                board = data.toBoard(),
+                isGameStarted = true,
+                isPaused = true,
+                elapsedMillis = data.elapsedMillis,
+                hintsUsed = data.hintsUsed,
+                difficulty = save.difficulty,
+                selectedDifficulty = it.selectedDifficulty,
+            )
         }
+        timer.start(fromElapsedMillis = data.elapsedMillis)
     }
 
     override fun onCleared() {
         super.onCleared()
-        timerJob?.cancel()
         // viewModelScope is already cancelled here; the write runs on the application scope
-        persist()
+        saveSession.persistNow()
     }
 
     private companion object {

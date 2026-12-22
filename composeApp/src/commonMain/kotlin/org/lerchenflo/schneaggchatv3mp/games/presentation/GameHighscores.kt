@@ -1,7 +1,6 @@
 package org.lerchenflo.schneaggchatv3mp.games.presentation
 
 import androidx.compose.foundation.border
-import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -30,12 +29,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import org.lerchenflo.schneaggchatv3mp.app.SessionCache
+import org.lerchenflo.schneaggchatv3mp.app.theme.SchneaggchatTheme
 import org.lerchenflo.schneaggchatv3mp.games.domain.BoardAxis
 import org.lerchenflo.schneaggchatv3mp.games.domain.GameDifficulty
 import org.lerchenflo.schneaggchatv3mp.games.domain.GameId
@@ -311,5 +312,23 @@ private fun HighscoreRow(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
+    }
+}
+
+@Preview
+@Composable
+private fun HighscoresDialogPreview() {
+    SchneaggchatTheme {
+        HighscoresDialogContent(
+            state = HighscoresState(
+                game = GameId.TETRIS,
+                entries = listOf(
+                    HighscoreEntry(rank = 1, userId = "1", username = "Luca", score = 1200, timeMillis = 95_000, achievedAt = 0),
+                    HighscoreEntry(rank = 2, userId = "2", username = "Emma", score = 900, timeMillis = 80_000, achievedAt = 0),
+                ),
+            ),
+            onAction = {},
+            onDismiss = {},
+        )
     }
 }

@@ -7,8 +7,8 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
-import org.lerchenflo.schneaggchatv3mp.games.data.GameHighscoreRepository
-import org.lerchenflo.schneaggchatv3mp.games.data.GameSaveRepository
+import org.lerchenflo.schneaggchatv3mp.games.domain.GameHighscoreRepository
+import org.lerchenflo.schneaggchatv3mp.games.domain.GameSaveRepository
 import org.lerchenflo.schneaggchatv3mp.games.domain.GameDifficulty
 import org.lerchenflo.schneaggchatv3mp.games.domain.GameId
 import org.lerchenflo.schneaggchatv3mp.games.domain.GamePlayer
@@ -65,7 +65,7 @@ class FourInARowViewModel(
     private var screenVisible = true
 
     init {
-        saveSession.start(onRestore = ::restore, onAppBackgrounded = ::persist)
+        saveSession.bind(snapshot = ::snapshotOrNull, onRestore = ::restore, onAppBackgrounded = {})
     }
 
     fun onAction(action: FourInARowAction) {
@@ -85,6 +85,7 @@ class FourInARowViewModel(
             FourInARowAction.OnNextRound -> nextRound()
             FourInARowAction.OnFinishMatch -> finishMatch()
             FourInARowAction.OnResetGame -> resetGame()
+            FourInARowAction.OnLeave -> saveSession.persistNow()
 
             is FourInARowAction.OnScreenVisibleChange -> onScreenVisibleChange(action.visible)
 
@@ -112,7 +113,7 @@ class FourInARowViewModel(
                 armedTool = null,
             )
         }
-        persist()
+        saveSession.persistNow()
         syncTimer()
     }
 
@@ -147,7 +148,7 @@ class FourInARowViewModel(
                 },
             )
         }
-        persist()
+        saveSession.persistNow()
         syncTimer()
         return true
     }
@@ -175,7 +176,7 @@ class FourInARowViewModel(
                 armedTool = null,
             )
         }
-        persist()
+        saveSession.persistNow()
         syncTimer()
     }
 
@@ -192,7 +193,7 @@ class FourInARowViewModel(
                 armedTool = null,
             )
         }
-        persist()
+        saveSession.persistNow()
         syncTimer()
     }
 
@@ -246,8 +247,6 @@ class FourInARowViewModel(
     }
 
     // ─── Save ─────────────────────────────────────────────────────────────────
-
-    fun persist() = saveSession.persist(snapshotOrNull())
 
     /** Null while setting up: there is no match worth keeping yet. */
     private fun snapshotOrNull(): FourInARowSnapshot? {

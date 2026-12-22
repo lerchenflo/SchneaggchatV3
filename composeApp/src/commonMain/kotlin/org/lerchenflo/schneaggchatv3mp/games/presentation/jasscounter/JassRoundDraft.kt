@@ -1,11 +1,8 @@
 package org.lerchenflo.schneaggchatv3mp.games.presentation.jasscounter
 
 import org.lerchenflo.schneaggchatv3mp.games.domain.jasscounter.JassConfig
-import org.lerchenflo.schneaggchatv3mp.games.domain.jasscounter.JassInputMode
 import org.lerchenflo.schneaggchatv3mp.games.domain.jasscounter.JassRound
 import org.lerchenflo.schneaggchatv3mp.games.domain.jasscounter.JassTeamRound
-import org.lerchenflo.schneaggchatv3mp.games.domain.jasscounter.autoFilledTrickPoints
-import org.lerchenflo.schneaggchatv3mp.games.domain.jasscounter.matchTrickPoints
 
 /** Longest number a points field takes; even many decks stay far below it. */
 private const val MAX_POINT_DIGITS = 5
@@ -28,15 +25,14 @@ data class JassRoundDraft(
     /** The team that took every trick, if one is marked. */
     val matchTeam: Int? get() = entries.indexOfFirst { it.isMatch }.takeIf { it >= 0 }
 
+    private val typedTrickPoints: List<Int?> get() = entries.map { it.trickText.toIntOrNull() }
+
     /** Auto mode: the team whose trick points are calculated, and the value; null when nothing is filled in. */
-    fun autoFill(config: JassConfig): Pair<Int, Int>? {
-        if (config.inputMode != JassInputMode.AUTO || matchTeam != null) return null
-        return autoFilledTrickPoints(entries.map { it.trickText.toIntOrNull() }, config.roundPoints)
-    }
+    fun autoFill(config: JassConfig): Pair<Int, Int>? = config.autoFill(typedTrickPoints, matchTeam)
 
     /** The finished round, or null while auto mode still misses trick points. */
     fun toRound(config: JassConfig): JassRound? {
-        val trickPoints = trickPoints(config) ?: return null
+        val trickPoints = config.completeTrickPoints(typedTrickPoints, matchTeam) ?: return null
         return JassRound(
             entries = entries.mapIndexed { index, entry ->
                 JassTeamRound(
@@ -49,15 +45,10 @@ data class JassRoundDraft(
         )
     }
 
-    private fun trickPoints(config: JassConfig): List<Int>? {
-        matchTeam?.let { return matchTrickPoints(entries.size, it, config) }
-        val autoFill = autoFill(config)
-        return entries.mapIndexed { index, entry ->
-            entry.trickText.toIntOrNull()
-                ?: autoFill?.takeIf { it.first == index }?.second
-                // Free mode counts an empty field as 0; auto mode needs every team but one typed in
-                ?: if (config.inputMode == JassInputMode.FREE) 0 else return null
-        }
+    /** Only one team can take every trick, so marking one unmarks the others. */
+    fun withMatchToggled(team: Int): JassRoundDraft {
+        val turnOn = entries.getOrNull(team)?.isMatch == false
+        return copy(entries = entries.mapIndexed { index, entry -> entry.copy(isMatch = turnOn && index == team) })
     }
 
     fun updateEntry(team: Int, change: (JassTeamDraft) -> JassTeamDraft) =

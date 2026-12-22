@@ -41,11 +41,18 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.times
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import org.lerchenflo.schneaggchatv3mp.app.theme.readableOn
+import org.lerchenflo.schneaggchatv3mp.app.theme.SchneaggchatTheme
+import org.lerchenflo.schneaggchatv3mp.games.domain.GamePlayer
+import org.lerchenflo.schneaggchatv3mp.games.domain.yatzi.YatziCategory
+import org.lerchenflo.schneaggchatv3mp.games.domain.yatzi.YatziDie
+import org.lerchenflo.schneaggchatv3mp.games.domain.yatzi.YatziGame
+import org.lerchenflo.schneaggchatv3mp.games.domain.yatzi.YatziPlayer
 import org.lerchenflo.schneaggchatv3mp.games.presentation.GameResetButton
 import org.lerchenflo.schneaggchatv3mp.games.presentation.HighscoreUploadDialog
 import org.lerchenflo.schneaggchatv3mp.games.presentation.HighscoreUploadDoneText
@@ -79,8 +86,25 @@ fun YatziScreenRoot(
     viewModel: YatziViewModel = koinViewModel(),
 ) {
     val state by viewModel.state.collectAsState()
-    val onAction = viewModel::onAction
 
+    // Leaving the screen (e.g. opening a chat from a notification) keeps the running game
+    DisposableEffect(Unit) {
+        onDispose { viewModel.onAction(YatziAction.OnLeaveScreen) }
+    }
+
+    YatziScreen(
+        state = state,
+        onAction = viewModel::onAction,
+        onBackClick = onBackClick,
+    )
+}
+
+@Composable
+fun YatziScreen(
+    state: YatziState,
+    onAction: (YatziAction) -> Unit,
+    onBackClick: () -> Unit,
+) {
     //Setup and game share the same nav entry (and viewmodel), switching is plain UI state
     var showGame by rememberSaveable { mutableStateOf(false) }
 
@@ -90,11 +114,6 @@ fun YatziScreenRoot(
             showGame = true
             onAction(YatziAction.OnRestoredGameOpened)
         }
-    }
-
-    // Leaving the screen (e.g. opening a chat from a notification) keeps the running game
-    DisposableEffect(Unit) {
-        onDispose { viewModel.persist() }
     }
 
     // Asked once a game is decided - results only reach the leaderboard on explicit confirmation
@@ -222,6 +241,9 @@ private fun YatziGameScreen(
     onAction: (YatziAction) -> Unit,
     onBack: () -> Unit,
 ) {
+    val game = state.game
+    val winner = game?.winner
+
     Column(modifier = Modifier.fillMaxSize()) {
          ActivityTitle(
              title = stringResource(Res.string.yatzi_game_title),
@@ -237,9 +259,9 @@ private fun YatziGameScreen(
              }
          )
 
-         if (state.winner != null) {
-             WinnerScreen(state.winner, state.highscoreUpload, onBack)
-         } else if (state.players.isEmpty()) {
+         if (winner != null) {
+             WinnerScreen(winner, state.highscoreUpload, onBack)
+         } else if (game == null) {
              Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                  Text(stringResource(Res.string.yatzi_no_active_game))
              }
@@ -248,26 +270,17 @@ private fun YatziGameScreen(
                  // Scorecard - takes most of the space but is scrollable
                  Scorecard(
                      modifier = Modifier.weight(1f),
-                     players = state.players,
-                     currentPlayerIndex = state.currentPlayerIndex,
+                     game = game,
                      onCategorySelect = { onAction(YatziAction.OnSelectCategory(it)) },
-                     canScore = state.canScore,
-                     state = state
                  )
                  
                  Spacer(modifier = Modifier.height(16.dp))
                  
-                 // Game Header (Current Player, Rolls left)
-                 state.currentPlayer
-                 
                  // Dice Area - fixed size at bottom
                  DiceArea(
-                     dice = state.dice,
+                     game = game,
                      onToggleDie = { onAction(YatziAction.OnToggleDie(it)) },
-                     canRoll = state.canRoll,
                      onRoll = { onAction(YatziAction.OnRollDice) },
-                     state = state,
-                     rollCount = state.currentRollCount
                  )
              }
          }
@@ -279,7 +292,7 @@ fun WinnerScreen(winner: YatziPlayer, highscoreUploadState: HighscoreUploadState
     Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Text(stringResource(Res.string.yatzi_game_over), style = MaterialTheme.typography.headlineLarge)
-            Text(stringResource(Res.string.yatzi_winner, winner.name), style = MaterialTheme.typography.headlineMedium)
+            Text(stringResource(Res.string.yatzi_winner, winner.player.name), style = MaterialTheme.typography.headlineMedium)
             Text(stringResource(Res.string.yatzi_score, winner.totalScore.toString()), style = MaterialTheme.typography.headlineMedium)
             HighscoreUploadDoneText(state = highscoreUploadState, modifier = Modifier.padding(top = 8.dp))
             Spacer(modifier = Modifier.height(16.dp))
@@ -295,12 +308,11 @@ fun WinnerScreen(winner: YatziPlayer, highscoreUploadState: HighscoreUploadState
 @Composable
 fun Scorecard(
     modifier: Modifier = Modifier,
-    players: List<YatziPlayer>,
-    currentPlayerIndex: Int,
+    game: YatziGame,
     onCategorySelect: (YatziCategory) -> Unit,
-    canScore: Boolean,
-    state: YatziState
 ) {
+    val players = game.players
+    val currentPlayerIndex = game.currentPlayerIndex
     val scrollState = rememberScrollState()
     val horizontalScrollState = rememberScrollState()
     val colors = MaterialTheme.colorScheme
@@ -339,7 +351,7 @@ fun Scorecard(
                         contentAlignment = Alignment.Center
                     ) {
                         Text(
-                            player.name,
+                            player.player.name,
                             fontWeight = if (isCurrent) FontWeight.Bold else FontWeight.Normal,
                             color = if (isCurrent) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface
                         )
@@ -359,48 +371,35 @@ fun Scorecard(
                     players.forEachIndexed { index, player ->
                         val isCurrent = index == currentPlayerIndex
                         val score = player.scores[category]
-                        val isSelectable = isCurrent && score == null && YatziCategory.selectable.contains(category)
+                        val isSelectable = isCurrent && score == null
                         
                         Box(
                             modifier = Modifier
                                 .width(80.dp)
                                 .fillMaxHeight()
                                 .background(if (isCurrent) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.1f) else Color.Transparent)
-                                .clickable(enabled = isSelectable && canScore) {
+                                .clickable(enabled = isSelectable && game.canScore) {
                                      if (isSelectable) onCategorySelect(category)
                                 },
                             contentAlignment = Alignment.Center
                         ) {
                             if (score != null) {
-                                val textColor = if (category.isUpper) {
-                                    val expectedScore = when (category) {
-                                        YatziCategory.ONES -> 3
-                                        YatziCategory.TWOS -> 6
-                                        YatziCategory.THREES -> 9
-                                        YatziCategory.FOURS -> 12
-                                        YatziCategory.FIVES -> 15
-                                        YatziCategory.SIXES -> 18
-                                        else -> 0
-                                    }
-                                    when {
-                                        score == expectedScore -> MaterialTheme.colorScheme.onSurface
-                                        score > expectedScore -> aboveTargetColor
-                                        else -> belowTargetColor
-                                    }
-                                } else {
-                                    MaterialTheme.colorScheme.onSurface
+                                val paceScore = category.bonusPaceScore
+                                val textColor = when {
+                                    paceScore == null || score == paceScore -> MaterialTheme.colorScheme.onSurface
+                                    score > paceScore -> aboveTargetColor
+                                    else -> belowTargetColor
                                 }
-                                
+
                                 Text(
                                     score.toString(), 
                                     fontWeight = FontWeight.Bold,
                                     color = textColor
                                 )
-                            } else if (isCurrent && state.currentRollCount > 0) {
-                                val potential = state.potentialScores[category] ?: 0
+                            } else if (isCurrent && game.currentRollCount > 0) {
                                 Text(
-                                    potential.toString(),
-                                    color = if (isSelectable && canScore) 
+                                    game.potentialScore(category).toString(),
+                                    color = if (isSelectable && game.canScore) 
                                         MaterialTheme.colorScheme.primary
                                     else 
                                         MaterialTheme.colorScheme.onSurfaceVariant,
@@ -430,7 +429,7 @@ fun Scorecard(
                                 Text(
                                     player.upperScore.toString(), 
                                     fontWeight = FontWeight.Bold,
-                                    color = if (player.upperScore >= 63) aboveTargetColor else MaterialTheme.colorScheme.onSurface
+                                    color = if (player.bonus > 0) aboveTargetColor else MaterialTheme.colorScheme.onSurface
                                 )
                             }
                         }
@@ -483,29 +482,27 @@ fun Scorecard(
 
 @Composable
 fun DiceArea(
-    dice: List<YatziDie>,
+    game: YatziGame,
     onToggleDie: (Int) -> Unit,
-    canRoll: Boolean,
     onRoll: () -> Unit,
-    state: YatziState,
-    rollCount: Int
 ) {
     Column(modifier = Modifier.padding(8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceEvenly
         ) {
-            dice.forEachIndexed { index, die ->
-                DieView(die, onClick = { onToggleDie(index) }, rollCount = rollCount)
+            game.dice.forEachIndexed { index, die ->
+                DieView(die, onClick = { onToggleDie(index) }, rollCount = game.currentRollCount)
             }
         }
         Spacer(modifier = Modifier.height(10.dp))
         Button(
             onClick = onRoll,
-            enabled = canRoll,
+            enabled = game.canRoll,
             modifier = Modifier.fillMaxWidth(0.5f)
         ) {
-            Text(if (rollCount == 0) stringResource(Res.string.yatzi_roll_dice, 3 - state.currentRollCount) else stringResource(Res.string.yatzi_roll_again, 3 - state.currentRollCount))
+            val label = if (game.currentRollCount == 0) Res.string.yatzi_roll_dice else Res.string.yatzi_roll_again
+            Text(stringResource(label, game.rollsLeft))
         }
     }
 }
@@ -534,6 +531,47 @@ fun DieView(die: YatziDie, onClick: () -> Unit, rollCount: Int) {
             text = die.value.toString(),
             style = MaterialTheme.typography.headlineMedium,
             color = contentColor
+        )
+    }
+}
+
+private val YatziCategory.displayName: String
+    get() = when (this) {
+        YatziCategory.ONES -> "Ones"
+        YatziCategory.TWOS -> "Twos"
+        YatziCategory.THREES -> "Threes"
+        YatziCategory.FOURS -> "Fours"
+        YatziCategory.FIVES -> "Fives"
+        YatziCategory.SIXES -> "Sixes"
+        YatziCategory.ONE_PAIR -> "One Pair"
+        YatziCategory.TWO_PAIRS -> "Two Pairs"
+        YatziCategory.THREE_OF_A_KIND -> "Three of a Kind"
+        YatziCategory.FOUR_OF_A_KIND -> "Four of a Kind"
+        YatziCategory.SMALL_STRAIGHT -> "Small Straight"
+        YatziCategory.LARGE_STRAIGHT -> "Large Straight"
+        YatziCategory.FULL_HOUSE -> "Full House"
+        YatziCategory.CHANCE -> "Chance"
+        YatziCategory.YAHTZEE -> "Five of a Kind"
+    }
+
+@Preview
+@Composable
+private fun YatziGameScreenPreview() {
+    val players = listOf(GamePlayer("Flo"), GamePlayer("Manu"))
+    SchneaggchatTheme {
+        YatziGameScreen(
+            state = YatziState(
+                players = players,
+                game = YatziGame(
+                    players = players.map {
+                        YatziPlayer(it, scores = mapOf(YatziCategory.ONES to 2, YatziCategory.SIXES to 24))
+                    },
+                    currentRollCount = 1,
+                    dice = listOf(2, 2, 5, 5, 5).map { YatziDie(value = it, isKept = it == 5) },
+                ),
+            ),
+            onAction = {},
+            onBack = {},
         )
     }
 }

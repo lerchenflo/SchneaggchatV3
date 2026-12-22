@@ -95,8 +95,7 @@ import org.lerchenflo.schneaggchatv3mp.events.presentation.detail.EventDetailScr
 import org.lerchenflo.schneaggchatv3mp.events.presentation.invites.EventInvitesRoot
 import org.lerchenflo.schneaggchatv3mp.feedback.presentation.FeedbackScreenRoot
 import org.lerchenflo.schneaggchatv3mp.feedback.presentation.uielements.FeedbackVoteRow
-import org.lerchenflo.schneaggchatv3mp.games.presentation.GameSelectorScreen
-import org.lerchenflo.schneaggchatv3mp.games.presentation.GameSelectorViewModel
+import org.lerchenflo.schneaggchatv3mp.games.presentation.GameSelectorRoot
 import org.lerchenflo.schneaggchatv3mp.games.presentation.cchallenge.CChallengeScreenRoot
 import org.lerchenflo.schneaggchatv3mp.games.presentation.crossword.CrosswordScreenRoot
 import org.lerchenflo.schneaggchatv3mp.games.presentation.dartcounter.DartCounterRoot
@@ -109,16 +108,14 @@ import org.lerchenflo.schneaggchatv3mp.games.presentation.fourinarow.FourInARowR
 import org.lerchenflo.schneaggchatv3mp.games.presentation.game2048.Game2048ScreenRoot
 import org.lerchenflo.schneaggchatv3mp.games.presentation.gridrush.GridRushScreenRoot
 import org.lerchenflo.schneaggchatv3mp.games.presentation.honeycomb.HoneycombScreenRoot
-import org.lerchenflo.schneaggchatv3mp.games.presentation.morse.MorseScreen
-import org.lerchenflo.schneaggchatv3mp.games.presentation.morse.MorseViewModel
+import org.lerchenflo.schneaggchatv3mp.games.presentation.morse.MorseScreenRoot
 import org.lerchenflo.schneaggchatv3mp.games.presentation.oddoneout.OddOneOutScreenRoot
 import org.lerchenflo.schneaggchatv3mp.games.presentation.recap.RecapScreenRoot
 import org.lerchenflo.schneaggchatv3mp.games.presentation.schneaggahus.SchneaggaHusScreenRoot
 import org.lerchenflo.schneaggchatv3mp.games.presentation.schneaggrodeo.SchneaggRodeoRoot
-import org.lerchenflo.schneaggchatv3mp.games.presentation.tetris.TetrisScreen
-import org.lerchenflo.schneaggchatv3mp.games.presentation.tetris.TetrisViewModel
+import org.lerchenflo.schneaggchatv3mp.games.presentation.tetris.TetrisScreenRoot
 import org.lerchenflo.schneaggchatv3mp.games.presentation.tictactoe.TicTacToeRoot
-import org.lerchenflo.schneaggchatv3mp.games.presentation.towerstack.TowerStackScreen
+import org.lerchenflo.schneaggchatv3mp.games.presentation.towerstack.TowerstackRoot
 import org.lerchenflo.schneaggchatv3mp.games.presentation.undercover.UndercoverRoot
 import org.lerchenflo.schneaggchatv3mp.games.presentation.wordle.WordleScreenRoot
 import org.lerchenflo.schneaggchatv3mp.games.presentation.yatzi.YatziScreenRoot
@@ -913,15 +910,13 @@ fun App() {
 
 
                                 entry<Route.GamesSelector> {
-                                    val gameSelectorViewModel = koinViewModel<GameSelectorViewModel>()
-                                    GameSelectorScreen(
+                                    GameSelectorRoot(
                                         onBackClick = {
                                             scope.launch { navigator.navigateBack() }
                                         },
                                         onGameSelection = {
                                             scope.launch { navigator.navigate(it) }
-                                        },
-                                        viewModel = gameSelectorViewModel
+                                        }
                                     )
                                 }
 
@@ -956,7 +951,7 @@ fun App() {
                                 }
 
                                 entry<Route.TowerStack> {
-                                    TowerStackScreen(
+                                    TowerstackRoot(
                                         onBackClick = { scope.launch { navigator.navigateBack() } }
                                     )
                                 }
@@ -968,18 +963,14 @@ fun App() {
                                 }
 
                                 entry<Route.Tetris> {
-                                    val tetrisViewModel: TetrisViewModel = koinViewModel<TetrisViewModel>()
-                                    TetrisScreen(
-                                        onBackClick = { scope.launch { navigator.navigateBack() } },
-                                        viewModel = tetrisViewModel
+                                    TetrisScreenRoot(
+                                        onBackClick = { scope.launch { navigator.navigateBack() } }
                                     )
                                 }
 
                                 entry<Route.Morse> {
-                                    val morseViewModel: MorseViewModel = koinViewModel()
-                                    MorseScreen(
-                                        onBackClick = { scope.launch { navigator.navigateBack() } },
-                                        viewModel = morseViewModel
+                                    MorseScreenRoot(
+                                        onBackClick = { scope.launch { navigator.navigateBack() } }
                                     )
                                 }
 

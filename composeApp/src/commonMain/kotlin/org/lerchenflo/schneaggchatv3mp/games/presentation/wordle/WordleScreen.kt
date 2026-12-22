@@ -59,6 +59,7 @@ import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.key.utf16CodePoint
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
@@ -67,10 +68,15 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.delay
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
-import org.lerchenflo.schneaggchatv3mp.games.domain.WORDLE_MAX_GUESSES
-import org.lerchenflo.schneaggchatv3mp.games.domain.WORDLE_WORD_LENGTH
-import org.lerchenflo.schneaggchatv3mp.games.domain.WordleLanguage
-import org.lerchenflo.schneaggchatv3mp.games.domain.WordleLetterState
+import org.lerchenflo.schneaggchatv3mp.app.theme.SchneaggchatTheme
+import org.lerchenflo.schneaggchatv3mp.games.domain.wordle.WORDLE_MAX_GUESSES
+import org.lerchenflo.schneaggchatv3mp.games.domain.wordle.WORDLE_WORD_LENGTH
+import org.lerchenflo.schneaggchatv3mp.games.domain.wordle.WordleGame
+import org.lerchenflo.schneaggchatv3mp.games.domain.wordle.WordleGuess
+import org.lerchenflo.schneaggchatv3mp.games.domain.wordle.WordleLanguage
+import org.lerchenflo.schneaggchatv3mp.games.domain.wordle.WordleLetterState
+import org.lerchenflo.schneaggchatv3mp.games.domain.wordle.WordlePuzzle
+import org.lerchenflo.schneaggchatv3mp.games.domain.wordle.keyStates
 import org.lerchenflo.schneaggchatv3mp.games.presentation.formatGameTime
 import org.lerchenflo.schneaggchatv3mp.sharedUi.core.ActivityTitle
 import schneaggchatv3mp.composeapp.generated.resources.Res
@@ -101,6 +107,21 @@ fun WordleScreenRoot(
         onDispose { viewmodel.onAction(WordleAction.LeaveGame) }
     }
 
+    WordleScreen(
+        state = state,
+        restoreChecked = restoreChecked,
+        onAction = viewmodel::onAction,
+        onBackClick = onBackClick,
+    )
+}
+
+@Composable
+fun WordleScreen(
+    state: WordleState,
+    restoreChecked: Boolean,
+    onAction: (WordleAction) -> Unit,
+    onBackClick: () -> Unit,
+) {
     Column(
         modifier = Modifier.fillMaxSize()
     ) {
@@ -118,13 +139,14 @@ fun WordleScreenRoot(
                 CircularProgressIndicator()
             }
 
-            state.language == null -> LanguageSelection(
-                onSelect = { viewmodel.onAction(WordleAction.SelectLanguage(it)) }
+            state.game == null -> LanguageSelection(
+                onSelect = { onAction(WordleAction.SelectLanguage(it)) }
             )
 
-            state.puzzle != null -> WordleContent(
+            else -> WordleContent(
                 state = state,
-                onAction = viewmodel::onAction,
+                game = state.game,
+                onAction = onAction,
             )
         }
     }
@@ -206,29 +228,30 @@ private fun LanguageSelection(
 @Composable
 private fun WordleContent(
     state: WordleState,
+    game: WordleGame,
     onAction: (WordleAction) -> Unit,
 ) {
-    val puzzle = state.puzzle ?: return
+    val puzzle = game.puzzle
     val focusRequester = remember { FocusRequester() }
 
     // Guesses whose flip reveal has finished. Seeded with the guesses present when the board
     // first appears (restored game, returning to the screen), so only rows submitted from now
     // on animate. Keyed on the puzzle so a new word starts from a clean slate.
-    var revealedGuessCount by remember(puzzle) { mutableIntStateOf(state.guesses.size) }
-    LaunchedEffect(puzzle, state.guesses.size) {
-        if (state.guesses.size > revealedGuessCount) delay(WORDLE_ROW_REVEAL_MILLIS)
-        revealedGuessCount = state.guesses.size
+    var revealedGuessCount by remember(puzzle) { mutableIntStateOf(game.guesses.size) }
+    LaunchedEffect(puzzle, game.guesses.size) {
+        if (game.guesses.size > revealedGuessCount) delay(WORDLE_ROW_REVEAL_MILLIS)
+        revealedGuessCount = game.guesses.size
     }
-    val isRevealing = revealedGuessCount < state.guesses.size
+    val isRevealing = revealedGuessCount < game.guesses.size
 
     // Only revealed guesses color the keys, so the keyboard never spoils a row mid-flip
-    val keyStates = remember(state.guesses, revealedGuessCount) {
-        state.copy(guesses = state.guesses.take(revealedGuessCount)).keyStates()
+    val keyStates = remember(game.guesses, revealedGuessCount) {
+        game.guesses.take(revealedGuessCount).keyStates()
     }
 
     // Hardware keyboards (desktop) type straight into the board
-    LaunchedEffect(state.isFinished) {
-        if (!state.isFinished) focusRequester.requestFocus()
+    LaunchedEffect(game.isFinished) {
+        if (!game.isFinished) focusRequester.requestFocus()
     }
 
     Column(
@@ -279,7 +302,7 @@ private fun WordleContent(
             Text(
                 text = stringResource(
                     Res.string.games_wordle_guess_counter,
-                    state.guesses.size,
+                    game.guesses.size,
                     WORDLE_MAX_GUESSES
                 ),
                 style = MaterialTheme.typography.titleMedium,
@@ -321,7 +344,8 @@ private fun WordleContent(
             contentAlignment = Alignment.Center
         ) {
             WordleBoard(
-                state = state,
+                game = game,
+                errorNonce = state.errorNonce,
                 revealedGuessCount = revealedGuessCount,
             )
         }
@@ -338,10 +362,10 @@ private fun WordleContent(
 
         // The result takes the keyboard's place so the finished board stays visible;
         // it waits for the last row's reveal so it does not give the answer away early
-        if (state.isFinished && !isRevealing) {
+        if (game.isFinished && !isRevealing) {
             ResultCard(
-                state = state,
-                solution = puzzle.solution,
+                game = game,
+                elapsedMillis = state.elapsedMillis,
             )
         } else {
             WordleKeyboard(
@@ -368,12 +392,13 @@ private const val WORDLE_ROW_REVEAL_MILLIS =
 
 @Composable
 private fun WordleBoard(
-    state: WordleState,
+    game: WordleGame,
+    errorNonce: Int,
     revealedGuessCount: Int,
 ) {
     val shake = remember { Animatable(0f) }
-    LaunchedEffect(state.errorNonce) {
-        if (state.errorNonce == 0) return@LaunchedEffect
+    LaunchedEffect(errorNonce) {
+        if (errorNonce == 0) return@LaunchedEffect
         shake.snapTo(0f)
         shake.animateTo(
             targetValue = 0f,
@@ -406,8 +431,8 @@ private fun WordleBoard(
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             repeat(WORDLE_MAX_GUESSES) { rowIndex ->
-                val guess = state.guesses.getOrNull(rowIndex)
-                val isActiveRow = guess == null && rowIndex == state.guesses.size
+                val guess = game.guesses.getOrNull(rowIndex)
+                val isActiveRow = guess == null && rowIndex == game.guesses.size
 
                 Row(
                     horizontalArrangement = Arrangement.spacedBy(spacing),
@@ -420,7 +445,7 @@ private fun WordleBoard(
                     repeat(WORDLE_WORD_LENGTH) { column ->
                         val letter = when {
                             guess != null -> guess.word.getOrNull(column)
-                            isActiveRow -> state.currentInput.getOrNull(column)
+                            isActiveRow -> game.currentInput.getOrNull(column)
                             else -> null
                         }
                         WordleTile(
@@ -627,12 +652,12 @@ private fun WordleBackspaceKey(
 
 @Composable
 private fun ResultCard(
-    state: WordleState,
-    solution: String,
+    game: WordleGame,
+    elapsedMillis: Long,
 ) {
     Card(
         colors = CardDefaults.cardColors(
-            containerColor = if (state.isSolved) {
+            containerColor = if (game.isSolved) {
                 MaterialTheme.colorScheme.primaryContainer
             } else {
                 MaterialTheme.colorScheme.errorContainer
@@ -645,24 +670,24 @@ private fun ResultCard(
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Text(
-                text = if (state.isSolved) "🎉" else "😵",
+                text = if (game.isSolved) "🎉" else "😵",
                 fontSize = 40.sp
             )
             Spacer(modifier = Modifier.height(8.dp))
             Text(
-                text = if (state.isSolved) {
+                text = if (game.isSolved) {
                     stringResource(
                         Res.string.games_wordle_solved,
-                        state.guesses.size,
+                        game.guesses.size,
                         WORDLE_MAX_GUESSES,
-                        formatGameTime(state.elapsedMillis)
+                        formatGameTime(elapsedMillis)
                     )
                 } else {
-                    stringResource(Res.string.games_wordle_failed, solution)
+                    stringResource(Res.string.games_wordle_failed, game.puzzle.solution)
                 },
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold,
-                color = if (state.isSolved) {
+                color = if (game.isSolved) {
                     MaterialTheme.colorScheme.onPrimaryContainer
                 } else {
                     MaterialTheme.colorScheme.onErrorContainer
@@ -670,5 +695,36 @@ private fun ResultCard(
                 textAlign = TextAlign.Center
             )
         }
+    }
+}
+
+@Preview
+@Composable
+private fun WordleScreenPreview() {
+    SchneaggchatTheme {
+        WordleScreen(
+            state = WordleState(
+                game = WordleGame(
+                    puzzle = WordlePuzzle(language = WordleLanguage.ENGLISH, solution = "APPLE"),
+                    guesses = listOf(
+                        WordleGuess(
+                            word = "ALARM",
+                            states = listOf(
+                                WordleLetterState.CORRECT,
+                                WordleLetterState.PRESENT,
+                                WordleLetterState.ABSENT,
+                                WordleLetterState.ABSENT,
+                                WordleLetterState.ABSENT,
+                            ),
+                        )
+                    ),
+                    currentInput = "APP",
+                ),
+                elapsedMillis = 42_000,
+            ),
+            restoreChecked = true,
+            onAction = {},
+            onBackClick = {},
+        )
     }
 }

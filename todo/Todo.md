@@ -109,6 +109,7 @@ After the 3.1.1 release (shipped 2026-12-10):
 
 ### Games → `games.md`
 - `game-3` · S · English crossword leaderboard after the switch to generated puzzles
+- `game-16` · M · Small bugs found during the games restructure
 
 ### Login, profile, tags, settings → `profile.md`
 - `prof-9` · S · Password manager fills and saves logins (profile.md)
@@ -143,7 +144,7 @@ After the 3.1.1 release (shipped 2026-12-10):
 - `map-13` · L · MapLibre Compose 0.22 migration, after 3.1.2 (plan first)
 
 ### Games → `games.md`
-- `game-4` · S · Games: use the shared app language
+- `game-17` · S · Win count of Tic Tac Toe and Four in a Row out of the ViewModels
 
 ### Login, profile, tags, settings → `profile.md`
 - `prof-4` · S · After the release with `OldServerUrlMigration` is out: remove …
@@ -242,7 +243,6 @@ After the 3.1.1 release (shipped 2026-12-10):
 - `game-6` · M · Schneagg Rodeo UX update (input, portrait view, fairness): implement `plans/RODEO_UX_PLAN.md` (17 …
 - `game-7` · M · Schneagg Rodeo follow-ups
 - `game-8` · L · Schneagg Rodeo item shop
-- `game-9` · L · Games: rewrite or align `games/` with the feature structure (low priority, games rule):
 - `game-10` · L · Idea: live online Jass game, similar to Mohrajass (label: "Cool aber bruchts des wirklich")
 
 ### Login, profile, tags, settings → `profile.md`

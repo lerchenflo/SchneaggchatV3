@@ -1,5 +1,7 @@
 package org.lerchenflo.schneaggchatv3mp.games.presentation.schneaggguess.selector
 
+import org.lerchenflo.schneaggchatv3mp.app.theme.SchneaggchatTheme
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.fadeIn
@@ -339,3 +341,11 @@ private fun moreInfoText(): String = listOf(
     stringResource(Res.string.schneaggguess_privacy_note),
     stringResource(Res.string.schneaggguess_credits),
 ).joinToString(separator = "\n\n")
+
+@Preview
+@Composable
+private fun SchneaggguessSelectorScreenPreview() {
+    SchneaggchatTheme {
+        SchneaggguessSelectorScreen(state = SchneaggguessSelectorState(), onAction = {}, onBackClick = {})
+    }
+}

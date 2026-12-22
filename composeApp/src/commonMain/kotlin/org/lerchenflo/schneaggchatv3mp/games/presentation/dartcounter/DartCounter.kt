@@ -113,7 +113,7 @@ fun DartCounterRoot(
 
     // Leaving the screen (e.g. opening a chat from a notification) keeps the running game
     DisposableEffect(Unit) {
-        onDispose { viewModel.persist() }
+        onDispose { viewModel.onAction(DartCounterAction.OnLeaveScreen) }
     }
 
     DartCounterScreen(
@@ -772,14 +772,14 @@ private fun GameConfigDialog(state: DartCounterState, onAction: (DartCounterActi
                 Text(
                     text = stringResource(
                         Res.string.dartcounter_players_format,
-                        state.playerNames.joinToString(
+                        state.selectedPlayers.joinToString(
                             separator = stringResource(Res.string.dartcounter_list_separator)
-                        )
+                        ) { it.name }
                     ),
                     style = MaterialTheme.typography.bodyMedium
                 )
 
-                if (state.playerNames.isEmpty()) {
+                if (state.selectedPlayers.isEmpty()) {
                     Text(
                         text = stringResource(Res.string.dartcounter_please_add_players_first),
                         color = MaterialTheme.colorScheme.error,

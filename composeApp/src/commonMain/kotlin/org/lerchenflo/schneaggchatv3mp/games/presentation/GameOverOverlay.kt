@@ -26,8 +26,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.jetbrains.compose.resources.stringResource
+import org.koin.compose.viewmodel.koinViewModel
 import org.lerchenflo.schneaggchatv3mp.games.domain.BoardAxis
+import org.lerchenflo.schneaggchatv3mp.games.domain.GameDifficulty
 import org.lerchenflo.schneaggchatv3mp.games.domain.GameId
 import org.lerchenflo.schneaggchatv3mp.games.domain.leaderboard
 import schneaggchatv3mp.composeapp.generated.resources.Res
@@ -51,12 +54,15 @@ fun GameOverOverlay(
     onRestart: () -> Unit,
     onExit: () -> Unit,
     modifier: Modifier = Modifier,
+    playedDifficulty: GameDifficulty? = null,
+    difficultyViewModel: GameDifficultyViewModel = koinViewModel(),
 ) {
     var showHighscores by remember { mutableStateOf(false) }
-    // The run that just ended was played on whatever was selected when this overlay appeared.
-    // The chips below already pick the difficulty of the NEXT round, so the highscores button
-    // has to keep this one - otherwise it opens a board the finished score never reached.
-    val playedDifficulty = remember { GameDifficultySelection.selected }
+    val selectedDifficulty by difficultyViewModel.selected.collectAsStateWithLifecycle()
+    // The chips below pick the difficulty of the NEXT round, so the highscores button keeps the one
+    // of the run that just ended - otherwise it opens a board the finished score never reached.
+    // Without [playedDifficulty] that is whatever was selected when this overlay appeared.
+    val highscoresDifficulty = remember(playedDifficulty) { playedDifficulty ?: selectedDifficulty }
 
     Box(
         modifier = modifier
@@ -102,8 +108,8 @@ fun GameOverOverlay(
                     Spacer(modifier = Modifier.height(16.dp))
 
                     DifficultySelector(
-                        selected = GameDifficultySelection.selected,
-                        onSelect = { GameDifficultySelection.selected = it },
+                        selected = selectedDifficulty,
+                        onSelect = difficultyViewModel::select,
                     )
                 }
 
@@ -140,7 +146,7 @@ fun GameOverOverlay(
     if (showHighscores) {
         HighscoresDialog(
             game = game,
-            initialDifficulty = playedDifficulty,
+            initialDifficulty = highscoresDifficulty,
             onDismiss = { showHighscores = false }
         )
     }
