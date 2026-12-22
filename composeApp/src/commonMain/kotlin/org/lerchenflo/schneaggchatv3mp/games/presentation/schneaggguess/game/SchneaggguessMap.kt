@@ -29,7 +29,6 @@ import org.lerchenflo.schneaggchatv3mp.sharedUi.map.MarkerIcon
 import org.lerchenflo.schneaggchatv3mp.sharedUi.map.PlayerMarkerData
 import org.lerchenflo.schneaggchatv3mp.sharedUi.map.PlayerMarkerLayer
 import org.lerchenflo.schneaggchatv3mp.sharedUi.map.RegionOutlineLayers
-import org.lerchenflo.schneaggchatv3mp.sharedUi.map.centerOf
 import org.lerchenflo.schneaggchatv3mp.sharedUi.map.drawPlaceholderPicture
 import org.lerchenflo.schneaggchatv3mp.sharedUi.map.fitCameraTo
 import org.lerchenflo.schneaggchatv3mp.sharedUi.map.rememberBaseMapState
@@ -58,20 +57,22 @@ import androidx.compose.ui.graphics.painter.BitmapPainter
 import org.maplibre.compose.expressions.dsl.image
 import org.maplibre.compose.expressions.value.LineCap
 import org.maplibre.compose.expressions.value.SymbolAnchor
+import org.maplibre.compose.map.CameraConstraints
+import org.maplibre.compose.util.DpPadding
 import kotlin.math.abs
 import kotlin.time.Duration.Companion.milliseconds
 
 private val WORLD_CAMERA = CameraPosition(center = Position(longitude = 0.0, latitude = 20.0), zoom = 0.5)
 
 /** The small guess map shows the region big; the shared fit margin would leave it a dot (user, 2026-12-22). */
-private val GUESS_FIT_PADDING = 4.dp
+private val GUESS_FIT_PADDING = DpPadding(4.dp, 4.dp, 4.dp, 4.dp)
 
-/** Space on each side of a result, as part of the map's shorter side: not too close (user, 2026-12-22). */
+/** Space on each side of a result as part of the map, so the line takes up half of it (user, 2026-12-22). */
 private const val RESULT_PADDING_FRACTION = 0.25f
-
-/** About 2 km, so the result always shows some of the area around it. */
-private const val RESULT_MIN_HALF_SPAN_DEGREES = 0.02
 private val RESULT_ZOOM_DURATION = 1200.milliseconds
+
+/** Closer than other maps, or the line of a guess only a few metres off would stay short. */
+private val GUESS_MAP_CONSTRAINTS = CameraConstraints { maxZoom = 22.0 }
 
 /** Zoom levels and degrees. */
 private const val SAME_VIEW_TOLERANCE = 0.001
@@ -152,6 +153,7 @@ private fun SchneaggguessMap(
     BaseMap(
         state = baseMapState,
         modifier = modifier,
+        cameraConstraints = GUESS_MAP_CONSTRAINTS,
         onMapClick = { if (!content.isResult) onMapClick(it) },
     )
 }
@@ -190,19 +192,15 @@ private fun CameraPosition.isSameViewAs(other: CameraPosition): Boolean =
         abs(center.latitude - other.center.latitude) < SAME_VIEW_TOLERANCE &&
         abs(center.longitude - other.center.longitude) < SAME_VIEW_TOLERANCE
 
-private suspend fun MapState.zoomToResult(spots: List<LatLong>, mapSize: DpSize) = fitCameraTo(
-    positions = spots + surroundingsOf(spots),
-    animate = true,
-    padding = minOf(mapSize.width, mapSize.height) * RESULT_PADDING_FRACTION,
-    animation = CameraAnimation.Ease { duration = RESULT_ZOOM_DURATION },
-)
-
-/** Two corners around the middle of [spots]: a guess right next to the spot must not zoom in on one house. */
-private fun surroundingsOf(spots: List<LatLong>): List<LatLong> {
-    val center = centerOf(spots) ?: return emptyList()
-    return listOf(-RESULT_MIN_HALF_SPAN_DEGREES, RESULT_MIN_HALF_SPAN_DEGREES).map { offset ->
-        LatLong(lat = center.lat + offset, long = center.long + offset)
-    }
+private suspend fun MapState.zoomToResult(spots: List<LatLong>, mapSize: DpSize) {
+    val horizontal = mapSize.width * RESULT_PADDING_FRACTION
+    val vertical = mapSize.height * RESULT_PADDING_FRACTION
+    fitCameraTo(
+        positions = spots,
+        animate = true,
+        padding = DpPadding(left = horizontal, top = vertical, right = horizontal, bottom = vertical),
+        animation = CameraAnimation.Ease { duration = RESULT_ZOOM_DURATION },
+    )
 }
 
 private fun SchneaggguessMapContent.positionsInView(): List<LatLong> =

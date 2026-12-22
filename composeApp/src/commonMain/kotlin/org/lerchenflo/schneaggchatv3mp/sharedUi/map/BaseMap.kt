@@ -48,6 +48,7 @@ import org.maplibre.compose.location.LocationState
 import org.maplibre.compose.location.rememberDefaultHeadingProvider
 import org.maplibre.compose.location.rememberDefaultLocationProvider
 import org.maplibre.compose.location.rememberLocationState
+import org.maplibre.compose.map.CameraConstraints
 import org.maplibre.compose.map.MapState
 import org.maplibre.compose.map.MaplibreMap
 import org.maplibre.compose.map.rememberMapState
@@ -189,6 +190,7 @@ fun BaseMap(
     centerOnOwnLocationOnce: Boolean = false,
     onLocateWithoutPermission: (() -> Unit)? = null,
     pickLocation: MapPickRequest? = null,
+    cameraConstraints: CameraConstraints = CameraConstraints.Standard,
     bottomCenter: @Composable BoxScope.() -> Unit = {},
     bottomContent: @Composable ColumnScope.() -> Unit = {},
     content: @Composable BoxScope.() -> Unit = {},
@@ -209,6 +211,7 @@ fun BaseMap(
         MaplibreMap(
             modifier = Modifier.fillMaxSize(),
             state = mapState,
+            cameraConstraints = cameraConstraints,
             overlay = {
                 // Right edge: vertical zoom scrollbar. Its touch target is invisible but always mounted,
                 // so it is placed first - every button drawn after it (here and in the top bar) sits above

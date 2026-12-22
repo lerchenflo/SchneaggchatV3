@@ -1,6 +1,5 @@
 package org.lerchenflo.schneaggchatv3mp.sharedUi.map
 
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import org.lerchenflo.schneaggchatv3mp.schneaggmap.domain.LatLong
 import org.maplibre.compose.camera.CameraAnimation
@@ -13,7 +12,7 @@ import org.maplibre.spatialk.geojson.Position
 // Camera helpers shared by the Schneaggmap and the small map previews.
 
 /** Space kept between the outermost markers and the map edge, so a marker is never cut off. */
-private val FIT_PADDING = 48.dp
+private val FIT_PADDING = DpPadding(48.dp, 48.dp, 48.dp, 48.dp)
 
 fun LatLong.toPosition(): Position = Position(longitude = long, latitude = lat)
 
@@ -36,7 +35,7 @@ fun needsFit(positions: List<LatLong>): Boolean = positions.distinct().size > 1
 suspend fun MapState.fitCameraTo(
     positions: List<LatLong>,
     animate: Boolean,
-    padding: Dp = FIT_PADDING,
+    padding: DpPadding = FIT_PADDING,
     animation: CameraAnimation = CameraAnimation.Fly.Standard,
 ) {
     if (!needsFit(positions)) return
@@ -44,7 +43,7 @@ suspend fun MapState.fitCameraTo(
         Position(longitude = positions.minOf { it.long }, latitude = positions.minOf { it.lat }),
         Position(longitude = positions.maxOf { it.long }, latitude = positions.maxOf { it.lat }),
     )
-    val fit = CameraFit(fitPadding = DpPadding(padding, padding, padding, padding))
+    val fit = CameraFit(fitPadding = padding)
     try {
         if (animate) animateCameraToBounds(bounds, fit, animation) else fitCameraToBounds(bounds, fit)
     } catch (_: IllegalStateException) {
