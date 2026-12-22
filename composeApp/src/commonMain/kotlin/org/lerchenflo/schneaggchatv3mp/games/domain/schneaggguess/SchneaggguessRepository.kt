@@ -55,13 +55,16 @@ data class SchneaggguessPlayerGuess(
     val timeMillis: Long,
 )
 
-/** The player's best game in a region and the region's all-time #1 (the king). */
+/** The player's best game and place in a region and the region's all-time #1 (the king). */
 data class SchneaggguessRegionOverview(
     val regionId: String,
     val myBestScore: Long?,
     val myBestTimeMillis: Long?,
+    /** Place on the region's all-time board, 1 is the best; null without a game there. */
+    val myRank: Int?,
+    val playerCount: Int,
     val kingUserId: String?,
     val kingScore: Long?,
 ) {
-    val conquestTier: ConquestTier get() = ConquestTier.of(myBestScore)
+    val conquestTier: ConquestTier get() = ConquestTier.of(rank = myRank, playerCount = playerCount)
 }

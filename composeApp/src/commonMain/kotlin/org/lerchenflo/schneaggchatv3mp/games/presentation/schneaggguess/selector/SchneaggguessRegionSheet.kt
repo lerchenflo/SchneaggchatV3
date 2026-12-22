@@ -19,6 +19,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import org.jetbrains.compose.resources.stringResource
+import org.lerchenflo.schneaggchatv3mp.games.domain.schneaggguess.ConquestTier
 import org.lerchenflo.schneaggchatv3mp.games.domain.schneaggguess.SchneaggguessRegion
 import org.lerchenflo.schneaggchatv3mp.games.domain.schneaggguess.SchneaggguessRegionOverview
 import org.lerchenflo.schneaggchatv3mp.games.presentation.GameHighscores
@@ -72,7 +73,7 @@ private fun BestScoreRow(overview: SchneaggguessRegionOverview?) {
             modifier = Modifier
                 .size(12.dp)
                 .background(
-                    color = overview?.conquestTier.outlineColor(MaterialTheme.colorScheme.outline),
+                    color = conquestTierColors().getValue(overview?.conquestTier ?: ConquestTier.NOT_PLAYED),
                     shape = CircleShape,
                 )
         )

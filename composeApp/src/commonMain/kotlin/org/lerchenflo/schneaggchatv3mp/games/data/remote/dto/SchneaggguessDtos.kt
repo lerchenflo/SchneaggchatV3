@@ -102,6 +102,8 @@ data class SchneaggguessRegionOverviewResponse(
     val regionId: String,
     val myBestScore: Long? = null,
     val myBestTimeMillis: Long? = null,
+    val myRank: Int? = null,
+    val playerCount: Int = 0,
     val topUserId: String? = null,
     val topScore: Long? = null,
 )
@@ -164,6 +166,8 @@ fun SchneaggguessRegionOverviewResponse.toRegionOverview(): SchneaggguessRegionO
     regionId = regionId,
     myBestScore = myBestScore,
     myBestTimeMillis = myBestTimeMillis,
+    myRank = myRank,
+    playerCount = playerCount,
     kingUserId = topUserId,
     kingScore = topScore,
 )

@@ -43,7 +43,7 @@ private val GOLD = Color(0xFFE6B422)
 
 /**
  * The region picker: shows the outlines of the level that fits the zoom (zooming in goes down to
- * districts, municipalities and towns), coloured by the player's best game there. The next smaller
+ * districts, municipalities and towns), coloured by the player's place there. The next smaller
  * level shows as faint lines, only the strong outlines can be tapped. The own position is never shown, it would give photo spots away.
  */
 @Composable
@@ -59,6 +59,7 @@ fun SchneaggguessSelectorMap(
     content: @Composable BoxScope.() -> Unit = {},
 ) {
     val noTierColor = MaterialTheme.colorScheme.outline
+    val tierColors = conquestTierColors()
     val kingMarkers = rememberKingMarkers(kings)
     val baseMapState = rememberBaseMapState(
         mapStyle = mapStyle,
@@ -67,9 +68,9 @@ fun SchneaggguessSelectorMap(
     ) { mapState, _, _ ->
         val level by remember { derivedStateOf { regionLevelForZoom(mapState.cameraPosition.zoom) } }
         LaunchedEffect(level) { onAction(SchneaggguessSelectorAction.OnVisibleLevelChange(level)) }
-        val areas = rememberOutlines(regionsByLevel[level.areaLevel], conquestTiers, noTierColor)
-        val towns = rememberOutlines(regionsByLevel[RegionLevel.TOWN].takeIf { level == RegionLevel.TOWN }, conquestTiers, noTierColor)
-        val smallerRegions = rememberOutlines(regionsByLevel[level.nextSmaller], conquestTiers, noTierColor)
+        val areas = rememberOutlines(regionsByLevel[level.areaLevel], conquestTiers, tierColors)
+        val towns = rememberOutlines(regionsByLevel[RegionLevel.TOWN].takeIf { level == RegionLevel.TOWN }, conquestTiers, tierColors)
+        val smallerRegions = rememberOutlines(regionsByLevel[level.nextSmaller], conquestTiers, tierColors)
         FaintOutlineLayer(outlines = smallerRegions, color = noTierColor, layerId = "schneaggguess-smaller-region")
         RegionOutlineLayers(
             outlines = areas,
@@ -111,20 +112,32 @@ fun SchneaggguessSelectorMap(
 private fun rememberOutlines(
     regions: List<SchneaggguessRegion>?,
     conquestTiers: Map<String, ConquestTier>,
-    noTierColor: Color,
-): List<MapRegionOutline> = remember(regions, conquestTiers, noTierColor) {
-    regions.orEmpty().mapNotNull { region -> region.toMapOutline(conquestTiers[region.id].outlineColor(noTierColor)) }
+    tierColors: Map<ConquestTier, Color>,
+): List<MapRegionOutline> = remember(regions, conquestTiers, tierColors) {
+    regions.orEmpty().mapNotNull { region ->
+        region.toMapOutline(tierColors.getValue(conquestTiers[region.id] ?: ConquestTier.NOT_PLAYED))
+    }
 }
 
 /** Null for the World: it has no outline to draw. */
 fun SchneaggguessRegion.toMapOutline(color: Color): MapRegionOutline? =
     outline?.let { MapRegionOutline(id = id, polygons = it, color = color) }
 
-fun ConquestTier?.outlineColor(noTierColor: Color): Color = when (this) {
-    ConquestTier.BRONZE -> BRONZE
-    ConquestTier.SILVER -> SILVER
-    ConquestTier.GOLD -> GOLD
-    ConquestTier.NONE, null -> noTierColor
+@Composable
+fun conquestTierColors(): Map<ConquestTier, Color> {
+    val colors = MaterialTheme.colorScheme
+    return remember(colors) {
+        ConquestTier.entries.associateWith { tier ->
+            when (tier) {
+                ConquestTier.GOLD -> GOLD
+                ConquestTier.SILVER -> SILVER
+                ConquestTier.BRONZE -> BRONZE
+                ConquestTier.PLAYED -> colors.primary
+                ConquestTier.LAST -> colors.error
+                ConquestTier.NOT_PLAYED -> colors.outline
+            }
+        }
+    }
 }
 
 /** Null for the smallest level. */

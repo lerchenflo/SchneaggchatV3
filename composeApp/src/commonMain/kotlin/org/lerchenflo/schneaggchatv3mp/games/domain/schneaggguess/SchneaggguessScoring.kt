@@ -25,24 +25,23 @@ fun roundPoints(distanceMeters: Double, diagonalMeters: Long): Int {
 
 fun isPerfectRound(points: Int): Boolean = points == SCHNEAGGGUESS_MAX_ROUND_POINTS
 
-/** Outline colour of a region on the selector map, from the player's best game there. */
+/** Outline colour of a region on the selector map, from the player's place on its all-time board. */
 enum class ConquestTier {
-    NONE,
+    NOT_PLAYED,
+    LAST,
+    PLAYED,
     BRONZE,
     SILVER,
     GOLD;
 
     companion object {
-        private const val BRONZE_SCORE = 10_000L
-        private const val SILVER_SCORE = 17_500L
-        private const val GOLD_SCORE = 22_500L
-
-        fun of(bestScore: Long?): ConquestTier = when {
-            bestScore == null -> NONE
-            bestScore >= GOLD_SCORE -> GOLD
-            bestScore >= SILVER_SCORE -> SILVER
-            bestScore >= BRONZE_SCORE -> BRONZE
-            else -> NONE
+        /** [rank] is null without a game there, or from a server that doesn't send it. */
+        fun of(rank: Int?, playerCount: Int): ConquestTier = when (rank) {
+            null -> NOT_PLAYED
+            1 -> GOLD
+            2 -> SILVER
+            3 -> BRONZE
+            else -> if (rank >= playerCount) LAST else PLAYED
         }
     }
 }
