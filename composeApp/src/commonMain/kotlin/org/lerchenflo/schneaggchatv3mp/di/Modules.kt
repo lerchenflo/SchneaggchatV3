@@ -149,6 +149,7 @@ import org.lerchenflo.schneaggchatv3mp.games.presentation.crossword.CrosswordVie
 import org.lerchenflo.schneaggchatv3mp.games.presentation.dartcounter.DartCounterViewModel
 import org.lerchenflo.schneaggchatv3mp.games.presentation.jasscounter.JassCounterViewModel
 import org.lerchenflo.schneaggchatv3mp.games.presentation.featurequiz.FeatureQuizViewModel
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveGamesViewModel
 import org.lerchenflo.schneaggchatv3mp.games.presentation.schneaggguess.game.SchneaggguessGameViewModel
 import org.lerchenflo.schneaggchatv3mp.games.presentation.schneaggguess.selector.SchneaggguessSelectorViewModel
 import org.lerchenflo.schneaggchatv3mp.games.presentation.fourinarow.FourInARowViewModel
@@ -445,7 +446,7 @@ val sharedmodule = module{
             keepAliveInBackground = get<AppVersion>().isDesktop(),
         )
     }
-    single<LiveGamesRepository> { SocketLiveGamesRepository(socket = get(), logger = get(), scope = get<ApplicationScope>()) }
+    singleOf(::SocketLiveGamesRepository) bind LiveGamesRepository::class
 
 
     //Preferences
@@ -825,6 +826,8 @@ val sharedmodule = module{
             applicationScope = get(),
         )
     }
+
+    viewModelOf(::LiveGamesViewModel)
 
     viewModelOf(::PlayerSelectorViewModel)
     viewModelOf(::HighscoresViewModel)

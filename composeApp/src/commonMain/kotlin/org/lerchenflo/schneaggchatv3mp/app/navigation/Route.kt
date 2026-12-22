@@ -234,4 +234,8 @@ sealed interface Route : NavKey {
     @Serializable
     data class SchneaggguessGame(val regionId: String?): Route
 
+    /** Online games: lobby list, lobby and match, all on one screen that follows the server. */
+    @Serializable
+    data object LiveGames: Route
+
 }
