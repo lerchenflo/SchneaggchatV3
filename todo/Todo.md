@@ -25,7 +25,6 @@ When the user says "pick next todo", never start on your own: interview the user
 - `event-6` · S · An event stays until it is over, not only until it starts; server and app (events.md)
 - `ui-10` · M · iPhone: the keyboard can't be closed in a chat (ui.md)
 - `prof-8` · M · Relationship: show the linked partner to others (profile.md)
-- `chat-33` · M · Changed pictures show right away, no app restart (chat.md)
 - `arch-27` · M · Fix all compile warnings from the dependency bumps (architecture.md)
 - `game-12` · L · Schneaggguess (geo guesser), plan `docs/geoguesser-plan.md` (games.md)
 
@@ -71,7 +70,6 @@ After the 3.1.1 release (shipped 2026-12-10):
 - `chat-4` · S · no code · Voice messages: error popup when recording or playback is refused?
 - `chat-6` · S · ImagePickerKMP: once a release contains the iOS camera metadata fix (PR from the fork …
 - `chat-7` · S · Poll edit: removing a sub poll and adding a new one on the same option in one edit is a 400 …
-- `chat-36` · S · Test fails: a stuck edit from an older app version is not sent again (`MessageCodecSeamTest`)
 - `chat-9` · M · Mute a chat: menu entry
 - `chat-10` · M · `C/sharedUi/text/ComboAnnotationSources.kt:54-58` still resolves the repositories from Koin inside …
 - `chat-11` · M · Poll: new dropdown entry in the create popup for a list with presets
@@ -135,7 +133,6 @@ After the 3.1.1 release (shipped 2026-12-10):
 ## P3: code quality and architecture
 
 ### Chat, messages, media → `chat.md`
-- `chat-16` · M · One `mediaPath` for image and voice messages
 
 ### Notifications → `notifications.md`
 - `noti-7` · S · no code · An unknown push `_class` now shows the generic "You have new messages" notification

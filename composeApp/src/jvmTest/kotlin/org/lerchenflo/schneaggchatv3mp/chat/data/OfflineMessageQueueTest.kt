@@ -18,6 +18,7 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runTest
 import org.lerchenflo.schneaggchatv3mp.app.domain.DataError
+import org.lerchenflo.schneaggchatv3mp.chat.data.local.RoomMessageDataSource
 import org.lerchenflo.schneaggchatv3mp.chat.data.local.entity.MessageEntity
 import org.lerchenflo.schneaggchatv3mp.chat.data.remote.dto.MessageRequest
 import org.lerchenflo.schneaggchatv3mp.chat.domain.MessageType
@@ -182,6 +183,26 @@ class OfflineMessageQueueTest {
             val row = fixture.storedMessages().single()
             assertThat(row.content).isEqualTo("after the poll")
             assertThat(row.sent).isTrue()
+        }
+
+    /**
+     * A row with a server id is on the server already (e.g. one an older version marked unsent
+     * after a failed edit; the old edit repair is gone since 2026-12-18): it only leaves the queue,
+     * nothing is sent again, so the message never shows twice.
+     */
+    @Test
+    fun `a queued row with a server id leaves the queue without a request`() =
+        runSendPathTest {
+            fixture.sendText("hi")
+            val sent = fixture.storedMessages().single()
+            RoomMessageDataSource(fixture.database).upsertMessage(sent.copy(content = "changed", sent = false))
+            fixture.server.clearRecordedRequests()
+
+            fixture.sendOfflineMessages()
+
+            assertThat(fixture.server.textSendRequests).isEmpty()
+            assertThat(fixture.server.editRequests).isEmpty()
+            assertThat(fixture.storedMessages().single().sent).isTrue()
         }
 
     /**

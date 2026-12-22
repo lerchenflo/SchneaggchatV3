@@ -5,12 +5,41 @@ import kotlinx.cinterop.alloc
 import kotlinx.cinterop.memScoped
 import kotlinx.cinterop.ptr
 import kotlinx.cinterop.toKString
+import kotlin.concurrent.Volatile
 import platform.Foundation.NSBundle
+import platform.Network.nw_path_get_status
+import platform.Network.nw_path_is_constrained
+import platform.Network.nw_path_is_expensive
+import platform.Network.nw_path_monitor_create
+import platform.Network.nw_path_monitor_set_queue
+import platform.Network.nw_path_monitor_set_update_handler
+import platform.Network.nw_path_monitor_start
+import platform.Network.nw_path_status_satisfied
 import platform.UIKit.UIDevice
+import platform.darwin.dispatch_get_global_queue
+import platform.posix.QOS_CLASS_UTILITY
 import platform.posix.uname
 import platform.posix.utsname
 
 class IosAppVersion : AppVersion {
+
+    // Kept up to date by the system's network monitor; false until its first report (a moment after start)
+    @Volatile
+    private var onWifi = false
+
+    @OptIn(ExperimentalForeignApi::class)
+    private val networkMonitor = nw_path_monitor_create().also { monitor ->
+        nw_path_monitor_set_update_handler(monitor) { path ->
+            onWifi = nw_path_get_status(path) == nw_path_status_satisfied &&
+                !nw_path_is_expensive(path) && !nw_path_is_constrained(path)
+        }
+        nw_path_monitor_set_queue(monitor, dispatch_get_global_queue(QOS_CLASS_UTILITY.toLong(), 0u))
+        nw_path_monitor_start(monitor)
+    }
+
+    // Expensive: mobile data or a phone hotspot; constrained: Low Data Mode
+    override fun isOnWifi(): Boolean = onWifi
+
     override fun getVersionName(): String {
         return NSBundle.mainBundle
             .objectForInfoDictionaryKey("CFBundleShortVersionString") as? String ?: "unknown"

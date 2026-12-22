@@ -366,7 +366,7 @@ Final rules (server session, user decisions 2026-12-04, server plan section 1.3 
 - Removed or left member: no sync, no backfill, no access by id. Locally the chat becomes `membershipState = LEFT`. A fresh install does not get left chats back (gap accepted 2026-12-03).
 - Visibility for a member (server rule): `historyVisibility == FULL` or `message.createdVersion > member.joinedAtVersion`.
 - Long offline: `/messages/sync` pages through every waiting change, however many; each page is one transaction, so a kill in the middle continues where it stopped.
-- Search, shared content (pictures, links) and chat-detail counts see only loaded messages: after a fresh install the newest 100 per chat, more after scrolling up. **Accepted (user, 2026-12-04)**; no background loading of the full history.
+- Search, shared content (pictures, links) and chat-detail counts see only loaded messages. Since 3.1.3 the full history of every active chat loads in the background while the app is open, online and on Wi-Fi (200 per page, one page per second, newest chat first; user, 2026-12-21, replaces the 2026-12-04 decision "no background loading"); until it is done, the newest 100 per chat after a fresh install, more after scrolling up.
 
 ### 2.4 Decisions
 

@@ -3,15 +3,24 @@ package org.lerchenflo.schneaggchatv3mp.chat.domain
 import kotlin.time.Duration.Companion.days
 
 /**
- * Images and voice messages this young download by themselves (sync, missing-media check); older
- * ones only when the user taps them, so a login or reinstall does not pull 60 days of media at
- * once (user, 2026-11-29).
+ * Images and voice messages this young download by themselves on any connection (sync,
+ * missing-media check); older ones only on Wi-Fi (user, 2026-12-20) or when the user taps them, so
+ * a login on mobile data does not pull 60 days of media at once (user, 2026-11-29).
  */
 val MEDIA_AUTO_DOWNLOAD_WINDOW = 7.days
 
-/** Whether the media of a message sent at [sendDateMillis] downloads by itself. */
-fun isInMediaAutoDownloadWindow(sendDateMillis: Long, nowMillis: Long): Boolean =
-    nowMillis - sendDateMillis <= MEDIA_AUTO_DOWNLOAD_WINDOW.inWholeMilliseconds
+/** How long the server keeps image and voice files after sending (server: `MediaRetentionService.MEDIA_RETENTION`). */
+val MEDIA_KEPT_ON_SERVER = 60.days
+
+/**
+ * Whether the media of a message sent at [sendDateMillis] downloads by itself: a young one always,
+ * an older one still on the server only [onWifi].
+ */
+fun isInMediaAutoDownloadWindow(sendDateMillis: Long, nowMillis: Long, onWifi: Boolean): Boolean {
+    val age = nowMillis - sendDateMillis
+    return age <= MEDIA_AUTO_DOWNLOAD_WINDOW.inWholeMilliseconds ||
+        (onWifi && age <= MEDIA_KEPT_ON_SERVER.inWholeMilliseconds)
+}
 
 /**
  * Whether an image message has a picture to show: its file is on this device, or it can still be

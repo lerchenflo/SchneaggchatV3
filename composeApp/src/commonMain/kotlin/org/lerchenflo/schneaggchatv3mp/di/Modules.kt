@@ -339,6 +339,7 @@ val sharedmodule = module{
             messageHandler = get(),
             chatHistoryLoader = get(),
             offlineQueue = get(),
+            appVersion = get(),
         )
     } binds arrayOf(MessageRepository::class, QueuedActionSender::class)
     singleOf(::BackgroundSender)
@@ -400,6 +401,7 @@ val sharedmodule = module{
             userIdentityRepository = get(),
             settingsRepository = get(),
             loggingRepository = get(),
+            appVersion = get(),
             externalScope = get<ApplicationScope>(),
         )
     }
@@ -663,6 +665,7 @@ val sharedmodule = module{
             messageRepository = get(),
             mediaDownloadTracker = get(),
             pictureManager = get(),
+            errorChannel = get(),
             chatId = chatId,
         )
     }
@@ -675,6 +678,7 @@ val sharedmodule = module{
             navigator = get(),
             pictureManager = get(),
             mediaDownloadTracker = get(),
+            errorChannel = get(),
             chatId = chatId,
             initialTab = initialTab
         )

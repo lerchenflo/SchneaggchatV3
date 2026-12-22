@@ -75,6 +75,7 @@ class FakeMessageRepository : MessageRepository {
     val pictureRequests = CallLog<List<String>>()
     val audioRequests = CallLog<List<String>>()
     val fetchMissingMediaCalls = CallLog<Unit>()
+    val loadFullHistoryCalls = CallLog<Unit>()
 
     /** What [loadOlderMessages] answers. */
     var loadOlderResult: EmptyDataResult<DataError> = DataResult.Success(Unit)
@@ -145,6 +146,8 @@ class FakeMessageRepository : MessageRepository {
     }
 
     override fun isChatHistoryCompleteFlow(chatId: String): Flow<Boolean> = historyComplete
+
+    override suspend fun loadFullHistory(mayContinue: () -> Boolean) = loadFullHistoryCalls.record(Unit)
 
     // ─── Writes ───────────────────────────────────────────────────────────────
 

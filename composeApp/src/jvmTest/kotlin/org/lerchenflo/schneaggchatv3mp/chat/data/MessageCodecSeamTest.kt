@@ -8,7 +8,6 @@ import assertk.assertions.single
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
-import org.lerchenflo.schneaggchatv3mp.chat.data.local.RoomMessageDataSource
 import org.lerchenflo.schneaggchatv3mp.chat.data.remote.dto.EditMessageRequest
 import org.lerchenflo.schneaggchatv3mp.chat.data.remote.dto.MessageRequest
 import org.lerchenflo.schneaggchatv3mp.chat.domain.ChatType
@@ -144,17 +143,5 @@ class MessageCodecSeamTest {
 
         assertThat(fixture.server.editRequests).single().prop(EditMessageRequest::newContent).isEqualTo("enc(changed)")
         assertThat(storedContent("srv-1")).isEqualTo("dec(enc(changed))")
-    }
-
-    @Test
-    fun `a stuck edit is retried encoded`() = runSeamTest {
-        fixture.sendText("hi")
-        // An older app version marked a sent message unsent after a failed edit
-        val sent = fixture.storedMessages().single()
-        RoomMessageDataSource(fixture.database).upsertMessage(sent.copy(content = "changed", sent = false))
-
-        fixture.sendOfflineMessages()
-
-        assertThat(fixture.server.editRequests).single().prop(EditMessageRequest::newContent).isEqualTo("enc(changed)")
     }
 }

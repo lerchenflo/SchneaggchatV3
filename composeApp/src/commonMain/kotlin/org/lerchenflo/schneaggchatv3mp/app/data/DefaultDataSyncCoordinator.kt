@@ -1,6 +1,7 @@
 package org.lerchenflo.schneaggchatv3mp.app.data
 
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
@@ -13,6 +14,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import org.lerchenflo.schneaggchatv3mp.app.AppLifecycleManager
 import org.lerchenflo.schneaggchatv3mp.app.SessionCache
 import org.lerchenflo.schneaggchatv3mp.app.domain.DataError
 import org.lerchenflo.schneaggchatv3mp.app.domain.DataResult
@@ -42,6 +44,7 @@ import org.lerchenflo.schneaggchatv3mp.feedback.domain.FeedbackRepository
 import org.lerchenflo.schneaggchatv3mp.schneaggmap.domain.MapRepository
 import org.lerchenflo.schneaggchatv3mp.settings.domain.SettingsRepository
 import org.lerchenflo.schneaggchatv3mp.tags.domain.TagRepository
+import org.lerchenflo.schneaggchatv3mp.utilities.device.AppVersion
 
 /**
  * [DataSyncCoordinator] running the repositories' own syncs. Moved verbatim from AppRepository
@@ -63,10 +66,14 @@ class DefaultDataSyncCoordinator(
     private val userIdentityRepository: UserIdentityRepository,
     private val settingsRepository: SettingsRepository,
     private val loggingRepository: Logger,
+    private val appVersion: AppVersion,
     private val externalScope: CoroutineScope,
 ) : DataSyncCoordinator {
 
     private val dataSyncLock = Mutex()
+
+    // The background load of every chat's whole history; only touched under dataSyncLock
+    private var historyLoadJob: Job? = null
 
     private fun updateSyncJob(type: DataSyncJobType, status: DataSyncJobStatus, error: DataError? = null) {
         _dataSyncState.update { current ->
@@ -174,6 +181,7 @@ class DefaultDataSyncCoordinator(
                     }
 
                     println("Data sync finished, started from $reason")
+                    startHistoryLoad()
                 } finally {
                     _dataSyncState.update {
                         it.copy(
@@ -207,6 +215,23 @@ class DefaultDataSyncCoordinator(
             loggingRepository.logWarning("$name sync failed: ${e.message}")
         }
     }
+
+    /**
+     * Starts loading every chat's whole history (user, 2026-12-21), unless a run is still going.
+     * Not awaited: long chats take minutes and must not hold up the sync. Runs only while
+     * [mayLoadHistory]; the next sync goes on where it stopped.
+     */
+    private fun startHistoryLoad() {
+        if (historyLoadJob?.isActive == true) return
+        historyLoadJob = externalScope.launch {
+            runQuietSync("History") { messageRepository.loadFullHistory(::mayLoadHistory) }
+        }
+    }
+
+    /** Logged in, online, in the foreground and on Wi-Fi (user, 2026-12-21: even the texts only on Wi-Fi). */
+    private fun mayLoadHistory(): Boolean =
+        SessionCache.isLoggedIn() && SessionCache.isOnline() &&
+            AppLifecycleManager.isAppInForeground && appVersion.isOnWifi()
 
     /** Runs a sync that has no line in [dataSyncState]: a failure is only logged. */
     private suspend fun runQuietSync(name: String, sync: suspend () -> Unit) {

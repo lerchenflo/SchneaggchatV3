@@ -79,6 +79,9 @@ class AndroidPictureManager(private val context: Context) : PictureManager {
                 .count { it.delete() }
         }
 
+    override suspend fun storedPictureNames(): List<String> =
+        withContext(Dispatchers.IO) { listStoredPictureNames(context.filesDir.absolutePath) }
+
     override fun path(fileName: String): String {
         val name = storedFileName(fileName)
         return if (name.isBlank()) "" else File(context.filesDir, name).absolutePath
@@ -169,7 +172,7 @@ class AndroidPictureManager(private val context: Context) : PictureManager {
     override suspend fun downloadImage(
         storedPicture: String,
         fileName: String
-    ): String = saveToGallery(path(storedPicture), baseName = fileName.substringBeforeLast('.'))
+    ): GallerySave = saveToGallery(path(storedPicture), baseName = fileName.substringBeforeLast('.'))
 
     override suspend fun readPickedImage(uri: String): ByteArray? = withContext(Dispatchers.IO) {
         runCatching {
@@ -212,12 +215,12 @@ class AndroidPictureManager(private val context: Context) : PictureManager {
         }
     }
 
-    override suspend fun saveToGallery(filePath: String, baseName: String): String =
+    override suspend fun saveToGallery(filePath: String, baseName: String): GallerySave =
         withContext(Dispatchers.IO) {
             val sourceFile = File(filePath)
             if (!sourceFile.exists()) {
                 Log.e("PictureManager", "Gallery copy: source file not found: $filePath")
-                return@withContext ""
+                return@withContext GallerySave.FILE_MISSING
             }
             val header = sourceFile.inputStream().use { input ->
                 ByteArray(ImageFileFormat.HEADER_SIZE).also { input.read(it) }
@@ -228,12 +231,12 @@ class AndroidPictureManager(private val context: Context) : PictureManager {
 
     /**
      * Copies [sourceFile] byte for byte into the album Pictures/Schneaggchat. Own MediaStore
-     * entries need no permission (minSdk 29). @return the content uri, "" on failure
+     * entries need no permission (minSdk 29).
      */
-    private fun insertIntoGallery(sourceFile: File, displayName: String, mimeType: String): String {
+    private fun insertIntoGallery(sourceFile: File, displayName: String, mimeType: String): GallerySave {
         if (!sourceFile.exists()) {
             Log.e("PictureManager", "Source file not found: ${sourceFile.path}")
-            return ""
+            return GallerySave.FILE_MISSING
         }
 
         val contentResolver = context.contentResolver
@@ -248,7 +251,7 @@ class AndroidPictureManager(private val context: Context) : PictureManager {
         val imageUri = contentResolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, contentValues)
         if (imageUri == null) {
             Log.e("PictureManager", "Failed to create MediaStore entry")
-            return ""
+            return GallerySave.FAILED
         }
 
         return try {
@@ -262,11 +265,11 @@ class AndroidPictureManager(private val context: Context) : PictureManager {
             contentResolver.update(imageUri, contentValues, null, null)
 
             Log.d("PictureManager", "Image exported successfully to Gallery: $imageUri")
-            imageUri.toString()
+            GallerySave.SAVED
         } catch (e: Exception) {
             Log.e("PictureManager", "Error saving image to the gallery", e)
             contentResolver.delete(imageUri, null, null)
-            ""
+            GallerySave.FAILED
         }
     }
 

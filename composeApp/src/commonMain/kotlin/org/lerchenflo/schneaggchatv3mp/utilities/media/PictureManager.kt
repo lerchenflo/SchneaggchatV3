@@ -5,6 +5,7 @@ import coil3.Image as CoilImage
 import kotlinx.io.buffered
 import kotlinx.io.files.Path
 import kotlinx.io.files.SystemFileSystem
+import org.lerchenflo.schneaggchatv3mp.STORED_PICTURE_FILE_ENDINGS
 import org.lerchenflo.schneaggchatv3mp.utilities.format.getCurrentTimeMillisLong
 
 /**
@@ -45,6 +46,12 @@ interface PictureManager {
      */
     suspend fun deleteAllStoredPictures(): Int
 
+    /**
+     * Names of every picture this app stored, matched like [deleteAllStoredPictures] (half-written
+     * `unfinished_` files too), for the sweep of stray files.
+     */
+    suspend fun storedPictureNames(): List<String>
+
     /** Where the stored picture [fileName] is on this device right now, "" for a blank name. */
     fun path(fileName: String): String
 
@@ -77,13 +84,13 @@ interface PictureManager {
     suspend fun encodeJpegKeepingMetadata(imageBytes: ByteArray, maxBytes: Int): ByteArray
 
     /**
-     * Saves the stored picture [storedPicture] to the device's external storage / photo gallery.
-     * @return The path or URI string where the file was saved.
+     * The save button of a stored picture: copies [storedPicture] into the gallery like
+     * [saveToGallery], on desktop into the Downloads folder as [fileName].
      */
     suspend fun downloadImage(
         storedPicture: String,
         fileName: String
-    ): String
+    ): GallerySave
 
     /**
      * Copies the picture file at [filePath] into the device's gallery as it is: full quality, all
@@ -91,9 +98,8 @@ interface PictureManager {
      * the first save), desktop: ~/Pictures/Schneaggchat. [baseName] gets the extension of the
      * file's real format ([ImageFileFormat]). [filePath] is a real path, for a stored picture the one
      * from [path]: camera photos that are not in the app's storage are saved this way too.
-     * @return where the copy landed, "" when it failed or the permission was denied
      */
-    suspend fun saveToGallery(filePath: String, baseName: String): String
+    suspend fun saveToGallery(filePath: String, baseName: String): GallerySave
 
     /**
      * Encode a Compose [ImageBitmap] to PNG bytes.
@@ -103,6 +109,9 @@ interface PictureManager {
     /** A picture Coil loaded, as a Compose [ImageBitmap] for code that draws it itself (the 360° photo view). */
     fun toImageBitmap(image: CoilImage): ImageBitmap
 }
+
+/** How a copy into the gallery ended; anything but [SAVED] is shown as an error popup. */
+enum class GallerySave { SAVED, NO_PERMISSION, FILE_MISSING, FAILED }
 
 /** The server's cap for a message image (413 above 6 MiB), a bit lower for the multipart overhead. */
 const val MAX_FULL_QUALITY_IMAGE_BYTES = 6_000_000
@@ -138,6 +147,14 @@ fun versionedPictureName(fileName: String): String =
  */
 internal fun storedFileName(stored: String): String =
     stored.substringAfterLast('/').substringAfterLast('\\').substringBefore(PICTURE_VERSION_SEPARATOR)
+
+/** The files in [directory] with a stored picture's ending ([STORED_PICTURE_FILE_ENDINGS]); the folder also holds other app files. */
+internal fun listStoredPictureNames(directory: String): List<String> {
+    val directoryPath = Path(directory)
+    if (!SystemFileSystem.exists(directoryPath)) return emptyList()
+    return SystemFileSystem.list(directoryPath).map { it.name }
+        .filter { name -> STORED_PICTURE_FILE_ENDINGS.any { name.endsWith(it) } }
+}
 
 /**
  * Writes [data] to [fileName] in [directory], replacing an older file. It is written next to it first

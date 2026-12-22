@@ -2,6 +2,8 @@ package org.lerchenflo.schneaggchatv3mp.utilities.device
 
 import android.annotation.SuppressLint
 import android.content.Context
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
 import android.os.Build
 import android.provider.Settings
 
@@ -56,5 +58,11 @@ class AndroidAppVersion(
         val model = Build.MODEL
         val manufacturer = Build.MANUFACTURER
         return if (model.startsWith(manufacturer, ignoreCase = true)) model else "$manufacturer $model"
+    }
+
+    override fun isOnWifi(): Boolean {
+        val connectivity = context.getSystemService(ConnectivityManager::class.java) ?: return false
+        val capabilities = connectivity.getNetworkCapabilities(connectivity.activeNetwork) ?: return false
+        return capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED)
     }
 }

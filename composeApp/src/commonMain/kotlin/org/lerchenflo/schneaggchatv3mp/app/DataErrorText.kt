@@ -2,8 +2,14 @@ package org.lerchenflo.schneaggchatv3mp.app
 
 import androidx.compose.runtime.Composable
 import org.lerchenflo.schneaggchatv3mp.app.domain.DataError
+import org.lerchenflo.schneaggchatv3mp.app.domain.ErrorChannel
+import org.lerchenflo.schneaggchatv3mp.app.domain.sendError
+import org.lerchenflo.schneaggchatv3mp.utilities.media.GallerySave
 import org.lerchenflo.schneaggchatv3mp.utilities.ui.UiText
 import schneaggchatv3mp.composeapp.generated.resources.Res
+import schneaggchatv3mp.composeapp.generated.resources.gallery_save_failed
+import schneaggchatv3mp.composeapp.generated.resources.gallery_save_file_missing
+import schneaggchatv3mp.composeapp.generated.resources.gallery_save_no_permission
 import schneaggchatv3mp.composeapp.generated.resources.network_error_bad_request
 import schneaggchatv3mp.composeapp.generated.resources.network_error_conflict
 import schneaggchatv3mp.composeapp.generated.resources.network_error_forbidden
@@ -35,6 +41,19 @@ fun errorCodeToUiText(code: Int?): UiText = UiText.StringResourceText(
 )
 
 fun DataError.toUiText(): UiText = errorCodeToUiText(errorCode)
+
+/** Why a copy into the gallery did not work, null when it was saved. */
+fun GallerySave.toErrorText(): UiText? = when (this) {
+    GallerySave.SAVED -> null
+    GallerySave.NO_PERMISSION -> UiText.StringResourceText(Res.string.gallery_save_no_permission)
+    GallerySave.FILE_MISSING -> UiText.StringResourceText(Res.string.gallery_save_file_missing)
+    GallerySave.FAILED -> UiText.StringResourceText(Res.string.gallery_save_failed)
+}
+
+/** A copy into the gallery that did not work goes to the error popup, saying why (user, 2026-12-21). */
+suspend fun ErrorChannel.reportGallerySave(result: GallerySave) {
+    result.toErrorText()?.let { sendError(it) }
+}
 
 @Composable
 fun errorCodeToMessage(code: Int?): String = errorCodeToUiText(code).asString()

@@ -15,6 +15,7 @@ import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import org.lerchenflo.schneaggchatv3mp.app.domain.ErrorChannel
 import org.lerchenflo.schneaggchatv3mp.app.navigation.Navigator
 import org.lerchenflo.schneaggchatv3mp.app.navigation.Route
 import org.lerchenflo.schneaggchatv3mp.chat.domain.Message
@@ -23,6 +24,7 @@ import org.lerchenflo.schneaggchatv3mp.chat.domain.UserIdentityName
 import org.lerchenflo.schneaggchatv3mp.chat.domain.UserIdentityRepository
 import org.lerchenflo.schneaggchatv3mp.chat.domain.isViewableImage
 import org.lerchenflo.schneaggchatv3mp.chat.presentation.chat.MediaDownloadTracker
+import org.lerchenflo.schneaggchatv3mp.chat.presentation.imageviewer.saveStoredPictureByHand
 import org.lerchenflo.schneaggchatv3mp.utilities.device.copyToClipboard
 import org.lerchenflo.schneaggchatv3mp.utilities.format.extractLinks
 import org.lerchenflo.schneaggchatv3mp.utilities.media.PictureManager
@@ -38,6 +40,7 @@ class SharedContentViewModel(
     private val navigator: Navigator,
     private val pictureManager: PictureManager,
     private val mediaDownloadTracker: MediaDownloadTracker,
+    private val errorChannel: ErrorChannel,
 
     private val chatId: String,
     initialTab: SharedContentTab,
@@ -178,10 +181,7 @@ class SharedContentViewModel(
     private fun downloadImage(item: SharedImageItem) {
         val pictureUrl = item.pictureUrl ?: return
         viewModelScope.launch {
-            pictureManager.downloadImage(
-                pictureUrl,
-                "Schneaggchat_${item.sendDate}.jpeg"
-            )
+            saveStoredPictureByHand(pictureManager, errorChannel, pictureUrl, item.sendDate)
         }
     }
 

@@ -38,6 +38,7 @@ import org.lerchenflo.schneaggchatv3mp.app.domain.sendError
 import org.lerchenflo.schneaggchatv3mp.app.launchOnMain
 import org.lerchenflo.schneaggchatv3mp.app.navigation.Navigator
 import org.lerchenflo.schneaggchatv3mp.app.navigation.Route
+import org.lerchenflo.schneaggchatv3mp.chat.domain.isViewableImage
 import org.lerchenflo.schneaggchatv3mp.chat.domain.Chat
 import org.lerchenflo.schneaggchatv3mp.chat.domain.ChatForkInfo
 import org.lerchenflo.schneaggchatv3mp.chat.domain.ChatListItem
@@ -295,7 +296,8 @@ class ChatDetailsViewModel(
      */
     private fun observeCounts() {
         messageRepository.getImageMessagesForChatFlow(chatId)
-            .map { messages -> messages.count { !it.mediaPath.isNullOrEmpty() } }
+            // Same rule as the grid: on the device or still loadable (a tap loads it)
+            .map { messages -> messages.count { it.isViewableImage() } }
             .flowOn(Dispatchers.Default)
             .onEach { count -> _state.update { it.copy(sharedImageCount = count) } }
             .launchIn(viewModelScope)

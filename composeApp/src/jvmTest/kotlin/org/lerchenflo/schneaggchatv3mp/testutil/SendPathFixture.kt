@@ -24,6 +24,7 @@ import org.lerchenflo.schneaggchatv3mp.datasource.network.util.MediaDownloadThro
 import org.lerchenflo.schneaggchatv3mp.fakes.FakeAppVersion
 import org.lerchenflo.schneaggchatv3mp.fakes.FakeChatRepository
 import org.lerchenflo.schneaggchatv3mp.fakes.FakeLogger
+import org.lerchenflo.schneaggchatv3mp.fakes.FakeErrorChannel
 import org.lerchenflo.schneaggchatv3mp.fakes.FakePictureManager
 import org.lerchenflo.schneaggchatv3mp.fakes.FakeSettingsRepository
 import org.lerchenflo.schneaggchatv3mp.offlinequeue.data.RoomOfflineQueue
@@ -84,6 +85,9 @@ class SendPathFixture(
     val pictureManager = FakePictureManager()
 
     /** Voice files of messages, real files in a temporary folder that [close] deletes. */
+    /** Mobile data by default: media older than 7 days does not download by itself. */
+    val appVersion = FakeAppVersion(onWifi = false)
+
     val voiceFiles = VoiceMessageFiles(directory = Files.createTempDirectory("send-path-voice").toString())
 
     /** The one door for message data, on the same local data source as [repository]. */
@@ -110,11 +114,13 @@ class SendPathFixture(
             settingsRepository = FakeSettingsRepository(),
             appVersion = FakeAppVersion(),
             logger = logger,
+            errorChannel = FakeErrorChannel(),
         ),
         messageHandler = messageHandler,
         chatHistoryLoader = ChatHistoryLoader(messageLocalDataSource, messageRemoteDataSource, messageHandler),
         // The repository is the queue's only sender here, as in the app (edits go through the queue)
         offlineQueue = RoomOfflineQueue(database = database, senders = lazy { listOf(repository) }, logger = logger),
+        appVersion = appVersion,
         ioDispatcher = StandardTestDispatcher(testScope.testScheduler),
     )
 

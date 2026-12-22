@@ -62,9 +62,14 @@ class ChatResponseWriter(
         chatLocalDataSource.markChatLeft(chatId)
     }
 
-    /** The chat is gone for everyone: deleted with its messages, edge and chat extensions. */
+    /**
+     * The chat is gone for everyone (or the own user deleted the left chat): deleted with its
+     * messages, edge and chat extensions, then their picture and voice files (user, 2026-12-21).
+     */
     suspend fun delete(chatId: String) {
+        val mediaMessages = messageHandler.mediaMessagesOfChat(chatId)
         chatLocalDataSource.deleteChat(chatId)
+        messageHandler.deleteMediaFiles(mediaMessages)
     }
 
     /** Back after leaving (also while offline): the own join date changed, or the chat was LEFT. */

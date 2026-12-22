@@ -101,6 +101,12 @@ class RoomMessageDataSource(
     override fun isHistoryCompleteFlow(chatId: String): Flow<Boolean> =
         database.messageDao().isHistoryCompleteFlow(chatId).map { it == true }
 
+    override suspend fun getChatsWithOpenHistory(): List<String> =
+        database.messageDao().getChatsWithOpenHistory()
+
+    override suspend fun isEveryActiveHistoryComplete(): Boolean =
+        database.messageDao().isEveryActiveHistoryComplete()
+
     override suspend fun startChatHistory(chatId: String, edge: Long) {
         database.messageDao().upsertHistoryEdges(listOf(ChatHistoryEdgeEntity(chatId, edge, complete = false)))
     }
@@ -180,6 +186,13 @@ class RoomMessageDataSource(
             it.toMessage()
         }
     }
+
+    override suspend fun getMediaMessageIds(): Set<String> = database.messageDao().getMediaMessageIds().toSet()
+
+    override suspend fun getMediaMessageLocalPKs(): Set<Long> = database.messageDao().getMediaMessageLocalPKs().toSet()
+
+    override suspend fun getMediaMessagesOfChat(chatId: String): List<Message> =
+        database.messageDao().getMediaMessagesOfChat(chatId).map { it.toMessage() }
 
     override suspend fun getMessageById(id: String) : Message? {
         return database.messageDao().getMessageById(id)?.toMessage()
