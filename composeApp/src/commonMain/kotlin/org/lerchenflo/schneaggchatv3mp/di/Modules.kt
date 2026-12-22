@@ -134,6 +134,9 @@ import org.lerchenflo.schneaggchatv3mp.games.data.LocalPlayerRepository
 import org.lerchenflo.schneaggchatv3mp.games.domain.GameDifficultyRepository
 import org.lerchenflo.schneaggchatv3mp.games.presentation.GameDifficultyViewModel
 import org.lerchenflo.schneaggchatv3mp.games.data.RemoteGameHighscoreRepository
+import org.lerchenflo.schneaggchatv3mp.games.data.RemoteRecapRepository
+import org.lerchenflo.schneaggchatv3mp.games.domain.RecapRepository
+import org.lerchenflo.schneaggchatv3mp.games.presentation.GlobalRankingViewModel
 import org.lerchenflo.schneaggchatv3mp.games.data.local.PlayerLocalDataSource
 import org.lerchenflo.schneaggchatv3mp.games.data.local.RoomPlayerDataSource
 import org.lerchenflo.schneaggchatv3mp.games.domain.schneaggguess.SchneaggguessRepository
@@ -424,6 +427,7 @@ val sharedmodule = module{
     // Next to the pictures, in the app-private folder
     single { SchneaggguessRegionFile(file = Path(get<PictureManager>().path(SCHNEAGGGUESS_REGION_FILE_NAME)), logger = get()) }
     singleOf(::RemoteSchneaggguessRepository) binds arrayOf(SchneaggguessRepository::class, QueuedActionSender::class)
+    singleOf(::RemoteRecapRepository) bind RecapRepository::class
     singleOf(::RoomPlayerDataSource) bind PlayerLocalDataSource::class
     singleOf(::LocalPlayerRepository) bind PlayerRepository::class
     singleOf(::InMemoryGameDifficultyRepository) bind GameDifficultyRepository::class
@@ -818,12 +822,15 @@ val sharedmodule = module{
             userIdentityRepository = get(),
             userRepository = get(),
             applicationScope = get(),
+            pictureManager = get(),
+            appVersion = get(),
         )
     }
 
     viewModelOf(::PlayerSelectorViewModel)
     viewModelOf(::HighscoresViewModel)
     viewModelOf(::GameDifficultyViewModel)
+    viewModelOf(::GlobalRankingViewModel)
     viewModelOf(::RecapViewModel)
     viewModelOf(::GameSelectorViewModel)
 
