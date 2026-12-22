@@ -1,13 +1,7 @@
-package org.lerchenflo.schneaggchatv3mp.games.presentation.jasscounter
+package org.lerchenflo.schneaggchatv3mp.games.domain.jasscounter
 
 import kotlinx.serialization.Serializable
 import org.lerchenflo.schneaggchatv3mp.games.domain.GamePlayer
-import org.lerchenflo.schneaggchatv3mp.games.domain.jasscounter.JassConfig
-import org.lerchenflo.schneaggchatv3mp.games.domain.jasscounter.JassGame
-import org.lerchenflo.schneaggchatv3mp.games.domain.jasscounter.JassInputMode
-import org.lerchenflo.schneaggchatv3mp.games.domain.jasscounter.JassRound
-import org.lerchenflo.schneaggchatv3mp.games.domain.jasscounter.JassTeam
-import org.lerchenflo.schneaggchatv3mp.games.domain.jasscounter.JassTeamRound
 
 /** Bump whenever the layout of [JassCounterSnapshot] changes; older saves are then discarded. */
 const val JASS_COUNTER_SNAPSHOT_VERSION = 1

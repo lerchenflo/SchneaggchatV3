@@ -56,6 +56,8 @@ sealed interface TicTacToeAction {
     data object OnFinishMatch : TicTacToeAction
     /** Back to the setup with the same players and twists; drops the saved match. */
     data object OnResetGame : TicTacToeAction
+    /** The screen is left; the running match is kept for the next visit. */
+    data object OnLeave : TicTacToeAction
 
     data object OnShowRules : TicTacToeAction
     data object OnHideRules : TicTacToeAction

@@ -32,11 +32,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
+import org.lerchenflo.schneaggchatv3mp.app.theme.SchneaggchatTheme
 import org.lerchenflo.schneaggchatv3mp.feedback.domain.FeedbackEntry
 import org.lerchenflo.schneaggchatv3mp.feedback.domain.FeedbackVote
 import org.lerchenflo.schneaggchatv3mp.games.domain.GameDifficulty
@@ -252,8 +254,9 @@ private fun QuestionContent(
     picked: FeatureQuizOption?,
     onAction: (FeatureQuizAction) -> Unit,
 ) {
+    val texts = FeatureQuizQuestions.ALL[card.questionId]
     Text(
-        text = stringResource(card.question),
+        text = stringResource(texts.question),
         style = MaterialTheme.typography.titleLarge,
         fontWeight = FontWeight.SemiBold,
     )
@@ -262,7 +265,7 @@ private fun QuestionContent(
         card.options.forEachIndexed { index, option ->
             FeatureQuizOptionRow(
                 letter = 'A' + index,
-                text = stringResource(option.text),
+                text = stringResource(texts.textOf(option)),
                 look = option.lookFor(picked),
                 onClick = { onAction(FeatureQuizAction.OnOptionClick(option)) },
             )
@@ -273,8 +276,8 @@ private fun QuestionContent(
         if (picked != null) {
             FeatureQuizVerdictCard(
                 result = picked.result,
-                correctAnswer = stringResource(card.correctOption.text),
-                explanation = stringResource(card.explanation),
+                correctAnswer = stringResource(texts.textOf(card.correctOption)),
+                explanation = stringResource(texts.explanation),
             )
         }
     }
@@ -296,5 +299,13 @@ private fun CenteredBox(content: @Composable () -> Unit) {
             .padding(24.dp),
     ) {
         content()
+    }
+}
+
+@Preview
+@Composable
+private fun FeatureQuizScreenPreview() {
+    SchneaggchatTheme {
+        FeatureQuizScreen(state = FeatureQuizState(), onAction = {}, voteRow = { _, _ -> })
     }
 }

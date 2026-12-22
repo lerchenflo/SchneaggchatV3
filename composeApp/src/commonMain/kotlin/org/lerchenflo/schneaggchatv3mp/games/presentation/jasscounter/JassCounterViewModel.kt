@@ -7,16 +7,19 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
-import org.lerchenflo.schneaggchatv3mp.games.domain.GameHighscoreRepository
-import org.lerchenflo.schneaggchatv3mp.games.domain.GameSaveRepository
 import org.lerchenflo.schneaggchatv3mp.games.domain.GameDifficulty
+import org.lerchenflo.schneaggchatv3mp.games.domain.GameHighscoreRepository
 import org.lerchenflo.schneaggchatv3mp.games.domain.GameId
 import org.lerchenflo.schneaggchatv3mp.games.domain.GamePlayer
 import org.lerchenflo.schneaggchatv3mp.games.domain.GameSave
+import org.lerchenflo.schneaggchatv3mp.games.domain.GameSaveRepository
+import org.lerchenflo.schneaggchatv3mp.games.domain.jasscounter.JASS_COUNTER_SNAPSHOT_VERSION
 import org.lerchenflo.schneaggchatv3mp.games.domain.jasscounter.JASS_MIN_DECKS
 import org.lerchenflo.schneaggchatv3mp.games.domain.jasscounter.JASS_MIN_TEAMS
+import org.lerchenflo.schneaggchatv3mp.games.domain.jasscounter.JassCounterSnapshot
 import org.lerchenflo.schneaggchatv3mp.games.domain.jasscounter.JassGame
-import org.lerchenflo.schneaggchatv3mp.games.domain.jasscounter.JassInputMode
+import org.lerchenflo.schneaggchatv3mp.games.domain.jasscounter.toGameOrNull
+import org.lerchenflo.schneaggchatv3mp.games.domain.jasscounter.toSnapshot
 import org.lerchenflo.schneaggchatv3mp.games.presentation.GameSaveSession
 import org.lerchenflo.schneaggchatv3mp.games.presentation.HighscoreUploadController
 
@@ -51,7 +54,7 @@ class JassCounterViewModel(
     )
 
     init {
-        saveSession.start(onRestore = ::restore, onAppBackgrounded = ::persist)
+        saveSession.bind(snapshot = ::snapshotOrNull, onRestore = ::restore, onAppBackgrounded = {})
     }
 
     fun onAction(action: JassCounterAction) {
@@ -84,6 +87,7 @@ class JassCounterViewModel(
 
             JassCounterAction.OnPlayAgain -> playAgain()
             JassCounterAction.OnResetGame -> resetGame()
+            JassCounterAction.OnLeave -> saveSession.persistNow()
 
             JassCounterAction.OnWeisInfoClick -> _state.update { it.copy(showWeisInfo = true) }
             JassCounterAction.OnStoeckInfoClick -> _state.update { it.copy(showStoeckInfo = true) }
@@ -160,16 +164,8 @@ class JassCounterViewModel(
     private fun updateDraftEntry(team: Int, change: (JassTeamDraft) -> JassTeamDraft) =
         _state.update { it.copy(roundDraft = it.roundDraft?.updateEntry(team, change)) }
 
-    /** Only one team can take every trick, so marking one unmarks the others. */
-    private fun toggleMatch(team: Int) = _state.update { state ->
-        val draft = state.roundDraft ?: return@update state
-        val turnOn = draft.entries.getOrNull(team)?.isMatch == false
-        state.copy(
-            roundDraft = draft.copy(
-                entries = draft.entries.mapIndexed { index, entry -> entry.copy(isMatch = turnOn && index == team) }
-            )
-        )
-    }
+    private fun toggleMatch(team: Int) =
+        _state.update { it.copy(roundDraft = it.roundDraft?.withMatchToggled(team)) }
 
     private fun saveRound() {
         val current = _state.value
@@ -194,23 +190,14 @@ class JassCounterViewModel(
     private fun setGame(game: JassGame) {
         val previousWinner = _state.value.game?.winnerIndex
         _state.update { it.copy(game = game, roundDraft = null) }
-        persist()
+        saveSession.persistNow()
         val winner = game.winnerIndex
         if (winner == previousWinner) return
         highscoreUpload.reset()
-        if (winner != null) offerHighscoreUpload(game, winner)
-    }
-
-    /** Every member of the winning team gets one win. */
-    private fun offerHighscoreUpload(game: JassGame, winner: Int) {
-        val results = game.teams[winner].players.map { it to 1L }
-        highscoreUpload.offer(GameDifficulty.MEDIUM, results)
+        if (winner != null) highscoreUpload.offer(GameDifficulty.MEDIUM, game.results)
     }
 
     // ─── Save ─────────────────────────────────────────────────────────────────
-
-    /** Leaving the screen or backgrounding the app keeps the running game for the next visit. */
-    fun persist() = saveSession.persist(snapshotOrNull())
 
     /** Null without a running game; a finished one is not kept, its result was already offered. */
     private fun snapshotOrNull(): JassCounterSnapshot? {
@@ -240,6 +227,6 @@ class JassCounterViewModel(
     override fun onCleared() {
         super.onCleared()
         // viewModelScope is already cancelled here; the write runs on the application scope
-        persist()
+        saveSession.persistNow()
     }
 }

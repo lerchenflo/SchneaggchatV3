@@ -1,5 +1,8 @@
 package org.lerchenflo.schneaggchatv3mp.games.domain.honeycomb
 
+/** Every hint adds this much to the final time. */
+const val HONEYCOMB_HINT_PENALTY_MILLIS = 30_000L
+
 /**
  * What the player has filled in on one puzzle. Immutable: every change returns a new board, so a
  * list of boards is the undo history.

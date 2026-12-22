@@ -1,8 +1,6 @@
-package org.lerchenflo.schneaggchatv3mp.games.presentation.honeycomb
+package org.lerchenflo.schneaggchatv3mp.games.domain.honeycomb
 
 import kotlinx.serialization.Serializable
-import org.lerchenflo.schneaggchatv3mp.games.domain.honeycomb.HoneycombBoard
-import org.lerchenflo.schneaggchatv3mp.games.domain.honeycomb.HoneycombPuzzle
 
 const val HONEYCOMB_SNAPSHOT_VERSION = 1
 

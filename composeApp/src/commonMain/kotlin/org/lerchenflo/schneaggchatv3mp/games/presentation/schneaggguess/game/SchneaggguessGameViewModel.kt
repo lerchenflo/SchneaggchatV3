@@ -1,22 +1,25 @@
 package org.lerchenflo.schneaggchatv3mp.games.presentation.schneaggguess.game
 
-import org.lerchenflo.schneaggchatv3mp.app.SessionCache
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import coil3.PlatformContext
+import kotlin.time.TimeSource
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import org.lerchenflo.schneaggchatv3mp.app.AppLifecycleManager
 import org.lerchenflo.schneaggchatv3mp.app.ApplicationScope
+import org.lerchenflo.schneaggchatv3mp.app.SessionCache
 import org.lerchenflo.schneaggchatv3mp.app.domain.DataError
 import org.lerchenflo.schneaggchatv3mp.app.domain.DataResult
 import org.lerchenflo.schneaggchatv3mp.app.domain.map
@@ -25,14 +28,15 @@ import org.lerchenflo.schneaggchatv3mp.app.domain.onSuccess
 import org.lerchenflo.schneaggchatv3mp.app.launchOnMain
 import org.lerchenflo.schneaggchatv3mp.app.toUiText
 import org.lerchenflo.schneaggchatv3mp.chat.domain.UserIdentity
-import org.lerchenflo.schneaggchatv3mp.chat.domain.UserRepository
 import org.lerchenflo.schneaggchatv3mp.chat.domain.UserIdentityRepository
+import org.lerchenflo.schneaggchatv3mp.chat.domain.UserRepository
 import org.lerchenflo.schneaggchatv3mp.games.domain.GameHighscoreRepository
 import org.lerchenflo.schneaggchatv3mp.games.domain.GameSaveRepository
 import org.lerchenflo.schneaggchatv3mp.games.domain.schneaggguess.SCHNEAGGGUESS_DAILY_REGION_ID
 import org.lerchenflo.schneaggchatv3mp.games.domain.schneaggguess.SCHNEAGGGUESS_SAVE_VERSION
-import org.lerchenflo.schneaggchatv3mp.games.domain.schneaggguess.SchneaggguessPlayerGuess
 import org.lerchenflo.schneaggchatv3mp.games.domain.schneaggguess.SchneaggguessGame
+import org.lerchenflo.schneaggchatv3mp.games.domain.schneaggguess.SchneaggguessPhoto
+import org.lerchenflo.schneaggchatv3mp.games.domain.schneaggguess.SchneaggguessPlayerGuess
 import org.lerchenflo.schneaggchatv3mp.games.domain.schneaggguess.SchneaggguessRegion
 import org.lerchenflo.schneaggchatv3mp.games.domain.schneaggguess.SchneaggguessRegionSaveSlot
 import org.lerchenflo.schneaggchatv3mp.games.domain.schneaggguess.SchneaggguessRepository
@@ -42,9 +46,15 @@ import org.lerchenflo.schneaggchatv3mp.games.presentation.schneaggguess.selector
 import org.lerchenflo.schneaggchatv3mp.offlinequeue.domain.SubmitOutcome
 import org.lerchenflo.schneaggchatv3mp.schneaggmap.domain.LatLong
 import org.lerchenflo.schneaggchatv3mp.settings.domain.SettingsRepository
+import org.lerchenflo.schneaggchatv3mp.sharedUi.picture.loadRemoteImageBitmap
+import org.lerchenflo.schneaggchatv3mp.utilities.device.AppVersion
 import org.lerchenflo.schneaggchatv3mp.utilities.format.getCurrentTimeMillisLong
 import org.lerchenflo.schneaggchatv3mp.utilities.geo.distanceMeters
-import kotlin.time.TimeSource
+import org.lerchenflo.schneaggchatv3mp.utilities.media.PictureManager
+
+/** Largest panorama kept in memory; a bigger original is scaled down while loading (plan decision 52). */
+private const val PANORAMA_MAX_WIDTH = 4096
+private const val PANORAMA_MAX_HEIGHT = 2048
 
 /**
  * One game of 5 rounds in [regionId], or today's daily when it is null. The round time only runs
@@ -60,7 +70,12 @@ class SchneaggguessGameViewModel(
     private val userIdentityRepository: UserIdentityRepository,
     private val userRepository: UserRepository,
     private val applicationScope: ApplicationScope,
+    private val pictureManager: PictureManager,
+    appVersion: AppVersion,
 ) : ViewModel() {
+
+    /** The screen looks and works differently with a mouse and a large window. */
+    val isDesktop: Boolean = appVersion.isDesktop()
 
     private val _state = MutableStateFlow(SchneaggguessGameState())
     val state = _state.asStateFlow()
@@ -83,8 +98,11 @@ class SchneaggguessGameViewModel(
 
     init {
         observeMapStyle()
-        saveSession.start(onRestore = { savedSnapshot = it.data }, onAppBackgrounded = ::onAppBackgrounded)
-        observeAppResumed()
+        // The daily lives on the server; bound here it would clear the saved region game
+        if (regionId != null) {
+            saveSession.bind(snapshot = ::snapshotOrNull, onRestore = { savedSnapshot = it.data }, onAppBackgrounded = {})
+        }
+        observeAppVisibility()
         observePlayerPins()
         startGame()
     }
@@ -125,7 +143,14 @@ class SchneaggguessGameViewModel(
         }
     }
 
-    private fun observeAppResumed() {
+    /** One photo as a bitmap, through the image cache; null when it can't be loaded. */
+    suspend fun loadPhoto(context: PlatformContext, photo: SchneaggguessPhoto): ImageBitmap? =
+        pictureManager.loadRemoteImageBitmap(context, photo.url, PANORAMA_MAX_WIDTH, PANORAMA_MAX_HEIGHT)
+
+    private fun observeAppVisibility() {
+        viewModelScope.launch {
+            AppLifecycleManager.appBackgroundedEvent.collect { roundTimer.pause() }
+        }
         viewModelScope.launch {
             AppLifecycleManager.appResumedEvent.collect { if (isRoundRunning()) roundTimer.resume() }
         }
@@ -145,11 +170,6 @@ class SchneaggguessGameViewModel(
                 playerPinsOf(byRound, players, friends, _state.value.game)
             }.collect { pins -> _state.update { it.copy(playerPins = pins) } }
         }
-    }
-
-    private fun onAppBackgrounded() {
-        roundTimer.pause()
-        persist()
     }
 
     private fun startGame() {
@@ -212,16 +232,19 @@ class SchneaggguessGameViewModel(
         return StartedGame(region, game, scoreSubmitted = false, roundElapsedMillis = saved.roundElapsedMillis)
     }
 
-    /**
-     * Region games only: the daily lives on the server. A finished game is removed, another
-     * region's saved game is replaced (the selector asked before starting this one).
-     */
+    /** Region games only, once the game is there: the daily lives on the server. */
     private fun persist() {
-        val game = _state.value.game ?: return
-        if (game.isDaily) return
-        saveSession.persist(
-            SchneaggguessSnapshot(game, roundTimer.elapsedMillis()).takeUnless { game.isFinished }
-        )
+        if (regionId == null || _state.value.game == null) return
+        saveSession.persistNow()
+    }
+
+    /**
+     * A finished game is removed, another region's saved game is replaced (the selector asked before
+     * starting this one). Until the game has started, the save found on opening stays.
+     */
+    private fun snapshotOrNull(): SchneaggguessSnapshot? {
+        val game = _state.value.game ?: return savedSnapshot
+        return SchneaggguessSnapshot(game, roundTimer.elapsedMillis()).takeUnless { game.isFinished }
     }
 
     private fun isRoundRunning(): Boolean {

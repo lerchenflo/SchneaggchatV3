@@ -16,11 +16,16 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
+import org.lerchenflo.schneaggchatv3mp.app.theme.SchneaggchatTheme
+import org.lerchenflo.schneaggchatv3mp.games.domain.GamePlayer
+import org.lerchenflo.schneaggchatv3mp.games.domain.fourinarow.FourInARowConfig
+import org.lerchenflo.schneaggchatv3mp.games.domain.fourinarow.FourInARowRound
 import org.lerchenflo.schneaggchatv3mp.games.presentation.GameResetButton
 import org.lerchenflo.schneaggchatv3mp.games.presentation.HighscoreUploadDialog
 import org.lerchenflo.schneaggchatv3mp.games.presentation.PlayerSelector.PlayerSelector
@@ -42,7 +47,7 @@ fun FourInARowRoot(
 
     // Leaving the screen (e.g. opening a chat from a notification) keeps the running match
     DisposableEffect(Unit) {
-        onDispose { viewModel.persist() }
+        onDispose { viewModel.onAction(FourInARowAction.OnLeave) }
     }
     // The move timer must not run out while nobody can see the board
     LifecycleResumeEffect(Unit) {
@@ -123,4 +128,19 @@ fun FourInARowScreen(
         onUpload = { onAction(FourInARowAction.OnUploadHighscores) },
         onDecline = { onAction(FourInARowAction.OnDeclineHighscoreUpload) },
     )
+}
+
+@Preview
+@Composable
+private fun FourInARowScreenPreview() {
+    SchneaggchatTheme {
+        FourInARowScreen(
+            state = FourInARowState(
+                players = listOf(GamePlayer("Anna"), GamePlayer("Ben")),
+                round = FourInARowRound(config = FourInARowConfig(playerCount = 2), startingPlayer = 0),
+                wins = listOf(1, 0),
+            ),
+            onAction = {},
+        )
+    }
 }

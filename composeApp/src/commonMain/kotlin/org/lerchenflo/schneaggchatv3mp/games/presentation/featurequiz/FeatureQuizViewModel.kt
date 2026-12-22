@@ -24,7 +24,6 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.GameDifficulty
 import org.lerchenflo.schneaggchatv3mp.games.domain.GameId
 import org.lerchenflo.schneaggchatv3mp.games.domain.featurequiz.FeatureQuizAnswerResult
 import org.lerchenflo.schneaggchatv3mp.games.domain.featurequiz.FeatureQuizOption
-import org.lerchenflo.schneaggchatv3mp.games.domain.featurequiz.FeatureQuizQuestions
 import org.lerchenflo.schneaggchatv3mp.games.domain.featurequiz.FeatureQuizRounds
 import org.lerchenflo.schneaggchatv3mp.games.domain.featurequiz.initialVote
 import kotlin.time.TimeSource
@@ -83,7 +82,7 @@ class FeatureQuizViewModel(
         stopTimer()
         val entries = feedbackRepository.getEntriesFlow().first()
         val cards = when (mode) {
-            FeatureQuizMode.QUIZ -> FeatureQuizRounds.build(entries, FeatureQuizQuestions.ALL)
+            FeatureQuizMode.QUIZ -> FeatureQuizRounds.build(entries, FeatureQuizQuestions.FOR_ROUNDS)
             FeatureQuizMode.VOTE -> FeatureQuizRounds.buildVoteOnly(entries)
         }
         _state.value = FeatureQuizState(mode = mode, isLoading = false, cards = cards)

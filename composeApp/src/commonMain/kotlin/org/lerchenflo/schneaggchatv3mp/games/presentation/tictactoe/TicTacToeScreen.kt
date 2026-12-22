@@ -46,12 +46,15 @@ import androidx.compose.ui.draw.scale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
+import org.lerchenflo.schneaggchatv3mp.app.theme.SchneaggchatTheme
 import org.lerchenflo.schneaggchatv3mp.games.domain.GamePlayer
 import org.lerchenflo.schneaggchatv3mp.games.domain.tictactoe.TIC_TAC_TOE_MAX_PLAYERS
+import org.lerchenflo.schneaggchatv3mp.games.domain.tictactoe.TicTacToeConfig
 import org.lerchenflo.schneaggchatv3mp.games.domain.tictactoe.TicTacToeRound
 import org.lerchenflo.schneaggchatv3mp.games.presentation.GameOptionSwitchRow
 import org.lerchenflo.schneaggchatv3mp.games.presentation.GameResetButton
@@ -106,7 +109,7 @@ fun TicTacToeRoot(
 
     // Leaving the screen (e.g. opening a chat from a notification) keeps the running match
     DisposableEffect(Unit) {
-        onDispose { viewModel.persist() }
+        onDispose { viewModel.onAction(TicTacToeAction.OnLeave) }
     }
 
     TicTacToeScreen(
@@ -501,5 +504,20 @@ private fun BombButton(
             Spacer(Modifier.width(8.dp))
             Text(stringResource(label))
         }
+    }
+}
+
+@Preview
+@Composable
+private fun TicTacToeScreenPreview() {
+    SchneaggchatTheme {
+        TicTacToeScreen(
+            state = TicTacToeState(
+                players = listOf(GamePlayer("Anna"), GamePlayer("Ben")),
+                round = TicTacToeRound(config = TicTacToeConfig(playerCount = 2), startingPlayer = 0),
+                wins = listOf(1, 0),
+            ),
+            onAction = {},
+        )
     }
 }

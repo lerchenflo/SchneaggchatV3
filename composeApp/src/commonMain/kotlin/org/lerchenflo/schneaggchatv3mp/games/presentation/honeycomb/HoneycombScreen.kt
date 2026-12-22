@@ -32,12 +32,10 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.contentColorFor
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -52,20 +50,23 @@ import androidx.compose.ui.input.key.type
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
+import org.lerchenflo.schneaggchatv3mp.app.theme.SchneaggchatTheme
 import org.lerchenflo.schneaggchatv3mp.games.domain.GameDifficulty
 import org.lerchenflo.schneaggchatv3mp.games.domain.GameId
 import org.lerchenflo.schneaggchatv3mp.games.domain.honeycomb.HoneycombBoard
 import org.lerchenflo.schneaggchatv3mp.games.domain.honeycomb.allHaveNote
+import org.lerchenflo.schneaggchatv3mp.games.presentation.CommonGameAction
 import org.lerchenflo.schneaggchatv3mp.games.presentation.DifficultySelector
-import org.lerchenflo.schneaggchatv3mp.games.presentation.GameDifficultyViewModel
 import org.lerchenflo.schneaggchatv3mp.games.presentation.GamePauseOverlay
 import org.lerchenflo.schneaggchatv3mp.games.presentation.GameStartOverlay
 import org.lerchenflo.schneaggchatv3mp.games.presentation.HighscoresDialog
 import org.lerchenflo.schneaggchatv3mp.games.presentation.formatGameTime
+import org.lerchenflo.schneaggchatv3mp.games.presentation.rememberGameRun
 import org.lerchenflo.schneaggchatv3mp.games.presentation.stringRes
 import org.lerchenflo.schneaggchatv3mp.sharedUi.core.ActivityTitle
 import schneaggchatv3mp.composeapp.generated.resources.Res
@@ -96,28 +97,17 @@ fun HoneycombScreenRoot(
     val viewModel = koinViewModel<HoneycombViewModel>()
     val state by viewModel.state.collectAsStateWithLifecycle()
     val restoreChecked by viewModel.restoreChecked.collectAsStateWithLifecycle()
-    var explanationDismissed by rememberSaveable { mutableStateOf(false) }
-    val isStarted = state.isGameStarted || state.isGenerating
-
-    // After process death the dismissed flag is restored but the ViewModel is new: wait for the
-    // saved-puzzle check, otherwise this would start a new puzzle over the restored one.
-    LaunchedEffect(restoreChecked) {
-        if (restoreChecked && explanationDismissed && !isStarted) viewModel.onAction(HoneycombAction.StartGame)
-    }
-    DisposableEffect(Unit) {
-        onDispose { viewModel.onAction(HoneycombAction.LeaveGame) }
-    }
+    val run = rememberGameRun(
+        restoreChecked = restoreChecked,
+        isStarted = state.isGameStarted || state.isGenerating,
+        onAction = { viewModel.onAction(HoneycombAction.Common(it)) },
+    )
 
     HoneycombScreen(
         state = state,
-        showStart = restoreChecked && !explanationDismissed && !isStarted,
+        showStart = run.showStartOverlay,
         onAction = { action ->
-            when (action) {
-                HoneycombAction.StartGame -> explanationDismissed = true
-                HoneycombAction.StopGame -> explanationDismissed = false
-                else -> Unit
-            }
-            viewModel.onAction(action)
+            if (action is HoneycombAction.Common) run.onAction(action.action) else viewModel.onAction(action)
         },
         onBackClick = onBackClick,
     )
@@ -155,19 +145,28 @@ fun HoneycombScreen(
                 showStart -> GameStartOverlay(
                     title = stringResource(Res.string.games_honeycomb_title),
                     explanation = stringResource(Res.string.games_honeycomb_instructions),
-                    onStart = { onAction(HoneycombAction.StartGame) },
-                    options = { LevelStartButtons(onStart = { onAction(HoneycombAction.StartGame) }) },
+                    onStart = { onAction(HoneycombAction.Common(CommonGameAction.Start)) },
+                    options = {
+                        LevelStartButtons(
+                            selected = state.selectedDifficulty,
+                            onLevelClick = { level ->
+                                onAction(HoneycombAction.SelectDifficulty(level))
+                                onAction(HoneycombAction.Common(CommonGameAction.Start))
+                            },
+                        )
+                    },
                 )
                 state.isGenerating -> GeneratingOverlay()
                 state.isSolved -> SolvedOverlay(
                     state = state,
-                    onNewPuzzle = { onAction(HoneycombAction.StartGame) },
+                    onSelectDifficulty = { onAction(HoneycombAction.SelectDifficulty(it)) },
+                    onNewPuzzle = { onAction(HoneycombAction.Common(CommonGameAction.Start)) },
                     onExit = {
-                        onAction(HoneycombAction.StopGame)
+                        onAction(HoneycombAction.Common(CommonGameAction.Stop))
                         onBackClick()
                     },
                 )
-                state.isPaused -> GamePauseOverlay(onResume = { onAction(HoneycombAction.TogglePause) })
+                state.isPaused -> GamePauseOverlay(onResume = { onAction(HoneycombAction.Common(CommonGameAction.TogglePause)) })
             }
         }
     }
@@ -176,18 +175,14 @@ fun HoneycombScreen(
 /** One start button per level: picks the level and starts at once (the overlay has no tap-to-start then). */
 @Composable
 private fun LevelStartButtons(
-    onStart: () -> Unit,
-    difficultyViewModel: GameDifficultyViewModel = koinViewModel(),
+    selected: GameDifficulty,
+    onLevelClick: (GameDifficulty) -> Unit,
 ) {
-    val selectedDifficulty by difficultyViewModel.selected.collectAsStateWithLifecycle()
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         GameDifficulty.entries.forEach { difficulty ->
             val modifier = Modifier.width(220.dp)
-            val start = {
-                difficultyViewModel.select(difficulty)
-                onStart()
-            }
-            if (difficulty == selectedDifficulty) {
+            val start = { onLevelClick(difficulty) }
+            if (difficulty == selected) {
                 Button(onClick = start, modifier = modifier) { Text(stringResource(difficulty.stringRes())) }
             } else {
                 OutlinedButton(onClick = start, modifier = modifier) { Text(stringResource(difficulty.stringRes())) }
@@ -258,10 +253,10 @@ private fun HoneycombHud(state: HoneycombState, onAction: (HoneycombAction) -> U
             )
         }
         Spacer(Modifier.weight(1f))
-        IconButton(onClick = { onAction(HoneycombAction.TogglePause) }, enabled = !state.isSolved) {
+        IconButton(onClick = { onAction(HoneycombAction.Common(CommonGameAction.TogglePause)) }, enabled = !state.isSolved) {
             Icon(Icons.Default.Pause, contentDescription = stringResource(Res.string.game_pause))
         }
-        IconButton(onClick = { onAction(HoneycombAction.StopGame) }) {
+        IconButton(onClick = { onAction(HoneycombAction.Common(CommonGameAction.Stop)) }) {
             Icon(Icons.Default.Stop, contentDescription = stringResource(Res.string.game_stop))
         }
     }
@@ -402,16 +397,13 @@ private fun GeneratingOverlay() {
 @Composable
 private fun SolvedOverlay(
     state: HoneycombState,
+    onSelectDifficulty: (GameDifficulty) -> Unit,
     onNewPuzzle: () -> Unit,
     onExit: () -> Unit,
-    difficultyViewModel: GameDifficultyViewModel = koinViewModel(),
 ) {
-    val selectedDifficulty by difficultyViewModel.selected.collectAsStateWithLifecycle()
     var showHighscores by remember { mutableStateOf(false) }
-    // The puzzle just solved was played on what was selected when this appeared; the chips below pick the next one
-    val playedDifficulty = remember { selectedDifficulty }
     if (showHighscores) {
-        HighscoresDialog(game = GameId.HONEYCOMB, initialDifficulty = playedDifficulty, onDismiss = { showHighscores = false })
+        HighscoresDialog(game = GameId.HONEYCOMB, initialDifficulty = state.difficulty, onDismiss = { showHighscores = false })
     }
     Box(
         modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background.copy(alpha = 0.6f)),
@@ -438,8 +430,8 @@ private fun SolvedOverlay(
                     )
                 }
                 DifficultySelector(
-                    selected = selectedDifficulty,
-                    onSelect = difficultyViewModel::select,
+                    selected = state.selectedDifficulty,
+                    onSelect = onSelectDifficulty,
                 )
                 Button(onClick = onNewPuzzle, modifier = Modifier.fillMaxWidth()) {
                     Text(stringResource(Res.string.honeycomb_new_puzzle), textAlign = TextAlign.Center)
@@ -452,5 +444,13 @@ private fun SolvedOverlay(
                 }
             }
         }
+    }
+}
+
+@Preview
+@Composable
+private fun HoneycombScreenPreview() {
+    SchneaggchatTheme {
+        HoneycombScreen(state = HoneycombState(), showStart = true, onAction = {}, onBackClick = {})
     }
 }

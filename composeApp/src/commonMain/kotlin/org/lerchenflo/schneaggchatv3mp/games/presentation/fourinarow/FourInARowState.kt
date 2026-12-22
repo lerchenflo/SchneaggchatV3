@@ -84,6 +84,8 @@ sealed interface FourInARowAction {
     data object OnFinishMatch : FourInARowAction
     /** Back to the setup with the same players and options; drops the saved match. */
     data object OnResetGame : FourInARowAction
+    /** The screen is left; the running match is kept for the next visit. */
+    data object OnLeave : FourInARowAction
 
     /** The screen is visible again or hidden: the move timer only runs while it is visible. */
     data class OnScreenVisibleChange(val visible: Boolean) : FourInARowAction

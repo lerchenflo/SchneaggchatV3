@@ -2,29 +2,29 @@ package org.lerchenflo.schneaggchatv3mp.games.domain.fourinarow
 
 import kotlin.math.abs
 import kotlin.random.Random
+import org.lerchenflo.schneaggchatv3mp.games.domain.engine.GameRules
 
 /**
  * Pure rules: no Compose, coroutines or clock. Randomness (board twist) comes in through [random].
  */
-class FourInARowEngine(private val random: Random = Random.Default) {
+class FourInARowEngine(private val random: Random = Random.Default) : GameRules<FourInARowRound, FourInARowMove> {
 
     fun newRound(config: FourInARowConfig, startingPlayer: Int): FourInARowRound =
         FourInARowRound(config = config, startingPlayer = startingPlayer)
 
-    /** The round after [move]; returns [round] unchanged when the move is not allowed. */
-    fun apply(round: FourInARowRound, move: FourInARowMove): FourInARowRound {
-        if (round.isOver) return round
-        val config = round.config
-        val mover = round.currentPlayer
+    override fun apply(state: FourInARowRound, move: FourInARowMove): FourInARowRound {
+        if (state.isOver) return state
+        val config = state.config
+        val mover = state.currentPlayer
 
         val turn = when (move) {
-            is FourInARowMove.Drop -> drop(round, mover, move) ?: return round
-            is FourInARowMove.PopOut -> popOut(round, mover, move.column) ?: return round
-            FourInARowMove.Skip -> TurnResult(discs = round.discs, nextDiscId = round.nextDiscId)
+            is FourInARowMove.Drop -> drop(state, mover, move) ?: return state
+            is FourInARowMove.PopOut -> popOut(state, mover, move.column) ?: return state
+            FourInARowMove.Skip -> TurnResult(discs = state.discs, nextDiscId = state.nextDiscId)
         }
         var discs = settle(turn.discs, config.rows)
 
-        val turnCount = round.turnCount + 1
+        val turnCount = state.turnCount + 1
         var twist: BoardTwist? = null
         if (config.boardTwist && turnCount % config.turnsPerTwist == 0 && discs.isNotEmpty()) {
             twist = randomTwist(discs)
@@ -32,8 +32,8 @@ class FourInARowEngine(private val random: Random = Random.Default) {
         }
 
         val (winnerSide, winLine) = decideWinner(discs, config, mover)
-        val usedPowers = turn.power?.let { round.usedPowers + UsedPower(mover, it) } ?: round.usedPowers
-        val afterMove = round.copy(
+        val usedPowers = turn.power?.let { state.usedPowers + UsedPower(mover, it) } ?: state.usedPowers
+        val afterMove = state.copy(
             discs = discs,
             turnCount = turnCount,
             nextDiscId = turn.nextDiscId,
@@ -54,6 +54,8 @@ class FourInARowEngine(private val random: Random = Random.Default) {
             .firstOrNull { hasMove(afterMove, it) }
         return if (nextPlayer == null) afterMove.copy(draw = true) else afterMove.copy(currentPlayer = nextPlayer)
     }
+
+    override fun isOver(state: FourInARowRound): Boolean = state.isOver
 
     /** Loser starts: the first player after the last mover who is not on the winning side; after a draw the next one. */
     fun nextStartingPlayer(round: FourInARowRound): Int {

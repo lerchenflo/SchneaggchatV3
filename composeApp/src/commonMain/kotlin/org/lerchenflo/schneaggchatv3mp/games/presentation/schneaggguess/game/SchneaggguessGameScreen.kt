@@ -1,5 +1,6 @@
 package org.lerchenflo.schneaggchatv3mp.games.presentation.schneaggguess.game
 
+import coil3.compose.LocalPlatformContext
 import schneaggchatv3mp.composeapp.generated.resources.schneaggguess_place_pin
 import androidx.compose.ui.tooling.preview.Preview
 import org.lerchenflo.schneaggchatv3mp.app.theme.SchneaggchatTheme
@@ -51,7 +52,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.delay
 import kotlin.time.Duration.Companion.milliseconds
 import org.jetbrains.compose.resources.stringResource
-import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 import org.lerchenflo.schneaggchatv3mp.games.domain.schneaggguess.SchneaggguessGame
@@ -61,7 +61,6 @@ import org.lerchenflo.schneaggchatv3mp.sharedUi.buttons.NormalButton
 import org.lerchenflo.schneaggchatv3mp.sharedUi.core.ActivityTitle
 import org.lerchenflo.schneaggchatv3mp.sharedUi.core.ConfettiBurst
 import org.lerchenflo.schneaggchatv3mp.sharedUi.text.currentAppLanguage
-import org.lerchenflo.schneaggchatv3mp.utilities.device.AppVersion
 import org.lerchenflo.schneaggchatv3mp.utilities.ui.UiText
 import schneaggchatv3mp.composeapp.generated.resources.Res
 import schneaggchatv3mp.composeapp.generated.resources.close
@@ -89,11 +88,12 @@ fun SchneaggguessGameRoot(
     viewModel: SchneaggguessGameViewModel = koinViewModel { parametersOf(regionId) },
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    val appVersion = koinInject<AppVersion>()
+    val context = LocalPlatformContext.current
 
     SchneaggguessGameScreen(
         state = state,
-        isDesktop = remember(appVersion) { appVersion.isDesktop() },
+        isDesktop = viewModel.isDesktop,
+        loadPhoto = { photo -> viewModel.loadPhoto(context, photo) },
         onAction = viewModel::onAction,
         onBackClick = onBackClick,
     )
@@ -104,6 +104,7 @@ fun SchneaggguessGameRoot(
 fun SchneaggguessGameScreen(
     state: SchneaggguessGameState,
     isDesktop: Boolean,
+    loadPhoto: SchneaggguessPhotoLoader,
     onAction: (SchneaggguessGameAction) -> Unit,
     onBackClick: () -> Unit,
     modifier: Modifier = Modifier,
@@ -126,7 +127,7 @@ fun SchneaggguessGameScreen(
         }
     }
     // Here, above the rounds, so it keeps loading while a result is shown
-    PreloadPhotoEffect(photo = state.photoToPreload)
+    PreloadPhotoEffect(photo = state.photoToPreload, loadPhoto = loadPhoto)
     val keyModifier = if (isDesktop) Modifier.playWithSpaceKey(state, onAction) else Modifier
     // On desktop the round and the points are in the status box while playing
     val hasStatusBox = isDesktop && game != null && region != null && !state.isStarting && !state.isGameOver
@@ -185,12 +186,14 @@ fun SchneaggguessGameScreen(
                     mapContent = SchneaggguessMapContent(mapStyle, region, state.pendingGuess),
                     map = map,
                     guessMapState = desktopGuessMapState,
+                    loadPhoto = loadPhoto,
                     onAction = onAction,
                 )
                 else -> RoundContent(
                     state = state,
                     mapContent = SchneaggguessMapContent(mapStyle, region, state.pendingGuess),
                     map = map,
+                    loadPhoto = loadPhoto,
                     onAction = onAction,
                 )
             }
@@ -257,6 +260,7 @@ private fun DesktopRoundContent(
     mapContent: SchneaggguessMapContent,
     map: SchneaggguessMapSlot,
     guessMapState: DesktopGuessMapState,
+    loadPhoto: SchneaggguessPhotoLoader,
     onAction: (SchneaggguessGameAction) -> Unit,
 ) {
     val photo = state.currentPhoto ?: return
@@ -264,6 +268,7 @@ private fun DesktopRoundContent(
         RoundPhoto(
             photo = photo,
             state = state,
+            loadPhoto = loadPhoto,
             onAction = onAction,
             // The status box is top right
             compassAlignment = Alignment.BottomStart,
@@ -294,6 +299,7 @@ private fun PhotoLoadingCover() {
 private fun RoundPhoto(
     photo: SchneaggguessPhoto,
     state: SchneaggguessGameState,
+    loadPhoto: SchneaggguessPhotoLoader,
     onAction: (SchneaggguessGameAction) -> Unit,
     modifier: Modifier = Modifier,
     compassAlignment: Alignment = Alignment.TopEnd,
@@ -305,6 +311,7 @@ private fun RoundPhoto(
         isLoaded = state.isPhotoLoaded,
         loadFailed = state.photoLoadFailed,
         loadAttempt = state.photoLoadAttempt,
+        loadPhoto = loadPhoto,
         onLoaded = { onAction(SchneaggguessGameAction.OnPhotoLoaded) },
         onLoadFailed = { onAction(SchneaggguessGameAction.OnPhotoLoadFailed) },
         onRetryClick = { onAction(SchneaggguessGameAction.OnPhotoRetryClick) },
@@ -316,6 +323,7 @@ private fun RoundContent(
     state: SchneaggguessGameState,
     mapContent: SchneaggguessMapContent,
     map: SchneaggguessMapSlot,
+    loadPhoto: SchneaggguessPhotoLoader,
     onAction: (SchneaggguessGameAction) -> Unit,
 ) {
     val photo = state.currentPhoto ?: return
@@ -326,6 +334,7 @@ private fun RoundContent(
                 RoundPhoto(
                     photo = photo,
                     state = state,
+                    loadPhoto = loadPhoto,
                     onAction = onAction,
                     // Seen before the photo's zoom and look-around take the touch, which still works as usual
                     modifier = Modifier.pointerInput(Unit) {

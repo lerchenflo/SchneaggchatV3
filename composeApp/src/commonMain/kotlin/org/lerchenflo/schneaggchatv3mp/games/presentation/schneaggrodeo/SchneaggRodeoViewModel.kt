@@ -21,16 +21,18 @@ import org.lerchenflo.schneaggchatv3mp.app.SessionCache
 import org.lerchenflo.schneaggchatv3mp.app.domain.DataResult
 import org.lerchenflo.schneaggchatv3mp.chat.domain.UserRepository
 import org.lerchenflo.schneaggchatv3mp.games.domain.GameHighscoreRepository
-import org.lerchenflo.schneaggchatv3mp.games.domain.GameSaveRepository
 import org.lerchenflo.schneaggchatv3mp.games.domain.GameId
 import org.lerchenflo.schneaggchatv3mp.games.domain.GameSave
+import org.lerchenflo.schneaggchatv3mp.games.domain.GameSaveRepository
 import org.lerchenflo.schneaggchatv3mp.games.domain.LeaderboardPeriod
 import org.lerchenflo.schneaggchatv3mp.games.domain.leaderboard
 import org.lerchenflo.schneaggchatv3mp.games.presentation.GameSaveSession
+import org.lerchenflo.schneaggchatv3mp.games.presentation.GameScoreSubmitter
 import org.lerchenflo.schneaggchatv3mp.games.presentation.schneaggrodeo.engine.RodeoEvent
 import org.lerchenflo.schneaggchatv3mp.games.presentation.schneaggrodeo.engine.RodeoLevel
 import org.lerchenflo.schneaggchatv3mp.games.presentation.schneaggrodeo.engine.SchneaggRodeoEngine
 import org.lerchenflo.schneaggchatv3mp.games.presentation.schneaggrodeo.engine.WORLD_HEIGHT_UNITS
+import org.lerchenflo.schneaggchatv3mp.utilities.device.AppVersion
 import org.lerchenflo.schneaggchatv3mp.utilities.media.PictureManager
 
 class SchneaggRodeoViewModel(
@@ -38,7 +40,11 @@ class SchneaggRodeoViewModel(
     gameSaveRepository: GameSaveRepository,
     private val userRepository: UserRepository,
     private val pictureManager: PictureManager,
+    appVersion: AppVersion,
 ) : ViewModel() {
+
+    /** Desktop has a keyboard: the buttons show their keys. */
+    val showKeyHints: Boolean = appVersion.isDesktop()
 
     private val _state = MutableStateFlow(SchneaggRodeoState())
     val state: StateFlow<SchneaggRodeoState> = _state.asStateFlow()
@@ -61,6 +67,9 @@ class SchneaggRodeoViewModel(
         repository = gameSaveRepository,
         scope = viewModelScope,
     )
+
+    private val scoreSubmitter = GameScoreSubmitter(GameId.SCHNEAGG_RODEO, gameHighscoreRepository, viewModelScope)
+
     /** The screen waits for this before auto-starting a run, so a restored one is never overwritten. */
     val restoreChecked = saveSession.restoreChecked
 
@@ -72,7 +81,7 @@ class SchneaggRodeoViewModel(
     private var peopleJob: Job? = null
 
     init {
-        saveSession.start(onRestore = ::restore, onAppBackgrounded = ::pauseAndPersist)
+        saveSession.bind(snapshot = ::snapshotOrNull, onRestore = ::restore, onAppBackgrounded = ::pause)
     }
 
     fun onAction(action: SchneaggRodeoAction) {
@@ -86,7 +95,10 @@ class SchneaggRodeoViewModel(
             }
             SchneaggRodeoAction.StopGame -> stopGame()
             SchneaggRodeoAction.TogglePause -> togglePause()
-            SchneaggRodeoAction.LeaveGame -> pauseAndPersist()
+            SchneaggRodeoAction.LeaveGame -> {
+                pause()
+                saveSession.persistNow()
+            }
             is SchneaggRodeoAction.OnFrame -> onFrame(action.frameSeconds)
             is SchneaggRodeoAction.OnWorldSizeChanged -> onWorldSizeChanged(action.widthPx, action.heightPx)
             SchneaggRodeoAction.OnJumpPressed -> ifRiding { engine.jumpPressed() }
@@ -177,15 +189,12 @@ class SchneaggRodeoViewModel(
                     _state.update { it.copy(isPaused = true, friendJoined = event.friend.username) }
                 }
                 // Fire and forget: the server keeps the friend's best, a lower score changes nothing
-                is RodeoEvent.FriendLeft -> viewModelScope.launch {
-                    gameHighscoreRepository.submitFriendScore(
-                        game = GameId.SCHNEAGG_RODEO,
-                        difficulty = RODEO_BOARD,
-                        friendId = event.friend.userId,
-                        score = event.score,
-                        timeMillis = event.timeMillis,
-                    )
-                }
+                is RodeoEvent.FriendLeft -> scoreSubmitter.submitFriend(
+                    difficulty = RODEO_BOARD,
+                    friendId = event.friend.userId,
+                    score = event.score,
+                    timeMillis = event.timeMillis,
+                )
             }
         }
     }
@@ -234,14 +243,7 @@ class SchneaggRodeoViewModel(
                 runTimeMillis = finalTimeMillis,
             )
         }
-        viewModelScope.launch {
-            gameHighscoreRepository.submitScore(
-                game = GameId.SCHNEAGG_RODEO,
-                difficulty = RODEO_BOARD,
-                score = finalScore,
-                timeMillis = finalTimeMillis,
-            )
-        }
+        scoreSubmitter.submit(difficulty = RODEO_BOARD, score = finalScore, timeMillis = finalTimeMillis)
     }
 
     /**
@@ -302,18 +304,15 @@ class SchneaggRodeoViewModel(
         }.getOrNull()
     }
 
-    /** Leaving the screen or backgrounding the app: freeze the run and keep it for the next visit. */
-    private fun pauseAndPersist() {
+    /** Leaving the screen or backgrounding the app freezes the run. */
+    private fun pause() {
         val current = _state.value
         if (current.isPlaying && !current.isGameOver) {
             engine.jumpReleased()
             engine.diveReleased()
             _state.update { it.copy(isPaused = true) }
         }
-        persist()
     }
-
-    private fun persist() = saveSession.persist(snapshotOrNull())
 
     /** Null when there is no run worth keeping (not started, already over, or score is 0). */
     private fun snapshotOrNull(): SchneaggRodeoSnapshot? {
@@ -334,7 +333,7 @@ class SchneaggRodeoViewModel(
     override fun onCleared() {
         super.onCleared()
         // viewModelScope is already cancelled here; the write runs on the application scope
-        persist()
+        saveSession.persistNow()
     }
 
     private companion object {

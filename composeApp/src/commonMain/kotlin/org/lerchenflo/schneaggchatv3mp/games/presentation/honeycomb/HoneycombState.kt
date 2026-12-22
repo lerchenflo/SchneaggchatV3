@@ -1,10 +1,10 @@
 package org.lerchenflo.schneaggchatv3mp.games.presentation.honeycomb
 
 import androidx.compose.runtime.Immutable
+import org.lerchenflo.schneaggchatv3mp.games.domain.GameDifficulty
+import org.lerchenflo.schneaggchatv3mp.games.domain.honeycomb.HONEYCOMB_HINT_PENALTY_MILLIS
 import org.lerchenflo.schneaggchatv3mp.games.domain.honeycomb.HoneycombBoard
-
-/** Every hint adds this much to the final time. */
-const val HONEYCOMB_HINT_PENALTY_MILLIS = 30_000L
+import org.lerchenflo.schneaggchatv3mp.games.presentation.CommonGameAction
 
 @Immutable
 data class HoneycombState(
@@ -18,6 +18,10 @@ data class HoneycombState(
     val elapsedMillis: Long = 0L,
     val hintsUsed: Int = 0,
     val canUndo: Boolean = false,
+    /** What the puzzle on screen is played on; [selectedDifficulty] may already be another one. */
+    val difficulty: GameDifficulty = GameDifficulty.MEDIUM,
+    /** Picked for the next puzzle. */
+    val selectedDifficulty: GameDifficulty = GameDifficulty.MEDIUM,
 ) {
     /** Play time plus the hint penalty: what the result shows (and later the leaderboard ranks). */
     val totalMillis: Long get() = elapsedMillis + hintsUsed * HONEYCOMB_HINT_PENALTY_MILLIS
@@ -37,4 +41,20 @@ data class HoneycombState(
 
     fun canNote(number: Int): Boolean =
         isPlaying && board != null && board.cellsForNote(selectedCells, number).isNotEmpty()
+}
+
+sealed interface HoneycombAction {
+    data class Common(val action: CommonGameAction) : HoneycombAction
+    /** Picks the difficulty of the next puzzle. */
+    data class SelectDifficulty(val difficulty: GameDifficulty) : HoneycombAction
+    /** Selects only this cell. */
+    data class SelectCell(val cell: Int) : HoneycombAction
+    /** Adds the cells the finger was dragged over to the selection. */
+    data class PaintCells(val cells: Set<Int>) : HoneycombAction
+    data class EnterNumber(val number: Int) : HoneycombAction
+    data class ToggleMaybe(val number: Int) : HoneycombAction
+    data class ToggleNotHere(val number: Int) : HoneycombAction
+    data object ClearCells : HoneycombAction
+    data object Undo : HoneycombAction
+    data object Hint : HoneycombAction
 }

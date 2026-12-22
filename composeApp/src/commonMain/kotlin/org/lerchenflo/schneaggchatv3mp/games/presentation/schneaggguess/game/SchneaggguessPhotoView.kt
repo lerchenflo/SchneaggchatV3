@@ -30,29 +30,24 @@ import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
-import coil3.compose.LocalPlatformContext
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
-import org.koin.compose.koinInject
 import org.lerchenflo.schneaggchatv3mp.games.domain.schneaggguess.SchneaggguessPhoto
 import org.lerchenflo.schneaggchatv3mp.sharedUi.buttons.CompassButton
 import org.lerchenflo.schneaggchatv3mp.sharedUi.panorama.PanoramaView
 import org.lerchenflo.schneaggchatv3mp.sharedUi.panorama.PanoramaViewState
 import org.lerchenflo.schneaggchatv3mp.sharedUi.panorama.isPanoramaShaped
 import org.lerchenflo.schneaggchatv3mp.sharedUi.panorama.rememberPanoramaViewState
-import org.lerchenflo.schneaggchatv3mp.sharedUi.picture.loadRemoteImageBitmap
 import org.lerchenflo.schneaggchatv3mp.sharedUi.rememberZoomState
 import org.lerchenflo.schneaggchatv3mp.sharedUi.zoomable
-import org.lerchenflo.schneaggchatv3mp.utilities.media.PictureManager
 import schneaggchatv3mp.composeapp.generated.resources.Res
 import schneaggchatv3mp.composeapp.generated.resources.schneaggguess_panorama
 import schneaggchatv3mp.composeapp.generated.resources.schneaggguess_photo_credit
 import schneaggchatv3mp.composeapp.generated.resources.schneaggguess_photo_load_error
 import schneaggchatv3mp.composeapp.generated.resources.schneaggguess_retry
 
-/** Largest panorama kept in memory; a bigger original is scaled down while loading (plan decision 52). */
-private const val PANORAMA_MAX_WIDTH = 4096
-private const val PANORAMA_MAX_HEIGHT = 2048
+/** Loads a photo for code that draws it itself; null when it can't be loaded. */
+typealias SchneaggguessPhotoLoader = suspend (SchneaggguessPhoto) -> ImageBitmap?
 
 /**
  * The round's photo with the photographer credit that opens it on mapillary.com (CC BY-SA) and a
@@ -67,6 +62,7 @@ fun SchneaggguessPhotoView(
     isLoaded: Boolean,
     loadFailed: Boolean,
     loadAttempt: Int,
+    loadPhoto: SchneaggguessPhotoLoader,
     onLoaded: () -> Unit,
     onLoadFailed: () -> Unit,
     onRetryClick: () -> Unit,
@@ -83,6 +79,7 @@ fun SchneaggguessPhotoView(
                     PanoramaPhoto(
                         photo = photo,
                         compassAlignment = compassAlignment,
+                        loadPhoto = loadPhoto,
                         onLoaded = onLoaded,
                         onLoadFailed = onLoadFailed,
                     )
@@ -109,12 +106,10 @@ fun SchneaggguessPhotoView(
 
 /** Loads [photo] into the image cache while an earlier round is played, so its own round starts at once. */
 @Composable
-fun PreloadPhotoEffect(photo: SchneaggguessPhoto?) {
-    val context = LocalPlatformContext.current
-    val pictureManager = koinInject<PictureManager>()
+fun PreloadPhotoEffect(photo: SchneaggguessPhoto?, loadPhoto: SchneaggguessPhotoLoader) {
     LaunchedEffect(photo?.imageId) {
         if (photo == null) return@LaunchedEffect
-        pictureManager.loadRemoteImageBitmap(context, photo.url, PANORAMA_MAX_WIDTH, PANORAMA_MAX_HEIGHT)
+        loadPhoto(photo)
     }
 }
 
@@ -123,15 +118,14 @@ fun PreloadPhotoEffect(photo: SchneaggguessPhoto?) {
 private fun BoxScope.PanoramaPhoto(
     photo: SchneaggguessPhoto,
     compassAlignment: Alignment,
+    loadPhoto: SchneaggguessPhotoLoader,
     onLoaded: () -> Unit,
     onLoadFailed: () -> Unit,
 ) {
-    val context = LocalPlatformContext.current
-    val pictureManager = koinInject<PictureManager>()
     var image by remember { mutableStateOf<ImageBitmap?>(null) }
 
     LaunchedEffect(Unit) {
-        val loaded = pictureManager.loadRemoteImageBitmap(context, photo.url, PANORAMA_MAX_WIDTH, PANORAMA_MAX_HEIGHT)
+        val loaded = loadPhoto(photo)
         if (loaded == null) {
             onLoadFailed()
         } else {

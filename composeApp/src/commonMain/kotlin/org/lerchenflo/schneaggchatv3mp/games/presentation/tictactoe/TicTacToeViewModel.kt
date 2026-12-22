@@ -57,7 +57,7 @@ class TicTacToeViewModel(
     )
 
     init {
-        saveSession.start(onRestore = ::restore, onAppBackgrounded = ::persist)
+        saveSession.bind(snapshot = ::snapshotOrNull, onRestore = ::restore, onAppBackgrounded = {})
     }
 
     fun onAction(action: TicTacToeAction) {
@@ -76,6 +76,7 @@ class TicTacToeViewModel(
             TicTacToeAction.OnNextRound -> nextRound()
             TicTacToeAction.OnFinishMatch -> finishMatch()
             TicTacToeAction.OnResetGame -> resetGame()
+            TicTacToeAction.OnLeave -> saveSession.persistNow()
 
             TicTacToeAction.OnShowRules -> _state.update { it.copy(showRules = true) }
             TicTacToeAction.OnHideRules -> _state.update { it.copy(showRules = false) }
@@ -99,7 +100,7 @@ class TicTacToeViewModel(
                 bombArmed = false,
             )
         }
-        persist()
+        saveSession.persistNow()
     }
 
     private fun onCellClick(cell: Cell) {
@@ -127,7 +128,7 @@ class TicTacToeViewModel(
                 },
             )
         }
-        persist()
+        saveSession.persistNow()
     }
 
     private fun toggleBomb() {
@@ -144,13 +145,13 @@ class TicTacToeViewModel(
             it.copy(
                 round = engine.newRound(
                     config = round.config,
-                    startingPlayer = (round.startingPlayer + 1) % round.config.playerCount,
+                    startingPlayer = engine.nextStartingPlayer(round),
                 ),
                 roundNumber = it.roundNumber + 1,
                 bombArmed = false,
             )
         }
-        persist()
+        saveSession.persistNow()
     }
 
     /**
@@ -180,8 +181,6 @@ class TicTacToeViewModel(
     }
 
     // ─── Save ─────────────────────────────────────────────────────────────────
-
-    fun persist() = saveSession.persist(snapshotOrNull())
 
     /** Null while setting up: there is no match worth keeping yet. */
     private fun snapshotOrNull(): TicTacToeSnapshot? {

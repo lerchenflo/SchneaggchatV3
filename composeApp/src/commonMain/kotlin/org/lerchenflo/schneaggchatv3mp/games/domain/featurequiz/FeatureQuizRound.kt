@@ -1,6 +1,5 @@
 package org.lerchenflo.schneaggchatv3mp.games.domain.featurequiz
 
-import org.jetbrains.compose.resources.StringResource
 import org.lerchenflo.schneaggchatv3mp.feedback.domain.FeedbackEntry
 import org.lerchenflo.schneaggchatv3mp.feedback.domain.FeedbackStatus
 import org.lerchenflo.schneaggchatv3mp.feedback.domain.FeedbackType
@@ -19,7 +18,8 @@ enum class FeatureQuizAnswerResult {
 }
 
 data class FeatureQuizOption(
-    val text: StringResource,
+    /** Position in the question's answers; null for "the feature doesn't exist". */
+    val answerIndex: Int?,
     val result: FeatureQuizAnswerResult,
 )
 
@@ -29,9 +29,8 @@ sealed interface FeatureQuizCard {
 
     /** Scored question about a feature the app has, its options already shuffled. */
     data class Question(
-        val question: StringResource,
+        val questionId: Int,
         val options: List<FeatureQuizOption>,
-        val explanation: StringResource,
         override val entry: FeedbackEntry,
     ) : FeatureQuizCard {
         val correctOption: FeatureQuizOption
@@ -91,18 +90,17 @@ object FeatureQuizRounds {
             .map { if (it.status == FeedbackStatus.IMPLEMENTED) FeatureQuizCard.Feature(it) else FeatureQuizCard.Wish(it) }
 
     private fun FeatureQuizQuestion.toCard(entry: FeedbackEntry, random: Random): FeatureQuizCard.Question {
-        val answerOptions = answers.mapIndexed { index, text ->
+        val answerOptions = List(answerCount) { index ->
             FeatureQuizOption(
-                text = text,
+                answerIndex = index,
                 result = if (index == 0) FeatureQuizAnswerResult.CORRECT else FeatureQuizAnswerResult.WRONG_DETAIL,
             )
         }
-        val noFeatureOption = FeatureQuizOption(noFeatureAnswer, FeatureQuizAnswerResult.DIDNT_KNOW)
+        val noFeatureOption = FeatureQuizOption(answerIndex = null, FeatureQuizAnswerResult.DIDNT_KNOW)
         return FeatureQuizCard.Question(
-            question = question,
+            questionId = id,
             // "Doesn't exist" always comes last, like a "none of these" option
             options = answerOptions.shuffled(random) + noFeatureOption,
-            explanation = explanation,
             entry = entry,
         )
     }
