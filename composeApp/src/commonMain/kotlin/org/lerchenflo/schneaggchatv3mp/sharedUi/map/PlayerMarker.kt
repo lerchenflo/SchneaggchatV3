@@ -18,6 +18,8 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
@@ -30,6 +32,7 @@ import org.lerchenflo.schneaggchatv3mp.sharedUi.picture.readStoredBitmap
 import org.lerchenflo.schneaggchatv3mp.utilities.media.PictureManager
 import org.maplibre.compose.expressions.dsl.const
 import org.maplibre.compose.expressions.dsl.image
+import org.maplibre.compose.expressions.value.SymbolAnchor
 import org.maplibre.compose.interaction.ClickResult
 import org.maplibre.compose.layers.SymbolLayer
 import org.maplibre.compose.sources.GeoJsonData
@@ -52,22 +55,44 @@ data class PlayerMarkerData(val name: String, val detail: String, val storedPict
  * and again only when a player's data changes.
  */
 @Composable
-fun <K> rememberPlayerMarkers(players: Map<K, PlayerMarkerData>, placeholder: ImageBitmap): Map<K, MarkerIcon> {
+fun <K> rememberPlayerMarkers(
+    players: Map<K, PlayerMarkerData>,
+    placeholder: ImageBitmap,
+    pictureSize: Dp = PLAYER_PICTURE_SIZE,
+): Map<K, MarkerIcon> {
     val style = rememberUserMarkerStyle()
     val textMeasurer = rememberTextMeasurer()
     val density = LocalDensity.current
     val pictureManager = koinInject<PictureManager>()
 
     var markers by remember { mutableStateOf<Map<K, MarkerIcon>>(emptyMap()) }
-    LaunchedEffect(players, placeholder, style) {
+    LaunchedEffect(players, placeholder, style, pictureSize) {
         markers = withContext(Dispatchers.Default) {
             players.mapValues { (_, player) ->
                 val picture = pictureManager.readStoredBitmap(player.storedPicture) ?: placeholder
-                drawPlayerMarker(picture, player, style, textMeasurer, density)
+                drawPlayerMarker(picture, player, style, textMeasurer, density, pictureSize)
             }
         }
     }
     return markers
+}
+
+/** Only the picture of every player, in [size]: [storedPictures] like [PlayerMarkerData.storedPicture]. */
+@Composable
+fun <K> rememberPlayerPictures(storedPictures: Map<K, String>, placeholder: ImageBitmap, size: Dp): Map<K, MarkerIcon> {
+    val density = LocalDensity.current
+    val pictureManager = koinInject<PictureManager>()
+
+    var pictures by remember { mutableStateOf<Map<K, MarkerIcon>>(emptyMap()) }
+    LaunchedEffect(storedPictures, placeholder, density, size) {
+        pictures = withContext(Dispatchers.Default) {
+            storedPictures.mapValues { (_, storedPicture) ->
+                val picture = pictureManager.readStoredBitmap(storedPicture) ?: placeholder
+                MarkerIcon(bitmap = scaleMarkerIcon(picture, density, size), size = DpSize(size, size))
+            }
+        }
+    }
+    return pictures
 }
 
 /** A placeholder picture in the marker's picture size, drawn by [drawSymbol]. */
@@ -83,7 +108,10 @@ fun drawPlaceholderPicture(density: Density, drawSymbol: DrawScope.() -> Unit): 
 fun drawPlaceholderPicture(density: Density, painter: Painter): ImageBitmap =
     drawPlaceholderPicture(density) { with(painter) { draw(size) } }
 
-/** One [marker] at [position] in its own layer [layerId]; [onClick] null lets taps through to the map. */
+/**
+ * One [marker] at [position] in its own layer [layerId]; [onClick] null lets taps through to the map.
+ * [anchor] and [offset] say which spot of the marker is on the position, by default its middle.
+ */
 @Composable
 @MaplibreComposable
 fun PlayerMarkerLayer(
@@ -91,6 +119,8 @@ fun PlayerMarkerLayer(
     position: LatLong,
     marker: MarkerIcon,
     onClick: (() -> Unit)? = null,
+    anchor: SymbolAnchor = SymbolAnchor.Center,
+    offset: DpOffset = DpOffset.Zero,
 ) {
     safeAdd(layerId = layerId) {
         val source = rememberGeoJsonSource(
@@ -110,6 +140,8 @@ fun PlayerMarkerLayer(
                 }
             },
             iconImage = image(BitmapPainter(marker.bitmap), size = marker.size),
+            iconAnchor = const(anchor),
+            iconOffset = const(offset),
             iconAllowOverlap = const(true),
         )
     }
@@ -121,6 +153,7 @@ private fun drawPlayerMarker(
     style: UserMarkerStyle,
     textMeasurer: TextMeasurer,
     density: Density,
+    pictureSize: Dp,
 ): MarkerIcon {
     val bitmap = mergeProfilePictureWithStatusText(
         profilePicture = picture,
@@ -133,7 +166,7 @@ private fun drawPlayerMarker(
         statusColor = style.onlineColor,
         textMeasurer = textMeasurer,
         density = density,
-        pictureSize = PLAYER_PICTURE_SIZE,
+        pictureSize = pictureSize,
         heading = null,
         speed = null,
         headingIndicatorColor = style.headingColor,

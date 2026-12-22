@@ -657,6 +657,7 @@
     <string name="schneaggguess_no_region_found">Keine Region gefunden</string>
     <string name="schneaggguess_play">Spielen</string>
     <string name="schneaggguess_your_best">Dein Bestwert: %1$s</string>
+    <string name="schneaggguess_your_best_place">Dein Bestwert: %1$s · Platz %2$d von %3$d</string>
     <string name="schneaggguess_not_played">Noch nicht gespielt</string>
     <string name="schneaggguess_round">Runde %1$d/%2$d</string>
     <string name="schneaggguess_total_points">%1$d Punkte</string>
@@ -683,8 +684,10 @@
     <string name="schneaggguess_new_game_message">Dein unfertiges Spiel in %1$s geht verloren.</string>
     <string name="schneaggguess_new_game_confirm">Neu starten</string>
     <string name="schneaggguess_daily_challenge">Tägliche Challenge</string>
+    <string name="schneaggguess_daily_round">Daily %1$d/%2$d</string>
+    <string name="schneaggguess_daily_intro">Du spielst jetzt die tägliche Challenge: 5 Fotos aus Vorarlberg, für alle dieselben. Du kannst sie nur einmal am Tag spielen.</string>
     <string name="schneaggguess_daily_ranking">Heutige Rangliste</string>
-    <string name="schneaggguess_instructions">Jedes Spiel hat 5 Straßenfotos aus der Region, die du auf der Karte wählst. Setz deinen Tipp auf der kleinen Karte und drück auf Tippen: je näher, desto mehr Punkte (bis 5000 pro Foto). Die tägliche Challenge hat für alle dieselben 5 Fotos aus Vorarlberg, einmal am Tag. Dein bestes Spiel färbt eine Region bronze, silber oder gold.</string>
+    <string name="schneaggguess_instructions">Jedes Spiel hat 5 Straßenfotos aus der Region, die du auf der Karte wählst. Setz deinen Tipp auf der kleinen Karte und drück auf Tippen: je näher, desto mehr Punkte (bis 5000 pro Foto). Die tägliche Challenge hat für alle dieselben 5 Fotos aus Vorarlberg, einmal am Tag. Die Farbe einer Region zeigt deinen Platz dort: Gold, Silber und Bronze für die Top 3, Rot, wenn du Letzter bist.</string>
     <string name="schneaggguess_privacy_note">Datenschutz: Die Fotos laden direkt von den Servern von Mapillary (Meta), Meta sieht dabei deine IP-Adresse.</string>
     <string name="schneaggguess_credits">Fotos: Mapillary-Beitragende (CC BY-SA). Regionsgrenzen: © OpenStreetMap-Mitwirkende (ODbL), Natural Earth. Orte: GeoNames (CC BY 4.0).</string>
     <string name="jasscounter_teams_hint">Mach so viele Teams, wie du willst, und wähle ihre Spieler. Ein Spieler kann nur in einem Team sein.</string>

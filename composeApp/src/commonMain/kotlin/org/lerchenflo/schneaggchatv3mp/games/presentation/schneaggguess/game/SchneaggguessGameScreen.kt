@@ -1,5 +1,13 @@
 package org.lerchenflo.schneaggchatv3mp.games.presentation.schneaggguess.game
 
+import androidx.compose.ui.tooling.preview.Preview
+import org.lerchenflo.schneaggchatv3mp.app.theme.SchneaggchatTheme
+import schneaggchatv3mp.composeapp.generated.resources.schneaggguess_play
+import schneaggchatv3mp.composeapp.generated.resources.schneaggguess_daily_intro
+import schneaggchatv3mp.composeapp.generated.resources.schneaggguess_daily_round
+import schneaggchatv3mp.composeapp.generated.resources.schneaggguess_daily_challenge
+import androidx.compose.material.icons.filled.Today
+import androidx.compose.material3.AlertDialog
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
@@ -19,7 +27,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CloseFullscreen
-import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
@@ -127,6 +134,10 @@ fun SchneaggguessGameScreen(
     // On desktop the round and the points are in the status box while playing
     val hasStatusBox = isDesktop && game != null && region != null && !state.isStarting && !state.isGameOver
 
+    if (state.isDailyIntroShown) {
+        DailyIntroDialog(onStartClick = { onAction(SchneaggguessGameAction.OnDailyIntroDismiss) })
+    }
+
     Column(modifier = modifier.fillMaxSize().then(keyModifier)) {
         ActivityTitle(
             title = if (hasStatusBox) stringResource(Res.string.games_schneaggguess_title) else gameTitle(state),
@@ -187,7 +198,11 @@ fun SchneaggguessGameScreen(
             }
             if (hasStatusBox) {
                 DesktopStatusBox(
-                    regionName = region.localizedName(currentAppLanguage()),
+                    regionName = if (game.isDaily) {
+                        stringResource(Res.string.schneaggguess_daily_challenge)
+                    } else {
+                        region.localizedName(currentAppLanguage())
+                    },
                     round = state.resultRound ?: game.currentRound,
                     roundCount = game.photos.size,
                     totalPoints = game.totalPoints,
@@ -207,7 +222,35 @@ private fun nextStepText(game: SchneaggguessGame): String = stringResource(
 private fun gameTitle(state: SchneaggguessGameState): String {
     val game = state.game
     if (game == null || state.isGameOver) return stringResource(Res.string.games_schneaggguess_title)
-    return stringResource(Res.string.schneaggguess_round, state.resultRound ?: game.currentRound, game.photos.size)
+    return stringResource(
+        if (game.isDaily) Res.string.schneaggguess_daily_round else Res.string.schneaggguess_round,
+        state.resultRound ?: game.currentRound,
+        game.photos.size,
+    )
+}
+
+/** Before the first round, so nobody plays the one attempt of the day without knowing it. */
+@Composable
+private fun DailyIntroDialog(onStartClick: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onStartClick,
+        icon = { Icon(Icons.Default.Today, contentDescription = null) },
+        title = { Text(stringResource(Res.string.schneaggguess_daily_challenge)) },
+        text = { Text(stringResource(Res.string.schneaggguess_daily_intro)) },
+        confirmButton = {
+            TextButton(onClick = onStartClick) {
+                Text(stringResource(Res.string.schneaggguess_play))
+            }
+        },
+    )
+}
+
+@Preview
+@Composable
+private fun DailyIntroDialogPreview() {
+    SchneaggchatTheme {
+        DailyIntroDialog(onStartClick = {})
+    }
 }
 
 @Composable
@@ -280,27 +323,36 @@ private fun RoundContent(
     val photo = state.currentPhoto ?: return
     var isMapPinned by rememberSaveable { mutableStateOf(false) }
     Box(modifier = Modifier.fillMaxSize()) {
-        RoundPhoto(
-            photo = photo,
-            state = state,
-            onAction = onAction,
-            // Seen before the photo's zoom and look-around take the touch, which still works as usual
-            modifier = Modifier.pointerInput(Unit) {
-                awaitEachGesture {
-                    awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
-                    isMapPinned = false
-                }
-            },
-        )
-        GuessPanel(
-            state = state,
-            mapContent = mapContent,
-            map = map,
-            isMapPinned = isMapPinned,
-            onMapPinnedChange = { isMapPinned = it },
-            onAction = onAction,
-            modifier = Modifier.align(Alignment.BottomEnd),
-        )
+        Column(modifier = Modifier.fillMaxSize()) {
+            Box(modifier = Modifier.fillMaxWidth().weight(1f)) {
+                RoundPhoto(
+                    photo = photo,
+                    state = state,
+                    onAction = onAction,
+                    // Seen before the photo's zoom and look-around take the touch, which still works as usual
+                    modifier = Modifier.pointerInput(Unit) {
+                        awaitEachGesture {
+                            awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+                            isMapPinned = false
+                        }
+                    },
+                )
+                GuessPanel(
+                    mapContent = mapContent,
+                    map = map,
+                    isMapPinned = isMapPinned,
+                    onMapPinnedChange = { isMapPinned = it },
+                    modifier = Modifier.align(Alignment.BottomEnd),
+                )
+            }
+            // Same size and place as the button of the round result
+            NormalButton(
+                text = stringResource(Res.string.schneaggguess_guess),
+                onClick = { onAction(SchneaggguessGameAction.OnGuessClick) },
+                disabled = !state.canGuess,
+                modifier = Modifier.fillMaxWidth().padding(16.dp),
+            )
+        }
         if (!state.isPhotoLoaded && !state.photoLoadFailed) PhotoLoadingCover()
     }
 }
@@ -313,12 +365,10 @@ private fun RoundContent(
  */
 @Composable
 private fun GuessPanel(
-    state: SchneaggguessGameState,
     mapContent: SchneaggguessMapContent,
     map: SchneaggguessMapSlot,
     isMapPinned: Boolean,
     onMapPinnedChange: (Boolean) -> Unit,
-    onAction: (SchneaggguessGameAction) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val hoverSource = remember { MutableInteractionSource() }
@@ -330,45 +380,34 @@ private fun GuessPanel(
         Modifier.size(width = MINI_MAP_WIDTH, height = MINI_MAP_HEIGHT)
     }
 
-    Column(
-        horizontalAlignment = Alignment.End,
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-        modifier = modifier.padding(12.dp).hoverable(hoverSource),
+    Box(
+        modifier = modifier
+            .padding(12.dp)
+            .hoverable(hoverSource)
+            .animateContentSize()
+            .then(mapSize)
+            .clip(MaterialTheme.shapes.medium)
     ) {
-        Box(
-            modifier = Modifier
-                .animateContentSize()
-                .then(mapSize)
-                .clip(MaterialTheme.shapes.medium)
-        ) {
-            map(mapContent, Modifier)
-            if (isMapPinned) {
-                FilledTonalIconButton(
-                    onClick = { onMapPinnedChange(false) },
-                    modifier = Modifier.align(Alignment.TopStart).padding(4.dp),
-                ) {
-                    Icon(Icons.Default.CloseFullscreen, contentDescription = stringResource(Res.string.close))
-                }
-            } else if (!isMapExpanded) {
-                Box(
-                    modifier = Modifier
-                        .matchParentSize()
-                        .clickable(
-                            onClickLabel = stringResource(Res.string.schneaggguess_guess_map),
-                            role = Role.Button,
-                        ) { onMapPinnedChange(true) }
-                )
+        map(mapContent, Modifier)
+        if (isMapPinned) {
+            FilledTonalIconButton(
+                onClick = { onMapPinnedChange(false) },
+                modifier = Modifier.align(Alignment.TopStart).padding(4.dp),
+            ) {
+                Icon(Icons.Default.CloseFullscreen, contentDescription = stringResource(Res.string.close))
             }
-        }
-        Button(
-            onClick = { onAction(SchneaggguessGameAction.OnGuessClick) },
-            enabled = state.canGuess,
-        ) {
-            Text(stringResource(Res.string.schneaggguess_guess))
+        } else if (!isMapExpanded) {
+            Box(
+                modifier = Modifier
+                    .matchParentSize()
+                    .clickable(
+                        onClickLabel = stringResource(Res.string.schneaggguess_guess_map),
+                        role = Role.Button,
+                    ) { onMapPinnedChange(true) }
+            )
         }
     }
 }
-
 
 /** True while the mouse is over [hoverSource]'s element, and [HOVER_CLOSE_DELAY] after it left. */
 @Composable

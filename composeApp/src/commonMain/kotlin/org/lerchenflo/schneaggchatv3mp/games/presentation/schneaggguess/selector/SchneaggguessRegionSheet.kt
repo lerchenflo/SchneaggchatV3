@@ -29,8 +29,9 @@ import schneaggchatv3mp.composeapp.generated.resources.Res
 import schneaggchatv3mp.composeapp.generated.resources.schneaggguess_not_played
 import schneaggchatv3mp.composeapp.generated.resources.schneaggguess_play
 import schneaggchatv3mp.composeapp.generated.resources.schneaggguess_your_best
+import schneaggchatv3mp.composeapp.generated.resources.schneaggguess_your_best_place
 
-/** A picked region: its name, the player's best game there and the region's all-time board. */
+/** A picked region: its name, the player's best game and place there and the region's all-time board. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SchneaggguessRegionSheet(
@@ -78,10 +79,16 @@ private fun BestScoreRow(overview: SchneaggguessRegionOverview?) {
                 )
         )
         Text(
-            text = if (bestScore != null) {
-                stringResource(Res.string.schneaggguess_your_best, bestScore.toString())
-            } else {
-                stringResource(Res.string.schneaggguess_not_played)
+            text = when {
+                bestScore == null -> stringResource(Res.string.schneaggguess_not_played)
+                // A server that doesn't send the place yet
+                overview.myRank == null -> stringResource(Res.string.schneaggguess_your_best, bestScore.toString())
+                else -> stringResource(
+                    Res.string.schneaggguess_your_best_place,
+                    bestScore.toString(),
+                    overview.myRank,
+                    overview.playerCount,
+                )
             },
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,

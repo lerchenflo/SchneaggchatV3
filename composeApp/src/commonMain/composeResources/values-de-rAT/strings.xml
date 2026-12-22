@@ -685,7 +685,6 @@
     <string name="schneaggguess_new_game_confirm">Neu starta</string>
     <string name="schneaggguess_daily_challenge">Tägliche Challenge</string>
     <string name="schneaggguess_daily_ranking">Rangliste vo hüt</string>
-    <string name="schneaggguess_instructions">Jedes Spiel hot 5 Stroßafotos us da Region, die du uf da Karta uswählsch. Setz din Tipp uf da klenna Karta und druck uf Tippa: je nöher, desto meh Punkte (bis 5000 pro Foto). Die tägliche Challenge hot für alle die glicha 5 Fotos us Vorarlberg, uamol am Tag. Din bestes Spiel färbt a Region bronze, silber oda gold.</string>
     <string name="schneaggguess_privacy_note">Datenschutz: D Fotos ladand direkt vo da Server vo Mapillary (Meta), Meta siaht dabei dine IP-Adresse.</string>
     <string name="schneaggguess_credits">Fotos: Mapillary-Beitragende (CC BY-SA). Regionsgrenza: © OpenStreetMap-Mitwirkende (ODbL), Natural Earth. Orte: GeoNames (CC BY 4.0).</string>
     <string name="jasscounter_teams_hint">Mach so viele Teams wie du willsch und wähl d Spieler us. A Spieler kann nur in uam Team si.</string>

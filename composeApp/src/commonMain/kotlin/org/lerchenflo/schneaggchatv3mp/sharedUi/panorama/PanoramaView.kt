@@ -22,10 +22,12 @@ import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.pointerInput
 import kotlin.math.abs
+import kotlin.math.atan
+import kotlin.math.tan
 
-private const val DEFAULT_VERTICAL_FOV = 75f
-private const val MIN_VERTICAL_FOV = 30f
-private const val MAX_VERTICAL_FOV = 100f
+/** Of the longer side of the view, so an upright phone sees much too; more would bend the edges a lot. */
+private const val MAX_FIELD_OF_VIEW = 110f
+private const val MIN_FIELD_OF_VIEW = 35f
 
 /** Stops just before straight up / down, where turning left and right would spin around one point. */
 private const val MAX_PITCH = 85f
@@ -37,7 +39,8 @@ private const val PANORAMA_SHAPE_TOLERANCE = 0.02f
 
 /**
  * Where a [PanoramaView] looks: [yawDegrees] clockwise from the image centre (0 until < 360),
- * [pitchDegrees] up from the horizon, and the vertical field of view.
+ * [pitchDegrees] up from the horizon, and how much it shows:
+ * it starts zoomed out completely (user, 2026-12-22).
  */
 @Stable
 class PanoramaViewState {
@@ -45,7 +48,8 @@ class PanoramaViewState {
         private set
     var pitchDegrees by mutableFloatStateOf(0f)
         private set
-    var verticalFovDegrees by mutableFloatStateOf(DEFAULT_VERTICAL_FOV)
+    /** From edge to edge of the longer side of the view. */
+    var fieldOfViewDegrees by mutableFloatStateOf(MAX_FIELD_OF_VIEW)
         private set
 
     fun turnBy(yawDelta: Float, pitchDelta: Float) {
@@ -55,7 +59,14 @@ class PanoramaViewState {
 
     /** [factor] above 1 zooms in, like spreading two fingers. */
     fun zoomBy(factor: Float) {
-        verticalFovDegrees = (verticalFovDegrees / factor).coerceIn(MIN_VERTICAL_FOV, MAX_VERTICAL_FOV)
+        fieldOfViewDegrees = (fieldOfViewDegrees / factor).coerceIn(MIN_FIELD_OF_VIEW, MAX_FIELD_OF_VIEW)
+    }
+
+    /** The field of view from the top to the bottom edge of a view of [width] x [height]. */
+    fun verticalFieldOfView(width: Float, height: Float): Float {
+        if (height >= width) return fieldOfViewDegrees
+        val halfWidthTangent = tan(fieldOfViewDegrees / 2 * DEGREES_TO_RADIANS)
+        return 2 * atan(halfWidthTangent * height / width) / DEGREES_TO_RADIANS
     }
 
     /** Turns the shorter way round until the view faces [targetYawDegrees]. */
@@ -99,7 +110,7 @@ fun PanoramaView(
             .clipToBounds()
             .panoramaGestures(state)
     ) {
-        val vertices = mesh.project(state.yawDegrees, state.pitchDegrees, state.verticalFovDegrees, size)
+        val vertices = mesh.project(state.yawDegrees, state.pitchDegrees, state.verticalFieldOfView(size.width, size.height), size)
         drawIntoCanvas { it.drawVertices(vertices, BlendMode.Modulate, paint) }
     }
 }
@@ -109,7 +120,7 @@ private fun Modifier.panoramaGestures(state: PanoramaViewState): Modifier = this
         detectTransformGestures { _, pan, zoom, _ ->
             if (size.height == 0) return@detectTransformGestures
             // The photo follows the finger: dragging right looks further left
-            val degreesPerPixel = state.verticalFovDegrees / size.height
+            val degreesPerPixel = state.verticalFieldOfView(size.width.toFloat(), size.height.toFloat()) / size.height
             state.turnBy(yawDelta = -pan.x * degreesPerPixel, pitchDelta = pan.y * degreesPerPixel)
             state.zoomBy(zoom)
         }

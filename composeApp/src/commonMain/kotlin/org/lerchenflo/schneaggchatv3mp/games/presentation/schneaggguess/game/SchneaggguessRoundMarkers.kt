@@ -56,6 +56,10 @@ data class GuessMarkerIcons(val guess: MarkerIcon, val actual: MarkerIcon)
 private val ColorScheme.lightOnMap: Color
     get() = if (surface.luminance() > onSurface.luminance()) surface else onSurface
 
+/** The theme's strong red in light and dark themes, where `error` is a pale pink (user, 2026-12-22: red flag). */
+private val ColorScheme.redOnMap: Color
+    get() = if (error.luminance() < errorContainer.luminance()) error else errorContainer
+
 @Composable
 fun rememberGuessMarkerIcons(): GuessMarkerIcons {
     val scheme = MaterialTheme.colorScheme
@@ -72,12 +76,12 @@ fun rememberGuessMarkerIcons(): GuessMarkerIcons {
             },
             actual = drawMarker(density, FLAG_DISC_SIZE, FLAG_DISC_SIZE) {
                 // Two full discs instead of a stroke, whose outer half would be cut off at the marker's edges
-                drawCircle(scheme.lightOnMap)
-                drawCircle(scheme.tertiary, radius = size.minDimension / 2f - MARKER_BORDER_WIDTH.toPx())
+                drawCircle(scheme.redOnMap)
+                drawCircle(scheme.lightOnMap, radius = size.minDimension / 2f - MARKER_BORDER_WIDTH.toPx())
                 val inset = FLAG_ICON_INSET.toPx()
                 translate(left = inset, top = inset) {
                     with(flag) {
-                        draw(Size(size.width - 2 * inset, size.height - 2 * inset), colorFilter = ColorFilter.tint(scheme.onTertiary))
+                        draw(Size(size.width - 2 * inset, size.height - 2 * inset), colorFilter = ColorFilter.tint(scheme.redOnMap))
                     }
                 }
             },

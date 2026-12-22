@@ -26,6 +26,8 @@ data class SchneaggguessGameState(
     /** Round whose result is shown; null while the player is guessing. */
     val resultRound: Int? = null,
     val isGameOver: Boolean = false,
+    /** Says that this is the daily, before its first round; the round time waits for it. */
+    val isDailyIntroShown: Boolean = false,
     /** Today's ranking under the daily's result; null for region games. */
     val dailyRanking: HighscoresState? = null,
     /** The other players' guesses in the daily by round (plan decision 91); empty for region games. */
@@ -67,6 +69,7 @@ enum class SchneaggguessPinFilter {
 
 sealed interface SchneaggguessGameAction {
     data object OnStartRetryClick : SchneaggguessGameAction
+    data object OnDailyIntroDismiss : SchneaggguessGameAction
     data object OnPhotoLoaded : SchneaggguessGameAction
     data object OnPhotoLoadFailed : SchneaggguessGameAction
     data object OnPhotoRetryClick : SchneaggguessGameAction

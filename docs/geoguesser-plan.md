@@ -123,6 +123,13 @@ Bring V2's geo guesser ("Schneaggguess") to V3 on Android, iOS and desktop: gues
 | 95 | Selector outlines | The level a tap selects has strong lines (3 dp), the next smaller level shows as faint 1 dp lines without taps; never more than one level below, so the world view stays light | see where zooming in leads (user) | 2026-12-22 |
 | 96 | Daily corner on phones | Replaces the bar of decision 94: about a sixth of the screen in the top right corner, no gap to the edges; own points, top 3 plus the own place, button; the map hint moves to the bottom | bar was still too big, the map should stay visible (user) | 2026-12-22 |
 | 97 | Hint goes away | Changes decision 88: the map hint disappears with the first tap on the map, a region, the daily corner or the hint itself; it is back the next time the screen opens | user | 2026-12-22 |
+| 98 | Region colours show the place | Replaces decisions 15 and 46: 1st gold, 2nd silver, 3rd bronze (same metal colours), from 4th on the theme's `primary`, last of 4 or more players `error`, not played `outline`; the region sheet says 'place 3 of 12'. Overview has `myRank` and `playerCount` | how you compare counts, not the points (user) | 2026-12-22 |
+| 99 | Map view per step | The running map keeps its state, but guess, round result and end screen each get a new view | a moved view kept its old size on Android and looked stretched | 2026-12-22 |
+| 100 | Daily pins of others: small | Changes decisions 67 and 91: only a 28 dp picture and a thin line; a tap opens name and points (no distance), one at a time, a tap on it or the map closes it; also on the end screen | the boxes covered the map with 2 players, up to 50 are possible (user) | 2026-12-22 |
+| 101 | One round on the end map | A tap on a round in the end screen's list shows only that round on the map, a tap on the total shows all again (the start) | the map was too full (user) | 2026-12-22 |
+| 102 | Daily announces itself | Dialog before the daily's first round (same photos for everyone, once a day), the round time starts after it; while playing the title says 'Daily 2/5' | the unfinished daily opens by itself, nobody noticed it was the daily (user) | 2026-12-22 |
+| 103 | Guess button on phones | Full-width button in a bar below the photo instead of a small one on it | easier to hit (user) | 2026-12-22 |
+| 104 | Panorama start zoom | Changes decision 56: starts zoomed out completely, 110° over the longer side of the view, zoom only goes in (to 35°) | too much turning to look around (user) | 2026-12-22 |
 | 46 | Conquest colours | Fixed metal colours, the same in every theme: bronze `#CD7F32`, silver `#A8A9AD`, gold `#E6B422`; never played / below bronze = theme `outline` | user (fixed colours approved) | 2026-12-21 |
 
 ## Reuse
@@ -151,7 +158,7 @@ Bring V2's geo guesser ("Schneaggguess") to V3 on Android, iOS and desktop: gues
 4. `POST /games/schneaggguess/daily/guess {day, round 1-5, lat, long, points 0-5000, timeMillis}` → saved guess; same guess again = 200. 400 out of range, 404 no attempt, 409 day over / round not next / round already guessed differently.
 5. `GET /games/schneaggguess/daily/guesses?day=&round=` (decision 91, replaced `/daily/friends`) → `[{userId, lat, long, points, timeMillis}]`; 403 before you guessed that round.
 6. `GET /games/schneaggguess/daily/ranking?day=` → `{day, entries: [{rank, userId, username, score, timeMillis, achievedAt}]}`; finished dailies only.
-7. `GET /games/schneaggguess/overview` → `[{regionId, myBestScore?, myBestTimeMillis?, topUserId?, topScore?}]`; dailies count for `AT-8`.
+7. `GET /games/schneaggguess/overview` → `[{regionId, myBestScore?, myBestTimeMillis?, myRank?, playerCount, topUserId?, topScore?}]`; dailies count for `AT-8`.
 8. `POST /games/upsert {gameId: "SCHNEAGGGUESS", score, timeMillis, + exactly one of regionId | dailyDay}`; daily stored as `AT-8`; a daily total is accepted after midnight once; **409 = already submitted → treat as done**. 400 neither/both, unknown region, bad day, difficulty not MEDIUM, score > 25,000. `upsertbatch` refuses the game.
 9. `GET /games/highscores?gameid=SCHNEAGGGUESS&period=` → overall board; `&regionId=` (period ALL_TIME) → region board. Global ranking unchanged, one board.
 Credits: outlines © OpenStreetMap contributors (ODbL), Europe from Natural Earth (public domain), photos Mapillary CC-BY-SA with photographer.

@@ -17,7 +17,7 @@ private const val LATITUDE_SEGMENTS = 24
 /** Points closer to the camera plane than this (or behind it) are not drawn. */
 private const val NEAR_PLANE = 0.05f
 
-private const val DEGREES_TO_RADIANS = (PI / 180.0).toFloat()
+internal const val DEGREES_TO_RADIANS = (PI / 180.0).toFloat()
 
 /**
  * A 360° equirectangular image (2:1, horizontal centre = camera direction, top = straight up)

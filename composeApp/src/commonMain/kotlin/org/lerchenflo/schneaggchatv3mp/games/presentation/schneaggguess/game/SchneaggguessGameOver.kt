@@ -1,5 +1,12 @@
 package org.lerchenflo.schneaggchatv3mp.games.presentation.schneaggguess.game
 
+import androidx.compose.material3.Surface
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -44,7 +51,7 @@ private val DETAILS_MAX_WIDTH = 560.dp
 private const val STACKED_MAP_FRACTION = 0.4f
 
 /**
- * The end of a game: all rounds on the map, their list, today's ranking for the daily, and the ways
+ * The end of a game: the rounds on the map (a tap in the list shows only that one), their list, today's ranking for the daily, and the ways
  * on. Only a region game can be restarted, the daily is played once per day (plan decisions 13, 90).
  */
 @Composable
@@ -56,9 +63,13 @@ fun SchneaggguessGameOver(
     onRestartClick: () -> Unit,
     onBackToMapClick: () -> Unit,
 ) {
+    var selectedRound by rememberSaveable { mutableStateOf<Int?>(null) }
+    val roundsOnMap = game.playedRounds.filter { selectedRound == null || it.guess.round == selectedRound }
     val details: @Composable (Modifier) -> Unit = { modifier ->
         GameOverDetails(
             game = game,
+            selectedRound = selectedRound,
+            onRoundSelect = { selectedRound = it },
             dailyRanking = dailyRanking,
             onRankingRetry = onRankingRetry,
             onRestartClick = onRestartClick.takeUnless { game.isDaily },
@@ -71,13 +82,13 @@ fun SchneaggguessGameOver(
     val windowWidth = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.width.toDp() }
     if (windowWidth >= SIDE_BY_SIDE_MIN_WIDTH) {
         Row(modifier = Modifier.fillMaxSize()) {
-            map(game.playedRounds, Modifier.weight(1f).fillMaxHeight())
+            map(roundsOnMap, Modifier.weight(1f).fillMaxHeight())
             details(Modifier.width(DETAILS_PANEL_WIDTH).fillMaxHeight())
         }
     } else {
         Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxSize()) {
             val detailsHeight = if (game.isDaily) Modifier.weight(1f - STACKED_MAP_FRACTION) else Modifier
-            map(game.playedRounds, Modifier.fillMaxWidth().weight(STACKED_MAP_FRACTION))
+            map(roundsOnMap, Modifier.fillMaxWidth().weight(STACKED_MAP_FRACTION))
             details(detailsHeight.widthIn(max = DETAILS_MAX_WIDTH).fillMaxWidth())
         }
     }
@@ -87,6 +98,8 @@ fun SchneaggguessGameOver(
 @Composable
 private fun GameOverDetails(
     game: SchneaggguessGame,
+    selectedRound: Int?,
+    onRoundSelect: (Int?) -> Unit,
     dailyRanking: HighscoresState?,
     onRankingRetry: () -> Unit,
     onRestartClick: (() -> Unit)?,
@@ -94,7 +107,7 @@ private fun GameOverDetails(
     modifier: Modifier = Modifier,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(16.dp), modifier = modifier.padding(16.dp)) {
-        RoundsSummary(game = game)
+        RoundsSummary(game = game, selectedRound = selectedRound, onRoundSelect = onRoundSelect)
         dailyRanking?.let { ranking ->
             DailyRanking(ranking = ranking, onRetry = onRankingRetry, modifier = Modifier.weight(1f, fill = false))
         }
@@ -140,13 +153,37 @@ private fun DailyRanking(ranking: HighscoresState, onRetry: () -> Unit, modifier
 
 /** Every played round with its distance and points in the same columns, the game's total below. */
 @Composable
-private fun RoundsSummary(game: SchneaggguessGame, modifier: Modifier = Modifier) {
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = modifier) {
+private fun RoundsSummary(
+    game: SchneaggguessGame,
+    selectedRound: Int?,
+    onRoundSelect: (Int?) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Column(modifier = modifier.selectableGroup()) {
         game.playedRounds.forEach { playedRound ->
-            RoundRow(playedRound = playedRound, roundCount = game.photos.size)
+            val round = playedRound.guess.round
+            SelectableRow(isSelected = round == selectedRound, onClick = { onRoundSelect(round) }) {
+                RoundRow(playedRound = playedRound, roundCount = game.photos.size)
+            }
         }
-        HorizontalDivider()
-        TotalRow(game = game)
+        HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
+        SelectableRow(isSelected = selectedRound == null, onClick = { onRoundSelect(null) }) {
+            TotalRow(game = game)
+        }
+    }
+}
+
+/** A line of the list that picks what the map shows: one round, or all of them with the total. */
+@Composable
+private fun SelectableRow(isSelected: Boolean, onClick: () -> Unit, content: @Composable () -> Unit) {
+    Surface(
+        selected = isSelected,
+        onClick = onClick,
+        shape = MaterialTheme.shapes.small,
+        color = if (isSelected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.background,
+        contentColor = if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onBackground,
+    ) {
+        Box(modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp)) { content() }
     }
 }
 

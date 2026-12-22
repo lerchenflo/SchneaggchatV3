@@ -39,7 +39,12 @@ fun SchneaggguessResultMap(
     val pins = rounds.flatMap { state.playerPins[it.guess.round].orEmpty() }
     Box(modifier = modifier) {
         map(
-            SchneaggguessMapContent(mapStyle, rounds = rounds, playerPins = pins.filter(state.pinFilter::shows)),
+            SchneaggguessMapContent(
+                mapStyle = mapStyle,
+                rounds = rounds,
+                playerPins = pins.filter(state.pinFilter::shows),
+                isGameOver = state.isGameOver,
+            ),
             Modifier.fillMaxSize(),
         )
         if (pins.isNotEmpty()) {

@@ -91,6 +91,7 @@ class SchneaggguessGameViewModel(
     fun onAction(action: SchneaggguessGameAction) {
         when (action) {
             SchneaggguessGameAction.OnStartRetryClick -> startGame()
+            SchneaggguessGameAction.OnDailyIntroDismiss -> dismissDailyIntro()
             SchneaggguessGameAction.OnPhotoLoaded -> onPhotoLoaded()
             SchneaggguessGameAction.OnPhotoLoadFailed -> {
                 roundTimer.pause()
@@ -159,7 +160,13 @@ class SchneaggguessGameViewModel(
                     val game = started.game
                     roundTimer.reset(alreadyElapsedMillis = started.roundElapsedMillis)
                     _state.update {
-                        it.copy(isStarting = false, region = started.region, game = game, isGameOver = game.isFinished)
+                        it.copy(
+                            isStarting = false,
+                            region = started.region,
+                            game = game,
+                            isGameOver = game.isFinished,
+                            isDailyIntroShown = game.isDaily && game.guesses.isEmpty(),
+                        )
                     }
                     persist()
                     // A daily finished on another device (or before the app was closed) whose total never reached the server
@@ -218,7 +225,13 @@ class SchneaggguessGameViewModel(
 
     private fun isRoundRunning(): Boolean {
         val state = _state.value
-        return state.game != null && state.isPhotoLoaded && state.resultRound == null && !state.isGameOver
+        return state.game != null && state.isPhotoLoaded && state.resultRound == null &&
+            !state.isGameOver && !state.isDailyIntroShown
+    }
+
+    private fun dismissDailyIntro() {
+        _state.update { it.copy(isDailyIntroShown = false) }
+        if (isRoundRunning()) roundTimer.resume()
     }
 
     private fun onPhotoLoaded() {
