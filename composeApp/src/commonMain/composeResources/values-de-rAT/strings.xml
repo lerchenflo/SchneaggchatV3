@@ -1942,7 +1942,6 @@ Mealds, egal wie klenn.</string>
     <string name="games_2048_description">Gliche Zahla bis 2048 zemmaschieba</string>
     <string name="games_honeycomb_title">Wabarätsel</string>
     <string name="games_honeycomb_description">Füll jeds Gebiet mit 1 bis zu sina Größe</string>
-    <string name="games_honeycomb_instructions">Jeds Gebiet mitam dicka Rand hot d Zahla vo 1 bis zu sina Größe genau uamol: a Gebiet mit 4 Waba hot 1, 2, 3 und 4. Zwoa Waba, die sich berührand, hond nia die gliche Zahl, o zwüschat zwoa Gebieten. Jeds Rätsel hot genau ua Lösung.\n\nTipp uf a Wabe und denn uf a Zahl in da Reihe ganz oba. D Reihe „Viellicht“ schriebt klenne Kandidata in d Wabe, die rote Reihe „Ned do“ schlüßt a Zahl us. An Tipp füllt a Wabe, kostet aber 30 Sekunda.</string>
     <string name="honeycomb_row_number">Zahl</string>
     <string name="honeycomb_row_maybe">Viellicht</string>
     <string name="honeycomb_row_not_here">Ned do</string>

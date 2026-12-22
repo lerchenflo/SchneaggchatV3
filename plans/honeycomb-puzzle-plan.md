@@ -16,6 +16,7 @@ Decisions: user, 2026-12-09 (interview). UI design left to Claude, theme colored
 | Difficulty | 3 levels (`GameDifficulty` LOW / MEDIUM / HIGH): board size, largest area, share of given numbers |
 | Aids | Conflicts marked live, hint button, undo |
 | Notes | Two note kinds besides the number itself: **maybe** (several candidates per cell, small numbers) and **not here** (red, crossed small numbers). Both toggle per number. |
+| Several cells | Dragging one finger selects cells, a new drag adds more, a tap selects only one; two fingers zoom and move the board. "Maybe", "not here" and clear work on all selected cells, a number only on a single one. A note is set in all of them first and removed once all have it; filled cells and too small areas are skipped (user, 2026-12-22) |
 | Score | Time leaderboard per difficulty; every hint adds 30 s to the final time |
 | Save | Unfinished puzzle is saved and resumed (board, entries, both note kinds, timer, hints used, undo stack not saved) |
 | Names | EN "Honeycomb puzzle", DE "Wabenrätsel", IT "Puzzle a nido d'ape" |

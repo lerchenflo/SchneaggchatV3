@@ -1,8 +1,10 @@
 package org.lerchenflo.schneaggchatv3mp.games.presentation.honeycomb
 
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.gestures.detectTransformGestures
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.calculatePan
+import androidx.compose.foundation.gestures.calculateZoom
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
@@ -11,6 +13,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -22,6 +25,7 @@ import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.PointerInputScope
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextMeasurer
@@ -29,11 +33,13 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
+import org.lerchenflo.schneaggchatv3mp.games.domain.honeycomb.HexBoard
 import org.lerchenflo.schneaggchatv3mp.games.domain.honeycomb.HexCell
 import org.lerchenflo.schneaggchatv3mp.games.domain.honeycomb.HoneycombBoard
 import org.lerchenflo.schneaggchatv3mp.games.domain.honeycomb.neighbourPositions
 import kotlin.math.PI
 import kotlin.math.abs
+import kotlin.math.ceil
 import kotlin.math.cos
 import kotlin.math.min
 import kotlin.math.roundToInt
@@ -66,13 +72,15 @@ private class BoardColors(
 
 /**
  * The honeycomb board: theme-colored areas with thick borders, numbers and both kinds of notes.
- * Tap selects a cell; pinch zooms and drag pans (for the big boards on a phone).
+ * A tap selects one cell, dragging one finger paints over several ([onCellsPaint] once it is lifted).
+ * Two fingers zoom and move the board (for the big boards on a phone).
  */
 @Composable
 fun HoneycombBoardView(
     board: HoneycombBoard,
-    selectedCell: Int?,
+    selectedCells: Set<Int>,
     onCellTap: (Int) -> Unit,
+    onCellsPaint: (Set<Int>) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val colorScheme = MaterialTheme.colorScheme
@@ -94,10 +102,14 @@ fun HoneycombBoardView(
     val textMeasurer = rememberTextMeasurer()
     var scale by remember { mutableFloatStateOf(1f) }
     var pan by remember { mutableStateOf(Offset.Zero) }
+    // Under the finger right now; dropped when a second finger turns the drag into a zoom
+    var paintedCells by remember { mutableStateOf(emptySet<Int>()) }
+    val currentOnCellTap by rememberUpdatedState(onCellTap)
+    val currentOnCellsPaint by rememberUpdatedState(onCellsPaint)
 
     Box(
         modifier = modifier.pointerInput(board.puzzle.radius) {
-            detectTransformGestures { _, panChange, zoomChange, _ ->
+            detectTwoFingerTransform { panChange, zoomChange ->
                 scale = (scale * zoomChange).coerceIn(1f, MAX_ZOOM)
                 pan = if (scale == 1f) Offset.Zero else pan + panChange
             }
@@ -113,14 +125,71 @@ fun HoneycombBoardView(
                     translationY = pan.y
                 }
                 .pointerInput(board.puzzle.radius) {
-                    detectTapGestures { position ->
-                        val layout = HexLayout.fit(board.puzzle.radius, Size(size.width.toFloat(), size.height.toFloat()))
-                        board.puzzle.board.indexOf(layout.cellAt(position))?.let(onCellTap)
-                    }
+                    detectTapOrPaint(
+                        hexBoard = board.puzzle.board,
+                        radius = board.puzzle.radius,
+                        onTap = { currentOnCellTap(it) },
+                        onPaintChange = { paintedCells = it },
+                        onPaintEnd = { currentOnCellsPaint(it) },
+                    )
                 }
         ) {
             val layout = HexLayout.fit(board.puzzle.radius, size)
-            drawBoard(board, selectedCell, layout, colors, textMeasurer)
+            drawBoard(board, selectedCells + paintedCells, layout, colors, textMeasurer)
+        }
+    }
+}
+
+private suspend fun PointerInputScope.detectTwoFingerTransform(onTransform: (pan: Offset, zoom: Float) -> Unit) {
+    awaitEachGesture {
+        awaitFirstDown(requireUnconsumed = false)
+        do {
+            val event = awaitPointerEvent()
+            if (event.changes.count { it.pressed } >= 2) {
+                onTransform(event.calculatePan(), event.calculateZoom())
+                event.changes.forEach { it.consume() }
+            }
+        } while (event.changes.any { it.pressed })
+    }
+}
+
+/**
+ * One finger: a tap calls [onTap], a drag reports the cells painted so far to [onPaintChange] and all
+ * of them to [onPaintEnd] when the finger is lifted. A second finger ends it without a result.
+ */
+private suspend fun PointerInputScope.detectTapOrPaint(
+    hexBoard: HexBoard,
+    radius: Int,
+    onTap: (Int) -> Unit,
+    onPaintChange: (Set<Int>) -> Unit,
+    onPaintEnd: (Set<Int>) -> Unit,
+) {
+    awaitEachGesture {
+        val down = awaitFirstDown()
+        val layout = HexLayout.fit(radius, Size(size.width.toFloat(), size.height.toFloat()))
+        var lastPosition = down.position
+        var isPainting = false
+        var painted = emptySet<Int>()
+        try {
+            while (true) {
+                val event = awaitPointerEvent()
+                val change = event.changes.firstOrNull { it.id == down.id }
+                if (change == null || change.isConsumed || event.changes.count { it.pressed } > 1) return@awaitEachGesture
+                if (!change.pressed) {
+                    change.consume()
+                    if (isPainting) onPaintEnd(painted) else hexBoard.indexOf(layout.cellAt(down.position))?.let(onTap)
+                    return@awaitEachGesture
+                }
+                if ((change.position - down.position).getDistance() > viewConfiguration.touchSlop) isPainting = true
+                if (isPainting) {
+                    change.consume()
+                    painted = painted + layout.cellsBetween(lastPosition, change.position).mapNotNull { hexBoard.indexOf(it) }
+                    lastPosition = change.position
+                    onPaintChange(painted)
+                }
+            }
+        } finally {
+            onPaintChange(emptySet())
         }
     }
 }
@@ -157,6 +226,12 @@ private class HexLayout(val hexSize: Float, val origin: Offset) {
         return HexCell(roundedQ, roundedR)
     }
 
+    /** Every cell on the straight line, so a fast swipe leaves no gaps. */
+    fun cellsBetween(start: Offset, end: Offset): Set<HexCell> {
+        val steps = ceil((end - start).getDistance() / (hexSize / 2f)).toInt().coerceAtLeast(1)
+        return (0..steps).mapTo(mutableSetOf()) { step -> cellAt(start + (end - start) * (step / steps.toFloat())) }
+    }
+
     companion object {
         fun fit(radius: Int, canvas: Size): HexLayout {
             val byWidth = canvas.width / (SQRT3 * (2 * radius + 1))
@@ -168,7 +243,7 @@ private class HexLayout(val hexSize: Float, val origin: Offset) {
 
 private fun DrawScope.drawBoard(
     board: HoneycombBoard,
-    selectedCell: Int?,
+    selectedCells: Set<Int>,
     layout: HexLayout,
     colors: BoardColors,
     textMeasurer: TextMeasurer,
@@ -197,7 +272,7 @@ private fun DrawScope.drawBoard(
     }
     cells.forEachIndexed { index, cell ->
         val center = layout.centerOf(cell)
-        if (index == selectedCell) {
+        if (index in selectedCells) {
             drawPath(hexPath(layout, center, inset = thickLine * 1.2f), colors.selected, style = Stroke(width = thickLine))
         }
         val number = board.numbers[index]

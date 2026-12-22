@@ -1942,7 +1942,7 @@
     <string name="games_2048_description">Merge matching numbers to reach 2048</string>
     <string name="games_honeycomb_title">Honeycomb puzzle</string>
     <string name="games_honeycomb_description">Fill every area with 1 to its size</string>
-    <string name="games_honeycomb_instructions">Every area with a thick border holds the numbers 1 up to its size exactly once: an area of 4 cells holds 1, 2, 3 and 4. Two touching cells never hold the same number, also across areas. Every puzzle has exactly one solution.\n\nTap a cell, then a number in the top row. The "Maybe" row writes small candidates into the cell, the red "Not here" row rules a number out. A hint fills one cell but adds 30 seconds to your time.</string>
+    <string name="games_honeycomb_instructions">Every area with a thick border holds the numbers 1 up to its size exactly once: an area of 4 cells holds 1, 2, 3 and 4. Two touching cells never hold the same number, also across areas. Every puzzle has exactly one solution.\n\nTap a cell, then a number in the top row. The "Maybe" row writes small candidates into the cell, the red "Not here" row rules a number out. Drag your finger over several cells to note a number in all of them at once, two fingers zoom and move the board. A hint fills one cell but adds 30 seconds to your time.</string>
     <string name="honeycomb_row_number">Number</string>
     <string name="honeycomb_row_maybe">Maybe</string>
     <string name="honeycomb_row_not_here">Not here</string>

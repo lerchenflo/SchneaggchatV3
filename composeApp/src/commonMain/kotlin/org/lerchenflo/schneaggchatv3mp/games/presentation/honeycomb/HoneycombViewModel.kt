@@ -61,11 +61,12 @@ class HoneycombViewModel(
             HoneycombAction.StopGame -> stopGame()
             HoneycombAction.LeaveGame -> pauseAndPersist()
             HoneycombAction.TogglePause -> togglePause()
-            is HoneycombAction.SelectCell -> _state.update { it.copy(selectedCell = action.cell) }
-            is HoneycombAction.EnterNumber -> editSelected { board, cell -> board.enterNumber(cell, action.number) }
-            is HoneycombAction.ToggleMaybe -> editSelected { board, cell -> board.toggleMaybe(cell, action.number) }
-            is HoneycombAction.ToggleNotHere -> editSelected { board, cell -> board.toggleNotHere(cell, action.number) }
-            HoneycombAction.ClearCell -> editSelected { board, cell -> board.clearCell(cell) }
+            is HoneycombAction.SelectCell -> _state.update { it.copy(selectedCells = setOf(action.cell)) }
+            is HoneycombAction.PaintCells -> _state.update { it.copy(selectedCells = it.selectedCells + action.cells) }
+            is HoneycombAction.EnterNumber -> enterNumber(action.number)
+            is HoneycombAction.ToggleMaybe -> editSelected { board, cells -> board.toggleMaybe(cells, action.number) }
+            is HoneycombAction.ToggleNotHere -> editSelected { board, cells -> board.toggleNotHere(cells, action.number) }
+            HoneycombAction.ClearCells -> editSelected { board, cells -> board.clearCells(cells) }
             HoneycombAction.Undo -> undo()
             HoneycombAction.Hint -> giveHint()
         }
@@ -96,13 +97,17 @@ class HoneycombViewModel(
         _state.value = HoneycombState()
     }
 
-    /** Applies [change] to the selected cell, keeps the old board for undo, checks for the solve. */
-    private fun editSelected(change: (HoneycombBoard, Int) -> HoneycombBoard) {
+    private fun enterNumber(number: Int) {
+        val cell = _state.value.singleSelectedCell ?: return
+        editSelected { board, _ -> board.enterNumber(cell, number) }
+    }
+
+    /** Applies [change] to the selected cells as one undo step, checks for the solve. */
+    private fun editSelected(change: (HoneycombBoard, Set<Int>) -> HoneycombBoard) {
         val current = _state.value
         val board = current.board ?: return
-        val cell = current.selectedCell ?: return
-        if (!current.canEditSelected) return
-        val changed = change(board, cell)
+        if (!current.isPlaying) return
+        val changed = change(board, current.selectedCells)
         if (changed == board) return
         pushUndo(board)
         updateBoard(changed)
@@ -119,9 +124,9 @@ class HoneycombViewModel(
         val current = _state.value
         val board = current.board ?: return
         if (!current.isGameStarted || current.isPaused || current.isSolved) return
-        val cell = board.hintCell(preferred = current.selectedCell) ?: return
+        val cell = board.hintCell(preferred = current.singleSelectedCell) ?: return
         pushUndo(board)
-        _state.update { it.copy(hintsUsed = it.hintsUsed + 1, selectedCell = cell) }
+        _state.update { it.copy(hintsUsed = it.hintsUsed + 1, selectedCells = setOf(cell)) }
         updateBoard(board.revealCell(cell))
     }
 
@@ -138,7 +143,7 @@ class HoneycombViewModel(
 
     private fun finishGame() {
         timerJob?.cancel()
-        _state.update { it.copy(elapsedMillis = Clock.System.now().toEpochMilliseconds() - gameStartTime, selectedCell = null) }
+        _state.update { it.copy(elapsedMillis = Clock.System.now().toEpochMilliseconds() - gameStartTime, selectedCells = emptySet()) }
         saveSession.clear()
         submitTime(_state.value.totalMillis)
     }

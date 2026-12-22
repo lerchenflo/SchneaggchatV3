@@ -9,7 +9,8 @@ const val HONEYCOMB_HINT_PENALTY_MILLIS = 30_000L
 @Immutable
 data class HoneycombState(
     val board: HoneycombBoard? = null,
-    val selectedCell: Int? = null,
+    /** One cell after a tap, several after painting over them. */
+    val selectedCells: Set<Int> = emptySet(),
     val isGenerating: Boolean = false,
     val isGameStarted: Boolean = false,
     val isPaused: Boolean = false,
@@ -21,10 +22,19 @@ data class HoneycombState(
     /** Play time plus the hint penalty: what the result shows (and later the leaderboard ranks). */
     val totalMillis: Long get() = elapsedMillis + hintsUsed * HONEYCOMB_HINT_PENALTY_MILLIS
 
-    /** Highest number the selected cell takes (its area size); 0 without a selection. */
-    val selectedAreaSize: Int get() = selectedCell?.let { cell -> board?.puzzle?.areaSize(cell) } ?: 0
+    val isPlaying: Boolean get() = isGameStarted && !isPaused && !isSolved
 
-    val canEditSelected: Boolean
-        get() = isGameStarted && !isPaused && !isSolved &&
-            selectedCell != null && board?.isLocked(selectedCell) == false
+    /** The selected cell when it is the only one: just that one takes a number. */
+    val singleSelectedCell: Int? get() = selectedCells.singleOrNull()
+
+    val canClearSelected: Boolean
+        get() = isPlaying && board != null && selectedCells.any { !board.isLocked(it) }
+
+    fun canEnterNumber(number: Int): Boolean {
+        val cell = singleSelectedCell ?: return false
+        return isPlaying && board != null && !board.isLocked(cell) && number <= board.puzzle.areaSize(cell)
+    }
+
+    fun canNote(number: Int): Boolean =
+        isPlaying && board != null && board.cellsForNote(selectedCells, number).isNotEmpty()
 }

@@ -59,6 +59,7 @@ import org.koin.compose.viewmodel.koinViewModel
 import org.lerchenflo.schneaggchatv3mp.games.domain.GameDifficulty
 import org.lerchenflo.schneaggchatv3mp.games.domain.GameId
 import org.lerchenflo.schneaggchatv3mp.games.domain.honeycomb.HoneycombBoard
+import org.lerchenflo.schneaggchatv3mp.games.domain.honeycomb.allHaveNote
 import org.lerchenflo.schneaggchatv3mp.games.presentation.DifficultySelector
 import org.lerchenflo.schneaggchatv3mp.games.presentation.GameDifficultySelection
 import org.lerchenflo.schneaggchatv3mp.games.presentation.GamePauseOverlay
@@ -203,7 +204,7 @@ private fun handleKey(key: Key, onAction: (HoneycombAction) -> Unit): Boolean {
     }
     when {
         number != null -> onAction(HoneycombAction.EnterNumber(number))
-        key == Key.Backspace || key == Key.Delete -> onAction(HoneycombAction.ClearCell)
+        key == Key.Backspace || key == Key.Delete -> onAction(HoneycombAction.ClearCells)
         else -> return false
     }
     return true
@@ -222,8 +223,9 @@ private fun HoneycombPlayArea(
         HoneycombHud(state = state, onAction = onAction)
         HoneycombBoardView(
             board = board,
-            selectedCell = state.selectedCell,
+            selectedCells = state.selectedCells,
             onCellTap = { onAction(HoneycombAction.SelectCell(it)) },
+            onCellsPaint = { onAction(HoneycombAction.PaintCells(it)) },
             modifier = Modifier.fillMaxWidth().weight(1f).padding(vertical = 8.dp),
         )
         NumberPad(state = state, board = board, onAction = onAction)
@@ -264,11 +266,10 @@ private fun HoneycombHud(state: HoneycombState, onAction: (HoneycombAction) -> U
 /** The kind of input one number row makes. */
 private enum class PadRow { NUMBER, MAYBE, NOT_HERE }
 
-/** Three rows of 1..largest area: the number itself, "maybe" notes, red "not here" notes. */
+/** Three rows of 1..largest area: the number itself (one cell only), "maybe" notes, red "not here" notes. */
 @Composable
 private fun NumberPad(state: HoneycombState, board: HoneycombBoard, onAction: (HoneycombAction) -> Unit) {
     val highestNumber = board.puzzle.areas.maxOf { it.size }
-    val cell = state.selectedCell
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         PadRow.entries.forEach { row ->
             Row(
@@ -282,12 +283,12 @@ private fun NumberPad(state: HoneycombState, board: HoneycombBoard, onAction: (H
                     modifier = Modifier.width(72.dp),
                 )
                 for (number in 1..highestNumber) {
-                    val active = cell != null && board.isActive(row, cell, number)
+                    val active = board.isActive(row, state.selectedCells, number)
                     PadButton(
                         number = number,
                         row = row,
                         active = active,
-                        enabled = state.canEditSelected && number <= state.selectedAreaSize,
+                        enabled = if (row == PadRow.NUMBER) state.canEnterNumber(number) else state.canNote(number),
                         onClick = { onAction(row.action(number)) },
                     )
                 }
@@ -315,11 +316,11 @@ private fun PadRow.color(): Color = when (this) {
     PadRow.NOT_HERE -> MaterialTheme.colorScheme.error
 }
 
-/** Whether [number] is what the [row] shows as set in [cell]: its number, or one of its notes. */
-private fun HoneycombBoard.isActive(row: PadRow, cell: Int, number: Int): Boolean = when (row) {
-    PadRow.NUMBER -> numbers[cell] == number
-    PadRow.MAYBE -> maybeNotes[cell] and (1 shl number) != 0
-    PadRow.NOT_HERE -> notHereNotes[cell] and (1 shl number) != 0
+/** Whether the [row] shows [number] as set: the number of the only selected cell, or a note all of [cells] have. */
+private fun HoneycombBoard.isActive(row: PadRow, cells: Set<Int>, number: Int): Boolean = when (row) {
+    PadRow.NUMBER -> cells.singleOrNull()?.let { numbers[it] } == number
+    PadRow.MAYBE -> maybeNotes.allHaveNote(cellsForNote(cells, number), number)
+    PadRow.NOT_HERE -> notHereNotes.allHaveNote(cellsForNote(cells, number), number)
 }
 
 @Composable
@@ -361,19 +362,18 @@ private fun PadButton(number: Int, row: PadRow, active: Boolean, enabled: Boolea
 
 @Composable
 private fun ActionRow(state: HoneycombState, onAction: (HoneycombAction) -> Unit) {
-    val playing = state.isGameStarted && !state.isPaused && !state.isSolved
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 4.dp)) {
-        TextButton(onClick = { onAction(HoneycombAction.Undo) }, enabled = playing && state.canUndo) {
+        TextButton(onClick = { onAction(HoneycombAction.Undo) }, enabled = state.isPlaying && state.canUndo) {
             Icon(Icons.AutoMirrored.Filled.Undo, contentDescription = null)
             Spacer(Modifier.width(4.dp))
             Text(stringResource(Res.string.honeycomb_undo))
         }
-        TextButton(onClick = { onAction(HoneycombAction.ClearCell) }, enabled = state.canEditSelected) {
+        TextButton(onClick = { onAction(HoneycombAction.ClearCells) }, enabled = state.canClearSelected) {
             Icon(Icons.AutoMirrored.Filled.Backspace, contentDescription = null)
             Spacer(Modifier.width(4.dp))
             Text(stringResource(Res.string.honeycomb_clear))
         }
-        TextButton(onClick = { onAction(HoneycombAction.Hint) }, enabled = playing) {
+        TextButton(onClick = { onAction(HoneycombAction.Hint) }, enabled = state.isPlaying) {
             Icon(Icons.Default.Lightbulb, contentDescription = null)
             Spacer(Modifier.width(4.dp))
             Text(stringResource(Res.string.honeycomb_hint))

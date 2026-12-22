@@ -31,33 +31,35 @@ data class HoneycombBoard(
         return copy(numbers = numbers.replace(cell, newNumber))
     }
 
-    /** Switches [number] as a "maybe" note of [cell]; it leaves the "not here" notes. */
-    fun toggleMaybe(cell: Int, number: Int): HoneycombBoard {
-        if (isLocked(cell) || number !in 1..puzzle.areaSize(cell)) return this
-        val bit = 1 shl number
+    /** The [cells] that take [number] as a note: empty ones whose area is large enough. */
+    fun cellsForNote(cells: Set<Int>, number: Int): Set<Int> =
+        cells.filterTo(mutableSetOf()) { numbers[it] == 0 && number in 1..puzzle.areaSize(it) }
+
+    /** Switches [number] as a "maybe" note of [cells]; it leaves their "not here" notes. */
+    fun toggleMaybe(cells: Set<Int>, number: Int): HoneycombBoard {
+        val targets = cellsForNote(cells, number)
         return copy(
-            maybeNotes = maybeNotes.replace(cell, maybeNotes[cell] xor bit),
-            notHereNotes = notHereNotes.replace(cell, notHereNotes[cell] and bit.inv()),
+            maybeNotes = maybeNotes.toggleNote(targets, number),
+            notHereNotes = notHereNotes.withoutNote(targets, number),
         )
     }
 
-    /** Switches [number] as a "not here" note of [cell]; it leaves the "maybe" notes. */
-    fun toggleNotHere(cell: Int, number: Int): HoneycombBoard {
-        if (isLocked(cell) || number !in 1..puzzle.areaSize(cell)) return this
-        val bit = 1 shl number
+    /** Switches [number] as a "not here" note of [cells]; it leaves their "maybe" notes. */
+    fun toggleNotHere(cells: Set<Int>, number: Int): HoneycombBoard {
+        val targets = cellsForNote(cells, number)
         return copy(
-            notHereNotes = notHereNotes.replace(cell, notHereNotes[cell] xor bit),
-            maybeNotes = maybeNotes.replace(cell, maybeNotes[cell] and bit.inv()),
+            notHereNotes = notHereNotes.toggleNote(targets, number),
+            maybeNotes = maybeNotes.withoutNote(targets, number),
         )
     }
 
-    /** Empties [cell]: its number and both kinds of notes. */
-    fun clearCell(cell: Int): HoneycombBoard {
-        if (isLocked(cell)) return this
+    /** Empties [cells]: their numbers and both kinds of notes. Locked cells stay. */
+    fun clearCells(cells: Set<Int>): HoneycombBoard {
+        val targets = cells.filterNotTo(mutableSetOf()) { isLocked(it) }
         return copy(
-            numbers = numbers.replace(cell, 0),
-            maybeNotes = maybeNotes.replace(cell, 0),
-            notHereNotes = notHereNotes.replace(cell, 0),
+            numbers = numbers.mapCells(targets) { 0 },
+            maybeNotes = maybeNotes.mapCells(targets) { 0 },
+            notHereNotes = notHereNotes.mapCells(targets) { 0 },
         )
     }
 
@@ -92,3 +94,17 @@ data class HoneycombBoard(
 }
 
 private fun List<Int>.replace(index: Int, value: Int): List<Int> = toMutableList().also { it[index] = value }
+
+private fun List<Int>.mapCells(cells: Set<Int>, change: (Int) -> Int): List<Int> =
+    mapIndexed { cell, value -> if (cell in cells) change(value) else value }
+
+/** Whether every one of [cells] has the note [number]; false without cells. */
+fun List<Int>.allHaveNote(cells: Set<Int>, number: Int): Boolean =
+    cells.isNotEmpty() && cells.all { this[it] and (1 shl number) != 0 }
+
+/** Sets the note in all [cells], also when only some have it; removes it once all of them have it. */
+private fun List<Int>.toggleNote(cells: Set<Int>, number: Int): List<Int> =
+    if (allHaveNote(cells, number)) withoutNote(cells, number) else mapCells(cells) { it or (1 shl number) }
+
+private fun List<Int>.withoutNote(cells: Set<Int>, number: Int): List<Int> =
+    mapCells(cells) { it and (1 shl number).inv() }
