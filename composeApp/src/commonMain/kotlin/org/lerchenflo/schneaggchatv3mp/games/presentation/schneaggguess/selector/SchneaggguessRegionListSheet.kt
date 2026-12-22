@@ -1,5 +1,10 @@
 package org.lerchenflo.schneaggchatv3mp.games.presentation.schneaggguess.selector
 
+import kotlinx.coroutines.launch
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -54,18 +59,26 @@ fun SchneaggguessRegionListSheet(
         regionsByLevel.matchingName(searchQuery, language)
     }
 
+    val sheetState = rememberModalBottomSheetState()
+    val scope = rememberCoroutineScope()
+
     ModalBottomSheet(
         onDismissRequest = onDismiss,
+        sheetState = sheetState,
         containerColor = MaterialTheme.colorScheme.background,
     ) {
-        Column(modifier = Modifier.padding(horizontal = 16.dp)) {
+        // The results end above the keyboard; always full height, or the sheet would jump with every letter
+        Column(modifier = Modifier.fillMaxSize().imePadding().padding(horizontal = 16.dp)) {
             OutlinedTextField(
                 value = searchQuery,
                 onValueChange = onSearchQueryChange,
                 placeholder = { Text(stringResource(Res.string.schneaggguess_region_search)) },
                 leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
                 singleLine = true,
-                modifier = Modifier.fillMaxWidth(),
+                // Half open, the keyboard would cover all results
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .onFocusChanged { if (it.isFocused) scope.launch { sheetState.expand() } },
             )
             if (shownRegions.isEmpty()) {
                 Text(
