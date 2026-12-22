@@ -1,16 +1,27 @@
-package org.lerchenflo.schneaggchatv3mp.games.presentation.undercover
+package org.lerchenflo.schneaggchatv3mp.games.domain.undercover
 
-import org.koin.mp.KoinPlatform
+import kotlinx.serialization.Serializable
 import org.lerchenflo.schneaggchatv3mp.settings.domain.LanguageSetting
-import org.lerchenflo.schneaggchatv3mp.utilities.device.LanguageService
 
+/** Both secret words of a round, plus what Mr. White may be told when tips are on. */
+@Serializable
 data class UndercoverWordPair(
     val civilianWord: String,
     val undercoverWord: String,
-    val mrWhiteTip: String = ""
-)
+    val mrWhiteTip: String,
+) {
+    /** The word a player with [role] gets to see, null for Mr. White. */
+    fun wordFor(role: UndercoverRole): String? = when (role) {
+        UndercoverRole.CIVILIAN -> civilianWord
+        UndercoverRole.UNDERCOVER -> undercoverWord
+        UndercoverRole.MR_WHITE -> null
+    }
 
-val UNDERCOVER_WORD_PAIRS_EN: List<UndercoverWordPair> = listOf(
+    fun tipFor(role: UndercoverRole): String? =
+        mrWhiteTip.takeIf { role == UndercoverRole.MR_WHITE && it.isNotBlank() }
+}
+
+private val UNDERCOVER_WORD_PAIRS_EN: List<UndercoverWordPair> = listOf(
     UndercoverWordPair(civilianWord = "Dog", undercoverWord = "Cat", mrWhiteTip = "A common furry pet kept at home"),
     UndercoverWordPair(civilianWord = "Pizza", undercoverWord = "Burger", mrWhiteTip = "A popular fast food often ordered for delivery"),
     UndercoverWordPair(civilianWord = "Beach", undercoverWord = "Mountain", mrWhiteTip = "A popular vacation destination"),
@@ -397,7 +408,7 @@ val UNDERCOVER_WORD_PAIRS_EN: List<UndercoverWordPair> = listOf(
     UndercoverWordPair(civilianWord = "Sunscreen", undercoverWord = "Sun Hat", mrWhiteTip = "Something used to protect you from the sun"),
 )
 
-val UNDERCOVER_WORD_PAIRS_DE: List<UndercoverWordPair> = listOf(
+private val UNDERCOVER_WORD_PAIRS_DE: List<UndercoverWordPair> = listOf(
     UndercoverWordPair(civilianWord = "Hund", undercoverWord = "Katze", mrWhiteTip = "Ein häufiges Haustier mit Fell"),
     UndercoverWordPair(civilianWord = "Pizza", undercoverWord = "Burger", mrWhiteTip = "Ein beliebtes Fast-Food-Gericht"),
     UndercoverWordPair(civilianWord = "Strand", undercoverWord = "Berg", mrWhiteTip = "Ein beliebtes Urlaubsziel"),
@@ -782,22 +793,8 @@ val UNDERCOVER_WORD_PAIRS_DE: List<UndercoverWordPair> = listOf(
     UndercoverWordPair(civilianWord = "Sonnencreme", undercoverWord = "Sonnenhut", mrWhiteTip = "Etwas, das dich vor der Sonne schützt"),
 )
 
-/**
- * Returns the appropriate word list based on the current language setting
- */
-fun getUndercoverWordPairs(languageSetting: LanguageSetting): List<UndercoverWordPair> {
-    return when (languageSetting) {
-        LanguageSetting.ENGLISH, LanguageSetting.ITALIAN -> UNDERCOVER_WORD_PAIRS_EN
-        LanguageSetting.GERMAN, LanguageSetting.VORI -> UNDERCOVER_WORD_PAIRS_DE
-        LanguageSetting.SYSTEM -> {
-            val languageService = KoinPlatform.getKoin().get<LanguageService>()
-            // getSystemLanguageSetting() falls back to SYSTEM itself for an unmapped device
-            // locale (e.g. French), so default to English instead of recursing back into
-            // this same branch and overflowing the stack.
-            when (val systemLanguage = languageService.getSystemLanguageSetting()) {
-                LanguageSetting.SYSTEM -> UNDERCOVER_WORD_PAIRS_EN
-                else -> getUndercoverWordPairs(systemLanguage)
-            }
-        }
-    }
+/** Word pairs for [language]; there are only English and German ones. */
+fun undercoverWordPairsFor(language: LanguageSetting): List<UndercoverWordPair> = when (language) {
+    LanguageSetting.GERMAN, LanguageSetting.VORI -> UNDERCOVER_WORD_PAIRS_DE
+    LanguageSetting.ENGLISH, LanguageSetting.ITALIAN, LanguageSetting.SYSTEM -> UNDERCOVER_WORD_PAIRS_EN
 }

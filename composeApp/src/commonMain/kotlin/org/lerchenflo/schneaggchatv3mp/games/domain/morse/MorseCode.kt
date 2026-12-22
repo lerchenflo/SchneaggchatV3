@@ -1,4 +1,4 @@
-package org.lerchenflo.schneaggchatv3mp.games.presentation.morse
+package org.lerchenflo.schneaggchatv3mp.games.domain.morse
 
 val MORSE_CODES: Map<Char, String> = mapOf(
     'A' to ".-",   'B' to "-...", 'C' to "-.-.", 'D' to "-..",

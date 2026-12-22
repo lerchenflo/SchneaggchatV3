@@ -1,4 +1,4 @@
-package org.lerchenflo.schneaggchatv3mp.games.presentation.morse
+package org.lerchenflo.schneaggchatv3mp.games.domain.morse
 
 import kotlinx.serialization.Serializable
 import org.lerchenflo.schneaggchatv3mp.settings.domain.LanguageSetting

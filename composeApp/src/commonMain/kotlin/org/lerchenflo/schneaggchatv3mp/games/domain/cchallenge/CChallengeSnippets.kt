@@ -1,4 +1,4 @@
-package org.lerchenflo.schneaggchatv3mp.games.presentation.cchallenge
+package org.lerchenflo.schneaggchatv3mp.games.domain.cchallenge
 
 /**
  * A line of [CSnippet.lines] that the fill-the-blank challenge may hide, with wrong

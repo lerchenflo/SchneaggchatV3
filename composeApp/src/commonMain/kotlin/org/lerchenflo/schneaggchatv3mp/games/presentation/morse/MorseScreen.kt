@@ -26,9 +26,9 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -41,17 +41,24 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.jetbrains.compose.resources.stringResource
-import org.koin.compose.koinInject
+import org.koin.compose.viewmodel.koinViewModel
+import org.lerchenflo.schneaggchatv3mp.games.domain.GameDifficulty
 import org.lerchenflo.schneaggchatv3mp.games.domain.GameId
+import org.lerchenflo.schneaggchatv3mp.games.domain.morse.MORSE_MAX_ERRORS
+import org.lerchenflo.schneaggchatv3mp.games.domain.morse.MorseChallenge
+import org.lerchenflo.schneaggchatv3mp.games.domain.morse.MorseGame
+import org.lerchenflo.schneaggchatv3mp.games.presentation.CommonGameAction
 import org.lerchenflo.schneaggchatv3mp.games.presentation.GameHud
 import org.lerchenflo.schneaggchatv3mp.games.presentation.GameOverOverlay
 import org.lerchenflo.schneaggchatv3mp.games.presentation.GamePauseOverlay
 import org.lerchenflo.schneaggchatv3mp.games.presentation.GameStartOverlay
+import org.lerchenflo.schneaggchatv3mp.settings.domain.LanguageSetting
 import org.lerchenflo.schneaggchatv3mp.sharedUi.core.ActivityTitle
-import org.lerchenflo.schneaggchatv3mp.utilities.media.AudioManager
 import schneaggchatv3mp.composeapp.generated.resources.Res
 import schneaggchatv3mp.composeapp.generated.resources.games_morse_clear
 import schneaggchatv3mp.composeapp.generated.resources.games_morse_instructions
@@ -59,24 +66,39 @@ import schneaggchatv3mp.composeapp.generated.resources.games_morse_title
 import schneaggchatv3mp.composeapp.generated.resources.morse_challenge_correct
 import schneaggchatv3mp.composeapp.generated.resources.morse_challenge_start
 import schneaggchatv3mp.composeapp.generated.resources.morse_challenge_type_text
-import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.TimeSource
 
-private const val DASH_THRESHOLD_MS = 200
+@Composable
+fun MorseScreenRoot(onBackClick: () -> Unit) {
+    val viewModel: MorseViewModel = koinViewModel()
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    val restoreChecked by viewModel.restoreChecked.collectAsStateWithLifecycle()
+
+    // Leaving the screen silences the tone, and pauses and keeps a running challenge
+    DisposableEffect(viewModel) {
+        viewModel.onAction(MorseAction.PrepareTone)
+        onDispose { viewModel.onAction(MorseAction.Common(CommonGameAction.Leave)) }
+    }
+
+    MorseScreen(
+        state = state,
+        restoreChecked = restoreChecked,
+        onAction = viewModel::onAction,
+        onBackClick = onBackClick,
+    )
+}
 
 @Composable
-fun MorseScreen(
+private fun MorseScreen(
+    state: MorseState,
+    restoreChecked: Boolean,
+    onAction: (MorseAction) -> Unit,
     onBackClick: () -> Unit,
-    viewModel: MorseViewModel
 ) {
-    val state by viewModel.state.collectAsState()
-    val restoreChecked by viewModel.restoreChecked.collectAsState()
     var explanationDismissed by rememberSaveable { mutableStateOf(false) }
-
-    // Leaving the screen pauses and persists a running challenge so it can be picked up again later
-    DisposableEffect(Unit) {
-        onDispose { viewModel.leaveGame() }
-    }
+    val game = state.game
+    val challenge = game.challenge
+    val onCommonAction = { action: CommonGameAction -> onAction(MorseAction.Common(action)) }
 
     Column(
         modifier = Modifier.fillMaxSize()
@@ -90,7 +112,7 @@ fun MorseScreen(
             }
 
             IconButton(
-                onClick = { viewModel.clear() },
+                onClick = { onAction(MorseAction.ClearCode) },
                 modifier = Modifier.padding(end = 8.dp)
             ) {
                 Icon(Icons.Default.Refresh, contentDescription = stringResource(Res.string.games_morse_clear))
@@ -108,11 +130,9 @@ fun MorseScreen(
                     .padding(horizontal = 16.dp, vertical = 8.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                val challenge = state.challenge
-
                 if (challenge == null) {
                     Button(
-                        onClick = viewModel::startChallenge,
+                        onClick = { onCommonAction(CommonGameAction.Start) },
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Text(stringResource(Res.string.morse_challenge_start))
@@ -123,9 +143,9 @@ fun MorseScreen(
                     GameHud(
                         score = challenge.score.toLong(),
                         timeMillis = challenge.elapsedMillis,
-                        onStop = viewModel::exitChallenge,
+                        onStop = { onCommonAction(CommonGameAction.Stop) },
                         isPaused = challenge.isPaused,
-                        onTogglePause = viewModel::togglePause,
+                        onTogglePause = { onCommonAction(CommonGameAction.TogglePause) },
                         modifier = Modifier.align(Alignment.End)
                     )
 
@@ -136,18 +156,18 @@ fun MorseScreen(
                     Spacer(modifier = Modifier.height(8.dp))
                 }
 
-                CodeDisplay(state = state)
+                CodeDisplay(game = game)
 
                 Spacer(modifier = Modifier.height(8.dp))
 
                 if (challenge == null) {
-                    HistoryRow(history = state.history)
+                    HistoryRow(history = game.history)
 
                     Spacer(modifier = Modifier.height(8.dp))
                 }
 
                 MorseTreeView(
-                    currentCode = state.currentCode,
+                    currentCode = game.currentCode,
                     modifier = Modifier
                         .fillMaxWidth()
                         .weight(1f)
@@ -155,39 +175,37 @@ fun MorseScreen(
 
                 Spacer(modifier = Modifier.height(8.dp))
 
-                PressButton(
-                    onDot = viewModel::addDot,
-                    onDash = viewModel::addDash
-                )
+                PressButton(onAction = onAction)
 
                 Spacer(modifier = Modifier.height(8.dp))
             }
 
-            if (state.challenge?.isGameOver == true) {
+            if (challenge?.isGameOver == true) {
                 GameOverOverlay(
                     game = GameId.MORSE,
-                    finalScore = state.challenge?.score?.toLong() ?: 0L,
-                    finalTimeMillis = state.challenge?.elapsedMillis ?: 0L,
-                    onRestart = viewModel::startChallenge,
+                    finalScore = challenge.score.toLong(),
+                    finalTimeMillis = challenge.elapsedMillis,
+                    playedDifficulty = challenge.difficulty,
+                    onRestart = { onCommonAction(CommonGameAction.Restart) },
                     onExit = {
-                        viewModel.exitChallenge()
+                        onCommonAction(CommonGameAction.Stop)
                         onBackClick()
                     }
                 )
             }
 
             // Wait for the saved-run check so a restored challenge is not covered by the explanation
-            if (restoreChecked && !explanationDismissed && state.challenge == null) {
+            if (restoreChecked && !explanationDismissed && challenge == null) {
                 GameStartOverlay(
                     title = stringResource(Res.string.games_morse_title),
                     explanation = stringResource(Res.string.games_morse_instructions),
                     onStart = {
                         explanationDismissed = true
-                        viewModel.startChallenge()
+                        onCommonAction(CommonGameAction.Start)
                     }
                 )
-            } else if (state.challenge?.isPaused == true) {
-                GamePauseOverlay(onResume = viewModel::togglePause)
+            } else if (challenge?.isPaused == true) {
+                GamePauseOverlay(onResume = { onCommonAction(CommonGameAction.TogglePause) })
             }
         }
     }
@@ -195,7 +213,7 @@ fun MorseScreen(
 
 @Composable
 private fun ChallengeHeader(
-    challenge: MorseChallengeState
+    challenge: MorseChallenge
 ) {
     Card(modifier = Modifier.fillMaxWidth()) {
         Column(modifier = Modifier.padding(12.dp)) {
@@ -208,7 +226,7 @@ private fun ChallengeHeader(
                 )
 
                 Text(
-                    text = "♥".repeat((CHALLENGE_MAX_ERRORS - challenge.errors).coerceAtLeast(0)),
+                    text = "♥".repeat((MORSE_MAX_ERRORS - challenge.errors).coerceAtLeast(0)),
                     color = MaterialTheme.colorScheme.error,
                     fontSize = 20.sp
                 )
@@ -270,28 +288,28 @@ private fun ChallengeHeader(
 }
 
 @Composable
-private fun CodeDisplay(state: MorseState) {
+private fun CodeDisplay(game: MorseGame) {
     Row(
         modifier = Modifier.fillMaxWidth().height(48.dp),
         horizontalArrangement = Arrangement.Center,
         verticalAlignment = Alignment.CenterVertically
     ) {
-        val confirmedChar = state.confirmedChar
-        if (confirmedChar != null && state.currentCode.isEmpty()) {
+        val confirmedChar = game.confirmedChar
+        if (confirmedChar != null && game.currentCode.isEmpty()) {
             CorrectCharConfirmation(char = confirmedChar)
             return@Row
         }
 
-        val displayCode = state.currentCode
+        val displayCode = game.currentCode
             .replace(".", "·")
             .replace("-", "−")
 
         Text(
-            text = if (state.invalid) "?" else displayCode.ifEmpty { "—" },
+            text = if (game.invalid) "?" else displayCode.ifEmpty { "—" },
             fontSize = 26.sp,
             fontWeight = FontWeight.SemiBold,
             color = when {
-                state.invalid -> MaterialTheme.colorScheme.error
+                game.invalid -> MaterialTheme.colorScheme.error
                 else -> MaterialTheme.colorScheme.onSurface
             },
             letterSpacing = 6.sp
@@ -300,7 +318,7 @@ private fun CodeDisplay(state: MorseState) {
         Spacer(modifier = Modifier.width(20.dp))
 
         Text(
-            text = state.currentChar?.toString() ?: "",
+            text = game.currentChar?.toString() ?: "",
             fontSize = 40.sp,
             fontWeight = FontWeight.Bold,
             color = MaterialTheme.colorScheme.primary,
@@ -347,17 +365,8 @@ private fun HistoryRow(history: List<Char>) {
 }
 
 @Composable
-private fun PressButton(
-    onDot: () -> Unit,
-    onDash: () -> Unit,
-    audioManager: AudioManager = koinInject()
-) {
-    // Prepared up front so the first press beeps without setup delay, released again on leave -
-    // that also stops a tone still running from a press the screen change interrupted.
-    DisposableEffect(audioManager) {
-        audioManager.prepareBeep()
-        onDispose { audioManager.releaseBeep() }
-    }
+private fun PressButton(onAction: (MorseAction) -> Unit) {
+    val currentOnAction by rememberUpdatedState(onAction)
 
     Surface(
         modifier = Modifier
@@ -366,20 +375,15 @@ private fun PressButton(
             .pointerInput(Unit) {
                 detectTapGestures(
                     onPress = { _ ->
-                        val mark = TimeSource.Monotonic.markNow()
-                        audioManager.startBeep()
+                        val pressedAt = TimeSource.Monotonic.markNow()
+                        currentOnAction(MorseAction.KeyDown)
                         val released = try {
                             tryAwaitRelease()
                         } finally {
-                            audioManager.stopBeep()
+                            currentOnAction(MorseAction.KeyUp)
                         }
                         if (released) {
-                            val elapsed = mark.elapsedNow()
-                            if (elapsed < DASH_THRESHOLD_MS.milliseconds) {
-                                onDot()
-                            } else {
-                                onDash()
-                            }
+                            currentOnAction(MorseAction.KeyPressed(pressedAt.elapsedNow().inWholeMilliseconds))
                         }
                     }
                 )
@@ -398,4 +402,30 @@ private fun PressButton(
             )
         }
     }
+}
+
+@Preview
+@Composable
+private fun MorseScreenPreview() {
+    MorseScreen(
+        state = MorseState(
+            game = MorseGame(
+                currentCode = ".-",
+                currentChar = 'A',
+                challenge = MorseChallenge(
+                    targetText = "RADIO SIGNAL TOWER",
+                    difficulty = GameDifficulty.MEDIUM,
+                    language = LanguageSetting.ENGLISH,
+                    charTimeLimitMs = 7000L,
+                    charTimeRemainingMs = 4200L,
+                    currentIndex = 1,
+                    errors = 1,
+                    score = 10,
+                ),
+            ),
+        ),
+        restoreChecked = true,
+        onAction = {},
+        onBackClick = {},
+    )
 }

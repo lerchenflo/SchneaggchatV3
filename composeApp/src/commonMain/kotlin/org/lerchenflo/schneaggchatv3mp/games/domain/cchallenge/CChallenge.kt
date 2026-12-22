@@ -1,4 +1,4 @@
-package org.lerchenflo.schneaggchatv3mp.games.presentation.cchallenge
+package org.lerchenflo.schneaggchatv3mp.games.domain.cchallenge
 
 enum class CChallengeType {
     /** Tap the one line that does not compile. */

@@ -1,6 +1,8 @@
-package org.lerchenflo.schneaggchatv3mp.games.presentation.morse
+package org.lerchenflo.schneaggchatv3mp.games.domain.morse
 
-val ENGLISH_WORDS = listOf(
+import org.lerchenflo.schneaggchatv3mp.settings.domain.LanguageSetting
+
+private val ENGLISH_WORDS = listOf(
     "HELLO", "WORLD", "RADIO", "SIGNAL", "MORSE", "CODE", "SHIP", "OCEAN", "PILOT", "TOWER",
     "APPLE", "HOUSE", "LIGHT", "SOUND", "MUSIC", "PIZZA", "TIGER", "EAGLE", "RIVER", "STONE",
     "CLOUD", "STORM", "BEACH", "TRAIL", "NIGHT", "ANCHOR", "BRIDGE", "CASTLE", "DANGER", "ENGINE",
@@ -28,7 +30,7 @@ val ENGLISH_WORDS = listOf(
     "VOLCANO", "WINDMILL", "YARN", "ZEPHYR", "ACORN", "BAMBOO", "CORAL", "DIAMOND",
 )
 
-val GERMAN_WORDS = listOf(
+private val GERMAN_WORDS = listOf(
     "AFFEN", "ANKER", "APFEL", "BAUER", "BLUME", "BRIEF", "FEUER", "FISCH", "FLUSS", "GEIST",
     "GLANZ", "HAFEN", "INSEL", "KETTE", "LAMPE", "MILCH", "NACHT", "ONKEL", "PFERD", "RADIO",
     "SONNE", "STUHL", "TRAUM", "VOGEL", "WOLKE", "BAUEN", "GEHEN", "HABEN", "HOLEN", "LEBEN",
@@ -76,7 +78,7 @@ val GERMAN_WORDS = listOf(
     "ZITAT", "ZUNGE", "ZWERG", "ZWEIG",
 )
 
-val VORI_WORDS = listOf(
+private val VORI_WORDS = listOf(
     "HOCKA", "JASSA", "GETTO", "BEASA", "GALGA", "SCHOF", "PULLI", "KAPPA", "MOHRA", "KUCHE",
     "GARTA", "KARRA", "KIFFA", "KOTZA", "KUTZA", "NETZA", "DUSSA", "WIEBA", "DAHAM", "FUNKA",
     "GLUMP", "JUCKA", "LUAGA", "LUPFA", "ADLAR", "DUNNA", "PACKA", "PFIFF", "VODKA", "GUATA",
@@ -94,3 +96,10 @@ val VORI_WORDS = listOf(
     "MESSER", "SCHERA", "PFANNA", "LIACHT", "MOSCHT", "POSCHT", "SCHUEL", "STROSS", "FLIAGA", "STIAGA",
     "WASCHA", "TRINKA", "SCHLOFA",
 )
+
+/** Challenge words for [language]; languages without an own list get the English one. */
+fun morseWordsFor(language: LanguageSetting): List<String> = when (language) {
+    LanguageSetting.GERMAN -> GERMAN_WORDS
+    LanguageSetting.VORI -> VORI_WORDS
+    else -> ENGLISH_WORDS
+}

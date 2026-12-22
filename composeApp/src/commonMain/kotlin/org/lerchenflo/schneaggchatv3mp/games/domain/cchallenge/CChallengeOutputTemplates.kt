@@ -1,4 +1,4 @@
-package org.lerchenflo.schneaggchatv3mp.games.presentation.cchallenge
+package org.lerchenflo.schneaggchatv3mp.games.domain.cchallenge
 
 import org.lerchenflo.schneaggchatv3mp.games.domain.SplitMix64
 
