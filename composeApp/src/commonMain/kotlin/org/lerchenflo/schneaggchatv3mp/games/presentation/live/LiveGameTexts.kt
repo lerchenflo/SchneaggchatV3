@@ -1,0 +1,131 @@
+package org.lerchenflo.schneaggchatv3mp.games.presentation.live
+
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Gesture
+import androidx.compose.material.icons.filled.SportsEsports
+import androidx.compose.material.icons.filled.TravelExplore
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.graphics.vector.ImageVector
+import org.jetbrains.compose.resources.StringResource
+import org.jetbrains.compose.resources.stringResource
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveGameId
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveNotice
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveVisibility
+import org.lerchenflo.schneaggchatv3mp.games.domain.schneaggguess.SchneaggguessRegion
+import org.lerchenflo.schneaggchatv3mp.sharedUi.text.currentAppLanguage
+import org.lerchenflo.schneaggchatv3mp.utilities.ui.UiText
+import schneaggchatv3mp.composeapp.generated.resources.*
+
+/** The one setting whose options are map regions; it gets the searchable region list. */
+const val REGION_SETTING = "region"
+
+/** Settings in seconds, their options are plain numbers. */
+private val SECONDS_SETTINGS = setOf("roundSeconds", "roundLength")
+
+internal val LiveGameId?.icon: ImageVector
+    get() = when (this) {
+        LiveGameId.SCHNEAGGGUESS_LIVE -> Icons.Default.TravelExplore
+        LiveGameId.SCHNEAGG_IO -> Icons.Default.Gesture
+        null -> Icons.Default.SportsEsports
+    }
+
+/** A game this app version doesn't know shows as "another game". */
+internal val LiveGameId?.title: StringResource
+    get() = when (this) {
+        LiveGameId.SCHNEAGGGUESS_LIVE -> Res.string.games_schneaggguess_title
+        LiveGameId.SCHNEAGG_IO -> Res.string.live_game_io_title
+        null -> Res.string.live_game_unknown
+    }
+
+internal val LiveGameId?.description: StringResource
+    get() = when (this) {
+        LiveGameId.SCHNEAGGGUESS_LIVE -> Res.string.live_game_guess_description
+        LiveGameId.SCHNEAGG_IO -> Res.string.live_game_io_description
+        null -> Res.string.live_update_required
+    }
+
+internal val LiveVisibility.label: StringResource
+    get() = when (this) {
+        LiveVisibility.PUBLIC -> Res.string.live_visibility_public
+        LiveVisibility.FRIENDS -> Res.string.live_visibility_friends
+        LiveVisibility.PRIVATE -> Res.string.live_visibility_private
+    }
+
+/** Name of a setting. One the app has no text for shows its key, so a new server setting is still usable. */
+@Composable
+internal fun settingTitle(key: String): String = when (key) {
+    "mode" -> stringResource(Res.string.live_setting_mode)
+    REGION_SETTING -> stringResource(Res.string.live_setting_region)
+    "roundSeconds" -> stringResource(Res.string.live_setting_round_seconds)
+    "rush" -> stringResource(Res.string.live_setting_rush)
+    "teamCount" -> stringResource(Res.string.live_setting_team_count)
+    "teamAssignment" -> stringResource(Res.string.live_setting_team_assignment)
+    "zone" -> stringResource(Res.string.live_setting_zone)
+    "roundLength" -> stringResource(Res.string.live_setting_round_length)
+    "respawn" -> stringResource(Res.string.live_setting_respawn)
+    "mapSize" -> stringResource(Res.string.live_setting_map_size)
+    "fillWithBots" -> stringResource(Res.string.live_setting_bots)
+    "rounds" -> stringResource(Res.string.live_setting_rounds)
+    "extras" -> stringResource(Res.string.live_setting_extras)
+    "dropIn" -> stringResource(Res.string.live_setting_drop_in)
+    else -> key
+}
+
+/** One more line for settings whose name doesn't say enough. */
+@Composable
+internal fun settingDescription(key: String): String? = when (key) {
+    "rush" -> stringResource(Res.string.live_setting_rush_description)
+    "fillWithBots" -> stringResource(Res.string.live_setting_bots_description)
+    else -> null
+}
+
+@Composable
+internal fun settingOptionLabel(key: String, option: String, regions: List<SchneaggguessRegion>): String = when {
+    key == REGION_SETTING -> regions.find { it.id == option }?.localizedName(currentAppLanguage()) ?: option
+    key in SECONDS_SETTINGS -> stringResource(Res.string.live_seconds, option)
+    else -> optionLabelResource(key, option)?.let { stringResource(it) } ?: option
+}
+
+private fun optionLabelResource(key: String, option: String): StringResource? = when (option) {
+    "POINTS" -> Res.string.live_option_points
+    "DUEL" -> Res.string.live_option_duel
+    "TEAMS" -> Res.string.live_option_teams
+    "SOLO" -> Res.string.live_option_solo
+    "AUTO" -> Res.string.live_option_auto
+    "RANDOM" -> Res.string.live_option_random
+    "PICK" -> Res.string.live_option_pick
+    "SHRINK_AND_STOP" -> Res.string.live_option_zone_shrink
+    "CLOSE_COMPLETELY" -> Res.string.live_option_zone_close
+    "FREE" -> Res.string.live_option_respawn_free
+    "SMALL" -> Res.string.live_option_small
+    "LARGE" -> Res.string.live_option_large
+    "OFF" -> if (key == "respawn") Res.string.live_option_respawn_off else Res.string.live_option_off
+    else -> null
+}
+
+/** Null for refusals nobody has to read, such as a second tap on a button. */
+internal fun LiveNotice.toUiText(): UiText? {
+    val resource = when (this) {
+        LiveNotice.Kicked -> Res.string.live_notice_kicked
+        LiveNotice.LobbyClosed -> Res.string.live_notice_lobby_closed
+        is LiveNotice.Refused -> refusalText(code)
+    }
+    return resource?.let { UiText.StringResourceText(it) }
+}
+
+private fun refusalText(code: String): StringResource? = when (code) {
+    "LOBBY_NOT_FOUND", "INVITE_EXPIRED" -> Res.string.live_notice_lobby_closed
+    "NOT_ALLOWED", "NOT_FRIENDS" -> Res.string.live_error_not_allowed
+    "KICKED" -> Res.string.live_notice_kicked
+    "LOBBY_FULL", "NO_FREE_SEAT", "SERVER_FULL", "TOO_MANY_INVITES" -> Res.string.live_error_full
+    "TOO_FEW_PLAYERS" -> Res.string.live_error_too_few_players
+    "TOO_MANY_PLAYERS" -> Res.string.live_error_too_many_players
+    "NOT_ALL_READY" -> Res.string.live_error_not_all_ready
+    "NOT_ONLINE" -> Res.string.live_error_not_online
+    "NO_REGION" -> Res.string.schneaggguess_no_regions
+    "PHOTOS_UNAVAILABLE" -> Res.string.live_error_photos
+    "MATCH_ABORTED" -> Res.string.live_error_match_aborted
+    "BAD_GUESS" -> Res.string.live_error_bad_guess
+    "BAD_SETTINGS", "UNKNOWN_GAME" -> Res.string.live_error_settings
+    else -> null
+}

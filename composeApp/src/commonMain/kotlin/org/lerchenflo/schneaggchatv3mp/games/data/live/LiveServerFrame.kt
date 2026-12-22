@@ -18,6 +18,8 @@ sealed interface LiveServerFrame {
         val protocol: Int = LIVE_PROTOCOL_VERSION,
         val userId: String,
         val serverTime: Long,
+        /** The lobby the user still has a seat in after a reconnect; its state follows. */
+        val lobbyId: String? = null,
         val games: List<GameInfoDto> = emptyList(),
     ) : LiveServerFrame
 

@@ -1,17 +1,13 @@
 package org.lerchenflo.schneaggchatv3mp.games.data.live
 
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.channels.Channel
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
-import kotlinx.coroutines.launch
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.JsonObject
 import org.lerchenflo.schneaggchatv3mp.app.domain.Logger
@@ -34,10 +30,6 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveVisibility
 import org.lerchenflo.schneaggchatv3mp.schneaggmap.domain.LatLong
 import org.lerchenflo.schneaggchatv3mp.utilities.format.getCurrentTimeMillisLong
 import kotlin.concurrent.Volatile
-import kotlin.time.Duration.Companion.seconds
-
-/** After a reconnect the server sends the lobby again if the seat is still there; without it by then, it's gone. */
-private val LOBBY_AFTER_WELCOME_TIMEOUT = 3.seconds
 
 private const val REASON_KICKED = "KICKED"
 private const val REASON_CLOSED = "CLOSED"
@@ -48,7 +40,6 @@ private const val ERROR_BAD_GUESS = "BAD_GUESS"
 class SocketLiveGamesRepository(
     private val socket: LiveGameSocket,
     private val logger: Logger,
-    private val scope: CoroutineScope,
 ) : LiveGamesRepository {
 
     override val connection: StateFlow<LiveConnectionState> = socket.state
@@ -80,8 +71,8 @@ class SocketLiveGamesRepository(
     @Volatile
     private var serverClockOffset = 0L
 
-    /** Runs from a (re)connect until the server has sent the lobby again. */
-    private var lobbyCheckJob: Job? = null
+    /** The first lobby after a (re)connect counts whatever its version is. */
+    private var isLobbyOutdated = false
 
     override fun enter() {
         openScreens++
@@ -91,8 +82,8 @@ class SocketLiveGamesRepository(
     override fun leave() {
         openScreens--
         if (openScreens > 0) return
-        socket.close()
-        lobbyCheckJob?.cancel()
+        // Without it the seat would block the others until the server gives up on it
+        socket.close(lastFrame = LiveClientFrame.LeaveLobby.takeIf { _lobby.value != null })
         _online.value = LiveOnline()
         _lobbies.value = emptyList()
         _invites.value = emptyList()
@@ -125,10 +116,11 @@ class SocketLiveGamesRepository(
     private fun onWelcome(frame: LiveServerFrame.Welcome) {
         serverClockOffset = frame.serverTime - getCurrentTimeMillisLong()
         _catalog.value = frame.games.map { it.toGameInfo() }
+        // The server sends the ones still open again
         _invites.value = emptyList()
+        isLobbyOutdated = true
         val lobbyBefore = _lobby.value ?: return
-        lobbyCheckJob = scope.launch {
-            delay(LOBBY_AFTER_WELCOME_TIMEOUT)
+        if (frame.lobbyId != lobbyBefore.lobbyId) {
             closeLobby(lobbyBefore.lobbyId)
             _notices.trySend(LiveNotice.LobbyClosed)
         }
@@ -136,9 +128,8 @@ class SocketLiveGamesRepository(
 
     private suspend fun onLobby(frame: LiveServerFrame.Lobby) {
         val known = _lobby.value
-        val isFirstAfterWelcome = lobbyCheckJob?.isActive == true
-        lobbyCheckJob?.cancel()
-        if (!isFirstAfterWelcome && known?.lobbyId == frame.lobbyId && frame.version <= known.version) return
+        if (!isLobbyOutdated && known?.lobbyId == frame.lobbyId && frame.version <= known.version) return
+        isLobbyOutdated = false
 
         val lobby = frame.toLobby()
         // A match belongs to one lobby, and a lobby that waits again is done with it

@@ -7,10 +7,12 @@ import io.ktor.client.request.url
 import io.ktor.websocket.DefaultWebSocketSession
 import io.ktor.websocket.Frame
 import io.ktor.websocket.WebSocketSession
+import io.ktor.websocket.close
 import io.ktor.websocket.readText
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
@@ -48,6 +50,9 @@ private const val MAX_RETRY_DOUBLINGS = 5
 
 /** A phone that only checks a message keeps its connection, one that is put away doesn't. */
 private val BACKGROUND_GRACE = 60.seconds
+
+/** A dead network must not keep the closed connection around. */
+private val FAREWELL_TIMEOUT = 1.seconds
 
 /** Reads and writes the frames of the live games; each frame class names its own type field. */
 internal val LiveJson = Json {
@@ -91,9 +96,19 @@ class LiveGameSocket(
         }
     }
 
-    fun close() {
-        connectionJob?.cancel()
+    /** Sends [lastFrame] before it hangs up, unless the connection is lost anyway. */
+    fun close(lastFrame: LiveClientFrame? = null) {
+        val job = connectionJob ?: return
         _state.value = LiveConnectionState.CLOSED
+        scope.launch {
+            withTimeoutOrNull(FAREWELL_TIMEOUT) {
+                if (lastFrame != null) send(lastFrame)
+                session?.close()
+            }
+            job.cancelAndJoin()
+            // Its last steps may have changed the state once more, unless the area is open again
+            if (connectionJob === job) _state.value = LiveConnectionState.CLOSED
+        }
     }
 
     fun retry() {
@@ -139,6 +154,7 @@ class LiveGameSocket(
             // The second failure in a row can be a token only the server knows to be dead
             refreshTokenIfNeeded(isRejectedToken = failedAttempts == 2)
             val end = connectOnce(onFrame)
+            if (_state.value == LiveConnectionState.CLOSED) return
             failedAttempts = if (end.wasWelcomed) 0 else failedAttempts + 1
 
             when (end.closeCode) {
@@ -199,6 +215,8 @@ class LiveGameSocket(
                 this@LiveGameSocket.send(LiveClientFrame.Hello())
                 for (message in incoming) {
                     val frame = (message as? Frame.Text)?.let { parse(it.readText()) } ?: continue
+                    // The player has left, what still comes in would show up on the next visit
+                    if (_state.value == LiveConnectionState.CLOSED) continue
                     if (frame is LiveServerFrame.Welcome) wasWelcomed = true
                     onFrame(frame)
                     if (frame is LiveServerFrame.Welcome) _state.value = LiveConnectionState.CONNECTED
