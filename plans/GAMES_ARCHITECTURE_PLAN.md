@@ -242,4 +242,11 @@ Load balance: A, B, F, I, K are the biggest; give them the strongest agents. If 
 - Rodeo engine/vehicles structure (D5, later).
 
 ## 7. Bug fixes done during the refactor
-_(filled in by Phase 2 from the WP reports)_
+- Every game with a save: leaving before the save was loaded removed it (`GameSaveSession.persistNow`).
+- Games with a difficulty: a restored run opened the leaderboard of the difficulty selected now, not of the one it was played on (`GameOverOverlay`, `playedDifficulty`; Honeycomb's solved screen too).
+- Dartcounter: "no undo once uploaded" read a state that was never filled, so undo stayed possible.
+- Grid Rush: Exit on the game over screen threw today's finished board away; it stays now, like when leaving with back (user, 2026-12-23).
+- Odd One Out: Stop and Start within 500 ms after a miss pushed the new run one round ahead.
+- Morse: the tone kept sounding when the app was paused or left while the key was held.
+
+Old bugs that were only noted: `game-16` in `todo/games.md`.
