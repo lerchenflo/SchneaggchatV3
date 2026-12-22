@@ -3133,4 +3133,24 @@
         <item quantity="one">+ %1$d Bot</item>
         <item quantity="other">+ %1$d Bots</item>
     </plurals>
+    <string name="live_round">Runde %1$d</string>
+    <string name="live_guess_loading">Fotos werden gesucht…</string>
+    <string name="live_guess_time_left">Verbleibende Zeit</string>
+    <string name="live_guess_count">%1$d von %2$d haben getippt</string>
+    <string name="live_guess_place_points">Platz %1$d · %2$d Punkte</string>
+    <string name="live_guess_health">%1$d LP</string>
+    <string name="live_guess_multiplier">Schaden x%1$s</string>
+    <string name="live_guess_waiting">Warten auf die anderen…</string>
+    <string name="live_guess_eliminated">Du bist raus, kannst aber weiter zuschauen</string>
+    <string name="live_guess_none">Kein Tipp</string>
+    <string name="live_guess_best">Bester Tipp: %1$s, %2$s entfernt</string>
+    <string name="live_guess_damage">-%1$d · noch %2$d LP</string>
+    <string name="live_guess_next_in">Nächste Runde (%1$d)</string>
+    <string name="live_guess_waiting_next">Nächste Runde in %1$d s</string>
+    <string name="live_guess_counts">Dieses Spiel zählt für die Rangliste von %1$s</string>
+    <string name="live_end_you_won">Du hast gewonnen!</string>
+    <string name="live_end_draw">Unentschieden</string>
+    <string name="live_end_winner">Sieg für %1$s!</string>
+    <string name="live_back_to_lobby">Zurück zur Lobby</string>
+    <string name="live_waiting_for_lobby">Gleich geht's zurück zur Lobby…</string>
 </resources>
