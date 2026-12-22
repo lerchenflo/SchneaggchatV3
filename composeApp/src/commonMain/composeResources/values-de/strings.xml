@@ -686,7 +686,7 @@
     <string name="schneaggguess_daily_ranking">Heutige Rangliste</string>
     <string name="schneaggguess_instructions">Jedes Spiel hat 5 Straßenfotos aus der Region, die du auf der Karte wählst. Setz deinen Tipp auf der kleinen Karte und drück auf Tippen: je näher, desto mehr Punkte (bis 5000 pro Foto). Die tägliche Challenge hat für alle dieselben 5 Fotos aus Vorarlberg, einmal am Tag. Dein bestes Spiel färbt eine Region bronze, silber oder gold.</string>
     <string name="schneaggguess_privacy_note">Datenschutz: Die Fotos laden direkt von den Servern von Mapillary (Meta), Meta sieht dabei deine IP-Adresse.</string>
-    <string name="schneaggguess_credits">Fotos: Mapillary-Beitragende (CC BY-SA). Regionsgrenzen: © OpenStreetMap-Mitwirkende (ODbL), Natural Earth.</string>
+    <string name="schneaggguess_credits">Fotos: Mapillary-Beitragende (CC BY-SA). Regionsgrenzen: © OpenStreetMap-Mitwirkende (ODbL), Natural Earth. Orte: GeoNames (CC BY 4.0).</string>
     <string name="jasscounter_teams_hint">Mach so viele Teams, wie du willst, und wähle ihre Spieler. Ein Spieler kann nur in einem Team sein.</string>
     <string name="jasscounter_team_number">Team %1$d</string>
     <string name="jasscounter_team_name">Teamname</string>

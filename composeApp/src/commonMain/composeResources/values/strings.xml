@@ -687,7 +687,7 @@
     <string name="schneaggguess_daily_ranking">Today's ranking</string>
     <string name="schneaggguess_instructions">Each game has 5 street photos from the region you pick on the map. Place your guess on the small map and tap Guess: the closer, the more points (up to 5000 per photo). The daily challenge has the same 5 Vorarlberg photos for everyone, once a day. Your best game colours a region bronze, silver or gold.</string>
     <string name="schneaggguess_privacy_note">Privacy: the photos load straight from the servers of Mapillary (Meta), so Meta sees your IP address.</string>
-    <string name="schneaggguess_credits">Photos: Mapillary contributors (CC BY-SA). Region outlines: © OpenStreetMap contributors (ODbL), Natural Earth.</string>
+    <string name="schneaggguess_credits">Photos: Mapillary contributors (CC BY-SA). Region outlines: © OpenStreetMap contributors (ODbL), Natural Earth. Towns: GeoNames (CC BY 4.0).</string>
     <string name="jasscounter_teams_hint">Make as many teams as you like and pick their players. A player can only be in one team.</string>
     <string name="jasscounter_team_number">Team %1$d</string>
     <string name="jasscounter_team_name">Team name</string>

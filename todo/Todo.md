@@ -245,7 +245,6 @@ After the 3.1.1 release (shipped 2026-12-10):
 - `game-8` · L · Schneagg Rodeo item shop
 - `game-9` · L · Games: rewrite or align `games/` with the feature structure (low priority, games rule):
 - `game-10` · L · Idea: live online Jass game, similar to Mohrajass (label: "Cool aber bruchts des wirklich")
-- `game-13` · M · New game: Jass counter, like the dart counter
 
 ### Login, profile, tags, settings → `profile.md`
 - `prof-6` · S · no code · Hobby filter in the chat selector: decide how group chats behave (hide them, event groups by their …

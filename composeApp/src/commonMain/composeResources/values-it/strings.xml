@@ -685,7 +685,7 @@
     <string name="schneaggguess_daily_ranking">Classifica di oggi</string>
     <string name="schneaggguess_instructions">Ogni partita ha 5 foto di strada della regione che scegli sulla mappa. Metti la tua risposta sulla mappa piccola e tocca Indovina: più sei vicino, più punti ottieni (fino a 5000 per foto). La sfida giornaliera ha le stesse 5 foto del Vorarlberg per tutti, una volta al giorno. La tua partita migliore colora una regione di bronzo, argento o oro.</string>
     <string name="schneaggguess_privacy_note">Privacy: le foto vengono caricate direttamente dai server di Mapillary (Meta), quindi Meta vede il tuo indirizzo IP.</string>
-    <string name="schneaggguess_credits">Foto: contributori di Mapillary (CC BY-SA). Confini delle regioni: © contributori di OpenStreetMap (ODbL), Natural Earth.</string>
+    <string name="schneaggguess_credits">Foto: contributori di Mapillary (CC BY-SA). Confini delle regioni: © contributori di OpenStreetMap (ODbL), Natural Earth. Località: GeoNames (CC BY 4.0).</string>
     <string name="jasscounter_teams_hint">Crea tutte le squadre che vuoi e scegli i giocatori. Un giocatore può stare in una sola squadra.</string>
     <string name="jasscounter_team_number">Squadra %1$d</string>
     <string name="jasscounter_team_name">Nome della squadra</string>

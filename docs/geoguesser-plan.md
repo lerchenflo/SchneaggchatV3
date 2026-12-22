@@ -2,21 +2,19 @@
 Status: approved, server contract agreed 2026-12-21 · Date: 2026-12-21
 
 ## Handoff: where it stands (2026-12-22)
-Everything is on `main`; the last code commit is `33285945`. All steps are built, decisions 76-92 are from the desktop test round of this day.
+Everything is on `main`, the last code commit is `04df0848`. All steps are built (decisions up to 97). Desktop compiled with the last commit; Android and iOS up to the panel in the corner, the last layout tweaks (shared Kotlin only) not.
 
-**Do first**
-1. Compile: `33285945` (guesses of everyone, towns, end screen without `BoxWithConstraints`) was never compiled on any platform, only read through. Android and iOS were not compiled with any change from decision 76 on; desktop compiled and ran up to `2da590bc`.
-2. Server first: the app now calls `GET /games/schneaggguess/daily/guesses` and knows the level `TOWN`. Until that server version runs, the daily shows no guesses of others and there are no towns.
+**Server first**: the app calls `GET /games/schneaggguess/daily/guesses` and knows the level `TOWN`. Both are on the server's `beta`; until that version runs, the daily shows no guesses of others and there are no towns.
 
-**Then test**
+**Still to test**
 - Daily: switch All / Friends on the round result and the end screen (decision 91).
 - Selector: zoom in past 11.5, tap a town and the municipality around it (decision 92).
+- Region list from the file: map at once after an app restart, offline and after a logout (decision 93).
 - After the last round the map zooms on to the end screen without starting again (decision 81; log: only one "Rendered the first map frame" per game).
-- Phones: no blink when the map moves after Guess, daily bar on the selector, loading cover before each photo.
+- Phones: no blink when the map moves after Guess, loading cover before each photo.
 
 **Open**
 - `game-14` music, `game-15` best players of a region easier to see (both wait for the user's choice), `game-13` daily on the Schneaggmap: `todo/games.md`.
-- Vori: no `schneaggguess_*` text has one yet (`vori-translator`).
 - The server session plans about 20 more European countries, the other continents and USA, Canada, Brazil, Japan, Australia: existing levels, no app change expected, but the region list gets bigger.
 
 ## Goal
