@@ -13,53 +13,70 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.jetbrains.compose.resources.stringResource
+import org.koin.compose.viewmodel.koinViewModel
+import org.lerchenflo.schneaggchatv3mp.app.theme.SchneaggchatTheme
+import org.lerchenflo.schneaggchatv3mp.games.domain.GameDifficulty
 import org.lerchenflo.schneaggchatv3mp.games.domain.GameId
+import org.lerchenflo.schneaggchatv3mp.games.domain.tetris.TETRIS_COLUMNS
+import org.lerchenflo.schneaggchatv3mp.games.domain.tetris.TETRIS_ROWS
+import org.lerchenflo.schneaggchatv3mp.games.domain.tetris.TetrisEngine
+import org.lerchenflo.schneaggchatv3mp.games.domain.tetris.TetrisGame
+import org.lerchenflo.schneaggchatv3mp.games.domain.tetris.TetrisMove
+import org.lerchenflo.schneaggchatv3mp.games.domain.tetris.Tetromino
+import org.lerchenflo.schneaggchatv3mp.games.domain.tetris.TetrominoType
+import org.lerchenflo.schneaggchatv3mp.games.presentation.CommonGameAction
 import org.lerchenflo.schneaggchatv3mp.games.presentation.GameHud
-import org.lerchenflo.schneaggchatv3mp.games.presentation.GameOverOverlay
-import org.lerchenflo.schneaggchatv3mp.games.presentation.GamePauseOverlay
-import org.lerchenflo.schneaggchatv3mp.games.presentation.GameStartOverlay
+import org.lerchenflo.schneaggchatv3mp.games.presentation.GameRun
+import org.lerchenflo.schneaggchatv3mp.games.presentation.GameRunOverlays
+import org.lerchenflo.schneaggchatv3mp.games.presentation.rememberGameRun
 import org.lerchenflo.schneaggchatv3mp.sharedUi.core.ActivityTitle
 import schneaggchatv3mp.composeapp.generated.resources.Res
 import schneaggchatv3mp.composeapp.generated.resources.games_tetris_instructions
 import schneaggchatv3mp.composeapp.generated.resources.games_tetris_title
 import kotlin.math.abs
+import kotlin.random.Random
+
+@Composable
+fun TetrisScreenRoot(
+    onBackClick: () -> Unit,
+) {
+    val viewModel = koinViewModel<TetrisViewModel>()
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    val restoreChecked by viewModel.restoreChecked.collectAsStateWithLifecycle()
+
+    TetrisScreen(
+        state = state,
+        run = rememberGameRun(
+            restoreChecked = restoreChecked,
+            isStarted = state.isStarted,
+            onAction = { viewModel.onAction(TetrisAction.Common(it)) },
+        ),
+        onAction = viewModel::onAction,
+        onBackClick = onBackClick,
+    )
+}
 
 @Composable
 fun TetrisScreen(
+    state: TetrisState,
+    run: GameRun,
+    onAction: (TetrisAction) -> Unit,
     onBackClick: () -> Unit,
-    viewModel: TetrisViewModel
 ) {
-    val state by viewModel.state.collectAsState()
-    val restoreChecked by viewModel.restoreChecked.collectAsState()
-    var explanationDismissed by rememberSaveable { mutableStateOf(false) }
-    val isStarted = state.isPlaying || state.isGameOver
-
-    // After process death the dismissed flag is restored but the ViewModel is new. Wait for the
-    // saved-run check first, otherwise this would start a fresh run over the restored one.
-    LaunchedEffect(restoreChecked) {
-        if (restoreChecked && explanationDismissed && !isStarted) viewModel.startGame()
-    }
-
-    // Leaving the screen pauses and persists the run so it can be picked up again later
-    DisposableEffect(Unit) {
-        onDispose { viewModel.leaveGame() }
-    }
+    val game = state.game
 
     Column(
         modifier = Modifier.fillMaxSize()
@@ -78,17 +95,12 @@ fun TetrisScreen(
             contentAlignment = Alignment.TopCenter
         ) {
             TetrisBoard(
-                state = state,
-                onRotate = { viewModel.rotate() },
-                onMoveLeft = { viewModel.moveLeft() },
-                onMoveRight = { viewModel.moveRight() },
-                onDrop = { viewModel.hardDrop() },
-                onSoftDropStart = { viewModel.setSoftDropping(true) },
-                onSoftDropEnd = { viewModel.setSoftDropping(false) }
+                game = game,
+                onMove = { onAction(TetrisAction.Move(it)) },
             )
 
-            val nextPiece = state.nextPiece
-            if (nextPiece != null && state.isPlaying) {
+            val nextPiece = game.nextPiece
+            if (nextPiece != null && state.isRunning) {
                 NextPiecePreview(
                     piece = nextPiece,
                     modifier = Modifier
@@ -97,53 +109,44 @@ fun TetrisScreen(
                 )
             }
 
-            if (isStarted) {
+            if (state.isStarted) {
                 GameHud(
-                    score = state.score.toLong(),
-                    timeMillis = state.gameTime,
-                    onStop = {
-                        explanationDismissed = false
-                        viewModel.stopGame()
-                    },
+                    score = game.score.toLong(),
+                    timeMillis = game.elapsedMillis,
+                    onStop = { run.onAction(CommonGameAction.Stop) },
                     isPaused = state.isPaused,
-                    onTogglePause = { viewModel.togglePause() },
+                    onTogglePause = { run.onAction(CommonGameAction.TogglePause) },
                     modifier = Modifier
                         .align(Alignment.TopEnd)
                         .padding(8.dp)
                 )
             }
 
-            if (restoreChecked && !explanationDismissed && !isStarted) {
-                GameStartOverlay(
-                    title = stringResource(Res.string.games_tetris_title),
-                    explanation = stringResource(Res.string.games_tetris_instructions),
-                    onStart = {
-                        explanationDismissed = true
-                        viewModel.startGame()
-                    }
-                )
-            }
-
-            if (state.isGameOver) {
-                GameOverOverlay(
-                    game = GameId.TETRIS,
-                    finalScore = state.score.toLong(),
-                    finalTimeMillis = state.gameTime,
-                    onRestart = { viewModel.restartGame() },
-                    onExit = {
-                        viewModel.stopGame()
-                        onBackClick()
-                    }
-                )
-            } else if (state.isPaused) {
-                GamePauseOverlay(onResume = { viewModel.togglePause() })
-            }
+            GameRunOverlays(
+                run = run,
+                game = GameId.TETRIS,
+                title = stringResource(Res.string.games_tetris_title),
+                explanation = stringResource(Res.string.games_tetris_instructions),
+                isPaused = state.isPaused,
+                isGameOver = game.isOver,
+                finalScore = game.score.toLong(),
+                finalTimeMillis = game.elapsedMillis,
+                playedDifficulty = game.difficulty,
+                onExit = onBackClick,
+            )
         }
     }
 }
 
-private const val BOARD_COLUMNS = 10
-private const val BOARD_ROWS = 20
+private fun TetrominoType.color(): Color = when (this) {
+    TetrominoType.I -> Color.Cyan
+    TetrominoType.J -> Color.Blue
+    TetrominoType.L -> Color(0xFFFFA500) // Orange
+    TetrominoType.O -> Color.Yellow
+    TetrominoType.S -> Color.Green
+    TetrominoType.T -> Color.Magenta
+    TetrominoType.Z -> Color.Red
+}
 
 /**
  * Shows the piece that will spawn next. All pieces are drawn on the same
@@ -181,7 +184,7 @@ private fun NextPiecePreview(
                 originY + (rOffset - minRow) * cell
             )
             drawRect(
-                color = piece.color,
+                color = piece.type.color(),
                 topLeft = topLeft,
                 size = Size(cell, cell)
             )
@@ -199,14 +202,9 @@ private fun NextPiecePreview(
 private enum class DragAxis { Undecided, Horizontal, Vertical }
 
 @Composable
-fun TetrisBoard(
-    state: TetrisState,
-    onRotate: () -> Unit,
-    onMoveLeft: () -> Unit,
-    onMoveRight: () -> Unit,
-    onDrop: () -> Unit,
-    onSoftDropStart: () -> Unit,
-    onSoftDropEnd: () -> Unit
+private fun TetrisBoard(
+    game: TetrisGame,
+    onMove: (TetrisMove) -> Unit,
 ) {
     // Determine cell size based on screen width/height available
     // Tetris board is 10x20
@@ -220,19 +218,19 @@ fun TetrisBoard(
 
     Canvas(
         modifier = Modifier
-            .aspectRatio(BOARD_COLUMNS.toFloat() / BOARD_ROWS)
+            .aspectRatio(TETRIS_COLUMNS.toFloat() / TETRIS_ROWS)
             .fillMaxSize()
             .background(boardBackgroundColor)
             .pointerInput(Unit) {
                 detectTapGestures(
-                    onTap = { onRotate() },
-                    onLongPress = { onDrop() }
+                    onTap = { onMove(TetrisMove.ROTATE) },
+                    onLongPress = { onMove(TetrisMove.HARD_DROP) }
                 )
             }
             .pointerInput(Unit) {
                 // One cell of travel moves the piece one cell, so it follows the
                 // finger like in the original Tetris app.
-                val cellWidth = (size.width.toFloat() / BOARD_COLUMNS).coerceAtLeast(1f)
+                val cellWidth = (size.width.toFloat() / TETRIS_COLUMNS).coerceAtLeast(1f)
                 // A gesture locks onto an axis once it has moved a small fraction of a
                 // cell in a clear direction. Without this, the vertical drift of a
                 // left/right swipe would start the soft drop and speed the game up.
@@ -251,12 +249,12 @@ fun TetrisBoard(
                         hasHardDroppedInCurrentDrag = false
                     },
                     onDragEnd = {
-                        onSoftDropEnd()
+                        onMove(TetrisMove.SOFT_DROP_END)
                     },
                     onDragCancel = {
                         // Without this the soft drop would stay latched on and the
                         // game would keep running at 10x speed.
-                        onSoftDropEnd()
+                        onMove(TetrisMove.SOFT_DROP_END)
                     },
                     onDrag = { change, dragAmount ->
                         change.consume()
@@ -278,11 +276,11 @@ fun TetrisBoard(
                         when (axis) {
                             DragAxis.Horizontal -> {
                                 while (horizontalAccumulator >= cellWidth) {
-                                    onMoveRight()
+                                    onMove(TetrisMove.RIGHT)
                                     horizontalAccumulator -= cellWidth
                                 }
                                 while (horizontalAccumulator <= -cellWidth) {
-                                    onMoveLeft()
+                                    onMove(TetrisMove.LEFT)
                                     horizontalAccumulator += cellWidth
                                 }
                             }
@@ -295,13 +293,13 @@ fun TetrisBoard(
                                 val fastSwipeThreshold = cellWidth * 0.025f
 
                                 if (yVelocity > fastSwipeThreshold) {
-                                    onSoftDropEnd()
-                                    onDrop()
+                                    onMove(TetrisMove.SOFT_DROP_END)
+                                    onMove(TetrisMove.HARD_DROP)
                                     hasHardDroppedInCurrentDrag = true
                                 } else if (verticalAccumulator > 0f) {
-                                    onSoftDropStart()
+                                    onMove(TetrisMove.SOFT_DROP_START)
                                 } else {
-                                    onSoftDropEnd()
+                                    onMove(TetrisMove.SOFT_DROP_END)
                                 }
                             }
                             DragAxis.Undecided -> Unit
@@ -310,15 +308,15 @@ fun TetrisBoard(
                 )
             }
     ) {
-        val cellWidth = size.width / BOARD_COLUMNS
-        val cellHeight = size.height / BOARD_ROWS
+        val cellWidth = size.width / TETRIS_COLUMNS
+        val cellHeight = size.height / TETRIS_ROWS
 
         // Draw Board
-        state.board.forEachIndexed { rowIndex, row ->
-            row.forEachIndexed { colIndex, color ->
-                if (color != null) {
+        game.board.forEachIndexed { rowIndex, row ->
+            row.forEachIndexed { colIndex, type ->
+                if (type != null) {
                     drawRect(
-                        color = color,
+                        color = type.color(),
                         topLeft = Offset(colIndex * cellWidth, rowIndex * cellHeight),
                         size = Size(cellWidth, cellHeight)
                     )
@@ -333,18 +331,17 @@ fun TetrisBoard(
         }
 
         // Draw ghost piece: outline where the current piece would land
-        state.currentPiece?.let { piece ->
-            val landingRow = state.landingRow() ?: return@let
-            if (landingRow == state.piecePosition.first) return@let // Piece already at its landing spot
+        game.currentPiece?.let { piece ->
+            val landingRow = game.landingRow() ?: return@let
+            if (landingRow == game.pieceRow) return@let // Piece already at its landing spot
 
-            val pCol = state.piecePosition.second
             piece.getShape().forEach { (rOffset, cOffset) ->
                 val drawRow = landingRow + rOffset
-                val drawCol = pCol + cOffset
+                val drawCol = game.pieceCol + cOffset
 
                 if (drawRow >= 0) {
                     // Lighter, washed-out version of the falling piece's color
-                    val ghostColor = lerp(piece.color, ghostHighlightColor, 0.55f)
+                    val ghostColor = lerp(piece.type.color(), ghostHighlightColor, 0.55f)
                     drawRect(
                         color = ghostColor.copy(alpha = 0.35f),
                         topLeft = Offset(drawCol * cellWidth, drawRow * cellHeight),
@@ -361,15 +358,14 @@ fun TetrisBoard(
         }
 
         // Draw Current Piece
-        state.currentPiece?.let { piece ->
-            val (pRow, pCol) = state.piecePosition
+        game.currentPiece?.let { piece ->
             piece.getShape().forEach { (rOffset, cOffset) ->
-                val drawRow = pRow + rOffset
-                val drawCol = pCol + cOffset
+                val drawRow = game.pieceRow + rOffset
+                val drawCol = game.pieceCol + cOffset
 
                 if (drawRow >= 0) { // Don't draw if above board (shouldn't really happen but safety)
                     drawRect(
-                        color = piece.color,
+                        color = piece.type.color(),
                         topLeft = Offset(drawCol * cellWidth, drawRow * cellHeight),
                         size = Size(cellWidth, cellHeight)
                     )
@@ -384,19 +380,34 @@ fun TetrisBoard(
         }
 
         // Draw Grid Lines (Optional, but helps visualization)
-        for (i in 0..10) {
+        for (i in 0..TETRIS_COLUMNS) {
             drawLine(
                 color = gridLineColor,
                 start = Offset(i * cellWidth, 0f),
                 end = Offset(i * cellWidth, size.height)
             )
         }
-        for (i in 0..20) {
+        for (i in 0..TETRIS_ROWS) {
             drawLine(
                 color = gridLineColor,
                 start = Offset(0f, i * cellHeight),
                 end = Offset(size.width, i * cellHeight)
             )
         }
+    }
+}
+
+@Preview(showBackground = true, widthDp = 360, heightDp = 720)
+@Composable
+private fun TetrisScreenPreview() {
+    val engine = TetrisEngine(Random(1))
+    val game = (1..5).fold(engine.newGame(GameDifficulty.MEDIUM)) { game, _ -> engine.apply(game, TetrisMove.HARD_DROP) }
+    SchneaggchatTheme {
+        TetrisScreen(
+            state = TetrisState(game = game, isStarted = true),
+            run = GameRun(showStartOverlay = false, onAction = {}, endForExit = {}),
+            onAction = {},
+            onBackClick = {},
+        )
     }
 }

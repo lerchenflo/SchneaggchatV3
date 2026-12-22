@@ -17,13 +17,7 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -44,15 +38,24 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.jetbrains.compose.resources.imageResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import org.lerchenflo.schneaggchatv3mp.app.theme.SchneaggchatTheme
 import org.lerchenflo.schneaggchatv3mp.games.domain.GameId
+import org.lerchenflo.schneaggchatv3mp.games.domain.towerstack.Platform
+import org.lerchenflo.schneaggchatv3mp.games.domain.towerstack.SNAIL_JUMP_MS
+import org.lerchenflo.schneaggchatv3mp.games.domain.towerstack.SnailJump
+import org.lerchenflo.schneaggchatv3mp.games.domain.towerstack.TOWERSTACK_BASE_Y
+import org.lerchenflo.schneaggchatv3mp.games.domain.towerstack.TOWERSTACK_HEIGHT
+import org.lerchenflo.schneaggchatv3mp.games.domain.towerstack.TOWERSTACK_WIDTH
+import org.lerchenflo.schneaggchatv3mp.games.domain.towerstack.TowerstackGame
+import org.lerchenflo.schneaggchatv3mp.games.presentation.CommonGameAction
 import org.lerchenflo.schneaggchatv3mp.games.presentation.GameHud
-import org.lerchenflo.schneaggchatv3mp.games.presentation.GameOverOverlay
-import org.lerchenflo.schneaggchatv3mp.games.presentation.GamePauseOverlay
-import org.lerchenflo.schneaggchatv3mp.games.presentation.GameStartOverlay
+import org.lerchenflo.schneaggchatv3mp.games.presentation.GameRun
+import org.lerchenflo.schneaggchatv3mp.games.presentation.GameRunOverlays
+import org.lerchenflo.schneaggchatv3mp.games.presentation.rememberGameRun
 import org.lerchenflo.schneaggchatv3mp.sharedUi.core.ActivityTitle
 import schneaggchatv3mp.composeapp.generated.resources.Res
 import schneaggchatv3mp.composeapp.generated.resources.games_stack_tower
@@ -79,29 +82,32 @@ private const val JUMP_TILT_END_DEG = 40f
 private const val JUMP_FADE_START = 0.6f
 
 @Composable
-fun TowerStackScreen(
-    // Scoped to the nav entry so the run survives recomposition and onCleared() can persist it
-    viewModel: TowerstackViewModel = koinViewModel(),
-    onBackClick: () -> Unit = {}
+fun TowerstackRoot(
+    onBackClick: () -> Unit,
 ) {
-    val gameState by viewModel.gameState.collectAsState()
-    val restoreChecked by viewModel.restoreChecked.collectAsState()
-    val colors = MaterialTheme.colorScheme
-    var explanationDismissed by rememberSaveable { mutableStateOf(false) }
+    val viewModel = koinViewModel<TowerstackViewModel>()
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    val restoreChecked by viewModel.restoreChecked.collectAsStateWithLifecycle()
 
-    // After process death the dismissed flag is restored but the ViewModel is new. Wait for the
-    // saved-run check first, otherwise this would start a fresh run over the restored one.
-    LaunchedEffect(restoreChecked) {
-        if (restoreChecked && explanationDismissed && !gameState.isGameStarted) {
-            viewModel.onAction(GameAction.StartGame)
-        }
-    }
+    TowerstackScreen(
+        state = state,
+        run = rememberGameRun(
+            restoreChecked = restoreChecked,
+            isStarted = state.isStarted,
+            onAction = { viewModel.onAction(TowerstackAction.Common(it)) },
+        ),
+        onAction = viewModel::onAction,
+        onBackClick = onBackClick,
+    )
+}
 
-    // Leaving the screen pauses and persists the run so it can be picked up again later
-    DisposableEffect(Unit) {
-        onDispose { viewModel.onAction(GameAction.LeaveGame) }
-    }
-
+@Composable
+fun TowerstackScreen(
+    state: TowerstackState,
+    run: GameRun,
+    onAction: (TowerstackAction) -> Unit,
+    onBackClick: () -> Unit,
+) {
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -115,7 +121,7 @@ fun TowerStackScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .weight(1f)
-                .background(colors.background)
+                .background(MaterialTheme.colorScheme.background)
                 // The bar is placed the moment the finger touches down. A click would only fire on
                 // release, and the bar keeps moving during the press, which reads as input lag.
                 // Overlays and HUD buttons consume their own presses, so they never place a bar.
@@ -123,54 +129,31 @@ fun TowerStackScreen(
                 .pointerInput(Unit) {
                     awaitEachGesture {
                         awaitFirstDown().consume()
-                        viewModel.onAction(GameAction.PlacePlatform)
+                        onAction(TowerstackAction.PlacePlatform)
                     }
                 },
             contentAlignment = Alignment.Center
         ) {
             GameContent(
-                gameState = gameState,
-                onStop = {
-                    explanationDismissed = false
-                    viewModel.onAction(GameAction.ResetGame)
-                },
-                onTogglePause = { viewModel.onAction(GameAction.TogglePause) },
-                onRestart = {
-                    viewModel.onAction(GameAction.ResetGame)
-                    viewModel.onAction(GameAction.StartGame)
-                },
-                onExit = {
-                    viewModel.onAction(GameAction.ResetGame)
-                    onBackClick()
-                }
+                state = state,
+                run = run,
+                onExit = onBackClick,
             )
-
-            if (restoreChecked && !explanationDismissed && !gameState.isGameStarted) {
-                GameStartOverlay(
-                    title = stringResource(Res.string.games_stack_tower),
-                    explanation = stringResource(Res.string.games_tower_stack_instructions),
-                    onStart = {
-                        explanationDismissed = true
-                        viewModel.onAction(GameAction.StartGame)
-                    }
-                )
-            }
         }
     }
 }
 
 @Composable
 private fun GameContent(
-    gameState: GameState,
-    onStop: () -> Unit,
-    onTogglePause: () -> Unit,
-    onRestart: () -> Unit,
-    onExit: () -> Unit
+    state: TowerstackState,
+    run: GameRun,
+    onExit: () -> Unit,
 ) {
+    val game = state.game
     val colors = MaterialTheme.colorScheme
     val snailImage = imageResource(Res.drawable.icon_schneagg_alternative)
     val snailOutline = colors.background
-    val currentPlatformY = gameState.currentPlatform?.y ?: (gameState.platforms.lastOrNull()?.y ?: 450f)
+    val currentPlatformY = game.currentPlatform?.y ?: (game.platforms.lastOrNull()?.y ?: TOWERSTACK_BASE_Y)
     val targetCameraOffsetY = (250f - currentPlatformY).coerceAtLeast(0f)
     val cameraOffsetY by animateFloatAsState(
         targetValue = targetCameraOffsetY,
@@ -193,14 +176,14 @@ private fun GameContent(
             val canvasHeight = size.height
             
             // Scale game coordinates to canvas size
-            val scaleX = canvasWidth / 300f
-            val scaleY = canvasHeight / 500f
+            val scaleX = canvasWidth / TOWERSTACK_WIDTH
+            val scaleY = canvasHeight / TOWERSTACK_HEIGHT
             // The sprite keeps its aspect ratio even though the play area is stretched
             val snailSize = SNAIL_SIZE_UNITS * min(scaleX, scaleY)
 
             // Schneaggs that hopped off a placed bar fall behind the tower
-            gameState.snailJumps.forEach { jump ->
-                val t = (gameState.elapsedMillis - jump.atElapsedMillis) / SNAIL_JUMP_MS.toFloat()
+            game.snailJumps.forEach { jump ->
+                val t = (game.elapsedMillis - jump.atElapsedMillis) / SNAIL_JUMP_MS.toFloat()
                 if (t < 0f || t >= 1f) return@forEach
                 val seconds = t * SNAIL_JUMP_MS / 1000f
                 val x = jump.x + jump.direction * JUMP_SPEED_X * seconds
@@ -219,7 +202,7 @@ private fun GameContent(
             }
             
             // Draw placed platforms with rainbow colors
-            gameState.platforms.forEachIndexed { index, platform ->
+            game.platforms.forEachIndexed { index, platform ->
                 val color = getRainbowColor(index)
                 drawRoundedPlatform(
                     platform = platform,
@@ -231,11 +214,11 @@ private fun GameContent(
             }
             
             // Draw current moving platform with its schneagg riding on top
-            gameState.currentPlatform?.let { platform ->
-                val color = if (gameState.isGameOver) 
+            game.currentPlatform?.let { platform ->
+                val color = if (game.isOver) 
                     Color.Red 
                 else 
-                    getRainbowColor(gameState.platforms.size)
+                    getRainbowColor(game.platforms.size)
                 drawRoundedPlatform(
                     platform = platform,
                     color = color,
@@ -258,35 +241,34 @@ private fun GameContent(
         }
         
         // Unified time/points counter with stop button
-        if (gameState.isGameStarted) {
+        if (state.isStarted) {
             GameHud(
-                score = gameState.score.toLong(),
-                timeMillis = gameState.elapsedMillis,
-                onStop = onStop,
-                isPaused = gameState.isPaused,
-                onTogglePause = onTogglePause,
+                score = game.score.toLong(),
+                timeMillis = game.elapsedMillis,
+                onStop = { run.onAction(CommonGameAction.Stop) },
+                isPaused = state.isPaused,
+                onTogglePause = { run.onAction(CommonGameAction.TogglePause) },
                 modifier = Modifier
                     .align(Alignment.TopEnd)
                     .padding(8.dp)
             )
         }
 
+        GameRunOverlays(
+            run = run,
+            game = GameId.TOWERSTACK,
+            title = stringResource(Res.string.games_stack_tower),
+            explanation = stringResource(Res.string.games_tower_stack_instructions),
+            isPaused = state.isPaused,
+            isGameOver = game.isOver,
+            finalScore = game.score.toLong(),
+            finalTimeMillis = game.elapsedMillis,
+            playedDifficulty = game.difficulty,
+            onExit = onExit,
+        )
 
-        // Unified game over overlay with restart, difficulty selection and highscores
-        if (gameState.isGameOver) {
-            GameOverOverlay(
-                game = GameId.TOWERSTACK,
-                finalScore = gameState.score.toLong(),
-                finalTimeMillis = gameState.elapsedMillis,
-                onRestart = onRestart,
-                onExit = onExit
-            )
-        } else if (gameState.isPaused) {
-            GamePauseOverlay(onResume = onTogglePause)
-        }
-        
         // Instructions for first move
-        if (gameState.isGameStarted && gameState.score == 0 && !gameState.isGameOver) {
+        if (state.isRunning && game.score == 0) {
             Card(
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
@@ -380,23 +362,25 @@ private fun getRainbowColor(index: Int): Color {
 }
 
 /** Mid-run state: five placed bars, the sixth moving left with its schneagg, and one schneagg mid-jump. */
-private fun previewTowerStackState(): GameState {
+private fun previewTowerStackState(): TowerstackState {
     val elapsedMillis = 12_400L
-    return GameState(
-        platforms = listOf(
-            Platform(x = 110f, y = 450f, width = 80f, height = 15f),
-            Platform(x = 118f, y = 435f, width = 72f, height = 15f),
-            Platform(x = 118f, y = 420f, width = 66f, height = 15f),
-            Platform(x = 124f, y = 405f, width = 60f, height = 15f),
-            Platform(x = 124f, y = 390f, width = 55f, height = 15f),
+    return TowerstackState(
+        game = TowerstackGame(
+            platforms = listOf(
+                Platform(x = 110f, y = 450f, width = 80f, height = 15f),
+                Platform(x = 118f, y = 435f, width = 72f, height = 15f),
+                Platform(x = 118f, y = 420f, width = 66f, height = 15f),
+                Platform(x = 124f, y = 405f, width = 60f, height = 15f),
+                Platform(x = 124f, y = 390f, width = 55f, height = 15f),
+            ),
+            currentPlatform = Platform(x = 60f, y = 375f, width = 55f, height = 15f, isMoving = true, direction = -1f),
+            snailJumps = listOf(
+                SnailJump(x = 151f, y = 390f, direction = 1f, colorIndex = 4, atElapsedMillis = elapsedMillis - 300L),
+            ),
+            score = 4,
+            elapsedMillis = elapsedMillis,
         ),
-        currentPlatform = Platform(x = 60f, y = 375f, width = 55f, height = 15f, isMoving = true, direction = -1f),
-        snailJumps = listOf(
-            SnailJump(x = 151f, y = 390f, direction = 1f, colorIndex = 4, atElapsedMillis = elapsedMillis - 300L),
-        ),
-        score = 4,
-        isGameStarted = true,
-        elapsedMillis = elapsedMillis,
+        isStarted = true,
     )
 }
 
@@ -410,10 +394,8 @@ private fun TowerStackMidGamePreview() {
                 .background(MaterialTheme.colorScheme.background)
         ) {
             GameContent(
-                gameState = previewTowerStackState(),
-                onStop = {},
-                onTogglePause = {},
-                onRestart = {},
+                state = previewTowerStackState(),
+                run = GameRun(showStartOverlay = false, onAction = {}, endForExit = {}),
                 onExit = {},
             )
         }
