@@ -8,6 +8,8 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
@@ -22,12 +24,13 @@ import org.lerchenflo.schneaggchatv3mp.app.domain.onSuccess
 import org.lerchenflo.schneaggchatv3mp.app.launchOnMain
 import org.lerchenflo.schneaggchatv3mp.app.toUiText
 import org.lerchenflo.schneaggchatv3mp.chat.domain.UserIdentity
+import org.lerchenflo.schneaggchatv3mp.chat.domain.UserRepository
 import org.lerchenflo.schneaggchatv3mp.chat.domain.UserIdentityRepository
 import org.lerchenflo.schneaggchatv3mp.games.data.GameHighscoreRepository
 import org.lerchenflo.schneaggchatv3mp.games.data.GameSaveRepository
 import org.lerchenflo.schneaggchatv3mp.games.domain.schneaggguess.SCHNEAGGGUESS_DAILY_REGION_ID
 import org.lerchenflo.schneaggchatv3mp.games.domain.schneaggguess.SCHNEAGGGUESS_SAVE_VERSION
-import org.lerchenflo.schneaggchatv3mp.games.domain.schneaggguess.SchneaggguessFriendGuess
+import org.lerchenflo.schneaggchatv3mp.games.domain.schneaggguess.SchneaggguessPlayerGuess
 import org.lerchenflo.schneaggchatv3mp.games.domain.schneaggguess.SchneaggguessGame
 import org.lerchenflo.schneaggchatv3mp.games.domain.schneaggguess.SchneaggguessRegion
 import org.lerchenflo.schneaggchatv3mp.games.domain.schneaggguess.SchneaggguessRegionSaveSlot
@@ -54,6 +57,7 @@ class SchneaggguessGameViewModel(
     private val gameSaveRepository: GameSaveRepository,
     private val settingsRepository: SettingsRepository,
     private val userIdentityRepository: UserIdentityRepository,
+    private val userRepository: UserRepository,
     private val applicationScope: ApplicationScope,
 ) : ViewModel() {
 
@@ -74,13 +78,13 @@ class SchneaggguessGameViewModel(
     /** The latest round / total upload; the daily ranking waits for it. */
     private var resultUploadJob: Job? = null
 
-    private val friendGuessesByRound = MutableStateFlow<Map<Int, List<SchneaggguessFriendGuess>>>(emptyMap())
+    private val guessesByRound = MutableStateFlow<Map<Int, List<SchneaggguessPlayerGuess>>>(emptyMap())
 
     init {
         observeMapStyle()
         saveSession.start(onRestore = { savedSnapshot = it.data }, onAppBackgrounded = ::onAppBackgrounded)
         observeAppResumed()
-        observeFriendPins()
+        observePlayerPins()
         startGame()
     }
 
@@ -100,6 +104,7 @@ class SchneaggguessGameViewModel(
             SchneaggguessGameAction.OnNextRoundClick -> nextRound()
             SchneaggguessGameAction.OnDailyRankingRetryClick -> _state.value.game?.let(::loadDailyRanking)
             SchneaggguessGameAction.OnRestartClick -> restartGame()
+            is SchneaggguessGameAction.OnPinFilterChange -> _state.update { it.copy(pinFilter = action.filter) }
         }
     }
 
@@ -125,16 +130,18 @@ class SchneaggguessGameViewModel(
     }
 
     @OptIn(ExperimentalCoroutinesApi::class)
-    private fun observeFriendPins() {
+    private fun observePlayerPins() {
+        val friendIds = userRepository.getFriendsFlow(searchTerm = "")
+            .map { friends -> friends.mapTo(mutableSetOf()) { it.id } }
+            .distinctUntilChanged()
+        val guessesWithPlayers = guessesByRound.flatMapLatest { byRound ->
+            val playerIds = byRound.values.flatten().map { it.userId }.toSet()
+            userIdentityRepository.observeUsers(playerIds).map { players -> byRound to players }
+        }
         viewModelScope.launch {
-            friendGuessesByRound
-                .flatMapLatest { byRound ->
-                    val friendIds = byRound.values.flatten().map { it.userId }.toSet()
-                    userIdentityRepository.observeUsers(friendIds).map { friends -> byRound to friends }
-                }
-                .collect { (byRound, friends) ->
-                    _state.update { it.copy(friendPins = friendPinsOf(byRound, friends, it.game)) }
-                }
+            combine(guessesWithPlayers, friendIds) { (byRound, players), friends ->
+                playerPinsOf(byRound, players, friends, _state.value.game)
+            }.collect { pins -> _state.update { it.copy(playerPins = pins) } }
         }
     }
 
@@ -247,9 +254,9 @@ class SchneaggguessGameViewModel(
             if (game.isFinished) gameHighscoreRepository.submitSchneaggguessScore(game)
         }
         val round = game.guesses.lastOrNull()?.round ?: return
-        // The server shows friends' guesses only once it has the own one (a waiting guess shows none)
+        // The server shows the others' guesses only once it has the own one (a waiting guess shows none)
         viewModelScope.launch {
-            if (guessReachedServer.await()) loadFriendGuesses(game, rounds = listOf(round))
+            if (guessReachedServer.await()) loadPlayerGuesses(game, rounds = listOf(round))
         }
     }
 
@@ -261,24 +268,24 @@ class SchneaggguessGameViewModel(
         return outcome is DataResult.Success && outcome.data == SubmitOutcome.SENT
     }
 
-    /** Without an answer a round simply has no friends' pins. */
-    private suspend fun loadFriendGuesses(game: SchneaggguessGame, rounds: List<Int>) {
+    /** Without an answer a round simply has no pins of the others. */
+    private suspend fun loadPlayerGuesses(game: SchneaggguessGame, rounds: List<Int>) {
         val day = game.dailyDay ?: return
         rounds.forEach { round ->
-            repository.getDailyFriendGuesses(day, round).onSuccess { guesses ->
-                friendGuessesByRound.update { it + (round to guesses) }
+            repository.getDailyGuesses(day, round).onSuccess { guesses ->
+                guessesByRound.update { it + (round to guesses) }
             }
         }
     }
 
-    // The end-of-game map shows the friends' guesses of every round (plan decision 68), also those
+    // The end-of-game map shows the others' guesses of every round (plan decision 68), also those
     // of rounds played before a resume
     private fun loadGameOverExtras(game: SchneaggguessGame) {
         loadDailyRanking(game)
         if (!game.isDaily) return
         viewModelScope.launch {
             resultUploadJob?.join()
-            loadFriendGuesses(game, rounds = game.guesses.map { it.round })
+            loadPlayerGuesses(game, rounds = game.guesses.map { it.round })
         }
     }
 
@@ -314,18 +321,20 @@ class SchneaggguessGameViewModel(
     }
 }
 
-/** Friends whose user isn't known yet get no pin until the lookup brings them. */
-private fun friendPinsOf(
-    guessesByRound: Map<Int, List<SchneaggguessFriendGuess>>,
-    friends: Map<String, UserIdentity>,
+/** Players whose user isn't known yet get no pin until the lookup brings them. */
+private fun playerPinsOf(
+    guessesByRound: Map<Int, List<SchneaggguessPlayerGuess>>,
+    players: Map<String, UserIdentity>,
+    friendIds: Set<String>,
     game: SchneaggguessGame?,
-): Map<Int, List<SchneaggguessFriendPin>> = guessesByRound.mapValues { (round, guesses) ->
+): Map<Int, List<SchneaggguessPlayerPin>> = guessesByRound.mapValues { (round, guesses) ->
     val actual = game?.photos?.getOrNull(round - 1)?.position ?: return@mapValues emptyList()
     guesses.mapNotNull { guess ->
-        val friend = friends[guess.userId] ?: return@mapNotNull null
-        SchneaggguessFriendPin(
+        val player = players[guess.userId] ?: return@mapNotNull null
+        SchneaggguessPlayerPin(
             round = round,
-            friend = friend,
+            player = player,
+            isFriend = guess.userId in friendIds,
             guess = guess.position,
             actual = actual,
             points = guess.points,

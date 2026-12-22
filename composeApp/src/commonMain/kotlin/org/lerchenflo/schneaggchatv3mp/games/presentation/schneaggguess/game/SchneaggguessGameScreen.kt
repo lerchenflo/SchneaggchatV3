@@ -50,7 +50,6 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.schneaggguess.SchneaggguessG
 import org.lerchenflo.schneaggchatv3mp.games.domain.schneaggguess.SchneaggguessPhoto
 import org.lerchenflo.schneaggchatv3mp.games.domain.schneaggguess.SchneaggguessPlayedRound
 import org.lerchenflo.schneaggchatv3mp.games.domain.schneaggguess.isPerfectRound
-import org.lerchenflo.schneaggchatv3mp.settings.domain.MapStyleSetting
 import org.lerchenflo.schneaggchatv3mp.sharedUi.buttons.NormalButton
 import org.lerchenflo.schneaggchatv3mp.sharedUi.core.ActivityTitle
 import org.lerchenflo.schneaggchatv3mp.sharedUi.core.ConfettiBurst
@@ -110,6 +109,18 @@ fun SchneaggguessGameScreen(
     val mapStyle = state.mapStyle
     val desktopGuessMapState = remember { DesktopGuessMapState() }
     val map = rememberSchneaggguessMap(onMapClick = { onAction(SchneaggguessGameAction.OnMapClick(it)) })
+    val resultMap: SchneaggguessResultMapSlot = { rounds, mapModifier ->
+        if (mapStyle != null) {
+            SchneaggguessResultMap(
+                state = state,
+                mapStyle = mapStyle,
+                rounds = rounds,
+                map = map,
+                onPinFilterChange = { onAction(SchneaggguessGameAction.OnPinFilterChange(it)) },
+                modifier = mapModifier,
+            )
+        }
+    }
     // Here, above the rounds, so it keeps loading while a result is shown
     PreloadPhotoEffect(photo = state.photoToPreload)
     val keyModifier = if (isDesktop) Modifier.playWithSpaceKey(state, onAction) else Modifier
@@ -140,10 +151,8 @@ fun SchneaggguessGameScreen(
                 state.isStarting || game == null || region == null || mapStyle == null -> CenteredSpinner()
                 state.isGameOver -> SchneaggguessGameOver(
                     game = game,
-                    mapStyle = mapStyle,
-                    map = map,
+                    map = resultMap,
                     dailyRanking = state.dailyRanking,
-                    friendPins = state.friendPins.values.flatten(),
                     onRankingRetry = { onAction(SchneaggguessGameAction.OnDailyRankingRetryClick) },
                     onRestartClick = { onAction(SchneaggguessGameAction.OnRestartClick) },
                     onBackToMapClick = onBackClick,
@@ -153,24 +162,13 @@ fun SchneaggguessGameScreen(
                         playedRound = playedRound,
                         nextStepText = nextStepText(game),
                         onNextClick = { onAction(SchneaggguessGameAction.OnNextRoundClick) },
-                        map = { mapModifier ->
-                            map(
-                                SchneaggguessMapContent(
-                                    mapStyle = mapStyle,
-                                    rounds = listOf(playedRound),
-                                    friendPins = state.friendPins[state.resultRound].orEmpty(),
-                                ),
-                                mapModifier,
-                            )
-                        },
+                        map = { mapModifier -> resultMap(listOf(playedRound), mapModifier) },
                     )
                 }
                 state.resultRound != null -> RoundResult(
                     game = game,
                     round = state.resultRound,
-                    mapStyle = mapStyle,
-                    map = map,
-                    friendPins = state.friendPins[state.resultRound].orEmpty(),
+                    map = resultMap,
                     onNextClick = { onAction(SchneaggguessGameAction.OnNextRoundClick) },
                 )
                 isDesktop -> DesktopRoundContent(
@@ -388,9 +386,7 @@ internal fun rememberHoverOpen(hoverSource: MutableInteractionSource): Boolean {
 private fun RoundResult(
     game: SchneaggguessGame,
     round: Int,
-    mapStyle: MapStyleSetting,
-    map: SchneaggguessMapSlot,
-    friendPins: List<SchneaggguessFriendPin>,
+    map: SchneaggguessResultMapSlot,
     onNextClick: () -> Unit,
 ) {
     val playedRound = game.playedRound(round) ?: return
@@ -398,10 +394,7 @@ private fun RoundResult(
 
     Box(modifier = Modifier.fillMaxSize()) {
         Column(modifier = Modifier.fillMaxSize()) {
-            map(
-                SchneaggguessMapContent(mapStyle, rounds = listOf(playedRound), friendPins = friendPins),
-                Modifier.fillMaxWidth().weight(1f),
-            )
+            map(listOf(playedRound), Modifier.fillMaxWidth().weight(1f))
             Column(
                 verticalArrangement = Arrangement.spacedBy(12.dp),
                 modifier = Modifier.padding(16.dp),

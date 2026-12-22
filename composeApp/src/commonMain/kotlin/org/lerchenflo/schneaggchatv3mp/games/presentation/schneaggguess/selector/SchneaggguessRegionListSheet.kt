@@ -33,6 +33,7 @@ import schneaggchatv3mp.composeapp.generated.resources.schneaggguess_level_conti
 import schneaggchatv3mp.composeapp.generated.resources.schneaggguess_level_country
 import schneaggchatv3mp.composeapp.generated.resources.schneaggguess_level_district
 import schneaggchatv3mp.composeapp.generated.resources.schneaggguess_level_municipality
+import schneaggchatv3mp.composeapp.generated.resources.schneaggguess_level_town
 import schneaggchatv3mp.composeapp.generated.resources.schneaggguess_level_state
 import schneaggchatv3mp.composeapp.generated.resources.schneaggguess_level_world
 import schneaggchatv3mp.composeapp.generated.resources.schneaggguess_no_region_found
@@ -128,4 +129,5 @@ private val RegionLevel.title: StringResource
         RegionLevel.STATE -> Res.string.schneaggguess_level_state
         RegionLevel.DISTRICT -> Res.string.schneaggguess_level_district
         RegionLevel.MUNICIPALITY -> Res.string.schneaggguess_level_municipality
+        RegionLevel.TOWN -> Res.string.schneaggguess_level_town
     }

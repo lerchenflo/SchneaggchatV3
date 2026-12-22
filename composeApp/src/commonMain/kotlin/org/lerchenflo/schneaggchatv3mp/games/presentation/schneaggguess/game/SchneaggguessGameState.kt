@@ -28,8 +28,9 @@ data class SchneaggguessGameState(
     val isGameOver: Boolean = false,
     /** Today's ranking under the daily's result; null for region games. */
     val dailyRanking: HighscoresState? = null,
-    /** Friends' guesses in the daily by round (plan decision 17); empty for region games. */
-    val friendPins: Map<Int, List<SchneaggguessFriendPin>> = emptyMap(),
+    /** The other players' guesses in the daily by round (plan decision 91); empty for region games. */
+    val playerPins: Map<Int, List<SchneaggguessPlayerPin>> = emptyMap(),
+    val pinFilter: SchneaggguessPinFilter = SchneaggguessPinFilter.ALL,
 ) {
     val currentPhoto: SchneaggguessPhoto? get() = game?.currentPhoto
 
@@ -45,15 +46,24 @@ data class SchneaggguessGameState(
     val canGuess: Boolean get() = pendingGuess != null && isPhotoLoaded && resultRound == null
 }
 
-/** A friend's guess of one daily round, shown with a line to the photo spot. */
-data class SchneaggguessFriendPin(
+/** Another player's guess of one daily round, shown with a line to the photo spot. */
+data class SchneaggguessPlayerPin(
     val round: Int,
-    val friend: UserIdentity,
+    val player: UserIdentity,
+    val isFriend: Boolean,
     val guess: LatLong,
     val actual: LatLong,
     val points: Int,
     val distanceMeters: Double,
 )
+
+/** Whose guesses the result maps of the daily show. */
+enum class SchneaggguessPinFilter {
+    ALL,
+    FRIENDS;
+
+    fun shows(pin: SchneaggguessPlayerPin): Boolean = this == ALL || pin.isFriend
+}
 
 sealed interface SchneaggguessGameAction {
     data object OnStartRetryClick : SchneaggguessGameAction
@@ -65,4 +75,5 @@ sealed interface SchneaggguessGameAction {
     data object OnNextRoundClick : SchneaggguessGameAction
     data object OnDailyRankingRetryClick : SchneaggguessGameAction
     data object OnRestartClick : SchneaggguessGameAction
+    data class OnPinFilterChange(val filter: SchneaggguessPinFilter) : SchneaggguessGameAction
 }

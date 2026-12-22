@@ -20,8 +20,8 @@ interface SchneaggguessRepository {
     /** [SubmitOutcome.SENT] once the server has it, [SubmitOutcome.WAITING] while it waits in the offline queue. */
     suspend fun submitDailyGuess(day: Long, guess: SchneaggguessGuess): DataResult<SubmitOutcome, DataError>
 
-    /** Only friends who already guessed [round]; refused until the player guessed it too. */
-    suspend fun getDailyFriendGuesses(day: Long, round: Int): DataResult<List<SchneaggguessFriendGuess>, DataError>
+    /** Everyone else who guessed [round], friends first, at most 50; refused until the player guessed it too. */
+    suspend fun getDailyGuesses(day: Long, round: Int): DataResult<List<SchneaggguessPlayerGuess>, DataError>
 
     /** Finished dailies of everyone on [day]. */
     suspend fun getDailyRanking(day: Long): DataResult<List<HighscoreEntry>, DataError>
@@ -40,7 +40,7 @@ data class SchneaggguessDailyAttempt(
     val isOver: Boolean get() = scoreSubmitted || game.isFinished
 }
 
-data class SchneaggguessFriendGuess(
+data class SchneaggguessPlayerGuess(
     val userId: String,
     val position: LatLong,
     val points: Int,

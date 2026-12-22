@@ -32,6 +32,7 @@ private const val CONTINENT_MAX_ZOOM = 3.0
 private const val COUNTRY_MAX_ZOOM = 6.0
 private const val STATE_MAX_ZOOM = 8.5
 private const val DISTRICT_MAX_ZOOM = 10.0
+private const val MUNICIPALITY_MAX_ZOOM = 11.5
 
 private val BRONZE = Color(0xFFCD7F32)
 private val SILVER = Color(0xFFA8A9AD)
@@ -39,7 +40,7 @@ private val GOLD = Color(0xFFE6B422)
 
 /**
  * The region picker: shows the outlines of the level that fits the zoom (zooming in goes down to
- * districts and municipalities), coloured by the player's best game there. The own position is
+ * districts, municipalities and towns), coloured by the player's best game there. The own position is
  * never shown, it would give photo spots away.
  */
 @Composable
@@ -64,19 +65,23 @@ fun SchneaggguessSelectorMap(
     ) { mapState, _, _ ->
         val level by remember { derivedStateOf { regionLevelForZoom(mapState.cameraPosition.zoom) } }
         LaunchedEffect(level) { onAction(SchneaggguessSelectorAction.OnVisibleLevelChange(level)) }
-        val outlines = remember(level, regionsByLevel, conquestTiers, noTierColor) {
-            regionsByLevel[level].orEmpty().mapNotNull { region ->
-                region.toMapOutline(conquestTiers[region.id].outlineColor(noTierColor))
-            }
-        }
+        val areas = rememberOutlines(regionsByLevel[level.areaLevel], conquestTiers, noTierColor)
+        val towns = rememberOutlines(regionsByLevel[RegionLevel.TOWN].takeIf { level == RegionLevel.TOWN }, conquestTiers, noTierColor)
         RegionOutlineLayers(
-            outlines = outlines,
-            selected = selectedRegion?.toMapOutline(noTierColor),
+            outlines = areas,
+            selected = null,
             onClick = { onAction(SchneaggguessSelectorAction.OnMapRegionClick(it)) },
             layerIdPrefix = "schneaggguess-region",
         )
+        // Above the municipalities, so a tap on a town picks the town
+        RegionOutlineLayers(
+            outlines = towns,
+            selected = selectedRegion?.toMapOutline(noTierColor),
+            onClick = { onAction(SchneaggguessSelectorAction.OnMapRegionClick(it)) },
+            layerIdPrefix = "schneaggguess-town",
+        )
         KingMarkerLayers(
-            regions = regionsByLevel[level].orEmpty(),
+            regions = regionsByLevel.regionsWithKing(level),
             markers = kingMarkers,
             onClick = { onAction(SchneaggguessSelectorAction.OnMapRegionClick(it)) },
         )
@@ -96,6 +101,15 @@ fun SchneaggguessSelectorMap(
     )
 }
 
+@Composable
+private fun rememberOutlines(
+    regions: List<SchneaggguessRegion>?,
+    conquestTiers: Map<String, ConquestTier>,
+    noTierColor: Color,
+): List<MapRegionOutline> = remember(regions, conquestTiers, noTierColor) {
+    regions.orEmpty().mapNotNull { region -> region.toMapOutline(conquestTiers[region.id].outlineColor(noTierColor)) }
+}
+
 /** Null for the World: it has no outline to draw. */
 fun SchneaggguessRegion.toMapOutline(color: Color): MapRegionOutline? =
     outline?.let { MapRegionOutline(id = id, polygons = it, color = color) }
@@ -112,7 +126,8 @@ private fun regionLevelForZoom(zoom: Double): RegionLevel = when {
     zoom < COUNTRY_MAX_ZOOM -> RegionLevel.COUNTRY
     zoom < STATE_MAX_ZOOM -> RegionLevel.STATE
     zoom < DISTRICT_MAX_ZOOM -> RegionLevel.DISTRICT
-    else -> RegionLevel.MUNICIPALITY
+    zoom < MUNICIPALITY_MAX_ZOOM -> RegionLevel.MUNICIPALITY
+    else -> RegionLevel.TOWN
 }
 
 @Composable

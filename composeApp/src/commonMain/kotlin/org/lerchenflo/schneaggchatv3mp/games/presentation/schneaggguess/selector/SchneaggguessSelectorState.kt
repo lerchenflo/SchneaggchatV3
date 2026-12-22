@@ -57,12 +57,24 @@ data class SchneaggguessSelectorState(
 
     /** Region id to the user id of its king, for the regions of [visibleLevel]. */
     val kingUserIdsByRegion: Map<String, String>
-        get() = regionsByLevel[visibleLevel].orEmpty()
+        get() = regionsByLevel.regionsWithKing(visibleLevel)
             .mapNotNull { region -> regionOverviews[region.id]?.kingUserId?.let { region.id to it } }
             .toMap()
 
     private fun regionById(id: String?): SchneaggguessRegion? =
         id?.let { regionsByLevel.values.flatten().firstOrNull { region -> region.id == it } }
+}
+
+/** The areas the map draws at this level: under the few towns all municipalities stay, or most places would be gone. */
+val RegionLevel.areaLevel: RegionLevel
+    get() = if (this == RegionLevel.TOWN) RegionLevel.MUNICIPALITY else this
+
+/** The regions on the map at [level], without a municipality whose town is shown too: their kings would overlap. */
+fun Map<RegionLevel, List<SchneaggguessRegion>>.regionsWithKing(level: RegionLevel?): List<SchneaggguessRegion> {
+    if (level == null) return emptyList()
+    val regions = setOf(level.areaLevel, level).flatMap { this[it].orEmpty() }
+    val parentIds = regions.mapNotNullTo(mutableSetOf()) { it.parentId }
+    return regions.filterNot { it.id in parentIds }
 }
 
 /** Today's daily: still running, or [isOver]. */

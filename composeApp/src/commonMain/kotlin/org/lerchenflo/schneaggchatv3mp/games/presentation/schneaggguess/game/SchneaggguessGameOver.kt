@@ -1,7 +1,6 @@
 package org.lerchenflo.schneaggchatv3mp.games.presentation.schneaggguess.game
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -16,6 +15,8 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import org.jetbrains.compose.resources.stringResource
@@ -24,7 +25,6 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.schneaggguess.SchneaggguessP
 import org.lerchenflo.schneaggchatv3mp.games.presentation.formatGameTime
 import org.lerchenflo.schneaggchatv3mp.games.presentation.GameHighscores
 import org.lerchenflo.schneaggchatv3mp.games.presentation.HighscoresState
-import org.lerchenflo.schneaggchatv3mp.settings.domain.MapStyleSetting
 import org.lerchenflo.schneaggchatv3mp.sharedUi.buttons.NormalButton
 import org.lerchenflo.schneaggchatv3mp.utilities.geo.formatDistance
 import schneaggchatv3mp.composeapp.generated.resources.Res
@@ -50,15 +50,12 @@ private const val STACKED_MAP_FRACTION = 0.4f
 @Composable
 fun SchneaggguessGameOver(
     game: SchneaggguessGame,
-    mapStyle: MapStyleSetting,
-    map: SchneaggguessMapSlot,
+    map: SchneaggguessResultMapSlot,
     dailyRanking: HighscoresState?,
-    friendPins: List<SchneaggguessFriendPin>,
     onRankingRetry: () -> Unit,
     onRestartClick: () -> Unit,
     onBackToMapClick: () -> Unit,
 ) {
-    val mapContent = SchneaggguessMapContent(mapStyle, rounds = game.playedRounds, friendPins = friendPins)
     val details: @Composable (Modifier) -> Unit = { modifier ->
         GameOverDetails(
             game = game,
@@ -70,18 +67,18 @@ fun SchneaggguessGameOver(
         )
     }
 
-    BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
-        if (maxWidth >= SIDE_BY_SIDE_MIN_WIDTH) {
-            Row(modifier = Modifier.fillMaxSize()) {
-                map(mapContent, Modifier.weight(1f).fillMaxHeight())
-                details(Modifier.width(DETAILS_PANEL_WIDTH).fillMaxHeight())
-            }
-        } else {
-            Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxSize()) {
-                val detailsHeight = if (game.isDaily) Modifier.weight(1f - STACKED_MAP_FRACTION) else Modifier
-                map(mapContent, Modifier.fillMaxWidth().weight(STACKED_MAP_FRACTION))
-                details(detailsHeight.widthIn(max = DETAILS_MAX_WIDTH).fillMaxWidth())
-            }
+    // The window's width and no BoxWithConstraints: the running map can't move into one, it would start again
+    val windowWidth = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.width.toDp() }
+    if (windowWidth >= SIDE_BY_SIDE_MIN_WIDTH) {
+        Row(modifier = Modifier.fillMaxSize()) {
+            map(game.playedRounds, Modifier.weight(1f).fillMaxHeight())
+            details(Modifier.width(DETAILS_PANEL_WIDTH).fillMaxHeight())
+        }
+    } else {
+        Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxSize()) {
+            val detailsHeight = if (game.isDaily) Modifier.weight(1f - STACKED_MAP_FRACTION) else Modifier
+            map(game.playedRounds, Modifier.fillMaxWidth().weight(STACKED_MAP_FRACTION))
+            details(detailsHeight.widthIn(max = DETAILS_MAX_WIDTH).fillMaxWidth())
         }
     }
 }

@@ -799,6 +799,7 @@ val sharedmodule = module{
             gameSaveRepository = get(),
             settingsRepository = get(),
             userIdentityRepository = get(),
+            userRepository = get(),
             applicationScope = get(),
         )
     }

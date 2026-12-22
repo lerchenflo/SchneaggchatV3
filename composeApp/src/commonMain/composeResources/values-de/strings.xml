@@ -650,6 +650,7 @@
     <string name="schneaggguess_level_state">Bundesländer</string>
     <string name="schneaggguess_level_district">Bezirke</string>
     <string name="schneaggguess_level_municipality">Gemeinden</string>
+    <string name="schneaggguess_level_town">Städte und Orte</string>
     <string name="schneaggguess_region_list">Alle Regionen</string>
     <string name="schneaggguess_region_hint">Tipp auf eine Region, um zu spielen. Zoom rein für kleinere Gebiete.</string>
     <string name="schneaggguess_region_search">Region suchen</string>
@@ -672,6 +673,8 @@
     <string name="schneaggguess_next_round">Nächste Runde</string>
     <string name="schneaggguess_show_result">Ergebnis anzeigen</string>
     <string name="schneaggguess_back_to_map">Zurück zur Karte</string>
+    <string name="schneaggguess_pins_all">Alle</string>
+    <string name="schneaggguess_pins_friends">Freunde</string>
     <string name="schneaggguess_perfect">Perfekt!</string>
     <string name="schneaggguess_panorama">360°</string>
     <string name="schneaggguess_continue">Weiterspielen</string>

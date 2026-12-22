@@ -10,7 +10,7 @@ import org.lerchenflo.schneaggchatv3mp.app.domain.map
 import org.lerchenflo.schneaggchatv3mp.datasource.network.util.trackConnectivity
 import org.lerchenflo.schneaggchatv3mp.games.data.remote.SchneaggguessRemoteDataSource
 import org.lerchenflo.schneaggchatv3mp.games.data.remote.dto.SchneaggguessStartRequest
-import org.lerchenflo.schneaggchatv3mp.games.data.remote.dto.toFriendGuess
+import org.lerchenflo.schneaggchatv3mp.games.data.remote.dto.toPlayerGuess
 import org.lerchenflo.schneaggchatv3mp.games.data.remote.dto.toGuess
 import org.lerchenflo.schneaggchatv3mp.games.data.remote.dto.toPhoto
 import org.lerchenflo.schneaggchatv3mp.games.data.remote.dto.toRegionOrNull
@@ -18,7 +18,7 @@ import org.lerchenflo.schneaggchatv3mp.games.data.remote.dto.toRegionOverview
 import org.lerchenflo.schneaggchatv3mp.games.data.remote.dto.toRequest
 import org.lerchenflo.schneaggchatv3mp.games.domain.HighscoreEntry
 import org.lerchenflo.schneaggchatv3mp.games.domain.schneaggguess.SchneaggguessDailyAttempt
-import org.lerchenflo.schneaggchatv3mp.games.domain.schneaggguess.SchneaggguessFriendGuess
+import org.lerchenflo.schneaggchatv3mp.games.domain.schneaggguess.SchneaggguessPlayerGuess
 import org.lerchenflo.schneaggchatv3mp.games.domain.schneaggguess.SchneaggguessGame
 import org.lerchenflo.schneaggchatv3mp.games.domain.schneaggguess.SchneaggguessGuess
 import org.lerchenflo.schneaggchatv3mp.games.domain.schneaggguess.SchneaggguessRegion
@@ -92,9 +92,9 @@ class RemoteSchneaggguessRepository(
             )
         )
 
-    override suspend fun getDailyFriendGuesses(day: Long, round: Int): DataResult<List<SchneaggguessFriendGuess>, DataError> =
-        remoteDataSource.getDailyFriendGuesses(day, round).trackConnectivity().map { guesses ->
-            guesses.map { it.toFriendGuess() }
+    override suspend fun getDailyGuesses(day: Long, round: Int): DataResult<List<SchneaggguessPlayerGuess>, DataError> =
+        remoteDataSource.getDailyGuesses(day, round).trackConnectivity().map { guesses ->
+            guesses.map { it.toPlayerGuess() }
         }
 
     override suspend fun getDailyRanking(day: Long): DataResult<List<HighscoreEntry>, DataError> =

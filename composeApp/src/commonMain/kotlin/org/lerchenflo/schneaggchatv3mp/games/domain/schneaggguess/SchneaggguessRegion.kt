@@ -16,6 +16,9 @@ enum class RegionLevel {
     STATE,
     DISTRICT,
     MUNICIPALITY,
+
+    /** Only the built-up part of a municipality; just a few municipalities have one. */
+    TOWN,
 }
 
 data class SchneaggguessRegion(

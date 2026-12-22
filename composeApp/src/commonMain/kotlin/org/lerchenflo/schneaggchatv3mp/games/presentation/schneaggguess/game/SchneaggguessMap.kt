@@ -79,7 +79,7 @@ private const val SAME_VIEW_TOLERANCE = 0.001
 
 private val OWN_LINE_WIDTH = 4.dp
 
-private val FRIEND_LINE_WIDTH = 2.dp
+private val PLAYER_LINE_WIDTH = 2.dp
 
 /** How far the edge of a line reaches out on each side. */
 private val LINE_EDGE_WIDTH = 1.5.dp
@@ -90,14 +90,14 @@ private val DASHES = listOf<Number>(2, 1.5)
 /**
  * What the map of a round shows: the [region] to guess in (its outline, the World has none) with the
  * [pendingGuess], or, once [rounds] were played, each guess, its photo spot and the line between
- * them plus the [friendPins] of the daily.
+ * them plus the [playerPins] of the daily.
  */
 data class SchneaggguessMapContent(
     val mapStyle: MapStyleSetting,
     val region: SchneaggguessRegion? = null,
     val pendingGuess: LatLong? = null,
     val rounds: List<SchneaggguessPlayedRound> = emptyList(),
-    val friendPins: List<SchneaggguessFriendPin> = emptyList(),
+    val playerPins: List<SchneaggguessPlayerPin> = emptyList(),
 ) {
     val isResult: Boolean get() = rounds.isNotEmpty()
 }
@@ -131,7 +131,7 @@ private fun SchneaggguessMap(
     val spots = remember(content.rounds, content.pendingGuess) { content.spots() }
     val icons = rememberGuessMarkerIcons()
     val distanceLabels = rememberDistanceLabels(spots.map { spot -> spot.distanceMeters?.let(::formatDistance).orEmpty() })
-    val friendMarkers = rememberFriendMarkers(content.friendPins)
+    val playerPinMarkers = rememberPlayerPinMarkers(content.playerPins)
     val baseMapState = rememberBaseMapState(
         mapStyle = content.mapStyle,
         locationPermissionGranted = false,
@@ -142,10 +142,10 @@ private fun SchneaggguessMap(
             selected = null,
             layerIdPrefix = "schneaggguess-guess-area",
         )
-        FriendLines(pins = content.friendPins)
+        PlayerLines(pins = content.playerPins)
         GuessMarkers(spots = spots, icons = icons)
         DistanceLabelLayers(spots = spots, labels = distanceLabels)
-        FriendMarkerLayers(pins = content.friendPins, markers = friendMarkers)
+        PlayerPinLayers(pins = content.playerPins, markers = playerPinMarkers)
     }
 
     FitCameraEffect(content = content, mapState = baseMapState.mapState)
@@ -264,13 +264,13 @@ private fun DistanceLabelLayers(spots: List<RoundSpots>, labels: List<MarkerIcon
 
 @Composable
 @MaplibreComposable
-private fun FriendLines(pins: List<SchneaggguessFriendPin>) {
+private fun PlayerLines(pins: List<SchneaggguessPlayerPin>) {
     DashedLines(
-        layerId = "schneaggguess-friend-lines",
+        layerId = "schneaggguess-player-lines",
         spots = pins.map { RoundSpots(guess = it.guess, actual = it.actual) },
         color = MaterialTheme.colorScheme.secondary,
         edgeColor = MaterialTheme.colorScheme.onSecondary,
-        width = FRIEND_LINE_WIDTH,
+        width = PLAYER_LINE_WIDTH,
     )
 }
 
@@ -295,17 +295,17 @@ private fun DashedLines(layerId: String, spots: List<RoundSpots>, color: Color, 
     )
 }
 
-/** Friends without a visible picture show the app's avatar placeholder (plan decision 67). */
+/** Players without a visible picture show the app's avatar placeholder (plan decision 67). */
 @Composable
-private fun rememberFriendMarkers(pins: List<SchneaggguessFriendPin>): Map<String, MarkerIcon> {
+private fun rememberPlayerPinMarkers(pins: List<SchneaggguessPlayerPin>): Map<String, MarkerIcon> {
     val density = LocalDensity.current
     val placeholderPainter = rememberProfilePicturePlaceholder()
     val placeholder = remember(placeholderPainter, density) { drawPlaceholderPicture(density, placeholderPainter) }
     val players = pins.associate { pin ->
         pin.markerKey to PlayerMarkerData(
-            name = pin.friend.name.text(),
+            name = pin.player.name.text(),
             detail = stringResource(Res.string.schneaggguess_round_result, formatDistance(pin.distanceMeters), pin.points),
-            storedPicture = pin.friend.profilePictureUrl,
+            storedPicture = pin.player.profilePictureUrl,
         )
     }
     return rememberPlayerMarkers(players, placeholder)
@@ -313,17 +313,17 @@ private fun rememberFriendMarkers(pins: List<SchneaggguessFriendPin>): Map<Strin
 
 @Composable
 @MaplibreComposable
-private fun FriendMarkerLayers(pins: List<SchneaggguessFriendPin>, markers: Map<String, MarkerIcon>) {
+private fun PlayerPinLayers(pins: List<SchneaggguessPlayerPin>, markers: Map<String, MarkerIcon>) {
     pins.forEach { pin ->
         key(pin.markerKey) {
             markers[pin.markerKey]?.let { marker ->
-                PlayerMarkerLayer(layerId = "schneaggguess-friend-${pin.markerKey}", position = pin.guess, marker = marker)
+                PlayerMarkerLayer(layerId = "schneaggguess-player-${pin.markerKey}", position = pin.guess, marker = marker)
             }
         }
     }
 }
 
-private val SchneaggguessFriendPin.markerKey: String get() = "$round-${friend.userId}"
+private val SchneaggguessPlayerPin.markerKey: String get() = "$round-${player.userId}"
 
 private fun pointData(points: List<LatLong>) = GeoJsonData.Features(
     FeatureCollection(

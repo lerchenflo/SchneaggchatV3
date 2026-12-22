@@ -2,7 +2,7 @@ package org.lerchenflo.schneaggchatv3mp.games.data.remote.dto
 
 import kotlinx.serialization.Serializable
 import org.lerchenflo.schneaggchatv3mp.games.domain.schneaggguess.RegionLevel
-import org.lerchenflo.schneaggchatv3mp.games.domain.schneaggguess.SchneaggguessFriendGuess
+import org.lerchenflo.schneaggchatv3mp.games.domain.schneaggguess.SchneaggguessPlayerGuess
 import org.lerchenflo.schneaggchatv3mp.games.domain.schneaggguess.SchneaggguessGuess
 import org.lerchenflo.schneaggchatv3mp.games.domain.schneaggguess.SchneaggguessPhoto
 import org.lerchenflo.schneaggchatv3mp.games.domain.schneaggguess.SchneaggguessRegion
@@ -83,7 +83,7 @@ data class SchneaggguessDailyGuessResponse(
 )
 
 @Serializable
-data class SchneaggguessFriendGuessResponse(
+data class SchneaggguessPlayerGuessResponse(
     val userId: String,
     val lat: Double,
     val long: Double,
@@ -153,7 +153,7 @@ fun QueuedAction.SchneaggguessDailyGuess.toRequest(): SchneaggguessDailyGuessReq
     timeMillis = timeMillis,
 )
 
-fun SchneaggguessFriendGuessResponse.toFriendGuess(): SchneaggguessFriendGuess = SchneaggguessFriendGuess(
+fun SchneaggguessPlayerGuessResponse.toPlayerGuess(): SchneaggguessPlayerGuess = SchneaggguessPlayerGuess(
     userId = userId,
     position = LatLong(lat = lat, long = long),
     points = points,

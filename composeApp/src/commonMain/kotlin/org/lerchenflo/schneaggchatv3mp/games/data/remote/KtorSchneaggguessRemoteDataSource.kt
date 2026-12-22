@@ -11,7 +11,7 @@ import org.lerchenflo.schneaggchatv3mp.games.data.remote.dto.SchneaggguessDailyG
 import org.lerchenflo.schneaggchatv3mp.games.data.remote.dto.SchneaggguessDailyGuessResponse
 import org.lerchenflo.schneaggchatv3mp.games.data.remote.dto.SchneaggguessDailyRankingResponse
 import org.lerchenflo.schneaggchatv3mp.games.data.remote.dto.SchneaggguessDailyStartResponse
-import org.lerchenflo.schneaggchatv3mp.games.data.remote.dto.SchneaggguessFriendGuessResponse
+import org.lerchenflo.schneaggchatv3mp.games.data.remote.dto.SchneaggguessPlayerGuessResponse
 import org.lerchenflo.schneaggchatv3mp.games.data.remote.dto.SchneaggguessRegionOverviewResponse
 import org.lerchenflo.schneaggchatv3mp.games.data.remote.dto.SchneaggguessRegionsResponse
 import org.lerchenflo.schneaggchatv3mp.games.data.remote.dto.SchneaggguessStartRequest
@@ -50,8 +50,8 @@ class KtorSchneaggguessRemoteDataSource(
         return server.safePost(endpoint = "$BASE/daily/guess", body = request)
     }
 
-    override suspend fun getDailyFriendGuesses(day: Long, round: Int): DataResult<List<SchneaggguessFriendGuessResponse>, DataError> {
-        return server.safeGet(endpoint = "$BASE/daily/friends?day=$day&round=$round")
+    override suspend fun getDailyGuesses(day: Long, round: Int): DataResult<List<SchneaggguessPlayerGuessResponse>, DataError> {
+        return server.safeGet(endpoint = "$BASE/daily/guesses?day=$day&round=$round")
     }
 
     override suspend fun getDailyRanking(day: Long): DataResult<SchneaggguessDailyRankingResponse, DataError> {
