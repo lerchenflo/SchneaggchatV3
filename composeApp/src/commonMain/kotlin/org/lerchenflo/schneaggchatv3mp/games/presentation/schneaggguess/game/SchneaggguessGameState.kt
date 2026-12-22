@@ -33,6 +33,15 @@ data class SchneaggguessGameState(
 ) {
     val currentPhoto: SchneaggguessPhoto? get() = game?.currentPhoto
 
+    /** The next round's photo, once the current one is there: both at once would slow this round down. */
+    val photoToPreload: SchneaggguessPhoto?
+        get() {
+            if (game == null || !isPhotoLoaded) return null
+            // The guess of the round whose result is shown is already in the game
+            val nextIndex = if (resultRound != null) game.guesses.size else game.guesses.size + 1
+            return game.photos.getOrNull(nextIndex)
+        }
+
     val canGuess: Boolean get() = pendingGuess != null && isPhotoLoaded && resultRound == null
 }
 

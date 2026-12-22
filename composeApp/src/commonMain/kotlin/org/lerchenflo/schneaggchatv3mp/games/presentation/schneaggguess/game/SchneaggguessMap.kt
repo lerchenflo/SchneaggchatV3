@@ -1,0 +1,345 @@
+package org.lerchenflo.schneaggchatv3mp.games.presentation.schneaggguess.game
+
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.movableContentOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.DpSize
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.serialization.json.buildJsonObject
+import org.jetbrains.compose.resources.stringResource
+import org.lerchenflo.schneaggchatv3mp.games.domain.schneaggguess.SchneaggguessPlayedRound
+import org.lerchenflo.schneaggchatv3mp.games.domain.schneaggguess.SchneaggguessRegion
+import org.lerchenflo.schneaggchatv3mp.games.presentation.schneaggguess.selector.toMapOutline
+import org.lerchenflo.schneaggchatv3mp.schneaggmap.domain.LatLong
+import org.lerchenflo.schneaggchatv3mp.settings.domain.MapStyleSetting
+import org.lerchenflo.schneaggchatv3mp.sharedUi.map.BaseMap
+import org.lerchenflo.schneaggchatv3mp.sharedUi.map.MarkerIcon
+import org.lerchenflo.schneaggchatv3mp.sharedUi.map.PlayerMarkerData
+import org.lerchenflo.schneaggchatv3mp.sharedUi.map.PlayerMarkerLayer
+import org.lerchenflo.schneaggchatv3mp.sharedUi.map.RegionOutlineLayers
+import org.lerchenflo.schneaggchatv3mp.sharedUi.map.centerOf
+import org.lerchenflo.schneaggchatv3mp.sharedUi.map.drawPlaceholderPicture
+import org.lerchenflo.schneaggchatv3mp.sharedUi.map.fitCameraTo
+import org.lerchenflo.schneaggchatv3mp.sharedUi.map.rememberBaseMapState
+import org.lerchenflo.schneaggchatv3mp.sharedUi.map.rememberPlayerMarkers
+import org.lerchenflo.schneaggchatv3mp.sharedUi.map.toPosition
+import org.lerchenflo.schneaggchatv3mp.sharedUi.picture.rememberProfilePicturePlaceholder
+import org.lerchenflo.schneaggchatv3mp.sharedUi.text.text
+import org.lerchenflo.schneaggchatv3mp.utilities.geo.formatDistance
+import org.maplibre.compose.camera.CameraAnimation
+import org.maplibre.compose.camera.CameraPosition
+import org.maplibre.compose.expressions.dsl.const
+import org.maplibre.compose.layers.SymbolLayer
+import org.maplibre.compose.layers.LineLayer
+import org.maplibre.compose.map.MapState
+import org.maplibre.compose.sources.GeoJsonData
+import org.maplibre.compose.sources.rememberGeoJsonSource
+import org.maplibre.compose.util.MaplibreComposable
+import org.maplibre.spatialk.geojson.Feature
+import org.maplibre.spatialk.geojson.FeatureCollection
+import org.maplibre.spatialk.geojson.LineString
+import org.maplibre.spatialk.geojson.Point
+import org.maplibre.spatialk.geojson.Position
+import schneaggchatv3mp.composeapp.generated.resources.Res
+import schneaggchatv3mp.composeapp.generated.resources.schneaggguess_round_result
+import androidx.compose.ui.graphics.painter.BitmapPainter
+import org.maplibre.compose.expressions.dsl.image
+import org.maplibre.compose.expressions.value.LineCap
+import org.maplibre.compose.expressions.value.SymbolAnchor
+import kotlin.math.abs
+import kotlin.time.Duration.Companion.milliseconds
+
+private val WORLD_CAMERA = CameraPosition(center = Position(longitude = 0.0, latitude = 20.0), zoom = 0.5)
+
+/** The small guess map shows the region big; the shared fit margin would leave it a dot (user, 2026-12-22). */
+private val GUESS_FIT_PADDING = 4.dp
+
+/** Space on each side of a result, as part of the map's shorter side: not too close (user, 2026-12-22). */
+private const val RESULT_PADDING_FRACTION = 0.25f
+
+/** About 2 km, so the result always shows some of the area around it. */
+private const val RESULT_MIN_HALF_SPAN_DEGREES = 0.02
+private val RESULT_ZOOM_DURATION = 1200.milliseconds
+
+/** Zoom levels and degrees. */
+private const val SAME_VIEW_TOLERANCE = 0.001
+
+private val OWN_LINE_WIDTH = 4.dp
+
+private val FRIEND_LINE_WIDTH = 2.dp
+
+/** How far the edge of a line reaches out on each side. */
+private val LINE_EDGE_WIDTH = 1.5.dp
+
+/** Dash and gap, in line widths. */
+private val DASHES = listOf<Number>(2, 1.5)
+
+/**
+ * What the map of a round shows: the [region] to guess in (its outline, the World has none) with the
+ * [pendingGuess], or, once [rounds] were played, each guess, its photo spot and the line between
+ * them plus the [friendPins] of the daily.
+ */
+data class SchneaggguessMapContent(
+    val mapStyle: MapStyleSetting,
+    val region: SchneaggguessRegion? = null,
+    val pendingGuess: LatLong? = null,
+    val rounds: List<SchneaggguessPlayedRound> = emptyList(),
+    val friendPins: List<SchneaggguessFriendPin> = emptyList(),
+) {
+    val isResult: Boolean get() = rounds.isNotEmpty()
+}
+
+/** A place in the layout that shows the map, see [rememberSchneaggguessMap]. */
+typealias SchneaggguessMapSlot = @Composable (content: SchneaggguessMapContent, modifier: Modifier) -> Unit
+
+/**
+ * The map for every step of a game: the same running map moves from step to step, because starting
+ * a new one takes long and the result came late (user, 2026-12-22). So it can be shown in one place
+ * at a time only.
+ */
+@Composable
+fun rememberSchneaggguessMap(onMapClick: (LatLong) -> Unit): SchneaggguessMapSlot {
+    val currentOnMapClick by rememberUpdatedState(onMapClick)
+    return remember {
+        movableContentOf { content: SchneaggguessMapContent, modifier: Modifier ->
+            SchneaggguessMap(content = content, onMapClick = { currentOnMapClick(it) }, modifier = modifier)
+        }
+    }
+}
+
+/** The own position is never shown, it would give the photo spot away. */
+@Composable
+private fun SchneaggguessMap(
+    content: SchneaggguessMapContent,
+    onMapClick: (LatLong) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val outlineColor = MaterialTheme.colorScheme.primary
+    val spots = remember(content.rounds, content.pendingGuess) { content.spots() }
+    val icons = rememberGuessMarkerIcons()
+    val distanceLabels = rememberDistanceLabels(spots.map { spot -> spot.distanceMeters?.let(::formatDistance).orEmpty() })
+    val friendMarkers = rememberFriendMarkers(content.friendPins)
+    val baseMapState = rememberBaseMapState(
+        mapStyle = content.mapStyle,
+        locationPermissionGranted = false,
+        initialCamera = WORLD_CAMERA,
+    ) { _, _, _ ->
+        RegionOutlineLayers(
+            outlines = listOfNotNull(content.region?.toMapOutline(outlineColor)),
+            selected = null,
+            layerIdPrefix = "schneaggguess-guess-area",
+        )
+        FriendLines(pins = content.friendPins)
+        GuessMarkers(spots = spots, icons = icons)
+        DistanceLabelLayers(spots = spots, labels = distanceLabels)
+        FriendMarkerLayers(pins = content.friendPins, markers = friendMarkers)
+    }
+
+    FitCameraEffect(content = content, mapState = baseMapState.mapState)
+
+    BaseMap(
+        state = baseMapState,
+        modifier = modifier,
+        onMapClick = { if (!content.isResult) onMapClick(it) },
+    )
+}
+
+/**
+ * Shows the whole region while guessing, and zooms from there to the spots of the result. Does it
+ * again whenever the map gets another size (it moves between the guess panel and the big result),
+ * unless the player has moved it since.
+ */
+@Composable
+private fun FitCameraEffect(content: SchneaggguessMapContent, mapState: MapState) {
+    LaunchedEffect(content.region, content.rounds) {
+        val positions = content.positionsInView()
+        if (positions.isEmpty()) {
+            mapState.setCameraPosition(WORLD_CAMERA)
+            return@LaunchedEffect
+        }
+        var fittedCamera: CameraPosition? = null
+        snapshotFlow { mapState.viewport?.size }.filterNotNull().collectLatest { mapSize ->
+            if (fittedCamera?.isSameViewAs(mapState.cameraPosition) == false) return@collectLatest
+            // Stays null when another size interrupts the move, so that one fits the map again
+            fittedCamera = null
+            if (content.isResult) {
+                mapState.zoomToResult(positions, mapSize)
+            } else {
+                mapState.fitCameraTo(positions, animate = false, padding = GUESS_FIT_PADDING)
+            }
+            fittedCamera = mapState.cameraPosition
+        }
+    }
+}
+
+/** With some tolerance: a new map size can change the last digits. */
+private fun CameraPosition.isSameViewAs(other: CameraPosition): Boolean =
+    abs(zoom - other.zoom) < SAME_VIEW_TOLERANCE &&
+        abs(center.latitude - other.center.latitude) < SAME_VIEW_TOLERANCE &&
+        abs(center.longitude - other.center.longitude) < SAME_VIEW_TOLERANCE
+
+private suspend fun MapState.zoomToResult(spots: List<LatLong>, mapSize: DpSize) = fitCameraTo(
+    positions = spots + surroundingsOf(spots),
+    animate = true,
+    padding = minOf(mapSize.width, mapSize.height) * RESULT_PADDING_FRACTION,
+    animation = CameraAnimation.Ease { duration = RESULT_ZOOM_DURATION },
+)
+
+/** Two corners around the middle of [spots]: a guess right next to the spot must not zoom in on one house. */
+private fun surroundingsOf(spots: List<LatLong>): List<LatLong> {
+    val center = centerOf(spots) ?: return emptyList()
+    return listOf(-RESULT_MIN_HALF_SPAN_DEGREES, RESULT_MIN_HALF_SPAN_DEGREES).map { offset ->
+        LatLong(lat = center.lat + offset, long = center.long + offset)
+    }
+}
+
+private fun SchneaggguessMapContent.positionsInView(): List<LatLong> =
+    if (isResult) rounds.flatMap { listOf(it.guess.position, it.photo.position) }
+    else region?.outline?.flatMap { it.border }.orEmpty()
+
+private fun SchneaggguessMapContent.spots(): List<RoundSpots> =
+    if (isResult) {
+        rounds.map { RoundSpots(guess = it.guess.position, actual = it.photo.position, distanceMeters = it.distanceMeters) }
+    } else {
+        listOf(RoundSpots(guess = pendingGuess, actual = null))
+    }
+
+private data class RoundSpots(val guess: LatLong?, val actual: LatLong?, val distanceMeters: Double? = null)
+
+/** Every source always exists (empty when there is nothing to draw), so none is removed and added again. */
+@Composable
+@MaplibreComposable
+private fun GuessMarkers(spots: List<RoundSpots>, icons: GuessMarkerIcons) {
+    val actualPainter = remember(icons.actual) { BitmapPainter(icons.actual.bitmap) }
+    val guessPainter = remember(icons.guess) { BitmapPainter(icons.guess.bitmap) }
+    DashedLines(
+        layerId = "schneaggguess-distance-line",
+        spots = spots,
+        color = MaterialTheme.colorScheme.error,
+        edgeColor = MaterialTheme.colorScheme.onError,
+        width = OWN_LINE_WIDTH,
+    )
+    SymbolLayer(
+        id = "schneaggguess-actual-spot",
+        source = rememberGeoJsonSource(data = pointData(spots.mapNotNull { it.actual })),
+        iconImage = image(actualPainter, size = icons.actual.size),
+        iconAllowOverlap = const(true),
+    )
+    SymbolLayer(
+        id = "schneaggguess-guess",
+        source = rememberGeoJsonSource(data = pointData(spots.mapNotNull { it.guess })),
+        iconImage = image(guessPainter, size = icons.guess.size),
+        iconAnchor = const(SymbolAnchor.Bottom),
+        iconAllowOverlap = const(true),
+    )
+}
+
+/** The distance in the middle of each guess line. */
+@Composable
+@MaplibreComposable
+private fun DistanceLabelLayers(spots: List<RoundSpots>, labels: List<MarkerIcon>) {
+    spots.forEachIndexed { index, spot ->
+        val guess = spot.guess ?: return@forEachIndexed
+        val actual = spot.actual ?: return@forEachIndexed
+        val label = labels.getOrNull(index) ?: return@forEachIndexed
+        key(index) {
+            PlayerMarkerLayer(
+                layerId = "schneaggguess-distance-$index",
+                position = LatLong(lat = (guess.lat + actual.lat) / 2, long = (guess.long + actual.long) / 2),
+                marker = label,
+            )
+        }
+    }
+}
+
+@Composable
+@MaplibreComposable
+private fun FriendLines(pins: List<SchneaggguessFriendPin>) {
+    DashedLines(
+        layerId = "schneaggguess-friend-lines",
+        spots = pins.map { RoundSpots(guess = it.guess, actual = it.actual) },
+        color = MaterialTheme.colorScheme.secondary,
+        edgeColor = MaterialTheme.colorScheme.onSecondary,
+        width = FRIEND_LINE_WIDTH,
+    )
+}
+
+/** Dashes on a line in [edgeColor] that also fills the gaps, so they show on light and dark maps. */
+@Composable
+@MaplibreComposable
+private fun DashedLines(layerId: String, spots: List<RoundSpots>, color: Color, edgeColor: Color, width: Dp) {
+    val source = rememberGeoJsonSource(data = lineData(spots))
+    LineLayer(
+        id = "$layerId-edge",
+        source = source,
+        color = const(edgeColor),
+        width = const(width + LINE_EDGE_WIDTH * 2),
+        cap = const(LineCap.Round),
+    )
+    LineLayer(
+        id = layerId,
+        source = source,
+        color = const(color),
+        width = const(width),
+        dasharray = const(DASHES),
+    )
+}
+
+/** Friends without a visible picture show the app's avatar placeholder (plan decision 67). */
+@Composable
+private fun rememberFriendMarkers(pins: List<SchneaggguessFriendPin>): Map<String, MarkerIcon> {
+    val density = LocalDensity.current
+    val placeholderPainter = rememberProfilePicturePlaceholder()
+    val placeholder = remember(placeholderPainter, density) { drawPlaceholderPicture(density, placeholderPainter) }
+    val players = pins.associate { pin ->
+        pin.markerKey to PlayerMarkerData(
+            name = pin.friend.name.text(),
+            detail = stringResource(Res.string.schneaggguess_round_result, formatDistance(pin.distanceMeters), pin.points),
+            storedPicture = pin.friend.profilePictureUrl,
+        )
+    }
+    return rememberPlayerMarkers(players, placeholder)
+}
+
+@Composable
+@MaplibreComposable
+private fun FriendMarkerLayers(pins: List<SchneaggguessFriendPin>, markers: Map<String, MarkerIcon>) {
+    pins.forEach { pin ->
+        key(pin.markerKey) {
+            markers[pin.markerKey]?.let { marker ->
+                PlayerMarkerLayer(layerId = "schneaggguess-friend-${pin.markerKey}", position = pin.guess, marker = marker)
+            }
+        }
+    }
+}
+
+private val SchneaggguessFriendPin.markerKey: String get() = "$round-${friend.userId}"
+
+private fun pointData(points: List<LatLong>) = GeoJsonData.Features(
+    FeatureCollection(
+        features = points.map {
+            Feature(geometry = Point(it.toPosition()), properties = buildJsonObject {})
+        }
+    )
+)
+
+private fun lineData(spots: List<RoundSpots>) = GeoJsonData.Features(
+    FeatureCollection(
+        features = spots.mapNotNull { (guess, actual) ->
+            if (guess == null || actual == null) return@mapNotNull null
+            Feature(geometry = LineString(listOf(guess.toPosition(), actual.toPosition())), properties = buildJsonObject {})
+        }
+    )
+)

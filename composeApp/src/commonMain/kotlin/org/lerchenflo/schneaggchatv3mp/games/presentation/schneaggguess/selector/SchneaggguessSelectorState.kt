@@ -38,8 +38,14 @@ data class SchneaggguessSelectorState(
     val savedGame: SchneaggguessGame? = null,
     /** Region the player wants to start while another region's game is saved; the screen asks first. */
     val regionToConfirm: String? = null,
-    /** Today's daily for its card; null until loaded or when the server has none. */
+    /** Today's daily; null until loaded or when the server has none. */
     val daily: SchneaggguessDailyCard? = null,
+    /** Everyone who finished today's daily. */
+    val dailyRanking: HighscoresState = schneaggguessBoardState(isLoading = true),
+    /** The whole ranking in a sheet, where the screen only has room for the best few. */
+    val isDailyRankingOpen: Boolean = false,
+    /** The hint what to do on the map stays until the player picked a region (plan decision 88). */
+    val hasPickedRegion: Boolean = false,
     /** Zoom level the map shows; kings are loaded for its regions only. */
     val visibleLevel: RegionLevel? = null,
     /** The all-time #1 of each region on [visibleLevel], keyed by region id (plan decision 16). */
@@ -92,7 +98,10 @@ sealed interface SchneaggguessSelectorAction {
     data object OnContinueClick : SchneaggguessSelectorAction
     data object OnNewGameConfirm : SchneaggguessSelectorAction
     data object OnNewGameDismiss : SchneaggguessSelectorAction
-    data object OnDailyCardClick : SchneaggguessSelectorAction
+    data object OnOpenDailyClick : SchneaggguessSelectorAction
+    data object OnDailyBarClick : SchneaggguessSelectorAction
+    data object OnDailyRankingDismiss : SchneaggguessSelectorAction
+    data object OnDailyRankingRetryClick : SchneaggguessSelectorAction
     data object OnScreenResumed : SchneaggguessSelectorAction
     data class OnVisibleLevelChange(val level: RegionLevel) : SchneaggguessSelectorAction
 }

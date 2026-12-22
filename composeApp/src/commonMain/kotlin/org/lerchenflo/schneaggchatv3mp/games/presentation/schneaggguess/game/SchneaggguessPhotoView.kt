@@ -58,7 +58,8 @@ private const val PANORAMA_MAX_HEIGHT = 2048
  * The round's photo with the photographer credit that opens it on mapillary.com (CC BY-SA) and a
  * compass when its direction is known. A 360° photo opens in the look-around view, any other
  * photo is shown as Mapillary delivers it, fitted and zoomable (pinch, mouse wheel).
- * [loadAttempt] changes on Retry, so the photo is requested again.
+ * [loadAttempt] changes on Retry, so the photo is requested again. [compassAlignment] is the corner
+ * of the compass and the '360°' chip.
  */
 @Composable
 fun SchneaggguessPhotoView(
@@ -70,6 +71,7 @@ fun SchneaggguessPhotoView(
     onLoadFailed: () -> Unit,
     onRetryClick: () -> Unit,
     modifier: Modifier = Modifier,
+    compassAlignment: Alignment = Alignment.TopEnd,
 ) {
     Box(modifier = modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         if (loadFailed) {
@@ -78,7 +80,12 @@ fun SchneaggguessPhotoView(
             // A new photo starts unzoomed and facing its centre
             key(photo.imageId, loadAttempt) {
                 if (photo.panorama) {
-                    PanoramaPhoto(photo = photo, onLoaded = onLoaded, onLoadFailed = onLoadFailed)
+                    PanoramaPhoto(
+                        photo = photo,
+                        compassAlignment = compassAlignment,
+                        onLoaded = onLoaded,
+                        onLoadFailed = onLoadFailed,
+                    )
                 } else {
                     AsyncImage(
                         model = photo.url,
@@ -88,7 +95,7 @@ fun SchneaggguessPhotoView(
                         onError = { onLoadFailed() },
                         modifier = Modifier.fillMaxSize().zoomable(rememberZoomState()),
                     )
-                    PhotoCompass(photo = photo)
+                    PhotoCompass(photo = photo, alignment = compassAlignment)
                 }
             }
             if (!isLoaded) CircularProgressIndicator()
@@ -100,10 +107,22 @@ fun SchneaggguessPhotoView(
     }
 }
 
+/** Loads [photo] into the image cache while an earlier round is played, so its own round starts at once. */
+@Composable
+fun PreloadPhotoEffect(photo: SchneaggguessPhoto?) {
+    val context = LocalPlatformContext.current
+    val pictureManager = koinInject<PictureManager>()
+    LaunchedEffect(photo?.imageId) {
+        if (photo == null) return@LaunchedEffect
+        pictureManager.loadRemoteImageBitmap(context, photo.url, PANORAMA_MAX_WIDTH, PANORAMA_MAX_HEIGHT)
+    }
+}
+
 /** A 360° photo that isn't 2:1 after all is shown flat, so the round still works (plan decision 55). */
 @Composable
 private fun BoxScope.PanoramaPhoto(
     photo: SchneaggguessPhoto,
+    compassAlignment: Alignment,
     onLoaded: () -> Unit,
     onLoadFailed: () -> Unit,
 ) {
@@ -125,7 +144,7 @@ private fun BoxScope.PanoramaPhoto(
     if (isPanoramaShaped(loadedImage)) {
         val viewState = rememberPanoramaViewState()
         PanoramaView(image = loadedImage, state = viewState)
-        PhotoCompass(photo = photo, panoramaState = viewState)
+        PhotoCompass(photo = photo, alignment = compassAlignment, panoramaState = viewState)
     } else {
         Image(
             bitmap = loadedImage,
@@ -133,18 +152,19 @@ private fun BoxScope.PanoramaPhoto(
             contentScale = ContentScale.Fit,
             modifier = Modifier.fillMaxSize().zoomable(rememberZoomState()),
         )
-        PhotoCompass(photo = photo)
+        PhotoCompass(photo = photo, alignment = compassAlignment)
     }
 }
 
 /**
- * Top right: '360°' for a look-around photo ([panoramaState]), and the compass. In a panorama it
+ * In the [alignment] corner: '360°' for a look-around photo ([panoramaState]), and the compass. In a panorama it
  * turns with the view and a tap faces north; on a flat photo it only shows where north is.
  * No compass when the photo's direction is unknown.
  */
 @Composable
 private fun BoxScope.PhotoCompass(
     photo: SchneaggguessPhoto,
+    alignment: Alignment,
     panoramaState: PanoramaViewState? = null,
 ) {
     val compassAngle = photo.compassAngle?.toFloat()
@@ -152,7 +172,7 @@ private fun BoxScope.PhotoCompass(
     Row(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically,
-        modifier = Modifier.align(Alignment.TopEnd).padding(8.dp),
+        modifier = Modifier.align(alignment).padding(8.dp),
     ) {
         if (panoramaState != null) {
             Text(

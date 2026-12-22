@@ -2,24 +2,26 @@ package org.lerchenflo.schneaggchatv3mp.games.presentation.schneaggguess.game
 
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Flag
-import androidx.compose.material.icons.filled.Place
+import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Canvas
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.ImageBitmapConfig
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
-import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.TextMeasurer
@@ -32,37 +34,46 @@ import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import org.lerchenflo.schneaggchatv3mp.sharedUi.map.MarkerIcon
+import kotlin.math.PI
+import kotlin.math.acos
 
-private val PIN_SIZE = 40.dp
-private val FLAG_DISC_SIZE = 30.dp
-private val FLAG_ICON_INSET = 6.dp
+private val PIN_WIDTH = 32.dp
+private val PIN_HEIGHT = 42.dp
+private val MARKER_BORDER_WIDTH = 2.5.dp
+
+/** Size of the dot in the pin's head, compared with the head. */
+private const val PIN_DOT_FRACTION = 0.4f
+
+private val FLAG_DISC_SIZE = 36.dp
+private val FLAG_ICON_INSET = 8.dp
 private val LABEL_PADDING_HORIZONTAL = 6.dp
 private val LABEL_PADDING_VERTICAL = 2.dp
 
-/** A slightly bigger copy of the pin behind it, so it stands out on any map. */
-private const val PIN_RIM_SCALE = 1.15f
-
 /** The own guess (a pin whose tip marks the spot, anchor it at the bottom) and the photo spot (a flag on a disc). */
 data class GuessMarkerIcons(val guess: MarkerIcon, val actual: MarkerIcon)
+
+/** The light theme colour in light and dark themes: a dark border looks like a shadow (user, 2026-12-22). */
+private val ColorScheme.lightOnMap: Color
+    get() = if (surface.luminance() > onSurface.luminance()) surface else onSurface
 
 @Composable
 fun rememberGuessMarkerIcons(): GuessMarkerIcons {
     val scheme = MaterialTheme.colorScheme
     val density = LocalDensity.current
-    val pin = rememberVectorPainter(Icons.Filled.Place)
     val flag = rememberVectorPainter(Icons.Filled.Flag)
-    return remember(scheme, density, pin, flag) {
+    return remember(scheme, density, flag) {
         GuessMarkerIcons(
-            guess = drawIconMarker(density, PIN_SIZE) {
-                // The pin's tip sits at the bottom middle, so the rim grows away from it
-                scale(PIN_RIM_SCALE, pivot = Offset(size.width / 2f, size.height * 0.92f)) {
-                    drawTinted(pin, scheme.surface)
-                }
-                drawTinted(pin, scheme.primary)
+            guess = drawMarker(density, PIN_WIDTH, PIN_HEIGHT) {
+                drawPin(
+                    fill = scheme.primary,
+                    border = scheme.lightOnMap,
+                    dot = scheme.onPrimary,
+                )
             },
-            actual = drawIconMarker(density, FLAG_DISC_SIZE) {
-                drawCircle(scheme.tertiary)
-                drawCircle(scheme.onTertiary, style = Stroke(width = 2.dp.toPx()))
+            actual = drawMarker(density, FLAG_DISC_SIZE, FLAG_DISC_SIZE) {
+                // Two full discs instead of a stroke, whose outer half would be cut off at the marker's edges
+                drawCircle(scheme.lightOnMap)
+                drawCircle(scheme.tertiary, radius = size.minDimension / 2f - MARKER_BORDER_WIDTH.toPx())
                 val inset = FLAG_ICON_INSET.toPx()
                 translate(left = inset, top = inset) {
                     with(flag) {
@@ -87,14 +98,32 @@ fun rememberDistanceLabels(texts: List<String>): List<MarkerIcon> {
     }
 }
 
-private fun DrawScope.drawTinted(painter: Painter, color: Color) {
-    with(painter) { draw(size, colorFilter = ColorFilter.tint(color)) }
+/** A map pin filling the whole marker: round head, straight sides down to the tip, an even [border]. */
+private fun DrawScope.drawPin(fill: Color, border: Color, dot: Color) {
+    val borderWidth = MARKER_BORDER_WIDTH.toPx()
+    val headRadius = size.width / 2f - borderWidth
+    val head = Offset(size.width / 2f, borderWidth + headRadius)
+    val tip = Offset(size.width / 2f, size.height - borderWidth)
+    // Where the sides touch the head as tangents, seen from straight down
+    val sideAngle = acos(headRadius / (tip.y - head.y)) * 180f / PI.toFloat()
+    val outline = Path().apply {
+        moveTo(tip.x, tip.y)
+        arcTo(
+            rect = Rect(center = head, radius = headRadius),
+            startAngleDegrees = 90f + sideAngle,
+            sweepAngleDegrees = 360f - 2 * sideAngle,
+            forceMoveTo = false,
+        )
+        close()
+    }
+    // Half of the stroke lies under the fill
+    drawPath(outline, border, style = Stroke(width = 2 * borderWidth, join = StrokeJoin.Round))
+    drawPath(outline, fill)
+    drawCircle(dot, radius = headRadius * PIN_DOT_FRACTION, center = head)
 }
 
-private fun drawIconMarker(density: Density, size: Dp, drawIcon: DrawScope.() -> Unit): MarkerIcon {
-    val sizePx = with(density) { size.roundToPx() }
-    return drawMarker(density, widthPx = sizePx, heightPx = sizePx, drawIcon)
-}
+private fun drawMarker(density: Density, width: Dp, height: Dp, draw: DrawScope.() -> Unit): MarkerIcon =
+    with(density) { drawMarker(density, widthPx = width.roundToPx(), heightPx = height.roundToPx(), draw) }
 
 private fun drawTextPill(
     text: String,

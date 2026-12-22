@@ -1,6 +1,7 @@
 package org.lerchenflo.schneaggchatv3mp.games.presentation.schneaggguess.selector
 
 import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -26,11 +27,11 @@ import org.maplibre.spatialk.geojson.Position
 // Vorarlberg fills most of a phone screen
 private val SELECTOR_START_CAMERA = CameraPosition(center = Position(longitude = 9.85, latitude = 47.25), zoom = 7.5)
 
-// Upper zoom bound per level, picked so a region fitted to a phone screen shows its own level
-private const val CONTINENT_MAX_ZOOM = 3.5
-private const val COUNTRY_MAX_ZOOM = 6.5
-private const val STATE_MAX_ZOOM = 9.0
-private const val DISTRICT_MAX_ZOOM = 10.5
+// Upper zoom bound per level: a region splits into the next level once it about fills a phone screen
+private const val CONTINENT_MAX_ZOOM = 3.0
+private const val COUNTRY_MAX_ZOOM = 6.0
+private const val STATE_MAX_ZOOM = 8.5
+private const val DISTRICT_MAX_ZOOM = 10.0
 
 private val BRONZE = Color(0xFFCD7F32)
 private val SILVER = Color(0xFFA8A9AD)
@@ -51,6 +52,7 @@ fun SchneaggguessSelectorMap(
     cameraFit: List<LatLong>?,
     onAction: (SchneaggguessSelectorAction) -> Unit,
     modifier: Modifier = Modifier,
+    bottomContent: @Composable ColumnScope.() -> Unit = {},
     content: @Composable BoxScope.() -> Unit = {},
 ) {
     val noTierColor = MaterialTheme.colorScheme.outline
@@ -89,6 +91,7 @@ fun SchneaggguessSelectorMap(
     BaseMap(
         state = baseMapState,
         modifier = modifier,
+        bottomContent = bottomContent,
         content = content,
     )
 }

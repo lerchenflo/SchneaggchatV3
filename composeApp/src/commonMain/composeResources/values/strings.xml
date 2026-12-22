@@ -652,6 +652,7 @@
     <string name="schneaggguess_level_district">Districts</string>
     <string name="schneaggguess_level_municipality">Municipalities</string>
     <string name="schneaggguess_region_list">All regions</string>
+    <string name="schneaggguess_region_hint">Tap a region to play. Zoom in for smaller areas.</string>
     <string name="schneaggguess_region_search">Search region</string>
     <string name="schneaggguess_no_region_found">No region found</string>
     <string name="schneaggguess_play">Play</string>
@@ -661,9 +662,14 @@
     <string name="schneaggguess_total_points">%1$d points</string>
     <string name="schneaggguess_guess">Guess</string>
     <string name="schneaggguess_guess_map">Map for your guess</string>
+    <string name="schneaggguess_place_pin">Place your pin on the map</string>
+    <string name="schneaggguess_map_larger">Bigger map</string>
+    <string name="schneaggguess_map_smaller">Smaller map</string>
+    <string name="schneaggguess_map_keep_open">Keep map open</string>
     <string name="schneaggguess_photo_credit">Photo: %1$s, Mapillary (CC BY-SA)</string>
     <string name="schneaggguess_photo_load_error">The photo could not be loaded</string>
     <string name="schneaggguess_round_result">%1$s away, %2$d points</string>
+    <string name="schneaggguess_distance_away">%1$s away</string>
     <string name="schneaggguess_next_round">Next round</string>
     <string name="schneaggguess_show_result">Show result</string>
     <string name="schneaggguess_perfect">Perfect!</string>

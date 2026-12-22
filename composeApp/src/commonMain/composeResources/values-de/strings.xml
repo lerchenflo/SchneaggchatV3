@@ -651,6 +651,7 @@
     <string name="schneaggguess_level_district">Bezirke</string>
     <string name="schneaggguess_level_municipality">Gemeinden</string>
     <string name="schneaggguess_region_list">Alle Regionen</string>
+    <string name="schneaggguess_region_hint">Tipp auf eine Region, um zu spielen. Zoom rein für kleinere Gebiete.</string>
     <string name="schneaggguess_region_search">Region suchen</string>
     <string name="schneaggguess_no_region_found">Keine Region gefunden</string>
     <string name="schneaggguess_play">Spielen</string>
@@ -660,9 +661,14 @@
     <string name="schneaggguess_total_points">%1$d Punkte</string>
     <string name="schneaggguess_guess">Tippen</string>
     <string name="schneaggguess_guess_map">Karte für deinen Tipp</string>
+    <string name="schneaggguess_place_pin">Setz deinen Pin auf die Karte</string>
+    <string name="schneaggguess_map_larger">Karte größer</string>
+    <string name="schneaggguess_map_smaller">Karte kleiner</string>
+    <string name="schneaggguess_map_keep_open">Karte offen lassen</string>
     <string name="schneaggguess_photo_credit">Foto: %1$s, Mapillary (CC BY-SA)</string>
     <string name="schneaggguess_photo_load_error">Das Foto konnte nicht geladen werden</string>
     <string name="schneaggguess_round_result">%1$s daneben, %2$d Punkte</string>
+    <string name="schneaggguess_distance_away">%1$s daneben</string>
     <string name="schneaggguess_next_round">Nächste Runde</string>
     <string name="schneaggguess_show_result">Ergebnis anzeigen</string>
     <string name="schneaggguess_perfect">Perfekt!</string>

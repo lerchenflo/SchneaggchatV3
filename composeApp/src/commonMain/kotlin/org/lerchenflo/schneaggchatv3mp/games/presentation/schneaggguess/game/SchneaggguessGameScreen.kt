@@ -26,6 +26,7 @@ import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -44,11 +45,12 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.delay
 import kotlin.time.Duration.Companion.milliseconds
 import org.jetbrains.compose.resources.stringResource
+import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 import org.lerchenflo.schneaggchatv3mp.games.domain.schneaggguess.SchneaggguessGame
+import org.lerchenflo.schneaggchatv3mp.games.domain.schneaggguess.SchneaggguessPhoto
 import org.lerchenflo.schneaggchatv3mp.games.domain.schneaggguess.SchneaggguessPlayedRound
-import org.lerchenflo.schneaggchatv3mp.games.domain.schneaggguess.SchneaggguessRegion
 import org.lerchenflo.schneaggchatv3mp.games.domain.schneaggguess.isPerfectRound
 import org.lerchenflo.schneaggchatv3mp.games.presentation.GameHighscores
 import org.lerchenflo.schneaggchatv3mp.games.presentation.HighscoresState
@@ -57,6 +59,8 @@ import org.lerchenflo.schneaggchatv3mp.settings.domain.MapStyleSetting
 import org.lerchenflo.schneaggchatv3mp.sharedUi.buttons.NormalButton
 import org.lerchenflo.schneaggchatv3mp.sharedUi.core.ActivityTitle
 import org.lerchenflo.schneaggchatv3mp.sharedUi.core.ConfettiBurst
+import org.lerchenflo.schneaggchatv3mp.sharedUi.text.currentAppLanguage
+import org.lerchenflo.schneaggchatv3mp.utilities.device.AppVersion
 import org.lerchenflo.schneaggchatv3mp.utilities.geo.formatDistance
 import org.lerchenflo.schneaggchatv3mp.utilities.ui.UiText
 import schneaggchatv3mp.composeapp.generated.resources.Res
@@ -89,17 +93,21 @@ fun SchneaggguessGameRoot(
     viewModel: SchneaggguessGameViewModel = koinViewModel { parametersOf(regionId) },
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val appVersion = koinInject<AppVersion>()
 
     SchneaggguessGameScreen(
         state = state,
+        isDesktop = remember(appVersion) { appVersion.isDesktop() },
         onAction = viewModel::onAction,
         onBackClick = onBackClick,
     )
 }
 
+/** [isDesktop]: guess map, result and status box look and work like GeoGuessr's (plan decisions 76-84). */
 @Composable
 fun SchneaggguessGameScreen(
     state: SchneaggguessGameState,
+    isDesktop: Boolean,
     onAction: (SchneaggguessGameAction) -> Unit,
     onBackClick: () -> Unit,
     modifier: Modifier = Modifier,
@@ -107,13 +115,20 @@ fun SchneaggguessGameScreen(
     val game = state.game
     val region = state.region
     val mapStyle = state.mapStyle
+    val desktopGuessMapState = remember { DesktopGuessMapState() }
+    val map = rememberSchneaggguessMap(onMapClick = { onAction(SchneaggguessGameAction.OnMapClick(it)) })
+    // Here, above the rounds, so it keeps loading while a result is shown
+    PreloadPhotoEffect(photo = state.photoToPreload)
+    val keyModifier = if (isDesktop) Modifier.playWithSpaceKey(state, onAction) else Modifier
+    // On desktop the round and the points are in the status box while playing
+    val hasStatusBox = isDesktop && game != null && region != null && !state.isStarting && !state.isGameOver
 
-    Column(modifier = modifier.fillMaxSize()) {
+    Column(modifier = modifier.fillMaxSize().then(keyModifier)) {
         ActivityTitle(
-            title = gameTitle(state),
+            title = if (hasStatusBox) stringResource(Res.string.games_schneaggguess_title) else gameTitle(state),
             onBackClick = onBackClick,
             actions = {
-                if (game != null) {
+                if (game != null && !hasStatusBox) {
                     Text(
                         text = stringResource(Res.string.schneaggguess_total_points, game.totalPoints),
                         style = MaterialTheme.typography.labelLarge,
@@ -133,22 +148,67 @@ fun SchneaggguessGameScreen(
                 state.isGameOver -> GameOverSummary(
                     game = game,
                     mapStyle = mapStyle,
+                    map = map,
                     dailyRanking = state.dailyRanking,
                     friendPins = state.friendPins.values.flatten(),
                     onRankingRetry = { onAction(SchneaggguessGameAction.OnDailyRankingRetryClick) },
                 )
+                isDesktop && state.resultRound != null -> game.playedRound(state.resultRound)?.let { playedRound ->
+                    DesktopRoundResult(
+                        playedRound = playedRound,
+                        nextStepText = nextStepText(game),
+                        onNextClick = { onAction(SchneaggguessGameAction.OnNextRoundClick) },
+                        map = { mapModifier ->
+                            map(
+                                SchneaggguessMapContent(
+                                    mapStyle = mapStyle,
+                                    rounds = listOf(playedRound),
+                                    friendPins = state.friendPins[state.resultRound].orEmpty(),
+                                ),
+                                mapModifier,
+                            )
+                        },
+                    )
+                }
                 state.resultRound != null -> RoundResult(
                     game = game,
                     round = state.resultRound,
                     mapStyle = mapStyle,
+                    map = map,
                     friendPins = state.friendPins[state.resultRound].orEmpty(),
                     onNextClick = { onAction(SchneaggguessGameAction.OnNextRoundClick) },
                 )
-                else -> RoundContent(state = state, region = region, mapStyle = mapStyle, onAction = onAction)
+                isDesktop -> DesktopRoundContent(
+                    state = state,
+                    mapContent = SchneaggguessMapContent(mapStyle, region, state.pendingGuess),
+                    map = map,
+                    guessMapState = desktopGuessMapState,
+                    onAction = onAction,
+                )
+                else -> RoundContent(
+                    state = state,
+                    mapContent = SchneaggguessMapContent(mapStyle, region, state.pendingGuess),
+                    map = map,
+                    onAction = onAction,
+                )
+            }
+            if (hasStatusBox) {
+                DesktopStatusBox(
+                    regionName = region.localizedName(currentAppLanguage()),
+                    round = state.resultRound ?: game.currentRound,
+                    roundCount = game.photos.size,
+                    totalPoints = game.totalPoints,
+                    modifier = Modifier.align(Alignment.TopEnd).padding(16.dp),
+                )
             }
         }
     }
 }
+
+@Composable
+private fun nextStepText(game: SchneaggguessGame): String = stringResource(
+    if (game.isFinished) Res.string.schneaggguess_show_result else Res.string.schneaggguess_next_round
+)
 
 @Composable
 private fun gameTitle(state: SchneaggguessGameState): String {
@@ -158,16 +218,79 @@ private fun gameTitle(state: SchneaggguessGameState): String {
 }
 
 @Composable
+private fun DesktopRoundContent(
+    state: SchneaggguessGameState,
+    mapContent: SchneaggguessMapContent,
+    map: SchneaggguessMapSlot,
+    guessMapState: DesktopGuessMapState,
+    onAction: (SchneaggguessGameAction) -> Unit,
+) {
+    val photo = state.currentPhoto ?: return
+    Box(modifier = Modifier.fillMaxSize()) {
+        RoundPhoto(
+            photo = photo,
+            state = state,
+            onAction = onAction,
+            // The status box is top right
+            compassAlignment = Alignment.BottomStart,
+        )
+        DesktopGuessPanel(
+            state = state,
+            mapState = guessMapState,
+            map = { map(mapContent, Modifier) },
+            onAction = onAction,
+        )
+        if (!state.isPhotoLoaded && !state.photoLoadFailed) PhotoLoadingCover()
+    }
+}
+
+/**
+ * Hides the round until its photo is there, and keeps clicks away from the map: that still shows
+ * the last result or the whole world before it moves to the region, whose tiny outline then looks
+ * like a marked answer (user, 2026-12-22).
+ */
+@Composable
+private fun PhotoLoadingCover() {
+    Surface(color = MaterialTheme.colorScheme.background, modifier = Modifier.fillMaxSize()) {
+        CenteredSpinner()
+    }
+}
+
+@Composable
+private fun RoundPhoto(
+    photo: SchneaggguessPhoto,
+    state: SchneaggguessGameState,
+    onAction: (SchneaggguessGameAction) -> Unit,
+    modifier: Modifier = Modifier,
+    compassAlignment: Alignment = Alignment.TopEnd,
+) {
+    SchneaggguessPhotoView(
+        modifier = modifier,
+        compassAlignment = compassAlignment,
+        photo = photo,
+        isLoaded = state.isPhotoLoaded,
+        loadFailed = state.photoLoadFailed,
+        loadAttempt = state.photoLoadAttempt,
+        onLoaded = { onAction(SchneaggguessGameAction.OnPhotoLoaded) },
+        onLoadFailed = { onAction(SchneaggguessGameAction.OnPhotoLoadFailed) },
+        onRetryClick = { onAction(SchneaggguessGameAction.OnPhotoRetryClick) },
+    )
+}
+
+@Composable
 private fun RoundContent(
     state: SchneaggguessGameState,
-    region: SchneaggguessRegion,
-    mapStyle: MapStyleSetting,
+    mapContent: SchneaggguessMapContent,
+    map: SchneaggguessMapSlot,
     onAction: (SchneaggguessGameAction) -> Unit,
 ) {
     val photo = state.currentPhoto ?: return
     var isMapPinned by rememberSaveable { mutableStateOf(false) }
     Box(modifier = Modifier.fillMaxSize()) {
-        SchneaggguessPhotoView(
+        RoundPhoto(
+            photo = photo,
+            state = state,
+            onAction = onAction,
             // Seen before the photo's zoom and look-around take the touch, which still works as usual
             modifier = Modifier.pointerInput(Unit) {
                 awaitEachGesture {
@@ -175,23 +298,17 @@ private fun RoundContent(
                     isMapPinned = false
                 }
             },
-            photo = photo,
-            isLoaded = state.isPhotoLoaded,
-            loadFailed = state.photoLoadFailed,
-            loadAttempt = state.photoLoadAttempt,
-            onLoaded = { onAction(SchneaggguessGameAction.OnPhotoLoaded) },
-            onLoadFailed = { onAction(SchneaggguessGameAction.OnPhotoLoadFailed) },
-            onRetryClick = { onAction(SchneaggguessGameAction.OnPhotoRetryClick) },
         )
         GuessPanel(
             state = state,
-            region = region,
-            mapStyle = mapStyle,
+            mapContent = mapContent,
+            map = map,
             isMapPinned = isMapPinned,
             onMapPinnedChange = { isMapPinned = it },
             onAction = onAction,
             modifier = Modifier.align(Alignment.BottomEnd),
         )
+        if (!state.isPhotoLoaded && !state.photoLoadFailed) PhotoLoadingCover()
     }
 }
 
@@ -204,8 +321,8 @@ private fun RoundContent(
 @Composable
 private fun GuessPanel(
     state: SchneaggguessGameState,
-    region: SchneaggguessRegion,
-    mapStyle: MapStyleSetting,
+    mapContent: SchneaggguessMapContent,
+    map: SchneaggguessMapSlot,
     isMapPinned: Boolean,
     onMapPinnedChange: (Boolean) -> Unit,
     onAction: (SchneaggguessGameAction) -> Unit,
@@ -231,12 +348,7 @@ private fun GuessPanel(
                 .then(mapSize)
                 .clip(MaterialTheme.shapes.medium)
         ) {
-            SchneaggguessGuessMap(
-                mapStyle = mapStyle,
-                region = region,
-                pendingGuess = state.pendingGuess,
-                onMapClick = { onAction(SchneaggguessGameAction.OnMapClick(it)) },
-            )
+            map(mapContent, Modifier)
             if (isMapPinned) {
                 FilledTonalIconButton(
                     onClick = { onMapPinnedChange(false) },
@@ -267,7 +379,7 @@ private fun GuessPanel(
 
 /** True while the mouse is over [hoverSource]'s element, and [HOVER_CLOSE_DELAY] after it left. */
 @Composable
-private fun rememberHoverOpen(hoverSource: MutableInteractionSource): Boolean {
+internal fun rememberHoverOpen(hoverSource: MutableInteractionSource): Boolean {
     val isHovered by hoverSource.collectIsHoveredAsState()
     var isOpen by remember { mutableStateOf(false) }
     LaunchedEffect(isHovered) {
@@ -282,6 +394,7 @@ private fun RoundResult(
     game: SchneaggguessGame,
     round: Int,
     mapStyle: MapStyleSetting,
+    map: SchneaggguessMapSlot,
     friendPins: List<SchneaggguessFriendPin>,
     onNextClick: () -> Unit,
 ) {
@@ -290,11 +403,9 @@ private fun RoundResult(
 
     Box(modifier = Modifier.fillMaxSize()) {
         Column(modifier = Modifier.fillMaxSize()) {
-            SchneaggguessResultMap(
-                mapStyle = mapStyle,
-                rounds = listOf(playedRound),
-                modifier = Modifier.fillMaxWidth().weight(1f),
-                friendPins = friendPins,
+            map(
+                SchneaggguessMapContent(mapStyle, rounds = listOf(playedRound), friendPins = friendPins),
+                Modifier.fillMaxWidth().weight(1f),
             )
             Column(
                 verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -312,9 +423,7 @@ private fun RoundResult(
                     style = MaterialTheme.typography.titleMedium,
                 )
                 NormalButton(
-                    text = stringResource(
-                        if (game.isFinished) Res.string.schneaggguess_show_result else Res.string.schneaggguess_next_round
-                    ),
+                    text = nextStepText(game),
                     onClick = onNextClick,
                     modifier = Modifier.fillMaxWidth(),
                 )
@@ -328,17 +437,16 @@ private fun RoundResult(
 private fun GameOverSummary(
     game: SchneaggguessGame,
     mapStyle: MapStyleSetting,
+    map: SchneaggguessMapSlot,
     dailyRanking: HighscoresState?,
     friendPins: List<SchneaggguessFriendPin>,
     onRankingRetry: () -> Unit,
 ) {
     val playedRounds = game.playedRounds
     Column(modifier = Modifier.fillMaxSize()) {
-        SchneaggguessResultMap(
-            mapStyle = mapStyle,
-            rounds = playedRounds,
-            modifier = Modifier.fillMaxWidth().weight(1f),
-            friendPins = friendPins,
+        map(
+            SchneaggguessMapContent(mapStyle, rounds = playedRounds, friendPins = friendPins),
+            Modifier.fillMaxWidth().weight(1f),
         )
         Column(
             verticalArrangement = Arrangement.spacedBy(8.dp),

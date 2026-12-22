@@ -650,6 +650,7 @@
     <string name="schneaggguess_level_district">Distretti</string>
     <string name="schneaggguess_level_municipality">Comuni</string>
     <string name="schneaggguess_region_list">Tutte le regioni</string>
+    <string name="schneaggguess_region_hint">Tocca una regione per giocare. Ingrandisci la mappa per vedere zone più piccole.</string>
     <string name="schneaggguess_region_search">Cerca regione</string>
     <string name="schneaggguess_no_region_found">Nessuna regione trovata</string>
     <string name="schneaggguess_play">Gioca</string>
@@ -659,9 +660,14 @@
     <string name="schneaggguess_total_points">%1$d punti</string>
     <string name="schneaggguess_guess">Indovina</string>
     <string name="schneaggguess_guess_map">Mappa per la tua risposta</string>
+    <string name="schneaggguess_place_pin">Metti il pin sulla mappa</string>
+    <string name="schneaggguess_map_larger">Mappa più grande</string>
+    <string name="schneaggguess_map_smaller">Mappa più piccola</string>
+    <string name="schneaggguess_map_keep_open">Tieni aperta la mappa</string>
     <string name="schneaggguess_photo_credit">Foto: %1$s, Mapillary (CC BY-SA)</string>
     <string name="schneaggguess_photo_load_error">Impossibile caricare la foto</string>
     <string name="schneaggguess_round_result">A %1$s di distanza, %2$d punti</string>
+    <string name="schneaggguess_distance_away">A %1$s di distanza</string>
     <string name="schneaggguess_next_round">Prossimo round</string>
     <string name="schneaggguess_show_result">Mostra risultato</string>
     <string name="schneaggguess_perfect">Perfetto!</string>

@@ -24,6 +24,7 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.schneaggguess.SchneaggguessR
 import org.lerchenflo.schneaggchatv3mp.games.domain.schneaggguess.SchneaggguessRegionSaveSlot
 import org.lerchenflo.schneaggchatv3mp.games.domain.schneaggguess.SchneaggguessRepository
 import org.lerchenflo.schneaggchatv3mp.games.domain.schneaggguess.SchneaggguessSnapshot
+import org.lerchenflo.schneaggchatv3mp.games.presentation.HighscoresState
 import org.lerchenflo.schneaggchatv3mp.settings.domain.SettingsRepository
 import org.lerchenflo.schneaggchatv3mp.utilities.format.getCurrentTimeMillisLong
 
@@ -31,7 +32,7 @@ import org.lerchenflo.schneaggchatv3mp.utilities.format.getCurrentTimeMillisLong
  * The region picker. Opening it while today's daily is not finished goes straight into the daily
  * (plan decision 45): the daily always comes first, region games after it. An unfinished region
  * game is offered as 'Continue'; starting another region drops it after a confirm (decision 42).
- * Today's daily stays on a card: running, or finished with the player's rank (decision 34).
+ * Today's daily and its ranking are always shown with the map (decision 87).
  */
 class SchneaggguessSelectorViewModel(
     private val repository: SchneaggguessRepository,
@@ -73,7 +74,10 @@ class SchneaggguessSelectorViewModel(
             SchneaggguessSelectorAction.OnContinueClick -> _state.value.savedGame?.let { openGame(it.regionId) }
             SchneaggguessSelectorAction.OnNewGameConfirm -> startConfirmedRegion()
             SchneaggguessSelectorAction.OnNewGameDismiss -> _state.update { it.copy(regionToConfirm = null) }
-            SchneaggguessSelectorAction.OnDailyCardClick -> openGame(regionId = null)
+            SchneaggguessSelectorAction.OnOpenDailyClick -> openDaily()
+            SchneaggguessSelectorAction.OnDailyBarClick -> _state.update { it.copy(isDailyRankingOpen = true) }
+            SchneaggguessSelectorAction.OnDailyRankingDismiss -> _state.update { it.copy(isDailyRankingOpen = false) }
+            SchneaggguessSelectorAction.OnDailyRankingRetryClick -> loadDailyRanking()
             SchneaggguessSelectorAction.OnScreenResumed -> refreshDaily()
             is SchneaggguessSelectorAction.OnVisibleLevelChange -> _state.update { it.copy(visibleLevel = action.level) }
             SchneaggguessSelectorAction.OnLeaderboardRetryClick -> _state.value.selectedRegionId?.let(::loadRegionLeaderboard)
@@ -177,7 +181,7 @@ class SchneaggguessSelectorViewModel(
         loadDaily(openIfUnfinished = true)
     }
 
-    // Back from the daily (or the app back after midnight): the card shows the new state
+    // Back from the daily (or the app back after midnight): the daily shows its new state
     private fun refreshDaily() {
         if (!hasCheckedDaily || dailyJob?.isActive == true) return
         loadDaily(openIfUnfinished = false)
@@ -189,9 +193,29 @@ class SchneaggguessSelectorViewModel(
         dailyJob = viewModelScope.launch {
             repository.startDaily(dailyRegion).onSuccess { attempt ->
                 _state.update { it.copy(daily = SchneaggguessDailyCard(game = attempt.game, isOver = attempt.isOver)) }
+                loadDailyRanking()
                 if (!attempt.isOver && openIfUnfinished) openDailyOnceExplained()
             }
         }
+    }
+
+    // The ranking on screen stays while a newer one loads
+    private fun loadDailyRanking() {
+        val day = _state.value.daily?.game?.dailyDay ?: return
+        updateDailyRanking { it.copy(isLoading = it.entries.isEmpty(), hasError = false) }
+        viewModelScope.launch {
+            repository.getDailyRanking(day)
+                .onSuccess { entries -> updateDailyRanking { it.copy(isLoading = false, entries = entries) } }
+                .onError { updateDailyRanking { it.copy(isLoading = false, hasError = it.entries.isEmpty()) } }
+        }
+    }
+
+    private fun updateDailyRanking(change: (HighscoresState) -> HighscoresState) =
+        _state.update { it.copy(dailyRanking = change(it.dailyRanking)) }
+
+    private fun openDaily() {
+        _state.update { it.copy(isDailyRankingOpen = false) }
+        openGame(regionId = null)
     }
 
     private fun openDailyOnceExplained() {
@@ -211,7 +235,7 @@ class SchneaggguessSelectorViewModel(
     }
 
     private fun selectRegion(regionId: String) {
-        _state.update { it.copy(selectedRegionId = regionId) }
+        _state.update { it.copy(selectedRegionId = regionId, hasPickedRegion = true) }
         loadRegionLeaderboard(regionId)
     }
 

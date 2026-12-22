@@ -2,26 +2,33 @@ package org.lerchenflo.schneaggchatv3mp.games.presentation.schneaggguess.selecto
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import org.lerchenflo.schneaggchatv3mp.games.presentation.GameStartOverlay
+import org.lerchenflo.schneaggchatv3mp.settings.domain.MapStyleSetting
 import org.lerchenflo.schneaggchatv3mp.sharedUi.core.ActivityTitle
 import org.lerchenflo.schneaggchatv3mp.utilities.ui.UiText
 import schneaggchatv3mp.composeapp.generated.resources.schneaggguess_credits
@@ -30,12 +37,15 @@ import schneaggchatv3mp.composeapp.generated.resources.schneaggguess_instruction
 import schneaggchatv3mp.composeapp.generated.resources.Res
 import schneaggchatv3mp.composeapp.generated.resources.games_schneaggguess_title
 import schneaggchatv3mp.composeapp.generated.resources.schneaggguess_no_regions
+import schneaggchatv3mp.composeapp.generated.resources.schneaggguess_region_hint
 import schneaggchatv3mp.composeapp.generated.resources.schneaggguess_region_list
 import schneaggchatv3mp.composeapp.generated.resources.schneaggguess_retry
-import androidx.compose.material.icons.filled.Today
-import androidx.compose.material3.Badge
-import androidx.compose.material3.BadgedBox
-import schneaggchatv3mp.composeapp.generated.resources.schneaggguess_daily_challenge
+
+private val DAILY_PANEL_MIN_SCREEN_WIDTH = 840.dp
+
+/** Keeps the daily panel off the map's zoom slider and its copyright line. */
+private val ZOOM_SLIDER_SPACE = 48.dp
+private val ATTRIBUTION_SPACE = 32.dp
 
 @Composable
 fun SchneaggguessSelectorRoot(
@@ -68,12 +78,6 @@ fun SchneaggguessSelectorScreen(
             title = stringResource(Res.string.games_schneaggguess_title),
             onBackClick = onBackClick,
             actions = {
-                state.daily?.let { daily ->
-                    DailyChallengeButton(
-                        isOver = daily.isOver,
-                        onClick = { onAction(SchneaggguessSelectorAction.OnDailyCardClick) },
-                    )
-                }
                 if (state.regionsByLevel.isNotEmpty()) {
                     IconButton(onClick = { onAction(SchneaggguessSelectorAction.OnRegionListClick) }) {
                         Icon(
@@ -115,6 +119,16 @@ fun SchneaggguessSelectorScreen(
             onLeaderboardRetry = { onAction(SchneaggguessSelectorAction.OnLeaderboardRetryClick) },
             onPlayClick = { onAction(SchneaggguessSelectorAction.OnPlayClick(region.id)) },
             onDismiss = { onAction(SchneaggguessSelectorAction.OnRegionSheetDismiss) },
+        )
+    }
+
+    if (state.isDailyRankingOpen && state.daily != null) {
+        SchneaggguessDailyRankingSheet(
+            daily = state.daily,
+            ranking = state.dailyRanking,
+            onOpenDailyClick = { onAction(SchneaggguessSelectorAction.OnOpenDailyClick) },
+            onRankingRetry = { onAction(SchneaggguessSelectorAction.OnDailyRankingRetryClick) },
+            onDismiss = { onAction(SchneaggguessSelectorAction.OnDailyRankingDismiss) },
         )
     }
 
@@ -175,16 +189,76 @@ private fun SelectorContent(
             state.regionsByLevel.isEmpty() -> CenteredBox {
                 Text(stringResource(Res.string.schneaggguess_no_regions))
             }
-            else -> SchneaggguessSelectorMap(
-                mapStyle = state.mapStyle,
-                regionsByLevel = state.regionsByLevel,
-                conquestTiers = state.conquestTiers,
-                kings = state.kings,
-                selectedRegion = state.selectedRegion,
-                cameraFit = state.cameraFit,
-                onAction = onAction,
-            )
+            else -> RegionMap(state = state, mapStyle = state.mapStyle, onAction = onAction)
         }
+    }
+}
+
+/** The map with the hint what to do and today's daily: a panel beside the regions, or a bar where that has no room. */
+@Composable
+private fun RegionMap(
+    state: SchneaggguessSelectorState,
+    mapStyle: MapStyleSetting,
+    onAction: (SchneaggguessSelectorAction) -> Unit,
+) {
+    val openDaily = { onAction(SchneaggguessSelectorAction.OnOpenDailyClick) }
+    val retryRanking = { onAction(SchneaggguessSelectorAction.OnDailyRankingRetryClick) }
+
+    BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+        val hasRoomForPanel = maxWidth >= DAILY_PANEL_MIN_SCREEN_WIDTH
+        SchneaggguessSelectorMap(
+            mapStyle = mapStyle,
+            regionsByLevel = state.regionsByLevel,
+            conquestTiers = state.conquestTiers,
+            kings = state.kings,
+            selectedRegion = state.selectedRegion,
+            cameraFit = state.cameraFit,
+            onAction = onAction,
+            bottomContent = {
+                if (state.daily != null && !hasRoomForPanel) {
+                    SchneaggguessDailyBar(
+                        daily = state.daily,
+                        ranking = state.dailyRanking,
+                        onClick = { onAction(SchneaggguessSelectorAction.OnDailyBarClick) },
+                        onOpenDailyClick = openDaily,
+                        onRankingRetry = retryRanking,
+                        modifier = Modifier.padding(horizontal = 12.dp),
+                    )
+                }
+            },
+        ) {
+            Row(modifier = Modifier.fillMaxSize().padding(12.dp)) {
+                Box(contentAlignment = Alignment.TopCenter, modifier = Modifier.weight(1f)) {
+                    if (!state.hasPickedRegion) RegionMapHint()
+                }
+                if (state.daily != null && hasRoomForPanel) {
+                    SchneaggguessDailyPanel(
+                        daily = state.daily,
+                        ranking = state.dailyRanking,
+                        onOpenDailyClick = openDaily,
+                        onRankingRetry = retryRanking,
+                        modifier = Modifier.padding(end = ZOOM_SLIDER_SPACE, bottom = ATTRIBUTION_SPACE),
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun RegionMapHint() {
+    Surface(
+        shape = CircleShape,
+        color = MaterialTheme.colorScheme.surface,
+        contentColor = MaterialTheme.colorScheme.onSurface,
+        shadowElevation = 6.dp,
+    ) {
+        Text(
+            text = stringResource(Res.string.schneaggguess_region_hint),
+            style = MaterialTheme.typography.titleMedium,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.padding(horizontal = 20.dp, vertical = 12.dp),
+        )
     }
 }
 
@@ -195,16 +269,3 @@ private fun schneaggguessExplanation(): String = listOf(
     stringResource(Res.string.schneaggguess_privacy_note),
     stringResource(Res.string.schneaggguess_credits),
 ).joinToString(separator = "\n\n")
-
-/** Today's daily (plan decision 74); the dot says it isn't played to the end yet. */
-@Composable
-private fun DailyChallengeButton(isOver: Boolean, onClick: () -> Unit) {
-    IconButton(onClick = onClick) {
-        BadgedBox(badge = { if (!isOver) Badge() }) {
-            Icon(
-                imageVector = Icons.Default.Today,
-                contentDescription = stringResource(Res.string.schneaggguess_daily_challenge),
-            )
-        }
-    }
-}

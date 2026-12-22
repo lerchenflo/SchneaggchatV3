@@ -28,6 +28,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -195,13 +196,14 @@ internal fun PeriodSelector(
 
 /**
  * Reusable leaderboard for game screens. Shows the live server highscores of one game,
- * highlighting the logged-in user's own entry.
+ * highlighting the logged-in user's own entry. [textStyle] is the size of the rows.
  */
 @Composable
 fun GameHighscores(
     state: HighscoresState,
     onRetry: () -> Unit,
     modifier: Modifier = Modifier,
+    textStyle: TextStyle = MaterialTheme.typography.bodyMedium,
 ) {
     val ownUserId = SessionCache.requireLoggedIn()?.userId
     // Shared-device games submit no time at all, so an all-zero column would only show "00:00"
@@ -248,6 +250,7 @@ fun GameHighscores(
                             scoreText = state.spec.formatScore(entry.score),
                             showScore = state.spec.showScore,
                             showTime = state.spec.showTime,
+                            textStyle = textStyle,
                         )
                     }
                 }
@@ -263,6 +266,7 @@ private fun HighscoreRow(
     scoreText: String,
     showScore: Boolean,
     showTime: Boolean,
+    textStyle: TextStyle,
 ) {
     val contentColor = if (isOwn) MaterialTheme.colorScheme.onPrimaryContainer else Color.Unspecified
 
@@ -280,14 +284,14 @@ private fun HighscoreRow(
     ) {
         Text(
             text = "${entry.rank}.",
-            style = MaterialTheme.typography.bodyMedium,
+            style = textStyle,
             fontWeight = FontWeight.Bold,
             color = contentColor,
             modifier = Modifier.width(32.dp)
         )
         Text(
             text = entry.username,
-            style = MaterialTheme.typography.bodyMedium,
+            style = textStyle,
             fontWeight = if (isOwn) FontWeight.Bold else FontWeight.Normal,
             color = contentColor,
             modifier = Modifier.weight(1f),
@@ -297,7 +301,7 @@ private fun HighscoreRow(
             Spacer(modifier = Modifier.width(8.dp))
             Text(
                 text = scoreText,
-                style = MaterialTheme.typography.bodyMedium,
+                style = textStyle,
                 fontWeight = FontWeight.Bold,
                 color = contentColor,
             )
