@@ -5,8 +5,11 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.List
@@ -42,6 +45,9 @@ import schneaggchatv3mp.composeapp.generated.resources.schneaggguess_region_list
 import schneaggchatv3mp.composeapp.generated.resources.schneaggguess_retry
 
 private val DAILY_PANEL_MIN_SCREEN_WIDTH = 840.dp
+
+private val DAILY_CORNER_MAX_WIDTH = 240.dp
+private val DAILY_CORNER_MIN_HEIGHT = 220.dp
 
 /** Keeps the daily panel off the map's zoom slider and its copyright line. */
 private val ZOOM_SLIDER_SPACE = 48.dp
@@ -194,7 +200,7 @@ private fun SelectorContent(
     }
 }
 
-/** The map with the hint what to do and today's daily: a panel beside the regions, or a small bar on top where that has no room. */
+/** The map with the hint what to do and today's daily: a panel beside the regions, or small in the corner where that has no room. */
 @Composable
 private fun RegionMap(
     state: SchneaggguessSelectorState,
@@ -206,6 +212,9 @@ private fun RegionMap(
 
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
         val hasRoomForPanel = maxWidth >= DAILY_PANEL_MIN_SCREEN_WIDTH
+        // About a sixth of a phone screen
+        val cornerWidth = (maxWidth / 2).coerceAtMost(DAILY_CORNER_MAX_WIDTH)
+        val cornerMaxHeight = (maxHeight / 3).coerceAtLeast(DAILY_CORNER_MIN_HEIGHT)
         SchneaggguessSelectorMap(
             mapStyle = mapStyle,
             regionsByLevel = state.regionsByLevel,
@@ -215,22 +224,25 @@ private fun RegionMap(
             cameraFit = state.cameraFit,
             onAction = onAction,
         ) {
+            if (state.daily != null && !hasRoomForPanel) {
+                SchneaggguessDailyCorner(
+                    daily = state.daily,
+                    ranking = state.dailyRanking,
+                    onClick = { onAction(SchneaggguessSelectorAction.OnDailyCornerClick) },
+                    onOpenDailyClick = openDaily,
+                    onRankingRetry = retryRanking,
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .width(cornerWidth)
+                        .heightIn(max = cornerMaxHeight),
+                )
+            }
             Row(modifier = Modifier.fillMaxSize().padding(12.dp)) {
-                Column(
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                    modifier = Modifier.weight(1f),
+                Box(
+                    contentAlignment = if (hasRoomForPanel) Alignment.TopCenter else Alignment.BottomCenter,
+                    modifier = Modifier.weight(1f).fillMaxHeight().padding(bottom = ATTRIBUTION_SPACE),
                 ) {
-                    if (state.daily != null && !hasRoomForPanel) {
-                        SchneaggguessDailyBar(
-                            daily = state.daily,
-                            ranking = state.dailyRanking,
-                            onClick = { onAction(SchneaggguessSelectorAction.OnDailyBarClick) },
-                            onOpenDailyClick = openDaily,
-                            onRankingRetry = retryRanking,
-                        )
-                    }
-                    if (!state.hasPickedRegion) RegionMapHint()
+                    if (state.isMapHintShown) RegionMapHint(onClick = { onAction(SchneaggguessSelectorAction.OnMapClick) })
                 }
                 if (state.daily != null && hasRoomForPanel) {
                     SchneaggguessDailyPanel(
@@ -247,8 +259,9 @@ private fun RegionMap(
 }
 
 @Composable
-private fun RegionMapHint() {
+private fun RegionMapHint(onClick: () -> Unit) {
     Surface(
+        onClick = onClick,
         shape = CircleShape,
         color = MaterialTheme.colorScheme.surface,
         contentColor = MaterialTheme.colorScheme.onSurface,
@@ -256,9 +269,9 @@ private fun RegionMapHint() {
     ) {
         Text(
             text = stringResource(Res.string.schneaggguess_region_hint),
-            style = MaterialTheme.typography.titleMedium,
+            style = MaterialTheme.typography.bodyMedium,
             textAlign = TextAlign.Center,
-            modifier = Modifier.padding(horizontal = 20.dp, vertical = 12.dp),
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
         )
     }
 }

@@ -102,6 +102,7 @@ fun SchneaggguessSelectorMap(
     BaseMap(
         state = baseMapState,
         modifier = modifier,
+        onMapClick = { onAction(SchneaggguessSelectorAction.OnMapClick) },
         content = content,
     )
 }

@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Today
 import androidx.compose.material3.Button
@@ -40,7 +41,7 @@ import schneaggchatv3mp.composeapp.generated.resources.schneaggguess_show_result
 import schneaggchatv3mp.composeapp.generated.resources.schneaggguess_total_points
 
 private val DAILY_PANEL_WIDTH = 340.dp
-private const val DAILY_BAR_ENTRY_COUNT = 3
+private const val DAILY_CORNER_ENTRY_COUNT = 3
 
 /** Today's daily and its whole ranking, beside the regions on wide screens (plan decision 87). */
 @Composable
@@ -75,9 +76,12 @@ fun SchneaggguessDailyPanel(
     }
 }
 
-/** Today's daily with the best few and the own place, small above the regions on narrow screens; a tap shows the whole ranking. */
+/**
+ * Today's daily with the best few and the own place, small in the top right corner of the map on
+ * narrow screens (plan decision 96); a tap shows the whole ranking.
+ */
 @Composable
-fun SchneaggguessDailyBar(
+fun SchneaggguessDailyCorner(
     daily: SchneaggguessDailyCard,
     ranking: HighscoresState,
     onClick: () -> Unit,
@@ -87,37 +91,37 @@ fun SchneaggguessDailyBar(
 ) {
     Surface(
         onClick = onClick,
-        shape = MaterialTheme.shapes.medium,
-        color = MaterialTheme.colorScheme.primaryContainer,
-        contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+        // Flush with the screen edges, only the corner towards the map is round
+        shape = RoundedCornerShape(bottomStart = 12.dp),
+        color = MaterialTheme.colorScheme.surface,
+        contentColor = MaterialTheme.colorScheme.onSurface,
         shadowElevation = 6.dp,
-        modifier = modifier.fillMaxWidth(),
+        modifier = modifier,
     ) {
         Column {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                modifier = Modifier.padding(horizontal = 12.dp),
-            ) {
-                DailyHeader(daily = daily, isCompact = true, modifier = Modifier.weight(1f))
-                Button(
-                    onClick = onOpenDailyClick,
-                    contentPadding = PaddingValues(horizontal = 12.dp),
-                    modifier = Modifier.height(32.dp),
-                ) {
-                    Text(text = dailyActionText(daily), style = MaterialTheme.typography.labelMedium)
-                }
-            }
             Surface(
-                color = MaterialTheme.colorScheme.surface,
-                contentColor = MaterialTheme.colorScheme.onSurface,
+                color = MaterialTheme.colorScheme.primaryContainer,
+                contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
             ) {
-                GameHighscores(
-                    state = ranking.copy(entries = ranking.entries.bestAndOwn()),
-                    onRetry = onRankingRetry,
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 2.dp),
-                    textStyle = MaterialTheme.typography.bodySmall,
+                DailyHeader(
+                    daily = daily,
+                    isCompact = true,
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
                 )
+            }
+            GameHighscores(
+                state = ranking.copy(entries = ranking.entries.bestAndOwn()),
+                onRetry = onRankingRetry,
+                modifier = Modifier.weight(1f, fill = false).padding(start = 4.dp, end = 4.dp, top = 8.dp),
+                textStyle = MaterialTheme.typography.bodySmall,
+                showTime = false,
+            )
+            Button(
+                onClick = onOpenDailyClick,
+                contentPadding = PaddingValues(horizontal = 8.dp),
+                modifier = Modifier.fillMaxWidth().padding(12.dp).height(36.dp),
+            ) {
+                Text(text = dailyActionText(daily), style = MaterialTheme.typography.labelMedium, maxLines = 1)
             }
         }
     }
@@ -126,10 +130,10 @@ fun SchneaggguessDailyBar(
 /** The best few, and the own entry below them when it is further down. */
 private fun List<HighscoreEntry>.bestAndOwn(): List<HighscoreEntry> {
     val ownUserId = SessionCache.requireLoggedIn()?.userId
-    return filterIndexed { index, entry -> index < DAILY_BAR_ENTRY_COUNT || entry.userId == ownUserId }
+    return filterIndexed { index, entry -> index < DAILY_CORNER_ENTRY_COUNT || entry.userId == ownUserId }
 }
 
-/** The whole ranking for narrow screens, opened from [SchneaggguessDailyBar]. */
+/** The whole ranking for narrow screens, opened from [SchneaggguessDailyCorner]. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SchneaggguessDailyRankingSheet(

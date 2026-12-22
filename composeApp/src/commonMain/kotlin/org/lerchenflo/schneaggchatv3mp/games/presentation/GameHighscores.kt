@@ -196,7 +196,8 @@ internal fun PeriodSelector(
 
 /**
  * Reusable leaderboard for game screens. Shows the live server highscores of one game,
- * highlighting the logged-in user's own entry. [textStyle] is the size of the rows.
+ * highlighting the logged-in user's own entry. [textStyle] is the size of the rows, [showTime]
+ * can leave the time out where the names need the width.
  */
 @Composable
 fun GameHighscores(
@@ -204,6 +205,7 @@ fun GameHighscores(
     onRetry: () -> Unit,
     modifier: Modifier = Modifier,
     textStyle: TextStyle = MaterialTheme.typography.bodyMedium,
+    showTime: Boolean = state.spec.showTime,
 ) {
     val ownUserId = SessionCache.requireLoggedIn()?.userId
     // Shared-device games submit no time at all, so an all-zero column would only show "00:00"
@@ -249,7 +251,7 @@ fun GameHighscores(
                             isOwn = entry.userId == ownUserId,
                             scoreText = state.spec.formatScore(entry.score),
                             showScore = state.spec.showScore,
-                            showTime = state.spec.showTime,
+                            showTime = showTime,
                             textStyle = textStyle,
                         )
                     }

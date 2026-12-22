@@ -68,6 +68,7 @@ class SchneaggguessSelectorViewModel(
                 refreshRegions()
                 loadConquestTiers()
             }
+            SchneaggguessSelectorAction.OnMapClick -> _state.update { it.copy(isMapHintShown = false) }
             is SchneaggguessSelectorAction.OnMapRegionClick -> selectRegion(action.regionId)
             is SchneaggguessSelectorAction.OnListRegionClick -> selectFromList(action.regionId)
             SchneaggguessSelectorAction.OnRegionSheetDismiss -> _state.update { it.copy(selectedRegionId = null) }
@@ -76,7 +77,7 @@ class SchneaggguessSelectorViewModel(
             SchneaggguessSelectorAction.OnNewGameConfirm -> startConfirmedRegion()
             SchneaggguessSelectorAction.OnNewGameDismiss -> _state.update { it.copy(regionToConfirm = null) }
             SchneaggguessSelectorAction.OnOpenDailyClick -> openDaily()
-            SchneaggguessSelectorAction.OnDailyBarClick -> _state.update { it.copy(isDailyRankingOpen = true) }
+            SchneaggguessSelectorAction.OnDailyCornerClick -> _state.update { it.copy(isDailyRankingOpen = true, isMapHintShown = false) }
             SchneaggguessSelectorAction.OnDailyRankingDismiss -> _state.update { it.copy(isDailyRankingOpen = false) }
             SchneaggguessSelectorAction.OnDailyRankingRetryClick -> loadDailyRanking()
             SchneaggguessSelectorAction.OnScreenResumed -> refreshDaily()
@@ -244,7 +245,7 @@ class SchneaggguessSelectorViewModel(
     }
 
     private fun selectRegion(regionId: String) {
-        _state.update { it.copy(selectedRegionId = regionId, hasPickedRegion = true) }
+        _state.update { it.copy(selectedRegionId = regionId, isMapHintShown = false) }
         loadRegionLeaderboard(regionId)
     }
 
