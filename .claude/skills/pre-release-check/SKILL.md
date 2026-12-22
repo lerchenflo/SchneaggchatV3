@@ -9,12 +9,14 @@ Run it before every release, and always before a GitHub release tag (`v*`) is cr
 a blocker stops the tag until the user decides. It only reads and reports; fixes happen after the
 user picks them in step 8.
 
-## 1. Run the script
+## 1. Beta or final, then run the script
 
-From the app repo root:
+If the user has not said it, ask first (AskUserQuestion): is this check for a **beta** or for the
+**final** release? Then from the app repo root:
 
 ```bash
-python3 -I .claude/skills/pre-release-check/scripts/release_check.py all
+python3 -I .claude/skills/pre-release-check/scripts/release_check.py all           # final release
+python3 -I .claude/skills/pre-release-check/scripts/release_check.py all --beta    # beta
 ```
 
 It prints `BLOCKER`, `WARN`, `OK` and `INFO` lines in four sections. `--server <path>` if the server
@@ -43,6 +45,14 @@ Every spot must hold the same version (Android `versionName`, `desktopVersion`, 
 `MARKETING_VERSION`, server `version`, README changelog top heading), the iOS build number is 1,
 and no `v<version>` tag exists yet (else the version is released already: `/bump-version` first).
 An empty changelog section for the version is a WARN: the GitHub release notes come from it.
+
+**Beta note** (user, 2026-12-22): the changelog of an unreleased version has `#### Announcements`
+with `- Beta-Version: ...`, so beta users know it is no official release.
+- Final release: the note still being there is a BLOCKER. Remove the bullet, and the
+  `#### Announcements` heading when nothing else is under it. This is the one fix made without
+  being picked in step 8, as the last one: only when no other blocker is open. Commit and push it
+  (on the user's OK) before the tag, the app reads the changelog from `main`.
+- Beta: it has to be there, missing is a BLOCKER (text in the `bump-version` skill, step 3).
 
 ## 4. To-dos: can each one ship as it is?
 
@@ -109,5 +119,5 @@ Then ask with AskUserQuestion (multiSelect) which findings to fix now. Fix route
 - To-dos: interview the user about each picked item before building.
 - Device tests: give the user the test list; nothing to build.
 
-Never fix anything the user did not pick, and never push a release tag while a blocker is open
+Never fix anything the user did not pick (except the beta note, section 3), and never push a release tag while a blocker is open
 unless the user says so explicitly.

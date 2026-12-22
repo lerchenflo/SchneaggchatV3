@@ -199,7 +199,12 @@ def versions(args):
         say("OK", f"tag v{version} not used yet")
 
     section = re.split(r"^###\s", changelog, flags=re.M)[1] if "###" in changelog else ""
-    bullets = len(re.findall(r"^- ", section, re.M))
+    has_beta_note = re.search(r"^- Beta-Version:", section, re.M) is not None
+    if args.beta:
+        say("OK" if has_beta_note else "BLOCKER", f"README changelog {version}: beta note {'there' if has_beta_note else 'missing'}")
+    else:
+        say("BLOCKER" if has_beta_note else "OK", f"README changelog {version}: beta note {'still there, remove it for the final release' if has_beta_note else 'removed'}")
+    bullets = len(re.findall(r"^- (?!Beta-Version:)", section, re.M))
     say("OK" if bullets else "WARN", f"README changelog {version}: {bullets} bullets")
 
 
@@ -263,6 +268,7 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("check", nargs="?", default="all", choices=["translations", "versions", "todos", "git", "all"])
     parser.add_argument("--server", default=os.path.join("..", "SchneaggchatV3server"))
+    parser.add_argument("--beta", action="store_true", help="check for a beta: the beta note has to be in the changelog")
     args = parser.parse_args()
     if not os.path.isdir(RES):
         sys.exit("run from the app repo root (SchneaggchatV3)")

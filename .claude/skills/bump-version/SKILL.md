@@ -69,6 +69,9 @@ version heading), with one blank line between the parts, like the older entries:
 
 ##### Highlights
 
+#### Announcements
+- Beta-Version: Das ist noch keine offizielle Version, es kann noch Fehler geben. Bitte melde sie in der App unter Feedback.
+
 #### Features
 
 #### Bugfixes
@@ -76,7 +79,11 @@ version heading), with one blank line between the parts, like the older entries:
 ```
 
 The heading levels are deliberate (`#####` for Highlights, `####` for the rest) and match the
-older entries. If a `### <new>` heading already exists, add nothing.
+older entries. If a `### <new>` heading already exists, only add the beta note if it is missing.
+
+**Beta note** (user, 2026-12-22): every new version starts with it, word for word as above, so
+everybody who installs the version as a beta reads in the changelog popup that it is no official
+release. Only `/pre-release-check` for the final release removes it, never this skill.
 
 ### 4. Version spots
 
