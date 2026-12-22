@@ -672,6 +672,7 @@
     <string name="schneaggguess_distance_away">%1$s away</string>
     <string name="schneaggguess_next_round">Next round</string>
     <string name="schneaggguess_show_result">Show result</string>
+    <string name="schneaggguess_back_to_map">Back to map</string>
     <string name="schneaggguess_perfect">Perfect!</string>
     <string name="schneaggguess_panorama">360°</string>
     <string name="schneaggguess_continue">Continue</string>

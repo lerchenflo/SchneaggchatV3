@@ -99,6 +99,7 @@ class SchneaggguessGameViewModel(
             SchneaggguessGameAction.OnGuessClick -> confirmGuess()
             SchneaggguessGameAction.OnNextRoundClick -> nextRound()
             SchneaggguessGameAction.OnDailyRankingRetryClick -> _state.value.game?.let(::loadDailyRanking)
+            SchneaggguessGameAction.OnRestartClick -> restartGame()
         }
     }
 
@@ -161,6 +162,15 @@ class SchneaggguessGameViewModel(
                 is DataResult.Error -> _state.update { it.copy(isStarting = false, startError = result.error.toUiText()) }
             }
         }
+    }
+
+    /** Another game in the same region with new photos; the daily is played only once per day. */
+    private fun restartGame() {
+        if (regionId == null || !_state.value.isGameOver) return
+        // The save this screen opened with is the game that is over now, it must not be resumed
+        savedSnapshot = null
+        _state.update { SchneaggguessGameState(region = it.region, mapStyle = it.mapStyle) }
+        startGame()
     }
 
     private suspend fun loadRegionAndStart(): DataResult<StartedGame, DataError> {

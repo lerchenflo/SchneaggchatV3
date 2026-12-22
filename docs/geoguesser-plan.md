@@ -98,6 +98,9 @@ Bring V2's geo guesser ("Schneaggguess") to V3 on Android, iOS and desktop: gues
 | 86 | Selector levels | Each level splits into the next one half a zoom level earlier (3 / 6 / 8.5 / 10) | user | 2026-12-22 |
 | 87 | Daily in the selector | Replaces the calendar icon of decision 74: wide screens (from 840 dp) show a panel at the right side with the daily, today's whole ranking and a button to play / continue / see the result; narrow ones a bar at the bottom with the top 3, a tap opens the whole ranking | more prominent (user) | 2026-12-22 |
 | 88 | Selector hint | 'Tap a region to play. Zoom in for smaller areas.' on the map each time the screen opens, until a region is picked | new players did not know what to do (user) | 2026-12-22 |
+| 89 | End-of-game rounds | A table: round, distance and points in fixed columns, total below the points; rounds, today's ranking and the buttons share one width; from 840 dp they are a 400 dp panel right of the map, below that they are under it (daily: the map gets 40 % of the height) | rows of different length looked bad, the map was only a strip above the long list (user) | 2026-12-22 |
+| 90 | End-of-game buttons | 'Back to map' (region selector) and 'Restart' (same region, new photos); the daily has only 'Back to map', it is played once per day (decision 13) | user | 2026-12-22 |
+| 91 | Daily pins of everyone | Replaces 'friends only' of decisions 17 and 68: the daily's result maps show the guesses of all players, with a switch Friends / All; still only after the own guess of that round. Not built yet: waits for the server's contract (sent to the server session 2026-12-22) | the ranking lists everyone, the map showed nobody (user) | 2026-12-22 |
 | 46 | Conquest colours | Fixed metal colours, the same in every theme: bronze `#CD7F32`, silver `#A8A9AD`, gold `#E6B422`; never played / below bronze = theme `outline` | user (fixed colours approved) | 2026-12-21 |
 
 ## Reuse

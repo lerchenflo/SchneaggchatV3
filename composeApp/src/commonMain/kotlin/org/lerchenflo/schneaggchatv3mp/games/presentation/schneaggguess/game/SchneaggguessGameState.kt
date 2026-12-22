@@ -64,4 +64,5 @@ sealed interface SchneaggguessGameAction {
     data object OnGuessClick : SchneaggguessGameAction
     data object OnNextRoundClick : SchneaggguessGameAction
     data object OnDailyRankingRetryClick : SchneaggguessGameAction
+    data object OnRestartClick : SchneaggguessGameAction
 }

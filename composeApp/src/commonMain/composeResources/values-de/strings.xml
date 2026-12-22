@@ -671,6 +671,7 @@
     <string name="schneaggguess_distance_away">%1$s daneben</string>
     <string name="schneaggguess_next_round">Nächste Runde</string>
     <string name="schneaggguess_show_result">Ergebnis anzeigen</string>
+    <string name="schneaggguess_back_to_map">Zurück zur Karte</string>
     <string name="schneaggguess_perfect">Perfekt!</string>
     <string name="schneaggguess_panorama">360°</string>
     <string name="schneaggguess_continue">Weiterspielen</string>

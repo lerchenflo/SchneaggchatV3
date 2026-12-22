@@ -12,7 +12,6 @@ import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -23,7 +22,6 @@ import androidx.compose.material.icons.filled.CloseFullscreen
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledTonalIconButton
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -52,9 +50,6 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.schneaggguess.SchneaggguessG
 import org.lerchenflo.schneaggchatv3mp.games.domain.schneaggguess.SchneaggguessPhoto
 import org.lerchenflo.schneaggchatv3mp.games.domain.schneaggguess.SchneaggguessPlayedRound
 import org.lerchenflo.schneaggchatv3mp.games.domain.schneaggguess.isPerfectRound
-import org.lerchenflo.schneaggchatv3mp.games.presentation.GameHighscores
-import org.lerchenflo.schneaggchatv3mp.games.presentation.HighscoresState
-import org.lerchenflo.schneaggchatv3mp.games.presentation.formatGameTime
 import org.lerchenflo.schneaggchatv3mp.settings.domain.MapStyleSetting
 import org.lerchenflo.schneaggchatv3mp.sharedUi.buttons.NormalButton
 import org.lerchenflo.schneaggchatv3mp.sharedUi.core.ActivityTitle
@@ -65,14 +60,12 @@ import org.lerchenflo.schneaggchatv3mp.utilities.geo.formatDistance
 import org.lerchenflo.schneaggchatv3mp.utilities.ui.UiText
 import schneaggchatv3mp.composeapp.generated.resources.Res
 import schneaggchatv3mp.composeapp.generated.resources.close
-import schneaggchatv3mp.composeapp.generated.resources.game_over_final_time
 import schneaggchatv3mp.composeapp.generated.resources.games_schneaggguess_title
 import schneaggchatv3mp.composeapp.generated.resources.schneaggguess_guess
 import schneaggchatv3mp.composeapp.generated.resources.schneaggguess_guess_map
 import schneaggchatv3mp.composeapp.generated.resources.schneaggguess_next_round
 import schneaggchatv3mp.composeapp.generated.resources.schneaggguess_perfect
 import schneaggchatv3mp.composeapp.generated.resources.schneaggguess_retry
-import schneaggchatv3mp.composeapp.generated.resources.schneaggguess_daily_ranking
 import schneaggchatv3mp.composeapp.generated.resources.schneaggguess_round
 import schneaggchatv3mp.composeapp.generated.resources.schneaggguess_round_result
 import schneaggchatv3mp.composeapp.generated.resources.schneaggguess_show_result
@@ -145,13 +138,15 @@ fun SchneaggguessGameScreen(
                     onRetryClick = { onAction(SchneaggguessGameAction.OnStartRetryClick) },
                 )
                 state.isStarting || game == null || region == null || mapStyle == null -> CenteredSpinner()
-                state.isGameOver -> GameOverSummary(
+                state.isGameOver -> SchneaggguessGameOver(
                     game = game,
                     mapStyle = mapStyle,
                     map = map,
                     dailyRanking = state.dailyRanking,
                     friendPins = state.friendPins.values.flatten(),
                     onRankingRetry = { onAction(SchneaggguessGameAction.OnDailyRankingRetryClick) },
+                    onRestartClick = { onAction(SchneaggguessGameAction.OnRestartClick) },
+                    onBackToMapClick = onBackClick,
                 )
                 isDesktop && state.resultRound != null -> game.playedRound(state.resultRound)?.let { playedRound ->
                     DesktopRoundResult(
@@ -430,72 +425,6 @@ private fun RoundResult(
             }
         }
         if (isPerfect) ConfettiBurst(key = round)
-    }
-}
-
-@Composable
-private fun GameOverSummary(
-    game: SchneaggguessGame,
-    mapStyle: MapStyleSetting,
-    map: SchneaggguessMapSlot,
-    dailyRanking: HighscoresState?,
-    friendPins: List<SchneaggguessFriendPin>,
-    onRankingRetry: () -> Unit,
-) {
-    val playedRounds = game.playedRounds
-    Column(modifier = Modifier.fillMaxSize()) {
-        map(
-            SchneaggguessMapContent(mapStyle, rounds = playedRounds, friendPins = friendPins),
-            Modifier.fillMaxWidth().weight(1f),
-        )
-        Column(
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-            modifier = Modifier.padding(16.dp),
-        ) {
-            playedRounds.forEach { playedRound ->
-                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Text(
-                        text = stringResource(Res.string.schneaggguess_round, playedRound.guess.round, game.photos.size),
-                        style = MaterialTheme.typography.bodyMedium,
-                    )
-                    Text(
-                        text = roundResultText(playedRound),
-                        style = MaterialTheme.typography.bodyMedium,
-                        modifier = Modifier.weight(1f),
-                    )
-                }
-            }
-            HorizontalDivider()
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text(
-                    text = stringResource(Res.string.schneaggguess_total_points, game.totalPoints),
-                    style = MaterialTheme.typography.titleMedium,
-                    modifier = Modifier.weight(1f),
-                )
-                Text(
-                    text = stringResource(Res.string.game_over_final_time, formatGameTime(game.totalTimeMillis)),
-                    style = MaterialTheme.typography.titleMedium,
-                )
-            }
-        }
-        dailyRanking?.let { ranking ->
-            DailyRanking(ranking = ranking, onRetry = onRankingRetry, modifier = Modifier.weight(1f))
-        }
-    }
-}
-
-// Shares the height with the map: GameHighscores scrolls itself, so no scrolling around it
-@Composable
-private fun DailyRanking(ranking: HighscoresState, onRetry: () -> Unit, modifier: Modifier = Modifier) {
-    Column(
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-        modifier = modifier.padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
-    ) {
-        Text(
-            text = stringResource(Res.string.schneaggguess_daily_ranking),
-            style = MaterialTheme.typography.titleSmall,
-        )
-        GameHighscores(state = ranking, onRetry = onRetry)
     }
 }
 
