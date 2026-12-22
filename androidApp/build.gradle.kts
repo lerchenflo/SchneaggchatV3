@@ -25,7 +25,7 @@ android {
         minSdk = 29
         targetSdk = 37
         versionCode = 47
-        versionName = "3.1.3"
+        versionName = "3.1.3_beta" // without _beta for the final release
     }
     packaging {
         resources {

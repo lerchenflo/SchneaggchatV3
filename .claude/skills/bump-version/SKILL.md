@@ -20,22 +20,36 @@ the server repo (no README, no changelog, no other file).
 | File | Spot | New value |
 |---|---|---|
 | `README.md` | heading `### <version>` under `# Changelog` | new heading above the current one |
-| `androidApp/build.gradle.kts` | `versionName = "<version>"` | new version |
+| `androidApp/build.gradle.kts` | `versionName = "<version>"` | new version + `_beta` |
+| `iosApp/Configuration/Config.xcconfig` | `VERSION_SUFFIX=` | `_beta` |
 | `androidApp/build.gradle.kts` | `versionCode = <n>` | current `n` + 1 |
 | `composeApp/build.gradle.kts` | `val desktopVersion = "<version>"` | new version |
 | `iosApp/iosApp.xcodeproj/project.pbxproj` | every `MARKETING_VERSION = <version>;` (Xcode "Version", 6 spots: app, share extension, notification extension, Debug + Release each) | new version |
 | `iosApp/iosApp.xcodeproj/project.pbxproj` | every `CURRENT_PROJECT_VERSION = <n>;` (Xcode "Build") | always `1` |
 | `~/Desktop/SchneaggchatV3server/build.gradle.kts` | `version = "<version>"` (top level, next to `group`) | new version |
 
-Do not touch `iosApp/Configuration/Config.xcconfig`: its `MARKETING_VERSION=1.0` and
+Every new version starts as a beta (user, 2026-12-22): only the two spots above get `_beta`, all
+others stay numeric, and only `/pre-release-check` for the final release takes it out.
+Touch nothing else in `iosApp/Configuration/Config.xcconfig`: its `MARKETING_VERSION=1.0` and
 `CURRENT_PROJECT_VERSION=1` are overridden by the target settings in `project.pbxproj`.
 Do not touch the `3.0.19_beta` example in the comment above `desktopVersion`.
+
+## Next beta of the same version
+
+The user wants another beta of a version that is not released yet (user, 2026-12-22): change only
+these, skip the steps below. `_beta` → `_beta1` → `_beta2` ..., so beta users get the changelog
+popup again; the README section and its beta note stay.
+
+- `versionName` in `androidApp/build.gradle.kts` and `VERSION_SUFFIX` in `Config.xcconfig`: the
+  next suffix, the same in both.
+- `versionCode` + 1 and every `CURRENT_PROJECT_VERSION` + 1, the stores refuse a used number.
+- Desktop: only the tag, e.g. `v3.1.3_beta1`.
 
 ## Steps
 
 ### 1. Read the current state
 
-The current version is `versionName` in `androidApp/build.gradle.kts`. Read every spot in the
+The current version is `versionName` in `androidApp/build.gradle.kts` without `_beta<n>`. Read every spot in the
 table and list what each one holds. A spot may already hold the new version (the user sometimes
 bumps one platform by hand first, e.g. iOS in Xcode); that is fine, step 4 leaves it as it is.
 If a spot holds a value that is neither the current version nor a newer one, show the user the

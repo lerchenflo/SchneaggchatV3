@@ -13,6 +13,7 @@ import io.github.lerchenflo.taptarget.TourDescription
 import io.github.lerchenflo.taptarget.TourTitle
 import io.github.lerchenflo.taptarget.tapTargetTour
 import org.jetbrains.compose.resources.stringResource
+import org.lerchenflo.schneaggchatv3mp.app.domain.finalVersionOf
 import org.lerchenflo.schneaggchatv3mp.app.navigation.Route
 import schneaggchatv3mp.composeapp.generated.resources.Res
 import schneaggchatv3mp.composeapp.generated.resources.notifications
@@ -148,7 +149,7 @@ private val VERSION_ONLY_TAGS = mapOf(TourTags.ABOUT_ME to "3.1.0")
  */
 fun pendingTourTags(tour: TapTargetTour, onboardingSeen: Boolean, seenTags: Set<String>?, appVersion: String): Set<String> =
     if (onboardingSeen && seenTags != null) {
-        (tour.allTags - seenTags).filterTo(mutableSetOf()) { tag -> VERSION_ONLY_TAGS[tag]?.let { it == appVersion } ?: true }
+        (tour.allTags - seenTags).filterTo(mutableSetOf()) { tag -> VERSION_ONLY_TAGS[tag]?.let { it == finalVersionOf(appVersion) } ?: true }
     } else {
         emptySet()
     }

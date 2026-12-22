@@ -4,6 +4,7 @@ import org.lerchenflo.schneaggchatv3mp.GITHUB_URL
 import org.lerchenflo.schneaggchatv3mp.app.data.remote.AppInfoRemoteDataSource
 import org.lerchenflo.schneaggchatv3mp.app.domain.AppInfoRepository
 import org.lerchenflo.schneaggchatv3mp.app.domain.DataResult
+import org.lerchenflo.schneaggchatv3mp.app.domain.finalVersionOf
 import org.lerchenflo.schneaggchatv3mp.datasource.network.util.trackConnectivity
 import org.lerchenflo.schneaggchatv3mp.utilities.device.AppVersion
 
@@ -33,9 +34,8 @@ class RemoteAppInfoRepository(
                 null
             }
             is DataResult.Success<*> -> {
-                // A desktop beta (3.0.19_beta) shares the README section of its final version
-                val readmeVersion = version.substringBefore('_').substringBefore('-')
-                val changelog = ChangelogParser.getParsedChangelog(networkResult.data.toString(), readmeVersion)
+                // A beta (3.1.3_beta) shares the README section of its final version
+                val changelog = ChangelogParser.getParsedChangelog(networkResult.data.toString(), finalVersionOf(version))
                 changelog
             }
         }

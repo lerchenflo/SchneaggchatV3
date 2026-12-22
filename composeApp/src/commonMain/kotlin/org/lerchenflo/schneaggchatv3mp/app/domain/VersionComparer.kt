@@ -5,11 +5,14 @@ private val VERSION_REGEX = Regex("^v?\\d+(\\.\\d+)*([-_][a-zA-Z0-9._-]+)?$")
 
 private val PLAIN_VERSION_REGEX = Regex("^\\d+(\\.\\d+){0,3}$")
 
-private val BETA_TAG_REGEX = Regex("beta(\\d*)", RegexOption.IGNORE_CASE)
+private val BETA_TAG_REGEX = Regex("beta[-_.]?(\\d*)", RegexOption.IGNORE_CASE)
 
-/** Build number of a beta: "beta" is 1, "beta2" is 2. Null for anything that is no beta. */
+/** Number of a beta: "beta" is 0, "beta1" is 1, so a numbered beta always follows the plain one. Null for anything that is no beta. */
 private fun betaNumber(versionTag: String?): Int? =
-    versionTag?.let(BETA_TAG_REGEX::find)?.let { it.groupValues[1].toIntOrNull() ?: 1 }
+    versionTag?.let(BETA_TAG_REGEX::find)?.let { it.groupValues[1].toIntOrNull() ?: 0 }
+
+/** The version a beta leads to: "3.1.3" for "3.1.3_beta", a final version stays as it is. */
+fun finalVersionOf(version: String): String = version.substringBefore('_').substringBefore('-')
 
 fun isBetaVersion(version: String): Boolean = betaNumber(version) != null
 

@@ -41,14 +41,17 @@ class IosAppVersion : AppVersion {
     override fun isOnWifi(): Boolean = onWifi
 
     override fun getVersionName(): String {
-        return NSBundle.mainBundle
-            .objectForInfoDictionaryKey("CFBundleShortVersionString") as? String ?: "unknown"
+        val version = infoValue("CFBundleShortVersionString") ?: return "unknown"
+        // Apple only takes numbers as version, so the "_beta" has its own key (VERSION_SUFFIX in Config.xcconfig)
+        return version + infoValue("SchneaggchatVersionSuffix").orEmpty()
     }
 
     override fun getVersionCode(): String {
-        return NSBundle.mainBundle
-            .objectForInfoDictionaryKey("CFBundleVersion") as? String ?: "unknown"
+        return infoValue("CFBundleVersion") ?: "unknown"
     }
+
+    private fun infoValue(key: String): String? =
+        NSBundle.mainBundle.objectForInfoDictionaryKey(key) as? String
 
     override fun isMobile(): Boolean = true
     override fun isDesktop(): Boolean = false

@@ -42,9 +42,19 @@ fact (limit, setting path, what gets deleted) is a BLOCKER.
 ## 3. Versions
 
 Every spot must hold the same version (Android `versionName`, `desktopVersion`, iOS
-`MARKETING_VERSION`, server `version`, README changelog top heading), the iOS build number is 1,
+`MARKETING_VERSION`, server `version`, README changelog top heading), all iOS build numbers are the same,
 and no `v<version>` tag exists yet (else the version is released already: `/bump-version` first).
 An empty changelog section for the version is a WARN: the GitHub release notes come from it.
+
+**`_beta` suffix** (user, 2026-12-22): an unreleased version is called `X.Y.Z_beta`: Android
+`versionName`, iOS `VERSION_SUFFIX=_beta` in `iosApp/Configuration/Config.xcconfig` (Apple allows
+only numbers in `MARKETING_VERSION`), desktop from the tag (`vX.Y.Z_beta`; `desktopVersion` stays
+numeric). Order: `_beta` < `_beta1` < `_beta2` < final; every step shows the changelog popup again to
+beta users. The next beta of the same version: `bump-version` skill, "Next beta".
+For the final release take the suffix out of both spots (`VERSION_SUFFIX=`) together with the beta
+note below, under the same rule. If a beta of this version was uploaded, also raise `versionCode`
+and every `CURRENT_PROJECT_VERSION` by 1: the stores refuse a used build number, and a beta build
+can't be promoted because it still says `_beta`.
 
 **Beta note** (user, 2026-12-22): the changelog of an unreleased version has `#### Announcements`
 with `- Beta-Version: ...`, so beta users know it is no official release.
@@ -119,5 +129,5 @@ Then ask with AskUserQuestion (multiSelect) which findings to fix now. Fix route
 - To-dos: interview the user about each picked item before building.
 - Device tests: give the user the test list; nothing to build.
 
-Never fix anything the user did not pick (except the beta note, section 3), and never push a release tag while a blocker is open
+Never fix anything the user did not pick (except the beta note and the `_beta` suffix, section 3), and never push a release tag while a blocker is open
 unless the user says so explicitly.
