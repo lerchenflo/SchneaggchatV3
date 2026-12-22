@@ -1,0 +1,100 @@
+package org.lerchenflo.schneaggchatv3mp.games.domain.live
+
+/** The live games this app version can play; a lobby with any other game asks for an app update. */
+enum class LiveGameId {
+    SCHNEAGGGUESS_LIVE,
+    SCHNEAGG_IO;
+
+    companion object {
+        fun ofWireId(wireId: String): LiveGameId? = entries.find { it.name == wireId }
+    }
+}
+
+enum class LiveSettingKind { CHOICE, BOOL }
+
+/** One setting of a game as the server describes it; the lobby draws whatever the server offers. */
+data class LiveSettingSpec(
+    val key: String,
+    val kind: LiveSettingKind,
+    /** Empty for [LiveSettingKind.BOOL]. */
+    val options: List<String>,
+)
+
+/** A game the server can host. [wireId] stays a text: the server may know games this app doesn't. */
+data class LiveGameInfo(
+    val wireId: String,
+    val minPlayers: Int,
+    val maxPlayers: Int,
+    val supportsTeams: Boolean,
+    val settings: List<LiveSettingSpec>,
+) {
+    val gameId: LiveGameId? get() = LiveGameId.ofWireId(wireId)
+}
+
+enum class LiveVisibility { PUBLIC, FRIENDS, PRIVATE }
+
+enum class LiveLobbyPhase { LOBBY, STARTING, RUNNING, ENDED }
+
+enum class LiveRole { PLAYER, SPECTATOR }
+
+/** A lobby in the list. [joinAs] null: it can't be joined. */
+data class LiveLobbyListItem(
+    val lobbyId: String,
+    val gameWireId: String,
+    val hostId: String,
+    val visibility: LiveVisibility,
+    val phase: LiveLobbyPhase,
+    val players: Int,
+    val maxPlayers: Int,
+    val spectators: Int,
+    val joinAs: LiveRole?,
+    val invited: Boolean,
+)
+
+data class LiveMember(
+    val userId: String,
+    val role: LiveRole,
+    val ready: Boolean,
+    val team: Int?,
+    val connected: Boolean,
+    val joinedAt: Long,
+)
+
+/** Someone invited into the lobby who has not joined yet. */
+data class LiveLobbyInvite(val userId: String, val invitedBy: String, val declined: Boolean)
+
+data class LiveGameProposal(val userId: String, val gameWireId: String)
+
+/** The lobby the user is in, always complete. Setting values are texts, a BOOL is "true" or "false". */
+data class LiveLobby(
+    val lobbyId: String,
+    val version: Long,
+    val gameWireId: String,
+    val visibility: LiveVisibility,
+    val hostId: String,
+    val phase: LiveLobbyPhase,
+    /** Server time the match starts at, while [phase] is STARTING. */
+    val startsAt: Long?,
+    val settings: Map<String, String>,
+    val members: List<LiveMember>,
+    val botCount: Int,
+    val invites: List<LiveLobbyInvite>,
+    val proposals: List<LiveGameProposal>,
+) {
+    val gameId: LiveGameId? get() = LiveGameId.ofWireId(gameWireId)
+
+    val players: List<LiveMember> get() = members.filter { it.role == LiveRole.PLAYER }
+
+    val spectators: List<LiveMember> get() = members.filter { it.role == LiveRole.SPECTATOR }
+
+    fun member(userId: String): LiveMember? = members.find { it.userId == userId }
+
+    /** The server refuses the start until every player is ready. */
+    val isEveryoneReady: Boolean get() = players.isNotEmpty() && players.all { it.ready }
+}
+
+/** An invite into someone else's lobby, waiting for the user's answer. */
+data class LiveInvite(val lobbyId: String, val gameWireId: String, val fromUserId: String, val expiresAt: Long)
+
+/** Who is in the live games area right now: the user's friends by id, everyone as a number. */
+data class LiveOnline(val friendIds: Set<String> = emptySet(), val total: Int = 0)

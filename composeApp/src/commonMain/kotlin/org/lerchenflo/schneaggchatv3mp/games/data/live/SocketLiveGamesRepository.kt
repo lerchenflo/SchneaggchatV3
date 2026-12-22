@@ -1,0 +1,246 @@
+package org.lerchenflo.schneaggchatv3mp.games.data.live
+
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.channels.BufferOverflow
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.receiveAsFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import kotlinx.serialization.SerializationException
+import kotlinx.serialization.json.JsonObject
+import org.lerchenflo.schneaggchatv3mp.app.domain.Logger
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.GuessMatch
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.IoMatch
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveConnectionState
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveGameId
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveGameInfo
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveGamesRepository
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveInvite
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveLobby
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveLobbyListItem
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveLobbyPhase
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveMatch
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveNotice
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveOnline
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveRole
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveSettingSpec
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveVisibility
+import org.lerchenflo.schneaggchatv3mp.schneaggmap.domain.LatLong
+import org.lerchenflo.schneaggchatv3mp.utilities.format.getCurrentTimeMillisLong
+import kotlin.concurrent.Volatile
+import kotlin.time.Duration.Companion.seconds
+
+/** After a reconnect the server sends the lobby again if the seat is still there; without it by then, it's gone. */
+private val LOBBY_AFTER_WELCOME_TIMEOUT = 3.seconds
+
+private const val REASON_KICKED = "KICKED"
+private const val REASON_CLOSED = "CLOSED"
+
+private const val ERROR_BAD_GUESS = "BAD_GUESS"
+
+/** [LiveGamesRepository] on top of the [LiveGameSocket]; nothing of it is stored on the device. */
+class SocketLiveGamesRepository(
+    private val socket: LiveGameSocket,
+    private val logger: Logger,
+    private val scope: CoroutineScope,
+) : LiveGamesRepository {
+
+    override val connection: StateFlow<LiveConnectionState> = socket.state
+
+    private val _catalog = MutableStateFlow<List<LiveGameInfo>>(emptyList())
+    override val catalog = _catalog.asStateFlow()
+
+    private val _online = MutableStateFlow(LiveOnline())
+    override val online = _online.asStateFlow()
+
+    private val _lobbies = MutableStateFlow<List<LiveLobbyListItem>>(emptyList())
+    override val lobbies = _lobbies.asStateFlow()
+
+    private val _invites = MutableStateFlow<List<LiveInvite>>(emptyList())
+    override val invites = _invites.asStateFlow()
+
+    private val _lobby = MutableStateFlow<LiveLobby?>(null)
+    override val lobby = _lobby.asStateFlow()
+
+    private val _match = MutableStateFlow<LiveMatch?>(null)
+    override val match = _match.asStateFlow()
+
+    private val _notices = Channel<LiveNotice>(capacity = 16, onBufferOverflow = BufferOverflow.DROP_OLDEST)
+    override val notices: Flow<LiveNotice> = _notices.receiveAsFlow()
+
+    /** Screens of the area on the back stack: leaving and coming back quickly overlaps the two. */
+    private var openScreens = 0
+
+    @Volatile
+    private var serverClockOffset = 0L
+
+    /** Runs from a (re)connect until the server has sent the lobby again. */
+    private var lobbyCheckJob: Job? = null
+
+    override fun enter() {
+        openScreens++
+        if (openScreens == 1) socket.open(onFrame = ::onFrame)
+    }
+
+    override fun leave() {
+        openScreens--
+        if (openScreens > 0) return
+        socket.close()
+        lobbyCheckJob?.cancel()
+        _online.value = LiveOnline()
+        _lobbies.value = emptyList()
+        _invites.value = emptyList()
+        _lobby.value = null
+        _match.value = null
+    }
+
+    override fun retry() = socket.retry()
+
+    override fun serverNow(): Long = getCurrentTimeMillisLong() + serverClockOffset
+
+    // ─── Frames from the server ───────────────────────────────────────────────
+
+    private suspend fun onFrame(frame: LiveServerFrame) {
+        when (frame) {
+            is LiveServerFrame.Welcome -> onWelcome(frame)
+            is LiveServerFrame.Online -> _online.value = LiveOnline(frame.friendIds.toSet(), frame.total)
+            is LiveServerFrame.Lobbies -> _lobbies.value = frame.items.map { it.toListItem() }
+            is LiveServerFrame.Lobby -> onLobby(frame)
+            is LiveServerFrame.LobbyLeft -> onLobbyLeft(frame)
+            is LiveServerFrame.Invite -> _invites.update { invites ->
+                invites.filterNot { it.lobbyId == frame.lobbyId } + frame.toInvite()
+            }
+            is LiveServerFrame.InviteGone -> removeInvite(frame.lobbyId)
+            is LiveServerFrame.Game -> if (frame.lobbyId == _lobby.value?.lobbyId) onGameFrame(frame.payload)
+            is LiveServerFrame.Error -> onError(frame)
+        }
+    }
+
+    private fun onWelcome(frame: LiveServerFrame.Welcome) {
+        serverClockOffset = frame.serverTime - getCurrentTimeMillisLong()
+        _catalog.value = frame.games.map { it.toGameInfo() }
+        _invites.value = emptyList()
+        val lobbyBefore = _lobby.value ?: return
+        lobbyCheckJob = scope.launch {
+            delay(LOBBY_AFTER_WELCOME_TIMEOUT)
+            closeLobby(lobbyBefore.lobbyId)
+            _notices.trySend(LiveNotice.LobbyClosed)
+        }
+    }
+
+    private suspend fun onLobby(frame: LiveServerFrame.Lobby) {
+        val known = _lobby.value
+        val isFirstAfterWelcome = lobbyCheckJob?.isActive == true
+        lobbyCheckJob?.cancel()
+        if (!isFirstAfterWelcome && known?.lobbyId == frame.lobbyId && frame.version <= known.version) return
+
+        val lobby = frame.toLobby()
+        // A match belongs to one lobby, and a lobby that waits again is done with it
+        if (known?.lobbyId != lobby.lobbyId || lobby.phase == LiveLobbyPhase.LOBBY || lobby.phase == LiveLobbyPhase.STARTING) {
+            _match.value = null
+        }
+        _lobby.value = lobby
+        removeInvite(lobby.lobbyId)
+        if (lobby.phase == LiveLobbyPhase.ENDED) frame.results?.let { onGameFrame(it) }
+    }
+
+    private fun onLobbyLeft(frame: LiveServerFrame.LobbyLeft) {
+        closeLobby(frame.lobbyId)
+        when (frame.reason) {
+            REASON_KICKED -> _notices.trySend(LiveNotice.Kicked)
+            REASON_CLOSED -> _notices.trySend(LiveNotice.LobbyClosed)
+        }
+    }
+
+    private fun closeLobby(lobbyId: String) {
+        if (_lobby.value?.lobbyId != lobbyId) return
+        _lobby.value = null
+        _match.value = null
+    }
+
+    private fun onError(frame: LiveServerFrame.Error) {
+        if (frame.code == ERROR_BAD_GUESS) _match.update { (it as? GuessMatch)?.withoutMyGuess() ?: it }
+        _notices.trySend(LiveNotice.Refused(frame.code))
+    }
+
+    private suspend fun onGameFrame(payload: JsonObject) {
+        try {
+            when (_lobby.value?.gameId) {
+                LiveGameId.SCHNEAGGGUESS_LIVE -> {
+                    val frame = LiveJson.decodeFromJsonElement(GuessFrame.serializer(), payload)
+                    _match.update { (it as? GuessMatch).after(frame) }
+                }
+                LiveGameId.SCHNEAGG_IO -> {
+                    val frame = LiveJson.decodeFromJsonElement(IoFrame.serializer(), payload)
+                    _match.update { (it as? IoMatch).after(frame) }
+                }
+                null -> Unit
+            }
+        } catch (e: SerializationException) {
+            logger.logWarning("Live games: game frame skipped (${e.message?.take(200)})")
+        }
+    }
+
+    private fun removeInvite(lobbyId: String) = _invites.update { invites -> invites.filterNot { it.lobbyId == lobbyId } }
+
+    // ─── Requests ─────────────────────────────────────────────────────────────
+
+    private suspend fun send(frame: LiveClientFrame) {
+        socket.send(frame)
+    }
+
+    override suspend fun createLobby(gameWireId: String, visibility: LiveVisibility) =
+        send(LiveClientFrame.CreateLobby(gameId = gameWireId, visibility = visibility.name))
+
+    override suspend fun joinLobby(lobbyId: String, asSpectator: Boolean) =
+        send(LiveClientFrame.JoinLobby(lobbyId = lobbyId, asSpectator = asSpectator))
+
+    override suspend fun leaveLobby() = send(LiveClientFrame.LeaveLobby)
+
+    override suspend fun setVisibility(visibility: LiveVisibility) = send(LiveClientFrame.SetVisibility(visibility.name))
+
+    override suspend fun setGame(gameWireId: String) = send(LiveClientFrame.SetGame(gameWireId))
+
+    override suspend fun setSetting(spec: LiveSettingSpec, value: String) =
+        send(LiveClientFrame.SetSettings(mapOf(spec.key to spec.toWireValue(value))))
+
+    override suspend fun setTeam(team: Int?) = send(LiveClientFrame.SetTeam(team))
+
+    override suspend fun shuffleTeams() = send(LiveClientFrame.ShuffleTeams)
+
+    override suspend fun setReady(ready: Boolean) = send(LiveClientFrame.SetReady(ready))
+
+    override suspend fun setRole(role: LiveRole) = send(LiveClientFrame.SetRole(role.name))
+
+    override suspend fun invite(userId: String) = send(LiveClientFrame.Invite(userId))
+
+    override suspend fun answerInvite(lobbyId: String, accept: Boolean) {
+        send(LiveClientFrame.AnswerInvite(lobbyId = lobbyId, accept = accept))
+        removeInvite(lobbyId)
+    }
+
+    override suspend fun kick(userId: String) = send(LiveClientFrame.Kick(userId))
+
+    override suspend fun proposeGame(gameWireId: String?) = send(LiveClientFrame.SuggestGame(gameWireId))
+
+    override suspend fun start() = send(LiveClientFrame.Start)
+
+    override suspend fun cancelStart() = send(LiveClientFrame.CancelStart)
+
+    override suspend fun backToLobby() = send(LiveClientFrame.ToLobby)
+
+    override suspend fun sendGuess(round: Int, position: LatLong) {
+        val isSent = socket.send(LiveClientFrame.Game(GameInput.Guess(round = round, lat = position.lat, long = position.long)))
+        if (isSent) _match.update { (it as? GuessMatch)?.withMyGuess(round, position) ?: it }
+    }
+
+    override suspend fun continueAfterRound(round: Int) = send(LiveClientFrame.Game(GameInput.Continue(round)))
+
+    override suspend fun steer(angle: Double) = send(LiveClientFrame.Game(GameInput.Steer(angle)))
+}

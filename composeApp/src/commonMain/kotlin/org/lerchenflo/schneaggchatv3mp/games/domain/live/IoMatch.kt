@@ -1,0 +1,170 @@
+package org.lerchenflo.schneaggchatv3mp.games.domain.live
+
+/** Owner of land nobody has claimed. */
+const val IO_NO_OWNER = -1
+
+enum class IoTile(val code: Char, val blocks: Boolean = false) {
+    VOID('.', blocks = true),
+    GRASS('g'),
+    MOUNTAIN('m', blocks = true),
+    WATER('w', blocks = true),
+    FOREST('f'),
+    HILL('h'),
+    FIELD('e'),
+    HOUSE('H'),
+    LANDMARK('L');
+
+    companion object {
+        /** A tile this app version doesn't know is drawn and driven on like grass. */
+        fun ofCode(code: Char): IoTile = entries.find { it.code == code } ?: GRASS
+    }
+}
+
+/** The square board of a round, row by row: a tile's index is y * [size] + x. */
+class IoMap(val size: Int, val radius: Double, val tiles: List<IoTile>) {
+
+    /** Middle of the board in tile units, also the middle of the zone. */
+    val center: Double get() = size / 2.0
+
+    fun tileAt(x: Double, y: Double): IoTile {
+        val column = x.toInt()
+        val row = y.toInt()
+        if (x < 0 || y < 0 || column >= size || row >= size) return IoTile.VOID
+        return tiles[row * size + column]
+    }
+}
+
+/** One snail of the match. [standIn]: a bot steers it while its player is away. */
+data class IoSlot(
+    val slot: Int,
+    val userId: String?,
+    val bot: Boolean,
+    val standIn: Boolean,
+    val team: Int,
+    /** Tells team mates apart: 0, 1, ... within the team. */
+    val shade: Int,
+)
+
+/** The zone shrinks from [fromRadius] to [toRadius] between these two server times. */
+data class IoZoneStep(val startAt: Long, val endAt: Long, val fromRadius: Double, val toRadius: Double)
+
+/** What the client needs to move the own snail before the server's answer is there. */
+data class IoTuning(
+    val tickMillis: Long,
+    /** Tiles per second. */
+    val speed: Double,
+    /** Radians per second. */
+    val turnRate: Double,
+    val boostFactor: Double,
+    val hillFactor: Double,
+    val respawnMillis: Long,
+)
+
+/** [x] and [y] in tile units, [angle] in radians (0 = right, pi/2 = down). */
+data class IoSnail(
+    val slot: Int,
+    val x: Double,
+    val y: Double,
+    val angle: Double,
+    val isProtected: Boolean,
+    val isBoosted: Boolean,
+)
+
+data class IoScore(val points: Int, val kills: Int)
+
+enum class IoFeedType {
+    TRAIL_CUT,
+    SELF_CRASH,
+    ZONE_DEATH,
+    ZONE_WARNING,
+    ZONE_PHASE,
+    REGION_TAKEN,
+    TEAM_OUT,
+    NEW_HOME,
+    RESPAWN,
+}
+
+/** [id] counts up within a round. */
+data class IoFeedEvent(val id: Long, val type: IoFeedType, val slot: Int?, val by: Int?, val team: Int?)
+
+data class IoPlayerResult(val slot: Int, val userId: String?, val points: Int, val kills: Int, val landTiles: Int)
+
+data class IoTeamResult(val team: Int, val score: Int, val roundsWon: Int)
+
+/** Result of a round or of the whole match. [winnerTeam] null: a draw. */
+data class IoResult(
+    val winnerTeam: Int?,
+    val players: List<IoPlayerResult>,
+    val teams: List<IoTeamResult>,
+)
+
+/** Owner slot of every tile, [IO_NO_OWNER] = nobody. Never changed in place: new land is a new object. */
+class IoLand(private val owners: ByteArray) {
+
+    val size: Int get() = owners.size
+
+    operator fun get(index: Int): Int = owners[index].toInt()
+
+    /** [runs]: owner slot, first index, length. Parts outside the board are ignored. */
+    fun with(runs: List<List<Int>>): IoLand {
+        if (runs.isEmpty()) return this
+        val changed = owners.copyOf()
+        runs.forEach { run ->
+            if (run.size < 3) return@forEach
+            val (owner, start, length) = run
+            for (index in start until start + length) {
+                if (index in changed.indices) changed[index] = owner.toByte()
+            }
+        }
+        return IoLand(changed)
+    }
+
+    companion object {
+        fun empty(tileCount: Int) = IoLand(ByteArray(tileCount) { IO_NO_OWNER.toByte() })
+    }
+}
+
+/** What a round starts with and what never changes in it, except who steers a snail ([slots]). */
+data class IoRound(
+    val round: Int,
+    val startsAt: Long,
+    val endsAt: Long,
+    /** Until then nobody can die. */
+    val protectionUntil: Long,
+    val map: IoMap,
+    val slots: List<IoSlot>,
+    /** Empty: no zone. */
+    val zone: List<IoZoneStep>,
+    val tuning: IoTuning,
+) {
+    /** Null while there is no zone. */
+    fun zoneRadiusAt(serverTime: Long): Double? {
+        val first = zone.firstOrNull() ?: return null
+        val step = zone.lastOrNull { it.startAt <= serverTime } ?: return first.fromRadius
+        if (serverTime >= step.endAt) return step.toRadius
+        val progress = (serverTime - step.startAt).toDouble() / (step.endAt - step.startAt)
+        return step.fromRadius + (step.toRadius - step.fromRadius) * progress
+    }
+}
+
+/** Schneagg.io. A new object with every tick of the server (15 per second). */
+data class IoMatch(
+    /** Null only when the user came back into a lobby whose match is already over. */
+    val round: IoRound?,
+    val tick: Long = 0,
+    /** The living snails. */
+    val snails: List<IoSnail> = emptyList(),
+    val land: IoLand = IoLand.empty(0),
+    /** Tile indexes behind each snail since it left its land, by slot. */
+    val trails: Map<Int, List<Int>> = emptyMap(),
+    val scores: Map<Int, IoScore> = emptyMap(),
+    /** The newest events, oldest first. */
+    val feed: List<IoFeedEvent> = emptyList(),
+    val roundResult: IoResult? = null,
+    val end: IoResult? = null,
+) : LiveMatch {
+
+    fun slotOf(userId: String): IoSlot? = round?.slots?.find { it.userId == userId }
+
+    fun snail(slot: Int): IoSnail? = snails.find { it.slot == slot }
+}

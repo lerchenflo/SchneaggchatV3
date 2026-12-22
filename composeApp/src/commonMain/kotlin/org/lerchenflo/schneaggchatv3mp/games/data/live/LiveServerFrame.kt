@@ -1,0 +1,112 @@
+package org.lerchenflo.schneaggchatv3mp.games.data.live
+
+import kotlinx.serialization.ExperimentalSerializationApi
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.JsonClassDiscriminator
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+
+/** Everything the server sends over the game socket. A frame of an unknown type is skipped. */
+@OptIn(ExperimentalSerializationApi::class)
+@Serializable
+@JsonClassDiscriminator("type")
+sealed interface LiveServerFrame {
+    @Serializable
+    @SerialName("welcome")
+    data class Welcome(
+        val protocol: Int = LIVE_PROTOCOL_VERSION,
+        val userId: String,
+        val serverTime: Long,
+        val games: List<GameInfoDto> = emptyList(),
+    ) : LiveServerFrame
+
+    @Serializable
+    @SerialName("online")
+    data class Online(val friendIds: List<String> = emptyList(), val total: Int = 0) : LiveServerFrame
+
+    @Serializable
+    @SerialName("lobbies")
+    data class Lobbies(val items: List<LobbyListItemDto> = emptyList()) : LiveServerFrame
+
+    @Serializable
+    @SerialName("lobby")
+    data class Lobby(
+        val lobbyId: String,
+        val version: Long,
+        val gameId: String,
+        val visibility: String,
+        val hostId: String,
+        val phase: String,
+        val startsAt: Long? = null,
+        val settings: Map<String, JsonPrimitive> = emptyMap(),
+        val members: List<MemberDto> = emptyList(),
+        val botCount: Int = 0,
+        val invites: List<LobbyInviteDto> = emptyList(),
+        val suggestions: List<SuggestionDto> = emptyList(),
+        /** The game's own `matchEnd` frame, in phase ENDED. */
+        val results: JsonObject? = null,
+    ) : LiveServerFrame
+
+    @Serializable
+    @SerialName("lobbyLeft")
+    data class LobbyLeft(val lobbyId: String, val reason: String) : LiveServerFrame
+
+    @Serializable
+    @SerialName("invite")
+    data class Invite(val lobbyId: String, val gameId: String, val fromUserId: String, val expiresAt: Long) : LiveServerFrame
+
+    @Serializable
+    @SerialName("inviteGone")
+    data class InviteGone(val lobbyId: String) : LiveServerFrame
+
+    @Serializable
+    @SerialName("game")
+    data class Game(val lobbyId: String, val payload: JsonObject) : LiveServerFrame
+
+    @Serializable
+    @SerialName("error")
+    data class Error(val code: String, val message: String = "") : LiveServerFrame
+}
+
+@Serializable
+data class GameInfoDto(
+    val gameId: String,
+    val minPlayers: Int = 1,
+    val maxPlayers: Int,
+    val supportsTeams: Boolean = false,
+    val settings: List<SettingSpecDto> = emptyList(),
+)
+
+@Serializable
+data class SettingSpecDto(val key: String, val kind: String, val options: List<String>? = null)
+
+@Serializable
+data class LobbyListItemDto(
+    val lobbyId: String,
+    val gameId: String,
+    val hostId: String,
+    val visibility: String,
+    val phase: String,
+    val players: Int,
+    val maxPlayers: Int,
+    val spectators: Int = 0,
+    val joinAs: String = "NONE",
+    val invited: Boolean = false,
+)
+
+@Serializable
+data class MemberDto(
+    val userId: String,
+    val role: String,
+    val ready: Boolean = false,
+    val team: Int? = null,
+    val connected: Boolean = true,
+    val joinedAt: Long = 0,
+)
+
+@Serializable
+data class LobbyInviteDto(val userId: String, val invitedBy: String, val declined: Boolean = false)
+
+@Serializable
+data class SuggestionDto(val userId: String, val gameId: String)

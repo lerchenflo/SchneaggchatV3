@@ -1,0 +1,235 @@
+package org.lerchenflo.schneaggchatv3mp.games.data.live
+
+import io.ktor.client.HttpClient
+import io.ktor.client.plugins.websocket.webSocket
+import io.ktor.client.request.bearerAuth
+import io.ktor.client.request.url
+import io.ktor.websocket.DefaultWebSocketSession
+import io.ktor.websocket.Frame
+import io.ktor.websocket.WebSocketSession
+import io.ktor.websocket.readText
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.transformLatest
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
+import kotlinx.serialization.SerializationException
+import kotlinx.serialization.json.Json
+import org.lerchenflo.schneaggchatv3mp.app.AppLifecycleManager
+import org.lerchenflo.schneaggchatv3mp.app.domain.Logger
+import org.lerchenflo.schneaggchatv3mp.datasource.network.auth.AuthSessionManager
+import org.lerchenflo.schneaggchatv3mp.datasource.network.auth.JwtUtils
+import org.lerchenflo.schneaggchatv3mp.datasource.network.auth.RefreshReason
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveConnectionState
+import org.lerchenflo.schneaggchatv3mp.settings.domain.SettingsRepository
+import kotlin.concurrent.Volatile
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.seconds
+
+private const val CLOSE_REPLACED = 4000
+private const val CLOSE_PROTOCOL_MISMATCH = 4001
+private const val CLOSE_SIGN_IN_AGAIN = 4004
+
+private val FIRST_RETRY_DELAY = 1.seconds
+private const val MAX_RETRY_DOUBLINGS = 5
+
+/** A phone that only checks a message keeps its connection, one that is put away doesn't. */
+private val BACKGROUND_GRACE = 60.seconds
+
+/** Reads and writes the frames of the live games; each frame class names its own type field. */
+internal val LiveJson = Json {
+    ignoreUnknownKeys = true
+    encodeDefaults = true
+}
+
+/**
+ * The connection to the server's live games (`/gamews`), apart from the chat's socket. From [open]
+ * to [close] it says hello, keeps reading and gets back after every loss.
+ *
+ * @param keepAliveInBackground true on desktop, where another window in front doesn't mean the player left.
+ */
+class LiveGameSocket(
+    private val httpClient: HttpClient,
+    private val authSession: AuthSessionManager,
+    private val settingsRepository: SettingsRepository,
+    private val logger: Logger,
+    private val scope: CoroutineScope,
+    private val keepAliveInBackground: Boolean,
+) {
+    private val _state = MutableStateFlow(LiveConnectionState.CLOSED)
+    val state: StateFlow<LiveConnectionState> = _state.asStateFlow()
+
+    private val retryRequests = Channel<Unit>(Channel.CONFLATED)
+
+    private var connectionJob: Job? = null
+
+    @Volatile
+    private var session: WebSocketSession? = null
+
+    /** [onFrame] gets every frame in the order the server sent them. */
+    fun open(onFrame: suspend (LiveServerFrame) -> Unit) {
+        val previousJob = connectionJob
+        connectionJob = scope.launch {
+            previousJob?.join()
+            launch { AppLifecycleManager.appResumedEvent.collect { onAppResumed() } }
+            isWanted().collectLatest { isWanted ->
+                if (isWanted) keepConnected(onFrame) else _state.value = LiveConnectionState.RECONNECTING
+            }
+        }
+    }
+
+    fun close() {
+        connectionJob?.cancel()
+        _state.value = LiveConnectionState.CLOSED
+    }
+
+    fun retry() {
+        retryRequests.trySend(Unit)
+    }
+
+    /** Not after another device took over: only the user may take the match back, not a mere app switch. */
+    private fun onAppResumed() {
+        val state = _state.value
+        if (state == LiveConnectionState.RECONNECTING || state == LiveConnectionState.UNAVAILABLE) retry()
+    }
+
+    /** False when there is no connection to send it on. */
+    suspend fun send(frame: LiveClientFrame): Boolean {
+        val openSession = session ?: return false
+        return try {
+            openSession.send(Frame.Text(LiveJson.encodeToString(LiveClientFrame.serializer(), frame)))
+            true
+        } catch (e: Exception) {
+            // The reading side notices the loss and reconnects
+            currentCoroutineContext().ensureActive()
+            false
+        }
+    }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    private fun isWanted(): Flow<Boolean> {
+        if (keepAliveInBackground) return flowOf(true)
+        return AppLifecycleManager.isAppInForegroundFlow
+            .transformLatest { isInForeground ->
+                if (!isInForeground) delay(BACKGROUND_GRACE)
+                emit(isInForeground)
+            }
+            .distinctUntilChanged()
+    }
+
+    private suspend fun keepConnected(onFrame: suspend (LiveServerFrame) -> Unit) {
+        var failedAttempts = 0
+        while (true) {
+            if (_state.value != LiveConnectionState.UNAVAILABLE) {
+                _state.value = if (_state.value.wasConnected) LiveConnectionState.RECONNECTING else LiveConnectionState.CONNECTING
+            }
+            // The second failure in a row can be a token only the server knows to be dead
+            refreshTokenIfNeeded(isRejectedToken = failedAttempts == 2)
+            val end = connectOnce(onFrame)
+            failedAttempts = if (end.wasWelcomed) 0 else failedAttempts + 1
+
+            when (end.closeCode) {
+                CLOSE_REPLACED -> waitForUser(LiveConnectionState.REPLACED)
+                CLOSE_PROTOCOL_MISMATCH -> waitForUser(LiveConnectionState.UPDATE_REQUIRED)
+                CLOSE_SIGN_IN_AGAIN -> _state.value = LiveConnectionState.RECONNECTING
+                else -> {
+                    _state.value = if (end.wasWelcomed || _state.value == LiveConnectionState.RECONNECTING) {
+                        LiveConnectionState.RECONNECTING
+                    } else {
+                        LiveConnectionState.UNAVAILABLE
+                    }
+                    waitForRetry(retryDelay(failedAttempts))
+                }
+            }
+        }
+    }
+
+    private val LiveConnectionState.wasConnected: Boolean
+        get() = this == LiveConnectionState.CONNECTED || this == LiveConnectionState.RECONNECTING
+
+    private fun retryDelay(failedAttempts: Int): Duration =
+        FIRST_RETRY_DELAY * (1 shl (failedAttempts - 1).coerceIn(0, MAX_RETRY_DOUBLINGS))
+
+    private suspend fun waitForRetry(maxWait: Duration) {
+        retryRequests.tryReceive()
+        withTimeoutOrNull(maxWait) { retryRequests.receive() }
+    }
+
+    private suspend fun waitForUser(state: LiveConnectionState) {
+        _state.value = state
+        retryRequests.tryReceive()
+        retryRequests.receive()
+        _state.value = LiveConnectionState.CONNECTING
+    }
+
+    private suspend fun refreshTokenIfNeeded(isRejectedToken: Boolean) {
+        val tokens = authSession.currentTokens() ?: return
+        if (isRejectedToken || !JwtUtils.isTokenDateValid(tokens.accessToken)) {
+            authSession.refresh(RefreshReason.SocketHandshake, presentedRefreshToken = tokens.refreshToken)
+        }
+    }
+
+    /** Returns when the connection is over, whatever ended it. */
+    private suspend fun connectOnce(onFrame: suspend (LiveServerFrame) -> Unit): ConnectionEnd {
+        var wasWelcomed = false
+        var closeCode: Int? = null
+        try {
+            val socketUrl = liveSocketUrl(settingsRepository.getServerUrl())
+            val accessToken = authSession.currentTokens()?.accessToken
+            httpClient.webSocket(
+                request = {
+                    url(socketUrl)
+                    accessToken?.let { bearerAuth(it) }
+                }
+            ) {
+                session = this
+                this@LiveGameSocket.send(LiveClientFrame.Hello())
+                for (message in incoming) {
+                    val frame = (message as? Frame.Text)?.let { parse(it.readText()) } ?: continue
+                    if (frame is LiveServerFrame.Welcome) wasWelcomed = true
+                    onFrame(frame)
+                    if (frame is LiveServerFrame.Welcome) _state.value = LiveConnectionState.CONNECTED
+                }
+                closeCode = closeCodeOrNull()
+            }
+        } catch (e: Exception) {
+            currentCoroutineContext().ensureActive()
+            logger.logWarning("Live games: connection ended (${e.message})")
+        } finally {
+            session = null
+        }
+        return ConnectionEnd(wasWelcomed = wasWelcomed, closeCode = closeCode)
+    }
+
+    private suspend fun DefaultWebSocketSession.closeCodeOrNull(): Int? =
+        withTimeoutOrNull(500.milliseconds) { closeReason.await() }?.code?.toInt()
+
+    /** Null for a frame this app version doesn't know. */
+    private suspend fun parse(text: String): LiveServerFrame? = try {
+        LiveJson.decodeFromString(LiveServerFrame.serializer(), text)
+    } catch (e: SerializationException) {
+        logger.logWarning("Live games: frame skipped (${e.message?.take(200)})")
+        null
+    } catch (e: IllegalArgumentException) {
+        logger.logWarning("Live games: frame skipped (${e.message?.take(200)})")
+        null
+    }
+
+    private class ConnectionEnd(val wasWelcomed: Boolean, val closeCode: Int?)
+}
+
+private fun liveSocketUrl(serverUrl: String): String =
+    serverUrl.trimEnd('/').replaceFirst("http", "ws") + "/gamews"
