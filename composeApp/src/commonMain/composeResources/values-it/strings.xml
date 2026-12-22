@@ -3101,7 +3101,6 @@
     <string name="live_ready_undo">Non sono più pronto</string>
     <string name="live_start">Inizia</string>
     <string name="live_waiting_for_host">In attesa che l'host inizi</string>
-    <string name="live_waiting_for_players">Non ancora pronti: %1$d</string>
     <string name="live_get_ready">Preparatevi!</string>
     <string name="live_notice_kicked">L'host ti ha rimosso dalla partita</string>
     <string name="live_notice_lobby_closed">Questa partita non è più aperta</string>
@@ -3147,4 +3146,6 @@
     <string name="live_end_winner">Vittoria per %1$s!</string>
     <string name="live_back_to_lobby">Torna alla lobby</string>
     <string name="live_waiting_for_lobby">Tra poco si torna alla lobby…</string>
+    <string name="live_settings">Impostazioni</string>
+    <string name="live_ready_count">%1$d di %2$d pronti</string>
 </resources>
