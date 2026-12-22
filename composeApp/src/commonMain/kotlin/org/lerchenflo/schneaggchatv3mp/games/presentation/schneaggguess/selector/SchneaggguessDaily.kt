@@ -3,8 +3,10 @@ package org.lerchenflo.schneaggchatv3mp.games.presentation.schneaggguess.selecto
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -23,6 +25,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import org.jetbrains.compose.resources.stringResource
+import org.lerchenflo.schneaggchatv3mp.app.SessionCache
+import org.lerchenflo.schneaggchatv3mp.games.domain.HighscoreEntry
 import org.lerchenflo.schneaggchatv3mp.games.presentation.GameHighscores
 import org.lerchenflo.schneaggchatv3mp.games.presentation.HighscoresState
 import org.lerchenflo.schneaggchatv3mp.sharedUi.buttons.ProminentButton
@@ -71,7 +75,7 @@ fun SchneaggguessDailyPanel(
     }
 }
 
-/** Today's daily with the best few, below the regions on narrow screens; a tap shows the whole ranking. */
+/** Today's daily with the best few and the own place, small above the regions on narrow screens; a tap shows the whole ranking. */
 @Composable
 fun SchneaggguessDailyBar(
     daily: SchneaggguessDailyCard,
@@ -83,7 +87,7 @@ fun SchneaggguessDailyBar(
 ) {
     Surface(
         onClick = onClick,
-        shape = MaterialTheme.shapes.large,
+        shape = MaterialTheme.shapes.medium,
         color = MaterialTheme.colorScheme.primaryContainer,
         contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
         shadowElevation = 6.dp,
@@ -92,12 +96,16 @@ fun SchneaggguessDailyBar(
         Column {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.padding(horizontal = 12.dp),
             ) {
-                DailyHeader(daily = daily, modifier = Modifier.weight(1f))
-                Button(onClick = onOpenDailyClick) {
-                    Text(dailyActionText(daily))
+                DailyHeader(daily = daily, isCompact = true, modifier = Modifier.weight(1f))
+                Button(
+                    onClick = onOpenDailyClick,
+                    contentPadding = PaddingValues(horizontal = 12.dp),
+                    modifier = Modifier.height(32.dp),
+                ) {
+                    Text(text = dailyActionText(daily), style = MaterialTheme.typography.labelMedium)
                 }
             }
             Surface(
@@ -105,14 +113,20 @@ fun SchneaggguessDailyBar(
                 contentColor = MaterialTheme.colorScheme.onSurface,
             ) {
                 GameHighscores(
-                    state = ranking.copy(entries = ranking.entries.take(DAILY_BAR_ENTRY_COUNT)),
+                    state = ranking.copy(entries = ranking.entries.bestAndOwn()),
                     onRetry = onRankingRetry,
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
-                    textStyle = MaterialTheme.typography.bodyLarge,
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 2.dp),
+                    textStyle = MaterialTheme.typography.bodySmall,
                 )
             }
         }
     }
+}
+
+/** The best few, and the own entry below them when it is further down. */
+private fun List<HighscoreEntry>.bestAndOwn(): List<HighscoreEntry> {
+    val ownUserId = SessionCache.requireLoggedIn()?.userId
+    return filterIndexed { index, entry -> index < DAILY_BAR_ENTRY_COUNT || entry.userId == ownUserId }
 }
 
 /** The whole ranking for narrow screens, opened from [SchneaggguessDailyBar]. */
@@ -141,18 +155,26 @@ fun SchneaggguessDailyRankingSheet(
 
 /** The daily's name with the own points, or the round it is in while it isn't played to the end. */
 @Composable
-private fun DailyHeader(daily: SchneaggguessDailyCard, modifier: Modifier = Modifier) {
+private fun DailyHeader(
+    daily: SchneaggguessDailyCard,
+    modifier: Modifier = Modifier,
+    isCompact: Boolean = false,
+) {
     val game = daily.game
     Row(
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        horizontalArrangement = Arrangement.spacedBy(if (isCompact) 8.dp else 12.dp),
         modifier = modifier,
     ) {
-        Icon(imageVector = Icons.Default.Today, contentDescription = null, modifier = Modifier.size(32.dp))
+        Icon(
+            imageVector = Icons.Default.Today,
+            contentDescription = null,
+            modifier = Modifier.size(if (isCompact) 20.dp else 32.dp),
+        )
         Column {
             Text(
                 text = stringResource(Res.string.schneaggguess_daily_challenge),
-                style = MaterialTheme.typography.titleLarge,
+                style = if (isCompact) MaterialTheme.typography.titleSmall else MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.Bold,
             )
             Text(
@@ -161,7 +183,7 @@ private fun DailyHeader(daily: SchneaggguessDailyCard, modifier: Modifier = Modi
                 } else {
                     stringResource(Res.string.schneaggguess_round, game.currentRound, game.photos.size)
                 },
-                style = MaterialTheme.typography.bodyLarge,
+                style = if (isCompact) MaterialTheme.typography.bodySmall else MaterialTheme.typography.bodyLarge,
             )
         }
     }

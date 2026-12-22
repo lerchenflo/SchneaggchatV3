@@ -194,7 +194,7 @@ private fun SelectorContent(
     }
 }
 
-/** The map with the hint what to do and today's daily: a panel beside the regions, or a bar where that has no room. */
+/** The map with the hint what to do and today's daily: a panel beside the regions, or a small bar on top where that has no room. */
 @Composable
 private fun RegionMap(
     state: SchneaggguessSelectorState,
@@ -214,21 +214,22 @@ private fun RegionMap(
             selectedRegion = state.selectedRegion,
             cameraFit = state.cameraFit,
             onAction = onAction,
-            bottomContent = {
-                if (state.daily != null && !hasRoomForPanel) {
-                    SchneaggguessDailyBar(
-                        daily = state.daily,
-                        ranking = state.dailyRanking,
-                        onClick = { onAction(SchneaggguessSelectorAction.OnDailyBarClick) },
-                        onOpenDailyClick = openDaily,
-                        onRankingRetry = retryRanking,
-                        modifier = Modifier.padding(horizontal = 12.dp),
-                    )
-                }
-            },
         ) {
             Row(modifier = Modifier.fillMaxSize().padding(12.dp)) {
-                Box(contentAlignment = Alignment.TopCenter, modifier = Modifier.weight(1f)) {
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier.weight(1f),
+                ) {
+                    if (state.daily != null && !hasRoomForPanel) {
+                        SchneaggguessDailyBar(
+                            daily = state.daily,
+                            ranking = state.dailyRanking,
+                            onClick = { onAction(SchneaggguessSelectorAction.OnDailyBarClick) },
+                            onOpenDailyClick = openDaily,
+                            onRankingRetry = retryRanking,
+                        )
+                    }
                     if (!state.hasPickedRegion) RegionMapHint()
                 }
                 if (state.daily != null && hasRoomForPanel) {

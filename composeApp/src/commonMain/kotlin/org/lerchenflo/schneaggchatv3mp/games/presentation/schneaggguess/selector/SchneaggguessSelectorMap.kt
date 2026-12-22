@@ -1,7 +1,6 @@
 package org.lerchenflo.schneaggchatv3mp.games.presentation.schneaggguess.selector
 
 import androidx.compose.foundation.layout.BoxScope
-import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -53,7 +52,6 @@ fun SchneaggguessSelectorMap(
     cameraFit: List<LatLong>?,
     onAction: (SchneaggguessSelectorAction) -> Unit,
     modifier: Modifier = Modifier,
-    bottomContent: @Composable ColumnScope.() -> Unit = {},
     content: @Composable BoxScope.() -> Unit = {},
 ) {
     val noTierColor = MaterialTheme.colorScheme.outline
@@ -96,7 +94,6 @@ fun SchneaggguessSelectorMap(
     BaseMap(
         state = baseMapState,
         modifier = modifier,
-        bottomContent = bottomContent,
         content = content,
     )
 }
