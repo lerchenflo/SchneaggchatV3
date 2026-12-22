@@ -109,31 +109,50 @@ fun SchneaggguessGameOver(
         )
     }
 
+    MapWithDetails(
+        map = { modifier -> map(roundsOnMap, modifier) },
+        header = total,
+        buttons = buttons,
+        details = roundsAndRanking,
+    )
+    if (regionStanding?.isNewRecord == true) ConfettiBurst(key = regionStanding)
+}
+
+/**
+ * The [map] with the [details] beside it on a wide window, else in a sheet over its lower edge. They
+ * get a function that closes the sheet again, to show the map.
+ */
+@Composable
+internal fun MapWithDetails(
+    map: @Composable (Modifier) -> Unit,
+    header: @Composable () -> Unit,
+    buttons: @Composable () -> Unit,
+    details: @Composable (closeSheet: () -> Unit, modifier: Modifier) -> Unit,
+) {
     // The window's width and no BoxWithConstraints: the running map can't move into one, it would start again
     val windowWidth = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.width.toDp() }
     if (windowWidth >= SIDE_BY_SIDE_MIN_WIDTH) {
         Row(modifier = Modifier.fillMaxSize()) {
-            map(roundsOnMap, Modifier.weight(1f).fillMaxHeight())
+            map(Modifier.weight(1f).fillMaxHeight())
             Column(
                 verticalArrangement = Arrangement.spacedBy(16.dp),
                 modifier = Modifier.width(DETAILS_PANEL_WIDTH).fillMaxHeight().padding(16.dp),
             ) {
-                total()
-                roundsAndRanking({}, Modifier.weight(1f, fill = false))
+                header()
+                details({}, Modifier.weight(1f, fill = false))
                 buttons()
             }
         }
     } else {
         GameOverSheet(
-            map = { modifier -> map(roundsOnMap, modifier) },
+            map = map,
             header = {
-                total()
+                header()
                 buttons()
             },
-            details = roundsAndRanking,
+            details = details,
         )
     }
-    if (regionStanding?.isNewRecord == true) ConfettiBurst(key = regionStanding)
 }
 
 /** The place this game brought: today's for the daily, the region's all-time one with a new record, else the best so far. */
