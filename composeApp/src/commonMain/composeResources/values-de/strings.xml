@@ -335,6 +335,8 @@
     <string name="map_sighting_push">Polizei- und Radar-Warnungen</string>
     <string name="map_sighting_push_info">Benachrichtigung erhalten, wenn Polizei oder ein mobiles Radar gesichtet wird</string>
     <string name="schneaggmap_map_style">Mapdesign</string>
+    <string name="map_data_title">Kartendaten</string>
+    <string name="map_data_info">Quellen und Lizenzen der Karten</string>
     <string name="map_style_liberty">Liberty</string>
     <string name="map_style_bright">Hell</string>
     <string name="map_style_positron">Positron</string>

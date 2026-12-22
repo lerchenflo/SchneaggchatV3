@@ -1,5 +1,9 @@
 package org.lerchenflo.schneaggchatv3mp.settings.presentation.schneaggmapsettings
 
+import schneaggchatv3mp.composeapp.generated.resources.map_data_title
+import schneaggchatv3mp.composeapp.generated.resources.map_data_info
+import org.lerchenflo.schneaggchatv3mp.sharedUi.map.MapDataDialog
+import androidx.compose.material.icons.filled.Info
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -62,6 +66,7 @@ fun SchneaggmapSettings(
     onNotificationAreasClick: () -> Unit,
 ) {
     var locationSharingDialogShown by remember { mutableStateOf(false) }
+    var mapDataDialogShown by remember { mutableStateOf(false) }
 
     Column {
         ActivityTitle(
@@ -181,8 +186,20 @@ fun SchneaggmapSettings(
             }
 
             HorizontalDivider(Modifier, DividerDefaults.Thickness, DividerDefaults.color)
+
+            // The licence links the plain notice on the maps can't have
+            SettingsOption(
+                icon = Icons.Default.Info,
+                text = stringResource(Res.string.map_data_title),
+                subtext = stringResource(Res.string.map_data_info),
+                onClick = { mapDataDialogShown = true },
+            )
+
+            HorizontalDivider(Modifier, DividerDefaults.Thickness, DividerDefaults.color)
         }
     }
+
+    if (mapDataDialogShown) MapDataDialog(onDismiss = { mapDataDialogShown = false })
 
     if (locationSharingDialogShown) {
         LocationSharingDialog(

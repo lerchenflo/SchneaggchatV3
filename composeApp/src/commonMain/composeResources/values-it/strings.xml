@@ -334,6 +334,8 @@
     <string name="map_sighting_push">Avvisi polizia e autovelox</string>
     <string name="map_sighting_push_info">Ricevi una notifica quando vengono avvistati polizia o un autovelox mobile</string>
     <string name="schneaggmap_map_style">Stile mappa</string>
+    <string name="map_data_title">Dati delle mappe</string>
+    <string name="map_data_info">Fonti e licenze delle mappe</string>
     <string name="map_style_liberty">Liberty</string>
     <string name="map_style_bright">Bright</string>
     <string name="map_style_positron">Positron</string>

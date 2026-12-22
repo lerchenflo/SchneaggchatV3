@@ -68,19 +68,18 @@ fun StaticMapPreview(
                 overlay = {},
             )
 
+            // Legally required copyright notice, same strip as on the Schneaggmap
+            MapAttributionBar(
+                mapState = mapState,
+                modifier = Modifier.align(Alignment.BottomCenter),
+            )
+
             // On top of the native map view, so the tap reaches Compose on every platform
             Box(
                 modifier = Modifier
                     .fillMaxSize()
                     .clickable(role = Role.Button, onClick = onClick)
                     .semantics { this.contentDescription = contentDescription }
-            )
-
-            // Legally required copyright notice, same strip as on the Schneaggmap; above the
-            // tap layer so its links stay tappable
-            MapAttributionBar(
-                mapState = mapState,
-                modifier = Modifier.align(Alignment.BottomCenter),
             )
         }
     }

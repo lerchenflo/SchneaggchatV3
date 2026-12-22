@@ -130,6 +130,7 @@ Bring V2's geo guesser ("Schneaggguess") to V3 on Android, iOS and desktop: gues
 | 102 | Daily announces itself | Dialog before the daily's first round (same photos for everyone, once a day), the round time starts after it; while playing the title says 'Daily 2/5' | the unfinished daily opens by itself, nobody noticed it was the daily (user) | 2026-12-22 |
 | 103 | Guess button on phones | Full-width button in a bar below the photo instead of a small one on it | easier to hit (user) | 2026-12-22 |
 | 104 | Panorama start zoom | Changes decision 56: starts zoomed out completely, 110° over the longer side of the view, zoom only goes in (to 35°) | too much turning to look around (user) | 2026-12-22 |
+| 105 | End screen on phones | Sheet over the map: closed only the total and the buttons, pulled up the rounds and the ranking in one scrolling list; a tap on a round closes it | the details took more than half of the screen (user) | 2026-12-22 |
 | 46 | Conquest colours | Fixed metal colours, the same in every theme: bronze `#CD7F32`, silver `#A8A9AD`, gold `#E6B422`; never played / below bronze = theme `outline` | user (fixed colours approved) | 2026-12-21 |
 
 ## Reuse

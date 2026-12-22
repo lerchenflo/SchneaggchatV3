@@ -335,6 +335,8 @@
     <string name="map_sighting_push">Police and radar alerts</string>
     <string name="map_sighting_push_info">Get a notification when police or a mobile radar is seen</string>
     <string name="schneaggmap_map_style">Map style</string>
+    <string name="map_data_title">Map data</string>
+    <string name="map_data_info">Sources and licenses of the maps</string>
     <string name="map_style_liberty">Liberty</string>
     <string name="map_style_bright">Bright</string>
     <string name="map_style_positron">Positron</string>

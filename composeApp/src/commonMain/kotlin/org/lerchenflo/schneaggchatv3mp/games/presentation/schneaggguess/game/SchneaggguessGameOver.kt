@@ -1,6 +1,19 @@
 package org.lerchenflo.schneaggchatv3mp.games.presentation.schneaggguess.game
 
 import androidx.compose.material3.Surface
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.BottomSheetDefaults
+import androidx.compose.material3.BottomSheetScaffold
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.rememberBottomSheetScaffoldState
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.onSizeChanged
+import kotlinx.coroutines.launch
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -16,7 +29,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -47,8 +59,8 @@ private val SIDE_BY_SIDE_MIN_WIDTH = 840.dp
 private val DETAILS_PANEL_WIDTH = 400.dp
 private val DETAILS_MAX_WIDTH = 560.dp
 
-/** Share of the height for the map above the daily's details, whose ranking scrolls. */
-private const val STACKED_MAP_FRACTION = 0.4f
+/** Of the window's height for the open sheet, so a part of the map stays visible. */
+private const val SHEET_MAX_HEIGHT_FRACTION = 0.7f
 
 /**
  * The end of a game: the rounds on the map (a tap in the list shows only that one), their list, today's ranking for the daily, and the ways
@@ -65,15 +77,25 @@ fun SchneaggguessGameOver(
 ) {
     var selectedRound by rememberSaveable { mutableStateOf<Int?>(null) }
     val roundsOnMap = game.playedRounds.filter { selectedRound == null || it.guess.round == selectedRound }
-    val details: @Composable (Modifier) -> Unit = { modifier ->
-        GameOverDetails(
-            game = game,
-            selectedRound = selectedRound,
-            onRoundSelect = { selectedRound = it },
-            dailyRanking = dailyRanking,
-            onRankingRetry = onRankingRetry,
+    val total: @Composable () -> Unit = {
+        SelectableRow(isSelected = selectedRound == null, onClick = { selectedRound = null }) { TotalRow(game = game) }
+    }
+    val buttons: @Composable () -> Unit = {
+        GameOverButtons(
             onRestartClick = onRestartClick.takeUnless { game.isDaily },
             onBackToMapClick = onBackToMapClick,
+        )
+    }
+    val roundsAndRanking: @Composable (onRoundSelected: () -> Unit, modifier: Modifier) -> Unit = { onRoundSelected, modifier ->
+        RoundsAndRanking(
+            game = game,
+            selectedRound = selectedRound,
+            onRoundSelect = {
+                selectedRound = it
+                onRoundSelected()
+            },
+            dailyRanking = dailyRanking,
+            onRankingRetry = onRankingRetry,
             modifier = modifier,
         )
     }
@@ -83,35 +105,90 @@ fun SchneaggguessGameOver(
     if (windowWidth >= SIDE_BY_SIDE_MIN_WIDTH) {
         Row(modifier = Modifier.fillMaxSize()) {
             map(roundsOnMap, Modifier.weight(1f).fillMaxHeight())
-            details(Modifier.width(DETAILS_PANEL_WIDTH).fillMaxHeight())
+            Column(
+                verticalArrangement = Arrangement.spacedBy(16.dp),
+                modifier = Modifier.width(DETAILS_PANEL_WIDTH).fillMaxHeight().padding(16.dp),
+            ) {
+                total()
+                roundsAndRanking({}, Modifier.weight(1f, fill = false))
+                buttons()
+            }
         }
     } else {
-        Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxSize()) {
-            val detailsHeight = if (game.isDaily) Modifier.weight(1f - STACKED_MAP_FRACTION) else Modifier
-            map(roundsOnMap, Modifier.fillMaxWidth().weight(STACKED_MAP_FRACTION))
-            details(detailsHeight.widthIn(max = DETAILS_MAX_WIDTH).fillMaxWidth())
-        }
+        GameOverSheet(
+            map = { modifier -> map(roundsOnMap, modifier) },
+            header = {
+                total()
+                buttons()
+            },
+            details = roundsAndRanking,
+        )
     }
 }
 
-/** The ranking gets the height that is left and scrolls, the buttons are always visible. */
+/**
+ * The [map] with a sheet over its lower edge: closed it shows only the [header], pulled up also the
+ * [details], which scroll. They get a function that closes the sheet again, to show the map.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun GameOverDetails(
+private fun GameOverSheet(
+    map: @Composable (Modifier) -> Unit,
+    header: @Composable () -> Unit,
+    details: @Composable (closeSheet: () -> Unit, modifier: Modifier) -> Unit,
+) {
+    val scaffoldState = rememberBottomSheetScaffoldState()
+    val scope = rememberCoroutineScope()
+    val density = LocalDensity.current
+    val maxHeight = with(density) { LocalWindowInfo.current.containerSize.height.toDp() } * SHEET_MAX_HEIGHT_FRACTION
+    // Measured, because big system fonts make the header higher
+    var handleHeight by remember { mutableIntStateOf(0) }
+    var headerHeight by remember { mutableIntStateOf(0) }
+
+    BottomSheetScaffold(
+        scaffoldState = scaffoldState,
+        sheetPeekHeight = with(density) { (handleHeight + headerHeight).toDp() },
+        sheetMaxWidth = DETAILS_MAX_WIDTH,
+        sheetDragHandle = {
+            Box(modifier = Modifier.onSizeChanged { handleHeight = it.height }) { BottomSheetDefaults.DragHandle() }
+        },
+        sheetContent = {
+            Column(modifier = Modifier.heightIn(max = maxHeight)) {
+                Column(
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                    modifier = Modifier
+                        .onSizeChanged { headerHeight = it.height }
+                        .padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
+                ) {
+                    header()
+                }
+                details(
+                    { scope.launch { scaffoldState.bottomSheetState.partialExpand() } },
+                    Modifier.weight(1f, fill = false).padding(horizontal = 16.dp),
+                )
+            }
+        },
+    ) { padding ->
+        map(Modifier.fillMaxSize().padding(padding))
+    }
+}
+
+/** One scrolling list: the rounds and, in the daily, today's ranking. */
+@Composable
+private fun RoundsAndRanking(
     game: SchneaggguessGame,
     selectedRound: Int?,
-    onRoundSelect: (Int?) -> Unit,
+    onRoundSelect: (Int) -> Unit,
     dailyRanking: HighscoresState?,
     onRankingRetry: () -> Unit,
-    onRestartClick: (() -> Unit)?,
-    onBackToMapClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(16.dp), modifier = modifier.padding(16.dp)) {
+    Column(
+        verticalArrangement = Arrangement.spacedBy(16.dp),
+        modifier = modifier.verticalScroll(rememberScrollState()).padding(bottom = 16.dp),
+    ) {
         RoundsSummary(game = game, selectedRound = selectedRound, onRoundSelect = onRoundSelect)
-        dailyRanking?.let { ranking ->
-            DailyRanking(ranking = ranking, onRetry = onRankingRetry, modifier = Modifier.weight(1f, fill = false))
-        }
-        GameOverButtons(onRestartClick = onRestartClick, onBackToMapClick = onBackToMapClick)
+        dailyRanking?.let { ranking -> DailyRanking(ranking = ranking, onRetry = onRankingRetry) }
     }
 }
 
@@ -139,7 +216,6 @@ private fun GameOverButtons(
     }
 }
 
-// GameHighscores scrolls itself, so no scrolling around it
 @Composable
 private fun DailyRanking(ranking: HighscoresState, onRetry: () -> Unit, modifier: Modifier = Modifier) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = modifier) {
@@ -147,16 +223,16 @@ private fun DailyRanking(ranking: HighscoresState, onRetry: () -> Unit, modifier
             text = stringResource(Res.string.schneaggguess_daily_ranking),
             style = MaterialTheme.typography.titleSmall,
         )
-        GameHighscores(state = ranking, onRetry = onRetry)
+        GameHighscores(state = ranking, onRetry = onRetry, isScrollable = false)
     }
 }
 
-/** Every played round with its distance and points in the same columns, the game's total below. */
+/** Every played round with its distance and points in the same columns. */
 @Composable
 private fun RoundsSummary(
     game: SchneaggguessGame,
     selectedRound: Int?,
-    onRoundSelect: (Int?) -> Unit,
+    onRoundSelect: (Int) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Column(modifier = modifier.selectableGroup()) {
@@ -165,10 +241,6 @@ private fun RoundsSummary(
             SelectableRow(isSelected = round == selectedRound, onClick = { onRoundSelect(round) }) {
                 RoundRow(playedRound = playedRound, roundCount = game.photos.size)
             }
-        }
-        HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
-        SelectableRow(isSelected = selectedRound == null, onClick = { onRoundSelect(null) }) {
-            TotalRow(game = game)
         }
     }
 }
@@ -180,8 +252,8 @@ private fun SelectableRow(isSelected: Boolean, onClick: () -> Unit, content: @Co
         selected = isSelected,
         onClick = onClick,
         shape = MaterialTheme.shapes.small,
-        color = if (isSelected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.background,
-        contentColor = if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onBackground,
+        color = if (isSelected) MaterialTheme.colorScheme.primaryContainer else Color.Transparent,
+        contentColor = if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface,
     ) {
         Box(modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp)) { content() }
     }

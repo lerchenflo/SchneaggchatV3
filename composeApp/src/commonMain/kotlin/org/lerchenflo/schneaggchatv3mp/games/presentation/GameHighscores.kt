@@ -206,6 +206,7 @@ fun GameHighscores(
     modifier: Modifier = Modifier,
     textStyle: TextStyle = MaterialTheme.typography.bodyMedium,
     showTime: Boolean = state.spec.showTime,
+    isScrollable: Boolean = true,
 ) {
     val ownUserId = SessionCache.requireLoggedIn()?.userId
     // Shared-device games submit no time at all, so an all-zero column would only show "00:00"
@@ -243,7 +244,8 @@ fun GameHighscores(
             }
             else -> {
                 Column(
-                    modifier = Modifier.verticalScroll(rememberScrollState())
+                    // Off inside something that scrolls already, a list in it would crash
+                    modifier = if (isScrollable) Modifier.verticalScroll(rememberScrollState()) else Modifier
                 ) {
                     state.entries.forEach { entry ->
                         HighscoreRow(
