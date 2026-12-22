@@ -37,6 +37,7 @@ import org.koin.compose.viewmodel.koinViewModel
 import org.lerchenflo.schneaggchatv3mp.app.theme.SchneaggchatTheme
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveConnectionState
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveGameId
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.schneaggguess.GuessLiveRoot
 import org.lerchenflo.schneaggchatv3mp.sharedUi.buttons.NormalButton
 import org.lerchenflo.schneaggchatv3mp.sharedUi.core.ActivityTitle
 import schneaggchatv3mp.composeapp.generated.resources.Res
@@ -71,7 +72,12 @@ fun LiveGamesRoot(viewModel: LiveGamesViewModel = koinViewModel()) {
         state = state,
         serverNow = viewModel::serverNow,
         onAction = viewModel::onAction,
-        match = { },
+        match = { gameId ->
+            when (gameId) {
+                LiveGameId.SCHNEAGGGUESS_LIVE -> GuessLiveRoot(onBackClick = { viewModel.onAction(LiveGamesAction.OnBackClick) })
+                LiveGameId.SCHNEAGG_IO -> Unit
+            }
+        },
     )
 }
 
