@@ -49,8 +49,13 @@ class GameSaveSession<T>(
         start(onRestore = onRestore, onAppBackgrounded = { onAppBackgrounded(); persistNow() })
     }
 
-    /** Persists the current run, also from ViewModel.onCleared(): the write runs on the application scope. */
-    fun persistNow() = persist(difficulty(), snapshot())
+    /**
+     * Persists the current run, also from ViewModel.onCleared(): the write runs on the application
+     * scope. Does nothing until the stored run was loaded: leaving that early must not remove it.
+     */
+    fun persistNow() {
+        if (_restoreChecked.value) persist(difficulty(), snapshot())
+    }
 
     fun start(onRestore: (GameSave<T>) -> Unit, onAppBackgrounded: () -> Unit) {
         scope.launch {

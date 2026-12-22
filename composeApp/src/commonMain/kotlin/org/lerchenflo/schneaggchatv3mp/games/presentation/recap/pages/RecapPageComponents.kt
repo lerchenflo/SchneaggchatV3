@@ -64,9 +64,9 @@ import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
-import org.lerchenflo.schneaggchatv3mp.games.domain.EmojiCountUi
-import org.lerchenflo.schneaggchatv3mp.games.domain.MonthCountUi
-import org.lerchenflo.schneaggchatv3mp.games.domain.RankedRowUi
+import org.lerchenflo.schneaggchatv3mp.games.presentation.recap.EmojiCountUi
+import org.lerchenflo.schneaggchatv3mp.games.presentation.recap.MonthCountUi
+import org.lerchenflo.schneaggchatv3mp.games.presentation.recap.RankedRowUi
 import org.lerchenflo.schneaggchatv3mp.games.presentation.recap.RecapPageTheme
 
 // Shared building blocks for the recap story pages. Entrance animations run below the

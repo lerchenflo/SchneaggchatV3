@@ -5,9 +5,9 @@ import org.lerchenflo.schneaggchatv3mp.app.domain.DataResult
 import org.lerchenflo.schneaggchatv3mp.games.data.remote.dto.GameScoreResponse
 import org.lerchenflo.schneaggchatv3mp.games.data.remote.dto.GlobalRankingResponse
 import org.lerchenflo.schneaggchatv3mp.games.data.remote.dto.HighscoresResponse
+import org.lerchenflo.schneaggchatv3mp.games.data.remote.dto.RecapResponse
 import org.lerchenflo.schneaggchatv3mp.games.data.remote.dto.SubmitGameScoreRequest
 import org.lerchenflo.schneaggchatv3mp.games.data.remote.dto.SubmitGameScoresBatchRequest
-import org.lerchenflo.schneaggchatv3mp.games.domain.RecapResponse
 
 /** Server calls for games: highscores, global ranking, score submission and the yearly recap. */
 interface GameRemoteDataSource {

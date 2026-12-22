@@ -1,4 +1,4 @@
-package org.lerchenflo.schneaggchatv3mp.games.domain
+package org.lerchenflo.schneaggchatv3mp.games.presentation.recap
 
 import org.jetbrains.compose.resources.StringResource
 import schneaggchatv3mp.composeapp.generated.resources.Res

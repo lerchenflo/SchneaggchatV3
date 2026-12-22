@@ -21,13 +21,36 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.automirrored.filled.ViewQuilt
+import androidx.compose.material.icons.filled.Abc
+import androidx.compose.material.icons.filled.AdsClick
+import androidx.compose.material.icons.filled.Apps
+import androidx.compose.material.icons.filled.BedroomBaby
+import androidx.compose.material.icons.filled.Blind
+import androidx.compose.material.icons.filled.Castle
+import androidx.compose.material.icons.filled.Code
+import androidx.compose.material.icons.filled.Dataset
 import androidx.compose.material.icons.filled.EmojiEvents
+import androidx.compose.material.icons.filled.GraphicEq
+import androidx.compose.material.icons.filled.Grid3x3
+import androidx.compose.material.icons.filled.GridOn
+import androidx.compose.material.icons.filled.Hive
+import androidx.compose.material.icons.filled.House
 import androidx.compose.material.icons.filled.Leaderboard
+import androidx.compose.material.icons.filled.LocalGasStation
+import androidx.compose.material.icons.filled.MonetizationOn
+import androidx.compose.material.icons.filled.Psychology
 import androidx.compose.material.icons.filled.Quiz
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.SignalCellularAlt
 import androidx.compose.material.icons.filled.SignalCellularAlt1Bar
 import androidx.compose.material.icons.filled.SignalCellularAlt2Bar
+import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.filled.Style
+import androidx.compose.material.icons.filled.TouchApp
+import androidx.compose.material.icons.filled.TravelExplore
 import androidx.compose.material.icons.filled.Tune
+import androidx.compose.material.icons.filled.ViewColumn
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.HorizontalDivider
@@ -40,13 +63,12 @@ import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.lerchenflo.taptarget.tapTarget
@@ -60,6 +82,7 @@ import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import org.lerchenflo.schneaggchatv3mp.app.SessionCache
 import org.lerchenflo.schneaggchatv3mp.app.navigation.Route
+import org.lerchenflo.schneaggchatv3mp.app.theme.SchneaggchatTheme
 import org.lerchenflo.schneaggchatv3mp.games.domain.BoardAxis
 import org.lerchenflo.schneaggchatv3mp.games.domain.GameDifficulty
 import org.lerchenflo.schneaggchatv3mp.games.domain.GameId
@@ -100,22 +123,46 @@ private fun dailyChallengeTimeRemainingText(): String {
 }
 
 @Composable
-fun GameSelectorScreen(
+fun GameSelectorRoot(
     onBackClick: () -> Unit,
     onGameSelection: (Route) -> Unit,
-    viewModel: GameSelectorViewModel,
-    difficultyViewModel: GameDifficultyViewModel = koinViewModel(),
-){
-    val selectedDifficulty by difficultyViewModel.selected.collectAsStateWithLifecycle()
-    val gamesList = viewModel.gamesList
+    viewModel: GameSelectorViewModel = koinViewModel(),
+) {
+    val state by viewModel.state.collectAsStateWithLifecycle()
 
     SessionCache.authStateValue // reactive read: recompose once autologin finishes instead of staying blank
     val dev = SessionCache.requireLoggedIn()?.developer ?: return
 
-    var highscoreGame by remember { mutableStateOf<GameId?>(null) }
-    var showGlobalRanking by remember { mutableStateOf(false) }
-    val selectedTab by viewModel.selectedTab.collectAsStateWithLifecycle()
+    GameSelectorScreen(
+        state = state,
+        dev = dev,
+        onAction = viewModel::onAction,
+        onBackClick = onBackClick,
+        onGameSelection = onGameSelection,
+    )
 
+    state.highscoreGame?.let { game ->
+        HighscoresDialog(
+            game = game,
+            initialDifficulty = game.initialBoard(state.selectedDifficulty),
+            onDismiss = { viewModel.onAction(GameSelectorAction.OnHideHighscores) }
+        )
+    }
+
+    if (state.showGlobalRanking) {
+        GlobalRankingDialog(onDismiss = { viewModel.onAction(GameSelectorAction.OnHideGlobalRanking) })
+    }
+}
+
+/** [dev] also shows the games that are still in development. */
+@Composable
+fun GameSelectorScreen(
+    state: GameSelectorState,
+    dev: Boolean,
+    onAction: (GameSelectorAction) -> Unit,
+    onBackClick: () -> Unit,
+    onGameSelection: (Route) -> Unit,
+) {
     Column{
         ActivityTitle(
             title = stringResource(Res.string.tools_and_games),
@@ -124,57 +171,68 @@ fun GameSelectorScreen(
         )
 
         SelectorTabSwitch(
-            selected = selectedTab,
-            onSelect = viewModel::selectTab,
+            selected = state.selectedTab,
+            onSelect = { onAction(GameSelectorAction.OnSelectTab(it)) },
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
         )
 
-        // sharedDevice already marks exactly the games several people play on one phone
-        val (multiplayerGames, soloGames) = gamesList.partition { it.gameId?.sharedDevice == true }
-
-        when (selectedTab) {
+        when (state.selectedTab) {
             SelectorTab.SOLO -> GamesTabContent(
-                gamesList = soloGames,
+                gamesList = state.soloGames,
                 dev = dev,
-                selectedDifficulty = selectedDifficulty,
-                onSelectDifficulty = difficultyViewModel::select,
+                selectedDifficulty = state.selectedDifficulty,
+                onAction = onAction,
                 onGameSelection = onGameSelection,
-                onShowGlobalRanking = { showGlobalRanking = true },
-                onShowHighscores = { highscoreGame = it },
             )
 
             // No difficulty row: all three shared-device boards ignore it, and the global ranking
             // deliberately excludes them, so neither control would mean anything here
             SelectorTab.MULTIPLAYER -> GamesTabContent(
-                gamesList = multiplayerGames,
+                gamesList = state.multiplayerGames,
                 dev = dev,
-                selectedDifficulty = selectedDifficulty,
-                onSelectDifficulty = difficultyViewModel::select,
+                selectedDifficulty = state.selectedDifficulty,
+                onAction = onAction,
                 onGameSelection = onGameSelection,
-                onShowGlobalRanking = { showGlobalRanking = true },
-                onShowHighscores = { highscoreGame = it },
                 showDifficultyRow = false,
             )
 
             SelectorTab.TOOLS -> ToolsTabContent(
-                toolsList = viewModel.toolsList,
+                toolsList = state.tools,
                 dev = dev,
                 onToolSelection = onGameSelection,
             )
         }
     }
+}
 
-    highscoreGame?.let { game ->
-        HighscoresDialog(
-            game = game,
-            initialDifficulty = game.initialBoard(selectedDifficulty),
-            onDismiss = { highscoreGame = null }
-        )
-    }
+private fun GameScreenElement.icon(): ImageVector = gameId?.icon() ?: when (route) {
+    Route.CoinFlip -> Icons.Default.MonetizationOn
+    Route.FingerPicker -> Icons.Default.TouchApp
+    Route.FuelCalculator -> Icons.Default.LocalGasStation
+    else -> Icons.Default.Apps
+}
 
-    if (showGlobalRanking) {
-        GlobalRankingDialog(onDismiss = { showGlobalRanking = false })
-    }
+private fun GameId.icon(): ImageVector = when (this) {
+    GameId.GRIDRUSH -> Icons.Default.Dataset
+    GameId.C_CHALLENGE -> Icons.Default.Code
+    GameId.SCHNEAGGGUESS -> Icons.Default.TravelExplore
+    GameId.SCHNEAGG_RODEO -> Icons.Default.BedroomBaby // the rocking horse is the closest thing to a horse
+    GameId.CROSSWORD -> Icons.Default.Abc
+    GameId.WORDLE -> Icons.Default.Apps
+    GameId.SCHNEAGGAHUS -> Icons.Default.House
+    GameId.TETRIS -> Icons.AutoMirrored.Filled.ViewQuilt
+    GameId.TOWERSTACK -> Icons.Default.Castle
+    GameId.GAME_2048 -> Icons.Default.GridOn
+    GameId.HONEYCOMB -> Icons.Default.Hive
+    GameId.MORSE -> Icons.Default.GraphicEq
+    GameId.ODDONEOUT -> Icons.Default.Search
+    GameId.FEATURE_QUIZ -> Icons.Default.Psychology
+    GameId.DART_COUNTER -> Icons.Default.AdsClick // ma darf sich gern was besseres usdenka
+    GameId.JASS_COUNTER -> Icons.Default.Style
+    GameId.UNDERCOVER -> Icons.Default.Blind
+    GameId.TIC_TAC_TOE -> Icons.Default.Grid3x3
+    GameId.FOUR_IN_A_ROW -> Icons.Default.ViewColumn
+    GameId.YATZI -> Icons.Default.Star
 }
 
 /**
@@ -353,18 +411,14 @@ private fun SelectorTab.labelRes(): StringResource = when (this) {
 
 /**
  * The games half: the app-wide difficulty, the daily challenges and every game with a leaderboard.
- * [onShowHighscores] takes a nullable id because the list is partitioned on it rather than
- * smart-cast, and a null simply opens no dialog.
  */
 @Composable
 private fun GamesTabContent(
     gamesList: List<GameScreenElement>,
     dev: Boolean,
     selectedDifficulty: GameDifficulty,
-    onSelectDifficulty: (GameDifficulty) -> Unit,
+    onAction: (GameSelectorAction) -> Unit,
     onGameSelection: (Route) -> Unit,
-    onShowGlobalRanking: () -> Unit,
-    onShowHighscores: (GameId?) -> Unit,
     showDifficultyRow: Boolean = true,
 ) {
     val visibleGames = gamesList.filter { !it.inDev || dev }
@@ -391,7 +445,7 @@ private fun GamesTabContent(
                     ) {
                         DifficultySelector(
                             selected = selectedDifficulty,
-                            onSelect = onSelectDifficulty,
+                            onSelect = { onAction(GameSelectorAction.OnSelectDifficulty(it)) },
                             modifier = Modifier.weight(1f).tapTarget("games_difficulty_selector")
                         )
 
@@ -409,7 +463,7 @@ private fun GamesTabContent(
                         }
 
                         IconButton(
-                            onClick = onShowGlobalRanking,
+                            onClick = { onAction(GameSelectorAction.OnShowGlobalRanking) },
                             modifier = Modifier.tapTarget("games_global_ranking_button")
                         ) {
                             Icon(
@@ -443,14 +497,14 @@ private fun GamesTabContent(
 
             items(dailyGames) { game ->
                 GameElementView(
-                    icon = game.icon,
+                    icon = game.icon(),
                     text = stringResource(game.title),
                     subtext = game.description?.let { stringResource(it) },
                     badgeIcon = { GameDifficultyIcon(game.gameId, selectedDifficulty) },
                     onClick = { onGameSelection(game.route) },
                     rightSideIcon = {
                         if (game.gameId != null) {
-                            IconButton(onClick = { onShowHighscores(game.gameId) }) {
+                            IconButton(onClick = { onAction(GameSelectorAction.OnShowHighscores(game.gameId)) }) {
                                 Icon(
                                     imageVector = Icons.Default.EmojiEvents,
                                     contentDescription = stringResource(Res.string.show_highscores),
@@ -472,13 +526,13 @@ private fun GamesTabContent(
 
         items(leaderboardGames) { game ->
             GameElementView(
-                icon = game.icon,
+                icon = game.icon(),
                 text = stringResource(game.title),
                 subtext = game.description?.let { stringResource(it) },
                 badgeIcon = { GameDifficultyIcon(game.gameId, selectedDifficulty) },
                 onClick = { onGameSelection(game.route) },
                 rightSideIcon = {
-                    IconButton(onClick = { onShowHighscores(game.gameId) }) {
+                    IconButton(onClick = { game.gameId?.let { onAction(GameSelectorAction.OnShowHighscores(it)) } }) {
                         Icon(
                             imageVector = Icons.Default.EmojiEvents,
                             contentDescription = stringResource(Res.string.show_highscores),
@@ -506,7 +560,7 @@ private fun GamesTabContent(
 
             items(otherGames) { game ->
                 GameElementView(
-                    icon = game.icon,
+                    icon = game.icon(),
                     text = stringResource(game.title),
                     subtext = game.description?.let { stringResource(it) },
                     badgeIcon = { GameDifficultyIcon(game.gameId, selectedDifficulty) },
@@ -531,7 +585,7 @@ private fun ToolsTabContent(
     ) {
         items(toolsList.filter { !it.inDev || dev }) { tool ->
             GameElementView(
-                icon = tool.icon,
+                icon = tool.icon(),
                 text = stringResource(tool.title),
                 subtext = tool.description?.let { stringResource(it) },
                 onClick = { onToolSelection(tool.route) }
@@ -539,5 +593,19 @@ private fun ToolsTabContent(
 
             Spacer(modifier = Modifier.height(12.dp))
         }
+    }
+}
+
+@Preview
+@Composable
+private fun GameSelectorScreenPreview() {
+    SchneaggchatTheme {
+        GameSelectorScreen(
+            state = GameSelectorState(soloGames = selectorGames),
+            dev = false,
+            onAction = {},
+            onBackClick = {},
+            onGameSelection = {},
+        )
     }
 }

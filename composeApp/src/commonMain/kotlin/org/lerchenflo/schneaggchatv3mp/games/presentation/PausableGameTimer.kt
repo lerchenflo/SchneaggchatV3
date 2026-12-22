@@ -21,6 +21,8 @@ class PausableGameTimer(
     private var job: Job? = null
     private var startedAt = 0L
     private var elapsed = 0L
+    /** Since when the open pause runs; stays set until the loop has taken it out of the play time. */
+    private var pausedSince: Long? = null
 
     val isRunning: Boolean get() = job?.isActive == true
 
@@ -29,9 +31,16 @@ class PausableGameTimer(
         job?.cancel()
         elapsed = fromElapsedMillis
         startedAt = now() - fromElapsedMillis
+        pausedSince = null
         job = scope.launch {
             while (isActive) {
-                startedAt += awaitResume(isPaused = isPaused)
+                if (isPaused()) {
+                    if (pausedSince == null) pausedSince = now()
+                    delay(PAUSE_POLL_MILLIS.milliseconds)
+                    continue
+                }
+                pausedSince?.let { startedAt += now() - it }
+                pausedSince = null
                 elapsed = now() - startedAt
                 onTick(elapsed)
                 delay(tickMillis.milliseconds)
@@ -46,8 +55,23 @@ class PausableGameTimer(
         job = null
     }
 
-    /** Exact play time, not only that of the last tick. */
-    fun elapsedNow(): Long = if (isRunning && !isPaused()) now() - startedAt else elapsed
+    /**
+     * Exact play time, not only that of the last tick. Right after a resume the loop may not have
+     * taken the pause out yet: until then this stays at the time the pause began.
+     */
+    fun elapsedNow(): Long {
+        val pauseStart = pausedSince
+        return when {
+            !isRunning -> elapsed
+            pauseStart != null -> pauseStart - startedAt
+            isPaused() -> elapsed
+            else -> now() - startedAt
+        }
+    }
 
     private fun now() = Clock.System.now().toEpochMilliseconds()
+
+    private companion object {
+        const val PAUSE_POLL_MILLIS = 32L
+    }
 }

@@ -23,8 +23,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import org.jetbrains.compose.resources.stringResource
-import org.lerchenflo.schneaggchatv3mp.games.domain.RecapPartnerUi
-import org.lerchenflo.schneaggchatv3mp.games.domain.RecapUi
+import org.lerchenflo.schneaggchatv3mp.games.presentation.recap.RecapPartnerUi
+import org.lerchenflo.schneaggchatv3mp.games.presentation.recap.RecapUi
 import org.lerchenflo.schneaggchatv3mp.games.presentation.recap.RecapPageTheme
 import org.lerchenflo.schneaggchatv3mp.games.presentation.recap.RecapPageThemes
 import org.lerchenflo.schneaggchatv3mp.sharedUi.picture.ProfilePictureView
