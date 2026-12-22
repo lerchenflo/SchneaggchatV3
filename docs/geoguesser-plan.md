@@ -1,11 +1,29 @@
 # Schneaggguess (geo guesser) - Plan
 Status: approved, server contract agreed 2026-12-21 · Date: 2026-12-21
 
+## Handoff: where it stands (2026-12-22)
+Everything is on `main`; the last code commit is `33285945`. All steps are built, decisions 76-92 are from the desktop test round of this day.
+
+**Do first**
+1. Compile: `33285945` (guesses of everyone, towns, end screen without `BoxWithConstraints`) was never compiled on any platform, only read through. Android and iOS were not compiled with any change from decision 76 on; desktop compiled and ran up to `2da590bc`.
+2. Server first: the app now calls `GET /games/schneaggguess/daily/guesses` and knows the level `TOWN`. Until that server version runs, the daily shows no guesses of others and there are no towns.
+
+**Then test**
+- Daily: switch All / Friends on the round result and the end screen (decision 91).
+- Selector: zoom in past 11.5, tap a town and the municipality around it (decision 92).
+- After the last round the map zooms on to the end screen without starting again (decision 81; log: only one "Rendered the first map frame" per game).
+- Phones: no blink when the map moves after Guess, daily bar on the selector, loading cover before each photo.
+
+**Open**
+- `game-14` music, `game-15` best players of a region easier to see (both wait for the user's choice), `game-16` region list on the device (not approved), `game-13` daily on the Schneaggmap: `todo/games.md`.
+- Vori: no `schneaggguess_*` text has one yet (`vori-translator`).
+- The server session plans about 20 more European countries, the other continents and USA, Canada, Brazil, Japan, Australia: existing levels, no app change expected, but the region list gets bigger (`game-16`).
+
 ## Goal
 Bring V2's geo guesser ("Schneaggguess") to V3 on Android, iOS and desktop: guess where a street photo was taken, 5 rounds, points by distance, highscores. Regions are picked on a map that starts at Vorarlberg; zooming changes the region level. A daily challenge gives everyone the same 5 Vorarlberg photos.
 
 ## Scope / non-goals
-- In: single player, 5 rounds; fixed regions on a selector map; daily challenge; region conquest colours; king of the region; friends' pins in the daily; end-of-game map; perfect-guess badge; photo credit link; resume after restart.
+- In: single player, 5 rounds; fixed regions on a selector map; daily challenge; region conquest colours; king of the region; everyone's pins in the daily (decision 91); end-of-game map; perfect-guess badge; photo credit link; resume after restart.
 - Not now: live multiplayer (maybe later), chat challenge links, daily streak, drawing your own regions, hints, unlocking smaller regions, postcard album, share result, recap stats, onboarding tour step, daily layer on the Schneaggmap (todo item for after the release).
 
 ## Decisions
@@ -183,7 +201,7 @@ Every step: at most 5 files, compile check (when not on a laptop), stop for revi
 - A game in a region and the daily can be played start to finish on Android, iOS and desktop.
 - Scores show on the region sheet, in the shared dialog (one overall board, all periods), on the daily card (today's ranking) and in the global ranking (one board).
 - Conquest colours and king pictures match the server data.
-- Friends' pins appear only after you guessed the round, and only for friends.
+- The others' pins appear only after you guessed the round; the switch narrows them to friends (decision 91).
 - The daily can't be restarted after it was started (also not on another device); it resumes instead.
 - Guesses outside the region are ignored; the time only runs while the photo is visible.
 - Closing the app mid-game resumes the game; expired photo URLs drop it.
