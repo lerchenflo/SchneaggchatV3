@@ -1,14 +1,22 @@
 package org.lerchenflo.schneaggchatv3mp.games.domain.schneaggguess
 
+import kotlinx.coroutines.flow.Flow
 import org.lerchenflo.schneaggchatv3mp.app.domain.DataError
 import org.lerchenflo.schneaggchatv3mp.app.domain.DataResult
+import org.lerchenflo.schneaggchatv3mp.app.domain.EmptyDataResult
 import org.lerchenflo.schneaggchatv3mp.games.domain.HighscoreEntry
 import org.lerchenflo.schneaggchatv3mp.offlinequeue.domain.SubmitOutcome
 import org.lerchenflo.schneaggchatv3mp.schneaggmap.domain.LatLong
 
 interface SchneaggguessRepository {
 
-    /** Kept for the app session; later calls only ask the server whether the list changed. */
+    /** The list stored on this device, then every newer one; nothing until there is a list. */
+    fun observeRegions(): Flow<List<SchneaggguessRegion>>
+
+    /** Asks the server whether the list changed; a new one is stored and reaches [observeRegions]. */
+    suspend fun refreshRegions(): EmptyDataResult<DataError>
+
+    /** The stored list without asking the server; loaded only when this device has none yet. */
     suspend fun getRegions(): DataResult<List<SchneaggguessRegion>, DataError>
 
     /** 5 fresh photos in [region]; the server skips the player's last 50 photos there. */

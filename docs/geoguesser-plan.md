@@ -15,9 +15,9 @@ Everything is on `main`; the last code commit is `33285945`. All steps are built
 - Phones: no blink when the map moves after Guess, daily bar on the selector, loading cover before each photo.
 
 **Open**
-- `game-14` music, `game-15` best players of a region easier to see (both wait for the user's choice), `game-16` region list on the device (not approved), `game-13` daily on the Schneaggmap: `todo/games.md`.
+- `game-14` music, `game-15` best players of a region easier to see (both wait for the user's choice), `game-13` daily on the Schneaggmap: `todo/games.md`.
 - Vori: no `schneaggguess_*` text has one yet (`vori-translator`).
-- The server session plans about 20 more European countries, the other continents and USA, Canada, Brazil, Japan, Australia: existing levels, no app change expected, but the region list gets bigger (`game-16`).
+- The server session plans about 20 more European countries, the other continents and USA, Canada, Brazil, Japan, Australia: existing levels, no app change expected, but the region list gets bigger.
 
 ## Goal
 Bring V2's geo guesser ("Schneaggguess") to V3 on Android, iOS and desktop: guess where a street photo was taken, 5 rounds, points by distance, highscores. Regions are picked on a map that starts at Vorarlberg; zooming changes the region level. A daily challenge gives everyone the same 5 Vorarlberg photos.
@@ -120,6 +120,7 @@ Bring V2's geo guesser ("Schneaggguess") to V3 on Android, iOS and desktop: gues
 | 90 | End-of-game buttons | 'Back to map' (region selector) and 'Restart' (same region, new photos); the daily has only 'Back to map', it is played once per day (decision 13) | user | 2026-12-22 |
 | 91 | Daily pins of everyone | Replaces 'friends only' of decisions 17 and 68: the daily's result maps show the guesses of all players, with a switch Friends / All; still only after the own guess of that round. `GET /games/schneaggguess/daily/guesses` replaces `/daily/friends` (same fields; friends first, then the best, at most 50 per round); the app finds the friends itself. The switch is on the map, shown once there are guesses of others | the ranking lists everyone, the map showed nobody (user) | 2026-12-22 |
 | 92 | Towns | New level TOWN below the municipalities (10 towns, e.g. Dornbirn without Ebnit and the mountains; server session): shown from zoom 11.5 on top of the municipalities, which stay; a municipality whose town is shown has no king picture there; own group in the region list | user (server session) | 2026-12-22 |
+| 93 | Region list on the device | Kept as a file (`SchneaggguessRegionFile`): the selector shows it at once and asks the server for a newer one at every opening, a game start uses it without asking; stays on a logout | not loaded again after every app start or login (user) | 2026-12-22 |
 | 46 | Conquest colours | Fixed metal colours, the same in every theme: bronze `#CD7F32`, silver `#A8A9AD`, gold `#E6B422`; never played / below bronze = theme `outline` | user (fixed colours approved) | 2026-12-21 |
 
 ## Reuse

@@ -57,14 +57,15 @@ class SchneaggguessSelectorViewModel(
         observeMapStyle()
         observeSavedGame()
         observeKings()
-        loadRegions()
+        observeRegions()
+        refreshRegions()
         loadConquestTiers()
     }
 
     fun onAction(action: SchneaggguessSelectorAction) {
         when (action) {
             SchneaggguessSelectorAction.OnRetryClick -> {
-                loadRegions()
+                refreshRegions()
                 loadConquestTiers()
             }
             is SchneaggguessSelectorAction.OnMapRegionClick -> selectRegion(action.regionId)
@@ -147,17 +148,25 @@ class SchneaggguessSelectorViewModel(
         }
     }
 
-    private fun loadRegions() {
-        _state.update { it.copy(isLoading = true, loadError = null) }
+    // The stored list shows the map at once, a newer one from the server replaces it
+    private fun observeRegions() {
         viewModelScope.launch {
-            repository.getRegions()
-                .onSuccess { regions ->
-                    _state.update { it.copy(isLoading = false, regionsByLevel = regions.groupedByLevel()) }
-                    openDailyIfUnfinished()
+            repository.observeRegions().collect { regions ->
+                _state.update { it.copy(isLoading = false, loadError = null, regionsByLevel = regions.groupedByLevel()) }
+                openDailyIfUnfinished()
+            }
+        }
+    }
+
+    // With a list on the map a failed check is not worth an error
+    private fun refreshRegions() {
+        _state.update { it.copy(isLoading = it.regionsByLevel.isEmpty(), loadError = null) }
+        viewModelScope.launch {
+            repository.refreshRegions().onError { error ->
+                _state.update {
+                    if (it.regionsByLevel.isEmpty()) it.copy(isLoading = false, loadError = error.toUiText()) else it
                 }
-                .onError { error ->
-                    _state.update { it.copy(isLoading = false, loadError = error.toUiText()) }
-                }
+            }
         }
     }
 

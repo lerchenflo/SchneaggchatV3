@@ -129,6 +129,10 @@ import org.lerchenflo.schneaggchatv3mp.games.data.GameHighscoreRepository
 import org.lerchenflo.schneaggchatv3mp.games.data.RemoteSchneaggguessRepository
 import org.lerchenflo.schneaggchatv3mp.games.domain.schneaggguess.SchneaggguessRepository
 import org.lerchenflo.schneaggchatv3mp.games.data.GameSaveRepository
+import org.lerchenflo.schneaggchatv3mp.games.data.local.SCHNEAGGGUESS_REGION_FILE_NAME
+import org.lerchenflo.schneaggchatv3mp.games.data.local.SchneaggguessRegionFile
+import org.lerchenflo.schneaggchatv3mp.utilities.media.PictureManager
+import kotlinx.io.files.Path
 import org.lerchenflo.schneaggchatv3mp.games.data.PlayerRepository
 import org.lerchenflo.schneaggchatv3mp.games.data.remote.GameRemoteDataSource
 import org.lerchenflo.schneaggchatv3mp.games.data.remote.KtorGameRemoteDataSource
@@ -408,6 +412,8 @@ val sharedmodule = module{
     singleOf(::RoomChatExtensionDataSource) bind ChatExtensionLocalDataSource::class
     singleOf(::OfflineFirstChatExtensionRepository) bind ChatExtensionRepository::class
     singleOf(::GameHighscoreRepository) bind QueuedActionSender::class
+    // Next to the pictures, in the app-private folder
+    single { SchneaggguessRegionFile(file = Path(get<PictureManager>().path(SCHNEAGGGUESS_REGION_FILE_NAME)), logger = get()) }
     singleOf(::RemoteSchneaggguessRepository) binds arrayOf(SchneaggguessRepository::class, QueuedActionSender::class)
     singleOf(::PlayerRepository)
     singleOf(::GameSaveRepository)
