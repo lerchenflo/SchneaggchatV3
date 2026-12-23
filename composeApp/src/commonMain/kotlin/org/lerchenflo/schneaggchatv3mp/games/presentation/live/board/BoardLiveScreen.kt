@@ -99,11 +99,17 @@ internal fun BoardLiveScreen(
             else -> Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) { CircularProgressIndicator() }
         }
     }
-    if (state.isResignDialogShown && end == null) ResignDialog(onAction = onAction)
+    if (state.isResignDialogShown && end == null) {
+        ResignDialog(
+            title = stringResource(Res.string.live_resign_title),
+            onDismiss = { onAction(BoardLiveAction.OnResignDismiss) },
+            onConfirm = { onAction(BoardLiveAction.OnResignConfirm) },
+        )
+    }
 }
 
 @Composable
-private fun ResignButton(onClick: () -> Unit) {
+internal fun ResignButton(onClick: () -> Unit) {
     IconButton(onClick = onClick) {
         Icon(imageVector = Icons.Default.Flag, contentDescription = stringResource(Res.string.live_resign))
     }
@@ -115,7 +121,7 @@ private fun PlayingContent(state: BoardLiveState, table: BoardTable, serverNow: 
         header = {
             LiveMoveTimer(turnEndsAt = table.turnEndsAt.takeIf { table.currentSeat != null }, lobby = state.lobby, serverNow = serverNow)
             BoardPlayers(state = state, table = table, serverNow = serverNow)
-            RoundNumber(table)
+            RoundNumber(round = table.round, bestOf = table.bestOf)
             StatusLine(state = state, table = table)
         },
         controls = {
@@ -130,13 +136,9 @@ private fun PlayingContent(state: BoardLiveState, table: BoardTable, serverNow: 
 }
 
 @Composable
-private fun RoundNumber(table: BoardTable) {
+internal fun RoundNumber(round: Int, bestOf: Int) {
     Text(
-        text = if (table.bestOf == 1) {
-            stringResource(Res.string.fourinarow_round, table.round)
-        } else {
-            stringResource(Res.string.fourinarow_round_best_of, table.round, table.bestOf)
-        },
+        text = if (bestOf == 1) stringResource(Res.string.fourinarow_round, round) else stringResource(Res.string.fourinarow_round_best_of, round, bestOf),
         style = MaterialTheme.typography.labelLarge,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
@@ -256,16 +258,16 @@ private fun Controls(state: BoardLiveState, table: BoardTable, serverNow: () -> 
 }
 
 @Composable
-private fun ResignDialog(onAction: (BoardLiveAction) -> Unit) {
+internal fun ResignDialog(title: String, onDismiss: () -> Unit, onConfirm: () -> Unit) {
     AlertDialog(
-        onDismissRequest = { onAction(BoardLiveAction.OnResignDismiss) },
-        title = { Text(stringResource(Res.string.live_resign_title)) },
+        onDismissRequest = onDismiss,
+        title = { Text(title) },
         text = { Text(stringResource(Res.string.live_resign_message)) },
         confirmButton = {
-            TextButton(onClick = { onAction(BoardLiveAction.OnResignConfirm) }) { Text(stringResource(Res.string.live_resign)) }
+            TextButton(onClick = onConfirm) { Text(stringResource(Res.string.live_resign)) }
         },
         dismissButton = {
-            TextButton(onClick = { onAction(BoardLiveAction.OnResignDismiss) }) { Text(stringResource(Res.string.cancel)) }
+            TextButton(onClick = onDismiss) { Text(stringResource(Res.string.cancel)) }
         },
     )
 }
@@ -285,5 +287,5 @@ private fun BoardLiveScreenFourInARowPreview() {
 @Preview
 @Composable
 private fun ResignDialogPreview() {
-    SchneaggchatTheme { ResignDialog(onAction = {}) }
+    SchneaggchatTheme { ResignDialog(title = stringResource(Res.string.live_resign_title), onDismiss = {}, onConfirm = {}) }
 }

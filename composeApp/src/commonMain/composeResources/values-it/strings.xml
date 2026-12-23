@@ -3430,4 +3430,27 @@
     <string name="live_setting_live_pins_description">Chi guarda vede ogni segnaposto appena viene messo</string>
     <string name="live_pin_choosing">Sta ancora scegliendo</string>
     <string name="live_pin_guessed">Ha scelto</string>
+    <string name="live_game_chess_title">Scacchi</string>
+    <string name="live_game_chess_description">Il classico per due, con orologio da scacchi</string>
+    <string name="live_setting_clock">Tempo per giocatore</string>
+    <string name="chess_check">Scacco!</string>
+    <string name="chess_end_checkmate">Scacco matto</string>
+    <string name="chess_end_time">Tempo scaduto</string>
+    <string name="chess_end_resigned">Abbandono</string>
+    <string name="chess_end_stalemate">Stallo: nessuna mossa possibile</string>
+    <string name="chess_end_repetition">Stessa posizione per tre volte</string>
+    <string name="chess_end_fifty_moves">50 mosse senza catture né mosse di pedone</string>
+    <string name="chess_end_material">Troppo pochi pezzi per il matto</string>
+    <string name="chess_end_agreed">Patta concordata</string>
+    <string name="chess_offer_draw">Offri la patta</string>
+    <string name="chess_draw_offered">Patta offerta</string>
+    <string name="chess_wants_draw">%1$s offre la patta</string>
+    <string name="chess_resign_title">Abbandonare questa partita?</string>
+    <string name="chess_promotion_title">Trasforma il pedone in</string>
+    <string name="chess_king">Re</string>
+    <string name="chess_queen">Regina</string>
+    <string name="chess_rook">Torre</string>
+    <string name="chess_bishop">Alfiere</string>
+    <string name="chess_knight">Cavallo</string>
+    <string name="chess_pawn">Pedone</string>
 </resources>

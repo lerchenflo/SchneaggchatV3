@@ -3436,4 +3436,27 @@
     <string name="live_setting_live_pins_description">Wer zuschaut, sieht jeden Pin, sobald er gesetzt wird</string>
     <string name="live_pin_choosing">Überlegt noch</string>
     <string name="live_pin_guessed">Hat geraten</string>
+    <string name="live_game_chess_title">Schach</string>
+    <string name="live_game_chess_description">Der Klassiker zu zweit, mit Schachuhr</string>
+    <string name="live_setting_clock">Zeit pro Spieler</string>
+    <string name="chess_check">Schach!</string>
+    <string name="chess_end_checkmate">Schachmatt</string>
+    <string name="chess_end_time">Zeit abgelaufen</string>
+    <string name="chess_end_resigned">Aufgegeben</string>
+    <string name="chess_end_stalemate">Patt: kein Zug mehr möglich</string>
+    <string name="chess_end_repetition">Dreimal dieselbe Stellung</string>
+    <string name="chess_end_fifty_moves">50 Züge ohne Schlagen oder Bauernzug</string>
+    <string name="chess_end_material">Zu wenig Figuren für ein Matt</string>
+    <string name="chess_end_agreed">Remis vereinbart</string>
+    <string name="chess_offer_draw">Remis anbieten</string>
+    <string name="chess_draw_offered">Remis angeboten</string>
+    <string name="chess_wants_draw">%1$s bietet Remis an</string>
+    <string name="chess_resign_title">Diese Partie aufgeben?</string>
+    <string name="chess_promotion_title">Bauer umwandeln in</string>
+    <string name="chess_king">König</string>
+    <string name="chess_queen">Dame</string>
+    <string name="chess_rook">Turm</string>
+    <string name="chess_bishop">Läufer</string>
+    <string name="chess_knight">Springer</string>
+    <string name="chess_pawn">Bauer</string>
 </resources>

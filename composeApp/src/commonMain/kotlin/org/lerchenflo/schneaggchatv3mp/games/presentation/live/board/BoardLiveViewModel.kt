@@ -51,7 +51,7 @@ class BoardLiveViewModel(
 
     init {
         repository.lobby.collectInto { copy(lobby = it) }
-        boardMatch.withLastMoveShown().collectInto { withMatch(it) }
+        boardMatch.withLastMoveShown { if (table?.roundOver != null && end != null) copy(end = null) else null }.collectInto { withMatch(it) }
         repository.observePlayers(userIdentityRepository) { match -> (match as? BoardMatch).playerIds() }
             .collectInto { copy(users = it) }
         // A move sent right before the connection was lost may never have arrived
@@ -77,16 +77,6 @@ class BoardLiveViewModel(
 
     private fun <T> Flow<T>.collectInto(change: BoardLiveState.(T) -> BoardLiveState) {
         viewModelScope.launch { collect { value -> _state.update { it.change(value) } } }
-    }
-
-    /** The end comes right behind the last move, which nobody would see otherwise. */
-    @OptIn(ExperimentalCoroutinesApi::class)
-    private fun Flow<BoardMatch?>.withLastMoveShown(): Flow<BoardMatch?> = transformLatest { match ->
-        if (match?.end != null && match.table?.roundOver != null) {
-            emit(match.copy(end = null))
-            delay(LAST_MOVE_SHOWN)
-        }
-        emit(match)
     }
 
     private fun BoardLiveState.withMatch(newMatch: BoardMatch?): BoardLiveState = when {
@@ -137,4 +127,14 @@ class BoardLiveViewModel(
     }
 
     private fun BoardMatch?.playerIds(): List<String> = (this?.table?.seats ?: this?.end?.seats).orEmpty().map { it.userId }
+}
+
+/** The end comes right behind the last move, which nobody would see otherwise. [beforeEnd] null: nothing to show first. */
+@OptIn(ExperimentalCoroutinesApi::class)
+internal fun <T : Any> Flow<T?>.withLastMoveShown(beforeEnd: T.() -> T?): Flow<T?> = transformLatest { match ->
+    match?.beforeEnd()?.let {
+        emit(it)
+        delay(LAST_MOVE_SHOWN)
+    }
+    emit(match)
 }
