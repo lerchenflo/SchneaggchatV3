@@ -32,7 +32,9 @@ import androidx.compose.ui.unit.dp
 import kotlin.math.PI
 import kotlin.math.sin
 import org.lerchenflo.schneaggchatv3mp.app.theme.SchneaggchatTheme
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.ChessPieceKind
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveGameId
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.chess.drawChessPiece
 
 /** The scenery ends in the page below, so only its upper corners are round. */
 internal val SCENERY_SHAPE = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)
@@ -145,6 +147,7 @@ private fun DrawScope.drawTouchOf(gameId: LiveGameId?, colors: SceneryColors) {
         LiveGameId.BLOCKFALL_LIVE -> drawBlocks(colors)
         LiveGameId.TIC_TAC_TOE_LIVE -> drawNoughtsAndCrosses(colors)
         LiveGameId.FOUR_IN_A_ROW_LIVE -> drawDiscRack(colors)
+        LiveGameId.CHESS_LIVE -> drawChessPieces(colors)
         LiveGameId.ODD_ONE_OUT_LIVE -> drawOddTile(colors)
         LiveGameId.YATZI_LIVE -> drawDice(colors)
         LiveGameId.UNDERCOVER_LIVE -> drawSpeechBubbles(colors)
@@ -265,6 +268,12 @@ private fun DrawScope.drawDiscRack(colors: SceneryColors) {
             drawCircle(color, cell * 0.38f, topLeft + Offset((column + 0.5f) * cell, (3.5f - level) * cell))
         }
     }
+}
+
+/** A king and a pawn in the grass. */
+private fun DrawScope.drawChessPieces(colors: SceneryColors) {
+    drawChessPiece(ChessPieceKind.KING, topLeft = Offset(size.width * 0.08f, size.height * 0.42f), side = unit * 0.5f, color = colors.accent, outline = colors.onSun)
+    drawChessPiece(ChessPieceKind.PAWN, topLeft = Offset(size.width * 0.08f + unit * 0.4f, size.height * 0.56f), side = unit * 0.36f, color = colors.secondAccent, outline = colors.onSun)
 }
 
 /** Two dice on the slope. */

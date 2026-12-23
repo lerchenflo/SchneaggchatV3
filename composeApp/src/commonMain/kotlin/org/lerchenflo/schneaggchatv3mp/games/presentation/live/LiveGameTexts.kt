@@ -2,6 +2,7 @@ package org.lerchenflo.schneaggchatv3mp.games.presentation.live
 
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Abc
+import androidx.compose.material.icons.filled.Castle
 import androidx.compose.material.icons.filled.Gesture
 import androidx.compose.material.icons.filled.Grid3x3
 import androidx.compose.material.icons.filled.Search
@@ -27,6 +28,7 @@ import org.lerchenflo.schneaggchatv3mp.utilities.ui.UiText
 import schneaggchatv3mp.composeapp.generated.resources.*
 import schneaggchatv3mp.composeapp.generated.resources.live_option_kreuzjass
 import schneaggchatv3mp.composeapp.generated.resources.live_option_steigern
+import schneaggchatv3mp.composeapp.generated.resources.live_setting_clock
 import schneaggchatv3mp.composeapp.generated.resources.live_setting_jass_variant
 import schneaggchatv3mp.composeapp.generated.resources.live_setting_live_pins
 import schneaggchatv3mp.composeapp.generated.resources.live_setting_live_pins_description
@@ -38,10 +40,10 @@ const val REGION_SETTING = "region"
 /** How many rounds a match has at most; its options are plain numbers. */
 private const val BEST_OF_SETTING = "bestOf"
 
-/** Settings in seconds, their options are plain numbers. */
 /** Schneaggguess: who watches sees the pins while the others still guess. */
 internal const val LIVE_PINS_SETTING = "livePins"
 
+/** Settings in seconds, their options are plain numbers. */
 private val SECONDS_SETTINGS = setOf("roundSeconds", "roundLength", "moveSeconds", "clueSeconds", "voteSeconds")
 
 internal val LiveGameId?.icon: ImageVector
@@ -53,6 +55,7 @@ internal val LiveGameId?.icon: ImageVector
         LiveGameId.BLOCKFALL_LIVE -> Icons.Default.ViewModule
         LiveGameId.TIC_TAC_TOE_LIVE -> Icons.Default.Grid3x3
         LiveGameId.FOUR_IN_A_ROW_LIVE -> Icons.Default.ViewColumn
+        LiveGameId.CHESS_LIVE -> Icons.Default.Castle
         LiveGameId.ODD_ONE_OUT_LIVE -> Icons.Default.Search
         LiveGameId.YATZI_LIVE -> Icons.Default.Star
         LiveGameId.UNDERCOVER_LIVE -> Icons.Default.TheaterComedy
@@ -90,6 +93,7 @@ internal fun settingTitle(key: String): String = when (key) {
     "minBid" -> stringResource(Res.string.live_setting_min_bid)
     "noTrump" -> stringResource(Res.string.live_setting_no_trump)
     "moveSeconds" -> stringResource(Res.string.live_setting_move_seconds)
+    "clock" -> stringResource(Res.string.live_setting_clock)
     "language" -> stringResource(Res.string.live_setting_language)
     "garbage" -> stringResource(Res.string.live_setting_garbage)
     "minutes" -> stringResource(Res.string.live_setting_minutes)
@@ -133,7 +137,7 @@ internal fun settingDescription(key: String): String? = when (key) {
 internal fun settingOptionLabel(key: String, option: String, regions: List<SchneaggguessRegion>): String = when {
     key == REGION_SETTING -> regions.find { it.id == option }?.localizedName(currentAppLanguage()) ?: option
     key in SECONDS_SETTINGS -> secondsLabel(option)
-    key == "minutes" -> stringResource(Res.string.live_minutes, option)
+    key == "minutes" || key == "clock" -> stringResource(Res.string.live_minutes, option)
     key == BEST_OF_SETTING -> bestOfLabel(option)
     else -> optionLabelResource(key, option)?.let { stringResource(it) } ?: option
 }

@@ -12,6 +12,8 @@ import schneaggchatv3mp.composeapp.generated.resources.games_undercover_title
 import schneaggchatv3mp.composeapp.generated.resources.games_wordle_title
 import schneaggchatv3mp.composeapp.generated.resources.games_yahtzee_title
 import schneaggchatv3mp.composeapp.generated.resources.live_game_blockfall_description
+import schneaggchatv3mp.composeapp.generated.resources.live_game_chess_description
+import schneaggchatv3mp.composeapp.generated.resources.live_game_chess_title
 import schneaggchatv3mp.composeapp.generated.resources.live_game_fourinarow_description
 import schneaggchatv3mp.composeapp.generated.resources.live_game_guess_description
 import schneaggchatv3mp.composeapp.generated.resources.live_game_io_description
@@ -34,6 +36,7 @@ enum class LiveGameId {
     BLOCKFALL_LIVE,
     TIC_TAC_TOE_LIVE,
     FOUR_IN_A_ROW_LIVE,
+    CHESS_LIVE,
     UNDERCOVER_LIVE,
     ODD_ONE_OUT_LIVE,
     YATZI_LIVE;
@@ -53,6 +56,7 @@ val LiveGameId?.title: StringResource
         LiveGameId.BLOCKFALL_LIVE -> Res.string.games_tetris_title
         LiveGameId.TIC_TAC_TOE_LIVE -> Res.string.games_tictactoe_title
         LiveGameId.FOUR_IN_A_ROW_LIVE -> Res.string.games_fourinarow_title
+        LiveGameId.CHESS_LIVE -> Res.string.live_game_chess_title
         LiveGameId.ODD_ONE_OUT_LIVE -> Res.string.games_oddoneout_title
         LiveGameId.YATZI_LIVE -> Res.string.games_yahtzee_title
         LiveGameId.UNDERCOVER_LIVE -> Res.string.games_undercover_title
@@ -68,6 +72,7 @@ val LiveGameId?.description: StringResource
         LiveGameId.BLOCKFALL_LIVE -> Res.string.live_game_blockfall_description
         LiveGameId.TIC_TAC_TOE_LIVE -> Res.string.live_game_tictactoe_description
         LiveGameId.FOUR_IN_A_ROW_LIVE -> Res.string.live_game_fourinarow_description
+        LiveGameId.CHESS_LIVE -> Res.string.live_game_chess_description
         LiveGameId.ODD_ONE_OUT_LIVE -> Res.string.live_game_oddoneout_description
         LiveGameId.YATZI_LIVE -> Res.string.live_game_yatzi_description
         LiveGameId.UNDERCOVER_LIVE -> Res.string.games_undercover_description

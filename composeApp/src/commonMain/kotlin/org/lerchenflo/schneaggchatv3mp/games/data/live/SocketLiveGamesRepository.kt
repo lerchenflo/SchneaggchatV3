@@ -18,6 +18,8 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.live.BlockfallBattle
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.BlockfallMove
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.BoardMatch
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.BoardMove
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.ChessMatch
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.ChessMove
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.GuessMatch
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.GuessPin
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.IoMatch
@@ -218,6 +220,10 @@ class SocketLiveGamesRepository(
                     val settings = _lobby.value?.settings.orEmpty()
                     _match.update { (it as? BoardMatch).after(frame, settings) }
                 }
+                LiveGameId.CHESS_LIVE -> {
+                    val frame = LiveJson.decodeFromJsonElement(ChessFrame.serializer(), payload)
+                    _match.update { (it as? ChessMatch).after(frame) }
+                }
                 LiveGameId.ODD_ONE_OUT_LIVE -> {
                     val frame = LiveJson.decodeFromJsonElement(OddOneOutFrame.serializer(), payload)
                     _match.update { (it as? OddOneOutRace).after(frame) }
@@ -299,6 +305,7 @@ class SocketLiveGamesRepository(
     override suspend fun play(move: LiveMove): Boolean {
         val frame = when (move) {
             is GuessPin -> liveGameInput(move.toInput())
+            is ChessMove -> liveGameInput(move.toInput())
             is JassMove -> liveGameInput(move.toInput())
             is WordleRaceGuess -> liveGameInput(move.toInput())
             is BlockfallMove -> liveGameInput(move.toInput())
