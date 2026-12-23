@@ -63,13 +63,14 @@ class SaltViewModel(
     private fun SaltMatch?.playerIds(): List<String> =
         (this?.players?.map { it.userId }?.ifEmpty { null } ?: this?.end?.standings?.map { it.userId }).orEmpty()
 
-    /** A meeting closes every task and starts with an empty text and no vote. */
+    /** A meeting closes every task, getting salted the own one. A meeting starts with an empty text and no vote. */
     private fun SaltState.withMatch(newMatch: SaltMatch?): SaltState {
         val isMeetingNew = newMatch?.meeting != null && match?.meeting == null
         val ownId = newMatch?.players?.find { it.userId == ownUserId }?.id
+        val isJustSalted = ownId in newMatch?.outIds.orEmpty() && ownId !in match?.outIds.orEmpty()
         return copy(
             match = newMatch,
-            openTask = openTask.takeIf { newMatch?.phase == SaltPhase.PLAY && newMatch.end == null },
+            openTask = openTask.takeIf { newMatch?.phase == SaltPhase.PLAY && newMatch.end == null && !isJustSalted },
             typed = if (isMeetingNew) "" else typed,
             hasVoted = if (isMeetingNew) ownId in newMatch.meeting.votedIds else hasVoted,
         )
@@ -95,7 +96,11 @@ class SaltViewModel(
     }
 
     private fun startTask() {
-        val station = _state.value.taskHere ?: return
+        val state = _state.value
+        val station = state.taskHere ?: return
+        val lastStep = state.match?.steps?.get(state.ownPlayer?.id)?.lastOrNull()
+        // Still on the way there, the server would refuse
+        if (lastStep != null && serverNow() < lastStep.at + lastStep.millis) return
         _state.update { it.copy(openTask = station) }
         play(SaltMove.StartTask(station))
     }
