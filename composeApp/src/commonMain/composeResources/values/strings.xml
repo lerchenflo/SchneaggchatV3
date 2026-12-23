@@ -3361,4 +3361,8 @@
         <item quantity="one">%1$d open game</item>
         <item quantity="other">%1$d open games</item>
     </plurals>
+    <string name="live_setting_live_pins">Live pins</string>
+    <string name="live_setting_live_pins_description">Who watches sees every pin the moment it is set</string>
+    <string name="live_pin_choosing">Still choosing</string>
+    <string name="live_pin_guessed">Has guessed</string>
 </resources>

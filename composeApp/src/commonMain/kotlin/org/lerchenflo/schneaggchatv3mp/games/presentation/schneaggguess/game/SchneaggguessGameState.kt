@@ -64,6 +64,9 @@ data class SchneaggguessPlayerPin(
     val distanceMeters: Double,
 )
 
+/** Another player's pin while the round still runs, only seen by who watches. [isConfirmed]: it can't move any more. */
+data class SchneaggguessLivePin(val player: UserIdentity, val position: LatLong, val isConfirmed: Boolean)
+
 /** Whose guesses the result maps of the daily show. */
 enum class SchneaggguessPinFilter {
     ALL,

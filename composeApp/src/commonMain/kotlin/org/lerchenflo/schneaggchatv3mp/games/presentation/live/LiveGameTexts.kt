@@ -28,6 +28,8 @@ import schneaggchatv3mp.composeapp.generated.resources.*
 import schneaggchatv3mp.composeapp.generated.resources.live_option_kreuzjass
 import schneaggchatv3mp.composeapp.generated.resources.live_option_steigern
 import schneaggchatv3mp.composeapp.generated.resources.live_setting_jass_variant
+import schneaggchatv3mp.composeapp.generated.resources.live_setting_live_pins
+import schneaggchatv3mp.composeapp.generated.resources.live_setting_live_pins_description
 import schneaggchatv3mp.composeapp.generated.resources.live_setting_min_bid
 
 /** The one setting whose options are map regions; it gets the searchable region list. */
@@ -37,6 +39,9 @@ const val REGION_SETTING = "region"
 private const val BEST_OF_SETTING = "bestOf"
 
 /** Settings in seconds, their options are plain numbers. */
+/** Schneaggguess: who watches sees the pins while the others still guess. */
+internal const val LIVE_PINS_SETTING = "livePins"
+
 private val SECONDS_SETTINGS = setOf("roundSeconds", "roundLength", "moveSeconds", "clueSeconds", "voteSeconds")
 
 internal val LiveGameId?.icon: ImageVector
@@ -68,6 +73,7 @@ internal fun settingTitle(key: String): String = when (key) {
     REGION_SETTING -> stringResource(Res.string.live_setting_region)
     "roundSeconds" -> stringResource(Res.string.live_setting_round_seconds)
     "rush" -> stringResource(Res.string.live_setting_rush)
+    LIVE_PINS_SETTING -> stringResource(Res.string.live_setting_live_pins)
     "teamCount" -> stringResource(Res.string.live_setting_team_count)
     "teamAssignment" -> stringResource(Res.string.live_setting_team_assignment)
     "zone" -> stringResource(Res.string.live_setting_zone)
@@ -108,6 +114,7 @@ internal fun settingTitle(key: String): String = when (key) {
 @Composable
 internal fun settingDescription(key: String): String? = when (key) {
     "rush" -> stringResource(Res.string.live_setting_rush_description)
+    LIVE_PINS_SETTING -> stringResource(Res.string.live_setting_live_pins_description)
     "fillWithBots", "bots" -> stringResource(Res.string.live_setting_bots_description)
     "noTrump" -> stringResource(Res.string.live_setting_no_trump_description)
     "extras" -> stringResource(Res.string.live_setting_extras_description)

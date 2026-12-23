@@ -19,6 +19,7 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.live.BlockfallMove
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.BoardMatch
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.BoardMove
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.GuessMatch
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.GuessPin
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.IoMatch
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.IoUseExtra
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.JassMatch
@@ -297,6 +298,7 @@ class SocketLiveGamesRepository(
 
     override suspend fun play(move: LiveMove): Boolean {
         val frame = when (move) {
+            is GuessPin -> liveGameInput(move.toInput())
             is JassMove -> liveGameInput(move.toInput())
             is WordleRaceGuess -> liveGameInput(move.toInput())
             is BlockfallMove -> liveGameInput(move.toInput())

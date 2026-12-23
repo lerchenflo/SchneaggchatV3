@@ -1,11 +1,8 @@
 package org.lerchenflo.schneaggchatv3mp.games.presentation.schneaggguess.game
 
-import org.maplibre.compose.map.MapEvent
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.withTimeoutOrNull
-import androidx.compose.foundation.layout.BoxScope
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -19,13 +16,19 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.painter.BitmapPainter
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.DpSize
+import androidx.compose.ui.unit.dp
+import kotlin.math.abs
+import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import org.jetbrains.compose.resources.stringResource
@@ -51,12 +54,18 @@ import org.lerchenflo.schneaggchatv3mp.utilities.geo.formatDistance
 import org.maplibre.compose.camera.CameraAnimation
 import org.maplibre.compose.camera.CameraPosition
 import org.maplibre.compose.expressions.dsl.const
+import org.maplibre.compose.expressions.dsl.image
+import org.maplibre.compose.expressions.value.LineCap
+import org.maplibre.compose.expressions.value.SymbolAnchor
 import org.maplibre.compose.interaction.ClickResult
-import org.maplibre.compose.layers.SymbolLayer
 import org.maplibre.compose.layers.LineLayer
+import org.maplibre.compose.layers.SymbolLayer
+import org.maplibre.compose.map.CameraConstraints
+import org.maplibre.compose.map.MapEvent
 import org.maplibre.compose.map.MapState
 import org.maplibre.compose.sources.GeoJsonData
 import org.maplibre.compose.sources.rememberGeoJsonSource
+import org.maplibre.compose.util.DpPadding
 import org.maplibre.compose.util.MaplibreComposable
 import org.maplibre.spatialk.geojson.Feature
 import org.maplibre.spatialk.geojson.FeatureCollection
@@ -64,15 +73,9 @@ import org.maplibre.spatialk.geojson.LineString
 import org.maplibre.spatialk.geojson.Point
 import org.maplibre.spatialk.geojson.Position
 import schneaggchatv3mp.composeapp.generated.resources.Res
+import schneaggchatv3mp.composeapp.generated.resources.live_pin_choosing
+import schneaggchatv3mp.composeapp.generated.resources.live_pin_guessed
 import schneaggchatv3mp.composeapp.generated.resources.schneaggguess_total_points
-import androidx.compose.ui.graphics.painter.BitmapPainter
-import org.maplibre.compose.expressions.dsl.image
-import org.maplibre.compose.expressions.value.LineCap
-import org.maplibre.compose.expressions.value.SymbolAnchor
-import org.maplibre.compose.map.CameraConstraints
-import org.maplibre.compose.util.DpPadding
-import kotlin.math.abs
-import kotlin.time.Duration.Companion.milliseconds
 
 private val WORLD_CAMERA = CameraPosition(center = Position(longitude = 0.0, latitude = 20.0), zoom = 0.5)
 
@@ -118,6 +121,8 @@ data class SchneaggguessMapContent(
     val pendingGuess: LatLong? = null,
     val rounds: List<SchneaggguessPlayedRound> = emptyList(),
     val playerPins: List<SchneaggguessPlayerPin> = emptyList(),
+    /** Everyone's pin during a live round. */
+    val livePins: List<SchneaggguessLivePin> = emptyList(),
     val actualSpot: LatLong? = null,
     val isGameOver: Boolean = false,
     /** The small map in the corner, which only opens the big one. */
@@ -157,6 +162,7 @@ private fun SchneaggguessMap(
     val distanceLabels = rememberDistanceLabels(spots.map { spot -> spot.distanceMeters?.let(::formatDistance).orEmpty() })
     var openPinKey by remember(content.rounds, content.actualSpot) { mutableStateOf<String?>(null) }
     val openPin = content.playerPins.find { it.markerKey == openPinKey }
+    val livePinMarkers = rememberLivePinMarkers(content.livePins)
     val playerPinIcons = rememberPlayerPinIcons(pins = content.playerPins, openPin = openPin)
     val baseMapState = rememberBaseMapState(
         mapStyle = content.mapStyle,
@@ -177,6 +183,7 @@ private fun SchneaggguessMap(
             icons = playerPinIcons,
             onPinClick = { openPinKey = it.takeUnless { key -> key == openPinKey } },
         )
+        LivePinLayers(pins = content.livePins, markers = livePinMarkers)
     }
 
     FitCameraEffect(content = content, mapState = baseMapState.mapState)
@@ -360,12 +367,59 @@ private fun DashedLines(
     )
 }
 
+@Composable
+private fun rememberPlaceholderPicture(): ImageBitmap {
+    val density = LocalDensity.current
+    val painter = rememberProfilePicturePlaceholder()
+    return remember(painter, density) { drawPlaceholderPicture(density, painter) }
+}
+
+/** By user id, the picture with name and whether the guess is confirmed. */
+@Composable
+private fun rememberLivePinMarkers(pins: List<SchneaggguessLivePin>): Map<String, MarkerIcon> {
+    val choosing = stringResource(Res.string.live_pin_choosing)
+    val guessed = stringResource(Res.string.live_pin_guessed)
+    return rememberPlayerMarkers(
+        players = pins.associate { pin ->
+            pin.player.userId to PlayerMarkerData(
+                name = pin.player.name.text(),
+                detail = if (pin.isConfirmed) guessed else choosing,
+                storedPicture = pin.player.profilePictureUrl,
+            )
+        },
+        placeholder = rememberPlaceholderPicture(),
+        pictureSize = PLAYER_PIN_SIZE,
+    )
+}
+
+@Composable
+@MaplibreComposable
+private fun LivePinLayers(pins: List<SchneaggguessLivePin>, markers: Map<String, MarkerIcon>) {
+    pins.forEach { pin ->
+        key(pin.player.userId) {
+            markers[pin.player.userId]?.let { PlayerPinMarkerLayer(layerId = "schneaggguess-live-${pin.player.userId}", position = pin.position, marker = it) }
+        }
+    }
+}
+
+/** The middle of the picture is on [position], name and detail are below it. */
+@Composable
+@MaplibreComposable
+private fun PlayerPinMarkerLayer(layerId: String, position: LatLong, marker: MarkerIcon, onClick: (() -> Unit)? = null) {
+    PlayerMarkerLayer(
+        layerId = layerId,
+        position = position,
+        marker = marker,
+        onClick = onClick,
+        anchor = SymbolAnchor.Top,
+        offset = DpOffset(0.dp, -PLAYER_PIN_SIZE / 2),
+    )
+}
+
 /** Players without a visible picture show the app's avatar placeholder (plan decision 67). */
 @Composable
 private fun rememberPlayerPinIcons(pins: List<SchneaggguessPlayerPin>, openPin: SchneaggguessPlayerPin?): PlayerPinIcons {
-    val density = LocalDensity.current
-    val placeholderPainter = rememberProfilePicturePlaceholder()
-    val placeholder = remember(placeholderPainter, density) { drawPlaceholderPicture(density, placeholderPainter) }
+    val placeholder = rememberPlaceholderPicture()
     val pictures = rememberPlayerPictures(
         storedPictures = pins.associate { it.player.userId to it.player.profilePictureUrl },
         placeholder = placeholder,
@@ -411,14 +465,11 @@ private fun PlayerPinLayers(
         }
     }
     if (openPin != null && icons.openMarker != null) {
-        PlayerMarkerLayer(
+        PlayerPinMarkerLayer(
             layerId = "schneaggguess-open-player",
             position = openPin.guess,
             marker = icons.openMarker,
             onClick = { onPinClick(openPin.markerKey) },
-            // The picture exactly on the small one, name and points below it
-            anchor = SymbolAnchor.Top,
-            offset = DpOffset(0.dp, -PLAYER_PIN_SIZE / 2),
         )
     }
 }
