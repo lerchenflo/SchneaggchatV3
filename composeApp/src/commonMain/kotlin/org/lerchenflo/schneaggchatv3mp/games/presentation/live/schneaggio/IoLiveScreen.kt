@@ -17,6 +17,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -125,6 +126,8 @@ private fun RunningRound(
             onAction(IoLiveAction.OnSteer(angle))
         }
     }
+    // Before the new land is drawn, or it would be seen for one frame before it is filled
+    SideEffect { scene.onMatch(match) }
     FrameLoop(scene = scene, state = state, round = round, steerAngle = { steerAngle }, serverNow = serverNow)
 
     val input = if (state.isWatching) {
@@ -217,7 +220,6 @@ private fun FrameLoop(scene: IoScene, state: IoLiveState, round: IoRound, steerA
         var lastFrame = withFrameNanos { it }
         while (true) {
             withFrameNanos { now ->
-                currentState.match?.let(scene::onMatch)
                 scene.advance(
                     frameMillis = (now - lastFrame) / NANOS_PER_MILLI,
                     steerAngle = steerAngle(),
