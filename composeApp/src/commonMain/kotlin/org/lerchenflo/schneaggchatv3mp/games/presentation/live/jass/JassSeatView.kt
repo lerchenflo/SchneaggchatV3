@@ -107,7 +107,7 @@ internal fun JassSeat.name(state: JassLiveState): String =
 @Composable
 private fun SeatPicture(state: JassLiveState, seat: JassSeat, modifier: Modifier = Modifier) {
     if (seat.userId == null) {
-        PictureIcon(modifier) { Icon(imageVector = Icons.Default.SmartToy, contentDescription = null) }
+        LiveAvatar(user = null, isBot = true, size = AVATAR_SIZE, modifier = modifier)
         return
     }
     Box(contentAlignment = Alignment.Center, modifier = modifier) {
@@ -120,18 +120,6 @@ private fun SeatPicture(state: JassLiveState, seat: JassSeat, modifier: Modifier
                 tint = onJassTableColor,
             )
         }
-    }
-}
-
-@Composable
-private fun PictureIcon(modifier: Modifier, icon: @Composable () -> Unit) {
-    Surface(
-        shape = CircleShape,
-        color = MaterialTheme.colorScheme.surface,
-        contentColor = MaterialTheme.colorScheme.onSurface,
-        modifier = modifier.size(AVATAR_SIZE),
-    ) {
-        Box(contentAlignment = Alignment.Center) { icon() }
     }
 }
 

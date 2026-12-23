@@ -5,7 +5,7 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.engine.SharedDeviceGameRules
 import kotlin.random.Random
 
 private const val DICE_COUNT = 5
-private const val ROLLS_PER_TURN = 3
+internal const val YATZI_ROLLS_PER_TURN = 3
 private const val BONUS_THRESHOLD = 63
 private const val BONUS_POINTS = 35
 
@@ -55,7 +55,7 @@ data class YatziGame(
     val currentRollCount: Int = 0,
     val dice: List<YatziDie> = List(DICE_COUNT) { YatziDie() },
 ) {
-    val rollsLeft: Int get() = ROLLS_PER_TURN - currentRollCount
+    val rollsLeft: Int get() = YATZI_ROLLS_PER_TURN - currentRollCount
 
     /** The best player once everybody has filled every category. */
     val winner: YatziPlayer?

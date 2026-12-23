@@ -7,8 +7,6 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Flag
 import androidx.compose.material3.AlertDialog
@@ -40,6 +38,7 @@ import org.lerchenflo.schneaggchatv3mp.games.presentation.fourinarow.FourInARowT
 import org.lerchenflo.schneaggchatv3mp.games.presentation.fourinarow.TwistText
 import org.lerchenflo.schneaggchatv3mp.games.presentation.fourinarow.TwistTools
 import org.lerchenflo.schneaggchatv3mp.games.presentation.fourinarow.armedHint
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveBoardLayout
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveNextRoundButton
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveWatchingNote
 import org.lerchenflo.schneaggchatv3mp.games.presentation.playerColor
@@ -62,8 +61,6 @@ import schneaggchatv3mp.composeapp.generated.resources.tictactoe_bomb_armed
 import schneaggchatv3mp.composeapp.generated.resources.tictactoe_draw
 import schneaggchatv3mp.composeapp.generated.resources.tictactoe_turn
 import schneaggchatv3mp.composeapp.generated.resources.tictactoe_winner
-
-private val BOARD_MAX_WIDTH = 560.dp
 
 /** Tools and buttons below the board; keeps its height, so the board doesn't jump between two turns. */
 private val CONTROLS_MIN_HEIGHT = 64.dp
@@ -113,21 +110,20 @@ private fun ResignButton(onClick: () -> Unit) {
 
 @Composable
 private fun PlayingContent(state: BoardLiveState, table: BoardTable, serverNow: () -> Long, onAction: (BoardLiveAction) -> Unit) {
-    Column(
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-        modifier = Modifier.widthIn(max = BOARD_MAX_WIDTH).fillMaxSize().padding(horizontal = 16.dp).padding(bottom = 16.dp),
+    LiveBoardLayout(
+        header = {
+            BoardPlayers(state = state, table = table, serverNow = serverNow)
+            RoundNumber(table)
+            StatusLine(state = state, table = table)
+        },
+        controls = {
+            Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxWidth().heightIn(min = CONTROLS_MIN_HEIGHT)) {
+                Controls(state = state, table = table, serverNow = serverNow, onAction = onAction)
+            }
+        },
     ) {
-        BoardPlayers(state = state, table = table, serverNow = serverNow)
-        RoundNumber(table)
-        StatusLine(state = state, table = table)
-        Box(contentAlignment = Alignment.Center, modifier = Modifier.weight(1f).fillMaxWidth()) {
-            // A new round is a new board: nothing slides over from the last one
-            key(table.round) { Board(state = state, board = table.board, onAction = onAction) }
-        }
-        Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxWidth().heightIn(min = CONTROLS_MIN_HEIGHT)) {
-            Controls(state = state, table = table, serverNow = serverNow, onAction = onAction)
-        }
+        // A new round is a new board: nothing slides over from the last one
+        key(table.round) { Board(state = state, board = table.board, onAction = onAction) }
     }
 }
 

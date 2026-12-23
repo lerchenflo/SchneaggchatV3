@@ -3259,14 +3259,10 @@
     <string name="live_end_forfeit">%1$s non ha fatto ritorno</string>
     <string name="live_end_time">%1$s ha saltato troppi turni</string>
     <string name="live_game_blockfall_description">Stessi pezzi per tutti, le righe piene disturbano gli altri, vince chi resta</string>
-    <string name="live_setting_speed">Velocità</string>
     <string name="live_setting_garbage">Invia righe</string>
     <string name="live_setting_garbage_description">Chi elimina due o più righe insieme alza il campo di un altro</string>
     <string name="live_setting_minutes">Durata massima</string>
     <string name="live_minutes">%1$s min</string>
-    <string name="live_option_slow">Lento</string>
-    <string name="live_option_normal">Normale</string>
-    <string name="live_option_fast">Veloce</string>
     <string name="live_blockfall_out">Fuori</string>
     <string name="live_blockfall_you_are_out">Sei fuori, guarda gli altri</string>
     <string name="live_blockfall_left_count">%1$d di %2$d sono ancora in gioco</string>
@@ -3281,4 +3277,32 @@
         <item quantity="one">%1$d round vinto</item>
         <item quantity="other">%1$d round vinti</item>
     </plurals>
+    <string name="live_game_oddoneout_description">Una tessera è diversa: chi la trova per primo?</string>
+    <string name="live_odd_go">Tocca la tessera diversa!</string>
+    <string name="live_odd_waiting">Giusto! In attesa degli altri…</string>
+    <string name="live_odd_out">Tessera sbagliata, sei fuori per questo round</string>
+    <string name="live_odd_round_won">Hai fatto prima di tutti: %1$s</string>
+    <string name="live_odd_round_winner">%1$s ha fatto prima di tutti: %2$s</string>
+    <string name="live_odd_round_nobody">Nessuno l'ha trovata</string>
+    <string name="live_odd_too_slow">Ci hai messo %1$s</string>
+    <string name="yatzi_category_ones">Uno</string>
+    <string name="yatzi_category_twos">Due</string>
+    <string name="yatzi_category_threes">Tre</string>
+    <string name="yatzi_category_fours">Quattro</string>
+    <string name="yatzi_category_fives">Cinque</string>
+    <string name="yatzi_category_sixes">Sei</string>
+    <string name="yatzi_category_one_pair">Coppia</string>
+    <string name="yatzi_category_two_pairs">Doppia coppia</string>
+    <string name="yatzi_category_three_of_a_kind">Tris</string>
+    <string name="yatzi_category_four_of_a_kind">Poker</string>
+    <string name="yatzi_category_small_straight">Scala piccola</string>
+    <string name="yatzi_category_large_straight">Scala grande</string>
+    <string name="yatzi_category_full_house">Full</string>
+    <string name="yatzi_category_chance">Chance</string>
+    <string name="yatzi_category_yahtzee">Cinque uguali</string>
+    <string name="live_game_yatzi_description">Cinque dadi, tre lanci, 15 caselle da riempire</string>
+    <string name="live_yatzi_last_turn">%1$s: %2$s per %3$s</string>
+    <string name="live_yatzi_time_up">Tempo scaduto! %1$s: %2$s per %3$s</string>
+    <string name="live_yatzi_skipped">Nessun altro turno per %1$s</string>
+    <string name="live_end_last_player">Tutti gli altri sono usciti</string>
 </resources>

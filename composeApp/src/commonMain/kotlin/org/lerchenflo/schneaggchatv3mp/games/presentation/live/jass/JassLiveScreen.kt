@@ -3,6 +3,7 @@ package org.lerchenflo.schneaggchatv3mp.games.presentation.live.jass
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -24,6 +25,7 @@ import org.koin.compose.viewmodel.koinViewModel
 import org.lerchenflo.schneaggchatv3mp.app.theme.SchneaggchatTheme
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.JassPhase
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.JassTable
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveBoardLayout
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveWatchingNote
 import org.lerchenflo.schneaggchatv3mp.sharedUi.buttons.NormalButton
 import org.lerchenflo.schneaggchatv3mp.sharedUi.core.ActivityTitle
@@ -70,25 +72,31 @@ internal fun JassLiveScreen(
 
 @Composable
 private fun PlayingContent(state: JassLiveState, table: JassTable, serverNow: () -> Long, onAction: (JassLiveAction) -> Unit) {
-    Column(modifier = Modifier.widthIn(max = TABLE_MAX_WIDTH).fillMaxSize()) {
-        JassScoreBar(state = state, table = table)
+    LiveBoardLayout(
+        header = { JassScoreBar(state = state, table = table) },
+        controls = {
+            if (state.ownSeat?.isAway == true) ComputerPlaysNote(onComeBackClick = { onAction(JassLiveAction.OnComeBackClick) })
+            if (state.ownSeat == null) {
+                LiveWatchingNote()
+            } else {
+                JassHandView(state = state, onAction = onAction, modifier = Modifier.padding(horizontal = HAND_PADDING))
+            }
+        },
+        columnMaxWidth = TABLE_MAX_WIDTH,
+        contentPadding = PaddingValues(),
+        spacing = 0.dp,
+    ) {
         JassTableView(
             state = state,
             table = table,
             serverNow = serverNow,
-            modifier = Modifier.fillMaxWidth().weight(1f).padding(horizontal = 8.dp),
+            modifier = Modifier.fillMaxSize().padding(horizontal = 8.dp),
         ) {
             when {
                 table.phase == JassPhase.ROUND_DONE -> JassRoundResult(state = state, table = table)
                 state.canCall -> JassCallPanel(table = table, onAction = onAction)
                 table.phase == JassPhase.CALLING -> SomeoneElseCalls(state = state, table = table)
             }
-        }
-        if (state.ownSeat?.isAway == true) ComputerPlaysNote(onComeBackClick = { onAction(JassLiveAction.OnComeBackClick) })
-        if (state.ownSeat == null) {
-            LiveWatchingNote()
-        } else {
-            JassHandView(state = state, onAction = onAction, modifier = Modifier.padding(horizontal = HAND_PADDING))
         }
     }
 }

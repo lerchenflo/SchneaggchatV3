@@ -4,6 +4,7 @@ import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -12,6 +13,9 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.SmartToy
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -47,6 +51,7 @@ internal fun LiveSnail(
     modifier: Modifier = Modifier,
     height: Dp = 64.dp,
     isFaded: Boolean = false,
+    isBot: Boolean = false,
     color: Color = MaterialTheme.colorScheme.primary,
 ) {
     val eyeColor = MaterialTheme.colorScheme.onSurface
@@ -61,6 +66,7 @@ internal fun LiveSnail(
         Canvas(modifier = Modifier.fillMaxSize()) { drawSnailBody(out = out.value, color = color, eyeColor = eyeColor) }
         LiveAvatar(
             user = user,
+            isBot = isBot,
             size = height * SHELL_SHARE,
             modifier = Modifier
                 .offset(x = height * 0.12f, y = -height * 0.1f)
@@ -92,8 +98,18 @@ private fun DrawScope.drawSnailBody(out: Float, color: Color, eyeColor: Color) {
     }
 }
 
+/** The profile picture, or a robot for a computer player. */
 @Composable
-internal fun LiveAvatar(user: UserIdentity?, modifier: Modifier = Modifier, size: Dp = 40.dp) {
+internal fun LiveAvatar(user: UserIdentity?, modifier: Modifier = Modifier, size: Dp = 40.dp, isBot: Boolean = false) {
+    if (isBot) {
+        Icon(
+            imageVector = Icons.Default.SmartToy,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurface,
+            modifier = modifier.size(size).background(MaterialTheme.colorScheme.surface, CircleShape).padding(size * 0.2f),
+        )
+        return
+    }
     ProfilePictureView(
         filepath = user?.profilePictureUrl.orEmpty(),
         contentDescription = null,
@@ -109,6 +125,7 @@ private fun LiveSnailPreview() {
             LiveSnail(user = previewUser("a", "Anna"), isOut = true)
             LiveSnail(user = previewUser("b", "Ben"), isOut = false)
             LiveSnail(user = previewUser("c", "Clara"), isOut = false, isFaded = true)
+            LiveSnail(user = null, isOut = true, isBot = true)
         }
     }
 }

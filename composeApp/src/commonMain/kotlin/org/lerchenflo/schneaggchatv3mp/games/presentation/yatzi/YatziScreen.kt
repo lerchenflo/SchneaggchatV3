@@ -9,9 +9,11 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -19,10 +21,12 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -40,14 +44,18 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.times
+import androidx.compose.ui.unit.sp
+import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
-import org.lerchenflo.schneaggchatv3mp.app.theme.readableOn
 import org.lerchenflo.schneaggchatv3mp.app.theme.SchneaggchatTheme
+import org.lerchenflo.schneaggchatv3mp.app.theme.readableOn
 import org.lerchenflo.schneaggchatv3mp.games.domain.GamePlayer
 import org.lerchenflo.schneaggchatv3mp.games.domain.yatzi.YatziCategory
 import org.lerchenflo.schneaggchatv3mp.games.domain.yatzi.YatziDie
@@ -64,6 +72,21 @@ import schneaggchatv3mp.composeapp.generated.resources.yatzi_add_manage_players
 import schneaggchatv3mp.composeapp.generated.resources.yatzi_back_to_menu
 import schneaggchatv3mp.composeapp.generated.resources.yatzi_bonus
 import schneaggchatv3mp.composeapp.generated.resources.yatzi_category
+import schneaggchatv3mp.composeapp.generated.resources.yatzi_category_chance
+import schneaggchatv3mp.composeapp.generated.resources.yatzi_category_fives
+import schneaggchatv3mp.composeapp.generated.resources.yatzi_category_four_of_a_kind
+import schneaggchatv3mp.composeapp.generated.resources.yatzi_category_fours
+import schneaggchatv3mp.composeapp.generated.resources.yatzi_category_full_house
+import schneaggchatv3mp.composeapp.generated.resources.yatzi_category_large_straight
+import schneaggchatv3mp.composeapp.generated.resources.yatzi_category_one_pair
+import schneaggchatv3mp.composeapp.generated.resources.yatzi_category_ones
+import schneaggchatv3mp.composeapp.generated.resources.yatzi_category_sixes
+import schneaggchatv3mp.composeapp.generated.resources.yatzi_category_small_straight
+import schneaggchatv3mp.composeapp.generated.resources.yatzi_category_three_of_a_kind
+import schneaggchatv3mp.composeapp.generated.resources.yatzi_category_threes
+import schneaggchatv3mp.composeapp.generated.resources.yatzi_category_two_pairs
+import schneaggchatv3mp.composeapp.generated.resources.yatzi_category_twos
+import schneaggchatv3mp.composeapp.generated.resources.yatzi_category_yahtzee
 import schneaggchatv3mp.composeapp.generated.resources.yatzi_continue
 import schneaggchatv3mp.composeapp.generated.resources.yatzi_game_over
 import schneaggchatv3mp.composeapp.generated.resources.yatzi_game_title
@@ -305,15 +328,38 @@ fun WinnerScreen(winner: YatziPlayer, highscoreUploadState: HighscoreUploadState
 
 
 
+/** Grows with the text size. */
+private val SCORECARD_MIN_HEIGHT = 440.sp
+
+/** [isEnabled] false: somebody else's turn on another device, everything is shown but nothing reacts. */
 @Composable
 fun Scorecard(
     modifier: Modifier = Modifier,
     game: YatziGame,
     onCategorySelect: (YatziCategory) -> Unit,
+    isEnabled: Boolean = true,
+) {
+    val minHeight = with(LocalDensity.current) { SCORECARD_MIN_HEIGHT.toDp() }
+    BoxWithConstraints(modifier = modifier) {
+        ScorecardTable(
+            game = game,
+            onCategorySelect = onCategorySelect,
+            isEnabled = isEnabled,
+            // Fills the space, but on a low screen the rows stay readable and scroll
+            modifier = Modifier.verticalScroll(rememberScrollState()).height(maxOf(maxHeight, minHeight)),
+        )
+    }
+}
+
+@Composable
+private fun ScorecardTable(
+    game: YatziGame,
+    onCategorySelect: (YatziCategory) -> Unit,
+    isEnabled: Boolean,
+    modifier: Modifier = Modifier,
 ) {
     val players = game.players
     val currentPlayerIndex = game.currentPlayerIndex
-    val scrollState = rememberScrollState()
     val horizontalScrollState = rememberScrollState()
     val colors = MaterialTheme.colorScheme
     // The sum rows have the stronger background, what is readable there is readable in every row
@@ -322,39 +368,39 @@ fun Scorecard(
     val belowTargetColor = Color.Red.readableOn(sumRowBackground, textColor = colors.onSurface)
     
     // Auto-scroll to current player when turn changes
+    val playerColumnWidth = with(LocalDensity.current) { 80.dp.roundToPx() }
     LaunchedEffect(currentPlayerIndex) {
-        val playerColumnWidth = 80.dp
-        val headerWidth = 120.dp
-        val targetOffset = headerWidth + (currentPlayerIndex * playerColumnWidth)
-        horizontalScrollState.animateScrollTo(targetOffset.value.toInt())
+        horizontalScrollState.animateScrollTo(currentPlayerIndex * playerColumnWidth)
     }
     
-    // Header Row
-    Row(
-        modifier = modifier
-            .horizontalScroll(horizontalScrollState)
-    ) {
+    // The categories stay where they are, only the players scroll
+    val playersModifier = Modifier.horizontalScroll(horizontalScrollState)
+    Row(modifier = modifier) {
         Column(modifier = Modifier.fillMaxHeight()) {
             // Header
             Row(modifier = Modifier.weight(1.2f).background(MaterialTheme.colorScheme.surface)) {
                 Box(modifier = Modifier.width(120.dp).padding(horizontal = 4.dp), contentAlignment = Alignment.CenterStart) {
                     Text(stringResource(Res.string.yatzi_category), fontWeight = FontWeight.Bold)
                 }
-                players.forEachIndexed { index, player ->
-                    val isCurrent = index == currentPlayerIndex
-                    Box(
-                        modifier = Modifier
-                            .width(80.dp)
-                            .fillMaxHeight()
-                            .background(if (isCurrent) MaterialTheme.colorScheme.primaryContainer else Color.Transparent)
-                            .padding(horizontal = 4.dp),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text(
-                            player.player.name,
-                            fontWeight = if (isCurrent) FontWeight.Bold else FontWeight.Normal,
-                            color = if (isCurrent) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface
-                        )
+                Row(modifier = playersModifier) {
+                    players.forEachIndexed { index, player ->
+                        val isCurrent = index == currentPlayerIndex
+                        Box(
+                            modifier = Modifier
+                                .width(80.dp)
+                                .fillMaxHeight()
+                                .background(if (isCurrent) MaterialTheme.colorScheme.primaryContainer else Color.Transparent)
+                                .padding(horizontal = 4.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                player.player.name,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                fontWeight = if (isCurrent) FontWeight.Bold else FontWeight.Normal,
+                                color = if (isCurrent) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface
+                            )
+                        }
                     }
                 }
             }
@@ -364,47 +410,49 @@ fun Scorecard(
                 Row(modifier = Modifier.weight(1f).background(MaterialTheme.colorScheme.surface)) {
                     // Category Name
                     Box(modifier = Modifier.width(120.dp).padding(horizontal = 4.dp), contentAlignment = Alignment.CenterStart) {
-                        Text(category.displayName, style = MaterialTheme.typography.bodyMedium)
+                        Text(stringResource(category.title), style = MaterialTheme.typography.bodyMedium)
                     }
                     
                     // Player Scores
-                    players.forEachIndexed { index, player ->
-                        val isCurrent = index == currentPlayerIndex
-                        val score = player.scores[category]
-                        val isSelectable = isCurrent && score == null
+                    Row(modifier = playersModifier) {
+                        players.forEachIndexed { index, player ->
+                            val isCurrent = index == currentPlayerIndex
+                            val score = player.scores[category]
+                            val isSelectable = isCurrent && score == null
                         
-                        Box(
-                            modifier = Modifier
-                                .width(80.dp)
-                                .fillMaxHeight()
-                                .background(if (isCurrent) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.1f) else Color.Transparent)
-                                .clickable(enabled = isSelectable && game.canScore) {
-                                     if (isSelectable) onCategorySelect(category)
-                                },
-                            contentAlignment = Alignment.Center
-                        ) {
-                            if (score != null) {
-                                val paceScore = category.bonusPaceScore
-                                val textColor = when {
-                                    paceScore == null || score == paceScore -> MaterialTheme.colorScheme.onSurface
-                                    score > paceScore -> aboveTargetColor
-                                    else -> belowTargetColor
-                                }
+                            Box(
+                                modifier = Modifier
+                                    .width(80.dp)
+                                    .fillMaxHeight()
+                                    .background(if (isCurrent) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.1f) else Color.Transparent)
+                                    .clickable(enabled = isEnabled && isSelectable && game.canScore) {
+                                         if (isSelectable) onCategorySelect(category)
+                                    },
+                                contentAlignment = Alignment.Center
+                            ) {
+                                if (score != null) {
+                                    val paceScore = category.bonusPaceScore
+                                    val textColor = when {
+                                        paceScore == null || score == paceScore -> MaterialTheme.colorScheme.onSurface
+                                        score > paceScore -> aboveTargetColor
+                                        else -> belowTargetColor
+                                    }
 
-                                Text(
-                                    score.toString(), 
-                                    fontWeight = FontWeight.Bold,
-                                    color = textColor
-                                )
-                            } else if (isCurrent && game.currentRollCount > 0) {
-                                Text(
-                                    game.potentialScore(category).toString(),
-                                    color = if (isSelectable && game.canScore) 
-                                        MaterialTheme.colorScheme.primary
-                                    else 
-                                        MaterialTheme.colorScheme.onSurfaceVariant,
-                                    style = MaterialTheme.typography.bodyMedium
-                                )
+                                    Text(
+                                        score.toString(), 
+                                        fontWeight = FontWeight.Bold,
+                                        color = textColor
+                                    )
+                                } else if (isCurrent && game.currentRollCount > 0) {
+                                    Text(
+                                        game.potentialScore(category).toString(),
+                                        color = if (isEnabled && isSelectable && game.canScore) 
+                                            MaterialTheme.colorScheme.primary
+                                        else 
+                                            MaterialTheme.colorScheme.onSurfaceVariant,
+                                        style = MaterialTheme.typography.bodyMedium
+                                    )
+                                }
                             }
                         }
                     }
@@ -417,20 +465,22 @@ fun Scorecard(
                         Box(modifier = Modifier.width(120.dp).padding(horizontal = 4.dp), contentAlignment = Alignment.CenterStart) {
                             Text(stringResource(Res.string.yatzi_upper_sum), fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodyMedium)
                         }
-                        players.forEachIndexed { index, player ->
-                            val isCurrent = index == currentPlayerIndex
-                            Box(
-                                modifier = Modifier
-                                    .width(80.dp)
-                                    .fillMaxHeight()
-                                    .background(if (isCurrent) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.1f) else Color.Transparent),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Text(
-                                    player.upperScore.toString(), 
-                                    fontWeight = FontWeight.Bold,
-                                    color = if (player.bonus > 0) aboveTargetColor else MaterialTheme.colorScheme.onSurface
-                                )
+                        Row(modifier = playersModifier) {
+                            players.forEachIndexed { index, player ->
+                                val isCurrent = index == currentPlayerIndex
+                                Box(
+                                    modifier = Modifier
+                                        .width(80.dp)
+                                        .fillMaxHeight()
+                                        .background(if (isCurrent) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.1f) else Color.Transparent),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Text(
+                                        player.upperScore.toString(), 
+                                        fontWeight = FontWeight.Bold,
+                                        color = if (player.bonus > 0) aboveTargetColor else MaterialTheme.colorScheme.onSurface
+                                    )
+                                }
                             }
                         }
                     }
@@ -440,28 +490,27 @@ fun Scorecard(
                         Box(modifier = Modifier.width(120.dp).padding(horizontal = 4.dp), contentAlignment = Alignment.CenterStart) {
                             Text(stringResource(Res.string.yatzi_bonus), fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodyMedium)
                         }
-                        players.forEachIndexed { index, player ->
-                            val isCurrent = index == currentPlayerIndex
-                            Box(
-                                modifier = Modifier
-                                    .width(80.dp)
-                                    .fillMaxHeight()
-                                    .background(if (isCurrent) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.1f) else Color.Transparent),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Text(
-                                    if (player.bonus > 0) "+${player.bonus}" else "0", 
-                                    fontWeight = FontWeight.Bold,
-                                    color = if (player.bonus > 0) aboveTargetColor else MaterialTheme.colorScheme.onSurface
-                                )
+                        Row(modifier = playersModifier) {
+                            players.forEachIndexed { index, player ->
+                                val isCurrent = index == currentPlayerIndex
+                                Box(
+                                    modifier = Modifier
+                                        .width(80.dp)
+                                        .fillMaxHeight()
+                                        .background(if (isCurrent) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.1f) else Color.Transparent),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Text(
+                                        if (player.bonus > 0) "+${player.bonus}" else "0", 
+                                        fontWeight = FontWeight.Bold,
+                                        color = if (player.bonus > 0) aboveTargetColor else MaterialTheme.colorScheme.onSurface
+                                    )
+                                }
                             }
                         }
                     }
                     
-                    // Separator Row - more subtle boundary
-                    Row(modifier = Modifier.height(2.dp).background(MaterialTheme.colorScheme.outline.copy(alpha = 0.5f))) {
-                        Box(modifier = Modifier.fillMaxWidth()) {}
-                    }
+                    Spacer(modifier = Modifier.height(2.dp))
                 }
             }
             
@@ -470,9 +519,11 @@ fun Scorecard(
                  Box(modifier = Modifier.width(120.dp).padding(horizontal = 4.dp), contentAlignment = Alignment.CenterStart) {
                     Text(stringResource(Res.string.yatzi_total), fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSecondaryContainer)
                  }
-                 players.forEach { player ->
-                     Box(modifier = Modifier.width(80.dp).fillMaxHeight().padding(horizontal = 4.dp), contentAlignment = Alignment.Center) {
-                         Text(player.totalScore.toString(), fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSecondaryContainer)
+                 Row(modifier = playersModifier) {
+                     players.forEach { player ->
+                         Box(modifier = Modifier.width(80.dp).fillMaxHeight().padding(horizontal = 4.dp), contentAlignment = Alignment.Center) {
+                             Text(player.totalScore.toString(), fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSecondaryContainer)
+                         }
                      }
                  }
             }
@@ -485,30 +536,33 @@ fun DiceArea(
     game: YatziGame,
     onToggleDie: (Int) -> Unit,
     onRoll: () -> Unit,
+    isEnabled: Boolean = true,
 ) {
     Column(modifier = Modifier.padding(8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceEvenly
         ) {
             game.dice.forEachIndexed { index, die ->
-                DieView(die, onClick = { onToggleDie(index) }, rollCount = game.currentRollCount)
+                // All five share the width of a small phone
+                Box(contentAlignment = Alignment.Center, modifier = Modifier.weight(1f).padding(horizontal = 2.dp)) {
+                    DieView(die, onClick = { onToggleDie(index) }, rollCount = game.currentRollCount, isEnabled = isEnabled)
+                }
             }
         }
         Spacer(modifier = Modifier.height(10.dp))
         Button(
             onClick = onRoll,
-            enabled = game.canRoll,
-            modifier = Modifier.fillMaxWidth(0.5f)
+            enabled = isEnabled && game.canRoll,
+            modifier = Modifier.widthIn(min = 200.dp)
         ) {
             val label = if (game.currentRollCount == 0) Res.string.yatzi_roll_dice else Res.string.yatzi_roll_again
-            Text(stringResource(label, game.rollsLeft))
+            Text(stringResource(label, game.rollsLeft), textAlign = TextAlign.Center)
         }
     }
 }
 
 @Composable
-fun DieView(die: YatziDie, onClick: () -> Unit, rollCount: Int) {
+fun DieView(die: YatziDie, onClick: () -> Unit, rollCount: Int, isEnabled: Boolean = true) {
     val backgroundColor = if (die.isKept) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant
     val contentColor = if (die.isKept) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant
     
@@ -519,11 +573,12 @@ fun DieView(die: YatziDie, onClick: () -> Unit, rollCount: Int) {
 
     Box(
         modifier = Modifier
-            .size(60.dp)
+            .widthIn(max = 60.dp)
+            .aspectRatio(1f)
             .graphicsLayer(rotationZ = rotation)
             .clip(RoundedCornerShape(8.dp))
             .background(backgroundColor)
-            .clickable(onClick = onClick)
+            .clickable(enabled = isEnabled, onClick = onClick)
             .border(2.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(8.dp)),
         contentAlignment = Alignment.Center
     ) {
@@ -535,23 +590,23 @@ fun DieView(die: YatziDie, onClick: () -> Unit, rollCount: Int) {
     }
 }
 
-private val YatziCategory.displayName: String
+internal val YatziCategory.title: StringResource
     get() = when (this) {
-        YatziCategory.ONES -> "Ones"
-        YatziCategory.TWOS -> "Twos"
-        YatziCategory.THREES -> "Threes"
-        YatziCategory.FOURS -> "Fours"
-        YatziCategory.FIVES -> "Fives"
-        YatziCategory.SIXES -> "Sixes"
-        YatziCategory.ONE_PAIR -> "One Pair"
-        YatziCategory.TWO_PAIRS -> "Two Pairs"
-        YatziCategory.THREE_OF_A_KIND -> "Three of a Kind"
-        YatziCategory.FOUR_OF_A_KIND -> "Four of a Kind"
-        YatziCategory.SMALL_STRAIGHT -> "Small Straight"
-        YatziCategory.LARGE_STRAIGHT -> "Large Straight"
-        YatziCategory.FULL_HOUSE -> "Full House"
-        YatziCategory.CHANCE -> "Chance"
-        YatziCategory.YAHTZEE -> "Five of a Kind"
+        YatziCategory.ONES -> Res.string.yatzi_category_ones
+        YatziCategory.TWOS -> Res.string.yatzi_category_twos
+        YatziCategory.THREES -> Res.string.yatzi_category_threes
+        YatziCategory.FOURS -> Res.string.yatzi_category_fours
+        YatziCategory.FIVES -> Res.string.yatzi_category_fives
+        YatziCategory.SIXES -> Res.string.yatzi_category_sixes
+        YatziCategory.ONE_PAIR -> Res.string.yatzi_category_one_pair
+        YatziCategory.TWO_PAIRS -> Res.string.yatzi_category_two_pairs
+        YatziCategory.THREE_OF_A_KIND -> Res.string.yatzi_category_three_of_a_kind
+        YatziCategory.FOUR_OF_A_KIND -> Res.string.yatzi_category_four_of_a_kind
+        YatziCategory.SMALL_STRAIGHT -> Res.string.yatzi_category_small_straight
+        YatziCategory.LARGE_STRAIGHT -> Res.string.yatzi_category_large_straight
+        YatziCategory.FULL_HOUSE -> Res.string.yatzi_category_full_house
+        YatziCategory.CHANCE -> Res.string.yatzi_category_chance
+        YatziCategory.YAHTZEE -> Res.string.yatzi_category_yahtzee
     }
 
 @Preview

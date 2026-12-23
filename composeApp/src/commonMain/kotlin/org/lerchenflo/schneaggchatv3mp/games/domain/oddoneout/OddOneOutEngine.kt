@@ -26,6 +26,18 @@ data class OddOneOutTile(
     val isOdd: Boolean,
 )
 
+/** What one round shows: equal tiles, except for the one on [oddIndex]. */
+data class OddOneOutGrid(
+    val size: Int,
+    val palette: TilePalette,
+    val variant: OddTileVariant,
+    val oddIndex: Int,
+    /** Whether the odd tile is lighter or darker than the others (COLOR variant only). */
+    val oddLighten: Boolean,
+    /** 0f..1f visual strength of the difference, bigger is easier to spot. */
+    val oddDelta: Float,
+)
+
 /** All times are run time (ms), never wall-clock. */
 data class OddOneOutGame(
     val difficulty: GameDifficulty,
@@ -51,6 +63,7 @@ data class OddOneOutGame(
     val correctHighlightIndex: Int? = null,
 ) {
     val isOver: Boolean get() = lives <= 0
+    val grid: OddOneOutGrid get() = OddOneOutGrid(gridSize, tiles.first().palette, variant, oddIndex, oddLighten, oddDelta)
     val roundTimeRemainingMillis: Long
         get() = (roundStartedAtElapsed + roundTimeMillis - elapsedMillis).coerceAtLeast(0L)
 }

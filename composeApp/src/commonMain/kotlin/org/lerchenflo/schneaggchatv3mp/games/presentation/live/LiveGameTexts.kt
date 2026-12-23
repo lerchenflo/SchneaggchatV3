@@ -4,7 +4,9 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Abc
 import androidx.compose.material.icons.filled.Gesture
 import androidx.compose.material.icons.filled.Grid3x3
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.SportsEsports
+import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.Style
 import androidx.compose.material.icons.filled.TheaterComedy
 import androidx.compose.material.icons.filled.TravelExplore
@@ -42,6 +44,8 @@ internal val LiveGameId?.icon: ImageVector
         LiveGameId.BLOCKFALL_LIVE -> Icons.Default.ViewModule
         LiveGameId.TIC_TAC_TOE_LIVE -> Icons.Default.Grid3x3
         LiveGameId.FOUR_IN_A_ROW_LIVE -> Icons.Default.ViewColumn
+        LiveGameId.ODD_ONE_OUT_LIVE -> Icons.Default.Search
+        LiveGameId.YATZI_LIVE -> Icons.Default.Star
         LiveGameId.UNDERCOVER_LIVE -> Icons.Default.TheaterComedy
         null -> Icons.Default.SportsEsports
     }
@@ -74,10 +78,10 @@ internal fun settingTitle(key: String): String = when (key) {
     "noTrump" -> stringResource(Res.string.live_setting_no_trump)
     "moveSeconds" -> stringResource(Res.string.live_setting_move_seconds)
     "language" -> stringResource(Res.string.live_setting_language)
-    "difficulty" -> stringResource(Res.string.live_setting_speed)
     "garbage" -> stringResource(Res.string.live_setting_garbage)
     "minutes" -> stringResource(Res.string.live_setting_minutes)
     BEST_OF_SETTING -> stringResource(Res.string.fourinarow_series_title)
+    "difficulty" -> stringResource(Res.string.difficulty)
     "vanishing" -> stringResource(Res.string.tictactoe_twist_vanishing)
     "gravity" -> stringResource(Res.string.tictactoe_twist_gravity)
     "bombs" -> stringResource(Res.string.tictactoe_twist_bombs)
@@ -151,9 +155,9 @@ private fun optionLabelResource(key: String, option: String): StringResource? = 
     "FREE" -> Res.string.live_option_respawn_free
     "SMALL" -> Res.string.live_option_small
     "LARGE" -> Res.string.live_option_large
-    "LOW" -> Res.string.live_option_slow
-    "MEDIUM" -> Res.string.live_option_normal
-    "HIGH" -> Res.string.live_option_fast
+    "LOW" -> Res.string.difficulty_low
+    "MEDIUM" -> Res.string.difficulty_medium
+    "HIGH" -> Res.string.difficulty_high
     "DE" -> Res.string.games_wordle_language_german
     "EN" -> Res.string.games_wordle_language_english
     "OFF" -> if (key == "respawn") Res.string.live_option_respawn_off else Res.string.live_option_off

@@ -4,6 +4,8 @@ import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -39,6 +41,7 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.live.WordleRound
 import org.lerchenflo.schneaggchatv3mp.games.domain.wordle.keyStates
 import org.lerchenflo.schneaggchatv3mp.games.presentation.formatGameTime
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LIVE_CONTENT_MAX_WIDTH
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveBoardLayout
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveEndLine
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveMatchEnd
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveRoundCountdown
@@ -120,18 +123,20 @@ private fun RunningRound(
 ) {
     val racer = state.ownRacer
     Box(modifier = Modifier.fillMaxSize()) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxSize()) {
-            RoundStatus(state = state, round = round, serverNow = serverNow)
-            if (racer == null) {
+        if (racer == null) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxSize()) {
+                RoundStatus(state = state, round = round, serverNow = serverNow)
                 Text(
                     text = stringResource(Res.string.live_watching),
                     style = MaterialTheme.typography.titleMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 WordleRacerGrid(racers = state.otherRacers, users = state.users)
-            } else {
+            }
+        } else {
+            OwnBoard(state = state, racer = racer, revealedCount = revealedCount, onAction = onAction) {
+                RoundStatus(state = state, round = round, serverNow = serverNow)
                 WordleRacerStrip(racers = state.otherRacers, users = state.users, modifier = Modifier.padding(vertical = 8.dp))
-                OwnBoard(state = state, racer = racer, revealedCount = revealedCount, onAction = onAction)
             }
         }
         LiveRoundCountdown(startsAt = round.startsAt, serverNow = serverNow)
@@ -171,18 +176,35 @@ private fun RoundStatus(state: WordleRaceState, round: WordleRound, serverNow: (
 }
 
 @Composable
-private fun OwnBoard(state: WordleRaceState, racer: WordleRacer, revealedCount: Int, onAction: (WordleRaceAction) -> Unit) {
+private fun OwnBoard(
+    state: WordleRaceState,
+    racer: WordleRacer,
+    revealedCount: Int,
+    onAction: (WordleRaceAction) -> Unit,
+    header: @Composable ColumnScope.() -> Unit,
+) {
     val guesses = state.match?.ownGuesses.orEmpty()
     val keyStates = remember(guesses, revealedCount) { guesses.take(revealedCount).keyStates() }
     val focusRequester = remember { FocusRequester() }
     LaunchedEffect(Unit) { focusRequester.requestFocus() }
-    Column(
-        horizontalAlignment = Alignment.CenterHorizontally,
+    LiveBoardLayout(
+        header = header,
+        controls = {
+            if (racer.isDone && revealedCount == guesses.size) {
+                DoneNote(racer)
+            } else {
+                HurryNote(state)
+                WordleKeyboard(
+                    language = state.language,
+                    keyStates = keyStates,
+                    onLetterClick = { onAction(WordleRaceAction.OnLetterClick(it)) },
+                    onBackspaceClick = { onAction(WordleRaceAction.OnBackspaceClick) },
+                )
+            }
+        },
+        contentPadding = PaddingValues(start = 8.dp, end = 8.dp, bottom = 8.dp),
+        spacing = 0.dp,
         modifier = Modifier
-            .widthIn(max = LIVE_CONTENT_MAX_WIDTH)
-            .fillMaxSize()
-            .padding(horizontal = 8.dp)
-            .padding(bottom = 8.dp)
             .wordleKeyInput(
                 onLetter = { onAction(WordleRaceAction.OnLetterClick(it)) },
                 onBackspace = { onAction(WordleRaceAction.OnBackspaceClick) },
@@ -190,19 +212,8 @@ private fun OwnBoard(state: WordleRaceState, racer: WordleRacer, revealedCount: 
             .focusRequester(focusRequester)
             .focusable(),
     ) {
-        Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxWidth().weight(1f).padding(vertical = 8.dp)) {
+        Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize().padding(vertical = 8.dp)) {
             WordleBoard(guesses = guesses, currentInput = state.typed, errorNonce = 0, revealedGuessCount = revealedCount)
-        }
-        if (racer.isDone && revealedCount == guesses.size) {
-            DoneNote(racer)
-        } else {
-            HurryNote(state)
-            WordleKeyboard(
-                language = state.language,
-                keyStates = keyStates,
-                onLetterClick = { onAction(WordleRaceAction.OnLetterClick(it)) },
-                onBackspaceClick = { onAction(WordleRaceAction.OnBackspaceClick) },
-            )
         }
     }
 }

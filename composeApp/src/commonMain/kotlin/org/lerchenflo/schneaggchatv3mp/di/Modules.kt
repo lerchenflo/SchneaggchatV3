@@ -165,10 +165,12 @@ import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveGamesViewMode
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.blockfall.BlockfallLiveViewModel
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.board.BoardLiveViewModel
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.jass.JassLiveViewModel
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.oddoneout.OddOneOutLiveViewModel
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.schneaggguess.GuessLiveViewModel
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.schneaggio.IoLiveViewModel
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.undercover.UndercoverLiveViewModel
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.wordle.WordleRaceViewModel
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.yatzi.YatziLiveViewModel
 import org.lerchenflo.schneaggchatv3mp.games.presentation.morse.MorseViewModel
 import org.lerchenflo.schneaggchatv3mp.games.presentation.oddoneout.OddOneOutViewmodel
 import org.lerchenflo.schneaggchatv3mp.games.presentation.recap.RecapViewModel
@@ -869,6 +871,8 @@ val sharedmodule = module{
     viewModelOf(::BlockfallLiveViewModel)
     viewModelOf(::BoardLiveViewModel)
     viewModelOf(::UndercoverLiveViewModel)
+    viewModelOf(::YatziLiveViewModel)
+    viewModelOf(::OddOneOutLiveViewModel)
 
     viewModelOf(::PlayerSelectorViewModel)
     viewModelOf(::HighscoresViewModel)

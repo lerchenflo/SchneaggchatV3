@@ -36,10 +36,14 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveOnline
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveRole
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveSettingSpec
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveVisibility
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.OddOneOutRace
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.OddOneOutTap
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.UndercoverMatch
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.UndercoverMove
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.WordleRaceGuess
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.WordleRaceMatch
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.YatziLiveMove
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.YatziMatch
 import org.lerchenflo.schneaggchatv3mp.schneaggmap.domain.LatLong
 import org.lerchenflo.schneaggchatv3mp.utilities.format.getCurrentTimeMillisLong
 
@@ -204,6 +208,14 @@ class SocketLiveGamesRepository(
                     val settings = _lobby.value?.settings.orEmpty()
                     _match.update { (it as? BoardMatch).after(frame, settings) }
                 }
+                LiveGameId.ODD_ONE_OUT_LIVE -> {
+                    val frame = LiveJson.decodeFromJsonElement(OddOneOutFrame.serializer(), payload)
+                    _match.update { (it as? OddOneOutRace).after(frame) }
+                }
+                LiveGameId.YATZI_LIVE -> {
+                    val frame = LiveJson.decodeFromJsonElement(YatziFrame.serializer(), payload)
+                    _match.update { (it as? YatziMatch).after(frame) }
+                }
                 LiveGameId.UNDERCOVER_LIVE -> {
                     val frame = LiveJson.decodeFromJsonElement(UndercoverFrame.serializer(), payload)
                     _match.update { (it as? UndercoverMatch).after(frame) }
@@ -280,6 +292,8 @@ class SocketLiveGamesRepository(
             is WordleRaceGuess -> liveGameInput(move.toInput())
             is BlockfallMove -> liveGameInput(move.toInput())
             is BoardMove -> liveGameInput(move.toInput())
+            is YatziLiveMove -> liveGameInput(move.toInput())
+            is OddOneOutTap -> liveGameInput(move.toInput())
             is UndercoverMove -> liveGameInput(move.toInput())
             IoUseExtra -> liveGameInput<IoInput>(IoInput.UseExtra)
         }

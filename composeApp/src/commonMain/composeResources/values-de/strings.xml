@@ -3265,14 +3265,10 @@
     <string name="live_end_forfeit">%1$s ist nicht zurückgekommen</string>
     <string name="live_end_time">%1$s hat zu viele Züge verpasst</string>
     <string name="live_game_blockfall_description">Gleiche Steine für alle, volle Reihen ärgern die anderen, wer übrig bleibt gewinnt</string>
-    <string name="live_setting_speed">Tempo</string>
     <string name="live_setting_garbage">Reihen schicken</string>
     <string name="live_setting_garbage_description">Wer zwei oder mehr Reihen auf einmal räumt, schiebt ein anderes Feld hoch</string>
     <string name="live_setting_minutes">Höchstens</string>
     <string name="live_minutes">%1$s min</string>
-    <string name="live_option_slow">Langsam</string>
-    <string name="live_option_normal">Normal</string>
-    <string name="live_option_fast">Schnell</string>
     <string name="live_blockfall_out">Raus</string>
     <string name="live_blockfall_you_are_out">Du bist raus, schau den anderen zu</string>
     <string name="live_blockfall_left_count">%1$d von %2$d sind noch dabei</string>
@@ -3287,4 +3283,32 @@
         <item quantity="one">%1$d Runde gewonnen</item>
         <item quantity="other">%1$d Runden gewonnen</item>
     </plurals>
+    <string name="live_game_oddoneout_description">Eine Kachel ist anders: Wer findet sie zuerst?</string>
+    <string name="live_odd_go">Tippe auf die andere Kachel!</string>
+    <string name="live_odd_waiting">Richtig! Warten auf die anderen…</string>
+    <string name="live_odd_out">Falsche Kachel, du bist diese Runde raus</string>
+    <string name="live_odd_round_won">Du warst am schnellsten: %1$s</string>
+    <string name="live_odd_round_winner">%1$s war am schnellsten: %2$s</string>
+    <string name="live_odd_round_nobody">Niemand hat sie gefunden</string>
+    <string name="live_odd_too_slow">Du hast %1$s gebraucht</string>
+    <string name="yatzi_category_ones">Einser</string>
+    <string name="yatzi_category_twos">Zweier</string>
+    <string name="yatzi_category_threes">Dreier</string>
+    <string name="yatzi_category_fours">Vierer</string>
+    <string name="yatzi_category_fives">Fünfer</string>
+    <string name="yatzi_category_sixes">Sechser</string>
+    <string name="yatzi_category_one_pair">Ein Paar</string>
+    <string name="yatzi_category_two_pairs">Zwei Paare</string>
+    <string name="yatzi_category_three_of_a_kind">Dreierpasch</string>
+    <string name="yatzi_category_four_of_a_kind">Viererpasch</string>
+    <string name="yatzi_category_small_straight">Kleine Straße</string>
+    <string name="yatzi_category_large_straight">Große Straße</string>
+    <string name="yatzi_category_full_house">Full House</string>
+    <string name="yatzi_category_chance">Chance</string>
+    <string name="yatzi_category_yahtzee">Fünf Gleiche</string>
+    <string name="live_game_yatzi_description">Fünf Würfel, drei Würfe, 15 Felder zum Füllen</string>
+    <string name="live_yatzi_last_turn">%1$s: %2$s für %3$s</string>
+    <string name="live_yatzi_time_up">Zeit abgelaufen! %1$s: %2$s für %3$s</string>
+    <string name="live_yatzi_skipped">%1$s kommt nicht mehr an die Reihe</string>
+    <string name="live_end_last_player">Alle anderen sind weg</string>
 </resources>
