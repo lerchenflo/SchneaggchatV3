@@ -31,7 +31,7 @@ CMP Multiplatform Chat - App für Android, iOS und Desktop
 - Chat: Bilder der Abstimmenden in Umfragen durchscrollen, Rechtsklick für Menüs am Desktop, Suchtext wird beim Freunde-Suchen übernommen, Bilder und Sprachnachrichten bleiben dauerhaft gespeichert, Tastatur am iPhone nach unten wegziehen
 - Schneaggmap: Neue Event-Pins mit Farben und Zeitangabe
 - Events: Details öffnen sich überall als Kurzinfo von unten, zum Hochziehen
-- Spiele: Neuer Jass-Zähler, neues Geo-Ratespiel Schneaggguess, Wabenrätsel: Mehrere Waben auf einmal markieren
+- Spiele: Neuer Jass-Zähler, neues Geo-Ratespiel Schneaggguess, Wabenrätsel: Mehrere Waben auf einmal markieren, Schneagg Rodeo: Kürzere Runden und große Tasten
 
 #### Bugfixes
 - 1 Fehler behoben

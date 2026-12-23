@@ -1975,6 +1975,7 @@
     <string name="games_schneaggrodeo_start_easier">Easier</string>
     <string name="games_schneaggrodeo_start_harder">Harder · 1.5× points</string>
     <string name="games_schneaggrodeo_fence_height">%1$d cm</string>
+    <string name="games_schneaggrodeo_jump">Jump</string>
     <string name="games_schneaggrodeo_lasso">Lasso</string>
     <string name="games_schneaggrodeo_catch_horse">Catch your horse!</string>
     <string name="games_schneaggrodeo_on_foot_hint">Tap to jump · Lasso your horse!</string>

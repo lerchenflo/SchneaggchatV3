@@ -12,9 +12,9 @@ import kotlin.random.Random
 // baffled it falls all the way back.
 
 /** Game seconds until the first chance he comes, and between two chances; he only comes on some. */
-private const val FIRST_CHANCE_SECONDS = 120f
-private const val CHANCE_INTERVAL_MIN = 150f
-private const val CHANCE_INTERVAL_RANDOM = 120f
+private const val FIRST_CHANCE_SECONDS = 35f
+private const val CHANCE_INTERVAL_MIN = 40f
+private const val CHANCE_INTERVAL_RANDOM = 30f
 private const val COME_CHANCE = 0.5f
 /** Where he keeps pace, ahead of the horse in lasso range, and for how long. */
 private const val ALONGSIDE_X = HORSE_X + 38f
