@@ -3176,4 +3176,55 @@
     <string name="live_io_feed_zone">%1$s war außerhalb der Zone</string>
     <string name="live_io_zone_warning">Die Zone wird kleiner!</string>
     <string name="live_io_result_detail">Land %1$d · Durchtrennt %2$d</string>
+    <string name="live_game_jass_title">Jass</string>
+    <string name="live_game_jass_description">Zwei gegen zwei mit 36 Karten, freie Plätze übernimmt der Computer</string>
+    <string name="live_your_turn">Du bist dran</string>
+    <string name="live_setting_no_trump">Bock, Geiß und Slalom</string>
+    <string name="live_setting_no_trump_description">Auch Runden ohne Trumpf sind erlaubt</string>
+    <string name="live_setting_move_seconds">Zeit pro Zug</string>
+    <string name="live_jass_suit_eichel">Eichel</string>
+    <string name="live_jass_suit_laub">Laub</string>
+    <string name="live_jass_suit_herz">Herz</string>
+    <string name="live_jass_suit_schellen">Schellen</string>
+    <string name="live_jass_call_bock">Bock</string>
+    <string name="live_jass_call_geiss">Geiß</string>
+    <string name="live_jass_call_slalom_bock">Slalom ab Bock</string>
+    <string name="live_jass_call_slalom_geiss">Slalom ab Geiß</string>
+    <string name="live_jass_computer">Computer</string>
+    <string name="live_jass_choose_trump">Wähle Trumpf</string>
+    <string name="live_jass_partner_pushed">Dein Partner hat geschoben, du wählst</string>
+    <string name="live_jass_push">Schieben</string>
+    <string name="live_jass_chooses">%1$s wählt Trumpf…</string>
+    <string name="live_jass_pushed_to">Geschoben: %1$s wählt Trumpf…</string>
+    <string name="live_jass_weis_points">Weis %1$d</string>
+    <string name="live_jass_say_weis">Weisen (%1$d)</string>
+    <string name="live_jass_tap_again">Nochmal tippen zum Spielen</string>
+    <string name="live_jass_target">bis %1$d</string>
+    <string name="live_jass_we">Wir</string>
+    <string name="live_jass_they">Die anderen</string>
+    <string name="live_jass_tricks">Stiche</string>
+    <string name="live_jass_weis_lost">Weis verfallen</string>
+    <string name="live_jass_sum">Summe</string>
+    <string name="live_jass_away">Der Computer spielt für dich</string>
+    <string name="live_jass_come_back">Selbst spielen</string>
+    <plurals name="live_jass_rounds_played">
+        <item quantity="one">Nach %1$d Runde</item>
+        <item quantity="other">Nach %1$d Runden</item>
+    </plurals>
+    <string name="live_game_wordle_description">Alle suchen gleichzeitig dasselbe Wort</string>
+    <string name="live_setting_language">Sprache der Wörter</string>
+    <string name="live_wordle_solution">Das Wort war</string>
+    <string name="live_wordle_last_word">Das letzte Wort war %1$s</string>
+    <string name="live_wordle_not_found">Nicht gefunden</string>
+    <string name="live_wordle_no_tries">Keine Versuche mehr</string>
+    <string name="live_wordle_found_count">%1$d von %2$d haben das Wort gefunden</string>
+    <string name="live_wordle_hurry">%1$s hat es gefunden, beeil dich!</string>
+    <plurals name="live_wordle_tries">
+        <item quantity="one">%1$d Versuch</item>
+        <item quantity="other">%1$d Versuche</item>
+    </plurals>
+    <plurals name="live_wordle_found">
+        <item quantity="one">In %1$d Versuch gefunden!</item>
+        <item quantity="other">In %1$d Versuchen gefunden!</item>
+    </plurals>
 </resources>

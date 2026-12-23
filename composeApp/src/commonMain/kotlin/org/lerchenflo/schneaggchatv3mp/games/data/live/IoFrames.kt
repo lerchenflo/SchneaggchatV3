@@ -94,6 +94,16 @@ sealed interface IoFrame {
     ) : IoFrame
 }
 
+/** Schneagg.io, app to server. */
+@OptIn(ExperimentalSerializationApi::class)
+@Serializable
+@JsonClassDiscriminator("t")
+sealed interface IoInput {
+    @Serializable
+    @SerialName("steer")
+    data class Steer(val angle: Double) : IoInput
+}
+
 @Serializable
 data class MapDto(
     val size: Int,

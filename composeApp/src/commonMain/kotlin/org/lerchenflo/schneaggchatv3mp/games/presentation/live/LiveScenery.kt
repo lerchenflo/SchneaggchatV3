@@ -22,6 +22,7 @@ import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.painter.Painter
@@ -139,6 +140,8 @@ private fun DrawScope.drawTouchOf(gameId: LiveGameId?, colors: SceneryColors) {
             drawPin(Offset(size.width * 0.46f, size.height * 0.72f), unit * 0.18f, colors.secondAccent, colors.ground)
         }
         LiveGameId.SCHNEAGG_IO -> drawTrail(colors)
+        LiveGameId.JASS_LIVE -> drawCards(colors)
+        LiveGameId.WORDLE_LIVE -> drawLetterTiles(colors)
         null -> Unit
     }
 }
@@ -156,6 +159,33 @@ private fun DrawScope.drawPin(tip: Offset, height: Float, color: Color, hole: Co
     drawPath(point, color)
     drawCircle(color, radius, head)
     drawCircle(hole, radius * 0.4f, head)
+}
+
+/** A guessed row standing in the grass, one tile fallen over. */
+private fun DrawScope.drawLetterTiles(colors: SceneryColors) {
+    val side = unit * 0.17f
+    val corner = CornerRadius(side * 0.18f)
+    listOf(colors.secondAccent, colors.accent, colors.sun, colors.accent).forEachIndexed { index, color ->
+        val topLeft = Offset(size.width * 0.08f + index * side * 1.15f, size.height * 0.62f + (index % 2) * side * 0.1f)
+        rotate(if (index == 3) 28f else 0f, pivot = topLeft + Offset(side / 2, side)) {
+            drawRoundRect(color, topLeft, Size(side, side), corner)
+            drawRoundRect(colors.onSun, topLeft, Size(side, side), corner, style = Stroke(side * 0.06f))
+        }
+    }
+}
+
+/** Three cards of a hand stuck into the slope. */
+private fun DrawScope.drawCards(colors: SceneryColors) {
+    val card = Size(unit * 0.2f, unit * 0.32f)
+    val foot = Offset(size.width * 0.14f, size.height * 0.84f)
+    listOf(-22f to colors.secondAccent, 0f to colors.ground, 22f to colors.accent).forEach { (degrees, color) ->
+        rotate(degrees, pivot = foot) {
+            val corner = CornerRadius(card.width * 0.14f)
+            val topLeft = foot - Offset(card.width / 2, card.height)
+            drawRoundRect(color, topLeft, card, corner)
+            drawRoundRect(colors.onSun, topLeft, card, corner, style = Stroke(card.width * 0.05f))
+        }
+    }
 }
 
 /** Claimed tiles on the slope, and a trail that leaves them. */
@@ -185,7 +215,7 @@ private fun DrawScope.drawTrail(colors: SceneryColors) {
 private fun LiveSceneryPreview() {
     SchneaggchatTheme {
         Column {
-            listOf(LiveGameId.SCHNEAGGGUESS_LIVE, LiveGameId.SCHNEAGG_IO, null).forEach {
+            (LiveGameId.entries + null).forEach {
                 LiveScenery(gameId = it, modifier = Modifier.fillMaxWidth().height(170.dp))
             }
         }

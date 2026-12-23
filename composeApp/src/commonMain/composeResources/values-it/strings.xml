@@ -3170,4 +3170,55 @@
     <string name="live_io_feed_zone">%1$s era fuori dalla zona</string>
     <string name="live_io_zone_warning">La zona si restringe!</string>
     <string name="live_io_result_detail">Terreno %1$d · Tagli %2$d</string>
+    <string name="live_game_jass_title">Jass</string>
+    <string name="live_game_jass_description">Due contro due con 36 carte, il computer occupa i posti liberi</string>
+    <string name="live_your_turn">Tocca a te</string>
+    <string name="live_setting_no_trump">Bock, Geiss e Slalom</string>
+    <string name="live_setting_no_trump_description">Si possono scegliere anche giri senza briscola</string>
+    <string name="live_setting_move_seconds">Tempo per mossa</string>
+    <string name="live_jass_suit_eichel">Ghiande</string>
+    <string name="live_jass_suit_laub">Foglie</string>
+    <string name="live_jass_suit_herz">Cuori</string>
+    <string name="live_jass_suit_schellen">Campanelli</string>
+    <string name="live_jass_call_bock">Bock</string>
+    <string name="live_jass_call_geiss">Geiss</string>
+    <string name="live_jass_call_slalom_bock">Slalom da Bock</string>
+    <string name="live_jass_call_slalom_geiss">Slalom da Geiss</string>
+    <string name="live_jass_computer">Computer</string>
+    <string name="live_jass_choose_trump">Scegli la briscola</string>
+    <string name="live_jass_partner_pushed">Il tuo compagno lascia la scelta a te</string>
+    <string name="live_jass_push">Lascia al compagno</string>
+    <string name="live_jass_chooses">%1$s sceglie la briscola…</string>
+    <string name="live_jass_pushed_to">Ora %1$s deve scegliere la briscola…</string>
+    <string name="live_jass_weis_points">Weis %1$d</string>
+    <string name="live_jass_say_weis">Dichiara Weis (%1$d)</string>
+    <string name="live_jass_tap_again">Tocca di nuovo per giocare</string>
+    <string name="live_jass_target">a %1$d</string>
+    <string name="live_jass_we">Noi</string>
+    <string name="live_jass_they">Loro</string>
+    <string name="live_jass_tricks">Prese</string>
+    <string name="live_jass_weis_lost">Weis persi</string>
+    <string name="live_jass_sum">Totale</string>
+    <string name="live_jass_away">Il computer gioca per te</string>
+    <string name="live_jass_come_back">Gioco io</string>
+    <plurals name="live_jass_rounds_played">
+        <item quantity="one">Dopo %1$d giro</item>
+        <item quantity="other">Dopo %1$d giri</item>
+    </plurals>
+    <string name="live_game_wordle_description">Tutti cercano la stessa parola nello stesso momento</string>
+    <string name="live_setting_language">Lingua delle parole</string>
+    <string name="live_wordle_solution">La parola era</string>
+    <string name="live_wordle_last_word">L\'ultima parola era %1$s</string>
+    <string name="live_wordle_not_found">Non trovata</string>
+    <string name="live_wordle_no_tries">Tentativi finiti</string>
+    <string name="live_wordle_found_count">%1$d di %2$d hanno trovato la parola</string>
+    <string name="live_wordle_hurry">%1$s l\'ha trovata, sbrigati!</string>
+    <plurals name="live_wordle_tries">
+        <item quantity="one">%1$d tentativo</item>
+        <item quantity="other">%1$d tentativi</item>
+    </plurals>
+    <plurals name="live_wordle_found">
+        <item quantity="one">Trovata in %1$d tentativo!</item>
+        <item quantity="other">Trovata in %1$d tentativi!</item>
+    </plurals>
 </resources>

@@ -3181,4 +3181,55 @@
     <string name="live_io_feed_zone">%1$s was outside the zone</string>
     <string name="live_io_zone_warning">The zone is getting smaller!</string>
     <string name="live_io_result_detail">Land %1$d · Cuts %2$d</string>
+    <string name="live_game_jass_title">Jass</string>
+    <string name="live_game_jass_description">Two against two with 36 cards, the computer takes the empty seats</string>
+    <string name="live_your_turn">Your turn</string>
+    <string name="live_setting_no_trump">Bock, Geiss and Slalom</string>
+    <string name="live_setting_no_trump_description">Rounds without trump can be chosen too</string>
+    <string name="live_setting_move_seconds">Time per move</string>
+    <string name="live_jass_suit_eichel">Acorns</string>
+    <string name="live_jass_suit_laub">Leaves</string>
+    <string name="live_jass_suit_herz">Hearts</string>
+    <string name="live_jass_suit_schellen">Bells</string>
+    <string name="live_jass_call_bock">Bock</string>
+    <string name="live_jass_call_geiss">Geiss</string>
+    <string name="live_jass_call_slalom_bock">Slalom from Bock</string>
+    <string name="live_jass_call_slalom_geiss">Slalom from Geiss</string>
+    <string name="live_jass_computer">Computer</string>
+    <string name="live_jass_choose_trump">Choose trump</string>
+    <string name="live_jass_partner_pushed">Your partner leaves the choice to you</string>
+    <string name="live_jass_push">Leave it to my partner</string>
+    <string name="live_jass_chooses">%1$s chooses trump…</string>
+    <string name="live_jass_pushed_to">Now %1$s has to choose trump…</string>
+    <string name="live_jass_weis_points">Weis %1$d</string>
+    <string name="live_jass_say_weis">Say Weis (%1$d)</string>
+    <string name="live_jass_tap_again">Tap again to play</string>
+    <string name="live_jass_target">to %1$d</string>
+    <string name="live_jass_we">We</string>
+    <string name="live_jass_they">They</string>
+    <string name="live_jass_tricks">Tricks</string>
+    <string name="live_jass_weis_lost">Weis lost</string>
+    <string name="live_jass_sum">Total</string>
+    <string name="live_jass_away">The computer is playing for you</string>
+    <string name="live_jass_come_back">Play myself</string>
+    <plurals name="live_jass_rounds_played">
+        <item quantity="one">After %1$d round</item>
+        <item quantity="other">After %1$d rounds</item>
+    </plurals>
+    <string name="live_game_wordle_description">Everyone looks for the same word at the same time</string>
+    <string name="live_setting_language">Word language</string>
+    <string name="live_wordle_solution">The word was</string>
+    <string name="live_wordle_last_word">The last word was %1$s</string>
+    <string name="live_wordle_not_found">Not found</string>
+    <string name="live_wordle_no_tries">No tries left</string>
+    <string name="live_wordle_found_count">%1$d of %2$d have found the word</string>
+    <string name="live_wordle_hurry">%1$s has found it, hurry up!</string>
+    <plurals name="live_wordle_tries">
+        <item quantity="one">%1$d try</item>
+        <item quantity="other">%1$d tries</item>
+    </plurals>
+    <plurals name="live_wordle_found">
+        <item quantity="one">Found in %1$d try!</item>
+        <item quantity="other">Found in %1$d tries!</item>
+    </plurals>
 </resources>
