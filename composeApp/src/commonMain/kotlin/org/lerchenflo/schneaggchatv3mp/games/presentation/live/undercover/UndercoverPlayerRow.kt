@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.contentColorFor
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -61,7 +62,7 @@ internal fun UndercoverPlayerRow(
         isFaded = !player.isAlive || player.isGone,
         color = background,
         onClick = onClick.takeIf { isVoteOption },
-        isHighlighted = isHighlighted,
+        snailColor = contentColorFor(background).takeIf { isHighlighted },
         end = { Votes(state = state, match = match, userId = player.userId) },
         modifier = modifier,
     ) {

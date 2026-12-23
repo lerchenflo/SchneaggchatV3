@@ -71,7 +71,7 @@ internal fun SaltBoard(state: SaltState, match: SaltMatch, map: Maze, serverNow:
     val nameStyle = MaterialTheme.typography.labelMedium.copy(color = colors.onSurface, fontWeight = FontWeight.Bold)
     val names = match.players.associate { it.id to state.userOf(it.id)?.name.text() }
     val sabotage = match.activeSabotage(now)
-    val snailColors = rememberSnailColors(match.players, state.ownPlayer?.id)
+    val snailColors = rememberSnailColors(match.players)
     Canvas(modifier = modifier.fillMaxSize().clipToBounds()) {
         val own = state.ownPlayer?.let { match.positionOf(it, now) }
         val seesAll = isWholeMap || own == null
@@ -106,11 +106,11 @@ private fun SaltState.isSeen(player: SaltPlayer, match: SaltMatch): Boolean {
     return player.id !in match.hiddenIds && (player.id !in match.outIds || isOut || ownPlayer == null)
 }
 
-/** Everybody looks different, the own snail has the theme's color. */
+/** The same on every phone with the same theme, so in a meeting everybody can talk about the color of the slime. */
 @Composable
-private fun rememberSnailColors(players: List<SaltPlayer>, ownId: Int?): Map<Int, Color> {
+internal fun rememberSnailColors(players: List<SaltPlayer>): Map<Int, Color> {
     val slots = players.map { IoSlot(slot = it.id, userId = it.userId, bot = false, standIn = false, team = it.id, shade = 0) }
-    val colors = rememberIoColors(slots = slots, ownTeam = ownId)
+    val colors = rememberIoColors(slots = slots, ownTeam = null)
     return players.associate { it.id to colors.snail(it.id) }
 }
 

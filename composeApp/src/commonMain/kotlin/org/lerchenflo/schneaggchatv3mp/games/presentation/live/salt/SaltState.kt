@@ -38,7 +38,7 @@ data class SaltState(
 
     /** The station the own player stands on, when there is still something to do. */
     val taskHere: Int?
-        get() = ownTile?.takeIf { canAct }?.let { tile -> match?.map?.stationAt(tile) }?.takeIf { station -> match?.tasks.orEmpty().any { it.station == station && !it.isDone } }
+        get() = ownTile?.takeIf { canAct && openTask == null }?.let { tile -> match?.map?.stationAt(tile) }?.takeIf { station -> match?.tasks.orEmpty().any { it.station == station && !it.isDone } }
 
     /** The nearest one the impostor could salt now. */
     val saltTarget: SaltPlayer?

@@ -24,6 +24,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -58,6 +59,7 @@ import schneaggchatv3mp.composeapp.generated.resources.live_salt_who
 @Composable
 internal fun SaltMeetingView(state: SaltState, match: SaltMatch, meeting: SaltMeeting, serverNow: () -> Long, onAction: (SaltAction) -> Unit, modifier: Modifier = Modifier) {
     var chosenId by remember(meeting.endsAt) { mutableStateOf<Int?>(null) }
+    val snailColors = rememberSnailColors(match.players)
     val voteEnd = meeting.voteEnd
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -84,6 +86,7 @@ internal fun SaltMeetingView(state: SaltState, match: SaltMatch, meeting: SaltMe
                     player = player,
                     isOut = player.id in match.outIds,
                     meeting = meeting,
+                    snailColor = snailColors[player.id],
                     isChosen = player.id == chosenId,
                     onClick = { chosenId = player.id }.takeIf { canVote(state, meeting) && player.id !in match.outIds && player.id != state.ownPlayer?.id },
                 )
@@ -124,7 +127,7 @@ private fun resultOf(state: SaltState, voteEnd: SaltVoteEnd): String {
 }
 
 @Composable
-private fun VoteLine(state: SaltState, player: SaltPlayer, isOut: Boolean, meeting: SaltMeeting, isChosen: Boolean, onClick: (() -> Unit)?) {
+private fun VoteLine(state: SaltState, player: SaltPlayer, isOut: Boolean, meeting: SaltMeeting, snailColor: Color?, isChosen: Boolean, onClick: (() -> Unit)?) {
     val user = state.users[player.userId]
     val votes = meeting.voteEnd?.votes
     LivePlayerChoice(
@@ -133,7 +136,7 @@ private fun VoteLine(state: SaltState, player: SaltPlayer, isOut: Boolean, meeti
         isFaded = isOut,
         color = if (isChosen) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface,
         onClick = onClick,
-        isHighlighted = isChosen,
+        snailColor = snailColor,
         end = {
             LiveVotes(
                 hasVoted = votes == null && player.id in meeting.votedIds,

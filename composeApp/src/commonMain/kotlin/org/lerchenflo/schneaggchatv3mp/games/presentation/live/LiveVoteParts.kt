@@ -44,8 +44,8 @@ internal fun LivePlayerChoice(
     color: Color,
     onClick: (() -> Unit)?,
     modifier: Modifier = Modifier,
-    /** The snail in the color of the text. */
-    isHighlighted: Boolean = false,
+    /** Null: the one of the theme. */
+    snailColor: Color? = null,
     end: @Composable () -> Unit = {},
     content: @Composable () -> Unit,
 ) {
@@ -67,7 +67,7 @@ internal fun LivePlayerChoice(
                 isOut = !isOut,
                 isFaded = isFaded,
                 height = SNAIL_HEIGHT,
-                color = if (isHighlighted) contentColorFor(color) else MaterialTheme.colorScheme.primary,
+                color = snailColor ?: MaterialTheme.colorScheme.primary,
             )
             Column(verticalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.weight(1f)) { content() }
             end()
