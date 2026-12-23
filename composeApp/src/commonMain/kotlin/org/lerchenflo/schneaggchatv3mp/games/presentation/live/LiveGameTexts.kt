@@ -30,6 +30,7 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.schneaggguess.SchneaggguessR
 import org.lerchenflo.schneaggchatv3mp.games.domain.tictactoe.TicTacToeConfig
 import org.lerchenflo.schneaggchatv3mp.sharedUi.text.currentAppLanguage
 import org.lerchenflo.schneaggchatv3mp.utilities.ui.UiText
+import schneaggchatv3mp.composeapp.generated.resources.*
 import schneaggchatv3mp.composeapp.generated.resources.live_option_kreuzjass
 import schneaggchatv3mp.composeapp.generated.resources.live_option_steigern
 import schneaggchatv3mp.composeapp.generated.resources.live_setting_clock
