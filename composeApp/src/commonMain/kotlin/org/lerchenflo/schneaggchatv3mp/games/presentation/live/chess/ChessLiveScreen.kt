@@ -9,8 +9,12 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Handshake
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -102,7 +106,13 @@ internal fun ChessLiveScreen(
         ActivityTitle(
             title = stringResource(Res.string.live_game_chess_title),
             onBackClick = onBackClick,
-            actions = { if (canResign) ResignButton(onClick = { onAction(ChessLiveAction.OnResignClick) }) },
+            actions = {
+                if (canResign) {
+                    // Not below the board: there a late tap on "Next round" would offer a draw
+                    if (table?.drawOfferedBy == null) OfferDrawButton(onClick = { onAction(ChessLiveAction.OnOfferDrawClick) })
+                    ResignButton(onClick = { onAction(ChessLiveAction.OnResignClick) })
+                }
+            },
         )
         when {
             end != null -> ChessLiveEnd(state = state, end = end, onAction = onAction)
@@ -118,6 +128,13 @@ internal fun ChessLiveScreen(
         )
     }
     if (state.promotion != null) PromotionDialog(color = state.bottomColor, onAction = onAction)
+}
+
+@Composable
+private fun OfferDrawButton(onClick: () -> Unit) {
+    IconButton(onClick = onClick) {
+        Icon(imageVector = Icons.Default.Handshake, contentDescription = stringResource(Res.string.chess_offer_draw))
+    }
 }
 
 @Composable
@@ -187,7 +204,7 @@ private val ChessGameEnd.title: StringResource
         ChessGameEnd.AGREED -> Res.string.chess_end_agreed
     }
 
-/** A draw to offer or to answer during a game, the way to the next one after it. */
+/** A draw offer during a game, the way to the next one after it. */
 @Composable
 private fun Controls(state: ChessLiveState, table: ChessTable, serverNow: () -> Long, onAction: (ChessLiveAction) -> Unit) {
     val ownSeat = state.ownSeat
@@ -201,7 +218,7 @@ private fun Controls(state: ChessLiveState, table: ChessTable, serverNow: () -> 
         )
         table.roundOver != null -> Unit
         ownSeat == null -> LiveWatchingNote()
-        table.drawOfferedBy == null -> TextButton(onClick = { onAction(ChessLiveAction.OnOfferDrawClick) }) { Text(stringResource(Res.string.chess_offer_draw)) }
+        table.drawOfferedBy == null -> Unit
         table.drawOfferedBy == ownSeat.seat -> Text(text = stringResource(Res.string.chess_draw_offered), color = MaterialTheme.colorScheme.onSurfaceVariant)
         else -> DrawOffer(name = state.users[table.seats.find { it.seat == table.drawOfferedBy }?.userId]?.name.text(), onAction = onAction)
     }
