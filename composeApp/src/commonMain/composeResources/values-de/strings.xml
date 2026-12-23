@@ -3265,14 +3265,10 @@
     <string name="live_end_forfeit">%1$s ist nicht zurückgekommen</string>
     <string name="live_end_time">%1$s hat zu viele Züge verpasst</string>
     <string name="live_game_blockfall_description">Gleiche Steine für alle, volle Reihen ärgern die anderen, wer übrig bleibt gewinnt</string>
-    <string name="live_setting_speed">Tempo</string>
     <string name="live_setting_garbage">Reihen schicken</string>
     <string name="live_setting_garbage_description">Wer zwei oder mehr Reihen auf einmal räumt, schiebt ein anderes Feld hoch</string>
     <string name="live_setting_minutes">Höchstens</string>
     <string name="live_minutes">%1$s min</string>
-    <string name="live_option_slow">Langsam</string>
-    <string name="live_option_normal">Normal</string>
-    <string name="live_option_fast">Schnell</string>
     <string name="live_blockfall_out">Raus</string>
     <string name="live_blockfall_you_are_out">Du bist raus, schau den anderen zu</string>
     <string name="live_blockfall_left_count">%1$d von %2$d sind noch dabei</string>

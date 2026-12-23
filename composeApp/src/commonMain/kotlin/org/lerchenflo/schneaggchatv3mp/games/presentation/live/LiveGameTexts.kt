@@ -78,7 +78,6 @@ internal fun settingTitle(key: String): String = when (key) {
     "noTrump" -> stringResource(Res.string.live_setting_no_trump)
     "moveSeconds" -> stringResource(Res.string.live_setting_move_seconds)
     "language" -> stringResource(Res.string.live_setting_language)
-    "difficulty" -> stringResource(Res.string.live_setting_speed)
     "garbage" -> stringResource(Res.string.live_setting_garbage)
     "minutes" -> stringResource(Res.string.live_setting_minutes)
     BEST_OF_SETTING -> stringResource(Res.string.fourinarow_series_title)
@@ -154,13 +153,10 @@ private fun optionLabelResource(key: String, option: String): StringResource? = 
     "CLOSE_COMPLETELY" -> Res.string.live_option_zone_close
     "FREE" -> Res.string.live_option_respawn_free
     "SMALL" -> Res.string.live_option_small
+    "LARGE" -> Res.string.live_option_large
     "LOW" -> Res.string.difficulty_low
     "MEDIUM" -> Res.string.difficulty_medium
     "HIGH" -> Res.string.difficulty_high
-    "LARGE" -> Res.string.live_option_large
-    "LOW" -> Res.string.live_option_slow
-    "MEDIUM" -> Res.string.live_option_normal
-    "HIGH" -> Res.string.live_option_fast
     "DE" -> Res.string.games_wordle_language_german
     "EN" -> Res.string.games_wordle_language_english
     "OFF" -> if (key == "respawn") Res.string.live_option_respawn_off else Res.string.live_option_off

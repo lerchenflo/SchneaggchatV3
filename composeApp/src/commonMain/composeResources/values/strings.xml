@@ -3270,14 +3270,10 @@
     <string name="live_end_forfeit">%1$s did not come back</string>
     <string name="live_end_time">%1$s missed too many turns</string>
     <string name="live_game_blockfall_description">Same pieces for everyone, full rows bother the others, the last one in wins</string>
-    <string name="live_setting_speed">Speed</string>
     <string name="live_setting_garbage">Send rows</string>
     <string name="live_setting_garbage_description">Clear two rows or more at once and another field gets pushed up</string>
     <string name="live_setting_minutes">Longest time</string>
     <string name="live_minutes">%1$s min</string>
-    <string name="live_option_slow">Slow</string>
-    <string name="live_option_normal">Normal</string>
-    <string name="live_option_fast">Fast</string>
     <string name="live_blockfall_out">Out</string>
     <string name="live_blockfall_you_are_out">You are out, watch the others</string>
     <string name="live_blockfall_left_count">%1$d of %2$d are still in</string>
