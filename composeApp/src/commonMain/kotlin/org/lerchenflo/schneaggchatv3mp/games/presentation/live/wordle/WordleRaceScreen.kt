@@ -35,6 +35,7 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveGameId
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.WordleRaceMatch
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.WordleRacer
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.WordleRound
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.WordleSharedLetters
 import org.lerchenflo.schneaggchatv3mp.games.domain.wordle.keyStates
 import org.lerchenflo.schneaggchatv3mp.games.presentation.formatGameTime
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveBoardLayout
@@ -42,6 +43,7 @@ import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveEndLine
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveMatchEnd
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveRoundCountdown
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveStatusBar
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveTimeCutAlarm
 import org.lerchenflo.schneaggchatv3mp.games.presentation.wordle.WordleBoard
 import org.lerchenflo.schneaggchatv3mp.games.presentation.wordle.WordleKeyboard
 import org.lerchenflo.schneaggchatv3mp.games.presentation.wordle.rememberRevealedGuessCount
@@ -55,12 +57,9 @@ import schneaggchatv3mp.composeapp.generated.resources.live_points
 import schneaggchatv3mp.composeapp.generated.resources.live_watching
 import schneaggchatv3mp.composeapp.generated.resources.live_wordle_found
 import schneaggchatv3mp.composeapp.generated.resources.live_wordle_found_count
-import schneaggchatv3mp.composeapp.generated.resources.live_wordle_hurry
 import schneaggchatv3mp.composeapp.generated.resources.live_wordle_last_word
 import schneaggchatv3mp.composeapp.generated.resources.live_wordle_no_tries
 import schneaggchatv3mp.composeapp.generated.resources.schneaggguess_round
-
-private const val LOW_TIME_SECONDS = 15
 
 /** [onBackClick] asks before it leaves a running match. */
 @Composable
@@ -124,7 +123,9 @@ private fun RunningRound(
                     text = stringResource(Res.string.live_watching),
                     style = MaterialTheme.typography.titleMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(bottom = 8.dp),
                 )
+                state.match?.let { WordleSharedLetterRow(letters = it.letters, solverId = it.firstSolverId, users = state.users) }
                 WordleRacerGrid(racers = state.otherRacers, users = state.users)
             }
         } else {
@@ -133,6 +134,7 @@ private fun RunningRound(
                 WordleRacerStrip(racers = state.otherRacers, users = state.users, modifier = Modifier.padding(vertical = 8.dp))
             }
         }
+        LiveTimeCutAlarm(round = round.number, endsAt = round.endsAt, serverNow = serverNow, isAffected = racer?.isDone == false)
         LiveRoundCountdown(startsAt = round.startsAt, serverNow = serverNow)
     }
 }
@@ -143,7 +145,7 @@ private fun RoundStatus(state: WordleRaceState, round: WordleRound, serverNow: (
     LiveStatusBar(
         endsAt = round.endsAt,
         serverNow = serverNow,
-        lowTimeSeconds = LOW_TIME_SECONDS,
+        startsAt = round.startsAt,
         playersIcon = Icons.Default.HowToReg,
         playersDescription = stringResource(Res.string.live_wordle_found_count, state.solvedCount, racerCount),
         playersText = "${state.solvedCount}/$racerCount",
@@ -160,7 +162,8 @@ private fun OwnBoard(
     header: @Composable ColumnScope.() -> Unit,
 ) {
     val guesses = state.match?.ownGuesses.orEmpty()
-    val keyStates = remember(guesses, revealedCount) { guesses.take(revealedCount).keyStates() }
+    val letters = (state.match?.letters ?: WordleSharedLetters()).let { if (revealedCount < guesses.size) it.without(state.ownUserId) else it }
+    val keyStates = remember(guesses, revealedCount, letters) { letters.keyStates(own = guesses.take(revealedCount).keyStates()) }
     val focusRequester = remember { FocusRequester() }
     LaunchedEffect(Unit) { focusRequester.requestFocus() }
     LiveBoardLayout(
@@ -169,7 +172,7 @@ private fun OwnBoard(
             if (racer.isDone && revealedCount == guesses.size) {
                 DoneNote(racer)
             } else {
-                HurryNote(state)
+                WordleSharedLetterRow(letters = letters, solverId = state.match?.firstSolverId, users = state.users)
                 WordleKeyboard(
                     language = state.language,
                     keyStates = keyStates,
@@ -192,20 +195,6 @@ private fun OwnBoard(
             WordleBoard(guesses = guesses, currentInput = state.typed, errorNonce = 0, revealedGuessCount = revealedCount)
         }
     }
-}
-
-/** Explains why the time suddenly got short. Always takes its space, so the board doesn't jump. */
-@Composable
-private fun HurryNote(state: WordleRaceState) {
-    val first = state.otherRacers.firstOrNull { it.isSolved }
-    Text(
-        text = first?.let { stringResource(Res.string.live_wordle_hurry, state.users[it.userId]?.name.text()) }.orEmpty(),
-        style = MaterialTheme.typography.bodyMedium,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        textAlign = TextAlign.Center,
-        maxLines = 1,
-        modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
-    )
 }
 
 /** Where the keyboard was: done with this word, the others are still typing. */

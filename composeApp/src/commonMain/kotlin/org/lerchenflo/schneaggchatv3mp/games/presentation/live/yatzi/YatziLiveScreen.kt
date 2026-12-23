@@ -5,9 +5,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -35,9 +33,8 @@ import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveAvatar
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveBoardLayout
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveEndLine
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveMatchEnd
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveMoveTimer
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveWatchingNote
-import org.lerchenflo.schneaggchatv3mp.games.presentation.live.moveMillis
-import org.lerchenflo.schneaggchatv3mp.games.presentation.live.rememberShareOfTimeLeft
 import org.lerchenflo.schneaggchatv3mp.games.presentation.yatzi.DiceArea
 import org.lerchenflo.schneaggchatv3mp.games.presentation.yatzi.Scorecard
 import org.lerchenflo.schneaggchatv3mp.games.presentation.yatzi.title
@@ -121,8 +118,8 @@ private fun yatziGame(state: YatziLiveState, table: YatziTable): YatziGame {
 private fun TurnHeader(state: YatziLiveState, table: YatziTable, serverNow: () -> Long) {
     val isOwn = table.currentPlayerId == state.ownUserId
     val user = state.users[table.currentPlayerId]
-    val timeLeft = rememberShareOfTimeLeft(table.turnEndsAt, state.lobby.moveMillis, serverNow)
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        LiveMoveTimer(turnEndsAt = table.turnEndsAt, lobby = state.lobby, serverNow = serverNow)
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
             LiveAvatar(user = user, size = 40.dp)
             Column(modifier = Modifier.weight(1f)) {
@@ -144,7 +141,6 @@ private fun TurnHeader(state: YatziLiveState, table: YatziTable, serverNow: () -
                 )
             }
         }
-        LinearProgressIndicator(progress = { timeLeft.value }, modifier = Modifier.fillMaxWidth())
         MissingPlayers(table = table, users = state.users)
     }
 }

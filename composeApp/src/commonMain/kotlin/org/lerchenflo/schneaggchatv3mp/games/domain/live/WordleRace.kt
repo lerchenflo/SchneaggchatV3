@@ -23,20 +23,47 @@ data class WordleRacer(
     val isDone: Boolean,
 )
 
-/** [tries] and [solvedMillis] are null when the word was not found. */
-data class WordleRacerResult(val userId: String, val tries: Int?, val solvedMillis: Long?, val points: Int)
+/** Who had [letter] in a guess first. */
+data class WordleFoundLetter(val letter: Char, val userId: String)
+
+/** What everybody is told about the word: letters without their places. */
+data class WordleSharedLetters(
+    /** In the order they were found; a letter that is in the word twice can be in here twice. */
+    val found: List<WordleFoundLetter> = emptyList(),
+    /** All letters out of order, once the first player has solved the word. */
+    val mixed: String? = null,
+) {
+    /** For the keyboard, with what the user found out alone. */
+    fun keyStates(own: Map<Char, WordleLetterState>): Map<Char, WordleLetterState> {
+        val told = if (mixed != null) {
+            ('A'..'Z').associateWith { if (it in mixed) WordleLetterState.PRESENT else WordleLetterState.ABSENT }
+        } else {
+            found.associate { it.letter to WordleLetterState.PRESENT }
+        }
+        return told + own
+    }
+
+    /** Without what [userId] found, for as long as the own row is still turning around. */
+    fun without(userId: String): WordleSharedLetters = copy(found = found.filter { it.userId != userId })
+}
+
+/** [tries] and [solvedMillis] are null when the word was not found. [points] include one per [foundLetters]. */
+data class WordleRacerResult(val userId: String, val tries: Int?, val solvedMillis: Long?, val foundLetters: Int = 0, val points: Int)
 
 /** [nextAt] null: that was the last round. */
 data class WordleRoundResult(val round: Int, val solution: String, val results: List<WordleRacerResult>, val nextAt: Long?)
 
 data class WordleRaceStanding(val userId: String, val place: Int, val points: Int, val totalMillis: Long)
 
-/** Everybody looks for the same word at the same time; few tries count most, being fast gives a bonus. */
+/** Everybody looks for the same word at the same time and is told the letters the others find. */
 data class WordleRaceMatch(
     val round: WordleRound? = null,
     val racers: List<WordleRacer> = emptyList(),
     /** Empty for who only watches. */
     val ownGuesses: List<WordleGuess> = emptyList(),
+    val letters: WordleSharedLetters = WordleSharedLetters(),
+    /** Started the last seconds of [round]. */
+    val firstSolverId: String? = null,
     /** Of [round], null while it is running. */
     val result: WordleRoundResult? = null,
     /** After the last finished round. */

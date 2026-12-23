@@ -38,6 +38,7 @@ import org.lerchenflo.schneaggchatv3mp.sharedUi.text.text
 import schneaggchatv3mp.composeapp.generated.resources.Res
 import schneaggchatv3mp.composeapp.generated.resources.live_guess_waiting_next
 import schneaggchatv3mp.composeapp.generated.resources.live_points
+import schneaggchatv3mp.composeapp.generated.resources.live_wordle_letters_found
 import schneaggchatv3mp.composeapp.generated.resources.live_wordle_not_found
 import schneaggchatv3mp.composeapp.generated.resources.live_wordle_solution
 import schneaggchatv3mp.composeapp.generated.resources.live_wordle_tries
@@ -125,8 +126,9 @@ private fun ResultLine(state: WordleRaceState, position: Int, result: WordleRace
 
 @Composable
 private fun WordleRacerResult.detail(): String {
-    val tries = tries ?: return stringResource(Res.string.live_wordle_not_found)
-    return listOfNotNull(pluralStringResource(Res.plurals.live_wordle_tries, tries, tries), solvedMillis?.let(::formatGameTime)).joinToString(" · ")
+    val letters = foundLetters.takeIf { it > 0 }?.let { pluralStringResource(Res.plurals.live_wordle_letters_found, it, it) }
+    val solved = tries?.let { pluralStringResource(Res.plurals.live_wordle_tries, it, it) } ?: stringResource(Res.string.live_wordle_not_found)
+    return listOfNotNull(solved, solvedMillis?.let(::formatGameTime), letters).joinToString(" · ")
 }
 
 @Composable
