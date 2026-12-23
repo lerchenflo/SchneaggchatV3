@@ -131,7 +131,15 @@ enum class IoFeedType {
 /** [id] counts up within a round. */
 data class IoFeedEvent(val id: Long, val type: IoFeedType, val slot: Int?, val by: Int?, val team: Int?)
 
-data class IoPlayerResult(val slot: Int, val userId: String?, val points: Int, val kills: Int, val landTiles: Int)
+data class IoPlayerResult(
+    val slot: Int,
+    val userId: String?,
+    val points: Int,
+    val kills: Int,
+    val landTiles: Int,
+    /** Null when the server didn't say. */
+    val team: Int? = null,
+)
 
 /** [isAlive]: still in the game when the round ended. */
 data class IoTeamResult(val team: Int, val score: Int, val isAlive: Boolean, val roundsWon: Int)
@@ -196,9 +204,6 @@ data class IoRound(
     /** 1: the match is this one round. */
     val roundsToWin: Int = 1,
 ) {
-    /** False when everyone plays for themselves. */
-    val hasTeams: Boolean get() = slots.distinctBy { it.team }.size < slots.size
-
     /** Null without a zone, also before it shrinks for the first time. */
     fun zoneRadiusAt(serverTime: Long): Double? {
         val step = zone.lastOrNull { it.startAt <= serverTime } ?: return null
@@ -237,14 +242,30 @@ data class IoMatch(
 
     fun snail(slot: Int): IoSnail? = snails.find { it.slot == slot }
 
+    /** How much of the land that can be owned at all belongs to the [team], from 0 to 1. */
+    fun landShare(team: Int): Float {
+        val slots = round?.slots.orEmpty().filter { it.team == team }.map { it.slot }.toSet()
+        val claimable = round?.map?.tiles.orEmpty().count { !it.blocks }
+        val owned = (0 until land.size).count { land[it] in slots }
+        return if (claimable == 0) 0f else owned.toFloat() / claimable
+    }
+
+    fun winners(result: IoResult): List<IoPlayerResult> =
+        if (result.winnerTeam == null) emptyList() else result.players.filter { teamOf(it, result) == result.winnerTeam }
+
+    /** Whoever opens the app again after the end only gets the result and no round. Then a slot is a team, as long as nobody plays together. */
+    private fun teamOf(player: IoPlayerResult, result: IoResult): Int? {
+        if (round != null) return round.slots.find { it.slot == player.slot }?.team
+        return player.team ?: player.slot.takeIf { result.teams.size == result.players.size }
+    }
+
     /** The players of a [result], best first: the winner can have fewer points than others, when those were out. */
     fun placed(result: IoResult): List<IoPlacedPlayer> {
         val bestTeamsFirst = result.teams
             .sortedWith(compareByDescending<IoTeamResult> { it.team == result.winnerTeam }.thenByDescending { it.roundsWon }.thenByDescending { it.score })
             .map { it.team }
-        val teamOf = round?.slots.orEmpty().associate { it.slot to it.team }
         return result.players
-            .map { IoPlacedPlayer(place = bestTeamsFirst.indexOf(teamOf[it.slot]) + 1, result = it) }
+            .map { IoPlacedPlayer(place = bestTeamsFirst.indexOf(teamOf(it, result)) + 1, result = it) }
             .sortedWith(compareBy<IoPlacedPlayer> { it.place }.thenByDescending { it.result.points }.thenByDescending { it.result.landTiles })
     }
 }

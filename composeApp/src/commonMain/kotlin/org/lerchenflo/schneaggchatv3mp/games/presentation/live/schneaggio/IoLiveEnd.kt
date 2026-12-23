@@ -57,7 +57,8 @@ internal fun IoLiveEnd(
 ) {
     val result = state.result ?: return
     val match = state.match ?: return
-    val winners = match.round?.slots.orEmpty().filter { it.team == result.winnerTeam }
+    val winners = match.winners(result)
+    val hasTeams = result.teams.size < result.players.size
     LiveMatchEnd(
         gameId = LiveGameId.SCHNEAGG_IO,
         lines = match.placed(result).map { (place, player) ->
@@ -65,13 +66,13 @@ internal fun IoLiveEnd(
                 place = place,
                 user = player.userId?.let { state.users[it] },
                 name = names[player.slot].orEmpty(),
-                isOwn = player.slot == state.ownSlot?.slot,
+                isOwn = player.userId == state.ownUserId,
                 score = pluralStringResource(Res.plurals.live_points, player.points, player.points),
                 detail = stringResource(Res.string.live_io_result_detail, player.landTiles, player.kills),
             )
         },
         winnerNames = winners.mapNotNull { names[it.slot] },
-        isOwnWin = result.winnerTeam != null && result.winnerTeam == state.ownSlot?.team,
+        isOwnWin = winners.any { it.userId == state.ownUserId },
         lobby = state.lobby.takeIf { match.end != null },
         ownUserId = state.ownUserId,
         users = state.users,
@@ -79,7 +80,7 @@ internal fun IoLiveEnd(
         onBackToLobbyClick = { onAction(IoLiveAction.OnBackToLobbyClick) },
         modifier = modifier,
         note = roundsWonNote(match, result) ?: stayingAliveNote(result),
-        picture = if (match.round?.hasTeams == true) {
+        picture = if (hasTeams) {
             { LiveWinningSide(gameId = LiveGameId.SCHNEAGG_IO, winners = winners.map { state.users[it.userId] }) }
         } else {
             null
