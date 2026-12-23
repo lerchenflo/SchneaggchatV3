@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.material3.FilterChip
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -38,8 +37,6 @@ import schneaggchatv3mp.composeapp.generated.resources.live_your_turn
 
 private val MAX_CARD_WIDTH = 68.dp
 
-/** Of a card that can't be played now. */
-private val BLOCKED_CARD_WIDTH = 28.dp
 private val CARD_GAP = 3.dp
 
 /** A full row may cover this share of a card, on the side without its sign. */
@@ -47,7 +44,7 @@ private const val MAX_COVERED = 0.22f
 private const val LIFT_SHARE = 0.16f
 private const val BLOCKED_SHADE = 0.45f
 
-/** The own cards and what to do now. */
+/** The own cards. The space above them stays, so nothing moves when there is a Weis to say. */
 @Composable
 internal fun JassHandView(
     state: JassLiveState,
@@ -62,8 +59,6 @@ internal fun JassHandView(
                     onClick = { onAction(JassLiveAction.OnSayWeisChange(!state.saysWeis)) },
                     label = { Text(stringResource(Res.string.live_jass_say_weis, state.ownWeisPoints)) },
                 )
-            } else {
-                Text(text = turnHint(state), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
             }
         }
         HandCards(
@@ -74,8 +69,9 @@ internal fun JassHandView(
     }
 }
 
+/** What to do now, empty while the others play. */
 @Composable
-private fun turnHint(state: JassLiveState): String = when {
+internal fun turnHint(state: JassLiveState): String = when {
     state.selectedCard != null && state.playableCards.isNotEmpty() -> stringResource(Res.string.live_jass_tap_again)
     state.canSwap -> stringResource(Res.string.live_jass_give_hint)
     state.canLayAway -> stringResource(Res.string.live_jass_swap_hint)
@@ -83,14 +79,14 @@ private fun turnHint(state: JassLiveState): String = when {
     else -> ""
 }
 
-/** The whole hand in one row. On the own turn the cards that can be played grow, the others shrink where they are. */
+/** The whole hand in one row. On the own turn the cards that can't be played get darker, nothing moves. */
 @Composable
 private fun HandCards(state: JassLiveState, onCardClick: (JassCard) -> Unit, modifier: Modifier = Modifier) {
     val cards = state.ownCards
     val playable = state.usableCards
     val blocked = if (playable.isEmpty()) emptySet() else cards.toSet() - playable
     BoxWithConstraints(modifier = modifier) {
-        val spots = cardSpots(cards, blocked, maxWidth)
+        val spots = cardSpots(cards.size, maxWidth)
         // Always as high as the biggest card, so the table above doesn't move
         Box(modifier = Modifier.fillMaxWidth().height(MAX_CARD_WIDTH / JASS_CARD_RATIO * (1 + LIFT_SHARE))) {
             cards.zip(spots).forEach { (card, spot) ->
@@ -110,27 +106,14 @@ private fun HandCards(state: JassLiveState, onCardClick: (JassCard) -> Unit, mod
 
 private class CardSpot(val x: Dp, val width: Dp)
 
-/** Where every card lies, in the middle of [width]. The cards that are not [blocked] share all the space the others leave. */
-private fun cardSpots(cards: List<JassCard>, blocked: Set<JassCard>, width: Dp): List<CardSpot> {
-    val free = cards.map { it !in blocked }
-    val freeCount = free.count { it }
-    // Only a card of the same size may lie on the edge of another one
-    val isCovered = cards.indices.map { free[it] && free.getOrElse(it + 1) { false } }
-    val freeSpace = width - (BLOCKED_CARD_WIDTH + CARD_GAP) * (cards.size - freeCount)
-    val cardWidth = minOf(freeSpace / (freeCount - MAX_COVERED * isCovered.count { it }).coerceAtLeast(1f), MAX_CARD_WIDTH)
+/** Where every one of the [count] cards lies, in the middle of [width]; they cover each other a little when there are many. */
+private fun cardSpots(count: Int, width: Dp): List<CardSpot> {
+    if (count == 0) return emptyList()
+    val cardWidth = minOf(width / (count - MAX_COVERED * (count - 1)), MAX_CARD_WIDTH)
     // As far apart as the space allows
-    val coveredStep = if (freeCount < 2) 0.dp else minOf(cardWidth + CARD_GAP, cardWidth - (cardWidth * freeCount - freeSpace) / isCovered.count { it }.coerceAtLeast(1))
-    val steps = cards.indices.map { index ->
-        when {
-            isCovered[index] -> coveredStep
-            free[index] -> cardWidth + CARD_GAP
-            else -> BLOCKED_CARD_WIDTH + CARD_GAP
-        }
-    }
-    val firstX = (width - steps.fold(-CARD_GAP, Dp::plus)) / 2
-    return cards.indices.map { index ->
-        CardSpot(x = steps.take(index).fold(firstX, Dp::plus), width = if (free[index]) cardWidth else BLOCKED_CARD_WIDTH)
-    }
+    val step = if (count == 1) 0.dp else minOf(cardWidth + CARD_GAP, (width - cardWidth) / (count - 1))
+    val firstX = (width - step * (count - 1) - cardWidth) / 2
+    return List(count) { CardSpot(x = firstX + step * it, width = cardWidth) }
 }
 
 @Composable
