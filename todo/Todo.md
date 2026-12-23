@@ -49,17 +49,9 @@ After the 3.1.1 release (shipped 2026-12-10):
 
 **Night run** (user, 2026-12-23): work an agent can do alone, top to bottom. Starts only when the user says "start the night run" (that is the OK for all items here, no interview per item).
 
-- `game-32` · L · Online games: the rest of the lag (own snail pulled back, clock, Maze and Salt!), server and app; another session takes it (games.md)
-- `game-40` · L · Online games: computer players for all games where they make sense, with a slider for how many (games.md)
 - `game-24` · L · Online games: play on an emulator what nobody has seen yet (games.md)
-- `game-25` · M · Session chat: test it in the app and finish it (games.md)
-- `game-22` · M · Salt!: only the rooms' look, the animation when somebody is salted, walls block the sight (games.md)
-- `game-26` · M · Online games: small leftovers (games.md)
-- `game-27` · S · Dart counter: "Winners:" also names place 2 and 3 (games.md)
+- `game-25` · S · Session chat: look at it on a device (games.md)
 - `tool-15` · S · Clean up after the night of 2026-12-23 (tooling.md)
-- `game-30` · L · Jass: difficulty of the computer players, Easy / Medium / Hard, after the beta (games.md)
-- `game-38` · L · New online game: Tarock; needs the rules from the user before the night starts, else skip (games.md)
-- `game-28` · L · New online game "Swipe" (games.md)
 
 How: start from the newest `main` (server: `beta`, or `live-chat` while that isn't merged), work on an own branch per item, small commits, compile before each. No push to `main` or `beta`, no merge into them. No questions in the night: decide, note it, go on. Changes outside `games/` only where needed, listed in the summary. Ask about the 90 % usage stop at the start. Never touch the real phone, production, or Hufly on the emulators. Helpers for local servers and the build queue: `.scratch/play/` (`server.sh`, `heavy.sh`; only on the Mac, not in git). At the end: finished items out of the list, a short summary of what is done and what is not.
 
@@ -133,12 +125,7 @@ Not for the night, needs the user: `game-19` (server release, proxy, real push, 
 
 ### Games → `games.md`
 - `game-3` · S · English crossword leaderboard after the switch to generated puzzles
-- `game-31` · S · Online games: search friends when inviting into a lobby, next to the box for the own text
-- `game-37` · S · Jass: pick the team, to play with a friend against two computer players
-- `game-34` · S · Stack Tower (single player): the falling tower animation of the online version
 - `game-16` · M · Small bugs found during the games restructure
-- `game-36` · M · Online games: show how many players a game needs, and warn when people are missing
-- `game-35` · M · Boom Grid for more players (now 8)
 
 ### Login, profile, tags, settings → `profile.md`
 - `prof-9` · S · Password manager fills and saves logins (profile.md)
