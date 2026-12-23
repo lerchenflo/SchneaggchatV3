@@ -69,6 +69,20 @@ import schneaggchatv3mp.composeapp.generated.resources.live_unavailable_hint
 import schneaggchatv3mp.composeapp.generated.resources.live_update_required
 import schneaggchatv3mp.composeapp.generated.resources.schneaggguess_retry
 
+/** Above the button or the cards every one of these screens has at the bottom. */
+private val CHAT_BUTTON_BOTTOM = 112.dp
+
+/** Games with time to type; in the other ones the fingers play where the button would be. */
+private val GAMES_WITH_CHAT = setOf(
+    LiveGameId.JASS_LIVE,
+    LiveGameId.CHESS_LIVE,
+    LiveGameId.YATZI_LIVE,
+    LiveGameId.TIC_TAC_TOE_LIVE,
+    LiveGameId.FOUR_IN_A_ROW_LIVE,
+    LiveGameId.UNDERCOVER_LIVE,
+    LiveGameId.SALT_LIVE,
+)
+
 /** Lists and forms stay readable on tablets and desktop. */
 internal val LIVE_CONTENT_MAX_WIDTH = 640.dp
 
@@ -153,6 +167,13 @@ fun LiveGamesScreen(
                 state.connection == LiveConnectionState.CONNECTED ||
                     state.connection == LiveConnectionState.RECONNECTING -> LiveLobbyList(state = state, onAction = onAction)
                 else -> WithTitle(onAction) { CenteredProgress() }
+            }
+            if (state.lobby != null && (playedGame == null || playedGame in GAMES_WITH_CHAT)) {
+                LobbyChatButton(
+                    hasUnread = state.hasUnreadChat,
+                    onClick = { onAction(LiveGamesAction.OnSheetOpen(LiveSheet.CHAT)) },
+                    modifier = Modifier.align(Alignment.BottomEnd).padding(end = 12.dp, bottom = CHAT_BUTTON_BOTTOM),
+                )
             }
         }
     }

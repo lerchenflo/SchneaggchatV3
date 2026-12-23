@@ -1,5 +1,6 @@
 package org.lerchenflo.schneaggchatv3mp.games.presentation.live
 
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveChatMessage
 import androidx.compose.runtime.Stable
 import org.lerchenflo.schneaggchatv3mp.chat.domain.UserIdentity
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveConnectionState
@@ -18,7 +19,7 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.schneaggguess.RegionLevel
 import org.lerchenflo.schneaggchatv3mp.games.domain.schneaggguess.SchneaggguessRegion
 
 /** What lies over the lobby list or the lobby. */
-enum class LiveSheet { HOST_GAME, CHANGE_GAME, PROPOSE_GAME, INVITE, SETTINGS, REGION }
+enum class LiveSheet { HOST_GAME, CHANGE_GAME, PROPOSE_GAME, INVITE, SETTINGS, REGION, CHAT }
 
 @Stable
 data class LiveGamesState(
@@ -30,6 +31,10 @@ data class LiveGamesState(
     val lobbies: List<LiveLobbyListItem> = emptyList(),
     val invites: List<LiveInvite> = emptyList(),
     val lobby: LiveLobby? = null,
+    val chat: List<LiveChatMessage> = emptyList(),
+    val typedChat: String = "",
+    /** How much of [chat] the user has seen. */
+    val readChatCount: Int = 0,
     /** Name and picture of everyone shown, by user id. */
     val users: Map<String, UserIdentity> = emptyMap(),
     /** All Schneaggguess regions, for the names of the region setting. */
@@ -43,6 +48,8 @@ data class LiveGamesState(
     /** Asks before leaving a running match. */
     val isLeaveDialogShown: Boolean = false,
 ) {
+    val hasUnreadChat: Boolean get() = openSheet != LiveSheet.CHAT && chat.size > readChatCount
+
     val isHost: Boolean get() = lobby != null && lobby.hostId == ownUserId
 
     val ownMember: LiveMember? get() = lobby?.member(ownUserId)
@@ -106,6 +113,8 @@ sealed interface LiveGamesAction {
     data class OnRegionSearchChange(val query: String) : LiveGamesAction
     data class OnProposalAccept(val gameWireId: String) : LiveGamesAction
     data object OnProposalWithdraw : LiveGamesAction
+    data class OnChatTextChange(val text: String) : LiveGamesAction
+    data object OnChatSend : LiveGamesAction
     data class OnInviteMessageChange(val message: String) : LiveGamesAction
     data class OnFriendInvite(val userId: String) : LiveGamesAction
     data class OnKickClick(val userId: String) : LiveGamesAction

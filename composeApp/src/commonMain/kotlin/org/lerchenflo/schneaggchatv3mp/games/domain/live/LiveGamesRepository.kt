@@ -48,6 +48,9 @@ interface LiveGamesRepository {
     val lobbies: StateFlow<List<LiveLobbyListItem>>
     val invites: StateFlow<List<LiveInvite>>
 
+    /** What was said in the lobby since the user is in it, the newest last. The server doesn't keep it. */
+    val chat: StateFlow<List<LiveChatMessage>>
+
     /** Null while the user is in no lobby. */
     val lobby: StateFlow<LiveLobby?>
 
@@ -90,6 +93,7 @@ interface LiveGamesRepository {
 
     /** Null takes the own proposal back. */
     suspend fun proposeGame(gameWireId: String?)
+    suspend fun sendChat(text: String)
     suspend fun start()
     suspend fun cancelStart()
     suspend fun backToLobby()

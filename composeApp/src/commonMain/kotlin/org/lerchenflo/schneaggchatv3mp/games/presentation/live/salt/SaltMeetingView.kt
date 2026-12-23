@@ -1,5 +1,6 @@
 package org.lerchenflo.schneaggchatv3mp.games.presentation.live.salt
 
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveTalk
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -96,7 +97,7 @@ internal fun SaltMeetingView(state: SaltState, match: SaltMatch, meeting: SaltMe
                 )
             }
         }
-        Talk(state = state, meeting = meeting, modifier = Modifier.weight(1f))
+        LiveTalk(lines = meeting.said.map { state.userOf(it.id)?.name.text() to it.text }, modifier = Modifier.weight(1f))
         if (canVote(state, meeting)) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 NormalButton(text = stringResource(Res.string.live_salt_no_vote), onClick = { onAction(SaltAction.OnVoteClick(null)) }, primary = false, modifier = Modifier.weight(1f))
@@ -148,17 +149,6 @@ private fun VoteLine(state: SaltState, player: SaltPlayer, isOut: Boolean, meeti
             )
         },
     ) { Text(text = user?.name.text(), style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis) }
-}
-
-@Composable
-private fun Talk(state: SaltState, meeting: SaltMeeting, modifier: Modifier = Modifier) {
-    val listState = rememberLazyListState()
-    LaunchedEffect(meeting.said.size) { if (meeting.said.isNotEmpty()) listState.animateScrollToItem(meeting.said.lastIndex) }
-    LazyColumn(state = listState, verticalArrangement = Arrangement.spacedBy(4.dp), modifier = modifier.fillMaxWidth()) {
-        itemsIndexed(meeting.said) { _, said ->
-            Text(text = state.userOf(said.id)?.name.text() + ": " + said.text, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface)
-        }
-    }
 }
 
 @Preview

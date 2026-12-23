@@ -1,5 +1,6 @@
 package org.lerchenflo.schneaggchatv3mp.games.presentation.live
 
+import schneaggchatv3mp.composeapp.generated.resources.live_chat
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -65,6 +66,7 @@ internal fun LiveSheets(state: LiveGamesState, onAction: (LiveGamesAction) -> Un
         LiveSheet.INVITE -> LiveSheetFrame(title = stringResource(Res.string.live_invite_title), onDismiss = dismiss) {
             InviteFriends(state = state, onAction = onAction)
         }
+        LiveSheet.CHAT -> LiveSheetFrame(title = stringResource(Res.string.live_chat), onDismiss = dismiss) { LobbyChat(state = state, onAction = onAction) }
         LiveSheet.SETTINGS -> state.lobby?.let { lobby ->
             LiveSheetFrame(title = stringResource(Res.string.live_settings), onDismiss = dismiss) {
                 LiveSettings(state = state, lobby = lobby, onAction = onAction, modifier = Modifier.verticalScroll(rememberScrollState()))

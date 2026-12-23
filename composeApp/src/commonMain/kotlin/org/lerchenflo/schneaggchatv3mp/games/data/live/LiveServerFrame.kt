@@ -78,6 +78,10 @@ sealed interface LiveServerFrame {
     data class Game(val lobbyId: String, val payload: JsonObject) : LiveServerFrame
 
     @Serializable
+    @SerialName("chat")
+    data class Chat(val lobbyId: String, val userId: String, val text: String) : LiveServerFrame
+
+    @Serializable
     @SerialName("error")
     data class Error(val code: String, val message: String = "") : LiveServerFrame
 }

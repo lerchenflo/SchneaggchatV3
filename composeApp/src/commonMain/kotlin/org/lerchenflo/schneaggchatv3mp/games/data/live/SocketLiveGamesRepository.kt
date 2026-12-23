@@ -1,5 +1,6 @@
 package org.lerchenflo.schneaggchatv3mp.games.data.live
 
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveChatMessage
 import kotlin.concurrent.Volatile
 import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.channels.Channel
@@ -63,6 +64,7 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.live.YatziMatch
 import org.lerchenflo.schneaggchatv3mp.schneaggmap.domain.LatLong
 import org.lerchenflo.schneaggchatv3mp.utilities.format.getCurrentTimeMillisLong
 
+private const val MAX_CHAT_MESSAGES = 100
 private const val REASON_KICKED = "KICKED"
 private const val REASON_CLOSED = "CLOSED"
 
@@ -92,6 +94,9 @@ class SocketLiveGamesRepository(
 
     private val _lobby = MutableStateFlow<LiveLobby?>(null)
     override val lobby = _lobby.asStateFlow()
+
+    private val _chat = MutableStateFlow<List<LiveChatMessage>>(emptyList())
+    override val chat = _chat.asStateFlow()
 
     private val _match = MutableStateFlow<LiveMatch?>(null)
     override val match = _match.asStateFlow()
@@ -148,6 +153,9 @@ class SocketLiveGamesRepository(
             }
             is LiveServerFrame.InviteGone -> removeInvite(frame.lobbyId)
             is LiveServerFrame.Game -> if (frame.lobbyId == _lobby.value?.lobbyId) onGameFrame(frame.payload)
+            is LiveServerFrame.Chat -> if (frame.lobbyId == _lobby.value?.lobbyId) {
+                _chat.update { (it + LiveChatMessage(frame.userId, frame.text)).takeLast(MAX_CHAT_MESSAGES) }
+            }
             is LiveServerFrame.Error -> onError(frame)
         }
     }
@@ -175,6 +183,7 @@ class SocketLiveGamesRepository(
         if (known?.lobbyId != lobby.lobbyId || lobby.phase == LiveLobbyPhase.LOBBY || lobby.phase == LiveLobbyPhase.STARTING) {
             _match.value = null
         }
+        if (known?.lobbyId != lobby.lobbyId) _chat.value = emptyList()
         _lobby.value = lobby
         removeInvite(lobby.lobbyId)
         if (lobby.phase == LiveLobbyPhase.ENDED) frame.results?.let { onGameFrame(it) }
@@ -314,6 +323,7 @@ class SocketLiveGamesRepository(
     override suspend fun kick(userId: String) = send(LiveClientFrame.Kick(userId))
 
     override suspend fun proposeGame(gameWireId: String?) = send(LiveClientFrame.SuggestGame(gameWireId))
+    override suspend fun sendChat(text: String) = send(LiveClientFrame.Chat(text))
 
     override suspend fun start() = send(LiveClientFrame.Start)
 

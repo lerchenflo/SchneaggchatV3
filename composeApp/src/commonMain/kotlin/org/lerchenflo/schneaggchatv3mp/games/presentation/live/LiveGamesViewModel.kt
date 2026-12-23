@@ -27,6 +27,9 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveVisibility
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.MAX_INVITE_MESSAGE_LENGTH
 import org.lerchenflo.schneaggchatv3mp.games.domain.schneaggguess.SchneaggguessRepository
 
+/** The server takes no longer ones. */
+private const val MAX_CHAT_TEXT = 200
+
 /**
  * Lobby list and lobby. Its lifetime is the time the user spends in the live games area: the
  * connection opens with it and closes when it is cleared. The match has its own ViewModel per game.
@@ -51,6 +54,7 @@ class LiveGamesViewModel(
         repository.online.collectInto { copy(online = it) }
         repository.lobbies.collectInto { copy(lobbies = it) }
         repository.invites.collectInto { copy(invites = it) }
+        repository.chat.collectInto { copy(chat = it, readChatCount = if (openSheet == LiveSheet.CHAT) it.size else minOf(readChatCount, it.size)) }
         repository.lobby.collectInto { lobby ->
             // The match starts or the lobby is gone: nothing may stay open over it
             val isWaiting = lobby?.phase == LiveLobbyPhase.LOBBY
@@ -74,7 +78,7 @@ class LiveGamesViewModel(
         when (action) {
             LiveGamesAction.OnBackClick -> onBackClick()
             LiveGamesAction.OnRetryClick -> repository.retry()
-            is LiveGamesAction.OnSheetOpen -> _state.update { it.copy(openSheet = action.sheet, regionSearchQuery = "", inviteMessage = "") }
+            is LiveGamesAction.OnSheetOpen -> _state.update { it.copy(openSheet = action.sheet, readChatCount = if (action.sheet == LiveSheet.CHAT) it.chat.size else it.readChatCount, regionSearchQuery = "", inviteMessage = "") }
             LiveGamesAction.OnSheetDismiss -> closeSheet()
             is LiveGamesAction.OnGamePick -> onGamePick(action.gameWireId)
             is LiveGamesAction.OnLobbyClick -> joinLobby(action.lobby)
@@ -85,6 +89,8 @@ class LiveGamesViewModel(
             is LiveGamesAction.OnRegionSearchChange -> _state.update { it.copy(regionSearchQuery = action.query) }
             is LiveGamesAction.OnProposalAccept -> request { setGame(action.gameWireId) }
             LiveGamesAction.OnProposalWithdraw -> request { proposeGame(null) }
+            is LiveGamesAction.OnChatTextChange -> _state.update { it.copy(typedChat = action.text.take(MAX_CHAT_TEXT)) }
+            LiveGamesAction.OnChatSend -> sendChat()
             is LiveGamesAction.OnInviteMessageChange -> _state.update {
                 it.copy(inviteMessage = action.message.replace('\n', ' ').take(MAX_INVITE_MESSAGE_LENGTH))
             }
@@ -104,6 +110,13 @@ class LiveGamesViewModel(
             }
             LiveGamesAction.OnLeaveDismiss -> _state.update { it.copy(isLeaveDialogShown = false) }
         }
+    }
+
+    private fun sendChat() {
+        val text = state.value.typedChat.trim()
+        if (text.isEmpty()) return
+        _state.update { it.copy(typedChat = "") }
+        request { sendChat(text) }
     }
 
     override fun onCleared() {

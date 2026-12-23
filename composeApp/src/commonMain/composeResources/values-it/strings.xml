@@ -3270,6 +3270,7 @@
     <string name="live_salt_who">Chi è stato?</string>
     <string name="live_salt_vote">Vota</string>
     <string name="live_salt_no_vote">Nessuno</string>
+    <string name="live_chat">Chat</string>
     <string name="live_salt_say">Di’ qualcosa</string>
     <string name="live_salt_nobody_out">Nessuno deve andare</string>
     <string name="live_salt_out">%1$s deve andare</string>

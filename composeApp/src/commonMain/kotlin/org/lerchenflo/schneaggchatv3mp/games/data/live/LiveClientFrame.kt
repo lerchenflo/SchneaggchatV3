@@ -78,6 +78,10 @@ sealed interface LiveClientFrame {
     data class SuggestGame(val gameId: String?) : LiveClientFrame
 
     @Serializable
+    @SerialName("chat")
+    data class Chat(val text: String) : LiveClientFrame
+
+    @Serializable
     @SerialName("start")
     data object Start : LiveClientFrame
 

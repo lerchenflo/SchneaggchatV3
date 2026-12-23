@@ -60,6 +60,9 @@ data class LiveMember(
 /** Someone invited into the lobby who has not joined yet. */
 data class LiveLobbyInvite(val userId: String, val invitedBy: String, val declined: Boolean)
 
+/** Something said in the lobby's chat. */
+data class LiveChatMessage(val userId: String, val text: String)
+
 data class LiveGameProposal(val userId: String, val gameWireId: String)
 
 /** The lobby the user is in, always complete. Setting values are texts, a BOOL is "true" or "false". */
