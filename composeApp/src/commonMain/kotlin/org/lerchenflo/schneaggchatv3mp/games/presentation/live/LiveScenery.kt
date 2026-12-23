@@ -149,6 +149,7 @@ private fun DrawScope.drawTouchOf(gameId: LiveGameId?, colors: SceneryColors) {
         LiveGameId.YATZI_LIVE -> drawDice(colors)
         LiveGameId.UNDERCOVER_LIVE -> drawSpeechBubbles(colors)
         LiveGameId.BOOM_GRID_LIVE -> drawBombs(colors)
+        LiveGameId.TOWER_LIVE -> drawTower(colors)
         null -> Unit
     }
 }
@@ -227,6 +228,24 @@ private fun DrawScope.drawBombs(colors: SceneryColors) {
     }
     bomb(Offset(size.width * 0.4f, size.height * 0.66f), unit * 0.09f, unit * 0.03f)
     bomb(Offset(size.width * 0.19f, size.height * 0.7f), unit * 0.14f, unit * 0.06f)
+}
+
+/** A tower that got narrower with every bar, the next one is not over it yet. */
+private fun DrawScope.drawTower(colors: SceneryColors) {
+    val bar = Size(unit * 0.4f, unit * 0.07f)
+    val left = size.width * 0.07f
+    val floor = size.height * 0.86f
+    fun bar(row: Float, x: Float, share: Float, color: Color) {
+        val topLeft = Offset(left + x * bar.width, floor - (row + 1) * bar.height)
+        val part = Size(bar.width * share, bar.height)
+        drawRoundRect(color, topLeft, part, CornerRadius(bar.height / 2))
+        drawRoundRect(colors.onSun, topLeft, part, CornerRadius(bar.height / 2), style = Stroke(bar.height * 0.1f))
+    }
+    bar(0f, 0f, 1f, colors.accent)
+    bar(1f, 0.08f, 0.9f, colors.secondAccent)
+    bar(2f, 0.08f, 0.78f, colors.sun)
+    bar(3f, 0.16f, 0.7f, colors.accent)
+    bar(4.8f, 0.5f, 0.7f, colors.secondAccent)
 }
 
 /** Three cards of a hand stuck into the slope. */

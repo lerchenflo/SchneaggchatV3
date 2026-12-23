@@ -4,6 +4,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Abc
 import androidx.compose.material.icons.filled.Gesture
 import androidx.compose.material.icons.filled.Grid3x3
+import androidx.compose.material.icons.filled.Layers
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.SportsEsports
 import androidx.compose.material.icons.filled.Star
@@ -32,6 +33,7 @@ import schneaggchatv3mp.composeapp.generated.resources.live_setting_jass_variant
 import schneaggchatv3mp.composeapp.generated.resources.live_setting_live_pins
 import schneaggchatv3mp.composeapp.generated.resources.live_setting_live_pins_description
 import schneaggchatv3mp.composeapp.generated.resources.live_setting_min_bid
+import schneaggchatv3mp.composeapp.generated.resources.live_setting_towers
 
 /** The one setting whose options are map regions; it gets the searchable region list. */
 const val REGION_SETTING = "region"
@@ -58,6 +60,7 @@ internal val LiveGameId?.icon: ImageVector
         LiveGameId.YATZI_LIVE -> Icons.Default.Star
         LiveGameId.UNDERCOVER_LIVE -> Icons.Default.TheaterComedy
         LiveGameId.BOOM_GRID_LIVE -> Icons.Default.Whatshot
+        LiveGameId.TOWER_LIVE -> Icons.Default.Layers
         null -> Icons.Default.SportsEsports
     }
 
@@ -91,6 +94,7 @@ internal fun settingTitle(key: String): String = when (key) {
     "seats" -> stringResource(Res.string.live_setting_seats)
     "minBid" -> stringResource(Res.string.live_setting_min_bid)
     "noTrump" -> stringResource(Res.string.live_setting_no_trump)
+    "towers" -> stringResource(Res.string.live_setting_towers)
     "moveSeconds" -> stringResource(Res.string.live_setting_move_seconds)
     "language" -> stringResource(Res.string.live_setting_language)
     "garbage" -> stringResource(Res.string.live_setting_garbage)

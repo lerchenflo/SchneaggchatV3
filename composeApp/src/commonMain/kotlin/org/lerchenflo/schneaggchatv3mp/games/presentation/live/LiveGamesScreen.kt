@@ -45,6 +45,7 @@ import org.lerchenflo.schneaggchatv3mp.games.presentation.live.jass.JassLiveRoot
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.oddoneout.OddOneOutLiveRoot
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.schneaggguess.GuessLiveRoot
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.schneaggio.IoLiveRoot
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.tower.TowerLiveRoot
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.undercover.UndercoverLiveRoot
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.wordle.WordleRaceRoot
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.yatzi.YatziLiveRoot
@@ -97,6 +98,7 @@ fun LiveGamesRoot(
                     BoardLiveRoot(onBackClick = { viewModel.onAction(LiveGamesAction.OnBackClick) })
                 LiveGameId.YATZI_LIVE -> YatziLiveRoot(onBackClick = { viewModel.onAction(LiveGamesAction.OnBackClick) })
                 LiveGameId.BOOM_GRID_LIVE -> BoomGridRoot(onBackClick = { viewModel.onAction(LiveGamesAction.OnBackClick) })
+                LiveGameId.TOWER_LIVE -> TowerLiveRoot(onBackClick = { viewModel.onAction(LiveGamesAction.OnBackClick) })
                 LiveGameId.ODD_ONE_OUT_LIVE -> OddOneOutLiveRoot(onBackClick = { viewModel.onAction(LiveGamesAction.OnBackClick) })
                 LiveGameId.UNDERCOVER_LIVE -> UndercoverLiveRoot(onBackClick = { viewModel.onAction(LiveGamesAction.OnBackClick) })
             }

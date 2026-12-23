@@ -3195,6 +3195,21 @@
         <item quantity="one">%1$d Runde</item>
         <item quantity="other">%1$d Runden</item>
     </plurals>
+    <string name="live_game_tower_description">Ein Turm für alle, reihum legt jeder einen Block. Wer ihn umwirft, ist schuld</string>
+    <string name="live_setting_towers">Türme</string>
+    <string name="live_tower_number">Turm %1$d von %2$d</string>
+    <string name="live_tower_your_turn">Du bist dran: Tippe zum Loslassen!</string>
+    <string name="live_tower_turn">%1$s ist dran</string>
+    <string name="live_tower_fallen">%1$s hat ihn umgeworfen!</string>
+    <string name="live_tower_too_slow">Zu langsam</string>
+    <plurals name="live_tower_blocks">
+        <item quantity="one">%1$d Block</item>
+        <item quantity="other">%1$d Blöcke</item>
+    </plurals>
+    <plurals name="live_tower_falls">
+        <item quantity="one">%1$d umgeworfen</item>
+        <item quantity="other">%1$d umgeworfen</item>
+    </plurals>
     <string name="live_game_jass_title">Jass</string>
     <string name="live_game_jass_description">Mit 36 Karten: zwei gegen zwei oder Steigern. Freie Plätze übernimmt der Computer</string>
     <string name="live_your_turn">Du bist dran</string>

@@ -3200,6 +3200,21 @@
         <item quantity="one">%1$d round</item>
         <item quantity="other">%1$d rounds</item>
     </plurals>
+    <string name="live_game_tower_description">One tower for everybody, one block each in turn. Whoever knocks it over gets the blame</string>
+    <string name="live_setting_towers">Towers</string>
+    <string name="live_tower_number">Tower %1$d of %2$d</string>
+    <string name="live_tower_your_turn">Your turn: tap to let go!</string>
+    <string name="live_tower_turn">%1$s's turn</string>
+    <string name="live_tower_fallen">%1$s knocked it over!</string>
+    <string name="live_tower_too_slow">Too slow</string>
+    <plurals name="live_tower_blocks">
+        <item quantity="one">%1$d block</item>
+        <item quantity="other">%1$d blocks</item>
+    </plurals>
+    <plurals name="live_tower_falls">
+        <item quantity="one">knocked over %1$d</item>
+        <item quantity="other">knocked over %1$d</item>
+    </plurals>
     <string name="live_game_jass_title">Jass</string>
     <string name="live_game_jass_description">With 36 cards: two against two, or Steigern. The computer takes the empty seats</string>
     <string name="live_your_turn">Your turn</string>

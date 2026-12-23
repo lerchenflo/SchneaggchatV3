@@ -67,10 +67,6 @@ import kotlin.math.roundToInt
 
 /** Side length of the schneagg sprite in game units (a bar is 15 units thick). */
 private const val SNAIL_SIZE_UNITS = 40f
-/** The silhouette sits vertically centered in its square image; its underside is this far down. */
-private const val SNAIL_FOOT_FRACTION = 0.785f
-/** The background-colored halo that separates the schneagg from the same-colored bar under it. */
-private const val SNAIL_OUTLINE_SCALE = 1.1f
 /** Jump-off trajectory in game units per second: forward in driving direction, up, then gravity. */
 private const val JUMP_SPEED_X = 90f
 private const val JUMP_SPEED_Y = 230f
@@ -289,76 +285,6 @@ private fun GameContent(
             }
         }
     }
-}
-
-private fun DrawScope.drawRoundedPlatform(
-    platform: Platform,
-    color: Color,
-    scaleX: Float,
-    scaleY: Float,
-    cameraOffsetY: Float = 0f
-) {
-    val scaledX = platform.x * scaleX
-    val scaledY = (platform.y + cameraOffsetY) * scaleY
-    val scaledWidth = platform.width * scaleX
-    val scaledHeight = maxOf(platform.height * scaleY, 4f) // Minimum thickness for visibility
-    
-    drawRoundRect(
-        color = color,
-        topLeft = Offset(scaledX, scaledY),
-        size = Size(scaledWidth, scaledHeight),
-        cornerRadius = CornerRadius(scaledHeight / 2f) // Rounded corners based on thickness
-    )
-}
-
-/**
- * Draws the schneagg sprite (which faces right) with its underside at [footY], centered on
- * [centerX]. [facingLeft] mirrors it so it always looks in driving direction; [tiltDeg] is
- * the nose tilt in that direction (positive = nose down).
- */
-private fun DrawScope.drawSnail(
-    image: ImageBitmap,
-    centerX: Float,
-    footY: Float,
-    size: Float,
-    facingLeft: Boolean,
-    tiltDeg: Float,
-    color: Color,
-    outline: Color,
-) {
-    val pivot = Offset(size / 2f, size * SNAIL_FOOT_FRACTION)
-    val outlineSize = size * SNAIL_OUTLINE_SCALE
-    val outlineInset = ((size - outlineSize) / 2f).roundToInt()
-    withTransform({
-        translate(centerX - size / 2f, footY - size * SNAIL_FOOT_FRACTION)
-        rotate(tiltDeg, pivot = pivot)
-        if (facingLeft) scale(-1f, 1f, pivot = pivot)
-    }) {
-        drawImage(
-            image = image,
-            dstOffset = IntOffset(outlineInset, outlineInset),
-            dstSize = IntSize(outlineSize.roundToInt(), outlineSize.roundToInt()),
-            colorFilter = ColorFilter.tint(outline),
-            filterQuality = FilterQuality.Medium,
-        )
-        drawImage(
-            image = image,
-            dstOffset = IntOffset.Zero,
-            dstSize = IntSize(size.roundToInt(), size.roundToInt()),
-            colorFilter = ColorFilter.tint(color),
-            filterQuality = FilterQuality.Medium,
-        )
-    }
-}
-
-private fun getRainbowColor(index: Int): Color {
-    val colors = listOf(
-        Color(0xFFFF0000), // Red
-        Color(0xFFFF7F00), // Orange
-        Color(0xFF00FF00), // Green
-        Color(0xFF0000FF)  // Blue
-    )
-    return colors[index % colors.size]
 }
 
 /** Mid-run state: five placed bars, the sixth moving left with its schneagg, and one schneagg mid-jump. */

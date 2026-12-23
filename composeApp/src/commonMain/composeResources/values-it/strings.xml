@@ -3189,6 +3189,21 @@
         <item quantity="one">%1$d giro</item>
         <item quantity="other">%1$d giri</item>
     </plurals>
+    <string name="live_game_tower_description">Una torre per tutti, a turno un blocco a testa. Chi la fa cadere ha la colpa</string>
+    <string name="live_setting_towers">Torri</string>
+    <string name="live_tower_number">Torre %1$d di %2$d</string>
+    <string name="live_tower_your_turn">Tocca a te: tocca per lasciare!</string>
+    <string name="live_tower_turn">Tocca a %1$s</string>
+    <string name="live_tower_fallen">%1$s l’ha fatta cadere!</string>
+    <string name="live_tower_too_slow">Troppo lento</string>
+    <plurals name="live_tower_blocks">
+        <item quantity="one">%1$d blocco</item>
+        <item quantity="other">%1$d blocchi</item>
+    </plurals>
+    <plurals name="live_tower_falls">
+        <item quantity="one">%1$d abbattuta</item>
+        <item quantity="other">%1$d abbattute</item>
+    </plurals>
     <string name="live_game_jass_title">Jass</string>
     <string name="live_game_jass_description">Con 36 carte: due contro due o Steigern. Il computer occupa i posti liberi</string>
     <string name="live_your_turn">Tocca a te</string>

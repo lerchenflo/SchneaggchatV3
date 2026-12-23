@@ -22,6 +22,11 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -31,6 +36,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.delay
 import org.jetbrains.compose.resources.stringResource
 import org.lerchenflo.schneaggchatv3mp.app.theme.SchneaggchatTheme
 import org.lerchenflo.schneaggchatv3mp.chat.domain.UserIdentity
@@ -67,6 +73,20 @@ internal data class LiveEndLine(
     val score: String,
     val detail: String? = null,
 )
+
+/**
+ * The server ends a match together with its last moment, so that one is seen for [millis] first.
+ * [lastMoment] null, for who comes back later: the end at once.
+ */
+@Composable
+internal fun rememberIsEndDue(isOver: Boolean, lastMoment: Any?, millis: Long): Boolean {
+    var isSeen by remember(lastMoment) { mutableStateOf(lastMoment == null) }
+    LaunchedEffect(lastMoment) {
+        delay(millis)
+        isSeen = true
+    }
+    return isOver && isSeen
+}
 
 /**
  * The end of a match: who won, everyone's place, and the way to the next one. [lines] are sorted by place.

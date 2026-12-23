@@ -1,6 +1,7 @@
 package org.lerchenflo.schneaggchatv3mp.games.presentation.live
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -15,13 +16,16 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Groups
@@ -31,6 +35,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
@@ -250,6 +255,49 @@ internal fun LiveWatchingNote(modifier: Modifier = Modifier) {
 
 /** Players who are out stay visible, but step back. */
 private const val OUT_ALPHA = 0.35f
+
+/** Everybody of a match in one line, whoever is out faded. [badge] sits on the corner of the avatar. */
+@Composable
+internal fun LivePlayerStrip(
+    userIds: List<String>,
+    users: Map<String, UserIdentity>,
+    isOut: (String) -> Boolean,
+    modifier: Modifier = Modifier,
+    /** Whose turn it is. */
+    activeUserId: String? = null,
+    badge: @Composable BoxScope.(String) -> Unit,
+) {
+    val listState = rememberLazyListState()
+    LaunchedEffect(activeUserId) {
+        val index = userIds.indexOf(activeUserId)
+        if (index >= 0) listState.animateScrollToItem(index)
+    }
+    LazyRow(state = listState, horizontalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(vertical = 4.dp), modifier = modifier) {
+        items(userIds, key = { it }) { userId ->
+            val isActive = userId == activeUserId
+            Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.width(52.dp)) {
+                Box {
+                    LiveAvatar(
+                        user = users[userId],
+                        size = 36.dp,
+                        modifier = Modifier
+                            .alpha(if (isOut(userId)) OUT_ALPHA else 1f)
+                            .then(if (isActive) Modifier.border(3.dp, MaterialTheme.colorScheme.primary, CircleShape) else Modifier),
+                    )
+                    badge(userId)
+                }
+                Text(
+                    text = users[userId]?.name.text(),
+                    style = MaterialTheme.typography.labelSmall,
+                    fontWeight = if (isActive) FontWeight.Bold else null,
+                    color = if (isActive) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
+    }
+}
 
 /** Below this height a wide screen has no room for anything above and below the board. */
 private val LOW_SCREEN_HEIGHT = 480.dp

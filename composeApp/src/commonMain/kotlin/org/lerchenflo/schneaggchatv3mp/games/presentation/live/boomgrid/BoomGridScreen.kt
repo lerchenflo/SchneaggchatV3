@@ -47,9 +47,11 @@ import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveAvatar
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveBoardLayout
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveEndLine
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveMatchEnd
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LivePlayerStrip
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveRoundCountdown
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveTimer
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveWatchingNote
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.rememberIsEndDue
 import org.lerchenflo.schneaggchatv3mp.sharedUi.core.ActivityTitle
 import org.lerchenflo.schneaggchatv3mp.sharedUi.text.text
 import schneaggchatv3mp.composeapp.generated.resources.Res
@@ -70,7 +72,7 @@ import schneaggchatv3mp.composeapp.generated.resources.live_round
 
 /** Room for two lines, so the grid stays where it is. */
 private val STATUS_MIN_HEIGHT = 52.dp
-private const val GHOST_ALPHA = 0.35f
+private const val LAST_REVEAL_MILLIS = 4_000L
 
 /** [onBackClick] asks before it leaves a running match. */
 @Composable
@@ -90,10 +92,11 @@ internal fun BoomGridScreen(
 ) {
     val match = state.match
     val round = match?.round
+    val isEndDue = rememberIsEndDue(isOver = match?.end != null, lastMoment = match?.reveal, millis = LAST_REVEAL_MILLIS)
     Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = modifier.fillMaxSize()) {
         ActivityTitle(title = boomTitle(match), onBackClick = onBackClick)
         when {
-            match?.end != null -> BoomGridEnd(state = state, end = match.end, onAction = onAction)
+            match?.end != null && isEndDue -> BoomGridEnd(state = state, end = match.end, onAction = onAction)
             match != null && round != null -> RunningRound(state, match, round, serverNow, onAction)
             else -> Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) { CircularProgressIndicator() }
         }
@@ -133,33 +136,19 @@ private fun RunningRound(state: BoomGridState, match: BoomGridMatch, round: Boom
     }
 }
 
-/** Everybody with their name, who has chosen, and the ghosts faded. */
+/** Shows who has chosen. */
 @Composable
 private fun PlayerStrip(match: BoomGridMatch, stage: BoomStage?, users: Map<String, UserIdentity>) {
     val outNow = match.reveal?.outUserIds?.takeIf { stage == BoomStage.DONE }.orEmpty()
-    LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(vertical = 4.dp)) {
-        items(match.players, key = { it.userId }) { player ->
-            val isGhost = !player.isAlive || player.userId in outNow
-            Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.width(48.dp)) {
-                Box {
-                    LiveAvatar(user = users[player.userId], size = 32.dp, modifier = Modifier.alpha(if (isGhost) GHOST_ALPHA else 1f).clip(CircleShape))
-                    if (player.userId in match.chosenUserIds && match.reveal == null) {
-                        Icon(
-                            imageVector = Icons.Default.CheckCircle,
-                            contentDescription = stringResource(Res.string.live_boom_ready),
-                            tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.align(Alignment.BottomEnd).offset(x = 4.dp, y = 2.dp).size(16.dp),
-                        )
-                    }
-                }
-                Text(
-                    text = users[player.userId]?.name.text(),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
+    val ghosts = match.players.filterNot { it.isAlive }.map { it.userId } + outNow
+    LivePlayerStrip(userIds = match.players.map { it.userId }, users = users, isOut = { it in ghosts }) { userId ->
+        if (userId in match.chosenUserIds && match.reveal == null) {
+            Icon(
+                imageVector = Icons.Default.CheckCircle,
+                contentDescription = stringResource(Res.string.live_boom_ready),
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.align(Alignment.BottomEnd).offset(x = 4.dp, y = 2.dp).size(16.dp),
+            )
         }
     }
 }
