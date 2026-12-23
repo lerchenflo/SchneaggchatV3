@@ -9,7 +9,9 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.MaterialTheme
@@ -24,6 +26,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import org.jetbrains.compose.resources.stringResource
@@ -68,7 +71,13 @@ internal fun SaltMeetingView(state: SaltState, match: SaltMatch, meeting: SaltMe
             fontWeight = FontWeight.Bold,
             textAlign = TextAlign.Center,
         )
-        LazyColumn(verticalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.weight(1f)) {
+        // Two next to each other, so everybody can be seen without scrolling
+        LazyVerticalGrid(
+            columns = GridCells.Fixed(2),
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+            modifier = Modifier.weight(1f, fill = false),
+        ) {
             items(match.players, key = { it.id }) { player ->
                 VoteLine(
                     state = state,
@@ -131,7 +140,7 @@ private fun VoteLine(state: SaltState, player: SaltPlayer, isOut: Boolean, meeti
                 voters = votes.orEmpty().filter { it.forId == player.id }.map { state.userOf(it.id) },
             )
         },
-    ) { Text(text = user?.name.text(), style = MaterialTheme.typography.titleMedium) }
+    ) { Text(text = user?.name.text(), style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis) }
 }
 
 @Composable
