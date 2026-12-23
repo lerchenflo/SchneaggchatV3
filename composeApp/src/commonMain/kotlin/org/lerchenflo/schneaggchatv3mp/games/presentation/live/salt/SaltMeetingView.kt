@@ -140,7 +140,10 @@ private fun VoteLine(state: SaltState, player: SaltPlayer, isOut: Boolean, hasVo
             color = if (isChosen) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface,
             modifier = Modifier.weight(1f),
         )
-        Text(text = if (isOut) "🧂" else "🗳️".repeat(votes) + if (hasVoted && votes == 0) "✅" else "")
+        Text(
+            text = if (isOut) "🧂" else "🗳️".repeat(votes) + if (hasVoted && votes == 0) "✅" else "",
+            color = if (isChosen) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface,
+        )
     }
 }
 

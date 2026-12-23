@@ -20,6 +20,7 @@ import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
@@ -55,10 +56,10 @@ private const val TRAIL_WIDTH = 0.35f
 /** The slime lies under the foot, not under the shell. */
 private const val TRAIL_DROP = 0.3f
 
-private const val TRAIL_ALPHA = 0.6f
+private const val TRAIL_STRENGTH = 0.6f
 private const val GHOST_ALPHA = 0.4f
 
-internal val STATION_SIGNS = listOf("🐄", "🧀", "🐑", "🐌", "🧦", "🗿", "✉️", "🛁")
+internal val STATION_SIGNS = listOf("🐄", "🧀", "🐑", "🐌", "🧦", "🧙", "✉️", "🛁")
 
 /** The farm around the own snail, or all of it with [isWholeMap]. */
 @Composable
@@ -78,7 +79,7 @@ internal fun SaltBoard(state: SaltState, match: SaltMatch, map: Maze, serverNow:
         val camera = if (seesAll) Offset(map.columns / 2f, map.rows.size / 2f) else own.middle()
         translate(size.width / 2 - camera.x * tile, size.height / 2 - camera.y * tile) {
             drawFloor(map, tile, colors)
-            if (!isWholeMap) drawTrails(match, map, now, tile) { id -> if (sabotage == SaltSabotage.SAME) colors.outline else snailColors[id] ?: colors.outline }
+            if (!isWholeMap) drawTrails(match, map, now, tile, floor = colors.surfaceContainerLow) { id -> if (sabotage == SaltSabotage.SAME) colors.outline else snailColors[id] ?: colors.outline }
             drawStations(match, map, tile, textMeasurer)
             match.puddles.values.forEach { drawPuddle(map.middleOf(it), tile, colors) }
             if (!isWholeMap) {
@@ -86,7 +87,7 @@ internal fun SaltBoard(state: SaltState, match: SaltMatch, map: Maze, serverNow:
                     val position = match.positionOf(player, now) ?: return@forEach
                     val isDisguised = sabotage == SaltSabotage.SAME && player.id != state.ownPlayer?.id
                     drawPlayer(position, tile, snail, if (isDisguised) colors.outline else snailColors[player.id] ?: colors.outline, colors.surface, isGhost = player.id in match.outIds)
-                    match.busyAt[player.id]?.let { drawSign("💭", (position.middle() - Offset(0f, 1.1f)) * tile, tile * 0.6f, textMeasurer) }
+                    match.busyAt[player.id]?.let { drawSign("💭", (position.middle() - Offset(0f, 1.7f)) * tile, tile * 0.6f, textMeasurer) }
                     if (!isDisguised) drawName(names[player.id].orEmpty(), position.middle(), tile, textMeasurer, nameStyle, colors.surface)
                 }
             } else if (own != null) {
@@ -114,12 +115,13 @@ private fun rememberSnailColors(players: List<SaltPlayer>, ownId: Int?): Map<Int
 }
 
 /** The slime gets paler until it has dried up: the strongest end shows where somebody went. */
-private fun DrawScope.drawTrails(match: SaltMatch, map: Maze, now: Long, tile: Float, colorOf: (id: Int) -> Color) {
+private fun DrawScope.drawTrails(match: SaltMatch, map: Maze, now: Long, tile: Float, floor: Color, colorOf: (id: Int) -> Color) {
     match.trails.forEach { piece ->
         val age = (now - piece.at) / SALT_TRAIL_MILLIS.toFloat()
         if (age !in 0f..1f) return@forEach
         drawLine(
-            color = colorOf(piece.id).copy(alpha = (1f - age) * TRAIL_ALPHA),
+            // Not see-through, else every joint would be darker
+            color = lerp(floor, colorOf(piece.id), (1f - age) * TRAIL_STRENGTH),
             start = map.middleOf(piece.tile) * tile + Offset(0f, tile * TRAIL_DROP),
             end = map.middleOf(piece.to) * tile + Offset(0f, tile * TRAIL_DROP),
             strokeWidth = tile * TRAIL_WIDTH,

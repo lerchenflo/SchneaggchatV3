@@ -310,7 +310,7 @@ private fun MakeTheGnomeSmile(onDone: () -> Unit) {
     val isOver = shown >= faces.size * 2
     Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(16.dp)) {
         // A short break between two faces, else twice the same looks like one
-        Sign(if (!isOver && shown % 2 == 1) faces[shown / 2] else "🗿", isBig = true)
+        Sign(if (!isOver && shown % 2 == 1) faces[shown / 2] else "🧙", isBig = true)
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             gnomeFaces.forEach { face ->
                 Sign(
