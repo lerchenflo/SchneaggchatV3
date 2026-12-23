@@ -4,11 +4,15 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -22,11 +26,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.offset
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
@@ -36,6 +42,7 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.live.IoRound
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.rememberSecondsUntil
 import org.lerchenflo.schneaggchatv3mp.sharedUi.buttons.NormalButton
 import org.lerchenflo.schneaggchatv3mp.sharedUi.core.ActivityTitle
+import org.lerchenflo.schneaggchatv3mp.sharedUi.core.BackButton
 import org.lerchenflo.schneaggchatv3mp.sharedUi.text.text
 import schneaggchatv3mp.composeapp.generated.resources.Res
 import schneaggchatv3mp.composeapp.generated.resources.live_game_io_title
@@ -46,12 +53,10 @@ import schneaggchatv3mp.composeapp.generated.resources.live_io_how_to
 import schneaggchatv3mp.composeapp.generated.resources.live_io_loading
 import schneaggchatv3mp.composeapp.generated.resources.live_io_watch_next
 import schneaggchatv3mp.composeapp.generated.resources.live_io_watching
-import schneaggchatv3mp.composeapp.generated.resources.live_round
 
 private const val NANOS_PER_MILLI = 1_000_000.0
 
-/** Above the lines of the feed. */
-private val EXTRA_BUTTON_BOTTOM = 104.dp
+private val MINIMAP_SIZE = 84.dp
 
 /** [onBackClick] asks before it leaves a running match. */
 @Composable
@@ -72,23 +77,20 @@ internal fun IoLiveScreen(
     val match = state.match
     val round = match?.round
     val names = snailNames(state)
+    if (match != null && round != null && state.result == null) {
+        RunningRound(state, match, round, names, serverNow, onAction, onBackClick, modifier)
+        return
+    }
     Column(modifier = modifier.fillMaxSize()) {
-        ActivityTitle(title = matchTitle(round), onBackClick = onBackClick)
+        ActivityTitle(title = stringResource(Res.string.live_game_io_title), onBackClick = onBackClick)
         Box(modifier = Modifier.fillMaxWidth().weight(1f)) {
             when {
                 match?.roundResult != null && state.isRoundBreak -> IoRoundBreak(state = state, result = match.roundResult, names = names, serverNow = serverNow)
                 match != null && state.result != null -> IoLiveEnd(state = state, names = names, onAction = onAction)
-                match != null && round != null -> RunningRound(state, match, round, names, serverNow, onAction)
                 else -> BuildingMap()
             }
         }
     }
-}
-
-@Composable
-private fun matchTitle(round: IoRound?): String {
-    val roundText = round?.takeIf { it.roundsToWin > 1 }?.let { stringResource(Res.string.live_round, it.round) }
-    return listOfNotNull(stringResource(Res.string.live_game_io_title), roundText).joinToString(" · ")
 }
 
 @Composable
@@ -99,6 +101,7 @@ private fun snailNames(state: IoLiveState): Map<Int, String> {
     }
 }
 
+/** The board fills the whole screen, also behind the bars of the system; everything else lies on it. */
 @Composable
 private fun RunningRound(
     state: IoLiveState,
@@ -107,10 +110,15 @@ private fun RunningRound(
     names: Map<Int, String>,
     serverNow: () -> Long,
     onAction: (IoLiveAction) -> Unit,
+    onBackClick: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     val ownSlot = state.ownSlot?.slot
     val colors = rememberIoColors(slots = round.slots, ownTeam = state.ownSlot?.team)
     val scene = remember(round.startsAt, ownSlot) { IoScene(round, ownSlot) }
+    val ground = remember(round.map) { IoGroundOutlines(round.map) }
+    val landOutlines = remember(round.map) { IoLandOutlines(round.map.size) }
+    val land = remember(landOutlines, match.land) { landOutlines.of(match.land) }
     var steerAngle by remember(scene) { mutableStateOf<Double?>(null) }
     val steer = remember(scene, onAction) {
         { angle: Double ->
@@ -126,24 +134,49 @@ private fun RunningRound(
     } else {
         Modifier.steerWithTouch(steer).useExtraWithKey { onAction(IoLiveAction.OnUseExtraClick) }.steerWithKeys(steer)
     }
-    Box(modifier = Modifier.fillMaxSize().then(input)) {
-        // The own snail is the one in the middle, a name would only hide the way ahead
-        IoBoard(match = match, scene = scene, colors = colors, names = names - setOfNotNull(ownSlot), users = state.users, serverNow = serverNow)
-        Row(modifier = Modifier.fillMaxWidth().padding(8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Box(modifier = Modifier.weight(1f)) {
-                IoStandings(standings = state.standings, colors = colors, names = names)
-            }
-            IoTimeLeft(round = round, serverNow = serverNow)
-            Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.TopEnd) {
-                IoMinimap(match = match, colors = colors, ownSlot = ownSlot, serverNow = serverNow, modifier = Modifier.size(96.dp))
-            }
-        }
+    Box(modifier = modifier.fillMaxSize().then(input)) {
+        IoBoard(
+            match = match,
+            ground = ground,
+            land = land,
+            scene = scene,
+            colors = colors,
+            // The own snail is the one in the middle, a name would only hide the way ahead
+            names = names - setOfNotNull(ownSlot),
+            users = state.users,
+            serverNow = serverNow,
+            modifier = Modifier.behindSystemBars(WindowInsets.systemBars),
+        )
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(12.dp),
-            modifier = Modifier.align(Alignment.BottomCenter).padding(16.dp),
+            modifier = Modifier.fillMaxWidth().padding(8.dp),
         ) {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Box(modifier = Modifier.weight(1f)) {
+                    HudSurface(shape = CircleShape) { BackButton(onBackClick = onBackClick, contentPadding = PaddingValues(0.dp)) }
+                }
+                IoTimeLeft(round = round, serverNow = serverNow)
+                Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.TopEnd) {
+                    IoStandings(standings = state.standings, colors = colors, names = names)
+                }
+            }
             IoFeed(feed = match.feed, names = names)
+        }
+        IoMinimap(
+            match = match,
+            ground = ground,
+            land = land,
+            colors = colors,
+            ownSlot = ownSlot,
+            serverNow = serverNow,
+            modifier = Modifier.align(Alignment.BottomStart).padding(12.dp).size(MINIMAP_SIZE),
+        )
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+            modifier = Modifier.align(Alignment.BottomCenter).padding(start = MINIMAP_SIZE, end = MINIMAP_SIZE, bottom = 16.dp),
+        ) {
             if (state.isWatching) {
                 WatchingBar(watchedName = state.watchedSlot?.let { names[it] }.orEmpty(), onNextClick = { onAction(IoLiveAction.OnWatchNextClick) })
             } else if (match.snails.isNotEmpty() && !state.isOwnSnailAlive) {
@@ -155,11 +188,21 @@ private fun RunningRound(
                 held = held,
                 serverNow = serverNow,
                 onClick = { onAction(IoLiveAction.OnUseExtraClick) },
-                modifier = Modifier.align(Alignment.BottomEnd).padding(end = 16.dp, bottom = EXTRA_BUTTON_BOTTOM),
+                modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp),
             )
         }
         StartCountdown(round = round, isPlayer = ownSlot != null, serverNow = serverNow, modifier = Modifier.align(Alignment.Center))
     }
+}
+
+/** The app keeps every screen between the bars of the system, this reaches out behind them. */
+private fun Modifier.behindSystemBars(bars: WindowInsets): Modifier = layout { measurable, constraints ->
+    val left = bars.getLeft(this, layoutDirection)
+    val top = bars.getTop(this)
+    val placeable = measurable.measure(
+        constraints.offset(horizontal = left + bars.getRight(this, layoutDirection), vertical = top + bars.getBottom(this))
+    )
+    layout(constraints.maxWidth, constraints.maxHeight) { placeable.place(-left, -top) }
 }
 
 /** Moves [scene] with every frame of the display, whether the server has sent something or not. */

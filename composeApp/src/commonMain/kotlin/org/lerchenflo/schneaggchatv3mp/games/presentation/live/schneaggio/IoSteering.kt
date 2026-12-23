@@ -25,7 +25,7 @@ private val DEAD_ZONE = 8.dp
 /** The finger pulls the middle of its stick along from here on, so turning back stays a short move. */
 private val STICK_RADIUS = 48.dp
 
-/** A joystick that is wherever the finger comes down, so no thumb has to look for it. */
+/** A joystick that is wherever the finger comes down, so no thumb has to look for it. The snail drives where the finger points on the tilted board. */
 fun Modifier.steerWithTouch(onSteer: (angle: Double) -> Unit): Modifier = pointerInput(onSteer) {
     awaitEachGesture {
         val down = awaitFirstDown()
@@ -34,7 +34,7 @@ fun Modifier.steerWithTouch(onSteer: (angle: Double) -> Unit): Modifier = pointe
             val event = awaitPointerEvent()
             val finger = event.changes.find { it.id == down.id } ?: break
             val reach = finger.position - stickMiddle
-            if (reach.getDistance() > DEAD_ZONE.toPx()) onSteer(reach.angle())
+            if (reach.getDistance() > DEAD_ZONE.toPx()) onSteer(Offset(reach.x, reach.y / BOARD_TILT).angle())
             stickMiddle = pulledAlong(stickMiddle, finger.position, STICK_RADIUS.toPx())
             finger.consume()
         } while (finger.pressed)
