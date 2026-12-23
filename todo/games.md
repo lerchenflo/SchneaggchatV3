@@ -12,7 +12,7 @@ Index and rules: `todo/Todo.md`. Ids (`game-N`) are stable: grep the id. Paths: 
 - [ ] `game-16` **M** **Small bugs found during the games restructure** (all old behaviour, left as they were): *(games restructure 2026-12-23)*
   - Morse: the red "?" never shows for a wrong character, only for a code that is too long or a time-out (`C/games/domain/morse/MorseEngine.kt`, `commit`).
   - Undercover: a word that is open when the screen is left stays open in the ViewModel (`C/games/presentation/undercover/UndercoverViewModel.kt`, `OnLeave`).
-  - Yatzi: a tie names only the first winner; category names are hardcoded English; "Play again" keeps the old save until the next background or leave.
+  - Yatzi: a tie names only the first winner; "Play again" keeps the old save until the next background or leave.
   - Crossword is shown under the daily challenges though every puzzle is random.
   - Stack Tower: the platform speed depends on the frame rate.
   - Blockfall: a soft drop held while pausing keeps dropping after the pause.

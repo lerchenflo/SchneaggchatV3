@@ -3245,4 +3245,24 @@
     <string name="live_odd_round_winner">%1$s war am schnellsten: %2$s</string>
     <string name="live_odd_round_nobody">Niemand hat sie gefunden</string>
     <string name="live_odd_too_slow">Du hast %1$s gebraucht</string>
+    <string name="yatzi_category_ones">Einser</string>
+    <string name="yatzi_category_twos">Zweier</string>
+    <string name="yatzi_category_threes">Dreier</string>
+    <string name="yatzi_category_fours">Vierer</string>
+    <string name="yatzi_category_fives">Fünfer</string>
+    <string name="yatzi_category_sixes">Sechser</string>
+    <string name="yatzi_category_one_pair">Ein Paar</string>
+    <string name="yatzi_category_two_pairs">Zwei Paare</string>
+    <string name="yatzi_category_three_of_a_kind">Dreierpasch</string>
+    <string name="yatzi_category_four_of_a_kind">Viererpasch</string>
+    <string name="yatzi_category_small_straight">Kleine Straße</string>
+    <string name="yatzi_category_large_straight">Große Straße</string>
+    <string name="yatzi_category_full_house">Full House</string>
+    <string name="yatzi_category_chance">Chance</string>
+    <string name="yatzi_category_yahtzee">Fünf Gleiche</string>
+    <string name="live_game_yatzi_description">Fünf Würfel, drei Würfe, 15 Felder zum Füllen</string>
+    <string name="live_yatzi_last_turn">%1$s: %2$s für %3$s</string>
+    <string name="live_yatzi_time_up">Zeit abgelaufen! %1$s: %2$s für %3$s</string>
+    <string name="live_yatzi_skipped">%1$s kommt nicht mehr an die Reihe</string>
+    <string name="live_end_last_player">Alle anderen sind weg</string>
 </resources>

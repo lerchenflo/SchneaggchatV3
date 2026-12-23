@@ -164,6 +164,7 @@ import org.lerchenflo.schneaggchatv3mp.games.presentation.featurequiz.FeatureQui
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveGamesViewModel
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.jass.JassLiveViewModel
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.board.BoardLiveViewModel
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.yatzi.YatziLiveViewModel
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.oddoneout.OddOneOutLiveViewModel
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.schneaggguess.GuessLiveViewModel
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.schneaggio.IoLiveViewModel
@@ -866,6 +867,7 @@ val sharedmodule = module{
     viewModelOf(::JassLiveViewModel)
     viewModelOf(::WordleRaceViewModel)
     viewModelOf(::BoardLiveViewModel)
+    viewModelOf(::YatziLiveViewModel)
     viewModelOf(::OddOneOutLiveViewModel)
 
     viewModelOf(::PlayerSelectorViewModel)
