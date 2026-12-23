@@ -244,7 +244,7 @@ After the 3.1.1 release (shipped 2026-12-10):
 - `game-19` · M · with the release · Online games: what the release needs (server first, proxy, Vori, tour step, real push)
 - `game-20` · M · Online games: highscores
 - `game-21` · M · Online games: start and join from a chat (plan first)
-- `game-22` · L · Online game with an impostor (like Among Us) with strange tasks; design is written
+- `game-22` · M · Salt!, the online game with an impostor: test with friends, look of the rooms
 - `game-7` · M · Schneagg Rodeo follow-ups
 - `game-8` · L · Schneagg Rodeo item shop
 
