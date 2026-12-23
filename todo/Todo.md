@@ -288,6 +288,7 @@ Not for the night, needs the user: `game-19` (server release, proxy, real push, 
 - `tool-12` · M · no code · Plans that still name old classes and paths:
 - `tool-13` · S · Demo seed: set the app settings through the preferences file, not by tapping (tooling.md)
 - `tool-14` · S · Contrast checker crashes on `colors = if (...) cardColors(...) else cardColors()` (tooling.md)
+- `tool-16` · S · Debug app on Android 17 can't reach a test server in the local network (tooling.md)
 
 ## Side quests
 
