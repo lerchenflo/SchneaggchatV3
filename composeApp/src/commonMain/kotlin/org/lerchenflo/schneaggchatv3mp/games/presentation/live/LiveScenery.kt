@@ -145,6 +145,7 @@ private fun DrawScope.drawTouchOf(gameId: LiveGameId?, colors: SceneryColors) {
         LiveGameId.TIC_TAC_TOE_LIVE -> drawNoughtsAndCrosses(colors)
         LiveGameId.FOUR_IN_A_ROW_LIVE -> drawDiscRack(colors)
         LiveGameId.ODD_ONE_OUT_LIVE -> drawOddTile(colors)
+        LiveGameId.YATZI_LIVE -> drawDice(colors)
         null -> Unit
     }
 }
@@ -227,6 +228,21 @@ private fun DrawScope.drawDiscRack(colors: SceneryColors) {
             }
             drawCircle(color, cell * 0.38f, topLeft + Offset((column + 0.5f) * cell, (3.5f - level) * cell))
         }
+    }
+}
+
+/** Two dice on the slope. */
+private fun DrawScope.drawDice(colors: SceneryColors) {
+    drawDie(topLeft = Offset(size.width * 0.1f, size.height * 0.56f), color = colors.accent, pipColor = colors.onSun, pips = listOf(0 to 0, 2 to 0, 1 to 1, 0 to 2, 2 to 2))
+    drawDie(topLeft = Offset(size.width * 0.1f + unit * 0.3f, size.height * 0.62f), color = colors.secondAccent, pipColor = colors.onSun, pips = listOf(0 to 0, 1 to 1, 2 to 2))
+}
+
+/** [pips] as column to row in a grid of three by three. */
+private fun DrawScope.drawDie(topLeft: Offset, color: Color, pipColor: Color, pips: List<Pair<Int, Int>>) {
+    val side = unit * 0.24f
+    drawRoundRect(color, topLeft, Size(side, side), CornerRadius(side * 0.2f))
+    pips.forEach { (column, row) ->
+        drawCircle(pipColor, side * 0.09f, topLeft + Offset((column + 1) * side / 4, (row + 1) * side / 4))
     }
 }
 

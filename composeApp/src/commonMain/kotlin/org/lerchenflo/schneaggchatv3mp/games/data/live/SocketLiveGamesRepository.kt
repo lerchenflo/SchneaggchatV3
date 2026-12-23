@@ -37,6 +37,8 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.live.OddOneOutRace
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.OddOneOutTap
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.WordleRaceGuess
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.WordleRaceMatch
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.YatziLiveMove
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.YatziMatch
 import org.lerchenflo.schneaggchatv3mp.schneaggmap.domain.LatLong
 import org.lerchenflo.schneaggchatv3mp.utilities.format.getCurrentTimeMillisLong
 
@@ -197,6 +199,10 @@ class SocketLiveGamesRepository(
                     val frame = LiveJson.decodeFromJsonElement(OddOneOutFrame.serializer(), payload)
                     _match.update { (it as? OddOneOutRace).after(frame) }
                 }
+                LiveGameId.YATZI_LIVE -> {
+                    val frame = LiveJson.decodeFromJsonElement(YatziFrame.serializer(), payload)
+                    _match.update { (it as? YatziMatch).after(frame) }
+                }
                 null -> Unit
             }
         } catch (e: SerializationException) {
@@ -268,6 +274,7 @@ class SocketLiveGamesRepository(
             is JassMove -> liveGameInput(move.toInput())
             is WordleRaceGuess -> liveGameInput(move.toInput())
             is BoardMove -> liveGameInput(move.toInput())
+            is YatziLiveMove -> liveGameInput(move.toInput())
             is OddOneOutTap -> liveGameInput(move.toInput())
         }
         return socket.send(frame)

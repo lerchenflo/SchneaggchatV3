@@ -41,13 +41,15 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.times
+import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
-import org.lerchenflo.schneaggchatv3mp.app.theme.readableOn
 import org.lerchenflo.schneaggchatv3mp.app.theme.SchneaggchatTheme
+import org.lerchenflo.schneaggchatv3mp.app.theme.readableOn
 import org.lerchenflo.schneaggchatv3mp.games.domain.GamePlayer
 import org.lerchenflo.schneaggchatv3mp.games.domain.yatzi.YatziCategory
 import org.lerchenflo.schneaggchatv3mp.games.domain.yatzi.YatziDie
@@ -64,6 +66,21 @@ import schneaggchatv3mp.composeapp.generated.resources.yatzi_add_manage_players
 import schneaggchatv3mp.composeapp.generated.resources.yatzi_back_to_menu
 import schneaggchatv3mp.composeapp.generated.resources.yatzi_bonus
 import schneaggchatv3mp.composeapp.generated.resources.yatzi_category
+import schneaggchatv3mp.composeapp.generated.resources.yatzi_category_chance
+import schneaggchatv3mp.composeapp.generated.resources.yatzi_category_fives
+import schneaggchatv3mp.composeapp.generated.resources.yatzi_category_four_of_a_kind
+import schneaggchatv3mp.composeapp.generated.resources.yatzi_category_fours
+import schneaggchatv3mp.composeapp.generated.resources.yatzi_category_full_house
+import schneaggchatv3mp.composeapp.generated.resources.yatzi_category_large_straight
+import schneaggchatv3mp.composeapp.generated.resources.yatzi_category_one_pair
+import schneaggchatv3mp.composeapp.generated.resources.yatzi_category_ones
+import schneaggchatv3mp.composeapp.generated.resources.yatzi_category_sixes
+import schneaggchatv3mp.composeapp.generated.resources.yatzi_category_small_straight
+import schneaggchatv3mp.composeapp.generated.resources.yatzi_category_three_of_a_kind
+import schneaggchatv3mp.composeapp.generated.resources.yatzi_category_threes
+import schneaggchatv3mp.composeapp.generated.resources.yatzi_category_two_pairs
+import schneaggchatv3mp.composeapp.generated.resources.yatzi_category_twos
+import schneaggchatv3mp.composeapp.generated.resources.yatzi_category_yahtzee
 import schneaggchatv3mp.composeapp.generated.resources.yatzi_continue
 import schneaggchatv3mp.composeapp.generated.resources.yatzi_game_over
 import schneaggchatv3mp.composeapp.generated.resources.yatzi_game_title
@@ -305,11 +322,13 @@ fun WinnerScreen(winner: YatziPlayer, highscoreUploadState: HighscoreUploadState
 
 
 
+/** [isEnabled] false: somebody else's turn on another device, everything is shown but nothing reacts. */
 @Composable
 fun Scorecard(
     modifier: Modifier = Modifier,
     game: YatziGame,
     onCategorySelect: (YatziCategory) -> Unit,
+    isEnabled: Boolean = true,
 ) {
     val players = game.players
     val currentPlayerIndex = game.currentPlayerIndex
@@ -352,6 +371,8 @@ fun Scorecard(
                     ) {
                         Text(
                             player.player.name,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
                             fontWeight = if (isCurrent) FontWeight.Bold else FontWeight.Normal,
                             color = if (isCurrent) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface
                         )
@@ -364,7 +385,7 @@ fun Scorecard(
                 Row(modifier = Modifier.weight(1f).background(MaterialTheme.colorScheme.surface)) {
                     // Category Name
                     Box(modifier = Modifier.width(120.dp).padding(horizontal = 4.dp), contentAlignment = Alignment.CenterStart) {
-                        Text(category.displayName, style = MaterialTheme.typography.bodyMedium)
+                        Text(stringResource(category.title), style = MaterialTheme.typography.bodyMedium)
                     }
                     
                     // Player Scores
@@ -378,7 +399,7 @@ fun Scorecard(
                                 .width(80.dp)
                                 .fillMaxHeight()
                                 .background(if (isCurrent) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.1f) else Color.Transparent)
-                                .clickable(enabled = isSelectable && game.canScore) {
+                                .clickable(enabled = isEnabled && isSelectable && game.canScore) {
                                      if (isSelectable) onCategorySelect(category)
                                 },
                             contentAlignment = Alignment.Center
@@ -399,7 +420,7 @@ fun Scorecard(
                             } else if (isCurrent && game.currentRollCount > 0) {
                                 Text(
                                     game.potentialScore(category).toString(),
-                                    color = if (isSelectable && game.canScore) 
+                                    color = if (isEnabled && isSelectable && game.canScore) 
                                         MaterialTheme.colorScheme.primary
                                     else 
                                         MaterialTheme.colorScheme.onSurfaceVariant,
@@ -485,6 +506,7 @@ fun DiceArea(
     game: YatziGame,
     onToggleDie: (Int) -> Unit,
     onRoll: () -> Unit,
+    isEnabled: Boolean = true,
 ) {
     Column(modifier = Modifier.padding(8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Row(
@@ -492,13 +514,13 @@ fun DiceArea(
             horizontalArrangement = Arrangement.SpaceEvenly
         ) {
             game.dice.forEachIndexed { index, die ->
-                DieView(die, onClick = { onToggleDie(index) }, rollCount = game.currentRollCount)
+                DieView(die, onClick = { onToggleDie(index) }, rollCount = game.currentRollCount, isEnabled = isEnabled)
             }
         }
         Spacer(modifier = Modifier.height(10.dp))
         Button(
             onClick = onRoll,
-            enabled = game.canRoll,
+            enabled = isEnabled && game.canRoll,
             modifier = Modifier.fillMaxWidth(0.5f)
         ) {
             val label = if (game.currentRollCount == 0) Res.string.yatzi_roll_dice else Res.string.yatzi_roll_again
@@ -508,7 +530,7 @@ fun DiceArea(
 }
 
 @Composable
-fun DieView(die: YatziDie, onClick: () -> Unit, rollCount: Int) {
+fun DieView(die: YatziDie, onClick: () -> Unit, rollCount: Int, isEnabled: Boolean = true) {
     val backgroundColor = if (die.isKept) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant
     val contentColor = if (die.isKept) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant
     
@@ -523,7 +545,7 @@ fun DieView(die: YatziDie, onClick: () -> Unit, rollCount: Int) {
             .graphicsLayer(rotationZ = rotation)
             .clip(RoundedCornerShape(8.dp))
             .background(backgroundColor)
-            .clickable(onClick = onClick)
+            .clickable(enabled = isEnabled, onClick = onClick)
             .border(2.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(8.dp)),
         contentAlignment = Alignment.Center
     ) {
@@ -535,23 +557,23 @@ fun DieView(die: YatziDie, onClick: () -> Unit, rollCount: Int) {
     }
 }
 
-private val YatziCategory.displayName: String
+internal val YatziCategory.title: StringResource
     get() = when (this) {
-        YatziCategory.ONES -> "Ones"
-        YatziCategory.TWOS -> "Twos"
-        YatziCategory.THREES -> "Threes"
-        YatziCategory.FOURS -> "Fours"
-        YatziCategory.FIVES -> "Fives"
-        YatziCategory.SIXES -> "Sixes"
-        YatziCategory.ONE_PAIR -> "One Pair"
-        YatziCategory.TWO_PAIRS -> "Two Pairs"
-        YatziCategory.THREE_OF_A_KIND -> "Three of a Kind"
-        YatziCategory.FOUR_OF_A_KIND -> "Four of a Kind"
-        YatziCategory.SMALL_STRAIGHT -> "Small Straight"
-        YatziCategory.LARGE_STRAIGHT -> "Large Straight"
-        YatziCategory.FULL_HOUSE -> "Full House"
-        YatziCategory.CHANCE -> "Chance"
-        YatziCategory.YAHTZEE -> "Five of a Kind"
+        YatziCategory.ONES -> Res.string.yatzi_category_ones
+        YatziCategory.TWOS -> Res.string.yatzi_category_twos
+        YatziCategory.THREES -> Res.string.yatzi_category_threes
+        YatziCategory.FOURS -> Res.string.yatzi_category_fours
+        YatziCategory.FIVES -> Res.string.yatzi_category_fives
+        YatziCategory.SIXES -> Res.string.yatzi_category_sixes
+        YatziCategory.ONE_PAIR -> Res.string.yatzi_category_one_pair
+        YatziCategory.TWO_PAIRS -> Res.string.yatzi_category_two_pairs
+        YatziCategory.THREE_OF_A_KIND -> Res.string.yatzi_category_three_of_a_kind
+        YatziCategory.FOUR_OF_A_KIND -> Res.string.yatzi_category_four_of_a_kind
+        YatziCategory.SMALL_STRAIGHT -> Res.string.yatzi_category_small_straight
+        YatziCategory.LARGE_STRAIGHT -> Res.string.yatzi_category_large_straight
+        YatziCategory.FULL_HOUSE -> Res.string.yatzi_category_full_house
+        YatziCategory.CHANCE -> Res.string.yatzi_category_chance
+        YatziCategory.YAHTZEE -> Res.string.yatzi_category_yahtzee
     }
 
 @Preview

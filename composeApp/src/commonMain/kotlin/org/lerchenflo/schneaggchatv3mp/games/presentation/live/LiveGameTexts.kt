@@ -6,6 +6,7 @@ import androidx.compose.material.icons.filled.Gesture
 import androidx.compose.material.icons.filled.Grid3x3
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.SportsEsports
+import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.Style
 import androidx.compose.material.icons.filled.TravelExplore
 import androidx.compose.material.icons.filled.ViewColumn
@@ -41,6 +42,7 @@ internal val LiveGameId?.icon: ImageVector
         LiveGameId.TIC_TAC_TOE_LIVE -> Icons.Default.Grid3x3
         LiveGameId.FOUR_IN_A_ROW_LIVE -> Icons.Default.ViewColumn
         LiveGameId.ODD_ONE_OUT_LIVE -> Icons.Default.Search
+        LiveGameId.YATZI_LIVE -> Icons.Default.Star
         null -> Icons.Default.SportsEsports
     }
 
