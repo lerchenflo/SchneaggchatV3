@@ -96,7 +96,7 @@ sealed interface SaltFrame {
 
     @Serializable
     @SerialName("voteEnd")
-    data class VoteEnd(val votes: List<SaltVoteDto> = emptyList(), val outId: Int? = null, val wasImpostor: Boolean = false, val nextAt: Long = 0) : SaltFrame
+    data class VoteEnd(val votes: List<SaltVoteDto> = emptyList(), val outId: Int? = null, val wasImpostor: Boolean? = null, val nextAt: Long = 0) : SaltFrame
 
     /** Slime that came into sight only now; the rest is known from the steps. */
     @Serializable
@@ -307,7 +307,7 @@ private fun MazeStepDto.toSaltStep() = MazeStep(from, to, at, millis, isWrap)
 
 private fun SaltFrame.Meeting.toMeeting() = SaltMeeting(byId = byId, puddleOfId = puddleOfId, endsAt = endsAt)
 
-private fun SaltFrame.VoteEnd.toVoteEnd() = SaltVoteEnd(votes.map { SaltVote(it.id, it.forId) }, outId, wasImpostor, nextAt)
+private fun SaltFrame.VoteEnd.toVoteEnd() = SaltVoteEnd(votes.map { SaltVote(it.id, it.forId) }, outId, wasImpostor == true, nextAt)
 
 private fun SaltFrame.Snapshot.toMatch() = SaltMatch(
     phase = phase,

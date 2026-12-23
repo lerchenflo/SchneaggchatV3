@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
@@ -55,6 +56,9 @@ import schneaggchatv3mp.composeapp.generated.resources.live_salt_was_impostor
 import schneaggchatv3mp.composeapp.generated.resources.live_salt_was_snail
 import schneaggchatv3mp.composeapp.generated.resources.live_salt_who
 
+/** Room for ten players, more of them scroll. */
+private val PLAYERS_MAX_HEIGHT = 340.dp
+
 /** Everybody stands together: what happened, what the others say, and who it was. */
 @Composable
 internal fun SaltMeetingView(state: SaltState, match: SaltMatch, meeting: SaltMeeting, serverNow: () -> Long, onAction: (SaltAction) -> Unit, modifier: Modifier = Modifier) {
@@ -78,7 +82,7 @@ internal fun SaltMeetingView(state: SaltState, match: SaltMatch, meeting: SaltMe
             columns = GridCells.Fixed(2),
             horizontalArrangement = Arrangement.spacedBy(4.dp),
             verticalArrangement = Arrangement.spacedBy(4.dp),
-            modifier = Modifier.weight(1f, fill = false),
+            modifier = Modifier.heightIn(max = PLAYERS_MAX_HEIGHT),
         ) {
             items(match.players, key = { it.id }) { player ->
                 VoteLine(
