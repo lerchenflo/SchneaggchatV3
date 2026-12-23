@@ -148,6 +148,7 @@ private fun DrawScope.drawTouchOf(gameId: LiveGameId?, colors: SceneryColors) {
         LiveGameId.ODD_ONE_OUT_LIVE -> drawOddTile(colors)
         LiveGameId.YATZI_LIVE -> drawDice(colors)
         LiveGameId.UNDERCOVER_LIVE -> drawSpeechBubbles(colors)
+        LiveGameId.BOOM_GRID_LIVE -> drawBombs(colors)
         null -> Unit
     }
 }
@@ -212,6 +213,20 @@ private fun DrawScope.drawSpeechBubbles(colors: SceneryColors) {
             drawCircle(colors.ground, bubble.height * 0.1f, topLeft + Offset(bubble.width * (0.25f + dot * 0.25f), bubble.height / 2))
         }
     }
+}
+
+/** Two bombs in the grass, the front one about to go off. */
+private fun DrawScope.drawBombs(colors: SceneryColors) {
+    fun bomb(center: Offset, radius: Float, spark: Float) {
+        val fuseEnd = center + Offset(radius * 1.1f, -radius * 1.3f)
+        drawLine(colors.onSun, center, fuseEnd, strokeWidth = radius * 0.2f)
+        drawCircle(colors.sun, spark, fuseEnd)
+        drawCircle(colors.accent, radius, center)
+        drawCircle(colors.onSun, radius, center, style = Stroke(radius * 0.08f))
+        drawCircle(colors.sun, radius * 0.2f, center - Offset(radius * 0.4f, radius * 0.4f))
+    }
+    bomb(Offset(size.width * 0.4f, size.height * 0.66f), unit * 0.09f, unit * 0.03f)
+    bomb(Offset(size.width * 0.19f, size.height * 0.7f), unit * 0.14f, unit * 0.06f)
 }
 
 /** Three cards of a hand stuck into the slope. */

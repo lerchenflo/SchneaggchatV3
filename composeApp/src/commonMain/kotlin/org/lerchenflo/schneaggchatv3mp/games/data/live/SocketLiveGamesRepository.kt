@@ -18,6 +18,8 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.live.BlockfallBattle
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.BlockfallMove
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.BoardMatch
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.BoardMove
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.BoomChoice
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.BoomGridMatch
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.GuessMatch
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.GuessPin
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.IoMatch
@@ -222,6 +224,10 @@ class SocketLiveGamesRepository(
                     val frame = LiveJson.decodeFromJsonElement(OddOneOutFrame.serializer(), payload)
                     _match.update { (it as? OddOneOutRace).after(frame) }
                 }
+                LiveGameId.BOOM_GRID_LIVE -> {
+                    val frame = LiveJson.decodeFromJsonElement(BoomGridFrame.serializer(), payload)
+                    _match.update { (it as? BoomGridMatch).after(frame) }
+                }
                 LiveGameId.YATZI_LIVE -> {
                     val frame = LiveJson.decodeFromJsonElement(YatziFrame.serializer(), payload)
                     _match.update { (it as? YatziMatch).after(frame) }
@@ -304,6 +310,7 @@ class SocketLiveGamesRepository(
             is BlockfallMove -> liveGameInput(move.toInput())
             is BoardMove -> liveGameInput(move.toInput())
             is YatziLiveMove -> liveGameInput(move.toInput())
+            is BoomChoice -> liveGameInput(move.toInput())
             is OddOneOutTap -> liveGameInput(move.toInput())
             is UndercoverMove -> liveGameInput(move.toInput())
             IoUseExtra -> liveGameInput<IoInput>(IoInput.UseExtra)

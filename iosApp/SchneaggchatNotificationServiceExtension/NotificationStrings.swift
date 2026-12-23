@@ -45,6 +45,8 @@ enum NotificationStringKey: String {
     case liveGameYatziBody
     case liveGameUndercoverName
     case liveGameUndercoverBody
+    case liveGameBoomGridName
+    case liveGameBoomGridBody
     case mapSightingPoliceTitle
     case mapSightingRadarTitle
     case mapSightingPoliceAreaTitle
@@ -117,7 +119,7 @@ enum NotificationStrings {
         .liveGameIoName: "Schneagg.io",
         .liveGameIoBody: "Steer your snail, circle land and cut the trails of the others",
         .liveGameJassName: "Jass",
-        .liveGameJassBody: "Two against two with 36 cards, the computer takes the empty seats",
+        .liveGameJassBody: "With 36 cards: two against two, or Steigern. The computer takes the empty seats",
         .liveGameWordleName: "Word Guess",
         .liveGameWordleBody: "Everyone looks for the same word at the same time",
         .liveGameBlockfallName: "Blockfall",
@@ -132,6 +134,8 @@ enum NotificationStrings {
         .liveGameYatziBody: "Five dice, three rolls, 15 categories to fill",
         .liveGameUndercoverName: "Undercover",
         .liveGameUndercoverBody: "Unmask the impostor by describing your secret word",
+        .liveGameBoomGridName: "Boom Grid",
+        .liveGameBoomGridBody: "Pick a step and a bomb in secret, then everything goes off at once. Last one standing wins",
         .mapSightingPoliceTitle: "Police seen",
         .mapSightingRadarTitle: "Mobile radar seen",
         .mapSightingPoliceAreaTitle: "Police seen in %1$@",
@@ -183,7 +187,7 @@ enum NotificationStrings {
         .liveGameIoName: "Schneagg.io",
         .liveGameIoBody: "Steuere deine Schnecke, umkreise Land und durchtrenne die Spuren der anderen",
         .liveGameJassName: "Jass",
-        .liveGameJassBody: "Zwei gegen zwei mit 36 Karten, freie Plätze übernimmt der Computer",
+        .liveGameJassBody: "Mit 36 Karten: zwei gegen zwei oder Steigern. Freie Plätze übernimmt der Computer",
         .liveGameWordleName: "Wörter raten",
         .liveGameWordleBody: "Alle suchen gleichzeitig dasselbe Wort",
         .liveGameBlockfallName: "Blockfall",
@@ -198,6 +202,8 @@ enum NotificationStrings {
         .liveGameYatziBody: "Fünf Würfel, drei Würfe, 15 Felder zum Füllen",
         .liveGameUndercoverName: "Undercover",
         .liveGameUndercoverBody: "Den Undercover-Spieler durch Umschreibungen entlarven",
+        .liveGameBoomGridName: "Boom Grid",
+        .liveGameBoomGridBody: "Wähl geheim einen Schritt und eine Bombe, dann geht alles auf einmal los. Wer übrig bleibt, gewinnt",
         .mapSightingPoliceTitle: "Polizei gesichtet",
         .mapSightingRadarTitle: "Mobiles Radar gesichtet",
         .mapSightingPoliceAreaTitle: "Polizei in %1$@ gesichtet",
@@ -292,7 +298,7 @@ enum NotificationStrings {
         .liveGameIoName: "Schneagg.io",
         .liveGameIoBody: "Guida la tua lumaca, circonda terreni e taglia le scie degli altri",
         .liveGameJassName: "Jass",
-        .liveGameJassBody: "Due contro due con 36 carte, il computer occupa i posti liberi",
+        .liveGameJassBody: "Con 36 carte: due contro due o Steigern. Il computer occupa i posti liberi",
         .liveGameWordleName: "Indovina la parola",
         .liveGameWordleBody: "Tutti cercano la stessa parola nello stesso momento",
         .liveGameBlockfallName: "Blockfall",
@@ -307,6 +313,8 @@ enum NotificationStrings {
         .liveGameYatziBody: "Cinque dadi, tre lanci, 15 caselle da riempire",
         .liveGameUndercoverName: "Undercover",
         .liveGameUndercoverBody: "Smascherare l'infiltrato descrivendo la parola segreta",
+        .liveGameBoomGridName: "Boom Grid",
+        .liveGameBoomGridBody: "Scegli in segreto un passo e una bomba, poi esplode tutto insieme. Vince chi resta",
         .mapSightingPoliceTitle: "Polizia avvistata",
         .mapSightingRadarTitle: "Autovelox mobile avvistato",
         .mapSightingPoliceAreaTitle: "Polizia avvistata in %1$@",

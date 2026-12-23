@@ -3176,6 +3176,25 @@
     <string name="live_io_feed_zone">%1$s war außerhalb der Zone</string>
     <string name="live_io_zone_warning">Die Zone wird kleiner!</string>
     <string name="live_io_result_detail">Land %1$d · Durchtrennt %2$d</string>
+    <string name="live_game_boom_title">Boom Grid</string>
+    <string name="live_game_boom_description">Wähl geheim einen Schritt und eine Bombe, dann geht alles auf einmal los. Wer übrig bleibt, gewinnt</string>
+    <string name="live_boom_move">Schritt</string>
+    <string name="live_boom_bomb">Bombe</string>
+    <string name="live_boom_pick_move">Tippe, wohin du willst</string>
+    <string name="live_boom_pick_bomb">Jetzt tippe, wohin deine Bombe soll</string>
+    <string name="live_boom_ready">Bereit! Du kannst noch ändern</string>
+    <string name="live_boom_ghost">Du bist ein Geist: Wirf eine Bombe</string>
+    <string name="live_boom_ring_falls">Der rote Rand fällt nach dieser Runde weg</string>
+    <string name="live_boom_nobody_out">Alle haben überlebt</string>
+    <string name="live_boom_you_are_out">Boom! Du bist raus</string>
+    <plurals name="live_boom_out">
+        <item quantity="one">%1$s ist raus</item>
+        <item quantity="other">%1$s sind raus</item>
+    </plurals>
+    <plurals name="live_boom_rounds">
+        <item quantity="one">%1$d Runde</item>
+        <item quantity="other">%1$d Runden</item>
+    </plurals>
     <string name="live_game_jass_title">Jass</string>
     <string name="live_game_jass_description">Mit 36 Karten: zwei gegen zwei oder Steigern. Freie Plätze übernimmt der Computer</string>
     <string name="live_your_turn">Du bist dran</string>

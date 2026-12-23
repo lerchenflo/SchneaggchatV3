@@ -263,6 +263,7 @@ private struct LiveGameTexts {
         case "ODD_ONE_OUT_LIVE": return LiveGameTexts(name: .liveGameOddOneOutName, line: .liveGameOddOneOutBody)
         case "YATZI_LIVE": return LiveGameTexts(name: .liveGameYatziName, line: .liveGameYatziBody)
         case "UNDERCOVER_LIVE": return LiveGameTexts(name: .liveGameUndercoverName, line: .liveGameUndercoverBody)
+        case "BOOM_GRID_LIVE": return LiveGameTexts(name: .liveGameBoomGridName, line: .liveGameBoomGridBody)
         default: return nil
         }
     }

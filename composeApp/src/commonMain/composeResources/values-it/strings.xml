@@ -3170,6 +3170,25 @@
     <string name="live_io_feed_zone">%1$s era fuori dalla zona</string>
     <string name="live_io_zone_warning">La zona si restringe!</string>
     <string name="live_io_result_detail">Terreno %1$d · Tagli %2$d</string>
+    <string name="live_game_boom_title">Boom Grid</string>
+    <string name="live_game_boom_description">Scegli in segreto un passo e una bomba, poi esplode tutto insieme. Vince chi resta</string>
+    <string name="live_boom_move">Passo</string>
+    <string name="live_boom_bomb">Bomba</string>
+    <string name="live_boom_pick_move">Tocca dove vuoi andare</string>
+    <string name="live_boom_pick_bomb">Ora tocca dove mettere la bomba</string>
+    <string name="live_boom_ready">Pronto! Puoi ancora cambiare</string>
+    <string name="live_boom_ghost">Sei un fantasma: lancia una bomba</string>
+    <string name="live_boom_ring_falls">Il bordo rosso cade dopo questo giro</string>
+    <string name="live_boom_nobody_out">Sono sopravvissuti tutti</string>
+    <string name="live_boom_you_are_out">Boom! Sei fuori</string>
+    <plurals name="live_boom_out">
+        <item quantity="one">%1$s è fuori</item>
+        <item quantity="other">%1$s sono fuori</item>
+    </plurals>
+    <plurals name="live_boom_rounds">
+        <item quantity="one">%1$d giro</item>
+        <item quantity="other">%1$d giri</item>
+    </plurals>
     <string name="live_game_jass_title">Jass</string>
     <string name="live_game_jass_description">Con 36 carte: due contro due o Steigern. Il computer occupa i posti liberi</string>
     <string name="live_your_turn">Tocca a te</string>

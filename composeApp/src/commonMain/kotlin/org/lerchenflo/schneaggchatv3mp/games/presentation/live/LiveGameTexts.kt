@@ -12,6 +12,7 @@ import androidx.compose.material.icons.filled.TheaterComedy
 import androidx.compose.material.icons.filled.TravelExplore
 import androidx.compose.material.icons.filled.ViewColumn
 import androidx.compose.material.icons.filled.ViewModule
+import androidx.compose.material.icons.filled.Whatshot
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.vector.ImageVector
 import org.jetbrains.compose.resources.StringResource
@@ -56,6 +57,7 @@ internal val LiveGameId?.icon: ImageVector
         LiveGameId.ODD_ONE_OUT_LIVE -> Icons.Default.Search
         LiveGameId.YATZI_LIVE -> Icons.Default.Star
         LiveGameId.UNDERCOVER_LIVE -> Icons.Default.TheaterComedy
+        LiveGameId.BOOM_GRID_LIVE -> Icons.Default.Whatshot
         null -> Icons.Default.SportsEsports
     }
 

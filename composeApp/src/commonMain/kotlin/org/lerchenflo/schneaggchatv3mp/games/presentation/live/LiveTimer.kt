@@ -52,6 +52,9 @@ import schneaggchatv3mp.composeapp.generated.resources.live_time_cut
 
 /** From here on the time left is red and beats with every second. */
 private const val LOW_TIME_SECONDS = 10
+
+/** Or of a short round only the last part, else all of it would be red. */
+private const val LOW_TIME_SHARE = 0.4f
 private const val BEAT_SCALE = 1.25f
 
 /** A few seconds less are no news. */
@@ -76,9 +79,9 @@ internal fun LiveTimer(
     values: (@Composable RowScope.() -> Unit)? = null,
 ) {
     val seconds by rememberSecondsUntil(endsAt, serverNow)
-    val isLow = canWarn && seconds <= LOW_TIME_SECONDS
     // Of the first end: when the time is cut, the bar jumps
     val wholeMillis = remember(startsAt ?: endsAt) { (endsAt - (startsAt ?: serverNow())).coerceAtLeast(1) }
+    val isLow = canWarn && seconds <= minOf(LOW_TIME_SECONDS, (wholeMillis / 1000 * LOW_TIME_SHARE).toInt())
     val shareLeft = rememberShareOfTimeLeft(endsAt, wholeMillis, serverNow)
     val barColor by animateColorAsState(if (isLow) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary)
     val bar = @Composable { barModifier: Modifier ->

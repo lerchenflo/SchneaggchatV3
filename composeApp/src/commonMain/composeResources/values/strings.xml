@@ -3181,6 +3181,25 @@
     <string name="live_io_feed_zone">%1$s was outside the zone</string>
     <string name="live_io_zone_warning">The zone is getting smaller!</string>
     <string name="live_io_result_detail">Land %1$d · Cuts %2$d</string>
+    <string name="live_game_boom_title">Boom Grid</string>
+    <string name="live_game_boom_description">Pick a step and a bomb in secret, then everything goes off at once. Last one standing wins</string>
+    <string name="live_boom_move">Step</string>
+    <string name="live_boom_bomb">Bomb</string>
+    <string name="live_boom_pick_move">Tap where you want to go</string>
+    <string name="live_boom_pick_bomb">Now tap where your bomb goes</string>
+    <string name="live_boom_ready">Ready! You can still change it</string>
+    <string name="live_boom_ghost">You are a ghost: drop a bomb</string>
+    <string name="live_boom_ring_falls">The red edge falls after this round</string>
+    <string name="live_boom_nobody_out">Everybody survived</string>
+    <string name="live_boom_you_are_out">Boom! You are out</string>
+    <plurals name="live_boom_out">
+        <item quantity="one">%1$s is out</item>
+        <item quantity="other">%1$s are out</item>
+    </plurals>
+    <plurals name="live_boom_rounds">
+        <item quantity="one">%1$d round</item>
+        <item quantity="other">%1$d rounds</item>
+    </plurals>
     <string name="live_game_jass_title">Jass</string>
     <string name="live_game_jass_description">With 36 cards: two against two, or Steigern. The computer takes the empty seats</string>
     <string name="live_your_turn">Your turn</string>

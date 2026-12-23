@@ -12,6 +12,8 @@ import schneaggchatv3mp.composeapp.generated.resources.games_undercover_title
 import schneaggchatv3mp.composeapp.generated.resources.games_wordle_title
 import schneaggchatv3mp.composeapp.generated.resources.games_yahtzee_title
 import schneaggchatv3mp.composeapp.generated.resources.live_game_blockfall_description
+import schneaggchatv3mp.composeapp.generated.resources.live_game_boom_description
+import schneaggchatv3mp.composeapp.generated.resources.live_game_boom_title
 import schneaggchatv3mp.composeapp.generated.resources.live_game_fourinarow_description
 import schneaggchatv3mp.composeapp.generated.resources.live_game_guess_description
 import schneaggchatv3mp.composeapp.generated.resources.live_game_io_description
@@ -36,7 +38,8 @@ enum class LiveGameId {
     FOUR_IN_A_ROW_LIVE,
     UNDERCOVER_LIVE,
     ODD_ONE_OUT_LIVE,
-    YATZI_LIVE;
+    YATZI_LIVE,
+    BOOM_GRID_LIVE;
 
     companion object {
         fun ofWireId(wireId: String): LiveGameId? = entries.find { it.name == wireId }
@@ -56,6 +59,7 @@ val LiveGameId?.title: StringResource
         LiveGameId.ODD_ONE_OUT_LIVE -> Res.string.games_oddoneout_title
         LiveGameId.YATZI_LIVE -> Res.string.games_yahtzee_title
         LiveGameId.UNDERCOVER_LIVE -> Res.string.games_undercover_title
+        LiveGameId.BOOM_GRID_LIVE -> Res.string.live_game_boom_title
         null -> Res.string.live_game_unknown
     }
 
@@ -71,5 +75,6 @@ val LiveGameId?.description: StringResource
         LiveGameId.ODD_ONE_OUT_LIVE -> Res.string.live_game_oddoneout_description
         LiveGameId.YATZI_LIVE -> Res.string.live_game_yatzi_description
         LiveGameId.UNDERCOVER_LIVE -> Res.string.games_undercover_description
+        LiveGameId.BOOM_GRID_LIVE -> Res.string.live_game_boom_description
         null -> Res.string.live_update_required
     }
