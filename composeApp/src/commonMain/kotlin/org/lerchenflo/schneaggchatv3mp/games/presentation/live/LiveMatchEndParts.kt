@@ -25,6 +25,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -87,6 +88,8 @@ internal fun LiveMatchEnd(
     modifier: Modifier = Modifier,
     /** One more line below the winner. */
     note: String? = null,
+    /** Whose pictures the game shows, below everything else. */
+    credits: String? = null,
     /** Null: the podium. */
     picture: (@Composable () -> Unit)? = null,
 ) {
@@ -117,6 +120,7 @@ internal fun LiveMatchEnd(
                         )
                     }
                 }
+                if (credits != null) item { EndNote(credits, style = MaterialTheme.typography.labelSmall, modifier = Modifier.padding(top = 8.dp)) }
             }
             if (lobby != null) {
                 LiveMatchEndButtons(
@@ -133,13 +137,13 @@ internal fun LiveMatchEnd(
 }
 
 @Composable
-private fun EndNote(text: String) {
+private fun EndNote(text: String, modifier: Modifier = Modifier, style: TextStyle = MaterialTheme.typography.bodyMedium) {
     Text(
         text = text,
-        style = MaterialTheme.typography.bodyMedium,
+        style = style,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         textAlign = TextAlign.Center,
-        modifier = Modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxWidth(),
     )
 }
 

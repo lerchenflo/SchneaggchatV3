@@ -3202,6 +3202,7 @@
     <string name="live_jass_sum">Totale</string>
     <string name="live_jass_away">Il computer gioca per te</string>
     <string name="live_jass_come_back">Gioco io</string>
+    <string name="live_jass_credits">Immagini delle carte: foto di Countakeshi, Wikimedia Commons (CC BY-SA 4.0), ritagliata e schiarita</string>
     <plurals name="live_jass_rounds_played">
         <item quantity="one">Dopo %1$d giro</item>
         <item quantity="other">Dopo %1$d giri</item>

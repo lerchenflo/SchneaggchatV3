@@ -4,6 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import org.jetbrains.compose.resources.pluralStringResource
+import org.jetbrains.compose.resources.stringResource
 import org.lerchenflo.schneaggchatv3mp.app.theme.SchneaggchatTheme
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.JassEnd
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveGameId
@@ -11,6 +12,7 @@ import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveEndLine
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveMatchEnd
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveWinningSide
 import schneaggchatv3mp.composeapp.generated.resources.Res
+import schneaggchatv3mp.composeapp.generated.resources.live_jass_credits
 import schneaggchatv3mp.composeapp.generated.resources.live_jass_rounds_played
 
 /** The winning partners side by side, everyone with the points of their team. */
@@ -37,6 +39,7 @@ internal fun JassLiveEnd(state: JassLiveState, end: JassEnd, onAction: (JassLive
         onBackToLobbyClick = { onAction(JassLiveAction.OnBackToLobbyClick) },
         modifier = modifier,
         note = pluralStringResource(Res.plurals.live_jass_rounds_played, end.rounds, end.rounds),
+        credits = stringResource(Res.string.live_jass_credits),
         picture = { LiveWinningSide(gameId = LiveGameId.JASS_LIVE, winners = winners.map { state.users[it.userId] }) },
     )
 }

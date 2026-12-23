@@ -81,7 +81,7 @@ import schneaggchatv3mp.composeapp.generated.resources.live_jass_suit_laub
 import schneaggchatv3mp.composeapp.generated.resources.live_jass_suit_schellen
 
 /** Width to height of a card. */
-internal const val JASS_CARD_RATIO = 200f / 320f
+internal const val JASS_CARD_RATIO = 200f / 360f
 
 /** [shade] from 0 to 1 takes the light off a card. */
 @Composable

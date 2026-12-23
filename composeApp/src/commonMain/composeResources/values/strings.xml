@@ -3213,6 +3213,7 @@
     <string name="live_jass_sum">Total</string>
     <string name="live_jass_away">The computer is playing for you</string>
     <string name="live_jass_come_back">Play myself</string>
+    <string name="live_jass_credits">Card pictures: photo by Countakeshi, Wikimedia Commons (CC BY-SA 4.0), cropped and brightened</string>
     <plurals name="live_jass_rounds_played">
         <item quantity="one">After %1$d round</item>
         <item quantity="other">After %1$d rounds</item>
