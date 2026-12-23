@@ -57,7 +57,9 @@ data class LiveGamesState(
     /** An older app doesn't know every game: its user can wait along in the lobby, but not play. */
     val knowsLobbyGame: Boolean get() = lobby?.gameId != null
 
-    val hasFreeSeat: Boolean get() = lobby != null && lobby.players.size < (lobbyGame?.maxPlayers ?: 0)
+    val seatCount: Int get() = lobby?.maxPlayers ?: lobbyGame?.maxPlayers ?: 0
+
+    val hasFreeSeat: Boolean get() = lobby != null && lobby.players.size < seatCount
 
     /** Every player but the host said ready; the host's Start counts as their own ready. A host who only watches can start too. */
     val canStart: Boolean

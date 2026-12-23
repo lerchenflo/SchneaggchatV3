@@ -31,6 +31,7 @@ import schneaggchatv3mp.composeapp.generated.resources.Res
 import schneaggchatv3mp.composeapp.generated.resources.jasscounter_match
 import schneaggchatv3mp.composeapp.generated.resources.jasscounter_stoeck
 import schneaggchatv3mp.composeapp.generated.resources.jasscounter_weis
+import schneaggchatv3mp.composeapp.generated.resources.live_jass_laid_away_score
 import schneaggchatv3mp.composeapp.generated.resources.live_jass_sum
 import schneaggchatv3mp.composeapp.generated.resources.live_jass_target
 import schneaggchatv3mp.composeapp.generated.resources.live_jass_they
@@ -50,11 +51,14 @@ internal fun JassScoreBar(state: JassLiveState, table: JassTable, modifier: Modi
         TeamScore(state = state, table = table, team = state.nearTeam, modifier = Modifier.weight(1f))
         Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.widthIn(min = 40.dp)) {
             table.call?.let { JassCallSign(call = it, size = 32.dp) }
-            Text(
-                text = stringResource(Res.string.live_jass_target, table.target),
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+            if (table.multiplier > 1) {
+                Text(
+                    text = "×${table.multiplier}",
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.primary,
+                )
+            }
         }
         TeamScore(state = state, table = table, team = 1 - state.nearTeam, modifier = Modifier.weight(1f))
     }
@@ -63,6 +67,7 @@ internal fun JassScoreBar(state: JassLiveState, table: JassTable, modifier: Modi
 @Composable
 private fun TeamScore(state: JassLiveState, table: JassTable, team: Int, modifier: Modifier = Modifier) {
     val points = table.totals.getOrElse(team) { 0 }
+    val goal = table.goals.getOrElse(team) { 1 }
     Column(modifier = modifier) {
         Text(
             text = teamName(state, table, team),
@@ -71,14 +76,23 @@ private fun TeamScore(state: JassLiveState, table: JassTable, team: Int, modifie
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
-        Text(
-            text = points.toString(),
-            style = MaterialTheme.typography.titleLarge,
-            fontWeight = FontWeight.Bold,
-            color = MaterialTheme.colorScheme.onSurface,
-        )
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text(
+                text = points.toString(),
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.alignByBaseline(),
+            )
+            Text(
+                text = stringResource(Res.string.live_jass_target, goal),
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.alignByBaseline(),
+            )
+        }
         LinearProgressIndicator(
-            progress = { points.toFloat() / table.target },
+            progress = { points.toFloat() / goal },
             trackColor = MaterialTheme.colorScheme.surfaceVariant,
             drawStopIndicator = {},
             modifier = Modifier.fillMaxWidth().height(6.dp),
@@ -88,8 +102,10 @@ private fun TeamScore(state: JassLiveState, table: JassTable, team: Int, modifie
 
 @Composable
 private fun teamName(state: JassLiveState, table: JassTable, team: Int): String {
+    // The solo player of Steigern
+    table.membersOf(team).singleOrNull()?.let { return it.name(state) }
     if (state.ownSeat != null) return stringResource(if (team == state.nearTeam) Res.string.live_jass_we else Res.string.live_jass_they)
-    return table.seats.filter { it.team == team }.map { it.name(state) }.joinToString()
+    return table.membersOf(team).map { it.name(state) }.joinToString()
 }
 
 /** What each team scored in the finished round, line by line. */
@@ -144,6 +160,7 @@ private val JassScoreReason.title: StringResource
         JassScoreReason.WEIS -> Res.string.jasscounter_weis
         JassScoreReason.MATSCH -> Res.string.jasscounter_match
         JassScoreReason.WEIS_LOST -> Res.string.live_jass_weis_lost
+        JassScoreReason.LAID_AWAY -> Res.string.live_jass_laid_away_score
     }
 
 @Preview

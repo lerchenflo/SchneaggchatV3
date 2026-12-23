@@ -82,7 +82,13 @@ internal fun LiveTimer(
     val shareLeft = rememberShareOfTimeLeft(endsAt, wholeMillis, serverNow)
     val barColor by animateColorAsState(if (isLow) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary)
     val bar = @Composable { barModifier: Modifier ->
-        LinearProgressIndicator(progress = { shareLeft.value }, color = barColor, drawStopIndicator = {}, modifier = barModifier.height(6.dp))
+        LinearProgressIndicator(
+            progress = { shareLeft.value },
+            color = barColor,
+            trackColor = MaterialTheme.colorScheme.surfaceVariant,
+            drawStopIndicator = {},
+            modifier = barModifier.height(6.dp),
+        )
     }
     Column(verticalArrangement = Arrangement.spacedBy(6.dp), modifier = modifier.fillMaxWidth()) {
         Row(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {

@@ -14,8 +14,11 @@ import org.lerchenflo.schneaggchatv3mp.chat.domain.UserIdentityRepository
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.JassCard
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.JassMatch
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.JassMove
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.JassPhase
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.JassTable
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveConnectionState
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveGamesRepository
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.STEIGERN_MIDDLE_CARDS
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.observePlayers
 
 /** Jass with everyone in the lobby. The server deals and knows the rules, this only shows the table and sends the own moves. */
@@ -44,6 +47,13 @@ class JassLiveViewModel(
         when (action) {
             is JassLiveAction.OnCallClick -> move { step -> JassMove.Call(step, action.call) }
             JassLiveAction.OnPushClick -> move { step -> JassMove.Push(step) }
+            is JassLiveAction.OnBidClick -> move { step -> JassMove.Bid(step, action.points) }
+            JassLiveAction.OnPassClick -> move { step -> JassMove.Pass(step) }
+            is JassLiveAction.OnLaidAwayCardClick -> _state.update { it.withCardTaken(action.card) }
+            JassLiveAction.OnLayAwayClick -> layAway()
+            is JassLiveAction.OnWishClick -> _state.update { it.copy(wishedCard = action.card) }
+            JassLiveAction.OnSwapClick -> swap()
+            JassLiveAction.OnCallPartnerClick -> _state.value.wishedCard?.let { card -> move { step -> JassMove.CallPartner(step, card) } }
             is JassLiveAction.OnCardClick -> onCardClick(action.card)
             is JassLiveAction.OnSayWeisChange -> _state.update { it.copy(saysWeis = action.saysWeis) }
             JassLiveAction.OnComeBackClick -> viewModelScope.launch { repository.play(JassMove.ComeBack) }
@@ -62,13 +72,54 @@ class JassLiveViewModel(
             match = newMatch,
             selectedCard = selectedCard?.takeIf { it in newMatch?.hand?.cards.orEmpty() },
             saysWeis = isNewRound || saysWeis,
+            laidAway = laidAwayIn(newMatch?.table),
+            wishedCard = wishedCard.takeIf { newMatch?.table?.phase == table?.phase },
         )
+    }
+
+    /** Starts with the cards from the middle, so the solo player only changes what they want to. */
+    private fun JassLiveState.laidAwayIn(newTable: JassTable?): List<JassCard> = when {
+        newTable?.phase != JassPhase.LAYING_AWAY || newTable.currentSeat != newTable.seatOf(ownUserId)?.seat -> emptyList()
+        table?.phase == JassPhase.LAYING_AWAY -> laidAway
+        else -> newTable.steigern?.middle.orEmpty()
     }
 
     private fun JassMatch?.playerIds(): List<String> = (this?.table?.seats ?: this?.end?.seats).orEmpty().mapNotNull { it.userId }
 
+    /** With no space left on the table the card is lifted and waits for the one it is changed for. */
+    private fun JassLiveState.withCardPutDown(card: JassCard): JassLiveState = when {
+        laidAway.size < STEIGERN_MIDDLE_CARDS -> copy(laidAway = laidAway + card, selectedCard = null)
+        else -> copy(selectedCard = card.takeIf { it != selectedCard })
+    }
+
+    private fun JassLiveState.withCardTaken(card: JassCard): JassLiveState {
+        if (!canLayAway) return this
+        val swapped = selectedCard ?: return copy(laidAway = laidAway - card)
+        return copy(laidAway = laidAway.map { if (it == card) swapped else it }, selectedCard = null)
+    }
+
+    private fun layAway() {
+        val cards = _state.value.laidAway
+        if (cards.size == STEIGERN_MIDDLE_CARDS) move { step -> JassMove.LayAway(step, cards) }
+    }
+
+    private fun swap() {
+        val state = _state.value
+        val wish = state.wishedCard ?: return
+        val give = state.selectedCard ?: return
+        move { step -> JassMove.Swap(step, wish = wish, give = give) }
+    }
+
     private fun onCardClick(card: JassCard) {
         val state = _state.value
+        if (state.canLayAway) {
+            _state.update { it.withCardPutDown(card) }
+            return
+        }
+        if (state.canSwap) {
+            _state.update { it.copy(selectedCard = card) }
+            return
+        }
         if (card !in state.playableCards) return
         if (state.selectedCard == card) {
             move { step -> JassMove.Play(step, card, state.saysWeis) }

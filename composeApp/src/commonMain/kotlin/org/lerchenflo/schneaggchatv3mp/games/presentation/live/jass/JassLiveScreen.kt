@@ -32,6 +32,7 @@ import org.lerchenflo.schneaggchatv3mp.sharedUi.buttons.NormalButton
 import org.lerchenflo.schneaggchatv3mp.sharedUi.core.ActivityTitle
 import schneaggchatv3mp.composeapp.generated.resources.Res
 import schneaggchatv3mp.composeapp.generated.resources.live_game_jass_title
+import schneaggchatv3mp.composeapp.generated.resources.live_jass_all_passed
 import schneaggchatv3mp.composeapp.generated.resources.live_jass_away
 import schneaggchatv3mp.composeapp.generated.resources.live_jass_chooses
 import schneaggchatv3mp.composeapp.generated.resources.live_jass_come_back
@@ -53,7 +54,7 @@ fun JassLiveRoot(onBackClick: () -> Unit, viewModel: JassLiveViewModel = koinVie
     JassLiveScreen(state = state, serverNow = viewModel::serverNow, onAction = viewModel::onAction, onBackClick = onBackClick)
 }
 
-/** The table with the four players, the own hand below, and the winners at the end. */
+/** The table with all players, the own hand below, and the winners at the end. */
 @Composable
 internal fun JassLiveScreen(
     state: JassLiveState,
@@ -84,7 +85,8 @@ private fun PlayingContent(state: JassLiveState, table: JassTable, serverNow: ()
                 serverNow = serverNow,
                 modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp),
             )
-            JassScoreBar(state = state, table = table)
+            // Who plays against whom is only known after the bidding
+            if (table.seats.all { it.team != null }) JassScoreBar(state = state, table = table)
         },
         controls = {
             if (state.ownSeat?.isAway == true) ComputerPlaysNote(onComeBackClick = { onAction(JassLiveAction.OnComeBackClick) })
@@ -107,7 +109,14 @@ private fun PlayingContent(state: JassLiveState, table: JassTable, serverNow: ()
         ) {
             when {
                 table.phase == JassPhase.ROUND_DONE -> JassRoundResult(state = state, table = table)
-                state.canCall -> JassCallPanel(table = table, onAction = onAction)
+                table.phase == JassPhase.BIDDING -> JassBiddingPanel(state = state, table = table, onAction = onAction)
+                table.phase == JassPhase.PASSED_OUT -> TableNote(stringResource(Res.string.live_jass_all_passed))
+                table.phase == JassPhase.LAYING_AWAY -> JassLayAwayPanel(state = state, table = table, onAction = onAction)
+                table.phase == JassPhase.SWAPPING || table.phase == JassPhase.CALLING_PARTNER -> JassWishPanel(state = state, table = table, onAction = onAction)
+                state.canCall -> Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    JassPartnerNote(state = state, table = table)
+                    JassCallPanel(table = table, onAction = onAction)
+                }
                 table.phase == JassPhase.CALLING -> SomeoneElseCalls(state = state, table = table)
             }
         }
@@ -117,8 +126,16 @@ private fun PlayingContent(state: JassLiveState, table: JassTable, serverNow: ()
 @Composable
 private fun SomeoneElseCalls(state: JassLiveState, table: JassTable) {
     val caller = table.seats.find { it.seat == table.callerSeat } ?: return
+    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        JassPartnerNote(state = state, table = table)
+        TableNote(stringResource(if (table.isPushed) Res.string.live_jass_pushed_to else Res.string.live_jass_chooses, caller.name(state)))
+    }
+}
+
+@Composable
+private fun TableNote(text: String) {
     Text(
-        text = stringResource(if (table.isPushed) Res.string.live_jass_pushed_to else Res.string.live_jass_chooses, caller.name(state)),
+        text = text,
         style = MaterialTheme.typography.titleMedium,
         color = onJassTableColor,
         textAlign = TextAlign.Center,

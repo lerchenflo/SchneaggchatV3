@@ -45,6 +45,7 @@ import org.lerchenflo.schneaggchatv3mp.games.presentation.live.rememberShareOfTi
 import org.lerchenflo.schneaggchatv3mp.sharedUi.text.text
 import schneaggchatv3mp.composeapp.generated.resources.Res
 import schneaggchatv3mp.composeapp.generated.resources.live_jass_computer
+import schneaggchatv3mp.composeapp.generated.resources.live_jass_passed
 import schneaggchatv3mp.composeapp.generated.resources.live_jass_weis_points
 import schneaggchatv3mp.composeapp.generated.resources.live_member_offline
 
@@ -67,15 +68,18 @@ internal fun JassSeatView(state: JassLiveState, table: JassTable, seat: JassSeat
         verticalArrangement = Arrangement.spacedBy(2.dp),
         modifier = modifier.widthIn(max = SEAT_MAX_WIDTH),
     ) {
-        if (place == JassPlace.BOTTOM) WeisBubble(weis)
+        if (place == JassPlace.BOTTOM) {
+            WeisBubble(weis)
+            BidBubble(table = table, seat = seat.seat)
+        }
         Box(contentAlignment = Alignment.Center) {
             if (table.currentSeat == seat.seat) {
                 val timeLeft = rememberShareOfTimeLeft(table.phaseEndsAt, state.lobby.moveMillis, serverNow)
                 CircularProgressIndicator(progress = { timeLeft.value }, modifier = Modifier.size(RING_SIZE))
             }
             SeatPicture(state = state, seat = seat, modifier = Modifier.padding((RING_SIZE - AVATAR_SIZE) / 2))
-            val call = table.call
-            if (call != null && table.callerSeat == seat.seat) {
+            val call = table.callOf(seat.seat)
+            if (call != null) {
                 Surface(
                     shape = CircleShape,
                     color = MaterialTheme.colorScheme.surface,
@@ -95,7 +99,10 @@ internal fun JassSeatView(state: JassLiveState, table: JassTable, seat: JassSeat
         )
         // The own cards lie open below the table
         if (seat.userId != state.ownUserId) CardBacks(count = seat.cardCount)
-        if (place != JassPlace.BOTTOM) WeisBubble(weis)
+        if (place != JassPlace.BOTTOM) {
+            WeisBubble(weis)
+            BidBubble(table = table, seat = seat.seat)
+        }
     }
 }
 
@@ -128,6 +135,28 @@ private fun CardBacks(count: Int) {
     Row(horizontalArrangement = Arrangement.spacedBy(-BACK_WIDTH * 0.6f)) {
         repeat(count) { JassCardBack(width = BACK_WIDTH) }
     }
+}
+
+/** What the player has said in the bidding. */
+@Composable
+private fun BidBubble(table: JassTable, seat: Int) {
+    val steigern = table.steigern?.takeIf { table.phase == JassPhase.BIDDING || table.phase == JassPhase.PASSED_OUT } ?: return
+    val isHighest = steigern.highestSeat == seat
+    val text = when {
+        isHighest -> steigern.highestBid?.toString()
+        seat in steigern.passedSeats -> stringResource(Res.string.live_jass_passed)
+        else -> null
+    }
+    if (text == null) return
+    Text(
+        text = text,
+        style = if (isHighest) MaterialTheme.typography.titleMedium else MaterialTheme.typography.labelLarge,
+        fontWeight = FontWeight.Bold.takeIf { isHighest },
+        color = if (isHighest) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
+        modifier = Modifier
+            .background(if (isHighest) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surface, MaterialTheme.shapes.medium)
+            .padding(horizontal = 10.dp, vertical = 4.dp),
+    )
 }
 
 /** First only the points, after the first trick also the cards. */

@@ -66,6 +66,8 @@ internal fun settingsSummary(state: LiveGamesState, lobby: LiveLobby): String {
 private fun LiveLobby.isNeeded(setting: String): Boolean = when (setting) {
     "teamCount", "teamAssignment" -> settings["mode"] != "SOLO"
     "mrWhiteTip" -> settings["mrWhites"] != "0"
+    "minBid", "seats" -> settings["variant"] == "STEIGERN"
+    "noTrump" -> settings["variant"] != "STEIGERN"
     else -> true
 }
 

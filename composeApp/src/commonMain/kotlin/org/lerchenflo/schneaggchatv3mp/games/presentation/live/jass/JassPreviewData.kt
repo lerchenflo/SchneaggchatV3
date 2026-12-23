@@ -12,6 +12,7 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.live.JassSaidWeis
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.JassScore
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.JassScoreReason
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.JassSeat
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.JassSteigern
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.JassSuit
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.JassTable
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.previewLobbyState
@@ -49,7 +50,7 @@ internal fun previewJassState(phase: JassPhase = JassPhase.PLAYING): JassLiveSta
         isPushed = false,
         canPush = isCalling,
         possibleCalls = if (isCalling) JassCall.entries.filter { it.trump != null } else emptyList(),
-        call = JassCall.LAUB.takeIf { !isCalling },
+        call = JassCall.LAUB.takeIf { phase > JassPhase.CALLING },
         trick = if (isPlaying) {
             listOf(
                 JassPlayedCard(1, JassCard(JassSuit.HERZ, JassRank.SAU)),
@@ -72,8 +73,10 @@ internal fun previewJassState(phase: JassPhase = JassPhase.PLAYING): JassLiveSta
         } else {
             emptyList()
         },
+        multiplier = 1,
         totals = listOf(312, 268),
-        target = 1000,
+        goals = listOf(1000, 1000),
+        steigern = null,
     )
     return JassLiveState(
         ownUserId = "anna",
@@ -92,4 +95,68 @@ internal fun previewJassState(phase: JassPhase = JassPhase.PLAYING): JassLiveSta
     )
 }
 
-internal fun previewJassEnd() = JassEnd(winnerTeam = 0, totals = listOf(1021, 847), rounds = 9, seats = previewSeats)
+/** Steigern: Anna and Ben against each other in the bidding, later Anna alone against the other two. */
+internal fun previewSteigernState(phase: JassPhase): JassLiveState {
+    val state = previewJassState(phase)
+    val table = state.table ?: return state
+    val isBidding = phase == JassPhase.BIDDING || phase == JassPhase.PASSED_OUT
+    val middle = listOf(JassCard(JassSuit.LAUB, JassRank.SAU), JassCard(JassSuit.HERZ, JassRank.SAU), JassCard(JassSuit.SCHELLEN, JassRank.NINE))
+    val hidden = listOf(JassCard(JassSuit.LAUB, JassRank.SIX), JassCard(JassSuit.EICHEL, JassRank.SEVEN), JassCard(JassSuit.SCHELLEN, JassRank.SEVEN))
+    val isLayingAway = phase == JassPhase.LAYING_AWAY
+    return state.copy(
+        match = state.match?.copy(
+            table = table.copy(
+                round = 1,
+                seats = table.seats.take(3).map { it.copy(team = if (isBidding) null else minOf(it.seat, 1), cardCount = 10) },
+                currentSeat = if (phase == JassPhase.PASSED_OUT || phase == JassPhase.ROUND_DONE) null else 0,
+                trick = table.trick.take(2),
+                multiplier = if (isBidding) 1 else 2,
+                goals = if (isBidding) emptyList() else listOf(920, 1000),
+                steigern = JassSteigern(
+                    nextBid = 910.takeIf { isBidding },
+                    highestBid = if (isBidding) 900 else 920,
+                    highestSeat = if (isBidding) 1 else 0,
+                    passedSeats = if (isBidding) setOf(2) else emptySet(),
+                    middle = if (isLayingAway) middle + hidden else middle.takeIf { isBidding }.orEmpty(),
+                    hiddenCards = if (isBidding) 3 else 0,
+                    houseSuit = JassSuit.HERZ.takeIf { phase > JassPhase.CALLING },
+                    wishedCard = null,
+                    giverSeat = null,
+                    calledCard = null,
+                    movedSeats = emptyList(),
+                ),
+            ),
+        ),
+        laidAway = if (isLayingAway) middle + hidden.take(2) else emptyList(),
+    )
+}
+
+/** Steigern for five after the bidding: Anna takes the Leaf Ace from Clara, then David becomes her partner. */
+internal fun previewSteigernOfFiveState(phase: JassPhase): JassLiveState {
+    val state = previewSteigernState(phase)
+    val table = state.table ?: return state
+    val hasPartner = phase >= JassPhase.CALLING
+    val wishedCard = JassCard(JassSuit.LAUB, JassRank.SAU)
+    return state.copy(
+        match = state.match?.copy(
+            table = table.copy(
+                seats = listOf("anna", "ben", "clara", "david", null).mapIndexed { seat, userId ->
+                    val team = if (seat == 0 || seat == 3) 0 else 1
+                    JassSeat(seat, team.takeIf { hasPartner }, userId, cardCount = 7, isConnected = true, isAway = false)
+                },
+                steigern = table.steigern?.copy(
+                    middle = emptyList(),
+                    hiddenCards = 0,
+                    wishedCard = wishedCard.takeIf { phase == JassPhase.CALLING_PARTNER },
+                    giverSeat = 2.takeIf { phase == JassPhase.CALLING_PARTNER },
+                    calledCard = JassCard(JassSuit.HERZ, JassRank.SAU).takeIf { hasPartner },
+                    movedSeats = if (hasPartner) listOf(3, 4) else emptyList(),
+                ),
+            ),
+            hand = state.hand?.let { it.copy(cards = it.cards.filter { card -> card.rank != JassRank.SIX }.take(7)) },
+        ),
+        wishedCard = wishedCard.takeIf { phase == JassPhase.SWAPPING },
+    )
+}
+
+internal fun previewJassEnd() = JassEnd(winnerTeam = 0, totals = listOf(1021, 847), goals = emptyList(), rounds = 9, seats = previewSeats)

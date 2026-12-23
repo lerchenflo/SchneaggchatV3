@@ -93,7 +93,7 @@ internal fun LazyGridScope.lobbySeats(
 ) {
     fun isNewcomer(member: LiveMember) = member.userId !in knownUserIds && lobby.members.size <= MAX_CRAWLING_MEMBERS
     fullWidthItem("players_header") {
-        ListSectionHeader(stringResource(Res.string.live_player_count, lobby.players.size, state.lobbyGame?.maxPlayers ?: lobby.players.size))
+        ListSectionHeader(stringResource(Res.string.live_player_count, lobby.players.size, maxOf(state.seatCount, lobby.players.size)))
     }
     if (lobby.playersPickTeams && state.ownMember?.role == LiveRole.PLAYER) {
         fullWidthItem("own_team") {

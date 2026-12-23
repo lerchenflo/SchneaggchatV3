@@ -19,6 +19,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.BiasAlignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
@@ -42,6 +43,9 @@ private val MAX_TRICK_CARD_WIDTH = 104.dp
 
 private const val TABLE_TINT = 0.35f
 
+/** With five players the lower two sit below the middle, where the bids and choices show. */
+private const val LOW_SEAT_BIAS = 0.65f
+
 private const val PLAY_MILLIS = 280
 private const val LOOK_AT_TRICK_MILLIS = 800L
 private const val COLLECT_MILLIS = 420
@@ -49,18 +53,26 @@ private const val COLLECT_MILLIS = 420
 private val JassPlace.alignment: Alignment
     get() = when (this) {
         JassPlace.BOTTOM -> Alignment.BottomCenter
+        JassPlace.LOW_LEFT -> BiasAlignment(-1f, LOW_SEAT_BIAS)
         JassPlace.LEFT -> Alignment.CenterStart
+        JassPlace.TOP_LEFT -> Alignment.TopStart
         JassPlace.TOP -> Alignment.TopCenter
+        JassPlace.TOP_RIGHT -> Alignment.TopEnd
         JassPlace.RIGHT -> Alignment.CenterEnd
+        JassPlace.LOW_RIGHT -> BiasAlignment(1f, LOW_SEAT_BIAS)
     }
 
-/** From the middle of the table towards the player: -1, 0 or 1 to the right and down. */
-private val JassPlace.direction: Pair<Int, Int>
+/** From the middle of the table towards the player, to the right and down. */
+private val JassPlace.direction: Pair<Float, Float>
     get() = when (this) {
-        JassPlace.BOTTOM -> 0 to 1
-        JassPlace.LEFT -> -1 to 0
-        JassPlace.TOP -> 0 to -1
-        JassPlace.RIGHT -> 1 to 0
+        JassPlace.BOTTOM -> 0f to 1f
+        JassPlace.LOW_LEFT -> -1f to 0.3f
+        JassPlace.LEFT -> -1f to 0f
+        JassPlace.TOP_LEFT -> -0.8f to -0.8f
+        JassPlace.TOP -> 0f to -1f
+        JassPlace.TOP_RIGHT -> 0.8f to -0.8f
+        JassPlace.RIGHT -> 1f to 0f
+        JassPlace.LOW_RIGHT -> 1f to 0.3f
     }
 
 /** A calm tone of the theme's main color, like the felt of a card table. */
@@ -70,7 +82,7 @@ internal val jassTableColor: Color
 internal val onJassTableColor: Color
     @Composable get() = MaterialTheme.colorScheme.onSurface.readableOn(jassTableColor, textColor = MaterialTheme.colorScheme.onPrimary)
 
-/** The four players around the running trick. [overlay] lies on top, for example the choice of the trump. */
+/** The players around the running trick. [overlay] lies on top, for example the choice of the trump. */
 @Composable
 internal fun JassTableView(
     state: JassLiveState,
@@ -98,7 +110,7 @@ internal fun JassTableView(
                 modifier = Modifier.align(place.alignment),
             )
         }
-        val collectedBy = table.lastWinnerSeat?.takeIf { table.phase != JassPhase.PLAYING && table.phase != JassPhase.CALLING }
+        val collectedBy = table.lastWinnerSeat?.takeIf { table.phase == JassPhase.TRICK_DONE || table.phase == JassPhase.ROUND_DONE || table.phase == JassPhase.MATCH_DONE }
         table.trick.forEach { played ->
             key(table.round, played.card) {
                 TrickCard(
@@ -156,9 +168,13 @@ private fun between(start: Dp, spot: Dp, end: Dp, laidDown: Float, collected: Fl
 private val JassPlace.tilt: Float
     get() = when (this) {
         JassPlace.BOTTOM -> -2f
+        JassPlace.LOW_LEFT -> -7f
         JassPlace.LEFT -> -6f
+        JassPlace.TOP_LEFT -> -5f
         JassPlace.TOP -> 3f
+        JassPlace.TOP_RIGHT -> 4f
         JassPlace.RIGHT -> 5f
+        JassPlace.LOW_RIGHT -> 6f
     }
 
 @Preview

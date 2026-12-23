@@ -1,7 +1,5 @@
 package org.lerchenflo.schneaggchatv3mp.games.domain.live
 
-const val JASS_SEATS = 4
-
 enum class JassSuit { EICHEL, LAUB, HERZ, SCHELLEN }
 
 /** From low to high in a plain suit. */
@@ -23,15 +21,20 @@ enum class JassCall(val trump: JassSuit? = null) {
     SLALOM_GEISS,
 }
 
-/** TRICK_DONE, ROUND_DONE and MATCH_DONE are pauses to look at the table. */
-enum class JassPhase { CALLING, PLAYING, TRICK_DONE, ROUND_DONE, MATCH_DONE }
+/**
+ * TRICK_DONE, ROUND_DONE and MATCH_DONE are pauses to look at the table, and so is PASSED_OUT: nobody bid,
+ * new cards come. Everything before CALLING is only in Steigern, LAYING_AWAY for three, SWAPPING and
+ * CALLING_PARTNER for five.
+ */
+enum class JassPhase { BIDDING, PASSED_OUT, LAYING_AWAY, SWAPPING, CALLING_PARTNER, CALLING, PLAYING, TRICK_DONE, ROUND_DONE, MATCH_DONE }
 
-enum class JassScoreReason { TRICK, STOECK, WEIS, MATSCH, WEIS_LOST }
+enum class JassScoreReason { TRICK, STOECK, WEIS, MATSCH, WEIS_LOST, LAID_AWAY }
 
-/** Seats count clockwise from 0; partners sit opposite each other. */
+/** Seats count clockwise from 0. */
 data class JassSeat(
     val seat: Int,
-    val team: Int,
+    /** Null while a Steigern player may still win the bidding. */
+    val team: Int?,
     /** Null for a computer player. */
     val userId: String?,
     val cardCount: Int,
@@ -47,6 +50,36 @@ data class JassSaidWeis(val seat: Int, val points: Int, val cards: List<List<Jas
 
 data class JassScore(val team: Int, val points: Int, val reason: JassScoreReason)
 
+/** The solo player of Steigern lays as many cards away as they took from the middle. */
+const val STEIGERN_MIDDLE_CARDS = 6
+const val STEIGERN_BID_STEP = 10
+const val STEIGERN_MAX_BID = 3000
+
+/**
+ * Steigern: whoever bids the most points has to reach them before the others reach theirs, of three players
+ * alone, of five with a partner.
+ */
+data class JassSteigern(
+    /** The lowest bid that is allowed now. */
+    val nextBid: Int?,
+    val highestBid: Int?,
+    /** Plays for their bid once the bidding is over. */
+    val highestSeat: Int?,
+    val passedSeats: Set<Int>,
+    /** Open cards that belong to the solo player, [hiddenCards] more lie face down. */
+    val middle: List<JassCard>,
+    val hiddenCards: Int,
+    /** The highest bidder's trump of the first round. Every round with it counts double. */
+    val houseSuit: JassSuit?,
+    /** The card the highest bidder got from [giverSeat], only until they have a partner. */
+    val wishedCard: JassCard?,
+    val giverSeat: Int?,
+    /** Made its owner the partner. */
+    val calledCard: JassCard?,
+    /** Two who changed places, so that partners don't sit side by side. */
+    val movedSeats: List<Int>,
+)
+
 /** What everybody sees. [step] grows with every move and phase. */
 data class JassTable(
     val step: Int,
@@ -57,7 +90,7 @@ data class JassTable(
     /** Whose turn it is, null during a pause. */
     val currentSeat: Int?,
     /** Had to call first. */
-    val starterSeat: Int,
+    val starterSeat: Int?,
     /** Left the call to the partner. */
     val isPushed: Boolean,
     val canPush: Boolean,
@@ -69,11 +102,28 @@ data class JassTable(
     val tricksOfTeams: List<Int>,
     val weis: List<JassSaidWeis>,
     val roundScores: List<JassScore>,
+    /** What the points of this round count: once or twice, already in [roundScores]. */
+    val multiplier: Int,
     val totals: List<Int>,
-    val target: Int,
+    /** What each team has to reach. Empty while a bid can still change it. */
+    val goals: List<Int>,
+    /** Null in Kreuzjass, two against two. */
+    val steigern: JassSteigern?,
 ) {
-    /** Who chooses or has chosen what is played. */
-    val callerSeat: Int get() = if (isPushed) (starterSeat + 2) % JASS_SEATS else starterSeat
+    /** Who chooses or has chosen what is played. Null when a turned card did. */
+    val callerSeat: Int? get() = when {
+        steigern != null -> steigern.highestSeat.takeIf { round == 1 }
+        isPushed -> starterSeat?.let { (it + 2) % seats.size }
+        else -> starterSeat
+    }
+
+    /** The trump a player is known for: the one just called, or in Steigern the double one of the bidder's team. */
+    fun callOf(seat: Int): JassCall? = when {
+        steigern?.houseSuit != null -> JassCall.entries.find { it.trump == steigern.houseSuit }.takeIf { seats.find { it.seat == seat }?.team == 0 }
+        else -> call.takeIf { seat == callerSeat }
+    }
+
+    fun membersOf(team: Int): List<JassSeat> = seats.filter { it.team == team }
 
     val finishedTricks: Int get() = tricksOfTeams.sum()
 
@@ -87,7 +137,8 @@ data class JassTable(
 /** The own cards; [playable] and [weisPoints] are only filled when it is the own turn. */
 data class JassHand(val step: Int, val cards: List<JassCard>, val playable: Set<JassCard>, val weisPoints: Int)
 
-data class JassEnd(val winnerTeam: Int, val totals: List<Int>, val rounds: Int, val seats: List<JassSeat>)
+/** [goals] is empty when both teams had the same one. */
+data class JassEnd(val winnerTeam: Int, val totals: List<Int>, val goals: List<Int>, val rounds: Int, val seats: List<JassSeat>)
 
 data class JassMatch(
     /** Null only when the user came back into a lobby whose match is already over. */
@@ -104,6 +155,14 @@ sealed interface JassMove : LiveMove {
     /** Leaves the call to the partner. */
     data class Push(val step: Int) : JassMove
     data class Play(val step: Int, val card: JassCard, val saysWeis: Boolean) : JassMove
+
+    data class Bid(val step: Int, val points: Int) : JassMove
+
+    /** No more bids until the next match. */
+    data class Pass(val step: Int) : JassMove
+    data class Swap(val step: Int, val wish: JassCard, val give: JassCard) : JassMove
+    data class CallPartner(val step: Int, val card: JassCard) : JassMove
+    data class LayAway(val step: Int, val cards: List<JassCard>) : JassMove
 
     /** Takes the seat back from the computer. */
     data object ComeBack : JassMove

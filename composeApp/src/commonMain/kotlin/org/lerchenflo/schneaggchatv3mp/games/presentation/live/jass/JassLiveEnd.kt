@@ -27,7 +27,7 @@ internal fun JassLiveEnd(state: JassLiveState, end: JassEnd, onAction: (JassLive
                 user = state.users[seat.userId],
                 name = seat.name(state),
                 isOwn = seat.userId == state.ownUserId,
-                score = end.totals.getOrElse(seat.team) { 0 }.toString(),
+                score = end.scoreOf(seat.team ?: 0),
             )
         },
         winnerNames = winners.map { it.name(state) },
@@ -43,6 +43,9 @@ internal fun JassLiveEnd(state: JassLiveState, end: JassEnd, onAction: (JassLive
         picture = { LiveWinningSide(gameId = LiveGameId.JASS_LIVE, winners = winners.map { state.users[it.userId] }) },
     )
 }
+
+/** With the goal behind it when the teams had different ones: fewer points can win then. */
+private fun JassEnd.scoreOf(team: Int): String = listOfNotNull(totals.getOrElse(team) { 0 }, goals.getOrNull(team)).joinToString(" / ")
 
 @Preview
 @Composable

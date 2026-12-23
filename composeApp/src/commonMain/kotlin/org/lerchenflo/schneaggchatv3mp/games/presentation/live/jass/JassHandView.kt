@@ -30,7 +30,9 @@ import org.jetbrains.compose.resources.stringResource
 import org.lerchenflo.schneaggchatv3mp.app.theme.SchneaggchatTheme
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.JassCard
 import schneaggchatv3mp.composeapp.generated.resources.Res
+import schneaggchatv3mp.composeapp.generated.resources.live_jass_give_hint
 import schneaggchatv3mp.composeapp.generated.resources.live_jass_say_weis
+import schneaggchatv3mp.composeapp.generated.resources.live_jass_swap_hint
 import schneaggchatv3mp.composeapp.generated.resources.live_jass_tap_again
 import schneaggchatv3mp.composeapp.generated.resources.live_your_turn
 
@@ -75,6 +77,8 @@ internal fun JassHandView(
 @Composable
 private fun turnHint(state: JassLiveState): String = when {
     state.selectedCard != null && state.playableCards.isNotEmpty() -> stringResource(Res.string.live_jass_tap_again)
+    state.canSwap -> stringResource(Res.string.live_jass_give_hint)
+    state.canLayAway -> stringResource(Res.string.live_jass_swap_hint)
     state.isOwnTurn -> stringResource(Res.string.live_your_turn)
     else -> ""
 }
@@ -83,7 +87,7 @@ private fun turnHint(state: JassLiveState): String = when {
 @Composable
 private fun HandCards(state: JassLiveState, onCardClick: (JassCard) -> Unit, modifier: Modifier = Modifier) {
     val cards = state.ownCards
-    val playable = state.playableCards
+    val playable = state.usableCards
     val blocked = if (playable.isEmpty()) emptySet() else cards.toSet() - playable
     BoxWithConstraints(modifier = modifier) {
         val spots = cardSpots(cards, blocked, maxWidth)

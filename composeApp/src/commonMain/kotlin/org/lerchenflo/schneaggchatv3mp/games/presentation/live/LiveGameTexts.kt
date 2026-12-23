@@ -25,6 +25,10 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.tictactoe.TicTacToeConfig
 import org.lerchenflo.schneaggchatv3mp.sharedUi.text.currentAppLanguage
 import org.lerchenflo.schneaggchatv3mp.utilities.ui.UiText
 import schneaggchatv3mp.composeapp.generated.resources.*
+import schneaggchatv3mp.composeapp.generated.resources.live_option_kreuzjass
+import schneaggchatv3mp.composeapp.generated.resources.live_option_steigern
+import schneaggchatv3mp.composeapp.generated.resources.live_setting_jass_variant
+import schneaggchatv3mp.composeapp.generated.resources.live_setting_min_bid
 
 /** The one setting whose options are map regions; it gets the searchable region list. */
 const val REGION_SETTING = "region"
@@ -75,6 +79,9 @@ internal fun settingTitle(key: String): String = when (key) {
     "extras" -> stringResource(Res.string.live_setting_extras)
     "dropIn" -> stringResource(Res.string.live_setting_drop_in)
     "target" -> stringResource(Res.string.jasscounter_target_title)
+    "variant" -> stringResource(Res.string.live_setting_jass_variant)
+    "seats" -> stringResource(Res.string.live_setting_seats)
+    "minBid" -> stringResource(Res.string.live_setting_min_bid)
     "noTrump" -> stringResource(Res.string.live_setting_no_trump)
     "moveSeconds" -> stringResource(Res.string.live_setting_move_seconds)
     "language" -> stringResource(Res.string.live_setting_language)
@@ -153,6 +160,8 @@ private fun optionLabelResource(key: String, option: String): StringResource? = 
     "SHRINK_AND_STOP" -> Res.string.live_option_zone_shrink
     "CLOSE_COMPLETELY" -> Res.string.live_option_zone_close
     "FREE" -> Res.string.live_option_respawn_free
+    "KREUZJASS" -> Res.string.live_option_kreuzjass
+    "STEIGERN" -> Res.string.live_option_steigern
     "SMALL" -> Res.string.live_option_small
     "LARGE" -> Res.string.live_option_large
     "LOW" -> Res.string.difficulty_low

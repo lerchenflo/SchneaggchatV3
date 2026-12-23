@@ -44,6 +44,8 @@ sealed interface LiveServerFrame {
         val settings: Map<String, JsonPrimitive> = emptyMap(),
         val members: List<MemberDto> = emptyList(),
         val botCount: Int = 0,
+        /** Of this lobby, some settings change it. Missing from older servers. */
+        val maxPlayers: Int? = null,
         val invites: List<LobbyInviteDto> = emptyList(),
         val suggestions: List<SuggestionDto> = emptyList(),
         /** Who wants to play the same again, in phase ENDED. */

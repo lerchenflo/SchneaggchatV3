@@ -79,6 +79,8 @@ data class LiveLobby(
     val proposals: List<LiveGameProposal>,
     /** Who wants to play the same again after a match; it starts once every connected player does. */
     val rematchUserIds: Set<String> = emptySet(),
+    /** With the current settings. Null: the game's own limit. */
+    val maxPlayers: Int? = null,
 ) {
     val gameId: LiveGameId? get() = LiveGameId.ofWireId(gameWireId)
 
