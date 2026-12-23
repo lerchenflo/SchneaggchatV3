@@ -13,6 +13,8 @@ import kotlinx.serialization.json.JsonObject
 import org.lerchenflo.schneaggchatv3mp.app.domain.Logger
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.GuessMatch
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.IoMatch
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.JassMatch
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.JassMove
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveConnectionState
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveGameId
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveGameInfo
@@ -22,6 +24,7 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveLobby
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveLobbyListItem
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveLobbyPhase
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveMatch
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveMove
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveNotice
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveOnline
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveRole
@@ -171,6 +174,10 @@ class SocketLiveGamesRepository(
                     val frame = LiveJson.decodeFromJsonElement(IoFrame.serializer(), payload)
                     _match.update { (it as? IoMatch).after(frame) }
                 }
+                LiveGameId.JASS_LIVE -> {
+                    val frame = LiveJson.decodeFromJsonElement(JassFrame.serializer(), payload)
+                    _match.update { (it as? JassMatch).after(frame) }
+                }
                 null -> Unit
             }
         } catch (e: SerializationException) {
@@ -234,4 +241,11 @@ class SocketLiveGamesRepository(
     override suspend fun continueAfterRound(round: Int) = send(LiveClientFrame.Game(GameInput.Continue(round)))
 
     override suspend fun steer(angle: Double) = send(LiveClientFrame.Game(GameInput.Steer(angle)))
+
+    override suspend fun play(move: LiveMove): Boolean {
+        val input = when (move) {
+            is JassMove -> move.toInput()
+        }
+        return socket.send(LiveClientFrame.Game(input))
+    }
 }

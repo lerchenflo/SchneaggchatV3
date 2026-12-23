@@ -94,4 +94,7 @@ interface LiveGamesRepository {
 
     /** Schneagg.io: the direction to turn to, in radians (0 = right, pi/2 = down). */
     suspend fun steer(angle: Double)
+
+    /** The own move in a game with turns. False when there was no connection to send it on. */
+    suspend fun play(move: LiveMove): Boolean
 }

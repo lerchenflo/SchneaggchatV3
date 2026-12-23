@@ -5,6 +5,9 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonClassDiscriminator
 import kotlinx.serialization.json.JsonPrimitive
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.JassCall
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.JassRank
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.JassSuit
 
 /** Version of the wire protocol this app speaks, see the server's docs/LIVE_GAMES_SERVER_PLAN.md. */
 const val LIVE_PROTOCOL_VERSION = 1
@@ -107,4 +110,21 @@ sealed interface GameInput {
     @Serializable
     @SerialName("steer")
     data class Steer(val angle: Double) : GameInput
+
+    @Serializable
+    @SerialName("call")
+    data class JassTrumpCall(val step: Int, val call: JassCall) : GameInput
+
+    @Serializable
+    @SerialName("push")
+    data class JassPush(val step: Int) : GameInput
+
+    /** [weis]: say the own Weis, only matters in the first trick. */
+    @Serializable
+    @SerialName("play")
+    data class JassPlay(val step: Int, val suit: JassSuit, val rank: JassRank, val weis: Boolean) : GameInput
+
+    @Serializable
+    @SerialName("back")
+    data object JassBack : GameInput
 }

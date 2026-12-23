@@ -3,6 +3,7 @@ package org.lerchenflo.schneaggchatv3mp.games.presentation.live
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Gesture
 import androidx.compose.material.icons.filled.SportsEsports
+import androidx.compose.material.icons.filled.Style
 import androidx.compose.material.icons.filled.TravelExplore
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -20,12 +21,13 @@ import schneaggchatv3mp.composeapp.generated.resources.*
 const val REGION_SETTING = "region"
 
 /** Settings in seconds, their options are plain numbers. */
-private val SECONDS_SETTINGS = setOf("roundSeconds", "roundLength")
+private val SECONDS_SETTINGS = setOf("roundSeconds", "roundLength", "moveSeconds")
 
 internal val LiveGameId?.icon: ImageVector
     get() = when (this) {
         LiveGameId.SCHNEAGGGUESS_LIVE -> Icons.Default.TravelExplore
         LiveGameId.SCHNEAGG_IO -> Icons.Default.Gesture
+        LiveGameId.JASS_LIVE -> Icons.Default.Style
         null -> Icons.Default.SportsEsports
     }
 
@@ -34,6 +36,7 @@ internal val LiveGameId?.title: StringResource
     get() = when (this) {
         LiveGameId.SCHNEAGGGUESS_LIVE -> Res.string.games_schneaggguess_title
         LiveGameId.SCHNEAGG_IO -> Res.string.live_game_io_title
+        LiveGameId.JASS_LIVE -> Res.string.live_game_jass_title
         null -> Res.string.live_game_unknown
     }
 
@@ -41,6 +44,7 @@ internal val LiveGameId?.description: StringResource
     get() = when (this) {
         LiveGameId.SCHNEAGGGUESS_LIVE -> Res.string.live_game_guess_description
         LiveGameId.SCHNEAGG_IO -> Res.string.live_game_io_description
+        LiveGameId.JASS_LIVE -> Res.string.live_game_jass_description
         null -> Res.string.live_update_required
     }
 
@@ -64,10 +68,13 @@ internal fun settingTitle(key: String): String = when (key) {
     "roundLength" -> stringResource(Res.string.live_setting_round_length)
     "respawn" -> stringResource(Res.string.live_setting_respawn)
     "mapSize" -> stringResource(Res.string.live_setting_map_size)
-    "fillWithBots" -> stringResource(Res.string.live_setting_bots)
+    "fillWithBots", "bots" -> stringResource(Res.string.live_setting_bots)
     "rounds" -> stringResource(Res.string.live_setting_rounds)
     "extras" -> stringResource(Res.string.live_setting_extras)
     "dropIn" -> stringResource(Res.string.live_setting_drop_in)
+    "target" -> stringResource(Res.string.jasscounter_target_title)
+    "noTrump" -> stringResource(Res.string.live_setting_no_trump)
+    "moveSeconds" -> stringResource(Res.string.live_setting_move_seconds)
     else -> key
 }
 
@@ -75,7 +82,8 @@ internal fun settingTitle(key: String): String = when (key) {
 @Composable
 internal fun settingDescription(key: String): String? = when (key) {
     "rush" -> stringResource(Res.string.live_setting_rush_description)
-    "fillWithBots" -> stringResource(Res.string.live_setting_bots_description)
+    "fillWithBots", "bots" -> stringResource(Res.string.live_setting_bots_description)
+    "noTrump" -> stringResource(Res.string.live_setting_no_trump_description)
     else -> null
 }
 
