@@ -18,6 +18,8 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.live.BlockfallBattle
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.BlockfallMove
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.BoardMatch
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.BoardMove
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.BoomChoice
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.BoomGridMatch
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.ChessMatch
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.ChessMove
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.GuessMatch
@@ -42,10 +44,16 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveOverview
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveRole
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveSettingSpec
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveVisibility
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.MazeMatch
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.MazeTurn
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.OddOneOutRace
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.OddOneOutTap
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.TowerDrop
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.TowerMatch
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.UndercoverMatch
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.UndercoverMove
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.WhoMove
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.WhoWroteItMatch
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.WordleRaceGuess
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.WordleRaceMatch
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.YatziLiveMove
@@ -228,6 +236,22 @@ class SocketLiveGamesRepository(
                     val frame = LiveJson.decodeFromJsonElement(OddOneOutFrame.serializer(), payload)
                     _match.update { (it as? OddOneOutRace).after(frame) }
                 }
+                LiveGameId.WHO_WROTE_IT_LIVE -> {
+                    val frame = LiveJson.decodeFromJsonElement(WhoFrame.serializer(), payload)
+                    _match.update { (it as? WhoWroteItMatch).after(frame) }
+                }
+                LiveGameId.MAZE_LIVE -> {
+                    val frame = LiveJson.decodeFromJsonElement(MazeFrame.serializer(), payload)
+                    _match.update { (it as? MazeMatch).after(frame) }
+                }
+                LiveGameId.TOWER_LIVE -> {
+                    val frame = LiveJson.decodeFromJsonElement(TowerFrame.serializer(), payload)
+                    _match.update { (it as? TowerMatch).after(frame) }
+                }
+                LiveGameId.BOOM_GRID_LIVE -> {
+                    val frame = LiveJson.decodeFromJsonElement(BoomGridFrame.serializer(), payload)
+                    _match.update { (it as? BoomGridMatch).after(frame) }
+                }
                 LiveGameId.YATZI_LIVE -> {
                     val frame = LiveJson.decodeFromJsonElement(YatziFrame.serializer(), payload)
                     _match.update { (it as? YatziMatch).after(frame) }
@@ -311,6 +335,10 @@ class SocketLiveGamesRepository(
             is BlockfallMove -> liveGameInput(move.toInput())
             is BoardMove -> liveGameInput(move.toInput())
             is YatziLiveMove -> liveGameInput(move.toInput())
+            is BoomChoice -> liveGameInput(move.toInput())
+            is TowerDrop -> liveGameInput(move.toInput())
+            is MazeTurn -> liveGameInput(move.toInput())
+            is WhoMove -> liveGameInput(move.toInput())
             is OddOneOutTap -> liveGameInput(move.toInput())
             is UndercoverMove -> liveGameInput(move.toInput())
             IoUseExtra -> liveGameInput<IoInput>(IoInput.UseExtra)

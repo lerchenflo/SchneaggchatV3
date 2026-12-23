@@ -6,17 +6,22 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
-import org.lerchenflo.schneaggchatv3mp.games.domain.live.IO_NO_OWNER
+import org.lerchenflo.schneaggchatv3mp.app.theme.contrastRatio
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.IoSlot
-import org.lerchenflo.schneaggchatv3mp.games.domain.live.IoTile
 
 private const val FULL_CIRCLE = 360f
 
-/** How strong the owner's color covers the ground. */
-private const val LAND_ALPHA = 0.5f
+/** How much darker the wall of a slab is than its top. */
+private const val WALL_SHADE = 0.35f
+
+private const val TRAIL_STRENGTH = 0.5f
+private const val SHADOW_ALPHA = 0.18f
+
+/** How much a name is mixed with the color of normal text, so it can be read. */
+private const val NAME_INK = 0.4f
 private const val TEAM_SATURATION = 0.7f
 private const val TEAM_LIGHTNESS_ON_DARK = 0.6f
-private const val TEAM_LIGHTNESS_ON_LIGHT = 0.42f
+private const val TEAM_LIGHTNESS_ON_LIGHT = 0.5f
 
 /** Team mates differ this much in lightness. */
 private const val SHADE_STEP = 0.09f
@@ -31,17 +36,41 @@ class IoColors(
     /** Unlike any team, so an extra never looks like somebody's land. */
     val extra: Color,
     val onExtra: Color,
-    /** By owner slot, [IO_NO_OWNER] for free land. Mixed once and not see-through, so the overlaps of the rows don't show as lines. */
-    private val ground: Map<Int, Map<IoTile, Color>>,
-    val symbol: Color,
+    /** Below what stands up from the ground. */
+    val shadow: Color,
+    val ground: Color,
+    /** Pale, they only change how far one sees. */
+    val hill: Color,
+    val forest: Color,
+    val mountain: Color,
+    private val fallback: Color,
     private val snails: Map<Int, Color>,
     private val teams: Map<Int, Color>,
 ) {
-    fun ground(tile: IoTile, owner: Int = IO_NO_OWNER): Color = (ground[owner] ?: ground.getValue(IO_NO_OWNER)).getValue(tile)
+    val groundWall = ground.asWall()
+    val mountainWall = mountain.asWall()
+    val extraWall = extra.asWall()
+    private val landWalls = snails.mapValues { it.value.asWall() }
 
-    fun snail(slot: Int): Color = snails[slot] ?: symbol
+    private val trails = snails.mapValues { lerp(ground, it.value, TRAIL_STRENGTH) }
 
-    fun team(team: Int): Color = teams[team] ?: symbol
+    /** Of a snail and its land. */
+    fun snail(slot: Int): Color = snails[slot] ?: fallback
+
+    /** Like the see-through color of its snail on the ground. */
+    fun trail(slot: Int): Color = trails[slot] ?: fallback
+
+    private val nameColors = snails.mapValues { lerp(it.value, label, NAME_INK) }
+
+    /** For text on [snail]. */
+    fun onSnail(slot: Int): Color = listOf(label, labelBackground).maxBy { contrastRatio(it, snail(slot)) }
+
+    /** For text on the ground. */
+    fun name(slot: Int): Color = nameColors[slot] ?: label
+
+    fun landWall(slot: Int): Color = landWalls[slot] ?: fallback
+
+    fun team(team: Int): Color = teams[team] ?: fallback
 }
 
 /** The own team has the theme's primary hue, the others are spread evenly over the rest of the color circle. */
@@ -56,34 +85,27 @@ fun rememberIoColors(slots: List<IoSlot>, ownTeam: Int?): IoColors {
         val ownHue = scheme.primary.hue()
         fun hueOf(team: Int) = ownHue + FULL_CIRCLE * (team - (ownTeam ?: 0)).mod(teamCount) / teamCount
         val snails = teams.associate { (slot, team, shade) -> slot to teamColor(hueOf(team), shade, isDark) }
-        val free = groundColors(surface = scheme.surfaceContainerLow, ink = scheme.onSurface, water = scheme.secondary, void = scheme.surfaceContainerLowest)
+        val ground = if (isDark) lerp(scheme.surfaceContainerHigh, scheme.secondary, 0.1f) else lerp(scheme.surface, scheme.secondaryContainer, 0.2f)
         IoColors(
-            background = scheme.surfaceContainerLowest,
+            background = lerp(scheme.surface, scheme.secondary, if (isDark) 0.15f else 0.35f),
             zone = scheme.error,
             label = scheme.onSurface,
             labelBackground = scheme.surface,
-            extra = scheme.inverseSurface,
-            onExtra = scheme.inverseOnSurface,
-            ground = snails.mapValues { (_, color) -> free.mapValues { lerp(it.value, color, LAND_ALPHA) } } + (IO_NO_OWNER to free),
-            symbol = scheme.onSurfaceVariant,
+            extra = if (isDark) scheme.inverseSurface else scheme.surfaceContainerLowest,
+            onExtra = if (isDark) scheme.inverseOnSurface else scheme.onSurface,
+            shadow = Color.Black.copy(alpha = SHADOW_ALPHA),
+            ground = ground,
+            hill = lerp(ground, scheme.onSurface, 0.03f),
+            forest = lerp(ground, scheme.onSurface, 0.07f),
+            mountain = lerp(scheme.surface, scheme.onSurface, 0.35f),
+            fallback = scheme.onSurfaceVariant,
             snails = snails,
             teams = teams.associate { (_, team, _) -> team to teamColor(hueOf(team), shade = 0, isDark = isDark) },
         )
     }
 }
 
-private fun groundColors(surface: Color, ink: Color, water: Color, void: Color): Map<IoTile, Color> =
-    IoTile.entries.associateWith { tile ->
-        when (tile) {
-            IoTile.VOID -> void
-            IoTile.GRASS -> surface
-            IoTile.FIELD, IoTile.HOUSE, IoTile.LANDMARK -> lerp(surface, ink, 0.04f)
-            IoTile.HILL -> lerp(surface, ink, 0.09f)
-            IoTile.FOREST -> lerp(surface, ink, 0.14f)
-            IoTile.WATER -> lerp(surface, water, 0.45f)
-            IoTile.MOUNTAIN -> lerp(surface, ink, 0.32f)
-        }
-    }
+private fun Color.asWall(): Color = lerp(this, Color.Black, WALL_SHADE)
 
 private fun teamColor(hue: Float, shade: Int, isDark: Boolean): Color {
     val lightness = if (isDark) TEAM_LIGHTNESS_ON_DARK else TEAM_LIGHTNESS_ON_LIGHT

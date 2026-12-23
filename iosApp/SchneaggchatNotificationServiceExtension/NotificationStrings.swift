@@ -39,12 +39,22 @@ enum NotificationStringKey: String {
     case liveGameTicTacToeBody
     case liveGameFourInARowName
     case liveGameFourInARowBody
+    case liveGameChessName
+    case liveGameChessBody
     case liveGameOddOneOutName
     case liveGameOddOneOutBody
     case liveGameYatziName
     case liveGameYatziBody
     case liveGameUndercoverName
     case liveGameUndercoverBody
+    case liveGameBoomGridName
+    case liveGameBoomGridBody
+    case liveGameTowerName
+    case liveGameTowerBody
+    case liveGameWhoWroteItName
+    case liveGameWhoWroteItBody
+    case liveGameMazeName
+    case liveGameMazeBody
     case mapSightingPoliceTitle
     case mapSightingRadarTitle
     case mapSightingPoliceAreaTitle
@@ -117,7 +127,7 @@ enum NotificationStrings {
         .liveGameIoName: "Schneagg.io",
         .liveGameIoBody: "Steer your snail, circle land and cut the trails of the others",
         .liveGameJassName: "Jass",
-        .liveGameJassBody: "Two against two with 36 cards, the computer takes the empty seats",
+        .liveGameJassBody: "With 36 cards: two against two, or Steigern. The computer takes the empty seats",
         .liveGameWordleName: "Word Guess",
         .liveGameWordleBody: "Everyone looks for the same word at the same time",
         .liveGameBlockfallName: "Blockfall",
@@ -126,12 +136,22 @@ enum NotificationStrings {
         .liveGameTicTacToeBody: "Three in a row for two, with twists if you like",
         .liveGameFourInARowName: "Four in a Row",
         .liveGameFourInARowBody: "Four in a row for two, with power discs and twists if you like",
+        .liveGameChessName: "Chess",
+        .liveGameChessBody: "The classic for two, with a chess clock",
         .liveGameOddOneOutName: "Odd One Out",
         .liveGameOddOneOutBody: "One tile is different: who finds it first?",
         .liveGameYatziName: "Dice Poker",
         .liveGameYatziBody: "Five dice, three rolls, 15 categories to fill",
         .liveGameUndercoverName: "Undercover",
         .liveGameUndercoverBody: "Unmask the impostor by describing your secret word",
+        .liveGameBoomGridName: "Boom Grid",
+        .liveGameBoomGridBody: "Pick a step and a bomb in secret, then everything goes off at once. Last one standing wins",
+        .liveGameTowerName: "Stack Tower",
+        .liveGameTowerBody: "One tower for everybody, one block each in turn. Whoever knocks it over gets the blame",
+        .liveGameWhoWroteItName: "Who wrote it?",
+        .liveGameWhoWroteItBody: "Everybody writes a text about themselves. Then find out whose text is whose",
+        .liveGameMazeName: "Schneaggman",
+        .liveGameMazeBody: "Some run through the maze and eat every dot, the others are ghosts and hunt them",
         .mapSightingPoliceTitle: "Police seen",
         .mapSightingRadarTitle: "Mobile radar seen",
         .mapSightingPoliceAreaTitle: "Police seen in %1$@",
@@ -183,7 +203,7 @@ enum NotificationStrings {
         .liveGameIoName: "Schneagg.io",
         .liveGameIoBody: "Steuere deine Schnecke, umkreise Land und durchtrenne die Spuren der anderen",
         .liveGameJassName: "Jass",
-        .liveGameJassBody: "Zwei gegen zwei mit 36 Karten, freie Plätze übernimmt der Computer",
+        .liveGameJassBody: "Mit 36 Karten: zwei gegen zwei oder Steigern. Freie Plätze übernimmt der Computer",
         .liveGameWordleName: "Wörter raten",
         .liveGameWordleBody: "Alle suchen gleichzeitig dasselbe Wort",
         .liveGameBlockfallName: "Blockfall",
@@ -192,12 +212,22 @@ enum NotificationStrings {
         .liveGameTicTacToeBody: "Drei in einer Reihe zu zweit, auf Wunsch mit Extras",
         .liveGameFourInARowName: "Vier in einer Reihe",
         .liveGameFourInARowBody: "Vier in einer Reihe zu zweit, auf Wunsch mit Spezialsteinen und Extras",
+        .liveGameChessName: "Schach",
+        .liveGameChessBody: "Der Klassiker zu zweit, mit Schachuhr",
         .liveGameOddOneOutName: "Odd One Out",
         .liveGameOddOneOutBody: "Eine Kachel ist anders: Wer findet sie zuerst?",
         .liveGameYatziName: "Würfelpoker",
         .liveGameYatziBody: "Fünf Würfel, drei Würfe, 15 Felder zum Füllen",
         .liveGameUndercoverName: "Undercover",
         .liveGameUndercoverBody: "Den Undercover-Spieler durch Umschreibungen entlarven",
+        .liveGameBoomGridName: "Boom Grid",
+        .liveGameBoomGridBody: "Wähl geheim einen Schritt und eine Bombe, dann geht alles auf einmal los. Wer übrig bleibt, gewinnt",
+        .liveGameTowerName: "Stack Tower",
+        .liveGameTowerBody: "Ein Turm für alle, reihum legt jeder einen Block. Wer ihn umwirft, ist schuld",
+        .liveGameWhoWroteItName: "Wer hat’s geschrieben?",
+        .liveGameWhoWroteItBody: "Alle schreiben einen Text über sich. Dann findet heraus, welcher Text von wem ist",
+        .liveGameMazeName: "Schneaggman",
+        .liveGameMazeBody: "Die einen laufen durchs Labyrinth und fressen alle Punkte, die anderen jagen sie als Geister",
         .mapSightingPoliceTitle: "Polizei gesichtet",
         .mapSightingRadarTitle: "Mobiles Radar gesichtet",
         .mapSightingPoliceAreaTitle: "Polizei in %1$@ gesichtet",
@@ -292,7 +322,7 @@ enum NotificationStrings {
         .liveGameIoName: "Schneagg.io",
         .liveGameIoBody: "Guida la tua lumaca, circonda terreni e taglia le scie degli altri",
         .liveGameJassName: "Jass",
-        .liveGameJassBody: "Due contro due con 36 carte, il computer occupa i posti liberi",
+        .liveGameJassBody: "Con 36 carte: due contro due o Steigern. Il computer occupa i posti liberi",
         .liveGameWordleName: "Indovina la parola",
         .liveGameWordleBody: "Tutti cercano la stessa parola nello stesso momento",
         .liveGameBlockfallName: "Blockfall",
@@ -301,12 +331,22 @@ enum NotificationStrings {
         .liveGameTicTacToeBody: "Tre in fila in due, con varianti se vuoi",
         .liveGameFourInARowName: "Quattro in fila",
         .liveGameFourInARowBody: "Quattro in fila in due, con dischi speciali e varianti se vuoi",
+        .liveGameChessName: "Scacchi",
+        .liveGameChessBody: "Il classico per due, con orologio da scacchi",
         .liveGameOddOneOutName: "Odd One Out",
         .liveGameOddOneOutBody: "Una tessera è diversa: chi la trova per primo?",
         .liveGameYatziName: "Poker di dadi",
         .liveGameYatziBody: "Cinque dadi, tre lanci, 15 caselle da riempire",
         .liveGameUndercoverName: "Undercover",
         .liveGameUndercoverBody: "Smascherare l'infiltrato descrivendo la parola segreta",
+        .liveGameBoomGridName: "Boom Grid",
+        .liveGameBoomGridBody: "Scegli in segreto un passo e una bomba, poi esplode tutto insieme. Vince chi resta",
+        .liveGameTowerName: "Stack Tower",
+        .liveGameTowerBody: "Una torre per tutti, a turno un blocco a testa. Chi la fa cadere ha la colpa",
+        .liveGameWhoWroteItName: "Chi l’ha scritto?",
+        .liveGameWhoWroteItBody: "Ognuno scrive un testo su di sé. Poi scoprite di chi è ogni testo",
+        .liveGameMazeName: "Schneaggman",
+        .liveGameMazeBody: "Alcuni corrono nel labirinto e mangiano tutti i punti, gli altri sono fantasmi e li inseguono",
         .mapSightingPoliceTitle: "Polizia avvistata",
         .mapSightingRadarTitle: "Autovelox mobile avvistato",
         .mapSightingPoliceAreaTitle: "Polizia avvistata in %1$@",

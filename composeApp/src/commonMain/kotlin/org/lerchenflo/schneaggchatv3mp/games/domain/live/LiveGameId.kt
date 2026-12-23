@@ -5,6 +5,7 @@ import schneaggchatv3mp.composeapp.generated.resources.Res
 import schneaggchatv3mp.composeapp.generated.resources.games_fourinarow_title
 import schneaggchatv3mp.composeapp.generated.resources.games_oddoneout_title
 import schneaggchatv3mp.composeapp.generated.resources.games_schneaggguess_title
+import schneaggchatv3mp.composeapp.generated.resources.games_stack_tower
 import schneaggchatv3mp.composeapp.generated.resources.games_tetris_title
 import schneaggchatv3mp.composeapp.generated.resources.games_tictactoe_title
 import schneaggchatv3mp.composeapp.generated.resources.games_undercover_description
@@ -12,6 +13,8 @@ import schneaggchatv3mp.composeapp.generated.resources.games_undercover_title
 import schneaggchatv3mp.composeapp.generated.resources.games_wordle_title
 import schneaggchatv3mp.composeapp.generated.resources.games_yahtzee_title
 import schneaggchatv3mp.composeapp.generated.resources.live_game_blockfall_description
+import schneaggchatv3mp.composeapp.generated.resources.live_game_boom_description
+import schneaggchatv3mp.composeapp.generated.resources.live_game_boom_title
 import schneaggchatv3mp.composeapp.generated.resources.live_game_chess_description
 import schneaggchatv3mp.composeapp.generated.resources.live_game_chess_title
 import schneaggchatv3mp.composeapp.generated.resources.live_game_fourinarow_description
@@ -20,9 +23,14 @@ import schneaggchatv3mp.composeapp.generated.resources.live_game_io_description
 import schneaggchatv3mp.composeapp.generated.resources.live_game_io_title
 import schneaggchatv3mp.composeapp.generated.resources.live_game_jass_description
 import schneaggchatv3mp.composeapp.generated.resources.live_game_jass_title
+import schneaggchatv3mp.composeapp.generated.resources.live_game_maze_description
+import schneaggchatv3mp.composeapp.generated.resources.live_game_maze_title
 import schneaggchatv3mp.composeapp.generated.resources.live_game_oddoneout_description
 import schneaggchatv3mp.composeapp.generated.resources.live_game_tictactoe_description
+import schneaggchatv3mp.composeapp.generated.resources.live_game_tower_description
 import schneaggchatv3mp.composeapp.generated.resources.live_game_unknown
+import schneaggchatv3mp.composeapp.generated.resources.live_game_who_description
+import schneaggchatv3mp.composeapp.generated.resources.live_game_who_title
 import schneaggchatv3mp.composeapp.generated.resources.live_game_wordle_description
 import schneaggchatv3mp.composeapp.generated.resources.live_game_yatzi_description
 import schneaggchatv3mp.composeapp.generated.resources.live_update_required
@@ -39,7 +47,11 @@ enum class LiveGameId {
     CHESS_LIVE,
     UNDERCOVER_LIVE,
     ODD_ONE_OUT_LIVE,
-    YATZI_LIVE;
+    YATZI_LIVE,
+    BOOM_GRID_LIVE,
+    TOWER_LIVE,
+    WHO_WROTE_IT_LIVE,
+    MAZE_LIVE;
 
     companion object {
         fun ofWireId(wireId: String): LiveGameId? = entries.find { it.name == wireId }
@@ -60,6 +72,10 @@ val LiveGameId?.title: StringResource
         LiveGameId.ODD_ONE_OUT_LIVE -> Res.string.games_oddoneout_title
         LiveGameId.YATZI_LIVE -> Res.string.games_yahtzee_title
         LiveGameId.UNDERCOVER_LIVE -> Res.string.games_undercover_title
+        LiveGameId.BOOM_GRID_LIVE -> Res.string.live_game_boom_title
+        LiveGameId.TOWER_LIVE -> Res.string.games_stack_tower
+        LiveGameId.WHO_WROTE_IT_LIVE -> Res.string.live_game_who_title
+        LiveGameId.MAZE_LIVE -> Res.string.live_game_maze_title
         null -> Res.string.live_game_unknown
     }
 
@@ -76,5 +92,9 @@ val LiveGameId?.description: StringResource
         LiveGameId.ODD_ONE_OUT_LIVE -> Res.string.live_game_oddoneout_description
         LiveGameId.YATZI_LIVE -> Res.string.live_game_yatzi_description
         LiveGameId.UNDERCOVER_LIVE -> Res.string.games_undercover_description
+        LiveGameId.BOOM_GRID_LIVE -> Res.string.live_game_boom_description
+        LiveGameId.TOWER_LIVE -> Res.string.live_game_tower_description
+        LiveGameId.WHO_WROTE_IT_LIVE -> Res.string.live_game_who_description
+        LiveGameId.MAZE_LIVE -> Res.string.live_game_maze_description
         null -> Res.string.live_update_required
     }

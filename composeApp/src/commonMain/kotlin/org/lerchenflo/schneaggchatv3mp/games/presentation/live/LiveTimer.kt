@@ -25,12 +25,15 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameMillis
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -52,6 +55,9 @@ import schneaggchatv3mp.composeapp.generated.resources.live_time_cut
 
 /** From here on the time left is red and beats with every second. */
 private const val LOW_TIME_SECONDS = 10
+
+/** Or of a short round only the last part, else all of it would be red. */
+private const val LOW_TIME_SHARE = 0.4f
 private const val BEAT_SCALE = 1.25f
 
 /** A few seconds less are no news. */
@@ -76,9 +82,9 @@ internal fun LiveTimer(
     values: (@Composable RowScope.() -> Unit)? = null,
 ) {
     val seconds by rememberSecondsUntil(endsAt, serverNow)
-    val isLow = canWarn && seconds <= LOW_TIME_SECONDS
     // Of the first end: when the time is cut, the bar jumps
     val wholeMillis = remember(startsAt ?: endsAt) { (endsAt - (startsAt ?: serverNow())).coerceAtLeast(1) }
+    val isLow = canWarn && seconds <= minOf(LOW_TIME_SECONDS, (wholeMillis / 1000 * LOW_TIME_SHARE).toInt())
     val shareLeft = rememberShareOfTimeLeft(endsAt, wholeMillis, serverNow)
     val barColor by animateColorAsState(if (isLow) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary)
     val bar = @Composable { barModifier: Modifier ->
@@ -115,6 +121,12 @@ internal fun LiveMoveTimer(turnEndsAt: Long?, lobby: LiveLobby?, serverNow: () -
         canWarn = turnEndsAt != null,
         modifier = modifier.alpha(if (turnEndsAt == null) 0f else 1f),
     )
+}
+
+/** The server's time, new with every frame. */
+@Composable
+internal fun rememberServerFrames(serverNow: () -> Long): State<Long> = produceState(initialValue = serverNow()) {
+    while (true) withFrameMillis { value = serverNow() }
 }
 
 /** One beat for every new value of [seconds], none at 0. */

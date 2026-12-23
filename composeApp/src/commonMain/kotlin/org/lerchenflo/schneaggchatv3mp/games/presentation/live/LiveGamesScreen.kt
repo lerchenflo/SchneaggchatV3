@@ -40,12 +40,16 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveConnectionState
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveGameId
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.blockfall.BlockfallLiveRoot
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.board.BoardLiveRoot
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.boomgrid.BoomGridRoot
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.chess.ChessLiveRoot
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.jass.JassLiveRoot
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.maze.MazeLiveRoot
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.oddoneout.OddOneOutLiveRoot
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.schneaggguess.GuessLiveRoot
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.schneaggio.IoLiveRoot
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.tower.TowerLiveRoot
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.undercover.UndercoverLiveRoot
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.whowroteit.WhoWroteItRoot
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.wordle.WordleRaceRoot
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.yatzi.YatziLiveRoot
 import org.lerchenflo.schneaggchatv3mp.sharedUi.buttons.NormalButton
@@ -97,6 +101,10 @@ fun LiveGamesRoot(
                     BoardLiveRoot(onBackClick = { viewModel.onAction(LiveGamesAction.OnBackClick) })
                 LiveGameId.CHESS_LIVE -> ChessLiveRoot(onBackClick = { viewModel.onAction(LiveGamesAction.OnBackClick) })
                 LiveGameId.YATZI_LIVE -> YatziLiveRoot(onBackClick = { viewModel.onAction(LiveGamesAction.OnBackClick) })
+                LiveGameId.BOOM_GRID_LIVE -> BoomGridRoot(onBackClick = { viewModel.onAction(LiveGamesAction.OnBackClick) })
+                LiveGameId.TOWER_LIVE -> TowerLiveRoot(onBackClick = { viewModel.onAction(LiveGamesAction.OnBackClick) })
+                LiveGameId.WHO_WROTE_IT_LIVE -> WhoWroteItRoot(onBackClick = { viewModel.onAction(LiveGamesAction.OnBackClick) })
+                LiveGameId.MAZE_LIVE -> MazeLiveRoot(onBackClick = { viewModel.onAction(LiveGamesAction.OnBackClick) })
                 LiveGameId.ODD_ONE_OUT_LIVE -> OddOneOutLiveRoot(onBackClick = { viewModel.onAction(LiveGamesAction.OnBackClick) })
                 LiveGameId.UNDERCOVER_LIVE -> UndercoverLiveRoot(onBackClick = { viewModel.onAction(LiveGamesAction.OnBackClick) })
             }

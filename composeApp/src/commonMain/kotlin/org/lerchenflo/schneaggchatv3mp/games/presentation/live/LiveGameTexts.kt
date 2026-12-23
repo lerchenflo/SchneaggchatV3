@@ -1,10 +1,13 @@
 package org.lerchenflo.schneaggchatv3mp.games.presentation.live
 
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.DirectionsRun
 import androidx.compose.material.icons.filled.Abc
 import androidx.compose.material.icons.filled.Castle
 import androidx.compose.material.icons.filled.Gesture
 import androidx.compose.material.icons.filled.Grid3x3
+import androidx.compose.material.icons.filled.HistoryEdu
+import androidx.compose.material.icons.filled.Layers
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.SportsEsports
 import androidx.compose.material.icons.filled.Star
@@ -13,6 +16,7 @@ import androidx.compose.material.icons.filled.TheaterComedy
 import androidx.compose.material.icons.filled.TravelExplore
 import androidx.compose.material.icons.filled.ViewColumn
 import androidx.compose.material.icons.filled.ViewModule
+import androidx.compose.material.icons.filled.Whatshot
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.vector.ImageVector
 import org.jetbrains.compose.resources.StringResource
@@ -29,10 +33,14 @@ import schneaggchatv3mp.composeapp.generated.resources.*
 import schneaggchatv3mp.composeapp.generated.resources.live_option_kreuzjass
 import schneaggchatv3mp.composeapp.generated.resources.live_option_steigern
 import schneaggchatv3mp.composeapp.generated.resources.live_setting_clock
+import schneaggchatv3mp.composeapp.generated.resources.live_setting_guess_seconds
 import schneaggchatv3mp.composeapp.generated.resources.live_setting_jass_variant
 import schneaggchatv3mp.composeapp.generated.resources.live_setting_live_pins
 import schneaggchatv3mp.composeapp.generated.resources.live_setting_live_pins_description
 import schneaggchatv3mp.composeapp.generated.resources.live_setting_min_bid
+import schneaggchatv3mp.composeapp.generated.resources.live_setting_runners
+import schneaggchatv3mp.composeapp.generated.resources.live_setting_towers
+import schneaggchatv3mp.composeapp.generated.resources.live_setting_write_seconds
 
 /** The one setting whose options are map regions; it gets the searchable region list. */
 const val REGION_SETTING = "region"
@@ -44,7 +52,7 @@ private const val BEST_OF_SETTING = "bestOf"
 internal const val LIVE_PINS_SETTING = "livePins"
 
 /** Settings in seconds, their options are plain numbers. */
-private val SECONDS_SETTINGS = setOf("roundSeconds", "roundLength", "moveSeconds", "clueSeconds", "voteSeconds")
+private val SECONDS_SETTINGS = setOf("roundSeconds", "roundLength", "moveSeconds", "clueSeconds", "voteSeconds", "writeSeconds", "guessSeconds", "turnSeconds")
 
 internal val LiveGameId?.icon: ImageVector
     get() = when (this) {
@@ -59,6 +67,10 @@ internal val LiveGameId?.icon: ImageVector
         LiveGameId.ODD_ONE_OUT_LIVE -> Icons.Default.Search
         LiveGameId.YATZI_LIVE -> Icons.Default.Star
         LiveGameId.UNDERCOVER_LIVE -> Icons.Default.TheaterComedy
+        LiveGameId.BOOM_GRID_LIVE -> Icons.Default.Whatshot
+        LiveGameId.TOWER_LIVE -> Icons.Default.Layers
+        LiveGameId.WHO_WROTE_IT_LIVE -> Icons.Default.HistoryEdu
+        LiveGameId.MAZE_LIVE -> Icons.AutoMirrored.Filled.DirectionsRun
         null -> Icons.Default.SportsEsports
     }
 
@@ -92,7 +104,11 @@ internal fun settingTitle(key: String): String = when (key) {
     "seats" -> stringResource(Res.string.live_setting_seats)
     "minBid" -> stringResource(Res.string.live_setting_min_bid)
     "noTrump" -> stringResource(Res.string.live_setting_no_trump)
-    "moveSeconds" -> stringResource(Res.string.live_setting_move_seconds)
+    "towers" -> stringResource(Res.string.live_setting_towers)
+    "runners" -> stringResource(Res.string.live_setting_runners)
+    "writeSeconds" -> stringResource(Res.string.live_setting_write_seconds)
+    "guessSeconds" -> stringResource(Res.string.live_setting_guess_seconds)
+    "moveSeconds", "turnSeconds" -> stringResource(Res.string.live_setting_move_seconds)
     "clock" -> stringResource(Res.string.live_setting_clock)
     "language" -> stringResource(Res.string.live_setting_language)
     "garbage" -> stringResource(Res.string.live_setting_garbage)
