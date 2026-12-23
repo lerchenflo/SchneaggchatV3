@@ -50,9 +50,10 @@ sealed interface MazeFrame {
     @SerialName("power")
     data class Power(val until: Long) : MazeFrame
 
+    /** [byId] null: they left. */
     @Serializable
     @SerialName("caught")
-    data class Caught(val id: Int, val byId: Int, val livesLeft: Int = 0, val backAt: Long? = null) : MazeFrame
+    data class Caught(val id: Int, val byId: Int? = null, val livesLeft: Int = 0, val backAt: Long? = null) : MazeFrame
 
     @Serializable
     @SerialName("ghostEaten")
@@ -147,11 +148,11 @@ fun MazeMatch?.after(frame: MazeFrame): MazeMatch {
         is MazeFrame.Power -> before.copy(powerUntil = frame.until)
         is MazeFrame.Caught -> before.copy(
             lives = before.lives + (frame.id to frame.livesLeft),
-            steps = before.steps - frame.id,
+            steps = before.stepsFrom(frame.id, frame.backAt),
             backAt = frame.backAt?.let { before.backAt + (frame.id to it) } ?: before.backAt,
             outIds = if (frame.backAt == null) before.outIds + frame.id else before.outIds,
         )
-        is MazeFrame.GhostEaten -> before.copy(steps = before.steps - frame.id, backAt = before.backAt + (frame.id to frame.backAt))
+        is MazeFrame.GhostEaten -> before.copy(steps = before.stepsFrom(frame.id, frame.backAt), backAt = before.backAt + (frame.id to frame.backAt))
         is MazeFrame.Replaced -> before.copy(actors = before.actors.map { if (it.id == frame.id) it.copy(userId = null) else it })
         is MazeFrame.RoundEnd -> before.copy(roundEnd = frame.toRoundEnd(), scores = frame.scores.map { it.toScore() })
         is MazeFrame.Snapshot -> {
@@ -183,6 +184,10 @@ fun MazeMatch?.after(frame: MazeFrame): MazeMatch {
 fun MazeTurn.toInput(): MazeInput = MazeInput.Turn(round = round, direction = direction)
 
 private fun MazeMatch.stepsOf(id: Int, new: List<MazeStepDto>): List<MazeStep> = (steps[id].orEmpty() + new.map { it.toStep() }).takeLast(STEPS_KEPT)
+
+/** The way back into the maze is announced before the news that somebody was caught; what they did until then is void. */
+private fun MazeMatch.stepsFrom(id: Int, backAt: Long?): Map<Int, List<MazeStep>> =
+    steps + (id to steps[id].orEmpty().filter { backAt != null && it.at >= backAt })
 
 private fun MazeActorDto.toActor() = MazeActor(id, userId, isRunner, tile)
 

@@ -53,7 +53,7 @@ class MazeLiveViewModel(
 
     private fun steer(direction: MazeDirection) {
         val match = _state.value.match ?: return
-        if (_state.value.ownActor == null || match.roundEnd != null || serverNow() < match.startsAt) return
+        if (_state.value.ownActor == null || match.roundEnd != null) return
         viewModelScope.launch { repository.play(MazeTurn(match.round, direction)) }
     }
 }

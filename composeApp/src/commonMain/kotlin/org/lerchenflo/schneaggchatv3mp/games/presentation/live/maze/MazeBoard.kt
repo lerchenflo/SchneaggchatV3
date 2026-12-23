@@ -12,6 +12,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Path
@@ -61,9 +62,11 @@ internal fun MazeBoard(state: MazeLiveState, match: MazeMatch, maze: Maze, serve
     val nameStyle = MaterialTheme.typography.labelSmall.copy(color = colors.onSurface, fontWeight = FontWeight.Bold)
     val names = match.actors.mapNotNull { it.userId }.associateWith { state.users[it]?.name.text() }
     val walls = remember(maze) { maze.wallLines() }
+    val blocks = remember(maze) { maze.wallBlocks() }
     Canvas(modifier = modifier.aspectRatio(maze.columns.toFloat() / maze.rows.size).fillMaxSize().clipToBounds()) {
         val tile = size.width / maze.columns
         walls.forEach { (from, to) -> drawLine(colors.outline, from.toPixels(tile), to.toPixels(tile), tile * WALL_WIDTH, StrokeCap.Round) }
+        blocks.forEach { drawRect(colors.outline, topLeft = it.toPixels(tile), size = Size(tile, tile)) }
         maze.tilesWith(Maze.DOOR).forEach { drawDoor(maze.middleOf(it), tile, colors.outlineVariant) }
         match.dots.forEach { drawCircle(colors.onSurface, tile * DOT_RADIUS, maze.middleOf(it).toPixels(tile)) }
         val pulse = 1f + 0.2f * sin(now % PULSE_MILLIS.toLong() / PULSE_MILLIS * 2 * PI.toFloat())
@@ -91,6 +94,14 @@ private fun Maze.wallLines(): List<Pair<Offset, Offset>> = tilesWith(Maze.WALL).
         (here to here + Offset(1f, 0f)).takeIf { isWall(column + 1, row) },
         (here to here + Offset(0f, 1f)).takeIf { isWall(column, row + 1) },
     )
+}
+
+/** Between four wall tiles that touch: their middle, so a thick wall has no holes. */
+private fun Maze.wallBlocks(): List<Offset> = tilesWith(Maze.WALL).mapNotNull { tile ->
+    val column = tile % columns
+    val row = tile / columns
+    val isBlock = isWall(column + 1, row) && isWall(column, row + 1) && isWall(column + 1, row + 1)
+    Offset(column + 0.5f, row + 0.5f).takeIf { isBlock }
 }
 
 private fun Maze.middleOf(tile: Int) = Offset(tile % columns + 0.5f, tile / columns + 0.5f)
