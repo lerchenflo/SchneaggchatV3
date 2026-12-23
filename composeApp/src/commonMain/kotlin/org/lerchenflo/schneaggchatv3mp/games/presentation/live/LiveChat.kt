@@ -1,5 +1,6 @@
 package org.lerchenflo.schneaggchatv3mp.games.presentation.live
 
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.title
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -19,6 +20,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Chat
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SmallFloatingActionButton
@@ -30,16 +32,20 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import org.jetbrains.compose.resources.stringResource
 import org.lerchenflo.schneaggchatv3mp.app.theme.SchneaggchatTheme
 import org.lerchenflo.schneaggchatv3mp.chat.domain.UserIdentity
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveChatMessage
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveLobby
+import org.lerchenflo.schneaggchatv3mp.sharedUi.picture.LimitedProfilePictures
 import org.lerchenflo.schneaggchatv3mp.sharedUi.text.text
 import schneaggchatv3mp.composeapp.generated.resources.Res
 import schneaggchatv3mp.composeapp.generated.resources.live_chat
 import schneaggchatv3mp.composeapp.generated.resources.live_chat_empty
+import schneaggchatv3mp.composeapp.generated.resources.live_lobby_of
 import schneaggchatv3mp.composeapp.generated.resources.live_salt_say
 
 private val CHAT_HEIGHT = 280.dp
@@ -88,6 +94,8 @@ private fun TalkBubble(line: LiveTalkLine, isNameShown: Boolean) {
 @Composable
 internal fun LobbyChat(state: LiveGamesState, onAction: (LiveGamesAction) -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.imePadding()) {
+        state.lobby?.let { LobbyChatTitle(state = state, lobby = it) }
+        HorizontalDivider()
         if (state.chat.isEmpty()) {
             Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxWidth().height(CHAT_HEIGHT)) {
                 Text(
@@ -108,6 +116,32 @@ internal fun LobbyChat(state: LiveGamesState, onAction: (LiveGamesAction) -> Uni
             onChange = { onAction(LiveGamesAction.OnChatTextChange(it)) },
             onSend = { onAction(LiveGamesAction.OnChatSend) },
             placeholder = stringResource(Res.string.live_salt_say),
+        )
+    }
+}
+
+/** Whose game this is, what is played and who can read along. */
+@Composable
+private fun LobbyChatTitle(state: LiveGamesState, lobby: LiveLobby) {
+    Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+        LiveGameIcon(gameId = lobby.gameId)
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = stringResource(Res.string.live_lobby_of, state.users[lobby.hostId]?.name.text()),
+                style = MaterialTheme.typography.titleLarge,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                text = stringResource(lobby.gameId.title),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        LimitedProfilePictures(
+            filepaths = lobby.members.map { state.users[it.userId]?.profilePictureUrl.orEmpty() },
+            textColor = MaterialTheme.colorScheme.onSurfaceVariant,
+            pictureSize = TALK_AVATAR_SIZE,
         )
     }
 }

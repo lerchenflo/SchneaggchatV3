@@ -1,6 +1,5 @@
 package org.lerchenflo.schneaggchatv3mp.games.presentation.live
 
-import schneaggchatv3mp.composeapp.generated.resources.live_chat
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -66,7 +65,7 @@ internal fun LiveSheets(state: LiveGamesState, onAction: (LiveGamesAction) -> Un
         LiveSheet.INVITE -> LiveSheetFrame(title = stringResource(Res.string.live_invite_title), onDismiss = dismiss) {
             InviteFriends(state = state, onAction = onAction)
         }
-        LiveSheet.CHAT -> LiveSheetFrame(title = stringResource(Res.string.live_chat), onDismiss = dismiss) { LobbyChat(state = state, onAction = onAction) }
+        LiveSheet.CHAT -> LiveSheetFrame(title = null, onDismiss = dismiss) { LobbyChat(state = state, onAction = onAction) }
         LiveSheet.SETTINGS -> state.lobby?.let { lobby ->
             LiveSheetFrame(title = stringResource(Res.string.live_settings), onDismiss = dismiss) {
                 LiveSettings(state = state, lobby = lobby, onAction = onAction, modifier = Modifier.verticalScroll(rememberScrollState()))
@@ -85,15 +84,17 @@ internal fun LiveSheets(state: LiveGamesState, onAction: (LiveGamesAction) -> Un
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun LiveSheetFrame(title: String, onDismiss: () -> Unit, content: @Composable () -> Unit) {
+private fun LiveSheetFrame(title: String?, onDismiss: () -> Unit, content: @Composable () -> Unit) {
     ModalBottomSheet(onDismissRequest = onDismiss, containerColor = MaterialTheme.colorScheme.background) {
         Column(modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 24.dp)) {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.titleLarge,
-                color = MaterialTheme.colorScheme.onBackground,
-                modifier = Modifier.padding(bottom = 12.dp),
-            )
+            if (title != null) {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.titleLarge,
+                    color = MaterialTheme.colorScheme.onBackground,
+                    modifier = Modifier.padding(bottom = 12.dp),
+                )
+            }
             content()
         }
     }
@@ -194,7 +195,7 @@ private fun FriendRow(friend: UserIdentity?, onInviteClick: () -> Unit) {
 }
 
 @Composable
-private fun LiveGameIcon(gameId: LiveGameId?, modifier: Modifier = Modifier) {
+internal fun LiveGameIcon(gameId: LiveGameId?, modifier: Modifier = Modifier) {
     Box(
         contentAlignment = Alignment.Center,
         modifier = modifier.size(56.dp).background(MaterialTheme.colorScheme.primary, MaterialTheme.shapes.medium),
