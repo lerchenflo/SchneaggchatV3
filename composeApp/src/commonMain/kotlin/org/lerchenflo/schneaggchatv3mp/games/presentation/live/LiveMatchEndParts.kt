@@ -138,7 +138,7 @@ private fun EndNote(text: String) {
     )
 }
 
-/** Who stands on the podium of a match's end. */
+/** Who stands on the podium of a match's end; [user] null for a bot. */
 internal data class LivePodiumPlace(val user: UserIdentity?, val name: String)
 
 /** The first three on their steps, the best one in the middle; with fewer players fewer steps. */
@@ -166,7 +166,7 @@ private fun PodiumStep(number: Int, place: LivePodiumPlace, modifier: Modifier =
     val background = if (isFirst) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainerHighest
     val content = if (isFirst) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface
     Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = modifier) {
-        LiveSnail(user = place.user, isOut = true, height = if (isFirst) 76.dp else 58.dp)
+        LiveSnail(user = place.user, isBot = place.user == null, isOut = true, height = if (isFirst) 76.dp else 58.dp)
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
             modifier = Modifier
@@ -187,7 +187,7 @@ private fun PodiumStep(number: Int, place: LivePodiumPlace, modifier: Modifier =
     }
 }
 
-/** Nobody in [winnerNames]: a draw. */
+/** Nobody in [winnerNames]: a draw. Computer players can share one name, it is said once. */
 @Composable
 private fun LiveWinnerTitle(winnerNames: List<String>, isOwnWin: Boolean, modifier: Modifier = Modifier) {
     Column(
@@ -199,7 +199,7 @@ private fun LiveWinnerTitle(winnerNames: List<String>, isOwnWin: Boolean, modifi
             text = when {
                 isOwnWin -> stringResource(Res.string.live_end_you_won)
                 winnerNames.isEmpty() -> stringResource(Res.string.live_end_draw)
-                else -> stringResource(Res.string.live_end_winner, winnerNames.joinToString())
+                else -> stringResource(Res.string.live_end_winner, winnerNames.distinct().joinToString())
             },
             style = MaterialTheme.typography.headlineMedium,
             fontWeight = FontWeight.Bold,
@@ -283,7 +283,7 @@ internal fun LiveWinningSide(gameId: LiveGameId, winners: List<UserIdentity?>, m
             verticalArrangement = Arrangement.spacedBy(4.dp),
             modifier = Modifier.align(Alignment.BottomCenter).padding(horizontal = 16.dp).padding(bottom = 12.dp),
         ) {
-            winners.forEach { LiveSnail(user = it, isOut = true, height = snailHeight) }
+            winners.forEach { LiveSnail(user = it, isBot = it == null, isOut = true, height = snailHeight) }
         }
     }
 }
@@ -312,7 +312,7 @@ internal fun LivePlayerLine(
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.width(28.dp),
         )
-        LiveAvatar(user = user, size = 36.dp)
+        LiveAvatar(user = user, isBot = user == null, size = 36.dp)
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = name,
