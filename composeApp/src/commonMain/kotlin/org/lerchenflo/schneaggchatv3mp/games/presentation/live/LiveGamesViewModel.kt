@@ -180,7 +180,7 @@ class LiveGamesViewModel(
             LiveSheet.HOST_GAME -> request { createLobby(gameWireId, LiveVisibility.PUBLIC) }
             LiveSheet.CHANGE_GAME -> request { setGame(gameWireId) }
             LiveSheet.PROPOSE_GAME -> request { proposeGame(gameWireId) }
-            LiveSheet.INVITE, LiveSheet.SETTINGS, LiveSheet.REGION, null -> return
+            LiveSheet.INVITE, LiveSheet.SETTINGS, LiveSheet.REGION, LiveSheet.CHAT, null -> return
         }
         closeSheet()
     }
