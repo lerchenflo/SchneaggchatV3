@@ -29,21 +29,6 @@ internal val LiveGameId?.icon: ImageVector
         null -> Icons.Default.SportsEsports
     }
 
-/** A game this app version doesn't know shows as "another game". */
-internal val LiveGameId?.title: StringResource
-    get() = when (this) {
-        LiveGameId.SCHNEAGGGUESS_LIVE -> Res.string.games_schneaggguess_title
-        LiveGameId.SCHNEAGG_IO -> Res.string.live_game_io_title
-        null -> Res.string.live_game_unknown
-    }
-
-internal val LiveGameId?.description: StringResource
-    get() = when (this) {
-        LiveGameId.SCHNEAGGGUESS_LIVE -> Res.string.live_game_guess_description
-        LiveGameId.SCHNEAGG_IO -> Res.string.live_game_io_description
-        null -> Res.string.live_update_required
-    }
-
 internal val LiveVisibility.label: StringResource
     get() = when (this) {
         LiveVisibility.PUBLIC -> Res.string.live_visibility_public

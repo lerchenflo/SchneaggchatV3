@@ -46,6 +46,8 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveGameProposal
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveLobby
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveLobbyPhase
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveRole
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.description
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.title
 import org.lerchenflo.schneaggchatv3mp.sharedUi.buttons.NormalButton
 import org.lerchenflo.schneaggchatv3mp.sharedUi.buttons.ProminentButton
 import org.lerchenflo.schneaggchatv3mp.sharedUi.core.ActivityTitle

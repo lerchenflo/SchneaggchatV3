@@ -1,15 +1,5 @@
 package org.lerchenflo.schneaggchatv3mp.games.domain.live
 
-/** The live games this app version can play; a lobby with any other game asks for an app update. */
-enum class LiveGameId {
-    SCHNEAGGGUESS_LIVE,
-    SCHNEAGG_IO;
-
-    companion object {
-        fun ofWireId(wireId: String): LiveGameId? = entries.find { it.name == wireId }
-    }
-}
-
 enum class LiveSettingKind { CHOICE, BOOL }
 
 /** One setting of a game as the server describes it; the lobby draws whatever the server offers. */
