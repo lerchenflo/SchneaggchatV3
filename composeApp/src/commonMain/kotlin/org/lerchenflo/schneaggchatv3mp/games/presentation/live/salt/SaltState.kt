@@ -34,7 +34,7 @@ data class SaltState(
 
     val canAct: Boolean get() = ownPlayer != null && match?.phase == SaltPhase.PLAY && match.end == null
 
-    private val ownTile: Int? get() = ownPlayer?.let { match?.tileOf(it) }
+    val ownTile: Int? get() = ownPlayer?.let { match?.tileOf(it) }
 
     /** The station the own player stands on, when there is still something to do. */
     val taskHere: Int?

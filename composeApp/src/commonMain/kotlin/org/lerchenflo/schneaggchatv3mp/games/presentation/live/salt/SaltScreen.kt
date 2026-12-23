@@ -35,6 +35,7 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveGameId
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.Maze
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.MazeDirection
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.SaltEnd
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.SaltFarm
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.SaltMatch
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.SaltSabotage
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.CenteredProgress
@@ -103,9 +104,10 @@ internal fun SaltScreen(
 @Composable
 private fun Farm(state: SaltState, match: SaltMatch, map: Maze, serverNow: () -> Long, onAction: (SaltAction) -> Unit) {
     var isMapOpen by remember { mutableStateOf(false) }
+    val farm = remember(map) { SaltFarm(map) }
     Box(modifier = Modifier.fillMaxSize()) {
-        SaltBoard(state = state, match = match, map = map, serverNow = serverNow, modifier = Modifier.walkable(isEnabled = state.ownPlayer != null && state.openTask == null, onAction = onAction))
-        Todo(state = state, match = match, modifier = Modifier.align(Alignment.TopCenter))
+        SaltBoard(state = state, match = match, farm = farm, serverNow = serverNow, modifier = Modifier.walkable(isEnabled = state.ownPlayer != null && state.openTask == null, onAction = onAction))
+        Todo(state = state, match = match, area = state.ownTile?.let(farm.areas::get), modifier = Modifier.align(Alignment.TopCenter))
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -115,7 +117,7 @@ private fun Farm(state: SaltState, match: SaltMatch, map: Maze, serverNow: () ->
         }
         if (isMapOpen) {
             Box(modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).pointerInput(Unit) { detectTapGestures { isMapOpen = false } }) {
-                SaltBoard(state = state, match = match, map = map, serverNow = serverNow, isWholeMap = true)
+                SaltBoard(state = state, match = match, farm = farm, serverNow = serverNow, isWholeMap = true)
             }
         }
         state.openTask?.let { station ->
@@ -144,9 +146,9 @@ private fun Modifier.walkable(isEnabled: Boolean, onAction: (SaltAction) -> Unit
     return steerWithTouch(onSteer = onSteer, onRelease = onRelease).steerWithKeys(onSteer = onSteer, onRelease = onRelease)
 }
 
-/** What all snails have done so far, and what is left for the own one. */
+/** What all snails have done so far, what is left for the own one, and the [area] it is in. */
 @Composable
-private fun Todo(state: SaltState, match: SaltMatch, modifier: Modifier = Modifier) {
+private fun Todo(state: SaltState, match: SaltMatch, area: Int?, modifier: Modifier = Modifier) {
     Surface(color = MaterialTheme.colorScheme.surface, shape = MaterialTheme.shapes.medium, shadowElevation = 4.dp, modifier = modifier.widthIn(max = LIVE_CONTENT_MAX_WIDTH).padding(horizontal = 16.dp)) {
         Column(verticalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth().padding(12.dp)) {
             LinearProgressIndicator(
@@ -164,6 +166,9 @@ private fun Todo(state: SaltState, match: SaltMatch, modifier: Modifier = Modifi
             if (match.tasks.isNotEmpty()) {
                 val signs = match.tasks.joinToString("  ") { STATION_SIGNS[it.station - 1] + if (it.isDone) "✅" else "" }
                 Text(text = stringResource(Res.string.live_salt_tasks, signs), color = MaterialTheme.colorScheme.onSurface)
+            }
+            area?.let {
+                Text(text = stringResource(saltAreaTitle(it)), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
     }

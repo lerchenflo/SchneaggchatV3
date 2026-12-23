@@ -3291,6 +3291,15 @@
     <string name="live_salt_task_6">Mach die Grimassen vom Gartenzwerg nach, bis er lacht</string>
     <string name="live_salt_task_7">Stemple 6 Briefe, während der Tisch davonläuft</string>
     <string name="live_salt_task_8">Zieh den Stöpsel, aber nur wenn der Opa schläft</string>
+    <string name="live_salt_area_cows">Kuhstall</string>
+    <string name="live_salt_area_cheese">Käsekeller</string>
+    <string name="live_salt_area_sheep">Schafweide</string>
+    <string name="live_salt_area_ironing">Bügelzimmer</string>
+    <string name="live_salt_area_socks">Sockenkammer</string>
+    <string name="live_salt_area_gnomes">Zwergengarten</string>
+    <string name="live_salt_area_post">Postamt</string>
+    <string name="live_salt_area_bath">Badehaus</string>
+    <string name="live_salt_area_yard">Hof</string>
     <string name="live_game_jass_title">Jass</string>
     <string name="live_game_jass_description">Mit 36 Karten: zwei gegen zwei oder Steigern. Freie Plätze übernimmt der Computer</string>
     <string name="live_your_turn">Du bist dran</string>

@@ -3285,6 +3285,15 @@
     <string name="live_salt_task_6">Copia le smorfie del nano finché sorride</string>
     <string name="live_salt_task_7">Timbra 6 lettere mentre il tavolo scappa</string>
     <string name="live_salt_task_8">Tira il tappo, ma solo mentre il nonno dorme</string>
+    <string name="live_salt_area_cows">Stalla</string>
+    <string name="live_salt_area_cheese">Cantina dei formaggi</string>
+    <string name="live_salt_area_sheep">Pascolo</string>
+    <string name="live_salt_area_ironing">Stireria</string>
+    <string name="live_salt_area_socks">Stanza dei calzini</string>
+    <string name="live_salt_area_gnomes">Giardino dello gnomo</string>
+    <string name="live_salt_area_post">Ufficio postale</string>
+    <string name="live_salt_area_bath">Bagno</string>
+    <string name="live_salt_area_yard">Cortile</string>
     <string name="live_game_jass_title">Jass</string>
     <string name="live_game_jass_description">Con 36 carte: due contro due o Steigern. Il computer occupa i posti liberi</string>
     <string name="live_your_turn">Tocca a te</string>

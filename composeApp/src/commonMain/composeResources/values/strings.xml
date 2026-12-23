@@ -3296,6 +3296,15 @@
     <string name="live_salt_task_6">Copy the gnome’s faces to make him smile</string>
     <string name="live_salt_task_7">Stamp 6 letters while the desk walks around</string>
     <string name="live_salt_task_8">Pull the plug, but only while grandpa sleeps</string>
+    <string name="live_salt_area_cows">Cowshed</string>
+    <string name="live_salt_area_cheese">Cheese cellar</string>
+    <string name="live_salt_area_sheep">Sheep pasture</string>
+    <string name="live_salt_area_ironing">Ironing room</string>
+    <string name="live_salt_area_socks">Sock room</string>
+    <string name="live_salt_area_gnomes">Gnome garden</string>
+    <string name="live_salt_area_post">Post office</string>
+    <string name="live_salt_area_bath">Bath house</string>
+    <string name="live_salt_area_yard">Yard</string>
     <string name="live_game_jass_title">Jass</string>
     <string name="live_game_jass_description">With 36 cards: two against two, or Steigern. The computer takes the empty seats</string>
     <string name="live_your_turn">Your turn</string>
