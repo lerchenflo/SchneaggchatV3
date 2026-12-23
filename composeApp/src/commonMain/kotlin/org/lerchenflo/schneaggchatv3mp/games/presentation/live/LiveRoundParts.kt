@@ -232,15 +232,23 @@ internal fun LiveRoundCountdown(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
         ) {
-            Text(text = stringResource(Res.string.live_get_ready), style = MaterialTheme.typography.titleLarge)
-            Text(
-                text = seconds.toString(),
-                style = MaterialTheme.typography.displayLarge,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.primary,
-            )
+            LiveGetReady(seconds)
             details()
         }
+    }
+}
+
+/** "Get ready" and the [seconds] that are left. */
+@Composable
+internal fun LiveGetReady(seconds: Int, modifier: Modifier = Modifier) {
+    Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = modifier) {
+        Text(text = stringResource(Res.string.live_get_ready), style = MaterialTheme.typography.titleLarge)
+        Text(
+            text = seconds.toString(),
+            style = MaterialTheme.typography.displayLarge,
+            fontWeight = FontWeight.Bold,
+            color = MaterialTheme.colorScheme.primary,
+        )
     }
 }
 
@@ -417,6 +425,12 @@ private fun LiveBoardGridPreview() {
 @Composable
 private fun LiveRoundCountdownPreview() {
     SchneaggchatTheme { LiveRoundCountdown(startsAt = 3_000, serverNow = { 0L }) }
+}
+
+@Preview
+@Composable
+private fun LiveGetReadyPreview() {
+    SchneaggchatTheme { LiveGetReady(seconds = 3) }
 }
 
 @Preview
