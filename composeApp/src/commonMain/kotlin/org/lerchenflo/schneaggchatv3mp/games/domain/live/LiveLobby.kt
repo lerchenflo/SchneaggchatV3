@@ -79,7 +79,7 @@ data class LiveMember(
 data class LiveLobbyInvite(val userId: String, val invitedBy: String, val declined: Boolean)
 
 /** Something said in the lobby's chat. */
-data class LiveChatMessage(val userId: String, val text: String)
+data class LiveChatMessage(val userId: String, val text: String, val number: Int)
 
 data class LiveGameProposal(val userId: String, val gameWireId: String)
 
@@ -146,3 +146,6 @@ const val MAX_INVITE_MESSAGE_LENGTH = 100
 
 /** Who is in the live games area right now: the user's friends by id, everyone as a number. */
 data class LiveOnline(val friendIds: Set<String> = emptySet(), val total: Int = 0)
+
+/** 0 while nobody has said anything. */
+val List<LiveChatMessage>.lastNumber: Int get() = lastOrNull()?.number ?: 0

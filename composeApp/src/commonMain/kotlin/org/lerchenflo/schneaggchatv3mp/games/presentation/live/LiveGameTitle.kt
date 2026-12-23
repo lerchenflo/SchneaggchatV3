@@ -1,14 +1,14 @@
 package org.lerchenflo.schneaggchatv3mp.games.presentation.live
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Chat
-import androidx.compose.material3.Badge
-import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import org.jetbrains.compose.resources.stringResource
@@ -18,7 +18,7 @@ import schneaggchatv3mp.composeapp.generated.resources.Res
 import schneaggchatv3mp.composeapp.generated.resources.live_chat
 
 /** The chat of the lobby, to be opened from inside a game. */
-internal data class LiveChatAccess(val hasUnread: Boolean, val onOpen: () -> Unit)
+internal data class LiveChatAccess(val unreadCount: Int, val onOpen: () -> Unit)
 
 /** Null in games without time to type. */
 internal val LocalLiveChat = compositionLocalOf<LiveChatAccess?> { null }
@@ -41,15 +41,17 @@ internal fun LiveGameTitle(title: String, onBackClick: () -> Unit, modifier: Mod
 
 @Composable
 private fun OpenChatButton(chat: LiveChatAccess) {
-    IconButton(onClick = chat.onOpen) {
-        BadgedBox(badge = { if (chat.hasUnread) Badge() }) {
+    // Over the button and not inside of it: its round shape would cut the badge off
+    Box {
+        IconButton(onClick = chat.onOpen) {
             Icon(imageVector = Icons.AutoMirrored.Filled.Chat, contentDescription = stringResource(Res.string.live_chat))
         }
+        UnreadChatBadge(count = chat.unreadCount, modifier = Modifier.align(Alignment.TopEnd))
     }
 }
 
 @Preview
 @Composable
 private fun LiveGameTitlePreview() {
-    SchneaggchatTheme { LiveGameTitle(title = "Jass", onBackClick = {}, actions = { OpenChatButton(LiveChatAccess(hasUnread = true, onOpen = {})) }) }
+    SchneaggchatTheme { LiveGameTitle(title = "Jass", onBackClick = {}, actions = { OpenChatButton(LiveChatAccess(unreadCount = 3, onOpen = {})) }) }
 }

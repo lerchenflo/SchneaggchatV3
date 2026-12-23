@@ -27,6 +27,7 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveLobbyPhase
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveRole
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveVisibility
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.MAX_INVITE_MESSAGE_LENGTH
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.lastNumber
 import org.lerchenflo.schneaggchatv3mp.games.domain.schneaggguess.SchneaggguessRepository
 import org.lerchenflo.schneaggchatv3mp.utilities.notifications.DecodedNotification
 import org.lerchenflo.schneaggchatv3mp.utilities.notifications.NotificationManager
@@ -59,7 +60,7 @@ class LiveGamesViewModel(
         repository.lobbies.collectInto { copy(lobbies = it) }
         repository.invites.collectInto { copy(invites = it) }
         repository.askedInviteLobbyId.collectInto { copy(isSwitchDialogShown = it != null) }
-        repository.chat.collectInto { copy(chat = it, readChatCount = if (openSheet == LiveSheet.CHAT) it.size else minOf(readChatCount, it.size)) }
+        repository.chat.collectInto { copy(chat = it, lastReadChatNumber = if (openSheet == LiveSheet.CHAT) it.lastNumber else minOf(lastReadChatNumber, it.lastNumber)) }
         repository.lobby.collectInto { lobby ->
             // The match starts or the lobby is gone: nothing may stay open over it
             val isWaiting = lobby?.phase == LiveLobbyPhase.LOBBY
@@ -84,7 +85,7 @@ class LiveGamesViewModel(
         when (action) {
             LiveGamesAction.OnBackClick -> onBackClick()
             LiveGamesAction.OnRetryClick -> repository.retry()
-            is LiveGamesAction.OnSheetOpen -> _state.update { it.copy(openSheet = action.sheet, readChatCount = if (action.sheet == LiveSheet.CHAT) it.chat.size else it.readChatCount, regionSearchQuery = "", inviteMessage = "", friendSearchQuery = "") }
+            is LiveGamesAction.OnSheetOpen -> _state.update { it.copy(openSheet = action.sheet, lastReadChatNumber = if (action.sheet == LiveSheet.CHAT) it.chat.lastNumber else it.lastReadChatNumber, regionSearchQuery = "", inviteMessage = "", friendSearchQuery = "") }
             LiveGamesAction.OnSheetDismiss -> closeSheet()
             is LiveGamesAction.OnGamePick -> onGamePick(action.gameWireId)
             is LiveGamesAction.OnLobbyClick -> joinLobby(action.lobby)

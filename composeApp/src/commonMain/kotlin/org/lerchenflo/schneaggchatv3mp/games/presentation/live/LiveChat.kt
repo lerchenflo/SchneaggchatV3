@@ -1,5 +1,6 @@
 package org.lerchenflo.schneaggchatv3mp.games.presentation.live
 
+import androidx.compose.foundation.layout.defaultMinSize
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.title
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -49,6 +50,8 @@ import schneaggchatv3mp.composeapp.generated.resources.live_lobby_of
 import schneaggchatv3mp.composeapp.generated.resources.live_salt_say
 
 private val CHAT_HEIGHT = 280.dp
+private val UNREAD_BADGE_SIZE = 22.dp
+private const val MAX_UNREAD_SHOWN = 99
 private val TALK_AVATAR_SIZE = 32.dp
 private val BUBBLE_MAX_WIDTH = 280.dp
 
@@ -147,10 +150,23 @@ private fun LobbyChatTitle(state: LiveGamesState, lobby: LiveLobby) {
     }
 }
 
+/** How many messages are new; big enough to be noticed in the middle of a game. */
+@Composable
+internal fun UnreadChatBadge(count: Int, modifier: Modifier = Modifier) {
+    if (count == 0) return
+    Badge(modifier = modifier.defaultMinSize(minWidth = UNREAD_BADGE_SIZE, minHeight = UNREAD_BADGE_SIZE)) {
+        Text(
+            text = if (count > MAX_UNREAD_SHOWN) "$MAX_UNREAD_SHOWN+" else count.toString(),
+            style = MaterialTheme.typography.labelLarge,
+            fontWeight = FontWeight.Bold,
+        )
+    }
+}
+
 /** Floats over the lobby and opens the chat; a dot says that there is something new. */
 @Composable
-internal fun LobbyChatButton(hasUnread: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    BadgedBox(badge = { if (hasUnread) Badge() }, modifier = modifier) {
+internal fun LobbyChatButton(unreadCount: Int, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    BadgedBox(badge = { UnreadChatBadge(unreadCount) }, modifier = modifier) {
         SmallFloatingActionButton(onClick = onClick) {
             Icon(imageVector = Icons.AutoMirrored.Filled.Chat, contentDescription = stringResource(Res.string.live_chat))
         }
@@ -160,12 +176,12 @@ internal fun LobbyChatButton(hasUnread: Boolean, onClick: () -> Unit, modifier: 
 @Preview
 @Composable
 private fun LobbyChatPreview() {
-    val state = previewLobbyState().copy(chat = listOf(LiveChatMessage("ben", "Jass?"), LiveChatMessage("anna", "Yes, one round")))
+    val state = previewLobbyState().copy(chat = listOf(LiveChatMessage("ben", "Jass?", number = 1), LiveChatMessage("anna", "Yes, one round", number = 2)))
     SchneaggchatTheme { LobbyChat(state = state, onAction = {}) }
 }
 
 @Preview
 @Composable
 private fun LobbyChatButtonPreview() {
-    SchneaggchatTheme { LobbyChatButton(hasUnread = true, onClick = {}) }
+    SchneaggchatTheme { LobbyChatButton(unreadCount = 12, onClick = {}) }
 }

@@ -172,7 +172,7 @@ fun LiveGamesScreen(
                     )
                 }
                 state.lobby != null && playedGame != null -> {
-                    val chat = LiveChatAccess(hasUnread = state.hasUnreadChat, onOpen = { onAction(LiveGamesAction.OnSheetOpen(LiveSheet.CHAT)) })
+                    val chat = LiveChatAccess(unreadCount = state.unreadChatCount, onOpen = { onAction(LiveGamesAction.OnSheetOpen(LiveSheet.CHAT)) })
                     CompositionLocalProvider(LocalLiveChat provides chat.takeIf { playedGame in GAMES_WITH_CHAT }) { match(playedGame) }
                 }
                 state.lobby != null -> LiveLobbyContent(state = state, lobby = state.lobby, serverNow = serverNow, onAction = onAction)
@@ -182,7 +182,7 @@ fun LiveGamesScreen(
             }
             if (state.lobby != null && playedGame == null) {
                 LobbyChatButton(
-                    hasUnread = state.hasUnreadChat,
+                    unreadCount = state.unreadChatCount,
                     onClick = { onAction(LiveGamesAction.OnSheetOpen(LiveSheet.CHAT)) },
                     modifier = Modifier.align(Alignment.BottomEnd).padding(end = 12.dp, bottom = CHAT_BUTTON_BOTTOM),
                 )

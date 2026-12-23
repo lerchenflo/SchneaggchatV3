@@ -68,6 +68,7 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.live.WordleRaceGuess
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.WordleRaceMatch
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.YatziLiveMove
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.YatziMatch
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.lastNumber
 import org.lerchenflo.schneaggchatv3mp.schneaggmap.domain.LatLong
 
 private const val MAX_CHAT_MESSAGES = 100
@@ -177,7 +178,7 @@ class SocketLiveGamesRepository(
             is LiveServerFrame.InviteGone -> removeInvite(frame.lobbyId)
             is LiveServerFrame.Game -> if (frame.lobbyId == _lobby.value?.lobbyId) onGameFrame(frame.payload)
             is LiveServerFrame.Chat -> if (frame.lobbyId == _lobby.value?.lobbyId) {
-                _chat.update { (it + LiveChatMessage(frame.userId, frame.text)).takeLast(MAX_CHAT_MESSAGES) }
+                _chat.update { (it + LiveChatMessage(frame.userId, frame.text, number = it.lastNumber + 1)).takeLast(MAX_CHAT_MESSAGES) }
             }
             is LiveServerFrame.Error -> onError(frame)
             // The socket keeps the clock itself

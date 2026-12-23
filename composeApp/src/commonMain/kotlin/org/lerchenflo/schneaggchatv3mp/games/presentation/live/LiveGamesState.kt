@@ -34,8 +34,8 @@ data class LiveGamesState(
     val lobby: LiveLobby? = null,
     val chat: List<LiveChatMessage> = emptyList(),
     val typedChat: String = "",
-    /** How much of [chat] the user has seen. */
-    val readChatCount: Int = 0,
+    /** Number of the newest message in [chat] the user has seen. */
+    val lastReadChatNumber: Int = 0,
     /** Name and picture of everyone shown, by user id. */
     val users: Map<String, UserIdentity> = emptyMap(),
     /** All Schneaggguess regions, for the names of the region setting. */
@@ -52,7 +52,8 @@ data class LiveGamesState(
     /** Asks before leaving the lobby or match for the one of a tapped invite. */
     val isSwitchDialogShown: Boolean = false,
 ) {
-    val hasUnreadChat: Boolean get() = openSheet != LiveSheet.CHAT && chat.size > readChatCount
+    val unreadChatCount: Int
+        get() = if (openSheet == LiveSheet.CHAT) 0 else chat.count { it.number > lastReadChatNumber && it.userId != ownUserId }
 
     val isHost: Boolean get() = lobby != null && lobby.hostId == ownUserId
 
