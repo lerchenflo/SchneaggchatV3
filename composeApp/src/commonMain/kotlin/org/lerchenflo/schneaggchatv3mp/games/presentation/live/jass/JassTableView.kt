@@ -46,9 +46,9 @@ private const val TABLE_TINT = 0.35f
 /** With five players the lower two sit below the middle, where the bids and choices show. */
 private const val LOW_SEAT_BIAS = 0.65f
 
-/** How far from the middle a card lies: on the side of its player, and no card covers another one. */
-private const val SPOT_SHARE_OF_WIDTH = 1.12f
-private const val SPOT_SHARE_OF_HEIGHT = 0.54f
+/** How far from the middle a card lies: on the side of its player, covering its neighbours only at the corners. */
+private const val SPOT_SHARE_OF_WIDTH = 0.9f
+private const val SPOT_SHARE_OF_HEIGHT = 0.5f
 
 private const val PLAY_MILLIS = 280
 /** The server waits a little longer before the next trick. */
