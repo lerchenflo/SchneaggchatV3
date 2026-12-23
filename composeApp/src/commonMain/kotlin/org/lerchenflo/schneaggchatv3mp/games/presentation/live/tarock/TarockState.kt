@@ -60,7 +60,14 @@ data class TarockState(
     val canMove: Boolean get() = isOwnTurn || playableCards.isNotEmpty()
 
     /** What a tap in the hand does something with. */
-    val usableCards: Set<TarockCard> get() = if (canLayAway) options?.canLayAway.orEmpty() else playableCards
+    val usableCards: Set<TarockCard> get() = if (canLayAway) cardsToLayAway else playableCards
+
+    /** Those that have to go come first, so they always find a spot. */
+    private val cardsToLayAway: Set<TarockCard>
+        get() = (options?.mustLayAway.orEmpty() - laidAway.toSet()).ifEmpty { options?.canLayAway.orEmpty() }
+
+    /** Null as long as not everybody knows; the partner sees it in the own hand. */
+    val partnerSeat: Int? get() = table?.partnerSeat ?: ownSeat?.seat?.takeIf { table?.contract != null && match?.hand?.isPartner == true }
 
     /** Sorted by suit, the tarocks at the end; a card that already lies on the table is gone from the hand. */
     val ownCards: List<TarockCard>

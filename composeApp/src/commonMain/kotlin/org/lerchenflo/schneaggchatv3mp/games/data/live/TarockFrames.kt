@@ -42,6 +42,7 @@ sealed interface TarockFrame {
         val contract: TarockContract? = null,
         val declarerSeat: Int? = null,
         val partnerSeat: Int? = null,
+        val isAlone: Boolean = false,
         val calledCard: TarockCardDto? = null,
         val isFourthKing: Boolean = false,
         val talon: List<List<TarockCardDto>> = emptyList(),
@@ -63,6 +64,7 @@ sealed interface TarockFrame {
     data class Hand(
         val step: Int,
         val cards: List<TarockCardDto> = emptyList(),
+        val isPartner: Boolean = false,
         val playable: List<TarockCardDto> = emptyList(),
         val bids: List<TarockContract> = emptyList(),
         val canPass: Boolean = false,
@@ -71,6 +73,7 @@ sealed interface TarockFrame {
         val canGiveUp: Boolean = false,
         val layAwayCount: Int = 0,
         val canLayAway: List<TarockCardDto> = emptyList(),
+        val mustLayAway: List<TarockCardDto> = emptyList(),
         val canAnnounce: List<TarockTarget> = emptyList(),
         val canDouble: List<TarockTarget> = emptyList(),
     ) : TarockFrame
@@ -172,6 +175,7 @@ data class TarockScoreLineDto(
     val factor: Int = 1,
     val value: Int,
     val isForDeclarer: Boolean,
+    val seat: Int? = null,
 )
 
 fun TarockMatch?.after(frame: TarockFrame): TarockMatch {
@@ -210,6 +214,7 @@ private fun TarockFrame.State.toTable() = TarockTable(
     contract = contract,
     declarerSeat = declarerSeat,
     partnerSeat = partnerSeat,
+    isDeclarerAlone = isAlone,
     calledCard = calledCard?.toCard(),
     isFourthKingCalled = isFourthKing,
     talon = talon.map { half -> half.map { it.toCard() } },
@@ -228,6 +233,7 @@ private fun TarockFrame.State.toTable() = TarockTable(
 private fun TarockFrame.Hand.toHand() = TarockHand(
     step = step,
     cards = cards.map { it.toCard() },
+    isPartner = isPartner,
     playable = playable.map { it.toCard() }.toSet(),
     bids = bids,
     canPass = canPass,
@@ -236,6 +242,7 @@ private fun TarockFrame.Hand.toHand() = TarockHand(
     canGiveUp = canGiveUp,
     layAwayCount = layAwayCount,
     canLayAway = canLayAway.map { it.toCard() }.toSet(),
+    mustLayAway = mustLayAway.map { it.toCard() }.toSet(),
     canAnnounce = canAnnounce,
     canDouble = canDouble,
 )
@@ -245,7 +252,7 @@ private fun TarockResultDto.toResult() = TarockResult(
     declarerSeats = declarerSeats,
     thirds = thirds,
     isWon = isWon,
-    lines = lines.map { TarockScoreLine(it.target, it.isAnnounced, it.factor, it.value, it.isForDeclarer) },
+    lines = lines.map { TarockScoreLine(it.target, it.isAnnounced, it.factor, it.value, it.isForDeclarer, it.seat) },
     changes = changes,
 )
 

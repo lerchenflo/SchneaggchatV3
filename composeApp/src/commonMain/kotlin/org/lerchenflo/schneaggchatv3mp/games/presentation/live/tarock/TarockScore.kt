@@ -35,6 +35,7 @@ import org.lerchenflo.schneaggchatv3mp.games.presentation.live.cards.CardResultL
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveEndLine
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveMatchEnd
 import org.lerchenflo.schneaggchatv3mp.sharedUi.text.text
+import schneaggchatv3mp.composeapp.generated.resources.live_tarock_alone
 import schneaggchatv3mp.composeapp.generated.resources.live_tarock_called
 import schneaggchatv3mp.composeapp.generated.resources.live_tarock_credits
 import schneaggchatv3mp.composeapp.generated.resources.live_tarock_fourth_king
@@ -77,11 +78,13 @@ private fun SeatTotal(name: String, total: Int, modifier: Modifier = Modifier) {
 private fun gameText(table: TarockTable, contract: TarockContract): String {
     fun factor(target: TarockTarget) = table.factorOf(target).let { if (it > 1) " ×$it" else "" }
     val called = when {
+        table.calledCard != null -> table.calledCard.title
         table.isFourthKingCalled -> stringResource(Res.string.live_tarock_fourth_king)
-        else -> table.calledCard?.title
+        else -> null
     }
+    val alone = if (called != null && table.isDeclarerAlone) stringResource(Res.string.live_tarock_alone) else null
     val parts = listOf(contract.title + factor(TarockTarget.GAME)) +
-        listOfNotNull(called?.let { stringResource(Res.string.live_tarock_called, it) }) +
+        listOfNotNull(called?.let { stringResource(Res.string.live_tarock_called, it) }, alone) +
         table.announcements.map { it.target }.distinct().map { it.title + factor(it) }
     return parts.joinToString(" · ")
 }
@@ -101,8 +104,9 @@ internal fun TarockRoundResult(state: TarockState, table: TarockTable, result: T
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-            result.lines.forEach { CardResultLine(title = lineTitle(it), values = listOf(signed(if (it.isForDeclarer) it.value else -it.value))) }
+            result.lines.forEach { CardResultLine(title = lineTitle(state, table, it), values = listOf(signed(if (it.isForDeclarer) it.value else -it.value))) }
         }
+        if (table.talon.isNotEmpty()) Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) { table.talon.forEach { TalonHalf(it) } }
         HorizontalDivider()
         table.seats.forEach { seat ->
             CardResultLine(
@@ -122,10 +126,11 @@ private fun resultTitle(result: TarockResult): String = when {
 }
 
 @Composable
-private fun lineTitle(line: TarockScoreLine): String {
+private fun lineTitle(state: TarockState, table: TarockTable, line: TarockScoreLine): String {
     val isSilent = !line.isAnnounced && line.target != TarockTarget.GAME
     val title = if (isSilent) stringResource(Res.string.live_tarock_silent, line.target.title) else line.target.title
-    return if (line.factor > 1) "$title ×${line.factor}" else title
+    val titleWithFactor = if (line.factor > 1) "$title ×${line.factor}" else title
+    return line.seat?.let { "$titleWithFactor · ${nameOfSeat(state, table, it)}" } ?: titleWithFactor
 }
 
 /** Everybody plays for themselves, the most points win. */

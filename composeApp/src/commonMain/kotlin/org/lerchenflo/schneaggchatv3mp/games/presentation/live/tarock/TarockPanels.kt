@@ -129,7 +129,7 @@ internal fun TarockTalonPanel(state: TarockState, table: TarockTable, onAction: 
 }
 
 @Composable
-private fun TalonHalf(cards: List<TarockCard>, modifier: Modifier = Modifier) {
+internal fun TalonHalf(cards: List<TarockCard>, modifier: Modifier = Modifier) {
     Row(horizontalArrangement = Arrangement.spacedBy(2.dp), modifier = modifier.padding(4.dp)) {
         cards.forEach { TarockCardImage(card = it, width = PANEL_CARD_WIDTH) }
     }

@@ -3317,6 +3317,7 @@
     <string name="live_tarock_calls">%1$s calls a partner</string>
     <string name="live_tarock_called">Called: %1$s</string>
     <string name="live_tarock_fourth_king">the fourth king</string>
+    <string name="live_tarock_alone">alone</string>
     <string name="live_tarock_pick_half">Take one half of the talon</string>
     <string name="live_tarock_picks_half">%1$s takes a half of the talon</string>
     <string name="live_tarock_take">Take these</string>

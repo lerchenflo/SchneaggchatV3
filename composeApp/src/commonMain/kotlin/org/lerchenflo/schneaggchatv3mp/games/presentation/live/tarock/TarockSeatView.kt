@@ -59,7 +59,7 @@ internal fun TarockSeatView(state: TarockState, table: TarockTable, seat: Tarock
         moveMillis = state.lobby.moveMillis,
         serverNow = serverNow,
         modifier = modifier,
-        badge = roleBadge(table, seat.seat),
+        badge = roleBadge(state, table, seat.seat),
     ) {
         BidBubble(table = table, seat = seat.seat)
         if (seat.tricks > 0) {
@@ -70,11 +70,11 @@ internal fun TarockSeatView(state: TarockState, table: TarockTable, seat: Tarock
 }
 
 /** Null for who only plays against somebody. */
-private fun roleBadge(table: TarockTable, seat: Int): (@Composable () -> Unit)? = when (seat) {
+private fun roleBadge(state: TarockState, table: TarockTable, seat: Int): (@Composable () -> Unit)? = when (seat) {
     table.declarerSeat -> {
         { Icon(Icons.Default.Star, contentDescription = stringResource(Res.string.live_tarock_player), tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(BADGE_SIZE)) }
     }
-    table.partnerSeat -> {
+    state.partnerSeat -> {
         { Icon(Icons.Default.Handshake, contentDescription = stringResource(Res.string.live_tarock_partner), tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(BADGE_SIZE)) }
     }
     else -> null

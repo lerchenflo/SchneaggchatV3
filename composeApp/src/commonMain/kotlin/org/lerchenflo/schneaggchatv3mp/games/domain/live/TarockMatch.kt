@@ -8,7 +8,7 @@ enum class TarockSuit { HERZ, KARO, PIK, TREFF, TAROCK }
  */
 data class TarockCard(val suit: TarockSuit, val rank: Int)
 
-/** The games to bid for, in the order they beat each other. [value]: what the game costs, with the bird that belongs to it. */
+/** The games to bid for, in the order they beat each other; Piccolo and Zwiccolo rank the same. [value]: what the game costs, with the bird that belongs to it. */
 enum class TarockContract(val value: Int) {
     RUFER(10),
     TRISCHAKEN(10),
@@ -31,7 +31,16 @@ enum class TarockContract(val value: Int) {
 }
 
 /** What can be announced, doubled and won: the game itself and every bonus. */
-enum class TarockTarget { GAME, PAGAT, UHU, KAKADU, QUAPIL, KOENIG_ULTIMO, TRULL, VIER_KOENIGE, VALAT }
+enum class TarockTarget {
+    GAME, PAGAT, UHU, KAKADU, QUAPIL, KOENIG_ULTIMO, TRULL, VIER_KOENIGE, VALAT;
+
+    /** Who catches every trick has the Trull and the kings anyway, so one side can't announce both. */
+    fun excludes(other: TarockTarget): Boolean = (this == VALAT && other in PART_OF_VALAT) || (other == VALAT && this in PART_OF_VALAT)
+
+    private companion object {
+        val PART_OF_VALAT = setOf(TRULL, VIER_KOENIGE)
+    }
+}
 
 /** TRICK_DONE, ROUND_DONE and MATCH_DONE are pauses to look at the table. */
 enum class TarockPhase { BIDDING, CALLING_KING, CHOOSING_TALON, LAYING_AWAY, ANNOUNCING, PLAYING, TRICK_DONE, ROUND_DONE, MATCH_DONE }
@@ -55,7 +64,8 @@ data class TarockAnnouncement(val target: TarockTarget, val seat: Int)
 /** [factor] 2 for Kontra, 4 for Re, 8 for Subre. [seat]: in the negative games everybody doubles only for themselves. */
 data class TarockDouble(val target: TarockTarget, val seat: Int?, val factor: Int)
 
-data class TarockScoreLine(val target: TarockTarget, val isAnnounced: Boolean, val factor: Int, val value: Int, val isForDeclarer: Boolean)
+/** [seat]: the only opponent this counts for, null when it counts for all of them. */
+data class TarockScoreLine(val target: TarockTarget, val isAnnounced: Boolean, val factor: Int, val value: Int, val isForDeclarer: Boolean, val seat: Int?)
 
 /**
  * [thirds]: points in the cards, counted in thirds of a point. First the side of the declarer, then the others;
@@ -85,9 +95,12 @@ data class TarockTable(
     val declarerSeat: Int?,
     /** Null as long as not everybody knows. */
     val partnerSeat: Int?,
+    /** Everybody knows that the declarer has no partner. */
+    val isDeclarerAlone: Boolean,
+    /** Null for the fourth king until somebody has seen it. */
     val calledCard: TarockCard?,
     val isFourthKingCalled: Boolean,
-    /** Two halves of three cards while they lie open, else empty. */
+    /** Two halves of three cards while they lie open, else empty. Games without the talon show it after the round. */
     val talon: List<List<TarockCard>>,
     val chosenHalf: Int?,
     /** Tarocks have to be laid away openly. */
@@ -113,6 +126,8 @@ data class TarockHand(
     /** The table's step this belongs to; it is outdated while they differ. */
     val step: Int,
     val cards: List<TarockCard>,
+    /** Holds the called card; the others may not know it yet. */
+    val isPartner: Boolean,
     val playable: Set<TarockCard>,
     val bids: List<TarockContract>,
     val canPass: Boolean,
@@ -121,6 +136,8 @@ data class TarockHand(
     val canGiveUp: Boolean,
     val layAwayCount: Int,
     val canLayAway: Set<TarockCard>,
+    /** Have to be among the cards laid away. */
+    val mustLayAway: Set<TarockCard>,
     val canAnnounce: List<TarockTarget>,
     val canDouble: List<TarockTarget>,
 )

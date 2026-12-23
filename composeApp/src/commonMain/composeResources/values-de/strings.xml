@@ -3312,6 +3312,7 @@
     <string name="live_tarock_calls">%1$s ruft einen Partner</string>
     <string name="live_tarock_called">Gerufen: %1$s</string>
     <string name="live_tarock_fourth_king">der vierte König</string>
+    <string name="live_tarock_alone">allein</string>
     <string name="live_tarock_pick_half">Nimm eine Hälfte des Talons</string>
     <string name="live_tarock_picks_half">%1$s nimmt eine Talonhälfte</string>
     <string name="live_tarock_take">Diese nehmen</string>

@@ -49,6 +49,7 @@ internal fun previewTarockState(phase: TarockPhase = TarockPhase.PLAYING): Taroc
         contract = TarockContract.PAGATRUFER.takeIf { !isBidding },
         declarerSeat = 0.takeIf { !isBidding },
         partnerSeat = 2.takeIf { isPlaying },
+        isDeclarerAlone = false,
         calledCard = king.takeIf { !isBidding && phase != TarockPhase.CALLING_KING },
         isFourthKingCalled = false,
         talon = if (phase == TarockPhase.CHOOSING_TALON) listOf(listOf(tarock(16), tarock(3), TarockCard(TarockSuit.KARO, 1)), listOf(TarockCard(TarockSuit.PIK, 8), tarock(7), tarock(8))) else emptyList(),
@@ -71,6 +72,7 @@ internal fun previewTarockState(phase: TarockPhase = TarockPhase.PLAYING): Taroc
             hand = TarockHand(
                 step = 1,
                 cards = previewCards,
+                isPartner = false,
                 playable = if (isPlaying) previewCards.filter { it.suit == TarockSuit.PIK }.toSet() else emptySet(),
                 bids = if (isBidding) listOf(TarockContract.PAGATRUFER, TarockContract.BETTLER, TarockContract.DREIER, TarockContract.SOLODREIER) else emptyList(),
                 canPass = isBidding,
@@ -79,6 +81,7 @@ internal fun previewTarockState(phase: TarockPhase = TarockPhase.PLAYING): Taroc
                 canGiveUp = false,
                 layAwayCount = 3,
                 canLayAway = previewCards.filter { it.suit != TarockSuit.TAROCK && it.rank < 8 }.toSet(),
+                mustLayAway = emptySet(),
                 canAnnounce = listOf(TarockTarget.UHU, TarockTarget.TRULL, TarockTarget.KOENIG_ULTIMO),
                 canDouble = listOf(TarockTarget.GAME),
             ),
@@ -95,9 +98,9 @@ private val previewResult = TarockResult(
     thirds = listOf(122, 88),
     isWon = true,
     lines = listOf(
-        TarockScoreLine(TarockTarget.GAME, isAnnounced = true, factor = 2, value = 20, isForDeclarer = true),
-        TarockScoreLine(TarockTarget.PAGAT, isAnnounced = true, factor = 1, value = 20, isForDeclarer = true),
-        TarockScoreLine(TarockTarget.TRULL, isAnnounced = false, factor = 1, value = 10, isForDeclarer = false),
+        TarockScoreLine(TarockTarget.GAME, isAnnounced = true, factor = 2, value = 20, isForDeclarer = true, seat = null),
+        TarockScoreLine(TarockTarget.PAGAT, isAnnounced = true, factor = 1, value = 20, isForDeclarer = true, seat = null),
+        TarockScoreLine(TarockTarget.TRULL, isAnnounced = false, factor = 1, value = 10, isForDeclarer = false, seat = null),
     ),
     changes = listOf(30, -30, 30, -30),
 )

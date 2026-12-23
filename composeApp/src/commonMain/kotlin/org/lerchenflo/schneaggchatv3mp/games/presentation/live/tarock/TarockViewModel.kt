@@ -56,7 +56,7 @@ class TarockViewModel(
             TarockAction.OnGiveUpClick -> move { step -> TarockMove.GiveUp(step) }
             is TarockAction.OnLaidAwayCardClick -> if (state.canLayAway) _state.update { it.copy(laidAway = it.laidAway - action.card) }
             TarockAction.OnLayAwayClick -> layAway()
-            is TarockAction.OnBonusClick -> _state.update { it.copy(selectedBonuses = it.selectedBonuses.toggled(action.target)) }
+            is TarockAction.OnBonusClick -> _state.update { it.copy(selectedBonuses = it.selectedBonuses.filterNot(action.target::excludes).toSet().toggled(action.target)) }
             is TarockAction.OnDoubleClick -> _state.update { it.copy(selectedDoubles = it.selectedDoubles.toggled(action.target)) }
             TarockAction.OnAnnounceClick -> move { step -> TarockMove.Announce(step, state.selectedBonuses, state.selectedDoubles) }
             is TarockAction.OnCardClick -> onCardClick(action.card)
