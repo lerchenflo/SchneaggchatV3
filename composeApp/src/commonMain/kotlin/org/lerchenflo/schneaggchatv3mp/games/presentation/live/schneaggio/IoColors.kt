@@ -12,9 +12,11 @@ private const val FULL_CIRCLE = 360f
 
 /** How much darker the wall of a slab is than its top. */
 private const val WALL_SHADE = 0.35f
+
+private const val TRAIL_STRENGTH = 0.5f
 private const val TEAM_SATURATION = 0.7f
 private const val TEAM_LIGHTNESS_ON_DARK = 0.6f
-private const val TEAM_LIGHTNESS_ON_LIGHT = 0.42f
+private const val TEAM_LIGHTNESS_ON_LIGHT = 0.5f
 
 /** Team mates differ this much in lightness. */
 private const val SHADE_STEP = 0.09f
@@ -29,25 +31,30 @@ class IoColors(
     /** Unlike any team, so an extra never looks like somebody's land. */
     val extra: Color,
     val onExtra: Color,
-    /** The free ground goes softly from one to the other. */
-    val groundTop: Color,
-    val groundBottom: Color,
-    val water: Color,
+    val ground: Color,
+    /** Pale, they only change how far one sees. */
+    val hill: Color,
+    val forest: Color,
     val mountain: Color,
-    val symbol: Color,
+    private val fallback: Color,
     private val snails: Map<Int, Color>,
     private val teams: Map<Int, Color>,
 ) {
-    val groundWall = groundBottom.asWall()
+    val groundWall = ground.asWall()
     val mountainWall = mountain.asWall()
     private val landWalls = snails.mapValues { it.value.asWall() }
 
-    /** Of a snail, its trail and its land. */
-    fun snail(slot: Int): Color = snails[slot] ?: symbol
+    private val trails = snails.mapValues { lerp(ground, it.value, TRAIL_STRENGTH) }
 
-    fun landWall(slot: Int): Color = landWalls[slot] ?: symbol
+    /** Of a snail and its land. */
+    fun snail(slot: Int): Color = snails[slot] ?: fallback
 
-    fun team(team: Int): Color = teams[team] ?: symbol
+    /** Like the see-through color of its snail on the ground. */
+    fun trail(slot: Int): Color = trails[slot] ?: fallback
+
+    fun landWall(slot: Int): Color = landWalls[slot] ?: fallback
+
+    fun team(team: Int): Color = teams[team] ?: fallback
 }
 
 /** The own team has the theme's primary hue, the others are spread evenly over the rest of the color circle. */
@@ -62,18 +69,19 @@ fun rememberIoColors(slots: List<IoSlot>, ownTeam: Int?): IoColors {
         val ownHue = scheme.primary.hue()
         fun hueOf(team: Int) = ownHue + FULL_CIRCLE * (team - (ownTeam ?: 0)).mod(teamCount) / teamCount
         val snails = teams.associate { (slot, team, shade) -> slot to teamColor(hueOf(team), shade, isDark) }
+        val ground = if (isDark) lerp(scheme.surfaceContainerHigh, scheme.secondary, 0.1f) else lerp(scheme.surface, scheme.secondaryContainer, 0.2f)
         IoColors(
-            background = scheme.surfaceContainerLowest,
+            background = lerp(scheme.surface, scheme.secondary, if (isDark) 0.15f else 0.35f),
             zone = scheme.error,
             label = scheme.onSurface,
             labelBackground = scheme.surface,
             extra = scheme.inverseSurface,
             onExtra = scheme.inverseOnSurface,
-            groundTop = lerp(scheme.surface, scheme.secondaryContainer, 0.25f),
-            groundBottom = lerp(scheme.surface, scheme.tertiaryContainer, 0.45f),
-            water = lerp(scheme.surface, scheme.secondary, 0.45f),
+            ground = ground,
+            hill = lerp(ground, scheme.onSurface, 0.03f),
+            forest = lerp(ground, scheme.onSurface, 0.07f),
             mountain = lerp(scheme.surface, scheme.onSurface, 0.35f),
-            symbol = scheme.onSurfaceVariant,
+            fallback = scheme.onSurfaceVariant,
             snails = snails,
             teams = teams.associate { (_, team, _) -> team to teamColor(hueOf(team), shade = 0, isDark = isDark) },
         )

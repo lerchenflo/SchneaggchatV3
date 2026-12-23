@@ -40,7 +40,7 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.live.IoMatch
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.IoPickup
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.IoRound
 
-private const val OUTSIDE_ZONE_ALPHA = 0.3f
+private const val OUTSIDE_ZONE_ALPHA = 0.2f
 /** How much shorter the way up and down looks because the camera is tilted. The rules know nothing of it. */
 internal const val BOARD_TILT = 0.9f
 
@@ -57,7 +57,7 @@ private const val ICON_SHARE = 0.65f
 internal fun IoBoard(
     match: IoMatch,
     ground: IoGroundOutlines,
-    land: Map<Int, List<IoOutline>>,
+    land: Map<Int, IoOutline>,
     scene: IoScene,
     colors: IoColors,
     names: Map<Int, String>,
@@ -80,7 +80,7 @@ private fun BoardCanvas(
     match: IoMatch,
     round: IoRound,
     ground: IoGroundOutlines,
-    land: Map<Int, List<IoOutline>>,
+    land: Map<Int, IoOutline>,
     scene: IoScene,
     colors: IoColors,
     names: Map<Int, String>,
@@ -94,9 +94,9 @@ private fun BoardCanvas(
     Canvas(modifier = Modifier.fillMaxSize()) {
         scene.frame
         val view = BoardView(scene, size)
-        drawGround(round.map, ground, view, colors)
+        drawGround(ground, view, colors)
         drawLand(land, view, colors)
-        drawTerrain(round.map, ground, view, colors)
+        drawMountains(ground, view, colors)
         drawRegionBadges(match, round.map, view, colors, textMeasurer, badgeStyle)
         drawTrails(match, trailCurves, scene, view, colors)
         drawPickups(match.pickups, round.map, view, extraIcons, colors)
@@ -137,11 +137,6 @@ internal class BoardView(scene: IoScene, private val size: Size) {
 
     /** The direction something shows on the screen that drives with [angle] on the board. */
     fun screenAngle(angle: Double): Float = atan2(sin(angle) * BOARD_TILT, cos(angle)).toFloat()
-
-    fun tiles(pixels: Float): Float = pixels / tile
-
-    fun columns(map: IoMap): IntRange = left.toInt().coerceAtLeast(0)..right.toInt().coerceAtMost(map.size - 1)
-    fun rows(map: IoMap): IntRange = top.toInt().coerceAtLeast(0)..bottom.toInt().coerceAtMost(map.size - 1)
 }
 
 /** Draws in tile units, so a path of the board stays the same one while the camera moves: much cheaper than a new one. */

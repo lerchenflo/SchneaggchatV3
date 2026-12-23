@@ -40,7 +40,6 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.live.IoFeedEvent
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.IoFeedType
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.IoMatch
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.IoRound
-import org.lerchenflo.schneaggchatv3mp.games.domain.live.IoTile
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.rememberSecondsUntil
 import schneaggchatv3mp.composeapp.generated.resources.Res
 import schneaggchatv3mp.composeapp.generated.resources.live_io_feed_cut
@@ -148,7 +147,7 @@ private fun feedText(event: IoFeedEvent, names: Map<Int, String>): String? {
 internal fun IoMinimap(
     match: IoMatch,
     ground: IoGroundOutlines,
-    land: Map<Int, List<IoOutline>>,
+    land: Map<Int, IoOutline>,
     colors: IoColors,
     ownSlot: Int?,
     serverNow: () -> Long,
@@ -175,13 +174,13 @@ internal fun IoMinimap(
 
 /** On its own, so it is only drawn again when land changes hands and not with every step of a snail. */
 @Composable
-private fun MinimapLand(boardSize: Int, ground: IoGroundOutlines, land: Map<Int, List<IoOutline>>, colors: IoColors) {
+private fun MinimapLand(boardSize: Int, ground: IoGroundOutlines, land: Map<Int, IoOutline>, colors: IoColors) {
     Canvas(modifier = Modifier.fillMaxSize()) {
         scale(size.minDimension / boardSize, pivot = Offset.Zero) {
-            ground.island.forEach { drawPath(it.path, colors.groundTop) }
-            ground.of(IoTile.WATER).forEach { drawPath(it.path, colors.water) }
-            land.forEach { (slot, outlines) -> outlines.forEach { drawPath(it.path, colors.snail(slot)) } }
-            ground.of(IoTile.MOUNTAIN).forEach { drawPath(it.path, colors.mountain) }
+            drawPath(ground.island.path, colors.ground)
+            drawPath(ground.water.path, colors.background)
+            land.forEach { (slot, outline) -> drawPath(outline.path, colors.snail(slot)) }
+            drawPath(ground.mountains.path, colors.mountain)
         }
     }
 }
