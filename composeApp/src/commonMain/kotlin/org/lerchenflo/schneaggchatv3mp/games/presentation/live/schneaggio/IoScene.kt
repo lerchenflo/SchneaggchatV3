@@ -3,6 +3,9 @@ package org.lerchenflo.schneaggchatv3mp.games.presentation.live.schneaggio
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.setValue
+import kotlin.math.abs
+import kotlin.math.exp
+import kotlin.math.hypot
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.IoMatch
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.IoPose
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.IoRound
@@ -11,9 +14,6 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.live.IoTile
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.OwnSnailPrediction
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.angleBetween
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.pose
-import kotlin.math.abs
-import kotlin.math.exp
-import kotlin.math.hypot
 
 /** From one tick to the next a snail can't be further away than this: it came back somewhere else. */
 private const val MAX_TICK_DISTANCE = 2.0
@@ -34,7 +34,9 @@ private const val MIN_ZOOM_STEP = 0.05
  * their last place to the newest one, and the camera follows. Read [frame] while drawing to draw
  * anew with every frame.
  */
-class IoScene(round: IoRound, private val ownSlot: Int?) {
+internal class IoScene(round: IoRound, private val ownSlot: Int?) {
+
+    val effects = IoEffects(ownSlot)
 
     var frame by mutableLongStateOf(0L)
         private set
@@ -61,6 +63,7 @@ class IoScene(round: IoRound, private val ownSlot: Int?) {
     fun onMatch(match: IoMatch) {
         if (match.tick == tick) return
         before = latest.associate { it.slot to shownPose(it) }
+        effects.onMatch(match, poseOf = before::get)
         latest = match.snails
         millisSinceTick = 0.0
         tick = match.tick
@@ -76,6 +79,7 @@ class IoScene(round: IoRound, private val ownSlot: Int?) {
      */
     fun advance(frameMillis: Double, steerAngle: Double?, isDriving: Boolean, hasLantern: Boolean, watchedSlot: Int?) {
         millisSinceTick += frameMillis
+        effects.advance(frameMillis)
         if (isDriving) prediction.advance(steerAngle, frameMillis)
         moveCamera(
             target = ownPose ?: latest.find { it.slot == watchedSlot }?.let(::shownPose),

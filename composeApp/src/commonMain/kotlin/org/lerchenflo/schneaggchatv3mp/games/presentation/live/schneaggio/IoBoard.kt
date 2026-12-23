@@ -6,11 +6,12 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
@@ -44,13 +45,14 @@ private const val OUTSIDE_ZONE_ALPHA = 0.2f
 /** How much shorter the way up and down looks because the camera is tilted. The rules know nothing of it. */
 internal const val BOARD_TILT = 0.9f
 
-private const val SNAIL_SIZE = 1.35f
+private const val SNAIL_SIZE = 1.6f
 
-/** Radius in tiles, bigger than its tile so it is seen while driving fast. */
-private const val PICKUP_REACH = 0.8f
+/** In tiles, bigger than one so it is seen while driving fast. */
+private const val PICKUP_SIZE = 1.3f
+private const val PICKUP_HEIGHT = 0.35f
 
-/** Of the badge around it. */
-private const val ICON_SHARE = 0.65f
+/** Of the block it is on. */
+private const val ICON_SHARE = 0.7f
 
 /** The board around the camera of [scene], with [users]' pictures as shells. [land]: the outlines by owner slot. Draws anew with every frame, without recomposing. */
 @Composable
@@ -61,6 +63,7 @@ internal fun IoBoard(
     scene: IoScene,
     colors: IoColors,
     names: Map<Int, String>,
+    ownSlot: Int?,
     users: Map<String, UserIdentity>,
     serverNow: () -> Long,
     modifier: Modifier = Modifier,
@@ -68,7 +71,7 @@ internal fun IoBoard(
     val round = match.round ?: return
     var boardSize by remember { mutableStateOf(Size.Zero) }
     Box(modifier = modifier.fillMaxSize().clipToBounds().onSizeChanged { boardSize = it.toSize() }) {
-        BoardCanvas(match, round, ground, land, scene, colors, names, serverNow)
+        BoardCanvas(match, round, ground, land, scene, colors, names, ownSlot, serverNow)
         round.slots.forEach { slot ->
             if (slot.userId != null) ShellPicture(user = users[slot.userId], slot = slot.slot, scene = scene, boardSize = { boardSize })
         }
@@ -84,11 +87,13 @@ private fun BoardCanvas(
     scene: IoScene,
     colors: IoColors,
     names: Map<Int, String>,
+    ownSlot: Int?,
     serverNow: () -> Long,
 ) {
     val textMeasurer = rememberTextMeasurer(cacheSize = names.size + round.map.regions.size)
-    val labelStyle = MaterialTheme.typography.labelMedium.copy(color = colors.label)
+    val labelStyle = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold)
     val badgeStyle = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold)
+    val gainStyle = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold)
     val trailCurves = remember(round.map) { IoTrailCurves(round.map.size) }
     val extraIcons = IoExtra.entries.associateWith { rememberVectorPainter(it.icon) }
     Canvas(modifier = Modifier.fillMaxSize()) {
@@ -105,8 +110,12 @@ private fun BoardCanvas(
         scene.snails.forEach { snail ->
             val pose = scene.shownPose(snail)
             drawSnail(pose, snail, view, colors)
-            names[snail.slot]?.let { drawName(textMeasurer, it, labelStyle, pose, view, colors.labelBackground) }
+            names[snail.slot]?.let { drawName(textMeasurer, it, labelStyle, pose, snail.slot, view, colors) }
         }
+        scene.effects.bursts.forEach { drawBurst(it, view, colors) }
+        val ownPose = scene.ownPose
+        val gain = scene.effects.gain
+        if (ownPose != null && ownSlot != null && gain != null) drawGain(gain, ownPose, ownSlot, view, colors, textMeasurer, gainStyle)
     }
 }
 
@@ -146,6 +155,7 @@ internal inline fun DrawScope.inTiles(view: BoardView, crossinline draw: DrawSco
     scale(view.tile, view.tileHeight, pivot = Offset.Zero)
 }) { draw() }
 
+/** Small blocks that float over the ground. */
 private fun DrawScope.drawPickups(
     pickups: List<IoPickup>,
     map: IoMap,
@@ -153,13 +163,18 @@ private fun DrawScope.drawPickups(
     icons: Map<IoExtra, Painter>,
     colors: IoColors,
 ) {
-    val radius = view.tile * PICKUP_REACH
+    val side = view.tile * PICKUP_SIZE
+    val corner = CornerRadius(side * 0.25f)
+    val iconSize = side * ICON_SHARE
     pickups.forEach { pickup ->
-        val center = view.point(pickup.tileIndex % map.size + 0.5, pickup.tileIndex / map.size + 0.5)
-        drawCircle(colors.extra, radius, center)
-        drawCircle(colors.onExtra, radius, center, style = Stroke(2.dp.toPx()))
-        translate(center.x - radius * ICON_SHARE, center.y - radius * ICON_SHARE) {
-            icons.getValue(pickup.extra).run { draw(Size(radius, radius) * (ICON_SHARE * 2), colorFilter = ColorFilter.tint(colors.onExtra)) }
+        val x = pickup.tileIndex % map.size + 0.5
+        val y = pickup.tileIndex / map.size + 0.5
+        val topLeft = view.point(x, y, PICKUP_HEIGHT) - Offset(side / 2, side / 2)
+        drawOval(colors.shadow, view.point(x, y) + Offset(-side * 0.45f, side * 0.35f), Size(side * 0.9f, side * 0.4f))
+        drawRoundRect(colors.extraWall, topLeft + Offset(0f, side * 0.16f), Size(side, side), corner)
+        drawRoundRect(colors.extra, topLeft, Size(side, side), corner)
+        translate(topLeft.x + (side - iconSize) / 2, topLeft.y + (side - iconSize) / 2) {
+            icons.getValue(pickup.extra).run { draw(Size(iconSize, iconSize), colorFilter = ColorFilter.tint(colors.onExtra)) }
         }
     }
 }

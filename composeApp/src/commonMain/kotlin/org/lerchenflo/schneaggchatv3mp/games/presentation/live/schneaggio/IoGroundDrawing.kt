@@ -19,7 +19,10 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.live.IoMatch
 /** Height of the wall below the lower edge of a slab, in tiles. */
 private const val SLAB_HEIGHT = 0.22f
 
-private const val UNOWNED_BADGE_ALPHA = 0.5f
+private const val UNOWNED_BADGE_ALPHA = 0.4f
+
+/** The others only show what they pay when somebody owns them. */
+private const val MIN_SHOWN_POINTS = 3
 
 /** The board as one calm island. Water looks like what is around it: no way through. */
 internal fun DrawScope.drawGround(ground: IoGroundOutlines, view: BoardView, colors: IoColors) {
@@ -69,8 +72,9 @@ internal fun DrawScope.drawRegionBadges(
     measurer: TextMeasurer,
     style: TextStyle,
 ) {
-    map.regions.filter { it.points > 0 }.forEach { region ->
+    map.regions.forEach { region ->
         val owner = match.regionOwners[region.id]
+        if (region.points == 0 || owner == null && region.points < MIN_SHOWN_POINTS) return@forEach
         val text = measurer.measure("+${region.points}", style)
         val topLeft = view.point(region.centerX, region.centerY) - Offset(text.size.width / 2f, text.size.height / 2f)
         if (owner != null) drawBadgeBackground(topLeft, Size(text.size.width.toFloat(), text.size.height.toFloat()), colors.labelBackground)

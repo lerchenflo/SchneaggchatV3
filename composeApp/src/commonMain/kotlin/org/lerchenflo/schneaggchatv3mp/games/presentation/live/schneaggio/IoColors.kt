@@ -6,6 +6,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
+import org.lerchenflo.schneaggchatv3mp.app.theme.contrastRatio
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.IoSlot
 
 private const val FULL_CIRCLE = 360f
@@ -14,6 +15,10 @@ private const val FULL_CIRCLE = 360f
 private const val WALL_SHADE = 0.35f
 
 private const val TRAIL_STRENGTH = 0.5f
+private const val SHADOW_ALPHA = 0.18f
+
+/** How much a name is mixed with the color of normal text, so it can be read. */
+private const val NAME_INK = 0.4f
 private const val TEAM_SATURATION = 0.7f
 private const val TEAM_LIGHTNESS_ON_DARK = 0.6f
 private const val TEAM_LIGHTNESS_ON_LIGHT = 0.5f
@@ -31,6 +36,8 @@ class IoColors(
     /** Unlike any team, so an extra never looks like somebody's land. */
     val extra: Color,
     val onExtra: Color,
+    /** Below what stands up from the ground. */
+    val shadow: Color,
     val ground: Color,
     /** Pale, they only change how far one sees. */
     val hill: Color,
@@ -42,6 +49,7 @@ class IoColors(
 ) {
     val groundWall = ground.asWall()
     val mountainWall = mountain.asWall()
+    val extraWall = extra.asWall()
     private val landWalls = snails.mapValues { it.value.asWall() }
 
     private val trails = snails.mapValues { lerp(ground, it.value, TRAIL_STRENGTH) }
@@ -51,6 +59,14 @@ class IoColors(
 
     /** Like the see-through color of its snail on the ground. */
     fun trail(slot: Int): Color = trails[slot] ?: fallback
+
+    private val nameColors = snails.mapValues { lerp(it.value, label, NAME_INK) }
+
+    /** For text on [snail]. */
+    fun onSnail(slot: Int): Color = listOf(label, labelBackground).maxBy { contrastRatio(it, snail(slot)) }
+
+    /** For text on the ground. */
+    fun name(slot: Int): Color = nameColors[slot] ?: label
 
     fun landWall(slot: Int): Color = landWalls[slot] ?: fallback
 
@@ -75,8 +91,9 @@ fun rememberIoColors(slots: List<IoSlot>, ownTeam: Int?): IoColors {
             zone = scheme.error,
             label = scheme.onSurface,
             labelBackground = scheme.surface,
-            extra = scheme.inverseSurface,
-            onExtra = scheme.inverseOnSurface,
+            extra = if (isDark) scheme.inverseSurface else scheme.surfaceContainerLowest,
+            onExtra = if (isDark) scheme.inverseOnSurface else scheme.onSurface,
+            shadow = Color.Black.copy(alpha = SHADOW_ALPHA),
             ground = ground,
             hill = lerp(ground, scheme.onSurface, 0.03f),
             forest = lerp(ground, scheme.onSurface, 0.07f),

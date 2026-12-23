@@ -96,9 +96,9 @@ internal fun IoLiveScreen(
 @Composable
 private fun snailNames(state: IoLiveState): Map<Int, String> {
     val botName = stringResource(Res.string.live_io_bot)
-    return state.match?.round?.slots.orEmpty().associate { slot ->
-        slot.slot to if (slot.userId == null) "$botName ${slot.slot + 1}" else state.users[slot.userId]?.name.text()
-    }
+    val players = state.match?.round?.slots?.associate { it.slot to it.userId }
+        ?: state.result?.players.orEmpty().associate { it.slot to it.userId }
+    return players.mapValues { (slot, userId) -> if (userId == null) "$botName ${slot + 1}" else state.users[userId]?.name.text() }
 }
 
 /** The board fills the whole screen, also behind the bars of the system; everything else lies on it. */
@@ -143,6 +143,7 @@ private fun RunningRound(
             colors = colors,
             // The own snail is the one in the middle, a name would only hide the way ahead
             names = names - setOfNotNull(ownSlot),
+            ownSlot = ownSlot,
             users = state.users,
             serverNow = serverNow,
             modifier = Modifier.behindSystemBars(WindowInsets.systemBars),
@@ -150,11 +151,15 @@ private fun RunningRound(
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(12.dp),
-            modifier = Modifier.fillMaxWidth().padding(8.dp),
+            modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
         ) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Box(modifier = Modifier.weight(1f)) {
+                Column(modifier = Modifier.weight(1f).padding(start = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     HudSurface(shape = CircleShape) { BackButton(onBackClick = onBackClick, contentPadding = PaddingValues(0.dp)) }
+                    state.ownSlot?.let { own ->
+                        val share = remember(match.land) { match.landShare(own.team) }
+                        IoOwnLand(share = share, kills = match.scores[own.slot]?.kills ?: 0, color = colors.snail(own.slot))
+                    }
                 }
                 IoTimeLeft(round = round, serverNow = serverNow)
                 Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.TopEnd) {

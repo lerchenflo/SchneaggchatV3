@@ -13,7 +13,7 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.live.IoMatch
 private const val TRAIL_WIDTH = 0.95f
 
 /** Radius around the middle of the tile where a trail starts. */
-private const val HOME_REACH = 0.55f
+private const val HOME_REACH = 0.7f
 private val TRAIL_STROKE = Stroke(TRAIL_WIDTH, cap = StrokeCap.Round, join = StrokeJoin.Round)
 
 /** So often that no step from tile to tile is left. */
