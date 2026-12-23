@@ -19,6 +19,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -28,6 +29,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import kotlin.time.Duration.Companion.seconds
+import kotlinx.coroutines.delay
 import org.jetbrains.compose.resources.stringResource
 import org.lerchenflo.schneaggchatv3mp.app.theme.SchneaggchatTheme
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveLobby
@@ -46,10 +49,12 @@ private val SETTINGS_NOT_IN_SUMMARY = setOf(
     "undercovers", "mrWhites", "mrWhiteTip", "clueSeconds", "voteSeconds",
 )
 
+private val MAX_ANSWER_TIME = 2.seconds
+
 /** The own values of a lobby in one line, e.g. "Everyone, German, Rounds 3, 60 s". A bare number says nothing without its title. */
 @Composable
 internal fun settingsSummary(state: LiveGamesState, lobby: LiveLobby): String {
-    val values = state.lobbyGame?.settings.orEmpty().filter { it.key !in SETTINGS_NOT_IN_SUMMARY }.mapNotNull { spec ->
+    val values = state.lobbyGame?.settings.orEmpty().filter { it.key !in SETTINGS_NOT_IN_SUMMARY && lobby.isNeeded(it.key) }.mapNotNull { spec ->
         val value = lobby.settings[spec.key].orEmpty()
         when (spec.kind) {
             LiveSettingKind.CHOICE -> {
@@ -166,14 +171,20 @@ private fun <T> ChoiceRow(
     }
 }
 
-/** One step down or up through [options]. Quick taps count from the shown number, not from the server's last answer. */
+/** One step down or up through [options]. While the answers to quick taps still come in, the last tapped number stays. */
 @Composable
 private fun NumberRow(title: String, options: List<String>, selected: String, onSelect: (String) -> Unit) {
-    var shown by remember(selected) { mutableStateOf(selected) }
+    var tapped by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(tapped, selected) {
+        // The server may also refuse a number
+        if (tapped != selected) delay(MAX_ANSWER_TIME)
+        tapped = null
+    }
+    val shown = tapped ?: selected
     val index = options.indexOf(shown)
     fun showOption(newIndex: Int) {
-        shown = options[newIndex]
-        onSelect(shown)
+        tapped = options[newIndex]
+        onSelect(options[newIndex])
     }
     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
         Text(text = title, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
