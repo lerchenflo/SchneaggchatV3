@@ -3047,7 +3047,6 @@
     <string name="live_play_along">Mitspielen</string>
     <string name="live_invite">Einladen</string>
     <string name="live_invite_title">Freunde einladen</string>
-    <string name="live_invite_nobody">Gerade sind keine weiteren Freunde hier. Sie müssen auch „Online spielen“ öffnen.</string>
     <string name="live_invite_text">%1$s lädt dich zu %2$s ein</string>
     <string name="live_invite_decline">Ablehnen</string>
     <string name="live_invite_pending">Eingeladen</string>
@@ -3115,7 +3114,6 @@
     <string name="live_error_too_few_players">Zu wenige Spieler für diese Einstellungen</string>
     <string name="live_error_too_many_players">Zu viele Spieler für diese Einstellungen</string>
     <string name="live_error_not_all_ready">Noch nicht alle sind bereit</string>
-    <string name="live_error_not_online">Dein Freund ist nicht mehr hier</string>
     <string name="live_error_photos">Die Fotos konnten nicht geladen werden, bitte nochmal versuchen</string>
     <string name="live_error_match_aborted">Das Spiel wurde abgebrochen, bitte nochmal starten</string>
     <string name="live_error_bad_guess">Dieser Ort liegt nicht in der Region</string>
@@ -3154,4 +3152,13 @@
     <string name="live_waiting_for_lobby">Gleich geht's zurück zur Lobby…</string>
     <string name="live_settings">Einstellungen</string>
     <string name="live_ready_count">%1$d von %2$d bereit</string>
+    <string name="live_invite_here">Gerade hier</string>
+    <string name="live_invite_others">Bekommen eine Benachrichtigung</string>
+    <string name="live_invite_message">Nachricht dazu (optional)</string>
+    <string name="live_invite_no_friends">Keine Freunde mehr zum Einladen</string>
+    <string name="live_error_already_invited">Du hast diesen Freund gerade erst eingeladen</string>
+    <string name="live_error_too_many_invites">Das waren viele Einladungen, bitte warte kurz</string>
+    <string name="live_start_cancel">Stopp</string>
+    <string name="live_play_again">Nochmal spielen</string>
+    <string name="live_play_again_waiting">Warten auf die anderen (%1$d/%2$d)</string>
 </resources>
