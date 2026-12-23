@@ -1,11 +1,14 @@
 package org.lerchenflo.schneaggchatv3mp.games.presentation.live.schneaggio
 
 import kotlin.math.hypot
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.IoExtra
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.IoFeedEvent
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.IoFeedType
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.IoHeldExtra
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.IoLand
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.IoMap
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.IoMatch
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.IoPickup
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.IoPlayerResult
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.IoRegion
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.IoResult
@@ -13,6 +16,7 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.live.IoRound
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.IoScore
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.IoSlot
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.IoSnail
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.IoTeamResult
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.IoTile
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.IoTuning
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.IoZoneStep
@@ -48,6 +52,12 @@ internal fun previewIoState(): IoLiveState {
             trails = mapOf(0 to (18..20).map { 21 * PREVIEW_MAP_SIZE + it }, 2 to listOf(27 * PREVIEW_MAP_SIZE + 14, 29 * PREVIEW_MAP_SIZE + 16)),
             scores = mapOf(0 to IoScore(12, 1), 1 to IoScore(18, 0), 2 to IoScore(4, 0), 3 to IoScore(7, 2)),
             regionOwners = mapOf(1 to 1, 2 to 0),
+            pickups = listOf(
+                IoPickup(1, IoExtra.EXTRA_LIFE, tileIndex = 16 * PREVIEW_MAP_SIZE + 19),
+                IoPickup(2, IoExtra.BOOST, tileIndex = 27 * PREVIEW_MAP_SIZE + 20),
+                IoPickup(3, IoExtra.LANTERN, tileIndex = 24 * PREVIEW_MAP_SIZE + 25),
+            ),
+            held = listOf(IoHeldExtra(slot = 0, extra = IoExtra.BOOST, expiresAt = 85_000L)),
             feed = listOf(
                 IoFeedEvent(1, IoFeedType.TRAIL_CUT, slot = 3, by = 0, team = null),
                 IoFeedEvent(2, IoFeedType.ZONE_WARNING, slot = null, by = null, team = null),
@@ -65,6 +75,13 @@ internal fun previewIoEndState(): IoLiveState {
         IoPlayerResult(3, null, points = 9, kills = 0, landTiles = 60),
     )
     return state.copy(match = state.match?.copy(end = IoResult(winnerTeam = 0, players = players, teams = emptyList())))
+}
+
+internal fun previewIoBreakState(): IoLiveState {
+    val state = previewIoState()
+    val teams = listOf(IoTeamResult(team = 0, score = 12, roundsWon = 1), IoTeamResult(team = 1, score = 18, roundsWon = 1))
+    val result = IoResult(winnerTeam = 0, players = emptyList(), teams = teams, nextAt = 4_000L)
+    return state.copy(match = state.match?.copy(round = state.match.round?.copy(round = 2, roundsToWin = 2), roundResult = result))
 }
 
 private fun previewRound(slots: List<IoSlot>) = IoRound(

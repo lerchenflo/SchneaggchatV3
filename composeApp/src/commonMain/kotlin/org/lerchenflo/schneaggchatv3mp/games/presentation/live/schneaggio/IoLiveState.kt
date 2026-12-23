@@ -2,7 +2,9 @@ package org.lerchenflo.schneaggchatv3mp.games.presentation.live.schneaggio
 
 import androidx.compose.runtime.Stable
 import org.lerchenflo.schneaggchatv3mp.chat.domain.UserIdentity
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.IoExtra
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.IoFeedType
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.IoHeldExtra
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.IoMatch
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.IoResult
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.IoSlot
@@ -28,14 +30,22 @@ data class IoLiveState(
 
     val isOwnSnailAlive: Boolean get() = ownSlot?.let { match?.snail(it.slot) } != null
 
+    /** What the own snail carries. */
+    val ownExtra: IoHeldExtra? get() = ownSlot?.let { own -> match?.held?.find { it.slot == own.slot } }
+
+    val hasLantern: Boolean get() = ownSlot?.let { own -> match?.effects?.any { it.slot == own.slot && it.extra == IoExtra.LANTERN } } == true
+
     val comesBackAfterCrash: Boolean get() = lobby?.settings?.get(RESPAWN_SETTING) == RESPAWN_FREE
 
     /** The board is only for watching: not in the match, or out of it for good. */
     val isWatching: Boolean
         get() = !match?.snails.isNullOrEmpty() && !isOwnSnailAlive && (ownSlot == null || !comesBackAfterCrash)
 
-    /** Of the match, or of a round while the next one is prepared. */
+    /** Of the match, a moment earlier already known from its last round. */
     val result: IoResult? get() = match?.end ?: match?.roundResult
+
+    /** A round is over, but not the match. */
+    val isRoundBreak: Boolean get() = match?.end == null && match?.roundResult?.nextAt != null
 
     /** Best first. */
     val standings: List<IoStanding>
@@ -67,6 +77,7 @@ data class IoLiveState(
 sealed interface IoLiveAction {
     /** [angle] in radians, 0 = right, pi/2 = down. */
     data class OnSteer(val angle: Double) : IoLiveAction
+    data object OnUseExtraClick : IoLiveAction
     data object OnWatchNextClick : IoLiveAction
     data object OnPlayAgainClick : IoLiveAction
     data object OnBackToLobbyClick : IoLiveAction

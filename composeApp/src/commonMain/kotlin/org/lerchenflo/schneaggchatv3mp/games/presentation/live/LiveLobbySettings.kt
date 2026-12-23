@@ -54,6 +54,13 @@ internal fun settingsSummary(state: LiveGamesState, lobby: LiveLobby): String {
     return (listOf(stringResource(lobby.visibility.label)) + values).joinToString()
 }
 
+/** False for a setting that changes nothing together with the other ones. */
+private fun LiveLobby.isNeeded(setting: String): Boolean = when (setting) {
+    "teamCount", "teamAssignment" -> settings["mode"] != "SOLO"
+    "mrWhiteTip" -> settings["mrWhites"] != "0"
+    else -> true
+}
+
 /** Who may join, and every setting the server's catalog has for the game. Only the host changes them. */
 @Composable
 internal fun LiveSettings(
@@ -62,7 +69,7 @@ internal fun LiveSettings(
     onAction: (LiveGamesAction) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val specs = state.lobbyGame?.settings.orEmpty()
+    val specs = state.lobbyGame?.settings.orEmpty().filter { lobby.isNeeded(it.key) }
     Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(16.dp)) {
         if (state.isHost) {
             ChoiceRow(

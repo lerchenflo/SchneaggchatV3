@@ -17,6 +17,7 @@ import kotlinx.coroutines.launch
 import org.lerchenflo.schneaggchatv3mp.app.SessionCache
 import org.lerchenflo.schneaggchatv3mp.chat.domain.UserIdentityRepository
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.IoMatch
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.IoUseExtra
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveGamesRepository
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.observePlayers
 
@@ -47,6 +48,7 @@ class IoLiveViewModel(
     fun onAction(action: IoLiveAction) {
         when (action) {
             is IoLiveAction.OnSteer -> steerAngle.value = action.angle
+            IoLiveAction.OnUseExtraClick -> useExtra()
             IoLiveAction.OnWatchNextClick -> _state.update { it.copy(chosenWatchedSlot = nextWatchedSlot(it)) }
             IoLiveAction.OnPlayAgainClick -> viewModelScope.launch { repository.rematch() }
             IoLiveAction.OnBackToLobbyClick -> viewModelScope.launch { repository.backToLobby() }
@@ -69,6 +71,11 @@ class IoLiveViewModel(
                     delay(STEER_INTERVAL)
                 }
         }
+    }
+
+    private fun useExtra() {
+        if (_state.value.ownExtra?.extra?.isUsedByTap != true) return
+        viewModelScope.launch { repository.play(IoUseExtra) }
     }
 
     private fun nextWatchedSlot(state: IoLiveState): Int? {

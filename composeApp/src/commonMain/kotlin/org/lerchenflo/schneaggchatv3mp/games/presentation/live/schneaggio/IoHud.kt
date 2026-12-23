@@ -46,6 +46,7 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.live.IoTile
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.rememberSecondsUntil
 import schneaggchatv3mp.composeapp.generated.resources.Res
 import schneaggchatv3mp.composeapp.generated.resources.live_io_feed_cut
+import schneaggchatv3mp.composeapp.generated.resources.live_io_feed_saved
 import schneaggchatv3mp.composeapp.generated.resources.live_io_feed_self
 import schneaggchatv3mp.composeapp.generated.resources.live_io_feed_zone
 import schneaggchatv3mp.composeapp.generated.resources.live_io_zone_warning
@@ -136,6 +137,7 @@ private fun feedText(event: IoFeedEvent, names: Map<Int, String>): String? {
     val name = event.slot?.let { names[it] }.orEmpty()
     return when (event.type) {
         IoFeedType.TRAIL_CUT -> stringResource(Res.string.live_io_feed_cut, event.by?.let { names[it] }.orEmpty(), name)
+        IoFeedType.EXTRA_SAVED -> stringResource(Res.string.live_io_feed_saved, name)
         IoFeedType.SELF_CRASH -> stringResource(Res.string.live_io_feed_self, name)
         IoFeedType.ZONE_DEATH -> stringResource(Res.string.live_io_feed_zone, name)
         IoFeedType.ZONE_WARNING -> stringResource(Res.string.live_io_zone_warning)

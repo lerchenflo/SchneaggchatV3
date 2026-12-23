@@ -99,6 +99,7 @@ internal fun settingDescription(key: String): String? = when (key) {
     "rush" -> stringResource(Res.string.live_setting_rush_description)
     "fillWithBots", "bots" -> stringResource(Res.string.live_setting_bots_description)
     "noTrump" -> stringResource(Res.string.live_setting_no_trump_description)
+    "extras" -> stringResource(Res.string.live_setting_extras_description)
     "garbage" -> stringResource(Res.string.live_setting_garbage_description)
     "vanishing" -> stringResource(Res.string.tictactoe_twist_vanishing_description, TicTacToeConfig(playerCount = 2).marksKept)
     "gravity" -> stringResource(Res.string.tictactoe_twist_gravity_description)
