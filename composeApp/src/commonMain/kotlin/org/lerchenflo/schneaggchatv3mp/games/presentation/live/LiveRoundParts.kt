@@ -16,9 +16,15 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Groups
 import androidx.compose.material.icons.filled.Timer
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -32,24 +38,29 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameMillis
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import org.jetbrains.compose.resources.stringResource
 import org.lerchenflo.schneaggchatv3mp.app.theme.SchneaggchatTheme
+import org.lerchenflo.schneaggchatv3mp.chat.domain.UserIdentity
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveLobby
-import org.lerchenflo.schneaggchatv3mp.games.presentation.live.rememberSecondsUntil
+import org.lerchenflo.schneaggchatv3mp.games.presentation.formatGameTime
 import org.lerchenflo.schneaggchatv3mp.sharedUi.buttons.NormalButton
 import org.lerchenflo.schneaggchatv3mp.sharedUi.text.text
 import schneaggchatv3mp.composeapp.generated.resources.Res
 import schneaggchatv3mp.composeapp.generated.resources.live_get_ready
 import schneaggchatv3mp.composeapp.generated.resources.live_guess_next_in
+import schneaggchatv3mp.composeapp.generated.resources.live_guess_time_left
 import schneaggchatv3mp.composeapp.generated.resources.live_guess_waiting_next
 import schneaggchatv3mp.composeapp.generated.resources.live_watching
+import schneaggchatv3mp.composeapp.generated.resources.schneaggguess_total_points
 
 // What the rounds of different live games have in common
 
@@ -76,6 +87,114 @@ internal fun LiveStatusValue(icon: ImageVector, description: String, text: Strin
     Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
         Icon(imageVector = icon, contentDescription = description, tint = color, modifier = Modifier.size(20.dp))
         Text(text = text, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = color, maxLines = 1)
+    }
+}
+
+/** Time left, how many players reached or still have something, and the own points; null for who watches. */
+@Composable
+internal fun LiveStatusBar(
+    endsAt: Long,
+    serverNow: () -> Long,
+    /** From here on the time left is a warning. */
+    lowTimeSeconds: Int,
+    playersIcon: ImageVector,
+    playersDescription: String,
+    playersText: String,
+    ownPoints: Int?,
+    modifier: Modifier = Modifier,
+) {
+    val seconds by rememberSecondsUntil(endsAt, serverNow)
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(16.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = modifier.widthIn(max = LIVE_CONTENT_MAX_WIDTH).fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+    ) {
+        LiveStatusValue(
+            icon = Icons.Default.Timer,
+            description = stringResource(Res.string.live_guess_time_left),
+            text = formatGameTime(seconds * 1000L),
+            isWarning = seconds <= lowTimeSeconds,
+        )
+        LiveStatusValue(icon = playersIcon, description = playersDescription, text = playersText)
+        if (ownPoints != null) {
+            Text(
+                text = stringResource(Res.string.schneaggguess_total_points, ownPoints),
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 1,
+            )
+        }
+    }
+}
+
+/** What a player has reached on an own [board], small enough to be shown beside the others. */
+internal data class LivePlayerBoard<T>(val userId: String, val detail: String, val board: T, val isOut: Boolean = false)
+
+/** The boards of the others in one row above the own one. */
+@Composable
+internal fun <T> LiveBoardStrip(
+    players: List<LivePlayerBoard<T>>,
+    users: Map<String, UserIdentity>,
+    modifier: Modifier = Modifier,
+    board: @Composable (T) -> Unit,
+) {
+    LazyRow(horizontalArrangement = Arrangement.spacedBy(16.dp), contentPadding = PaddingValues(horizontal = 16.dp), modifier = modifier) {
+        items(players, key = { it.userId }) { player ->
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.animateItem().alpha(if (player.isOut) OUT_ALPHA else 1f),
+            ) {
+                LiveAvatar(user = users[player.userId], size = 28.dp)
+                board(player.board)
+            }
+        }
+    }
+}
+
+/** Every board with the name of its player, for who watches or is done. */
+@Composable
+internal fun <T> LiveBoardGrid(
+    players: List<LivePlayerBoard<T>>,
+    users: Map<String, UserIdentity>,
+    modifier: Modifier = Modifier,
+    board: @Composable (T) -> Unit,
+) {
+    LazyVerticalGrid(
+        columns = GridCells.Adaptive(minSize = 140.dp),
+        contentPadding = PaddingValues(16.dp),
+        horizontalArrangement = Arrangement.spacedBy(16.dp),
+        verticalArrangement = Arrangement.spacedBy(20.dp),
+        modifier = modifier.fillMaxSize(),
+    ) {
+        items(players, key = { it.userId }) { player ->
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.animateItem().alpha(if (player.isOut) OUT_ALPHA else 1f),
+            ) {
+                BoardOwner(user = users[player.userId], detail = player.detail)
+                board(player.board)
+            }
+        }
+    }
+}
+
+@Composable
+private fun BoardOwner(user: UserIdentity?, detail: String) {
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+        LiveAvatar(user = user, size = 28.dp)
+        Column {
+            Text(
+                text = user?.name.text(),
+                style = MaterialTheme.typography.labelLarge,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(text = detail, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
     }
 }
 
@@ -137,6 +256,9 @@ internal fun LiveWatchingNote(modifier: Modifier = Modifier) {
     )
 }
 
+/** Players who are out stay visible, but step back. */
+private const val OUT_ALPHA = 0.35f
+
 /** Below this height a wide screen has no room for anything above and below the board. */
 private val LOW_SCREEN_HEIGHT = 480.dp
 
@@ -186,6 +308,26 @@ internal fun LiveBoardLayout(
 @Composable
 private fun LiveStatusValuePreview() {
     SchneaggchatTheme { LiveStatusValue(icon = Icons.Default.Timer, description = "", text = "9 s", isWarning = true) }
+}
+
+@Preview
+@Composable
+private fun LiveStatusBarPreview() {
+    SchneaggchatTheme {
+        LiveStatusBar(endsAt = 74_000, serverNow = { 0L }, lowTimeSeconds = 15, playersIcon = Icons.Default.Groups, playersDescription = "", playersText = "3/4", ownPoints = 700)
+    }
+}
+
+@Preview
+@Composable
+private fun LiveBoardGridPreview() {
+    val players = previewUsers.keys.mapIndexed { index, userId -> LivePlayerBoard(userId, detail = "7", board = index, isOut = index == 1) }
+    SchneaggchatTheme {
+        Column {
+            LiveBoardStrip(players = players, users = previewUsers) { Text("$it") }
+            LiveBoardGrid(players = players, users = previewUsers) { Text("$it") }
+        }
+    }
 }
 
 @Preview

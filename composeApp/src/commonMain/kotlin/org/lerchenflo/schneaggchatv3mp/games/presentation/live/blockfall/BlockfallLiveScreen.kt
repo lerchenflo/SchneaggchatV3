@@ -14,10 +14,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Groups
-import androidx.compose.material.icons.filled.Timer
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -40,13 +38,11 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.tetris.TETRIS_COLUMNS
 import org.lerchenflo.schneaggchatv3mp.games.domain.tetris.TETRIS_ROWS
 import org.lerchenflo.schneaggchatv3mp.games.domain.tetris.TetrisGame
 import org.lerchenflo.schneaggchatv3mp.games.presentation.formatGameTime
-import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LIVE_CONTENT_MAX_WIDTH
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveBoardLayout
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveEndLine
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveMatchEnd
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveRoundCountdown
-import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveStatusValue
-import org.lerchenflo.schneaggchatv3mp.games.presentation.live.rememberSecondsUntil
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveStatusBar
 import org.lerchenflo.schneaggchatv3mp.games.presentation.tetris.NextPiecePreview
 import org.lerchenflo.schneaggchatv3mp.games.presentation.tetris.TetrisGameBoard
 import org.lerchenflo.schneaggchatv3mp.sharedUi.core.ActivityTitle
@@ -56,7 +52,6 @@ import schneaggchatv3mp.composeapp.generated.resources.games_tetris_title
 import schneaggchatv3mp.composeapp.generated.resources.live_blockfall_end_detail
 import schneaggchatv3mp.composeapp.generated.resources.live_blockfall_left_count
 import schneaggchatv3mp.composeapp.generated.resources.live_blockfall_you_are_out
-import schneaggchatv3mp.composeapp.generated.resources.live_guess_time_left
 import schneaggchatv3mp.composeapp.generated.resources.live_watching
 import schneaggchatv3mp.composeapp.generated.resources.schneaggguess_total_points
 
@@ -128,35 +123,17 @@ private fun RunningBattle(
     }
 }
 
-/** Time left, how many are still in, and the own points. */
 @Composable
 private fun BattleStatus(match: BlockfallBattle, ownScore: Int?, serverNow: () -> Long) {
-    val seconds by rememberSecondsUntil(match.endsAt, serverNow)
-    Row(
-        horizontalArrangement = Arrangement.spacedBy(16.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        modifier = Modifier.widthIn(max = LIVE_CONTENT_MAX_WIDTH).fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
-    ) {
-        LiveStatusValue(
-            icon = Icons.Default.Timer,
-            description = stringResource(Res.string.live_guess_time_left),
-            text = formatGameTime(seconds * 1000L),
-            isWarning = seconds <= LOW_TIME_SECONDS,
-        )
-        LiveStatusValue(
-            icon = Icons.Default.Groups,
-            description = stringResource(Res.string.live_blockfall_left_count, match.fightersLeft, match.fighters.size),
-            text = "${match.fightersLeft}/${match.fighters.size}",
-        )
-        if (ownScore != null) {
-            Text(
-                text = stringResource(Res.string.schneaggguess_total_points, ownScore),
-                style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.onSurface,
-                maxLines = 1,
-            )
-        }
-    }
+    LiveStatusBar(
+        endsAt = match.endsAt,
+        serverNow = serverNow,
+        lowTimeSeconds = LOW_TIME_SECONDS,
+        playersIcon = Icons.Default.Groups,
+        playersDescription = stringResource(Res.string.live_blockfall_left_count, match.fightersLeft, match.fighters.size),
+        playersText = "${match.fightersLeft}/${match.fighters.size}",
+        ownPoints = ownScore,
+    )
 }
 
 /** The board between the garbage on its way and the next piece. */
