@@ -26,6 +26,7 @@ import androidx.compose.ui.unit.dp
 import org.jetbrains.compose.resources.stringResource
 import org.lerchenflo.schneaggchatv3mp.app.theme.SchneaggchatTheme
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.TarockCard
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.TarockContract
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.TarockPhase
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.TarockTable
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.cards.CardPanel
@@ -57,30 +58,36 @@ import schneaggchatv3mp.composeapp.generated.resources.Res
 private val PANEL_WIDTH = 320.dp
 private val PANEL_CARD_WIDTH = 44.dp
 
+/** Between the halves; all six cards just fit into the panel. */
+internal val TALON_GAP = 6.dp
+
 /** The game to beat, and on the own turn every game that beats it. */
 @Composable
 internal fun TarockBiddingPanel(state: TarockState, table: TarockTable, onAction: (TarockAction) -> Unit) {
     val options = state.options
-    CardPanel(modifier = Modifier.widthIn(max = PANEL_WIDTH)) {
+    CardPanel(
+        modifier = Modifier.widthIn(max = PANEL_WIDTH),
+        buttons = options?.let { { BidButtons(selected = state.selectedContract, canPass = it.canPass, onAction = onAction) } },
+    ) {
         PanelTitle(highestBidText(state, table))
         if (options == null) {
             table.currentSeat?.let { PanelNote(stringResource(Res.string.live_tarock_bids, nameOfSeat(state, table, it))) }
             return@CardPanel
         }
-        PanelNote(stringResource(Res.string.live_tarock_pick_game))
+        // In the place of the hint, so it is in sight without scrolling
+        PanelNote(state.selectedContract?.let { stringResource(it.explanation) + " (" + stringResource(Res.string.live_tarock_worth, it.value) + ")" } ?: stringResource(Res.string.live_tarock_pick_game))
         Choices { options.bids.forEach { bid -> Choice(text = bid.title, isSelected = bid == state.selectedContract) { onAction(TarockAction.OnContractClick(bid)) } } }
-        state.selectedContract?.let {
-            PanelNote(stringResource(it.explanation) + " (" + stringResource(Res.string.live_tarock_worth, it.value) + ")")
-        }
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            if (options.canPass) NormalButton(text = stringResource(Res.string.live_jass_pass), onClick = { onAction(TarockAction.OnPassClick) }, primary = false)
-            NormalButton(
-                text = stringResource(Res.string.live_tarock_bid, state.selectedContract?.title.orEmpty()),
-                onClick = { onAction(TarockAction.OnBidClick) },
-                disabled = state.selectedContract == null,
-            )
-        }
     }
+}
+
+@Composable
+private fun BidButtons(selected: TarockContract?, canPass: Boolean, onAction: (TarockAction) -> Unit) {
+    if (canPass) NormalButton(text = stringResource(Res.string.live_jass_pass), onClick = { onAction(TarockAction.OnPassClick) }, primary = false)
+    NormalButton(
+        text = stringResource(Res.string.live_tarock_bid, selected?.title.orEmpty()).trim(),
+        onClick = { onAction(TarockAction.OnBidClick) },
+        disabled = selected == null,
+    )
 }
 
 @Composable
@@ -112,7 +119,7 @@ internal fun TarockTalonPanel(state: TarockState, table: TarockTable, onAction: 
         PanelTitle(
             if (canChoose) stringResource(Res.string.live_tarock_pick_half) else stringResource(Res.string.live_tarock_picks_half, nameOfSeat(state, table, table.declarerSeat)),
         )
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(TALON_GAP)) {
             table.talon.forEachIndexed { index, half ->
                 TalonHalf(half, modifier = if (canChoose) Modifier.selectable(index == state.selectedHalf) { onAction(TarockAction.OnHalfClick(index)) } else Modifier)
             }

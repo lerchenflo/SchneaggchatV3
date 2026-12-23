@@ -58,7 +58,6 @@ import schneaggchatv3mp.composeapp.generated.resources.live_host
 import schneaggchatv3mp.composeapp.generated.resources.live_invite
 import schneaggchatv3mp.composeapp.generated.resources.live_invite_declined
 import schneaggchatv3mp.composeapp.generated.resources.live_invite_pending
-import schneaggchatv3mp.composeapp.generated.resources.live_io_bot
 import schneaggchatv3mp.composeapp.generated.resources.live_kick
 import schneaggchatv3mp.composeapp.generated.resources.live_member_not_ready
 import schneaggchatv3mp.composeapp.generated.resources.live_member_offline
@@ -199,7 +198,7 @@ private fun MemberSeat(
 /** The computer plays along; whoever joins takes its seat. */
 @Composable
 private fun BotSeat(number: Int, modifier: Modifier = Modifier) {
-    SeatFrame(name = "${stringResource(Res.string.live_io_bot)} $number", detail = null, isHighlighted = false, modifier = modifier) {
+    SeatFrame(name = botName(number), detail = null, isHighlighted = false, modifier = modifier) {
         LiveSnail(user = null, isBot = true, isOut = true, height = SNAIL_HEIGHT)
     }
 }

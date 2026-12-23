@@ -152,12 +152,13 @@ private fun Modifier.swipeUp(pulledUp: Animatable<Float, AnimationVector1D>, dis
         state = rememberDraggableState { delta -> scope.launch { pulledUp.snapTo((pulledUp.value - delta).coerceAtLeast(0f)) } },
         onDragStopped = { velocity ->
             val isSwipe = with(density) { pulledUp.value >= distance.toPx() || velocity <= -SWIPE_SPEED.toPx() }
-            if (isSwipe) {
-                onSwipeUp?.invoke()
+            if (isSwipe) onSwipeUp?.invoke()
+            // Not in the scope of the drag: that one is cancelled when the turn ends, and the card would hang in the air
+            scope.launch {
                 // Then the card has left the hand, unless the move was refused
-                delay(WAIT_FOR_TABLE_MILLIS)
+                if (isSwipe) delay(WAIT_FOR_TABLE_MILLIS)
+                pulledUp.animateTo(0f)
             }
-            pulledUp.animateTo(0f)
         },
     )
 }

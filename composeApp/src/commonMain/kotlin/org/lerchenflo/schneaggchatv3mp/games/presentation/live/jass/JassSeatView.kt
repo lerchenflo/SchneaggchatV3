@@ -26,13 +26,13 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.live.JassPhase
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.JassSaidWeis
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.JassSeat
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.JassTable
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.botName
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.cards.CardBid
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.cards.CardPlayer
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.cards.CardSeat
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.cards.cardTableColor
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.moveMillis
 import org.lerchenflo.schneaggchatv3mp.sharedUi.text.text
-import schneaggchatv3mp.composeapp.generated.resources.live_jass_computer
 import schneaggchatv3mp.composeapp.generated.resources.live_jass_passed
 import schneaggchatv3mp.composeapp.generated.resources.live_jass_weis_points
 import schneaggchatv3mp.composeapp.generated.resources.Res
@@ -73,7 +73,7 @@ internal fun JassSeatView(state: JassLiveState, table: JassTable, seat: JassSeat
 /** Name of a person or of the computer player. */
 @Composable
 internal fun JassSeat.name(state: JassLiveState): String =
-    if (userId == null) stringResource(Res.string.live_jass_computer) else state.users[userId]?.name.text()
+    if (userId == null) botName(1 + state.seats.count { it.userId == null && it.seat < seat }) else state.users[userId]?.name.text()
 
 /** What the player has said in the bidding. */
 @Composable

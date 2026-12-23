@@ -106,7 +106,7 @@ internal fun TarockRoundResult(state: TarockState, table: TarockTable, result: T
             }
             result.lines.forEach { CardResultLine(title = lineTitle(state, table, it), values = listOf(signed(if (it.isForDeclarer) it.value else -it.value))) }
         }
-        if (table.talon.isNotEmpty()) Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) { table.talon.forEach { TalonHalf(it) } }
+        if (table.talon.isNotEmpty()) Row(horizontalArrangement = Arrangement.spacedBy(TALON_GAP)) { table.talon.forEach { TalonHalf(it) } }
         HorizontalDivider()
         table.seats.forEach { seat ->
             CardResultLine(

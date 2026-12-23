@@ -3,6 +3,7 @@ package org.lerchenflo.schneaggchatv3mp.games.presentation.live.cards
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.PaddingValues
@@ -65,17 +66,23 @@ internal fun CardGameLayout(
     }
 }
 
-/** A choice or a result on top of the table. */
+/** A choice or a result on top of the table. The [buttons] stay in sight when the rest is higher than the table of a small phone. */
 @Composable
-internal fun CardPanel(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
+internal fun CardPanel(modifier: Modifier = Modifier, buttons: (@Composable RowScope.() -> Unit)? = null, content: @Composable ColumnScope.() -> Unit) {
     Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surface, shadowElevation = 6.dp, modifier = modifier) {
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(8.dp),
-            // Can be higher than the table of a small phone
-            modifier = Modifier.verticalScroll(rememberScrollState()).padding(12.dp),
-            content = content,
-        )
+            modifier = Modifier.padding(12.dp),
+        ) {
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()),
+                content = content,
+            )
+            if (buttons != null) Row(horizontalArrangement = Arrangement.spacedBy(8.dp), content = buttons)
+        }
     }
 }
 

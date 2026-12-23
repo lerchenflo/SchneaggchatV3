@@ -38,6 +38,8 @@ data class TarockState(
 ) {
     val table: TarockTable? get() = match?.table
 
+    val seats: List<TarockSeat> get() = (table?.seats ?: match?.end?.seats).orEmpty()
+
     /** Null for who only watches. */
     val ownSeat: TarockSeat? get() = table?.seatOf(ownUserId)
 

@@ -7,8 +7,8 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.live.TarockContract
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.TarockSeat
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.TarockTable
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.TarockTarget
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.botName
 import org.lerchenflo.schneaggchatv3mp.sharedUi.text.text
-import schneaggchatv3mp.composeapp.generated.resources.live_jass_computer
 import schneaggchatv3mp.composeapp.generated.resources.live_tarock_game_bettler
 import schneaggchatv3mp.composeapp.generated.resources.live_tarock_game_bettler_ouvert
 import schneaggchatv3mp.composeapp.generated.resources.live_tarock_game_dreier
@@ -106,7 +106,7 @@ internal fun signed(points: Int): String = if (points > 0) "+$points" else point
 /** Name of a person or of the computer player. */
 @Composable
 internal fun TarockSeat.name(state: TarockState): String =
-    if (userId == null) stringResource(Res.string.live_jass_computer) else state.users[userId]?.name.text()
+    if (userId == null) botName(1 + state.seats.count { it.userId == null && it.seat < seat }) else state.users[userId]?.name.text()
 
 @Composable
 internal fun nameOfSeat(state: TarockState, table: TarockTable, seat: Int?): String =

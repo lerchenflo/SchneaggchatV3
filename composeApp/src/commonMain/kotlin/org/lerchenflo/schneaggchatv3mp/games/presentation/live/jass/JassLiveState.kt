@@ -36,6 +36,8 @@ data class JassLiveState(
 ) {
     val table: JassTable? get() = match?.table
 
+    val seats: List<JassSeat> get() = (table?.seats ?: match?.end?.seats).orEmpty()
+
     val hand: JassHand? get() = match?.hand
 
     /** Null for who only watches. */
