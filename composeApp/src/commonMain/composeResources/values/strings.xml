@@ -3232,4 +3232,14 @@
         <item quantity="one">Found in %1$d try!</item>
         <item quantity="other">Found in %1$d tries!</item>
     </plurals>
+    <string name="live_game_tictactoe_description">Three in a row for two, with twists if you like</string>
+    <string name="live_game_fourinarow_description">Four in a row for two, with power discs and twists if you like</string>
+    <string name="live_option_one_round">One round</string>
+    <string name="live_round_won">You win this round!</string>
+    <string name="live_resign">Give up</string>
+    <string name="live_resign_title">Give up this match?</string>
+    <string name="live_resign_message">The other player wins then.</string>
+    <string name="live_end_resigned">%1$s gave up</string>
+    <string name="live_end_forfeit">%1$s did not come back</string>
+    <string name="live_end_time">%1$s missed too many turns</string>
 </resources>

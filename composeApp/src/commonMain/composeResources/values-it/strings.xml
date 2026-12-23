@@ -3221,4 +3221,14 @@
         <item quantity="one">Trovata in %1$d tentativo!</item>
         <item quantity="other">Trovata in %1$d tentativi!</item>
     </plurals>
+    <string name="live_game_tictactoe_description">Tre in fila in due, con varianti se vuoi</string>
+    <string name="live_game_fourinarow_description">Quattro in fila in due, con dischi speciali e varianti se vuoi</string>
+    <string name="live_option_one_round">Un round</string>
+    <string name="live_round_won">Vinci questo round!</string>
+    <string name="live_resign">Arrenditi</string>
+    <string name="live_resign_title">Vuoi arrenderti?</string>
+    <string name="live_resign_message">Vincerà l'altra persona.</string>
+    <string name="live_end_resigned">%1$s ha rinunciato</string>
+    <string name="live_end_forfeit">%1$s non ha fatto ritorno</string>
+    <string name="live_end_time">%1$s ha saltato troppi turni</string>
 </resources>
