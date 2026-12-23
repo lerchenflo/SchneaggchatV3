@@ -1,13 +1,20 @@
 package org.lerchenflo.schneaggchatv3mp.games.presentation.live
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Chat
 import androidx.compose.material3.Badge
@@ -15,30 +22,64 @@ import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SmallFloatingActionButton
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import org.jetbrains.compose.resources.stringResource
 import org.lerchenflo.schneaggchatv3mp.app.theme.SchneaggchatTheme
+import org.lerchenflo.schneaggchatv3mp.chat.domain.UserIdentity
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveChatMessage
 import org.lerchenflo.schneaggchatv3mp.sharedUi.text.text
 import schneaggchatv3mp.composeapp.generated.resources.Res
 import schneaggchatv3mp.composeapp.generated.resources.live_chat
+import schneaggchatv3mp.composeapp.generated.resources.live_chat_empty
 import schneaggchatv3mp.composeapp.generated.resources.live_salt_say
 
 private val CHAT_HEIGHT = 280.dp
+private val TALK_AVATAR_SIZE = 32.dp
+private val BUBBLE_MAX_WIDTH = 280.dp
 
-/** What was said, name and text, the newest at the bottom. For every game where people talk. */
+/** The small corner points to the one who said it. */
+private val OWN_BUBBLE_SHAPE = RoundedCornerShape(topStart = 16.dp, topEnd = 4.dp, bottomEnd = 16.dp, bottomStart = 16.dp)
+private val OTHER_BUBBLE_SHAPE = RoundedCornerShape(topStart = 4.dp, topEnd = 16.dp, bottomEnd = 16.dp, bottomStart = 16.dp)
+
+/** Something somebody said, in a chat or in a meeting. */
+internal class LiveTalkLine(val user: UserIdentity?, val text: String, val isOwn: Boolean)
+
+/** What was said, the newest at the bottom: the own words on the right. For every game where people talk. */
 @Composable
-internal fun LiveTalk(lines: List<Pair<String, String>>, modifier: Modifier = Modifier) {
+internal fun LiveTalk(lines: List<LiveTalkLine>, modifier: Modifier = Modifier) {
     val listState = rememberLazyListState()
     LaunchedEffect(lines.size) { if (lines.isNotEmpty()) listState.animateScrollToItem(lines.lastIndex) }
-    LazyColumn(state = listState, verticalArrangement = Arrangement.spacedBy(4.dp), modifier = modifier.fillMaxWidth()) {
-        items(lines) { (name, text) ->
-            Text(text = "$name: $text", style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface)
+    LazyColumn(state = listState, verticalArrangement = Arrangement.spacedBy(4.dp, Alignment.Bottom), modifier = modifier.fillMaxWidth()) {
+        itemsIndexed(lines) { index, line ->
+            val isFirstOfUser = lines.getOrNull(index - 1)?.user?.userId != line.user?.userId
+            if (line.isOwn) {
+                Box(contentAlignment = Alignment.CenterEnd, modifier = Modifier.fillMaxWidth()) { TalkBubble(line = line, isNameShown = false) }
+            } else {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (isFirstOfUser) LiveAvatar(user = line.user, size = TALK_AVATAR_SIZE) else Spacer(modifier = Modifier.width(TALK_AVATAR_SIZE))
+                    TalkBubble(line = line, isNameShown = isFirstOfUser)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun TalkBubble(line: LiveTalkLine, isNameShown: Boolean) {
+    val color = if (line.isOwn) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant
+    Surface(color = color, shape = if (line.isOwn) OWN_BUBBLE_SHAPE else OTHER_BUBBLE_SHAPE, modifier = Modifier.widthIn(max = BUBBLE_MAX_WIDTH)) {
+        Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
+            if (isNameShown) Text(text = line.user?.name.text(), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
+            Text(text = line.text, style = MaterialTheme.typography.bodyLarge)
         }
     }
 }
@@ -47,7 +88,21 @@ internal fun LiveTalk(lines: List<Pair<String, String>>, modifier: Modifier = Mo
 @Composable
 internal fun LobbyChat(state: LiveGamesState, onAction: (LiveGamesAction) -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.imePadding()) {
-        LiveTalk(lines = state.chat.map { state.users[it.userId]?.name.text() to it.text }, modifier = Modifier.height(CHAT_HEIGHT))
+        if (state.chat.isEmpty()) {
+            Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxWidth().height(CHAT_HEIGHT)) {
+                Text(
+                    text = stringResource(Res.string.live_chat_empty),
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center,
+                )
+            }
+        } else {
+            LiveTalk(
+                lines = state.chat.map { LiveTalkLine(user = state.users[it.userId], text = it.text, isOwn = it.userId == state.ownUserId) },
+                modifier = Modifier.height(CHAT_HEIGHT),
+            )
+        }
         LiveTextInput(
             typed = state.typedChat,
             onChange = { onAction(LiveGamesAction.OnChatTextChange(it)) },

@@ -35,6 +35,7 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.live.SaltVoteEnd
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LIVE_CONTENT_MAX_WIDTH
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LivePlayerChoice
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveTalk
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveTalkLine
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveTextInput
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveTimer
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveVotes
@@ -92,7 +93,7 @@ internal fun SaltMeetingView(state: SaltState, match: SaltMatch, meeting: SaltMe
                 )
             }
         }
-        LiveTalk(lines = meeting.said.map { state.userOf(it.id)?.name.text() to it.text }, modifier = Modifier.weight(1f))
+        LiveTalk(lines = meeting.said.map { LiveTalkLine(user = state.userOf(it.id), text = it.text, isOwn = it.id == state.ownPlayer?.id) }, modifier = Modifier.weight(1f))
         if (canVote(state, meeting)) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 NormalButton(text = stringResource(Res.string.live_salt_no_vote), onClick = { onAction(SaltAction.OnVoteClick(null)) }, primary = false, modifier = Modifier.weight(1f))

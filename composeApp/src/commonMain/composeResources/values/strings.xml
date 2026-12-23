@@ -3282,6 +3282,7 @@
     <string name="live_salt_vote">Vote</string>
     <string name="live_salt_no_vote">Nobody</string>
     <string name="live_chat">Chat</string>
+    <string name="live_chat_empty">Nobody has said anything yet</string>
     <string name="live_salt_say">Say something</string>
     <string name="live_salt_nobody_out">Nobody has to go</string>
     <string name="live_salt_out">%1$s has to go</string>
