@@ -193,25 +193,30 @@ private fun ImpostorActions(state: SaltState, match: SaltMatch, serverNow: () ->
     val saltSeconds by rememberSecondsUntil(match.saltAt, serverNow)
     val sabotageSeconds by rememberSecondsUntil(match.sabotageAt, serverNow)
     val target = state.saltTarget
-    NormalButton(
-        text = when {
-            saltSeconds > 0 -> stringResource(Res.string.live_salt_act_salt_wait, saltSeconds)
-            else -> stringResource(Res.string.live_salt_act_salt, target?.let { state.userOf(it.id)?.name.text() } ?: "…")
-        },
-        onClick = { target?.let { onAction(SaltAction.OnSaltClick(it.id)) } },
-        disabled = target == null || saltSeconds > 0,
-        modifier = Modifier.fillMaxWidth(),
-    )
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        val texts = mapOf(SaltSabotage.DARK to Res.string.live_salt_dark, SaltSabotage.MIRROR to Res.string.live_salt_mirror, SaltSabotage.SAME to Res.string.live_salt_same)
-        texts.forEach { (kind, text) ->
+    // Blocked buttons are see-through and could not be read on the map
+    Surface(shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.surface) {
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.padding(8.dp)) {
             NormalButton(
-                text = stringResource(text),
-                onClick = { onAction(SaltAction.OnSabotageClick(kind)) },
-                disabled = sabotageSeconds > 0,
-                primary = false,
-                modifier = Modifier.weight(1f),
+                text = when {
+                    saltSeconds > 0 -> stringResource(Res.string.live_salt_act_salt_wait, saltSeconds)
+                    else -> stringResource(Res.string.live_salt_act_salt, target?.let { state.userOf(it.id)?.name.text() } ?: "…")
+                },
+                onClick = { target?.let { onAction(SaltAction.OnSaltClick(it.id)) } },
+                disabled = target == null || saltSeconds > 0,
+                modifier = Modifier.fillMaxWidth(),
             )
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                val texts = mapOf(SaltSabotage.DARK to Res.string.live_salt_dark, SaltSabotage.MIRROR to Res.string.live_salt_mirror, SaltSabotage.SAME to Res.string.live_salt_same)
+                texts.forEach { (kind, text) ->
+                    NormalButton(
+                        text = stringResource(text),
+                        onClick = { onAction(SaltAction.OnSabotageClick(kind)) },
+                        disabled = sabotageSeconds > 0,
+                        primary = false,
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+            }
         }
     }
 }
