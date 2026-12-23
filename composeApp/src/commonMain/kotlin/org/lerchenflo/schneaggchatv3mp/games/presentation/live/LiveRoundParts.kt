@@ -275,16 +275,18 @@ internal fun LiveBoardLayout(
     columnMaxWidth: Dp = LIVE_CONTENT_MAX_WIDTH,
     contentPadding: PaddingValues = PaddingValues(start = 16.dp, end = 16.dp, bottom = 16.dp),
     spacing: Dp = 12.dp,
+    /** Of the width, when header and controls stand beside the board. */
+    boardShare: Float = 0.5f,
     board: @Composable BoxScope.() -> Unit,
 ) {
     BoxWithConstraints(contentAlignment = Alignment.TopCenter, modifier = modifier.fillMaxSize().padding(contentPadding)) {
         if (maxWidth > maxHeight && maxHeight < LOW_SCREEN_HEIGHT) {
             Row(horizontalArrangement = Arrangement.spacedBy(24.dp)) {
-                Box(contentAlignment = Alignment.Center, modifier = Modifier.weight(1f).fillMaxHeight(), content = board)
+                Box(contentAlignment = Alignment.Center, modifier = Modifier.weight(boardShare).fillMaxHeight(), content = board)
                 Column(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(spacing),
-                    modifier = Modifier.weight(1f).verticalScroll(rememberScrollState()),
+                    modifier = Modifier.weight(1f - boardShare).verticalScroll(rememberScrollState()),
                 ) {
                     header()
                     controls()

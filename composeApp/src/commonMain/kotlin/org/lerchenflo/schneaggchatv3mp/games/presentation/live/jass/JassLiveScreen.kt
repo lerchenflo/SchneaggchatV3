@@ -40,7 +40,10 @@ import schneaggchatv3mp.composeapp.generated.resources.live_jass_pushed_to
 private val TABLE_MAX_WIDTH = 720.dp
 
 /** The outer cards of the hand lean over their edge. */
-private val HAND_PADDING = 24.dp
+private val HAND_PADDING = 8.dp
+
+/** On a phone held sideways the hand gets more room than the table. */
+private const val TABLE_SHARE = 0.4f
 
 /** [onBackClick] asks before it leaves a running match. */
 @Composable
@@ -85,6 +88,7 @@ private fun PlayingContent(state: JassLiveState, table: JassTable, serverNow: ()
         columnMaxWidth = TABLE_MAX_WIDTH,
         contentPadding = PaddingValues(),
         spacing = 0.dp,
+        boardShare = TABLE_SHARE,
     ) {
         JassTableView(
             state = state,

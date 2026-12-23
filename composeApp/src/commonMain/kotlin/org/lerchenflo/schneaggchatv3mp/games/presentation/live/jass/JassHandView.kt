@@ -6,6 +6,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -21,7 +22,6 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
@@ -34,19 +34,24 @@ import schneaggchatv3mp.composeapp.generated.resources.live_jass_say_weis
 import schneaggchatv3mp.composeapp.generated.resources.live_jass_tap_again
 import schneaggchatv3mp.composeapp.generated.resources.live_your_turn
 
-private val MAX_CARD_WIDTH = 84.dp
-private const val CARD_SHARE_OF_WIDTH = 0.24f
+private val MAX_CARD_WIDTH = 68.dp
 
-/** Cards never lie further apart than this share of their width. */
-private const val MAX_CARD_STEP = 0.8f
-private const val LIFT_SHARE = 0.22f
-private const val DEGREES_PER_CARD = 1.5f
-private const val DROP_PER_CARD = 0.009f
+/** Of a card that can't be played now. */
+private val BLOCKED_CARD_WIDTH = 28.dp
+private val CARD_GAP = 3.dp
+
+/** A full row may cover this share of a card, on the side without its sign. */
+private const val MAX_COVERED = 0.22f
+private const val LIFT_SHARE = 0.16f
 private const val BLOCKED_SHADE = 0.45f
 
 /** The own cards and what to do now. */
 @Composable
-internal fun JassHandView(state: JassLiveState, onAction: (JassLiveAction) -> Unit, modifier: Modifier = Modifier) {
+internal fun JassHandView(
+    state: JassLiveState,
+    onAction: (JassLiveAction) -> Unit,
+    modifier: Modifier = Modifier,
+) {
     Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp), modifier = modifier) {
         Box(contentAlignment = Alignment.Center, modifier = Modifier.heightIn(min = 48.dp)) {
             if (state.ownWeisPoints > 0) {
@@ -59,7 +64,11 @@ internal fun JassHandView(state: JassLiveState, onAction: (JassLiveAction) -> Un
                 Text(text = turnHint(state), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
             }
         }
-        CardFan(state = state, onCardClick = { onAction(JassLiveAction.OnCardClick(it)) }, modifier = Modifier.fillMaxWidth())
+        HandCards(
+            state = state,
+            onCardClick = { onAction(JassLiveAction.OnCardClick(it)) },
+            modifier = Modifier.fillMaxWidth(),
+        )
     }
 }
 
@@ -70,28 +79,23 @@ private fun turnHint(state: JassLiveState): String = when {
     else -> ""
 }
 
-/** All cards side by side as in a hand, overlapping as much as the width needs. */
+/** The whole hand in one row. On the own turn the cards that can be played grow, the others shrink where they are. */
 @Composable
-private fun CardFan(state: JassLiveState, onCardClick: (JassCard) -> Unit, modifier: Modifier = Modifier) {
+private fun HandCards(state: JassLiveState, onCardClick: (JassCard) -> Unit, modifier: Modifier = Modifier) {
     val cards = state.ownCards
     val playable = state.playableCards
+    val blocked = if (playable.isEmpty()) emptySet() else cards.toSet() - playable
     BoxWithConstraints(modifier = modifier) {
-        val cardWidth = minOf(maxWidth * CARD_SHARE_OF_WIDTH, MAX_CARD_WIDTH)
-        val gaps = (cards.size - 1).coerceAtLeast(1)
-        val step = minOf((maxWidth - cardWidth) / gaps, cardWidth * MAX_CARD_STEP)
-        val firstX = (maxWidth - cardWidth - step * (cards.size - 1)) / 2
-        val cardHeight = cardWidth / JASS_CARD_RATIO
-        Box(modifier = Modifier.fillMaxWidth().height(cardHeight * (1.1f + LIFT_SHARE)), contentAlignment = Alignment.BottomStart) {
-            cards.forEachIndexed { index, card ->
+        val spots = cardSpots(cards, blocked, maxWidth)
+        // Always as high as the biggest card, so the table above doesn't move
+        Box(modifier = Modifier.fillMaxWidth().height(MAX_CARD_WIDTH / JASS_CARD_RATIO * (1 + LIFT_SHARE))) {
+            cards.zip(spots).forEach { (card, spot) ->
                 key(card) {
                     HandCard(
                         card = card,
-                        width = cardWidth,
-                        x = firstX + step * index,
-                        fromMiddle = index - (cards.size - 1) / 2f,
+                        spot = spot,
                         isLifted = card == state.selectedCard,
-                        // Only on the own turn some cards are out of question
-                        isBlocked = playable.isNotEmpty() && card !in playable,
+                        isBlocked = card in blocked,
                         onClick = { onCardClick(card) }.takeIf { card in playable },
                     )
                 }
@@ -100,19 +104,42 @@ private fun CardFan(state: JassLiveState, onCardClick: (JassCard) -> Unit, modif
     }
 }
 
+private class CardSpot(val x: Dp, val width: Dp)
+
+/** Where every card lies, in the middle of [width]. The cards that are not [blocked] share all the space the others leave. */
+private fun cardSpots(cards: List<JassCard>, blocked: Set<JassCard>, width: Dp): List<CardSpot> {
+    val free = cards.map { it !in blocked }
+    val freeCount = free.count { it }
+    // Only a card of the same size may lie on the edge of another one
+    val isCovered = cards.indices.map { free[it] && free.getOrElse(it + 1) { false } }
+    val freeSpace = width - (BLOCKED_CARD_WIDTH + CARD_GAP) * (cards.size - freeCount)
+    val cardWidth = minOf(freeSpace / (freeCount - MAX_COVERED * isCovered.count { it }).coerceAtLeast(1f), MAX_CARD_WIDTH)
+    // As far apart as the space allows
+    val coveredStep = if (freeCount < 2) 0.dp else minOf(cardWidth + CARD_GAP, cardWidth - (cardWidth * freeCount - freeSpace) / isCovered.count { it }.coerceAtLeast(1))
+    val steps = cards.indices.map { index ->
+        when {
+            isCovered[index] -> coveredStep
+            free[index] -> cardWidth + CARD_GAP
+            else -> BLOCKED_CARD_WIDTH + CARD_GAP
+        }
+    }
+    val firstX = (width - steps.fold(-CARD_GAP, Dp::plus)) / 2
+    return cards.indices.map { index ->
+        CardSpot(x = steps.take(index).fold(firstX, Dp::plus), width = if (free[index]) cardWidth else BLOCKED_CARD_WIDTH)
+    }
+}
+
 @Composable
-private fun HandCard(card: JassCard, width: Dp, x: Dp, fromMiddle: Float, isLifted: Boolean, isBlocked: Boolean, onClick: (() -> Unit)?) {
-    val animatedX by animateDpAsState(x)
+private fun BoxScope.HandCard(card: JassCard, spot: CardSpot, isLifted: Boolean, isBlocked: Boolean, onClick: (() -> Unit)?) {
+    val width by animateDpAsState(spot.width)
+    val x by animateDpAsState(spot.x)
     val lift by animateFloatAsState(if (isLifted) LIFT_SHARE else 0f)
     val shade by animateFloatAsState(if (isBlocked) BLOCKED_SHADE else 0f)
     Box(
         modifier = Modifier
-            .offset(x = animatedX)
-            .graphicsLayer {
-                transformOrigin = TransformOrigin(0.5f, 1f)
-                rotationZ = fromMiddle * DEGREES_PER_CARD
-                translationY = size.height * (fromMiddle * fromMiddle * DROP_PER_CARD - lift)
-            }
+            .align(Alignment.BottomStart)
+            .offset(x = x)
+            .graphicsLayer { translationY = -size.height * lift }
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null,
@@ -129,4 +156,13 @@ private fun HandCard(card: JassCard, width: Dp, x: Dp, fromMiddle: Float, isLift
 @Composable
 private fun JassHandViewPreview() {
     SchneaggchatTheme { JassHandView(state = previewJassState(), onAction = {}) }
+}
+
+@Preview
+@Composable
+private fun JassHandViewLeadingPreview() {
+    val state = previewJassState()
+    val hand = state.hand ?: return
+    val leading = state.copy(match = state.match?.copy(hand = hand.copy(playable = hand.cards.toSet())), selectedCard = null)
+    SchneaggchatTheme { JassHandView(state = leading, onAction = {}) }
 }
