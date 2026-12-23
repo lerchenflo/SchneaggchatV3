@@ -5,6 +5,7 @@ import org.lerchenflo.schneaggchatv3mp.app.domain.DataResult
 import org.lerchenflo.schneaggchatv3mp.games.data.remote.dto.GameScoreResponse
 import org.lerchenflo.schneaggchatv3mp.games.data.remote.dto.GlobalRankingResponse
 import org.lerchenflo.schneaggchatv3mp.games.data.remote.dto.HighscoresResponse
+import org.lerchenflo.schneaggchatv3mp.games.data.remote.dto.LiveOverviewResponse
 import org.lerchenflo.schneaggchatv3mp.games.data.remote.dto.RecapResponse
 import org.lerchenflo.schneaggchatv3mp.games.data.remote.dto.SubmitGameScoreRequest
 import org.lerchenflo.schneaggchatv3mp.games.data.remote.dto.SubmitGameScoresBatchRequest
@@ -24,6 +25,9 @@ interface GameRemoteDataSource {
     suspend fun submitGameScoresBatch(
         request: SubmitGameScoresBatchRequest,
     ): DataResult<List<GameScoreResponse>, DataError>
+
+    /** How much is going on in the live online games right now. */
+    suspend fun getLiveOverview(): DataResult<LiveOverviewResponse, DataError>
 
     suspend fun getRecap(year: Int? = null): DataResult<RecapResponse, DataError>
 }

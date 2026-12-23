@@ -80,3 +80,6 @@ data class GlobalRankingResponse(
     // Top 20; the requester is appended with their true rank when placed below that.
     val entries: List<GlobalRankingEntryResponse>,
 )
+
+@Serializable
+data class LiveOverviewResponse(val playersOnline: Int = 0, val openLobbies: Int = 0, val runningMatches: Int = 0)

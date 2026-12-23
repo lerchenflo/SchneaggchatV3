@@ -11,7 +11,9 @@ import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.JsonObject
+import org.lerchenflo.schneaggchatv3mp.app.domain.DataResult
 import org.lerchenflo.schneaggchatv3mp.app.domain.Logger
+import org.lerchenflo.schneaggchatv3mp.games.data.remote.GameRemoteDataSource
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.BlockfallBattle
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.BlockfallMove
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.BoardMatch
@@ -33,6 +35,7 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveMatch
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveMove
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveNotice
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveOnline
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveOverview
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveRole
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveSettingSpec
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveVisibility
@@ -56,6 +59,7 @@ private const val ERROR_BAD_LOCK = "BAD_LOCK"
 /** [LiveGamesRepository] on top of the [LiveGameSocket]; nothing of it is stored on the device. */
 class SocketLiveGamesRepository(
     private val socket: LiveGameSocket,
+    private val remote: GameRemoteDataSource,
     private val logger: Logger,
 ) : LiveGamesRepository {
 
@@ -90,6 +94,11 @@ class SocketLiveGamesRepository(
 
     /** The first lobby after a (re)connect counts whatever its version is. */
     private var isLobbyOutdated = false
+
+    override suspend fun loadOverview(): LiveOverview? = when (val response = remote.getLiveOverview()) {
+        is DataResult.Success -> LiveOverview(playersOnline = response.data.playersOnline, openLobbies = response.data.openLobbies)
+        is DataResult.Error -> null
+    }
 
     override fun enter() {
         openScreens++

@@ -3024,7 +3024,6 @@
 
     <!-- Live games -->
     <string name="live_games_title">Play online</string>
-    <string name="live_games_description">Host a game or join one, live with friends and everyone else</string>
     <string name="live_game_io_title">Schneagg.io</string>
     <string name="live_game_unknown">Another game</string>
     <string name="live_game_guess_description">Everyone sees the same street photo: who guesses the closest spot?</string>
@@ -3321,5 +3320,14 @@
     <plurals name="live_points">
         <item quantity="one">%1$d point</item>
         <item quantity="other">%1$d points</item>
+    </plurals>
+    <string name="live_card_nobody">Start a round with your friends</string>
+    <plurals name="live_card_players">
+        <item quantity="one">%1$d person is playing</item>
+        <item quantity="other">%1$d people are playing</item>
+    </plurals>
+    <plurals name="live_card_open_games">
+        <item quantity="one">%1$d open game</item>
+        <item quantity="other">%1$d open games</item>
     </plurals>
 </resources>
