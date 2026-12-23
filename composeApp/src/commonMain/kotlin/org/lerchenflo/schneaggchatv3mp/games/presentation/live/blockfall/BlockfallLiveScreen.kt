@@ -12,8 +12,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Groups
 import androidx.compose.material.icons.filled.Timer
@@ -40,6 +40,7 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.tetris.TETRIS_ROWS
 import org.lerchenflo.schneaggchatv3mp.games.domain.tetris.TetrisGame
 import org.lerchenflo.schneaggchatv3mp.games.presentation.formatGameTime
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LIVE_CONTENT_MAX_WIDTH
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveBoardLayout
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveEndLine
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveMatchEnd
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveRoundCountdown
@@ -102,12 +103,17 @@ private fun RunningBattle(
     onAction: (BlockfallLiveAction) -> Unit,
 ) {
     val game = state.ownField?.game
-    Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxSize()) {
-        BattleStatus(match = match, ownScore = game?.score, serverNow = serverNow)
-        if (game != null && state.isPlaying) {
-            BlockfallOpponentStrip(fighters = state.opponents, users = state.users, modifier = Modifier.padding(vertical = 8.dp))
-            OwnField(game = game, onAction = onAction, modifier = Modifier.weight(1f))
-        } else {
+    if (game != null && state.isPlaying) {
+        LiveBoardLayout(
+            above = {
+                BattleStatus(match = match, ownScore = game.score, serverNow = serverNow)
+                BlockfallOpponentStrip(fighters = state.opponents, users = state.users, modifier = Modifier.padding(vertical = 8.dp))
+            },
+            below = {},
+        ) { OwnField(game = game, onAction = onAction, modifier = Modifier.fillMaxSize()) }
+    } else {
+        Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxSize()) {
+            BattleStatus(match = match, ownScore = game?.score, serverNow = serverNow)
             Text(
                 text = stringResource(if (state.ownFighter == null) Res.string.live_watching else Res.string.live_blockfall_you_are_out),
                 style = MaterialTheme.typography.titleMedium,
