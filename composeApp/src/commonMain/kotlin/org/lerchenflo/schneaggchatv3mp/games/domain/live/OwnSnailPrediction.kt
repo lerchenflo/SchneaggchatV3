@@ -82,14 +82,16 @@ class OwnSnailPrediction(private val map: IoMap, private val tuning: IoTuning) {
         if (newPose != null) path.addLast(PathPoint(newPose, 0.0))
     }
 
-    /** In front of a blocking tile the snail only turns. */
+    /** In front of a blocking tile the snail slides along it, in a corner it only turns. */
     private fun step(from: IoPose, targetAngle: Double, millis: Double): IoPose {
         val seconds = millis / 1000
         val maxTurn = tuning.turnRate * seconds
         val angle = (from.angle + angleBetween(from.angle, targetAngle).coerceIn(-maxTurn, maxTurn)).IEEErem(2 * PI)
         val distance = speedAt(from) * seconds
         val moved = IoPose(from.x + cos(angle) * distance, from.y + sin(angle) * distance, angle)
-        return if (isBlocked(from, moved)) from.copy(angle = angle) else moved
+        val slides = listOf(moved.copy(y = from.y), moved.copy(x = from.x))
+        val longerFirst = if (abs(moved.x - from.x) >= abs(moved.y - from.y)) slides else slides.reversed()
+        return (listOf(moved) + longerFirst).firstOrNull { !isBlocked(from, it) } ?: from.copy(angle = angle)
     }
 
     private fun speedAt(pose: IoPose): Double {
