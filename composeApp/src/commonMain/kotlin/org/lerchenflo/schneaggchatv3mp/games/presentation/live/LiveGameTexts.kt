@@ -33,11 +33,8 @@ import org.lerchenflo.schneaggchatv3mp.utilities.ui.UiText
 import schneaggchatv3mp.composeapp.generated.resources.live_option_kreuzjass
 import schneaggchatv3mp.composeapp.generated.resources.live_option_steigern
 import schneaggchatv3mp.composeapp.generated.resources.live_setting_clock
-<<<<<<< HEAD
-import schneaggchatv3mp.composeapp.generated.resources.live_setting_impostors
-=======
 import schneaggchatv3mp.composeapp.generated.resources.live_setting_guess_seconds
->>>>>>> live-tower-app
+import schneaggchatv3mp.composeapp.generated.resources.live_setting_impostors
 import schneaggchatv3mp.composeapp.generated.resources.live_setting_jass_variant
 import schneaggchatv3mp.composeapp.generated.resources.live_setting_live_pins
 import schneaggchatv3mp.composeapp.generated.resources.live_setting_live_pins_description
