@@ -94,7 +94,6 @@ private fun BoardCanvas(
     val labelStyle = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold)
     val badgeStyle = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold)
     val gainStyle = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold)
-    val trailCurves = remember(round.map) { IoTrailCurves(round.map.size) }
     val extraIcons = IoExtra.entries.associateWith { rememberVectorPainter(it.icon) }
     Canvas(modifier = Modifier.fillMaxSize()) {
         scene.frame
@@ -104,7 +103,7 @@ private fun BoardCanvas(
         scene.effects.fills.forEach { drawFill(it, view, colors) }
         drawMountains(ground, view, colors)
         drawRegionBadges(match, round.map, view, colors, textMeasurer, badgeStyle)
-        drawTrails(match, trailCurves, scene, view, colors)
+        drawTrails(scene, view, colors)
         drawPickups(match.pickups, round.map, view, extraIcons, colors)
         round.zoneRadiusAt(serverNow())?.let { drawZone(view.circle(round.map.center, round.map.center, it), colors.zone) }
         round.nextZoneRadiusAt(serverNow())?.let { drawNextZone(view.circle(round.map.center, round.map.center, it), colors.zone) }

@@ -117,13 +117,6 @@ private fun Path.addClosedCurve(points: List<Offset>) {
     close()
 }
 
-/** From the first to the last of the [points]. */
-internal fun Path.addOpenCurve(points: List<Offset>) {
-    moveTo(points.first().x, points.first().y)
-    for (index in 1 until points.lastIndex) curveAround(points[index - 1], points[index], points[index + 1])
-    lineTo(points.last())
-}
-
 private fun Path.curveAround(before: Offset, point: Offset, after: Offset) {
     val arriving = point - before
     val leaving = after - point

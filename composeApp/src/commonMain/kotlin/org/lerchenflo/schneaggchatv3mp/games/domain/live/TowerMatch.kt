@@ -1,5 +1,7 @@
 package org.lerchenflo.schneaggchatv3mp.games.domain.live
 
+import kotlin.math.floor
+
 /** Width of the field; every x is the left edge in the same units. */
 const val TOWER_FIELD_WIDTH = 300f
 
@@ -17,6 +19,19 @@ data class TowerBar(val turn: Int, val userId: String, val width: Float, val spe
     }
 
     fun isHeadingLeftAt(slideMillis: Long): Boolean = (wayAt(slideMillis) <= TOWER_FIELD_WIDTH - width) == fromRight
+
+    /** When the bar was at [x] the last time before [slideMillis]. Null when it has not been there yet. */
+    fun lastTimeAt(x: Float, slideMillis: Long): Long? {
+        val travel = TOWER_FIELD_WIDTH - width
+        val wayAndBack = 2.0 * travel
+        val driven = speed.toDouble() * slideMillis / 1000
+        val way = if (fromRight) travel - x else x
+        return listOf(way.toDouble(), wayAndBack - way)
+            .map { it + floor((driven - it) / wayAndBack) * wayAndBack }
+            .filter { it >= 0 }
+            .maxOrNull()
+            ?.let { (it / speed * 1000).toLong() }
+    }
 
     /** Of the way there and back. */
     private fun wayAt(slideMillis: Long): Float {

@@ -2,11 +2,13 @@ package org.lerchenflo.schneaggchatv3mp.games.presentation.live.tower
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import org.lerchenflo.schneaggchatv3mp.app.SessionCache
@@ -31,7 +33,7 @@ class TowerLiveViewModel(
     init {
         repository.lobby.collectInto { copy(lobby = it) }
         // The turns of a rematch are counted from 1 again
-        towerMatch.collectInto { copy(match = it, sentDrop = sentDrop.takeIf { _ -> it != null && it.end == null }) }
+        towerMatch.onEach { waitForShownBar(it) }.collectInto { copy(match = it, sentDrop = sentDrop.takeIf { _ -> it != null && it.end == null }) }
         repository.observePlayers(userIdentityRepository) { match -> (match as? TowerMatch).playerIds() }
             .collectInto { copy(users = it) }
         // Let go right before the connection was lost: the tap may never have arrived
@@ -50,6 +52,16 @@ class TowerLiveViewModel(
 
     private fun <T> Flow<T>.collectInto(change: TowerLiveState.(T) -> TowerLiveState) {
         viewModelScope.launch { collect { value -> _state.update { it.change(value) } } }
+    }
+
+    /** The bar of somebody else is shown late, so it first gets to where it was let go. */
+    private suspend fun waitForShownBar(next: TowerMatch?) {
+        val shown = _state.value
+        val bar = shown.match?.bar ?: return
+        val dropped = next?.lastDropped?.takeIf { it.turn == bar.turn } ?: return
+        val slideMillis = serverNow() - bar.startsAt
+        val droppedAt = bar.lastTimeAt(dropped.x, slideMillis) ?: return
+        delay(droppedAt - (slideMillis - shown.barDelayMillis))
     }
 
     private fun TowerMatch?.playerIds(): List<String> =

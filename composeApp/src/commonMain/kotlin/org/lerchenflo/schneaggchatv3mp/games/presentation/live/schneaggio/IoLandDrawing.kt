@@ -8,6 +8,8 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.IoLand
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.IoMatch
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.IoPose
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.IoSnail
 
 /** In tiles. */
 private const val TRAIL_WIDTH = 0.95f
@@ -19,6 +21,15 @@ private val TRAIL_STROKE = Stroke(TRAIL_WIDTH, cap = StrokeCap.Round, join = Str
 /** So often that no step from tile to tile is left. */
 private const val TRAIL_SMOOTHING = 4
 
+/** Between two points of a trail, in tiles. */
+private const val POINT_DISTANCE = 0.35f
+
+/** From one frame to the next, in tiles: further away the snail came back somewhere else. */
+private const val MAX_GAP = 2.5f
+
+/** A trail with more tiles than this was not seen from its beginning. */
+private const val MAX_MISSED_TILES = 5
+
 /** The land of everyone as slabs that lie on the ground. */
 internal fun DrawScope.drawLand(land: Map<Int, IoOutline>, view: BoardView, colors: IoColors) = inTiles(view) {
     // All walls first, so where two lands touch there is none
@@ -26,27 +37,78 @@ internal fun DrawScope.drawLand(land: Map<Int, IoOutline>, view: BoardView, colo
     land.forEach { (slot, outline) -> drawOutline(outline, view, colors.snail(slot)) }
 }
 
-/** The curves of the trails up to the last tile, kept until a trail gets longer. */
-internal class IoTrailCurves(private val boardSize: Int) {
-    /**
-     * [start]: on the land, null when the land next to the trail is gone. [path] ends at [end], from there on
-     * the line bends around the middle of the [last] tile to the snail.
-     */
-    class Curve(val tiles: List<Int>, val path: Path, val start: Offset?, val end: Offset, val last: Offset)
+/**
+ * The way every snail was seen driving since it left its land. A line only grows: what is drawn once
+ * stays where it is, also when the server's tiles are a little beside it.
+ */
+internal class IoTrailLines(private val boardSize: Int) {
 
-    private val curves = mutableMapOf<Int, Curve>()
+    /** [start]: on the land, null when there is none next to the first point. */
+    class Line(val start: Offset?, first: Offset) {
+        val path = Path().apply { (start ?: first).let { moveTo(it.x, it.y) } }
 
-    /** From the [land] of [slot] over the middle of its trail's [tiles], in tile units. */
-    fun of(slot: Int, tiles: List<Int>, land: IoLand): Curve =
-        curves[slot]?.takeIf { it.tiles === tiles } ?: curveOf(slot, tiles, land).also { curves[slot] = it }
+        /** Here [path] ends, from there on the line bends around [last] to the snail. */
+        var end = start ?: first
+            private set
+        var last = end
+            private set
 
-    private fun curveOf(slot: Int, tiles: List<Int>, land: IoLand): Curve {
-        val home = neighborsOf(tiles.first()).find { land[it] == slot }?.let(::middleOf)
-        // The snail is still on the last tile, its middle can be behind it
-        val points = listOfNotNull(home) + (if (tiles.size > 1) tiles.dropLast(1) else tiles).map(::middleOf)
-        val curve = (1..TRAIL_SMOOTHING).fold(points) { line, _ -> line.smoothed(isClosed = false) }
-        return Curve(tiles, Path().apply { addOpenCurve(curve) }, start = home, end = curve.last(), last = middleOf(tiles.last()))
+        /** The server's first tile of this trail, null until it knows of it. */
+        var firstTile: Int? = null
+
+        init {
+            add(first)
+        }
+
+        fun add(point: Offset) {
+            if ((point - last).getDistance() < POINT_DISTANCE) return
+            end = (last + point) / 2f
+            path.quadraticTo(last.x, last.y, end.x, end.y)
+            last = point
+        }
     }
+
+    private val lines = mutableMapOf<Int, Line>()
+
+    operator fun get(slot: Int): Line? = lines[slot]
+
+    /** One frame further. [poseOf]: where a snail is shown. */
+    fun follow(match: IoMatch, poseOf: (IoSnail) -> IoPose) {
+        val living = match.snails.map { it.slot }.toSet()
+        lines.keys.retainAll { it in living }
+        match.snails.forEach { snail ->
+            val pose = poseOf(snail)
+            val line = lineAfter(snail.slot, Offset(pose.x.toFloat(), pose.y.toFloat()), match.trails[snail.slot].orEmpty(), match.land)
+            if (line == null) lines.remove(snail.slot) else lines[snail.slot] = line
+        }
+    }
+
+    private fun lineAfter(slot: Int, place: Offset, tiles: List<Int>, land: IoLand): Line? {
+        val tile = place.y.toInt() * boardSize + place.x.toInt()
+        val isAtHome = tile in 0 until land.size && land[tile] == slot
+        val known = lines[slot]?.takeUnless { isOver(it, tiles, isAtHome) || (it.last - place).getDistance() > MAX_GAP }
+        val line = when {
+            isAtHome -> known
+            known != null -> known.apply { add(place) }
+            tiles.size > MAX_MISSED_TILES -> lineAlong(slot, tiles, land)
+            else -> Line(start = homeNextTo(tile, slot, land), first = place)
+        }
+        return line?.apply { firstTile = firstTile ?: tiles.firstOrNull() }
+    }
+
+    /** The own snail is ahead of the server: outside before the server knows of a trail, and back at home before the trail is gone. */
+    private fun isOver(line: Line, tiles: List<Int>, isAtHome: Boolean): Boolean =
+        if (line.firstTile == null) isAtHome && tiles.isEmpty() else line.firstTile != tiles.firstOrNull()
+
+    /** Nobody saw this one from the beginning, so it goes over the middle of its tiles. */
+    private fun lineAlong(slot: Int, tiles: List<Int>, land: IoLand): Line {
+        // The snail is shown a little behind the last ones
+        val points = (1..TRAIL_SMOOTHING).fold(tiles.dropLast(2).map(::middleOf)) { line, _ -> line.smoothed(isClosed = false) }
+        return Line(start = homeNextTo(tiles.first(), slot, land), first = points.first()).apply { points.drop(1).forEach { add(it) } }
+    }
+
+    private fun homeNextTo(tile: Int, slot: Int, land: IoLand): Offset? =
+        neighborsOf(tile).find { it in 0 until land.size && land[it] == slot }?.let(::middleOf)
 
     private fun neighborsOf(index: Int): List<Int> = buildList {
         if (index % boardSize > 0) add(index - 1)
@@ -59,24 +121,18 @@ internal class IoTrailCurves(private val boardSize: Int) {
 }
 
 /** What a snail has driven since it left its land. */
-internal fun DrawScope.drawTrails(match: IoMatch, curves: IoTrailCurves, scene: IoScene, view: BoardView, colors: IoColors) = inTiles(view) {
-    match.trails.forEach { (slot, tiles) ->
-        if (tiles.isEmpty()) return@forEach
-        val curve = curves.of(slot, tiles, match.land)
-        val color = colors.trail(slot)
-        drawPath(curve.path, color, style = TRAIL_STROKE)
-        scene.snails.find { it.slot == slot }?.let(scene::shownPose)?.let { head ->
-            val lastPart = Path().apply {
-                moveTo(curve.end.x, curve.end.y)
-                val snail = Offset(head.x.toFloat(), head.y.toFloat())
-                // The server can be a bit ahead of the snail that is shown, the trail must not be in front of it
-                val isAhead = (curve.last - curve.end).getDistance() > (snail - curve.end).getDistance()
-                val bend = if (isAhead) (curve.end + snail) / 2f else curve.last
-                quadraticTo(bend.x, bend.y, snail.x, snail.y)
-            }
-            drawPath(lastPart, color, style = TRAIL_STROKE)
+internal fun DrawScope.drawTrails(scene: IoScene, view: BoardView, colors: IoColors) = inTiles(view) {
+    scene.snails.forEach { snail ->
+        val line = scene.trails[snail.slot] ?: return@forEach
+        val color = colors.trail(snail.slot)
+        drawPath(line.path, color, style = TRAIL_STROKE)
+        val head = scene.shownPose(snail)
+        val lastPart = Path().apply {
+            moveTo(line.end.x, line.end.y)
+            quadraticTo(line.last.x, line.last.y, head.x.toFloat(), head.y.toFloat())
         }
+        drawPath(lastPart, color, style = TRAIL_STROKE)
         // The land comes over the beginning of the line, so it seems to come out from under it
-        curve.start?.let { drawCircle(colors.snail(slot), HOME_REACH, it) }
+        line.start?.let { drawCircle(colors.snail(snail.slot), HOME_REACH, it) }
     }
 }

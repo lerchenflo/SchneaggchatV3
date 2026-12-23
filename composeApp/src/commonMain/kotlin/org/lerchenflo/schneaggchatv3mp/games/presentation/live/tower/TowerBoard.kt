@@ -50,7 +50,14 @@ private const val FALL_SPIN_DEGREES = 25f
 
 /** The tower with the bar over it, what is cut off falls down. A touch anywhere lets the bar go. */
 @Composable
-internal fun TowerBoard(match: TowerMatch, sentDrop: TowerDrop?, serverNow: () -> Long, onDrop: () -> Unit, modifier: Modifier = Modifier) {
+internal fun TowerBoard(
+    match: TowerMatch,
+    sentDrop: TowerDrop?,
+    barDelayMillis: Long,
+    serverNow: () -> Long,
+    onDrop: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     val snail = imageResource(Res.drawable.icon_schneagg_alternative)
     val snailOutline = MaterialTheme.colorScheme.background
     val now by rememberServerFrames(serverNow)
@@ -81,7 +88,7 @@ internal fun TowerBoard(match: TowerMatch, sentDrop: TowerDrop?, serverNow: () -
                 drawCutOff(dropped, match.blocks.lastOrNull()?.takeIf { match.fall == null }, topOf(index, groundY), index, scale, cutFall.value)
             }
             match.bar?.let { bar ->
-                val slideMillis = sentDrop?.takeIf { it.turn == bar.turn }?.slideMillis ?: (minOf(now, bar.endsAt) - bar.startsAt)
+                val slideMillis = sentDrop?.takeIf { it.turn == bar.turn }?.slideMillis ?: (minOf(now - barDelayMillis, bar.endsAt) - bar.startsAt)
                 val x = bar.xAt(slideMillis)
                 val top = topOf(match.blocks.size, groundY)
                 val color = getRainbowColor(match.blocks.size)

@@ -5,18 +5,14 @@ import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.setValue
 import kotlin.math.abs
 import kotlin.math.exp
-import kotlin.math.hypot
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.IoMatch
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.IoPose
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.IoRound
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.IoSnail
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.IoTile
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.OwnSnailPrediction
-import org.lerchenflo.schneaggchatv3mp.games.domain.live.angleBetween
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.SnailPlayback
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.pose
-
-/** From one tick to the next a snail can't be further away than this: it came back somewhere else. */
-private const val MAX_TICK_DISTANCE = 2.0
 
 /** Tiles across the shorter side of the view. Hidden in the forest one sees less, from a hill more. */
 private const val NORMAL_VIEW_TILES = 20.0
@@ -30,9 +26,9 @@ private const val ZOOM_RATE = 1.5
 private const val MIN_ZOOM_STEP = 0.05
 
 /**
- * What moves between two ticks of the server: the own snail is predicted, the others glide from
- * their last place to the newest one, and the camera follows. Read [frame] while drawing to draw
- * anew with every frame.
+ * What moves between two ticks of the server: the own snail is predicted, the others are shown a
+ * moment late so they glide, and the camera follows. Read [frame] while drawing to draw anew with
+ * every frame.
  */
 internal class IoScene(round: IoRound, private val ownSlot: Int?) {
 
@@ -50,23 +46,21 @@ internal class IoScene(round: IoRound, private val ownSlot: Int?) {
         private set
 
     private val map = round.map
-    private val tickMillis = round.tuning.tickMillis.coerceAtLeast(1).toDouble()
     private val prediction = OwnSnailPrediction(round.map, round.tuning)
+    private val playback = SnailPlayback(tickMillis = round.tuning.tickMillis.coerceAtLeast(1).toDouble())
 
-    private var tick = -1L
-    private var millisSinceTick = 0.0
-    private var before: Map<Int, IoPose> = emptyMap()
-    private var latest: List<IoSnail> = emptyList()
+    val trails = IoTrailLines(round.map.size)
+
+    private var latest: IoMatch? = null
     private var isCameraPlaced = false
 
     /** Takes over what the server sent since the last frame. */
     fun onMatch(match: IoMatch) {
-        if (match.tick == tick) return
-        before = latest.associate { it.slot to shownPose(it) }
+        if (match.tick == latest?.tick) return
+        val before = snails.associate { it.slot to shownPose(it) }
         effects.onMatch(match, poseOf = before::get)
-        latest = match.snails
-        millisSinceTick = 0.0
-        tick = match.tick
+        latest = match
+        playback.add(match.tick, match.snails)
         if (ownSlot != null) prediction.correct(match.snail(ownSlot))
     }
 
@@ -78,11 +72,12 @@ internal class IoScene(round: IoRound, private val ownSlot: Int?) {
      * @param watchedSlot whom the camera follows while the own snail is gone; null shows the middle.
      */
     fun advance(frameMillis: Double, steerAngle: Double?, isDriving: Boolean, hasLantern: Boolean, watchedSlot: Int?) {
-        millisSinceTick += frameMillis
         effects.advance(frameMillis)
+        playback.advance()
         if (isDriving) prediction.advance(steerAngle, frameMillis)
+        latest?.let { trails.follow(it, ::shownPose) }
         moveCamera(
-            target = ownPose ?: latest.find { it.slot == watchedSlot }?.let(::shownPose),
+            target = ownPose ?: snails.find { it.slot == watchedSlot }?.let(::shownPose),
             hasLantern = hasLantern,
             frameMillis = frameMillis,
         )
@@ -92,18 +87,11 @@ internal class IoScene(round: IoRound, private val ownSlot: Int?) {
     /** Null while the own snail is not alive. */
     val ownPose: IoPose? get() = prediction.pose
 
-    val snails: List<IoSnail> get() = latest
+    val snails: List<IoSnail> get() = latest?.snails.orEmpty()
 
     fun shownPose(snail: IoSnail): IoPose {
         if (snail.slot == ownSlot) ownPose?.let { return it }
-        val from = before[snail.slot] ?: return snail.pose
-        if (hypot(snail.x - from.x, snail.y - from.y) > MAX_TICK_DISTANCE) return snail.pose
-        val progress = (millisSinceTick / tickMillis).coerceAtMost(1.0)
-        return IoPose(
-            x = from.x + (snail.x - from.x) * progress,
-            y = from.y + (snail.y - from.y) * progress,
-            angle = from.angle + angleBetween(from.angle, snail.angle) * progress,
-        )
+        return playback.poseOf(snail.slot) ?: snail.pose
     }
 
     private fun moveCamera(target: IoPose?, hasLantern: Boolean, frameMillis: Double) {

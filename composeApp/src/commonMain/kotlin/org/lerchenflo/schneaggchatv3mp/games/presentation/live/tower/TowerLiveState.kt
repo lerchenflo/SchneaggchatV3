@@ -7,6 +7,9 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.live.TowerBar
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.TowerDrop
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.TowerMatch
 
+/** Longer than a tap usually takes from one device to the other, much shorter than the pause between two bars. */
+private const val OTHERS_DELAY_MILLIS = 250L
+
 @Stable
 data class TowerLiveState(
     val ownUserId: String = "",
@@ -21,6 +24,12 @@ data class TowerLiveState(
 
     /** The bar the own player can let go now. */
     val ownBar: TowerBar? get() = match?.bar?.takeIf { it.userId == ownUserId && it.turn != sentDrop?.turn }
+
+    /**
+     * How much later the bar is shown than it is. The others' taps take a moment to arrive: this way they
+     * are here before the bar has passed the place, and it needn't jump back. The own bar is never late.
+     */
+    val barDelayMillis: Long get() = if (match?.bar?.userId == ownUserId) 0 else OTHERS_DELAY_MILLIS
 
     fun fallsOf(userId: String): Int = match?.standings?.find { it.userId == userId }?.falls ?: 0
 }

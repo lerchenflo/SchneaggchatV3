@@ -82,7 +82,13 @@ internal fun TowerLiveScreen(
                 },
                 controls = { if (!state.isPlayer) LiveWatchingNote() },
             ) {
-                TowerBoard(match = match, sentDrop = state.sentDrop, serverNow = serverNow, onDrop = { onAction(TowerLiveAction.OnDrop) })
+                TowerBoard(
+                    match = match,
+                    sentDrop = state.sentDrop,
+                    barDelayMillis = state.barDelayMillis,
+                    serverNow = serverNow,
+                    onDrop = { onAction(TowerLiveAction.OnDrop) },
+                )
             }
             else -> CenteredProgress()
         }
