@@ -20,8 +20,23 @@ enum class IoTile(val code: Char, val blocks: Boolean = false) {
     }
 }
 
-/** The square board of a round, row by row: a tile's index is y * [size] + x. */
-class IoMap(val size: Int, val radius: Double, val tiles: List<IoTile>) {
+/** Tile that belongs to no [IoRegion]. */
+const val IO_NO_REGION = -1
+
+/**
+ * An area of the board. The team that owns more than half of it gets [points] again and again.
+ * [centerX] and [centerY]: in the middle of one of its tiles, in tile units.
+ */
+data class IoRegion(val id: Int, val points: Int, val centerX: Double, val centerY: Double)
+
+/** The square board of a round, row by row: a tile's index is y * [size] + x. [regionIds]: [IoRegion] of every tile. */
+class IoMap(
+    val size: Int,
+    val radius: Double,
+    val tiles: List<IoTile>,
+    val regionIds: List<Int>,
+    val regions: List<IoRegion>,
+) {
 
     /** Middle of the board in tile units, also the middle of the zone. */
     val center: Double get() = size / 2.0
@@ -137,14 +152,16 @@ data class IoRound(
     val zone: List<IoZoneStep>,
     val tuning: IoTuning,
 ) {
-    /** Null while there is no zone. */
+    /** Null without a zone, also before it shrinks for the first time. */
     fun zoneRadiusAt(serverTime: Long): Double? {
-        val first = zone.firstOrNull() ?: return null
-        val step = zone.lastOrNull { it.startAt <= serverTime } ?: return first.fromRadius
+        val step = zone.lastOrNull { it.startAt <= serverTime } ?: return null
         if (serverTime >= step.endAt) return step.toRadius
         val progress = (serverTime - step.startAt).toDouble() / (step.endAt - step.startAt)
         return step.fromRadius + (step.toRadius - step.fromRadius) * progress
     }
+
+    /** Where the zone stops after the running or the coming step; null once it doesn't shrink anymore. */
+    fun nextZoneRadiusAt(serverTime: Long): Double? = zone.firstOrNull { serverTime < it.endAt }?.toRadius
 }
 
 /** Schneagg.io. A new object with every tick of the server (15 per second). */
@@ -158,6 +175,8 @@ data class IoMatch(
     /** Tile indexes behind each snail since it left its land, by slot. */
     val trails: Map<Int, List<Int>> = emptyMap(),
     val scores: Map<Int, IoScore> = emptyMap(),
+    /** Team by region id, only regions somebody holds. */
+    val regionOwners: Map<Int, Int> = emptyMap(),
     /** The newest events, oldest first. */
     val feed: List<IoFeedEvent> = emptyList(),
     val roundResult: IoResult? = null,

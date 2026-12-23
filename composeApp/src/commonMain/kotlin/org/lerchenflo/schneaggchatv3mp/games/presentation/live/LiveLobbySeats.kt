@@ -78,9 +78,12 @@ private val SNAIL_HEIGHT = 60.dp
 /** How far outside its seat a newcomer starts, in widths of the seat. */
 private const val ENTRANCE_DISTANCE = 1.2f
 
+/** In a bigger lobby newcomers are just there. */
+private const val MAX_CRAWLING_MEMBERS = 12
+
 /**
  * Everyone in the lobby on a seat of their own. [knownUserIds] were here when the lobby opened;
- * whoever comes later crawls in.
+ * whoever comes later crawls in, unless so many do that it would only stutter.
  */
 internal fun LazyGridScope.lobbySeats(
     state: LiveGamesState,
@@ -88,6 +91,7 @@ internal fun LazyGridScope.lobbySeats(
     knownUserIds: Set<String>,
     onAction: (LiveGamesAction) -> Unit,
 ) {
+    fun isNewcomer(member: LiveMember) = member.userId !in knownUserIds && lobby.members.size <= MAX_CRAWLING_MEMBERS
     fullWidthItem("players_header") {
         ListSectionHeader(stringResource(Res.string.live_player_count, lobby.players.size, state.lobbyGame?.maxPlayers ?: lobby.players.size))
     }
@@ -97,7 +101,7 @@ internal fun LazyGridScope.lobbySeats(
         }
     }
     items(lobby.players, key = { it.userId }) { member ->
-        MemberSeat(state, lobby, member, isNewcomer = member.userId !in knownUserIds, onAction = onAction, modifier = Modifier.animateItem())
+        MemberSeat(state, lobby, member, isNewcomer = isNewcomer(member), onAction = onAction, modifier = Modifier.animateItem())
     }
     items(lobby.invites, key = { "invited_${it.userId}" }) { invite ->
         Seat(
@@ -123,7 +127,7 @@ internal fun LazyGridScope.lobbySeats(
     if (lobby.spectators.isNotEmpty()) {
         fullWidthItem("spectators_header") { ListSectionHeader(stringResource(Res.string.live_spectators)) }
         items(lobby.spectators, key = { it.userId }) { member ->
-            MemberSeat(state, lobby, member, isNewcomer = member.userId !in knownUserIds, onAction = onAction, modifier = Modifier.animateItem())
+            MemberSeat(state, lobby, member, isNewcomer = isNewcomer(member), onAction = onAction, modifier = Modifier.animateItem())
         }
     }
 }

@@ -1,15 +1,20 @@
 package org.lerchenflo.schneaggchatv3mp.games.data.live
 
+import kotlin.io.encoding.Base64
+import kotlin.io.encoding.ExperimentalEncodingApi
+import kotlin.math.hypot
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonClassDiscriminator
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.IO_NO_REGION
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.IoFeedEvent
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.IoFeedType
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.IoLand
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.IoMap
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.IoMatch
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.IoPlayerResult
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.IoRegion
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.IoResult
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.IoRound
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.IoScore
@@ -24,6 +29,9 @@ private const val MAX_FEED_EVENTS = 6
 
 private const val FLAG_PROTECTED = 1
 private const val FLAG_BOOSTED = 2
+
+/** 255 on the wire. */
+private const val NO_REGION_BYTE: Byte = -1
 
 /** Schneagg.io, server to app. Rows are plain number lists to keep the 15 ticks per second small. */
 @OptIn(ExperimentalSerializationApi::class)
@@ -52,6 +60,7 @@ sealed interface IoFrame {
         val trails: List<List<Int>> = emptyList(),
         val snails: List<List<Double>> = emptyList(),
         val scores: List<List<Int>> = emptyList(),
+        val regionOwners: List<List<Int>> = emptyList(),
     ) : IoFrame
 
     @Serializable
@@ -63,6 +72,7 @@ sealed interface IoFrame {
         val trailClear: List<Int> = emptyList(),
         val own: List<List<Int>> = emptyList(),
         val scores: List<List<Int>>? = null,
+        val regionOwners: List<List<Int>> = emptyList(),
         val slots: List<SlotDto>? = null,
         val feed: List<FeedEventDto> = emptyList(),
     ) : IoFrame
@@ -85,7 +95,18 @@ sealed interface IoFrame {
 }
 
 @Serializable
-data class MapDto(val size: Int, val radius: Double, val tiles: String)
+data class MapDto(
+    val size: Int,
+    val radius: Double,
+    /** One letter per tile. */
+    val tiles: String,
+    /** Base64, one byte per tile. */
+    val regionIds: String = "",
+    val regions: List<RegionDto> = emptyList(),
+)
+
+@Serializable
+data class RegionDto(val id: Int, val points: Int = 0)
 
 @Serializable
 data class SlotDto(
@@ -134,6 +155,7 @@ fun IoMatch?.after(frame: IoFrame): IoMatch? = when (frame) {
         land = IoLand.empty(land.size).with(frame.owners),
         trails = emptyMap<Int, List<Int>>().withAdded(frame.trails),
         scores = frame.scores.toScores(),
+        regionOwners = emptyMap<Int, Int>().withChangedOwners(frame.regionOwners),
     )
     is IoFrame.Tick -> this?.afterTick(frame)
     is IoFrame.RoundEnd -> this?.copy(roundResult = resultOf(frame.winnerTeam, frame.results, frame.teamResults))
@@ -153,6 +175,7 @@ private fun IoMatch.afterTick(frame: IoFrame.Tick): IoMatch {
         // Cleared first: a snail that closed its area can already be out again
         trails = (trails - frame.trailClear.toSet()).withAdded(frame.trailAdd),
         scores = if (frame.scores == null) scores else scores + frame.scores.toScores(),
+        regionOwners = regionOwners.withChangedOwners(frame.regionOwners),
         feed = if (newEvents.isEmpty()) feed else (feed + newEvents).takeLast(MAX_FEED_EVENTS),
     )
 }
@@ -168,7 +191,7 @@ private fun IoFrame.RoundStart.toMatch() = IoMatch(
         startsAt = startsAt,
         endsAt = endsAt,
         protectionUntil = protectionUntil,
-        map = IoMap(size = map.size, radius = map.radius, tiles = map.tiles.map(IoTile::ofCode)),
+        map = map.toMap(),
         slots = slots.map { it.toSlot() },
         zone = zone.map { IoZoneStep(it.startAt, it.endAt, it.fromRadius, it.toRadius) },
         tuning = IoTuning(
@@ -182,6 +205,28 @@ private fun IoFrame.RoundStart.toMatch() = IoMatch(
     ),
     land = IoLand.empty(map.size * map.size),
 )
+
+@OptIn(ExperimentalEncodingApi::class)
+private fun MapDto.toMap(): IoMap {
+    val bytes = Base64.decode(regionIds)
+    val idByTile = List(tiles.length) { index -> bytes.getOrNull(index)?.takeIf { it != NO_REGION_BYTE }?.toInt() ?: IO_NO_REGION }
+    val tilesByRegion = idByTile.indices.groupBy { idByTile[it] }
+    return IoMap(
+        size = size,
+        radius = radius,
+        tiles = tiles.map(IoTile::ofCode),
+        regionIds = idByTile,
+        regions = regions.mapNotNull { region -> tilesByRegion[region.id]?.let { region.toRegion(it, size) } },
+    )
+}
+
+/** The middle of a bent area can lie outside of it, so its nearest tile counts as the center. */
+private fun RegionDto.toRegion(tiles: List<Int>, mapSize: Int): IoRegion {
+    val middleColumn = tiles.map { it % mapSize }.average()
+    val middleRow = tiles.map { it / mapSize }.average()
+    val center = tiles.minBy { hypot(it % mapSize - middleColumn, it / mapSize - middleRow) }
+    return IoRegion(id = id, points = points, centerX = center % mapSize + 0.5, centerY = center / mapSize + 0.5)
+}
 
 private fun SlotDto.toSlot() = IoSlot(slot, userId, bot, standIn, team, shade)
 
@@ -208,6 +253,13 @@ private fun Map<Int, List<Int>>.withAdded(rows: List<List<Int>>): Map<Int, List<
         changed[slot] = changed[slot].orEmpty() + row.drop(1)
     }
     return changed
+}
+
+/** Rows: region id, team; -1 when nobody holds it anymore. */
+private fun Map<Int, Int>.withChangedOwners(rows: List<List<Int>>): Map<Int, Int> {
+    if (rows.isEmpty()) return this
+    val changed = rows.filter { it.size >= 2 }.associate { (regionId, team) -> regionId to team }
+    return (this + changed).filterValues { it >= 0 }
 }
 
 /** Rows: slot, points, kills. */
