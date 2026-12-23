@@ -10,11 +10,14 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -29,7 +32,10 @@ import androidx.compose.ui.unit.dp
 import org.jetbrains.compose.resources.stringResource
 import org.lerchenflo.schneaggchatv3mp.app.theme.SchneaggchatTheme
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.JassCard
+import org.lerchenflo.schneaggchatv3mp.sharedUi.buttons.NormalButton
 import schneaggchatv3mp.composeapp.generated.resources.Res
+import schneaggchatv3mp.composeapp.generated.resources.live_jass_away
+import schneaggchatv3mp.composeapp.generated.resources.live_jass_come_back
 import schneaggchatv3mp.composeapp.generated.resources.live_jass_give_hint
 import schneaggchatv3mp.composeapp.generated.resources.live_jass_say_weis
 import schneaggchatv3mp.composeapp.generated.resources.live_jass_swap_hint
@@ -54,7 +60,9 @@ internal fun JassHandView(
 ) {
     Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp), modifier = modifier) {
         Box(contentAlignment = Alignment.Center, modifier = Modifier.heightIn(min = 48.dp)) {
-            if (state.ownWeisPoints > 0) {
+            if (state.ownSeat?.isAway == true) {
+                ComputerPlaysNote(onComeBackClick = { onAction(JassLiveAction.OnComeBackClick) })
+            } else if (state.ownWeisPoints > 0) {
                 FilterChip(
                     selected = state.saysWeis,
                     onClick = { onAction(JassLiveAction.OnSayWeisChange(!state.saysWeis)) },
@@ -69,6 +77,24 @@ internal fun JassHandView(
             onCardClick = { onAction(JassLiveAction.OnCardClick(it)) },
             modifier = Modifier.fillMaxWidth(),
         )
+    }
+}
+
+/** After missed moves nobody waits any more, but the seat stays the own one. */
+@Composable
+private fun ComputerPlaysNote(onComeBackClick: () -> Unit) {
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
+    ) {
+        Text(
+            text = stringResource(Res.string.live_jass_away),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurface,
+            modifier = Modifier.weight(1f),
+        )
+        NormalButton(text = stringResource(Res.string.live_jass_come_back), onClick = onComeBackClick)
     }
 }
 

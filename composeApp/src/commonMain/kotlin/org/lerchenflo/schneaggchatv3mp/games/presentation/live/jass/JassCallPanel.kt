@@ -56,7 +56,7 @@ internal fun JassCallPanel(table: JassTable, onAction: (JassLiveAction) -> Unit,
                 verticalArrangement = Arrangement.spacedBy(6.dp),
                 maxItemsInEachRow = CALLS_PER_ROW,
             ) {
-                table.possibleCalls.forEach { call -> CallButton(call = call, onClick = { onAction(JassLiveAction.OnCallClick(call)) }) }
+                table.possibleCalls.forEach { call -> CallButton(call = call, onClick = { onAction(JassLiveAction.OnCallClick(call)) }, modifier = Modifier.fillMaxRowHeight()) }
             }
             if (table.canPush) {
                 NormalButton(text = stringResource(Res.string.live_jass_push), onClick = { onAction(JassLiveAction.OnPushClick) }, primary = false)
@@ -66,13 +66,13 @@ internal fun JassCallPanel(table: JassTable, onAction: (JassLiveAction) -> Unit,
 }
 
 @Composable
-private fun CallButton(call: JassCall, onClick: () -> Unit) {
+private fun CallButton(call: JassCall, onClick: () -> Unit, modifier: Modifier = Modifier) {
     Surface(
         onClick = onClick,
         shape = MaterialTheme.shapes.medium,
         color = MaterialTheme.colorScheme.surfaceVariant,
         contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = Modifier.width(CALL_WIDTH),
+        modifier = modifier.width(CALL_WIDTH),
     ) {
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -84,7 +84,8 @@ private fun CallButton(call: JassCall, onClick: () -> Unit) {
                 text = stringResource(call.title),
                 style = MaterialTheme.typography.labelMedium,
                 textAlign = TextAlign.Center,
-                maxLines = 1,
+                // Only the end tells one Slalom from the other
+                maxLines = 2,
                 autoSize = TextAutoSize.StepBased(minFontSize = 8.sp, maxFontSize = MaterialTheme.typography.labelMedium.fontSize),
             )
         }

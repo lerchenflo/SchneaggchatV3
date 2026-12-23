@@ -49,7 +49,12 @@ internal fun JassScoreBar(state: JassLiveState, table: JassTable, modifier: Modi
         modifier = modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
     ) {
         TeamScore(state = state, table = table, team = state.nearTeam, modifier = Modifier.weight(1f))
-        Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.widthIn(min = 40.dp)) {
+        // Side by side, so the table below doesn't move when the trump is chosen
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterHorizontally),
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.widthIn(min = 40.dp),
+        ) {
             table.call?.let { JassCallSign(call = it, size = 32.dp) }
             if (table.multiplier > 1) {
                 Text(

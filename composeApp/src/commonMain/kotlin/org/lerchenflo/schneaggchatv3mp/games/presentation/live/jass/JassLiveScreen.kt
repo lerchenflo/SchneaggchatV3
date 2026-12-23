@@ -4,9 +4,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.CircularProgressIndicator
@@ -28,14 +26,11 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.live.JassTable
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveBoardLayout
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveMoveTimer
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveWatchingNote
-import org.lerchenflo.schneaggchatv3mp.sharedUi.buttons.NormalButton
 import org.lerchenflo.schneaggchatv3mp.sharedUi.core.ActivityTitle
 import schneaggchatv3mp.composeapp.generated.resources.Res
 import schneaggchatv3mp.composeapp.generated.resources.live_game_jass_title
 import schneaggchatv3mp.composeapp.generated.resources.live_jass_all_passed
-import schneaggchatv3mp.composeapp.generated.resources.live_jass_away
 import schneaggchatv3mp.composeapp.generated.resources.live_jass_chooses
-import schneaggchatv3mp.composeapp.generated.resources.live_jass_come_back
 import schneaggchatv3mp.composeapp.generated.resources.live_jass_pushed_to
 
 /** Wider tables only put the players further apart. */
@@ -89,7 +84,6 @@ private fun PlayingContent(state: JassLiveState, table: JassTable, serverNow: ()
             if (table.seats.all { it.team != null }) JassScoreBar(state = state, table = table)
         },
         controls = {
-            if (state.ownSeat?.isAway == true) ComputerPlaysNote(onComeBackClick = { onAction(JassLiveAction.OnComeBackClick) })
             if (state.ownSeat == null) {
                 LiveWatchingNote()
             } else {
@@ -141,24 +135,6 @@ private fun TableNote(text: String) {
         textAlign = TextAlign.Center,
         modifier = Modifier.widthIn(max = 180.dp),
     )
-}
-
-/** After missed moves nobody waits any more, but the seat stays the own one. */
-@Composable
-private fun ComputerPlaysNote(onComeBackClick: () -> Unit) {
-    Row(
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
-    ) {
-        Text(
-            text = stringResource(Res.string.live_jass_away),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurface,
-            modifier = Modifier.weight(1f),
-        )
-        NormalButton(text = stringResource(Res.string.live_jass_come_back), onClick = onComeBackClick)
-    }
 }
 
 @Preview

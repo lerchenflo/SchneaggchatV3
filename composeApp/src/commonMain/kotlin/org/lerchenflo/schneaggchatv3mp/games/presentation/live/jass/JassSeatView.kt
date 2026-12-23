@@ -10,6 +10,9 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -58,20 +61,41 @@ private const val FADED_ALPHA = 0.5f
 /** The whole table is dealt again, so what was said about the last round is over after its second trick. */
 private const val WEIS_SHOWN_TRICKS = 1
 
-/** A player at the table: picture with the time left around it, trump they chose, cards left and what they said. */
+/** A player at the table, and what they said: below them, for the own seat beside it, because the own card lies above. */
 @Composable
 internal fun JassSeatView(state: JassLiveState, table: JassTable, seat: JassSeat, serverNow: () -> Long, modifier: Modifier = Modifier) {
-    val place = state.placeOf(seat.seat)
+    if (state.placeOf(seat.seat) == JassPlace.BOTTOM) {
+        Row(verticalAlignment = Alignment.Bottom, modifier = modifier.fillMaxWidth()) {
+            Spacer(modifier = Modifier.weight(1f))
+            SeatedPlayer(state = state, table = table, seat = seat, serverNow = serverNow)
+            SeatBubbles(table = table, seat = seat, modifier = Modifier.weight(1f).padding(start = 8.dp))
+        }
+    } else {
+        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(2.dp), modifier = modifier) {
+            SeatedPlayer(state = state, table = table, seat = seat, serverNow = serverNow)
+            SeatBubbles(table = table, seat = seat)
+        }
+    }
+}
+
+/** Weis and bid of a player. */
+@Composable
+private fun SeatBubbles(table: JassTable, seat: JassSeat, modifier: Modifier = Modifier) {
     val weis = table.weis.find { it.seat == seat.seat }?.takeIf { table.finishedTricks <= WEIS_SHOWN_TRICKS }
+    Column(modifier = modifier) {
+        WeisBubble(weis)
+        BidBubble(table = table, seat = seat.seat)
+    }
+}
+
+/** Picture with the time left around it, trump they chose, name and cards left. */
+@Composable
+private fun SeatedPlayer(state: JassLiveState, table: JassTable, seat: JassSeat, serverNow: () -> Long) {
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(2.dp),
-        modifier = modifier.widthIn(max = SEAT_MAX_WIDTH),
+        modifier = Modifier.widthIn(max = SEAT_MAX_WIDTH),
     ) {
-        if (place == JassPlace.BOTTOM) {
-            WeisBubble(weis)
-            BidBubble(table = table, seat = seat.seat)
-        }
         Box(contentAlignment = Alignment.Center) {
             if (table.currentSeat == seat.seat) {
                 val timeLeft = rememberShareOfTimeLeft(table.phaseEndsAt, state.lobby.moveMillis, serverNow)
@@ -99,10 +123,6 @@ internal fun JassSeatView(state: JassLiveState, table: JassTable, seat: JassSeat
         )
         // The own cards lie open below the table
         if (seat.userId != state.ownUserId) CardBacks(count = seat.cardCount)
-        if (place != JassPlace.BOTTOM) {
-            WeisBubble(weis)
-            BidBubble(table = table, seat = seat.seat)
-        }
     }
 }
 
@@ -132,7 +152,8 @@ private fun SeatPicture(state: JassLiveState, seat: JassSeat, modifier: Modifier
 
 @Composable
 private fun CardBacks(count: Int) {
-    Row(horizontalArrangement = Arrangement.spacedBy(-BACK_WIDTH * 0.6f)) {
+    // As high without cards, so the player doesn't move after the last trick
+    Row(horizontalArrangement = Arrangement.spacedBy(-BACK_WIDTH * 0.6f), modifier = Modifier.height(BACK_WIDTH / JASS_CARD_RATIO)) {
         repeat(count) { JassCardBack(width = BACK_WIDTH) }
     }
 }
