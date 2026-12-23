@@ -196,7 +196,7 @@ class NotificationService: UNNotificationServiceExtension {
 
         case let .gameInvite(gameId, inviterName, message, _):
             // Same texts as the app (`gameInviteNotificationContent`); a game this version doesn't know has no name
-            guard let game = LiveGameTexts.of(gameId) else {
+            guard let game = LiveGameTexts.of(gameId, language: language) else {
                 let title = NotificationStrings.get(.gameInviteUnknownTitle, language: language, inviterName)
                 return (title, message.isEmpty ? NotificationStrings.get(.gameInviteUpdateBody, language: language) : message)
             }
@@ -250,10 +250,14 @@ private struct LiveGameTexts {
     let name: String
     let line: NotificationStringKey
 
-    static func of(_ gameId: String) -> LiveGameTexts? {
+    static func of(_ gameId: String, language: String?) -> LiveGameTexts? {
         switch gameId {
         case "SCHNEAGGGUESS_LIVE": return LiveGameTexts(name: "Schneaggguess", line: .liveGameGuessBody)
         case "SCHNEAGG_IO": return LiveGameTexts(name: "Schneagg.io", line: .liveGameIoBody)
+        case "JASS_LIVE": return LiveGameTexts(name: "Jass", line: .liveGameJassBody)
+        case "WORDLE_LIVE":
+            return LiveGameTexts(name: NotificationStrings.get(.liveGameWordleTitle, language: language), line: .liveGameWordleBody)
+        case "UNDERCOVER_LIVE": return LiveGameTexts(name: "Undercover", line: .liveGameUndercoverBody)
         default: return nil
         }
     }

@@ -27,6 +27,10 @@ enum NotificationStringKey: String {
     case gameInviteUpdateBody
     case liveGameGuessBody
     case liveGameIoBody
+    case liveGameJassBody
+    case liveGameWordleTitle
+    case liveGameWordleBody
+    case liveGameUndercoverBody
     case mapSightingPoliceTitle
     case mapSightingRadarTitle
     case mapSightingPoliceAreaTitle
@@ -96,6 +100,10 @@ enum NotificationStrings {
         .gameInviteUpdateBody: "Please update the app to play this",
         .liveGameGuessBody: "Everyone sees the same street photo: who guesses the closest spot?",
         .liveGameIoBody: "Steer your snail, circle land and cut the trails of the others",
+        .liveGameJassBody: "Two against two with 36 cards, the computer takes the empty seats",
+        .liveGameWordleTitle: "Word Guess",
+        .liveGameWordleBody: "Everyone looks for the same word at the same time",
+        .liveGameUndercoverBody: "Unmask the impostor by describing your secret word",
         .mapSightingPoliceTitle: "Police seen",
         .mapSightingRadarTitle: "Mobile radar seen",
         .mapSightingPoliceAreaTitle: "Police seen in %1$@",
@@ -144,6 +152,10 @@ enum NotificationStrings {
         .gameInviteUpdateBody: "Bitte aktualisiere die App, um das zu spielen",
         .liveGameGuessBody: "Alle sehen dasselbe Straßenfoto: Wer tippt am nächsten?",
         .liveGameIoBody: "Steuere deine Schnecke, umkreise Land und durchtrenne die Spuren der anderen",
+        .liveGameJassBody: "Zwei gegen zwei mit 36 Karten, freie Plätze übernimmt der Computer",
+        .liveGameWordleTitle: "Wörter raten",
+        .liveGameWordleBody: "Alle suchen gleichzeitig dasselbe Wort",
+        .liveGameUndercoverBody: "Den Undercover-Spieler durch Umschreibungen entlarven",
         .mapSightingPoliceTitle: "Polizei gesichtet",
         .mapSightingRadarTitle: "Mobiles Radar gesichtet",
         .mapSightingPoliceAreaTitle: "Polizei in %1$@ gesichtet",
@@ -235,6 +247,10 @@ enum NotificationStrings {
         .gameInviteUpdateBody: "Aggiorna l'app per giocare",
         .liveGameGuessBody: "Tutti vedono la stessa foto: chi si avvicina di più?",
         .liveGameIoBody: "Guida la tua lumaca, circonda terreni e taglia le scie degli altri",
+        .liveGameJassBody: "Due contro due con 36 carte, il computer occupa i posti liberi",
+        .liveGameWordleTitle: "Indovina la parola",
+        .liveGameWordleBody: "Tutti cercano la stessa parola nello stesso momento",
+        .liveGameUndercoverBody: "Smascherare l'infiltrato descrivendo la parola segreta",
         .mapSightingPoliceTitle: "Polizia avvistata",
         .mapSightingRadarTitle: "Autovelox mobile avvistato",
         .mapSightingPoliceAreaTitle: "Polizia avvistata in %1$@",
