@@ -23,15 +23,17 @@ CMP Multiplatform Chat - App für Android, iOS und Desktop
 ### 3.1.3_beta
 
 ##### Highlights
+- Online-Spiele: Live gegen Freunde spielen, mit Lobby und Chat
+- Schneaggguess: Neues Geo-Ratespiel, errate den Ort auf dem Foto
 
 #### Announcements
 - Beta-Version: Das ist noch keine offizielle Version, es kann noch Fehler geben. Bitte melde sie in der App unter Feedback.
 
 #### Features
-- Chat: Bilder der Abstimmenden in Umfragen durchscrollen, Rechtsklick für Menüs am Desktop, Suchtext wird beim Freunde-Suchen übernommen, Bilder und Sprachnachrichten bleiben dauerhaft gespeichert, Tastatur am iPhone nach unten wegziehen
+- Chat: Rechtsklick-Menüs am Desktop, Bilder und Sprachnachrichten bleiben dauerhaft gespeichert
 - Schneaggmap: Neue Event-Pins mit Farben und Zeitangabe
-- Events: Details öffnen sich überall als Kurzinfo von unten, zum Hochziehen
-- Spiele: Neuer Jass-Zähler, neues Geo-Ratespiel Schneaggguess, Wabenrätsel: Mehrere Waben auf einmal markieren, Schneagg Rodeo: Kürzere Runden und große Tasten, Online spielen mit Lobby, Einladungen und Zuschauen: Schneagg.io, Schneaggman, Jass, Schach, Boom Grid, Salz!, Wer hat’s geschrieben und mehr
+- Events: Details als Kurzinfo von unten
+- Spiele: Mehrspieler und Verbesserungen
 
 #### Bugfixes
 - 1 Fehler behoben
