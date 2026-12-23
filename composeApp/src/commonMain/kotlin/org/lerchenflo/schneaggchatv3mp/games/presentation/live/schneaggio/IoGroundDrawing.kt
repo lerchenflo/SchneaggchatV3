@@ -13,6 +13,7 @@ import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.unit.dp
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.IO_NO_OWNER
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.IoMap
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.IoMatch
 
@@ -21,7 +22,7 @@ private const val SLAB_HEIGHT = 0.22f
 
 private const val UNOWNED_BADGE_ALPHA = 0.4f
 
-/** The others only show what they pay when somebody owns them. */
+/** The others only show what they pay when a team gets it. */
 private const val MIN_SHOWN_POINTS = 3
 
 /** The board as one calm island. Water looks like what is around it: no way through. */
@@ -74,7 +75,8 @@ internal fun DrawScope.drawRegionBadges(
 ) {
     map.regions.forEach { region ->
         val owner = match.regionOwners[region.id]
-        if (region.points == 0 || owner == null && region.points < MIN_SHOWN_POINTS) return@forEach
+        val isUnderLand = match.land[region.centerY.toInt() * map.size + region.centerX.toInt()] != IO_NO_OWNER
+        if (region.points == 0 || owner == null && (region.points < MIN_SHOWN_POINTS || isUnderLand)) return@forEach
         val text = measurer.measure("+${region.points}", style)
         val topLeft = view.point(region.centerX, region.centerY) - Offset(text.size.width / 2f, text.size.height / 2f)
         if (owner != null) drawBadgeBackground(topLeft, Size(text.size.width.toFloat(), text.size.height.toFloat()), colors.labelBackground)
