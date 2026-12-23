@@ -1,6 +1,5 @@
 package org.lerchenflo.schneaggchatv3mp.games.presentation.live.whowroteit
 
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -162,7 +161,7 @@ private fun GuessCard(state: WhoWroteItState, text: WhoText, onAction: (WhoWrote
         } else if (state.isPlayer && !isOpen) {
             Hint(stringResource(Res.string.live_who_unknown))
         }
-        AnimatedVisibility(visible = isOpen) {
+        if (isOpen) {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 state.candidateIds.forEach { userId ->
                     AuthorChip(
