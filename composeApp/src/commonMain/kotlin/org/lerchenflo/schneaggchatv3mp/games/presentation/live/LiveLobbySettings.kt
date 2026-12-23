@@ -7,14 +7,22 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
@@ -111,6 +119,12 @@ private fun HostSetting(
             isChecked = value.toBoolean(),
             onCheckedChange = { onAction(LiveGamesAction.OnSettingChange(spec, it.toString())) },
         )
+        spec.isNumberRange -> NumberRow(
+            title = title,
+            options = spec.options,
+            selected = value,
+            onSelect = { onAction(LiveGamesAction.OnSettingChange(spec, it)) },
+        )
         // One option is no choice
         spec.options.size > 1 -> ChoiceRow(
             title = title,
@@ -146,6 +160,32 @@ private fun <T> ChoiceRow(
                     label = { Text(label(option)) },
                 )
             }
+        }
+    }
+}
+
+/** One step down or up through [options]. Quick taps count from the shown number, not from the server's last answer. */
+@Composable
+private fun NumberRow(title: String, options: List<String>, selected: String, onSelect: (String) -> Unit) {
+    var shown by remember(selected) { mutableStateOf(selected) }
+    val index = options.indexOf(shown)
+    fun showOption(newIndex: Int) {
+        shown = options[newIndex]
+        onSelect(shown)
+    }
+    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+        Text(text = title, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+        IconButton(onClick = { showOption(index - 1) }, enabled = index > 0) {
+            Icon(imageVector = Icons.Default.Remove, contentDescription = "$title -")
+        }
+        Text(
+            text = shown,
+            style = MaterialTheme.typography.titleMedium,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.widthIn(min = 56.dp),
+        )
+        IconButton(onClick = { showOption(index + 1) }, enabled = index < options.lastIndex) {
+            Icon(imageVector = Icons.Default.Add, contentDescription = "$title +")
         }
     }
 }
@@ -193,6 +233,12 @@ private fun ValueRow(title: String, value: String, onClick: (() -> Unit)? = null
             )
         }
     }
+}
+
+@Preview
+@Composable
+private fun NumberRowPreview() {
+    SchneaggchatTheme { NumberRow(title = "Play to", options = (500..2000 step 50).map { it.toString() }, selected = "1000", onSelect = {}) }
 }
 
 @Preview

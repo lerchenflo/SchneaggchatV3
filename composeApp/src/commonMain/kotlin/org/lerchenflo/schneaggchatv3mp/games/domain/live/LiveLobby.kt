@@ -8,7 +8,14 @@ data class LiveSettingSpec(
     val kind: LiveSettingKind,
     /** Empty for [LiveSettingKind.BOOL]. */
     val options: List<String>,
-)
+) {
+    /** Too many numbers to show them side by side: they are stepped through. */
+    val isNumberRange: Boolean get() = options.size > MAX_NUMBERS_SIDE_BY_SIDE && options.all { it.toIntOrNull() != null }
+
+    private companion object {
+        const val MAX_NUMBERS_SIDE_BY_SIDE = 12
+    }
+}
 
 /** A game the server can host. [wireId] stays a text: the server may know games this app doesn't. */
 data class LiveGameInfo(
