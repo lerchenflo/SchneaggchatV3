@@ -34,6 +34,11 @@ fun Maze.canSee(from: MazePoint, to: MazePoint): Boolean {
     return listOf(-1, 0, 1).any { side -> isFreeBetween(from, MazePoint(to.x + side * sideX, to.y + side * sideY)) }
 }
 
+/** From the middle of one tile to the middle of another. */
+fun Maze.canSee(tile: Int, other: Int): Boolean = canSee(middleOf(tile), middleOf(other))
+
+private fun Maze.middleOf(tile: Int) = MazePoint(tile % columns + 0.5f, tile / columns + 0.5f)
+
 private fun Maze.isFreeBetween(from: MazePoint, to: MazePoint): Boolean {
     val steps = (hypot(to.x - from.x, to.y - from.y) / RAY_STEP).toInt()
     return (1..steps).none { step ->

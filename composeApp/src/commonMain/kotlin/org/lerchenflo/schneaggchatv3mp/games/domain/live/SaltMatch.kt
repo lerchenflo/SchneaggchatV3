@@ -1,5 +1,7 @@
 package org.lerchenflo.schneaggchatv3mp.games.domain.live
 
+private const val REPORT_REACH = 2f
+
 enum class SaltPhase { PLAY, MEETING, RESULT }
 
 /** What the impostor can do to everybody: hardly any light, steering the wrong way round, all look the same. */
@@ -93,6 +95,10 @@ data class SaltMatch(
     }
 
     fun activeSabotage(now: Long): SaltSabotage? = sabotage?.takeIf { now < sabotageUntil }
+
+    /** Close enough to report a puddle, with no wall in between. */
+    fun canReportFrom(tile: Int): Boolean =
+        puddles.values.any { distance(tile, it) <= REPORT_REACH && map?.canSee(tile, it) == true }
 
     fun distance(tile: Int, other: Int): Float {
         val columns = map?.columns ?: return Float.MAX_VALUE

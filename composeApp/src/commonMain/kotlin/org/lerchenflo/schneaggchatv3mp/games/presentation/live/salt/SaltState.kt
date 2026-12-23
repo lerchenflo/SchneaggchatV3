@@ -12,7 +12,6 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.live.SaltSabotage
 
 const val SALT_TEXT_MAX_LENGTH = 120
 private const val SALT_REACH = 1.5f
-private const val REPORT_REACH = 2f
 
 @Stable
 data class SaltState(
@@ -52,7 +51,7 @@ data class SaltState(
         }
 
     val canReport: Boolean
-        get() = canAct && !isOut && match?.puddles.orEmpty().values.any { puddle -> ownTile?.let { match?.distance(it, puddle) ?: Float.MAX_VALUE }?.let { it <= REPORT_REACH } == true }
+        get() = canAct && !isOut && ownTile?.let { match?.canReportFrom(it) } == true
 
     val canRingBell: Boolean
         get() = canAct && !isOut && (match?.bellsLeft ?: 0) > 0 && ownTile?.let { it in match?.map?.tilesWith(BELL).orEmpty() } == true
