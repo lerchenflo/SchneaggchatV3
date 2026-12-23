@@ -134,7 +134,10 @@ data class JassTable(
     fun roundPoints(team: Int): Int = roundScores.filter { it.team == team }.sumOf { it.points }
 }
 
-/** The own cards; [playable] and [weisPoints] are only filled when it is the own turn. */
+/**
+ * The own cards; [playable] and [weisPoints] are only filled when it is the own turn. During TRICK_DONE the winner
+ * of the trick already gets [playable] for the next one.
+ */
 data class JassHand(val step: Int, val cards: List<JassCard>, val playable: Set<JassCard>, val weisPoints: Int)
 
 /** [goals] is empty when both teams had the same one. */

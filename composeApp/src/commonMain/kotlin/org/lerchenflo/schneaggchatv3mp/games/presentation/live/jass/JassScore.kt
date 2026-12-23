@@ -1,6 +1,9 @@
 package org.lerchenflo.schneaggchatv3mp.games.presentation.live.jass
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -14,19 +17,27 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.delay
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 import org.lerchenflo.schneaggchatv3mp.app.theme.SchneaggchatTheme
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.JassPhase
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.JassScoreReason
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.JassTable
+import org.lerchenflo.schneaggchatv3mp.sharedUi.badges.BadgeColor
 import schneaggchatv3mp.composeapp.generated.resources.Res
 import schneaggchatv3mp.composeapp.generated.resources.jasscounter_match
 import schneaggchatv3mp.composeapp.generated.resources.jasscounter_stoeck
@@ -39,6 +50,10 @@ import schneaggchatv3mp.composeapp.generated.resources.live_jass_tricks
 import schneaggchatv3mp.composeapp.generated.resources.live_jass_we
 import schneaggchatv3mp.composeapp.generated.resources.live_jass_weis_lost
 import schneaggchatv3mp.composeapp.generated.resources.live_round
+
+private const val GAIN_APPEARS_MILLIS = 200
+private const val GAIN_SHOWN_MILLIS = 1_500L
+private const val GAIN_FADES_MILLIS = 600
 
 /** Points of both teams on the way to the target, the own team first, and what is played. */
 @Composable
@@ -73,34 +88,71 @@ internal fun JassScoreBar(state: JassLiveState, table: JassTable, modifier: Modi
 private fun TeamScore(state: JassLiveState, table: JassTable, team: Int, modifier: Modifier = Modifier) {
     val points = table.totals.getOrElse(team) { 0 }
     val goal = table.goals.getOrElse(team) { 1 }
-    Column(modifier = modifier) {
-        Text(
-            text = teamName(state, table, team),
-            style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
-        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+    // The gain lies on top, so nothing moves when it comes
+    Box(modifier = modifier) {
+        Column {
             Text(
-                text = points.toString(),
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onSurface,
-                modifier = Modifier.alignByBaseline(),
-            )
-            Text(
-                text = stringResource(Res.string.live_jass_target, goal),
+                text = teamName(state, table, team),
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.alignByBaseline(),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text(
+                    text = points.toString(),
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.alignByBaseline(),
+                )
+                Text(
+                    text = stringResource(Res.string.live_jass_target, goal),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.alignByBaseline(),
+                )
+            }
+            LinearProgressIndicator(
+                progress = { points.toFloat() / goal },
+                trackColor = MaterialTheme.colorScheme.surfaceVariant,
+                drawStopIndicator = {},
+                modifier = Modifier.fillMaxWidth().height(6.dp),
             )
         }
-        LinearProgressIndicator(
-            progress = { points.toFloat() / goal },
-            trackColor = MaterialTheme.colorScheme.surfaceVariant,
-            drawStopIndicator = {},
-            modifier = Modifier.fillMaxWidth().height(6.dp),
+        GainedPoints(points = points, modifier = Modifier.align(Alignment.TopEnd))
+    }
+}
+
+/** "+23" for a moment when [points] grow. */
+@Composable
+private fun GainedPoints(points: Int, modifier: Modifier = Modifier) {
+    var lastPoints by remember { mutableIntStateOf(points) }
+    var gain by remember { mutableIntStateOf(0) }
+    val visibility = remember { Animatable(0f) }
+    LaunchedEffect(points) {
+        // Less than before is a new match or a lost Weis
+        gain = (points - lastPoints).coerceAtLeast(0)
+        lastPoints = points
+        if (gain == 0) {
+            visibility.snapTo(0f)
+            return@LaunchedEffect
+        }
+        visibility.animateTo(1f, tween(GAIN_APPEARS_MILLIS))
+        delay(GAIN_SHOWN_MILLIS)
+        visibility.animateTo(0f, tween(GAIN_FADES_MILLIS))
+    }
+    if (gain > 0) GainBadge(gain = gain, modifier = modifier.graphicsLayer { alpha = visibility.value })
+}
+
+@Composable
+private fun GainBadge(gain: Int, modifier: Modifier = Modifier) {
+    Surface(color = BadgeColor.GREEN.container, contentColor = BadgeColor.GREEN.content, shape = MaterialTheme.shapes.small, modifier = modifier) {
+        Text(
+            text = "+$gain",
+            style = MaterialTheme.typography.titleSmall,
+            fontWeight = FontWeight.Bold,
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
         )
     }
 }
@@ -180,4 +232,10 @@ private fun JassScorePreview() {
             }
         }
     }
+}
+
+@Preview
+@Composable
+private fun GainBadgePreview() {
+    SchneaggchatTheme { GainBadge(gain = 23) }
 }

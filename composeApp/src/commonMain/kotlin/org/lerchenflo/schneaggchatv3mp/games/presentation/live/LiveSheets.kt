@@ -21,7 +21,9 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Text
+import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -65,7 +67,7 @@ internal fun LiveSheets(state: LiveGamesState, onAction: (LiveGamesAction) -> Un
         LiveSheet.INVITE -> LiveSheetFrame(title = stringResource(Res.string.live_invite_title), onDismiss = dismiss) {
             InviteFriends(state = state, onAction = onAction)
         }
-        LiveSheet.CHAT -> LiveSheetFrame(title = null, onDismiss = dismiss) { LobbyChat(state = state, onAction = onAction) }
+        LiveSheet.CHAT -> LiveSheetFrame(title = null, onDismiss = dismiss, isHalfOpenFirst = false) { LobbyChat(state = state, onAction = onAction) }
         LiveSheet.SETTINGS -> state.lobby?.let { lobby ->
             LiveSheetFrame(title = stringResource(Res.string.live_settings), onDismiss = dismiss) {
                 LiveSettings(state = state, lobby = lobby, onAction = onAction, modifier = Modifier.verticalScroll(rememberScrollState()))
@@ -82,10 +84,18 @@ internal fun LiveSheets(state: LiveGamesState, onAction: (LiveGamesAction) -> Un
     }
 }
 
+/** [isHalfOpenFirst]: a high sheet opens to the middle of the screen; false shows all of it at once, also what is at its bottom. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun LiveSheetFrame(title: String?, onDismiss: () -> Unit, content: @Composable () -> Unit) {
-    ModalBottomSheet(onDismissRequest = onDismiss, containerColor = MaterialTheme.colorScheme.background) {
+private fun LiveSheetFrame(title: String?, onDismiss: () -> Unit, isHalfOpenFirst: Boolean = true, content: @Composable () -> Unit) {
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = rememberBottomSheetState(
+            initialValue = SheetValue.Hidden,
+            enabledValues = setOfNotNull(SheetValue.Hidden, SheetValue.PartiallyExpanded.takeIf { isHalfOpenFirst }, SheetValue.Expanded),
+        ),
+        containerColor = MaterialTheme.colorScheme.background,
+    ) {
         Column(modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 24.dp)) {
             if (title != null) {
                 Text(

@@ -50,6 +50,7 @@ After the 3.1.1 release (shipped 2026-12-10):
 - `game-26` · M · Online games: small leftovers (games.md)
 - `game-27` · S · Dart counter: "Winners:" also names place 2 and 3 (games.md)
 - `tool-15` · S · Clean up after the night of 2026-12-23 (tooling.md)
+- `game-30` · L · Jass: difficulty of the computer players, Easy / Medium / Hard, after the beta (games.md)
 - `game-28` · L · New online game "Swipe" (games.md)
 
 How: start from the newest `main` (server: `beta`, or `live-chat` while that isn't merged), work on an own branch per item, small commits, compile before each. No push to `main` or `beta`, no merge into them. No questions in the night: decide, note it, go on. Changes outside `games/` only where needed, listed in the summary. Ask about the 90 % usage stop at the start. Never touch the real phone, production, or Hufly on the emulators. Helpers for local servers and the build queue: `.scratch/play/` (`server.sh`, `heavy.sh`; only on the Mac, not in git). At the end: finished items out of the list, a short summary of what is done and what is not.

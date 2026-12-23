@@ -1,9 +1,14 @@
 package org.lerchenflo.schneaggchatv3mp.games.presentation.live.jass
 
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LivePopupNote
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.AnimationVector1D
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.gestures.draggable
+import androidx.compose.foundation.gestures.rememberDraggableState
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -23,12 +28,16 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 import org.lerchenflo.schneaggchatv3mp.app.theme.SchneaggchatTheme
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.JassCard
@@ -50,6 +59,13 @@ private val CARD_GAP = 3.dp
 private const val MAX_COVERED = 0.22f
 private const val LIFT_SHARE = 0.16f
 private const val BLOCKED_SHADE = 0.45f
+
+/** Share of its height a card has to be pulled up to be played. */
+private const val SWIPE_SHARE = 0.4f
+
+/** Per second. A quick throw counts over a shorter way too. */
+private val SWIPE_SPEED = 600.dp
+private const val WAIT_FOR_TABLE_MILLIS = 1_000L
 
 /** The own cards and what to do now. The space above them stays, so nothing moves when a note comes or goes. */
 @Composable
@@ -75,6 +91,7 @@ internal fun JassHandView(
         HandCards(
             state = state,
             onCardClick = { onAction(JassLiveAction.OnCardClick(it)) },
+            onCardSwipeUp = { onAction(JassLiveAction.OnCardSwipeUp(it)) },
             modifier = Modifier.fillMaxWidth(),
         )
     }
@@ -104,13 +121,18 @@ private fun turnHint(state: JassLiveState): String = when {
     state.selectedCard != null && state.playableCards.isNotEmpty() -> stringResource(Res.string.live_jass_tap_again)
     state.canSwap -> stringResource(Res.string.live_jass_give_hint)
     state.canLayAway -> stringResource(Res.string.live_jass_swap_hint)
-    state.isOwnTurn -> stringResource(Res.string.live_your_turn)
+    state.canMove -> stringResource(Res.string.live_your_turn)
     else -> ""
 }
 
 /** The whole hand in one row. On the own turn the cards that can't be played get darker, nothing moves. */
 @Composable
-private fun HandCards(state: JassLiveState, onCardClick: (JassCard) -> Unit, modifier: Modifier = Modifier) {
+private fun HandCards(
+    state: JassLiveState,
+    onCardClick: (JassCard) -> Unit,
+    onCardSwipeUp: (JassCard) -> Unit,
+    modifier: Modifier = Modifier,
+) {
     val cards = state.ownCards
     val playable = state.usableCards
     val blocked = if (playable.isEmpty()) emptySet() else cards.toSet() - playable
@@ -126,6 +148,7 @@ private fun HandCards(state: JassLiveState, onCardClick: (JassCard) -> Unit, mod
                         isLifted = card == state.selectedCard,
                         isBlocked = card in blocked,
                         onClick = { onCardClick(card) }.takeIf { card in playable },
+                        onSwipeUp = { onCardSwipeUp(card) }.takeIf { card in state.playableCards },
                     )
                 }
             }
@@ -146,16 +169,25 @@ private fun cardSpots(count: Int, width: Dp): List<CardSpot> {
 }
 
 @Composable
-private fun BoxScope.HandCard(card: JassCard, spot: CardSpot, isLifted: Boolean, isBlocked: Boolean, onClick: (() -> Unit)?) {
+private fun BoxScope.HandCard(
+    card: JassCard,
+    spot: CardSpot,
+    isLifted: Boolean,
+    isBlocked: Boolean,
+    onClick: (() -> Unit)?,
+    onSwipeUp: (() -> Unit)?,
+) {
     val width by animateDpAsState(spot.width)
     val x by animateDpAsState(spot.x)
     val lift by animateFloatAsState(if (isLifted) LIFT_SHARE else 0f)
     val shade by animateFloatAsState(if (isBlocked) BLOCKED_SHADE else 0f)
+    val pulledUp = remember { Animatable(0f) }
     Box(
         modifier = Modifier
             .align(Alignment.BottomStart)
             .offset(x = x)
-            .graphicsLayer { translationY = -size.height * lift }
+            .graphicsLayer { translationY = -size.height * lift - pulledUp.value }
+            .swipeUp(pulledUp, distance = width / JASS_CARD_RATIO * SWIPE_SHARE, onSwipeUp = onSwipeUp)
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null,
@@ -166,6 +198,27 @@ private fun BoxScope.HandCard(card: JassCard, spot: CardSpot, isLifted: Boolean,
         // Darker instead of transparent, or the card below would shine through
         JassCardImage(card = card, width = width, shade = shade)
     }
+}
+
+/** The card follows the finger by [pulledUp] pixels; let go after [distance] or thrown upwards it counts, else it falls back. */
+@Composable
+private fun Modifier.swipeUp(pulledUp: Animatable<Float, AnimationVector1D>, distance: Dp, onSwipeUp: (() -> Unit)?): Modifier {
+    val scope = rememberCoroutineScope()
+    val density = LocalDensity.current
+    return draggable(
+        orientation = Orientation.Vertical,
+        enabled = onSwipeUp != null,
+        state = rememberDraggableState { delta -> scope.launch { pulledUp.snapTo((pulledUp.value - delta).coerceAtLeast(0f)) } },
+        onDragStopped = { velocity ->
+            val isSwipe = with(density) { pulledUp.value >= distance.toPx() || velocity <= -SWIPE_SPEED.toPx() }
+            if (isSwipe) {
+                onSwipeUp?.invoke()
+                // Then the card has left the hand, unless the move was refused
+                delay(WAIT_FOR_TABLE_MILLIS)
+            }
+            pulledUp.animateTo(0f)
+        },
+    )
 }
 
 @Preview

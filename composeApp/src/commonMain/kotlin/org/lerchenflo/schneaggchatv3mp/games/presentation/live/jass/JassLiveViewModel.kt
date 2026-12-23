@@ -55,6 +55,7 @@ class JassLiveViewModel(
             JassLiveAction.OnSwapClick -> swap()
             JassLiveAction.OnCallPartnerClick -> _state.value.wishedCard?.let { card -> move { step -> JassMove.CallPartner(step, card) } }
             is JassLiveAction.OnCardClick -> onCardClick(action.card)
+            is JassLiveAction.OnCardSwipeUp -> playCard(action.card)
             is JassLiveAction.OnSayWeisChange -> _state.update { it.copy(saysWeis = action.saysWeis) }
             JassLiveAction.OnComeBackClick -> viewModelScope.launch { repository.play(JassMove.ComeBack) }
             JassLiveAction.OnPlayAgainClick -> viewModelScope.launch { repository.rematch() }
@@ -122,16 +123,24 @@ class JassLiveViewModel(
         }
         if (card !in state.playableCards) return
         if (state.selectedCard == card) {
-            move { step -> JassMove.Play(step, card, state.saysWeis) }
+            playCard(card)
         } else {
             _state.update { it.copy(selectedCard = card) }
         }
     }
 
+    private fun playCard(card: JassCard) {
+        val state = _state.value
+        if (card !in state.playableCards) return
+        // Stays lifted until it lies on the table
+        _state.update { it.copy(selectedCard = card) }
+        move { step -> JassMove.Play(step, card, state.saysWeis) }
+    }
+
     private fun move(createMove: (step: Int) -> JassMove) {
         val state = _state.value
         val step = state.table?.step ?: return
-        if (!state.isOwnTurn) return
+        if (!state.canMove) return
         _state.update { it.copy(sentStep = step) }
         viewModelScope.launch {
             val isSent = repository.play(createMove(step))

@@ -1,11 +1,13 @@
 package org.lerchenflo.schneaggchatv3mp.games.presentation.schneaggguess.selector
 
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
@@ -19,8 +21,9 @@ import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
@@ -29,6 +32,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.focus.onFocusChanged
@@ -37,11 +41,13 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 import org.lerchenflo.schneaggchatv3mp.app.theme.SchneaggchatTheme
+import org.lerchenflo.schneaggchatv3mp.app.theme.readableOn
 import org.lerchenflo.schneaggchatv3mp.games.domain.schneaggguess.ConquestTier
 import org.lerchenflo.schneaggchatv3mp.games.domain.schneaggguess.RegionLevel
 import org.lerchenflo.schneaggchatv3mp.games.domain.schneaggguess.RegionTreeRow
 import org.lerchenflo.schneaggchatv3mp.games.domain.schneaggguess.SCHNEAGGGUESS_DAILY_REGION_ID
 import org.lerchenflo.schneaggchatv3mp.games.domain.schneaggguess.SchneaggguessRegion
+import org.lerchenflo.schneaggchatv3mp.games.domain.schneaggguess.SchneaggguessRegionOverview
 import org.lerchenflo.schneaggchatv3mp.games.domain.schneaggguess.matchingName
 import org.lerchenflo.schneaggchatv3mp.games.domain.schneaggguess.pathTo
 import org.lerchenflo.schneaggchatv3mp.games.domain.schneaggguess.toTreeRows
@@ -64,7 +70,7 @@ fun SchneaggguessRegionListSheet(
     onRegionClick: (String) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    val sheetState = rememberModalBottomSheetState()
+    val sheetState = rememberBottomSheetState(initialValue = SheetValue.Hidden)
     val scope = rememberCoroutineScope()
     val regions = remember(regionsByLevel) { regionsByLevel.values.flatten() }
     var expandedIds by rememberExpandedRegionIds(regions)
@@ -76,7 +82,7 @@ fun SchneaggguessRegionListSheet(
     ) {
         SchneaggguessRegionList(
             regions = regions,
-            conquestTiers = null,
+            overviews = null,
             expandedIds = expandedIds,
             onExpandedIdsChange = { expandedIds = it },
             searchQuery = searchQuery,
@@ -94,11 +100,11 @@ fun rememberExpandedRegionIds(regions: List<SchneaggguessRegion>): MutableState<
     mutableStateOf(regions.pathTo(SCHNEAGGGUESS_DAILY_REGION_ID).map { it.id }.toSet())
 }
 
-/** Every region, each inside the bigger one it belongs to, with a search on top. [conquestTiers]: null hides the own places. */
+/** Every region, each inside the bigger one it belongs to, with a search on top. [overviews]: null hides the own places. */
 @Composable
 fun SchneaggguessRegionList(
     regions: List<SchneaggguessRegion>,
-    conquestTiers: Map<String, ConquestTier>?,
+    overviews: Map<String, SchneaggguessRegionOverview>?,
     expandedIds: Set<String>,
     onExpandedIdsChange: (Set<String>) -> Unit,
     searchQuery: String,
@@ -118,9 +124,9 @@ fun SchneaggguessRegionList(
             modifier = searchModifier.fillMaxWidth(),
         )
         if (searchQuery.isBlank()) {
-            RegionTree(regions, conquestTiers, expandedIds, onExpandedIdsChange, onRegionClick)
+            RegionTree(regions, overviews, expandedIds, onExpandedIdsChange, onRegionClick)
         } else {
-            FoundRegions(regions, conquestTiers, searchQuery, onRegionClick)
+            FoundRegions(regions, overviews, searchQuery, onRegionClick)
         }
     }
 }
@@ -128,7 +134,7 @@ fun SchneaggguessRegionList(
 @Composable
 private fun RegionTree(
     regions: List<SchneaggguessRegion>,
-    conquestTiers: Map<String, ConquestTier>?,
+    overviews: Map<String, SchneaggguessRegionOverview>?,
     expandedIds: Set<String>,
     onExpandedIdsChange: (Set<String>) -> Unit,
     onRegionClick: (String) -> Unit,
@@ -139,7 +145,7 @@ private fun RegionTree(
         items(rows, key = { it.region.id }) { row ->
             RegionRow(
                 name = row.region.localizedName(language),
-                tier = conquestTiers?.tierOf(row.region),
+                ownPlace = overviews?.let { { OwnPlace(it[row.region.id]) } },
                 onClick = { onRegionClick(row.region.id) },
                 modifier = Modifier.animateItem().padding(start = INDENT_PER_LEVEL * row.depth),
             ) {
@@ -154,7 +160,7 @@ private fun RegionTree(
 @Composable
 private fun FoundRegions(
     regions: List<SchneaggguessRegion>,
-    conquestTiers: Map<String, ConquestTier>?,
+    overviews: Map<String, SchneaggguessRegionOverview>?,
     searchQuery: String,
     onRegionClick: (String) -> Unit,
 ) {
@@ -172,7 +178,7 @@ private fun FoundRegions(
         items(found, key = { it.id }) { region ->
             RegionRow(
                 name = region.localizedName(language),
-                tier = conquestTiers?.tierOf(region),
+                ownPlace = overviews?.let { { OwnPlace(it[region.id]) } },
                 onClick = { onRegionClick(region.id) },
                 // Tells a town from the municipality with the same name
                 place = regions.pathTo(region.id).dropLast(1).joinToString(" › ") { it.localizedName(language) },
@@ -184,7 +190,7 @@ private fun FoundRegions(
 @Composable
 private fun RegionRow(
     name: String,
-    tier: ConquestTier?,
+    ownPlace: (@Composable () -> Unit)?,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     place: String = "",
@@ -193,12 +199,31 @@ private fun RegionRow(
     ListItem(
         onClick = onClick,
         colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.background),
-        leadingContent = tier?.let { { ConquestTierDot(it) } },
+        leadingContent = ownPlace,
         supportingContent = place.takeIf { it.isNotEmpty() }?.let { { Text(it) } },
         trailingContent = trailing,
         modifier = modifier,
     ) {
         Text(name)
+    }
+}
+
+/** "#1" in the color the region has on the map, only the dot without a game there. */
+@Composable
+private fun OwnPlace(overview: SchneaggguessRegionOverview?) {
+    val rank = overview?.myRank
+    // The same width for both, so the names stand below each other
+    Box(modifier = Modifier.widthIn(min = 32.dp), contentAlignment = Alignment.Center) {
+        if (rank == null) {
+            ConquestTierDot(ConquestTier.NOT_PLAYED)
+        } else {
+            Text(
+                text = "#$rank",
+                style = MaterialTheme.typography.titleMedium,
+                color = conquestTierColors().getValue(overview.conquestTier)
+                    .readableOn(MaterialTheme.colorScheme.background, MaterialTheme.colorScheme.onBackground),
+            )
+        }
     }
 }
 
@@ -216,13 +241,14 @@ private fun ExpandButton(row: RegionTreeRow, onClick: () -> Unit) {
     }
 }
 
-private fun Map<String, ConquestTier>.tierOf(region: SchneaggguessRegion): ConquestTier = this[region.id] ?: ConquestTier.NOT_PLAYED
-
 @Preview
 @Composable
 private fun SchneaggguessRegionListPreview() {
     fun region(id: String, parentId: String?, level: RegionLevel, name: String) =
         SchneaggguessRegion(id = id, parentId = parentId, level = level, names = mapOf("en" to name), outline = null, diagonalMeters = 0)
+    fun overview(id: String, rank: Int) = SchneaggguessRegionOverview(
+        regionId = id, myBestScore = 20_000, myBestTimeMillis = null, myRank = rank, playerCount = 12, kingUserId = null, kingScore = null,
+    )
     val regions = listOf(
         region("world", null, RegionLevel.WORLD, "World"),
         region("asia", "world", RegionLevel.CONTINENT, "Asia"),
@@ -235,7 +261,10 @@ private fun SchneaggguessRegionListPreview() {
     SchneaggchatTheme {
         SchneaggguessRegionList(
             regions = regions,
-            conquestTiers = mapOf("AT" to ConquestTier.GOLD),
+            overviews = mapOf(
+                "AT" to overview("AT", rank = 1),
+                SCHNEAGGGUESS_DAILY_REGION_ID to overview(SCHNEAGGGUESS_DAILY_REGION_ID, rank = 5),
+            ),
             expandedIds = setOf("world", "europe", "AT", SCHNEAGGGUESS_DAILY_REGION_ID),
             onExpandedIdsChange = {},
             searchQuery = "",

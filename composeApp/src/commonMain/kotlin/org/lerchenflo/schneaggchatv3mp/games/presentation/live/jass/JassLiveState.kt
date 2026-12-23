@@ -60,8 +60,11 @@ data class JassLiveState(
 
     val canLayAway: Boolean get() = isOwnTurn && table?.phase == JassPhase.LAYING_AWAY
 
-    /** Empty while it is not the own turn to play a card. */
-    val playableCards: Set<JassCard> get() = hand?.takeIf { isOwnTurn && it.step == table?.step }?.playable.orEmpty()
+    /** Empty while no card can be played. Whoever won the trick may lead the next one while it still lies on the table. */
+    val playableCards: Set<JassCard> get() = hand?.takeIf { it.step == table?.step && it.step != sentStep }?.playable.orEmpty()
+
+    /** The own turn, or a card can already be played during the pause after a trick. */
+    val canMove: Boolean get() = isOwnTurn || playableCards.isNotEmpty()
 
     val ownWeisPoints: Int get() = if (playableCards.isEmpty()) 0 else hand?.weisPoints ?: 0
 
@@ -110,6 +113,9 @@ sealed interface JassLiveAction {
 
     /** Lifts a card, or plays the one already lifted. */
     data class OnCardClick(val card: JassCard) : JassLiveAction
+
+    /** Plays the card right away, without lifting it first. */
+    data class OnCardSwipeUp(val card: JassCard) : JassLiveAction
     data class OnSayWeisChange(val saysWeis: Boolean) : JassLiveAction
     data object OnComeBackClick : JassLiveAction
     data object OnPlayAgainClick : JassLiveAction

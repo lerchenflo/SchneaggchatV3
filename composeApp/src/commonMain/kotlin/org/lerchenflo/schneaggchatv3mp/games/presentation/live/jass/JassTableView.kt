@@ -58,7 +58,7 @@ private const val MAX_TILT = 6.0
 
 private const val PLAY_MILLIS = 280
 /** The server waits a little longer before the next trick. */
-private const val LOOK_AT_TRICK_MILLIS = 3_000L
+private const val LOOK_AT_TRICK_MILLIS = 1_500L
 private const val COLLECT_MILLIS = 420
 
 private val JassPlace.alignment: Alignment

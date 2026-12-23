@@ -97,7 +97,7 @@ internal fun LobbyChat(state: LiveGamesState, onAction: (LiveGamesAction) -> Uni
         state.lobby?.let { LobbyChatTitle(state = state, lobby = it) }
         HorizontalDivider()
         if (state.chat.isEmpty()) {
-            Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxWidth().height(CHAT_HEIGHT)) {
+            Box(contentAlignment = Alignment.Center, modifier = Modifier.weight(1f, fill = false).fillMaxWidth().height(CHAT_HEIGHT)) {
                 Text(
                     text = stringResource(Res.string.live_chat_empty),
                     style = MaterialTheme.typography.bodyLarge,
@@ -108,7 +108,8 @@ internal fun LobbyChat(state: LiveGamesState, onAction: (LiveGamesAction) -> Uni
         } else {
             LiveTalk(
                 lines = state.chat.map { LiveTalkLine(user = state.users[it.userId], text = it.text, isOwn = it.userId == state.ownUserId) },
-                modifier = Modifier.height(CHAT_HEIGHT),
+                // Gets smaller before the text field has no space
+                modifier = Modifier.weight(1f, fill = false).height(CHAT_HEIGHT),
             )
         }
         LiveTextInput(

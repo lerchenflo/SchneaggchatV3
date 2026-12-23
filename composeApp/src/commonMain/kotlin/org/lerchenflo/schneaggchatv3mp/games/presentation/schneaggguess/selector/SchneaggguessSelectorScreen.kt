@@ -215,7 +215,7 @@ private fun Regions(
                 Surface(color = MaterialTheme.colorScheme.background, modifier = Modifier.fillMaxSize()) {
                     SchneaggguessRegionList(
                         regions = regions,
-                        conquestTiers = state.conquestTiers,
+                        overviews = state.regionOverviews,
                         expandedIds = expandedIds,
                         onExpandedIdsChange = { expandedIds = it },
                         searchQuery = state.regionSearchQuery,
