@@ -154,6 +154,7 @@ private fun DrawScope.drawTouchOf(gameId: LiveGameId?, colors: SceneryColors) {
         LiveGameId.BOOM_GRID_LIVE -> drawBombs(colors)
         LiveGameId.TOWER_LIVE -> drawTower(colors)
         LiveGameId.MAZE_LIVE -> drawDotTrail(colors)
+        LiveGameId.SWIPE_LIVE -> drawArrows(colors)
         null -> Unit
     }
 }
@@ -259,6 +260,28 @@ private fun DrawScope.drawDotTrail(colors: SceneryColors) {
         val radius = unit * if (index == 5) 0.07f else 0.03f
         drawCircle(if (index == 5) colors.accent else colors.sun, radius, middle)
         drawCircle(colors.onSun, radius, middle, style = Stroke(unit * 0.008f))
+    }
+}
+
+/** Arrows flying over the hill, the last one goes the other way. */
+private fun DrawScope.drawArrows(colors: SceneryColors) {
+    listOf(colors.secondAccent, colors.sun, colors.accent).forEachIndexed { index, color ->
+        val middle = Offset(size.width * (0.14f + index * 0.17f), size.height * (0.72f - 0.06f * index))
+        val length = unit * 0.13f
+        rotate(if (index == 2) 180f else 0f, pivot = middle) {
+            val arrow = Path().apply {
+                moveTo(middle.x + length, middle.y)
+                lineTo(middle.x, middle.y - length * 0.8f)
+                lineTo(middle.x, middle.y - length * 0.35f)
+                lineTo(middle.x - length, middle.y - length * 0.35f)
+                lineTo(middle.x - length, middle.y + length * 0.35f)
+                lineTo(middle.x, middle.y + length * 0.35f)
+                lineTo(middle.x, middle.y + length * 0.8f)
+                close()
+            }
+            drawPath(arrow, color)
+            drawPath(arrow, colors.onSun, style = Stroke(length * 0.07f))
+        }
     }
 }
 

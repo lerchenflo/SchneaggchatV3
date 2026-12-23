@@ -13,6 +13,7 @@ import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.SportsEsports
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.Style
+import androidx.compose.material.icons.filled.Swipe
 import androidx.compose.material.icons.filled.TheaterComedy
 import androidx.compose.material.icons.filled.TravelExplore
 import androidx.compose.material.icons.filled.ViewColumn
@@ -82,6 +83,7 @@ internal val LiveGameId?.icon: ImageVector
         LiveGameId.WHO_WROTE_IT_LIVE -> Icons.Default.HistoryEdu
         LiveGameId.MAZE_LIVE -> Icons.AutoMirrored.Filled.DirectionsRun
         LiveGameId.SALT_LIVE -> Icons.Default.PersonSearch
+        LiveGameId.SWIPE_LIVE -> Icons.Default.Swipe
         null -> Icons.Default.SportsEsports
     }
 

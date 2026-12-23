@@ -48,6 +48,7 @@ import org.lerchenflo.schneaggchatv3mp.games.presentation.live.oddoneout.OddOneO
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.salt.SaltRoot
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.schneaggguess.GuessLiveRoot
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.schneaggio.IoLiveRoot
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.swipe.SwipeRoot
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.tower.TowerLiveRoot
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.undercover.UndercoverLiveRoot
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.whowroteit.WhoWroteItRoot
@@ -126,6 +127,7 @@ fun LiveGamesRoot(
                 LiveGameId.SALT_LIVE -> SaltRoot(onBackClick = { viewModel.onAction(LiveGamesAction.OnBackClick) })
                 LiveGameId.ODD_ONE_OUT_LIVE -> OddOneOutLiveRoot(onBackClick = { viewModel.onAction(LiveGamesAction.OnBackClick) })
                 LiveGameId.UNDERCOVER_LIVE -> UndercoverLiveRoot(onBackClick = { viewModel.onAction(LiveGamesAction.OnBackClick) })
+                LiveGameId.SWIPE_LIVE -> SwipeRoot(onBackClick = { viewModel.onAction(LiveGamesAction.OnBackClick) })
             }
         },
     )

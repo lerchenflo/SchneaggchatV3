@@ -57,6 +57,8 @@ enum NotificationStringKey: String {
     case liveGameMazeBody
     case liveGameSaltName
     case liveGameSaltBody
+    case liveGameSwipeName
+    case liveGameSwipeBody
     case mapSightingPoliceTitle
     case mapSightingRadarTitle
     case mapSightingPoliceAreaTitle
@@ -156,6 +158,8 @@ enum NotificationStrings {
         .liveGameMazeBody: "Some run through the maze and eat every dot, the others are ghosts and hunt them",
         .liveGameSaltName: "Salt!",
         .liveGameSaltBody: "Do strange tasks on the farm. One of you is the impostor and salts the snails",
+        .liveGameSwipeName: "Swipe",
+        .liveGameSwipeBody: "Everybody sees the same arrow: swipe along or against it, wrong or too late is out",
         .mapSightingPoliceTitle: "Police seen",
         .mapSightingRadarTitle: "Mobile radar seen",
         .mapSightingPoliceAreaTitle: "Police seen in %1$@",
@@ -234,6 +238,8 @@ enum NotificationStrings {
         .liveGameMazeBody: "Die einen laufen durchs Labyrinth und fressen alle Punkte, die anderen jagen sie als Geister",
         .liveGameSaltName: "Salz!",
         .liveGameSaltBody: "Macht seltsame Aufgaben auf dem Hof. Einer von euch ist der Verräter und salzt die Schnecken",
+        .liveGameSwipeName: "Swipe",
+        .liveGameSwipeBody: "Alle sehen denselben Pfeil: Wisch mit oder gegen ihn, wer falsch oder zu spät ist, fliegt raus",
         .mapSightingPoliceTitle: "Polizei gesichtet",
         .mapSightingRadarTitle: "Mobiles Radar gesichtet",
         .mapSightingPoliceAreaTitle: "Polizei in %1$@ gesichtet",
@@ -390,6 +396,8 @@ enum NotificationStrings {
         .liveGameMazeBody: "Alcuni corrono nel labirinto e mangiano tutti i punti, gli altri sono fantasmi e li inseguono",
         .liveGameSaltName: "Sale!",
         .liveGameSaltBody: "Fate compiti strani nella fattoria. Uno di voi è l’impostore e sala le lumache",
+        .liveGameSwipeName: "Swipe",
+        .liveGameSwipeBody: "Tutti vedono la stessa freccia: scorri nel suo verso o contro, chi sbaglia o è lento è fuori",
         .mapSightingPoliceTitle: "Polizia avvistata",
         .mapSightingRadarTitle: "Autovelox mobile avvistato",
         .mapSightingPoliceAreaTitle: "Polizia avvistata in %1$@",
