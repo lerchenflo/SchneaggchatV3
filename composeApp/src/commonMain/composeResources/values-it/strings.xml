@@ -3208,11 +3208,11 @@
     <string name="live_game_wordle_description">Tutti cercano la stessa parola nello stesso momento</string>
     <string name="live_setting_language">Lingua delle parole</string>
     <string name="live_wordle_solution">La parola era</string>
-    <string name="live_wordle_last_word">L\'ultima parola era %1$s</string>
+    <string name="live_wordle_last_word">L'ultima parola era %1$s</string>
     <string name="live_wordle_not_found">Non trovata</string>
     <string name="live_wordle_no_tries">Tentativi finiti</string>
     <string name="live_wordle_found_count">%1$d di %2$d hanno trovato la parola</string>
-    <string name="live_wordle_hurry">%1$s l\'ha trovata, sbrigati!</string>
+    <string name="live_wordle_hurry">%1$s l'ha trovata, sbrigati!</string>
     <plurals name="live_wordle_tries">
         <item quantity="one">%1$d tentativo</item>
         <item quantity="other">%1$d tentativi</item>
