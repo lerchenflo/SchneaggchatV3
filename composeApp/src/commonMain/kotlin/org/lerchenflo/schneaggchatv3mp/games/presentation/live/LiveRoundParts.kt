@@ -52,13 +52,11 @@ import org.jetbrains.compose.resources.stringResource
 import org.lerchenflo.schneaggchatv3mp.app.theme.SchneaggchatTheme
 import org.lerchenflo.schneaggchatv3mp.chat.domain.UserIdentity
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveLobby
-import org.lerchenflo.schneaggchatv3mp.games.presentation.formatGameTime
 import org.lerchenflo.schneaggchatv3mp.sharedUi.buttons.NormalButton
 import org.lerchenflo.schneaggchatv3mp.sharedUi.text.text
 import schneaggchatv3mp.composeapp.generated.resources.Res
 import schneaggchatv3mp.composeapp.generated.resources.live_get_ready
 import schneaggchatv3mp.composeapp.generated.resources.live_guess_next_in
-import schneaggchatv3mp.composeapp.generated.resources.live_guess_time_left
 import schneaggchatv3mp.composeapp.generated.resources.live_guess_waiting_next
 import schneaggchatv3mp.composeapp.generated.resources.live_points
 import schneaggchatv3mp.composeapp.generated.resources.live_watching
@@ -83,9 +81,9 @@ internal fun rememberShareOfTimeLeft(endsAt: Long, wholeMillis: Long, serverNow:
 
 /** One number over the game, such as the time left. */
 @Composable
-internal fun LiveStatusValue(icon: ImageVector, description: String, text: String, isWarning: Boolean = false) {
+internal fun LiveStatusValue(icon: ImageVector, description: String, text: String, modifier: Modifier = Modifier, isWarning: Boolean = false) {
     val color = if (isWarning) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface
-    Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically, modifier = modifier) {
         Icon(imageVector = icon, contentDescription = description, tint = color, modifier = Modifier.size(20.dp))
         Text(text = text, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = color, maxLines = 1)
     }
@@ -96,26 +94,19 @@ internal fun LiveStatusValue(icon: ImageVector, description: String, text: Strin
 internal fun LiveStatusBar(
     endsAt: Long,
     serverNow: () -> Long,
-    /** From here on the time left is a warning. */
-    lowTimeSeconds: Int,
+    startsAt: Long,
     playersIcon: ImageVector,
     playersDescription: String,
     playersText: String,
     ownPoints: Int?,
     modifier: Modifier = Modifier,
 ) {
-    val seconds by rememberSecondsUntil(endsAt, serverNow)
-    Row(
-        horizontalArrangement = Arrangement.spacedBy(16.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        modifier = modifier.widthIn(max = LIVE_CONTENT_MAX_WIDTH).fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+    LiveTimer(
+        endsAt = endsAt,
+        serverNow = serverNow,
+        startsAt = startsAt,
+        modifier = modifier.widthIn(max = LIVE_CONTENT_MAX_WIDTH).padding(horizontal = 16.dp, vertical = 8.dp),
     ) {
-        LiveStatusValue(
-            icon = Icons.Default.Timer,
-            description = stringResource(Res.string.live_guess_time_left),
-            text = formatGameTime(seconds * 1000L),
-            isWarning = seconds <= lowTimeSeconds,
-        )
         LiveStatusValue(icon = playersIcon, description = playersDescription, text = playersText)
         if (ownPoints != null) {
             Text(
@@ -317,7 +308,7 @@ private fun LiveStatusValuePreview() {
 @Composable
 private fun LiveStatusBarPreview() {
     SchneaggchatTheme {
-        LiveStatusBar(endsAt = 74_000, serverNow = { 0L }, lowTimeSeconds = 15, playersIcon = Icons.Default.Groups, playersDescription = "", playersText = "3/4", ownPoints = 700)
+        LiveStatusBar(endsAt = 74_000, serverNow = { 0L }, startsAt = 0, playersIcon = Icons.Default.Groups, playersDescription = "", playersText = "3/4", ownPoints = 700)
     }
 }
 

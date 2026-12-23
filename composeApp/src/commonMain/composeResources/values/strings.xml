@@ -3225,6 +3225,12 @@
     <string name="live_wordle_not_found">Not found</string>
     <string name="live_wordle_no_tries">No tries left</string>
     <string name="live_wordle_found_count">%1$d of %2$d have found the word</string>
+    <string name="live_time_cut">−%1$d s</string>
+    <string name="live_wordle_shared_letters">Letters in the word</string>
+    <plurals name="live_wordle_letters_found">
+        <item quantity="one">%1$d letter found first</item>
+        <item quantity="other">%1$d letters found first</item>
+    </plurals>
     <string name="live_wordle_hurry">%1$s has found it, hurry up!</string>
     <plurals name="live_wordle_tries">
         <item quantity="one">%1$d try</item>

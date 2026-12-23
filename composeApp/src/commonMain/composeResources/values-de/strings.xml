@@ -3220,6 +3220,12 @@
     <string name="live_wordle_not_found">Nicht gefunden</string>
     <string name="live_wordle_no_tries">Keine Versuche mehr</string>
     <string name="live_wordle_found_count">%1$d von %2$d haben das Wort gefunden</string>
+    <string name="live_time_cut">−%1$d s</string>
+    <string name="live_wordle_shared_letters">Buchstaben im Wort</string>
+    <plurals name="live_wordle_letters_found">
+        <item quantity="one">%1$d Buchstabe zuerst gefunden</item>
+        <item quantity="other">%1$d Buchstaben zuerst gefunden</item>
+    </plurals>
     <string name="live_wordle_hurry">%1$s hat es gefunden, beeil dich!</string>
     <plurals name="live_wordle_tries">
         <item quantity="one">%1$d Versuch</item>

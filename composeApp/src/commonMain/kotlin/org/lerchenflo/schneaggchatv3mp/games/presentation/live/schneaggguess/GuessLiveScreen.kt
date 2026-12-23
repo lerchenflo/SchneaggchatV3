@@ -32,6 +32,7 @@ import org.koin.compose.viewmodel.koinViewModel
 import org.lerchenflo.schneaggchatv3mp.app.theme.SchneaggchatTheme
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.GuessRound
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveRoundCountdown
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveTimeCutAlarm
 import org.lerchenflo.schneaggchatv3mp.games.presentation.schneaggguess.game.DesktopGuessMapState
 import org.lerchenflo.schneaggchatv3mp.games.presentation.schneaggguess.game.DesktopGuessPanel
 import org.lerchenflo.schneaggchatv3mp.games.presentation.schneaggguess.game.GuessPanel
@@ -177,6 +178,12 @@ private fun GuessingContent(
                 )
             }
         }
+        LiveTimeCutAlarm(
+            round = round.round,
+            endsAt = round.endsAt,
+            serverNow = serverNow,
+            isAffected = state.isPlaying && state.myGuess == null,
+        )
         RoundCountdown(state = state, round = round, serverNow = serverNow)
     }
 }

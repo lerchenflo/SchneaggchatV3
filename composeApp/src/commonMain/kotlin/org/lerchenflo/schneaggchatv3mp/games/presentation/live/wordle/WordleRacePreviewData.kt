@@ -1,11 +1,13 @@
 package org.lerchenflo.schneaggchatv3mp.games.presentation.live.wordle
 
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.WordleFoundLetter
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.WordleRaceMatch
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.WordleRaceStanding
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.WordleRacer
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.WordleRacerResult
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.WordleRound
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.WordleRoundResult
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.WordleSharedLetters
 import org.lerchenflo.schneaggchatv3mp.games.domain.wordle.WordleEngine
 import org.lerchenflo.schneaggchatv3mp.games.domain.wordle.WordleGame
 import org.lerchenflo.schneaggchatv3mp.games.domain.wordle.WordleGuess
@@ -44,11 +46,15 @@ internal fun previewWordleRaceState(ownUserId: String = "anna", endsAt: Long = 7
             previewRacer("david", 0, "BLUME", "TASSE", "TANTE"),
         ),
         ownGuesses = if (ownUserId == "anna") previewGuesses("HAUSE", "TANTE") else emptyList(),
+        letters = previewSharedLetters.copy(mixed = "ZKEAT"),
+        firstSolverId = "ben",
         standings = previewWordleStandings,
     ),
     users = previewUsers,
     typed = "KA",
 )
+
+internal val previewSharedLetters = WordleSharedLetters(found = listOf(WordleFoundLetter('A', "ben"), WordleFoundLetter('T', "david")))
 
 internal val previewWordleStandings = listOf(
     WordleRaceStanding("ben", place = 1, points = 16, totalMillis = 95_000),
@@ -61,7 +67,7 @@ internal val previewWordleRoundResult = WordleRoundResult(
     round = 2,
     solution = PREVIEW_SOLUTION,
     results = listOf(
-        WordleRacerResult("ben", tries = 3, solvedMillis = 41_000, points = 7),
+        WordleRacerResult("ben", tries = 3, solvedMillis = 41_000, foundLetters = 1, points = 8),
         WordleRacerResult("anna", tries = 4, solvedMillis = 58_000, points = 5),
         WordleRacerResult("clara", tries = null, solvedMillis = null, points = 0),
         WordleRacerResult("david", tries = null, solvedMillis = null, points = 0),

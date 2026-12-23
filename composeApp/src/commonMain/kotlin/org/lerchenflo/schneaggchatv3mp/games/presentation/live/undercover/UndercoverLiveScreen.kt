@@ -4,7 +4,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -12,8 +11,6 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Timer
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -35,13 +32,10 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.live.UndercoverLivePhase
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.UndercoverMatch
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.UndercoverSecret
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LIVE_CONTENT_MAX_WIDTH
-import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveStatusValue
-import org.lerchenflo.schneaggchatv3mp.games.presentation.live.rememberSecondsUntil
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveTimer
 import org.lerchenflo.schneaggchatv3mp.sharedUi.core.ActivityTitle
 import schneaggchatv3mp.composeapp.generated.resources.Res
 import schneaggchatv3mp.composeapp.generated.resources.games_undercover_title
-import schneaggchatv3mp.composeapp.generated.resources.live_guess_time_left
-import schneaggchatv3mp.composeapp.generated.resources.live_seconds
 import schneaggchatv3mp.composeapp.generated.resources.live_undercover_mr_white_hint
 import schneaggchatv3mp.composeapp.generated.resources.live_undercover_read_hint
 import schneaggchatv3mp.composeapp.generated.resources.live_undercover_round
@@ -154,13 +148,9 @@ private fun RunningRound(
         if (turn >= 0) listState.animateScrollToItem(turn)
     }
     Column(modifier = Modifier.widthIn(max = LIVE_CONTENT_MAX_WIDTH).fillMaxSize()) {
-        Row(
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
-        ) {
+        TimeLeft(match, serverNow, modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
+        Box(modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 8.dp)) {
             OwnWord(match.secret)
-            TimeLeft(match, serverNow)
         }
         LazyColumn(
             state = listState,
@@ -197,14 +187,8 @@ private fun OwnWord(secret: UndercoverSecret?) {
 }
 
 @Composable
-private fun TimeLeft(match: UndercoverMatch, serverNow: () -> Long) {
-    val seconds by rememberSecondsUntil(match.phaseEndsAt, serverNow)
-    LiveStatusValue(
-        icon = Icons.Default.Timer,
-        description = stringResource(Res.string.live_guess_time_left),
-        text = stringResource(Res.string.live_seconds, seconds.toString()),
-        isWarning = seconds <= LOW_TIME_SECONDS && match.isSomebodyActing,
-    )
+private fun TimeLeft(match: UndercoverMatch, serverNow: () -> Long, modifier: Modifier = Modifier) {
+    LiveTimer(endsAt = match.phaseEndsAt, serverNow = serverNow, canWarn = match.isSomebodyActing, modifier = modifier)
 }
 
 @Preview

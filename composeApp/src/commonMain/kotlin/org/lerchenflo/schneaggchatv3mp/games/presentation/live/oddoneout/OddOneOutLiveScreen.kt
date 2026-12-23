@@ -7,12 +7,10 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -42,8 +40,8 @@ import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveBoardLayout
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveEndLine
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveMatchEnd
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveRoundCountdown
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveTimer
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveWatchingNote
-import org.lerchenflo.schneaggchatv3mp.games.presentation.live.rememberShareOfTimeLeft
 import org.lerchenflo.schneaggchatv3mp.games.presentation.oddoneout.OddOneOutBoard
 import org.lerchenflo.schneaggchatv3mp.sharedUi.core.ActivityTitle
 import org.lerchenflo.schneaggchatv3mp.sharedUi.text.text
@@ -163,10 +161,12 @@ private fun StandingsStrip(standings: List<OddStanding>, outUserIds: Set<String>
 
 @Composable
 private fun TimeBar(round: OddRound, isRunning: Boolean, serverNow: () -> Long) {
-    val timeLeft = rememberShareOfTimeLeft(round.endsAt, round.endsAt - round.startsAt, serverNow)
-    LinearProgressIndicator(
-        progress = { if (isRunning) timeLeft.value else 1f },
-        modifier = Modifier.fillMaxWidth().alpha(if (isRunning) 1f else 0f),
+    LiveTimer(
+        endsAt = round.endsAt,
+        serverNow = serverNow,
+        startsAt = round.startsAt,
+        canWarn = isRunning,
+        modifier = Modifier.alpha(if (isRunning) 1f else 0f),
     )
 }
 

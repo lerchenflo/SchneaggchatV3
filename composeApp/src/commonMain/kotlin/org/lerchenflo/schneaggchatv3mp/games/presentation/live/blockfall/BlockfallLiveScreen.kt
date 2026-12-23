@@ -129,7 +129,7 @@ private fun BattleStatus(match: BlockfallBattle, ownScore: Int?, serverNow: () -
     LiveStatusBar(
         endsAt = match.endsAt,
         serverNow = serverNow,
-        lowTimeSeconds = LOW_TIME_SECONDS,
+        startsAt = match.startsAt,
         playersIcon = Icons.Default.Groups,
         playersDescription = stringResource(Res.string.live_blockfall_left_count, match.fightersLeft, match.fighters.size),
         playersText = "${match.fightersLeft}/${match.fighters.size}",

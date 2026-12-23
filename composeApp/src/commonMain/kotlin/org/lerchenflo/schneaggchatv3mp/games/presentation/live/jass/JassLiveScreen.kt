@@ -26,6 +26,7 @@ import org.lerchenflo.schneaggchatv3mp.app.theme.SchneaggchatTheme
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.JassPhase
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.JassTable
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveBoardLayout
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveMoveTimer
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveWatchingNote
 import org.lerchenflo.schneaggchatv3mp.sharedUi.buttons.NormalButton
 import org.lerchenflo.schneaggchatv3mp.sharedUi.core.ActivityTitle
@@ -76,7 +77,15 @@ internal fun JassLiveScreen(
 @Composable
 private fun PlayingContent(state: JassLiveState, table: JassTable, serverNow: () -> Long, onAction: (JassLiveAction) -> Unit) {
     LiveBoardLayout(
-        header = { JassScoreBar(state = state, table = table) },
+        header = {
+            LiveMoveTimer(
+                turnEndsAt = table.phaseEndsAt.takeIf { table.currentSeat != null },
+                lobby = state.lobby,
+                serverNow = serverNow,
+                modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp),
+            )
+            JassScoreBar(state = state, table = table)
+        },
         controls = {
             if (state.ownSeat?.isAway == true) ComputerPlaysNote(onComeBackClick = { onAction(JassLiveAction.OnComeBackClick) })
             if (state.ownSeat == null) {

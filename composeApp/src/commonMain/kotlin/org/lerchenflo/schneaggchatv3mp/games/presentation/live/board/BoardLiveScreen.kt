@@ -39,6 +39,7 @@ import org.lerchenflo.schneaggchatv3mp.games.presentation.fourinarow.TwistText
 import org.lerchenflo.schneaggchatv3mp.games.presentation.fourinarow.TwistTools
 import org.lerchenflo.schneaggchatv3mp.games.presentation.fourinarow.armedHint
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveBoardLayout
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveMoveTimer
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveNextRoundButton
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveWatchingNote
 import org.lerchenflo.schneaggchatv3mp.games.presentation.playerColor
@@ -112,6 +113,7 @@ private fun ResignButton(onClick: () -> Unit) {
 private fun PlayingContent(state: BoardLiveState, table: BoardTable, serverNow: () -> Long, onAction: (BoardLiveAction) -> Unit) {
     LiveBoardLayout(
         header = {
+            LiveMoveTimer(turnEndsAt = table.turnEndsAt.takeIf { table.currentSeat != null }, lobby = state.lobby, serverNow = serverNow)
             BoardPlayers(state = state, table = table, serverNow = serverNow)
             RoundNumber(table)
             StatusLine(state = state, table = table)

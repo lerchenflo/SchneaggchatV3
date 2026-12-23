@@ -13,7 +13,6 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.HowToReg
-import androidx.compose.material.icons.filled.Timer
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -33,17 +32,14 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.live.GuessRound
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.GuessStanding
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveAvatar
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveStatusValue
-import org.lerchenflo.schneaggchatv3mp.games.presentation.live.rememberSecondsUntil
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveTimer
 import org.lerchenflo.schneaggchatv3mp.sharedUi.text.text
 import schneaggchatv3mp.composeapp.generated.resources.Res
 import schneaggchatv3mp.composeapp.generated.resources.live_guess_count
 import schneaggchatv3mp.composeapp.generated.resources.live_guess_health
 import schneaggchatv3mp.composeapp.generated.resources.live_guess_place_points
-import schneaggchatv3mp.composeapp.generated.resources.live_guess_time_left
 import schneaggchatv3mp.composeapp.generated.resources.live_points
-import schneaggchatv3mp.composeapp.generated.resources.live_seconds
 
-private const val LOW_TIME_SECONDS = 10
 private const val LOW_HEALTH_FRACTION = 0.3f
 private const val HEALTH_ANIMATION_MILLIS = 900
 
@@ -55,21 +51,13 @@ internal fun GuessLiveStatusBar(
     serverNow: () -> Long,
     modifier: Modifier = Modifier,
 ) {
-    val seconds by rememberSecondsUntil(round.endsAt, serverNow)
-    val isTimeLow = seconds <= LOW_TIME_SECONDS
     Surface(
         color = MaterialTheme.colorScheme.surface,
         contentColor = MaterialTheme.colorScheme.onSurface,
         modifier = modifier,
     ) {
         Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Row(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
-                LiveStatusValue(
-                    icon = Icons.Default.Timer,
-                    description = stringResource(Res.string.live_guess_time_left),
-                    text = stringResource(Res.string.live_seconds, seconds.toString()),
-                    isWarning = isTimeLow,
-                )
+            LiveTimer(endsAt = round.endsAt, serverNow = serverNow, startsAt = round.startsAt) {
                 LiveStatusValue(
                     icon = Icons.Default.HowToReg,
                     description = stringResource(Res.string.live_guess_count, round.guessedUserIds.size, state.guesserCount),
