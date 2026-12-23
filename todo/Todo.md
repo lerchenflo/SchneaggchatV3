@@ -241,9 +241,10 @@ After the 3.1.1 release (shipped 2026-12-10):
 - `game-14` · M · Schneaggguess background music
 - `game-15` · S · Schneaggguess: best players of a region easier to see
 - `game-18` · S · with the release · Schneagg Rodeo: reset the highscore board once
+- `game-19` · M · with the release · Online games: what the release needs (server first, proxy, Vori, tour step, real push)
+- `game-20` · M · Online games: highscores
 - `game-7` · M · Schneagg Rodeo follow-ups
 - `game-8` · L · Schneagg Rodeo item shop
-- `game-10` · L · Idea: live online Jass game, similar to Mohrajass (label: "Cool aber bruchts des wirklich")
 
 ### Login, profile, tags, settings → `profile.md`
 - `prof-6` · S · no code · Hobby filter in the chat selector: decide how group chats behave (hide them, event groups by their …
@@ -276,9 +277,6 @@ Done only when tokens are left over (user, 2026-11-20). Each needs an interview 
 
 ### App UI → `ui.md`
 - `ui-11` · L · Design system: paddings, corners etc. in one place; all buttons via `NormalButton`, then more shared UI items
-
-### Games → `games.md`
-- `game-11` · L · Schneagg.io + game sessions/lobby
 
 ### Docs and tooling → `tooling.md`
 - `tool-3` · L · Click test for Android and iOS, reusable for all projects
