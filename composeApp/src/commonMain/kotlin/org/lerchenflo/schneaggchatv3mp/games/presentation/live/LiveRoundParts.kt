@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -36,6 +37,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import org.jetbrains.compose.resources.stringResource
 import org.lerchenflo.schneaggchatv3mp.app.theme.SchneaggchatTheme
@@ -147,15 +149,19 @@ internal fun LiveBoardLayout(
     header: @Composable ColumnScope.() -> Unit,
     controls: @Composable ColumnScope.() -> Unit,
     modifier: Modifier = Modifier,
+    /** Of the column, when everything is below each other. */
+    columnMaxWidth: Dp = LIVE_CONTENT_MAX_WIDTH,
+    contentPadding: PaddingValues = PaddingValues(start = 16.dp, end = 16.dp, bottom = 16.dp),
+    spacing: Dp = 12.dp,
     board: @Composable BoxScope.() -> Unit,
 ) {
-    BoxWithConstraints(contentAlignment = Alignment.TopCenter, modifier = modifier.fillMaxSize().padding(horizontal = 16.dp).padding(bottom = 16.dp)) {
+    BoxWithConstraints(contentAlignment = Alignment.TopCenter, modifier = modifier.fillMaxSize().padding(contentPadding)) {
         if (maxWidth > maxHeight && maxHeight < LOW_SCREEN_HEIGHT) {
             Row(horizontalArrangement = Arrangement.spacedBy(24.dp)) {
                 Box(contentAlignment = Alignment.Center, modifier = Modifier.weight(1f).fillMaxHeight(), content = board)
                 Column(
                     horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(spacing),
                     modifier = Modifier.weight(1f).verticalScroll(rememberScrollState()),
                 ) {
                     header()
@@ -165,8 +171,8 @@ internal fun LiveBoardLayout(
         } else {
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-                modifier = Modifier.widthIn(max = LIVE_CONTENT_MAX_WIDTH).fillMaxSize(),
+                verticalArrangement = Arrangement.spacedBy(spacing),
+                modifier = Modifier.widthIn(max = columnMaxWidth).fillMaxSize(),
             ) {
                 header()
                 Box(contentAlignment = Alignment.Center, modifier = Modifier.weight(1f).fillMaxWidth(), content = board)

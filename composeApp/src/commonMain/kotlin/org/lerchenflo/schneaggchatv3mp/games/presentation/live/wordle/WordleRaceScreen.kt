@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -180,15 +181,15 @@ private fun OwnBoard(
     racer: WordleRacer,
     revealedCount: Int,
     onAction: (WordleRaceAction) -> Unit,
-    above: @Composable ColumnScope.() -> Unit,
+    header: @Composable ColumnScope.() -> Unit,
 ) {
     val guesses = state.match?.ownGuesses.orEmpty()
     val keyStates = remember(guesses, revealedCount) { guesses.take(revealedCount).keyStates() }
     val focusRequester = remember { FocusRequester() }
     LaunchedEffect(Unit) { focusRequester.requestFocus() }
     LiveBoardLayout(
-        above = above,
-        below = {
+        header = header,
+        controls = {
             if (racer.isDone && revealedCount == guesses.size) {
                 DoneNote(racer)
             } else {
@@ -201,9 +202,9 @@ private fun OwnBoard(
                 )
             }
         },
+        contentPadding = PaddingValues(start = 8.dp, end = 8.dp, bottom = 8.dp),
+        spacing = 0.dp,
         modifier = Modifier
-            .padding(horizontal = 8.dp)
-            .padding(bottom = 8.dp)
             .wordleKeyInput(
                 onLetter = { onAction(WordleRaceAction.OnLetterClick(it)) },
                 onBackspace = { onAction(WordleRaceAction.OnBackspaceClick) },

@@ -6,6 +6,9 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.TextAutoSize
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -15,6 +18,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import org.jetbrains.compose.resources.stringResource
 import org.lerchenflo.schneaggchatv3mp.app.theme.SchneaggchatTheme
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.JassCall
@@ -28,7 +32,7 @@ import schneaggchatv3mp.composeapp.generated.resources.live_jass_push
 
 /** The four suits side by side, below them the ways to play without trump. */
 private const val CALLS_PER_ROW = 4
-private val CALL_WIDTH = 66.dp
+private val CALL_WIDTH = 60.dp
 
 /** What to play in this round, or left to the partner. */
 @OptIn(ExperimentalLayoutApi::class)
@@ -38,7 +42,8 @@ internal fun JassCallPanel(table: JassTable, onAction: (JassLiveAction) -> Unit,
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(8.dp),
-            modifier = Modifier.padding(12.dp),
+            // With all ways to play it is higher than the table of a small phone
+            modifier = Modifier.verticalScroll(rememberScrollState()).padding(12.dp),
         ) {
             Text(
                 text = stringResource(if (table.isPushed) Res.string.live_jass_partner_pushed else Res.string.live_jass_choose_trump),
@@ -72,10 +77,16 @@ private fun CallButton(call: JassCall, onClick: () -> Unit) {
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(2.dp),
-            modifier = Modifier.padding(vertical = 8.dp, horizontal = 4.dp),
+            modifier = Modifier.padding(vertical = 8.dp, horizontal = 2.dp),
         ) {
             JassCallSign(call = call, size = 36.dp)
-            Text(text = stringResource(call.title), style = MaterialTheme.typography.labelMedium, textAlign = TextAlign.Center)
+            Text(
+                text = stringResource(call.title),
+                style = MaterialTheme.typography.labelMedium,
+                textAlign = TextAlign.Center,
+                maxLines = 1,
+                autoSize = TextAutoSize.StepBased(minFontSize = 8.sp, maxFontSize = MaterialTheme.typography.labelMedium.fontSize),
+            )
         }
     }
 }

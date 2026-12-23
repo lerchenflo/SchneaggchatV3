@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -20,6 +21,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
@@ -42,11 +44,13 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.times
+import androidx.compose.ui.unit.sp
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
@@ -324,7 +328,8 @@ fun WinnerScreen(winner: YatziPlayer, highscoreUploadState: HighscoreUploadState
 
 
 
-private val SCORECARD_MIN_HEIGHT = 440.dp
+/** Grows with the text size. */
+private val SCORECARD_MIN_HEIGHT = 440.sp
 
 /** [isEnabled] false: somebody else's turn on another device, everything is shown but nothing reacts. */
 @Composable
@@ -334,13 +339,14 @@ fun Scorecard(
     onCategorySelect: (YatziCategory) -> Unit,
     isEnabled: Boolean = true,
 ) {
+    val minHeight = with(LocalDensity.current) { SCORECARD_MIN_HEIGHT.toDp() }
     BoxWithConstraints(modifier = modifier) {
         ScorecardTable(
             game = game,
             onCategorySelect = onCategorySelect,
             isEnabled = isEnabled,
-            // Fills the space, but on a phone held sideways the rows stay readable and scroll
-            modifier = Modifier.verticalScroll(rememberScrollState()).height(maxOf(maxHeight, SCORECARD_MIN_HEIGHT)),
+            // Fills the space, but on a low screen the rows stay readable and scroll
+            modifier = Modifier.verticalScroll(rememberScrollState()).height(maxOf(maxHeight, minHeight)),
         )
     }
 }
@@ -362,41 +368,39 @@ private fun ScorecardTable(
     val belowTargetColor = Color.Red.readableOn(sumRowBackground, textColor = colors.onSurface)
     
     // Auto-scroll to current player when turn changes
+    val playerColumnWidth = with(LocalDensity.current) { 80.dp.roundToPx() }
     LaunchedEffect(currentPlayerIndex) {
-        val playerColumnWidth = 80.dp
-        val headerWidth = 120.dp
-        val targetOffset = headerWidth + (currentPlayerIndex * playerColumnWidth)
-        horizontalScrollState.animateScrollTo(targetOffset.value.toInt())
+        horizontalScrollState.animateScrollTo(currentPlayerIndex * playerColumnWidth)
     }
     
-    // Header Row
-    Row(
-        modifier = modifier
-            .horizontalScroll(horizontalScrollState)
-    ) {
+    // The categories stay where they are, only the players scroll
+    val playersModifier = Modifier.horizontalScroll(horizontalScrollState)
+    Row(modifier = modifier) {
         Column(modifier = Modifier.fillMaxHeight()) {
             // Header
             Row(modifier = Modifier.weight(1.2f).background(MaterialTheme.colorScheme.surface)) {
                 Box(modifier = Modifier.width(120.dp).padding(horizontal = 4.dp), contentAlignment = Alignment.CenterStart) {
                     Text(stringResource(Res.string.yatzi_category), fontWeight = FontWeight.Bold)
                 }
-                players.forEachIndexed { index, player ->
-                    val isCurrent = index == currentPlayerIndex
-                    Box(
-                        modifier = Modifier
-                            .width(80.dp)
-                            .fillMaxHeight()
-                            .background(if (isCurrent) MaterialTheme.colorScheme.primaryContainer else Color.Transparent)
-                            .padding(horizontal = 4.dp),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text(
-                            player.player.name,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            fontWeight = if (isCurrent) FontWeight.Bold else FontWeight.Normal,
-                            color = if (isCurrent) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface
-                        )
+                Row(modifier = playersModifier) {
+                    players.forEachIndexed { index, player ->
+                        val isCurrent = index == currentPlayerIndex
+                        Box(
+                            modifier = Modifier
+                                .width(80.dp)
+                                .fillMaxHeight()
+                                .background(if (isCurrent) MaterialTheme.colorScheme.primaryContainer else Color.Transparent)
+                                .padding(horizontal = 4.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                player.player.name,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                fontWeight = if (isCurrent) FontWeight.Bold else FontWeight.Normal,
+                                color = if (isCurrent) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface
+                            )
+                        }
                     }
                 }
             }
@@ -410,43 +414,45 @@ private fun ScorecardTable(
                     }
                     
                     // Player Scores
-                    players.forEachIndexed { index, player ->
-                        val isCurrent = index == currentPlayerIndex
-                        val score = player.scores[category]
-                        val isSelectable = isCurrent && score == null
+                    Row(modifier = playersModifier) {
+                        players.forEachIndexed { index, player ->
+                            val isCurrent = index == currentPlayerIndex
+                            val score = player.scores[category]
+                            val isSelectable = isCurrent && score == null
                         
-                        Box(
-                            modifier = Modifier
-                                .width(80.dp)
-                                .fillMaxHeight()
-                                .background(if (isCurrent) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.1f) else Color.Transparent)
-                                .clickable(enabled = isEnabled && isSelectable && game.canScore) {
-                                     if (isSelectable) onCategorySelect(category)
-                                },
-                            contentAlignment = Alignment.Center
-                        ) {
-                            if (score != null) {
-                                val paceScore = category.bonusPaceScore
-                                val textColor = when {
-                                    paceScore == null || score == paceScore -> MaterialTheme.colorScheme.onSurface
-                                    score > paceScore -> aboveTargetColor
-                                    else -> belowTargetColor
-                                }
+                            Box(
+                                modifier = Modifier
+                                    .width(80.dp)
+                                    .fillMaxHeight()
+                                    .background(if (isCurrent) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.1f) else Color.Transparent)
+                                    .clickable(enabled = isEnabled && isSelectable && game.canScore) {
+                                         if (isSelectable) onCategorySelect(category)
+                                    },
+                                contentAlignment = Alignment.Center
+                            ) {
+                                if (score != null) {
+                                    val paceScore = category.bonusPaceScore
+                                    val textColor = when {
+                                        paceScore == null || score == paceScore -> MaterialTheme.colorScheme.onSurface
+                                        score > paceScore -> aboveTargetColor
+                                        else -> belowTargetColor
+                                    }
 
-                                Text(
-                                    score.toString(), 
-                                    fontWeight = FontWeight.Bold,
-                                    color = textColor
-                                )
-                            } else if (isCurrent && game.currentRollCount > 0) {
-                                Text(
-                                    game.potentialScore(category).toString(),
-                                    color = if (isEnabled && isSelectable && game.canScore) 
-                                        MaterialTheme.colorScheme.primary
-                                    else 
-                                        MaterialTheme.colorScheme.onSurfaceVariant,
-                                    style = MaterialTheme.typography.bodyMedium
-                                )
+                                    Text(
+                                        score.toString(), 
+                                        fontWeight = FontWeight.Bold,
+                                        color = textColor
+                                    )
+                                } else if (isCurrent && game.currentRollCount > 0) {
+                                    Text(
+                                        game.potentialScore(category).toString(),
+                                        color = if (isEnabled && isSelectable && game.canScore) 
+                                            MaterialTheme.colorScheme.primary
+                                        else 
+                                            MaterialTheme.colorScheme.onSurfaceVariant,
+                                        style = MaterialTheme.typography.bodyMedium
+                                    )
+                                }
                             }
                         }
                     }
@@ -459,20 +465,22 @@ private fun ScorecardTable(
                         Box(modifier = Modifier.width(120.dp).padding(horizontal = 4.dp), contentAlignment = Alignment.CenterStart) {
                             Text(stringResource(Res.string.yatzi_upper_sum), fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodyMedium)
                         }
-                        players.forEachIndexed { index, player ->
-                            val isCurrent = index == currentPlayerIndex
-                            Box(
-                                modifier = Modifier
-                                    .width(80.dp)
-                                    .fillMaxHeight()
-                                    .background(if (isCurrent) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.1f) else Color.Transparent),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Text(
-                                    player.upperScore.toString(), 
-                                    fontWeight = FontWeight.Bold,
-                                    color = if (player.bonus > 0) aboveTargetColor else MaterialTheme.colorScheme.onSurface
-                                )
+                        Row(modifier = playersModifier) {
+                            players.forEachIndexed { index, player ->
+                                val isCurrent = index == currentPlayerIndex
+                                Box(
+                                    modifier = Modifier
+                                        .width(80.dp)
+                                        .fillMaxHeight()
+                                        .background(if (isCurrent) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.1f) else Color.Transparent),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Text(
+                                        player.upperScore.toString(), 
+                                        fontWeight = FontWeight.Bold,
+                                        color = if (player.bonus > 0) aboveTargetColor else MaterialTheme.colorScheme.onSurface
+                                    )
+                                }
                             }
                         }
                     }
@@ -482,28 +490,27 @@ private fun ScorecardTable(
                         Box(modifier = Modifier.width(120.dp).padding(horizontal = 4.dp), contentAlignment = Alignment.CenterStart) {
                             Text(stringResource(Res.string.yatzi_bonus), fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodyMedium)
                         }
-                        players.forEachIndexed { index, player ->
-                            val isCurrent = index == currentPlayerIndex
-                            Box(
-                                modifier = Modifier
-                                    .width(80.dp)
-                                    .fillMaxHeight()
-                                    .background(if (isCurrent) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.1f) else Color.Transparent),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Text(
-                                    if (player.bonus > 0) "+${player.bonus}" else "0", 
-                                    fontWeight = FontWeight.Bold,
-                                    color = if (player.bonus > 0) aboveTargetColor else MaterialTheme.colorScheme.onSurface
-                                )
+                        Row(modifier = playersModifier) {
+                            players.forEachIndexed { index, player ->
+                                val isCurrent = index == currentPlayerIndex
+                                Box(
+                                    modifier = Modifier
+                                        .width(80.dp)
+                                        .fillMaxHeight()
+                                        .background(if (isCurrent) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.1f) else Color.Transparent),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Text(
+                                        if (player.bonus > 0) "+${player.bonus}" else "0", 
+                                        fontWeight = FontWeight.Bold,
+                                        color = if (player.bonus > 0) aboveTargetColor else MaterialTheme.colorScheme.onSurface
+                                    )
+                                }
                             }
                         }
                     }
                     
-                    // Separator Row - more subtle boundary
-                    Row(modifier = Modifier.height(2.dp).background(MaterialTheme.colorScheme.outline.copy(alpha = 0.5f))) {
-                        Box(modifier = Modifier.fillMaxWidth()) {}
-                    }
+                    Spacer(modifier = Modifier.height(2.dp))
                 }
             }
             
@@ -512,9 +519,11 @@ private fun ScorecardTable(
                  Box(modifier = Modifier.width(120.dp).padding(horizontal = 4.dp), contentAlignment = Alignment.CenterStart) {
                     Text(stringResource(Res.string.yatzi_total), fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSecondaryContainer)
                  }
-                 players.forEach { player ->
-                     Box(modifier = Modifier.width(80.dp).fillMaxHeight().padding(horizontal = 4.dp), contentAlignment = Alignment.Center) {
-                         Text(player.totalScore.toString(), fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSecondaryContainer)
+                 Row(modifier = playersModifier) {
+                     players.forEach { player ->
+                         Box(modifier = Modifier.width(80.dp).fillMaxHeight().padding(horizontal = 4.dp), contentAlignment = Alignment.Center) {
+                             Text(player.totalScore.toString(), fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSecondaryContainer)
+                         }
                      }
                  }
             }
@@ -532,20 +541,22 @@ fun DiceArea(
     Column(modifier = Modifier.padding(8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceEvenly
         ) {
             game.dice.forEachIndexed { index, die ->
-                DieView(die, onClick = { onToggleDie(index) }, rollCount = game.currentRollCount, isEnabled = isEnabled)
+                // All five share the width of a small phone
+                Box(contentAlignment = Alignment.Center, modifier = Modifier.weight(1f).padding(horizontal = 2.dp)) {
+                    DieView(die, onClick = { onToggleDie(index) }, rollCount = game.currentRollCount, isEnabled = isEnabled)
+                }
             }
         }
         Spacer(modifier = Modifier.height(10.dp))
         Button(
             onClick = onRoll,
             enabled = isEnabled && game.canRoll,
-            modifier = Modifier.fillMaxWidth(0.5f)
+            modifier = Modifier.widthIn(min = 200.dp)
         ) {
             val label = if (game.currentRollCount == 0) Res.string.yatzi_roll_dice else Res.string.yatzi_roll_again
-            Text(stringResource(label, game.rollsLeft))
+            Text(stringResource(label, game.rollsLeft), textAlign = TextAlign.Center)
         }
     }
 }
@@ -562,7 +573,8 @@ fun DieView(die: YatziDie, onClick: () -> Unit, rollCount: Int, isEnabled: Boole
 
     Box(
         modifier = Modifier
-            .size(60.dp)
+            .widthIn(max = 60.dp)
+            .aspectRatio(1f)
             .graphicsLayer(rotationZ = rotation)
             .clip(RoundedCornerShape(8.dp))
             .background(backgroundColor)

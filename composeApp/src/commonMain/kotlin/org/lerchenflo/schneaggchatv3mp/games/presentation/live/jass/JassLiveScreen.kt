@@ -3,6 +3,7 @@ package org.lerchenflo.schneaggchatv3mp.games.presentation.live.jass
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -72,8 +73,8 @@ internal fun JassLiveScreen(
 @Composable
 private fun PlayingContent(state: JassLiveState, table: JassTable, serverNow: () -> Long, onAction: (JassLiveAction) -> Unit) {
     LiveBoardLayout(
-        above = { JassScoreBar(state = state, table = table) },
-        below = {
+        header = { JassScoreBar(state = state, table = table) },
+        controls = {
             if (state.ownSeat?.isAway == true) ComputerPlaysNote(onComeBackClick = { onAction(JassLiveAction.OnComeBackClick) })
             if (state.ownSeat == null) {
                 LiveWatchingNote()
@@ -81,7 +82,9 @@ private fun PlayingContent(state: JassLiveState, table: JassTable, serverNow: ()
                 JassHandView(state = state, onAction = onAction, modifier = Modifier.padding(horizontal = HAND_PADDING))
             }
         },
-        maxWidth = TABLE_MAX_WIDTH,
+        columnMaxWidth = TABLE_MAX_WIDTH,
+        contentPadding = PaddingValues(),
+        spacing = 0.dp,
     ) {
         JassTableView(
             state = state,

@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
@@ -105,11 +106,13 @@ private fun RunningBattle(
     val game = state.ownField?.game
     if (game != null && state.isPlaying) {
         LiveBoardLayout(
-            above = {
+            header = {
                 BattleStatus(match = match, ownScore = game.score, serverNow = serverNow)
                 BlockfallOpponentStrip(fighters = state.opponents, users = state.users, modifier = Modifier.padding(vertical = 8.dp))
             },
-            below = {},
+            controls = {},
+            contentPadding = PaddingValues(),
+            spacing = 0.dp,
         ) { OwnField(game = game, onAction = onAction, modifier = Modifier.fillMaxSize()) }
     } else {
         Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxSize()) {
