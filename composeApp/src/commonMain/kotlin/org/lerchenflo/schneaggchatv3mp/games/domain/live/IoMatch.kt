@@ -133,7 +133,8 @@ data class IoFeedEvent(val id: Long, val type: IoFeedType, val slot: Int?, val b
 
 data class IoPlayerResult(val slot: Int, val userId: String?, val points: Int, val kills: Int, val landTiles: Int)
 
-data class IoTeamResult(val team: Int, val score: Int, val roundsWon: Int)
+/** [isAlive]: still in the game when the round ended. */
+data class IoTeamResult(val team: Int, val score: Int, val isAlive: Boolean, val roundsWon: Int)
 
 /** Result of a round or of the whole match. [winnerTeam] null: a draw. */
 data class IoResult(
@@ -142,7 +143,17 @@ data class IoResult(
     val teams: List<IoTeamResult>,
     /** When the next round starts; null after the last one. */
     val nextAt: Long? = null,
-)
+) {
+    /** Somebody had as many points as the winner or more, but was already out. */
+    val isWonByStayingAlive: Boolean
+        get() {
+            val winner = teams.find { it.team == winnerTeam } ?: return false
+            return teams.any { !it.isAlive && it.team != winner.team && it.score >= winner.score }
+        }
+}
+
+/** A line of the final list. Everyone of a team shares its [place]. */
+data class IoPlacedPlayer(val place: Int, val result: IoPlayerResult)
 
 /** Owner slot of every tile, [IO_NO_OWNER] = nobody. Never changed in place: new land is a new object. */
 class IoLand(private val owners: ByteArray) {
@@ -185,6 +196,9 @@ data class IoRound(
     /** 1: the match is this one round. */
     val roundsToWin: Int = 1,
 ) {
+    /** False when everyone plays for themselves. */
+    val hasTeams: Boolean get() = slots.distinctBy { it.team }.size < slots.size
+
     /** Null without a zone, also before it shrinks for the first time. */
     fun zoneRadiusAt(serverTime: Long): Double? {
         val step = zone.lastOrNull { it.startAt <= serverTime } ?: return null
@@ -222,4 +236,15 @@ data class IoMatch(
     fun slotOf(userId: String): IoSlot? = round?.slots?.find { it.userId == userId }
 
     fun snail(slot: Int): IoSnail? = snails.find { it.slot == slot }
+
+    /** The players of a [result], best first: the winner can have fewer points than others, when those were out. */
+    fun placed(result: IoResult): List<IoPlacedPlayer> {
+        val bestTeamsFirst = result.teams
+            .sortedWith(compareByDescending<IoTeamResult> { it.team == result.winnerTeam }.thenByDescending { it.roundsWon }.thenByDescending { it.score })
+            .map { it.team }
+        val teamOf = round?.slots.orEmpty().associate { it.slot to it.team }
+        return result.players
+            .map { IoPlacedPlayer(place = bestTeamsFirst.indexOf(teamOf[it.slot]) + 1, result = it) }
+            .sortedWith(compareBy<IoPlacedPlayer> { it.place }.thenByDescending { it.result.points }.thenByDescending { it.result.landTiles })
+    }
 }

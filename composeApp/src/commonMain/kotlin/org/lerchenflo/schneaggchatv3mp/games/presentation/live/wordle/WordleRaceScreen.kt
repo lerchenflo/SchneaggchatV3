@@ -51,6 +51,7 @@ import org.lerchenflo.schneaggchatv3mp.sharedUi.text.text
 import schneaggchatv3mp.composeapp.generated.resources.Res
 import schneaggchatv3mp.composeapp.generated.resources.games_wordle_title
 import schneaggchatv3mp.composeapp.generated.resources.live_guess_waiting
+import schneaggchatv3mp.composeapp.generated.resources.live_points
 import schneaggchatv3mp.composeapp.generated.resources.live_watching
 import schneaggchatv3mp.composeapp.generated.resources.live_wordle_found
 import schneaggchatv3mp.composeapp.generated.resources.live_wordle_found_count
@@ -58,7 +59,6 @@ import schneaggchatv3mp.composeapp.generated.resources.live_wordle_hurry
 import schneaggchatv3mp.composeapp.generated.resources.live_wordle_last_word
 import schneaggchatv3mp.composeapp.generated.resources.live_wordle_no_tries
 import schneaggchatv3mp.composeapp.generated.resources.schneaggguess_round
-import schneaggchatv3mp.composeapp.generated.resources.schneaggguess_total_points
 
 private const val LOW_TIME_SECONDS = 15
 
@@ -242,7 +242,7 @@ private fun RaceEnd(state: WordleRaceState, match: WordleRaceMatch, winnerIds: S
                 user = user,
                 name = user?.name.text(),
                 isOwn = standing.userId == state.ownUserId,
-                score = stringResource(Res.string.schneaggguess_total_points, standing.points),
+                score = pluralStringResource(Res.plurals.live_points, standing.points, standing.points),
                 detail = formatGameTime(standing.totalMillis),
             )
         },

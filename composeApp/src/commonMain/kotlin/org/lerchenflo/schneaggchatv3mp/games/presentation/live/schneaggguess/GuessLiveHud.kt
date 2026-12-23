@@ -25,6 +25,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import org.lerchenflo.schneaggchatv3mp.app.theme.SchneaggchatTheme
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.GUESS_DUEL_HEALTH
@@ -39,8 +40,8 @@ import schneaggchatv3mp.composeapp.generated.resources.live_guess_count
 import schneaggchatv3mp.composeapp.generated.resources.live_guess_health
 import schneaggchatv3mp.composeapp.generated.resources.live_guess_place_points
 import schneaggchatv3mp.composeapp.generated.resources.live_guess_time_left
+import schneaggchatv3mp.composeapp.generated.resources.live_points
 import schneaggchatv3mp.composeapp.generated.resources.live_seconds
-import schneaggchatv3mp.composeapp.generated.resources.schneaggguess_total_points
 
 private const val LOW_TIME_SECONDS = 10
 private const val LOW_HEALTH_FRACTION = 0.3f
@@ -118,7 +119,7 @@ internal fun WatchedStandings(state: GuessLiveState, modifier: Modifier = Modifi
 @Composable
 internal fun GuessStanding.score(): String =
     health?.let { stringResource(Res.string.live_guess_health, it) }
-        ?: stringResource(Res.string.schneaggguess_total_points, totalPoints)
+        ?: pluralStringResource(Res.plurals.live_points, totalPoints, totalPoints)
 
 /** Runs down to the new value after a round; red once little is left. */
 @Composable

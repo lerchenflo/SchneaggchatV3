@@ -47,6 +47,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import org.lerchenflo.schneaggchatv3mp.app.theme.SchneaggchatTheme
 import org.lerchenflo.schneaggchatv3mp.chat.domain.UserIdentity
@@ -59,8 +60,8 @@ import schneaggchatv3mp.composeapp.generated.resources.live_get_ready
 import schneaggchatv3mp.composeapp.generated.resources.live_guess_next_in
 import schneaggchatv3mp.composeapp.generated.resources.live_guess_time_left
 import schneaggchatv3mp.composeapp.generated.resources.live_guess_waiting_next
+import schneaggchatv3mp.composeapp.generated.resources.live_points
 import schneaggchatv3mp.composeapp.generated.resources.live_watching
-import schneaggchatv3mp.composeapp.generated.resources.schneaggguess_total_points
 
 // What the rounds of different live games have in common
 
@@ -118,7 +119,7 @@ internal fun LiveStatusBar(
         LiveStatusValue(icon = playersIcon, description = playersDescription, text = playersText)
         if (ownPoints != null) {
             Text(
-                text = stringResource(Res.string.schneaggguess_total_points, ownPoints),
+                text = pluralStringResource(Res.plurals.live_points, ownPoints, ownPoints),
                 style = MaterialTheme.typography.titleMedium,
                 color = MaterialTheme.colorScheme.onSurface,
                 maxLines = 1,

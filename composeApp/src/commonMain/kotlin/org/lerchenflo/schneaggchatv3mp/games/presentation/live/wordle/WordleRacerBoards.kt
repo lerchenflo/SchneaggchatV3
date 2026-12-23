@@ -14,7 +14,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import org.jetbrains.compose.resources.stringResource
+import org.jetbrains.compose.resources.pluralStringResource
 import org.lerchenflo.schneaggchatv3mp.app.theme.SchneaggchatTheme
 import org.lerchenflo.schneaggchatv3mp.chat.domain.UserIdentity
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.WordleRacer
@@ -26,7 +26,7 @@ import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveBoardStrip
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LivePlayerBoard
 import org.lerchenflo.schneaggchatv3mp.games.presentation.wordle.tileColors
 import schneaggchatv3mp.composeapp.generated.resources.Res
-import schneaggchatv3mp.composeapp.generated.resources.schneaggguess_total_points
+import schneaggchatv3mp.composeapp.generated.resources.live_points
 
 /** How far the others are while the own word is not found: small, so the own board keeps its space. */
 @Composable
@@ -42,7 +42,7 @@ internal fun WordleRacerGrid(racers: List<WordleRacer>, users: Map<String, UserI
 
 @Composable
 private fun WordleRacer.toPlayerBoard() =
-    LivePlayerBoard(userId = userId, detail = stringResource(Res.string.schneaggguess_total_points, points), board = rows)
+    LivePlayerBoard(userId = userId, detail = pluralStringResource(Res.plurals.live_points, points, points), board = rows)
 
 /** Only colors: the letters of the others would give the word away. */
 @Composable

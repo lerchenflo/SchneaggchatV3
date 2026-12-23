@@ -6,6 +6,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import org.lerchenflo.schneaggchatv3mp.app.theme.SchneaggchatTheme
 import org.lerchenflo.schneaggchatv3mp.chat.domain.UserIdentity
@@ -16,7 +17,7 @@ import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LivePlayerBoard
 import org.lerchenflo.schneaggchatv3mp.games.presentation.tetris.TetrisBoardPicture
 import schneaggchatv3mp.composeapp.generated.resources.Res
 import schneaggchatv3mp.composeapp.generated.resources.live_blockfall_out
-import schneaggchatv3mp.composeapp.generated.resources.schneaggguess_total_points
+import schneaggchatv3mp.composeapp.generated.resources.live_points
 
 /** The fields of the others while the own one is running: small, so the own one keeps its space. */
 @Composable
@@ -37,7 +38,7 @@ internal fun BlockfallFighterGrid(fighters: List<BlockfallFighter>, users: Map<S
 @Composable
 private fun BlockfallFighter.toPlayerBoard() = LivePlayerBoard(
     userId = userId,
-    detail = if (isOut) stringResource(Res.string.live_blockfall_out) else stringResource(Res.string.schneaggguess_total_points, score),
+    detail = if (isOut) stringResource(Res.string.live_blockfall_out) else pluralStringResource(Res.plurals.live_points, score, score),
     board = board,
     isOut = isOut,
 )

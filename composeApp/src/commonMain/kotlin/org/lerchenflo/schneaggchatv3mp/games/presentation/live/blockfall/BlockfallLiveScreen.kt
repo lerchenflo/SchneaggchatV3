@@ -28,6 +28,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import org.lerchenflo.schneaggchatv3mp.app.theme.SchneaggchatTheme
@@ -52,8 +53,8 @@ import schneaggchatv3mp.composeapp.generated.resources.games_tetris_title
 import schneaggchatv3mp.composeapp.generated.resources.live_blockfall_end_detail
 import schneaggchatv3mp.composeapp.generated.resources.live_blockfall_left_count
 import schneaggchatv3mp.composeapp.generated.resources.live_blockfall_you_are_out
+import schneaggchatv3mp.composeapp.generated.resources.live_points
 import schneaggchatv3mp.composeapp.generated.resources.live_watching
-import schneaggchatv3mp.composeapp.generated.resources.schneaggguess_total_points
 
 private const val LOW_TIME_SECONDS = 30
 
@@ -184,7 +185,7 @@ private fun BattleEnd(state: BlockfallLiveState, end: BlockfallEnd, onAction: (B
                 user = user,
                 name = user?.name.text(),
                 isOwn = standing.userId == state.ownUserId,
-                score = stringResource(Res.string.schneaggguess_total_points, standing.score),
+                score = pluralStringResource(Res.plurals.live_points, standing.score, standing.score),
                 detail = stringResource(Res.string.live_blockfall_end_detail, standing.lines, formatGameTime(standing.survivedMillis)),
             )
         },

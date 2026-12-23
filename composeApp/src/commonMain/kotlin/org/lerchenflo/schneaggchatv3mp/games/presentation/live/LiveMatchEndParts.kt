@@ -87,9 +87,8 @@ internal fun LiveMatchEnd(
     modifier: Modifier = Modifier,
     /** One more line below the winner. */
     note: String? = null,
-    picture: @Composable () -> Unit = {
-        LivePodium(places = lines.take(3).map { LivePodiumPlace(user = it.user, name = it.name) }, gameId = gameId)
-    },
+    /** Null: the podium. */
+    picture: (@Composable () -> Unit)? = null,
 ) {
     Box(modifier = modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
         Column(modifier = Modifier.widthIn(max = LIVE_CONTENT_MAX_WIDTH).fillMaxSize()) {
@@ -98,7 +97,13 @@ internal fun LiveMatchEnd(
                 verticalArrangement = Arrangement.spacedBy(4.dp),
                 modifier = Modifier.weight(1f),
             ) {
-                item { picture() }
+                item {
+                    if (picture != null) {
+                        picture()
+                    } else {
+                        LivePodium(places = lines.take(3).map { LivePodiumPlace(user = it.user, name = it.name) }, gameId = gameId)
+                    }
+                }
                 item { LiveWinnerTitle(winnerNames = winnerNames, isOwnWin = isOwnWin, modifier = Modifier.padding(top = 8.dp)) }
                 if (note != null) item { EndNote(note) }
                 item { Spacer(Modifier.height(8.dp)) }

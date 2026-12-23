@@ -181,7 +181,7 @@ data class PlayerResultDto(
 )
 
 @Serializable
-data class TeamResultDto(val team: Int, val score: Int = 0, val roundsWon: Int = 0)
+data class TeamResultDto(val team: Int, val score: Int = 0, val alive: Boolean = true, val roundsWon: Int = 0)
 
 /** The match after [frame]; frames about a round this device knows nothing of change nothing. */
 fun IoMatch?.after(frame: IoFrame): IoMatch? = when (frame) {
@@ -326,6 +326,6 @@ private fun FeedEventDto.toEventOrNull(): IoFeedEvent? =
 private fun resultOf(winnerTeam: Int?, players: List<PlayerResultDto>, teams: List<TeamResultDto>, nextAt: Long? = null) = IoResult(
     winnerTeam = winnerTeam,
     players = players.map { IoPlayerResult(it.slot, it.userId, it.points, it.kills, it.landTiles) },
-    teams = teams.map { IoTeamResult(it.team, it.score, it.roundsWon) },
+    teams = teams.map { IoTeamResult(it.team, it.score, it.alive, it.roundsWon) },
     nextAt = nextAt,
 )

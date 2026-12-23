@@ -3279,6 +3279,15 @@
     <string name="live_blockfall_left_count">%1$d of %2$d are still in</string>
     <string name="live_blockfall_end_detail">Rows %1$d · %2$s</string>
     <string name="live_min_players">At least %1$d players are needed</string>
+    <string name="live_setting_extras_description">Extra life, boost and lantern lie on the map</string>
+    <string name="live_io_extra_life">Extra life</string>
+    <string name="live_io_boost">Boost</string>
+    <string name="live_io_lantern">Lantern</string>
+    <string name="live_io_feed_saved">%1$s was saved by an extra life</string>
+    <plurals name="live_io_rounds_won">
+        <item quantity="one">%1$d round won</item>
+        <item quantity="other">%1$d rounds won</item>
+    </plurals>
     <string name="live_game_oddoneout_description">One tile is different: who finds it first?</string>
     <string name="live_odd_go">Tap the odd one out!</string>
     <string name="live_odd_waiting">Right! Waiting for the others…</string>
@@ -3307,13 +3316,9 @@
     <string name="live_yatzi_time_up">Time's up! %1$s: %2$s for %3$s</string>
     <string name="live_yatzi_skipped">No more turns for %1$s</string>
     <string name="live_end_last_player">Everyone else is gone</string>
-    <string name="live_setting_extras_description">Extra life, boost and lantern lie on the map</string>
-    <string name="live_io_extra_life">Extra life</string>
-    <string name="live_io_boost">Boost</string>
-    <string name="live_io_lantern">Lantern</string>
-    <string name="live_io_feed_saved">%1$s was saved by an extra life</string>
-    <plurals name="live_io_rounds_won">
-        <item quantity="one">%1$d round won</item>
-        <item quantity="other">%1$d rounds won</item>
+    <string name="live_io_out_cannot_win">Whoever is out can't win, whatever the points</string>
+    <plurals name="live_points">
+        <item quantity="one">%1$d point</item>
+        <item quantity="other">%1$d points</item>
     </plurals>
 </resources>
