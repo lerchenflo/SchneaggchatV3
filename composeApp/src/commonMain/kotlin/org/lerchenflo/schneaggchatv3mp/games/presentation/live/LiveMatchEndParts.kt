@@ -151,8 +151,9 @@ internal fun LivePodium(places: List<LivePodiumPlace>, gameId: LiveGameId?, modi
             verticalAlignment = Alignment.Bottom,
             modifier = Modifier.widthIn(max = PODIUM_MAX_WIDTH).padding(horizontal = 12.dp),
         ) {
-            // Second, first, third from left to right
-            listOf(1, 0, 2).forEach { index ->
+            // With two players the winner stands left, away from the game's badge
+            val leftToRight = if (places.size > 2) listOf(1, 0, 2) else listOf(0, 1)
+            leftToRight.forEach { index ->
                 places.getOrNull(index)?.let { PodiumStep(number = index + 1, place = it, modifier = Modifier.weight(1f)) }
             }
         }
