@@ -98,10 +98,10 @@ private fun DrawScope.drawSnailBody(out: Float, color: Color, eyeColor: Color) {
     }
 }
 
-/** The profile picture, or a robot for a computer player. */
+/** The profile picture, or a robot for a computer player. [isBot]: one the server gives no id. */
 @Composable
 internal fun LiveAvatar(user: UserIdentity?, modifier: Modifier = Modifier, size: Dp = 40.dp, isBot: Boolean = false) {
-    if (isBot) {
+    if (isBot || user?.isComputer == true) {
         Icon(
             imageVector = Icons.Default.SmartToy,
             contentDescription = null,
