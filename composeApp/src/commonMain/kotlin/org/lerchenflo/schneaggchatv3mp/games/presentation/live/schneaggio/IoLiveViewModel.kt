@@ -36,7 +36,7 @@ class IoLiveViewModel(
     private val steerAngle = MutableStateFlow<Double?>(null)
 
     init {
-        repository.match.collectInto { copy(match = it as? IoMatch) }
+        repository.match.collectInto { withMatch(it as? IoMatch) }
         repository.lobby.collectInto { copy(lobby = it) }
         observePlayers()
         sendSteering()

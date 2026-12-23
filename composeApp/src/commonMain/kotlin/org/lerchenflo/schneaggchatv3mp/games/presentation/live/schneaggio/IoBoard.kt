@@ -19,11 +19,13 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.PathFillType
+import androidx.compose.ui.graphics.PointMode
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotateRad
+import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.layout.onSizeChanged
@@ -40,7 +42,6 @@ import androidx.compose.ui.unit.toSize
 import kotlin.math.cos
 import kotlin.math.sin
 import org.lerchenflo.schneaggchatv3mp.chat.domain.UserIdentity
-import org.lerchenflo.schneaggchatv3mp.games.domain.live.IO_NO_OWNER
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.IO_NO_REGION
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.IoMap
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.IoMatch
@@ -50,7 +51,6 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.live.IoSnail
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.IoTile
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveAvatar
 
-private const val LAND_ALPHA = 0.5f
 private const val TRAIL_ALPHA = 0.9f
 private const val OUTSIDE_ZONE_ALPHA = 0.3f
 private const val BORDER_ALPHA = 0.45f
@@ -106,13 +106,13 @@ private fun BoardCanvas(
     val textMeasurer = rememberTextMeasurer(cacheSize = names.size + round.map.regions.size)
     val labelStyle = MaterialTheme.typography.labelMedium.copy(color = colors.label)
     val badgeStyle = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold)
+    val symbolPaths = remember { SymbolPaths() }
     Canvas(modifier = Modifier.fillMaxSize()) {
         scene.frame
         val view = BoardView(scene, size)
         drawRect(colors.background)
-        drawGround(round.map, view, colors)
-        drawLand(match, round.map, view, colors)
-        drawSymbols(round.map, view, colors.symbol)
+        drawGround(match, round.map, view, colors)
+        drawSymbols(round.map, view, symbolPaths, colors.symbol)
         drawRegionBorders(round.map, view, colors.symbol)
         drawRegionBadges(match, round.map, view, colors, textMeasurer, badgeStyle)
         drawTrails(match, round.map, scene, view, colors)
@@ -173,39 +173,35 @@ private class BoardView(scene: IoScene, private val size: Size) {
 }
 
 /** Calls [draw] for every row's stretches of tiles with the same [value], so a big area is a few rectangles. */
-private inline fun <T> forEachStretch(
-    map: IoMap,
-    view: BoardView,
-    value: (index: Int) -> T,
-    draw: (value: T, topLeft: Offset, size: Size) -> Unit,
+internal inline fun <T> forEachStretch(
+    rows: IntProgression,
+    columns: IntProgression,
+    value: (column: Int, row: Int) -> T,
+    draw: (value: T, row: Int, startColumn: Int, endColumn: Int) -> Unit,
 ) {
-    val columns = view.columns(map)
-    for (row in view.rows(map)) {
+    for (row in rows) {
         var column = columns.first
         while (column <= columns.last) {
             val start = column
-            val stretchValue = value(row * map.size + column)
-            while (column <= columns.last && value(row * map.size + column) == stretchValue) column++
-            draw(
-                stretchValue,
-                Offset(view.x(start.toDouble()), view.y(row.toDouble())),
-                Size((column - start) * view.tile + TILE_OVERLAP, view.tile + TILE_OVERLAP),
-            )
+            val stretchValue = value(column, row)
+            while (column <= columns.last && value(column, row) == stretchValue) column += columns.step
+            draw(stretchValue, row, start, column)
         }
     }
 }
 
-private fun DrawScope.drawGround(map: IoMap, view: BoardView, colors: IoColors) {
-    forEachStretch(map, view, value = { map.tiles[it] }) { tile, topLeft, size ->
-        if (tile != IoTile.VOID) drawRect(colors.ground(tile), topLeft, size)
-    }
-}
-
-/** Mixed with the ground here and not see-through, so the overlaps of the rows don't show as lines. */
-private fun DrawScope.drawLand(match: IoMatch, map: IoMap, view: BoardView, colors: IoColors) {
+private fun DrawScope.drawGround(match: IoMatch, map: IoMap, view: BoardView, colors: IoColors) {
     val land = match.land
-    forEachStretch(map, view, value = { land[it] to map.tiles[it] }) { (owner, tile), topLeft, size ->
-        if (owner != IO_NO_OWNER) drawRect(lerp(colors.ground(tile), colors.snail(owner), LAND_ALPHA), topLeft, size)
+    forEachStretch(
+        rows = view.rows(map),
+        columns = view.columns(map),
+        value = { column, row -> colors.ground(map.tiles[row * map.size + column], owner = land[row * map.size + column]) },
+    ) { color, row, start, end ->
+        drawRect(
+            color = color,
+            topLeft = Offset(view.x(start.toDouble()), view.y(row.toDouble())),
+            size = Size((end - start) * view.tile + TILE_OVERLAP, view.tile + TILE_OVERLAP),
+        )
     }
 }
 
@@ -228,23 +224,46 @@ private fun DrawScope.drawTrails(match: IoMatch, map: IoMap, scene: IoScene, vie
     }
 }
 
+/** Outlines around (0, 0), kept as long as the zoom stays: the same path again is much cheaper to draw than a new one. */
+private class SymbolPaths {
+    private var tile = 0f
+    var mountain = Path()
+        private set
+    var roof = Path()
+        private set
+
+    fun resize(newTile: Float) {
+        if (newTile == tile) return
+        tile = newTile
+        mountain = trianglePath(Offset.Zero, tile * 0.38f)
+        roof = trianglePath(Offset(0f, -tile * 0.18f), tile * 0.24f)
+    }
+}
+
 /** What stands on a tile, so the ground is told apart by more than its color. */
-private fun DrawScope.drawSymbols(map: IoMap, view: BoardView, color: Color) {
+private fun DrawScope.drawSymbols(map: IoMap, view: BoardView, paths: SymbolPaths, color: Color) {
+    paths.resize(view.tile)
+    val trees = mutableListOf<Offset>()
+    val waveEnds = mutableListOf<Offset>()
     for (row in view.rows(map)) {
         for (column in view.columns(map)) {
-            val tile = map.tiles[row * map.size + column]
             val center = Offset(view.x(column + 0.5), view.y(row + 0.5))
-            when (tile) {
-                IoTile.MOUNTAIN -> drawPath(trianglePath(center, view.tile * 0.38f), color)
-                IoTile.FOREST -> if ((row + column) % 2 == 0) drawCircle(color.copy(alpha = 0.35f), view.tile * 0.26f, center)
-                IoTile.HOUSE -> drawHouse(center, view.tile, color)
+            when (map.tiles[row * map.size + column]) {
+                IoTile.MOUNTAIN -> translate(center.x, center.y) { drawPath(paths.mountain, color) }
+                IoTile.FOREST -> if ((row + column) % 2 == 0) trees += center
+                IoTile.HOUSE -> drawHouse(center, view.tile, paths.roof, color)
                 IoTile.LANDMARK -> drawCircle(color, view.tile * 0.3f, center, style = Stroke(view.tile * 0.1f))
-                IoTile.WATER -> if ((row + column) % 2 == 0) drawWave(center, view.tile, color.copy(alpha = 0.5f))
+                IoTile.WATER -> if ((row + column) % 2 == 0) {
+                    waveEnds += center - Offset(view.tile * 0.3f, 0f)
+                    waveEnds += center + Offset(view.tile * 0.3f, 0f)
+                }
                 IoTile.HILL -> if ((row + column) % 3 == 0) drawHill(center, view.tile, color.copy(alpha = 0.4f))
                 IoTile.VOID, IoTile.GRASS, IoTile.FIELD -> Unit
             }
         }
     }
+    drawPoints(trees, PointMode.Points, color.copy(alpha = 0.35f), strokeWidth = view.tile * 0.52f, cap = StrokeCap.Round)
+    drawPoints(waveEnds, PointMode.Lines, color.copy(alpha = 0.5f), strokeWidth = view.tile * 0.08f, cap = StrokeCap.Round)
 }
 
 private fun trianglePath(center: Offset, reach: Float) = Path().apply {
@@ -254,14 +273,9 @@ private fun trianglePath(center: Offset, reach: Float) = Path().apply {
     close()
 }
 
-private fun DrawScope.drawHouse(center: Offset, tile: Float, color: Color) {
-    drawPath(trianglePath(center - Offset(0f, tile * 0.18f), tile * 0.24f), color)
+private fun DrawScope.drawHouse(center: Offset, tile: Float, roof: Path, color: Color) {
+    translate(center.x, center.y) { drawPath(roof, color) }
     drawRect(color.copy(alpha = 0.7f), Offset(center.x - tile * 0.17f, center.y + tile * 0.06f), Size(tile * 0.34f, tile * 0.26f))
-}
-
-private fun DrawScope.drawWave(center: Offset, tile: Float, color: Color) {
-    val reach = tile * 0.3f
-    drawLine(color, center - Offset(reach, 0f), center + Offset(reach, 0f), strokeWidth = tile * 0.08f, cap = StrokeCap.Round)
 }
 
 private fun DrawScope.drawHill(center: Offset, tile: Float, color: Color) {
@@ -277,19 +291,24 @@ private fun DrawScope.drawHill(center: Offset, tile: Float, color: Color) {
 }
 
 private fun DrawScope.drawRegionBorders(map: IoMap, view: BoardView, color: Color) {
-    val lineColor = color.copy(alpha = BORDER_ALPHA)
-    val width = 1.5.dp.toPx()
+    val lineEnds = mutableListOf<Offset>()
     for (row in view.rows(map)) {
         for (column in view.columns(map)) {
             val index = row * map.size + column
             val region = map.regionIds[index]
             if (region == IO_NO_REGION) continue
-            val right = view.x(column + 1.0)
-            val bottom = view.y(row + 1.0)
-            if (column + 1 < map.size && map.regionIds[index + 1] != region) drawLine(lineColor, Offset(right, bottom - view.tile), Offset(right, bottom), width)
-            if (row + 1 < map.size && map.regionIds[index + map.size] != region) drawLine(lineColor, Offset(right - view.tile, bottom), Offset(right, bottom), width)
+            val corner = Offset(view.x(column + 1.0), view.y(row + 1.0))
+            if (column + 1 < map.size && map.regionIds[index + 1] != region) {
+                lineEnds += corner - Offset(0f, view.tile)
+                lineEnds += corner
+            }
+            if (row + 1 < map.size && map.regionIds[index + map.size] != region) {
+                lineEnds += corner - Offset(view.tile, 0f)
+                lineEnds += corner
+            }
         }
     }
+    drawPoints(lineEnds, PointMode.Lines, color.copy(alpha = BORDER_ALPHA), strokeWidth = 1.5.dp.toPx())
 }
 
 /** What an area pays, in the color of the team that gets it. */
