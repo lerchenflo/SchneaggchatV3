@@ -1,8 +1,10 @@
 package org.lerchenflo.schneaggchatv3mp.games.presentation.live.schneaggio
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -107,26 +109,34 @@ private fun RunningRound(
     }
     FrameLoop(scene = scene, state = state, round = round, steerAngle = { steerAngle }, serverNow = serverNow)
 
-    Box(modifier = Modifier.fillMaxSize().then(if (ownSlot == null) Modifier else Modifier.steerWithTouch(steer).steerWithKeys(steer))) {
+    val input = if (state.isWatching) {
+        // The button below does the same, for everyone who doesn't find the tap
+        Modifier.clickable(interactionSource = null, indication = null) { onAction(IoLiveAction.OnWatchNextClick) }
+    } else {
+        Modifier.steerWithTouch(steer).steerWithKeys(steer)
+    }
+    Box(modifier = Modifier.fillMaxSize().then(input)) {
         // The own snail is the one in the middle, a name would only hide the way ahead
         IoBoard(match = match, scene = scene, colors = colors, names = names - setOfNotNull(ownSlot), users = state.users, serverNow = serverNow)
-        IoTimeLeft(round = round, serverNow = serverNow, modifier = Modifier.align(Alignment.TopCenter).padding(8.dp))
-        IoStandings(standings = state.standings, colors = colors, names = names, modifier = Modifier.align(Alignment.TopStart).padding(8.dp))
-        IoMinimap(
-            match = match,
-            colors = colors,
-            ownSlot = ownSlot,
-            serverNow = serverNow,
-            modifier = Modifier.align(Alignment.TopEnd).padding(8.dp).size(96.dp),
-        )
+        Row(modifier = Modifier.fillMaxWidth().padding(8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Box(modifier = Modifier.weight(1f)) {
+                IoStandings(standings = state.standings, colors = colors, names = names)
+            }
+            IoTimeLeft(round = round, serverNow = serverNow)
+            Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.TopEnd) {
+                IoMinimap(match = match, colors = colors, ownSlot = ownSlot, serverNow = serverNow, modifier = Modifier.size(96.dp))
+            }
+        }
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(12.dp),
             modifier = Modifier.align(Alignment.BottomCenter).padding(16.dp),
         ) {
             IoFeed(feed = match.feed, names = names)
-            if (match.snails.isNotEmpty() && !state.isOwnSnailAlive) {
-                WatchingBar(state = state, names = names, onNextClick = { onAction(IoLiveAction.OnWatchNextClick) })
+            if (state.isWatching) {
+                WatchingBar(watchedName = state.watchedSlot?.let { names[it] }.orEmpty(), onNextClick = { onAction(IoLiveAction.OnWatchNextClick) })
+            } else if (match.snails.isNotEmpty() && !state.isOwnSnailAlive) {
+                HudText(text = stringResource(Res.string.live_io_back_soon), style = MaterialTheme.typography.titleLarge)
             }
         }
         StartCountdown(round = round, isPlayer = ownSlot != null, serverNow = serverNow, modifier = Modifier.align(Alignment.Center))
@@ -155,15 +165,8 @@ private fun FrameLoop(scene: IoScene, state: IoLiveState, round: IoRound, steerA
 }
 
 @Composable
-private fun WatchingBar(state: IoLiveState, names: Map<Int, String>, onNextClick: () -> Unit) {
-    if (state.ownSlot != null && state.comesBackAfterCrash) {
-        HudText(text = stringResource(Res.string.live_io_back_soon), style = MaterialTheme.typography.titleLarge)
-        return
-    }
-    HudText(
-        text = stringResource(Res.string.live_io_watching, state.watchedSlot?.let { names[it] }.orEmpty()),
-        style = MaterialTheme.typography.titleMedium,
-    )
+private fun WatchingBar(watchedName: String, onNextClick: () -> Unit) {
+    HudText(text = stringResource(Res.string.live_io_watching, watchedName), style = MaterialTheme.typography.titleMedium)
     NormalButton(text = stringResource(Res.string.live_io_watch_next), onClick = onNextClick, primary = false)
 }
 

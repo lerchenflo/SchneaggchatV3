@@ -3,15 +3,11 @@ package org.lerchenflo.schneaggchatv3mp.games.presentation.live.blockfall
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import kotlin.time.Duration.Companion.milliseconds
-import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -27,6 +23,7 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.live.OwnBlockfallField
 import org.lerchenflo.schneaggchatv3mp.games.domain.tetris.TetrisEngine
 import org.lerchenflo.schneaggchatv3mp.games.domain.tetris.TetrisGame
 import org.lerchenflo.schneaggchatv3mp.games.domain.tetris.TetrisLanding
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.observePlayers
 
 /** Small enough for the soft drop to react at once. */
 private val LOOP_RESOLUTION = 25.milliseconds
@@ -52,7 +49,8 @@ class BlockfallLiveViewModel(
         viewModelScope.launch { battle.collect(::onBattle) }
         viewModelScope.launch { for (landing in landings) repository.play(BlockfallMove(landing)) }
         viewModelScope.launch { runClock() }
-        observePlayers()
+        repository.observePlayers(userIdentityRepository) { match -> (match as? BlockfallBattle)?.fighters.orEmpty().map { it.userId } }
+            .collectInto { copy(users = it) }
     }
 
     fun serverNow(): Long = repository.serverNow()
@@ -113,13 +111,4 @@ class BlockfallLiveViewModel(
 
     private fun difficultyOf(lobby: LiveLobby?): GameDifficulty =
         GameDifficulty.entries.find { it.name == lobby?.settings?.get("difficulty") } ?: GameDifficulty.MEDIUM
-
-    @OptIn(ExperimentalCoroutinesApi::class)
-    private fun observePlayers() {
-        repository.lobby.map { lobby -> lobby?.members.orEmpty().map { it.userId }.toSet() }
-            .combine(battle) { members, match -> members + match?.fighters.orEmpty().map { it.userId } }
-            .distinctUntilChanged()
-            .flatMapLatest { userIdentityRepository.observeUsers(it) }
-            .collectInto { copy(users = it) }
-    }
 }

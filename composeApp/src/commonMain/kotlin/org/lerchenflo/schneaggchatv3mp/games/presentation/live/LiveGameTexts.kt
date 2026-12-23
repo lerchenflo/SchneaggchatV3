@@ -6,6 +6,7 @@ import androidx.compose.material.icons.filled.Gesture
 import androidx.compose.material.icons.filled.Grid3x3
 import androidx.compose.material.icons.filled.SportsEsports
 import androidx.compose.material.icons.filled.Style
+import androidx.compose.material.icons.filled.TheaterComedy
 import androidx.compose.material.icons.filled.TravelExplore
 import androidx.compose.material.icons.filled.ViewColumn
 import androidx.compose.material.icons.filled.ViewModule
@@ -30,7 +31,7 @@ const val REGION_SETTING = "region"
 private const val BEST_OF_SETTING = "bestOf"
 
 /** Settings in seconds, their options are plain numbers. */
-private val SECONDS_SETTINGS = setOf("roundSeconds", "roundLength", "moveSeconds")
+private val SECONDS_SETTINGS = setOf("roundSeconds", "roundLength", "moveSeconds", "clueSeconds", "voteSeconds")
 
 internal val LiveGameId?.icon: ImageVector
     get() = when (this) {
@@ -41,6 +42,7 @@ internal val LiveGameId?.icon: ImageVector
         LiveGameId.BLOCKFALL_LIVE -> Icons.Default.ViewModule
         LiveGameId.TIC_TAC_TOE_LIVE -> Icons.Default.Grid3x3
         LiveGameId.FOUR_IN_A_ROW_LIVE -> Icons.Default.ViewColumn
+        LiveGameId.UNDERCOVER_LIVE -> Icons.Default.TheaterComedy
         null -> Icons.Default.SportsEsports
     }
 
@@ -83,6 +85,11 @@ internal fun settingTitle(key: String): String = when (key) {
     "powerDiscs" -> stringResource(Res.string.fourinarow_power_discs)
     "boardTwist" -> stringResource(Res.string.fourinarow_board_twist)
     "popOut" -> stringResource(Res.string.fourinarow_pop_out)
+    "undercovers" -> stringResource(Res.string.live_setting_undercovers)
+    "mrWhites" -> stringResource(Res.string.live_setting_mr_whites)
+    "mrWhiteTip" -> stringResource(Res.string.undercover_mr_white_tip_title)
+    "clueSeconds" -> stringResource(Res.string.live_setting_clue_seconds)
+    "voteSeconds" -> stringResource(Res.string.live_setting_vote_seconds)
     else -> key
 }
 
@@ -176,6 +183,7 @@ private fun refusalText(code: String): StringResource? = when (code) {
     "PHOTOS_UNAVAILABLE" -> Res.string.live_error_photos
     "MATCH_ABORTED" -> Res.string.live_error_match_aborted
     "BAD_GUESS" -> Res.string.live_error_bad_guess
+    "BAD_CLUE" -> Res.string.live_error_bad_clue
     "BAD_SETTINGS", "UNKNOWN_GAME" -> Res.string.live_error_settings
     else -> null
 }

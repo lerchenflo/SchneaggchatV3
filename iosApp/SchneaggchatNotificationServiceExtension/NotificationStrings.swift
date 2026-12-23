@@ -35,6 +35,12 @@ enum NotificationStringKey: String {
     case liveGameWordleBody
     case liveGameBlockfallName
     case liveGameBlockfallBody
+    case liveGameTicTacToeName
+    case liveGameTicTacToeBody
+    case liveGameFourInARowName
+    case liveGameFourInARowBody
+    case liveGameUndercoverName
+    case liveGameUndercoverBody
     case mapSightingPoliceTitle
     case mapSightingRadarTitle
     case mapSightingPoliceAreaTitle
@@ -112,6 +118,12 @@ enum NotificationStrings {
         .liveGameWordleBody: "Everyone looks for the same word at the same time",
         .liveGameBlockfallName: "Blockfall",
         .liveGameBlockfallBody: "Same pieces for everyone, full rows bother the others, the last one in wins",
+        .liveGameTicTacToeName: "Tic Tac Toe",
+        .liveGameTicTacToeBody: "Three in a row for two, with twists if you like",
+        .liveGameFourInARowName: "Four in a Row",
+        .liveGameFourInARowBody: "Four in a row for two, with power discs and twists if you like",
+        .liveGameUndercoverName: "Undercover",
+        .liveGameUndercoverBody: "Unmask the impostor by describing your secret word",
         .mapSightingPoliceTitle: "Police seen",
         .mapSightingRadarTitle: "Mobile radar seen",
         .mapSightingPoliceAreaTitle: "Police seen in %1$@",
@@ -168,6 +180,12 @@ enum NotificationStrings {
         .liveGameWordleBody: "Alle suchen gleichzeitig dasselbe Wort",
         .liveGameBlockfallName: "Blockfall",
         .liveGameBlockfallBody: "Gleiche Steine für alle, volle Reihen ärgern die anderen, wer übrig bleibt gewinnt",
+        .liveGameTicTacToeName: "Tic Tac Toe",
+        .liveGameTicTacToeBody: "Drei in einer Reihe zu zweit, auf Wunsch mit Extras",
+        .liveGameFourInARowName: "Vier in einer Reihe",
+        .liveGameFourInARowBody: "Vier in einer Reihe zu zweit, auf Wunsch mit Spezialsteinen und Extras",
+        .liveGameUndercoverName: "Undercover",
+        .liveGameUndercoverBody: "Den Undercover-Spieler durch Umschreibungen entlarven",
         .mapSightingPoliceTitle: "Polizei gesichtet",
         .mapSightingRadarTitle: "Mobiles Radar gesichtet",
         .mapSightingPoliceAreaTitle: "Polizei in %1$@ gesichtet",
@@ -267,6 +285,12 @@ enum NotificationStrings {
         .liveGameWordleBody: "Tutti cercano la stessa parola nello stesso momento",
         .liveGameBlockfallName: "Blockfall",
         .liveGameBlockfallBody: "Stessi pezzi per tutti, le righe piene disturbano gli altri, vince chi resta",
+        .liveGameTicTacToeName: "Tris",
+        .liveGameTicTacToeBody: "Tre in fila in due, con varianti se vuoi",
+        .liveGameFourInARowName: "Quattro in fila",
+        .liveGameFourInARowBody: "Quattro in fila in due, con dischi speciali e varianti se vuoi",
+        .liveGameUndercoverName: "Undercover",
+        .liveGameUndercoverBody: "Smascherare l'infiltrato descrivendo la parola segreta",
         .mapSightingPoliceTitle: "Polizia avvistata",
         .mapSightingRadarTitle: "Autovelox mobile avvistato",
         .mapSightingPoliceAreaTitle: "Polizia avvistata in %1$@",

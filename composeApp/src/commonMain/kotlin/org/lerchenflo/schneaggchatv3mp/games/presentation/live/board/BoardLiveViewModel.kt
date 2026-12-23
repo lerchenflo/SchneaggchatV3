@@ -27,7 +27,7 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.tictactoe.Cell
 import org.lerchenflo.schneaggchatv3mp.games.domain.tictactoe.TicTacToeEngine
 import org.lerchenflo.schneaggchatv3mp.games.domain.tictactoe.TicTacToeMove
 import org.lerchenflo.schneaggchatv3mp.games.presentation.fourinarow.FourInARowTool
-import org.lerchenflo.schneaggchatv3mp.games.presentation.live.observeLivePlayers
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.observePlayers
 
 /** How long the last line of a match stays on the board before the end takes over. */
 private val LAST_MOVE_SHOWN = 3.seconds
@@ -52,8 +52,7 @@ class BoardLiveViewModel(
     init {
         repository.lobby.collectInto { copy(lobby = it) }
         boardMatch.withLastMoveShown().collectInto { withMatch(it) }
-        userIdentityRepository
-            .observeLivePlayers(repository.lobby, boardMatch.map { match -> (match?.table?.seats ?: match?.end?.seats).orEmpty().map { it.userId } })
+        repository.observePlayers(userIdentityRepository) { match -> (match as? BoardMatch).playerIds() }
             .collectInto { copy(users = it) }
         // A move sent right before the connection was lost may never have arrived
         repository.connection.filter { it == LiveConnectionState.CONNECTED }.collectInto { copy(sentTurn = null) }
@@ -136,4 +135,6 @@ class BoardLiveViewModel(
         _state.update { it.copy(isResignDialogShown = false) }
         viewModelScope.launch { repository.play(BoardMove.Resign) }
     }
+
+    private fun BoardMatch?.playerIds(): List<String> = (this?.table?.seats ?: this?.end?.seats).orEmpty().map { it.userId }
 }

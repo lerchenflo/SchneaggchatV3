@@ -258,6 +258,9 @@ private struct LiveGameTexts {
         case "JASS_LIVE": return LiveGameTexts(name: .liveGameJassName, line: .liveGameJassBody)
         case "WORDLE_LIVE": return LiveGameTexts(name: .liveGameWordleName, line: .liveGameWordleBody)
         case "BLOCKFALL_LIVE": return LiveGameTexts(name: .liveGameBlockfallName, line: .liveGameBlockfallBody)
+        case "TIC_TAC_TOE_LIVE": return LiveGameTexts(name: .liveGameTicTacToeName, line: .liveGameTicTacToeBody)
+        case "FOUR_IN_A_ROW_LIVE": return LiveGameTexts(name: .liveGameFourInARowName, line: .liveGameFourInARowBody)
+        case "UNDERCOVER_LIVE": return LiveGameTexts(name: .liveGameUndercoverName, line: .liveGameUndercoverBody)
         default: return nil
         }
     }

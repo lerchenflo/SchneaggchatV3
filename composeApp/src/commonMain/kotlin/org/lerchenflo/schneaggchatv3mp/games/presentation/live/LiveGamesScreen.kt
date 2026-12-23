@@ -43,6 +43,7 @@ import org.lerchenflo.schneaggchatv3mp.games.presentation.live.board.BoardLiveRo
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.jass.JassLiveRoot
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.schneaggguess.GuessLiveRoot
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.schneaggio.IoLiveRoot
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.undercover.UndercoverLiveRoot
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.wordle.WordleRaceRoot
 import org.lerchenflo.schneaggchatv3mp.sharedUi.buttons.NormalButton
 import org.lerchenflo.schneaggchatv3mp.sharedUi.core.ActivityTitle
@@ -91,6 +92,7 @@ fun LiveGamesRoot(
                 LiveGameId.BLOCKFALL_LIVE -> BlockfallLiveRoot(onBackClick = { viewModel.onAction(LiveGamesAction.OnBackClick) })
                 LiveGameId.TIC_TAC_TOE_LIVE, LiveGameId.FOUR_IN_A_ROW_LIVE ->
                     BoardLiveRoot(onBackClick = { viewModel.onAction(LiveGamesAction.OnBackClick) })
+                LiveGameId.UNDERCOVER_LIVE -> UndercoverLiveRoot(onBackClick = { viewModel.onAction(LiveGamesAction.OnBackClick) })
             }
         },
     )

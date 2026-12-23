@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
@@ -24,7 +25,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -37,8 +38,11 @@ import org.lerchenflo.schneaggchatv3mp.app.theme.SchneaggchatTheme
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.IO_NO_OWNER
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.IoFeedEvent
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.IoFeedType
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.IoLand
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.IoMap
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.IoMatch
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.IoRound
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.IoTile
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.rememberSecondsUntil
 import schneaggchatv3mp.composeapp.generated.resources.Res
 import schneaggchatv3mp.composeapp.generated.resources.live_io_feed_cut
@@ -144,37 +148,44 @@ private fun feedText(event: IoFeedEvent, names: Map<Int, String>): String? {
 internal fun IoMinimap(match: IoMatch, colors: IoColors, ownSlot: Int?, serverNow: () -> Long, modifier: Modifier = Modifier) {
     val round = match.round ?: return
     val ownColor = MaterialTheme.colorScheme.onSurface
-    Canvas(modifier = modifier.clip(CircleShape).background(colors.background.copy(alpha = HUD_ALPHA))) {
-        val tile = size.minDimension / round.map.size
-        drawMinimapLand(match, tile, colors)
-        round.zoneRadiusAt(serverNow())?.let {
-            drawCircle(colors.zone, (it * tile).toFloat(), style = Stroke(1.5.dp.toPx()))
-        }
-        round.nextZoneRadiusAt(serverNow())?.let { drawNextZone(center, (it * tile).toFloat(), colors.zone) }
-        match.snails.forEach { snail ->
-            val spot = Offset((snail.x * tile).toFloat(), (snail.y * tile).toFloat())
-            if (snail.slot == ownSlot) drawCircle(ownColor, 5.dp.toPx(), spot)
-            drawCircle(colors.snail(snail.slot), 3.5.dp.toPx(), spot)
+    Box(modifier = modifier.clip(CircleShape).background(colors.background.copy(alpha = HUD_ALPHA))) {
+        MinimapLand(land = match.land, map = round.map, colors = colors)
+        Canvas(modifier = Modifier.fillMaxSize()) {
+            val tile = size.minDimension / round.map.size
+            round.zoneRadiusAt(serverNow())?.let {
+                drawCircle(colors.zone, (it * tile).toFloat(), style = Stroke(1.5.dp.toPx()))
+            }
+            round.nextZoneRadiusAt(serverNow())?.let { drawNextZone(center, (it * tile).toFloat(), colors.zone) }
+            match.snails.forEach { snail ->
+                val spot = Offset((snail.x * tile).toFloat(), (snail.y * tile).toFloat())
+                if (snail.slot == ownSlot) drawCircle(ownColor, 5.dp.toPx(), spot)
+                drawCircle(colors.snail(snail.slot), 3.5.dp.toPx(), spot)
+            }
         }
     }
 }
 
-private fun DrawScope.drawMinimapLand(match: IoMatch, tile: Float, colors: IoColors) {
-    val map = match.round?.map ?: return
-    val block = Size(tile * MINIMAP_STEP, tile * MINIMAP_STEP)
-    for (row in 0 until map.size step MINIMAP_STEP) {
-        for (column in 0 until map.size step MINIMAP_STEP) {
-            val index = row * map.size + column
-            val ground = map.tiles[index]
-            val owner = match.land[index]
-            val color = when {
-                owner != IO_NO_OWNER -> colors.snail(owner)
-                ground.blocks -> colors.ground(ground)
-                else -> continue
-            }
-            drawRect(color, Offset(column * tile, row * tile), block)
+/** On its own, so it is only drawn again when land changes hands and not with every step of a snail. */
+@Composable
+private fun MinimapLand(land: IoLand, map: IoMap, colors: IoColors) {
+    Canvas(modifier = Modifier.fillMaxSize()) {
+        val tile = size.minDimension / map.size
+        val shownTiles = 0 until map.size step MINIMAP_STEP
+        forEachStretch(
+            rows = shownTiles,
+            columns = shownTiles,
+            value = { column, row -> minimapColor(land[row * map.size + column], map.tiles[row * map.size + column], colors) },
+        ) { color, row, start, end ->
+            if (color != null) drawRect(color, Offset(start * tile, row * tile), Size((end - start) * tile, tile * MINIMAP_STEP))
         }
     }
+}
+
+/** Null for free land. */
+private fun minimapColor(owner: Int, ground: IoTile, colors: IoColors): Color? = when {
+    owner != IO_NO_OWNER -> colors.snail(owner)
+    ground.blocks -> colors.ground(ground)
+    else -> null
 }
 
 @Composable

@@ -145,6 +145,7 @@ private fun DrawScope.drawTouchOf(gameId: LiveGameId?, colors: SceneryColors) {
         LiveGameId.BLOCKFALL_LIVE -> drawBlocks(colors)
         LiveGameId.TIC_TAC_TOE_LIVE -> drawNoughtsAndCrosses(colors)
         LiveGameId.FOUR_IN_A_ROW_LIVE -> drawDiscRack(colors)
+        LiveGameId.UNDERCOVER_LIVE -> drawSpeechBubbles(colors)
         null -> Unit
     }
 }
@@ -190,6 +191,25 @@ private fun DrawScope.drawBlocks(colors: SceneryColors) {
     listOf(0, 1, 3, 4).forEach { block(it, 0f, colors.secondAccent) }
     listOf(0, 4).forEach { block(it, 1f, colors.accent) }
     listOf(1 to 3.4f, 2 to 3.4f, 3 to 3.4f, 2 to 2.4f).forEach { (column, row) -> block(column, row, colors.sun) }
+}
+
+/** Everybody says the same, only one says something else. */
+private fun DrawScope.drawSpeechBubbles(colors: SceneryColors) {
+    listOf(colors.secondAccent, colors.secondAccent, colors.accent, colors.secondAccent).forEachIndexed { index, color ->
+        val bubble = Size(unit * 0.17f, unit * 0.12f)
+        val topLeft = Offset(size.width * 0.08f + index * bubble.width * 1.25f, size.height * (0.56f + (index % 2) * 0.06f))
+        val tail = Path().apply {
+            moveTo(topLeft.x + bubble.width * 0.25f, topLeft.y + bubble.height * 0.9f)
+            lineTo(topLeft.x + bubble.width * 0.2f, topLeft.y + bubble.height * 1.4f)
+            lineTo(topLeft.x + bubble.width * 0.55f, topLeft.y + bubble.height * 0.9f)
+            close()
+        }
+        drawPath(tail, color)
+        drawRoundRect(color, topLeft, bubble, CornerRadius(bubble.height * 0.4f))
+        repeat(3) { dot ->
+            drawCircle(colors.ground, bubble.height * 0.1f, topLeft + Offset(bubble.width * (0.25f + dot * 0.25f), bubble.height / 2))
+        }
+    }
 }
 
 /** Three cards of a hand stuck into the slope. */

@@ -35,6 +35,8 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveOnline
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveRole
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveSettingSpec
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveVisibility
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.UndercoverMatch
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.UndercoverMove
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.WordleRaceGuess
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.WordleRaceMatch
 import org.lerchenflo.schneaggchatv3mp.schneaggmap.domain.LatLong
@@ -201,6 +203,10 @@ class SocketLiveGamesRepository(
                     val settings = _lobby.value?.settings.orEmpty()
                     _match.update { (it as? BoardMatch).after(frame, settings) }
                 }
+                LiveGameId.UNDERCOVER_LIVE -> {
+                    val frame = LiveJson.decodeFromJsonElement(UndercoverFrame.serializer(), payload)
+                    _match.update { (it as? UndercoverMatch).after(frame) }
+                }
                 null -> Unit
             }
         } catch (e: SerializationException) {
@@ -273,6 +279,7 @@ class SocketLiveGamesRepository(
             is WordleRaceGuess -> liveGameInput(move.toInput())
             is BlockfallMove -> liveGameInput(move.toInput())
             is BoardMove -> liveGameInput(move.toInput())
+            is UndercoverMove -> liveGameInput(move.toInput())
         }
         return socket.send(frame)
     }

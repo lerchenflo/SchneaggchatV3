@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -267,6 +268,25 @@ private fun WantToPlayAgain(users: List<UserIdentity?>) {
     }
 }
 
+/** Instead of the podium when a side wins together: its snails side by side, null for a bot. */
+@Composable
+internal fun LiveWinningSide(gameId: LiveGameId, winners: List<UserIdentity?>, modifier: Modifier = Modifier) {
+    val snailHeight = when (winners.size) {
+        1, 2 -> 80.dp
+        3 -> 64.dp
+        else -> 48.dp
+    }
+    LiveScenery(gameId = gameId, modifier = modifier.fillMaxWidth().height(PODIUM_SCENE_HEIGHT).clip(SCENERY_SHAPE)) {
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+            modifier = Modifier.align(Alignment.BottomCenter).padding(horizontal = 16.dp).padding(bottom = 12.dp),
+        ) {
+            winners.forEach { LiveSnail(user = it, isOut = true, height = snailHeight) }
+        }
+    }
+}
+
 /** Place, picture and name of a player in a result list; the own line stands out. */
 @Composable
 internal fun LivePlayerLine(
@@ -358,4 +378,10 @@ private fun LiveMatchEndPreview() {
             onBackToLobbyClick = {},
         )
     }
+}
+
+@Preview
+@Composable
+private fun LiveWinningSidePreview() {
+    SchneaggchatTheme { LiveWinningSide(gameId = LiveGameId.UNDERCOVER_LIVE, winners = previewUsers.values.toList()) }
 }

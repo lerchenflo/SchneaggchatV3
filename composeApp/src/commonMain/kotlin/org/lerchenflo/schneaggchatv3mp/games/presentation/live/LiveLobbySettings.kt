@@ -33,7 +33,10 @@ import schneaggchatv3mp.composeapp.generated.resources.live_visibility_title
 import schneaggchatv3mp.composeapp.generated.resources.live_yes
 
 /** Their values say nothing without the title beside them, such as "Automatic". */
-private val SETTINGS_NOT_IN_SUMMARY = setOf("teamCount", "teamAssignment", "zone", "respawn", "mapSize")
+private val SETTINGS_NOT_IN_SUMMARY = setOf(
+    "teamCount", "teamAssignment", "zone", "respawn", "mapSize",
+    "undercovers", "mrWhites", "mrWhiteTip", "clueSeconds", "voteSeconds",
+)
 
 /** The own values of a lobby in one line, e.g. "Everyone, German, Rounds 3, 60 s". A bare number says nothing without its title. */
 @Composable
