@@ -23,6 +23,9 @@ enum class LiveConnectionState {
     REPLACED,
 }
 
+/** How much is going on, also for who is not in the live games area. [playersOnline] counts everyone in it. */
+data class LiveOverview(val playersOnline: Int, val openLobbies: Int)
+
 /** Things to tell the user once. */
 sealed interface LiveNotice {
     /** The server refused something; [code] is one of its error codes. */
@@ -52,6 +55,9 @@ interface LiveGamesRepository {
     val match: StateFlow<LiveMatch?>
 
     val notices: Flow<LiveNotice>
+
+    /** Asks the server, without the connection. Null without an answer. */
+    suspend fun loadOverview(): LiveOverview?
 
     /** The user opened the live games area: connects and stays connected until [leave]. */
     fun enter()

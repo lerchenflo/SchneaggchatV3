@@ -2,6 +2,7 @@ package org.lerchenflo.schneaggchatv3mp.games.presentation
 
 import org.lerchenflo.schneaggchatv3mp.games.domain.GameDifficulty
 import org.lerchenflo.schneaggchatv3mp.games.domain.GameId
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveOverview
 
 enum class SelectorTab { SOLO, MULTIPLAYER, TOOLS }
 
@@ -16,6 +17,8 @@ data class GameSelectorState(
     /** The game whose highscores dialog is open. */
     val highscoreGame: GameId? = null,
     val showGlobalRanking: Boolean = false,
+    /** Null while the server has not answered. */
+    val liveOverview: LiveOverview? = null,
 )
 
 sealed interface GameSelectorAction {

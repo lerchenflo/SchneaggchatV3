@@ -6,6 +6,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -40,7 +41,6 @@ import androidx.compose.material.icons.filled.Leaderboard
 import androidx.compose.material.icons.filled.LocalGasStation
 import androidx.compose.material.icons.filled.MonetizationOn
 import androidx.compose.material.icons.filled.Psychology
-import androidx.compose.material.icons.filled.Public
 import androidx.compose.material.icons.filled.Quiz
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.SignalCellularAlt
@@ -69,10 +69,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.lerchenflo.taptarget.tapTarget
+import kotlin.time.Clock
 import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.atStartOfDayIn
@@ -88,6 +90,7 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.BoardAxis
 import org.lerchenflo.schneaggchatv3mp.games.domain.GameDifficulty
 import org.lerchenflo.schneaggchatv3mp.games.domain.GameId
 import org.lerchenflo.schneaggchatv3mp.games.domain.leaderboard
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.PlayOnlineCard
 import org.lerchenflo.schneaggchatv3mp.sharedUi.core.ActivityTitle
 import org.lerchenflo.schneaggchatv3mp.sharedUi.core.formatCountdown
 import org.lerchenflo.schneaggchatv3mp.sharedUi.core.rememberCountdownMillis
@@ -103,12 +106,12 @@ import schneaggchatv3mp.composeapp.generated.resources.games_tab_multiplayer
 import schneaggchatv3mp.composeapp.generated.resources.games_tab_solo
 import schneaggchatv3mp.composeapp.generated.resources.games_tab_tools
 import schneaggchatv3mp.composeapp.generated.resources.games_without_highscores
-import schneaggchatv3mp.composeapp.generated.resources.live_games_description
-import schneaggchatv3mp.composeapp.generated.resources.live_games_title
 import schneaggchatv3mp.composeapp.generated.resources.show_global_ranking
 import schneaggchatv3mp.composeapp.generated.resources.show_highscores
 import schneaggchatv3mp.composeapp.generated.resources.tools_and_games
-import kotlin.time.Clock
+
+/** A phone held sideways. */
+private val LOW_SCREEN_HEIGHT = 480.dp
 
 private fun timeRemainingUntilNextMidnight(): Long {
     val tz = TimeZone.currentSystemDefault()
@@ -173,10 +176,10 @@ fun GameSelectorScreen(
             showBackButton = false
         )
 
-        SelectorTabSwitch(
-            selected = state.selectedTab,
-            onSelect = { onAction(GameSelectorAction.OnSelectTab(it)) },
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
+        SelectorHeader(
+            state = state,
+            onSelectTab = { onAction(GameSelectorAction.OnSelectTab(it)) },
+            onPlayOnlineClick = { onGameSelection(Route.LiveGames()) },
         )
 
         when (state.selectedTab) {
@@ -197,14 +200,6 @@ fun GameSelectorScreen(
                 onAction = onAction,
                 onGameSelection = onGameSelection,
                 showDifficultyRow = false,
-                header = {
-                    GameElementView(
-                        icon = Icons.Default.Public,
-                        text = stringResource(Res.string.live_games_title),
-                        subtext = stringResource(Res.string.live_games_description),
-                        onClick = { onGameSelection(Route.LiveGames()) },
-                    )
-                },
             )
 
             SelectorTab.TOOLS -> ToolsTabContent(
@@ -392,6 +387,33 @@ private fun GameId.initialBoard(selectedDifficulty: GameDifficulty): GameDifficu
     else spec.boards.first()
 }
 
+/** Above every tab: the way to the online games and the tabs, side by side when the screen has little height. */
+@Composable
+private fun SelectorHeader(state: GameSelectorState, onSelectTab: (SelectorTab) -> Unit, onPlayOnlineClick: () -> Unit) {
+    val isLow = LocalWindowInfo.current.containerDpSize.height < LOW_SCREEN_HEIGHT
+    val card = @Composable { modifier: Modifier ->
+        PlayOnlineCard(overview = state.liveOverview, onClick = onPlayOnlineClick, modifier = modifier)
+    }
+    val tabs = @Composable { modifier: Modifier ->
+        SelectorTabSwitch(selected = state.selectedTab, onSelect = onSelectTab, modifier = modifier)
+    }
+    if (isLow) {
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.padding(horizontal = 16.dp),
+        ) {
+            card(Modifier.weight(1f))
+            tabs(Modifier.weight(1f))
+        }
+    } else {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
+            card(Modifier)
+            tabs(Modifier)
+        }
+    }
+}
+
 /** Games and tools share one screen; the switch mirrors the shared-content tabs in chat. */
 @Composable
 private fun SelectorTabSwitch(
@@ -431,8 +453,6 @@ private fun GamesTabContent(
     onAction: (GameSelectorAction) -> Unit,
     onGameSelection: (Route) -> Unit,
     showDifficultyRow: Boolean = true,
-    /** Above all games, e.g. the way to the online games. */
-    header: (@Composable () -> Unit)? = null,
 ) {
     val visibleGames = gamesList.filter { !it.inDev || dev }
     val (dailyGames, regularGames) = visibleGames.partition { it.daily }
@@ -442,13 +462,6 @@ private fun GamesTabContent(
     LazyColumn(
         contentPadding = PaddingValues(16.dp),
     ) {
-        if (header != null) {
-            item {
-                header()
-                HorizontalDivider(modifier = Modifier.padding(vertical = 16.dp))
-            }
-        }
-
         if (showDifficultyRow) {
             item {
                 Column(modifier = Modifier.padding(bottom = 16.dp)) {

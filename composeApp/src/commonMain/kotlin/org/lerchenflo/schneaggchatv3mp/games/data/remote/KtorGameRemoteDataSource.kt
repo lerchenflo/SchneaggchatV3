@@ -9,6 +9,7 @@ import org.lerchenflo.schneaggchatv3mp.datasource.preferences.Preferencemanager
 import org.lerchenflo.schneaggchatv3mp.games.data.remote.dto.GameScoreResponse
 import org.lerchenflo.schneaggchatv3mp.games.data.remote.dto.GlobalRankingResponse
 import org.lerchenflo.schneaggchatv3mp.games.data.remote.dto.HighscoresResponse
+import org.lerchenflo.schneaggchatv3mp.games.data.remote.dto.LiveOverviewResponse
 import org.lerchenflo.schneaggchatv3mp.games.data.remote.dto.RecapResponse
 import org.lerchenflo.schneaggchatv3mp.games.data.remote.dto.SubmitGameScoreRequest
 import org.lerchenflo.schneaggchatv3mp.games.data.remote.dto.SubmitGameScoresBatchRequest
@@ -45,6 +46,8 @@ class KtorGameRemoteDataSource(
             endpoint = "/games/upsertbatch",
             body = request)
     }
+
+    override suspend fun getLiveOverview(): DataResult<LiveOverviewResponse, DataError> = server.safeGet(endpoint = "/games/live/overview")
 
     override suspend fun getRecap(year: Int?): DataResult<RecapResponse, DataError> {
         val endpoint = if (year != null) "/recap?year=$year" else "/recap"

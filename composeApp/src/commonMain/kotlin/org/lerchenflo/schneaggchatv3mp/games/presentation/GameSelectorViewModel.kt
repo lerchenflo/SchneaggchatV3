@@ -2,15 +2,27 @@ package org.lerchenflo.schneaggchatv3mp.games.presentation
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import kotlin.time.Duration.Companion.seconds
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.onStart
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import org.lerchenflo.schneaggchatv3mp.games.domain.GameDifficultyRepository
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveGamesRepository
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveOverview
+
+private val OVERVIEW_INTERVAL = 20.seconds
 
 /** The start page of the games: which tab, difficulty and dialog is open. The games themselves are [selectorGames]. */
 class GameSelectorViewModel(
     private val difficultyRepository: GameDifficultyRepository,
+    private val liveGamesRepository: LiveGamesRepository,
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(
@@ -21,7 +33,9 @@ class GameSelectorViewModel(
             tools = selectorTools,
         )
     )
-    val state = _state.asStateFlow()
+    /** Only somebody who looks at the page asks the server for [GameSelectorState.liveOverview]. */
+    val state = combine(_state, liveOverview()) { state, overview -> state.copy(liveOverview = overview) }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(), _state.value)
 
     init {
         // The start and game over screens change it too
@@ -42,6 +56,13 @@ class GameSelectorViewModel(
             GameSelectorAction.OnHideGlobalRanking -> _state.update { it.copy(showGlobalRanking = false) }
         }
     }
+
+    private fun liveOverview(): Flow<LiveOverview?> = flow {
+        while (true) {
+            emit(liveGamesRepository.loadOverview())
+            delay(OVERVIEW_INTERVAL)
+        }
+    }.onStart { emit(state.value.liveOverview) }
 
     // sharedDevice already marks exactly the games several people play on one phone
     private val GameScreenElement.isMultiplayer: Boolean get() = gameId?.sharedDevice == true
