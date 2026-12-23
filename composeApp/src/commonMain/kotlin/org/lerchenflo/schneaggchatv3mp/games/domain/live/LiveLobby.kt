@@ -1,16 +1,5 @@
 package org.lerchenflo.schneaggchatv3mp.games.domain.live
 
-/** The live games this app version can play; a lobby with any other game asks for an app update. */
-enum class LiveGameId {
-    SCHNEAGGGUESS_LIVE,
-    SCHNEAGG_IO,
-    JASS_LIVE;
-
-    companion object {
-        fun ofWireId(wireId: String): LiveGameId? = entries.find { it.name == wireId }
-    }
-}
-
 enum class LiveSettingKind { CHOICE, BOOL }
 
 /** One setting of a game as the server describes it; the lobby draws whatever the server offers. */
@@ -81,6 +70,8 @@ data class LiveLobby(
     val botCount: Int,
     val invites: List<LiveLobbyInvite>,
     val proposals: List<LiveGameProposal>,
+    /** Who wants to play the same again after a match; it starts once every connected player does. */
+    val rematchUserIds: Set<String> = emptySet(),
 ) {
     val gameId: LiveGameId? get() = LiveGameId.ofWireId(gameWireId)
 
@@ -94,8 +85,17 @@ data class LiveLobby(
     fun isReady(member: LiveMember): Boolean = member.ready || member.userId == hostId
 }
 
-/** An invite into someone else's lobby, waiting for the user's answer. */
-data class LiveInvite(val lobbyId: String, val gameWireId: String, val fromUserId: String, val expiresAt: Long)
+/** An invite into someone else's lobby, waiting for the user's answer. [message]: own words of the friend, "" for none. */
+data class LiveInvite(
+    val lobbyId: String,
+    val gameWireId: String,
+    val fromUserId: String,
+    val expiresAt: Long,
+    val message: String = "",
+)
+
+/** The server refuses longer invite messages. */
+const val MAX_INVITE_MESSAGE_LENGTH = 100
 
 /** Who is in the live games area right now: the user's friends by id, everyone as a number. */
 data class LiveOnline(val friendIds: Set<String> = emptySet(), val total: Int = 0)

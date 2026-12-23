@@ -27,7 +27,7 @@ import org.lerchenflo.schneaggchatv3mp.app.theme.SchneaggchatTheme
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.JassEnd
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveGameId
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LIVE_CONTENT_MAX_WIDTH
-import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveBackToLobby
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveMatchEndButtons
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LivePlayerLine
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveScenery
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveSnail
@@ -86,7 +86,15 @@ internal fun JassLiveEnd(state: JassLiveState, end: JassEnd, onAction: (JassLive
                     }
                 }
             }
-            LiveBackToLobby(isHost = state.isHost, onClick = { onAction(JassLiveAction.OnBackToLobbyClick) })
+            state.lobby?.let { lobby ->
+                LiveMatchEndButtons(
+                    lobby = lobby,
+                    ownUserId = state.ownUserId,
+                    users = state.users,
+                    onPlayAgainClick = { onAction(JassLiveAction.OnPlayAgainClick) },
+                    onBackToLobbyClick = { onAction(JassLiveAction.OnBackToLobbyClick) },
+                )
+            }
         }
         if (isOwnWin) ConfettiBurst(key = end)
     }

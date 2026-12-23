@@ -49,6 +49,7 @@ class JassLiveViewModel(
             is JassLiveAction.OnCardClick -> onCardClick(action.card)
             is JassLiveAction.OnSayWeisChange -> _state.update { it.copy(saysWeis = action.saysWeis) }
             JassLiveAction.OnComeBackClick -> viewModelScope.launch { repository.play(JassMove.ComeBack) }
+            JassLiveAction.OnPlayAgainClick -> viewModelScope.launch { repository.rematch() }
             JassLiveAction.OnBackToLobbyClick -> viewModelScope.launch { repository.backToLobby() }
         }
     }

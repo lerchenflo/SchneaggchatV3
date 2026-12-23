@@ -3041,7 +3041,6 @@
     <string name="live_play_along">Gioca anche tu</string>
     <string name="live_invite">Invita</string>
     <string name="live_invite_title">Invita amici</string>
-    <string name="live_invite_nobody">Nessun altro amico è qui al momento. Devono aprire anche loro "Gioca online".</string>
     <string name="live_invite_text">%1$s ti invita a %2$s</string>
     <string name="live_invite_decline">Rifiuta</string>
     <string name="live_invite_pending">Invitato</string>
@@ -3109,7 +3108,6 @@
     <string name="live_error_too_few_players">Troppo pochi giocatori per queste impostazioni</string>
     <string name="live_error_too_many_players">Troppi giocatori per queste impostazioni</string>
     <string name="live_error_not_all_ready">Non tutti sono pronti</string>
-    <string name="live_error_not_online">Il tuo amico non è più qui</string>
     <string name="live_error_photos">Impossibile caricare le foto, riprova</string>
     <string name="live_error_match_aborted">La partita è stata interrotta, avviala di nuovo</string>
     <string name="live_error_bad_guess">Questo punto non è nella regione</string>
@@ -3148,6 +3146,16 @@
     <string name="live_waiting_for_lobby">Tra poco si torna alla lobby…</string>
     <string name="live_settings">Impostazioni</string>
     <string name="live_ready_count">%1$d di %2$d pronti</string>
+    <string name="live_invite_here">Qui adesso</string>
+    <string name="live_invite_others">Ricevono una notifica</string>
+    <string name="live_invite_message">Aggiungi un messaggio (facoltativo)</string>
+    <string name="live_invite_no_friends">Nessun altro amico da invitare</string>
+    <string name="live_error_already_invited">Hai appena invitato questo amico</string>
+    <string name="live_error_too_many_invites">Sono stati molti inviti, aspetta un momento</string>
+    <string name="live_start_cancel">Ferma</string>
+    <string name="live_play_again">Gioca ancora</string>
+    <string name="live_play_again_waiting">In attesa degli altri (%1$d/%2$d)</string>
+    <string name="live_invite_unknown_text">%1$s ti invita a una partita</string>
     <string name="live_game_jass_title">Jass</string>
     <string name="live_game_jass_description">Due contro due con 36 carte, il computer occupa i posti liberi</string>
     <string name="live_your_turn">Tocca a te</string>

@@ -26,6 +26,7 @@ import org.lerchenflo.schneaggchatv3mp.utilities.device.PermissionManager
 import org.lerchenflo.schneaggchatv3mp.utilities.notifications.EXTRA_CHAT_ID
 import org.lerchenflo.schneaggchatv3mp.utilities.notifications.EXTRA_EVENT_ID
 import org.lerchenflo.schneaggchatv3mp.utilities.notifications.EXTRA_FROM_NOTIFICATION
+import org.lerchenflo.schneaggchatv3mp.utilities.notifications.EXTRA_LIVE_LOBBY_ID
 import org.lerchenflo.schneaggchatv3mp.utilities.notifications.EXTRA_MAP_ENTRY_ID
 import org.lerchenflo.schneaggchatv3mp.utilities.notifications.chatShortcutId
 
@@ -118,13 +119,18 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    /** Opens the chat, map entry or event of a tapped notification. */
+    /** Opens the chat, map entry, event or live game of a tapped notification. */
     private fun openNotificationTarget(intent: Intent) {
         if (intent.getBooleanExtra(EXTRA_FROM_NOTIFICATION, false)) {
             val chatId = intent.getStringExtra(EXTRA_CHAT_ID)
             val mapEntryId = intent.getStringExtra(EXTRA_MAP_ENTRY_ID)
             val eventId = intent.getStringExtra(EXTRA_EVENT_ID)
-            AppLifecycleManager.notifyNotificationOpened(chatId = chatId, mapEntryId = mapEntryId, eventId = eventId)
+            AppLifecycleManager.notifyNotificationOpened(
+                chatId = chatId,
+                mapEntryId = mapEntryId,
+                eventId = eventId,
+                liveLobbyId = intent.getStringExtra(EXTRA_LIVE_LOBBY_ID),
+            )
 
             // Clear the marker so an activity recreation (rotation, process restore) that
             // replays this same Intent does not re-trigger the chat navigation.

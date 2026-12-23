@@ -45,6 +45,9 @@ data class NotificationContent(
     /** Event this notification is about - tapping the notification opens it. */
     val eventId: String? = null,
 
+    /** Lobby of a live game this notification invites to - tapping the notification joins it. */
+    val liveLobbyId: String? = null,
+
     /** When the notification is outdated and disappears by itself; null = it stays. Only Android does this on its own. */
     val expiresAt: Instant? = null,
 

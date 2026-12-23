@@ -38,6 +38,7 @@ import org.lerchenflo.schneaggchatv3mp.schneaggmap.data.remote.dto.toMapEntry
 import org.lerchenflo.schneaggchatv3mp.schneaggmap.domain.LatLong
 import org.lerchenflo.schneaggchatv3mp.sharedUi.text.userIdentityNameText
 import org.lerchenflo.schneaggchatv3mp.tags.domain.TagRepository
+import org.lerchenflo.schneaggchatv3mp.utilities.notifications.DecodedNotification
 import org.lerchenflo.schneaggchatv3mp.utilities.notifications.NotificationContent
 import org.lerchenflo.schneaggchatv3mp.utilities.notifications.NotificationKind
 import org.lerchenflo.schneaggchatv3mp.utilities.notifications.NotificationManager
@@ -47,7 +48,9 @@ import org.lerchenflo.schneaggchatv3mp.utilities.notifications.eventFallbackNoti
 import org.lerchenflo.schneaggchatv3mp.utilities.notifications.eventNotificationId
 import org.lerchenflo.schneaggchatv3mp.utilities.notifications.eventReminderNotificationContent
 import org.lerchenflo.schneaggchatv3mp.utilities.notifications.eventUpdateNotificationContent
+import org.lerchenflo.schneaggchatv3mp.utilities.notifications.gameInviteNotificationContent
 import org.lerchenflo.schneaggchatv3mp.utilities.notifications.publicEventNotificationContent
+import org.lerchenflo.schneaggchatv3mp.utilities.notifications.resolveFallbackContent
 import schneaggchatv3mp.composeapp.generated.resources.Res
 import schneaggchatv3mp.composeapp.generated.resources.event_invite_noti_title
 import schneaggchatv3mp.composeapp.generated.resources.new_event_noti_title
@@ -157,6 +160,18 @@ sealed interface SocketConnectionMessage {
         val actorId: String = "",
     ) : SocketConnectionMessage
 
+    /** Socket twin of the `game_invite` push: a friend invites to a live online game. */
+    @Serializable
+    @SerialName("gameinvite")
+    data class GameInvite(
+        val lobbyId: String = "",
+        val gameId: String = "",
+        val inviterId: String = "",
+        val inviterName: String = "",
+        val message: String = "",
+        val expiresAt: Long? = null,
+    ) : SocketConnectionMessage
+
     /**
      * OUTBOUND (client -> server): our own current location. Only lat/long are mandatory.
      * [altitude]/[batteryLevel] are sent whenever location sharing is on at all; [speed]/
@@ -243,6 +258,25 @@ data class FriendLocationSnapshotEntry(
     val snailTrail: List<SnailTrailPointPayload> = emptyList(),
 )
 
+
+private suspend fun showGameInvite(message: SocketConnectionMessage.GameInvite) {
+    val invite = DecodedNotification.GameInvite(
+        lobbyId = message.lobbyId,
+        gameId = message.gameId,
+        inviterId = message.inviterId,
+        inviterName = message.inviterName,
+        message = message.message,
+        expiresAt = message.expiresAt,
+    )
+    val content = try {
+        gameInviteNotificationContent(invite)
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        resolveFallbackContent(invite)
+    }
+    content?.let { NotificationManager.showNotification(it) }
+}
 
 suspend fun handleSocketConnectionMessage(ownId: String, message: String) {
 
@@ -462,6 +496,8 @@ suspend fun handleSocketConnectionMessage(ownId: String, message: String) {
                 }
                 NotificationManager.showNotification(content)
             }
+
+            is SocketConnectionMessage.GameInvite -> showGameInvite(socketMessage)
 
             //A friend's location changed (live push) - position only, trail is untouched here
             is SocketConnectionMessage.FriendLocationChange -> {

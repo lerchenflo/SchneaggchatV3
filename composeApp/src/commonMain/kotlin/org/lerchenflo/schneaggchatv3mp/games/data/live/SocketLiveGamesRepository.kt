@@ -216,7 +216,7 @@ class SocketLiveGamesRepository(
 
     override suspend fun setRole(role: LiveRole) = send(LiveClientFrame.SetRole(role.name))
 
-    override suspend fun invite(userId: String) = send(LiveClientFrame.Invite(userId))
+    override suspend fun invite(userId: String, message: String) = send(LiveClientFrame.Invite(userId = userId, message = message))
 
     override suspend fun answerInvite(lobbyId: String, accept: Boolean) {
         send(LiveClientFrame.AnswerInvite(lobbyId = lobbyId, accept = accept))
@@ -232,6 +232,8 @@ class SocketLiveGamesRepository(
     override suspend fun cancelStart() = send(LiveClientFrame.CancelStart)
 
     override suspend fun backToLobby() = send(LiveClientFrame.ToLobby)
+
+    override suspend fun rematch() = send(LiveClientFrame.Rematch)
 
     override suspend fun sendGuess(round: Int, position: LatLong) {
         val isSent = socket.send(LiveClientFrame.Game(GameInput.Guess(round = round, lat = position.lat, long = position.long)))

@@ -1,5 +1,6 @@
 package org.lerchenflo.schneaggchatv3mp.games.presentation.live
 
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -45,6 +46,8 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveGameProposal
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveLobby
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveLobbyPhase
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveRole
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.description
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.title
 import org.lerchenflo.schneaggchatv3mp.sharedUi.buttons.NormalButton
 import org.lerchenflo.schneaggchatv3mp.sharedUi.buttons.ProminentButton
 import org.lerchenflo.schneaggchatv3mp.sharedUi.core.ActivityTitle
@@ -75,6 +78,10 @@ private val SIDE_BY_SIDE_MIN_WIDTH = 760.dp
 private val WIDE_LOBBY_MAX_WIDTH = 1100.dp
 
 private val SCENERY_HEIGHT = 170.dp
+
+/** With this many players the scenery gets lower, so more of them fit on the screen. */
+private const val CROWD_SIZE = 8
+private val CROWD_SCENERY_HEIGHT = 88.dp
 
 /** The lobby before a match: the game on top, who is in it on their seats, ready or start at the bottom. */
 @Composable
@@ -163,10 +170,11 @@ private fun lobbyMenu(state: LiveGamesState, onAction: (LiveGamesAction) -> Unit
 /** The game's scenery with its name, what is set, and what the others would rather play. */
 @Composable
 private fun LobbyGame(state: LiveGamesState, lobby: LiveLobby, onAction: (LiveGamesAction) -> Unit) {
+    val sceneryHeight by animateDpAsState(if (lobby.players.size < CROWD_SIZE) SCENERY_HEIGHT else CROWD_SCENERY_HEIGHT)
     Column(modifier = Modifier.padding(bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         LiveScenery(
             gameId = lobby.gameId,
-            modifier = Modifier.fillMaxWidth().height(SCENERY_HEIGHT).clip(SCENERY_SHAPE),
+            modifier = Modifier.fillMaxWidth().height(sceneryHeight).clip(SCENERY_SHAPE),
         )
         Text(
             text = stringResource(lobby.gameId.title),
@@ -299,7 +307,7 @@ private fun LobbyBottomBar(state: LiveGamesState, lobby: LiveLobby, onAction: (L
                 text = stringResource(Res.string.live_play_along),
                 onClick = { onAction(LiveGamesAction.OnRoleChange(LiveRole.PLAYER)) },
                 primary = !state.isHost,
-                disabled = !state.hasFreeSeat,
+                disabled = !state.hasFreeSeat || !state.knowsLobbyGame,
                 modifier = Modifier.fillMaxWidth(),
             )
         }
@@ -320,6 +328,7 @@ private fun LobbyBottomBar(state: LiveGamesState, lobby: LiveLobby, onAction: (L
             else -> ProminentButton(
                 text = stringResource(Res.string.live_ready),
                 onClick = { onAction(LiveGamesAction.OnReadyChange(true)) },
+                enabled = state.knowsLobbyGame,
                 modifier = Modifier.fillMaxWidth(),
             )
         }

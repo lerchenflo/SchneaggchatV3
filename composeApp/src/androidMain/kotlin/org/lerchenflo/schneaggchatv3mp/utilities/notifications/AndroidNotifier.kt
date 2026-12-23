@@ -74,6 +74,7 @@ private const val CHANNEL_GENERAL = "schneaggchat_general"
 const val EXTRA_FROM_NOTIFICATION = "from_notification"
 const val EXTRA_MAP_ENTRY_ID = "map_entry_id"
 const val EXTRA_EVENT_ID = "event_id"
+const val EXTRA_LIVE_LOBBY_ID = "live_lobby_id"
 
 //How many past messages are kept per chat in the MessagingStyle history shown on the notification
 // - bounded so a chat that's been unread for a while doesn't build
@@ -221,7 +222,7 @@ class AndroidNotifier(private val context: Context, private val permissionManage
                 showPlainNotificationSafely(content.id, content.title, content.body, content.chatId, content.inGroupChat, content.senderId, content.kind)
             }
         } else {
-            showPlainNotificationSafely(content.id, content.title, content.body, content.chatId, content.inGroupChat, content.avatarUserId, content.kind, content.mapEntryId, content.eventId, content.expiresAt)
+            showPlainNotificationSafely(content.id, content.title, content.body, content.chatId, content.inGroupChat, content.avatarUserId, content.kind, content.mapEntryId, content.eventId, content.liveLobbyId, content.expiresAt)
         }
     }
 
@@ -239,10 +240,11 @@ class AndroidNotifier(private val context: Context, private val permissionManage
         kind: NotificationKind,
         mapEntryId: String? = null,
         eventId: String? = null,
+        liveLobbyId: String? = null,
         expiresAt: Instant? = null,
     ) {
         try {
-            showPlainNotification(id, title, body, chatId, inGroupChat, avatarUserId, kind, mapEntryId, eventId, expiresAt)
+            showPlainNotification(id, title, body, chatId, inGroupChat, avatarUserId, kind, mapEntryId, eventId, liveLobbyId, expiresAt)
         } catch (e: Throwable) {
             logError("Plain notification failed, showing bare fallback: ${e.describe()}")
             try {
@@ -276,12 +278,13 @@ class AndroidNotifier(private val context: Context, private val permissionManage
         kind: NotificationKind,
         mapEntryId: String?,
         eventId: String?,
+        liveLobbyId: String?,
         expiresAt: Instant?,
     ) {
         val pendingIntent = PendingIntent.getActivity(
             context,
             id,
-            launchIntent(chatId = chatId, mapEntryId = mapEntryId, eventId = eventId),
+            launchIntent(chatId = chatId, mapEntryId = mapEntryId, eventId = eventId, liveLobbyId = liveLobbyId),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
 
@@ -709,7 +712,12 @@ class AndroidNotifier(private val context: Context, private val permissionManage
             .build()
     }
 
-    private fun launchIntent(chatId: String?, mapEntryId: String? = null, eventId: String? = null): Intent {
+    private fun launchIntent(
+        chatId: String?,
+        mapEntryId: String? = null,
+        eventId: String? = null,
+        liveLobbyId: String? = null,
+    ): Intent {
         //NEW_TASK to launch from a service context, CLEAR_TOP|SINGLE_TOP (with MainActivity's
         //launchMode="singleTop") to resume an already-running app via onNewIntent instead of
         //tearing it down and restarting it (CLEAR_TASK did that on every tap).
@@ -720,6 +728,7 @@ class AndroidNotifier(private val context: Context, private val permissionManage
             chatId?.let { putExtra(EXTRA_CHAT_ID, it) }
             mapEntryId?.let { putExtra(EXTRA_MAP_ENTRY_ID, it) }
             eventId?.let { putExtra(EXTRA_EVENT_ID, it) }
+            liveLobbyId?.let { putExtra(EXTRA_LIVE_LOBBY_ID, it) }
         } ?: Intent().apply {
             setClassName(context, "org.lerchenflo.androidApp.MainActivity")
             flags = intentFlags
@@ -727,6 +736,7 @@ class AndroidNotifier(private val context: Context, private val permissionManage
             chatId?.let { putExtra(EXTRA_CHAT_ID, it) }
             mapEntryId?.let { putExtra(EXTRA_MAP_ENTRY_ID, it) }
             eventId?.let { putExtra(EXTRA_EVENT_ID, it) }
+            liveLobbyId?.let { putExtra(EXTRA_LIVE_LOBBY_ID, it) }
         }
     }
 

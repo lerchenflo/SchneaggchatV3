@@ -41,6 +41,7 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveLobbyListItem
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveLobbyPhase
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveRole
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveVisibility
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.title
 import org.lerchenflo.schneaggchatv3mp.sharedUi.buttons.NormalButton
 import org.lerchenflo.schneaggchatv3mp.sharedUi.buttons.ProminentButton
 import org.lerchenflo.schneaggchatv3mp.sharedUi.core.ActivityTitle
@@ -150,12 +151,20 @@ private fun FriendsHere(friends: List<Pair<String, UserIdentity?>>) {
 private fun InviteCard(invite: LiveInvite, sender: UserIdentity?, onAction: (LiveGamesAction) -> Unit) {
     val gameId = LiveGameId.ofWireId(invite.gameWireId)
     SceneryCard(gameId = gameId, host = sender) {
-        Text(
-            text = stringResource(Res.string.live_invite_text, sender?.name.text(), stringResource(gameId.title)),
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.Bold,
-            modifier = Modifier.weight(1f),
-        )
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = stringResource(Res.string.live_invite_text, sender?.name.text(), stringResource(gameId.title)),
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
+            )
+            if (invite.message.isNotEmpty()) {
+                Text(
+                    text = invite.message,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
         TextButton(onClick = { onAction(LiveGamesAction.OnInviteAnswer(invite.lobbyId, accept = false)) }) {
             Text(stringResource(Res.string.live_invite_decline))
         }

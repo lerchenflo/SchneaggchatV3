@@ -11,6 +11,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -27,6 +29,8 @@ import org.jetbrains.compose.resources.stringResource
 import org.lerchenflo.schneaggchatv3mp.app.theme.SchneaggchatTheme
 import org.lerchenflo.schneaggchatv3mp.chat.domain.UserIdentity
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveGameId
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveLobby
+import org.lerchenflo.schneaggchatv3mp.sharedUi.buttons.NormalButton
 import org.lerchenflo.schneaggchatv3mp.sharedUi.buttons.ProminentButton
 import org.lerchenflo.schneaggchatv3mp.sharedUi.text.text
 import schneaggchatv3mp.composeapp.generated.resources.Res
@@ -34,6 +38,8 @@ import schneaggchatv3mp.composeapp.generated.resources.live_back_to_lobby
 import schneaggchatv3mp.composeapp.generated.resources.live_end_draw
 import schneaggchatv3mp.composeapp.generated.resources.live_end_winner
 import schneaggchatv3mp.composeapp.generated.resources.live_end_you_won
+import schneaggchatv3mp.composeapp.generated.resources.live_play_again
+import schneaggchatv3mp.composeapp.generated.resources.live_play_again_waiting
 import schneaggchatv3mp.composeapp.generated.resources.live_waiting_for_lobby
 
 // What the end of every live game has in common
@@ -114,23 +120,63 @@ internal fun LiveWinnerTitle(winnerNames: List<String>, isOwnWin: Boolean, modif
     }
 }
 
-/** Only the host can take everyone back at once, else the server does it after a minute. */
+/**
+ * Play the same again, as soon as all players want to, or back to the lobby. Only the host can take
+ * everyone back at once, else the server does it after a minute.
+ */
 @Composable
-internal fun LiveBackToLobby(isHost: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    if (isHost) {
-        ProminentButton(
-            text = stringResource(Res.string.live_back_to_lobby),
-            onClick = onClick,
-            modifier = modifier.fillMaxWidth().padding(16.dp),
-        )
-    } else {
-        Text(
-            text = stringResource(Res.string.live_waiting_for_lobby),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.Center,
-            modifier = modifier.fillMaxWidth().padding(24.dp),
-        )
+internal fun LiveMatchEndButtons(
+    lobby: LiveLobby,
+    ownUserId: String,
+    users: Map<String, UserIdentity>,
+    onPlayAgainClick: () -> Unit,
+    onBackToLobbyClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val players = lobby.players.filter { it.connected }
+    val isPlayer = players.any { it.userId == ownUserId }
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+        modifier = modifier.fillMaxWidth().padding(16.dp),
+    ) {
+        if (lobby.rematchUserIds.isNotEmpty()) WantToPlayAgain(users = lobby.rematchUserIds.map { users[it] })
+        when {
+            !isPlayer -> Unit
+            ownUserId in lobby.rematchUserIds -> Text(
+                text = stringResource(Res.string.live_play_again_waiting, lobby.rematchUserIds.size, players.size),
+                style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.padding(vertical = 12.dp),
+            )
+            else -> ProminentButton(
+                text = stringResource(Res.string.live_play_again),
+                onClick = onPlayAgainClick,
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
+        if (lobby.hostId == ownUserId) {
+            NormalButton(
+                text = stringResource(Res.string.live_back_to_lobby),
+                onClick = onBackToLobbyClick,
+                primary = false,
+                modifier = Modifier.fillMaxWidth(),
+            )
+        } else {
+            Text(
+                text = stringResource(Res.string.live_waiting_for_lobby),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
+}
+
+/** The snails of everyone who already said yes. */
+@Composable
+private fun WantToPlayAgain(users: List<UserIdentity?>) {
+    LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        items(users) { LiveSnail(user = it, isOut = true, height = 44.dp) }
     }
 }
 
@@ -199,6 +245,9 @@ private fun LivePlayerLinePreview() {
 
 @Preview
 @Composable
-private fun LiveBackToLobbyPreview() {
-    SchneaggchatTheme { LiveBackToLobby(isHost = true, onClick = {}) }
+private fun LiveMatchEndButtonsPreview() {
+    val lobby = previewLobbyState().lobby?.copy(rematchUserIds = setOf("ben")) ?: return
+    SchneaggchatTheme {
+        LiveMatchEndButtons(lobby = lobby, ownUserId = "anna", users = previewUsers, onPlayAgainClick = {}, onBackToLobbyClick = {})
+    }
 }

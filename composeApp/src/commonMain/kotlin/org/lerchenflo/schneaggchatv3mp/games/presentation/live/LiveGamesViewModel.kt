@@ -7,6 +7,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
@@ -16,11 +17,14 @@ import org.lerchenflo.schneaggchatv3mp.app.domain.ErrorChannel
 import org.lerchenflo.schneaggchatv3mp.app.domain.sendError
 import org.lerchenflo.schneaggchatv3mp.app.navigation.Navigator
 import org.lerchenflo.schneaggchatv3mp.chat.domain.UserIdentityRepository
+import org.lerchenflo.schneaggchatv3mp.chat.domain.UserRepository
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveConnectionState
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveGamesRepository
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveLobbyListItem
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveLobbyPhase
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveRole
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveVisibility
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.MAX_INVITE_MESSAGE_LENGTH
 import org.lerchenflo.schneaggchatv3mp.games.domain.schneaggguess.SchneaggguessRepository
 
 /**
@@ -28,8 +32,10 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.schneaggguess.SchneaggguessR
  * connection opens with it and closes when it is cleared. The match has its own ViewModel per game.
  */
 class LiveGamesViewModel(
+    private val invitedLobbyId: String?,
     private val repository: LiveGamesRepository,
     private val schneaggguessRepository: SchneaggguessRepository,
+    private val userRepository: UserRepository,
     private val userIdentityRepository: UserIdentityRepository,
     private val errorChannel: ErrorChannel,
     private val navigator: Navigator,
@@ -55,9 +61,11 @@ class LiveGamesViewModel(
             )
         }
         schneaggguessRepository.observeRegions().collectInto { copy(regions = it) }
+        userRepository.getFriendsFlow("").collectInto { friends -> copy(friendIds = friends.sortedBy { it.name.lowercase() }.map { it.id }) }
         observeShownUsers()
         observeNotices()
         loadRegions()
+        joinInvitedLobby()
     }
 
     fun serverNow(): Long = repository.serverNow()
@@ -66,7 +74,7 @@ class LiveGamesViewModel(
         when (action) {
             LiveGamesAction.OnBackClick -> onBackClick()
             LiveGamesAction.OnRetryClick -> repository.retry()
-            is LiveGamesAction.OnSheetOpen -> _state.update { it.copy(openSheet = action.sheet, regionSearchQuery = "") }
+            is LiveGamesAction.OnSheetOpen -> _state.update { it.copy(openSheet = action.sheet, regionSearchQuery = "", inviteMessage = "") }
             LiveGamesAction.OnSheetDismiss -> closeSheet()
             is LiveGamesAction.OnGamePick -> onGamePick(action.gameWireId)
             is LiveGamesAction.OnLobbyClick -> joinLobby(action.lobby)
@@ -77,7 +85,13 @@ class LiveGamesViewModel(
             is LiveGamesAction.OnRegionSearchChange -> _state.update { it.copy(regionSearchQuery = action.query) }
             is LiveGamesAction.OnProposalAccept -> request { setGame(action.gameWireId) }
             LiveGamesAction.OnProposalWithdraw -> request { proposeGame(null) }
-            is LiveGamesAction.OnFriendInvite -> request { invite(action.userId) }
+            is LiveGamesAction.OnInviteMessageChange -> _state.update {
+                it.copy(inviteMessage = action.message.replace('\n', ' ').take(MAX_INVITE_MESSAGE_LENGTH))
+            }
+            is LiveGamesAction.OnFriendInvite -> {
+                val message = _state.value.inviteMessage.trim()
+                request { invite(action.userId, message) }
+            }
             is LiveGamesAction.OnKickClick -> request { kick(action.userId) }
             is LiveGamesAction.OnTeamPick -> request { setTeam(action.team) }
             is LiveGamesAction.OnRoleChange -> request { setRole(action.role) }
@@ -117,6 +131,15 @@ class LiveGamesViewModel(
     private fun observeNotices() {
         viewModelScope.launch {
             repository.notices.collect { notice -> notice.toUiText()?.let { errorChannel.sendError(it) } }
+        }
+    }
+
+    /** The user tapped the invite's notification, so it is answered as soon as the server is there. */
+    private fun joinInvitedLobby() {
+        val lobbyId = invitedLobbyId ?: return
+        viewModelScope.launch {
+            repository.connection.first { it == LiveConnectionState.CONNECTED }
+            if (repository.lobby.value?.lobbyId != lobbyId) repository.answerInvite(lobbyId, accept = true)
         }
     }
 
@@ -176,6 +199,7 @@ class LiveGamesViewModel(
 
 private fun LiveGamesState.shownUserIds(): Set<String> = buildSet {
     if (ownUserId.isNotEmpty()) add(ownUserId)
+    addAll(friendIds)
     addAll(online.friendIds)
     lobbies.forEach { add(it.hostId) }
     invites.forEach { add(it.fromUserId) }

@@ -42,6 +42,7 @@ object AppJson {
                 subclass(SocketConnectionMessage.PublicEvent::class)
                 subclass(SocketConnectionMessage.EventReminder::class)
                 subclass(SocketConnectionMessage.EventUpdateAlert::class)
+                subclass(SocketConnectionMessage.GameInvite::class)
                 subclass(SocketConnectionMessage.FriendRequest::class)
                 subclass(SocketConnectionMessage.MapChange::class)
                 subclass(SocketConnectionMessage.ChatExtensionChange::class)

@@ -54,6 +54,7 @@ fun LiveServerFrame.Lobby.toLobby() = LiveLobby(
     botCount = botCount,
     invites = invites.map { LiveLobbyInvite(it.userId, it.invitedBy, it.declined) },
     proposals = suggestions.map { LiveGameProposal(it.userId, it.gameId) },
+    rematchUserIds = rematch.toSet(),
 )
 
 private fun MemberDto.toMember() = LiveMember(
@@ -65,7 +66,7 @@ private fun MemberDto.toMember() = LiveMember(
     joinedAt = joinedAt,
 )
 
-fun LiveServerFrame.Invite.toInvite() = LiveInvite(lobbyId, gameId, fromUserId, expiresAt)
+fun LiveServerFrame.Invite.toInvite() = LiveInvite(lobbyId, gameId, fromUserId, expiresAt, message)
 
 /** The server wants a real boolean for a BOOL setting, the app keeps every value as text. */
 fun LiveSettingSpec.toWireValue(value: String): JsonPrimitive = when (kind) {

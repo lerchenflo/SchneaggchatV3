@@ -63,7 +63,7 @@ sealed interface LiveClientFrame {
 
     @Serializable
     @SerialName("invite")
-    data class Invite(val userId: String) : LiveClientFrame
+    data class Invite(val userId: String, val message: String) : LiveClientFrame
 
     @Serializable
     @SerialName("answerInvite")
@@ -88,6 +88,10 @@ sealed interface LiveClientFrame {
     @Serializable
     @SerialName("toLobby")
     data object ToLobby : LiveClientFrame
+
+    @Serializable
+    @SerialName("rematch")
+    data object Rematch : LiveClientFrame
 
     @Serializable
     @SerialName("game")

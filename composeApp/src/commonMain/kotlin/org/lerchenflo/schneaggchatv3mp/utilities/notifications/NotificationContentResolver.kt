@@ -5,6 +5,9 @@ import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.getString
 import org.koin.mp.KoinPlatform
 import org.lerchenflo.schneaggchatv3mp.chat.domain.MessageType
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveGameId
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.description
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.title
 import org.lerchenflo.schneaggchatv3mp.schneaggmap.domain.policeActiveUntil
 import org.lerchenflo.schneaggchatv3mp.schneaggmap.domain.radarActiveUntil
 import org.lerchenflo.schneaggchatv3mp.settings.domain.LanguageSetting
@@ -16,6 +19,8 @@ import schneaggchatv3mp.composeapp.generated.resources.event_invite_noti_title
 import schneaggchatv3mp.composeapp.generated.resources.friend_birthday_noti_body
 import schneaggchatv3mp.composeapp.generated.resources.friend_birthday_noti_title
 import schneaggchatv3mp.composeapp.generated.resources.image
+import schneaggchatv3mp.composeapp.generated.resources.live_invite_text
+import schneaggchatv3mp.composeapp.generated.resources.live_invite_unknown_text
 import schneaggchatv3mp.composeapp.generated.resources.map_sighting_noti_police
 import schneaggchatv3mp.composeapp.generated.resources.map_sighting_noti_police_area
 import schneaggchatv3mp.composeapp.generated.resources.map_sighting_noti_radar
@@ -79,6 +84,7 @@ suspend fun resolveLocalizedContent(
         startDate = decoded.startDate,
         actorName = decoded.actorName,
     )
+    is DecodedNotification.GameInvite    -> gameInviteNotificationContent(decoded)
 }
 
 /**
@@ -191,6 +197,34 @@ private suspend fun resolveEvent(
         kind = NotificationKind.SOCIAL,
     )
 }
+
+/**
+ * A friend invites to a live game: "X invites you to Y" with the friend's own words below, else what
+ * the game is about. Tapping it joins the lobby. Push and socket share it.
+ */
+suspend fun gameInviteNotificationContent(invite: DecodedNotification.GameInvite): NotificationContent {
+    val gameId = LiveGameId.ofWireId(invite.gameId)
+    return gameInviteContent(
+        invite = invite,
+        title = if (gameId != null) {
+            getString(Res.string.live_invite_text, invite.inviterName, getString(gameId.title))
+        } else {
+            getString(Res.string.live_invite_unknown_text, invite.inviterName)
+        },
+        body = invite.message.ifBlank { getString(gameId.description) },
+    )
+}
+
+private fun gameInviteContent(invite: DecodedNotification.GameInvite, title: String, body: String) = NotificationContent(
+    // A new invite to the same lobby replaces the old one
+    id = "game_invite:${invite.lobbyId}".hashCode().absoluteValue,
+    title = title,
+    body = body,
+    avatarUserId = invite.inviterId.ifBlank { null },
+    liveLobbyId = invite.lobbyId,
+    expiresAt = invite.expiresAt?.let(Instant::fromEpochMilliseconds),
+    kind = NotificationKind.SOCIAL,
+)
 
 /**
  * A new public event: "New event for your hobby X" when [tagNames] is set (named in the app
@@ -333,6 +367,11 @@ suspend fun resolveFallbackContent(decoded: DecodedNotification): NotificationCo
             body = fallbackBody,
             eventId = decoded.eventId,
             kind = NotificationKind.SOCIAL,
+        )
+        is DecodedNotification.GameInvite -> gameInviteContent(
+            invite = decoded,
+            title = decoded.inviterName.ifBlank { NOTIFICATION_FALLBACK_TITLE },
+            body = decoded.message.ifBlank { fallbackBody },
         )
         is DecodedNotification.MapSighting -> NotificationContent(
             id = mapSightingNotificationId(decoded.entryId),

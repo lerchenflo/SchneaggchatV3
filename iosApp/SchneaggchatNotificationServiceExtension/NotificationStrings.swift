@@ -22,6 +22,11 @@ enum NotificationStringKey: String {
     case publicEventHobbyAreaTitle
     case publicEventNearbyTitle
     case publicEventAreaTitle
+    case gameInviteTitle
+    case gameInviteUnknownTitle
+    case gameInviteUpdateBody
+    case liveGameGuessBody
+    case liveGameIoBody
     case mapSightingPoliceTitle
     case mapSightingRadarTitle
     case mapSightingPoliceAreaTitle
@@ -86,6 +91,11 @@ enum NotificationStrings {
         .friendBirthdayBody: "Don't forget to congratulate them!",
         .newEventTitle: "%1$@ created a new event",
         .eventInviteTitle: "%1$@ invited you to an event",
+        .gameInviteTitle: "%1$@ invites you to %2$@",
+        .gameInviteUnknownTitle: "%1$@ invites you to a game",
+        .gameInviteUpdateBody: "Please update the app to play this",
+        .liveGameGuessBody: "Everyone sees the same street photo: who guesses the closest spot?",
+        .liveGameIoBody: "Steer your snail, circle land and cut the trails of the others",
         .mapSightingPoliceTitle: "Police seen",
         .mapSightingRadarTitle: "Mobile radar seen",
         .mapSightingPoliceAreaTitle: "Police seen in %1$@",
@@ -129,6 +139,11 @@ enum NotificationStrings {
         .friendBirthdayBody: "Vergiss nicht zu gratulieren!",
         .newEventTitle: "%1$@ hat ein neues Event erstellt",
         .eventInviteTitle: "%1$@ hat dich zu einem Event eingeladen",
+        .gameInviteTitle: "%1$@ lädt dich zu %2$@ ein",
+        .gameInviteUnknownTitle: "%1$@ lädt dich zu einem Spiel ein",
+        .gameInviteUpdateBody: "Bitte aktualisiere die App, um das zu spielen",
+        .liveGameGuessBody: "Alle sehen dasselbe Straßenfoto: Wer tippt am nächsten?",
+        .liveGameIoBody: "Steuere deine Schnecke, umkreise Land und durchtrenne die Spuren der anderen",
         .mapSightingPoliceTitle: "Polizei gesichtet",
         .mapSightingRadarTitle: "Mobiles Radar gesichtet",
         .mapSightingPoliceAreaTitle: "Polizei in %1$@ gesichtet",
@@ -215,6 +230,11 @@ enum NotificationStrings {
         .friendBirthdayBody: "Non dimenticare di fargli gli auguri!",
         .newEventTitle: "%1$@ ha creato un nuovo evento",
         .eventInviteTitle: "%1$@ ti ha invitato a un evento",
+        .gameInviteTitle: "%1$@ ti invita a %2$@",
+        .gameInviteUnknownTitle: "%1$@ ti invita a una partita",
+        .gameInviteUpdateBody: "Aggiorna l'app per giocare",
+        .liveGameGuessBody: "Tutti vedono la stessa foto: chi si avvicina di più?",
+        .liveGameIoBody: "Guida la tua lumaca, circonda terreni e taglia le scie degli altri",
         .mapSightingPoliceTitle: "Polizia avvistata",
         .mapSightingRadarTitle: "Autovelox mobile avvistato",
         .mapSightingPoliceAreaTitle: "Polizia avvistata in %1$@",

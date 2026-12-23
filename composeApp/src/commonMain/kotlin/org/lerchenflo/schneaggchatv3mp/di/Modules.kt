@@ -846,7 +846,17 @@ val sharedmodule = module{
         )
     }
 
-    viewModelOf(::LiveGamesViewModel)
+    viewModel { (invitedLobbyId: String?) ->
+        LiveGamesViewModel(
+            invitedLobbyId = invitedLobbyId,
+            repository = get(),
+            schneaggguessRepository = get(),
+            userRepository = get(),
+            userIdentityRepository = get(),
+            errorChannel = get(),
+            navigator = get(),
+        )
+    }
     viewModelOf(::GuessLiveViewModel)
     viewModelOf(::JassLiveViewModel)
 

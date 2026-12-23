@@ -1071,7 +1071,7 @@ fun App() {
                                     )
                                 }
 
-                                entry<Route.LiveGames> { LiveGamesRoot() }
+                                entry<Route.LiveGames> { route -> LiveGamesRoot(invitedLobbyId = route.invitedLobbyId) }
                             }
                         )
 

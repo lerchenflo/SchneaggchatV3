@@ -35,6 +35,10 @@ data class LiveGamesState(
     /** All Schneaggguess regions, for the names of the region setting. */
     val regions: List<SchneaggguessRegion> = emptyList(),
     val regionSearchQuery: String = "",
+    /** All friends by name, wherever they are. */
+    val friendIds: List<String> = emptyList(),
+    /** Own words that go with the invites. */
+    val inviteMessage: String = "",
     val openSheet: LiveSheet? = null,
     /** Asks before leaving a running match. */
     val isLeaveDialogShown: Boolean = false,
@@ -50,6 +54,9 @@ data class LiveGamesState(
     val playedGame: LiveGameId?
         get() = lobby?.gameId.takeIf { lobby?.phase == LiveLobbyPhase.RUNNING || lobby?.phase == LiveLobbyPhase.ENDED }
 
+    /** An older app doesn't know every game: its user can wait along in the lobby, but not play. */
+    val knowsLobbyGame: Boolean get() = lobby?.gameId != null
+
     val hasFreeSeat: Boolean get() = lobby != null && lobby.players.size < (lobbyGame?.maxPlayers ?: 0)
 
     /** Every player but the host said ready; the host's Start counts as their own ready. A host who only watches can start too. */
@@ -59,16 +66,17 @@ data class LiveGamesState(
             val playerCount = current.players.size
             val others = current.players.filter { it.userId != ownUserId }
             return isHost &&
+                knowsLobbyGame &&
                 playerCount >= (lobbyGame?.minPlayers ?: 1) &&
                 others.all { it.ready && it.connected }
         }
 
-    /** Friends in the live games area who could still come into the lobby. */
-    val invitableFriendIds: List<String>
+    /** Friends who are neither in the lobby nor invited; true: they are in the live games area, so they see it at once. */
+    val invitableFriendIds: Map<Boolean, List<String>>
         get() {
-            val current = lobby ?: return emptyList()
+            val current = lobby ?: return emptyMap()
             val taken = current.members.map { it.userId } + current.invites.map { it.userId }
-            return online.friendIds.filterNot { it in taken }
+            return (friendIds - taken.toSet()).groupBy { it in online.friendIds }
         }
 
     /** The regions the server offers for the match, for the region list. */
@@ -96,6 +104,7 @@ sealed interface LiveGamesAction {
     data class OnRegionSearchChange(val query: String) : LiveGamesAction
     data class OnProposalAccept(val gameWireId: String) : LiveGamesAction
     data object OnProposalWithdraw : LiveGamesAction
+    data class OnInviteMessageChange(val message: String) : LiveGamesAction
     data class OnFriendInvite(val userId: String) : LiveGamesAction
     data class OnKickClick(val userId: String) : LiveGamesAction
     data class OnTeamPick(val team: Int?) : LiveGamesAction

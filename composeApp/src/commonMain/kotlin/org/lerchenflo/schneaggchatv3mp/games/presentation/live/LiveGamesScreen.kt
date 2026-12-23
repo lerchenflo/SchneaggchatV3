@@ -34,6 +34,7 @@ import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
+import org.koin.core.parameter.parametersOf
 import org.lerchenflo.schneaggchatv3mp.app.theme.SchneaggchatTheme
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveConnectionState
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveGameId
@@ -59,7 +60,11 @@ import schneaggchatv3mp.composeapp.generated.resources.schneaggguess_retry
 internal val LIVE_CONTENT_MAX_WIDTH = 640.dp
 
 @Composable
-fun LiveGamesRoot(viewModel: LiveGamesViewModel = koinViewModel()) {
+fun LiveGamesRoot(
+    /** Set after a tap on an invite: its lobby is joined right away. */
+    invitedLobbyId: String?,
+    viewModel: LiveGamesViewModel = koinViewModel { parametersOf(invitedLobbyId) },
+) {
     val state by viewModel.state.collectAsStateWithLifecycle()
 
     // Leaves the lobby first, then the area

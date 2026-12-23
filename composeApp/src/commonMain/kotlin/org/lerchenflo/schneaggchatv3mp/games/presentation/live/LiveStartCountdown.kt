@@ -39,8 +39,8 @@ import org.lerchenflo.schneaggchatv3mp.chat.domain.UserIdentity
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveGameId
 import org.lerchenflo.schneaggchatv3mp.sharedUi.buttons.NormalButton
 import schneaggchatv3mp.composeapp.generated.resources.Res
-import schneaggchatv3mp.composeapp.generated.resources.cancel
 import schneaggchatv3mp.composeapp.generated.resources.live_get_ready
+import schneaggchatv3mp.composeapp.generated.resources.live_start_cancel
 
 /** More would only cover each other. */
 private const val MAX_RACERS = 6
@@ -86,7 +86,7 @@ internal fun LiveStartCountdown(
             CountdownNumber(seconds = seconds.coerceAtLeast(1))
             Spacer(modifier = Modifier.size(8.dp))
             if (onCancelClick != null) {
-                NormalButton(text = stringResource(Res.string.cancel), onClick = onCancelClick, primary = false)
+                NormalButton(text = stringResource(Res.string.live_start_cancel), onClick = onCancelClick, primary = false)
             }
         }
     }

@@ -14,6 +14,8 @@ enum DecodedNotification {
     case eventReminder(eventTitle: String, startDate: Int64, leadMinutes: Int, signupDeadline: Int64?)
     /// A new public event; tagNames when it fits an own hobby, areaName when it lies in a named area
     case publicEvent(eventTitle: String, tagNames: TagNames?, areaName: String?)
+    /// A friend invites to a live online game; gameId: its name on the wire, message: the friend's own words, "" for none
+    case gameInvite(gameId: String, inviterName: String, message: String, expiresAt: Int64?)
     /// `changes`: START, LOCATION, CANCELLED, SIGNED_UP, NOT_SIGNED_UP (unknown names are ignored by the text builder)
     case eventUpdate(eventTitle: String, changes: [String], startDate: Int64, actorName: String)
 }
@@ -136,6 +138,13 @@ enum NotificationPayloadDecoder {
                 changes: changes,
                 startDate: Int64(payload["startDate"] ?? "") ?? 0,
                 actorName: payload["actorName"] ?? ""
+            )
+        case "game_invite":
+            return .gameInvite(
+                gameId: payload["gameId"] ?? "",
+                inviterName: payload["inviterName"] ?? "",
+                message: payload["message"] ?? "",
+                expiresAt: Int64(payload["expiresAt"] ?? "")
             )
         default:
             return nil

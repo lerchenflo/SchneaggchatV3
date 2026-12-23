@@ -32,8 +32,6 @@ data class JassLiveState(
 
     val hand: JassHand? get() = match?.hand
 
-    val isHost: Boolean get() = lobby != null && lobby.hostId == ownUserId
-
     /** Null for who only watches. */
     val ownSeat: JassSeat? get() = table?.seatOf(ownUserId)
 
@@ -70,5 +68,6 @@ sealed interface JassLiveAction {
     data class OnCardClick(val card: JassCard) : JassLiveAction
     data class OnSayWeisChange(val saysWeis: Boolean) : JassLiveAction
     data object OnComeBackClick : JassLiveAction
+    data object OnPlayAgainClick : JassLiveAction
     data object OnBackToLobbyClick : JassLiveAction
 }
