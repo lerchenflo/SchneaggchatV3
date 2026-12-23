@@ -34,6 +34,7 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveGameId
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveBoardLayout
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveDoneBadge
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveEndLine
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveGameTitle
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveMatchEnd
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LivePlayerStrip
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveRoundCountdown
@@ -41,7 +42,6 @@ import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveStatusText
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveTimer
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveWatchingNote
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.rememberIsEndDue
-import org.lerchenflo.schneaggchatv3mp.sharedUi.core.ActivityTitle
 import org.lerchenflo.schneaggchatv3mp.sharedUi.text.text
 import schneaggchatv3mp.composeapp.generated.resources.Res
 import schneaggchatv3mp.composeapp.generated.resources.live_boom_bomb
@@ -82,7 +82,7 @@ internal fun BoomGridScreen(
     val round = match?.round
     val isEndDue = rememberIsEndDue(isOver = match?.end != null, lastMoment = match?.reveal, millis = LAST_REVEAL_MILLIS)
     Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = modifier.fillMaxSize()) {
-        ActivityTitle(isTitleScrollable = false, title = boomTitle(match), onBackClick = onBackClick)
+        LiveGameTitle(title = boomTitle(match), onBackClick = onBackClick)
         when {
             match?.end != null && isEndDue -> BoomGridEnd(state = state, end = match.end, onAction = onAction)
             match != null && round != null -> RunningRound(state, match, round, serverNow, onAction)

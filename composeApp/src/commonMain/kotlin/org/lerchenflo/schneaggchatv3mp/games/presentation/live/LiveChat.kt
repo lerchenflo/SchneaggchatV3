@@ -147,7 +147,7 @@ private fun LobbyChatTitle(state: LiveGamesState, lobby: LiveLobby) {
     }
 }
 
-/** Floats over the lobby and the games and opens the chat; a dot says that there is something new. */
+/** Floats over the lobby and opens the chat; a dot says that there is something new. */
 @Composable
 internal fun LobbyChatButton(hasUnread: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
     BadgedBox(badge = { if (hasUnread) Badge() }, modifier = modifier) {

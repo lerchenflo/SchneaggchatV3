@@ -26,12 +26,12 @@ import org.lerchenflo.schneaggchatv3mp.games.presentation.live.CenteredProgress
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LIVE_CONTENT_MAX_WIDTH
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveDoneBadge
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveEndLine
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveGameTitle
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveMatchEnd
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LivePlayerStrip
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveRoundCountdown
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveTimer
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveWatchingNote
-import org.lerchenflo.schneaggchatv3mp.sharedUi.core.ActivityTitle
 import org.lerchenflo.schneaggchatv3mp.sharedUi.text.text
 import schneaggchatv3mp.composeapp.generated.resources.Res
 import schneaggchatv3mp.composeapp.generated.resources.live_game_who_title
@@ -58,7 +58,7 @@ internal fun WhoWroteItScreen(
 ) {
     val match = state.match
     Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = modifier.fillMaxSize()) {
-        ActivityTitle(isTitleScrollable = false, title = whoTitle(match), onBackClick = onBackClick)
+        LiveGameTitle(title = whoTitle(match), onBackClick = onBackClick)
         when {
             match == null -> CenteredProgress()
             match.end != null && (match.reveal == null || state.hasReadSolution) -> WhoEndView(state = state, end = match.end, onAction = onAction)

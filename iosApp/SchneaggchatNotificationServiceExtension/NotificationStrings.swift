@@ -57,6 +57,8 @@ enum NotificationStringKey: String {
     case liveGameMazeBody
     case liveGameSaltName
     case liveGameSaltBody
+    case liveGameTarockName
+    case liveGameTarockBody
     case liveGameSwipeName
     case liveGameSwipeBody
     case mapSightingPoliceTitle
@@ -158,6 +160,8 @@ enum NotificationStrings {
         .liveGameMazeBody: "Some run through the maze and eat every dot, the others are ghosts and hunt them",
         .liveGameSaltName: "Salt!",
         .liveGameSaltBody: "Do strange tasks on the farm. One of you is the impostor and salts the snails",
+        .liveGameTarockName: "Tarock",
+        .liveGameTarockBody: "Königrufen for four: bid for a game, call a king and catch the most points. The computer takes the empty seats",
         .liveGameSwipeName: "Swipe",
         .liveGameSwipeBody: "Everybody sees the same arrow: swipe along or against it, wrong or too late is out",
         .mapSightingPoliceTitle: "Police seen",
@@ -238,6 +242,8 @@ enum NotificationStrings {
         .liveGameMazeBody: "Die einen laufen durchs Labyrinth und fressen alle Punkte, die anderen jagen sie als Geister",
         .liveGameSaltName: "Salz!",
         .liveGameSaltBody: "Macht seltsame Aufgaben auf dem Hof. Einer von euch ist der Verräter und salzt die Schnecken",
+        .liveGameTarockName: "Tarock",
+        .liveGameTarockBody: "Königrufen zu viert: Spiel ersteigern, König rufen und die meisten Punkte stechen. Freie Plätze übernimmt der Computer",
         .liveGameSwipeName: "Swipe",
         .liveGameSwipeBody: "Alle sehen denselben Pfeil: Wisch mit oder gegen ihn, wer falsch oder zu spät ist, fliegt raus",
         .mapSightingPoliceTitle: "Polizei gesichtet",
@@ -396,6 +402,8 @@ enum NotificationStrings {
         .liveGameMazeBody: "Alcuni corrono nel labirinto e mangiano tutti i punti, gli altri sono fantasmi e li inseguono",
         .liveGameSaltName: "Sale!",
         .liveGameSaltBody: "Fate compiti strani nella fattoria. Uno di voi è l’impostore e sala le lumache",
+        .liveGameTarockName: "Tarock",
+        .liveGameTarockBody: "Königrufen in quattro: vinci l’asta, chiama un re e prendi più punti. Il computer occupa i posti liberi",
         .liveGameSwipeName: "Swipe",
         .liveGameSwipeBody: "Tutti vedono la stessa freccia: scorri nel suo verso o contro, chi sbaglia o è lento è fuori",
         .mapSightingPoliceTitle: "Polizia avvistata",

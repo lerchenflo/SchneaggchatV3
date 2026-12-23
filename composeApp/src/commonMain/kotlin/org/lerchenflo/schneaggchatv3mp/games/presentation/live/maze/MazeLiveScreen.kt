@@ -46,6 +46,7 @@ import org.lerchenflo.schneaggchatv3mp.games.presentation.live.CenteredProgress
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LIVE_CONTENT_MAX_WIDTH
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveBoardLayout
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveEndLine
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveGameTitle
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveMatchEnd
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LivePlayerLine
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LivePlayerStrip
@@ -56,7 +57,6 @@ import org.lerchenflo.schneaggchatv3mp.games.presentation.live.rememberIsEndDue
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.rememberSecondsUntil
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.schneaggio.steerWithKeys
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.schneaggio.steerWithTouch
-import org.lerchenflo.schneaggchatv3mp.sharedUi.core.ActivityTitle
 import org.lerchenflo.schneaggchatv3mp.sharedUi.text.text
 import schneaggchatv3mp.composeapp.generated.resources.Res
 import schneaggchatv3mp.composeapp.generated.resources.live_game_maze_title
@@ -95,7 +95,7 @@ internal fun MazeLiveScreen(
     val roundEnd = match?.roundEnd
     val isResultDue = rememberIsEndDue(isOver = roundEnd != null || match?.end != null, lastMoment = roundEnd, millis = ROUND_END_MILLIS)
     Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = modifier.fillMaxSize()) {
-        ActivityTitle(isTitleScrollable = false, title = mazeTitle(match), onBackClick = onBackClick)
+        LiveGameTitle(title = mazeTitle(match), onBackClick = onBackClick)
         when {
             isResultDue && match?.end != null -> MazeEndView(state = state, end = match.end, onAction = onAction)
             isResultDue && match != null && roundEnd != null -> RoundResult(state = state, match = match, roundEnd = roundEnd, serverNow = serverNow)

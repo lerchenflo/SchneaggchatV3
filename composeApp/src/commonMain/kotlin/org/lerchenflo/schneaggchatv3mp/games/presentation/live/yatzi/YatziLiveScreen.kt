@@ -32,13 +32,13 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.yatzi.YatziPlayer
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveAvatar
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveBoardLayout
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveEndLine
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveGameTitle
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveMatchEnd
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveMoveTimer
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveWatchingNote
 import org.lerchenflo.schneaggchatv3mp.games.presentation.yatzi.DiceArea
 import org.lerchenflo.schneaggchatv3mp.games.presentation.yatzi.Scorecard
 import org.lerchenflo.schneaggchatv3mp.games.presentation.yatzi.title
-import org.lerchenflo.schneaggchatv3mp.sharedUi.core.ActivityTitle
 import org.lerchenflo.schneaggchatv3mp.sharedUi.text.text
 import schneaggchatv3mp.composeapp.generated.resources.Res
 import schneaggchatv3mp.composeapp.generated.resources.games_yahtzee_title
@@ -69,7 +69,7 @@ internal fun YatziLiveScreen(
     val table = state.table
     val end = state.match?.end
     Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = modifier.fillMaxSize()) {
-        ActivityTitle(isTitleScrollable = false, title = stringResource(Res.string.games_yahtzee_title), onBackClick = onBackClick)
+        LiveGameTitle(title = stringResource(Res.string.games_yahtzee_title), onBackClick = onBackClick)
         when {
             end != null -> YatziLiveEnd(state = state, end = end, onAction = onAction)
             table != null -> PlayingContent(state = state, table = table, serverNow = serverNow, onAction = onAction)

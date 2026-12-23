@@ -40,10 +40,10 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.live.IoMatch
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.IoPose
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.IoRound
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.CenteredProgress
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveGameTitle
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveGetReady
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.rememberSecondsUntil
 import org.lerchenflo.schneaggchatv3mp.sharedUi.buttons.NormalButton
-import org.lerchenflo.schneaggchatv3mp.sharedUi.core.ActivityTitle
 import org.lerchenflo.schneaggchatv3mp.sharedUi.core.BackButton
 import org.lerchenflo.schneaggchatv3mp.sharedUi.text.text
 import schneaggchatv3mp.composeapp.generated.resources.Res
@@ -83,7 +83,7 @@ internal fun IoLiveScreen(
         return
     }
     Column(modifier = modifier.fillMaxSize()) {
-        ActivityTitle(isTitleScrollable = false, title = stringResource(Res.string.live_game_io_title), onBackClick = onBackClick)
+        LiveGameTitle(title = stringResource(Res.string.live_game_io_title), onBackClick = onBackClick)
         Box(modifier = Modifier.fillMaxWidth().weight(1f)) {
             when {
                 match?.roundResult != null && state.isRoundBreak -> IoRoundBreak(state = state, result = match.roundResult, names = names, serverNow = serverNow)

@@ -40,6 +40,7 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.wordle.keyStates
 import org.lerchenflo.schneaggchatv3mp.games.presentation.formatGameTime
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveBoardLayout
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveEndLine
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveGameTitle
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveMatchEnd
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveRoundCountdown
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveStatusBar
@@ -48,7 +49,6 @@ import org.lerchenflo.schneaggchatv3mp.games.presentation.wordle.WordleBoard
 import org.lerchenflo.schneaggchatv3mp.games.presentation.wordle.WordleKeyboard
 import org.lerchenflo.schneaggchatv3mp.games.presentation.wordle.rememberRevealedGuessCount
 import org.lerchenflo.schneaggchatv3mp.games.presentation.wordle.wordleKeyInput
-import org.lerchenflo.schneaggchatv3mp.sharedUi.core.ActivityTitle
 import org.lerchenflo.schneaggchatv3mp.sharedUi.text.text
 import schneaggchatv3mp.composeapp.generated.resources.Res
 import schneaggchatv3mp.composeapp.generated.resources.games_wordle_title
@@ -82,7 +82,7 @@ internal fun WordleRaceScreen(
     val ownGuesses = match?.ownGuesses.orEmpty()
     val revealedCount = rememberRevealedGuessCount(round?.number ?: 0, ownGuesses)
     Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = modifier.fillMaxSize()) {
-        ActivityTitle(isTitleScrollable = false, title = raceTitle(match), onBackClick = onBackClick)
+        LiveGameTitle(title = raceTitle(match), onBackClick = onBackClick)
         when {
             match == null || round == null -> Loading()
             // The own last row turns around before anything else takes its place

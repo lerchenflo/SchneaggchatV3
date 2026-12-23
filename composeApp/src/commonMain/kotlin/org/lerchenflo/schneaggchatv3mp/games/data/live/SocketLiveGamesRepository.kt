@@ -56,6 +56,8 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.live.SaltMatch
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.SaltMove
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.SwipeAnswer
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.SwipeMatch
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.TarockMatch
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.TarockMove
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.TowerDrop
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.TowerMatch
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.UndercoverMatch
@@ -303,6 +305,10 @@ class SocketLiveGamesRepository(
                     val frame = LiveJson.decodeFromJsonElement(SwipeFrame.serializer(), payload)
                     _match.update { (it as? SwipeMatch).after(frame) }
                 }
+                LiveGameId.TAROCK_LIVE -> {
+                    val frame = LiveJson.decodeFromJsonElement(TarockFrame.serializer(), payload)
+                    _match.update { (it as? TarockMatch).after(frame) }
+                }
                 null -> Unit
             }
         } catch (e: SerializationException) {
@@ -390,6 +396,7 @@ class SocketLiveGamesRepository(
             is OddOneOutTap -> liveGameInput(move.toInput())
             is UndercoverMove -> liveGameInput(move.toInput())
             is SwipeAnswer -> liveGameInput(move.toInput())
+            is TarockMove -> liveGameInput(move.toInput())
             IoUseExtra -> liveGameInput<IoInput>(IoInput.UseExtra)
         }
         return socket.send(frame)

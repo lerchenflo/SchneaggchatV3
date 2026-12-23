@@ -41,6 +41,7 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.live.SaltSabotage
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.CenteredProgress
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LIVE_CONTENT_MAX_WIDTH
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveEndLine
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveGameTitle
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveMatchEnd
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveRoundCountdown
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveWatchingNote
@@ -49,7 +50,6 @@ import org.lerchenflo.schneaggchatv3mp.games.presentation.live.rememberSecondsUn
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.schneaggio.steerWithKeys
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.schneaggio.steerWithTouch
 import org.lerchenflo.schneaggchatv3mp.sharedUi.buttons.NormalButton
-import org.lerchenflo.schneaggchatv3mp.sharedUi.core.ActivityTitle
 import org.lerchenflo.schneaggchatv3mp.sharedUi.text.text
 import schneaggchatv3mp.composeapp.generated.resources.Res
 import schneaggchatv3mp.composeapp.generated.resources.live_game_salt_title
@@ -88,7 +88,7 @@ internal fun SaltScreen(
     val map = match?.map
     val meeting = match?.meeting
     Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = modifier.fillMaxSize()) {
-        ActivityTitle(isTitleScrollable = false, title = stringResource(Res.string.live_game_salt_title), onBackClick = onBackClick)
+        LiveGameTitle(title = stringResource(Res.string.live_game_salt_title), onBackClick = onBackClick)
         when {
             match?.end != null -> SaltEndView(state = state, end = match.end, onAction = onAction)
             match != null && meeting != null -> SaltMeetingView(state = state, match = match, meeting = meeting, serverNow = serverNow, onAction = onAction)

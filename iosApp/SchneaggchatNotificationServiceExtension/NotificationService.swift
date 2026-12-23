@@ -269,6 +269,7 @@ private struct LiveGameTexts {
         case "WHO_WROTE_IT_LIVE": return LiveGameTexts(name: .liveGameWhoWroteItName, line: .liveGameWhoWroteItBody)
         case "MAZE_LIVE": return LiveGameTexts(name: .liveGameMazeName, line: .liveGameMazeBody)
         case "SALT_LIVE": return LiveGameTexts(name: .liveGameSaltName, line: .liveGameSaltBody)
+        case "TAROCK_LIVE": return LiveGameTexts(name: .liveGameTarockName, line: .liveGameTarockBody)
         case "SWIPE_LIVE": return LiveGameTexts(name: .liveGameSwipeName, line: .liveGameSwipeBody)
         default: return nil
         }

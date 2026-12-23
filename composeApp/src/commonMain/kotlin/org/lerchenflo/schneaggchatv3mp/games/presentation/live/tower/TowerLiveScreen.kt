@@ -26,13 +26,13 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.live.TowerMatch
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.CenteredProgress
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveBoardLayout
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveEndLine
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveGameTitle
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveMatchEnd
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LivePlayerStrip
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveStatusText
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveTimer
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveWatchingNote
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.rememberIsEndDue
-import org.lerchenflo.schneaggchatv3mp.sharedUi.core.ActivityTitle
 import org.lerchenflo.schneaggchatv3mp.sharedUi.text.text
 import schneaggchatv3mp.composeapp.generated.resources.Res
 import schneaggchatv3mp.composeapp.generated.resources.games_stack_tower
@@ -66,7 +66,7 @@ internal fun TowerLiveScreen(
     val match = state.match
     val isEndDue = rememberIsEndDue(isOver = match?.end != null, lastMoment = match?.fall, millis = LAST_FALL_MILLIS)
     Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = modifier.fillMaxSize()) {
-        ActivityTitle(isTitleScrollable = false, title = towerTitle(match), onBackClick = onBackClick)
+        LiveGameTitle(title = towerTitle(match), onBackClick = onBackClick)
         when {
             match?.end != null && isEndDue -> TowerEndView(state = state, end = match.end, onAction = onAction)
             match != null && match.blocks.isNotEmpty() -> LiveBoardLayout(

@@ -155,6 +155,7 @@ private fun DrawScope.drawTouchOf(gameId: LiveGameId?, colors: SceneryColors) {
         LiveGameId.TOWER_LIVE -> drawTower(colors)
         LiveGameId.MAZE_LIVE -> drawDotTrail(colors)
         LiveGameId.SWIPE_LIVE -> drawArrows(colors)
+        LiveGameId.TAROCK_LIVE -> drawCards(colors)
         null -> Unit
     }
 }

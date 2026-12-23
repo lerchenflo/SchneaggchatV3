@@ -41,6 +41,7 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.live.ChessTable
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveGameId
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveBoardLayout
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveEndLine
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveGameTitle
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveMatchEnd
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveNextRoundButton
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveStatusText
@@ -49,7 +50,6 @@ import org.lerchenflo.schneaggchatv3mp.games.presentation.live.board.ResignButto
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.board.ResignDialog
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.board.RoundNumber
 import org.lerchenflo.schneaggchatv3mp.sharedUi.buttons.NormalButton
-import org.lerchenflo.schneaggchatv3mp.sharedUi.core.ActivityTitle
 import org.lerchenflo.schneaggchatv3mp.sharedUi.text.text
 import schneaggchatv3mp.composeapp.generated.resources.Res
 import schneaggchatv3mp.composeapp.generated.resources.cancel
@@ -102,8 +102,7 @@ internal fun ChessLiveScreen(
     val end = state.match?.end
     val canResign = end == null && state.ownSeat != null && table?.roundOver == null
     Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = modifier.fillMaxSize()) {
-        ActivityTitle(
-            isTitleScrollable = false,
+        LiveGameTitle(
             title = stringResource(Res.string.live_game_chess_title),
             onBackClick = onBackClick,
             actions = {

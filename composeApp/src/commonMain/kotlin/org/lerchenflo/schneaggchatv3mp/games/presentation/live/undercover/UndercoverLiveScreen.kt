@@ -32,8 +32,8 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.live.UndercoverMatch
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.UndercoverSecret
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.CenteredProgress
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LIVE_CONTENT_MAX_WIDTH
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveGameTitle
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveTimer
-import org.lerchenflo.schneaggchatv3mp.sharedUi.core.ActivityTitle
 import schneaggchatv3mp.composeapp.generated.resources.Res
 import schneaggchatv3mp.composeapp.generated.resources.games_undercover_title
 import schneaggchatv3mp.composeapp.generated.resources.live_undercover_mr_white_hint
@@ -64,7 +64,7 @@ internal fun UndercoverLiveScreen(
 ) {
     val match = state.match
     Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = modifier.fillMaxSize()) {
-        ActivityTitle(isTitleScrollable = false, title = matchTitle(match), onBackClick = onBackClick)
+        LiveGameTitle(title = matchTitle(match), onBackClick = onBackClick)
         when {
             match == null -> CenteredProgress()
             match.end != null -> UndercoverLiveEnd(state = state, end = match.end, onAction = onAction)

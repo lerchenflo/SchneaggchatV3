@@ -17,9 +17,9 @@ import org.koin.compose.viewmodel.koinViewModel
 import org.lerchenflo.schneaggchatv3mp.app.theme.SchneaggchatTheme
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.JassPhase
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.JassTable
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveGameTitle
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.cards.CardGameLayout
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.cards.CardTableNote
-import org.lerchenflo.schneaggchatv3mp.sharedUi.core.ActivityTitle
 import schneaggchatv3mp.composeapp.generated.resources.live_game_jass_title
 import schneaggchatv3mp.composeapp.generated.resources.live_jass_all_passed
 import schneaggchatv3mp.composeapp.generated.resources.live_jass_chooses
@@ -43,7 +43,7 @@ internal fun JassLiveScreen(
     modifier: Modifier = Modifier,
 ) {
     Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = modifier.fillMaxSize()) {
-        ActivityTitle(isTitleScrollable = false, title = stringResource(Res.string.live_game_jass_title), onBackClick = onBackClick)
+        LiveGameTitle(title = stringResource(Res.string.live_game_jass_title), onBackClick = onBackClick)
         val end = state.match?.end
         val table = state.table
         when {

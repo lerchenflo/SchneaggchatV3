@@ -3,6 +3,7 @@ package org.lerchenflo.schneaggchatv3mp.games.presentation.live
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.DirectionsRun
 import androidx.compose.material.icons.filled.Abc
+import androidx.compose.material.icons.filled.AutoStories
 import androidx.compose.material.icons.filled.Castle
 import androidx.compose.material.icons.filled.Gesture
 import androidx.compose.material.icons.filled.Grid3x3
@@ -84,6 +85,7 @@ internal val LiveGameId?.icon: ImageVector
         LiveGameId.MAZE_LIVE -> Icons.AutoMirrored.Filled.DirectionsRun
         LiveGameId.SALT_LIVE -> Icons.Default.PersonSearch
         LiveGameId.SWIPE_LIVE -> Icons.Default.Swipe
+        LiveGameId.TAROCK_LIVE -> Icons.Default.AutoStories
         null -> Icons.Default.SportsEsports
     }
 

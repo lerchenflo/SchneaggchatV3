@@ -36,7 +36,7 @@ CMP Multiplatform Chat - App für Android, iOS und Desktop
 - Spiele: Mehrspieler und Verbesserungen
 
 #### Bugfixes
-- 1 Fehler behoben
+- 2 Fehler behoben
 - Events: Events ohne Ende verschwinden nicht mehr schon beim Start
 - Profilbild: Neues Bild ohne Neustart sichtbar
 - Spiele: Spielstände und Tagesergebnisse gehen nicht mehr verloren

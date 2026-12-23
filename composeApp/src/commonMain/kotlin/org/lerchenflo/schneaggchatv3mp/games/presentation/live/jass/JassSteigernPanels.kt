@@ -40,6 +40,7 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.live.STEIGERN_BID_STEP
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.STEIGERN_MAX_BID
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.STEIGERN_MIDDLE_CARDS
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.cards.CardBack
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.cards.CardPanel
 import org.lerchenflo.schneaggchatv3mp.sharedUi.buttons.NormalButton
 import schneaggchatv3mp.composeapp.generated.resources.live_jass_bid
 import schneaggchatv3mp.composeapp.generated.resources.live_jass_call_partner
@@ -68,7 +69,7 @@ private const val BIG_BID_STEP = 50
 @Composable
 internal fun JassBiddingPanel(state: JassLiveState, table: JassTable, onAction: (JassLiveAction) -> Unit, modifier: Modifier = Modifier) {
     val steigern = table.steigern ?: return
-    SteigernPanel(modifier) {
+    CardPanel(modifier.widthIn(max = PANEL_WIDTH)) {
         // Five players have no cards in the middle
         if (steigern.middle.isNotEmpty()) MiddleCards(steigern)
         val bidder = table.seats.find { it.seat == steigern.highestSeat }
@@ -127,7 +128,7 @@ private fun MiddleCards(steigern: JassSteigern) {
 @Composable
 internal fun JassLayAwayPanel(state: JassLiveState, table: JassTable, onAction: (JassLiveAction) -> Unit, modifier: Modifier = Modifier) {
     val steigern = table.steigern ?: return
-    SteigernPanel(modifier) {
+    CardPanel(modifier.widthIn(max = PANEL_WIDTH)) {
         if (!state.canLayAway) {
             val soloPlayer = table.seats.find { it.seat == steigern.highestSeat }
             Text(
@@ -136,7 +137,7 @@ internal fun JassLayAwayPanel(state: JassLiveState, table: JassTable, onAction: 
                 textAlign = TextAlign.Center,
             )
             MiddleCards(steigern)
-            return@SteigernPanel
+            return@CardPanel
         }
         Text(text = stringResource(Res.string.live_jass_lay_away_title), style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
         Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
@@ -155,7 +156,7 @@ internal fun JassLayAwayPanel(state: JassLiveState, table: JassTable, onAction: 
 /** The highest of five bidders takes a card from somebody, then finds out who the partner is with another one. */
 @Composable
 internal fun JassWishPanel(state: JassLiveState, table: JassTable, onAction: (JassLiveAction) -> Unit, modifier: Modifier = Modifier) {
-    SteigernPanel(modifier) {
+    CardPanel(modifier.widthIn(max = PANEL_WIDTH)) {
         when {
             state.canSwap -> WishPicker(
                 title = stringResource(Res.string.live_jass_wish_title),
@@ -232,7 +233,7 @@ internal fun JassPartnerNote(state: JassLiveState, table: JassTable, modifier: M
     val calledCard = steigern.calledCard ?: return
     val partners = table.membersOf(0).map { it.name(state) }
     if (partners.size != 2) return
-    SteigernPanel(modifier) {
+    CardPanel(modifier.widthIn(max = PANEL_WIDTH)) {
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
             JassCardImage(card = calledCard, width = MIDDLE_CARD_WIDTH)
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -253,24 +254,6 @@ private fun LaidAwayCard(card: JassCard?, onClick: (JassCard) -> Unit) {
         Box(modifier = Modifier.width(MIDDLE_CARD_WIDTH).aspectRatio(JASS_CARD_RATIO).border(1.dp, MaterialTheme.colorScheme.outline, MaterialTheme.shapes.extraSmall))
     } else {
         JassCardImage(card = card, width = MIDDLE_CARD_WIDTH, modifier = Modifier.clickable { onClick(card) })
-    }
-}
-
-@Composable
-private fun SteigernPanel(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
-    Surface(
-        shape = MaterialTheme.shapes.large,
-        color = MaterialTheme.colorScheme.surface,
-        contentColor = MaterialTheme.colorScheme.onSurface,
-        shadowElevation = 6.dp,
-        modifier = modifier.widthIn(max = PANEL_WIDTH),
-    ) {
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-            modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(12.dp),
-            content = content,
-        )
     }
 }
 

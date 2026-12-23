@@ -36,13 +36,13 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.live.OddStanding
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveAvatar
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveBoardLayout
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveEndLine
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveGameTitle
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveMatchEnd
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveRoundCountdown
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveStatusText
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveTimer
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveWatchingNote
 import org.lerchenflo.schneaggchatv3mp.games.presentation.oddoneout.OddOneOutBoard
-import org.lerchenflo.schneaggchatv3mp.sharedUi.core.ActivityTitle
 import org.lerchenflo.schneaggchatv3mp.sharedUi.text.text
 import org.lerchenflo.schneaggchatv3mp.utilities.format.toFixed
 import schneaggchatv3mp.composeapp.generated.resources.Res
@@ -80,7 +80,7 @@ internal fun OddOneOutLiveScreen(
     val match = state.match
     val round = match?.round
     Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = modifier.fillMaxSize()) {
-        ActivityTitle(isTitleScrollable = false, title = raceTitle(match), onBackClick = onBackClick)
+        LiveGameTitle(title = raceTitle(match), onBackClick = onBackClick)
         when {
             match?.winnerIds != null -> RaceEnd(state, match, match.winnerIds, onAction)
             match != null && round != null -> RunningRound(state, match, round, serverNow, onAction)

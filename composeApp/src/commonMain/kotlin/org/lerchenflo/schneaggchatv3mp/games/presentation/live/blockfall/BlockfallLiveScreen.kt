@@ -41,12 +41,12 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.tetris.TetrisGame
 import org.lerchenflo.schneaggchatv3mp.games.presentation.formatGameTime
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveBoardLayout
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveEndLine
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveGameTitle
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveMatchEnd
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveRoundCountdown
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveStatusBar
 import org.lerchenflo.schneaggchatv3mp.games.presentation.tetris.NextPiecePreview
 import org.lerchenflo.schneaggchatv3mp.games.presentation.tetris.TetrisGameBoard
-import org.lerchenflo.schneaggchatv3mp.sharedUi.core.ActivityTitle
 import org.lerchenflo.schneaggchatv3mp.sharedUi.text.text
 import schneaggchatv3mp.composeapp.generated.resources.Res
 import schneaggchatv3mp.composeapp.generated.resources.games_tetris_title
@@ -79,7 +79,7 @@ internal fun BlockfallLiveScreen(
     modifier: Modifier = Modifier,
 ) {
     Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = modifier.fillMaxSize()) {
-        ActivityTitle(isTitleScrollable = false, title = stringResource(Res.string.games_tetris_title), onBackClick = onBackClick)
+        LiveGameTitle(title = stringResource(Res.string.games_tetris_title), onBackClick = onBackClick)
         val match = state.match
         when {
             match == null -> Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) { CircularProgressIndicator() }

@@ -45,6 +45,7 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.live.SwipeRoundEnd
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.SwipeRule
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.CenteredProgress
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveEndLine
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveGameTitle
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveMatchEnd
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LivePlayerStrip
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveRoundCountdown
@@ -53,7 +54,6 @@ import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveTimer
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveWatchingNote
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.maze.directionOf
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.schneaggio.steerWithKeys
-import org.lerchenflo.schneaggchatv3mp.sharedUi.core.ActivityTitle
 import org.lerchenflo.schneaggchatv3mp.sharedUi.text.text
 import org.lerchenflo.schneaggchatv3mp.utilities.format.toFixed
 import schneaggchatv3mp.composeapp.generated.resources.Res
@@ -96,7 +96,7 @@ internal fun SwipeScreen(state: SwipeState, serverNow: () -> Long, onAction: (Sw
     val match = state.match
     val round = match?.round
     Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = modifier.fillMaxSize()) {
-        ActivityTitle(isTitleScrollable = false, title = swipeTitle(match), onBackClick = onBackClick)
+        LiveGameTitle(title = swipeTitle(match), onBackClick = onBackClick)
         when {
             match?.end != null -> SwipeEndView(state = state, end = match.end, onAction = onAction)
             match != null && round != null -> RunningRound(state = state, match = match, round = round, serverNow = serverNow, onAction = onAction)

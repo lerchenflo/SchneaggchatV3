@@ -34,6 +34,7 @@ import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import org.lerchenflo.schneaggchatv3mp.app.theme.SchneaggchatTheme
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.GuessRound
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveGameTitle
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveRoundCountdown
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveTimeCutAlarm
 import org.lerchenflo.schneaggchatv3mp.games.presentation.schneaggguess.game.DesktopGuessMapState
@@ -45,7 +46,6 @@ import org.lerchenflo.schneaggchatv3mp.games.presentation.schneaggguess.game.Sch
 import org.lerchenflo.schneaggchatv3mp.games.presentation.schneaggguess.game.SchneaggguessPhotoView
 import org.lerchenflo.schneaggchatv3mp.games.presentation.schneaggguess.game.rememberSchneaggguessMap
 import org.lerchenflo.schneaggchatv3mp.sharedUi.buttons.NormalButton
-import org.lerchenflo.schneaggchatv3mp.sharedUi.core.ActivityTitle
 import org.lerchenflo.schneaggchatv3mp.sharedUi.text.currentAppLanguage
 import schneaggchatv3mp.composeapp.generated.resources.Res
 import schneaggchatv3mp.composeapp.generated.resources.games_schneaggguess_title
@@ -89,7 +89,7 @@ internal fun GuessLiveScreen(
     modifier: Modifier = Modifier,
 ) {
     Column(modifier = modifier.fillMaxSize()) {
-        ActivityTitle(isTitleScrollable = false, title = roundTitle(state), onBackClick = onBackClick)
+        LiveGameTitle(title = roundTitle(state), onBackClick = onBackClick)
         Box(modifier = Modifier.fillMaxWidth().weight(1f)) {
             val round = state.match?.round
             when (state.step) {

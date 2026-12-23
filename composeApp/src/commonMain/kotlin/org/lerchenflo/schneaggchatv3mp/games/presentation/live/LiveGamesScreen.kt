@@ -21,6 +21,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -49,6 +50,7 @@ import org.lerchenflo.schneaggchatv3mp.games.presentation.live.salt.SaltRoot
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.schneaggguess.GuessLiveRoot
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.schneaggio.IoLiveRoot
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.swipe.SwipeRoot
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.tarock.TarockRoot
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.tower.TowerLiveRoot
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.undercover.UndercoverLiveRoot
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.whowroteit.WhoWroteItRoot
@@ -73,10 +75,10 @@ import schneaggchatv3mp.composeapp.generated.resources.live_unavailable_hint
 import schneaggchatv3mp.composeapp.generated.resources.live_update_required
 import schneaggchatv3mp.composeapp.generated.resources.schneaggguess_retry
 
-/** Above the button or the cards every one of these screens has at the bottom. */
+/** Above the button at the bottom of the lobby. */
 private val CHAT_BUTTON_BOTTOM = 112.dp
 
-/** Games with time to type; in the other ones the fingers play where the button would be. */
+/** Games with time to type. */
 private val GAMES_WITH_CHAT = setOf(
     LiveGameId.JASS_LIVE,
     LiveGameId.CHESS_LIVE,
@@ -85,6 +87,7 @@ private val GAMES_WITH_CHAT = setOf(
     LiveGameId.FOUR_IN_A_ROW_LIVE,
     LiveGameId.UNDERCOVER_LIVE,
     LiveGameId.SALT_LIVE,
+    LiveGameId.TAROCK_LIVE,
 )
 
 /** Lists and forms stay readable on tablets and desktop. */
@@ -127,6 +130,7 @@ fun LiveGamesRoot(
                 LiveGameId.SALT_LIVE -> SaltRoot(onBackClick = { viewModel.onAction(LiveGamesAction.OnBackClick) })
                 LiveGameId.ODD_ONE_OUT_LIVE -> OddOneOutLiveRoot(onBackClick = { viewModel.onAction(LiveGamesAction.OnBackClick) })
                 LiveGameId.UNDERCOVER_LIVE -> UndercoverLiveRoot(onBackClick = { viewModel.onAction(LiveGamesAction.OnBackClick) })
+                LiveGameId.TAROCK_LIVE -> TarockRoot(onBackClick = { viewModel.onAction(LiveGamesAction.OnBackClick) })
                 LiveGameId.SWIPE_LIVE -> SwipeRoot(onBackClick = { viewModel.onAction(LiveGamesAction.OnBackClick) })
             }
         },
@@ -167,13 +171,16 @@ fun LiveGamesScreen(
                         onButtonClick = { onAction(LiveGamesAction.OnRetryClick) },
                     )
                 }
-                state.lobby != null && playedGame != null -> match(playedGame)
+                state.lobby != null && playedGame != null -> {
+                    val chat = LiveChatAccess(hasUnread = state.hasUnreadChat, onOpen = { onAction(LiveGamesAction.OnSheetOpen(LiveSheet.CHAT)) })
+                    CompositionLocalProvider(LocalLiveChat provides chat.takeIf { playedGame in GAMES_WITH_CHAT }) { match(playedGame) }
+                }
                 state.lobby != null -> LiveLobbyContent(state = state, lobby = state.lobby, serverNow = serverNow, onAction = onAction)
                 state.connection == LiveConnectionState.CONNECTED ||
                     state.connection == LiveConnectionState.RECONNECTING -> LiveLobbyList(state = state, onAction = onAction)
                 else -> WithTitle(onAction) { CenteredProgress() }
             }
-            if (state.lobby != null && (playedGame == null || playedGame in GAMES_WITH_CHAT)) {
+            if (state.lobby != null && playedGame == null) {
                 LobbyChatButton(
                     hasUnread = state.hasUnreadChat,
                     onClick = { onAction(LiveGamesAction.OnSheetOpen(LiveSheet.CHAT)) },

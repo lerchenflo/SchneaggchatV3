@@ -37,6 +37,7 @@ import org.lerchenflo.schneaggchatv3mp.games.presentation.fourinarow.TwistText
 import org.lerchenflo.schneaggchatv3mp.games.presentation.fourinarow.TwistTools
 import org.lerchenflo.schneaggchatv3mp.games.presentation.fourinarow.armedHint
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveBoardLayout
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveGameTitle
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveMoveTimer
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveNextRoundButton
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveStatusText
@@ -45,7 +46,6 @@ import org.lerchenflo.schneaggchatv3mp.games.presentation.playerColor
 import org.lerchenflo.schneaggchatv3mp.games.presentation.tictactoe.ChaosText
 import org.lerchenflo.schneaggchatv3mp.games.presentation.tictactoe.TicTacToeBoard
 import org.lerchenflo.schneaggchatv3mp.games.presentation.tictactoe.TicTacToeBombButton
-import org.lerchenflo.schneaggchatv3mp.sharedUi.core.ActivityTitle
 import org.lerchenflo.schneaggchatv3mp.sharedUi.text.text
 import schneaggchatv3mp.composeapp.generated.resources.Res
 import schneaggchatv3mp.composeapp.generated.resources.cancel
@@ -87,8 +87,7 @@ internal fun BoardLiveScreen(
     val table = state.table
     val end = state.match?.end
     Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = modifier.fillMaxSize()) {
-        ActivityTitle(
-            isTitleScrollable = false,
+        LiveGameTitle(
             title = stringResource(state.lobby?.gameId.title),
             onBackClick = onBackClick,
             actions = { if (end == null && state.ownSeat != null) ResignButton(onClick = { onAction(BoardLiveAction.OnResignClick) }) },
