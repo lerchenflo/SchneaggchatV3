@@ -26,7 +26,7 @@ private val DEAD_ZONE = 8.dp
 private val STICK_RADIUS = 48.dp
 
 /** A joystick that is wherever the finger comes down, so no thumb has to look for it. The snail drives where the finger points on the tilted board. */
-fun Modifier.steerWithTouch(onSteer: (angle: Double) -> Unit): Modifier = pointerInput(onSteer) {
+fun Modifier.steerWithTouch(onSteer: (angle: Double) -> Unit, onRelease: () -> Unit = {}): Modifier = pointerInput(onSteer) {
     awaitEachGesture {
         val down = awaitFirstDown()
         var stickMiddle = down.position
@@ -38,6 +38,7 @@ fun Modifier.steerWithTouch(onSteer: (angle: Double) -> Unit): Modifier = pointe
             stickMiddle = pulledAlong(stickMiddle, finger.position, STICK_RADIUS.toPx())
             finger.consume()
         } while (finger.pressed)
+        onRelease()
     }
 }
 
@@ -51,7 +52,7 @@ private fun Offset.angle(): Double = atan2(y.toDouble(), x.toDouble())
 
 /** Arrow keys or WASD, two at once steer between them. */
 @Composable
-fun Modifier.steerWithKeys(onSteer: (angle: Double) -> Unit): Modifier {
+fun Modifier.steerWithKeys(onSteer: (angle: Double) -> Unit, onRelease: () -> Unit = {}): Modifier {
     val focusRequester = remember { FocusRequester() }
     val pressed = remember { mutableSetOf<Offset>() }
     LaunchedEffect(focusRequester) { focusRequester.requestFocus() }
@@ -60,7 +61,7 @@ fun Modifier.steerWithKeys(onSteer: (angle: Double) -> Unit): Modifier {
             val direction = directionOf(event.key) ?: return@onPreviewKeyEvent false
             if (event.type == KeyEventType.KeyDown) pressed += direction else pressed -= direction
             val sum = pressed.fold(Offset.Zero, Offset::plus)
-            if (sum != Offset.Zero) onSteer(sum.angle())
+            if (sum != Offset.Zero) onSteer(sum.angle()) else onRelease()
             true
         }
         .focusable()

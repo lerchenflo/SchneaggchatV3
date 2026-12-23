@@ -8,6 +8,7 @@ import androidx.compose.material.icons.filled.Gesture
 import androidx.compose.material.icons.filled.Grid3x3
 import androidx.compose.material.icons.filled.HistoryEdu
 import androidx.compose.material.icons.filled.Layers
+import androidx.compose.material.icons.filled.PersonSearch
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.SportsEsports
 import androidx.compose.material.icons.filled.Star
@@ -34,11 +35,14 @@ import schneaggchatv3mp.composeapp.generated.resources.live_option_kreuzjass
 import schneaggchatv3mp.composeapp.generated.resources.live_option_steigern
 import schneaggchatv3mp.composeapp.generated.resources.live_setting_guess_seconds
 import schneaggchatv3mp.composeapp.generated.resources.live_setting_clock
+import schneaggchatv3mp.composeapp.generated.resources.live_setting_impostors
 import schneaggchatv3mp.composeapp.generated.resources.live_setting_jass_variant
 import schneaggchatv3mp.composeapp.generated.resources.live_setting_live_pins
 import schneaggchatv3mp.composeapp.generated.resources.live_setting_live_pins_description
+import schneaggchatv3mp.composeapp.generated.resources.live_setting_meeting_seconds
 import schneaggchatv3mp.composeapp.generated.resources.live_setting_min_bid
 import schneaggchatv3mp.composeapp.generated.resources.live_setting_runners
+import schneaggchatv3mp.composeapp.generated.resources.live_setting_tasks
 import schneaggchatv3mp.composeapp.generated.resources.live_setting_towers
 import schneaggchatv3mp.composeapp.generated.resources.live_setting_write_seconds
 
@@ -52,7 +56,7 @@ private const val BEST_OF_SETTING = "bestOf"
 internal const val LIVE_PINS_SETTING = "livePins"
 
 /** Settings in seconds, their options are plain numbers. */
-private val SECONDS_SETTINGS = setOf("roundSeconds", "roundLength", "moveSeconds", "clueSeconds", "voteSeconds", "writeSeconds", "guessSeconds", "turnSeconds")
+private val SECONDS_SETTINGS = setOf("roundSeconds", "roundLength", "moveSeconds", "clueSeconds", "voteSeconds", "writeSeconds", "guessSeconds", "meetingSeconds", "turnSeconds")
 
 internal val LiveGameId?.icon: ImageVector
     get() = when (this) {
@@ -71,6 +75,7 @@ internal val LiveGameId?.icon: ImageVector
         LiveGameId.TOWER_LIVE -> Icons.Default.Layers
         LiveGameId.WHO_WROTE_IT_LIVE -> Icons.Default.HistoryEdu
         LiveGameId.MAZE_LIVE -> Icons.AutoMirrored.Filled.DirectionsRun
+        LiveGameId.SALT_LIVE -> Icons.Default.PersonSearch
         null -> Icons.Default.SportsEsports
     }
 
@@ -106,6 +111,9 @@ internal fun settingTitle(key: String): String = when (key) {
     "noTrump" -> stringResource(Res.string.live_setting_no_trump)
     "towers" -> stringResource(Res.string.live_setting_towers)
     "runners" -> stringResource(Res.string.live_setting_runners)
+    "impostors" -> stringResource(Res.string.live_setting_impostors)
+    "tasks" -> stringResource(Res.string.live_setting_tasks)
+    "meetingSeconds" -> stringResource(Res.string.live_setting_meeting_seconds)
     "writeSeconds" -> stringResource(Res.string.live_setting_write_seconds)
     "guessSeconds" -> stringResource(Res.string.live_setting_guess_seconds)
     "moveSeconds", "turnSeconds" -> stringResource(Res.string.live_setting_move_seconds)

@@ -26,6 +26,8 @@ import schneaggchatv3mp.composeapp.generated.resources.live_game_jass_title
 import schneaggchatv3mp.composeapp.generated.resources.live_game_maze_description
 import schneaggchatv3mp.composeapp.generated.resources.live_game_maze_title
 import schneaggchatv3mp.composeapp.generated.resources.live_game_oddoneout_description
+import schneaggchatv3mp.composeapp.generated.resources.live_game_salt_description
+import schneaggchatv3mp.composeapp.generated.resources.live_game_salt_title
 import schneaggchatv3mp.composeapp.generated.resources.live_game_tictactoe_description
 import schneaggchatv3mp.composeapp.generated.resources.live_game_tower_description
 import schneaggchatv3mp.composeapp.generated.resources.live_game_unknown
@@ -51,7 +53,8 @@ enum class LiveGameId {
     BOOM_GRID_LIVE,
     TOWER_LIVE,
     WHO_WROTE_IT_LIVE,
-    MAZE_LIVE;
+    MAZE_LIVE,
+    SALT_LIVE;
 
     companion object {
         fun ofWireId(wireId: String): LiveGameId? = entries.find { it.name == wireId }
@@ -76,6 +79,7 @@ val LiveGameId?.title: StringResource
         LiveGameId.TOWER_LIVE -> Res.string.games_stack_tower
         LiveGameId.WHO_WROTE_IT_LIVE -> Res.string.live_game_who_title
         LiveGameId.MAZE_LIVE -> Res.string.live_game_maze_title
+        LiveGameId.SALT_LIVE -> Res.string.live_game_salt_title
         null -> Res.string.live_game_unknown
     }
 
@@ -96,5 +100,6 @@ val LiveGameId?.description: StringResource
         LiveGameId.TOWER_LIVE -> Res.string.live_game_tower_description
         LiveGameId.WHO_WROTE_IT_LIVE -> Res.string.live_game_who_description
         LiveGameId.MAZE_LIVE -> Res.string.live_game_maze_description
+        LiveGameId.SALT_LIVE -> Res.string.live_game_salt_description
         null -> Res.string.live_update_required
     }

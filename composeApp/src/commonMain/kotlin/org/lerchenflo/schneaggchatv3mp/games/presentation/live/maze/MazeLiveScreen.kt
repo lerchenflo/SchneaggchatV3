@@ -148,7 +148,7 @@ private fun Modifier.steerable(isEnabled: Boolean, round: Int, onAction: (MazeLi
 }
 
 /** The nearest of the four, 0 is to the right and it goes on clockwise. */
-private fun directionOf(angle: Double): MazeDirection = when {
+internal fun directionOf(angle: Double): MazeDirection = when {
     abs(angle) <= PI / 4 -> MazeDirection.RIGHT
     abs(angle) >= PI * 3 / 4 -> MazeDirection.LEFT
     angle > 0 -> MazeDirection.DOWN

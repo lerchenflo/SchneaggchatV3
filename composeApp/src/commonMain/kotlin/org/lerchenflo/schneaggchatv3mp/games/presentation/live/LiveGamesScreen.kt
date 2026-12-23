@@ -45,6 +45,7 @@ import org.lerchenflo.schneaggchatv3mp.games.presentation.live.chess.ChessLiveRo
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.jass.JassLiveRoot
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.maze.MazeLiveRoot
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.oddoneout.OddOneOutLiveRoot
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.salt.SaltRoot
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.schneaggguess.GuessLiveRoot
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.schneaggio.IoLiveRoot
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.tower.TowerLiveRoot
@@ -105,6 +106,7 @@ fun LiveGamesRoot(
                 LiveGameId.TOWER_LIVE -> TowerLiveRoot(onBackClick = { viewModel.onAction(LiveGamesAction.OnBackClick) })
                 LiveGameId.WHO_WROTE_IT_LIVE -> WhoWroteItRoot(onBackClick = { viewModel.onAction(LiveGamesAction.OnBackClick) })
                 LiveGameId.MAZE_LIVE -> MazeLiveRoot(onBackClick = { viewModel.onAction(LiveGamesAction.OnBackClick) })
+                LiveGameId.SALT_LIVE -> SaltRoot(onBackClick = { viewModel.onAction(LiveGamesAction.OnBackClick) })
                 LiveGameId.ODD_ONE_OUT_LIVE -> OddOneOutLiveRoot(onBackClick = { viewModel.onAction(LiveGamesAction.OnBackClick) })
                 LiveGameId.UNDERCOVER_LIVE -> UndercoverLiveRoot(onBackClick = { viewModel.onAction(LiveGamesAction.OnBackClick) })
             }

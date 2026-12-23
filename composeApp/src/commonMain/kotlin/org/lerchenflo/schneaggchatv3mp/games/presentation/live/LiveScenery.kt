@@ -150,7 +150,7 @@ private fun DrawScope.drawTouchOf(gameId: LiveGameId?, colors: SceneryColors) {
         LiveGameId.CHESS_LIVE -> drawChessPieces(colors)
         LiveGameId.ODD_ONE_OUT_LIVE -> drawOddTile(colors)
         LiveGameId.YATZI_LIVE -> drawDice(colors)
-        LiveGameId.UNDERCOVER_LIVE, LiveGameId.WHO_WROTE_IT_LIVE -> drawSpeechBubbles(colors)
+        LiveGameId.UNDERCOVER_LIVE, LiveGameId.WHO_WROTE_IT_LIVE, LiveGameId.SALT_LIVE -> drawSpeechBubbles(colors)
         LiveGameId.BOOM_GRID_LIVE -> drawBombs(colors)
         LiveGameId.TOWER_LIVE -> drawTower(colors)
         LiveGameId.MAZE_LIVE -> drawDotTrail(colors)

@@ -48,6 +48,8 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.live.MazeMatch
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.MazeTurn
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.OddOneOutRace
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.OddOneOutTap
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.SaltMatch
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.SaltMove
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.TowerDrop
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.TowerMatch
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.UndercoverMatch
@@ -244,6 +246,10 @@ class SocketLiveGamesRepository(
                     val frame = LiveJson.decodeFromJsonElement(MazeFrame.serializer(), payload)
                     _match.update { (it as? MazeMatch).after(frame) }
                 }
+                LiveGameId.SALT_LIVE -> {
+                    val frame = LiveJson.decodeFromJsonElement(SaltFrame.serializer(), payload)
+                    _match.update { (it as? SaltMatch).after(frame) }
+                }
                 LiveGameId.TOWER_LIVE -> {
                     val frame = LiveJson.decodeFromJsonElement(TowerFrame.serializer(), payload)
                     _match.update { (it as? TowerMatch).after(frame) }
@@ -337,6 +343,7 @@ class SocketLiveGamesRepository(
             is YatziLiveMove -> liveGameInput(move.toInput())
             is BoomChoice -> liveGameInput(move.toInput())
             is TowerDrop -> liveGameInput(move.toInput())
+            is SaltMove -> liveGameInput(move.toInput())
             is MazeTurn -> liveGameInput(move.toInput())
             is WhoMove -> liveGameInput(move.toInput())
             is OddOneOutTap -> liveGameInput(move.toInput())

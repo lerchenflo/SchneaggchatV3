@@ -1,0 +1,200 @@
+package org.lerchenflo.schneaggchatv3mp.games.presentation.live.salt
+
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.ColorScheme
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathFillType
+import androidx.compose.ui.graphics.Shadow
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.text.TextMeasurer
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.drawText
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
+import org.jetbrains.compose.resources.imageResource
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.IoSlot
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.Maze
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.MazeDirection
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.MazePosition
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.SALT_TRAIL_MILLIS
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.SaltMatch
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.SaltPlayer
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.SaltSabotage
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.rememberServerFrames
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.schneaggio.rememberIoColors
+import org.lerchenflo.schneaggchatv3mp.games.presentation.towerstack.drawSnail
+import org.lerchenflo.schneaggchatv3mp.sharedUi.text.text
+import schneaggchatv3mp.composeapp.generated.resources.Res
+import schneaggchatv3mp.composeapp.generated.resources.icon_schneagg_alternative
+
+/** How many tiles fit into the shorter side. */
+private const val TILES_IN_VIEW = 11f
+private const val SIGHT = 6f
+private const val SIGHT_OF_IMPOSTOR = 7f
+private const val SIGHT_IN_THE_DARK = 2.5f
+
+// As a share of a tile
+private const val WALL_DEPTH = 0.25f
+private const val SNAIL_SIZE = 1.5f
+private const val TRAIL_WIDTH = 0.35f
+
+/** The slime lies under the foot, not under the shell. */
+private const val TRAIL_DROP = 0.3f
+
+private const val TRAIL_ALPHA = 0.6f
+private const val GHOST_ALPHA = 0.4f
+
+internal val STATION_SIGNS = listOf("🐄", "🧀", "🐑", "🐌", "🧦", "🗿", "✉️", "🛁")
+
+/** The farm around the own snail, or all of it with [isWholeMap]. */
+@Composable
+internal fun SaltBoard(state: SaltState, match: SaltMatch, map: Maze, serverNow: () -> Long, modifier: Modifier = Modifier, isWholeMap: Boolean = false) {
+    val now by rememberServerFrames(serverNow)
+    val colors = MaterialTheme.colorScheme
+    val snail = imageResource(Res.drawable.icon_schneagg_alternative)
+    val textMeasurer = rememberTextMeasurer(cacheSize = 32)
+    val nameStyle = MaterialTheme.typography.labelMedium.copy(color = colors.onSurface, fontWeight = FontWeight.Bold)
+    val names = match.players.associate { it.id to state.userOf(it.id)?.name.text() }
+    val sabotage = match.activeSabotage(now)
+    val snailColors = rememberSnailColors(match.players, state.ownPlayer?.id)
+    Canvas(modifier = modifier.fillMaxSize().clipToBounds()) {
+        val own = state.ownPlayer?.let { match.positionOf(it, now) }
+        val seesAll = isWholeMap || own == null
+        val tile = if (seesAll) minOf(size.width / map.columns, size.height / map.rows.size) else size.minDimension / TILES_IN_VIEW
+        val camera = if (seesAll) Offset(map.columns / 2f, map.rows.size / 2f) else own.middle()
+        translate(size.width / 2 - camera.x * tile, size.height / 2 - camera.y * tile) {
+            drawFloor(map, tile, colors)
+            if (!isWholeMap) drawTrails(match, map, now, tile) { id -> if (sabotage == SaltSabotage.SAME) colors.outline else snailColors[id] ?: colors.outline }
+            drawStations(match, map, tile, textMeasurer)
+            match.puddles.values.forEach { drawPuddle(map.middleOf(it), tile, colors) }
+            if (!isWholeMap) {
+                match.players.filter { state.isSeen(it, match) }.forEach { player ->
+                    val position = match.positionOf(player, now) ?: return@forEach
+                    val isDisguised = sabotage == SaltSabotage.SAME && player.id != state.ownPlayer?.id
+                    drawPlayer(position, tile, snail, if (isDisguised) colors.outline else snailColors[player.id] ?: colors.outline, colors.surface, isGhost = player.id in match.outIds)
+                    match.busyAt[player.id]?.let { drawSign("💭", (position.middle() - Offset(0f, 1.1f)) * tile, tile * 0.6f, textMeasurer) }
+                    if (!isDisguised) drawName(names[player.id].orEmpty(), position.middle(), tile, textMeasurer, nameStyle, colors.surface)
+                }
+            } else if (own != null) {
+                drawCircle(colors.primary, tile * 0.7f, own.middle() * tile)
+            }
+        }
+        if (!seesAll && !state.isOut) {
+            val sight = if (match.isImpostor) SIGHT_OF_IMPOSTOR else if (sabotage == SaltSabotage.DARK) SIGHT_IN_THE_DARK else SIGHT
+            drawFog(sight * tile, colors.scrim.copy(alpha = if (sabotage == SaltSabotage.DARK) 0.92f else 0.6f))
+        }
+    }
+}
+
+private fun SaltState.isSeen(player: SaltPlayer, match: SaltMatch): Boolean {
+    if (player.id == ownPlayer?.id) return true
+    return player.id !in match.hiddenIds && (player.id !in match.outIds || isOut || ownPlayer == null)
+}
+
+/** Everybody looks different, the own snail has the theme's color. */
+@Composable
+private fun rememberSnailColors(players: List<SaltPlayer>, ownId: Int?): Map<Int, Color> {
+    val slots = players.map { IoSlot(slot = it.id, userId = it.userId, bot = false, standIn = false, team = it.id, shade = 0) }
+    val colors = rememberIoColors(slots = slots, ownTeam = ownId)
+    return players.associate { it.id to colors.snail(it.id) }
+}
+
+/** The slime gets paler until it has dried up: the strongest end shows where somebody went. */
+private fun DrawScope.drawTrails(match: SaltMatch, map: Maze, now: Long, tile: Float, colorOf: (id: Int) -> Color) {
+    match.trails.forEach { piece ->
+        val age = (now - piece.at) / SALT_TRAIL_MILLIS.toFloat()
+        if (age !in 0f..1f) return@forEach
+        drawLine(
+            color = colorOf(piece.id).copy(alpha = (1f - age) * TRAIL_ALPHA),
+            start = map.middleOf(piece.tile) * tile + Offset(0f, tile * TRAIL_DROP),
+            end = map.middleOf(piece.to) * tile + Offset(0f, tile * TRAIL_DROP),
+            strokeWidth = tile * TRAIL_WIDTH,
+            cap = StrokeCap.Round,
+        )
+    }
+}
+
+private fun MazePosition.middle() = Offset(x + 0.5f, y + 0.5f)
+
+private fun Maze.middleOf(tile: Int) = Offset(tile % columns + 0.5f, tile / columns + 0.5f)
+
+/** Walls stand up a little: their front is darker. */
+private fun DrawScope.drawFloor(map: Maze, tile: Float, colors: ColorScheme) {
+    drawRect(colors.surfaceContainerLow, size = Size(map.columns * tile, map.rows.size * tile))
+    val walls = map.tilesWith(Maze.WALL).map { Offset(it % map.columns * tile, it / map.columns * tile) }
+    // A hair bigger, else the floor shines through between them
+    val wall = Size(tile + 1f, tile + 1f)
+    walls.forEach { drawRect(colors.outline, it + Offset(0f, tile * WALL_DEPTH), wall) }
+    walls.forEach { drawRect(colors.outlineVariant, it, wall) }
+}
+
+/** The own open tasks are marked. */
+private fun DrawScope.drawStations(match: SaltMatch, map: Maze, tile: Float, textMeasurer: TextMeasurer) {
+    map.rows.forEachIndexed { row, signs ->
+        signs.forEachIndexed { column, _ ->
+            val middle = Offset(column + 0.5f, row + 0.5f)
+            val station = map.stationAt(row * map.columns + column)
+            if (station != null) {
+                if (match.tasks.any { it.station == station && !it.isDone }) drawSign("❗", (middle - Offset(0f, 0.9f)) * tile, tile * 0.55f, textMeasurer)
+                drawSign(STATION_SIGNS[station - 1], middle * tile, tile * 0.9f, textMeasurer)
+            }
+            if (map.rows[row][column] == SaltState.BELL) drawSign("🔔", middle * tile, tile * 0.9f, textMeasurer)
+        }
+    }
+}
+
+private fun DrawScope.drawSign(sign: String, middle: Offset, height: Float, textMeasurer: TextMeasurer) {
+    val text = textMeasurer.measure(sign, TextStyle(fontSize = (height * 0.8f).toSp()))
+    drawText(text, topLeft = middle - Offset(text.size.width / 2f, text.size.height / 2f))
+}
+
+private fun DrawScope.drawPuddle(middle: Offset, tile: Float, colors: ColorScheme) {
+    val spot = Size(tile * 1.1f, tile * 0.7f)
+    val topLeft = middle * tile - Offset(spot.width / 2, spot.height / 2)
+    drawOval(colors.error, topLeft, spot)
+    drawRoundRect(colors.errorContainer, topLeft + Offset(spot.width * 0.25f, spot.height * 0.2f), Size(spot.width * 0.3f, spot.height * 0.2f), CornerRadius(spot.height))
+}
+
+private fun DrawScope.drawPlayer(position: MazePosition, tile: Float, image: ImageBitmap, color: Color, outline: Color, isGhost: Boolean) {
+    val alpha = if (isGhost) GHOST_ALPHA else 1f
+    val middle = position.middle() * tile
+    drawSnail(
+        image = image,
+        centerX = middle.x,
+        footY = middle.y + tile * 0.4f,
+        size = tile * SNAIL_SIZE,
+        facingLeft = position.heading == MazeDirection.LEFT,
+        tiltDeg = 0f,
+        color = color.copy(alpha = alpha),
+        outline = outline.copy(alpha = alpha),
+    )
+}
+
+private fun DrawScope.drawName(name: String, middle: Offset, tile: Float, textMeasurer: TextMeasurer, style: TextStyle, background: Color) {
+    val text = textMeasurer.measure(name, style, maxLines = 1)
+    drawText(text, topLeft = Offset(middle.x * tile - text.size.width / 2, (middle.y - 0.75f) * tile - text.size.height), shadow = Shadow(background, blurRadius = tile * 0.2f))
+}
+
+/** Everything outside of the circle of sight. */
+private fun DrawScope.drawFog(radius: Float, color: Color) {
+    val fog = Path().apply {
+        fillType = PathFillType.EvenOdd
+        addRect(Rect(Offset.Zero, size))
+        addOval(Rect(center, radius))
+    }
+    drawPath(fog, color)
+}

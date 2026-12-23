@@ -169,6 +169,7 @@ import org.lerchenflo.schneaggchatv3mp.games.presentation.live.chess.ChessLiveVi
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.jass.JassLiveViewModel
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.maze.MazeLiveViewModel
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.oddoneout.OddOneOutLiveViewModel
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.salt.SaltViewModel
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.schneaggguess.GuessLiveViewModel
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.schneaggio.IoLiveViewModel
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.tower.TowerLiveViewModel
@@ -881,6 +882,7 @@ val sharedmodule = module{
     viewModelOf(::OddOneOutLiveViewModel)
     viewModelOf(::BoomGridViewModel)
     viewModelOf(::TowerLiveViewModel)
+    viewModelOf(::SaltViewModel)
     viewModelOf(::MazeLiveViewModel)
     viewModelOf(::WhoWroteItViewModel)
 
