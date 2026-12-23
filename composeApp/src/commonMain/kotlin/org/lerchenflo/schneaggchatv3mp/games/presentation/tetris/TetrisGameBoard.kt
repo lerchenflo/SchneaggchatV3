@@ -22,6 +22,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import kotlin.math.abs
 import kotlin.random.Random
@@ -90,6 +91,7 @@ internal fun TetrisBoardPicture(board: TetrisBoard, modifier: Modifier = Modifie
 internal fun NextPiecePreview(
     piece: Tetromino,
     modifier: Modifier = Modifier,
+    size: Dp = 64.dp,
 ) {
     val backgroundColor = MaterialTheme.colorScheme.scrim.copy(alpha = 0.6f)
     val cellBorderColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f)
@@ -97,7 +99,7 @@ internal fun NextPiecePreview(
 
     Canvas(
         modifier = modifier
-            .size(64.dp)
+            .size(size)
             .background(backgroundColor, RoundedCornerShape(8.dp))
             .padding(6.dp)
     ) {
@@ -107,10 +109,10 @@ internal fun NextPiecePreview(
         val minCol = shape.minOf { it.second }
         val maxCol = shape.maxOf { it.second }
 
-        val cell = minOf(size.width, size.height) / 4f
+        val cell = minOf(this.size.width, this.size.height) / 4f
         // Center the piece's bounding box inside the preview
-        val originX = (size.width - (maxCol - minCol + 1) * cell) / 2f
-        val originY = (size.height - (maxRow - minRow + 1) * cell) / 2f
+        val originX = (this.size.width - (maxCol - minCol + 1) * cell) / 2f
+        val originY = (this.size.height - (maxRow - minRow + 1) * cell) / 2f
 
         shape.forEach { (rOffset, cOffset) ->
             val topLeft = Offset(

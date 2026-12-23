@@ -142,6 +142,7 @@ private fun DrawScope.drawTouchOf(gameId: LiveGameId?, colors: SceneryColors) {
         LiveGameId.SCHNEAGG_IO -> drawTrail(colors)
         LiveGameId.JASS_LIVE -> drawCards(colors)
         LiveGameId.WORDLE_LIVE -> drawLetterTiles(colors)
+        LiveGameId.BLOCKFALL_LIVE -> drawBlocks(colors)
         null -> Unit
     }
 }
@@ -172,6 +173,21 @@ private fun DrawScope.drawLetterTiles(colors: SceneryColors) {
             drawRoundRect(colors.onSun, topLeft, Size(side, side), corner, style = Stroke(side * 0.06f))
         }
     }
+}
+
+/** An unfinished wall, and the piece that would fit falling towards it. */
+private fun DrawScope.drawBlocks(colors: SceneryColors) {
+    val side = unit * 0.12f
+    val left = size.width * 0.07f
+    val floor = size.height * 0.84f
+    fun block(column: Int, row: Float, color: Color) {
+        val topLeft = Offset(left + column * side, floor - (row + 1) * side)
+        drawRect(color, topLeft, Size(side, side))
+        drawRect(colors.onSun, topLeft, Size(side, side), style = Stroke(side * 0.08f))
+    }
+    listOf(0, 1, 3, 4).forEach { block(it, 0f, colors.secondAccent) }
+    listOf(0, 4).forEach { block(it, 1f, colors.accent) }
+    listOf(1 to 3.4f, 2 to 3.4f, 3 to 3.4f, 2 to 2.4f).forEach { (column, row) -> block(column, row, colors.sun) }
 }
 
 /** Three cards of a hand stuck into the slope. */

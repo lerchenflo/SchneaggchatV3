@@ -6,6 +6,7 @@ import androidx.compose.material.icons.filled.Gesture
 import androidx.compose.material.icons.filled.SportsEsports
 import androidx.compose.material.icons.filled.Style
 import androidx.compose.material.icons.filled.TravelExplore
+import androidx.compose.material.icons.filled.ViewModule
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.vector.ImageVector
 import org.jetbrains.compose.resources.StringResource
@@ -30,6 +31,7 @@ internal val LiveGameId?.icon: ImageVector
         LiveGameId.SCHNEAGG_IO -> Icons.Default.Gesture
         LiveGameId.JASS_LIVE -> Icons.Default.Style
         LiveGameId.WORDLE_LIVE -> Icons.Default.Abc
+        LiveGameId.BLOCKFALL_LIVE -> Icons.Default.ViewModule
         null -> Icons.Default.SportsEsports
     }
 
@@ -61,6 +63,9 @@ internal fun settingTitle(key: String): String = when (key) {
     "noTrump" -> stringResource(Res.string.live_setting_no_trump)
     "moveSeconds" -> stringResource(Res.string.live_setting_move_seconds)
     "language" -> stringResource(Res.string.live_setting_language)
+    "difficulty" -> stringResource(Res.string.live_setting_speed)
+    "garbage" -> stringResource(Res.string.live_setting_garbage)
+    "minutes" -> stringResource(Res.string.live_setting_minutes)
     else -> key
 }
 
@@ -70,6 +75,7 @@ internal fun settingDescription(key: String): String? = when (key) {
     "rush" -> stringResource(Res.string.live_setting_rush_description)
     "fillWithBots", "bots" -> stringResource(Res.string.live_setting_bots_description)
     "noTrump" -> stringResource(Res.string.live_setting_no_trump_description)
+    "garbage" -> stringResource(Res.string.live_setting_garbage_description)
     else -> null
 }
 
@@ -77,6 +83,7 @@ internal fun settingDescription(key: String): String? = when (key) {
 internal fun settingOptionLabel(key: String, option: String, regions: List<SchneaggguessRegion>): String = when {
     key == REGION_SETTING -> regions.find { it.id == option }?.localizedName(currentAppLanguage()) ?: option
     key in SECONDS_SETTINGS -> stringResource(Res.string.live_seconds, option)
+    key == "minutes" -> stringResource(Res.string.live_minutes, option)
     else -> optionLabelResource(key, option)?.let { stringResource(it) } ?: option
 }
 
@@ -93,6 +100,9 @@ private fun optionLabelResource(key: String, option: String): StringResource? = 
     "FREE" -> Res.string.live_option_respawn_free
     "SMALL" -> Res.string.live_option_small
     "LARGE" -> Res.string.live_option_large
+    "LOW" -> Res.string.live_option_slow
+    "MEDIUM" -> Res.string.live_option_normal
+    "HIGH" -> Res.string.live_option_fast
     "DE" -> Res.string.games_wordle_language_german
     "EN" -> Res.string.games_wordle_language_english
     "OFF" -> if (key == "respawn") Res.string.live_option_respawn_off else Res.string.live_option_off

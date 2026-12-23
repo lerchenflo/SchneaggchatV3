@@ -11,6 +11,8 @@ import kotlinx.coroutines.flow.update
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.JsonObject
 import org.lerchenflo.schneaggchatv3mp.app.domain.Logger
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.BlockfallBattle
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.BlockfallMove
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.GuessMatch
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.IoMatch
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.JassMatch
@@ -40,6 +42,7 @@ private const val REASON_KICKED = "KICKED"
 private const val REASON_CLOSED = "CLOSED"
 
 private const val ERROR_BAD_GUESS = "BAD_GUESS"
+private const val ERROR_BAD_LOCK = "BAD_LOCK"
 
 /** [LiveGamesRepository] on top of the [LiveGameSocket]; nothing of it is stored on the device. */
 class SocketLiveGamesRepository(
@@ -161,7 +164,10 @@ class SocketLiveGamesRepository(
     }
 
     private fun onError(frame: LiveServerFrame.Error) {
-        if (frame.code == ERROR_BAD_GUESS) _match.update { (it as? GuessMatch)?.withoutMyGuess() ?: it }
+        when (frame.code) {
+            ERROR_BAD_GUESS -> _match.update { (it as? GuessMatch)?.withoutMyGuess() ?: it }
+            ERROR_BAD_LOCK -> _match.update { (it as? BlockfallBattle)?.withRefusedLanding() ?: it }
+        }
         _notices.trySend(LiveNotice.Refused(frame.code))
     }
 
@@ -183,6 +189,10 @@ class SocketLiveGamesRepository(
                 LiveGameId.WORDLE_LIVE -> {
                     val frame = LiveJson.decodeFromJsonElement(WordleRaceFrame.serializer(), payload)
                     _match.update { (it as? WordleRaceMatch).after(frame) }
+                }
+                LiveGameId.BLOCKFALL_LIVE -> {
+                    val frame = LiveJson.decodeFromJsonElement(BlockfallFrame.serializer(), payload)
+                    _match.update { (it as? BlockfallBattle).after(frame) }
                 }
                 null -> Unit
             }
@@ -254,6 +264,7 @@ class SocketLiveGamesRepository(
         val frame = when (move) {
             is JassMove -> liveGameInput(move.toInput())
             is WordleRaceGuess -> liveGameInput(move.toInput())
+            is BlockfallMove -> liveGameInput(move.toInput())
         }
         return socket.send(frame)
     }
