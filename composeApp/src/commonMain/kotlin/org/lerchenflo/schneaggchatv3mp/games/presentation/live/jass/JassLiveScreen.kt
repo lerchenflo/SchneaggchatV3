@@ -27,6 +27,7 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.live.JassPhase
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.JassTable
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveBoardLayout
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveMoveTimer
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LivePopupNote
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveWatchingNote
 import org.lerchenflo.schneaggchatv3mp.sharedUi.buttons.NormalButton
 import org.lerchenflo.schneaggchatv3mp.sharedUi.core.ActivityTitle
@@ -120,6 +121,7 @@ private fun PlayingContent(state: JassLiveState, table: JassTable, serverNow: ()
                 table.phase == JassPhase.CALLING -> SomeoneElseCalls(state = state, table = table)
             }
         }
+        LivePopupNote(text = turnHint(state), modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 12.dp))
     }
 }
 

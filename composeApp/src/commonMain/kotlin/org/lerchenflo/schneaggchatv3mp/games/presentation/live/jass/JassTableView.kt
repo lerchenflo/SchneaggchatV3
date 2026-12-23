@@ -47,7 +47,8 @@ private const val TABLE_TINT = 0.35f
 private const val LOW_SEAT_BIAS = 0.65f
 
 private const val PLAY_MILLIS = 280
-private const val LOOK_AT_TRICK_MILLIS = 800L
+/** The server waits a little longer before the next trick. */
+private const val LOOK_AT_TRICK_MILLIS = 3_000L
 private const val COLLECT_MILLIS = 420
 
 private val JassPlace.alignment: Alignment

@@ -1,5 +1,8 @@
 package org.lerchenflo.schneaggchatv3mp.games.presentation.live
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -41,7 +44,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameMillis
 import androidx.compose.ui.Alignment
@@ -56,6 +61,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.delay
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import org.lerchenflo.schneaggchatv3mp.app.theme.SchneaggchatTheme
@@ -69,6 +75,8 @@ import schneaggchatv3mp.composeapp.generated.resources.live_guess_next_in
 import schneaggchatv3mp.composeapp.generated.resources.live_guess_waiting_next
 import schneaggchatv3mp.composeapp.generated.resources.live_points
 import schneaggchatv3mp.composeapp.generated.resources.live_watching
+
+private const val POPUP_NOTE_MILLIS = 2_000L
 
 // What the rounds of different live games have in common
 
@@ -102,6 +110,31 @@ internal fun LiveStatusText(
         Text(text = title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = color, textAlign = TextAlign.Center)
         if (note != null) Text(text = note, style = MaterialTheme.typography.bodyMedium, color = noteColor, textAlign = TextAlign.Center)
         details()
+    }
+}
+
+/** A short [text] over the game that goes away by itself, so nothing has to move for it. Empty: nothing. */
+@Composable
+internal fun LivePopupNote(text: String, modifier: Modifier = Modifier) {
+    var isVisible by remember { mutableStateOf(false) }
+    // Still readable while it fades out
+    var shownText by remember { mutableStateOf(text) }
+    LaunchedEffect(text) {
+        if (text.isNotEmpty()) shownText = text
+        isVisible = text.isNotEmpty()
+        delay(POPUP_NOTE_MILLIS)
+        isVisible = false
+    }
+    AnimatedVisibility(visible = isVisible, enter = fadeIn(), exit = fadeOut(), modifier = modifier) {
+        Surface(color = MaterialTheme.colorScheme.inverseSurface, shape = CircleShape, shadowElevation = 4.dp) {
+            Text(
+                text = shownText,
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.inverseOnSurface,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp),
+            )
+        }
     }
 }
 
@@ -393,6 +426,12 @@ internal fun LiveBoardLayout(
 @Composable
 private fun LiveStatusTextPreview() {
     SchneaggchatTheme { LiveStatusText(title = "Your turn", note = "Check!", noteColor = MaterialTheme.colorScheme.error) }
+}
+
+@Preview
+@Composable
+private fun LivePopupNotePreview() {
+    SchneaggchatTheme { LivePopupNote(text = "Your turn") }
 }
 
 @Preview
