@@ -68,7 +68,11 @@ internal fun DrawScope.drawTrails(match: IoMatch, curves: IoTrailCurves, scene: 
         scene.snails.find { it.slot == slot }?.let(scene::shownPose)?.let { head ->
             val lastPart = Path().apply {
                 moveTo(curve.end.x, curve.end.y)
-                quadraticTo(curve.last.x, curve.last.y, head.x.toFloat(), head.y.toFloat())
+                val snail = Offset(head.x.toFloat(), head.y.toFloat())
+                // The server can be a bit ahead of the snail that is shown, the trail must not be in front of it
+                val isAhead = (curve.last - curve.end).getDistance() > (snail - curve.end).getDistance()
+                val bend = if (isAhead) (curve.end + snail) / 2f else curve.last
+                quadraticTo(bend.x, bend.y, snail.x, snail.y)
             }
             drawPath(lastPart, color, style = TRAIL_STROKE)
         }
