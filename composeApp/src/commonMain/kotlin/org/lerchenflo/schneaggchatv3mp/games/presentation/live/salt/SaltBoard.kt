@@ -119,11 +119,15 @@ private fun DrawScope.drawTrails(match: SaltMatch, map: Maze, now: Long, tile: F
     match.trails.forEach { piece ->
         val age = (now - piece.at) / SALT_TRAIL_MILLIS.toFloat()
         if (age !in 0f..1f) return@forEach
+        val from = map.middleOf(piece.tile)
+        // Only as far as the snail has already come
+        val running = match.steps[piece.id]?.find { it.at == piece.at }
+        val way = if (running == null) 1f else ((now - piece.at) / running.millis.toFloat()).coerceAtMost(1f)
         drawLine(
             // Not see-through, else every joint would be darker
             color = lerp(floor, colorOf(piece.id), (1f - age) * TRAIL_STRENGTH),
-            start = map.middleOf(piece.tile) * tile + Offset(0f, tile * TRAIL_DROP),
-            end = map.middleOf(piece.to) * tile + Offset(0f, tile * TRAIL_DROP),
+            start = from * tile + Offset(0f, tile * TRAIL_DROP),
+            end = (from + (map.middleOf(piece.to) - from) * way) * tile + Offset(0f, tile * TRAIL_DROP),
             strokeWidth = tile * TRAIL_WIDTH,
             cap = StrokeCap.Round,
         )
