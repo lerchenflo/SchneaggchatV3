@@ -9,6 +9,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -23,6 +24,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -322,6 +324,8 @@ fun WinnerScreen(winner: YatziPlayer, highscoreUploadState: HighscoreUploadState
 
 
 
+private val SCORECARD_MIN_HEIGHT = 440.dp
+
 /** [isEnabled] false: somebody else's turn on another device, everything is shown but nothing reacts. */
 @Composable
 fun Scorecard(
@@ -330,9 +334,26 @@ fun Scorecard(
     onCategorySelect: (YatziCategory) -> Unit,
     isEnabled: Boolean = true,
 ) {
+    BoxWithConstraints(modifier = modifier) {
+        ScorecardTable(
+            game = game,
+            onCategorySelect = onCategorySelect,
+            isEnabled = isEnabled,
+            // Fills the space, but on a phone held sideways the rows stay readable and scroll
+            modifier = Modifier.verticalScroll(rememberScrollState()).height(maxOf(maxHeight, SCORECARD_MIN_HEIGHT)),
+        )
+    }
+}
+
+@Composable
+private fun ScorecardTable(
+    game: YatziGame,
+    onCategorySelect: (YatziCategory) -> Unit,
+    isEnabled: Boolean,
+    modifier: Modifier = Modifier,
+) {
     val players = game.players
     val currentPlayerIndex = game.currentPlayerIndex
-    val scrollState = rememberScrollState()
     val horizontalScrollState = rememberScrollState()
     val colors = MaterialTheme.colorScheme
     // The sum rows have the stronger background, what is readable there is readable in every row

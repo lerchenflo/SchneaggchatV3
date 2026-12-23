@@ -6,8 +6,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -33,8 +31,8 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.live.YatziTable
 import org.lerchenflo.schneaggchatv3mp.games.domain.yatzi.YATZI_ROLLS_PER_TURN
 import org.lerchenflo.schneaggchatv3mp.games.domain.yatzi.YatziGame
 import org.lerchenflo.schneaggchatv3mp.games.domain.yatzi.YatziPlayer
-import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LIVE_CONTENT_MAX_WIDTH
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveAvatar
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveBoardLayout
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveEndLine
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveMatchEnd
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveWatchingNote
@@ -86,23 +84,23 @@ internal fun YatziLiveScreen(
 @Composable
 private fun PlayingContent(state: YatziLiveState, table: YatziTable, serverNow: () -> Long, onAction: (YatziLiveAction) -> Unit) {
     val game = yatziGame(state, table)
-    Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxSize()) {
-        TurnHeader(state = state, table = table, serverNow = serverNow)
-        Scorecard(
-            modifier = Modifier.weight(1f).padding(top = 8.dp),
-            game = game,
-            onCategorySelect = { onAction(YatziLiveAction.OnCategoryClick(it)) },
-            isEnabled = state.isOwnTurn,
-        )
-        Box(modifier = Modifier.widthIn(max = LIVE_CONTENT_MAX_WIDTH)) {
+    LiveBoardLayout(
+        header = { TurnHeader(state = state, table = table, serverNow = serverNow) },
+        controls = {
             DiceArea(
                 game = game,
                 onToggleDie = { onAction(YatziLiveAction.OnDieClick(it)) },
                 onRoll = { onAction(YatziLiveAction.OnRollClick) },
                 isEnabled = state.isOwnTurn,
             )
-        }
-        if (!state.isPlayer) LiveWatchingNote()
+            if (!state.isPlayer) LiveWatchingNote()
+        },
+    ) {
+        Scorecard(
+            game = game,
+            onCategorySelect = { onAction(YatziLiveAction.OnCategoryClick(it)) },
+            isEnabled = state.isOwnTurn,
+        )
     }
 }
 
@@ -124,10 +122,7 @@ private fun TurnHeader(state: YatziLiveState, table: YatziTable, serverNow: () -
     val isOwn = table.currentPlayerId == state.ownUserId
     val user = state.users[table.currentPlayerId]
     val timeLeft = rememberShareOfTimeLeft(table.turnEndsAt, state.lobby.moveMillis, serverNow)
-    Column(
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-        modifier = Modifier.widthIn(max = LIVE_CONTENT_MAX_WIDTH).padding(horizontal = 16.dp),
-    ) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
             LiveAvatar(user = user, size = 40.dp)
             Column(modifier = Modifier.weight(1f)) {

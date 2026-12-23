@@ -17,6 +17,7 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveConnectionState
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveGamesRepository
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.OddOneOutRace
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.OddOneOutTap
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.OddRound
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.observePlayers
 
 /** Odd One Out with everyone in the lobby. The server decides who was the fastest, this measures the own reaction. */
@@ -31,7 +32,7 @@ class OddOneOutLiveViewModel(
     private val race: Flow<OddOneOutRace?> = repository.match.map { it as? OddOneOutRace }
 
     /** The round whose grid is on the screen, and since when. */
-    private var shownGrid: Pair<Int, TimeMark>? = null
+    private var shownRound: Pair<OddRound, TimeMark>? = null
 
     init {
         repository.lobby.collectInto { copy(lobby = it) }
@@ -47,7 +48,7 @@ class OddOneOutLiveViewModel(
 
     fun onAction(action: OddOneOutLiveAction) {
         when (action) {
-            is OddOneOutLiveAction.OnGridShown -> shownGrid = action.round to TimeSource.Monotonic.markNow()
+            is OddOneOutLiveAction.OnGridShown -> onGridShown(action.round)
             is OddOneOutLiveAction.OnTileClick -> onTileClick(action.index)
             OddOneOutLiveAction.OnPlayAgainClick -> viewModelScope.launch { repository.rematch() }
             OddOneOutLiveAction.OnBackToLobbyClick -> viewModelScope.launch { repository.backToLobby() }
@@ -58,11 +59,17 @@ class OddOneOutLiveViewModel(
         viewModelScope.launch { collect { value -> _state.update { it.change(value) } } }
     }
 
+    /** Turning the phone shows the same grid again, the time still counts from the first moment. */
+    private fun onGridShown(number: Int) {
+        val round = _state.value.match?.round?.takeIf { it.number == number } ?: return
+        if (shownRound?.first != round) shownRound = round to TimeSource.Monotonic.markNow()
+    }
+
     private fun onTileClick(index: Int) {
         val state = _state.value
-        val (round, shownAt) = shownGrid ?: return
-        if (!state.canTap || state.match?.round?.number != round) return
-        val tap = OddOneOutTap(round = round, index = index, reactionMillis = shownAt.elapsedNow().inWholeMilliseconds)
+        val (round, shownAt) = shownRound ?: return
+        if (!state.canTap || state.match?.round != round) return
+        val tap = OddOneOutTap(round = round.number, index = index, reactionMillis = shownAt.elapsedNow().inWholeMilliseconds)
         _state.update { it.copy(sentTap = tap) }
         viewModelScope.launch {
             val isSent = repository.play(tap)

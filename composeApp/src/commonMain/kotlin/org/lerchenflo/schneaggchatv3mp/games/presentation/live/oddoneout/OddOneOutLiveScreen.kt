@@ -9,8 +9,6 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.CircularProgressIndicator
@@ -39,8 +37,8 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.live.OddOneOutRace
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.OddRound
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.OddRoundResult
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.OddStanding
-import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LIVE_CONTENT_MAX_WIDTH
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveAvatar
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveBoardLayout
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveEndLine
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveMatchEnd
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveRoundCountdown
@@ -116,28 +114,26 @@ private fun RunningRound(
         while (!value) withFrameMillis { value = serverNow() >= round.startsAt }
     }
     Box(modifier = Modifier.fillMaxSize()) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxSize()) {
-            StandingsStrip(standings = match.standings, outUserIds = match.outUserIds, users = state.users, ownUserId = state.ownUserId)
-            TimeBar(round = round, isRunning = hasStarted && match.result == null, serverNow = serverNow)
-            RoundStatus(state = state, result = match.result)
-            Box(
-                contentAlignment = Alignment.Center,
-                modifier = Modifier.widthIn(max = LIVE_CONTENT_MAX_WIDTH).weight(1f).padding(8.dp),
-            ) {
-                if (hasStarted) {
-                    LaunchedEffect(round.number) { withFrameMillis { onAction(OddOneOutLiveAction.OnGridShown(round.number)) } }
-                    OddOneOutBoard(
-                        grid = round.grid,
-                        wrongIndex = state.wrongTapIndex,
-                        // The own right tap at once, everyone else sees the tile when the round is over
-                        rightIndex = round.grid.oddIndex.takeIf { match.result != null || state.ownTapIndex == it },
-                        onTileClick = { onAction(OddOneOutLiveAction.OnTileClick(it)) },
-                    )
-                } else {
-                    NextRoundPlaceholder(number = round.number)
-                }
+        LiveBoardLayout(
+            header = {
+                StandingsStrip(standings = match.standings, outUserIds = match.outUserIds, users = state.users, ownUserId = state.ownUserId)
+                TimeBar(round = round, isRunning = hasStarted && match.result == null, serverNow = serverNow)
+                RoundStatus(state = state, result = match.result)
+            },
+            controls = { if (state.ownStanding == null) LiveWatchingNote() },
+        ) {
+            if (hasStarted) {
+                LaunchedEffect(round.number) { withFrameMillis { onAction(OddOneOutLiveAction.OnGridShown(round.number)) } }
+                OddOneOutBoard(
+                    grid = round.grid,
+                    wrongIndex = state.wrongTapIndex,
+                    // The own right tap at once, everyone else sees the tile when the round is over
+                    rightIndex = round.grid.oddIndex.takeIf { match.result != null || state.ownTapIndex == it },
+                    onTileClick = { onAction(OddOneOutLiveAction.OnTileClick(it)) },
+                )
+            } else {
+                NextRoundPlaceholder(number = round.number)
             }
-            if (state.ownStanding == null) LiveWatchingNote()
         }
         // Later rounds follow within a second
         if (round.number == 1) LiveRoundCountdown(startsAt = round.startsAt, serverNow = serverNow)
@@ -147,7 +143,7 @@ private fun RunningRound(
 /** Everyone's points, the best first; who tapped a wrong tile fades out until the next round. */
 @Composable
 private fun StandingsStrip(standings: List<OddStanding>, outUserIds: Set<String>, users: Map<String, UserIdentity>, ownUserId: String) {
-    LazyRow(horizontalArrangement = Arrangement.spacedBy(16.dp), contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp)) {
+    LazyRow(horizontalArrangement = Arrangement.spacedBy(16.dp), contentPadding = PaddingValues(vertical = 8.dp)) {
         items(standings, key = { it.userId }) { standing ->
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
@@ -170,7 +166,7 @@ private fun TimeBar(round: OddRound, isRunning: Boolean, serverNow: () -> Long) 
     val timeLeft = rememberShareOfTimeLeft(round.endsAt, round.endsAt - round.startsAt, serverNow)
     LinearProgressIndicator(
         progress = { if (isRunning) timeLeft.value else 1f },
-        modifier = Modifier.widthIn(max = LIVE_CONTENT_MAX_WIDTH).fillMaxWidth().padding(horizontal = 16.dp).alpha(if (isRunning) 1f else 0f),
+        modifier = Modifier.fillMaxWidth().alpha(if (isRunning) 1f else 0f),
     )
 }
 
@@ -179,7 +175,7 @@ private fun RoundStatus(state: OddOneOutLiveState, result: OddRoundResult?) {
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
-        modifier = Modifier.heightIn(min = STATUS_MIN_HEIGHT).padding(horizontal = 16.dp),
+        modifier = Modifier.heightIn(min = STATUS_MIN_HEIGHT),
     ) {
         Text(
             text = if (result != null) resultText(state, result) else runningText(state),
