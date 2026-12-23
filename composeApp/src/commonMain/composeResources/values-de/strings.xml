@@ -1974,6 +1974,7 @@
     <string name="games_schneaggrodeo_start_easier">Leichter</string>
     <string name="games_schneaggrodeo_start_harder">Schwerer · 1,5× Punkte</string>
     <string name="games_schneaggrodeo_fence_height">%1$d cm</string>
+    <string name="games_schneaggrodeo_jump">Springen</string>
     <string name="games_schneaggrodeo_lasso">Lasso</string>
     <string name="games_schneaggrodeo_catch_horse">Fang dein Pferd!</string>
     <string name="games_schneaggrodeo_on_foot_hint">Tippen zum Springen · Fang dein Pferd mit dem Lasso!</string>

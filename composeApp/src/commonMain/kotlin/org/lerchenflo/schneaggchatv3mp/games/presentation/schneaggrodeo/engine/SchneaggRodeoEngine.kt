@@ -14,7 +14,6 @@ import org.lerchenflo.schneaggchatv3mp.games.presentation.schneaggrodeo.vehicles
 import kotlin.math.cos
 import kotlin.math.max
 import kotlin.math.min
-import kotlin.math.roundToInt
 import kotlin.math.sin
 
 // Schneagg Rodeo - how the game is put together
@@ -58,12 +57,12 @@ import kotlin.math.sin
 /** Longer frames (a hiccup, a debugger pause) are cut so nothing tunnels through a fence. */
 private const val MAX_FRAME_SECONDS = 0.05f
 /** Seconds before landing a jump press is remembered and jumps again on touchdown. */
-private const val JUMP_BUFFER_SECONDS = 0.12f
+private const val JUMP_BUFFER_SECONDS = 0.18f
 /** Seconds before the lasso is ready again a press is remembered and throws once it is. */
 private const val LASSO_BUFFER_SECONDS = 0.15f
 
 // Rules: what running into things costs and what catching things gives
-private const val FENCE_CRASH_PENALTY = 12f   // pack gap lost
+private const val FENCE_CRASH_PENALTY = 11f   // pack gap lost
 private const val CATCH_POINTS = 60           // per lassoed snail
 private const val CATCH_GAP_BONUS = 8f        // pack gap won per lassoed snail
 // Lucky horseshoes: jumping through one stores a lucky charm that absorbs the next crash (fence or
@@ -71,7 +70,7 @@ private const val CATCH_GAP_BONUS = 8f        // pack gap won per lassoed snail
 private const val HORSESHOE_REACH_BOTTOM = 12f
 private const val HORSESHOE_REACH_TOP = 30f
 private const val HORSESHOE_POINTS = 10
-private const val MAX_LUCKY_CHARMS = 3
+private const val MAX_LUCKY_CHARMS = 2
 private const val CARROT_POINTS = 5
 private const val PIZZA_POINTS = 60
 private const val GEM_POINTS = 20
@@ -109,8 +108,15 @@ private const val EXHAUSTED_PACK_GAP = 22f
 private const val NEW_HORSE_PACK_GAP = 30f
 /** At least this far back after getting back on after any fall. */
 private const val REMOUNT_PACK_GAP = 15f
+/** Plain riding between two special things (vehicle, wild horse, forest, stop, way to another map). */
+private const val CALM_SECONDS = 5f
+/** Back in the saddle no fence comes for this long. */
+private const val REMOUNT_CLEAR_SECONDS = 1.2f
+/** Off the horse the pack waits this long, then it gains [ON_FOOT_PACK_GAIN] u/s. */
+private const val ON_FOOT_GRACE_SECONDS = 9f
+private const val ON_FOOT_PACK_GAIN = 4f
 /** u/s the pack gains while the horse wades through mud. */
-private const val MUD_PACK_GAIN = 3f
+private const val MUD_PACK_GAIN = 2f
 /** The cowboy's head above his feet on foot, and on the horse (horse grid, see drawHorseAndRider). */
 private const val COWBOY_HEAD_Y = 14f
 private const val RIDER_HEAD_X = 12.2f
@@ -279,9 +285,8 @@ internal class SchneaggRodeoEngine : RodeoWorld {
     /** Kind of the vehicle being ridden; the controls turn into a hint on how to ride it. */
     val rideKind: RodeoVehicleKind? get() = ride?.kind
 
-    /** What the speedometer shows: the horse's real pace, or the vehicle's. */
-    val speedKmh: Int
-        get() = ride?.speedKmh(this) ?: ((if (fall.isInSaddle) horse.pace else fall.groundSpeed) * KMH_PER_UNIT_PER_SECOND).roundToInt()
+    /** What the speedometer shows: the ridden vehicle's speed, null without one of its own. */
+    val vehicleSpeedKmh: Int? get() = ride?.speedKmh(this)
 
     /** Enough snails saved up for the rocket, and the track is clear for it. */
     val rocketReady: Boolean
@@ -300,6 +305,8 @@ internal class SchneaggRodeoEngine : RodeoWorld {
     private var jumpDown = false
     /** The dive input is down. */
     private var diveDown = false
+    /** Seconds of plain riding since the last special thing (see [CALM_SECONDS]). */
+    private var calmSeconds = 0f
     /** Seconds a jump pressed in the air is still remembered and fires on landing (see JUMP_BUFFER_SECONDS). */
     private var jumpBuffer = 0f
     /** Seconds a lasso press a moment too early is still remembered (see LASSO_BUFFER_SECONDS). */
@@ -344,6 +351,7 @@ internal class SchneaggRodeoEngine : RodeoWorld {
         dropVelocity = 0f
         jumpBuffer = 0f
         lassoBuffer = 0f
+        calmSeconds = 0f
         wasRiding = false
         flavor.roll()
         course.mudFactor = flavor.mudFactor
@@ -409,6 +417,9 @@ internal class SchneaggRodeoEngine : RodeoWorld {
         cowboyWounds = cowboyWounds,
         level = level.difficulty,
     )
+
+    /** Hooves on the ground and nothing going on: a pause costs no jump. */
+    val isGalloping: Boolean get() = fall.isInSaddle && horse.isOnGround && !superJump.isBusy
 
     /** Events of the frames since the last call. */
     fun drainEvents(): List<RodeoEvent> = events.toList().also { events.clear() }
@@ -686,35 +697,35 @@ internal class SchneaggRodeoEngine : RodeoWorld {
         // other map has vehicles of its own. A due way there (or back) goes first.
         val mapIsClear = mapSwitch.isClear && !mapSwitch.isDue
         val onSurface = !mapSwitch.isAway && mapIsClear
-        val horsesMayCome = ride == null && traffic.isClear && !superJump.isActive
-        val nothingAround = horsesMayCome && wildHorses.isClear && landscape.isClear
+        // One special thing at a time, with a stretch of plain riding before the next one
+        calmSeconds = if (somethingAround) 0f else calmSeconds + dt
+        val isCalm = calmSeconds >= CALM_SECONDS
         // A test run (see RodeoTest) only brings its vehicle
         val regular = !RodeoTest.isActive
         // The faster the run, the stronger the wild horses (see RodeoHorseStats.minLevelAt)
         val wildBase = max(horse.level, RodeoHorseStats.minLevelAt(horse.speed) - 1)
-        wildHorses.sendWild(dt, worldWidth, wildBase, allowed = horsesMayCome && onSurface && regular, night = flavor.timeOfDay == RodeoTimeOfDay.NIGHT)
+        wildHorses.sendWild(dt, worldWidth, wildBase, allowed = isCalm && onSurface && regular, night = flavor.timeOfDay == RodeoTimeOfDay.NIGHT)
         // Friends come near their highscore no matter what else is going on
         if (regular) sendFriends()
 
         // A forest (with its magic mushrooms) now and then
-        landscape.tick(dt, worldWidth, allowed = horsesMayCome && wildHorses.isClear && onSurface && regular && !terrain.hasBridge)
+        landscape.tick(dt, worldWidth, allowed = isCalm && !somethingAround && onSurface && regular && !terrain.hasBridge)
 
         // Vehicles: one at a time, sent along while the rider is free
         traffic.step(
             this, dt, scroll,
-            maySend = !superJump.isActive && elapsed > 0f && wildHorses.isClear && landscape.isClear && mapIsClear &&
-                    !stanislaus.isAround && regular,
+            maySend = isCalm && !somethingAround && mapIsClear && regular,
             map = mapSwitch.map,
             flatTrack = terrain.isFlat(HORSE_X, worldWidth),
         )
         sendTestVehicle(dt)
 
         // Rarely a shaft opens up, when nothing else is going on; away the way out comes
-        if (regular) mapSwitch.tick(dt, allowed = nothingAround && !terrain.hasBridge, shapeGround = terrain::addFeature)
+        if (regular) mapSwitch.tick(dt, allowed = isCalm && !somethingAround && !terrain.hasBridge, shapeGround = terrain::addFeature)
         // Now and then a stop by the roadside, and very rarely Stanislaus running along
-        pizzaOvens.tick(dt, worldWidth, allowed = onSurface && regular && !bridgeComing)
+        pizzaOvens.tick(dt, worldWidth, allowed = isCalm && !somethingAround && onSurface && regular && !bridgeComing)
         stanislaus.step(dt)
-        stanislaus.tick(dt, worldWidth, allowed = nothingAround && onSurface && regular)
+        stanislaus.tick(dt, worldWidth, allowed = isCalm && !somethingAround && onSurface && regular)
         // Boarding a vehicle ends a throw at once
         lasso.step(dt, horseBase, cutShort = ride?.allowsLasso == false, onSnailCaught = ::snailCaught)
         traffic.checkRider(
@@ -733,9 +744,9 @@ internal class SchneaggRodeoEngine : RodeoWorld {
 
         passHeldInputToRide()
 
-        pack.ride(dt, RodeoDifficulty.chaseGapRegain(elapsed))
+        pack.ride(dt, RodeoDifficulty.chaseGapRegain(elapsed), RodeoDifficulty.maxChaseGap(elapsed))
         markers.catchUp(dt, bonusPoints)
-        fall.tickRestless(dt, pack.gap, elapsed, allowed = ride == null && traffic.isClear && !superJump.isBusy && mapSwitch.map != RodeoMap.RAINBOW)
+        fall.tickRestless(dt, pack.gap, elapsed, allowed = !somethingAround && !superJump.isBusy && mapSwitch.map != RodeoMap.RAINBOW)
 
         // Out of hearts: bucks the cowboy off and runs away, once nothing else is going on
         // (not up on the rainbow: there is no ground to run after a new horse on)
@@ -771,7 +782,8 @@ internal class SchneaggRodeoEngine : RodeoWorld {
      */
     private fun stepOffTheHorse(dt: Float) {
         pack.tick(dt)
-        // The pack waits while he is off the horse
+        // The pack gives him time to get back up, but does not wait forever
+        if (fall.clock > ON_FOOT_GRACE_SECONDS) pack.creep(dt, rate = -ON_FOOT_PACK_GAIN)
         lasso.cool(dt)
         val remounted = fall.step(
             dt,
@@ -787,6 +799,7 @@ internal class SchneaggRodeoEngine : RodeoWorld {
             pack.keepAway(if (fall.hasNewHorse) NEW_HORSE_PACK_GAP else REMOUNT_PACK_GAP)
             lasso.reset()
             horse.remounted()
+            course.clearAhead(HORSE_X + HITBOX_RIGHT + horse.speed * REMOUNT_CLEAR_SECONDS)
             riderlessHop = 0f
             effects.splash()
         }
@@ -1023,6 +1036,11 @@ internal class SchneaggRodeoEngine : RodeoWorld {
         dropVelocity -= GAP_DROP_GRAVITY * dt
         horse.height += dropVelocity * dt
     }
+
+    /** Something special is on: the next one waits (friends don't count, they come near their highscore). */
+    private val somethingAround: Boolean
+        get() = !traffic.isClear || !wildHorses.isClear || !landscape.isClear || pizzaOvens.ovens.isNotEmpty() ||
+                stanislaus.isAround || superJump.isActive
 
     /** Hooves on the ground in a puddle: the horse slows down and the pack gains on it. */
     private fun wadeThroughMud(dt: Float) {

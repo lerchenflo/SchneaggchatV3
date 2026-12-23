@@ -62,12 +62,15 @@ class GridRushViewmodel(
         onTick = { elapsed -> _state.update { it.copy(elapsedMillis = elapsed) } },
     )
 
+    /** Today's finished run while it is played again; it stays saved until the new run has a score. */
+    private var finishedRun: GridRushState? = null
+
     init {
         saveSession.bind(
             snapshot = ::snapshotOrNull,
             onRestore = ::restore,
             onAppBackgrounded = ::pause,
-            difficulty = { _state.value.difficulty },
+            difficulty = { runToSave()?.difficulty ?: _state.value.difficulty },
         )
         viewModelScope.launch {
             // Coming back from the background may be on a new day
@@ -106,16 +109,17 @@ class GridRushViewmodel(
 
     /** The clock only starts on the first tile press, planning is free. */
     private fun startGame() {
+        if (_state.value.game.isOver) finishedRun = _state.value
         timer.stop()
         _state.value = freshState().copy(isStarted = true)
     }
 
-    /** Drops a running game. Today's finished board stays, however the screen is left. */
+    /** Drops a running game. A board finished today stays, however the screen is left. */
     private fun stopGame() {
         if (_state.value.game.isOver) return
         timer.stop()
-        saveSession.clear()
         _state.value = freshState()
+        saveSession.persistNow()
     }
 
     private fun togglePause() {
@@ -133,11 +137,11 @@ class GridRushViewmodel(
         _state.update { it.copy(isPaused = isPaused, game = engine.apply(it.game, GridRushMove.DropChain)) }
     }
 
-    private fun snapshotOrNull(): GridRushSnapshot? {
-        val current = _state.value
-        if (!current.isStarted) return null
-        return current.game.toSnapshot(current.elapsedMillis, current.clockStarted)
-    }
+    private fun snapshotOrNull(): GridRushSnapshot? =
+        runToSave()?.let { it.game.toSnapshot(it.elapsedMillis, it.clockStarted) }
+
+    private fun runToSave(): GridRushState? =
+        _state.value.takeIf { it.isStarted && it.game.score > 0 } ?: finishedRun
 
     /** Brings today's saved run (or result) back; a running clock comes back paused. */
     private fun restore(save: GameSave<GridRushSnapshot>) {
@@ -160,6 +164,7 @@ class GridRushViewmodel(
         if (boardEpochDay == today().toEpochDays()) return
         val wasStarted = _state.value.isStarted
         timer.stop()
+        finishedRun = null
         saveSession.clear()
         // Straight into a fresh planning phase: the screen's start overlay is already dismissed
         _state.value = freshState().copy(isStarted = wasStarted)

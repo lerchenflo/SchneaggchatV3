@@ -44,6 +44,8 @@ internal class RodeoPack {
     /** Distance between the horse and the first raven. */
     var gap = CHASE_GAP_MAX
         private set
+    /** How far back the pack can be pushed right now; shrinks over the run (see RodeoDifficulty). */
+    private var maxGap = CHASE_GAP_MAX
     /**
      * Animation clock of the flapping ravens; also drives the wobble of the snails on the track and
      * the bobbing horseshoes, so everything on the track moves in the same rhythm.
@@ -58,6 +60,7 @@ internal class RodeoPack {
 
     fun reset() {
         gap = CHASE_GAP_MAX
+        maxGap = CHASE_GAP_MAX
         clock = 0f
         attackTime = -1f
     }
@@ -82,17 +85,17 @@ internal class RodeoPack {
     }
 
     fun fallBack(units: Float) {
-        gap = min(CHASE_GAP_MAX, gap + units)
+        gap = min(maxGap, gap + units)
     }
 
-    /** Falls back to at least [minGap]. */
+    /** Falls back to at least [minGap], if the pack can still be pushed back that far. */
     fun keepAway(minGap: Float) {
-        gap = max(gap, minGap)
+        gap = max(gap, min(minGap, maxGap))
     }
 
     /** Far behind again, as far as it gets. */
     fun escape() {
-        gap = CHASE_GAP_MAX
+        gap = maxGap
     }
 
     /**
@@ -108,16 +111,24 @@ internal class RodeoPack {
         attackTime += dt
         if (attackTime >= ATTACK_SECONDS) {
             attackTime = -1f
-            gap = max(gap, RETREAT_GAP)
+            keepAway(RETREAT_GAP)
             return false
         }
         return before < DIVE_SECONDS && attackTime >= DIVE_SECONDS
     }
 
-    /** Riding on: the pack falls back by [rate] u/s (or creeps in, when negative). */
-    fun ride(dt: Float, rate: Float) {
-        gap = min(CHASE_GAP_MAX, gap + rate * dt)
-        if (gap <= 0f) gap = 0f
+    /**
+     * Riding on: the pack falls back by [rate] u/s (or creeps in, when negative), but no farther than
+     * [maxGap] - which also caps everything else that shakes it off.
+     */
+    fun ride(dt: Float, rate: Float, maxGap: Float) {
+        this.maxGap = maxGap
+        creep(dt, rate)
+    }
+
+    /** Moves by [rate] u/s while the cowboy is off his horse. */
+    fun creep(dt: Float, rate: Float) {
+        gap = (gap + rate * dt).coerceIn(0f, maxGap)
     }
 
     /**

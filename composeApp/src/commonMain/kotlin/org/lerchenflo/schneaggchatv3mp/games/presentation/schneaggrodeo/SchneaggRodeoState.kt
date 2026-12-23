@@ -88,8 +88,8 @@ data class SchneaggRodeoState(
     val rocketReady: Boolean = false,
     /** Enough snails saved up for the golden carriage, and nothing else going on. */
     val carriageReady: Boolean = false,
-    /** Shown on the speedometer: the horse's pace, or the vehicle's. */
-    val speedKmh: Int = 0,
+    /** Shown on the speedometer: the ridden vehicle's speed; null on the horse, where nothing shows. */
+    val vehicleSpeedKmh: Int? = null,
     /** Banner shown briefly over the track when the rider boards a vehicle. */
     val announcement: RodeoVehicleKind? = null,
     /** Shown big over the track right after arriving on another map. */

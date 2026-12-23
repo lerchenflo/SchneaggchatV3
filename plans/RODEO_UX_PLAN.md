@@ -1,6 +1,11 @@
 # Schneagg Rodeo UX Plan
 
-**Status: partly done** (2026-10-22, branch `mapuiredo`, uncommitted, not compiled - laptop). Done: 1, 2, 3, 4, 5, 6, 7 (plane, train, U-boat), 8, 9, 11, 12, 15. Open: 10 (only the lasso part: it moves under the track in portrait), 13, 14, 16, 17.
+**Status: done** except 13 and 14 (optional, left out). 1-9, 11, 12, 15 on 2026-10-22; 10, 16, 17 and the shorter runs on 2026-12-23 (branch `rodeo-short-runs`).
+- **Every run ends** (user, 2026-12-23: short and fun, less going on): the pack creeps in from 20 s on, and how far it can be pushed back shrinks with the pressure (`RodeoDifficulty.maxChaseGap`), so no catch or vehicle buys endless time. Simulated on Easier: weak rider about 1:20, average 2:50, very good 3:40, longest 4:40; Harder: 0:50, 2:00, 2:45. Top pace 160 u/s (was 215), a crash early on costs less than before, late more.
+- **One thing at a time**: vehicle, wild horse, forest, stop, way to another map and Stanislaus only start after 5 s of plain riding (`CALM_SECONDS`); at most one pickup, puddle or mushroom per gap. The speedometer only shows on vehicles with a speed of their own, the horseshoe counter only with horseshoes.
+- 10: portrait: numbers above the track, two big pads under it (jump left, lasso right). On a vehicle the pads tell how to ride it, thrown off the lasso pad catches the horse. Landscape and very small phones: everything floats on the track as before.
+- 16: back in the saddle the first 1.2 s of track are free.
+- 17: the pause for the first friend waits for the landing; after every pause the run eases in over a second (instead of a countdown).
 - 8: the drill keeps "hold = drill down" (flipped, a passive player would drill through to the fossil layer); its key hint adds ↓. S / ↓ is the down input (RodeoVehicleKind.downKey) on plane, rocket, bull, U-boat, balloon, drill, train; L is always the lasso now. No-input rides all say "No input – <goal>".
 - 9: candy bus: instead of feedback, a Capture press with nobody in the picture (or during a capture) is kept for the next Stanislaus; range is the visible track (was 75 u). Snail priority: a vehicle / wild horse only wins over a snail in reach when it is closer than the snail.
 - 6: the buffered press fires on landing even if already let go (tap-friendly), not only while held. No coyote time.
