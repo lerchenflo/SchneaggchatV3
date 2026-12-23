@@ -1,5 +1,6 @@
 package org.lerchenflo.schneaggchatv3mp.games.data.live
 
+import kotlin.concurrent.Volatile
 import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
@@ -13,6 +14,8 @@ import kotlinx.serialization.json.JsonObject
 import org.lerchenflo.schneaggchatv3mp.app.domain.Logger
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.BlockfallBattle
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.BlockfallMove
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.BoardMatch
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.BoardMove
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.GuessMatch
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.IoMatch
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.JassMatch
@@ -36,7 +39,6 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.live.WordleRaceGuess
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.WordleRaceMatch
 import org.lerchenflo.schneaggchatv3mp.schneaggmap.domain.LatLong
 import org.lerchenflo.schneaggchatv3mp.utilities.format.getCurrentTimeMillisLong
-import kotlin.concurrent.Volatile
 
 private const val REASON_KICKED = "KICKED"
 private const val REASON_CLOSED = "CLOSED"
@@ -194,6 +196,11 @@ class SocketLiveGamesRepository(
                     val frame = LiveJson.decodeFromJsonElement(BlockfallFrame.serializer(), payload)
                     _match.update { (it as? BlockfallBattle).after(frame) }
                 }
+                LiveGameId.TIC_TAC_TOE_LIVE, LiveGameId.FOUR_IN_A_ROW_LIVE -> {
+                    val frame = LiveJson.decodeFromJsonElement(BoardFrame.serializer(), payload)
+                    val settings = _lobby.value?.settings.orEmpty()
+                    _match.update { (it as? BoardMatch).after(frame, settings) }
+                }
                 null -> Unit
             }
         } catch (e: SerializationException) {
@@ -265,6 +272,7 @@ class SocketLiveGamesRepository(
             is JassMove -> liveGameInput(move.toInput())
             is WordleRaceGuess -> liveGameInput(move.toInput())
             is BlockfallMove -> liveGameInput(move.toInput())
+            is BoardMove -> liveGameInput(move.toInput())
         }
         return socket.send(frame)
     }

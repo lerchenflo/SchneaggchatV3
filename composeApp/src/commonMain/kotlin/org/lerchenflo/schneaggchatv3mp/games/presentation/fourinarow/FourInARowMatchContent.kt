@@ -42,6 +42,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
+import org.lerchenflo.schneaggchatv3mp.games.domain.fourinarow.BoardTwist
 import org.lerchenflo.schneaggchatv3mp.games.domain.fourinarow.FourInARowRound
 import org.lerchenflo.schneaggchatv3mp.games.domain.fourinarow.PowerDisc
 import org.lerchenflo.schneaggchatv3mp.games.domain.fourinarow.TwistKind
@@ -244,22 +245,25 @@ private fun TurnInfoLines(state: FourInARowState, round: FourInARowRound) {
             color = MaterialTheme.colorScheme.error,
         )
     }
-    val twist = round.lastTwist
-    val twistText = when {
-        twist?.kind == TwistKind.FLIP -> stringResource(Res.string.fourinarow_twist_flip)
-        twist != null -> stringResource(Res.string.fourinarow_twist_row, twist.row + 1)
-        else -> round.turnsUntilTwist?.let { stringResource(Res.string.fourinarow_twist_countdown, it) }
-    }
-    if (twistText != null) {
-        Text(
-            text = twistText,
-            style = MaterialTheme.typography.bodyMedium,
-            color = if (twist != null) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-    }
+    TwistText(twist = round.lastTwist, turnsUntilTwist = round.turnsUntilTwist)
 }
 
-private fun armedHint(tool: FourInARowTool): StringResource = when (tool) {
+/** What the board twist just did, or how long until the next one; nothing without the twist. */
+@Composable
+internal fun TwistText(twist: BoardTwist?, turnsUntilTwist: Int?) {
+    val text = when {
+        twist?.kind == TwistKind.FLIP -> stringResource(Res.string.fourinarow_twist_flip)
+        twist != null -> stringResource(Res.string.fourinarow_twist_row, twist.row + 1)
+        else -> turnsUntilTwist?.let { stringResource(Res.string.fourinarow_twist_countdown, it) }
+    } ?: return
+    Text(
+        text = text,
+        style = MaterialTheme.typography.bodyMedium,
+        color = if (twist != null) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+}
+
+internal fun armedHint(tool: FourInARowTool): StringResource = when (tool) {
     FourInARowTool.PopOut -> Res.string.fourinarow_pop_out_armed
     is FourInARowTool.Power -> when (tool.power) {
         PowerDisc.BOMB -> Res.string.fourinarow_bomb_armed
@@ -296,14 +300,13 @@ private fun RoundOverButtons(seriesOver: Boolean, onAction: (FourInARowAction) -
     }
 }
 
-/** Undo plus the tools the twists allow: the three power discs and pop-out. */
+/** Undo plus the tools the twists allow. */
 @Composable
 private fun ToolRow(
     state: FourInARowState,
     round: FourInARowRound,
     onAction: (FourInARowAction) -> Unit,
 ) {
-    val player = round.currentPlayer
     FlowRow(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
@@ -315,27 +318,44 @@ private fun ToolRow(
             enabled = state.canUndo,
             onClick = { onAction(FourInARowAction.OnUndo) },
         )
-        if (round.config.powerDiscs) {
-            PowerDisc.entries.forEach { power ->
-                val tool = FourInARowTool.Power(power)
-                ToolChip(
-                    icon = powerIcon(power),
-                    label = stringResource(powerLabel(power)),
-                    selected = state.armedTool == tool,
-                    enabled = round.canUsePower(player, power),
-                    onClick = { onAction(FourInARowAction.OnToggleTool(tool)) },
-                )
-            }
-        }
-        if (round.config.popOut) {
+        TwistTools(
+            round = round,
+            player = round.currentPlayer,
+            armedTool = state.armedTool,
+            onToolClick = { onAction(FourInARowAction.OnToggleTool(it)) },
+        )
+    }
+}
+
+/** What [player] can do instead of dropping a disc: the three power discs and pop-out, as chips in the caller's row. */
+@Composable
+internal fun TwistTools(
+    round: FourInARowRound,
+    player: Int,
+    armedTool: FourInARowTool?,
+    onToolClick: (FourInARowTool) -> Unit,
+    isEnabled: Boolean = true,
+) {
+    if (round.config.powerDiscs) {
+        PowerDisc.entries.forEach { power ->
+            val tool = FourInARowTool.Power(power)
             ToolChip(
-                icon = Icons.Default.VerticalAlignBottom,
-                label = stringResource(Res.string.fourinarow_pop_out),
-                selected = state.armedTool == FourInARowTool.PopOut,
-                enabled = round.canPopAny(player),
-                onClick = { onAction(FourInARowAction.OnToggleTool(FourInARowTool.PopOut)) },
+                icon = powerIcon(power),
+                label = stringResource(powerLabel(power)),
+                selected = armedTool == tool,
+                enabled = isEnabled && round.canUsePower(player, power),
+                onClick = { onToolClick(tool) },
             )
         }
+    }
+    if (round.config.popOut) {
+        ToolChip(
+            icon = Icons.Default.VerticalAlignBottom,
+            label = stringResource(Res.string.fourinarow_pop_out),
+            selected = armedTool == FourInARowTool.PopOut,
+            enabled = isEnabled && round.canPopAny(player),
+            onClick = { onToolClick(FourInARowTool.PopOut) },
+        )
     }
 }
 

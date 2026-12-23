@@ -1,6 +1,7 @@
 package org.lerchenflo.schneaggchatv3mp.di
 
 import io.github.lerchenflo.voicemessages.VoiceMessageFiles
+import kotlinx.io.files.Path
 import org.koin.core.module.dsl.singleOf
 import org.koin.core.module.dsl.viewModel
 import org.koin.core.module.dsl.viewModelOf
@@ -90,9 +91,6 @@ import org.lerchenflo.schneaggchatv3mp.chatextensions.presentation.split.SplitVi
 import org.lerchenflo.schneaggchatv3mp.chatextensions.presentation.split.editor.SplitExpenseEditorViewModel
 import org.lerchenflo.schneaggchatv3mp.datasource.database.AppDatabase
 import org.lerchenflo.schneaggchatv3mp.datasource.database.CreateAppDatabase
-import org.lerchenflo.schneaggchatv3mp.offlinequeue.data.RoomOfflineQueue
-import org.lerchenflo.schneaggchatv3mp.offlinequeue.domain.OfflineQueue
-import org.lerchenflo.schneaggchatv3mp.offlinequeue.domain.QueuedActionSender
 import org.lerchenflo.schneaggchatv3mp.datasource.network.auth.AppAuthEventSink
 import org.lerchenflo.schneaggchatv3mp.datasource.network.auth.AuthClock
 import org.lerchenflo.schneaggchatv3mp.datasource.network.auth.AuthEventSink
@@ -124,59 +122,58 @@ import org.lerchenflo.schneaggchatv3mp.feedback.data.remote.FeedbackRemoteDataSo
 import org.lerchenflo.schneaggchatv3mp.feedback.data.remote.KtorFeedbackRemoteDataSource
 import org.lerchenflo.schneaggchatv3mp.feedback.domain.FeedbackRepository
 import org.lerchenflo.schneaggchatv3mp.feedback.presentation.FeedbackViewModel
-import org.lerchenflo.schneaggchatv3mp.games.domain.cchallenge.CChallengeStreakRepository
-import org.lerchenflo.schneaggchatv3mp.games.domain.GameHighscoreRepository
-import org.lerchenflo.schneaggchatv3mp.games.data.RemoteSchneaggguessRepository
 import org.lerchenflo.schneaggchatv3mp.games.data.DataStoreCChallengeStreakRepository
 import org.lerchenflo.schneaggchatv3mp.games.data.DataStoreGameSaveRepository
 import org.lerchenflo.schneaggchatv3mp.games.data.InMemoryGameDifficultyRepository
 import org.lerchenflo.schneaggchatv3mp.games.data.LocalPlayerRepository
-import org.lerchenflo.schneaggchatv3mp.games.domain.GameDifficultyRepository
-import org.lerchenflo.schneaggchatv3mp.games.presentation.GameDifficultyViewModel
 import org.lerchenflo.schneaggchatv3mp.games.data.RemoteGameHighscoreRepository
 import org.lerchenflo.schneaggchatv3mp.games.data.RemoteRecapRepository
-import org.lerchenflo.schneaggchatv3mp.games.domain.RecapRepository
-import org.lerchenflo.schneaggchatv3mp.games.presentation.GlobalRankingViewModel
-import org.lerchenflo.schneaggchatv3mp.games.data.local.PlayerLocalDataSource
-import org.lerchenflo.schneaggchatv3mp.games.data.local.RoomPlayerDataSource
+import org.lerchenflo.schneaggchatv3mp.games.data.RemoteSchneaggguessRepository
 import org.lerchenflo.schneaggchatv3mp.games.data.live.LiveGameSocket
 import org.lerchenflo.schneaggchatv3mp.games.data.live.SocketLiveGamesRepository
-import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveGamesRepository
-import org.lerchenflo.schneaggchatv3mp.games.domain.schneaggguess.SchneaggguessRepository
-import org.lerchenflo.schneaggchatv3mp.games.domain.GameSaveRepository
+import org.lerchenflo.schneaggchatv3mp.games.data.local.PlayerLocalDataSource
+import org.lerchenflo.schneaggchatv3mp.games.data.local.RoomPlayerDataSource
 import org.lerchenflo.schneaggchatv3mp.games.data.local.SCHNEAGGGUESS_REGION_FILE_NAME
 import org.lerchenflo.schneaggchatv3mp.games.data.local.SchneaggguessRegionFile
-import org.lerchenflo.schneaggchatv3mp.utilities.media.PictureManager
-import kotlinx.io.files.Path
-import org.lerchenflo.schneaggchatv3mp.games.domain.PlayerRepository
 import org.lerchenflo.schneaggchatv3mp.games.data.remote.GameRemoteDataSource
 import org.lerchenflo.schneaggchatv3mp.games.data.remote.KtorGameRemoteDataSource
 import org.lerchenflo.schneaggchatv3mp.games.data.remote.KtorSchneaggguessRemoteDataSource
 import org.lerchenflo.schneaggchatv3mp.games.data.remote.SchneaggguessRemoteDataSource
+import org.lerchenflo.schneaggchatv3mp.games.domain.GameDifficultyRepository
+import org.lerchenflo.schneaggchatv3mp.games.domain.GameHighscoreRepository
+import org.lerchenflo.schneaggchatv3mp.games.domain.GameSaveRepository
+import org.lerchenflo.schneaggchatv3mp.games.domain.PlayerRepository
+import org.lerchenflo.schneaggchatv3mp.games.domain.RecapRepository
+import org.lerchenflo.schneaggchatv3mp.games.domain.cchallenge.CChallengeStreakRepository
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveGamesRepository
+import org.lerchenflo.schneaggchatv3mp.games.domain.schneaggguess.SchneaggguessRepository
+import org.lerchenflo.schneaggchatv3mp.games.presentation.GameDifficultyViewModel
 import org.lerchenflo.schneaggchatv3mp.games.presentation.GameSelectorViewModel
+import org.lerchenflo.schneaggchatv3mp.games.presentation.GlobalRankingViewModel
 import org.lerchenflo.schneaggchatv3mp.games.presentation.HighscoresViewModel
 import org.lerchenflo.schneaggchatv3mp.games.presentation.PlayerSelector.PlayerSelectorViewModel
 import org.lerchenflo.schneaggchatv3mp.games.presentation.cchallenge.CChallengeViewmodel
 import org.lerchenflo.schneaggchatv3mp.games.presentation.crossword.CrosswordViewmodel
 import org.lerchenflo.schneaggchatv3mp.games.presentation.dartcounter.DartCounterViewModel
-import org.lerchenflo.schneaggchatv3mp.games.presentation.jasscounter.JassCounterViewModel
 import org.lerchenflo.schneaggchatv3mp.games.presentation.featurequiz.FeatureQuizViewModel
-import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveGamesViewModel
-import org.lerchenflo.schneaggchatv3mp.games.presentation.live.blockfall.BlockfallLiveViewModel
-import org.lerchenflo.schneaggchatv3mp.games.presentation.live.jass.JassLiveViewModel
-import org.lerchenflo.schneaggchatv3mp.games.presentation.live.schneaggguess.GuessLiveViewModel
-import org.lerchenflo.schneaggchatv3mp.games.presentation.live.schneaggio.IoLiveViewModel
-import org.lerchenflo.schneaggchatv3mp.games.presentation.live.wordle.WordleRaceViewModel
-import org.lerchenflo.schneaggchatv3mp.games.presentation.schneaggguess.game.SchneaggguessGameViewModel
-import org.lerchenflo.schneaggchatv3mp.games.presentation.schneaggguess.selector.SchneaggguessSelectorViewModel
 import org.lerchenflo.schneaggchatv3mp.games.presentation.fourinarow.FourInARowViewModel
 import org.lerchenflo.schneaggchatv3mp.games.presentation.game2048.Game2048ViewModel
 import org.lerchenflo.schneaggchatv3mp.games.presentation.gridrush.GridRushViewmodel
 import org.lerchenflo.schneaggchatv3mp.games.presentation.honeycomb.HoneycombViewModel
+import org.lerchenflo.schneaggchatv3mp.games.presentation.jasscounter.JassCounterViewModel
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveGamesViewModel
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.blockfall.BlockfallLiveViewModel
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.board.BoardLiveViewModel
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.jass.JassLiveViewModel
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.schneaggguess.GuessLiveViewModel
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.schneaggio.IoLiveViewModel
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.wordle.WordleRaceViewModel
 import org.lerchenflo.schneaggchatv3mp.games.presentation.morse.MorseViewModel
 import org.lerchenflo.schneaggchatv3mp.games.presentation.oddoneout.OddOneOutViewmodel
 import org.lerchenflo.schneaggchatv3mp.games.presentation.recap.RecapViewModel
 import org.lerchenflo.schneaggchatv3mp.games.presentation.schneaggahus.SchneaggaHusViewmodel
+import org.lerchenflo.schneaggchatv3mp.games.presentation.schneaggguess.game.SchneaggguessGameViewModel
+import org.lerchenflo.schneaggchatv3mp.games.presentation.schneaggguess.selector.SchneaggguessSelectorViewModel
 import org.lerchenflo.schneaggchatv3mp.games.presentation.schneaggrodeo.SchneaggRodeoViewModel
 import org.lerchenflo.schneaggchatv3mp.games.presentation.tetris.TetrisViewModel
 import org.lerchenflo.schneaggchatv3mp.games.presentation.tictactoe.TicTacToeViewModel
@@ -192,6 +189,9 @@ import org.lerchenflo.schneaggchatv3mp.login.presentation.autologincredchecker.A
 import org.lerchenflo.schneaggchatv3mp.login.presentation.emailverifiedcheck.EmailVerifiedCheckViewModel
 import org.lerchenflo.schneaggchatv3mp.login.presentation.login.LoginViewModel
 import org.lerchenflo.schneaggchatv3mp.login.presentation.signup.SignUpViewModel
+import org.lerchenflo.schneaggchatv3mp.offlinequeue.data.RoomOfflineQueue
+import org.lerchenflo.schneaggchatv3mp.offlinequeue.domain.OfflineQueue
+import org.lerchenflo.schneaggchatv3mp.offlinequeue.domain.QueuedActionSender
 import org.lerchenflo.schneaggchatv3mp.schneaggmap.data.OfflineFirstMapRepository
 import org.lerchenflo.schneaggchatv3mp.schneaggmap.data.local.MapLocalDataSource
 import org.lerchenflo.schneaggchatv3mp.schneaggmap.data.local.RoomMapDataSource
@@ -233,6 +233,7 @@ import org.lerchenflo.schneaggchatv3mp.tools.presentation.fingerpicker.FingerPic
 import org.lerchenflo.schneaggchatv3mp.tools.presentation.fuelcalculator.FuelCalculatorViewModel
 import org.lerchenflo.schneaggchatv3mp.utilities.device.AppVersion
 import org.lerchenflo.schneaggchatv3mp.utilities.device.LanguageService
+import org.lerchenflo.schneaggchatv3mp.utilities.media.PictureManager
 
 enum class HTTPCLIENTTYPE {
     AUTHENTICATED,
@@ -865,6 +866,7 @@ val sharedmodule = module{
     viewModelOf(::JassLiveViewModel)
     viewModelOf(::WordleRaceViewModel)
     viewModelOf(::BlockfallLiveViewModel)
+    viewModelOf(::BoardLiveViewModel)
 
     viewModelOf(::PlayerSelectorViewModel)
     viewModelOf(::HighscoresViewModel)

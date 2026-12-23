@@ -3227,6 +3227,16 @@
         <item quantity="one">In %1$d Versuch gefunden!</item>
         <item quantity="other">In %1$d Versuchen gefunden!</item>
     </plurals>
+    <string name="live_game_tictactoe_description">Drei in einer Reihe zu zweit, auf Wunsch mit Extras</string>
+    <string name="live_game_fourinarow_description">Vier in einer Reihe zu zweit, auf Wunsch mit Spezialsteinen und Extras</string>
+    <string name="live_option_one_round">Eine Runde</string>
+    <string name="live_round_won">Du gewinnst die Runde!</string>
+    <string name="live_resign">Aufgeben</string>
+    <string name="live_resign_title">Diese Partie aufgeben?</string>
+    <string name="live_resign_message">Dann gewinnt die andere Person.</string>
+    <string name="live_end_resigned">%1$s hat aufgegeben</string>
+    <string name="live_end_forfeit">%1$s ist nicht zurückgekommen</string>
+    <string name="live_end_time">%1$s hat zu viele Züge verpasst</string>
     <string name="live_game_blockfall_description">Gleiche Steine für alle, volle Reihen ärgern die anderen, wer übrig bleibt gewinnt</string>
     <string name="live_setting_speed">Tempo</string>
     <string name="live_setting_garbage">Reihen schicken</string>

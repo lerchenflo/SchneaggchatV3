@@ -34,6 +34,7 @@ CMP Multiplatform Chat - App für Android, iOS und Desktop
 - Spiele: Neuer Jass-Zähler, neues Geo-Ratespiel Schneaggguess, Wabenrätsel: Mehrere Waben auf einmal markieren
 
 #### Bugfixes
+- 1 Fehler behoben
 - Events: Events ohne Ende verschwinden nicht mehr schon beim Start
 - Profilbild: Neues Bild ohne Neustart sichtbar
 - Spiele: Spielstände und Tagesergebnisse gehen nicht mehr verloren

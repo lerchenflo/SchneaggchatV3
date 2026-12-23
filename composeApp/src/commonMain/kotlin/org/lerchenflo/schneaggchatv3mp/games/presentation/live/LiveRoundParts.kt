@@ -5,6 +5,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Timer
@@ -13,23 +15,48 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameMillis
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import org.jetbrains.compose.resources.stringResource
 import org.lerchenflo.schneaggchatv3mp.app.theme.SchneaggchatTheme
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveLobby
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.rememberSecondsUntil
+import org.lerchenflo.schneaggchatv3mp.sharedUi.buttons.NormalButton
 import org.lerchenflo.schneaggchatv3mp.sharedUi.text.text
 import schneaggchatv3mp.composeapp.generated.resources.Res
 import schneaggchatv3mp.composeapp.generated.resources.live_get_ready
+import schneaggchatv3mp.composeapp.generated.resources.live_guess_next_in
+import schneaggchatv3mp.composeapp.generated.resources.live_guess_waiting_next
+import schneaggchatv3mp.composeapp.generated.resources.live_watching
 
 // What the rounds of different live games have in common
+
+/** Setting of the lobby with the time per move. */
+private const val MOVE_SECONDS_SETTING = "moveSeconds"
+private const val DEFAULT_MOVE_SECONDS = 30
+
+internal val LiveLobby?.moveMillis: Long
+    get() = (this?.settings?.get(MOVE_SECONDS_SETTING)?.toIntOrNull() ?: DEFAULT_MOVE_SECONDS) * 1000L
+
+/** 1 at the start of a move, 0 when its time is up. */
+@Composable
+internal fun rememberShareOfTimeLeft(endsAt: Long, wholeMillis: Long, serverNow: () -> Long): State<Float> =
+    produceState(initialValue = 1f, endsAt, wholeMillis) {
+        while (true) {
+            withFrameMillis { value = ((endsAt - serverNow()).toFloat() / wholeMillis).coerceIn(0f, 1f) }
+        }
+    }
 
 /** One number over the game, such as the time left. */
 @Composable
@@ -69,6 +96,36 @@ internal fun LiveRoundCountdown(
     }
 }
 
+/** Goes on before the break is over; after the tap, and for who watches, it only counts down. */
+@Composable
+internal fun LiveNextRoundButton(
+    nextAt: Long,
+    hasContinued: Boolean,
+    serverNow: () -> Long,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val seconds by rememberSecondsUntil(nextAt, serverNow)
+    NormalButton(
+        text = stringResource(if (hasContinued) Res.string.live_guess_waiting_next else Res.string.live_guess_next_in, seconds),
+        onClick = { if (!hasContinued) onClick() },
+        primary = !hasContinued,
+        modifier = modifier.fillMaxWidth(),
+    )
+}
+
+/** Where the players have their controls. */
+@Composable
+internal fun LiveWatchingNote(modifier: Modifier = Modifier) {
+    Text(
+        text = stringResource(Res.string.live_watching),
+        style = MaterialTheme.typography.titleMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        textAlign = TextAlign.Center,
+        modifier = modifier.fillMaxWidth().padding(24.dp),
+    )
+}
+
 @Preview
 @Composable
 private fun LiveStatusValuePreview() {
@@ -79,4 +136,16 @@ private fun LiveStatusValuePreview() {
 @Composable
 private fun LiveRoundCountdownPreview() {
     SchneaggchatTheme { LiveRoundCountdown(startsAt = 3_000, serverNow = { 0L }) }
+}
+
+@Preview
+@Composable
+private fun LiveNextRoundButtonPreview() {
+    SchneaggchatTheme { LiveNextRoundButton(nextAt = 6_000, hasContinued = false, serverNow = { 0L }, onClick = {}) }
+}
+
+@Preview
+@Composable
+private fun LiveWatchingNotePreview() {
+    SchneaggchatTheme { LiveWatchingNote() }
 }

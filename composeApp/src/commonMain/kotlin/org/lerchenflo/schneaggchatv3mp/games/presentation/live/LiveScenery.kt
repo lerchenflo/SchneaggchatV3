@@ -143,6 +143,8 @@ private fun DrawScope.drawTouchOf(gameId: LiveGameId?, colors: SceneryColors) {
         LiveGameId.JASS_LIVE -> drawCards(colors)
         LiveGameId.WORDLE_LIVE -> drawLetterTiles(colors)
         LiveGameId.BLOCKFALL_LIVE -> drawBlocks(colors)
+        LiveGameId.TIC_TAC_TOE_LIVE -> drawNoughtsAndCrosses(colors)
+        LiveGameId.FOUR_IN_A_ROW_LIVE -> drawDiscRack(colors)
         null -> Unit
     }
 }
@@ -200,6 +202,45 @@ private fun DrawScope.drawCards(colors: SceneryColors) {
             val topLeft = foot - Offset(card.width / 2, card.height)
             drawRoundRect(color, topLeft, card, corner)
             drawRoundRect(colors.onSun, topLeft, card, corner, style = Stroke(card.width * 0.05f))
+        }
+    }
+}
+
+/** Three by three lines stuck into the slope, with a game in progress. */
+private fun DrawScope.drawNoughtsAndCrosses(colors: SceneryColors) {
+    val cell = unit * 0.15f
+    val topLeft = Offset(size.width * 0.12f, size.height * 0.5f)
+    val line = cell * 0.12f
+    fun center(row: Int, column: Int) = topLeft + Offset((column + 0.5f) * cell, (row + 0.5f) * cell)
+    rotate(-8f, pivot = center(1, 1)) {
+        for (index in 1..2) {
+            drawLine(colors.onSun, topLeft + Offset(index * cell, 0f), topLeft + Offset(index * cell, 3 * cell), line, StrokeCap.Round)
+            drawLine(colors.onSun, topLeft + Offset(0f, index * cell), topLeft + Offset(3 * cell, index * cell), line, StrokeCap.Round)
+        }
+        val arm = cell * 0.26f
+        listOf(center(0, 0), center(1, 1), center(2, 0)).forEach { middle ->
+            drawLine(colors.accent, middle - Offset(arm, arm), middle + Offset(arm, arm), line * 1.4f, StrokeCap.Round)
+            drawLine(colors.accent, middle + Offset(-arm, arm), middle + Offset(arm, -arm), line * 1.4f, StrokeCap.Round)
+        }
+        listOf(center(0, 2), center(2, 1)).forEach { drawCircle(colors.secondAccent, arm, it, style = Stroke(line * 1.4f)) }
+    }
+}
+
+/** The upright board with discs of both players in it. */
+private fun DrawScope.drawDiscRack(colors: SceneryColors) {
+    val cell = unit * 0.11f
+    val topLeft = Offset(size.width * 0.1f, size.height * 0.5f)
+    drawRoundRect(colors.onSun, topLeft, Size(5 * cell, 4 * cell), CornerRadius(cell * 0.3f))
+    // From the bottom up, column by column
+    val stacks = listOf("A", "BAB", "AAB", "BA", "")
+    stacks.forEachIndexed { column, stack ->
+        for (level in 0 until 4) {
+            val color = when (stack.getOrNull(level)) {
+                'A' -> colors.accent
+                'B' -> colors.secondAccent
+                else -> colors.ground
+            }
+            drawCircle(color, cell * 0.38f, topLeft + Offset((column + 0.5f) * cell, (3.5f - level) * cell))
         }
     }
 }

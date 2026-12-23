@@ -76,6 +76,8 @@ fun FourInARowBoard(
     popOutArmed: Boolean,
     onColumnClick: (Int) -> Unit,
     modifier: Modifier = Modifier,
+    /** Off while an online opponent thinks. */
+    isEnabled: Boolean = !round.isOver,
 ) {
     val config = round.config
     val holeColor = MaterialTheme.colorScheme.surface
@@ -167,7 +169,7 @@ fun FourInARowBoard(
                     .offset(x = cellSize * column)
                     .width(cellSize)
                     .height(cellSize * config.rows)
-                    .clickable(enabled = !round.isOver) { onColumnClick(column) }
+                    .clickable(enabled = isEnabled) { onColumnClick(column) }
                     .semantics { contentDescription = description }
             )
         }
@@ -208,7 +210,8 @@ private fun BoardDisc(
     val discPadding = with(LocalDensity.current) { (cellPx * 0.1f).toDp() }
     val symbolPadding = with(LocalDensity.current) { (cellPx * 0.3f).toDp() }
 
-    Box(modifier.offset { position.value }) {
+    // The offset comes first: a faded piece is cut off at its bounds, which have to move with it
+    Box(Modifier.offset { position.value }.then(modifier)) {
         Box(
             Modifier
                 .fillMaxSize()

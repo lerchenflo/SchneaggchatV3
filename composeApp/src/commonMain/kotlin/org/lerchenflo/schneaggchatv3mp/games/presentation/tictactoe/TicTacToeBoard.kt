@@ -65,6 +65,8 @@ fun TicTacToeBoard(
     bombArmed: Boolean,
     onCellClick: (Cell) -> Unit,
     modifier: Modifier = Modifier,
+    /** Off while an online opponent thinks. */
+    isEnabled: Boolean = !round.isOver,
 ) {
     val boardSize = round.config.boardSize
     val gridColor = MaterialTheme.colorScheme.outlineVariant
@@ -110,7 +112,7 @@ fun TicTacToeBoard(
                     Modifier
                         .offset(x = cellSize * column, y = cellSize * row)
                         .size(cellSize)
-                        .clickable(enabled = !round.isOver) { onCellClick(cell) }
+                        .clickable(enabled = isEnabled) { onCellClick(cell) }
                         .semantics { contentDescription = description }
                 )
             }
@@ -183,7 +185,8 @@ private fun BoardMark(
     val ringColor = MaterialTheme.colorScheme.error
     // Breathing room around the symbol, relative to the cell so it scales with the board size
     val symbolPadding = with(LocalDensity.current) { (cellPx * 0.22f).toDp() }
-    Box(modifier.offset { position.value }) {
+    // The offset comes first: a faded piece is cut off at its bounds, which have to move with it
+    Box(Modifier.offset { position.value }.then(modifier)) {
         if (bombTarget) {
             Canvas(Modifier.fillMaxSize().padding(4.dp)) {
                 drawCircle(ringColor.copy(alpha = targetAlpha), style = Stroke(width = 3.dp.toPx()))

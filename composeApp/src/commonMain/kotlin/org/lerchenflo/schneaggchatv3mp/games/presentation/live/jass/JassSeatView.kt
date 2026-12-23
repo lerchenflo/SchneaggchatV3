@@ -24,9 +24,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.State
-import androidx.compose.runtime.produceState
-import androidx.compose.runtime.withFrameMillis
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -43,6 +40,8 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.live.JassSaidWeis
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.JassSeat
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.JassTable
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveAvatar
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.moveMillis
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.rememberShareOfTimeLeft
 import org.lerchenflo.schneaggchatv3mp.sharedUi.text.text
 import schneaggchatv3mp.composeapp.generated.resources.Res
 import schneaggchatv3mp.composeapp.generated.resources.live_jass_computer
@@ -58,10 +57,6 @@ private const val FADED_ALPHA = 0.5f
 /** The whole table is dealt again, so what was said about the last round is over after its second trick. */
 private const val WEIS_SHOWN_TRICKS = 1
 
-/** Setting of the lobby with the time per move. */
-private const val MOVE_SECONDS_SETTING = "moveSeconds"
-private const val DEFAULT_MOVE_SECONDS = 30
-
 /** A player at the table: picture with the time left around it, trump they chose, cards left and what they said. */
 @Composable
 internal fun JassSeatView(state: JassLiveState, table: JassTable, seat: JassSeat, serverNow: () -> Long, modifier: Modifier = Modifier) {
@@ -75,7 +70,7 @@ internal fun JassSeatView(state: JassLiveState, table: JassTable, seat: JassSeat
         if (place == JassPlace.BOTTOM) WeisBubble(weis)
         Box(contentAlignment = Alignment.Center) {
             if (table.currentSeat == seat.seat) {
-                val timeLeft = rememberShareOfTimeLeft(table.phaseEndsAt, state.moveMillis, serverNow)
+                val timeLeft = rememberShareOfTimeLeft(table.phaseEndsAt, state.lobby.moveMillis, serverNow)
                 CircularProgressIndicator(progress = { timeLeft.value }, modifier = Modifier.size(RING_SIZE))
             }
             SeatPicture(state = state, seat = seat, modifier = Modifier.padding((RING_SIZE - AVATAR_SIZE) / 2))
@@ -103,9 +98,6 @@ internal fun JassSeatView(state: JassLiveState, table: JassTable, seat: JassSeat
         if (place != JassPlace.BOTTOM) WeisBubble(weis)
     }
 }
-
-private val JassLiveState.moveMillis: Long
-    get() = (lobby?.settings?.get(MOVE_SECONDS_SETTING)?.toIntOrNull() ?: DEFAULT_MOVE_SECONDS) * 1000L
 
 /** Name of a person or of the computer player. */
 @Composable
@@ -176,15 +168,6 @@ private fun WeisCards(cards: List<JassCard>, cardWidth: Dp) {
         cards.forEach { JassCardImage(card = it, width = cardWidth) }
     }
 }
-
-/** 1 at the start of a move, 0 when its time is up. */
-@Composable
-private fun rememberShareOfTimeLeft(endsAt: Long, wholeMillis: Long, serverNow: () -> Long): State<Float> =
-    produceState(initialValue = 1f, endsAt, wholeMillis) {
-        while (true) {
-            withFrameMillis { value = ((endsAt - serverNow()).toFloat() / wholeMillis).coerceIn(0f, 1f) }
-        }
-    }
 
 @Preview
 @Composable

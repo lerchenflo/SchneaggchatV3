@@ -3,24 +3,31 @@ package org.lerchenflo.schneaggchatv3mp.games.presentation.live
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Abc
 import androidx.compose.material.icons.filled.Gesture
+import androidx.compose.material.icons.filled.Grid3x3
 import androidx.compose.material.icons.filled.SportsEsports
 import androidx.compose.material.icons.filled.Style
 import androidx.compose.material.icons.filled.TravelExplore
+import androidx.compose.material.icons.filled.ViewColumn
 import androidx.compose.material.icons.filled.ViewModule
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.vector.ImageVector
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
+import org.lerchenflo.schneaggchatv3mp.games.domain.fourinarow.FourInARowConfig
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveGameId
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveNotice
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveVisibility
 import org.lerchenflo.schneaggchatv3mp.games.domain.schneaggguess.SchneaggguessRegion
+import org.lerchenflo.schneaggchatv3mp.games.domain.tictactoe.TicTacToeConfig
 import org.lerchenflo.schneaggchatv3mp.sharedUi.text.currentAppLanguage
 import org.lerchenflo.schneaggchatv3mp.utilities.ui.UiText
 import schneaggchatv3mp.composeapp.generated.resources.*
 
 /** The one setting whose options are map regions; it gets the searchable region list. */
 const val REGION_SETTING = "region"
+
+/** How many rounds a match has at most; its options are plain numbers. */
+private const val BEST_OF_SETTING = "bestOf"
 
 /** Settings in seconds, their options are plain numbers. */
 private val SECONDS_SETTINGS = setOf("roundSeconds", "roundLength", "moveSeconds")
@@ -32,6 +39,8 @@ internal val LiveGameId?.icon: ImageVector
         LiveGameId.JASS_LIVE -> Icons.Default.Style
         LiveGameId.WORDLE_LIVE -> Icons.Default.Abc
         LiveGameId.BLOCKFALL_LIVE -> Icons.Default.ViewModule
+        LiveGameId.TIC_TAC_TOE_LIVE -> Icons.Default.Grid3x3
+        LiveGameId.FOUR_IN_A_ROW_LIVE -> Icons.Default.ViewColumn
         null -> Icons.Default.SportsEsports
     }
 
@@ -66,6 +75,14 @@ internal fun settingTitle(key: String): String = when (key) {
     "difficulty" -> stringResource(Res.string.live_setting_speed)
     "garbage" -> stringResource(Res.string.live_setting_garbage)
     "minutes" -> stringResource(Res.string.live_setting_minutes)
+    BEST_OF_SETTING -> stringResource(Res.string.fourinarow_series_title)
+    "vanishing" -> stringResource(Res.string.tictactoe_twist_vanishing)
+    "gravity" -> stringResource(Res.string.tictactoe_twist_gravity)
+    "bombs" -> stringResource(Res.string.tictactoe_twist_bombs)
+    "chaos" -> stringResource(Res.string.tictactoe_twist_chaos)
+    "powerDiscs" -> stringResource(Res.string.fourinarow_power_discs)
+    "boardTwist" -> stringResource(Res.string.fourinarow_board_twist)
+    "popOut" -> stringResource(Res.string.fourinarow_pop_out)
     else -> key
 }
 
@@ -76,6 +93,13 @@ internal fun settingDescription(key: String): String? = when (key) {
     "fillWithBots", "bots" -> stringResource(Res.string.live_setting_bots_description)
     "noTrump" -> stringResource(Res.string.live_setting_no_trump_description)
     "garbage" -> stringResource(Res.string.live_setting_garbage_description)
+    "vanishing" -> stringResource(Res.string.tictactoe_twist_vanishing_description, TicTacToeConfig(playerCount = 2).marksKept)
+    "gravity" -> stringResource(Res.string.tictactoe_twist_gravity_description)
+    "bombs" -> stringResource(Res.string.tictactoe_twist_bombs_description)
+    "chaos" -> stringResource(Res.string.tictactoe_twist_chaos_description, TicTacToeConfig(playerCount = 2).turnsPerShift)
+    "powerDiscs" -> stringResource(Res.string.fourinarow_power_discs_description)
+    "boardTwist" -> stringResource(Res.string.fourinarow_board_twist_description, FourInARowConfig(playerCount = 2).turnsPerTwist)
+    "popOut" -> stringResource(Res.string.fourinarow_pop_out_description)
     else -> null
 }
 
@@ -84,6 +108,7 @@ internal fun settingOptionLabel(key: String, option: String, regions: List<Schne
     key == REGION_SETTING -> regions.find { it.id == option }?.localizedName(currentAppLanguage()) ?: option
     key in SECONDS_SETTINGS -> secondsLabel(option)
     key == "minutes" -> stringResource(Res.string.live_minutes, option)
+    key == BEST_OF_SETTING -> bestOfLabel(option)
     else -> optionLabelResource(key, option)?.let { stringResource(it) } ?: option
 }
 
@@ -96,6 +121,13 @@ private fun secondsLabel(option: String): String {
     } else {
         stringResource(Res.string.live_seconds, option)
     }
+}
+
+@Composable
+private fun bestOfLabel(option: String): String = when (val rounds = option.toIntOrNull()) {
+    null -> option
+    1 -> stringResource(Res.string.live_option_one_round)
+    else -> stringResource(Res.string.fourinarow_best_of, rounds)
 }
 
 private fun optionLabelResource(key: String, option: String): StringResource? = when (option) {
