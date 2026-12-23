@@ -142,6 +142,7 @@ private fun DrawScope.drawTouchOf(gameId: LiveGameId?, colors: SceneryColors) {
         LiveGameId.SCHNEAGG_IO -> drawTrail(colors)
         LiveGameId.JASS_LIVE -> drawCards(colors)
         LiveGameId.WORDLE_LIVE -> drawLetterTiles(colors)
+        LiveGameId.UNDERCOVER_LIVE -> drawSpeechBubbles(colors)
         null -> Unit
     }
 }
@@ -170,6 +171,25 @@ private fun DrawScope.drawLetterTiles(colors: SceneryColors) {
         rotate(if (index == 3) 28f else 0f, pivot = topLeft + Offset(side / 2, side)) {
             drawRoundRect(color, topLeft, Size(side, side), corner)
             drawRoundRect(colors.onSun, topLeft, Size(side, side), corner, style = Stroke(side * 0.06f))
+        }
+    }
+}
+
+/** Everybody says the same, only one says something else. */
+private fun DrawScope.drawSpeechBubbles(colors: SceneryColors) {
+    listOf(colors.secondAccent, colors.secondAccent, colors.accent, colors.secondAccent).forEachIndexed { index, color ->
+        val bubble = Size(unit * 0.17f, unit * 0.12f)
+        val topLeft = Offset(size.width * 0.08f + index * bubble.width * 1.25f, size.height * (0.56f + (index % 2) * 0.06f))
+        val tail = Path().apply {
+            moveTo(topLeft.x + bubble.width * 0.25f, topLeft.y + bubble.height * 0.9f)
+            lineTo(topLeft.x + bubble.width * 0.2f, topLeft.y + bubble.height * 1.4f)
+            lineTo(topLeft.x + bubble.width * 0.55f, topLeft.y + bubble.height * 0.9f)
+            close()
+        }
+        drawPath(tail, color)
+        drawRoundRect(color, topLeft, bubble, CornerRadius(bubble.height * 0.4f))
+        repeat(3) { dot ->
+            drawCircle(colors.ground, bubble.height * 0.1f, topLeft + Offset(bubble.width * (0.25f + dot * 0.25f), bubble.height / 2))
         }
     }
 }

@@ -3,6 +3,8 @@ package org.lerchenflo.schneaggchatv3mp.games.domain.live
 import org.jetbrains.compose.resources.StringResource
 import schneaggchatv3mp.composeapp.generated.resources.Res
 import schneaggchatv3mp.composeapp.generated.resources.games_schneaggguess_title
+import schneaggchatv3mp.composeapp.generated.resources.games_undercover_description
+import schneaggchatv3mp.composeapp.generated.resources.games_undercover_title
 import schneaggchatv3mp.composeapp.generated.resources.games_wordle_title
 import schneaggchatv3mp.composeapp.generated.resources.live_game_guess_description
 import schneaggchatv3mp.composeapp.generated.resources.live_game_io_description
@@ -18,7 +20,8 @@ enum class LiveGameId {
     SCHNEAGGGUESS_LIVE,
     SCHNEAGG_IO,
     JASS_LIVE,
-    WORDLE_LIVE;
+    WORDLE_LIVE,
+    UNDERCOVER_LIVE;
 
     companion object {
         fun ofWireId(wireId: String): LiveGameId? = entries.find { it.name == wireId }
@@ -32,6 +35,7 @@ val LiveGameId?.title: StringResource
         LiveGameId.SCHNEAGG_IO -> Res.string.live_game_io_title
         LiveGameId.JASS_LIVE -> Res.string.live_game_jass_title
         LiveGameId.WORDLE_LIVE -> Res.string.games_wordle_title
+        LiveGameId.UNDERCOVER_LIVE -> Res.string.games_undercover_title
         null -> Res.string.live_game_unknown
     }
 
@@ -41,5 +45,6 @@ val LiveGameId?.description: StringResource
         LiveGameId.SCHNEAGG_IO -> Res.string.live_game_io_description
         LiveGameId.JASS_LIVE -> Res.string.live_game_jass_description
         LiveGameId.WORDLE_LIVE -> Res.string.live_game_wordle_description
+        LiveGameId.UNDERCOVER_LIVE -> Res.string.games_undercover_description
         null -> Res.string.live_update_required
     }

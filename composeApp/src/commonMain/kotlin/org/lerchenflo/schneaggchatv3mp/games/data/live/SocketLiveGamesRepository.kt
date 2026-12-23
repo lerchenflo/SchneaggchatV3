@@ -1,5 +1,6 @@
 package org.lerchenflo.schneaggchatv3mp.games.data.live
 
+import kotlin.concurrent.Volatile
 import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
@@ -30,11 +31,12 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveOnline
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveRole
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveSettingSpec
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveVisibility
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.UndercoverMatch
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.UndercoverMove
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.WordleRaceGuess
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.WordleRaceMatch
 import org.lerchenflo.schneaggchatv3mp.schneaggmap.domain.LatLong
 import org.lerchenflo.schneaggchatv3mp.utilities.format.getCurrentTimeMillisLong
-import kotlin.concurrent.Volatile
 
 private const val REASON_KICKED = "KICKED"
 private const val REASON_CLOSED = "CLOSED"
@@ -184,6 +186,10 @@ class SocketLiveGamesRepository(
                     val frame = LiveJson.decodeFromJsonElement(WordleRaceFrame.serializer(), payload)
                     _match.update { (it as? WordleRaceMatch).after(frame) }
                 }
+                LiveGameId.UNDERCOVER_LIVE -> {
+                    val frame = LiveJson.decodeFromJsonElement(UndercoverFrame.serializer(), payload)
+                    _match.update { (it as? UndercoverMatch).after(frame) }
+                }
                 null -> Unit
             }
         } catch (e: SerializationException) {
@@ -254,6 +260,7 @@ class SocketLiveGamesRepository(
         val frame = when (move) {
             is JassMove -> liveGameInput(move.toInput())
             is WordleRaceGuess -> liveGameInput(move.toInput())
+            is UndercoverMove -> liveGameInput(move.toInput())
         }
         return socket.send(frame)
     }
