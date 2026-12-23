@@ -50,6 +50,7 @@ After the 3.1.1 release (shipped 2026-12-10):
 **Night run** (user, 2026-12-23): work an agent can do alone, top to bottom. Starts only when the user says "start the night run" (that is the OK for all items here, no interview per item).
 
 - `game-32` · L · Online games: the rest of the lag (own snail pulled back, clock, Maze and Salt!), server and app; another session takes it (games.md)
+- `game-40` · L · Online games: computer players for all games where they make sense, with a slider for how many (games.md)
 - `game-24` · L · Online games: play on an emulator what nobody has seen yet (games.md)
 - `game-25` · M · Session chat: test it in the app and finish it (games.md)
 - `game-22` · M · Salt!: only the rooms' look, the animation when somebody is salted, walls block the sight (games.md)
@@ -138,7 +139,6 @@ Not for the night, needs the user: `game-19` (server release, proxy, real push, 
 - `game-16` · M · Small bugs found during the games restructure
 - `game-36` · M · Online games: show how many players a game needs, and warn when people are missing
 - `game-35` · M · Boom Grid for more players (now 8)
-- `game-39` · M · Schneagg.io: choose the number of computer players with a slider
 
 ### Login, profile, tags, settings → `profile.md`
 - `prof-9` · S · Password manager fills and saves logins (profile.md)
