@@ -3156,6 +3156,20 @@
     <string name="live_play_again">Gioca ancora</string>
     <string name="live_play_again_waiting">In attesa degli altri (%1$d/%2$d)</string>
     <string name="live_invite_unknown_text">%1$s ti invita a una partita</string>
+    <string name="live_invite_nobody">Nessun altro amico è qui al momento. Devono aprire anche loro "Gioca online".</string>
+    <string name="live_waiting_for_players">Non ancora pronti: %1$d</string>
+    <string name="live_error_not_online">Il tuo amico non è più qui</string>
+    <string name="live_io_loading">Creazione della mappa…</string>
+    <string name="live_io_bot">Bot</string>
+    <string name="live_io_how_to">Scorri per guidare. Circonda nuovo terreno e torna al tuo. Più di metà di una zona porta punti. Nessuno deve toccare la tua scia!</string>
+    <string name="live_io_back_soon">Tra poco si riparte…</string>
+    <string name="live_io_watching">Stai guardando %1$s</string>
+    <string name="live_io_watch_next">Guarda il prossimo</string>
+    <string name="live_io_feed_cut">%1$s ha tagliato la scia di %2$s</string>
+    <string name="live_io_feed_self">%1$s è finito sulla propria scia</string>
+    <string name="live_io_feed_zone">%1$s era fuori dalla zona</string>
+    <string name="live_io_zone_warning">La zona si restringe!</string>
+    <string name="live_io_result_detail">Terreno %1$d · Tagli %2$d</string>
     <string name="live_game_jass_title">Jass</string>
     <string name="live_game_jass_description">Due contro due con 36 carte, il computer occupa i posti liberi</string>
     <string name="live_your_turn">Tocca a te</string>
@@ -3190,5 +3204,21 @@
     <plurals name="live_jass_rounds_played">
         <item quantity="one">Dopo %1$d giro</item>
         <item quantity="other">Dopo %1$d giri</item>
+    </plurals>
+    <string name="live_game_wordle_description">Tutti cercano la stessa parola nello stesso momento</string>
+    <string name="live_setting_language">Lingua delle parole</string>
+    <string name="live_wordle_solution">La parola era</string>
+    <string name="live_wordle_last_word">L\'ultima parola era %1$s</string>
+    <string name="live_wordle_not_found">Non trovata</string>
+    <string name="live_wordle_no_tries">Tentativi finiti</string>
+    <string name="live_wordle_found_count">%1$d di %2$d hanno trovato la parola</string>
+    <string name="live_wordle_hurry">%1$s l\'ha trovata, sbrigati!</string>
+    <plurals name="live_wordle_tries">
+        <item quantity="one">%1$d tentativo</item>
+        <item quantity="other">%1$d tentativi</item>
+    </plurals>
+    <plurals name="live_wordle_found">
+        <item quantity="one">Trovata in %1$d tentativo!</item>
+        <item quantity="other">Trovata in %1$d tentativi!</item>
     </plurals>
 </resources>

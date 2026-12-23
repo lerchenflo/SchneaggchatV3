@@ -40,6 +40,8 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveConnectionState
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveGameId
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.jass.JassLiveRoot
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.schneaggguess.GuessLiveRoot
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.schneaggio.IoLiveRoot
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.wordle.WordleRaceRoot
 import org.lerchenflo.schneaggchatv3mp.sharedUi.buttons.NormalButton
 import org.lerchenflo.schneaggchatv3mp.sharedUi.core.ActivityTitle
 import schneaggchatv3mp.composeapp.generated.resources.Res
@@ -81,8 +83,9 @@ fun LiveGamesRoot(
         match = { gameId ->
             when (gameId) {
                 LiveGameId.SCHNEAGGGUESS_LIVE -> GuessLiveRoot(onBackClick = { viewModel.onAction(LiveGamesAction.OnBackClick) })
-                LiveGameId.SCHNEAGG_IO -> Unit
+                LiveGameId.SCHNEAGG_IO -> IoLiveRoot(onBackClick = { viewModel.onAction(LiveGamesAction.OnBackClick) })
                 LiveGameId.JASS_LIVE -> JassLiveRoot(onBackClick = { viewModel.onAction(LiveGamesAction.OnBackClick) })
+                LiveGameId.WORDLE_LIVE -> WordleRaceRoot(onBackClick = { viewModel.onAction(LiveGamesAction.OnBackClick) })
             }
         },
     )

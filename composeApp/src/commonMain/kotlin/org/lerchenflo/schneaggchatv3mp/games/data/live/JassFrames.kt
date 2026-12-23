@@ -68,6 +68,29 @@ sealed interface JassFrame {
     ) : JassFrame
 }
 
+/** Jass, app to server. */
+@OptIn(ExperimentalSerializationApi::class)
+@Serializable
+@JsonClassDiscriminator("t")
+sealed interface JassInput {
+    @Serializable
+    @SerialName("call")
+    data class Trump(val step: Int, val call: JassCall) : JassInput
+
+    @Serializable
+    @SerialName("push")
+    data class Push(val step: Int) : JassInput
+
+    /** [weis]: say the own Weis, only matters in the first trick. */
+    @Serializable
+    @SerialName("play")
+    data class Play(val step: Int, val suit: JassSuit, val rank: JassRank, val weis: Boolean) : JassInput
+
+    @Serializable
+    @SerialName("back")
+    data object Back : JassInput
+}
+
 @Serializable
 data class JassCardDto(val suit: JassSuit, val rank: JassRank)
 
@@ -108,11 +131,11 @@ fun JassMatch?.after(frame: JassFrame): JassMatch {
     }
 }
 
-fun JassMove.toInput(): GameInput = when (this) {
-    is JassMove.Call -> GameInput.JassTrumpCall(step, call)
-    is JassMove.Push -> GameInput.JassPush(step)
-    is JassMove.Play -> GameInput.JassPlay(step, card.suit, card.rank, weis = saysWeis)
-    JassMove.ComeBack -> GameInput.JassBack
+fun JassMove.toInput(): JassInput = when (this) {
+    is JassMove.Call -> JassInput.Trump(step, call)
+    is JassMove.Push -> JassInput.Push(step)
+    is JassMove.Play -> JassInput.Play(step, card.suit, card.rank, weis = saysWeis)
+    JassMove.ComeBack -> JassInput.Back
 }
 
 private fun JassFrame.State.toTable() = JassTable(

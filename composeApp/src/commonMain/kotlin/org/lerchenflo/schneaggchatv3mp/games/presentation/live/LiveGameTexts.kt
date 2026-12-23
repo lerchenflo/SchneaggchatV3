@@ -1,6 +1,7 @@
 package org.lerchenflo.schneaggchatv3mp.games.presentation.live
 
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Abc
 import androidx.compose.material.icons.filled.Gesture
 import androidx.compose.material.icons.filled.SportsEsports
 import androidx.compose.material.icons.filled.Style
@@ -28,6 +29,7 @@ internal val LiveGameId?.icon: ImageVector
         LiveGameId.SCHNEAGGGUESS_LIVE -> Icons.Default.TravelExplore
         LiveGameId.SCHNEAGG_IO -> Icons.Default.Gesture
         LiveGameId.JASS_LIVE -> Icons.Default.Style
+        LiveGameId.WORDLE_LIVE -> Icons.Default.Abc
         null -> Icons.Default.SportsEsports
     }
 
@@ -58,6 +60,7 @@ internal fun settingTitle(key: String): String = when (key) {
     "target" -> stringResource(Res.string.jasscounter_target_title)
     "noTrump" -> stringResource(Res.string.live_setting_no_trump)
     "moveSeconds" -> stringResource(Res.string.live_setting_move_seconds)
+    "language" -> stringResource(Res.string.live_setting_language)
     else -> key
 }
 
@@ -90,6 +93,8 @@ private fun optionLabelResource(key: String, option: String): StringResource? = 
     "FREE" -> Res.string.live_option_respawn_free
     "SMALL" -> Res.string.live_option_small
     "LARGE" -> Res.string.live_option_large
+    "DE" -> Res.string.games_wordle_language_german
+    "EN" -> Res.string.games_wordle_language_english
     "OFF" -> if (key == "respawn") Res.string.live_option_respawn_off else Res.string.live_option_off
     else -> null
 }

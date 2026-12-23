@@ -55,7 +55,7 @@ private val BACKGROUND_GRACE = 60.seconds
 private val FAREWELL_TIMEOUT = 1.seconds
 
 /** Reads and writes the frames of the live games; each frame class names its own type field. */
-internal val LiveJson = Json {
+val LiveJson = Json {
     ignoreUnknownKeys = true
     encodeDefaults = true
 }

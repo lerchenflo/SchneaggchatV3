@@ -3,19 +3,22 @@ package org.lerchenflo.schneaggchatv3mp.games.domain.live
 import org.jetbrains.compose.resources.StringResource
 import schneaggchatv3mp.composeapp.generated.resources.Res
 import schneaggchatv3mp.composeapp.generated.resources.games_schneaggguess_title
+import schneaggchatv3mp.composeapp.generated.resources.games_wordle_title
 import schneaggchatv3mp.composeapp.generated.resources.live_game_guess_description
 import schneaggchatv3mp.composeapp.generated.resources.live_game_io_description
 import schneaggchatv3mp.composeapp.generated.resources.live_game_io_title
 import schneaggchatv3mp.composeapp.generated.resources.live_game_jass_description
 import schneaggchatv3mp.composeapp.generated.resources.live_game_jass_title
 import schneaggchatv3mp.composeapp.generated.resources.live_game_unknown
+import schneaggchatv3mp.composeapp.generated.resources.live_game_wordle_description
 import schneaggchatv3mp.composeapp.generated.resources.live_update_required
 
 /** The live games this app version can play; a lobby with any other game asks for an app update. */
 enum class LiveGameId {
     SCHNEAGGGUESS_LIVE,
     SCHNEAGG_IO,
-    JASS_LIVE;
+    JASS_LIVE,
+    WORDLE_LIVE;
 
     companion object {
         fun ofWireId(wireId: String): LiveGameId? = entries.find { it.name == wireId }
@@ -28,6 +31,7 @@ val LiveGameId?.title: StringResource
         LiveGameId.SCHNEAGGGUESS_LIVE -> Res.string.games_schneaggguess_title
         LiveGameId.SCHNEAGG_IO -> Res.string.live_game_io_title
         LiveGameId.JASS_LIVE -> Res.string.live_game_jass_title
+        LiveGameId.WORDLE_LIVE -> Res.string.games_wordle_title
         null -> Res.string.live_game_unknown
     }
 
@@ -36,5 +40,6 @@ val LiveGameId?.description: StringResource
         LiveGameId.SCHNEAGGGUESS_LIVE -> Res.string.live_game_guess_description
         LiveGameId.SCHNEAGG_IO -> Res.string.live_game_io_description
         LiveGameId.JASS_LIVE -> Res.string.live_game_jass_description
+        LiveGameId.WORDLE_LIVE -> Res.string.live_game_wordle_description
         null -> Res.string.live_update_required
     }

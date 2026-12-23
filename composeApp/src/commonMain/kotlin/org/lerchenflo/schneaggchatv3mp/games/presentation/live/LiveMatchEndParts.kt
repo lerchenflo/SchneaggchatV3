@@ -4,13 +4,17 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -32,6 +36,7 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveGameId
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveLobby
 import org.lerchenflo.schneaggchatv3mp.sharedUi.buttons.NormalButton
 import org.lerchenflo.schneaggchatv3mp.sharedUi.buttons.ProminentButton
+import org.lerchenflo.schneaggchatv3mp.sharedUi.core.ConfettiBurst
 import org.lerchenflo.schneaggchatv3mp.sharedUi.text.text
 import schneaggchatv3mp.composeapp.generated.resources.Res
 import schneaggchatv3mp.composeapp.generated.resources.live_back_to_lobby
@@ -49,6 +54,88 @@ private val PODIUM_MAX_WIDTH = 380.dp
 
 /** First, second, third. */
 private val PODIUM_STEP_HEIGHTS = listOf(100.dp, 82.dp, 68.dp)
+
+/** One player in the final list. */
+internal data class LiveEndLine(
+    val place: Int,
+    /** Null for a bot. */
+    val user: UserIdentity?,
+    val name: String,
+    val isOwn: Boolean,
+    val score: String,
+    val detail: String? = null,
+)
+
+/**
+ * The end of a match: who won, everyone's place, and the way to the next one. [lines] are sorted by place.
+ *
+ * @param lobby null leaves the buttons out, for a result between two rounds.
+ */
+@Composable
+internal fun LiveMatchEnd(
+    gameId: LiveGameId,
+    lines: List<LiveEndLine>,
+    /** Empty for a draw. */
+    winnerNames: List<String>,
+    isOwnWin: Boolean,
+    lobby: LiveLobby?,
+    ownUserId: String,
+    users: Map<String, UserIdentity>,
+    onPlayAgainClick: () -> Unit,
+    onBackToLobbyClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    /** One more line below the winner. */
+    note: String? = null,
+    picture: @Composable () -> Unit = {
+        LivePodium(places = lines.take(3).map { LivePodiumPlace(user = it.user, name = it.name) }, gameId = gameId)
+    },
+) {
+    Box(modifier = modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+        Column(modifier = Modifier.widthIn(max = LIVE_CONTENT_MAX_WIDTH).fillMaxSize()) {
+            LazyColumn(
+                contentPadding = PaddingValues(16.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+                modifier = Modifier.weight(1f),
+            ) {
+                item { picture() }
+                item { LiveWinnerTitle(winnerNames = winnerNames, isOwnWin = isOwnWin, modifier = Modifier.padding(top = 8.dp)) }
+                if (note != null) item { EndNote(note) }
+                item { Spacer(Modifier.height(8.dp)) }
+                items(lines) { line ->
+                    LivePlayerLine(place = line.place, user = line.user, name = line.name, isOwn = line.isOwn, detail = line.detail) {
+                        Text(
+                            text = line.score,
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onSurface,
+                        )
+                    }
+                }
+            }
+            if (lobby != null) {
+                LiveMatchEndButtons(
+                    lobby = lobby,
+                    ownUserId = ownUserId,
+                    users = users,
+                    onPlayAgainClick = onPlayAgainClick,
+                    onBackToLobbyClick = onBackToLobbyClick,
+                )
+            }
+        }
+        if (isOwnWin) ConfettiBurst(key = gameId)
+    }
+}
+
+@Composable
+private fun EndNote(text: String) {
+    Text(
+        text = text,
+        style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        textAlign = TextAlign.Center,
+        modifier = Modifier.fillMaxWidth(),
+    )
+}
 
 /** Who stands on the podium of a match's end. */
 internal data class LivePodiumPlace(val user: UserIdentity?, val name: String)
@@ -100,7 +187,7 @@ private fun PodiumStep(number: Int, place: LivePodiumPlace, modifier: Modifier =
 
 /** Nobody in [winnerNames]: a draw. */
 @Composable
-internal fun LiveWinnerTitle(winnerNames: List<String>, isOwnWin: Boolean, modifier: Modifier = Modifier) {
+private fun LiveWinnerTitle(winnerNames: List<String>, isOwnWin: Boolean, modifier: Modifier = Modifier) {
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -125,7 +212,7 @@ internal fun LiveWinnerTitle(winnerNames: List<String>, isOwnWin: Boolean, modif
  * everyone back at once, else the server does it after a minute.
  */
 @Composable
-internal fun LiveMatchEndButtons(
+private fun LiveMatchEndButtons(
     lobby: LiveLobby,
     ownUserId: String,
     users: Map<String, UserIdentity>,
@@ -249,5 +336,26 @@ private fun LiveMatchEndButtonsPreview() {
     val lobby = previewLobbyState().lobby?.copy(rematchUserIds = setOf("ben")) ?: return
     SchneaggchatTheme {
         LiveMatchEndButtons(lobby = lobby, ownUserId = "anna", users = previewUsers, onPlayAgainClick = {}, onBackToLobbyClick = {})
+    }
+}
+
+@Preview
+@Composable
+private fun LiveMatchEndPreview() {
+    val lines = previewUsers.values.take(3).mapIndexed { index, user ->
+        LiveEndLine(place = index + 1, user = user, name = user.name.text(), isOwn = index == 0, score = "${3 - index}")
+    }
+    SchneaggchatTheme {
+        LiveMatchEnd(
+            gameId = LiveGameId.SCHNEAGG_IO,
+            lines = lines,
+            winnerNames = listOf("Anna"),
+            isOwnWin = true,
+            lobby = previewLobbyState().lobby,
+            ownUserId = "anna",
+            users = previewUsers,
+            onPlayAgainClick = {},
+            onBackToLobbyClick = {},
+        )
     }
 }

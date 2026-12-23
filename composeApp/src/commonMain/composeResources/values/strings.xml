@@ -3167,6 +3167,20 @@
     <string name="live_play_again">Play again</string>
     <string name="live_play_again_waiting">Waiting for the others (%1$d/%2$d)</string>
     <string name="live_invite_unknown_text">%1$s invites you to a game</string>
+    <string name="live_invite_nobody">No other friends are here right now. They have to open "Play online" too.</string>
+    <string name="live_waiting_for_players">Not ready yet: %1$d</string>
+    <string name="live_error_not_online">Your friend is not here anymore</string>
+    <string name="live_io_loading">Building the map…</string>
+    <string name="live_io_bot">Bot</string>
+    <string name="live_io_how_to">Swipe to steer. Circle new land and come back to yours. More than half of an area pays points. Nobody may touch your trail!</string>
+    <string name="live_io_back_soon">Back in a moment…</string>
+    <string name="live_io_watching">You are watching %1$s</string>
+    <string name="live_io_watch_next">Watch the next one</string>
+    <string name="live_io_feed_cut">%1$s cut the trail of %2$s</string>
+    <string name="live_io_feed_self">%1$s ran into their own trail</string>
+    <string name="live_io_feed_zone">%1$s was outside the zone</string>
+    <string name="live_io_zone_warning">The zone is getting smaller!</string>
+    <string name="live_io_result_detail">Land %1$d · Cuts %2$d</string>
     <string name="live_game_jass_title">Jass</string>
     <string name="live_game_jass_description">Two against two with 36 cards, the computer takes the empty seats</string>
     <string name="live_your_turn">Your turn</string>
@@ -3201,5 +3215,21 @@
     <plurals name="live_jass_rounds_played">
         <item quantity="one">After %1$d round</item>
         <item quantity="other">After %1$d rounds</item>
+    </plurals>
+    <string name="live_game_wordle_description">Everyone looks for the same word at the same time</string>
+    <string name="live_setting_language">Word language</string>
+    <string name="live_wordle_solution">The word was</string>
+    <string name="live_wordle_last_word">The last word was %1$s</string>
+    <string name="live_wordle_not_found">Not found</string>
+    <string name="live_wordle_no_tries">No tries left</string>
+    <string name="live_wordle_found_count">%1$d of %2$d have found the word</string>
+    <string name="live_wordle_hurry">%1$s has found it, hurry up!</string>
+    <plurals name="live_wordle_tries">
+        <item quantity="one">%1$d try</item>
+        <item quantity="other">%1$d tries</item>
+    </plurals>
+    <plurals name="live_wordle_found">
+        <item quantity="one">Found in %1$d try!</item>
+        <item quantity="other">Found in %1$d tries!</item>
     </plurals>
 </resources>

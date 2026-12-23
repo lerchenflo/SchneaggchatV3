@@ -141,6 +141,7 @@ private fun DrawScope.drawTouchOf(gameId: LiveGameId?, colors: SceneryColors) {
         }
         LiveGameId.SCHNEAGG_IO -> drawTrail(colors)
         LiveGameId.JASS_LIVE -> drawCards(colors)
+        LiveGameId.WORDLE_LIVE -> drawLetterTiles(colors)
         null -> Unit
     }
 }
@@ -158,6 +159,19 @@ private fun DrawScope.drawPin(tip: Offset, height: Float, color: Color, hole: Co
     drawPath(point, color)
     drawCircle(color, radius, head)
     drawCircle(hole, radius * 0.4f, head)
+}
+
+/** A guessed row standing in the grass, one tile fallen over. */
+private fun DrawScope.drawLetterTiles(colors: SceneryColors) {
+    val side = unit * 0.17f
+    val corner = CornerRadius(side * 0.18f)
+    listOf(colors.secondAccent, colors.accent, colors.sun, colors.accent).forEachIndexed { index, color ->
+        val topLeft = Offset(size.width * 0.08f + index * side * 1.15f, size.height * 0.62f + (index % 2) * side * 0.1f)
+        rotate(if (index == 3) 28f else 0f, pivot = topLeft + Offset(side / 2, side)) {
+            drawRoundRect(color, topLeft, Size(side, side), corner)
+            drawRoundRect(colors.onSun, topLeft, Size(side, side), corner, style = Stroke(side * 0.06f))
+        }
+    }
 }
 
 /** Three cards of a hand stuck into the slope. */

@@ -79,6 +79,20 @@ sealed interface GuessFrame {
     ) : GuessFrame
 }
 
+/** Schneaggguess, app to server. */
+@OptIn(ExperimentalSerializationApi::class)
+@Serializable
+@JsonClassDiscriminator("t")
+sealed interface GuessInput {
+    @Serializable
+    @SerialName("guess")
+    data class Guess(val round: Int, val lat: Double, val long: Double) : GuessInput
+
+    @Serializable
+    @SerialName("continue")
+    data class Continue(val round: Int) : GuessInput
+}
+
 @Serializable
 data class PhotoDto(
     val url: String,

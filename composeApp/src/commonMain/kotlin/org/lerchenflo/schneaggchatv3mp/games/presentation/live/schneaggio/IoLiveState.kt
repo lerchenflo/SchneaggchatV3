@@ -1,0 +1,60 @@
+package org.lerchenflo.schneaggchatv3mp.games.presentation.live.schneaggio
+
+import androidx.compose.runtime.Stable
+import org.lerchenflo.schneaggchatv3mp.chat.domain.UserIdentity
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.IoMatch
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.IoResult
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.IoSlot
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveLobby
+
+private const val RESPAWN_SETTING = "respawn"
+private const val RESPAWN_FREE = "FREE"
+
+/** One line of the score list: a team, or a single snail when everyone plays for themselves. */
+data class IoStanding(val team: Int, val slots: List<IoSlot>, val points: Int, val isOwn: Boolean)
+
+@Stable
+data class IoLiveState(
+    val ownUserId: String = "",
+    val lobby: LiveLobby? = null,
+    /** Null until the server has built the map. */
+    val match: IoMatch? = null,
+    val users: Map<String, UserIdentity> = emptyMap(),
+    /** Whom a player without a snail looks at; null: the leader. */
+    val chosenWatchedSlot: Int? = null,
+) {
+    val ownSlot: IoSlot? get() = match?.slotOf(ownUserId)
+
+    val isOwnSnailAlive: Boolean get() = ownSlot?.let { match?.snail(it.slot) } != null
+
+    val comesBackAfterCrash: Boolean get() = lobby?.settings?.get(RESPAWN_SETTING) == RESPAWN_FREE
+
+    /** Of the match, or of a round while the next one is prepared. */
+    val result: IoResult? get() = match?.end ?: match?.roundResult
+
+    /** Best first. */
+    val standings: List<IoStanding>
+        get() = match?.round?.slots.orEmpty().groupBy { it.team }.map { (team, slots) ->
+            IoStanding(
+                team = team,
+                slots = slots,
+                points = slots.sumOf { match?.scores?.get(it.slot)?.points ?: 0 },
+                isOwn = team == ownSlot?.team,
+            )
+        }.sortedByDescending { it.points }
+
+    /** Without an own snail: the chosen one while it lives, else the one with the most points. */
+    val watchedSlot: Int?
+        get() {
+            val living = match?.snails.orEmpty().map { it.slot }
+            return chosenWatchedSlot?.takeIf { it in living } ?: living.maxByOrNull { match?.scores?.get(it)?.points ?: 0 }
+        }
+}
+
+sealed interface IoLiveAction {
+    /** [angle] in radians, 0 = right, pi/2 = down. */
+    data class OnSteer(val angle: Double) : IoLiveAction
+    data object OnWatchNextClick : IoLiveAction
+    data object OnPlayAgainClick : IoLiveAction
+    data object OnBackToLobbyClick : IoLiveAction
+}

@@ -1,0 +1,120 @@
+package org.lerchenflo.schneaggchatv3mp.games.domain.live
+
+import kotlin.math.IEEErem
+import kotlin.math.PI
+import kotlin.math.abs
+import kotlin.math.cos
+import kotlin.math.floor
+import kotlin.math.hypot
+import kotlin.math.sin
+
+/** The server never moves a snail further in one step, so a hanging frame must not either. */
+private const val MAX_STEP_MILLIS = 100.0
+
+/** How much of the way back to the server's path is made up with each of its ticks: soft enough not to be seen. */
+private const val CORRECTION_SHARE = 0.25
+
+/** Further off than this (respawn, lost connection) the snail jumps to where the server has it. */
+private const val MAX_ERROR_TILES = 2.5
+
+/** Longer than any playable delay between this device and the server. */
+private const val PATH_MILLIS = 600.0
+
+/** Where a snail is and where it looks, in tile units and radians. */
+data class IoPose(val x: Double, val y: Double, val angle: Double)
+
+val IoSnail.pose: IoPose get() = IoPose(x, y, angle)
+
+/**
+ * Moves the own snail at once instead of a round trip later, with the server's rules of movement
+ * (its `Movement.step`). The server stays right: each tick pulls the snail back to its path.
+ */
+class OwnSnailPrediction(private val map: IoMap, private val tuning: IoTuning) {
+
+    /** Null while the own snail is not alive. */
+    var pose: IoPose? = null
+        private set
+
+    private var isBoosted = false
+
+    /** The last [PATH_MILLIS] of driving, oldest first. The server's snail is somewhere on it. */
+    private val path = ArrayDeque<PathPoint>()
+
+    private class PathPoint(var pose: IoPose, val millis: Double)
+
+    /** One frame toward [targetAngle]; null keeps the heading. */
+    fun advance(targetAngle: Double?, frameMillis: Double) {
+        val current = pose ?: return
+        val millis = frameMillis.coerceAtMost(MAX_STEP_MILLIS)
+        val moved = step(current, targetAngle ?: current.angle, millis)
+        pose = moved
+        path.addLast(PathPoint(moved, millis))
+        var length = path.sumOf { it.millis }
+        while (path.size > 1 && length > PATH_MILLIS) length -= path.removeFirst().millis
+    }
+
+    /** The server's newest word on the own snail; null when it's dead. */
+    fun correct(serverSnail: IoSnail?) {
+        val current = pose
+        if (serverSnail == null) {
+            restartAt(null)
+            return
+        }
+        isBoosted = serverSnail.isBoosted
+        // The server is a little behind, so it is compared with where the snail was and not where it is
+        val passed = path.minByOrNull { it.pose.distanceTo(serverSnail) }?.pose
+        if (current == null || passed == null || passed.distanceTo(serverSnail) > MAX_ERROR_TILES) {
+            restartAt(serverSnail.pose)
+            return
+        }
+        val shiftX = (serverSnail.x - passed.x) * CORRECTION_SHARE
+        val shiftY = (serverSnail.y - passed.y) * CORRECTION_SHARE
+        val corrected = current.shiftedBy(shiftX, shiftY)
+        if (map.tileAt(corrected.x, corrected.y).blocks) return
+        pose = corrected
+        // The path moves along, else the next ticks would correct the same error again
+        path.forEach { it.pose = it.pose.shiftedBy(shiftX, shiftY) }
+    }
+
+    private fun restartAt(newPose: IoPose?) {
+        pose = newPose
+        path.clear()
+        if (newPose != null) path.addLast(PathPoint(newPose, 0.0))
+    }
+
+    /** In front of a blocking tile the snail only turns. */
+    private fun step(from: IoPose, targetAngle: Double, millis: Double): IoPose {
+        val seconds = millis / 1000
+        val maxTurn = tuning.turnRate * seconds
+        val angle = (from.angle + angleBetween(from.angle, targetAngle).coerceIn(-maxTurn, maxTurn)).IEEErem(2 * PI)
+        val distance = speedAt(from) * seconds
+        val moved = IoPose(from.x + cos(angle) * distance, from.y + sin(angle) * distance, angle)
+        return if (isBlocked(from, moved)) from.copy(angle = angle) else moved
+    }
+
+    private fun speedAt(pose: IoPose): Double {
+        val hill = if (map.tileAt(pose.x, pose.y) == IoTile.HILL) tuning.hillFactor else 1.0
+        return tuning.speed * hill * (if (isBoosted) tuning.boostFactor else 1.0)
+    }
+
+    /** Over a corner the tile beside it counts too, like on the server. */
+    private fun isBlocked(from: IoPose, to: IoPose): Boolean {
+        if (map.tileAt(to.x, to.y).blocks) return true
+        val fromColumn = floor(from.x)
+        val fromRow = floor(from.y)
+        val toColumn = floor(to.x)
+        val toRow = floor(to.y)
+        if (fromColumn == toColumn || fromRow == toRow) return false
+        val shareToColumn = abs((maxOf(fromColumn, toColumn) - from.x) / (to.x - from.x))
+        val shareToRow = abs((maxOf(fromRow, toRow) - from.y) / (to.y - from.y))
+        val beside = if (shareToColumn < shareToRow) map.tileAt(toColumn, fromRow) else map.tileAt(fromColumn, toRow)
+        return beside.blocks
+    }
+}
+
+/** Signed turn from one heading to another, the short way round. */
+fun angleBetween(from: Double, to: Double): Double = (to - from).IEEErem(2 * PI)
+
+private fun IoPose.shiftedBy(shiftX: Double, shiftY: Double) = copy(x = x + shiftX, y = y + shiftY)
+
+private fun IoPose.distanceTo(snail: IoSnail): Double = hypot(x - snail.x, y - snail.y)

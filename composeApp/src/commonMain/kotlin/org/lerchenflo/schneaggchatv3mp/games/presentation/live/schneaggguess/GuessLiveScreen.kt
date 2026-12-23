@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -23,7 +22,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -33,7 +31,7 @@ import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import org.lerchenflo.schneaggchatv3mp.app.theme.SchneaggchatTheme
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.GuessRound
-import org.lerchenflo.schneaggchatv3mp.games.presentation.live.rememberSecondsUntil
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveRoundCountdown
 import org.lerchenflo.schneaggchatv3mp.games.presentation.schneaggguess.game.DesktopGuessMapState
 import org.lerchenflo.schneaggchatv3mp.games.presentation.schneaggguess.game.DesktopGuessPanel
 import org.lerchenflo.schneaggchatv3mp.games.presentation.schneaggguess.game.GuessPanel
@@ -47,7 +45,6 @@ import org.lerchenflo.schneaggchatv3mp.sharedUi.core.ActivityTitle
 import org.lerchenflo.schneaggchatv3mp.sharedUi.text.currentAppLanguage
 import schneaggchatv3mp.composeapp.generated.resources.Res
 import schneaggchatv3mp.composeapp.generated.resources.games_schneaggguess_title
-import schneaggchatv3mp.composeapp.generated.resources.live_get_ready
 import schneaggchatv3mp.composeapp.generated.resources.live_guess_eliminated
 import schneaggchatv3mp.composeapp.generated.resources.live_guess_loading
 import schneaggchatv3mp.composeapp.generated.resources.live_guess_multiplier
@@ -254,30 +251,16 @@ private fun WatchingNote(isEliminated: Boolean) {
 /** Hides the photo until the round starts, so nobody sees it earlier than the others. */
 @Composable
 private fun RoundCountdown(state: GuessLiveState, round: GuessRound, serverNow: () -> Long) {
-    val seconds by rememberSecondsUntil(round.startsAt, serverNow)
-    if (seconds <= 0) return
-    Surface(color = MaterialTheme.colorScheme.background, modifier = Modifier.fillMaxSize().pointerInput(Unit) { }) {
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
-        ) {
-            Text(text = stringResource(Res.string.live_get_ready), style = MaterialTheme.typography.titleLarge)
+    LiveRoundCountdown(startsAt = round.startsAt, serverNow = serverNow) {
+        if (state.isDuel && round.multiplier > 1.0) {
             Text(
-                text = seconds.toString(),
-                style = MaterialTheme.typography.displayLarge,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.primary,
+                text = stringResource(Res.string.live_guess_multiplier, round.multiplier.toString()),
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onSecondaryContainer,
+                modifier = Modifier
+                    .background(MaterialTheme.colorScheme.secondaryContainer, MaterialTheme.shapes.medium)
+                    .padding(horizontal = 16.dp, vertical = 8.dp),
             )
-            if (state.isDuel && round.multiplier > 1.0) {
-                Text(
-                    text = stringResource(Res.string.live_guess_multiplier, round.multiplier.toString()),
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.onSecondaryContainer,
-                    modifier = Modifier
-                        .background(MaterialTheme.colorScheme.secondaryContainer, MaterialTheme.shapes.medium)
-                        .padding(horizontal = 16.dp, vertical = 8.dp),
-                )
-            }
         }
     }
 }

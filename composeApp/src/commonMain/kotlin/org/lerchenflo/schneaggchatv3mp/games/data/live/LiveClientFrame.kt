@@ -4,10 +4,10 @@ import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonClassDiscriminator
+import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
-import org.lerchenflo.schneaggchatv3mp.games.domain.live.JassCall
-import org.lerchenflo.schneaggchatv3mp.games.domain.live.JassRank
-import org.lerchenflo.schneaggchatv3mp.games.domain.live.JassSuit
+import kotlinx.serialization.json.encodeToJsonElement
+import kotlinx.serialization.json.jsonObject
 
 /** Version of the wire protocol this app speaks, see the server's docs/LIVE_GAMES_SERVER_PLAN.md. */
 const val LIVE_PROTOCOL_VERSION = 1
@@ -95,40 +95,8 @@ sealed interface LiveClientFrame {
 
     @Serializable
     @SerialName("game")
-    data class Game(val payload: GameInput) : LiveClientFrame
+    data class Game(val payload: JsonObject) : LiveClientFrame
 }
 
-/** What a player does in the running game. */
-@OptIn(ExperimentalSerializationApi::class)
-@Serializable
-@JsonClassDiscriminator("t")
-sealed interface GameInput {
-    @Serializable
-    @SerialName("guess")
-    data class Guess(val round: Int, val lat: Double, val long: Double) : GameInput
-
-    @Serializable
-    @SerialName("continue")
-    data class Continue(val round: Int) : GameInput
-
-    @Serializable
-    @SerialName("steer")
-    data class Steer(val angle: Double) : GameInput
-
-    @Serializable
-    @SerialName("call")
-    data class JassTrumpCall(val step: Int, val call: JassCall) : GameInput
-
-    @Serializable
-    @SerialName("push")
-    data class JassPush(val step: Int) : GameInput
-
-    /** [weis]: say the own Weis, only matters in the first trick. */
-    @Serializable
-    @SerialName("play")
-    data class JassPlay(val step: Int, val suit: JassSuit, val rank: JassRank, val weis: Boolean) : GameInput
-
-    @Serializable
-    @SerialName("back")
-    data object JassBack : GameInput
-}
+/** [input] is one of the running game's own inputs; [T] their sealed type, so the `t` that names it is sent too. */
+inline fun <reified T> liveGameInput(input: T) = LiveClientFrame.Game(LiveJson.encodeToJsonElement(input).jsonObject)
