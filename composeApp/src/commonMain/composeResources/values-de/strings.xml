@@ -3026,6 +3026,8 @@
     <string name="live_leave">Verlassen</string>
     <string name="live_leave_match_title">Laufendes Spiel verlassen?</string>
     <string name="live_leave_match_message">Die anderen spielen ohne dich weiter.</string>
+    <string name="live_switch_title">Zum anderen Spiel wechseln?</string>
+    <string name="live_switch_message">Du verlässt damit dein jetziges.</string>
     <string name="live_host_game">Spiel eröffnen</string>
     <string name="live_choose_game">Was willst du spielen?</string>
     <string name="live_lobbies_open">Offene Spiele</string>

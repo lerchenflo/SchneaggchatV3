@@ -48,6 +48,9 @@ interface LiveGamesRepository {
     val lobbies: StateFlow<List<LiveLobbyListItem>>
     val invites: StateFlow<List<LiveInvite>>
 
+    /** Lobby of an invite the user tapped while in another lobby or match: the user is asked before switching. */
+    val askedInviteLobbyId: StateFlow<String?>
+
     /** What was said in the lobby since the user is in it, the newest last. The server doesn't keep it. */
     val chat: StateFlow<List<LiveChatMessage>>
 
@@ -66,6 +69,15 @@ interface LiveGamesRepository {
     fun enter()
 
     fun leave()
+
+    /**
+     * The user tapped the notification of an invite to [lobbyId]. True when they are in a lobby, so
+     * the open live games screen takes care of it (see [askedInviteLobbyId]) and has to stay open.
+     */
+    fun openInvite(lobbyId: String): Boolean
+
+    /** The user answered the question of [askedInviteLobbyId]. */
+    fun closeAskedInvite()
 
     /** Connects right away instead of waiting for the next attempt. */
     fun retry()

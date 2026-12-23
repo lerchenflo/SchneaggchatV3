@@ -22,6 +22,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.transformLatest
@@ -48,8 +49,11 @@ private const val CLOSE_SIGN_IN_AGAIN = 4004
 private val FIRST_RETRY_DELAY = 1.seconds
 private const val MAX_RETRY_DOUBLINGS = 5
 
-/** A phone that only checks a message keeps its connection, one that is put away doesn't. */
-private val BACKGROUND_GRACE = 60.seconds
+/** In a lobby or match, a phone that only checks a message keeps its connection, one that is put away doesn't. */
+private val LOBBY_BACKGROUND_GRACE = 60.seconds
+
+/** Without a lobby there is no seat to keep: once the connection is gone, the server sends invites as a push. */
+private val LIST_BACKGROUND_GRACE = 1.seconds
 
 /** A dead network must not keep the closed connection around. */
 private val FAREWELL_TIMEOUT = 1.seconds
@@ -84,13 +88,16 @@ class LiveGameSocket(
     @Volatile
     private var session: WebSocketSession? = null
 
-    /** [onFrame] gets every frame in the order the server sent them. */
-    fun open(onFrame: suspend (LiveServerFrame) -> Unit) {
+    /**
+     * [onFrame] gets every frame in the order the server sent them. While [isInLobby], the connection
+     * outlives a short trip to another app.
+     */
+    fun open(isInLobby: Flow<Boolean>, onFrame: suspend (LiveServerFrame) -> Unit) {
         val previousJob = connectionJob
         connectionJob = scope.launch {
             previousJob?.join()
             launch { AppLifecycleManager.appResumedEvent.collect { onAppResumed() } }
-            isWanted().collectLatest { isWanted ->
+            isWanted(isInLobby).collectLatest { isWanted ->
                 if (isWanted) keepConnected(onFrame) else _state.value = LiveConnectionState.RECONNECTING
             }
         }
@@ -135,14 +142,22 @@ class LiveGameSocket(
     }
 
     @OptIn(ExperimentalCoroutinesApi::class)
-    private fun isWanted(): Flow<Boolean> {
+    private fun isWanted(isInLobby: Flow<Boolean>): Flow<Boolean> {
         if (keepAliveInBackground) return flowOf(true)
-        return AppLifecycleManager.isAppInForegroundFlow
-            .transformLatest { isInForeground ->
-                if (!isInForeground) delay(BACKGROUND_GRACE)
-                emit(isInForeground)
+        return combine(AppLifecycleManager.isAppInForegroundFlow, isInLobby) { isInForeground, inLobby -> backgroundGrace(isInForeground, inLobby) }
+            .distinctUntilChanged()
+            .transformLatest { grace ->
+                if (grace != null) delay(grace)
+                emit(grace == null)
             }
             .distinctUntilChanged()
+    }
+
+    /** How long the connection stays from now on, null in the foreground: as long as the user does. */
+    private fun backgroundGrace(isInForeground: Boolean, isInLobby: Boolean): Duration? = when {
+        isInForeground -> null
+        isInLobby -> LOBBY_BACKGROUND_GRACE
+        else -> LIST_BACKGROUND_GRACE
     }
 
     private suspend fun keepConnected(onFrame: suspend (LiveServerFrame) -> Unit) {

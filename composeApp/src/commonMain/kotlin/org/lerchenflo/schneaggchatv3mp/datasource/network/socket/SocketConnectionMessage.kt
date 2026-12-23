@@ -48,9 +48,7 @@ import org.lerchenflo.schneaggchatv3mp.utilities.notifications.eventFallbackNoti
 import org.lerchenflo.schneaggchatv3mp.utilities.notifications.eventNotificationId
 import org.lerchenflo.schneaggchatv3mp.utilities.notifications.eventReminderNotificationContent
 import org.lerchenflo.schneaggchatv3mp.utilities.notifications.eventUpdateNotificationContent
-import org.lerchenflo.schneaggchatv3mp.utilities.notifications.gameInviteNotificationContent
 import org.lerchenflo.schneaggchatv3mp.utilities.notifications.publicEventNotificationContent
-import org.lerchenflo.schneaggchatv3mp.utilities.notifications.resolveFallbackContent
 import schneaggchatv3mp.composeapp.generated.resources.Res
 import schneaggchatv3mp.composeapp.generated.resources.event_invite_noti_title
 import schneaggchatv3mp.composeapp.generated.resources.new_event_noti_title
@@ -259,8 +257,8 @@ data class FriendLocationSnapshotEntry(
 )
 
 
-private suspend fun showGameInvite(message: SocketConnectionMessage.GameInvite) {
-    val invite = DecodedNotification.GameInvite(
+private suspend fun showGameInvite(message: SocketConnectionMessage.GameInvite) = NotificationManager.showGameInvite(
+    DecodedNotification.GameInvite(
         lobbyId = message.lobbyId,
         gameId = message.gameId,
         inviterId = message.inviterId,
@@ -268,15 +266,7 @@ private suspend fun showGameInvite(message: SocketConnectionMessage.GameInvite) 
         message = message.message,
         expiresAt = message.expiresAt,
     )
-    val content = try {
-        gameInviteNotificationContent(invite)
-    } catch (e: CancellationException) {
-        throw e
-    } catch (e: Exception) {
-        resolveFallbackContent(invite)
-    }
-    content?.let { NotificationManager.showNotification(it) }
-}
+)
 
 suspend fun handleSocketConnectionMessage(ownId: String, message: String) {
 

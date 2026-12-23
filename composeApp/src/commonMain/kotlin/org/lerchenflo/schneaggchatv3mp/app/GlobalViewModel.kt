@@ -34,6 +34,7 @@ import org.lerchenflo.schneaggchatv3mp.datasource.network.socket.SocketConnectio
 import org.lerchenflo.schneaggchatv3mp.datasource.network.socket.SocketConnectionMessage
 import org.lerchenflo.schneaggchatv3mp.events.domain.EventRepository
 import org.lerchenflo.schneaggchatv3mp.events.domain.isUnseenBy
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveGamesRepository
 import org.lerchenflo.schneaggchatv3mp.schneaggmap.domain.OwnLocationSendRule
 import org.lerchenflo.schneaggchatv3mp.offlinequeue.domain.OfflineQueue
 import org.lerchenflo.schneaggchatv3mp.offlinequeue.domain.QueuedAction
@@ -81,6 +82,7 @@ class GlobalViewModel(
     private val appVersion: AppVersion,
     private val notifier: Notifier,
     private val offlineQueue: OfflineQueue,
+    private val liveGamesRepository: LiveGamesRepository,
 ): ViewModel() {
 
     /** Guards the app-resume handler so overlapping resume events are dropped instead of queued. */
@@ -363,13 +365,16 @@ class GlobalViewModel(
                         navigator.navigate(Route.EventDetail(eventId = eventId))
                     }
 
-                    // A live games screen that is still open would keep the user in its lobby
                     data.liveLobbyId?.let { lobbyId ->
+                        // Shows the live games screen again if it is still open on this tab
                         navigator.navigate(Route.GamesSelector)
-                        navigator.navigate(
-                            Route.LiveGames(invitedLobbyId = lobbyId, openRequestId = Clock.System.now().toEpochMilliseconds()),
-                            Navigator.NavigationOptions(removeAllScreensByClass = listOf(Route.LiveGames::class)),
-                        )
+                        // In a lobby that screen asks before switching; replacing it would leave the lobby unasked
+                        if (!liveGamesRepository.openInvite(lobbyId)) {
+                            navigator.navigate(
+                                Route.LiveGames(invitedLobbyId = lobbyId, openRequestId = Clock.System.now().toEpochMilliseconds()),
+                                Navigator.NavigationOptions(removeAllScreensByClass = listOf(Route.LiveGames::class)),
+                            )
+                        }
                     }
                 }
         }

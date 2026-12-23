@@ -3020,6 +3020,8 @@
     <string name="live_leave">Esci</string>
     <string name="live_leave_match_title">Uscire dalla partita in corso?</string>
     <string name="live_leave_match_message">Gli altri continuano senza di te.</string>
+    <string name="live_switch_title">Passare all'altra partita?</string>
+    <string name="live_switch_message">Lascerai quella in cui sei ora.</string>
     <string name="live_host_game">Crea una partita</string>
     <string name="live_choose_game">A cosa vuoi giocare?</string>
     <string name="live_lobbies_open">Partite aperte</string>

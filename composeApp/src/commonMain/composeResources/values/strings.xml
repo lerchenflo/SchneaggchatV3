@@ -3031,6 +3031,8 @@
     <string name="live_leave">Leave</string>
     <string name="live_leave_match_title">Leave the running game?</string>
     <string name="live_leave_match_message">The others play on without you.</string>
+    <string name="live_switch_title">Join the other game?</string>
+    <string name="live_switch_message">You leave the one you are in now.</string>
     <string name="live_host_game">Host a game</string>
     <string name="live_choose_game">What do you want to play?</string>
     <string name="live_lobbies_open">Open games</string>

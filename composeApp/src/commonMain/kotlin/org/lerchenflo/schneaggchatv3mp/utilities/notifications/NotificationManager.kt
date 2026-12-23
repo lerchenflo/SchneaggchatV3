@@ -1,5 +1,6 @@
 package org.lerchenflo.schneaggchatv3mp.utilities.notifications
 
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.runBlocking
 import org.koin.mp.KoinPlatform
 import org.lerchenflo.schneaggchatv3mp.chat.domain.Message
@@ -52,6 +53,18 @@ object NotificationManager {
         runBlocking {
             notifier().showLocalNotification(message.toNotificationContent(senderName, inGroupChat, groupName))
         }
+    }
+
+    /** An invite that came over a socket instead of as a push. */
+    suspend fun showGameInvite(invite: DecodedNotification.GameInvite) {
+        val content = try {
+            gameInviteNotificationContent(invite)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            resolveFallbackContent(invite)
+        }
+        content?.let { showNotification(it) }
     }
 
     fun removeNotification(notiId: Int? = null) {

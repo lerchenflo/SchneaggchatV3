@@ -8,6 +8,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.serialization.SerializationException
@@ -92,6 +93,9 @@ class SocketLiveGamesRepository(
     private val _invites = MutableStateFlow<List<LiveInvite>>(emptyList())
     override val invites = _invites.asStateFlow()
 
+    private val _askedInviteLobbyId = MutableStateFlow<String?>(null)
+    override val askedInviteLobbyId = _askedInviteLobbyId.asStateFlow()
+
     private val _lobby = MutableStateFlow<LiveLobby?>(null)
     override val lobby = _lobby.asStateFlow()
 
@@ -120,7 +124,7 @@ class SocketLiveGamesRepository(
 
     override fun enter() {
         openScreens++
-        if (openScreens == 1) socket.open(onFrame = ::onFrame)
+        if (openScreens == 1) socket.open(isInLobby = _lobby.map { it != null }, onFrame = ::onFrame)
     }
 
     override fun leave() {
@@ -131,8 +135,19 @@ class SocketLiveGamesRepository(
         _online.value = LiveOnline()
         _lobbies.value = emptyList()
         _invites.value = emptyList()
+        _askedInviteLobbyId.value = null
         _lobby.value = null
         _match.value = null
+    }
+
+    override fun openInvite(lobbyId: String): Boolean {
+        val currentLobby = _lobby.value ?: return false
+        if (currentLobby.lobbyId != lobbyId) _askedInviteLobbyId.value = lobbyId
+        return true
+    }
+
+    override fun closeAskedInvite() {
+        _askedInviteLobbyId.value = null
     }
 
     override fun retry() = socket.retry()

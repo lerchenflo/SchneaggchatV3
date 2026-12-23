@@ -47,6 +47,8 @@ data class LiveGamesState(
     val openSheet: LiveSheet? = null,
     /** Asks before leaving a running match. */
     val isLeaveDialogShown: Boolean = false,
+    /** Asks before leaving the lobby or match for the one of a tapped invite. */
+    val isSwitchDialogShown: Boolean = false,
 ) {
     val hasUnreadChat: Boolean get() = openSheet != LiveSheet.CHAT && chat.size > readChatCount
 
@@ -125,4 +127,6 @@ sealed interface LiveGamesAction {
     data object OnCancelStartClick : LiveGamesAction
     data object OnLeaveConfirm : LiveGamesAction
     data object OnLeaveDismiss : LiveGamesAction
+    data object OnSwitchConfirm : LiveGamesAction
+    data object OnSwitchDismiss : LiveGamesAction
 }

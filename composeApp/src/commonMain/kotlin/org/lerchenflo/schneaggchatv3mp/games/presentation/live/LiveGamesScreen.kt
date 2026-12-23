@@ -58,12 +58,15 @@ import org.lerchenflo.schneaggchatv3mp.sharedUi.core.ActivityTitle
 import schneaggchatv3mp.composeapp.generated.resources.Res
 import schneaggchatv3mp.composeapp.generated.resources.cancel
 import schneaggchatv3mp.composeapp.generated.resources.live_games_title
+import schneaggchatv3mp.composeapp.generated.resources.live_join
 import schneaggchatv3mp.composeapp.generated.resources.live_leave
 import schneaggchatv3mp.composeapp.generated.resources.live_leave_match_message
 import schneaggchatv3mp.composeapp.generated.resources.live_leave_match_title
 import schneaggchatv3mp.composeapp.generated.resources.live_play_here
 import schneaggchatv3mp.composeapp.generated.resources.live_reconnecting
 import schneaggchatv3mp.composeapp.generated.resources.live_replaced
+import schneaggchatv3mp.composeapp.generated.resources.live_switch_message
+import schneaggchatv3mp.composeapp.generated.resources.live_switch_title
 import schneaggchatv3mp.composeapp.generated.resources.live_unavailable
 import schneaggchatv3mp.composeapp.generated.resources.live_unavailable_hint
 import schneaggchatv3mp.composeapp.generated.resources.live_update_required
@@ -180,6 +183,7 @@ fun LiveGamesScreen(
 
     LiveSheets(state = state, onAction = onAction)
     if (state.isLeaveDialogShown) LeaveMatchDialog(onAction = onAction)
+    if (state.isSwitchDialogShown) SwitchLobbyDialog(onAction = onAction)
 }
 
 @Composable
@@ -279,6 +283,26 @@ private fun LeaveMatchDialog(onAction: (LiveGamesAction) -> Unit) {
     )
 }
 
+/** An invite was tapped while the user is in another lobby or match. */
+@Composable
+private fun SwitchLobbyDialog(onAction: (LiveGamesAction) -> Unit) {
+    AlertDialog(
+        onDismissRequest = { onAction(LiveGamesAction.OnSwitchDismiss) },
+        title = { Text(stringResource(Res.string.live_switch_title)) },
+        text = { Text(stringResource(Res.string.live_switch_message)) },
+        confirmButton = {
+            TextButton(onClick = { onAction(LiveGamesAction.OnSwitchConfirm) }) {
+                Text(stringResource(Res.string.live_join))
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = { onAction(LiveGamesAction.OnSwitchDismiss) }) {
+                Text(stringResource(Res.string.cancel))
+            }
+        },
+    )
+}
+
 @Preview
 @Composable
 private fun LiveUnavailablePreview() {
@@ -312,4 +336,10 @@ private fun LiveLobbyPreview() {
 @Composable
 private fun LeaveMatchDialogPreview() {
     SchneaggchatTheme { LeaveMatchDialog(onAction = {}) }
+}
+
+@Preview
+@Composable
+private fun SwitchLobbyDialogPreview() {
+    SchneaggchatTheme { SwitchLobbyDialog(onAction = {}) }
 }

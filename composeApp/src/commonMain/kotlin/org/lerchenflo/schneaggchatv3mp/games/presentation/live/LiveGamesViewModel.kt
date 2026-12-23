@@ -18,14 +18,18 @@ import org.lerchenflo.schneaggchatv3mp.app.domain.sendError
 import org.lerchenflo.schneaggchatv3mp.app.navigation.Navigator
 import org.lerchenflo.schneaggchatv3mp.chat.domain.UserIdentityRepository
 import org.lerchenflo.schneaggchatv3mp.chat.domain.UserRepository
+import org.lerchenflo.schneaggchatv3mp.datasource.network.socket.notificationNameOf
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveConnectionState
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveGamesRepository
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveInvite
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveLobbyListItem
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveLobbyPhase
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveRole
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveVisibility
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.MAX_INVITE_MESSAGE_LENGTH
 import org.lerchenflo.schneaggchatv3mp.games.domain.schneaggguess.SchneaggguessRepository
+import org.lerchenflo.schneaggchatv3mp.utilities.notifications.DecodedNotification
+import org.lerchenflo.schneaggchatv3mp.utilities.notifications.NotificationManager
 
 /** The server takes no longer ones. */
 private const val MAX_CHAT_TEXT = 200
@@ -54,6 +58,7 @@ class LiveGamesViewModel(
         repository.online.collectInto { copy(online = it) }
         repository.lobbies.collectInto { copy(lobbies = it) }
         repository.invites.collectInto { copy(invites = it) }
+        repository.askedInviteLobbyId.collectInto { copy(isSwitchDialogShown = it != null) }
         repository.chat.collectInto { copy(chat = it, readChatCount = if (openSheet == LiveSheet.CHAT) it.size else minOf(readChatCount, it.size)) }
         repository.lobby.collectInto { lobby ->
             // The match starts or the lobby is gone: nothing may stay open over it
@@ -70,6 +75,7 @@ class LiveGamesViewModel(
         observeNotices()
         loadRegions()
         joinInvitedLobby()
+        notifyInvitesInLobby()
     }
 
     fun serverNow(): Long = repository.serverNow()
@@ -109,6 +115,8 @@ class LiveGamesViewModel(
                 request { leaveLobby() }
             }
             LiveGamesAction.OnLeaveDismiss -> _state.update { it.copy(isLeaveDialogShown = false) }
+            LiveGamesAction.OnSwitchConfirm -> switchToAskedInvite()
+            LiveGamesAction.OnSwitchDismiss -> repository.closeAskedInvite()
         }
     }
 
@@ -154,6 +162,38 @@ class LiveGamesViewModel(
             repository.connection.first { it == LiveConnectionState.CONNECTED }
             if (repository.lobby.value?.lobbyId != lobbyId) repository.answerInvite(lobbyId, accept = true)
         }
+    }
+
+    // The server takes the user out of the current lobby, but only if the invite is still valid
+    private fun switchToAskedInvite() {
+        val lobbyId = repository.askedInviteLobbyId.value ?: return
+        repository.closeAskedInvite()
+        request { answerInvite(lobbyId, accept = true) }
+    }
+
+    /** Invites are cards in the lobby list, which a waiting lobby covers. A match is not disturbed. */
+    private fun notifyInvitesInLobby() {
+        // The server sends open invites again after a reconnect
+        val knownInvites = repository.invites.value.toMutableSet()
+        viewModelScope.launch {
+            repository.invites.collect { invites ->
+                val newInvites = invites.filter { knownInvites.add(it) }
+                if (repository.lobby.value?.phase == LiveLobbyPhase.LOBBY) newInvites.forEach { showInviteNotification(it) }
+            }
+        }
+    }
+
+    private suspend fun showInviteNotification(invite: LiveInvite) {
+        NotificationManager.showGameInvite(
+            DecodedNotification.GameInvite(
+                lobbyId = invite.lobbyId,
+                gameId = invite.gameWireId,
+                inviterId = invite.fromUserId,
+                inviterName = notificationNameOf(invite.fromUserId),
+                message = invite.message,
+                expiresAt = invite.expiresAt,
+            )
+        )
     }
 
     /** Only for the names in the settings; without the list the region shows its id. */
