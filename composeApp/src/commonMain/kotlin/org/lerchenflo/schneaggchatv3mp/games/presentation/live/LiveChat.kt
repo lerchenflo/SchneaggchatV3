@@ -17,14 +17,9 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.Chat
 import androidx.compose.material3.Badge
-import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SmallFloatingActionButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -44,7 +39,6 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveLobby
 import org.lerchenflo.schneaggchatv3mp.sharedUi.picture.LimitedProfilePictures
 import org.lerchenflo.schneaggchatv3mp.sharedUi.text.text
 import schneaggchatv3mp.composeapp.generated.resources.Res
-import schneaggchatv3mp.composeapp.generated.resources.live_chat
 import schneaggchatv3mp.composeapp.generated.resources.live_chat_empty
 import schneaggchatv3mp.composeapp.generated.resources.live_lobby_of
 import schneaggchatv3mp.composeapp.generated.resources.live_salt_say
@@ -163,25 +157,9 @@ internal fun UnreadChatBadge(count: Int, modifier: Modifier = Modifier) {
     }
 }
 
-/** Floats over the lobby and opens the chat; a dot says that there is something new. */
-@Composable
-internal fun LobbyChatButton(unreadCount: Int, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    BadgedBox(badge = { UnreadChatBadge(unreadCount) }, modifier = modifier) {
-        SmallFloatingActionButton(onClick = onClick) {
-            Icon(imageVector = Icons.AutoMirrored.Filled.Chat, contentDescription = stringResource(Res.string.live_chat))
-        }
-    }
-}
-
 @Preview
 @Composable
 private fun LobbyChatPreview() {
     val state = previewLobbyState().copy(chat = listOf(LiveChatMessage("ben", "Jass?", number = 1), LiveChatMessage("anna", "Yes, one round", number = 2)))
     SchneaggchatTheme { LobbyChat(state = state, onAction = {}) }
-}
-
-@Preview
-@Composable
-private fun LobbyChatButtonPreview() {
-    SchneaggchatTheme { LobbyChatButton(unreadCount = 12, onClick = {}) }
 }

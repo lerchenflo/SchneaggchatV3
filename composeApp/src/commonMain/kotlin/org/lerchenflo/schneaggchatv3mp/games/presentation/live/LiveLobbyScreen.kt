@@ -104,6 +104,7 @@ fun LiveLobbyContent(
                 isTitleScrollable = false,
                 title = stringResource(Res.string.live_lobby_of, state.users[lobby.hostId]?.name.text()),
                 onBackClick = { onAction(LiveGamesAction.OnBackClick) },
+                actions = { OpenChatButton(chatAccess(state, onAction)) },
                 menuItems = lobbyMenu(state, onAction),
             )
             BoxWithConstraints(modifier = Modifier.weight(1f), contentAlignment = Alignment.TopCenter) {

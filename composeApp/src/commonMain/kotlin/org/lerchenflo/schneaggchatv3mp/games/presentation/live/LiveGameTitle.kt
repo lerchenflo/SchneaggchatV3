@@ -17,8 +17,11 @@ import org.lerchenflo.schneaggchatv3mp.sharedUi.core.ActivityTitle
 import schneaggchatv3mp.composeapp.generated.resources.Res
 import schneaggchatv3mp.composeapp.generated.resources.live_chat
 
-/** The chat of the lobby, to be opened from inside a game. */
+/** The chat of the lobby, opened from the title bar of the lobby and of its games. */
 internal data class LiveChatAccess(val unreadCount: Int, val onOpen: () -> Unit)
+
+internal fun chatAccess(state: LiveGamesState, onAction: (LiveGamesAction) -> Unit) =
+    LiveChatAccess(unreadCount = state.unreadChatCount, onOpen = { onAction(LiveGamesAction.OnSheetOpen(LiveSheet.CHAT)) })
 
 /** Null in games without time to type. */
 internal val LocalLiveChat = compositionLocalOf<LiveChatAccess?> { null }
@@ -40,7 +43,7 @@ internal fun LiveGameTitle(title: String, onBackClick: () -> Unit, modifier: Mod
 }
 
 @Composable
-private fun OpenChatButton(chat: LiveChatAccess) {
+internal fun OpenChatButton(chat: LiveChatAccess) {
     // Over the button and not inside of it: its round shape would cut the badge off
     Box {
         IconButton(onClick = chat.onOpen) {

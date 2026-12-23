@@ -75,9 +75,6 @@ import schneaggchatv3mp.composeapp.generated.resources.live_unavailable_hint
 import schneaggchatv3mp.composeapp.generated.resources.live_update_required
 import schneaggchatv3mp.composeapp.generated.resources.schneaggguess_retry
 
-/** Above the button at the bottom of the lobby. */
-private val CHAT_BUTTON_BOTTOM = 112.dp
-
 /** Games with time to type. */
 private val GAMES_WITH_CHAT = setOf(
     LiveGameId.JASS_LIVE,
@@ -172,20 +169,13 @@ fun LiveGamesScreen(
                     )
                 }
                 state.lobby != null && playedGame != null -> {
-                    val chat = LiveChatAccess(unreadCount = state.unreadChatCount, onOpen = { onAction(LiveGamesAction.OnSheetOpen(LiveSheet.CHAT)) })
+                    val chat = chatAccess(state, onAction)
                     CompositionLocalProvider(LocalLiveChat provides chat.takeIf { playedGame in GAMES_WITH_CHAT }) { match(playedGame) }
                 }
                 state.lobby != null -> LiveLobbyContent(state = state, lobby = state.lobby, serverNow = serverNow, onAction = onAction)
                 state.connection == LiveConnectionState.CONNECTED ||
                     state.connection == LiveConnectionState.RECONNECTING -> LiveLobbyList(state = state, onAction = onAction)
                 else -> WithTitle(onAction) { CenteredProgress() }
-            }
-            if (state.lobby != null && playedGame == null) {
-                LobbyChatButton(
-                    unreadCount = state.unreadChatCount,
-                    onClick = { onAction(LiveGamesAction.OnSheetOpen(LiveSheet.CHAT)) },
-                    modifier = Modifier.align(Alignment.BottomEnd).padding(end = 12.dp, bottom = CHAT_BUTTON_BOTTOM),
-                )
             }
         }
     }
