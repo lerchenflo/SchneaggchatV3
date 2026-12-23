@@ -1,5 +1,8 @@
 package org.lerchenflo.schneaggchatv3mp.games.presentation.live.jass
 
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.JassCard
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.JassRank
+import kotlin.random.Random
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
@@ -49,6 +52,9 @@ private const val LOW_SEAT_BIAS = 0.65f
 /** How far from the middle a card lies: on the side of its player, covering its neighbours only at the corners. */
 private const val SPOT_SHARE_OF_WIDTH = 0.9f
 private const val SPOT_SHARE_OF_HEIGHT = 0.5f
+
+/** In degrees, so little that every card stays easy to read. */
+private const val MAX_TILT = 6.0
 
 private const val PLAY_MILLIS = 280
 /** The server waits a little longer before the next trick. */
@@ -158,10 +164,15 @@ private fun TrickCard(played: JassPlayedCard, place: JassPlace, winnerPlace: Jas
                     translationY = between(start.y, spot.y, end.y, laidDown.value, collected.value).toPx()
                 }
                 alpha = 1f - collected.value
+                rotationZ = played.card.tilt * laidDown.value
             }
             .then(if (isWinner) Modifier.border(3.dp, MaterialTheme.colorScheme.primary, shape) else Modifier),
     )
 }
+
+/** Like laid down by hand: a little different for every card, but the same each time it is drawn. */
+private val JassCard.tilt: Float
+    get() = Random(suit.ordinal * JassRank.entries.size + rank.ordinal).nextDouble(-MAX_TILT, MAX_TILT).toFloat()
 
 private fun JassPlace.towards(distance: DpOffset) = DpOffset(distance.x * direction.first, distance.y * direction.second)
 
