@@ -80,6 +80,11 @@ class SchneaggRodeoViewModel(
     private var ghostsJob: Job? = null
     private var peopleJob: Job? = null
 
+    /** The run's first friend riding along, until the pause that tells about them (see [announceFriend]). */
+    private var friendToAnnounce: String? = null
+    /** Seconds ridden since the last pause. */
+    private var sinceResume = RESUME_EASE_SECONDS
+
     init {
         saveSession.bind(snapshot = ::snapshotOrNull, onRestore = ::restore, onAppBackgrounded = ::pause)
     }
@@ -132,6 +137,7 @@ class SchneaggRodeoViewModel(
         handleEvents()
         val level = _state.value.level
         engine.reset(RodeoLevel.of(level))
+        friendToAnnounce = null
         _state.value = SchneaggRodeoState(level = level, isPlaying = true)
         loadGhosts()
         publish()
@@ -157,6 +163,7 @@ class SchneaggRodeoViewModel(
         // A finger or key still down when pausing must not keep the jump boosted after resuming
         engine.jumpReleased()
         engine.diveReleased()
+        sinceResume = 0f
         // Resuming also dismisses the "friend joined" message
         _state.update { it.copy(isPaused = !it.isPaused, friendJoined = null) }
     }
@@ -171,8 +178,12 @@ class SchneaggRodeoViewModel(
     private fun onFrame(frameSeconds: Float) {
         val current = _state.value
         if (!current.isPlaying || current.isGameOver || current.isPaused) return
-        engine.step(frameSeconds)
+        // Eases in after a pause, so there is time to look before the first jump
+        sinceResume += frameSeconds
+        val easeIn = RESUME_START_PACE + (1f - RESUME_START_PACE) * (sinceResume / RESUME_EASE_SECONDS).coerceAtMost(1f)
+        engine.step(frameSeconds * easeIn)
         handleEvents()
+        if (friendToAnnounce != null && engine.isGalloping) announceFriend()
         publish()
         if (engine.isCaught) gameOver()
     }
@@ -183,11 +194,7 @@ class SchneaggRodeoViewModel(
             when (event) {
                 // Paused for the run's first friend, so the player reads whose highscore the run
                 // raises from now on; later friends switch without stopping the run
-                is RodeoEvent.FriendJoined -> if (event.first) {
-                    engine.jumpReleased()
-                    engine.diveReleased()
-                    _state.update { it.copy(isPaused = true, friendJoined = event.friend.username) }
-                }
+                is RodeoEvent.FriendJoined -> if (event.first) friendToAnnounce = event.friend.username
                 // Fire and forget: the server keeps the friend's best, a lower score changes nothing
                 is RodeoEvent.FriendLeft -> scoreSubmitter.submitFriend(
                     difficulty = RODEO_BOARD,
@@ -197,6 +204,14 @@ class SchneaggRodeoViewModel(
                 )
             }
         }
+    }
+
+    /** Pauses the run to tell who rides along now; waits for the landing, so no jump is cut short. */
+    private fun announceFriend() {
+        engine.jumpReleased()
+        engine.diveReleased()
+        _state.update { it.copy(isPaused = true, friendJoined = friendToAnnounce) }
+        friendToAnnounce = null
     }
 
     /** Pushes the engine's current world and numbers to the screen. */
@@ -217,7 +232,7 @@ class SchneaggRodeoViewModel(
                 ride = engine.rideKind,
                 rocketReady = engine.rocketReady,
                 carriageReady = engine.carriageReady,
-                speedKmh = engine.speedKmh,
+                vehicleSpeedKmh = engine.vehicleSpeedKmh,
                 announcement = engine.announcement,
                 mapTitle = engine.mapTitle,
                 nextToBeat = ghosts.firstOrNull { ghost -> ghost.score > score },
@@ -337,6 +352,10 @@ class SchneaggRodeoViewModel(
     }
 
     private companion object {
+        /** After a pause the run speeds up from this share of its pace to full pace. */
+        const val RESUME_START_PACE = 0.3f
+        const val RESUME_EASE_SECONDS = 1f
+
         /** All levels share one board: the level is picked inside the game, not by the app-wide difficulty. */
         val RODEO_BOARD = GameId.SCHNEAGG_RODEO.leaderboard.boards.first()
     }

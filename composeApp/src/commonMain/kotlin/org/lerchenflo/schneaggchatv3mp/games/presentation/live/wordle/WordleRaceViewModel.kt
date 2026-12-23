@@ -2,13 +2,9 @@ package org.lerchenflo.schneaggchatv3mp.games.presentation.live.wordle
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -18,6 +14,7 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveGamesRepository
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.WordleRaceGuess
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.WordleRaceMatch
 import org.lerchenflo.schneaggchatv3mp.games.domain.wordle.WORDLE_WORD_LENGTH
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.observePlayers
 
 /** The same word for everyone in the lobby. The server knows it and colors the guesses, this only types and shows them. */
 class WordleRaceViewModel(
@@ -33,7 +30,8 @@ class WordleRaceViewModel(
     init {
         repository.lobby.collectInto { copy(lobby = it) }
         race.collectInto { withMatch(it) }
-        observePlayers()
+        repository.observePlayers(userIdentityRepository) { match -> (match as? WordleRaceMatch)?.racers.orEmpty().map { it.userId } }
+            .collectInto { copy(users = it) }
     }
 
     fun serverNow(): Long = repository.serverNow()
@@ -55,15 +53,6 @@ class WordleRaceViewModel(
     private fun WordleRaceState.withMatch(newMatch: WordleRaceMatch?): WordleRaceState {
         val isNextRow = newMatch?.round?.number != match?.round?.number || newMatch?.ownGuesses?.size != match?.ownGuesses?.size
         return copy(match = newMatch, typed = if (isNextRow) "" else typed)
-    }
-
-    @OptIn(ExperimentalCoroutinesApi::class)
-    private fun observePlayers() {
-        repository.lobby.map { lobby -> lobby?.members.orEmpty().map { it.userId }.toSet() }
-            .combine(race) { members, match -> members + match?.racers.orEmpty().map { it.userId } }
-            .distinctUntilChanged()
-            .flatMapLatest { userIdentityRepository.observeUsers(it) }
-            .collectInto { copy(users = it) }
     }
 
     /** A full row is sent right away, as in the offline game. */

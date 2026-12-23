@@ -8,8 +8,10 @@ import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.SportsEsports
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.Style
+import androidx.compose.material.icons.filled.TheaterComedy
 import androidx.compose.material.icons.filled.TravelExplore
 import androidx.compose.material.icons.filled.ViewColumn
+import androidx.compose.material.icons.filled.ViewModule
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.vector.ImageVector
 import org.jetbrains.compose.resources.StringResource
@@ -31,7 +33,7 @@ const val REGION_SETTING = "region"
 private const val BEST_OF_SETTING = "bestOf"
 
 /** Settings in seconds, their options are plain numbers. */
-private val SECONDS_SETTINGS = setOf("roundSeconds", "roundLength", "moveSeconds")
+private val SECONDS_SETTINGS = setOf("roundSeconds", "roundLength", "moveSeconds", "clueSeconds", "voteSeconds")
 
 internal val LiveGameId?.icon: ImageVector
     get() = when (this) {
@@ -39,10 +41,12 @@ internal val LiveGameId?.icon: ImageVector
         LiveGameId.SCHNEAGG_IO -> Icons.Default.Gesture
         LiveGameId.JASS_LIVE -> Icons.Default.Style
         LiveGameId.WORDLE_LIVE -> Icons.Default.Abc
+        LiveGameId.BLOCKFALL_LIVE -> Icons.Default.ViewModule
         LiveGameId.TIC_TAC_TOE_LIVE -> Icons.Default.Grid3x3
         LiveGameId.FOUR_IN_A_ROW_LIVE -> Icons.Default.ViewColumn
         LiveGameId.ODD_ONE_OUT_LIVE -> Icons.Default.Search
         LiveGameId.YATZI_LIVE -> Icons.Default.Star
+        LiveGameId.UNDERCOVER_LIVE -> Icons.Default.TheaterComedy
         null -> Icons.Default.SportsEsports
     }
 
@@ -74,6 +78,9 @@ internal fun settingTitle(key: String): String = when (key) {
     "noTrump" -> stringResource(Res.string.live_setting_no_trump)
     "moveSeconds" -> stringResource(Res.string.live_setting_move_seconds)
     "language" -> stringResource(Res.string.live_setting_language)
+    "difficulty" -> stringResource(Res.string.live_setting_speed)
+    "garbage" -> stringResource(Res.string.live_setting_garbage)
+    "minutes" -> stringResource(Res.string.live_setting_minutes)
     BEST_OF_SETTING -> stringResource(Res.string.fourinarow_series_title)
     "difficulty" -> stringResource(Res.string.difficulty)
     "vanishing" -> stringResource(Res.string.tictactoe_twist_vanishing)
@@ -83,6 +90,11 @@ internal fun settingTitle(key: String): String = when (key) {
     "powerDiscs" -> stringResource(Res.string.fourinarow_power_discs)
     "boardTwist" -> stringResource(Res.string.fourinarow_board_twist)
     "popOut" -> stringResource(Res.string.fourinarow_pop_out)
+    "undercovers" -> stringResource(Res.string.live_setting_undercovers)
+    "mrWhites" -> stringResource(Res.string.live_setting_mr_whites)
+    "mrWhiteTip" -> stringResource(Res.string.undercover_mr_white_tip_title)
+    "clueSeconds" -> stringResource(Res.string.live_setting_clue_seconds)
+    "voteSeconds" -> stringResource(Res.string.live_setting_vote_seconds)
     else -> key
 }
 
@@ -92,6 +104,7 @@ internal fun settingDescription(key: String): String? = when (key) {
     "rush" -> stringResource(Res.string.live_setting_rush_description)
     "fillWithBots", "bots" -> stringResource(Res.string.live_setting_bots_description)
     "noTrump" -> stringResource(Res.string.live_setting_no_trump_description)
+    "garbage" -> stringResource(Res.string.live_setting_garbage_description)
     "vanishing" -> stringResource(Res.string.tictactoe_twist_vanishing_description, TicTacToeConfig(playerCount = 2).marksKept)
     "gravity" -> stringResource(Res.string.tictactoe_twist_gravity_description)
     "bombs" -> stringResource(Res.string.tictactoe_twist_bombs_description)
@@ -105,9 +118,21 @@ internal fun settingDescription(key: String): String? = when (key) {
 @Composable
 internal fun settingOptionLabel(key: String, option: String, regions: List<SchneaggguessRegion>): String = when {
     key == REGION_SETTING -> regions.find { it.id == option }?.localizedName(currentAppLanguage()) ?: option
-    key in SECONDS_SETTINGS -> stringResource(Res.string.live_seconds, option)
+    key in SECONDS_SETTINGS -> secondsLabel(option)
+    key == "minutes" -> stringResource(Res.string.live_minutes, option)
     key == BEST_OF_SETTING -> bestOfLabel(option)
     else -> optionLabelResource(key, option)?.let { stringResource(it) } ?: option
+}
+
+/** From two minutes on in minutes, if it is a whole number of them. */
+@Composable
+private fun secondsLabel(option: String): String {
+    val seconds = option.toIntOrNull() ?: return option
+    return if (seconds >= 120 && seconds % 60 == 0) {
+        stringResource(Res.string.live_minutes, (seconds / 60).toString())
+    } else {
+        stringResource(Res.string.live_seconds, option)
+    }
 }
 
 @Composable
@@ -133,6 +158,9 @@ private fun optionLabelResource(key: String, option: String): StringResource? = 
     "MEDIUM" -> Res.string.difficulty_medium
     "HIGH" -> Res.string.difficulty_high
     "LARGE" -> Res.string.live_option_large
+    "LOW" -> Res.string.live_option_slow
+    "MEDIUM" -> Res.string.live_option_normal
+    "HIGH" -> Res.string.live_option_fast
     "DE" -> Res.string.games_wordle_language_german
     "EN" -> Res.string.games_wordle_language_english
     "OFF" -> if (key == "respawn") Res.string.live_option_respawn_off else Res.string.live_option_off
@@ -163,6 +191,7 @@ private fun refusalText(code: String): StringResource? = when (code) {
     "PHOTOS_UNAVAILABLE" -> Res.string.live_error_photos
     "MATCH_ABORTED" -> Res.string.live_error_match_aborted
     "BAD_GUESS" -> Res.string.live_error_bad_guess
+    "BAD_CLUE" -> Res.string.live_error_bad_clue
     "BAD_SETTINGS", "UNKNOWN_GAME" -> Res.string.live_error_settings
     else -> null
 }

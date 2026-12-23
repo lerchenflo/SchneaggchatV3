@@ -4,7 +4,8 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import coil3.PlatformContext
-import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -12,7 +13,6 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -23,11 +23,10 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.live.GuessMatch
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveGamesRepository
 import org.lerchenflo.schneaggchatv3mp.games.domain.schneaggguess.SchneaggguessPhoto
 import org.lerchenflo.schneaggchatv3mp.games.domain.schneaggguess.SchneaggguessRepository
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.observePlayers
 import org.lerchenflo.schneaggchatv3mp.games.presentation.schneaggguess.game.loadSchneaggguessPhoto
 import org.lerchenflo.schneaggchatv3mp.schneaggmap.domain.LatLong
 import org.lerchenflo.schneaggchatv3mp.settings.domain.SettingsRepository
-import kotlin.time.Duration.Companion.milliseconds
-import kotlin.time.Duration.Companion.seconds
 import org.lerchenflo.schneaggchatv3mp.utilities.device.AppVersion
 import org.lerchenflo.schneaggchatv3mp.utilities.media.PictureManager
 
@@ -38,7 +37,7 @@ private val LAST_RESULT_DURATION = 12.seconds
 class GuessLiveViewModel(
     private val repository: LiveGamesRepository,
     private val schneaggguessRepository: SchneaggguessRepository,
-    private val userIdentityRepository: UserIdentityRepository,
+    userIdentityRepository: UserIdentityRepository,
     private val userRepository: UserRepository,
     private val settingsRepository: SettingsRepository,
     private val pictureManager: PictureManager,
@@ -58,7 +57,8 @@ class GuessLiveViewModel(
         settingsRepository.getMapStyleSettingFlow().collectInto { copy(mapStyle = it) }
         userRepository.getFriendsFlow(searchTerm = "").collectInto { friends -> copy(friendIds = friends.mapTo(mutableSetOf()) { it.id }) }
         observeRegion()
-        observePlayers()
+        repository.observePlayers(userIdentityRepository) { match -> (match as? GuessMatch)?.standings.orEmpty().map { it.userId } }
+            .collectInto { copy(users = it) }
         sendPinWhenTimeIsUp()
         showEndAfterLastResult()
     }
@@ -108,15 +108,6 @@ class GuessLiveViewModel(
         combine(schneaggguessRepository.observeRegions(), guessMatch.map { it?.regionId }.distinctUntilChanged()) { regions, regionId ->
             regions.find { it.id == regionId }
         }.collectInto { copy(region = it) }
-    }
-
-    @OptIn(ExperimentalCoroutinesApi::class)
-    private fun observePlayers() {
-        repository.lobby.map { lobby -> lobby?.members.orEmpty().map { it.userId }.toSet() }
-            .combine(guessMatch.map { it?.standings.orEmpty().map { standing -> standing.userId } }) { members, players -> members + players }
-            .distinctUntilChanged()
-            .flatMapLatest { userIdentityRepository.observeUsers(it) }
-            .collectInto { copy(users = it) }
     }
 
     /** A placed pin counts even when the player forgot to confirm it. */

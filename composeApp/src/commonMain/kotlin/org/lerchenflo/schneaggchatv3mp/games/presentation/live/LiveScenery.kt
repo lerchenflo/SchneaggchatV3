@@ -142,10 +142,12 @@ private fun DrawScope.drawTouchOf(gameId: LiveGameId?, colors: SceneryColors) {
         LiveGameId.SCHNEAGG_IO -> drawTrail(colors)
         LiveGameId.JASS_LIVE -> drawCards(colors)
         LiveGameId.WORDLE_LIVE -> drawLetterTiles(colors)
+        LiveGameId.BLOCKFALL_LIVE -> drawBlocks(colors)
         LiveGameId.TIC_TAC_TOE_LIVE -> drawNoughtsAndCrosses(colors)
         LiveGameId.FOUR_IN_A_ROW_LIVE -> drawDiscRack(colors)
         LiveGameId.ODD_ONE_OUT_LIVE -> drawOddTile(colors)
         LiveGameId.YATZI_LIVE -> drawDice(colors)
+        LiveGameId.UNDERCOVER_LIVE -> drawSpeechBubbles(colors)
         null -> Unit
     }
 }
@@ -174,6 +176,40 @@ private fun DrawScope.drawLetterTiles(colors: SceneryColors) {
         rotate(if (index == 3) 28f else 0f, pivot = topLeft + Offset(side / 2, side)) {
             drawRoundRect(color, topLeft, Size(side, side), corner)
             drawRoundRect(colors.onSun, topLeft, Size(side, side), corner, style = Stroke(side * 0.06f))
+        }
+    }
+}
+
+/** An unfinished wall, and the piece that would fit falling towards it. */
+private fun DrawScope.drawBlocks(colors: SceneryColors) {
+    val side = unit * 0.12f
+    val left = size.width * 0.07f
+    val floor = size.height * 0.84f
+    fun block(column: Int, row: Float, color: Color) {
+        val topLeft = Offset(left + column * side, floor - (row + 1) * side)
+        drawRect(color, topLeft, Size(side, side))
+        drawRect(colors.onSun, topLeft, Size(side, side), style = Stroke(side * 0.08f))
+    }
+    listOf(0, 1, 3, 4).forEach { block(it, 0f, colors.secondAccent) }
+    listOf(0, 4).forEach { block(it, 1f, colors.accent) }
+    listOf(1 to 3.4f, 2 to 3.4f, 3 to 3.4f, 2 to 2.4f).forEach { (column, row) -> block(column, row, colors.sun) }
+}
+
+/** Everybody says the same, only one says something else. */
+private fun DrawScope.drawSpeechBubbles(colors: SceneryColors) {
+    listOf(colors.secondAccent, colors.secondAccent, colors.accent, colors.secondAccent).forEachIndexed { index, color ->
+        val bubble = Size(unit * 0.17f, unit * 0.12f)
+        val topLeft = Offset(size.width * 0.08f + index * bubble.width * 1.25f, size.height * (0.56f + (index % 2) * 0.06f))
+        val tail = Path().apply {
+            moveTo(topLeft.x + bubble.width * 0.25f, topLeft.y + bubble.height * 0.9f)
+            lineTo(topLeft.x + bubble.width * 0.2f, topLeft.y + bubble.height * 1.4f)
+            lineTo(topLeft.x + bubble.width * 0.55f, topLeft.y + bubble.height * 0.9f)
+            close()
+        }
+        drawPath(tail, color)
+        drawRoundRect(color, topLeft, bubble, CornerRadius(bubble.height * 0.4f))
+        repeat(3) { dot ->
+            drawCircle(colors.ground, bubble.height * 0.1f, topLeft + Offset(bubble.width * (0.25f + dot * 0.25f), bubble.height / 2))
         }
     }
 }

@@ -12,6 +12,8 @@ import kotlinx.coroutines.flow.update
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.JsonObject
 import org.lerchenflo.schneaggchatv3mp.app.domain.Logger
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.BlockfallBattle
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.BlockfallMove
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.BoardMatch
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.BoardMove
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.GuessMatch
@@ -35,6 +37,8 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveSettingSpec
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveVisibility
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.OddOneOutRace
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.OddOneOutTap
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.UndercoverMatch
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.UndercoverMove
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.WordleRaceGuess
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.WordleRaceMatch
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.YatziLiveMove
@@ -46,6 +50,7 @@ private const val REASON_KICKED = "KICKED"
 private const val REASON_CLOSED = "CLOSED"
 
 private const val ERROR_BAD_GUESS = "BAD_GUESS"
+private const val ERROR_BAD_LOCK = "BAD_LOCK"
 
 /** [LiveGamesRepository] on top of the [LiveGameSocket]; nothing of it is stored on the device. */
 class SocketLiveGamesRepository(
@@ -167,7 +172,10 @@ class SocketLiveGamesRepository(
     }
 
     private fun onError(frame: LiveServerFrame.Error) {
-        if (frame.code == ERROR_BAD_GUESS) _match.update { (it as? GuessMatch)?.withoutMyGuess() ?: it }
+        when (frame.code) {
+            ERROR_BAD_GUESS -> _match.update { (it as? GuessMatch)?.withoutMyGuess() ?: it }
+            ERROR_BAD_LOCK -> _match.update { (it as? BlockfallBattle)?.withRefusedLanding() ?: it }
+        }
         _notices.trySend(LiveNotice.Refused(frame.code))
     }
 
@@ -190,6 +198,10 @@ class SocketLiveGamesRepository(
                     val frame = LiveJson.decodeFromJsonElement(WordleRaceFrame.serializer(), payload)
                     _match.update { (it as? WordleRaceMatch).after(frame) }
                 }
+                LiveGameId.BLOCKFALL_LIVE -> {
+                    val frame = LiveJson.decodeFromJsonElement(BlockfallFrame.serializer(), payload)
+                    _match.update { (it as? BlockfallBattle).after(frame) }
+                }
                 LiveGameId.TIC_TAC_TOE_LIVE, LiveGameId.FOUR_IN_A_ROW_LIVE -> {
                     val frame = LiveJson.decodeFromJsonElement(BoardFrame.serializer(), payload)
                     val settings = _lobby.value?.settings.orEmpty()
@@ -202,6 +214,10 @@ class SocketLiveGamesRepository(
                 LiveGameId.YATZI_LIVE -> {
                     val frame = LiveJson.decodeFromJsonElement(YatziFrame.serializer(), payload)
                     _match.update { (it as? YatziMatch).after(frame) }
+                }
+                LiveGameId.UNDERCOVER_LIVE -> {
+                    val frame = LiveJson.decodeFromJsonElement(UndercoverFrame.serializer(), payload)
+                    _match.update { (it as? UndercoverMatch).after(frame) }
                 }
                 null -> Unit
             }
@@ -273,9 +289,11 @@ class SocketLiveGamesRepository(
         val frame = when (move) {
             is JassMove -> liveGameInput(move.toInput())
             is WordleRaceGuess -> liveGameInput(move.toInput())
+            is BlockfallMove -> liveGameInput(move.toInput())
             is BoardMove -> liveGameInput(move.toInput())
             is YatziLiveMove -> liveGameInput(move.toInput())
             is OddOneOutTap -> liveGameInput(move.toInput())
+            is UndercoverMove -> liveGameInput(move.toInput())
         }
         return socket.send(frame)
     }

@@ -17,7 +17,7 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.live.YatziLiveMove
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.YatziMatch
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.YatziTable
 import org.lerchenflo.schneaggchatv3mp.games.domain.yatzi.YatziCategory
-import org.lerchenflo.schneaggchatv3mp.games.presentation.live.observeLivePlayers
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.observePlayers
 
 /** Yatzi with everyone in the lobby. Only which dice stay is decided here until the next roll, the rest comes from the server. */
 class YatziLiveViewModel(
@@ -33,8 +33,7 @@ class YatziLiveViewModel(
     init {
         repository.lobby.collectInto { copy(lobby = it) }
         yatziMatch.collectInto { withMatch(it) }
-        userIdentityRepository
-            .observeLivePlayers(repository.lobby, yatziMatch.map { it.playerIds() })
+        repository.observePlayers(userIdentityRepository) { match -> (match as? YatziMatch).playerIds() }
             .collectInto { copy(users = it) }
         // A move sent right before the connection was lost may never have arrived
         repository.connection.filter { it == LiveConnectionState.CONNECTED }.collectInto { copy(sentTurn = null) }

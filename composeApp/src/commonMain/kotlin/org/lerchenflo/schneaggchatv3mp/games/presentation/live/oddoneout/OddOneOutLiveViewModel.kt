@@ -17,7 +17,7 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveConnectionState
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveGamesRepository
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.OddOneOutRace
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.OddOneOutTap
-import org.lerchenflo.schneaggchatv3mp.games.presentation.live.observeLivePlayers
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.observePlayers
 
 /** Odd One Out with everyone in the lobby. The server decides who was the fastest, this measures the own reaction. */
 class OddOneOutLiveViewModel(
@@ -37,8 +37,7 @@ class OddOneOutLiveViewModel(
         repository.lobby.collectInto { copy(lobby = it) }
         // The next match counts its rounds from the start again
         race.collectInto { copy(match = it, sentTap = sentTap.takeIf { _ -> it != null }) }
-        userIdentityRepository
-            .observeLivePlayers(repository.lobby, race.map { match -> match?.standings.orEmpty().map { it.userId } })
+        repository.observePlayers(userIdentityRepository) { match -> (match as? OddOneOutRace)?.standings.orEmpty().map { it.userId } }
             .collectInto { copy(users = it) }
         // A tap sent right before the connection was lost may never have arrived; if it did, the server says so
         repository.connection.filter { it == LiveConnectionState.CONNECTED }.collectInto { copy(sentTap = null) }

@@ -17,6 +17,10 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -25,6 +29,8 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.EmojiEvents
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.KeyboardDoubleArrowUp
 import androidx.compose.material.icons.filled.RocketLaunch
 import androidx.compose.material3.Badge
@@ -36,9 +42,11 @@ import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonColors
 import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -47,6 +55,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.style.TextAlign
@@ -55,13 +64,16 @@ import kotlinx.coroutines.delay
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import org.lerchenflo.schneaggchatv3mp.games.presentation.schneaggrodeo.SchneaggRodeoAction
+import org.lerchenflo.schneaggchatv3mp.games.presentation.schneaggrodeo.SchneaggRodeoState
 import org.lerchenflo.schneaggchatv3mp.games.presentation.schneaggrodeo.engine.SNAILS_PER_SUPER_JUMP
 import org.lerchenflo.schneaggchatv3mp.games.presentation.schneaggrodeo.vehicles.RodeoVehicleKind
 import org.lerchenflo.schneaggchatv3mp.games.presentation.schneaggrodeo.vehicles.carriage.SNAILS_PER_CARRIAGE
 import org.lerchenflo.schneaggchatv3mp.games.presentation.schneaggrodeo.vehicles.rocket.SNAILS_PER_ROCKET
 import schneaggchatv3mp.composeapp.generated.resources.Res
+import schneaggchatv3mp.composeapp.generated.resources.game_restart
 import schneaggchatv3mp.composeapp.generated.resources.games_schneaggrodeo_catch_horse
 import schneaggchatv3mp.composeapp.generated.resources.games_schneaggrodeo_golden_carriage_button
+import schneaggchatv3mp.composeapp.generated.resources.games_schneaggrodeo_jump
 import schneaggchatv3mp.composeapp.generated.resources.games_schneaggrodeo_lasso
 import schneaggchatv3mp.composeapp.generated.resources.games_schneaggrodeo_on_foot_hint
 import schneaggchatv3mp.composeapp.generated.resources.games_schneaggrodeo_on_foot_hint_keys
@@ -84,158 +96,244 @@ private val COST_SNAIL_SIZE = 12.dp
 private const val LASSO_BUTTON_ALPHA_ON_TRACK = 0.8f
 private val LASSO_BUTTON_HEIGHT = 56.dp
 private val LASSO_BUTTON_MIN_WIDTH = 96.dp
+/** The two big pads under the track. */
+private val PAD_HEIGHT = 180.dp
+private val PAD_SHAPE = RoundedCornerShape(28.dp)
+private val PAD_ICON_SIZE = 48.dp
 private val LASSO_BUTTON_PADDING = PaddingValues(horizontal = 20.dp, vertical = 8.dp)
 /** How long a hint on how to play stays before it fades away. */
 private const val HINT_VISIBLE_MILLIS = 3_000L
 
 /**
- * The buttons floating on the track: the lasso in the bottom right corner (unless [lassoOnTrack]
- * is false: then the screen shows it under the track, see RodeoLassoButton), the small round
- * buttons for what the caught snails buy (super jump, rocket, golden carriage) in a row at the
- * bottom center, each with its price. Taps that miss the buttons fall through to the play area and jump. Thrown off, the
- * lasso moves to the bottom center - it is the only way back up. While riding a vehicle a hint on
- * how to ride it takes the bottom center.
+ * The buttons: jump and lasso, and small round ones for what the caught snails buy (super jump,
+ * rocket, golden carriage), each with its price. Taps that miss them fall through to the play area
+ * and jump. [onTrack]: they float on the picture; otherwise two big pads take the room under it.
+ * Thrown off, the lasso button becomes the one that catches the horse - it is the only way back up.
  */
 @Composable
 internal fun RodeoControls(
-    superJumpCharges: Int,
-    superJumpAllowed: Boolean,
-    isOnFoot: Boolean,
-    canCatchHorse: Boolean,
-    ride: RodeoVehicleKind?,
-    rocketReady: Boolean,
-    carriageReady: Boolean,
+    state: SchneaggRodeoState,
+    showKeyHints: Boolean,
+    onTrack: Boolean,
+    onAction: (SchneaggRodeoAction) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val enabled = state.isPlaying && !state.isPaused
+    Box(modifier = modifier, contentAlignment = Alignment.BottomCenter) {
+        when {
+            // The ravens carry him off: the next run can start right away
+            state.isEnding -> Button(onClick = { onAction(SchneaggRodeoAction.RestartGame) }) {
+                Text(stringResource(Res.string.game_restart))
+            }
+            onTrack -> ButtonsOnTrack(state, showKeyHints, enabled, onAction)
+            else -> PadsUnderTrack(state, showKeyHints, enabled, onAction)
+        }
+    }
+}
+
+/** Riding a vehicle the buttons would swallow the taps; a hint on how to ride it takes their place. */
+@Composable
+private fun ButtonsOnTrack(
+    state: SchneaggRodeoState,
     showKeyHints: Boolean,
     enabled: Boolean,
     onAction: (SchneaggRodeoAction) -> Unit,
-    modifier: Modifier = Modifier,
-    lassoOnTrack: Boolean = true,
 ) {
-    Box(modifier = modifier) {
-        when {
-            isOnFoot -> Column(
-                modifier = Modifier.align(Alignment.BottomCenter),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                RodeoHint(
-                    text = stringResource(
-                        if (showKeyHints) Res.string.games_schneaggrodeo_on_foot_hint_keys else Res.string.games_schneaggrodeo_on_foot_hint
-                    )
-                )
-                // Throwable any time; it pulses once the horse is in reach of the lasso
-                CatchHorseButton(
-                    showKeyHints = showKeyHints,
-                    enabled = enabled,
-                    inReach = canCatchHorse,
-                    onClick = { onAction(SchneaggRodeoAction.OnLassoClick) },
-                )
-            }
-            ride != null -> {
-                // Buttons would swallow the taps; the whole play area is the control now
-                RodeoRideHint(
-                    ride = ride,
-                    showKeyHints = showKeyHints,
-                    modifier = Modifier.align(Alignment.BottomCenter)
-                )
-            }
-            else -> {
-                Row(
-                    modifier = Modifier.align(Alignment.BottomCenter),
-                    verticalAlignment = Alignment.Bottom,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    AnimatedVisibility(
-                        visible = superJumpCharges > 0 && superJumpAllowed,
-                        enter = fadeIn() + expandHorizontally(),
-                        exit = fadeOut() + shrinkHorizontally()
-                    ) {
-                        RodeoPowerButton(
-                            icon = Icons.Default.KeyboardDoubleArrowUp,
-                            label = stringResource(Res.string.games_schneaggrodeo_super_jump, superJumpCharges),
-                            cost = SNAILS_PER_SUPER_JUMP,
-                            charges = superJumpCharges,
-                            key = keyHint("J", showKeyHints),
-                            enabled = enabled,
-                            onClick = { onAction(SchneaggRodeoAction.OnSuperJumpClick) },
-                        )
-                    }
-                    // Easter egg: shows up once enough snails are saved up instead of spent on super jumps
-                    AnimatedVisibility(
-                        visible = rocketReady,
-                        enter = fadeIn() + expandHorizontally(),
-                        exit = fadeOut() + shrinkHorizontally()
-                    ) {
-                        RodeoPowerButton(
-                            icon = Icons.Default.RocketLaunch,
-                            label = stringResource(Res.string.games_schneaggrodeo_rocket),
-                            cost = SNAILS_PER_ROCKET,
-                            key = keyHint("R", showKeyHints),
-                            enabled = enabled,
-                            onClick = { onAction(SchneaggRodeoAction.OnRocketClick) },
-                            colors = IconButtonDefaults.filledIconButtonColors(
-                                containerColor = MaterialTheme.colorScheme.tertiary,
-                                contentColor = MaterialTheme.colorScheme.onTertiary
-                            ),
-                        )
-                    }
-                    // Even more snails saved up: the golden carriage
-                    AnimatedVisibility(
-                        visible = carriageReady,
-                        enter = fadeIn() + expandHorizontally(),
-                        exit = fadeOut() + shrinkHorizontally()
-                    ) {
-                        RodeoPowerButton(
-                            icon = Icons.Default.EmojiEvents,
-                            label = stringResource(Res.string.games_schneaggrodeo_golden_carriage_button),
-                            cost = SNAILS_PER_CARRIAGE,
-                            key = keyHint("G", showKeyHints),
-                            enabled = enabled,
-                            onClick = { onAction(SchneaggRodeoAction.OnCarriageClick) },
-                            colors = IconButtonDefaults.filledIconButtonColors(
-                                containerColor = MaterialTheme.colorScheme.secondary,
-                                contentColor = MaterialTheme.colorScheme.onSecondary
-                            ),
-                        )
-                    }
-                }
-            }
+    val ride = state.ride
+    if (state.isOnFoot) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            OnFootHint(showKeyHints)
+            CatchHorseButton(state.canCatchHorse, showKeyHints, enabled, onAction, Modifier.heightIn(min = BUTTON_MIN_HEIGHT))
         }
-        if (lassoOnTrack) {
+        return
+    }
+    Box(modifier = Modifier.fillMaxSize()) {
+        if (ride != null) {
+            RodeoRideHint(ride, showKeyHints, Modifier.align(Alignment.BottomCenter))
+        } else {
+            RodeoPowerButtons(state, showKeyHints, enabled, onAction, Modifier.align(Alignment.BottomCenter))
+        }
+        if (ride == null || ride.keepsButtons) {
             RodeoLassoButton(
-                isOnFoot = isOnFoot,
                 ride = ride,
                 showKeyHints = showKeyHints,
                 enabled = enabled,
+                alpha = LASSO_BUTTON_ALPHA_ON_TRACK,
+                shape = ButtonDefaults.filledTonalShape,
                 onAction = onAction,
-                onTrack = true,
-                modifier = Modifier.align(Alignment.BottomEnd)
+                modifier = Modifier
+                    .align(Alignment.BottomEnd)
+                    .height(LASSO_BUTTON_HEIGHT)
+                    .widthIn(min = LASSO_BUTTON_MIN_WIDTH)
             )
         }
     }
 }
 
 /**
- * The lasso button, while riding the horse or a vehicle that keeps it (see
- * RodeoVehicleKind.keepsButtons); nothing otherwise. Thrown off, the catch-the-horse button in
- * RodeoControls takes over. [onTrack]: floats over the picture, so it stays a bit see-through.
+ * Jump under the left thumb, the lasso under the right one. The jump pad only shows where to press:
+ * the play area around it takes the press all the same. On a vehicle it tells how to ride it, or the
+ * pads are up and down.
  */
 @Composable
-internal fun RodeoLassoButton(
-    isOnFoot: Boolean,
-    ride: RodeoVehicleKind?,
+private fun PadsUnderTrack(
+    state: SchneaggRodeoState,
     showKeyHints: Boolean,
     enabled: Boolean,
     onAction: (SchneaggRodeoAction) -> Unit,
-    onTrack: Boolean,
+) {
+    val ride = state.ride
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        when {
+            state.isOnFoot -> OnFootHint(showKeyHints)
+            ride == null -> RodeoPowerButtons(state, showKeyHints, enabled, onAction, Modifier.align(Alignment.End))
+            state.steers -> RodeoRideHint(ride, showKeyHints)
+        }
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(PAD_HEIGHT),
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            val pad = Modifier
+                .weight(1f)
+                .fillMaxHeight()
+            RodeoPad(modifier = pad) {
+                if (state.steers) {
+                    Icon(Icons.Default.KeyboardArrowUp, contentDescription = null, modifier = Modifier.size(PAD_ICON_SIZE))
+                } else {
+                    Text(
+                        text = when {
+                            ride == null -> stringResource(Res.string.games_schneaggrodeo_jump)
+                            showKeyHints -> stringResource(ride.rideHintKeys)
+                            else -> stringResource(ride.rideHint)
+                        },
+                        style = MaterialTheme.typography.titleLarge,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.padding(horizontal = 12.dp)
+                    )
+                }
+            }
+            when {
+                state.isOnFoot -> CatchHorseButton(state.canCatchHorse, showKeyHints, enabled, onAction, pad, PAD_SHAPE)
+                ride == null || ride.keepsButtons -> RodeoLassoButton(
+                    ride = ride,
+                    showKeyHints = showKeyHints,
+                    enabled = enabled,
+                    alpha = 1f,
+                    shape = PAD_SHAPE,
+                    onAction = onAction,
+                    modifier = pad
+                )
+                state.steers -> RodeoPad(modifier = pad) {
+                    Icon(Icons.Default.KeyboardArrowDown, contentDescription = null, modifier = Modifier.size(PAD_ICON_SIZE))
+                }
+            }
+        }
+    }
+}
+
+/** Marks a part of the play area; the press itself goes to the play area. */
+@Composable
+private fun RodeoPad(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+    CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurfaceVariant) {
+        Box(
+            modifier = modifier.background(MaterialTheme.colorScheme.surfaceVariant, PAD_SHAPE),
+            contentAlignment = Alignment.Center
+        ) {
+            content()
+        }
+    }
+}
+
+/** What the caught snails buy; each button only shows while it can be used. */
+@Composable
+private fun RodeoPowerButtons(
+    state: SchneaggRodeoState,
+    showKeyHints: Boolean,
+    enabled: Boolean,
+    onAction: (SchneaggRodeoAction) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    if (isOnFoot || (ride != null && !ride.keepsButtons)) return
+    Row(
+        modifier = modifier,
+        verticalAlignment = Alignment.Bottom,
+        horizontalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        PowerButtonVisibility(visible = state.superJumpCharges > 0 && state.superJumpAllowed) {
+            RodeoPowerButton(
+                icon = Icons.Default.KeyboardDoubleArrowUp,
+                label = stringResource(Res.string.games_schneaggrodeo_super_jump, state.superJumpCharges),
+                cost = SNAILS_PER_SUPER_JUMP,
+                charges = state.superJumpCharges,
+                key = keyHint("J", showKeyHints),
+                enabled = enabled,
+                onClick = { onAction(SchneaggRodeoAction.OnSuperJumpClick) },
+            )
+        }
+        // Easter egg: shows up once enough snails are saved up instead of spent on super jumps
+        PowerButtonVisibility(visible = state.rocketReady) {
+            RodeoPowerButton(
+                icon = Icons.Default.RocketLaunch,
+                label = stringResource(Res.string.games_schneaggrodeo_rocket),
+                cost = SNAILS_PER_ROCKET,
+                key = keyHint("R", showKeyHints),
+                enabled = enabled,
+                onClick = { onAction(SchneaggRodeoAction.OnRocketClick) },
+                colors = IconButtonDefaults.filledIconButtonColors(
+                    containerColor = MaterialTheme.colorScheme.tertiary,
+                    contentColor = MaterialTheme.colorScheme.onTertiary
+                ),
+            )
+        }
+        // Even more snails saved up: the golden carriage
+        PowerButtonVisibility(visible = state.carriageReady) {
+            RodeoPowerButton(
+                icon = Icons.Default.EmojiEvents,
+                label = stringResource(Res.string.games_schneaggrodeo_golden_carriage_button),
+                cost = SNAILS_PER_CARRIAGE,
+                key = keyHint("G", showKeyHints),
+                enabled = enabled,
+                onClick = { onAction(SchneaggRodeoAction.OnCarriageClick) },
+                colors = IconButtonDefaults.filledIconButtonColors(
+                    containerColor = MaterialTheme.colorScheme.secondary,
+                    contentColor = MaterialTheme.colorScheme.onSecondary
+                ),
+            )
+        }
+    }
+}
+
+@Composable
+private fun RowScope.PowerButtonVisibility(visible: Boolean, content: @Composable () -> Unit) {
+    AnimatedVisibility(
+        visible = visible,
+        enter = fadeIn() + expandHorizontally(),
+        exit = fadeOut() + shrinkHorizontally()
+    ) {
+        content()
+    }
+}
+
+/** The lasso button, while riding the horse or a vehicle that keeps it (see RodeoVehicleKind.keepsButtons). */
+@Composable
+private fun RodeoLassoButton(
+    ride: RodeoVehicleKind?,
+    showKeyHints: Boolean,
+    enabled: Boolean,
+    alpha: Float,
+    shape: Shape,
+    onAction: (SchneaggRodeoAction) -> Unit,
+    modifier: Modifier = Modifier,
+) {
     val colors = MaterialTheme.colorScheme
-    val alpha = if (onTrack) LASSO_BUTTON_ALPHA_ON_TRACK else 1f
     FilledTonalButton(
         onClick = { onAction(SchneaggRodeoAction.OnLassoClick) },
         enabled = enabled,
+        shape = shape,
         contentPadding = LASSO_BUTTON_PADDING,
         colors = ButtonDefaults.filledTonalButtonColors(
             containerColor = colors.secondaryContainer.copy(alpha = alpha),
@@ -243,26 +341,24 @@ internal fun RodeoLassoButton(
             disabledContainerColor = colors.onSurface.copy(alpha = alpha * 0.12f),
         ),
         // Keeps keyboard focus on the play area so space / L keep working after a click
-        modifier = modifier
-            .height(LASSO_BUTTON_HEIGHT)
-            .widthIn(min = LASSO_BUTTON_MIN_WIDTH)
-            .focusProperties { canFocus = false }
+        modifier = modifier.focusProperties { canFocus = false }
     ) {
         Text(
             text = stringResource(ride?.lassoLabel ?: Res.string.games_schneaggrodeo_lasso) + keyHint("L", showKeyHints),
-            style = MaterialTheme.typography.titleMedium
+            style = MaterialTheme.typography.titleLarge
         )
     }
 }
 
-/** Thrown off: the lasso is the way back into the saddle, so it pulses in the middle once the horse is [inReach]. */
+/** Thrown off: the lasso is the way back into the saddle. Throwable any time, it pulses once the horse is [inReach]. */
 @Composable
 private fun CatchHorseButton(
+    inReach: Boolean,
     showKeyHints: Boolean,
     enabled: Boolean,
-    inReach: Boolean,
-    onClick: () -> Unit,
+    onAction: (SchneaggRodeoAction) -> Unit,
     modifier: Modifier = Modifier,
+    shape: Shape = ButtonDefaults.shape,
 ) {
     val pulse by rememberInfiniteTransition(label = "lassoPulse").animateFloat(
         initialValue = 1f,
@@ -271,11 +367,11 @@ private fun CatchHorseButton(
         label = "lassoPulseScale"
     )
     Button(
-        onClick = onClick,
+        onClick = { onAction(SchneaggRodeoAction.OnLassoClick) },
         enabled = enabled,
+        shape = shape,
         contentPadding = BUTTON_PADDING,
         modifier = modifier
-            .heightIn(min = BUTTON_MIN_HEIGHT)
             .graphicsLayer {
                 val scale = if (inReach) pulse else 1f
                 scaleX = scale
@@ -285,9 +381,19 @@ private fun CatchHorseButton(
     ) {
         Text(
             text = stringResource(Res.string.games_schneaggrodeo_catch_horse) + keyHint("L", showKeyHints),
-            style = MaterialTheme.typography.titleMedium
+            style = MaterialTheme.typography.titleMedium,
+            textAlign = TextAlign.Center
         )
     }
+}
+
+@Composable
+private fun OnFootHint(showKeyHints: Boolean) {
+    RodeoHint(
+        text = stringResource(
+            if (showKeyHints) Res.string.games_schneaggrodeo_on_foot_hint_keys else Res.string.games_schneaggrodeo_on_foot_hint
+        )
+    )
 }
 
 /**

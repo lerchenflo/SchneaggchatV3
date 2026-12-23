@@ -200,7 +200,8 @@ class NotificationService: UNNotificationServiceExtension {
                 let title = NotificationStrings.get(.gameInviteUnknownTitle, language: language, inviterName)
                 return (title, message.isEmpty ? NotificationStrings.get(.gameInviteUpdateBody, language: language) : message)
             }
-            let title = NotificationStrings.get(.gameInviteTitle, language: language, inviterName, game.name)
+            let name = NotificationStrings.get(game.name, language: language)
+            let title = NotificationStrings.get(.gameInviteTitle, language: language, inviterName, name)
             return (title, message.isEmpty ? NotificationStrings.get(game.line, language: language) : message)
 
         case let .eventUpdate(eventTitle, changes, startDate, actorName):
@@ -247,13 +248,19 @@ private extension DecodedNotification {
 
 /// Name and one line about a live online game, by its name on the wire.
 private struct LiveGameTexts {
-    let name: String
+    let name: NotificationStringKey
     let line: NotificationStringKey
 
     static func of(_ gameId: String) -> LiveGameTexts? {
         switch gameId {
-        case "SCHNEAGGGUESS_LIVE": return LiveGameTexts(name: "Schneaggguess", line: .liveGameGuessBody)
-        case "SCHNEAGG_IO": return LiveGameTexts(name: "Schneagg.io", line: .liveGameIoBody)
+        case "SCHNEAGGGUESS_LIVE": return LiveGameTexts(name: .liveGameGuessName, line: .liveGameGuessBody)
+        case "SCHNEAGG_IO": return LiveGameTexts(name: .liveGameIoName, line: .liveGameIoBody)
+        case "JASS_LIVE": return LiveGameTexts(name: .liveGameJassName, line: .liveGameJassBody)
+        case "WORDLE_LIVE": return LiveGameTexts(name: .liveGameWordleName, line: .liveGameWordleBody)
+        case "BLOCKFALL_LIVE": return LiveGameTexts(name: .liveGameBlockfallName, line: .liveGameBlockfallBody)
+        case "TIC_TAC_TOE_LIVE": return LiveGameTexts(name: .liveGameTicTacToeName, line: .liveGameTicTacToeBody)
+        case "FOUR_IN_A_ROW_LIVE": return LiveGameTexts(name: .liveGameFourInARowName, line: .liveGameFourInARowBody)
+        case "UNDERCOVER_LIVE": return LiveGameTexts(name: .liveGameUndercoverName, line: .liveGameUndercoverBody)
         default: return nil
         }
     }

@@ -2,6 +2,7 @@ package org.lerchenflo.schneaggchatv3mp.games.presentation.live.schneaggio
 
 import androidx.compose.runtime.Stable
 import org.lerchenflo.schneaggchatv3mp.chat.domain.UserIdentity
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.IoFeedType
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.IoMatch
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.IoResult
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.IoSlot
@@ -29,6 +30,10 @@ data class IoLiveState(
 
     val comesBackAfterCrash: Boolean get() = lobby?.settings?.get(RESPAWN_SETTING) == RESPAWN_FREE
 
+    /** The board is only for watching: not in the match, or out of it for good. */
+    val isWatching: Boolean
+        get() = !match?.snails.isNullOrEmpty() && !isOwnSnailAlive && (ownSlot == null || !comesBackAfterCrash)
+
     /** Of the match, or of a round while the next one is prepared. */
     val result: IoResult? get() = match?.end ?: match?.roundResult
 
@@ -49,6 +54,14 @@ data class IoLiveState(
             val living = match?.snails.orEmpty().map { it.slot }
             return chosenWatchedSlot?.takeIf { it in living } ?: living.maxByOrNull { match?.scores?.get(it)?.points ?: 0 }
         }
+
+    /** Whoever cut the own trail is the first one to watch. */
+    fun withMatch(newMatch: IoMatch?): IoLiveState {
+        val updated = copy(match = newMatch)
+        if (!isOwnSnailAlive || updated.isOwnSnailAlive) return updated
+        val crash = newMatch?.feed?.lastOrNull { it.type == IoFeedType.TRAIL_CUT && it.slot == updated.ownSlot?.slot }
+        return updated.copy(chosenWatchedSlot = crash?.by)
+    }
 }
 
 sealed interface IoLiveAction {

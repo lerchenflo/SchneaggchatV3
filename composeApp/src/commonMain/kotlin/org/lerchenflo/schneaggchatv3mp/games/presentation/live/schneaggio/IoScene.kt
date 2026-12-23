@@ -11,6 +11,7 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.live.IoTile
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.OwnSnailPrediction
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.angleBetween
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.pose
+import kotlin.math.abs
 import kotlin.math.exp
 import kotlin.math.hypot
 
@@ -25,6 +26,7 @@ private const val HIGH_VIEW_TILES = 26.0
 /** How fast the camera follows a new target, per second. */
 private const val CAMERA_FOLLOW_RATE = 6.0
 private const val ZOOM_RATE = 1.5
+private const val MIN_ZOOM_STEP = 0.05
 
 /**
  * What moves between two ticks of the server: the own snail is predicted, the others glide from
@@ -100,7 +102,9 @@ class IoScene(round: IoRound, private val ownSlot: Int?) {
         val share = if (isCameraPlaced) followShare(CAMERA_FOLLOW_RATE, frameMillis) else 1.0
         cameraX += (x - cameraX) * share
         cameraY += (y - cameraY) * share
-        viewTiles += (viewTilesOn(map.tileAt(x, y)) - viewTiles) * followShare(ZOOM_RATE, frameMillis)
+        val zoomLeft = viewTilesOn(map.tileAt(x, y)) - viewTiles
+        // The last bit at once, so the zoom really comes to rest
+        viewTiles += if (abs(zoomLeft) < MIN_ZOOM_STEP) zoomLeft else zoomLeft * followShare(ZOOM_RATE, frameMillis)
         isCameraPlaced = isCameraPlaced || target != null
     }
 

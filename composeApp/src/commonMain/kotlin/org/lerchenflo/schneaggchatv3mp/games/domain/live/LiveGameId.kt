@@ -5,9 +5,13 @@ import schneaggchatv3mp.composeapp.generated.resources.Res
 import schneaggchatv3mp.composeapp.generated.resources.games_fourinarow_title
 import schneaggchatv3mp.composeapp.generated.resources.games_oddoneout_title
 import schneaggchatv3mp.composeapp.generated.resources.games_schneaggguess_title
+import schneaggchatv3mp.composeapp.generated.resources.games_tetris_title
 import schneaggchatv3mp.composeapp.generated.resources.games_tictactoe_title
+import schneaggchatv3mp.composeapp.generated.resources.games_undercover_description
+import schneaggchatv3mp.composeapp.generated.resources.games_undercover_title
 import schneaggchatv3mp.composeapp.generated.resources.games_wordle_title
 import schneaggchatv3mp.composeapp.generated.resources.games_yahtzee_title
+import schneaggchatv3mp.composeapp.generated.resources.live_game_blockfall_description
 import schneaggchatv3mp.composeapp.generated.resources.live_game_fourinarow_description
 import schneaggchatv3mp.composeapp.generated.resources.live_game_guess_description
 import schneaggchatv3mp.composeapp.generated.resources.live_game_io_description
@@ -27,8 +31,10 @@ enum class LiveGameId {
     SCHNEAGG_IO,
     JASS_LIVE,
     WORDLE_LIVE,
+    BLOCKFALL_LIVE,
     TIC_TAC_TOE_LIVE,
     FOUR_IN_A_ROW_LIVE,
+    UNDERCOVER_LIVE,
     ODD_ONE_OUT_LIVE,
     YATZI_LIVE;
 
@@ -44,10 +50,12 @@ val LiveGameId?.title: StringResource
         LiveGameId.SCHNEAGG_IO -> Res.string.live_game_io_title
         LiveGameId.JASS_LIVE -> Res.string.live_game_jass_title
         LiveGameId.WORDLE_LIVE -> Res.string.games_wordle_title
+        LiveGameId.BLOCKFALL_LIVE -> Res.string.games_tetris_title
         LiveGameId.TIC_TAC_TOE_LIVE -> Res.string.games_tictactoe_title
         LiveGameId.FOUR_IN_A_ROW_LIVE -> Res.string.games_fourinarow_title
         LiveGameId.ODD_ONE_OUT_LIVE -> Res.string.games_oddoneout_title
         LiveGameId.YATZI_LIVE -> Res.string.games_yahtzee_title
+        LiveGameId.UNDERCOVER_LIVE -> Res.string.games_undercover_title
         null -> Res.string.live_game_unknown
     }
 
@@ -57,9 +65,11 @@ val LiveGameId?.description: StringResource
         LiveGameId.SCHNEAGG_IO -> Res.string.live_game_io_description
         LiveGameId.JASS_LIVE -> Res.string.live_game_jass_description
         LiveGameId.WORDLE_LIVE -> Res.string.live_game_wordle_description
+        LiveGameId.BLOCKFALL_LIVE -> Res.string.live_game_blockfall_description
         LiveGameId.TIC_TAC_TOE_LIVE -> Res.string.live_game_tictactoe_description
         LiveGameId.FOUR_IN_A_ROW_LIVE -> Res.string.live_game_fourinarow_description
         LiveGameId.ODD_ONE_OUT_LIVE -> Res.string.live_game_oddoneout_description
         LiveGameId.YATZI_LIVE -> Res.string.live_game_yatzi_description
+        LiveGameId.UNDERCOVER_LIVE -> Res.string.games_undercover_description
         null -> Res.string.live_update_required
     }

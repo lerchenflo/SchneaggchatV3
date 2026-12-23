@@ -5,19 +5,19 @@ import kotlin.math.roundToInt
 import kotlin.random.Random
 
 /** Game seconds until the first vehicle of a run, and between the end of one and the next. */
-private const val VEHICLE_FIRST_SECONDS = 15f
-private const val VEHICLE_INTERVAL_MIN = 18f
-private const val VEHICLE_INTERVAL_RANDOM = 12f
+private const val VEHICLE_FIRST_SECONDS = 12f
+private const val VEHICLE_INTERVAL_MIN = 14f
+private const val VEHICLE_INTERVAL_RANDOM = 8f
 /**
  * Special vehicles join once this many different regular ones came by (or all, on maps with fewer);
  * divided by EASE_MULTIPLIER, as are all the waiting times here.
  */
-private const val SPECIAL_AFTER_SEEN = 3
+private const val SPECIAL_AFTER_SEEN = 2
 
 /**
  * Decides which vehicle comes next and when. Each one is picked at random, so a vehicle can come by
  * many times in a run - just never twice in a row. [RodeoVehicle.special] ones only join once
- * [SPECIAL_AFTER_SEEN] different regular ones came by (about 1.5-2 minutes into a run).
+ * [SPECIAL_AFTER_SEEN] different regular ones came by (about a minute into a run).
  */
 internal class RodeoVehicleRotation(
     private val vehicles: List<RodeoVehicle>,

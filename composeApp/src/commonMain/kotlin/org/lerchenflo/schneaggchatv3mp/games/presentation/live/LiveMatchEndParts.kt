@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -150,8 +151,9 @@ internal fun LivePodium(places: List<LivePodiumPlace>, gameId: LiveGameId?, modi
             verticalAlignment = Alignment.Bottom,
             modifier = Modifier.widthIn(max = PODIUM_MAX_WIDTH).padding(horizontal = 12.dp),
         ) {
-            // Second, first, third from left to right
-            listOf(1, 0, 2).forEach { index ->
+            // With two players the winner stands left, away from the game's badge
+            val leftToRight = if (places.size > 2) listOf(1, 0, 2) else listOf(0, 1)
+            leftToRight.forEach { index ->
                 places.getOrNull(index)?.let { PodiumStep(number = index + 1, place = it, modifier = Modifier.weight(1f)) }
             }
         }
@@ -267,6 +269,25 @@ private fun WantToPlayAgain(users: List<UserIdentity?>) {
     }
 }
 
+/** Instead of the podium when a side wins together: its snails side by side, null for a bot. */
+@Composable
+internal fun LiveWinningSide(gameId: LiveGameId, winners: List<UserIdentity?>, modifier: Modifier = Modifier) {
+    val snailHeight = when (winners.size) {
+        1, 2 -> 80.dp
+        3 -> 64.dp
+        else -> 48.dp
+    }
+    LiveScenery(gameId = gameId, modifier = modifier.fillMaxWidth().height(PODIUM_SCENE_HEIGHT).clip(SCENERY_SHAPE)) {
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+            modifier = Modifier.align(Alignment.BottomCenter).padding(horizontal = 16.dp).padding(bottom = 12.dp),
+        ) {
+            winners.forEach { LiveSnail(user = it, isOut = true, height = snailHeight) }
+        }
+    }
+}
+
 /** Place, picture and name of a player in a result list; the own line stands out. */
 @Composable
 internal fun LivePlayerLine(
@@ -358,4 +379,10 @@ private fun LiveMatchEndPreview() {
             onBackToLobbyClick = {},
         )
     }
+}
+
+@Preview
+@Composable
+private fun LiveWinningSidePreview() {
+    SchneaggchatTheme { LiveWinningSide(gameId = LiveGameId.UNDERCOVER_LIVE, winners = previewUsers.values.toList()) }
 }

@@ -4,9 +4,6 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.GameDifficulty
 import org.lerchenflo.schneaggchatv3mp.games.domain.engine.RealtimeGameRules
 import kotlin.random.Random
 
-const val TETRIS_COLUMNS = 10
-const val TETRIS_ROWS = 20
-
 /** Slightly below the top edge, so a new piece is visible right away. */
 private const val SPAWN_ROW = 1
 private const val SPAWN_COL = 4
@@ -21,6 +18,12 @@ private const val SOFT_DROP_MULTIPLIER = 0.1f
 /** Column shifts tried when a piece is rotated: in place first, then one off the wall to each side. */
 private val WALL_KICKS = listOf(0, -1, 1)
 
+/** By cleared rows. */
+private val LINE_SCORES = listOf(0, 100, 300, 500, 800)
+
+/** Garbage rows a landing sends, or takes off the own ones first, by cleared rows. */
+private val ATTACK_ROWS = listOf(0, 0, 1, 2, 4)
+
 enum class TetrisMove {
     LEFT,
     RIGHT,
@@ -30,10 +33,18 @@ enum class TetrisMove {
     SOFT_DROP_END,
 }
 
+/** Where a piece came to rest; [row] and [col] of its pivot. */
+data class TetrisLanding(val pieceNumber: Int, val piece: Tetromino, val row: Int, val col: Int)
+
 data class TetrisGame(
-    /** [TETRIS_ROWS] rows of [TETRIS_COLUMNS] cells; null = empty. */
-    val board: List<List<TetrominoType?>> = List(TETRIS_ROWS) { emptyRow() },
+    val board: TetrisBoard = EMPTY_TETRIS_BOARD,
+    /** Null only while the next piece is not known yet. */
     val currentPiece: Tetromino? = null,
+    /** How many pieces fell before the current one. */
+    val pieceNumber: Int = 0,
+    val lastLanding: TetrisLanding? = null,
+    /** On its way from opponents, the oldest first. */
+    val garbage: List<TetrisGarbage> = emptyList(),
     val nextPiece: Tetromino? = null,
     val pieceRow: Int = 0,
     val pieceCol: Int = 0,
@@ -69,11 +80,25 @@ data class TetrisGame(
     }
 }
 
+/** @param pieceAt the piece with this number, null when it is not known yet. */
 class TetrisEngine(
-    private val random: Random = Random.Default,
+    private val pieceAt: (number: Int) -> TetrominoType?,
 ) : RealtimeGameRules<TetrisGame, TetrisMove> {
 
-    fun newGame(difficulty: GameDifficulty): TetrisGame = spawnPiece(TetrisGame(difficulty = difficulty))
+    constructor(random: Random = Random.Default) : this(pieceAt = { TetrominoType.entries.random(random) })
+
+    fun newGame(difficulty: GameDifficulty): TetrisGame = resume(TetrisGame(difficulty = difficulty))
+
+    /** Goes on with a known board and lets piece [TetrisGame.pieceNumber] fall from the top. */
+    fun resume(state: TetrisGame): TetrisGame = spawnPiece(state.copy(currentPiece = null, nextPiece = null))
+
+    /** Lands the current piece where [landing] says; null when it can't come to rest there. */
+    fun replay(state: TetrisGame, landing: TetrisLanding): TetrisGame? {
+        val fits = state.canPlace(landing.piece, landing.row, landing.col)
+        val isResting = fits && !state.canPlace(landing.piece, landing.row + 1, landing.col)
+        if (state.isOver || landing.pieceNumber != state.pieceNumber || !isResting) return null
+        return lockPiece(state.copy(pieceRow = landing.row, pieceCol = landing.col), landing.piece)
+    }
 
     override fun apply(state: TetrisGame, move: TetrisMove): TetrisGame {
         if (state.isOver) return state
@@ -90,6 +115,7 @@ class TetrisEngine(
     /** Lets the piece fall by one row once its fall time is up; [TetrisGame.elapsedMillis] is set by the caller's clock. */
     override fun tick(state: TetrisGame, deltaMillis: Long): TetrisGame {
         if (state.isOver) return state
+        if (state.currentPiece == null) return spawnPiece(state)
         val millisSinceFall = state.millisSinceFall + deltaMillis
         if (millisSinceFall < fallInterval(state)) return state.copy(millisSinceFall = millisSinceFall)
         return moveDown(state.copy(millisSinceFall = 0L))
@@ -141,50 +167,51 @@ class TetrisEngine(
     }
 
     private fun lockPiece(state: TetrisGame, piece: Tetromino): TetrisGame {
-        val remainingRows = boardWithPiece(state, piece).filterNot { row -> row.all { it != null } }
-        val clearedLines = TETRIS_ROWS - remainingRows.size
-        return spawnPiece(
-            state.copy(
-                board = List(clearedLines) { emptyRow() } + remainingRows,
-                score = state.score + lineScore(clearedLines),
-                currentPiece = null,
-                isSoftDropping = false,
-                isSoftDropBlocked = state.isSoftDropBlocked || state.isSoftDropping,
-            )
+        val fullBoard = boardWithPiece(state, piece)
+        val clearedRows = fullBoard.count { row -> row.all { it != null } }
+        val landed = state.copy(
+            board = fullBoard.withoutFullRows(),
+            score = state.score + LINE_SCORES[clearedRows],
+            currentPiece = null,
+            pieceNumber = state.pieceNumber + 1,
+            lastLanding = TetrisLanding(state.pieceNumber, piece, state.pieceRow, state.pieceCol),
+            isSoftDropping = false,
+            isSoftDropBlocked = state.isSoftDropBlocked || state.isSoftDropping,
         )
+        return if (clearedRows > 0) {
+            spawnPiece(landed.copy(garbage = state.garbage.weakenedBy(ATTACK_ROWS[clearedRows])))
+        } else {
+            riseGarbage(landed, landedPiece = state.pieceNumber)
+        }
     }
 
-    private fun boardWithPiece(state: TetrisGame, piece: Tetromino): List<List<TetrominoType?>> {
+    private fun riseGarbage(state: TetrisGame, landedPiece: Int): TetrisGame {
+        val (due, later) = state.garbage.partition { it.fromPiece <= landedPiece }
+        val board = state.board.risenBy(due) ?: return state.copy(isOver = true, nextPiece = null)
+        return spawnPiece(state.copy(board = board, garbage = later))
+    }
+
+    private fun boardWithPiece(state: TetrisGame, piece: Tetromino): TetrisBoard {
         val board = state.board.map { it.toMutableList() }
         piece.getShape().forEach { (rowOffset, colOffset) ->
             val row = state.pieceRow + rowOffset
             val col = state.pieceCol + colOffset
-            if (row in 0 until TETRIS_ROWS && col in 0 until TETRIS_COLUMNS) board[row][col] = piece.type
+            if (row in 0 until TETRIS_ROWS && col in 0 until TETRIS_COLUMNS) board[row][col] = piece.type.cell
         }
         return board
     }
 
-    private fun lineScore(clearedLines: Int): Int = when (clearedLines) {
-        1 -> 100
-        2 -> 300
-        3 -> 500
-        4 -> 800
-        else -> 0
-    }
-
     /** The previewed piece becomes the falling one; the game is over when there is no room for it. */
     private fun spawnPiece(state: TetrisGame): TetrisGame {
-        val piece = state.nextPiece ?: randomPiece()
+        val piece = state.nextPiece ?: pieceNumbered(state.pieceNumber) ?: return state
         if (!state.canPlace(piece, SPAWN_ROW, SPAWN_COL)) return state.copy(isOver = true, nextPiece = null)
         return state.copy(
             currentPiece = piece,
-            nextPiece = randomPiece(),
+            nextPiece = pieceNumbered(state.pieceNumber + 1),
             pieceRow = SPAWN_ROW,
             pieceCol = SPAWN_COL,
         )
     }
 
-    private fun randomPiece() = Tetromino(TetrominoType.entries.random(random))
+    private fun pieceNumbered(number: Int): Tetromino? = pieceAt(number)?.let(::Tetromino)
 }
-
-private fun emptyRow(): List<TetrominoType?> = List(TETRIS_COLUMNS) { null }

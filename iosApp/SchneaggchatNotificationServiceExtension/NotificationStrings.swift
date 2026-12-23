@@ -25,8 +25,22 @@ enum NotificationStringKey: String {
     case gameInviteTitle
     case gameInviteUnknownTitle
     case gameInviteUpdateBody
+    case liveGameGuessName
     case liveGameGuessBody
+    case liveGameIoName
     case liveGameIoBody
+    case liveGameJassName
+    case liveGameJassBody
+    case liveGameWordleName
+    case liveGameWordleBody
+    case liveGameBlockfallName
+    case liveGameBlockfallBody
+    case liveGameTicTacToeName
+    case liveGameTicTacToeBody
+    case liveGameFourInARowName
+    case liveGameFourInARowBody
+    case liveGameUndercoverName
+    case liveGameUndercoverBody
     case mapSightingPoliceTitle
     case mapSightingRadarTitle
     case mapSightingPoliceAreaTitle
@@ -94,8 +108,22 @@ enum NotificationStrings {
         .gameInviteTitle: "%1$@ invites you to %2$@",
         .gameInviteUnknownTitle: "%1$@ invites you to a game",
         .gameInviteUpdateBody: "Please update the app to play this",
+        .liveGameGuessName: "Schneaggguess",
         .liveGameGuessBody: "Everyone sees the same street photo: who guesses the closest spot?",
+        .liveGameIoName: "Schneagg.io",
         .liveGameIoBody: "Steer your snail, circle land and cut the trails of the others",
+        .liveGameJassName: "Jass",
+        .liveGameJassBody: "Two against two with 36 cards, the computer takes the empty seats",
+        .liveGameWordleName: "Word Guess",
+        .liveGameWordleBody: "Everyone looks for the same word at the same time",
+        .liveGameBlockfallName: "Blockfall",
+        .liveGameBlockfallBody: "Same pieces for everyone, full rows bother the others, the last one in wins",
+        .liveGameTicTacToeName: "Tic Tac Toe",
+        .liveGameTicTacToeBody: "Three in a row for two, with twists if you like",
+        .liveGameFourInARowName: "Four in a Row",
+        .liveGameFourInARowBody: "Four in a row for two, with power discs and twists if you like",
+        .liveGameUndercoverName: "Undercover",
+        .liveGameUndercoverBody: "Unmask the impostor by describing your secret word",
         .mapSightingPoliceTitle: "Police seen",
         .mapSightingRadarTitle: "Mobile radar seen",
         .mapSightingPoliceAreaTitle: "Police seen in %1$@",
@@ -142,8 +170,22 @@ enum NotificationStrings {
         .gameInviteTitle: "%1$@ lädt dich zu %2$@ ein",
         .gameInviteUnknownTitle: "%1$@ lädt dich zu einem Spiel ein",
         .gameInviteUpdateBody: "Bitte aktualisiere die App, um das zu spielen",
+        .liveGameGuessName: "Schneaggguess",
         .liveGameGuessBody: "Alle sehen dasselbe Straßenfoto: Wer tippt am nächsten?",
+        .liveGameIoName: "Schneagg.io",
         .liveGameIoBody: "Steuere deine Schnecke, umkreise Land und durchtrenne die Spuren der anderen",
+        .liveGameJassName: "Jass",
+        .liveGameJassBody: "Zwei gegen zwei mit 36 Karten, freie Plätze übernimmt der Computer",
+        .liveGameWordleName: "Wörter raten",
+        .liveGameWordleBody: "Alle suchen gleichzeitig dasselbe Wort",
+        .liveGameBlockfallName: "Blockfall",
+        .liveGameBlockfallBody: "Gleiche Steine für alle, volle Reihen ärgern die anderen, wer übrig bleibt gewinnt",
+        .liveGameTicTacToeName: "Tic Tac Toe",
+        .liveGameTicTacToeBody: "Drei in einer Reihe zu zweit, auf Wunsch mit Extras",
+        .liveGameFourInARowName: "Vier in einer Reihe",
+        .liveGameFourInARowBody: "Vier in einer Reihe zu zweit, auf Wunsch mit Spezialsteinen und Extras",
+        .liveGameUndercoverName: "Undercover",
+        .liveGameUndercoverBody: "Den Undercover-Spieler durch Umschreibungen entlarven",
         .mapSightingPoliceTitle: "Polizei gesichtet",
         .mapSightingRadarTitle: "Mobiles Radar gesichtet",
         .mapSightingPoliceAreaTitle: "Polizei in %1$@ gesichtet",
@@ -233,8 +275,22 @@ enum NotificationStrings {
         .gameInviteTitle: "%1$@ ti invita a %2$@",
         .gameInviteUnknownTitle: "%1$@ ti invita a una partita",
         .gameInviteUpdateBody: "Aggiorna l'app per giocare",
+        .liveGameGuessName: "Schneaggguess",
         .liveGameGuessBody: "Tutti vedono la stessa foto: chi si avvicina di più?",
+        .liveGameIoName: "Schneagg.io",
         .liveGameIoBody: "Guida la tua lumaca, circonda terreni e taglia le scie degli altri",
+        .liveGameJassName: "Jass",
+        .liveGameJassBody: "Due contro due con 36 carte, il computer occupa i posti liberi",
+        .liveGameWordleName: "Indovina la parola",
+        .liveGameWordleBody: "Tutti cercano la stessa parola nello stesso momento",
+        .liveGameBlockfallName: "Blockfall",
+        .liveGameBlockfallBody: "Stessi pezzi per tutti, le righe piene disturbano gli altri, vince chi resta",
+        .liveGameTicTacToeName: "Tris",
+        .liveGameTicTacToeBody: "Tre in fila in due, con varianti se vuoi",
+        .liveGameFourInARowName: "Quattro in fila",
+        .liveGameFourInARowBody: "Quattro in fila in due, con dischi speciali e varianti se vuoi",
+        .liveGameUndercoverName: "Undercover",
+        .liveGameUndercoverBody: "Smascherare l'infiltrato descrivendo la parola segreta",
         .mapSightingPoliceTitle: "Polizia avvistata",
         .mapSightingRadarTitle: "Autovelox mobile avvistato",
         .mapSightingPoliceAreaTitle: "Polizia avvistata in %1$@",

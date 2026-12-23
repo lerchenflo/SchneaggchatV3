@@ -7,14 +7,15 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
 import org.lerchenflo.schneaggchatv3mp.chat.domain.UserIdentity
 import org.lerchenflo.schneaggchatv3mp.chat.domain.UserIdentityRepository
-import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveLobby
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveGamesRepository
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveMatch
 
-/** Names and pictures of everyone in the [lobby] and in the match, also of players who have left already. */
+/** Name and picture by user id of everyone in the lobby and of the match's players, also those who have left. */
 @OptIn(ExperimentalCoroutinesApi::class)
-internal fun UserIdentityRepository.observeLivePlayers(
-    lobby: Flow<LiveLobby?>,
-    matchPlayerIds: Flow<List<String>>,
+internal fun LiveGamesRepository.observePlayers(
+    identities: UserIdentityRepository,
+    playerIds: (LiveMatch?) -> List<String>,
 ): Flow<Map<String, UserIdentity>> =
-    combine(lobby, matchPlayerIds) { current, playerIds -> (current?.members.orEmpty().map { it.userId } + playerIds).toSet() }
+    combine(lobby, match) { lobby, match -> (lobby?.members.orEmpty().map { it.userId } + playerIds(match)).toSet() }
         .distinctUntilChanged()
-        .flatMapLatest { observeUsers(it) }
+        .flatMapLatest { identities.observeUsers(it) }

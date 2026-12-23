@@ -17,9 +17,9 @@ import kotlin.random.Random
 // Horses let go (the old horse after a switch, a friend's horse) stop and fall back with the ground.
 
 /** Game seconds until the first wild horse, and between two. */
-private const val WILD_FIRST_SECONDS = 40f
-private const val WILD_INTERVAL_MIN = 30f
-private const val WILD_INTERVAL_RANDOM = 25f
+private const val WILD_FIRST_SECONDS = 20f
+private const val WILD_INTERVAL_MIN = 20f
+private const val WILD_INTERVAL_RANDOM = 15f
 /** u/s a wild horse drifts towards the rider across the screen. */
 private const val WILD_DRIFT = 22f
 /** A friend drifts in so that he is in lasso range when the run reaches his highscore. */

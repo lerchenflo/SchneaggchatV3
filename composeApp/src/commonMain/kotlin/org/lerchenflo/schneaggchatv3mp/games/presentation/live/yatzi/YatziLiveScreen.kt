@@ -53,7 +53,6 @@ import schneaggchatv3mp.composeapp.generated.resources.live_yatzi_last_turn
 import schneaggchatv3mp.composeapp.generated.resources.live_yatzi_skipped
 import schneaggchatv3mp.composeapp.generated.resources.live_yatzi_time_up
 import schneaggchatv3mp.composeapp.generated.resources.live_your_turn
-import schneaggchatv3mp.composeapp.generated.resources.schneaggguess_total_points
 import schneaggchatv3mp.composeapp.generated.resources.tictactoe_turn
 
 /** [onBackClick] asks before it leaves a running match. */
@@ -186,7 +185,7 @@ private fun YatziLiveEnd(state: YatziLiveState, end: YatziEnd, onAction: (YatziL
                 user = user,
                 name = user?.name.text(),
                 isOwn = standing.userId == state.ownUserId,
-                score = stringResource(Res.string.schneaggguess_total_points, standing.totalScore),
+                score = standing.totalScore.toString(),
             )
         },
         winnerNames = end.winnerIds.map { state.users[it]?.name.text() },
