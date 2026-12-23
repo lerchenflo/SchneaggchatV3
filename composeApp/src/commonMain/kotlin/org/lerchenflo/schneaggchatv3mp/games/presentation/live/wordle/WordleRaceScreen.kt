@@ -6,15 +6,12 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.HowToReg
-import androidx.compose.material.icons.filled.Timer
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -40,13 +37,11 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.live.WordleRacer
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.WordleRound
 import org.lerchenflo.schneaggchatv3mp.games.domain.wordle.keyStates
 import org.lerchenflo.schneaggchatv3mp.games.presentation.formatGameTime
-import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LIVE_CONTENT_MAX_WIDTH
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveBoardLayout
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveEndLine
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveMatchEnd
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveRoundCountdown
-import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveStatusValue
-import org.lerchenflo.schneaggchatv3mp.games.presentation.live.rememberSecondsUntil
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveStatusBar
 import org.lerchenflo.schneaggchatv3mp.games.presentation.wordle.WordleBoard
 import org.lerchenflo.schneaggchatv3mp.games.presentation.wordle.WordleKeyboard
 import org.lerchenflo.schneaggchatv3mp.games.presentation.wordle.rememberRevealedGuessCount
@@ -55,7 +50,6 @@ import org.lerchenflo.schneaggchatv3mp.sharedUi.core.ActivityTitle
 import org.lerchenflo.schneaggchatv3mp.sharedUi.text.text
 import schneaggchatv3mp.composeapp.generated.resources.Res
 import schneaggchatv3mp.composeapp.generated.resources.games_wordle_title
-import schneaggchatv3mp.composeapp.generated.resources.live_guess_time_left
 import schneaggchatv3mp.composeapp.generated.resources.live_guess_waiting
 import schneaggchatv3mp.composeapp.generated.resources.live_points
 import schneaggchatv3mp.composeapp.generated.resources.live_watching
@@ -143,36 +137,18 @@ private fun RunningRound(
     }
 }
 
-/** Time left, how many have found the word, the own points, and who found it first. */
 @Composable
 private fun RoundStatus(state: WordleRaceState, round: WordleRound, serverNow: () -> Long) {
-    val seconds by rememberSecondsUntil(round.endsAt, serverNow)
     val racerCount = state.match?.racers.orEmpty().size
-    Row(
-        horizontalArrangement = Arrangement.spacedBy(16.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        modifier = Modifier.widthIn(max = LIVE_CONTENT_MAX_WIDTH).fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
-    ) {
-        LiveStatusValue(
-            icon = Icons.Default.Timer,
-            description = stringResource(Res.string.live_guess_time_left),
-            text = formatGameTime(seconds * 1000L),
-            isWarning = seconds <= LOW_TIME_SECONDS,
-        )
-        LiveStatusValue(
-            icon = Icons.Default.HowToReg,
-            description = stringResource(Res.string.live_wordle_found_count, state.solvedCount, racerCount),
-            text = "${state.solvedCount}/$racerCount",
-        )
-        state.ownRacer?.let {
-            Text(
-                text = pluralStringResource(Res.plurals.live_points, it.points, it.points),
-                style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.onSurface,
-                maxLines = 1,
-            )
-        }
-    }
+    LiveStatusBar(
+        endsAt = round.endsAt,
+        serverNow = serverNow,
+        lowTimeSeconds = LOW_TIME_SECONDS,
+        playersIcon = Icons.Default.HowToReg,
+        playersDescription = stringResource(Res.string.live_wordle_found_count, state.solvedCount, racerCount),
+        playersText = "${state.solvedCount}/$racerCount",
+        ownPoints = state.ownRacer?.points,
+    )
 }
 
 @Composable
