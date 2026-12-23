@@ -7,6 +7,7 @@ import kotlinx.serialization.json.JsonClassDiscriminator
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.Maze
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.MazeDirection
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.MazeStep
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.OTHERS_LATE_MILLIS
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.SALT_TRAIL_MILLIS
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.SaltEnd
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.SaltMatch
@@ -22,7 +23,8 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.live.SaltTrail
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.SaltVote
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.SaltVoteEnd
 
-private const val STEPS_KEPT = 3
+/** The running and the next one, and what the others are still shown doing, see [OTHERS_LATE_MILLIS]. */
+private const val STEPS_KEPT = 4
 
 /** Salt!, server to app. Everybody gets only what they can see and know. */
 @OptIn(ExperimentalSerializationApi::class)

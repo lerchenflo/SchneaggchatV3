@@ -10,6 +10,7 @@ import androidx.compose.material.icons.filled.Campaign
 import androidx.compose.material.icons.filled.Code
 import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.Link
+import androidx.compose.material.icons.filled.NetworkCheck
 import androidx.compose.material.icons.filled.Replay
 import androidx.compose.material.icons.filled.Slideshow
 import androidx.compose.material3.DividerDefaults
@@ -45,6 +46,8 @@ import schneaggchatv3mp.composeapp.generated.resources.dev_settings_demo_mode
 import schneaggchatv3mp.composeapp.generated.resources.dev_settings_demo_mode_desc
 import schneaggchatv3mp.composeapp.generated.resources.dev_settings_skip_tour
 import schneaggchatv3mp.composeapp.generated.resources.dev_settings_skip_tour_desc
+import schneaggchatv3mp.composeapp.generated.resources.dev_settings_slow_games
+import schneaggchatv3mp.composeapp.generated.resources.dev_settings_slow_games_desc
 import schneaggchatv3mp.composeapp.generated.resources.developer_setting_info
 import schneaggchatv3mp.composeapp.generated.resources.developer_settings
 
@@ -61,6 +64,7 @@ fun DeveloperSettings(
     var showChangeServerUrlPopup by remember { mutableStateOf(false) }
     val tapTargetController = LocalTapTargetController.current
     val demoMode by devSettingsViewModel.demoMode.collectAsStateWithLifecycle()
+    val slowGameConnection by devSettingsViewModel.slowGameConnection.collectAsStateWithLifecycle()
     val serverCheckStatus by devSettingsViewModel.serverCheckStatus.collectAsStateWithLifecycle()
     val announcementAdminState by announcementAdminViewModel.state.collectAsStateWithLifecycle()
 
@@ -114,6 +118,14 @@ fun DeveloperSettings(
                     devSettingsViewModel.resetServerCheck()
                     showChangeServerUrlPopup = true
                 }
+            )
+
+            SettingsSwitch(
+                titletext = stringResource(Res.string.dev_settings_slow_games),
+                infotext = stringResource(Res.string.dev_settings_slow_games_desc),
+                switchchecked = slowGameConnection,
+                onSwitchChange = { devSettingsViewModel.setSlowGameConnection(it) },
+                icon = Icons.Default.NetworkCheck
             )
 
             SettingsDivider(

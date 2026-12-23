@@ -7,6 +7,12 @@ import kotlinx.serialization.json.JsonClassDiscriminator
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 
+/** The server answers [LiveClientFrame.Time]; an older one would refuse it. */
+const val FEATURE_TIME = "time"
+
+/** The server lets the own snail follow the positions the app reports with [IoInput.Steer]. */
+const val FEATURE_STEER_POSITION = "steerPosition"
+
 /** Everything the server sends over the game socket. A frame of an unknown type is skipped. */
 @OptIn(ExperimentalSerializationApi::class)
 @Serializable
@@ -21,7 +27,14 @@ sealed interface LiveServerFrame {
         /** The lobby the user still has a seat in after a reconnect; its state follows. */
         val lobbyId: String? = null,
         val games: List<GameInfoDto> = emptyList(),
+        /** What this server can do beyond the first version, e.g. [FEATURE_TIME]. */
+        val features: Set<String> = emptySet(),
     ) : LiveServerFrame
+
+    /** The answer to [LiveClientFrame.Time]. */
+    @Serializable
+    @SerialName("time")
+    data class Time(val id: Int, val serverTime: Long) : LiveServerFrame
 
     @Serializable
     @SerialName("online")

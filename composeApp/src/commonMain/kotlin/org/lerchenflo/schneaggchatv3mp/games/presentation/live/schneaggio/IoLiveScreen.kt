@@ -37,6 +37,7 @@ import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import org.lerchenflo.schneaggchatv3mp.app.theme.SchneaggchatTheme
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.IoMatch
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.IoPose
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.IoRound
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.CenteredProgress
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveGetReady
@@ -128,7 +129,7 @@ private fun RunningRound(
     }
     // Before the new land is drawn, or it would be seen for one frame before it is filled
     SideEffect { scene.onMatch(match) }
-    FrameLoop(scene = scene, state = state, round = round, steerAngle = { steerAngle }, serverNow = serverNow)
+    FrameLoop(scene = scene, state = state, round = round, steerAngle = { steerAngle }, serverNow = serverNow, onDrive = { onAction(IoLiveAction.OnDrive(it)) })
 
     val input = if (state.isWatching) {
         // The button below does the same, for everyone who doesn't find the tap
@@ -214,19 +215,29 @@ private fun Modifier.behindSystemBars(bars: WindowInsets): Modifier = layout { m
 
 /** Moves [scene] with every frame of the display, whether the server has sent something or not. */
 @Composable
-private fun FrameLoop(scene: IoScene, state: IoLiveState, round: IoRound, steerAngle: () -> Double?, serverNow: () -> Long) {
+private fun FrameLoop(
+    scene: IoScene,
+    state: IoLiveState,
+    round: IoRound,
+    steerAngle: () -> Double?,
+    serverNow: () -> Long,
+    onDrive: (IoPose) -> Unit,
+) {
     val currentState by rememberUpdatedState(state)
+    val currentOnDrive by rememberUpdatedState(onDrive)
     LaunchedEffect(scene) {
         var lastFrame = withFrameNanos { it }
         while (true) {
             withFrameNanos { now ->
+                val isDriving = serverNow() in round.startsAt..round.endsAt
                 scene.advance(
                     frameMillis = (now - lastFrame) / NANOS_PER_MILLI,
                     steerAngle = steerAngle(),
-                    isDriving = serverNow() in round.startsAt..round.endsAt,
+                    isDriving = isDriving,
                     hasLantern = currentState.hasLantern,
                     watchedSlot = currentState.watchedSlot,
                 )
+                if (isDriving) scene.ownPose?.let { currentOnDrive(it) }
                 lastFrame = now
             }
         }

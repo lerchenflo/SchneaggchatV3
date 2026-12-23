@@ -14,6 +14,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.channels.SendChannel
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
@@ -23,8 +24,11 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.consumeAsFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.transformLatest
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
@@ -58,6 +62,11 @@ private val LIST_BACKGROUND_GRACE = 1.seconds
 /** A dead network must not keep the closed connection around. */
 private val FAREWELL_TIMEOUT = 1.seconds
 
+/** A few questions at once find a quick answer soon, after that now and then is enough. */
+private const val FIRST_TIME_QUESTIONS = 5
+private val FIRST_TIME_QUESTION_INTERVAL = 300.milliseconds
+private val TIME_QUESTION_INTERVAL = 20.seconds
+
 /** Reads and writes the frames of the live games; each frame class names its own type field. */
 val LiveJson = Json {
     ignoreUnknownKeys = true
@@ -81,12 +90,18 @@ class LiveGameSocket(
     private val _state = MutableStateFlow(LiveConnectionState.CLOSED)
     val state: StateFlow<LiveConnectionState> = _state.asStateFlow()
 
+    val clock = ServerClock()
+
     private val retryRequests = Channel<Unit>(Channel.CONFLATED)
 
     private var connectionJob: Job? = null
 
     @Volatile
     private var session: WebSocketSession? = null
+
+    /** Where the frames for the server go in; null without a connection. */
+    @Volatile
+    private var outbox: SendChannel<Frame>? = null
 
     /**
      * [onFrame] gets every frame in the order the server sent them. While [isInLobby], the connection
@@ -130,9 +145,9 @@ class LiveGameSocket(
 
     /** False when there is no connection to send it on. */
     suspend fun send(frame: LiveClientFrame): Boolean {
-        val openSession = session ?: return false
+        val openOutbox = outbox ?: return false
         return try {
-            openSession.send(Frame.Text(LiveJson.encodeToString(LiveClientFrame.serializer(), frame)))
+            openOutbox.send(Frame.Text(LiveJson.encodeToString(LiveClientFrame.serializer(), frame)))
             true
         } catch (e: Exception) {
             // The reading side notices the loss and reconnects
@@ -220,6 +235,7 @@ class LiveGameSocket(
         try {
             val socketUrl = liveSocketUrl(settingsRepository.getServerUrl())
             val accessToken = authSession.currentTokens()?.accessToken
+            val isSlow = settingsRepository.getSlowGameConnectionFlow().first()
             httpClient.webSocket(
                 request = {
                     url(socketUrl)
@@ -227,12 +243,22 @@ class LiveGameSocket(
                 }
             ) {
                 session = this
+                outbox = if (isSlow) slowOutbox() else outgoing
                 this@LiveGameSocket.send(LiveClientFrame.Hello())
-                for (message in incoming) {
-                    val frame = (message as? Frame.Text)?.let { parse(it.readText()) } ?: continue
+                val messages = incoming.consumeAsFlow().let { if (isSlow) it.deliveredLate() else it }
+                messages.collect { message ->
+                    val frame = (message as? Frame.Text)?.let { parse(it.readText()) } ?: return@collect
                     // The player has left, what still comes in would show up on the next visit
-                    if (_state.value == LiveConnectionState.CLOSED) continue
-                    if (frame is LiveServerFrame.Welcome) wasWelcomed = true
+                    if (_state.value == LiveConnectionState.CLOSED) return@collect
+                    if (frame is LiveServerFrame.Time) {
+                        clock.onAnswer(frame.id, frame.serverTime)
+                        return@collect
+                    }
+                    if (frame is LiveServerFrame.Welcome) {
+                        wasWelcomed = true
+                        clock.restart(frame.serverTime)
+                        if (FEATURE_TIME in frame.features) launch { keepAskingForTheTime() }
+                    }
                     onFrame(frame)
                     if (frame is LiveServerFrame.Welcome) _state.value = LiveConnectionState.CONNECTED
                 }
@@ -243,8 +269,26 @@ class LiveGameSocket(
             logger.logWarning("Live games: connection ended (${e.message})")
         } finally {
             session = null
+            outbox = null
         }
         return ConnectionEnd(wasWelcomed = wasWelcomed, closeCode = closeCode)
+    }
+
+    private fun DefaultWebSocketSession.slowOutbox(): SendChannel<Frame> {
+        val frames = Channel<Frame>(Channel.UNLIMITED)
+        launch { frames.receiveAsFlow().deliveredLate().collect { outgoing.send(it) } }
+        return frames
+    }
+
+    private suspend fun keepAskingForTheTime() {
+        repeat(FIRST_TIME_QUESTIONS) {
+            send(LiveClientFrame.Time(clock.ask()))
+            delay(FIRST_TIME_QUESTION_INTERVAL)
+        }
+        while (true) {
+            delay(TIME_QUESTION_INTERVAL)
+            send(LiveClientFrame.Time(clock.ask()))
+        }
     }
 
     private suspend fun DefaultWebSocketSession.closeCodeOrNull(): Int? =

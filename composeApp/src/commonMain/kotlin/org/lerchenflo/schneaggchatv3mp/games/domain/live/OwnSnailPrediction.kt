@@ -17,8 +17,11 @@ private const val CORRECTION_SHARE = 0.25
 /** Further off than this (respawn, lost connection) the snail jumps to where the server has it. */
 private const val MAX_ERROR_TILES = 2.5
 
+/** Closer than this the two agree: small differences are not worth a pull that can be felt. */
+private const val MIN_ERROR_TILES = 0.3
+
 /** Longer than any playable delay between this device and the server. */
-private const val PATH_MILLIS = 600.0
+private const val PATH_MILLIS = 1_000.0
 
 /** Where a snail is and where it looks, in tile units and radians. */
 data class IoPose(val x: Double, val y: Double, val angle: Double)
@@ -27,7 +30,8 @@ val IoSnail.pose: IoPose get() = IoPose(x, y, angle)
 
 /**
  * Moves the own snail at once instead of a round trip later, with the server's rules of movement
- * (its `Movement.step`). The server stays right: each tick pulls the snail back to its path.
+ * (its `Movement.step`). The server stays right: when the two differ
+ * by more than a little, each tick pulls the snail back to its path.
  */
 class OwnSnailPrediction(private val map: IoMap, private val tuning: IoTuning) {
 
@@ -67,6 +71,7 @@ class OwnSnailPrediction(private val map: IoMap, private val tuning: IoTuning) {
             restartAt(serverSnail.pose)
             return
         }
+        if (passed.distanceTo(serverSnail) < MIN_ERROR_TILES) return
         val shiftX = (serverSnail.x - passed.x) * CORRECTION_SHARE
         val shiftY = (serverSnail.y - passed.y) * CORRECTION_SHARE
         val corrected = current.shiftedBy(shiftX, shiftY)

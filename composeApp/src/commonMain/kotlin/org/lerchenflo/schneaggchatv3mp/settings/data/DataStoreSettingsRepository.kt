@@ -398,6 +398,14 @@ class DataStoreSettingsRepository(
         preferencemanager.saveDemoMode(value)
     }
 
+    override fun getSlowGameConnectionFlow(): Flow<Boolean> {
+        return preferencemanager.getSlowGameConnectionFlow()
+    }
+
+    override suspend fun saveSlowGameConnection(value: Boolean) {
+        preferencemanager.saveSlowGameConnection(value)
+    }
+
     override fun getEventsViewModeFlow(): Flow<EventsViewMode> {
         return preferencemanager.getEventsViewModeFlow()
     }

@@ -34,6 +34,9 @@ class DevSettingsViewModel(
     val demoMode = settingsRepository.getDemoModeFlow()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
 
+    val slowGameConnection = settingsRepository.getSlowGameConnectionFlow()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
+
     // ─── Server test of the UrlChangeDialog ────────────────────────────────────
     private val _serverCheckStatus = MutableStateFlow<CheckStatus>(CheckStatus.Idle)
     val serverCheckStatus: StateFlow<CheckStatus> = _serverCheckStatus.asStateFlow()
@@ -69,6 +72,12 @@ class DevSettingsViewModel(
     fun setDemoMode(enabled: Boolean) {
         viewModelScope.launch {
             settingsRepository.saveDemoMode(enabled)
+        }
+    }
+
+    fun setSlowGameConnection(enabled: Boolean) {
+        viewModelScope.launch {
+            settingsRepository.saveSlowGameConnection(enabled)
         }
     }
 

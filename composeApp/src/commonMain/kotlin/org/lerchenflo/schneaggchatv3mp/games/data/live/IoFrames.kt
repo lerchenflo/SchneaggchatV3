@@ -3,6 +3,7 @@ package org.lerchenflo.schneaggchatv3mp.games.data.live
 import kotlin.io.encoding.Base64
 import kotlin.io.encoding.ExperimentalEncodingApi
 import kotlin.math.hypot
+import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -114,7 +115,12 @@ sealed interface IoFrame {
 sealed interface IoInput {
     @Serializable
     @SerialName("steer")
-    data class Steer(val angle: Double) : IoInput
+    data class Steer(
+        val angle: Double,
+        // An older server gets neither of the two, a newer one refuses one without the other
+        @EncodeDefault(EncodeDefault.Mode.NEVER) val x: Double? = null,
+        @EncodeDefault(EncodeDefault.Mode.NEVER) val y: Double? = null,
+    ) : IoInput
 
     @Serializable
     @SerialName("useExtra")

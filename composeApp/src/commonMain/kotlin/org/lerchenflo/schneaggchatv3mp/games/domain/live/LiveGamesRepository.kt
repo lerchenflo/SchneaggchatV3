@@ -120,7 +120,11 @@ interface LiveGamesRepository {
     suspend fun continueAfterRound(round: Int)
 
     /** Schneagg.io: the direction to turn to, in radians (0 = right, pi/2 = down). */
-    suspend fun steer(angle: Double)
+    /** Whether the server wants to know with [steer] where the own snail is. */
+    val takesSnailPosition: Boolean
+
+    /** [position] is only sent when the server [takesSnailPosition]. */
+    suspend fun steer(angle: Double, position: IoPose? = null)
 
     /** The own move in a game with turns. False when there was no connection to send it on. */
     suspend fun play(move: LiveMove): Boolean

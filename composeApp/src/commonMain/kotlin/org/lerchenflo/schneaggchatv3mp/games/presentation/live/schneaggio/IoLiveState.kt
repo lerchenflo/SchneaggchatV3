@@ -6,6 +6,7 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.live.IoExtra
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.IoFeedType
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.IoHeldExtra
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.IoMatch
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.IoPose
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.IoResult
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.IoSlot
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveLobby
@@ -77,6 +78,9 @@ data class IoLiveState(
 sealed interface IoLiveAction {
     /** [angle] in radians, 0 = right, pi/2 = down. */
     data class OnSteer(val angle: Double) : IoLiveAction
+
+    /** With every frame: where the own snail is on the screen. */
+    data class OnDrive(val pose: IoPose) : IoLiveAction
     data object OnUseExtraClick : IoLiveAction
     data object OnWatchNextClick : IoLiveAction
     data object OnPlayAgainClick : IoLiveAction

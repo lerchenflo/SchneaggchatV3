@@ -137,6 +137,7 @@ class Preferencemanager(
         val DEVELOPER_SETTINGS = booleanPreferencesKey("developer_settings")
         val MERGE_MAP_LOCATIONS = booleanPreferencesKey("merge_map_locations")
         val DEMO_MODE = booleanPreferencesKey("demo_mode")
+        val SLOW_GAME_CONNECTION = booleanPreferencesKey("slow_game_connection")
         val MERGE_MAP_USERS = booleanPreferencesKey("merge_map_users")
         val SORT_MAP_USERS_BY_PINNED = booleanPreferencesKey("sort_map_users_by_pinned")
         val MAP_SIGHTING_PUSH = booleanPreferencesKey("map_sighting_push")
@@ -265,6 +266,15 @@ class Preferencemanager(
 
     fun getDemoModeFlow(): Flow<Boolean> = prefs.data.map { prefs ->
         prefs[PrefsKeys.DEMO_MODE] ?: false
+    }
+
+    // Test switch: the live games behave as on a bad mobile network
+    suspend fun saveSlowGameConnection(value: Boolean) {
+        prefs.edit { it[PrefsKeys.SLOW_GAME_CONNECTION] = value }
+    }
+
+    fun getSlowGameConnectionFlow(): Flow<Boolean> = prefs.data.map { prefs ->
+        prefs[PrefsKeys.SLOW_GAME_CONNECTION] ?: false
     }
 
     // Merge map locations when zooming

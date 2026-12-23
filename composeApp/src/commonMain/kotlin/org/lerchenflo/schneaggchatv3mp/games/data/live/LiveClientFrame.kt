@@ -21,6 +21,11 @@ sealed interface LiveClientFrame {
     @SerialName("hello")
     data class Hello(val protocol: Int = LIVE_PROTOCOL_VERSION) : LiveClientFrame
 
+    /** How late is it on the server? */
+    @Serializable
+    @SerialName("time")
+    data class Time(val id: Int) : LiveClientFrame
+
     @Serializable
     @SerialName("createLobby")
     data class CreateLobby(val gameId: String, val visibility: String) : LiveClientFrame

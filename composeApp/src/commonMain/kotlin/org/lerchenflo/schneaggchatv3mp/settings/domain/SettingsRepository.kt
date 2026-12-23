@@ -154,6 +154,8 @@ interface SettingsRepository {
     // ─── This device only ──────────────────────────────────────────────────────
     fun getDemoModeFlow(): Flow<Boolean>
     suspend fun saveDemoMode(value: Boolean)
+    fun getSlowGameConnectionFlow(): Flow<Boolean>
+    suspend fun saveSlowGameConnection(value: Boolean)
 
 
     fun getEventsViewModeFlow(): Flow<EventsViewMode>

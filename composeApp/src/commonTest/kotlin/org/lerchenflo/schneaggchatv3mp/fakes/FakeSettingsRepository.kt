@@ -50,6 +50,7 @@ class FakeSettingsRepository : SettingsRepository {
     val publicEventPush = MutableStateFlow(PublicEventPush.DEFAULT)
     val pinnedChats = MutableStateFlow<List<PinnedChat>>(emptyList())
     val demoMode = MutableStateFlow(false)
+    val slowGameConnection = MutableStateFlow(false)
     val onboardingSeen = MutableStateFlow<Boolean?>(true)
     val seenTourTags = MutableStateFlow<Set<String>>(emptySet())
     val privacySetupSeenVersion = MutableStateFlow<String?>(null)
@@ -199,6 +200,11 @@ class FakeSettingsRepository : SettingsRepository {
     override fun getDemoModeFlow(): Flow<Boolean> = demoMode
     override suspend fun saveDemoMode(value: Boolean) {
         demoMode.value = value
+    }
+
+    override fun getSlowGameConnectionFlow(): Flow<Boolean> = slowGameConnection
+    override suspend fun saveSlowGameConnection(value: Boolean) {
+        slowGameConnection.value = value
     }
 
     override fun getOnboardingSeenFlow(): Flow<Boolean?> = onboardingSeen

@@ -4,6 +4,9 @@ enum class MazeDirection { UP, DOWN, LEFT, RIGHT }
 
 enum class MazeRoundReason { CLEARED, CAUGHT, TIME }
 
+/** The others are shown this much later than they are: their steps reach the device a bit late, here still in time. */
+const val OTHERS_LATE_MILLIS = 150L
+
 /** The snails run and eat, the ghosts hunt them. [userId] null: the computer. */
 data class MazeActor(val id: Int, val userId: String?, val isRunner: Boolean, val startTile: Int)
 
@@ -82,6 +85,9 @@ data class MazeMatch(
     val end: MazeEnd? = null,
 ) : LiveMatch {
     val dotsLeft: Int get() = dots.size + bigDots.size
+
+    /** The time to show [actor] at: the own one is never late. */
+    fun shownTime(actor: MazeActor, ownUserId: String, now: Long): Long = if (actor.userId == ownUserId) now else now - OTHERS_LATE_MILLIS
 
     fun positionOf(actor: MazeActor, now: Long): MazePosition? {
         val maze = maze ?: return null

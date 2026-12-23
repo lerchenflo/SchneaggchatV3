@@ -72,8 +72,10 @@ internal fun MazeBoard(state: MazeLiveState, match: MazeMatch, maze: Maze, serve
         val pulse = 1f + 0.2f * sin(now % PULSE_MILLIS.toLong() / PULSE_MILLIS * 2 * PI.toFloat())
         match.bigDots.forEach { drawCircle(colors.primary, tile * BIG_DOT_RADIUS * pulse, maze.middleOf(it).toPixels(tile)) }
         // The snails on top, nobody loses sight of them
-        match.actors.sortedBy { it.isRunner }.filter { match.isShown(it, now) }.forEach { actor ->
-            val position = match.positionOf(actor, now) ?: return@forEach
+        match.actors.sortedBy { it.isRunner }.forEach { actor ->
+            val shownTime = match.shownTime(actor, state.ownUserId, now)
+            if (!match.isShown(actor, shownTime)) return@forEach
+            val position = match.positionOf(actor, shownTime) ?: return@forEach
             if (actor.isRunner) {
                 drawRunner(position, tile, snail, colors, isOwn = actor.userId == state.ownUserId)
             } else {

@@ -17,6 +17,7 @@ import kotlinx.coroutines.launch
 import org.lerchenflo.schneaggchatv3mp.app.SessionCache
 import org.lerchenflo.schneaggchatv3mp.chat.domain.UserIdentityRepository
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.IoMatch
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.IoPose
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.IoUseExtra
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveGamesRepository
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.observePlayers
@@ -33,7 +34,12 @@ class IoLiveViewModel(
     private val _state = MutableStateFlow(IoLiveState(ownUserId = SessionCache.requireLoggedIn()?.userId.orEmpty()))
     val state = _state.asStateFlow()
 
-    private val steerAngle = MutableStateFlow<Double?>(null)
+    /** [angle] null: straight on. [pose] null: not known or not wanted by the server. */
+    private data class Steering(val angle: Double? = null, val pose: IoPose? = null) {
+        val sentAngle: Double? get() = angle ?: pose?.angle
+    }
+
+    private val steering = MutableStateFlow(Steering())
 
     init {
         viewModelScope.launch { repository.match.collect { onMatch(it as? IoMatch) } }
@@ -47,7 +53,8 @@ class IoLiveViewModel(
 
     fun onAction(action: IoLiveAction) {
         when (action) {
-            is IoLiveAction.OnSteer -> steerAngle.value = action.angle
+            is IoLiveAction.OnSteer -> steering.update { it.copy(angle = action.angle) }
+            is IoLiveAction.OnDrive -> onDrive(action.pose)
             IoLiveAction.OnUseExtraClick -> useExtra()
             IoLiveAction.OnWatchNextClick -> _state.update { it.copy(chosenWatchedSlot = nextWatchedSlot(it)) }
             IoLiveAction.OnPlayAgainClick -> viewModelScope.launch { repository.rematch() }
@@ -59,21 +66,28 @@ class IoLiveViewModel(
         viewModelScope.launch { collect { value -> _state.update { it.change(value) } } }
     }
 
-    private fun onMatch(match: IoMatch?) {
-        // Every round starts straight on. Before the state, else the heading of the last round would still go out for the new snail
-        if (match?.round?.startsAt != _state.value.match?.round?.startsAt) steerAngle.value = null
-        _state.update { it.withMatch(match) }
+    private fun onDrive(pose: IoPose) {
+        if (repository.takesSnailPosition && _state.value.isOwnSnailAlive) steering.update { it.copy(pose = pose) }
     }
 
-    /** Only the newest heading counts. It is sent again when the snail comes back, which then heads elsewhere on the server. */
+    private fun onMatch(match: IoMatch?) {
+        // Every round starts straight on. Before the state, else the heading of the last round would still go out for the new snail
+        if (match?.round?.startsAt != _state.value.match?.round?.startsAt) steering.value = Steering()
+        _state.update { it.withMatch(match) }
+        // It comes back somewhere else
+        if (!_state.value.isOwnSnailAlive) steering.update { it.copy(pose = null) }
+    }
+
+    /** Only the newest one counts. It is sent again when the snail comes back, which then heads elsewhere on the server. */
     private fun sendSteering() {
         val isAlive = state.map { it.isOwnSnailAlive }.distinctUntilChanged()
         viewModelScope.launch {
-            combine(steerAngle, isAlive) { angle, isAlive -> angle.takeIf { isAlive } }
+            combine(steering, isAlive) { steering, isAlive -> steering.takeIf { isAlive } }
                 .filterNotNull()
                 .conflate()
-                .collect { angle ->
-                    repository.steer(angle)
+                .collect { steering ->
+                    val angle = steering.sentAngle ?: return@collect
+                    repository.steer(angle, steering.pose)
                     delay(STEER_INTERVAL)
                 }
         }

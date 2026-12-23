@@ -1,7 +1,7 @@
 package org.lerchenflo.schneaggchatv3mp.games.data.live
 
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.IoPose
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveChatMessage
-import kotlin.concurrent.Volatile
 import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
@@ -63,7 +63,6 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.live.WordleRaceMatch
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.YatziLiveMove
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.YatziMatch
 import org.lerchenflo.schneaggchatv3mp.schneaggmap.domain.LatLong
-import org.lerchenflo.schneaggchatv3mp.utilities.format.getCurrentTimeMillisLong
 
 private const val MAX_CHAT_MESSAGES = 100
 private const val REASON_KICKED = "KICKED"
@@ -111,8 +110,8 @@ class SocketLiveGamesRepository(
     /** Screens of the area on the back stack: leaving and coming back quickly overlaps the two. */
     private var openScreens = 0
 
-    @Volatile
-    private var serverClockOffset = 0L
+    private var serverFeatures: Set<String> = emptySet()
+    override val takesSnailPosition: Boolean get() = FEATURE_STEER_POSITION in serverFeatures
 
     /** The first lobby after a (re)connect counts whatever its version is. */
     private var isLobbyOutdated = false
@@ -152,7 +151,7 @@ class SocketLiveGamesRepository(
 
     override fun retry() = socket.retry()
 
-    override fun serverNow(): Long = getCurrentTimeMillisLong() + serverClockOffset
+    override fun serverNow(): Long = socket.clock.now()
 
     // ─── Frames from the server ───────────────────────────────────────────────
 
@@ -172,11 +171,13 @@ class SocketLiveGamesRepository(
                 _chat.update { (it + LiveChatMessage(frame.userId, frame.text)).takeLast(MAX_CHAT_MESSAGES) }
             }
             is LiveServerFrame.Error -> onError(frame)
+            // The socket keeps the clock itself
+            is LiveServerFrame.Time -> Unit
         }
     }
 
     private fun onWelcome(frame: LiveServerFrame.Welcome) {
-        serverClockOffset = frame.serverTime - getCurrentTimeMillisLong()
+        serverFeatures = frame.features
         _catalog.value = frame.games.map { it.toGameInfo() }
         // The server sends the ones still open again
         _invites.value = emptyList()
@@ -355,7 +356,10 @@ class SocketLiveGamesRepository(
 
     override suspend fun continueAfterRound(round: Int) = send(liveGameInput<GuessInput>(GuessInput.Continue(round)))
 
-    override suspend fun steer(angle: Double) = send(liveGameInput<IoInput>(IoInput.Steer(angle)))
+    override suspend fun steer(angle: Double, position: IoPose?) {
+        val sentPosition = position.takeIf { takesSnailPosition }
+        send(liveGameInput<IoInput>(IoInput.Steer(angle, x = sentPosition?.x, y = sentPosition?.y)))
+    }
 
     override suspend fun play(move: LiveMove): Boolean {
         val frame = when (move) {

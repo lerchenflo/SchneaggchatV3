@@ -2161,6 +2161,8 @@
     <string name="games_cchallenge_bug_wrong_bracket">An array index must be closed with a square bracket, not a parenthesis.</string>
     <string name="dev_settings_demo_mode">Demo mode</string>
     <string name="dev_settings_demo_mode_desc">Hides the offline and test server bars, e.g. for store screenshots</string>
+    <string name="dev_settings_slow_games">Bad connection in online games</string>
+    <string name="dev_settings_slow_games_desc">For testing: everything arrives late and in bursts, from the next time you open the online games</string>
 
     <!-- Group extensions -->
     <string name="group_extensions_title">Chat extensions</string>

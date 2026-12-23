@@ -15,9 +15,10 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.live.MazeScore
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.MazeStanding
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.MazeStep
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.MazeTurn
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.OTHERS_LATE_MILLIS
 
-/** The running and the next one; older steps are over. */
-private const val STEPS_KEPT = 3
+/** The running and the next one, and what the others are still shown doing, see [OTHERS_LATE_MILLIS]. */
+private const val STEPS_KEPT = 4
 
 /** Schneaggman, server to app. */
 @OptIn(ExperimentalSerializationApi::class)
