@@ -307,7 +307,7 @@ private fun LobbyBottomBar(state: LiveGamesState, lobby: LiveLobby, onAction: (L
                 text = stringResource(Res.string.live_play_along),
                 onClick = { onAction(LiveGamesAction.OnRoleChange(LiveRole.PLAYER)) },
                 primary = !state.isHost,
-                disabled = !state.hasFreeSeat,
+                disabled = !state.hasFreeSeat || !state.knowsLobbyGame,
                 modifier = Modifier.fillMaxWidth(),
             )
         }
@@ -328,6 +328,7 @@ private fun LobbyBottomBar(state: LiveGamesState, lobby: LiveLobby, onAction: (L
             else -> ProminentButton(
                 text = stringResource(Res.string.live_ready),
                 onClick = { onAction(LiveGamesAction.OnReadyChange(true)) },
+                enabled = state.knowsLobbyGame,
                 modifier = Modifier.fillMaxWidth(),
             )
         }
