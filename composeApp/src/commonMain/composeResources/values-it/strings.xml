@@ -3234,4 +3234,5 @@
     <string name="live_blockfall_you_are_out">Sei fuori, guarda gli altri</string>
     <string name="live_blockfall_left_count">%1$d di %2$d sono ancora in gioco</string>
     <string name="live_blockfall_end_detail">Righe %1$d · %2$s</string>
+    <string name="live_min_players">Servono almeno %1$d giocatori</string>
 </resources>
