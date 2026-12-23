@@ -22,6 +22,7 @@ private const val MAX_TICK_DISTANCE = 2.0
 private const val NORMAL_VIEW_TILES = 20.0
 private const val FOREST_VIEW_TILES = 15.0
 private const val HIGH_VIEW_TILES = 26.0
+private const val LANTERN_VIEW_TILES = 30.0
 
 /** How fast the camera follows a new target, per second. */
 private const val CAMERA_FOLLOW_RATE = 6.0
@@ -70,12 +71,17 @@ class IoScene(round: IoRound, private val ownSlot: Int?) {
      * One frame further.
      *
      * @param isDriving false in the countdown, when the snails stand still.
+     * @param hasLantern true while the own snail sees further, also out of a forest.
      * @param watchedSlot whom the camera follows while the own snail is gone; null shows the middle.
      */
-    fun advance(frameMillis: Double, steerAngle: Double?, isDriving: Boolean, watchedSlot: Int?) {
+    fun advance(frameMillis: Double, steerAngle: Double?, isDriving: Boolean, hasLantern: Boolean, watchedSlot: Int?) {
         millisSinceTick += frameMillis
         if (isDriving) prediction.advance(steerAngle, frameMillis)
-        moveCamera(target = ownPose ?: latest.find { it.slot == watchedSlot }?.let(::shownPose), frameMillis = frameMillis)
+        moveCamera(
+            target = ownPose ?: latest.find { it.slot == watchedSlot }?.let(::shownPose),
+            hasLantern = hasLantern,
+            frameMillis = frameMillis,
+        )
         frame++
     }
 
@@ -96,13 +102,13 @@ class IoScene(round: IoRound, private val ownSlot: Int?) {
         )
     }
 
-    private fun moveCamera(target: IoPose?, frameMillis: Double) {
+    private fun moveCamera(target: IoPose?, hasLantern: Boolean, frameMillis: Double) {
         val x = target?.x ?: map.center
         val y = target?.y ?: map.center
         val share = if (isCameraPlaced) followShare(CAMERA_FOLLOW_RATE, frameMillis) else 1.0
         cameraX += (x - cameraX) * share
         cameraY += (y - cameraY) * share
-        val zoomLeft = viewTilesOn(map.tileAt(x, y)) - viewTiles
+        val zoomLeft = (if (hasLantern) LANTERN_VIEW_TILES else viewTilesOn(map.tileAt(x, y))) - viewTiles
         // The last bit at once, so the zoom really comes to rest
         viewTiles += if (abs(zoomLeft) < MIN_ZOOM_STEP) zoomLeft else zoomLeft * followShare(ZOOM_RATE, frameMillis)
         isCameraPlaced = isCameraPlaced || target != null

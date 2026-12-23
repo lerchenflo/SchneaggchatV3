@@ -66,6 +66,13 @@ fun Modifier.steerWithKeys(onSteer: (angle: Double) -> Unit): Modifier {
         .focusable()
 }
 
+/** Space bar, for the hand that doesn't steer. */
+fun Modifier.useExtraWithKey(onUse: () -> Unit): Modifier = onPreviewKeyEvent { event ->
+    if (event.key != Key.Spacebar) return@onPreviewKeyEvent false
+    if (event.type == KeyEventType.KeyDown) onUse()
+    true
+}
+
 private fun directionOf(key: Key): Offset? = when (key) {
     Key.DirectionUp, Key.W -> Offset(0f, -1f)
     Key.DirectionDown, Key.S -> Offset(0f, 1f)

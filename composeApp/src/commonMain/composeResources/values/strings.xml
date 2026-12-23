@@ -3307,4 +3307,13 @@
     <string name="live_yatzi_time_up">Time's up! %1$s: %2$s for %3$s</string>
     <string name="live_yatzi_skipped">No more turns for %1$s</string>
     <string name="live_end_last_player">Everyone else is gone</string>
+    <string name="live_setting_extras_description">Extra life, boost and lantern lie on the map</string>
+    <string name="live_io_extra_life">Extra life</string>
+    <string name="live_io_boost">Boost</string>
+    <string name="live_io_lantern">Lantern</string>
+    <string name="live_io_feed_saved">%1$s was saved by an extra life</string>
+    <plurals name="live_io_rounds_won">
+        <item quantity="one">%1$d round won</item>
+        <item quantity="other">%1$d rounds won</item>
+    </plurals>
 </resources>

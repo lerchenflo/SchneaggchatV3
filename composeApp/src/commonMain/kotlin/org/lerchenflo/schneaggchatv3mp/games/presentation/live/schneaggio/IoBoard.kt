@@ -16,6 +16,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.PathFillType
@@ -28,6 +29,8 @@ import androidx.compose.ui.graphics.drawscope.rotateRad
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextMeasurer
@@ -43,8 +46,10 @@ import kotlin.math.cos
 import kotlin.math.sin
 import org.lerchenflo.schneaggchatv3mp.chat.domain.UserIdentity
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.IO_NO_REGION
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.IoExtra
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.IoMap
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.IoMatch
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.IoPickup
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.IoPose
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.IoRound
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.IoSnail
@@ -70,6 +75,12 @@ private val SHELL_PICTURE_SIZE = 40.dp
 
 /** Covers the hairlines between tiles that don't end on a whole pixel. */
 private const val TILE_OVERLAP = 0.6f
+
+/** Radius in tiles, bigger than its tile so it is seen while driving fast. */
+private const val PICKUP_REACH = 0.8
+
+/** Of the badge around it. */
+private const val ICON_SHARE = 0.65f
 
 private val LABEL_MAX_WIDTH = 110.dp
 
@@ -107,6 +118,7 @@ private fun BoardCanvas(
     val labelStyle = MaterialTheme.typography.labelMedium.copy(color = colors.label)
     val badgeStyle = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold)
     val symbolPaths = remember { SymbolPaths() }
+    val extraIcons = IoExtra.entries.associateWith { rememberVectorPainter(it.icon) }
     Canvas(modifier = Modifier.fillMaxSize()) {
         scene.frame
         val view = BoardView(scene, size)
@@ -116,6 +128,7 @@ private fun BoardCanvas(
         drawRegionBorders(round.map, view, colors.symbol)
         drawRegionBadges(match, round.map, view, colors, textMeasurer, badgeStyle)
         drawTrails(match, round.map, scene, view, colors)
+        drawPickups(match.pickups, round.map, view, extraIcons, colors)
         val middle = Offset(view.x(round.map.center), view.y(round.map.center))
         round.zoneRadiusAt(serverNow())?.let { drawZone(middle, view.length(it), colors.zone) }
         round.nextZoneRadiusAt(serverNow())?.let { drawNextZone(middle, view.length(it), colors.zone) }
@@ -336,6 +349,24 @@ private fun DrawScope.drawRegionBadges(
     }
 }
 
+private fun DrawScope.drawPickups(
+    pickups: List<IoPickup>,
+    map: IoMap,
+    view: BoardView,
+    icons: Map<IoExtra, Painter>,
+    colors: IoColors,
+) {
+    val radius = view.length(PICKUP_REACH)
+    pickups.forEach { pickup ->
+        val center = Offset(view.x(pickup.tileIndex % map.size + 0.5), view.y(pickup.tileIndex / map.size + 0.5))
+        drawCircle(colors.extra, radius, center)
+        drawCircle(colors.onExtra, radius, center, style = Stroke(2.dp.toPx()))
+        translate(center.x - radius * ICON_SHARE, center.y - radius * ICON_SHARE) {
+            icons.getValue(pickup.extra).run { draw(Size(radius, radius) * (ICON_SHARE * 2), colorFilter = ColorFilter.tint(colors.onExtra)) }
+        }
+    }
+}
+
 /** Where the zone stops next, so there is time to move. */
 internal fun DrawScope.drawNextZone(center: Offset, radius: Float, color: Color) {
     val dash = 6.dp.toPx()
@@ -368,6 +399,7 @@ private fun DrawScope.drawSnail(pose: IoPose, snail: IoSnail, view: BoardView, c
     val body = lerp(color, colors.labelBackground, 0.4f).copy(alpha = alpha)
     val outline = lerp(color, colors.label, 0.6f).copy(alpha = alpha)
     rotateRad(pose.angle.toFloat(), pivot = center) {
+        if (snail.isBoosted) drawSpeedLines(center, unit, color)
         drawRoundRect(body, center - Offset(unit * 0.75f, unit * 0.3f), Size(unit * 1.6f, unit * 0.6f), CornerRadius(unit * 0.3f))
         listOf(-0.2f, 0.2f).forEach { side ->
             val tip = center + Offset(unit * 1.15f, unit * side * 1.4f)
@@ -389,6 +421,14 @@ private fun DrawScope.drawSnail(pose: IoPose, snail: IoSnail, view: BoardView, c
     )
     drawCircle(outline, unit * SHELL_REACH, shell, style = Stroke(unit * 0.06f))
     if (snail.isProtected) drawCircle(color, unit, center, style = Stroke(unit * 0.08f))
+}
+
+/** Behind a snail that looks to the right. */
+private fun DrawScope.drawSpeedLines(center: Offset, unit: Float, color: Color) {
+    listOf(-0.4f, 0f, 0.4f).forEach { side ->
+        val start = center + Offset(-unit * (if (side == 0f) 1.1f else 0.8f), unit * side)
+        drawLine(color, start, start - Offset(unit * 0.7f, 0f), strokeWidth = unit * 0.12f, cap = StrokeCap.Round)
+    }
 }
 
 private fun DrawScope.drawName(

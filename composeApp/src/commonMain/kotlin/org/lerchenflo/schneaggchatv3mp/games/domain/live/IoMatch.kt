@@ -60,6 +60,32 @@ data class IoSlot(
     val shade: Int,
 )
 
+/** What lies on the board and is picked up by driving over it. */
+enum class IoExtra(
+    /** The others work by themselves. */
+    val isUsedByTap: Boolean,
+) {
+    /** Survives one cut, only the trail is gone. */
+    EXTRA_LIFE(isUsedByTap = false),
+
+    /** Faster for a few seconds. */
+    BOOST(isUsedByTap = true),
+
+    /** Sees further for a few seconds. */
+    LANTERN(isUsedByTap = true),
+}
+
+data class IoPickup(val id: Int, val extra: IoExtra, val tileIndex: Int)
+
+/** A snail carries one at a time. [expiresAt]: gone then, even unused. */
+data class IoHeldExtra(val slot: Int, val extra: IoExtra, val expiresAt: Long)
+
+/** [extra] works for this snail right now. */
+data class IoEffect(val slot: Int, val extra: IoExtra)
+
+/** Uses the extra the own snail carries. */
+data object IoUseExtra : LiveMove
+
 /** The zone shrinks from [fromRadius] to [toRadius] between these two server times. */
 data class IoZoneStep(val startAt: Long, val endAt: Long, val fromRadius: Double, val toRadius: Double)
 
@@ -89,6 +115,9 @@ data class IoScore(val points: Int, val kills: Int)
 
 enum class IoFeedType {
     TRAIL_CUT,
+
+    /** A cut that only cost the trail. */
+    EXTRA_SAVED,
     SELF_CRASH,
     ZONE_DEATH,
     ZONE_WARNING,
@@ -111,6 +140,8 @@ data class IoResult(
     val winnerTeam: Int?,
     val players: List<IoPlayerResult>,
     val teams: List<IoTeamResult>,
+    /** When the next round starts; null after the last one. */
+    val nextAt: Long? = null,
 )
 
 /** Owner slot of every tile, [IO_NO_OWNER] = nobody. Never changed in place: new land is a new object. */
@@ -151,6 +182,8 @@ data class IoRound(
     /** Empty: no zone. */
     val zone: List<IoZoneStep>,
     val tuning: IoTuning,
+    /** 1: the match is this one round. */
+    val roundsToWin: Int = 1,
 ) {
     /** Null without a zone, also before it shrinks for the first time. */
     fun zoneRadiusAt(serverTime: Long): Double? {
@@ -177,6 +210,9 @@ data class IoMatch(
     val scores: Map<Int, IoScore> = emptyMap(),
     /** Team by region id, only regions somebody holds. */
     val regionOwners: Map<Int, Int> = emptyMap(),
+    val pickups: List<IoPickup> = emptyList(),
+    val held: List<IoHeldExtra> = emptyList(),
+    val effects: List<IoEffect> = emptyList(),
     /** The newest events, oldest first. */
     val feed: List<IoFeedEvent> = emptyList(),
     val roundResult: IoResult? = null,

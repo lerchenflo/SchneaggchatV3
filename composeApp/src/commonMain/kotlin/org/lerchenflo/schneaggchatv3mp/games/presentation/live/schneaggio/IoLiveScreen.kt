@@ -46,8 +46,12 @@ import schneaggchatv3mp.composeapp.generated.resources.live_io_how_to
 import schneaggchatv3mp.composeapp.generated.resources.live_io_loading
 import schneaggchatv3mp.composeapp.generated.resources.live_io_watch_next
 import schneaggchatv3mp.composeapp.generated.resources.live_io_watching
+import schneaggchatv3mp.composeapp.generated.resources.live_round
 
 private const val NANOS_PER_MILLI = 1_000_000.0
+
+/** Above the lines of the feed. */
+private val EXTRA_BUTTON_BOTTOM = 104.dp
 
 /** [onBackClick] asks before it leaves a running match. */
 @Composable
@@ -69,15 +73,22 @@ internal fun IoLiveScreen(
     val round = match?.round
     val names = snailNames(state)
     Column(modifier = modifier.fillMaxSize()) {
-        ActivityTitle(title = stringResource(Res.string.live_game_io_title), onBackClick = onBackClick)
+        ActivityTitle(title = matchTitle(round), onBackClick = onBackClick)
         Box(modifier = Modifier.fillMaxWidth().weight(1f)) {
             when {
+                match?.roundResult != null && state.isRoundBreak -> IoRoundBreak(state = state, result = match.roundResult, names = names, serverNow = serverNow)
                 match != null && state.result != null -> IoLiveEnd(state = state, names = names, onAction = onAction)
                 match != null && round != null -> RunningRound(state, match, round, names, serverNow, onAction)
                 else -> BuildingMap()
             }
         }
     }
+}
+
+@Composable
+private fun matchTitle(round: IoRound?): String {
+    val roundText = round?.takeIf { it.roundsToWin > 1 }?.let { stringResource(Res.string.live_round, it.round) }
+    return listOfNotNull(stringResource(Res.string.live_game_io_title), roundText).joinToString(" · ")
 }
 
 @Composable
@@ -113,7 +124,7 @@ private fun RunningRound(
         // The button below does the same, for everyone who doesn't find the tap
         Modifier.clickable(interactionSource = null, indication = null) { onAction(IoLiveAction.OnWatchNextClick) }
     } else {
-        Modifier.steerWithTouch(steer).steerWithKeys(steer)
+        Modifier.steerWithTouch(steer).useExtraWithKey { onAction(IoLiveAction.OnUseExtraClick) }.steerWithKeys(steer)
     }
     Box(modifier = Modifier.fillMaxSize().then(input)) {
         // The own snail is the one in the middle, a name would only hide the way ahead
@@ -139,6 +150,14 @@ private fun RunningRound(
                 HudText(text = stringResource(Res.string.live_io_back_soon), style = MaterialTheme.typography.titleLarge)
             }
         }
+        state.ownExtra?.let { held ->
+            IoExtraButton(
+                held = held,
+                serverNow = serverNow,
+                onClick = { onAction(IoLiveAction.OnUseExtraClick) },
+                modifier = Modifier.align(Alignment.BottomEnd).padding(end = 16.dp, bottom = EXTRA_BUTTON_BOTTOM),
+            )
+        }
         StartCountdown(round = round, isPlayer = ownSlot != null, serverNow = serverNow, modifier = Modifier.align(Alignment.Center))
     }
 }
@@ -156,6 +175,7 @@ private fun FrameLoop(scene: IoScene, state: IoLiveState, round: IoRound, steerA
                     frameMillis = (now - lastFrame) / NANOS_PER_MILLI,
                     steerAngle = steerAngle(),
                     isDriving = serverNow() in round.startsAt..round.endsAt,
+                    hasLantern = currentState.hasLantern,
                     watchedSlot = currentState.watchedSlot,
                 )
                 lastFrame = now

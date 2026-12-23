@@ -8,11 +8,15 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonClassDiscriminator
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.IO_NO_REGION
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.IoEffect
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.IoExtra
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.IoFeedEvent
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.IoFeedType
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.IoHeldExtra
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.IoLand
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.IoMap
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.IoMatch
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.IoPickup
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.IoPlayerResult
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.IoRegion
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.IoResult
@@ -49,6 +53,7 @@ sealed interface IoFrame {
         val slots: List<SlotDto>,
         val zone: List<ZoneStepDto> = emptyList(),
         val tuning: TuningDto,
+        val roundsToWin: Int = 1,
     ) : IoFrame
 
     /** After [RoundStart] for everyone who comes into a running round. */
@@ -61,8 +66,12 @@ sealed interface IoFrame {
         val snails: List<List<Double>> = emptyList(),
         val scores: List<List<Int>> = emptyList(),
         val regionOwners: List<List<Int>> = emptyList(),
+        val pickups: List<PickupDto> = emptyList(),
+        val held: List<HeldExtraDto> = emptyList(),
+        val effects: List<EffectDto> = emptyList(),
     ) : IoFrame
 
+    /** Null lists haven't changed. */
     @Serializable
     @SerialName("tick")
     data class Tick(
@@ -74,6 +83,9 @@ sealed interface IoFrame {
         val scores: List<List<Int>>? = null,
         val regionOwners: List<List<Int>> = emptyList(),
         val slots: List<SlotDto>? = null,
+        val pickups: List<PickupDto>? = null,
+        val held: List<HeldExtraDto>? = null,
+        val effects: List<EffectDto>? = null,
         val feed: List<FeedEventDto> = emptyList(),
     ) : IoFrame
 
@@ -83,6 +95,7 @@ sealed interface IoFrame {
         val winnerTeam: Int? = null,
         val results: List<PlayerResultDto> = emptyList(),
         val teamResults: List<TeamResultDto> = emptyList(),
+        val nextAt: Long? = null,
     ) : IoFrame
 
     @Serializable
@@ -102,6 +115,10 @@ sealed interface IoInput {
     @Serializable
     @SerialName("steer")
     data class Steer(val angle: Double) : IoInput
+
+    @Serializable
+    @SerialName("useExtra")
+    data object UseExtra : IoInput
 }
 
 @Serializable
@@ -141,6 +158,16 @@ data class TuningDto(
     val respawnMs: Long = 0,
 )
 
+/** [type]: name of an [IoExtra], as in the two below. [idx]: tile index. */
+@Serializable
+data class PickupDto(val id: Int, val type: String, val idx: Int)
+
+@Serializable
+data class HeldExtraDto(val slot: Int, val type: String, val expiresAt: Long)
+
+@Serializable
+data class EffectDto(val slot: Int, val type: String)
+
 @Serializable
 data class FeedEventDto(val e: String, val slot: Int? = null, val by: Int? = null, val team: Int? = null)
 
@@ -166,9 +193,12 @@ fun IoMatch?.after(frame: IoFrame): IoMatch? = when (frame) {
         trails = emptyMap<Int, List<Int>>().withAdded(frame.trails),
         scores = frame.scores.toScores(),
         regionOwners = emptyMap<Int, Int>().withChangedOwners(frame.regionOwners),
+        pickups = frame.pickups.mapNotNull { it.toPickup() },
+        held = frame.held.mapNotNull { it.toHeldExtra() },
+        effects = frame.effects.mapNotNull { it.toEffect() },
     )
     is IoFrame.Tick -> this?.afterTick(frame)
-    is IoFrame.RoundEnd -> this?.copy(roundResult = resultOf(frame.winnerTeam, frame.results, frame.teamResults))
+    is IoFrame.RoundEnd -> this?.copy(roundResult = resultOf(frame.winnerTeam, frame.results, frame.teamResults, frame.nextAt))
     is IoFrame.MatchEnd ->
         (this ?: IoMatch(round = null)).copy(end = resultOf(frame.winnerTeam, frame.results, frame.teamResults))
 }
@@ -186,6 +216,9 @@ private fun IoMatch.afterTick(frame: IoFrame.Tick): IoMatch {
         trails = (trails - frame.trailClear.toSet()).withAdded(frame.trailAdd),
         scores = if (frame.scores == null) scores else scores + frame.scores.toScores(),
         regionOwners = regionOwners.withChangedOwners(frame.regionOwners),
+        pickups = frame.pickups?.mapNotNull { it.toPickup() } ?: pickups,
+        held = frame.held?.mapNotNull { it.toHeldExtra() } ?: held,
+        effects = frame.effects?.mapNotNull { it.toEffect() } ?: effects,
         feed = if (newEvents.isEmpty()) feed else (feed + newEvents).takeLast(MAX_FEED_EVENTS),
     )
 }
@@ -212,6 +245,7 @@ private fun IoFrame.RoundStart.toMatch() = IoMatch(
             hillFactor = tuning.hillFactor,
             respawnMillis = tuning.respawnMs,
         ),
+        roundsToWin = roundsToWin,
     ),
     land = IoLand.empty(map.size * map.size),
 )
@@ -276,12 +310,22 @@ private fun Map<Int, Int>.withChangedOwners(rows: List<List<Int>>): Map<Int, Int
 private fun List<List<Int>>.toScores(): Map<Int, IoScore> =
     filter { it.size >= 3 }.associate { (slot, points, kills) -> slot to IoScore(points, kills) }
 
+/** Null for an extra this app version doesn't know. */
+private fun extraOf(type: String): IoExtra? = IoExtra.entries.find { it.name == type }
+
+private fun PickupDto.toPickup(): IoPickup? = extraOf(type)?.let { IoPickup(id = id, extra = it, tileIndex = idx) }
+
+private fun HeldExtraDto.toHeldExtra(): IoHeldExtra? = extraOf(type)?.let { IoHeldExtra(slot = slot, extra = it, expiresAt = expiresAt) }
+
+private fun EffectDto.toEffect(): IoEffect? = extraOf(type)?.let { IoEffect(slot = slot, extra = it) }
+
 /** Null for an event this app version doesn't know. */
 private fun FeedEventDto.toEventOrNull(): IoFeedEvent? =
     IoFeedType.entries.find { it.name == e }?.let { IoFeedEvent(id = 0, type = it, slot = slot, by = by, team = team) }
 
-private fun resultOf(winnerTeam: Int?, players: List<PlayerResultDto>, teams: List<TeamResultDto>) = IoResult(
+private fun resultOf(winnerTeam: Int?, players: List<PlayerResultDto>, teams: List<TeamResultDto>, nextAt: Long? = null) = IoResult(
     winnerTeam = winnerTeam,
     players = players.map { IoPlayerResult(it.slot, it.userId, it.points, it.kills, it.landTiles) },
     teams = teams.map { IoTeamResult(it.team, it.score, it.roundsWon) },
+    nextAt = nextAt,
 )

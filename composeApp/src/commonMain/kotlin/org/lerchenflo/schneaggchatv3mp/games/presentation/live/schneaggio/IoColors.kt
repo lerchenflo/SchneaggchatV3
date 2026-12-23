@@ -28,6 +28,9 @@ class IoColors(
     val zone: Color,
     val label: Color,
     val labelBackground: Color,
+    /** Unlike any team, so an extra never looks like somebody's land. */
+    val extra: Color,
+    val onExtra: Color,
     /** By owner slot, [IO_NO_OWNER] for free land. Mixed once and not see-through, so the overlaps of the rows don't show as lines. */
     private val ground: Map<Int, Map<IoTile, Color>>,
     val symbol: Color,
@@ -59,6 +62,8 @@ fun rememberIoColors(slots: List<IoSlot>, ownTeam: Int?): IoColors {
             zone = scheme.error,
             label = scheme.onSurface,
             labelBackground = scheme.surface,
+            extra = scheme.inverseSurface,
+            onExtra = scheme.inverseOnSurface,
             ground = snails.mapValues { (_, color) -> free.mapValues { lerp(it.value, color, LAND_ALPHA) } } + (IO_NO_OWNER to free),
             symbol = scheme.onSurfaceVariant,
             snails = snails,

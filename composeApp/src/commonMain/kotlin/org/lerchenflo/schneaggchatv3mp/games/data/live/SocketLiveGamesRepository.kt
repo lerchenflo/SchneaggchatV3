@@ -18,6 +18,7 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.live.BoardMatch
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.BoardMove
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.GuessMatch
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.IoMatch
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.IoUseExtra
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.JassMatch
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.JassMove
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveConnectionState
@@ -294,6 +295,7 @@ class SocketLiveGamesRepository(
             is YatziLiveMove -> liveGameInput(move.toInput())
             is OddOneOutTap -> liveGameInput(move.toInput())
             is UndercoverMove -> liveGameInput(move.toInput())
+            IoUseExtra -> liveGameInput<IoInput>(IoInput.UseExtra)
         }
         return socket.send(frame)
     }

@@ -3302,4 +3302,13 @@
     <string name="live_yatzi_time_up">Zeit abgelaufen! %1$s: %2$s für %3$s</string>
     <string name="live_yatzi_skipped">%1$s kommt nicht mehr an die Reihe</string>
     <string name="live_end_last_player">Alle anderen sind weg</string>
+    <string name="live_setting_extras_description">Extraleben, Turbo und Laterne liegen auf der Karte</string>
+    <string name="live_io_extra_life">Extraleben</string>
+    <string name="live_io_boost">Turbo</string>
+    <string name="live_io_lantern">Laterne</string>
+    <string name="live_io_feed_saved">%1$s wurde von einem Extraleben gerettet</string>
+    <plurals name="live_io_rounds_won">
+        <item quantity="one">%1$d Runde gewonnen</item>
+        <item quantity="other">%1$d Runden gewonnen</item>
+    </plurals>
 </resources>

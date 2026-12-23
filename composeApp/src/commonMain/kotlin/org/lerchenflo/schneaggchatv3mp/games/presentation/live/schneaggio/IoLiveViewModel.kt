@@ -17,6 +17,7 @@ import kotlinx.coroutines.launch
 import org.lerchenflo.schneaggchatv3mp.app.SessionCache
 import org.lerchenflo.schneaggchatv3mp.chat.domain.UserIdentityRepository
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.IoMatch
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.IoUseExtra
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveGamesRepository
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.observePlayers
 
@@ -35,7 +36,7 @@ class IoLiveViewModel(
     private val steerAngle = MutableStateFlow<Double?>(null)
 
     init {
-        repository.match.collectInto { withMatch(it as? IoMatch) }
+        viewModelScope.launch { repository.match.collect { onMatch(it as? IoMatch) } }
         repository.lobby.collectInto { copy(lobby = it) }
         repository.observePlayers(userIdentityRepository) { match -> (match as? IoMatch)?.round?.slots.orEmpty().mapNotNull { it.userId } }
             .collectInto { copy(users = it) }
@@ -47,6 +48,7 @@ class IoLiveViewModel(
     fun onAction(action: IoLiveAction) {
         when (action) {
             is IoLiveAction.OnSteer -> steerAngle.value = action.angle
+            IoLiveAction.OnUseExtraClick -> useExtra()
             IoLiveAction.OnWatchNextClick -> _state.update { it.copy(chosenWatchedSlot = nextWatchedSlot(it)) }
             IoLiveAction.OnPlayAgainClick -> viewModelScope.launch { repository.rematch() }
             IoLiveAction.OnBackToLobbyClick -> viewModelScope.launch { repository.backToLobby() }
@@ -57,11 +59,17 @@ class IoLiveViewModel(
         viewModelScope.launch { collect { value -> _state.update { it.change(value) } } }
     }
 
+    private fun onMatch(match: IoMatch?) {
+        // Every round starts straight on. Before the state, else the heading of the last round would still go out for the new snail
+        if (match?.round?.startsAt != _state.value.match?.round?.startsAt) steerAngle.value = null
+        _state.update { it.withMatch(match) }
+    }
+
     /** Only the newest heading counts. It is sent again when the snail comes back, which then heads elsewhere on the server. */
     private fun sendSteering() {
         val isAlive = state.map { it.isOwnSnailAlive }.distinctUntilChanged()
         viewModelScope.launch {
-            combine(steerAngle.filterNotNull(), isAlive) { angle, alive -> angle.takeIf { alive } }
+            combine(steerAngle, isAlive) { angle, isAlive -> angle.takeIf { isAlive } }
                 .filterNotNull()
                 .conflate()
                 .collect { angle ->
@@ -69,6 +77,11 @@ class IoLiveViewModel(
                     delay(STEER_INTERVAL)
                 }
         }
+    }
+
+    private fun useExtra() {
+        if (_state.value.ownExtra?.extra?.isUsedByTap != true) return
+        viewModelScope.launch { repository.play(IoUseExtra) }
     }
 
     private fun nextWatchedSlot(state: IoLiveState): Int? {
