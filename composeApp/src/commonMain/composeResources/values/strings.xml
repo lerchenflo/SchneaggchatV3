@@ -3316,4 +3316,9 @@
     <string name="live_yatzi_time_up">Time's up! %1$s: %2$s for %3$s</string>
     <string name="live_yatzi_skipped">No more turns for %1$s</string>
     <string name="live_end_last_player">Everyone else is gone</string>
+    <string name="live_io_out_cannot_win">Whoever is out can't win, whatever the points</string>
+    <plurals name="live_points">
+        <item quantity="one">%1$d point</item>
+        <item quantity="other">%1$d points</item>
+    </plurals>
 </resources>
