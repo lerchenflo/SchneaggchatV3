@@ -36,7 +36,7 @@ class IoLiveViewModel(
     private val steerAngle = MutableStateFlow<Double?>(null)
 
     init {
-        repository.match.collectInto { withMatch(it as? IoMatch) }
+        viewModelScope.launch { repository.match.collect { onMatch(it as? IoMatch) } }
         repository.lobby.collectInto { copy(lobby = it) }
         repository.observePlayers(userIdentityRepository) { match -> (match as? IoMatch)?.round?.slots.orEmpty().mapNotNull { it.userId } }
             .collectInto { copy(users = it) }
@@ -59,11 +59,17 @@ class IoLiveViewModel(
         viewModelScope.launch { collect { value -> _state.update { it.change(value) } } }
     }
 
+    private fun onMatch(match: IoMatch?) {
+        // Every round starts straight on. Before the state, else the heading of the last round would still go out for the new snail
+        if (match?.round?.startsAt != _state.value.match?.round?.startsAt) steerAngle.value = null
+        _state.update { it.withMatch(match) }
+    }
+
     /** Only the newest heading counts. It is sent again when the snail comes back, which then heads elsewhere on the server. */
     private fun sendSteering() {
         val isAlive = state.map { it.isOwnSnailAlive }.distinctUntilChanged()
         viewModelScope.launch {
-            combine(steerAngle.filterNotNull(), isAlive) { angle, alive -> angle.takeIf { alive } }
+            combine(steerAngle, isAlive) { angle, isAlive -> angle.takeIf { isAlive } }
                 .filterNotNull()
                 .conflate()
                 .collect { angle ->

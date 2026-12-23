@@ -46,6 +46,7 @@ import schneaggchatv3mp.composeapp.generated.resources.live_io_how_to
 import schneaggchatv3mp.composeapp.generated.resources.live_io_loading
 import schneaggchatv3mp.composeapp.generated.resources.live_io_watch_next
 import schneaggchatv3mp.composeapp.generated.resources.live_io_watching
+import schneaggchatv3mp.composeapp.generated.resources.live_round
 
 private const val NANOS_PER_MILLI = 1_000_000.0
 
@@ -72,7 +73,7 @@ internal fun IoLiveScreen(
     val round = match?.round
     val names = snailNames(state)
     Column(modifier = modifier.fillMaxSize()) {
-        ActivityTitle(title = stringResource(Res.string.live_game_io_title), onBackClick = onBackClick)
+        ActivityTitle(title = matchTitle(round), onBackClick = onBackClick)
         Box(modifier = Modifier.fillMaxWidth().weight(1f)) {
             when {
                 match?.roundResult != null && state.isRoundBreak -> IoRoundBreak(state = state, result = match.roundResult, names = names, serverNow = serverNow)
@@ -82,6 +83,12 @@ internal fun IoLiveScreen(
             }
         }
     }
+}
+
+@Composable
+private fun matchTitle(round: IoRound?): String {
+    val roundText = round?.takeIf { it.roundsToWin > 1 }?.let { stringResource(Res.string.live_round, it.round) }
+    return listOfNotNull(stringResource(Res.string.live_game_io_title), roundText).joinToString(" · ")
 }
 
 @Composable
