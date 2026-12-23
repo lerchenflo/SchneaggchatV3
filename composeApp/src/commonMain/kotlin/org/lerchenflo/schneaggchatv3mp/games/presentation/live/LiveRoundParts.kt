@@ -2,12 +2,21 @@ package org.lerchenflo.schneaggchatv3mp.games.presentation.live
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Timer
 import androidx.compose.material3.Icon
@@ -126,6 +135,47 @@ internal fun LiveWatchingNote(modifier: Modifier = Modifier) {
     )
 }
 
+/** Below this height a wide screen has no room for anything above and below the board. */
+private val LOW_SCREEN_HEIGHT = 480.dp
+
+/**
+ * [header], board and [controls] below each other. On a phone held sideways the board stands beside
+ * the other two, nothing would be left of it otherwise.
+ */
+@Composable
+internal fun LiveBoardLayout(
+    header: @Composable ColumnScope.() -> Unit,
+    controls: @Composable ColumnScope.() -> Unit,
+    modifier: Modifier = Modifier,
+    board: @Composable BoxScope.() -> Unit,
+) {
+    BoxWithConstraints(contentAlignment = Alignment.TopCenter, modifier = modifier.fillMaxSize().padding(horizontal = 16.dp).padding(bottom = 16.dp)) {
+        if (maxWidth > maxHeight && maxHeight < LOW_SCREEN_HEIGHT) {
+            Row(horizontalArrangement = Arrangement.spacedBy(24.dp)) {
+                Box(contentAlignment = Alignment.Center, modifier = Modifier.weight(1f).fillMaxHeight(), content = board)
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                    modifier = Modifier.weight(1f).verticalScroll(rememberScrollState()),
+                ) {
+                    header()
+                    controls()
+                }
+            }
+        } else {
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+                modifier = Modifier.widthIn(max = LIVE_CONTENT_MAX_WIDTH).fillMaxSize(),
+            ) {
+                header()
+                Box(contentAlignment = Alignment.Center, modifier = Modifier.weight(1f).fillMaxWidth(), content = board)
+                controls()
+            }
+        }
+    }
+}
+
 @Preview
 @Composable
 private fun LiveStatusValuePreview() {
@@ -148,4 +198,17 @@ private fun LiveNextRoundButtonPreview() {
 @Composable
 private fun LiveWatchingNotePreview() {
     SchneaggchatTheme { LiveWatchingNote() }
+}
+
+@Preview(widthDp = 800, heightDp = 360)
+@Composable
+private fun LiveBoardLayoutSidewaysPreview() {
+    SchneaggchatTheme {
+        LiveBoardLayout(
+            header = { Text(text = "Header", color = MaterialTheme.colorScheme.onSurface) },
+            controls = { LiveWatchingNote() },
+        ) {
+            Box(modifier = Modifier.fillMaxHeight().aspectRatio(1f).background(MaterialTheme.colorScheme.surfaceContainer))
+        }
+    }
 }
