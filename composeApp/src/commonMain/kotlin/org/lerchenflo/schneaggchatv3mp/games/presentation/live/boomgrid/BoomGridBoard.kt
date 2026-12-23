@@ -42,6 +42,9 @@ import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import kotlin.math.PI
+import kotlin.math.cos
+import kotlin.math.sin
 import kotlinx.coroutines.delay
 import org.lerchenflo.schneaggchatv3mp.app.theme.SchneaggchatTheme
 import org.lerchenflo.schneaggchatv3mp.chat.domain.UserIdentity
@@ -51,9 +54,6 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.live.BoomReveal
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.BoomRound
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.BoomStep
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveAvatar
-import kotlin.math.PI
-import kotlin.math.cos
-import kotlin.math.sin
 
 /** What the screen shows of a reveal, one after the other. */
 internal enum class BoomStage { MOVING, EXPLODING, FALLING, DONE }

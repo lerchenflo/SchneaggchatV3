@@ -260,10 +260,15 @@ private struct LiveGameTexts {
         case "BLOCKFALL_LIVE": return LiveGameTexts(name: .liveGameBlockfallName, line: .liveGameBlockfallBody)
         case "TIC_TAC_TOE_LIVE": return LiveGameTexts(name: .liveGameTicTacToeName, line: .liveGameTicTacToeBody)
         case "FOUR_IN_A_ROW_LIVE": return LiveGameTexts(name: .liveGameFourInARowName, line: .liveGameFourInARowBody)
+        case "CHESS_LIVE": return LiveGameTexts(name: .liveGameChessName, line: .liveGameChessBody)
         case "ODD_ONE_OUT_LIVE": return LiveGameTexts(name: .liveGameOddOneOutName, line: .liveGameOddOneOutBody)
         case "YATZI_LIVE": return LiveGameTexts(name: .liveGameYatziName, line: .liveGameYatziBody)
         case "UNDERCOVER_LIVE": return LiveGameTexts(name: .liveGameUndercoverName, line: .liveGameUndercoverBody)
         case "BOOM_GRID_LIVE": return LiveGameTexts(name: .liveGameBoomGridName, line: .liveGameBoomGridBody)
+        case "TOWER_LIVE": return LiveGameTexts(name: .liveGameTowerName, line: .liveGameTowerBody)
+        case "WHO_WROTE_IT_LIVE": return LiveGameTexts(name: .liveGameWhoWroteItName, line: .liveGameWhoWroteItBody)
+        case "MAZE_LIVE": return LiveGameTexts(name: .liveGameMazeName, line: .liveGameMazeBody)
+        case "SALT_LIVE": return LiveGameTexts(name: .liveGameSaltName, line: .liveGameSaltBody)
         default: return nil
         }
     }
