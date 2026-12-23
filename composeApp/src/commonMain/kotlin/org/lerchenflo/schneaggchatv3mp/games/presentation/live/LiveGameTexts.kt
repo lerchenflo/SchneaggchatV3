@@ -82,9 +82,20 @@ internal fun settingDescription(key: String): String? = when (key) {
 @Composable
 internal fun settingOptionLabel(key: String, option: String, regions: List<SchneaggguessRegion>): String = when {
     key == REGION_SETTING -> regions.find { it.id == option }?.localizedName(currentAppLanguage()) ?: option
-    key in SECONDS_SETTINGS -> stringResource(Res.string.live_seconds, option)
+    key in SECONDS_SETTINGS -> secondsLabel(option)
     key == "minutes" -> stringResource(Res.string.live_minutes, option)
     else -> optionLabelResource(key, option)?.let { stringResource(it) } ?: option
+}
+
+/** From two minutes on in minutes, if it is a whole number of them. */
+@Composable
+private fun secondsLabel(option: String): String {
+    val seconds = option.toIntOrNull() ?: return option
+    return if (seconds >= 120 && seconds % 60 == 0) {
+        stringResource(Res.string.live_minutes, (seconds / 60).toString())
+    } else {
+        stringResource(Res.string.live_seconds, option)
+    }
 }
 
 private fun optionLabelResource(key: String, option: String): StringResource? = when (option) {

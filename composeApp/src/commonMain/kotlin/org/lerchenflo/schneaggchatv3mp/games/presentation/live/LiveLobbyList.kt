@@ -185,7 +185,7 @@ private fun SceneryCard(gameId: LiveGameId?, host: UserIdentity?, content: @Comp
         modifier = Modifier.fillMaxWidth(),
     ) {
         LiveScenery(gameId = gameId, ground = cardColor, modifier = Modifier.fillMaxWidth().height(CARD_SCENERY_HEIGHT)) {
-            LiveSnail(user = host, isOut = true, height = 52.dp, modifier = Modifier.align(Alignment.BottomStart).padding(start = 16.dp))
+            LiveSnail(user = host, isOut = true, height = 52.dp, modifier = Modifier.align(Alignment.BottomCenter))
         }
         Row(
             horizontalArrangement = Arrangement.spacedBy(8.dp),

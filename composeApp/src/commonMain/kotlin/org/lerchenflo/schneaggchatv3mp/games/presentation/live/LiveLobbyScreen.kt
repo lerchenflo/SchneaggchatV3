@@ -57,6 +57,7 @@ import schneaggchatv3mp.composeapp.generated.resources.Res
 import schneaggchatv3mp.composeapp.generated.resources.live_change_game
 import schneaggchatv3mp.composeapp.generated.resources.live_leave
 import schneaggchatv3mp.composeapp.generated.resources.live_lobby_of
+import schneaggchatv3mp.composeapp.generated.resources.live_min_players
 import schneaggchatv3mp.composeapp.generated.resources.live_play_along
 import schneaggchatv3mp.composeapp.generated.resources.live_proposal_accept
 import schneaggchatv3mp.composeapp.generated.resources.live_proposal_text
@@ -288,8 +289,10 @@ private fun LobbyBottomBar(state: LiveGamesState, lobby: LiveLobby, onAction: (L
     val isPlayer = own.role == LiveRole.PLAYER
     val playerCount = lobby.players.size
     val readyCount = lobby.players.count { lobby.isReady(it) }
+    val minPlayers = state.lobbyGame?.minPlayers ?: 1
     val hint = when {
         !isPlayer && !state.isHost -> stringResource(Res.string.live_watching)
+        playerCount < minPlayers -> stringResource(Res.string.live_min_players, minPlayers)
         readyCount < playerCount -> stringResource(Res.string.live_ready_count, readyCount, playerCount)
         !state.isHost -> stringResource(Res.string.live_waiting_for_host)
         else -> null
