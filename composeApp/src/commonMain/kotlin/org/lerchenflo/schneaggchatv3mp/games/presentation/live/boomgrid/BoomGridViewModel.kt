@@ -57,7 +57,7 @@ class BoomGridViewModel(
         return copy(
             match = newMatch,
             pickedMode = if (isNewRound) BoomTapMode.MOVE else pickedMode,
-            sentChoice = sentChoice.takeIf { newMatch != null },
+            sentChoice = sentChoice.takeIf { !isNewRound },
         )
     }
 
