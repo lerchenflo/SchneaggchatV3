@@ -21,8 +21,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -41,6 +39,7 @@ import org.lerchenflo.schneaggchatv3mp.games.presentation.fourinarow.armedHint
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveBoardLayout
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveMoveTimer
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveNextRoundButton
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveStatusText
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveWatchingNote
 import org.lerchenflo.schneaggchatv3mp.games.presentation.playerColor
 import org.lerchenflo.schneaggchatv3mp.games.presentation.tictactoe.ChaosText
@@ -150,20 +149,16 @@ private fun StatusLine(state: BoardLiveState, table: BoardTable) {
     val shownSeat = if (table.roundOver == null) table.currentSeat else table.roundOver.winnerSeat
     val name = state.users[table.seats.find { it.seat == shownSeat }?.userId]?.name.text()
     val isOwn = shownSeat != null && shownSeat == state.ownSeat?.seat
-    Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth().heightIn(min = STATUS_MIN_HEIGHT)) {
-        Text(
-            text = when {
-                table.roundOver != null -> roundOverText(table.roundOver, name, isOwn)
-                isOwn -> ownTurnText(state)
-                else -> stringResource(Res.string.tictactoe_turn, name)
-            },
-            style = MaterialTheme.typography.titleLarge,
-            fontWeight = FontWeight.Bold,
-            color = shownSeat?.let { playerColor(it) } ?: MaterialTheme.colorScheme.onSurface,
-            textAlign = TextAlign.Center,
-        )
-        if (table.roundOver == null) BoardNews(state = state, table = table)
-    }
+    LiveStatusText(
+        title = when {
+            table.roundOver != null -> roundOverText(table.roundOver, name, isOwn)
+            isOwn -> ownTurnText(state)
+            else -> stringResource(Res.string.tictactoe_turn, name)
+        },
+        color = shownSeat?.let { playerColor(it) } ?: MaterialTheme.colorScheme.onSurface,
+        modifier = Modifier.heightIn(min = STATUS_MIN_HEIGHT),
+        details = { if (table.roundOver == null) BoardNews(state = state, table = table) },
+    )
 }
 
 @Composable

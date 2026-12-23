@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -46,6 +47,7 @@ import androidx.compose.runtime.withFrameMillis
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.font.FontWeight
@@ -85,6 +87,23 @@ internal fun rememberShareOfTimeLeft(endsAt: Long, wholeMillis: Long, serverNow:
             withFrameMillis { value = ((endsAt - serverNow()).toFloat() / wholeMillis).coerceIn(0f, 1f) }
         }
     }
+
+/** Whose turn it is or how the round ended, and below it a [note] or other [details]. Keeps its height, so nothing below it jumps. */
+@Composable
+internal fun LiveStatusText(
+    title: String,
+    modifier: Modifier = Modifier,
+    color: Color = MaterialTheme.colorScheme.onSurface,
+    note: String? = null,
+    noteColor: Color = MaterialTheme.colorScheme.onSurfaceVariant,
+    details: @Composable () -> Unit = {},
+) {
+    Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = modifier.fillMaxWidth().heightIn(min = STATUS_MIN_HEIGHT)) {
+        Text(text = title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = color, textAlign = TextAlign.Center)
+        if (note != null) Text(text = note, style = MaterialTheme.typography.bodyMedium, color = noteColor, textAlign = TextAlign.Center)
+        details()
+    }
+}
 
 /** One number over the game, such as the time left. */
 @Composable
@@ -213,15 +232,23 @@ internal fun LiveRoundCountdown(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
         ) {
-            Text(text = stringResource(Res.string.live_get_ready), style = MaterialTheme.typography.titleLarge)
-            Text(
-                text = seconds.toString(),
-                style = MaterialTheme.typography.displayLarge,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.primary,
-            )
+            LiveGetReady(seconds)
             details()
         }
+    }
+}
+
+/** "Get ready" and the [seconds] that are left. */
+@Composable
+internal fun LiveGetReady(seconds: Int, modifier: Modifier = Modifier) {
+    Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = modifier) {
+        Text(text = stringResource(Res.string.live_get_ready), style = MaterialTheme.typography.titleLarge)
+        Text(
+            text = seconds.toString(),
+            style = MaterialTheme.typography.displayLarge,
+            fontWeight = FontWeight.Bold,
+            color = MaterialTheme.colorScheme.primary,
+        )
     }
 }
 
@@ -254,6 +281,9 @@ internal fun LiveWatchingNote(modifier: Modifier = Modifier) {
         modifier = modifier.fillMaxWidth().padding(24.dp),
     )
 }
+
+/** Room for the title and one line below it. */
+private val STATUS_MIN_HEIGHT = 52.dp
 
 /** Players who are out stay visible, but step back. */
 private const val OUT_ALPHA = 0.35f
@@ -361,6 +391,12 @@ internal fun LiveBoardLayout(
 
 @Preview
 @Composable
+private fun LiveStatusTextPreview() {
+    SchneaggchatTheme { LiveStatusText(title = "Your turn", note = "Check!", noteColor = MaterialTheme.colorScheme.error) }
+}
+
+@Preview
+@Composable
 private fun LiveStatusValuePreview() {
     SchneaggchatTheme { LiveStatusValue(icon = Icons.Default.Timer, description = "", text = "9 s", isWarning = true) }
 }
@@ -389,6 +425,12 @@ private fun LiveBoardGridPreview() {
 @Composable
 private fun LiveRoundCountdownPreview() {
     SchneaggchatTheme { LiveRoundCountdown(startsAt = 3_000, serverNow = { 0L }) }
+}
+
+@Preview
+@Composable
+private fun LiveGetReadyPreview() {
+    SchneaggchatTheme { LiveGetReady(seconds = 3) }
 }
 
 @Preview

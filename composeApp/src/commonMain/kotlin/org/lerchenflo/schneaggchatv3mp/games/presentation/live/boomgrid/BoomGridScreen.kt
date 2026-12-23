@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.OpenWith
@@ -19,8 +18,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -40,6 +37,7 @@ import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveEndLine
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveMatchEnd
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LivePlayerStrip
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveRoundCountdown
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveStatusText
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveTimer
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveWatchingNote
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.rememberIsEndDue
@@ -62,7 +60,6 @@ import schneaggchatv3mp.composeapp.generated.resources.live_guess_waiting
 import schneaggchatv3mp.composeapp.generated.resources.live_round
 
 /** Room for two lines, so the grid stays where it is. */
-private val STATUS_MIN_HEIGHT = 52.dp
 private const val LAST_REVEAL_MILLIS = 4_000L
 
 /** [onBackClick] asks before it leaves a running match. */
@@ -140,27 +137,11 @@ private fun PlayerStrip(match: BoomGridMatch, stage: BoomStage?, users: Map<Stri
 @Composable
 private fun Status(state: BoomGridState, round: BoomRound, stage: BoomStage?) {
     val reveal = state.match?.reveal
-    Column(
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center,
-        modifier = Modifier.heightIn(min = STATUS_MIN_HEIGHT),
-    ) {
-        Text(
-            text = if (reveal == null) choosingText(state) else revealText(state, reveal, stage),
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.Bold,
-            color = MaterialTheme.colorScheme.onSurface,
-            textAlign = TextAlign.Center,
-        )
-        if (round.isRingFalling && reveal == null) {
-            Text(
-                text = stringResource(Res.string.live_boom_ring_falls),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.error,
-                textAlign = TextAlign.Center,
-            )
-        }
-    }
+    LiveStatusText(
+        title = if (reveal == null) choosingText(state) else revealText(state, reveal, stage),
+        note = if (round.isRingFalling && reveal == null) stringResource(Res.string.live_boom_ring_falls) else null,
+        noteColor = MaterialTheme.colorScheme.error,
+    )
 }
 
 @Composable

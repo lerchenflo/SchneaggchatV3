@@ -49,7 +49,7 @@ internal class IoLandOutlines(private val boardSize: Int) {
     }
 }
 
-private fun outlineOf(boardSize: Int, isInside: (index: Int) -> Boolean): IoOutline {
+internal fun outlineOf(boardSize: Int, isInside: (index: Int) -> Boolean): IoOutline {
     val path = Path()
     val isTopDone = BooleanArray(boardSize * boardSize)
     fun isInside(x: Int, y: Int) = x in 0 until boardSize && y in 0 until boardSize && isInside(y * boardSize + x)

@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.CircularProgressIndicator
@@ -22,7 +21,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -40,6 +38,7 @@ import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveBoardLayout
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveEndLine
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveMatchEnd
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveRoundCountdown
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveStatusText
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveTimer
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveWatchingNote
 import org.lerchenflo.schneaggchatv3mp.games.presentation.oddoneout.OddOneOutBoard
@@ -60,8 +59,6 @@ import schneaggchatv3mp.composeapp.generated.resources.live_round
 import schneaggchatv3mp.composeapp.generated.resources.live_seconds
 import schneaggchatv3mp.composeapp.generated.resources.schneaggguess_round
 
-/** Room for two lines, so the tiles stay where they are between two rounds. */
-private val STATUS_MIN_HEIGHT = 64.dp
 private const val OUT_ALPHA = 0.35f
 
 /** [onBackClick] asks before it leaves a running match. */
@@ -172,27 +169,12 @@ private fun TimeBar(round: OddRound, isRunning: Boolean, serverNow: () -> Long) 
 
 @Composable
 private fun RoundStatus(state: OddOneOutLiveState, result: OddRoundResult?) {
-    Column(
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center,
-        modifier = Modifier.heightIn(min = STATUS_MIN_HEIGHT),
-    ) {
-        Text(
-            text = if (result != null) resultText(state, result) else runningText(state),
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.Bold,
-            color = if (result == null && state.wrongTapIndex != null) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
-            textAlign = TextAlign.Center,
-        )
-        val ownTap = result?.taps?.find { it.userId == state.ownUserId && it.isRight }?.takeIf { it.userId != result.winnerId }
-        if (ownTap != null) {
-            Text(
-                text = stringResource(Res.string.live_odd_too_slow, reactionText(ownTap.reactionMillis)),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-    }
+    val ownTap = result?.taps?.find { it.userId == state.ownUserId && it.isRight }?.takeIf { it.userId != result.winnerId }
+    LiveStatusText(
+        title = if (result != null) resultText(state, result) else runningText(state),
+        color = if (result == null && state.wrongTapIndex != null) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
+        note = ownTap?.let { stringResource(Res.string.live_odd_too_slow, reactionText(it.reactionMillis)) },
+    )
 }
 
 @Composable

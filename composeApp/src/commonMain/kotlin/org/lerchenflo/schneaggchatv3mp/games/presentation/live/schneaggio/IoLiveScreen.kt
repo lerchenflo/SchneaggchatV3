@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -28,7 +27,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -39,6 +37,8 @@ import org.koin.compose.viewmodel.koinViewModel
 import org.lerchenflo.schneaggchatv3mp.app.theme.SchneaggchatTheme
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.IoMatch
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.IoRound
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.CenteredProgress
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveGetReady
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.rememberSecondsUntil
 import org.lerchenflo.schneaggchatv3mp.sharedUi.buttons.NormalButton
 import org.lerchenflo.schneaggchatv3mp.sharedUi.core.ActivityTitle
@@ -46,7 +46,6 @@ import org.lerchenflo.schneaggchatv3mp.sharedUi.core.BackButton
 import org.lerchenflo.schneaggchatv3mp.sharedUi.text.text
 import schneaggchatv3mp.composeapp.generated.resources.Res
 import schneaggchatv3mp.composeapp.generated.resources.live_game_io_title
-import schneaggchatv3mp.composeapp.generated.resources.live_get_ready
 import schneaggchatv3mp.composeapp.generated.resources.live_io_back_soon
 import schneaggchatv3mp.composeapp.generated.resources.live_io_bot
 import schneaggchatv3mp.composeapp.generated.resources.live_io_how_to
@@ -87,7 +86,7 @@ internal fun IoLiveScreen(
             when {
                 match?.roundResult != null && state.isRoundBreak -> IoRoundBreak(state = state, result = match.roundResult, names = names, serverNow = serverNow)
                 match != null && state.result != null -> IoLiveEnd(state = state, names = names, onAction = onAction)
-                else -> BuildingMap()
+                else -> CenteredProgress(text = stringResource(Res.string.live_io_loading))
             }
         }
     }
@@ -250,15 +249,7 @@ private fun StartCountdown(round: IoRound, isPlayer: Boolean, serverNow: () -> L
         modifier = modifier.padding(24.dp),
     ) {
         HudSurface {
-            Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp)) {
-                Text(text = stringResource(Res.string.live_get_ready), style = MaterialTheme.typography.titleLarge)
-                Text(
-                    text = seconds.toString(),
-                    style = MaterialTheme.typography.displayLarge,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.primary,
-                )
-            }
+            LiveGetReady(seconds, modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp))
         }
         if (isPlayer) HudText(text = stringResource(Res.string.live_io_how_to), style = MaterialTheme.typography.bodyLarge)
     }
@@ -269,18 +260,6 @@ private fun StartCountdown(round: IoRound, isPlayer: Boolean, serverNow: () -> L
 private fun HudText(text: String, style: TextStyle) {
     HudSurface {
         Text(text = text, style = style, textAlign = TextAlign.Center, modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp))
-    }
-}
-
-@Composable
-private fun BuildingMap() {
-    Column(
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
-        modifier = Modifier.fillMaxSize(),
-    ) {
-        CircularProgressIndicator()
-        Text(text = stringResource(Res.string.live_io_loading), style = MaterialTheme.typography.bodyLarge)
     }
 }
 

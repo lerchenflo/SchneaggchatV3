@@ -208,8 +208,15 @@ internal fun LiveMessage(
 }
 
 @Composable
-internal fun CenteredProgress(modifier: Modifier = Modifier) {
-    Box(modifier = modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
+internal fun CenteredProgress(modifier: Modifier = Modifier, text: String? = null) {
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
+        modifier = modifier.fillMaxSize(),
+    ) {
+        CircularProgressIndicator()
+        if (text != null) Text(text = text, style = MaterialTheme.typography.bodyLarge)
+    }
 }
 
 @Composable

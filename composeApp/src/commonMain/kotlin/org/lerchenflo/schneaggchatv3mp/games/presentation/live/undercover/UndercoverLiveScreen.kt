@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -31,6 +30,7 @@ import org.lerchenflo.schneaggchatv3mp.app.theme.SchneaggchatTheme
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.UndercoverLivePhase
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.UndercoverMatch
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.UndercoverSecret
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.CenteredProgress
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LIVE_CONTENT_MAX_WIDTH
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveTimer
 import org.lerchenflo.schneaggchatv3mp.sharedUi.core.ActivityTitle
@@ -66,9 +66,9 @@ internal fun UndercoverLiveScreen(
     Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = modifier.fillMaxSize()) {
         ActivityTitle(title = matchTitle(match), onBackClick = onBackClick)
         when {
-            match == null -> Loading()
+            match == null -> CenteredProgress()
             match.end != null -> UndercoverLiveEnd(state = state, end = match.end, onAction = onAction)
-            match.players.isEmpty() -> Loading()
+            match.players.isEmpty() -> CenteredProgress()
             match.phase == UndercoverLivePhase.READ_WORD -> ReadWord(match = match, serverNow = serverNow)
             else -> RunningRound(state = state, match = match, serverNow = serverNow, onAction = onAction)
         }
@@ -80,11 +80,6 @@ private fun matchTitle(match: UndercoverMatch?): String {
     val round = match?.round?.takeIf { it > 0 && match.end == null }
     val roundText = round?.let { stringResource(Res.string.live_undercover_round, it) }
     return listOfNotNull(stringResource(Res.string.games_undercover_title), roundText).joinToString(" · ")
-}
-
-@Composable
-private fun Loading() {
-    Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) { CircularProgressIndicator() }
 }
 
 /** Only the word, big, before the first clue. */

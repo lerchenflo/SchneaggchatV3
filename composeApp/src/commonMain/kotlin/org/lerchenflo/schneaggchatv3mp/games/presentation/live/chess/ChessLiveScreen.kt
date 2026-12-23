@@ -24,7 +24,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -44,6 +43,7 @@ import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveBoardLayout
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveEndLine
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveMatchEnd
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveNextRoundButton
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveStatusText
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveWatchingNote
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.board.ResignButton
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.board.ResignDialog
@@ -179,16 +179,11 @@ private fun StatusLine(state: ChessLiveState, table: ChessTable) {
         else -> stringResource(Res.string.tictactoe_turn, name)
     }
     val note = roundOver?.let { stringResource(it.reason.title) } ?: stringResource(Res.string.chess_check).takeIf { table.checkedSeat != null }
-    Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
-        Text(text = title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
-        // An empty line keeps the space
-        Text(
-            text = note.orEmpty(),
-            style = MaterialTheme.typography.titleSmall,
-            color = if (roundOver == null) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
-            textAlign = TextAlign.Center,
-        )
-    }
+    LiveStatusText(
+        title = title,
+        note = note,
+        noteColor = if (roundOver == null) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+    )
 }
 
 private val ChessGameEnd.title: StringResource

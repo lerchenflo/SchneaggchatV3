@@ -36,7 +36,7 @@ private const val MIN_ZOOM_STEP = 0.05
  */
 internal class IoScene(round: IoRound, private val ownSlot: Int?) {
 
-    val effects = IoEffects(ownSlot)
+    val effects = IoEffects(ownSlot, round.map.size)
 
     var frame by mutableLongStateOf(0L)
         private set
