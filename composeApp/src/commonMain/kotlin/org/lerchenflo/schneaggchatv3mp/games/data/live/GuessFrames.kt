@@ -8,6 +8,7 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.live.GuessLivePhoto
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.GuessMatch
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.GuessMatchEnd
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.GuessMode
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.GuessPin
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.GuessPlayerResult
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.GuessRound
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.GuessRoundResult
@@ -37,6 +38,11 @@ sealed interface GuessFrame {
     @SerialName("guessed")
     data class Guessed(val round: Int, val userId: String, val endsAt: Long) : GuessFrame
 
+    /** A player set or moved their pin; only for who watches. */
+    @Serializable
+    @SerialName("pin")
+    data class Pin(val round: Int, val userId: String, val lat: Double, val long: Double) : GuessFrame
+
     @Serializable
     @SerialName("roundEnd")
     data class RoundEnd(
@@ -65,6 +71,7 @@ sealed interface GuessFrame {
         val standings: List<StandingDto> = emptyList(),
         val guessedUserIds: List<String> = emptyList(),
         val myGuess: PositionDto? = null,
+        val pins: List<PinDto> = emptyList(),
         val lastRoundEnd: RoundEnd? = null,
     ) : GuessFrame
 
@@ -89,6 +96,10 @@ sealed interface GuessInput {
     data class Guess(val round: Int, val lat: Double, val long: Double) : GuessInput
 
     @Serializable
+    @SerialName("pin")
+    data class Pin(val round: Int, val lat: Double, val long: Double) : GuessInput
+
+    @Serializable
     @SerialName("continue")
     data class Continue(val round: Int) : GuessInput
 }
@@ -103,6 +114,9 @@ data class PhotoDto(
 
 @Serializable
 data class PositionDto(val lat: Double, val long: Double)
+
+@Serializable
+data class PinDto(val userId: String, val lat: Double, val long: Double)
 
 @Serializable
 data class GuessDto(
@@ -128,6 +142,7 @@ fun GuessMatch?.after(frame: GuessFrame): GuessMatch? = when (frame) {
     is GuessFrame.RoundStart -> frame.toMatch()
     is GuessFrame.Snapshot -> frame.toMatch()
     is GuessFrame.Guessed -> this?.withGuessed(frame.round, frame.userId, frame.endsAt)
+    is GuessFrame.Pin -> this?.withLivePin(frame.round, frame.userId, LatLong(lat = frame.lat, long = frame.long))
     is GuessFrame.RoundEnd -> this?.copy(result = frame.toRoundResult(), standings = frame.standings.toStandings())
     is GuessFrame.MatchEnd -> GuessMatch(
         mode = guessModeOf(frame.mode),
@@ -138,6 +153,8 @@ fun GuessMatch?.after(frame: GuessFrame): GuessMatch? = when (frame) {
         end = GuessMatchEnd(winnerIds = frame.winnerIds.toSet(), countsForHighscore = frame.countsForHighscore),
     )
 }
+
+fun GuessPin.toInput(): GuessInput = GuessInput.Pin(round = round, lat = position.lat, long = position.long)
 
 private fun GuessFrame.RoundStart.toMatch() = GuessMatch(
     mode = guessModeOf(mode),
@@ -158,6 +175,7 @@ private fun GuessFrame.Snapshot.toMatch() = GuessMatch(
         multiplier = multiplier,
         guessedUserIds = guessedUserIds.toSet(),
         myGuess = myGuess?.let { LatLong(lat = it.lat, long = it.long) },
+        livePins = pins.associate { it.userId to LatLong(lat = it.lat, long = it.long) },
     ),
     standings = standings.toStandings(),
     // An older round's result is over, its follower is already running

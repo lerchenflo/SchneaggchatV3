@@ -14,6 +14,8 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.schneaggguess.SchneaggguessG
 import org.lerchenflo.schneaggchatv3mp.games.domain.schneaggguess.SchneaggguessPhoto
 import org.lerchenflo.schneaggchatv3mp.games.domain.schneaggguess.SchneaggguessPlayedRound
 import org.lerchenflo.schneaggchatv3mp.games.domain.schneaggguess.SchneaggguessRegion
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LIVE_PINS_SETTING
+import org.lerchenflo.schneaggchatv3mp.games.presentation.schneaggguess.game.SchneaggguessLivePin
 import org.lerchenflo.schneaggchatv3mp.games.presentation.schneaggguess.game.SchneaggguessPlayerPin
 import org.lerchenflo.schneaggchatv3mp.schneaggmap.domain.LatLong
 import org.lerchenflo.schneaggchatv3mp.settings.domain.MapStyleSetting
@@ -70,6 +72,22 @@ data class GuessLiveState(
 
     /** Still in the match, not just looking on. */
     val isPlaying: Boolean get() = isPlayer && ownStanding?.eliminated != true
+
+    /** Older servers don't have the setting. */
+    private val hasLivePins: Boolean get() = lobby?.settings?.get(LIVE_PINS_SETTING) == "true"
+
+    val sendsLivePins: Boolean get() = isPlaying && hasLivePins
+
+    val seesLivePins: Boolean get() = !isPlaying && hasLivePins
+
+    /** Where everyone's pin is right now, for who watches. */
+    val livePins: List<SchneaggguessLivePin>
+        get() {
+            val round = match?.round ?: return emptyList()
+            return round.livePins.mapNotNull { (userId, position) ->
+                users[userId]?.let { SchneaggguessLivePin(player = it, position = position, isConfirmed = userId in round.guessedUserIds) }
+            }
+        }
 
     val myGuess: LatLong? get() = match?.round?.myGuess
 

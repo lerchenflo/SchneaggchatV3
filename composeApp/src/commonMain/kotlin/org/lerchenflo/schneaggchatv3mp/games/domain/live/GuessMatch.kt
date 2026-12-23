@@ -36,7 +36,12 @@ data class GuessRound(
     val multiplier: Double,
     val guessedUserIds: Set<String> = emptySet(),
     val myGuess: LatLong? = null,
+    /** By user id, where everyone's pin is right now. Only the server's watchers get them. */
+    val livePins: Map<String, LatLong> = emptyMap(),
 )
+
+/** The own pin was set or moved, not confirmed yet. */
+data class GuessPin(val round: Int, val position: LatLong) : LiveMove
 
 /** [position] null: no guess in time. */
 data class GuessPlayerResult(
@@ -74,6 +79,10 @@ data class GuessMatch(
 
     fun withGuessed(round: Int, userId: String, endsAt: Long): GuessMatch = updateRound(round) {
         it.copy(guessedUserIds = it.guessedUserIds + userId, endsAt = endsAt)
+    }
+
+    fun withLivePin(round: Int, userId: String, position: LatLong): GuessMatch = updateRound(round) {
+        it.copy(livePins = it.livePins + (userId to position))
     }
 
     /** Shown at once, the server confirms it with [withGuessed]. */

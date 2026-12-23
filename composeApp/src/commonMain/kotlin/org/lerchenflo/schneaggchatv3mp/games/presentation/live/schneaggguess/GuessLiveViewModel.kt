@@ -20,6 +20,7 @@ import org.lerchenflo.schneaggchatv3mp.app.SessionCache
 import org.lerchenflo.schneaggchatv3mp.chat.domain.UserIdentityRepository
 import org.lerchenflo.schneaggchatv3mp.chat.domain.UserRepository
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.GuessMatch
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.GuessPin
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveGamesRepository
 import org.lerchenflo.schneaggchatv3mp.games.domain.schneaggguess.SchneaggguessPhoto
 import org.lerchenflo.schneaggchatv3mp.games.domain.schneaggguess.SchneaggguessRepository
@@ -138,6 +139,8 @@ class GuessLiveViewModel(
         val state = _state.value
         if (!state.isPlaying || state.myGuess != null || state.region?.acceptsGuessAt(position) != true) return
         _state.update { it.copy(pendingGuess = position) }
+        val round = state.match?.round?.round ?: return
+        if (state.sendsLivePins) viewModelScope.launch { repository.play(GuessPin(round, position)) }
     }
 
     private suspend fun sendPin() {

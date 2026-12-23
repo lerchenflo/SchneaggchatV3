@@ -5,7 +5,10 @@ import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -135,12 +138,21 @@ private fun GuessingContent(
     val desktopMapState = remember { DesktopGuessMapState() }
     var isMapPinned by rememberSaveable { mutableStateOf(false) }
     val mapContent = state.mapStyle?.let {
-        SchneaggguessMapContent(mapStyle = it, region = state.region, pendingGuess = state.myGuess ?: state.pendingGuess)
+        SchneaggguessMapContent(
+            mapStyle = it,
+            region = state.region,
+            pendingGuess = state.myGuess ?: state.pendingGuess,
+            livePins = if (state.seesLivePins) state.livePins else emptyList(),
+        )
     }
     Box(modifier = Modifier.fillMaxSize()) {
         Column(modifier = Modifier.fillMaxSize()) {
             GuessLiveStatusBar(state = state, round = round, serverNow = serverNow, modifier = Modifier.fillMaxWidth())
-            Box(modifier = Modifier.fillMaxWidth().weight(1f)) {
+            PhotoAndLivePins(
+                mapContent = mapContent.takeIf { state.seesLivePins },
+                map = map,
+                modifier = Modifier.fillMaxWidth().weight(1f),
+            ) {
                 RoundPhoto(
                     state = state,
                     round = round,
@@ -178,6 +190,27 @@ private fun GuessingContent(
             }
         }
         RoundCountdown(state = state, round = round, serverNow = serverNow)
+    }
+}
+
+/** Who watches sees the map with everyone's pins all the time, next to the [photo] or below it. */
+@Composable
+private fun PhotoAndLivePins(
+    /** Null: only the photo. */
+    mapContent: SchneaggguessMapContent?,
+    map: SchneaggguessMapSlot,
+    modifier: Modifier = Modifier,
+    photo: @Composable BoxScope.() -> Unit,
+) {
+    BoxWithConstraints(modifier = modifier) {
+        val isWide = maxWidth > maxHeight
+        val photoShare = if (mapContent == null) 1f else 0.5f
+        val photoModifier = if (isWide) Modifier.fillMaxHeight().fillMaxWidth(photoShare) else Modifier.fillMaxWidth().fillMaxHeight(photoShare)
+        Box(modifier = photoModifier.align(Alignment.TopStart), content = photo)
+        if (mapContent != null) {
+            val mapModifier = if (isWide) Modifier.fillMaxHeight().fillMaxWidth(0.5f) else Modifier.fillMaxWidth().fillMaxHeight(0.5f)
+            Box(modifier = mapModifier.align(Alignment.BottomEnd)) { map(mapContent, Modifier.fillMaxSize()) }
+        }
     }
 }
 
