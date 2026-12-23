@@ -3242,4 +3242,12 @@
     <string name="live_end_resigned">%1$s gave up</string>
     <string name="live_end_forfeit">%1$s did not come back</string>
     <string name="live_end_time">%1$s missed too many turns</string>
+    <string name="live_game_oddoneout_description">One tile is different: who finds it first?</string>
+    <string name="live_odd_go">Tap the odd one out!</string>
+    <string name="live_odd_waiting">Right! Waiting for the others…</string>
+    <string name="live_odd_out">Wrong tile, you are out for this round</string>
+    <string name="live_odd_round_won">You were the fastest: %1$s</string>
+    <string name="live_odd_round_winner">%1$s was the fastest: %2$s</string>
+    <string name="live_odd_round_nobody">Nobody found it</string>
+    <string name="live_odd_too_slow">You took %1$s</string>
 </resources>

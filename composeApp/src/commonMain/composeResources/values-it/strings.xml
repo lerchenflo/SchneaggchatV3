@@ -3231,4 +3231,12 @@
     <string name="live_end_resigned">%1$s ha rinunciato</string>
     <string name="live_end_forfeit">%1$s non ha fatto ritorno</string>
     <string name="live_end_time">%1$s ha saltato troppi turni</string>
+    <string name="live_game_oddoneout_description">Una tessera è diversa: chi la trova per primo?</string>
+    <string name="live_odd_go">Tocca la tessera diversa!</string>
+    <string name="live_odd_waiting">Giusto! In attesa degli altri…</string>
+    <string name="live_odd_out">Tessera sbagliata, sei fuori per questo round</string>
+    <string name="live_odd_round_won">Hai fatto prima di tutti: %1$s</string>
+    <string name="live_odd_round_winner">%1$s ha fatto prima di tutti: %2$s</string>
+    <string name="live_odd_round_nobody">Nessuno l'ha trovata</string>
+    <string name="live_odd_too_slow">Ci hai messo %1$s</string>
 </resources>

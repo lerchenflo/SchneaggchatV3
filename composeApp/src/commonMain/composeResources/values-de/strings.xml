@@ -3237,4 +3237,12 @@
     <string name="live_end_resigned">%1$s hat aufgegeben</string>
     <string name="live_end_forfeit">%1$s ist nicht zurückgekommen</string>
     <string name="live_end_time">%1$s hat zu viele Züge verpasst</string>
+    <string name="live_game_oddoneout_description">Eine Kachel ist anders: Wer findet sie zuerst?</string>
+    <string name="live_odd_go">Tippe auf die andere Kachel!</string>
+    <string name="live_odd_waiting">Richtig! Warten auf die anderen…</string>
+    <string name="live_odd_out">Falsche Kachel, du bist diese Runde raus</string>
+    <string name="live_odd_round_won">Du warst am schnellsten: %1$s</string>
+    <string name="live_odd_round_winner">%1$s war am schnellsten: %2$s</string>
+    <string name="live_odd_round_nobody">Niemand hat sie gefunden</string>
+    <string name="live_odd_too_slow">Du hast %1$s gebraucht</string>
 </resources>
