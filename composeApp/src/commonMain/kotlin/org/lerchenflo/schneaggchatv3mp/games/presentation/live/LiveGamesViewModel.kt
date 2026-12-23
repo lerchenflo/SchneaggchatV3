@@ -16,11 +16,13 @@ import org.lerchenflo.schneaggchatv3mp.app.domain.ErrorChannel
 import org.lerchenflo.schneaggchatv3mp.app.domain.sendError
 import org.lerchenflo.schneaggchatv3mp.app.navigation.Navigator
 import org.lerchenflo.schneaggchatv3mp.chat.domain.UserIdentityRepository
+import org.lerchenflo.schneaggchatv3mp.chat.domain.UserRepository
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveGamesRepository
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveLobbyListItem
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveLobbyPhase
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveRole
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveVisibility
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.MAX_INVITE_MESSAGE_LENGTH
 import org.lerchenflo.schneaggchatv3mp.games.domain.schneaggguess.SchneaggguessRepository
 
 /**
@@ -30,6 +32,7 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.schneaggguess.SchneaggguessR
 class LiveGamesViewModel(
     private val repository: LiveGamesRepository,
     private val schneaggguessRepository: SchneaggguessRepository,
+    private val userRepository: UserRepository,
     private val userIdentityRepository: UserIdentityRepository,
     private val errorChannel: ErrorChannel,
     private val navigator: Navigator,
@@ -55,6 +58,7 @@ class LiveGamesViewModel(
             )
         }
         schneaggguessRepository.observeRegions().collectInto { copy(regions = it) }
+        userRepository.getFriendsFlow("").collectInto { friends -> copy(friendIds = friends.sortedBy { it.name.lowercase() }.map { it.id }) }
         observeShownUsers()
         observeNotices()
         loadRegions()
@@ -66,7 +70,7 @@ class LiveGamesViewModel(
         when (action) {
             LiveGamesAction.OnBackClick -> onBackClick()
             LiveGamesAction.OnRetryClick -> repository.retry()
-            is LiveGamesAction.OnSheetOpen -> _state.update { it.copy(openSheet = action.sheet, regionSearchQuery = "") }
+            is LiveGamesAction.OnSheetOpen -> _state.update { it.copy(openSheet = action.sheet, regionSearchQuery = "", inviteMessage = "") }
             LiveGamesAction.OnSheetDismiss -> closeSheet()
             is LiveGamesAction.OnGamePick -> onGamePick(action.gameWireId)
             is LiveGamesAction.OnLobbyClick -> joinLobby(action.lobby)
@@ -77,7 +81,13 @@ class LiveGamesViewModel(
             is LiveGamesAction.OnRegionSearchChange -> _state.update { it.copy(regionSearchQuery = action.query) }
             is LiveGamesAction.OnProposalAccept -> request { setGame(action.gameWireId) }
             LiveGamesAction.OnProposalWithdraw -> request { proposeGame(null) }
-            is LiveGamesAction.OnFriendInvite -> request { invite(action.userId) }
+            is LiveGamesAction.OnInviteMessageChange -> _state.update {
+                it.copy(inviteMessage = action.message.replace('\n', ' ').take(MAX_INVITE_MESSAGE_LENGTH))
+            }
+            is LiveGamesAction.OnFriendInvite -> {
+                val message = _state.value.inviteMessage.trim()
+                request { invite(action.userId, message) }
+            }
             is LiveGamesAction.OnKickClick -> request { kick(action.userId) }
             is LiveGamesAction.OnTeamPick -> request { setTeam(action.team) }
             is LiveGamesAction.OnRoleChange -> request { setRole(action.role) }
@@ -176,6 +186,7 @@ class LiveGamesViewModel(
 
 private fun LiveGamesState.shownUserIds(): Set<String> = buildSet {
     if (ownUserId.isNotEmpty()) add(ownUserId)
+    addAll(friendIds)
     addAll(online.friendIds)
     lobbies.forEach { add(it.hostId) }
     invites.forEach { add(it.fromUserId) }

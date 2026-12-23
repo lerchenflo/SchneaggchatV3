@@ -25,7 +25,7 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.live.GuessMatchEnd
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.GuessStanding
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveGameId
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LIVE_CONTENT_MAX_WIDTH
-import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveBackToLobby
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveMatchEndButtons
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LivePlayerLine
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LivePodium
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LivePodiumPlace
@@ -53,7 +53,15 @@ internal fun GuessLiveEnd(state: GuessLiveState, onAction: (GuessLiveAction) -> 
                     StandingLine(state = state, standing = standing)
                 }
             }
-            LiveBackToLobby(isHost = state.isHost, onClick = { onAction(GuessLiveAction.OnBackToLobbyClick) })
+            state.lobby?.let { lobby ->
+                LiveMatchEndButtons(
+                    lobby = lobby,
+                    ownUserId = state.ownUserId,
+                    users = state.users,
+                    onPlayAgainClick = { onAction(GuessLiveAction.OnPlayAgainClick) },
+                    onBackToLobbyClick = { onAction(GuessLiveAction.OnBackToLobbyClick) },
+                )
+            }
         }
         if (state.ownUserId in end.winnerIds) ConfettiBurst(key = end)
     }

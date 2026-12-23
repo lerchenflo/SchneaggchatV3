@@ -21,7 +21,7 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveVisibility
 
 internal fun previewUser(id: String, name: String) = UserIdentity(userId = id, name = UserIdentityName.Known(name))
 
-internal val previewUsers = listOf("Anna", "Ben", "Clara", "David").associate { it.lowercase() to previewUser(it.lowercase(), it) }
+internal val previewUsers = listOf("Anna", "Ben", "Clara", "David", "Emma").associate { it.lowercase() to previewUser(it.lowercase(), it) }
 
 internal val previewGames = listOf(
     LiveGameInfo(
@@ -63,6 +63,7 @@ internal fun previewLobbyState() = LiveGamesState(
     connection = LiveConnectionState.CONNECTED,
     games = previewGames,
     online = LiveOnline(friendIds = setOf("david"), total = 12),
+    friendIds = listOf("ben", "david", "emma"),
     lobby = LiveLobby(
         lobbyId = "1",
         version = 1,

@@ -62,8 +62,6 @@ data class GuessLiveState(
             else -> GuessLiveStep.LOADING
         }
 
-    val isHost: Boolean get() = lobby != null && lobby.hostId == ownUserId
-
     val isDuel: Boolean get() = match?.mode == GuessMode.DUEL
 
     val ownStanding: GuessStanding? get() = match?.standing(ownUserId)
@@ -155,5 +153,6 @@ sealed interface GuessLiveAction {
 
     /** On from a round's result: to the next round, or to the final standings after the last one. */
     data object OnContinueClick : GuessLiveAction
+    data object OnPlayAgainClick : GuessLiveAction
     data object OnBackToLobbyClick : GuessLiveAction
 }

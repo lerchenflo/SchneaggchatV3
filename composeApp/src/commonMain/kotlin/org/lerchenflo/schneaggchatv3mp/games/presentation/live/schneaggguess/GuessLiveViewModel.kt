@@ -78,6 +78,7 @@ class GuessLiveViewModel(
             is GuessLiveAction.OnMapClick -> placePin(action.position)
             GuessLiveAction.OnGuessClick -> viewModelScope.launch { sendPin() }
             GuessLiveAction.OnContinueClick -> continueAfterResult()
+            GuessLiveAction.OnPlayAgainClick -> viewModelScope.launch { repository.rematch() }
             GuessLiveAction.OnBackToLobbyClick -> viewModelScope.launch { repository.backToLobby() }
         }
     }

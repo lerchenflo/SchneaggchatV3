@@ -117,11 +117,12 @@ private fun refusalText(code: String): StringResource? = when (code) {
     "LOBBY_NOT_FOUND", "INVITE_EXPIRED" -> Res.string.live_notice_lobby_closed
     "NOT_ALLOWED", "NOT_FRIENDS" -> Res.string.live_error_not_allowed
     "KICKED" -> Res.string.live_notice_kicked
-    "LOBBY_FULL", "NO_FREE_SEAT", "SERVER_FULL", "TOO_MANY_INVITES" -> Res.string.live_error_full
+    "LOBBY_FULL", "NO_FREE_SEAT", "SERVER_FULL" -> Res.string.live_error_full
+    "ALREADY_INVITED" -> Res.string.live_error_already_invited
+    "TOO_MANY_INVITES" -> Res.string.live_error_too_many_invites
     "TOO_FEW_PLAYERS" -> Res.string.live_error_too_few_players
     "TOO_MANY_PLAYERS" -> Res.string.live_error_too_many_players
     "NOT_ALL_READY" -> Res.string.live_error_not_all_ready
-    "NOT_ONLINE" -> Res.string.live_error_not_online
     "NO_REGION" -> Res.string.schneaggguess_no_regions
     "PHOTOS_UNAVAILABLE" -> Res.string.live_error_photos
     "MATCH_ABORTED" -> Res.string.live_error_match_aborted

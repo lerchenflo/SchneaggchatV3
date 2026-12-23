@@ -76,7 +76,9 @@ interface LiveGamesRepository {
     suspend fun shuffleTeams()
     suspend fun setReady(ready: Boolean)
     suspend fun setRole(role: LiveRole)
-    suspend fun invite(userId: String)
+
+    /** Friends who are not in the live games area get a notification. [message]: own words, "" for none. */
+    suspend fun invite(userId: String, message: String)
     suspend fun answerInvite(lobbyId: String, accept: Boolean)
     suspend fun kick(userId: String)
 
@@ -85,6 +87,9 @@ interface LiveGamesRepository {
     suspend fun start()
     suspend fun cancelStart()
     suspend fun backToLobby()
+
+    /** Wants to play the same again; the match starts once every connected player does. */
+    suspend fun rematch()
 
     /** Schneaggguess: the final guess of [round]. */
     suspend fun sendGuess(round: Int, position: LatLong)

@@ -46,6 +46,8 @@ sealed interface LiveServerFrame {
         val botCount: Int = 0,
         val invites: List<LobbyInviteDto> = emptyList(),
         val suggestions: List<SuggestionDto> = emptyList(),
+        /** Who wants to play the same again, in phase ENDED. */
+        val rematch: List<String> = emptyList(),
         /** The game's own `matchEnd` frame, in phase ENDED. */
         val results: JsonObject? = null,
     ) : LiveServerFrame
@@ -56,7 +58,14 @@ sealed interface LiveServerFrame {
 
     @Serializable
     @SerialName("invite")
-    data class Invite(val lobbyId: String, val gameId: String, val fromUserId: String, val expiresAt: Long) : LiveServerFrame
+    data class Invite(
+        val lobbyId: String,
+        val gameId: String,
+        val fromUserId: String,
+        val expiresAt: Long,
+        /** Own words of the friend, "" for none. */
+        val message: String = "",
+    ) : LiveServerFrame
 
     @Serializable
     @SerialName("inviteGone")
