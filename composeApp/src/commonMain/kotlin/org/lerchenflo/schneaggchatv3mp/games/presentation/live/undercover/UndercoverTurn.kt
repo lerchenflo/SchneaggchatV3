@@ -2,18 +2,10 @@ package org.lerchenflo.schneaggchatv3mp.games.presentation.live.undercover
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.Send
-import androidx.compose.material3.FilledIconButton
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -23,7 +15,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -31,10 +22,10 @@ import org.jetbrains.compose.resources.stringResource
 import org.lerchenflo.schneaggchatv3mp.app.theme.SchneaggchatTheme
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.UndercoverLivePhase
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.UndercoverMatch
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveTextInput
 import org.lerchenflo.schneaggchatv3mp.sharedUi.buttons.NormalButton
 import org.lerchenflo.schneaggchatv3mp.sharedUi.text.text
 import schneaggchatv3mp.composeapp.generated.resources.Res
-import schneaggchatv3mp.composeapp.generated.resources.live_send
 import schneaggchatv3mp.composeapp.generated.resources.live_undercover_guess_other
 import schneaggchatv3mp.composeapp.generated.resources.live_undercover_guess_own
 import schneaggchatv3mp.composeapp.generated.resources.live_undercover_guess_wrong
@@ -107,20 +98,12 @@ private fun TextTurn(title: String, typed: String, onAction: (UndercoverLiveActi
     val focusRequester = remember { FocusRequester() }
     LaunchedEffect(focusRequester) { focusRequester.requestFocus() }
     TurnTitle(title)
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-        OutlinedTextField(
-            value = typed,
-            onValueChange = { onAction(UndercoverLiveAction.OnTextChange(it)) },
-            singleLine = true,
-            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
-            keyboardActions = KeyboardActions(onSend = { onAction(UndercoverLiveAction.OnSendClick) }),
-            shape = MaterialTheme.shapes.medium,
-            modifier = Modifier.weight(1f).focusRequester(focusRequester),
-        )
-        FilledIconButton(onClick = { onAction(UndercoverLiveAction.OnSendClick) }, enabled = typed.isNotBlank()) {
-            Icon(imageVector = Icons.AutoMirrored.Filled.Send, contentDescription = stringResource(Res.string.live_send))
-        }
-    }
+    LiveTextInput(
+        typed = typed,
+        onChange = { onAction(UndercoverLiveAction.OnTextChange(it)) },
+        onSend = { onAction(UndercoverLiveAction.OnSendClick) },
+        fieldModifier = Modifier.focusRequester(focusRequester),
+    )
 }
 
 @Composable

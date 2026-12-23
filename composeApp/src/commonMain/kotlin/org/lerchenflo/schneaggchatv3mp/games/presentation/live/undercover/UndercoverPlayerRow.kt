@@ -3,19 +3,11 @@ package org.lerchenflo.schneaggchatv3mp.games.presentation.live.undercover
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.HowToVote
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.contentColorFor
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -29,18 +21,15 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.live.UndercoverLivePhase
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.UndercoverLivePlayer
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.UndercoverMatch
 import org.lerchenflo.schneaggchatv3mp.games.domain.undercover.UndercoverRole
-import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveAvatar
-import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveSnail
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LivePlayerChoice
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveVotes
 import org.lerchenflo.schneaggchatv3mp.sharedUi.text.text
 import schneaggchatv3mp.composeapp.generated.resources.Res
 import schneaggchatv3mp.composeapp.generated.resources.live_member_offline
-import schneaggchatv3mp.composeapp.generated.resources.live_undercover_has_voted
 import schneaggchatv3mp.composeapp.generated.resources.live_undercover_no_clue
 import schneaggchatv3mp.composeapp.generated.resources.undercover_role_civilian
 import schneaggchatv3mp.composeapp.generated.resources.undercover_role_mr_white
 import schneaggchatv3mp.composeapp.generated.resources.undercover_role_undercover
-
-private val SNAIL_HEIGHT = 44.dp
 
 internal val UndercoverRole.label: StringResource
     get() = when (this) {
@@ -66,32 +55,18 @@ internal fun UndercoverPlayerRow(
         state.ownUserId -> MaterialTheme.colorScheme.surfaceVariant
         else -> MaterialTheme.colorScheme.surface
     }
-    Surface(
-        onClick = onClick,
-        enabled = isVoteOption,
-        shape = MaterialTheme.shapes.medium,
+    LivePlayerChoice(
+        user = state.users[player.userId],
+        isOut = !player.isAlive,
+        isFaded = !player.isAlive || player.isGone,
         color = background,
-        contentColor = contentColorFor(background),
-        modifier = modifier.fillMaxWidth(),
+        onClick = onClick.takeIf { isVoteOption },
+        isHighlighted = isHighlighted,
+        end = { Votes(state = state, match = match, userId = player.userId) },
+        modifier = modifier,
     ) {
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-        ) {
-            LiveSnail(
-                user = state.users[player.userId],
-                isOut = player.isAlive,
-                isFaded = !player.isAlive || player.isGone,
-                height = SNAIL_HEIGHT,
-                color = if (isHighlighted) contentColorFor(background) else MaterialTheme.colorScheme.primary,
-            )
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.weight(1f)) {
-                PlayerName(state = state, player = player)
-                Clues(clues = match.cluesOf(player.userId), round = match.round)
-            }
-            Votes(state = state, match = match, userId = player.userId)
-        }
+        PlayerName(state = state, player = player)
+        Clues(clues = match.cluesOf(player.userId), round = match.round)
     }
 }
 
@@ -133,14 +108,10 @@ private fun Clues(clues: List<UndercoverClue>, round: Int) {
 @Composable
 private fun Votes(state: UndercoverLiveState, match: UndercoverMatch, userId: String) {
     when (match.phase) {
-        UndercoverLivePhase.VOTING -> if (userId in match.votedUserIds) {
-            Icon(imageVector = Icons.Default.HowToVote, contentDescription = stringResource(Res.string.live_undercover_has_voted))
-        }
+        UndercoverLivePhase.VOTING -> LiveVotes(hasVoted = userId in match.votedUserIds, voters = emptyList())
         UndercoverLivePhase.VOTE_RESULT, UndercoverLivePhase.MR_WHITE_GUESS -> {
             val voterIds = match.lastVote?.ballots.orEmpty().filter { it.targetId == userId }.map { it.userId }
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(2.dp), modifier = Modifier.widthIn(max = 100.dp)) {
-                voterIds.forEach { LiveAvatar(user = state.users[it], size = 24.dp) }
-            }
+            LiveVotes(hasVoted = false, voters = voterIds.map { state.users[it] })
         }
         UndercoverLivePhase.READ_WORD, UndercoverLivePhase.CLUES -> Unit
     }
