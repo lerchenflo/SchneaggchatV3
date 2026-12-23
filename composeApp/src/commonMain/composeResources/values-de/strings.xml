@@ -3325,4 +3325,8 @@
         <item quantity="one">%1$d offenes Spiel</item>
         <item quantity="other">%1$d offene Spiele</item>
     </plurals>
+    <string name="live_setting_live_pins">Live-Pins</string>
+    <string name="live_setting_live_pins_description">Wer zuschaut, sieht jeden Pin, sobald er gesetzt wird</string>
+    <string name="live_pin_choosing">Überlegt noch</string>
+    <string name="live_pin_guessed">Hat geraten</string>
 </resources>

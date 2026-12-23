@@ -3319,4 +3319,8 @@
         <item quantity="one">%1$d partita aperta</item>
         <item quantity="other">%1$d partite aperte</item>
     </plurals>
+    <string name="live_setting_live_pins">Segnaposti in diretta</string>
+    <string name="live_setting_live_pins_description">Chi guarda vede ogni segnaposto appena viene messo</string>
+    <string name="live_pin_choosing">Sta ancora scegliendo</string>
+    <string name="live_pin_guessed">Ha scelto</string>
 </resources>
