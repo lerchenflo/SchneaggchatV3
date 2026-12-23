@@ -3,6 +3,7 @@ package org.lerchenflo.schneaggchatv3mp.games.domain.live
 import org.jetbrains.compose.resources.StringResource
 import schneaggchatv3mp.composeapp.generated.resources.Res
 import schneaggchatv3mp.composeapp.generated.resources.games_fourinarow_title
+import schneaggchatv3mp.composeapp.generated.resources.games_oddoneout_title
 import schneaggchatv3mp.composeapp.generated.resources.games_schneaggguess_title
 import schneaggchatv3mp.composeapp.generated.resources.games_tictactoe_title
 import schneaggchatv3mp.composeapp.generated.resources.games_wordle_title
@@ -12,6 +13,7 @@ import schneaggchatv3mp.composeapp.generated.resources.live_game_io_description
 import schneaggchatv3mp.composeapp.generated.resources.live_game_io_title
 import schneaggchatv3mp.composeapp.generated.resources.live_game_jass_description
 import schneaggchatv3mp.composeapp.generated.resources.live_game_jass_title
+import schneaggchatv3mp.composeapp.generated.resources.live_game_oddoneout_description
 import schneaggchatv3mp.composeapp.generated.resources.live_game_tictactoe_description
 import schneaggchatv3mp.composeapp.generated.resources.live_game_unknown
 import schneaggchatv3mp.composeapp.generated.resources.live_game_wordle_description
@@ -24,7 +26,8 @@ enum class LiveGameId {
     JASS_LIVE,
     WORDLE_LIVE,
     TIC_TAC_TOE_LIVE,
-    FOUR_IN_A_ROW_LIVE;
+    FOUR_IN_A_ROW_LIVE,
+    ODD_ONE_OUT_LIVE;
 
     companion object {
         fun ofWireId(wireId: String): LiveGameId? = entries.find { it.name == wireId }
@@ -40,6 +43,7 @@ val LiveGameId?.title: StringResource
         LiveGameId.WORDLE_LIVE -> Res.string.games_wordle_title
         LiveGameId.TIC_TAC_TOE_LIVE -> Res.string.games_tictactoe_title
         LiveGameId.FOUR_IN_A_ROW_LIVE -> Res.string.games_fourinarow_title
+        LiveGameId.ODD_ONE_OUT_LIVE -> Res.string.games_oddoneout_title
         null -> Res.string.live_game_unknown
     }
 
@@ -51,5 +55,6 @@ val LiveGameId?.description: StringResource
         LiveGameId.WORDLE_LIVE -> Res.string.live_game_wordle_description
         LiveGameId.TIC_TAC_TOE_LIVE -> Res.string.live_game_tictactoe_description
         LiveGameId.FOUR_IN_A_ROW_LIVE -> Res.string.live_game_fourinarow_description
+        LiveGameId.ODD_ONE_OUT_LIVE -> Res.string.live_game_oddoneout_description
         null -> Res.string.live_update_required
     }

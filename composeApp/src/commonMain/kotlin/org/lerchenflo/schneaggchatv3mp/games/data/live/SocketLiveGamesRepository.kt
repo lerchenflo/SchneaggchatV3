@@ -33,6 +33,8 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveOnline
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveRole
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveSettingSpec
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveVisibility
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.OddOneOutRace
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.OddOneOutTap
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.WordleRaceGuess
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.WordleRaceMatch
 import org.lerchenflo.schneaggchatv3mp.schneaggmap.domain.LatLong
@@ -191,6 +193,10 @@ class SocketLiveGamesRepository(
                     val settings = _lobby.value?.settings.orEmpty()
                     _match.update { (it as? BoardMatch).after(frame, settings) }
                 }
+                LiveGameId.ODD_ONE_OUT_LIVE -> {
+                    val frame = LiveJson.decodeFromJsonElement(OddOneOutFrame.serializer(), payload)
+                    _match.update { (it as? OddOneOutRace).after(frame) }
+                }
                 null -> Unit
             }
         } catch (e: SerializationException) {
@@ -262,6 +268,7 @@ class SocketLiveGamesRepository(
             is JassMove -> liveGameInput(move.toInput())
             is WordleRaceGuess -> liveGameInput(move.toInput())
             is BoardMove -> liveGameInput(move.toInput())
+            is OddOneOutTap -> liveGameInput(move.toInput())
         }
         return socket.send(frame)
     }

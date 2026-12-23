@@ -144,6 +144,7 @@ private fun DrawScope.drawTouchOf(gameId: LiveGameId?, colors: SceneryColors) {
         LiveGameId.WORDLE_LIVE -> drawLetterTiles(colors)
         LiveGameId.TIC_TAC_TOE_LIVE -> drawNoughtsAndCrosses(colors)
         LiveGameId.FOUR_IN_A_ROW_LIVE -> drawDiscRack(colors)
+        LiveGameId.ODD_ONE_OUT_LIVE -> drawOddTile(colors)
         null -> Unit
     }
 }
@@ -225,6 +226,22 @@ private fun DrawScope.drawDiscRack(colors: SceneryColors) {
                 else -> colors.ground
             }
             drawCircle(color, cell * 0.38f, topLeft + Offset((column + 0.5f) * cell, (3.5f - level) * cell))
+        }
+    }
+}
+
+/** Equal tiles on the slope, except for one. */
+private fun DrawScope.drawOddTile(colors: SceneryColors) {
+    val side = unit * 0.14f
+    val oddTile = 1 to 2
+    for (row in 0 until 3) {
+        for (column in 0 until 3) {
+            drawRoundRect(
+                color = if (row to column == oddTile) colors.accent else colors.secondAccent,
+                topLeft = Offset(size.width * 0.12f + column * side * 1.12f, size.height * 0.48f + row * side * 1.12f),
+                size = Size(side, side),
+                cornerRadius = CornerRadius(side * 0.18f),
+            )
         }
     }
 }

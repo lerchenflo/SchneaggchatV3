@@ -4,6 +4,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Abc
 import androidx.compose.material.icons.filled.Gesture
 import androidx.compose.material.icons.filled.Grid3x3
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.SportsEsports
 import androidx.compose.material.icons.filled.Style
 import androidx.compose.material.icons.filled.TravelExplore
@@ -39,6 +40,7 @@ internal val LiveGameId?.icon: ImageVector
         LiveGameId.WORDLE_LIVE -> Icons.Default.Abc
         LiveGameId.TIC_TAC_TOE_LIVE -> Icons.Default.Grid3x3
         LiveGameId.FOUR_IN_A_ROW_LIVE -> Icons.Default.ViewColumn
+        LiveGameId.ODD_ONE_OUT_LIVE -> Icons.Default.Search
         null -> Icons.Default.SportsEsports
     }
 
@@ -71,6 +73,7 @@ internal fun settingTitle(key: String): String = when (key) {
     "moveSeconds" -> stringResource(Res.string.live_setting_move_seconds)
     "language" -> stringResource(Res.string.live_setting_language)
     BEST_OF_SETTING -> stringResource(Res.string.fourinarow_series_title)
+    "difficulty" -> stringResource(Res.string.difficulty)
     "vanishing" -> stringResource(Res.string.tictactoe_twist_vanishing)
     "gravity" -> stringResource(Res.string.tictactoe_twist_gravity)
     "bombs" -> stringResource(Res.string.tictactoe_twist_bombs)
@@ -124,6 +127,9 @@ private fun optionLabelResource(key: String, option: String): StringResource? = 
     "CLOSE_COMPLETELY" -> Res.string.live_option_zone_close
     "FREE" -> Res.string.live_option_respawn_free
     "SMALL" -> Res.string.live_option_small
+    "LOW" -> Res.string.difficulty_low
+    "MEDIUM" -> Res.string.difficulty_medium
+    "HIGH" -> Res.string.difficulty_high
     "LARGE" -> Res.string.live_option_large
     "DE" -> Res.string.games_wordle_language_german
     "EN" -> Res.string.games_wordle_language_english
