@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -28,6 +29,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Groups
 import androidx.compose.material.icons.filled.Timer
 import androidx.compose.material3.Icon
@@ -297,6 +299,17 @@ internal fun LivePlayerStrip(
             }
         }
     }
+}
+
+/** On an avatar of [LivePlayerStrip]: nobody has to wait for them any more. */
+@Composable
+internal fun BoxScope.LiveDoneBadge(description: String) {
+    Icon(
+        imageVector = Icons.Default.CheckCircle,
+        contentDescription = description,
+        tint = MaterialTheme.colorScheme.primary,
+        modifier = Modifier.align(Alignment.BottomEnd).offset(x = 4.dp, y = 2.dp).background(MaterialTheme.colorScheme.background, CircleShape).size(18.dp),
+    )
 }
 
 /** Below this height a wide screen has no room for anything above and below the board. */

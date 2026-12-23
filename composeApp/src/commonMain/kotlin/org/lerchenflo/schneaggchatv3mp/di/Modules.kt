@@ -166,11 +166,13 @@ import org.lerchenflo.schneaggchatv3mp.games.presentation.live.blockfall.Blockfa
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.board.BoardLiveViewModel
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.boomgrid.BoomGridViewModel
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.jass.JassLiveViewModel
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.maze.MazeLiveViewModel
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.oddoneout.OddOneOutLiveViewModel
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.schneaggguess.GuessLiveViewModel
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.schneaggio.IoLiveViewModel
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.tower.TowerLiveViewModel
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.undercover.UndercoverLiveViewModel
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.whowroteit.WhoWroteItViewModel
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.wordle.WordleRaceViewModel
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.yatzi.YatziLiveViewModel
 import org.lerchenflo.schneaggchatv3mp.games.presentation.morse.MorseViewModel
@@ -877,6 +879,8 @@ val sharedmodule = module{
     viewModelOf(::OddOneOutLiveViewModel)
     viewModelOf(::BoomGridViewModel)
     viewModelOf(::TowerLiveViewModel)
+    viewModelOf(::MazeLiveViewModel)
+    viewModelOf(::WhoWroteItViewModel)
 
     viewModelOf(::PlayerSelectorViewModel)
     viewModelOf(::HighscoresViewModel)

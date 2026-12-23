@@ -12,11 +12,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.withFrameMillis
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
@@ -32,6 +29,7 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.live.TowerDrop
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.TowerDropped
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.TowerMatch
 import org.lerchenflo.schneaggchatv3mp.games.domain.towerstack.Platform
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.rememberServerFrames
 import org.lerchenflo.schneaggchatv3mp.games.presentation.towerstack.drawRoundedPlatform
 import org.lerchenflo.schneaggchatv3mp.games.presentation.towerstack.drawSnail
 import org.lerchenflo.schneaggchatv3mp.games.presentation.towerstack.getRainbowColor
@@ -105,12 +103,6 @@ internal fun TowerBoard(match: TowerMatch, sentDrop: TowerDrop?, serverNow: () -
 }
 
 private fun topOf(index: Int, groundY: Float): Float = groundY - index * BLOCK_HEIGHT
-
-/** The server's time, new with every frame. */
-@Composable
-private fun rememberServerFrames(serverNow: () -> Long): State<Long> = produceState(initialValue = serverNow()) {
-    while (true) withFrameMillis { value = serverNow() }
-}
 
 /** Runs from 0 to 1 once for every new [cause]. */
 @Composable

@@ -147,9 +147,10 @@ private fun DrawScope.drawTouchOf(gameId: LiveGameId?, colors: SceneryColors) {
         LiveGameId.FOUR_IN_A_ROW_LIVE -> drawDiscRack(colors)
         LiveGameId.ODD_ONE_OUT_LIVE -> drawOddTile(colors)
         LiveGameId.YATZI_LIVE -> drawDice(colors)
-        LiveGameId.UNDERCOVER_LIVE -> drawSpeechBubbles(colors)
+        LiveGameId.UNDERCOVER_LIVE, LiveGameId.WHO_WROTE_IT_LIVE -> drawSpeechBubbles(colors)
         LiveGameId.BOOM_GRID_LIVE -> drawBombs(colors)
         LiveGameId.TOWER_LIVE -> drawTower(colors)
+        LiveGameId.MAZE_LIVE -> drawDotTrail(colors)
         null -> Unit
     }
 }
@@ -246,6 +247,16 @@ private fun DrawScope.drawTower(colors: SceneryColors) {
     bar(2f, 0.08f, 0.78f, colors.sun)
     bar(3f, 0.16f, 0.7f, colors.accent)
     bar(4.8f, 0.5f, 0.7f, colors.secondAccent)
+}
+
+/** Dots to eat along the hill, one of them big. */
+private fun DrawScope.drawDotTrail(colors: SceneryColors) {
+    repeat(6) { index ->
+        val middle = Offset(size.width * (0.06f + index * 0.07f), size.height * (0.8f - 0.025f * index))
+        val radius = unit * if (index == 5) 0.07f else 0.03f
+        drawCircle(if (index == 5) colors.accent else colors.sun, radius, middle)
+        drawCircle(colors.onSun, radius, middle, style = Stroke(unit * 0.008f))
+    }
 }
 
 /** Three cards of a hand stuck into the slope. */

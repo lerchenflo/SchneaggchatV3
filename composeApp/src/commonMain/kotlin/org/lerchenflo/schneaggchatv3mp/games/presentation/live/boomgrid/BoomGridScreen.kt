@@ -45,6 +45,7 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.live.BoomRound
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveGameId
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveAvatar
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveBoardLayout
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveDoneBadge
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveEndLine
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveMatchEnd
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LivePlayerStrip
@@ -142,14 +143,7 @@ private fun PlayerStrip(match: BoomGridMatch, stage: BoomStage?, users: Map<Stri
     val outNow = match.reveal?.outUserIds?.takeIf { stage == BoomStage.DONE }.orEmpty()
     val ghosts = match.players.filterNot { it.isAlive }.map { it.userId } + outNow
     LivePlayerStrip(userIds = match.players.map { it.userId }, users = users, isOut = { it in ghosts }) { userId ->
-        if (userId in match.chosenUserIds && match.reveal == null) {
-            Icon(
-                imageVector = Icons.Default.CheckCircle,
-                contentDescription = stringResource(Res.string.live_boom_ready),
-                tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.align(Alignment.BottomEnd).offset(x = 4.dp, y = 2.dp).size(16.dp),
-            )
-        }
+        if (userId in match.chosenUserIds && match.reveal == null) LiveDoneBadge(description = stringResource(Res.string.live_boom_ready))
     }
 }
 

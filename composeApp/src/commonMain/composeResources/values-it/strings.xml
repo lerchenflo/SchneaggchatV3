@@ -3204,6 +3204,48 @@
         <item quantity="one">%1$d abbattuta</item>
         <item quantity="other">%1$d abbattute</item>
     </plurals>
+    <string name="live_game_who_title">Chi l’ha scritto?</string>
+    <string name="live_game_who_description">Ognuno scrive un testo su di sé. Poi scoprite di chi è ogni testo</string>
+    <string name="live_setting_write_seconds">Tempo per scrivere</string>
+    <string name="live_setting_guess_seconds">Tempo per indovinare</string>
+    <string name="live_who_write">Scrivi qualcosa su di te</string>
+    <string name="live_who_write_hint">Fino alla fine nessuno vede che è tuo</string>
+    <string name="live_who_send">Fatto</string>
+    <string name="live_who_change">Cambia</string>
+    <string name="live_who_assign">Chi ha scritto cosa?</string>
+    <string name="live_who_assign_hint">Tocca un testo e poi la persona che secondo te l’ha scritto</string>
+    <string name="live_who_unknown">Chi è?</string>
+    <string name="live_who_done">Pronto</string>
+    <string name="live_who_your_text">Il tuo testo</string>
+    <string name="live_who_found">Indovinato da %1$s</string>
+    <string name="live_who_found_none">Nessuno ha indovinato</string>
+    <string name="live_who_right">Giusto</string>
+    <string name="live_who_wrong">Sbagliato</string>
+    <string name="live_who_to_result">Al risultato</string>
+    <plurals name="live_who_recognized">
+        <item quantity="one">riconosciuto %1$d volta</item>
+        <item quantity="other">riconosciuto %1$d volte</item>
+    </plurals>
+    <plurals name="live_who_gained">
+        <item quantity="one">Hai indovinato %1$d persona</item>
+        <item quantity="other">Hai indovinato %1$d persone</item>
+    </plurals>
+    <string name="live_game_maze_title">Schneaggman</string>
+    <string name="live_game_maze_description">Alcuni corrono nel labirinto e mangiano tutti i punti, gli altri sono fantasmi e li inseguono</string>
+    <string name="live_setting_runners">Lumache</string>
+    <string name="live_maze_runner">Corre</string>
+    <string name="live_maze_runner_task">Corri! Mangia tutti i punti e stai lontano dai fantasmi</string>
+    <string name="live_maze_ghost_task">Sei un fantasma! Prendi %1$s</string>
+    <string name="live_maze_runners_win">Le lumache vincono questo giro!</string>
+    <string name="live_maze_ghosts_win">I fantasmi vincono questo giro!</string>
+    <plurals name="live_maze_dots">
+        <item quantity="one">%1$d punto</item>
+        <item quantity="other">%1$d punti</item>
+    </plurals>
+    <plurals name="live_maze_catches">
+        <item quantity="one">%1$d presa</item>
+        <item quantity="other">%1$d prese</item>
+    </plurals>
     <string name="live_game_jass_title">Jass</string>
     <string name="live_game_jass_description">Con 36 carte: due contro due o Steigern. Il computer occupa i posti liberi</string>
     <string name="live_your_turn">Tocca a te</string>
