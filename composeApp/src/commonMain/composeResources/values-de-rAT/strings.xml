@@ -647,14 +647,6 @@
     <string name="games_schneaggguess_description">Errot, wo a Stroßafoto gmacht worra isch, mit täglicher Challenge</string>
     <string name="schneaggguess_retry">Nomml versuacha</string>
     <string name="schneaggguess_no_regions">Aktuell sind kua Regiona verfügbar</string>
-    <string name="schneaggguess_level_world">Welt</string>
-    <string name="schneaggguess_level_continent">Kontinente</string>
-    <string name="schneaggguess_level_country">Länder</string>
-    <string name="schneaggguess_level_state">Bundesländer</string>
-    <string name="schneaggguess_level_district">Bezirke</string>
-    <string name="schneaggguess_level_municipality">Gemeinda</string>
-    <string name="schneaggguess_level_town">Städt und Orte</string>
-    <string name="schneaggguess_region_list">Alle Regiona</string>
     <string name="schneaggguess_region_hint">Tipp uf a Region zum Spiela. Zoom ine für klennere Gebiete.</string>
     <string name="schneaggguess_region_search">Region suacha</string>
     <string name="schneaggguess_no_region_found">Kua Region gfunda</string>

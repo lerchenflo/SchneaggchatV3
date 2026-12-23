@@ -647,15 +647,9 @@
     <string name="games_schneaggguess_description">Guess where a street photo was taken, with a daily challenge</string>
     <string name="schneaggguess_retry">Retry</string>
     <string name="schneaggguess_no_regions">No regions available right now</string>
-    <string name="schneaggguess_level_world">World</string>
-    <string name="schneaggguess_level_continent">Continents</string>
-    <string name="schneaggguess_level_country">Countries</string>
-    <string name="schneaggguess_level_state">States</string>
-    <string name="schneaggguess_level_district">Districts</string>
-    <string name="schneaggguess_level_municipality">Municipalities</string>
-    <string name="schneaggguess_level_town">Towns and cities</string>
-    <string name="schneaggguess_region_list">All regions</string>
     <string name="schneaggguess_region_hint">Tap a region to play. Zoom in for smaller areas.</string>
+    <string name="schneaggguess_region_show_smaller">Show smaller regions</string>
+    <string name="schneaggguess_region_hide_smaller">Hide smaller regions</string>
     <string name="schneaggguess_region_search">Search region</string>
     <string name="schneaggguess_no_region_found">No region found</string>
     <string name="schneaggguess_play">Play</string>

@@ -645,15 +645,9 @@
     <string name="games_schneaggguess_description">Indovina dove è stata scattata una foto di strada, con una sfida giornaliera</string>
     <string name="schneaggguess_retry">Riprova</string>
     <string name="schneaggguess_no_regions">Al momento non ci sono regioni disponibili</string>
-    <string name="schneaggguess_level_world">Mondo</string>
-    <string name="schneaggguess_level_continent">Continenti</string>
-    <string name="schneaggguess_level_country">Paesi</string>
-    <string name="schneaggguess_level_state">Stati federati</string>
-    <string name="schneaggguess_level_district">Distretti</string>
-    <string name="schneaggguess_level_municipality">Comuni</string>
-    <string name="schneaggguess_level_town">Città e paesi</string>
-    <string name="schneaggguess_region_list">Tutte le regioni</string>
     <string name="schneaggguess_region_hint">Tocca una regione per giocare. Ingrandisci la mappa per vedere zone più piccole.</string>
+    <string name="schneaggguess_region_show_smaller">Mostra le regioni più piccole</string>
+    <string name="schneaggguess_region_hide_smaller">Nascondi le regioni più piccole</string>
     <string name="schneaggguess_region_search">Cerca regione</string>
     <string name="schneaggguess_no_region_found">Nessuna regione trovata</string>
     <string name="schneaggguess_play">Gioca</string>

@@ -63,6 +63,12 @@ fun SchneaggguessRegionSheet(
     }
 }
 
+/** The own place in a region, in the color the region has on the map. */
+@Composable
+internal fun ConquestTierDot(tier: ConquestTier) {
+    Box(modifier = Modifier.size(12.dp).background(color = conquestTierColors().getValue(tier), shape = CircleShape))
+}
+
 @Composable
 private fun BestScoreRow(overview: SchneaggguessRegionOverview?) {
     val bestScore = overview?.myBestScore
@@ -70,14 +76,7 @@ private fun BestScoreRow(overview: SchneaggguessRegionOverview?) {
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Box(
-            modifier = Modifier
-                .size(12.dp)
-                .background(
-                    color = conquestTierColors().getValue(overview?.conquestTier ?: ConquestTier.NOT_PLAYED),
-                    shape = CircleShape,
-                )
-        )
+        ConquestTierDot(overview?.conquestTier ?: ConquestTier.NOT_PLAYED)
         Text(
             text = when {
                 bestScore == null -> stringResource(Res.string.schneaggguess_not_played)

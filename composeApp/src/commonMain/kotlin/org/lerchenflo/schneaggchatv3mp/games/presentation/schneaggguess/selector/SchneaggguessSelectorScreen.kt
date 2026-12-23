@@ -1,23 +1,10 @@
 package org.lerchenflo.schneaggchatv3mp.games.presentation.schneaggguess.selector
 
-import org.lerchenflo.schneaggchatv3mp.app.theme.SchneaggchatTheme
-import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.shrinkVertically
-import androidx.compose.animation.expandVertically
 import androidx.compose.animation.AnimatedVisibility
-import schneaggchatv3mp.composeapp.generated.resources.schneaggguess_colors_note
-import schneaggchatv3mp.composeapp.generated.resources.schneaggguess_more_info
-import schneaggchatv3mp.composeapp.generated.resources.close
-import androidx.compose.runtime.setValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.outlined.Info
-import androidx.compose.material3.AlertDialog
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -28,38 +15,52 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.List
+import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
+import org.lerchenflo.schneaggchatv3mp.app.theme.SchneaggchatTheme
 import org.lerchenflo.schneaggchatv3mp.games.presentation.GameStartOverlay
 import org.lerchenflo.schneaggchatv3mp.settings.domain.MapStyleSetting
+import org.lerchenflo.schneaggchatv3mp.sharedUi.buttons.CountSegmentedSwitch
 import org.lerchenflo.schneaggchatv3mp.sharedUi.core.ActivityTitle
 import org.lerchenflo.schneaggchatv3mp.utilities.ui.UiText
-import schneaggchatv3mp.composeapp.generated.resources.schneaggguess_credits
-import schneaggchatv3mp.composeapp.generated.resources.schneaggguess_privacy_note
-import schneaggchatv3mp.composeapp.generated.resources.schneaggguess_instructions
 import schneaggchatv3mp.composeapp.generated.resources.Res
+import schneaggchatv3mp.composeapp.generated.resources.close
 import schneaggchatv3mp.composeapp.generated.resources.games_schneaggguess_title
+import schneaggchatv3mp.composeapp.generated.resources.route_tab_list
+import schneaggchatv3mp.composeapp.generated.resources.route_tab_map
+import schneaggchatv3mp.composeapp.generated.resources.schneaggguess_colors_note
+import schneaggchatv3mp.composeapp.generated.resources.schneaggguess_credits
+import schneaggchatv3mp.composeapp.generated.resources.schneaggguess_instructions
+import schneaggchatv3mp.composeapp.generated.resources.schneaggguess_more_info
 import schneaggchatv3mp.composeapp.generated.resources.schneaggguess_no_regions
+import schneaggchatv3mp.composeapp.generated.resources.schneaggguess_privacy_note
 import schneaggchatv3mp.composeapp.generated.resources.schneaggguess_region_hint
-import schneaggchatv3mp.composeapp.generated.resources.schneaggguess_region_list
 import schneaggchatv3mp.composeapp.generated.resources.schneaggguess_retry
 
 private val DAILY_PANEL_MIN_SCREEN_WIDTH = 840.dp
@@ -102,16 +103,6 @@ fun SchneaggguessSelectorScreen(
         ActivityTitle(
             title = stringResource(Res.string.games_schneaggguess_title),
             onBackClick = onBackClick,
-            actions = {
-                if (state.regionsByLevel.isNotEmpty()) {
-                    IconButton(onClick = { onAction(SchneaggguessSelectorAction.OnRegionListClick) }) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.List,
-                            contentDescription = stringResource(Res.string.schneaggguess_region_list),
-                        )
-                    }
-                }
-            },
         )
 
         Box(modifier = Modifier.weight(1f)) {
@@ -125,16 +116,6 @@ fun SchneaggguessSelectorScreen(
                 )
             }
         }
-    }
-
-    if (state.isRegionListOpen) {
-        SchneaggguessRegionListSheet(
-            regionsByLevel = state.regionsByLevel,
-            searchQuery = state.regionSearchQuery,
-            onSearchQueryChange = { onAction(SchneaggguessSelectorAction.OnRegionSearchChange(it)) },
-            onRegionClick = { onAction(SchneaggguessSelectorAction.OnListRegionClick(it)) },
-            onDismiss = { onAction(SchneaggguessSelectorAction.OnRegionListDismiss) },
-        )
     }
 
     state.selectedRegion?.let { region ->
@@ -205,10 +186,53 @@ private fun SelectorContent(
             state.regionsByLevel.isEmpty() -> CenteredBox {
                 Text(stringResource(Res.string.schneaggguess_no_regions))
             }
-            else -> RegionMap(state = state, mapStyle = state.mapStyle, onAction = onAction)
+            else -> Regions(state = state, mapStyle = state.mapStyle, onAction = onAction)
         }
     }
 }
+
+/** The same regions on the map or as a list. The map stays below the list, so it is where it was when the user comes back. */
+@Composable
+private fun Regions(
+    state: SchneaggguessSelectorState,
+    mapStyle: MapStyleSetting,
+    onAction: (SchneaggguessSelectorAction) -> Unit,
+) {
+    val regions = remember(state.regionsByLevel) { state.regionsByLevel.values.flatten() }
+    var expandedIds by rememberExpandedRegionIds(regions)
+    Column {
+        CountSegmentedSwitch(
+            options = SchneaggguessSelectorView.entries,
+            selected = state.view,
+            label = { stringResource(it.label) },
+            count = { null },
+            onSelect = { onAction(SchneaggguessSelectorAction.OnViewChange(it)) },
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+        )
+        Box(modifier = Modifier.weight(1f)) {
+            RegionMap(state = state, mapStyle = mapStyle, onAction = onAction)
+            if (state.view == SchneaggguessSelectorView.LIST) {
+                Surface(color = MaterialTheme.colorScheme.background, modifier = Modifier.fillMaxSize()) {
+                    SchneaggguessRegionList(
+                        regions = regions,
+                        conquestTiers = state.conquestTiers,
+                        expandedIds = expandedIds,
+                        onExpandedIdsChange = { expandedIds = it },
+                        searchQuery = state.regionSearchQuery,
+                        onSearchQueryChange = { onAction(SchneaggguessSelectorAction.OnRegionSearchChange(it)) },
+                        onRegionClick = { onAction(SchneaggguessSelectorAction.OnListRegionClick(it)) },
+                    )
+                }
+            }
+        }
+    }
+}
+
+private val SchneaggguessSelectorView.label: StringResource
+    get() = when (this) {
+        SchneaggguessSelectorView.MAP -> Res.string.route_tab_map
+        SchneaggguessSelectorView.LIST -> Res.string.route_tab_list
+    }
 
 /** The map with the hint what to do and today's daily: a panel beside the regions, or small in the corner where that has no room. */
 @Composable

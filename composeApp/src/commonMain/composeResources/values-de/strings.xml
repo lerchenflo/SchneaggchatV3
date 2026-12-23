@@ -646,15 +646,9 @@
     <string name="games_schneaggguess_description">Errate, wo ein Straßenfoto aufgenommen wurde, mit täglicher Challenge</string>
     <string name="schneaggguess_retry">Erneut versuchen</string>
     <string name="schneaggguess_no_regions">Gerade sind keine Regionen verfügbar</string>
-    <string name="schneaggguess_level_world">Welt</string>
-    <string name="schneaggguess_level_continent">Kontinente</string>
-    <string name="schneaggguess_level_country">Länder</string>
-    <string name="schneaggguess_level_state">Bundesländer</string>
-    <string name="schneaggguess_level_district">Bezirke</string>
-    <string name="schneaggguess_level_municipality">Gemeinden</string>
-    <string name="schneaggguess_level_town">Städte und Orte</string>
-    <string name="schneaggguess_region_list">Alle Regionen</string>
     <string name="schneaggguess_region_hint">Tipp auf eine Region, um zu spielen. Zoom rein für kleinere Gebiete.</string>
+    <string name="schneaggguess_region_show_smaller">Kleinere Regionen anzeigen</string>
+    <string name="schneaggguess_region_hide_smaller">Kleinere Regionen ausblenden</string>
     <string name="schneaggguess_region_search">Region suchen</string>
     <string name="schneaggguess_no_region_found">Keine Region gefunden</string>
     <string name="schneaggguess_play">Spielen</string>

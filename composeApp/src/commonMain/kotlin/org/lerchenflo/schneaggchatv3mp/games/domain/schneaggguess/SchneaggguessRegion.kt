@@ -38,6 +38,47 @@ data class SchneaggguessRegion(
         names[language.regionNameKey()] ?: names[ENGLISH_NAME_KEY] ?: names.values.firstOrNull() ?: id
 }
 
+/** A region in the opened list; [depth] counts the regions around it that are in the list too. */
+data class RegionTreeRow(
+    val region: SchneaggguessRegion,
+    val depth: Int,
+    val hasSmallerRegions: Boolean,
+    val isExpanded: Boolean,
+)
+
+/**
+ * The regions as a tree, World to town, where only the [expandedIds] show what is inside them. By name, but the
+ * way to Vorarlberg comes first everywhere: most people play there.
+ */
+fun List<SchneaggguessRegion>.toTreeRows(expandedIds: Set<String>, language: LanguageSetting): List<RegionTreeRow> {
+    val ids = mapTo(mutableSetOf()) { it.id }
+    val homeIds = pathTo(SCHNEAGGGUESS_DAILY_REGION_ID).mapTo(mutableSetOf()) { it.id }
+    val order = compareBy<SchneaggguessRegion>({ it.id !in homeIds }, { it.localizedName(language).toSortKey() })
+    // A region whose parent is not in the list stands at the top
+    val childrenByParent = sortedWith(order).groupBy { region -> region.parentId.takeIf { it in ids } }
+
+    fun rowsBelow(parentId: String?, depth: Int): List<RegionTreeRow> = childrenByParent[parentId].orEmpty().flatMap { region ->
+        val hasSmallerRegions = region.id in childrenByParent
+        val isExpanded = hasSmallerRegions && region.id in expandedIds
+        listOf(RegionTreeRow(region, depth, hasSmallerRegions, isExpanded)) + if (isExpanded) rowsBelow(region.id, depth + 1) else emptyList()
+    }
+    return rowsBelow(parentId = null, depth = 0)
+}
+
+/** From the widest region down to [regionId] itself; empty if it is not in the list. */
+fun List<SchneaggguessRegion>.pathTo(regionId: String): List<SchneaggguessRegion> {
+    val byId = associateBy { it.id }
+    return generateSequence(byId[regionId]) { byId[it.parentId] }.toList().asReversed()
+}
+
+/** Every region with [query] in its name, by name. */
+fun List<SchneaggguessRegion>.matchingName(query: String, language: LanguageSetting): List<SchneaggguessRegion> =
+    filter { it.localizedName(language).contains(query.trim(), ignoreCase = true) }
+        .sortedBy { it.localizedName(language).toSortKey() }
+
+/** Österreich belongs to O, not behind Z. */
+private fun String.toSortKey(): String = lowercase().replace('ä', 'a').replace('ö', 'o').replace('ü', 'u')
+
 private const val ENGLISH_NAME_KEY = "en"
 
 private fun LanguageSetting.regionNameKey(): String = when (this) {

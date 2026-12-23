@@ -86,8 +86,7 @@ class SchneaggguessSelectorViewModel(
             }
             is SchneaggguessSelectorAction.OnVisibleLevelChange -> _state.update { it.copy(visibleLevel = action.level) }
             SchneaggguessSelectorAction.OnLeaderboardRetryClick -> _state.value.selectedRegionId?.let(::loadRegionLeaderboard)
-            SchneaggguessSelectorAction.OnRegionListClick -> _state.update { it.copy(isRegionListOpen = true) }
-            SchneaggguessSelectorAction.OnRegionListDismiss -> _state.update { it.copy(isRegionListOpen = false) }
+            is SchneaggguessSelectorAction.OnViewChange -> _state.update { it.copy(view = action.view) }
             is SchneaggguessSelectorAction.OnRegionSearchChange -> _state.update { it.copy(regionSearchQuery = action.query) }
             SchneaggguessSelectorAction.OnCameraFitHandled -> _state.update { it.copy(cameraFit = null) }
             SchneaggguessSelectorAction.OnExplanationDismiss -> dismissExplanation()
@@ -252,11 +251,11 @@ class SchneaggguessSelectorViewModel(
         loadRegionLeaderboard(regionId)
     }
 
-    // The World has no outline to move the camera to, it is only selected
+    // The map behind the list moves along; the World has no outline to move the camera to, it is only selected
     private fun selectFromList(regionId: String) {
         _state.update { state ->
             val outline = state.regionsByLevel.values.flatten().firstOrNull { it.id == regionId }?.outline
-            state.copy(isRegionListOpen = false, cameraFit = outline?.flatMap { it.border })
+            state.copy(cameraFit = outline?.flatMap { it.border })
         }
         selectRegion(regionId)
     }

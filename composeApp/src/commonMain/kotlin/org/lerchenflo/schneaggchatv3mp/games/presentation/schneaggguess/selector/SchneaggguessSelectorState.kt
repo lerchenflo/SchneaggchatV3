@@ -13,6 +13,9 @@ import org.lerchenflo.schneaggchatv3mp.schneaggmap.domain.LatLong
 import org.lerchenflo.schneaggchatv3mp.settings.domain.MapStyleSetting
 import org.lerchenflo.schneaggchatv3mp.utilities.ui.UiText
 
+/** The two ways to pick a region. */
+enum class SchneaggguessSelectorView { MAP, LIST }
+
 data class SchneaggguessSelectorState(
     val isLoading: Boolean = true,
     /** Set when the region list could not be loaded; the screen offers a retry. */
@@ -28,7 +31,7 @@ data class SchneaggguessSelectorState(
     val selectedRegionId: String? = null,
     /** All-time board of the selected region. */
     val regionLeaderboard: HighscoresState = schneaggguessBoardState(),
-    val isRegionListOpen: Boolean = false,
+    val view: SchneaggguessSelectorView = SchneaggguessSelectorView.MAP,
     /** The game explain screen, shown each time the screen opens (plan decision 72). */
     val isExplanationShown: Boolean = true,
     val regionSearchQuery: String = "",
@@ -104,8 +107,7 @@ sealed interface SchneaggguessSelectorAction {
     data object OnRegionSheetDismiss : SchneaggguessSelectorAction
     data class OnPlayClick(val regionId: String) : SchneaggguessSelectorAction
     data object OnLeaderboardRetryClick : SchneaggguessSelectorAction
-    data object OnRegionListClick : SchneaggguessSelectorAction
-    data object OnRegionListDismiss : SchneaggguessSelectorAction
+    data class OnViewChange(val view: SchneaggguessSelectorView) : SchneaggguessSelectorAction
     data class OnRegionSearchChange(val query: String) : SchneaggguessSelectorAction
     data object OnCameraFitHandled : SchneaggguessSelectorAction
     data object OnExplanationDismiss : SchneaggguessSelectorAction
