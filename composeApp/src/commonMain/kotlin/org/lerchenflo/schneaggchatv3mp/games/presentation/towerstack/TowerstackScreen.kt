@@ -136,6 +136,7 @@ private fun GameContent(
 ) {
     val game = state.game
     val colors = MaterialTheme.colorScheme
+    val towerFall = rememberFall(cause = game.isOver.takeIf { it })
     val snailImage = imageResource(Res.drawable.icon_schneagg_alternative)
     val snailOutline = colors.background
     val currentPlatformY = game.currentPlatform?.y ?: (game.platforms.lastOrNull()?.y ?: TOWERSTACK_BASE_Y)
@@ -188,10 +189,12 @@ private fun GameContent(
             
             // Draw placed platforms with rainbow colors
             game.platforms.forEachIndexed { index, platform ->
-                val color = getRainbowColor(index)
-                drawRoundedPlatform(
+                drawFallingPlatform(
                     platform = platform,
-                    color = color,
+                    index = index,
+                    // The lowest one stands on the ground
+                    fall = if (index > 0) towerFall.value else 0f,
+                    color = getRainbowColor(index),
                     scaleX = scaleX,
                     scaleY = scaleY,
                     cameraOffsetY = cameraOffsetY
@@ -204,13 +207,17 @@ private fun GameContent(
                     Color.Red 
                 else 
                     getRainbowColor(game.platforms.size)
-                drawRoundedPlatform(
+                drawFallingPlatform(
                     platform = platform,
+                    index = game.platforms.size,
+                    fall = towerFall.value,
                     color = color,
                     scaleX = scaleX,
                     scaleY = scaleY,
                     cameraOffsetY = cameraOffsetY
                 )
+                // Without its bar it would hang in the air
+                if (game.isOver) return@let
                 // Sits in the middle of the bar and looks where the bar is heading
                 drawSnail(
                     image = snailImage,
@@ -245,7 +252,8 @@ private fun GameContent(
             title = stringResource(Res.string.games_stack_tower),
             explanation = stringResource(Res.string.games_tower_stack_instructions),
             isPaused = state.isPaused,
-            isGameOver = game.isOver,
+            // First the tower falls, then the result covers it
+            isGameOver = game.isOver && towerFall.value >= 1f,
             finalScore = game.score.toLong(),
             finalTimeMillis = game.elapsedMillis,
             playedDifficulty = game.difficulty,

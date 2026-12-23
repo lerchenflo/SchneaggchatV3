@@ -33,6 +33,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import org.jetbrains.compose.resources.StringResource
+import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import org.lerchenflo.schneaggchatv3mp.app.theme.SchneaggchatTheme
 import org.lerchenflo.schneaggchatv3mp.chat.domain.UserIdentity
@@ -43,16 +44,25 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.live.title
 import org.lerchenflo.schneaggchatv3mp.games.presentation.schneaggguess.selector.SchneaggguessRegionListSheet
 import org.lerchenflo.schneaggchatv3mp.sharedUi.buttons.NormalButton
 import org.lerchenflo.schneaggchatv3mp.sharedUi.core.ListSectionHeader
+import org.lerchenflo.schneaggchatv3mp.sharedUi.text.SearchPillTextField
 import org.lerchenflo.schneaggchatv3mp.sharedUi.text.text
 import schneaggchatv3mp.composeapp.generated.resources.Res
 import schneaggchatv3mp.composeapp.generated.resources.live_change_game
 import schneaggchatv3mp.composeapp.generated.resources.live_choose_game
+import schneaggchatv3mp.composeapp.generated.resources.live_friend_search
+import schneaggchatv3mp.composeapp.generated.resources.live_friend_search_empty
+import schneaggchatv3mp.composeapp.generated.resources.live_game_fits_with_bots
 import schneaggchatv3mp.composeapp.generated.resources.live_invite
 import schneaggchatv3mp.composeapp.generated.resources.live_invite_here
 import schneaggchatv3mp.composeapp.generated.resources.live_invite_message
 import schneaggchatv3mp.composeapp.generated.resources.live_invite_no_friends
 import schneaggchatv3mp.composeapp.generated.resources.live_invite_others
 import schneaggchatv3mp.composeapp.generated.resources.live_invite_title
+import schneaggchatv3mp.composeapp.generated.resources.live_missing_players
+import schneaggchatv3mp.composeapp.generated.resources.live_players_exactly
+import schneaggchatv3mp.composeapp.generated.resources.live_players_range
+import schneaggchatv3mp.composeapp.generated.resources.live_players_up_to
+import schneaggchatv3mp.composeapp.generated.resources.live_players_without_seat
 import schneaggchatv3mp.composeapp.generated.resources.live_propose_game
 import schneaggchatv3mp.composeapp.generated.resources.live_settings
 
@@ -60,10 +70,10 @@ import schneaggchatv3mp.composeapp.generated.resources.live_settings
 internal fun LiveSheets(state: LiveGamesState, onAction: (LiveGamesAction) -> Unit) {
     val dismiss = { onAction(LiveGamesAction.OnSheetDismiss) }
     when (state.openSheet) {
-        LiveSheet.HOST_GAME -> GamePickerSheet(Res.string.live_choose_game, state.games, onAction)
+        LiveSheet.HOST_GAME -> GamePickerSheet(Res.string.live_choose_game, state.games, playerCount = null, onAction)
         // The game that is already set is no change
-        LiveSheet.CHANGE_GAME -> GamePickerSheet(Res.string.live_change_game, state.games - setOfNotNull(state.lobbyGame), onAction)
-        LiveSheet.PROPOSE_GAME -> GamePickerSheet(Res.string.live_propose_game, state.games - setOfNotNull(state.lobbyGame), onAction)
+        LiveSheet.CHANGE_GAME -> GamePickerSheet(Res.string.live_change_game, state.games - setOfNotNull(state.lobbyGame), state.lobby?.players?.size, onAction)
+        LiveSheet.PROPOSE_GAME -> GamePickerSheet(Res.string.live_propose_game, state.games - setOfNotNull(state.lobbyGame), state.lobby?.players?.size, onAction)
         LiveSheet.INVITE -> LiveSheetFrame(title = stringResource(Res.string.live_invite_title), onDismiss = dismiss) {
             InviteFriends(state = state, onAction = onAction)
         }
@@ -111,14 +121,15 @@ private fun LiveSheetFrame(title: String?, onDismiss: () -> Unit, isHalfOpenFirs
 }
 
 @Composable
-private fun GamePickerSheet(title: StringResource, games: List<LiveGameInfo>, onAction: (LiveGamesAction) -> Unit) {
+private fun GamePickerSheet(title: StringResource, games: List<LiveGameInfo>, playerCount: Int?, onAction: (LiveGamesAction) -> Unit) {
     LiveSheetFrame(title = stringResource(title), onDismiss = { onAction(LiveGamesAction.OnSheetDismiss) }) {
-        GameOptions(games = games, onPick = { onAction(LiveGamesAction.OnGamePick(it)) })
+        GameOptions(games = games, playerCount = playerCount, onPick = { onAction(LiveGamesAction.OnGamePick(it)) })
     }
 }
 
+/** [playerCount]: how many are in the lobby, null before there is one. */
 @Composable
-private fun GameOptions(games: List<LiveGameInfo>, onPick: (gameWireId: String) -> Unit) {
+private fun GameOptions(games: List<LiveGameInfo>, playerCount: Int?, onPick: (gameWireId: String) -> Unit) {
     Column(modifier = Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         games.forEach { game ->
             Row(
@@ -142,17 +153,40 @@ private fun GameOptions(games: List<LiveGameInfo>, onPick: (gameWireId: String) 
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
+                    PlayerNumbers(game = game, playerCount = playerCount)
                 }
             }
         }
     }
 }
 
+/** How many can play, and whether that fits the lobby. */
+@Composable
+private fun PlayerNumbers(game: LiveGameInfo, playerCount: Int?) {
+    val range = when (game.minPlayers) {
+        1 -> pluralStringResource(Res.plurals.live_players_up_to, game.maxPlayers, game.maxPlayers)
+        game.maxPlayers -> stringResource(Res.string.live_players_exactly, game.maxPlayers)
+        else -> stringResource(Res.string.live_players_range, game.minPlayers, game.maxPlayers)
+    }
+    val missing = playerCount?.let(game::missingPlayers) ?: 0
+    val withoutSeat = playerCount?.let(game::playersWithoutSeat) ?: 0
+    val problem = when {
+        missing > 0 && game.hasBots -> stringResource(Res.string.live_game_fits_with_bots)
+        missing > 0 -> pluralStringResource(Res.plurals.live_missing_players, missing, missing)
+        withoutSeat > 0 -> pluralStringResource(Res.plurals.live_players_without_seat, withoutSeat, withoutSeat)
+        else -> null
+    }
+    Text(
+        text = listOfNotNull(range, problem).joinToString(" · "),
+        style = MaterialTheme.typography.labelLarge,
+        color = if (withoutSeat > 0 || missing > 0 && !game.hasBots) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
+    )
+}
+
 /** Friends who are here first: they see the invite at once, the others get a notification. An invited one leaves the list. */
 @Composable
 internal fun InviteFriends(state: LiveGamesState, onAction: (LiveGamesAction) -> Unit) {
-    val friends = state.invitableFriendIds
-    if (friends.isEmpty()) {
+    if (state.invitableFriendIds.isEmpty()) {
         Text(
             text = stringResource(Res.string.live_invite_no_friends),
             style = MaterialTheme.typography.bodyMedium,
@@ -161,15 +195,45 @@ internal fun InviteFriends(state: LiveGamesState, onAction: (LiveGamesAction) ->
         )
         return
     }
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+        InviteMessageField(message = state.inviteMessage, onAction = onAction, modifier = Modifier.weight(1f))
+        SearchPillTextField(
+            value = state.friendSearchQuery,
+            onValueChange = { onAction(LiveGamesAction.OnFriendSearchChange(it)) },
+            placeholder = stringResource(Res.string.live_friend_search),
+            modifier = Modifier.weight(1f),
+        )
+    }
+    FoundFriends(state = state, onAction = onAction)
+}
+
+/** Own words that go with every invite. */
+@Composable
+private fun InviteMessageField(message: String, onAction: (LiveGamesAction) -> Unit, modifier: Modifier = Modifier) {
     OutlinedTextField(
-        value = state.inviteMessage,
+        value = message,
         onValueChange = { onAction(LiveGamesAction.OnInviteMessageChange(it)) },
         placeholder = { Text(stringResource(Res.string.live_invite_message)) },
         singleLine = true,
         keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
         shape = MaterialTheme.shapes.medium,
-        modifier = Modifier.fillMaxWidth(),
+        modifier = modifier,
     )
+}
+
+/** The friends in two groups, only those the search finds. */
+@Composable
+private fun FoundFriends(state: LiveGamesState, onAction: (LiveGamesAction) -> Unit) {
+    val friends = state.foundFriendIds
+    if (friends.isEmpty()) {
+        Text(
+            text = stringResource(Res.string.live_friend_search_empty),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(vertical = 16.dp),
+        )
+        return
+    }
     LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(top = 8.dp)) {
         friendSection(Res.string.live_invite_here, friends[true].orEmpty(), state, onAction)
         friendSection(Res.string.live_invite_others, friends[false].orEmpty(), state, onAction)
@@ -222,7 +286,7 @@ internal fun LiveGameIcon(gameId: LiveGameId?, modifier: Modifier = Modifier) {
 @Preview
 @Composable
 private fun GameOptionsPreview() {
-    SchneaggchatTheme { GameOptions(games = previewGames, onPick = {}) }
+    SchneaggchatTheme { GameOptions(games = previewGames, playerCount = 9, onPick = {}) }
 }
 
 @Preview

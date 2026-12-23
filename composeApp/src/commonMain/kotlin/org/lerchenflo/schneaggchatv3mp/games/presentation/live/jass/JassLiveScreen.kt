@@ -59,7 +59,7 @@ internal fun JassLiveScreen(
     modifier: Modifier = Modifier,
 ) {
     Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = modifier.fillMaxSize()) {
-        ActivityTitle(title = stringResource(Res.string.live_game_jass_title), onBackClick = onBackClick)
+        ActivityTitle(isTitleScrollable = false, title = stringResource(Res.string.live_game_jass_title), onBackClick = onBackClick)
         val end = state.match?.end
         val table = state.table
         when {

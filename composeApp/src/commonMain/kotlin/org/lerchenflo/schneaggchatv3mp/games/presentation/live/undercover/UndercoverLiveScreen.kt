@@ -64,7 +64,7 @@ internal fun UndercoverLiveScreen(
 ) {
     val match = state.match
     Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = modifier.fillMaxSize()) {
-        ActivityTitle(title = matchTitle(match), onBackClick = onBackClick)
+        ActivityTitle(isTitleScrollable = false, title = matchTitle(match), onBackClick = onBackClick)
         when {
             match == null -> CenteredProgress()
             match.end != null -> UndercoverLiveEnd(state = state, end = match.end, onAction = onAction)

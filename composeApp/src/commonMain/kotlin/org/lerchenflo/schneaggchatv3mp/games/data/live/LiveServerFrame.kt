@@ -59,6 +59,8 @@ sealed interface LiveServerFrame {
         val botCount: Int = 0,
         /** Of this lobby, some settings change it. Missing from older servers. */
         val maxPlayers: Int? = null,
+        /** People needed with these settings. Missing from older servers. */
+        val minPlayers: Int? = null,
         val invites: List<LobbyInviteDto> = emptyList(),
         val suggestions: List<SuggestionDto> = emptyList(),
         /** Who wants to play the same again, in phase ENDED. */

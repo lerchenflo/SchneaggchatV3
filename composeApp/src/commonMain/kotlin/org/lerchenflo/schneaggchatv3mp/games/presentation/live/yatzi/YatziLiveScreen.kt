@@ -69,7 +69,7 @@ internal fun YatziLiveScreen(
     val table = state.table
     val end = state.match?.end
     Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = modifier.fillMaxSize()) {
-        ActivityTitle(title = stringResource(Res.string.games_yahtzee_title), onBackClick = onBackClick)
+        ActivityTitle(isTitleScrollable = false, title = stringResource(Res.string.games_yahtzee_title), onBackClick = onBackClick)
         when {
             end != null -> YatziLiveEnd(state = state, end = end, onAction = onAction)
             table != null -> PlayingContent(state = state, table = table, serverNow = serverNow, onAction = onAction)

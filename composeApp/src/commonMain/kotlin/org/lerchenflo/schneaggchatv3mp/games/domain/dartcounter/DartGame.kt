@@ -79,7 +79,12 @@ data class DartGame(
 
     val currentPlayer: DartPlayer get() = players[currentPlayerIndex]
 
-    val winners: List<DartPlayer> get() = players.filter { it.isFinished }
+    /** Who closed their leg, the first one won. Nobody throws again after that, so their last turn tells when. */
+    val finishers: List<DartPlayer>
+        get() = players.indices
+            .filter { players[it].isFinished }
+            .sortedBy { index -> if (index == currentPlayerIndex) turnHistory.size else turnHistory.indexOfLast { it.playerIndex == index } }
+            .map { players[it] }
 
     /** Points scored this turn; darts thrown before a double in opened the leg add nothing. */
     val turnTotal: Int get() = turnStartScore - currentPlayer.score

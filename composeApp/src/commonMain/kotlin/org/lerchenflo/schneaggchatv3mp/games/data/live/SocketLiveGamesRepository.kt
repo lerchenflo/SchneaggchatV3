@@ -1,5 +1,7 @@
 package org.lerchenflo.schneaggchatv3mp.games.data.live
 
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.IoPose
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveChatMessage
 import kotlinx.coroutines.channels.BufferOverflow
@@ -106,6 +108,9 @@ class SocketLiveGamesRepository(
 
     private val _notices = Channel<LiveNotice>(capacity = 16, onBufferOverflow = BufferOverflow.DROP_OLDEST)
     override val notices: Flow<LiveNotice> = _notices.receiveAsFlow()
+
+    private val _refusals = MutableSharedFlow<Unit>(extraBufferCapacity = 16, onBufferOverflow = BufferOverflow.DROP_OLDEST)
+    override val refusals: Flow<Unit> = _refusals.asSharedFlow()
 
     /** Screens of the area on the back stack: leaving and coming back quickly overlaps the two. */
     private var openScreens = 0
@@ -224,6 +229,7 @@ class SocketLiveGamesRepository(
             ERROR_BAD_GUESS -> _match.update { (it as? GuessMatch)?.withoutMyGuess() ?: it }
             ERROR_BAD_LOCK -> _match.update { (it as? BlockfallBattle)?.withRefusedLanding() ?: it }
         }
+        _refusals.tryEmit(Unit)
         _notices.trySend(LiveNotice.Refused(frame.code))
     }
 

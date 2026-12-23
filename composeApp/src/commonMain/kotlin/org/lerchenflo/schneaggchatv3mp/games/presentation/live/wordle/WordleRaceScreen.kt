@@ -82,7 +82,7 @@ internal fun WordleRaceScreen(
     val ownGuesses = match?.ownGuesses.orEmpty()
     val revealedCount = rememberRevealedGuessCount(round?.number ?: 0, ownGuesses)
     Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = modifier.fillMaxSize()) {
-        ActivityTitle(title = raceTitle(match), onBackClick = onBackClick)
+        ActivityTitle(isTitleScrollable = false, title = raceTitle(match), onBackClick = onBackClick)
         when {
             match == null || round == null -> Loading()
             // The own last row turns around before anything else takes its place

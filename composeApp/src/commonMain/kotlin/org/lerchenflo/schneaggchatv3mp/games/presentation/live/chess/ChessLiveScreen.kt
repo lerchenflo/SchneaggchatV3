@@ -103,6 +103,7 @@ internal fun ChessLiveScreen(
     val canResign = end == null && state.ownSeat != null && table?.roundOver == null
     Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = modifier.fillMaxSize()) {
         ActivityTitle(
+            isTitleScrollable = false,
             title = stringResource(Res.string.live_game_chess_title),
             onBackClick = onBackClick,
             actions = {

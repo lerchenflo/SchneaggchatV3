@@ -76,6 +76,7 @@ fun LiveLobbyList(
 ) {
     Column(modifier = modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
         ActivityTitle(
+            isTitleScrollable = false,
             title = stringResource(Res.string.live_games_title),
             onBackClick = { onAction(LiveGamesAction.OnBackClick) },
         )

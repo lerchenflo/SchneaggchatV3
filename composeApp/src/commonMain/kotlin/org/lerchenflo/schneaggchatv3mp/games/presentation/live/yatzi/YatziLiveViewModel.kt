@@ -37,6 +37,7 @@ class YatziLiveViewModel(
             .collectInto { copy(users = it) }
         // A move sent right before the connection was lost may never have arrived
         repository.connection.filter { it == LiveConnectionState.CONNECTED }.collectInto { copy(sentTurn = null) }
+        repository.refusals.collectInto { copy(sentTurn = null) }
     }
 
     fun serverNow(): Long = repository.serverNow()

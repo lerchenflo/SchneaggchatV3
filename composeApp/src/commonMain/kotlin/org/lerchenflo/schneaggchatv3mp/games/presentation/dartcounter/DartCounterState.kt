@@ -40,7 +40,8 @@ data class DartCounterState(
     val gameStarted: Boolean = false,
     val gameOver: Boolean = false,
     val players: List<DartPlayerUi> = emptyList(),
-    val winnerNames: List<String> = emptyList(),
+    /** The winner first. */
+    val finisherNames: List<String> = emptyList(),
 
     // Active player's turn
     val currentPlayerName: String = "",

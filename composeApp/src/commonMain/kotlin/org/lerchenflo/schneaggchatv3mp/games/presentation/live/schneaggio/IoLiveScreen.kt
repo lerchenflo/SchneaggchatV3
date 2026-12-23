@@ -83,7 +83,7 @@ internal fun IoLiveScreen(
         return
     }
     Column(modifier = modifier.fillMaxSize()) {
-        ActivityTitle(title = stringResource(Res.string.live_game_io_title), onBackClick = onBackClick)
+        ActivityTitle(isTitleScrollable = false, title = stringResource(Res.string.live_game_io_title), onBackClick = onBackClick)
         Box(modifier = Modifier.fillMaxWidth().weight(1f)) {
             when {
                 match?.roundResult != null && state.isRoundBreak -> IoRoundBreak(state = state, result = match.roundResult, names = names, serverNow = serverNow)

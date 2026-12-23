@@ -19,6 +19,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.filled.Logout
+import androidx.compose.material.icons.filled.GroupAdd
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material3.Card
@@ -39,6 +40,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
+import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import org.lerchenflo.schneaggchatv3mp.app.theme.SchneaggchatTheme
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveGameId
@@ -57,7 +59,9 @@ import schneaggchatv3mp.composeapp.generated.resources.Res
 import schneaggchatv3mp.composeapp.generated.resources.live_change_game
 import schneaggchatv3mp.composeapp.generated.resources.live_leave
 import schneaggchatv3mp.composeapp.generated.resources.live_lobby_of
-import schneaggchatv3mp.composeapp.generated.resources.live_min_players
+import schneaggchatv3mp.composeapp.generated.resources.live_missing_players
+import schneaggchatv3mp.composeapp.generated.resources.live_missing_players_bots_tip
+import schneaggchatv3mp.composeapp.generated.resources.live_missing_players_tip
 import schneaggchatv3mp.composeapp.generated.resources.live_play_along
 import schneaggchatv3mp.composeapp.generated.resources.live_proposal_accept
 import schneaggchatv3mp.composeapp.generated.resources.live_proposal_text
@@ -97,6 +101,7 @@ fun LiveLobbyContent(
     Box(modifier = modifier.fillMaxSize()) {
         Column(modifier = Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
             ActivityTitle(
+                isTitleScrollable = false,
                 title = stringResource(Res.string.live_lobby_of, state.users[lobby.hostId]?.name.text()),
                 onBackClick = { onAction(LiveGamesAction.OnBackClick) },
                 menuItems = lobbyMenu(state, onAction),
@@ -289,10 +294,10 @@ private fun LobbyBottomBar(state: LiveGamesState, lobby: LiveLobby, onAction: (L
     val isPlayer = own.role == LiveRole.PLAYER
     val playerCount = lobby.players.size
     val readyCount = lobby.players.count { lobby.isReady(it) }
-    val minPlayers = state.lobbyGame?.minPlayers ?: 1
     val hint = when {
         !isPlayer && !state.isHost -> stringResource(Res.string.live_watching)
-        playerCount < minPlayers -> stringResource(Res.string.live_min_players, minPlayers)
+        // The warning says it already
+        state.missingPlayers > 0 -> null
         readyCount < playerCount -> stringResource(Res.string.live_ready_count, readyCount, playerCount)
         !state.isHost -> stringResource(Res.string.live_waiting_for_host)
         else -> null
@@ -302,6 +307,7 @@ private fun LobbyBottomBar(state: LiveGamesState, lobby: LiveLobby, onAction: (L
         verticalArrangement = Arrangement.spacedBy(8.dp),
         modifier = Modifier.widthIn(max = LIVE_CONTENT_MAX_WIDTH).fillMaxWidth().padding(16.dp),
     ) {
+        if (state.missingPlayers > 0) MissingPlayersWarning(count = state.missingPlayers, canAddBots = state.lobbyGame?.hasBots == true)
         if (hint != null) {
             Text(text = hint, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
@@ -338,6 +344,32 @@ private fun LobbyBottomBar(state: LiveGamesState, lobby: LiveLobby, onAction: (L
     }
 }
 
+/** Nobody should wonder why the match can't start. */
+@Composable
+private fun MissingPlayersWarning(count: Int, canAddBots: Boolean) {
+    Surface(
+        shape = MaterialTheme.shapes.medium,
+        color = MaterialTheme.colorScheme.errorContainer,
+        contentColor = MaterialTheme.colorScheme.onErrorContainer,
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+        ) {
+            Icon(imageVector = Icons.Default.GroupAdd, contentDescription = null)
+            Column {
+                Text(text = pluralStringResource(Res.plurals.live_missing_players, count, count), style = MaterialTheme.typography.titleMedium)
+                Text(
+                    text = stringResource(if (canAddBots) Res.string.live_missing_players_bots_tip else Res.string.live_missing_players_tip),
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+            }
+        }
+    }
+}
+
 /** Whole seconds left until [serverTime], rounded up, 0 once it is over. */
 @Composable
 internal fun rememberSecondsUntil(serverTime: Long, serverNow: () -> Long) =
@@ -349,6 +381,12 @@ internal fun rememberSecondsUntil(serverTime: Long, serverNow: () -> Long) =
     }
 
 private fun secondsBetween(now: Long, serverTime: Long): Int = ((serverTime - now + 999) / 1000).coerceAtLeast(0).toInt()
+
+@Preview
+@Composable
+private fun MissingPlayersWarningPreview() {
+    SchneaggchatTheme { MissingPlayersWarning(count = 2, canAddBots = true) }
+}
 
 @Preview
 @Composable

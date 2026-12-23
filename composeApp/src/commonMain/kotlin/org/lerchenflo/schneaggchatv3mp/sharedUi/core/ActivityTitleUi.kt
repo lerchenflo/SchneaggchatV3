@@ -17,6 +17,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import org.jetbrains.compose.resources.stringResource
@@ -44,6 +45,7 @@ fun ActivityTitle(
     actions: @Composable RowScope.() -> Unit = {},
     menuItems: List<TitleMenuItem> = emptyList(),
     menuButtonModifier: Modifier = Modifier,
+    isTitleScrollable: Boolean = true,
 ) = ActivityTitle(
     title = AnnotatedString(title),
     onBackClick = onBackClick,
@@ -53,11 +55,13 @@ fun ActivityTitle(
     actions = actions,
     menuItems = menuItems,
     menuButtonModifier = menuButtonModifier,
+    isTitleScrollable = isTitleScrollable,
 )
 
 /**
  * [ActivityTitle] with a styled title, e.g. a name with a smaller italic part. [onTitleClick]
- * makes the title tappable (e.g. a friend's name opens the nickname popup).
+ * makes the title tappable (e.g. a friend's name opens the nickname popup). Without
+ * [isTitleScrollable] a title too long for the space ends in "…".
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -71,6 +75,7 @@ fun ActivityTitle(
     menuItems: List<TitleMenuItem> = emptyList(),
     menuButtonModifier: Modifier = Modifier,
     onTitleClick: (() -> Unit)? = null,
+    isTitleScrollable: Boolean = true,
 ){
     TopAppBar(
         title = {
@@ -80,9 +85,10 @@ fun ActivityTitle(
                 text = title,
                 maxLines = 1,
                 softWrap = false,
+                overflow = TextOverflow.Ellipsis,
                 modifier = Modifier
                     .then(if (onTitleClick != null) Modifier.clickable(onClick = onTitleClick) else Modifier)
-                    .horizontalScroll(rememberScrollState())
+                    .then(if (isTitleScrollable) Modifier.horizontalScroll(rememberScrollState()) else Modifier)
             )
         },
         modifier = modifier.fillMaxWidth(),

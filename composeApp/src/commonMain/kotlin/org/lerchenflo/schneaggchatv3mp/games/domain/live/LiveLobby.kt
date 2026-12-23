@@ -2,6 +2,16 @@ package org.lerchenflo.schneaggchatv3mp.games.domain.live
 
 enum class LiveSettingKind { CHOICE, BOOL }
 
+/** How many bots the host wants. [LiveLobby.botCount] says how many there are: they only take free seats. */
+const val BOT_COUNT_SETTING = "botCount"
+
+/** Two against two. */
+private const val JASS_TEAMS = 2
+private const val JASS_TEAM_SIZE = 2
+
+/** "AUTO" stands for the server's usual two teams. */
+private const val DEFAULT_TEAM_COUNT = 2
+
 /** One setting of a game as the server describes it; the lobby draws whatever the server offers. */
 data class LiveSettingSpec(
     val key: String,
@@ -26,6 +36,14 @@ data class LiveGameInfo(
     val settings: List<LiveSettingSpec>,
 ) {
     val gameId: LiveGameId? get() = LiveGameId.ofWireId(wireId)
+
+    val hasBots: Boolean get() = settings.any { it.key == BOT_COUNT_SETTING }
+
+    /** How many are too few for the game with its usual settings. */
+    fun missingPlayers(playerCount: Int): Int = (minPlayers - playerCount).coerceAtLeast(0)
+
+    /** For how many there is no seat. */
+    fun playersWithoutSeat(playerCount: Int): Int = (playerCount - maxPlayers).coerceAtLeast(0)
 }
 
 enum class LiveVisibility { PUBLIC, FRIENDS, PRIVATE }
@@ -84,6 +102,8 @@ data class LiveLobby(
     val rematchUserIds: Set<String> = emptySet(),
     /** With the current settings. Null: the game's own limit. */
     val maxPlayers: Int? = null,
+    /** People needed with the current settings, bots fill up the rest. Null: the game's own limit. */
+    val minPlayers: Int? = null,
 ) {
     val gameId: LiveGameId? get() = LiveGameId.ofWireId(gameWireId)
 
@@ -92,6 +112,21 @@ data class LiveLobby(
     val spectators: List<LiveMember> get() = members.filter { it.role == LiveRole.SPECTATOR }
 
     fun member(userId: String): LiveMember? = members.find { it.userId == userId }
+
+    private val isKreuzjass: Boolean get() = gameId == LiveGameId.JASS_LIVE && settings["variant"] == "KREUZJASS"
+
+    val playersPickTeams: Boolean
+        get() = isKreuzjass || settings["teamAssignment"] == "PICK" && settings["mode"] == "TEAMS"
+
+    val teamCount: Int
+        get() = if (isKreuzjass) JASS_TEAMS else settings["teamCount"]?.toIntOrNull() ?: DEFAULT_TEAM_COUNT
+
+    /** The teams that have no seat left for [userId]. The server only finds out at the start. */
+    fun fullTeamsFor(userId: String): Set<Int> {
+        if (!isKreuzjass) return emptySet()
+        val sizes = players.filter { it.userId != userId }.mapNotNull { it.team }.groupingBy { it }.eachCount()
+        return sizes.filterValues { it >= JASS_TEAM_SIZE }.keys
+    }
 
     /** The host's Start counts as their ready. */
     fun isReady(member: LiveMember): Boolean = member.ready || member.userId == hostId

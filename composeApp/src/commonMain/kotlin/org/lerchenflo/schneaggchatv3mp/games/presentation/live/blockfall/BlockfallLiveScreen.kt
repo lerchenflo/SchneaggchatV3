@@ -79,7 +79,7 @@ internal fun BlockfallLiveScreen(
     modifier: Modifier = Modifier,
 ) {
     Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = modifier.fillMaxSize()) {
-        ActivityTitle(title = stringResource(Res.string.games_tetris_title), onBackClick = onBackClick)
+        ActivityTitle(isTitleScrollable = false, title = stringResource(Res.string.games_tetris_title), onBackClick = onBackClick)
         val match = state.match
         when {
             match == null -> Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) { CircularProgressIndicator() }

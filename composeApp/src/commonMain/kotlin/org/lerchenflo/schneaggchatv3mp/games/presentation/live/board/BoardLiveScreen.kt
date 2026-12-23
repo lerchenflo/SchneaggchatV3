@@ -88,6 +88,7 @@ internal fun BoardLiveScreen(
     val end = state.match?.end
     Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = modifier.fillMaxSize()) {
         ActivityTitle(
+            isTitleScrollable = false,
             title = stringResource(state.lobby?.gameId.title),
             onBackClick = onBackClick,
             actions = { if (end == null && state.ownSeat != null) ResignButton(onClick = { onAction(BoardLiveAction.OnResignClick) }) },

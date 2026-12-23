@@ -190,6 +190,7 @@ fun LiveGamesScreen(
 private fun WithTitle(onAction: (LiveGamesAction) -> Unit, content: @Composable () -> Unit) {
     Column(modifier = Modifier.fillMaxSize()) {
         ActivityTitle(
+            isTitleScrollable = false,
             title = stringResource(Res.string.live_games_title),
             onBackClick = { onAction(LiveGamesAction.OnBackClick) },
         )

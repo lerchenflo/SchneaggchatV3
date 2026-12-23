@@ -84,7 +84,7 @@ class LiveGamesViewModel(
         when (action) {
             LiveGamesAction.OnBackClick -> onBackClick()
             LiveGamesAction.OnRetryClick -> repository.retry()
-            is LiveGamesAction.OnSheetOpen -> _state.update { it.copy(openSheet = action.sheet, readChatCount = if (action.sheet == LiveSheet.CHAT) it.chat.size else it.readChatCount, regionSearchQuery = "", inviteMessage = "") }
+            is LiveGamesAction.OnSheetOpen -> _state.update { it.copy(openSheet = action.sheet, readChatCount = if (action.sheet == LiveSheet.CHAT) it.chat.size else it.readChatCount, regionSearchQuery = "", inviteMessage = "", friendSearchQuery = "") }
             LiveGamesAction.OnSheetDismiss -> closeSheet()
             is LiveGamesAction.OnGamePick -> onGamePick(action.gameWireId)
             is LiveGamesAction.OnLobbyClick -> joinLobby(action.lobby)
@@ -100,6 +100,7 @@ class LiveGamesViewModel(
             is LiveGamesAction.OnInviteMessageChange -> _state.update {
                 it.copy(inviteMessage = action.message.replace('\n', ' ').take(MAX_INVITE_MESSAGE_LENGTH))
             }
+            is LiveGamesAction.OnFriendSearchChange -> _state.update { it.copy(friendSearchQuery = action.query) }
             is LiveGamesAction.OnFriendInvite -> {
                 val message = _state.value.inviteMessage.trim()
                 request { invite(action.userId, message) }

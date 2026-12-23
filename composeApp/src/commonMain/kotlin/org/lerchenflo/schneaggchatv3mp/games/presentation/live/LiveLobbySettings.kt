@@ -20,6 +20,7 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -29,15 +30,18 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import kotlin.math.roundToInt
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.delay
 import org.jetbrains.compose.resources.stringResource
 import org.lerchenflo.schneaggchatv3mp.app.theme.SchneaggchatTheme
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.BOT_COUNT_SETTING
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveLobby
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveSettingKind
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveSettingSpec
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveVisibility
 import org.lerchenflo.schneaggchatv3mp.games.domain.schneaggguess.SchneaggguessRegion
+import org.lerchenflo.schneaggchatv3mp.sharedUi.pickers.ValueSlider
 import schneaggchatv3mp.composeapp.generated.resources.Res
 import schneaggchatv3mp.composeapp.generated.resources.live_no
 import schneaggchatv3mp.composeapp.generated.resources.live_visibility_title
@@ -95,7 +99,7 @@ internal fun LiveSettings(
                 onSelect = { onAction(LiveGamesAction.OnVisibilityChange(it)) },
             )
             specs.forEach { spec ->
-                HostSetting(spec = spec, value = lobby.settings[spec.key].orEmpty(), regions = state.regions, onAction = onAction)
+                HostSetting(spec = spec, value = lobby.settings[spec.key].orEmpty(), regions = state.regions, freeSeats = state.freeSeats, onAction = onAction)
             }
         } else {
             ValueRow(title = stringResource(Res.string.live_visibility_title), value = stringResource(lobby.visibility.label))
@@ -111,6 +115,7 @@ private fun HostSetting(
     spec: LiveSettingSpec,
     value: String,
     regions: List<SchneaggguessRegion>,
+    freeSeats: Int,
     onAction: (LiveGamesAction) -> Unit,
 ) {
     val title = settingTitle(spec.key)
@@ -125,6 +130,13 @@ private fun HostSetting(
             description = settingDescription(spec.key),
             isChecked = value.toBoolean(),
             onCheckedChange = { onAction(LiveGamesAction.OnSettingChange(spec, it.toString())) },
+        )
+        spec.key == BOT_COUNT_SETTING -> SliderRow(
+            title = title,
+            description = settingDescription(spec.key),
+            max = minOf(freeSeats, spec.options.lastIndex),
+            selected = value.toIntOrNull() ?: 0,
+            onSelect = { onAction(LiveGamesAction.OnSettingChange(spec, it.toString())) },
         )
         spec.isNumberRange -> NumberRow(
             title = title,
@@ -171,15 +183,51 @@ private fun <T> ChoiceRow(
     }
 }
 
+/** What the user has just chosen, until the server's [selected] is the same. It may also refuse the choice. */
+@Composable
+private fun <T : Any> rememberPendingChoice(selected: T): MutableState<T?> {
+    val pending = remember { mutableStateOf<T?>(null) }
+    LaunchedEffect(pending.value, selected) {
+        if (pending.value != selected) delay(MAX_ANSWER_TIME)
+        pending.value = null
+    }
+    return pending
+}
+
+/** From 0 to [max]. Only where the finger lets go is sent. */
+@Composable
+private fun SliderRow(title: String, description: String?, max: Int, selected: Int, onSelect: (Int) -> Unit) {
+    var dragged by remember { mutableStateOf<Int?>(null) }
+    var pending by rememberPendingChoice(selected)
+    val shown = (dragged ?: pending ?: selected).coerceAtMost(max)
+    Column {
+        ValueRow(title = title, value = shown.toString())
+        if (description != null) {
+            Text(text = description, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        // Without a free seat there is nothing to choose
+        if (max > 0) {
+            ValueSlider(
+                value = shown.toFloat(),
+                onValueChange = { dragged = it.roundToInt() },
+                valueRange = 0f..max.toFloat(),
+                steps = max - 1,
+                onValueChangeFinished = {
+                    dragged?.let {
+                        pending = it
+                        onSelect(it)
+                    }
+                    dragged = null
+                },
+            )
+        }
+    }
+}
+
 /** One step down or up through [options]. While the answers to quick taps still come in, the last tapped number stays. */
 @Composable
 private fun NumberRow(title: String, options: List<String>, selected: String, onSelect: (String) -> Unit) {
-    var tapped by remember { mutableStateOf<String?>(null) }
-    LaunchedEffect(tapped, selected) {
-        // The server may also refuse a number
-        if (tapped != selected) delay(MAX_ANSWER_TIME)
-        tapped = null
-    }
+    var tapped by rememberPendingChoice(selected)
     val shown = tapped ?: selected
     val index = options.indexOf(shown)
     fun showOption(newIndex: Int) {
@@ -252,6 +300,12 @@ private fun ValueRow(title: String, value: String, onClick: (() -> Unit)? = null
 @Composable
 private fun NumberRowPreview() {
     SchneaggchatTheme { NumberRow(title = "Play to", options = (500..2000 step 50).map { it.toString() }, selected = "1000", onSelect = {}) }
+}
+
+@Preview
+@Composable
+private fun SliderRowPreview() {
+    SchneaggchatTheme { SliderRow(title = "Bots", description = "Take the free seats", max = 7, selected = 3, onSelect = {}) }
 }
 
 @Preview

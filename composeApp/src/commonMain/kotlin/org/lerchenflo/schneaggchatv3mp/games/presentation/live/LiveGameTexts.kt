@@ -23,6 +23,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 import org.lerchenflo.schneaggchatv3mp.games.domain.fourinarow.FourInARowConfig
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.BOT_COUNT_SETTING
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveGameId
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveNotice
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveVisibility
@@ -31,8 +32,13 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.tictactoe.TicTacToeConfig
 import org.lerchenflo.schneaggchatv3mp.sharedUi.text.currentAppLanguage
 import org.lerchenflo.schneaggchatv3mp.utilities.ui.UiText
 import schneaggchatv3mp.composeapp.generated.resources.*
+import schneaggchatv3mp.composeapp.generated.resources.live_option_easy
+import schneaggchatv3mp.composeapp.generated.resources.live_option_hard
 import schneaggchatv3mp.composeapp.generated.resources.live_option_kreuzjass
 import schneaggchatv3mp.composeapp.generated.resources.live_option_steigern
+import schneaggchatv3mp.composeapp.generated.resources.live_setting_bot_count
+import schneaggchatv3mp.composeapp.generated.resources.live_setting_bot_count_description
+import schneaggchatv3mp.composeapp.generated.resources.live_setting_bot_level
 import schneaggchatv3mp.composeapp.generated.resources.live_setting_clock
 import schneaggchatv3mp.composeapp.generated.resources.live_setting_guess_seconds
 import schneaggchatv3mp.composeapp.generated.resources.live_setting_impostors
@@ -101,6 +107,8 @@ internal fun settingTitle(key: String): String = when (key) {
     "respawn" -> stringResource(Res.string.live_setting_respawn)
     "mapSize" -> stringResource(Res.string.live_setting_map_size)
     "fillWithBots", "bots" -> stringResource(Res.string.live_setting_bots)
+    BOT_COUNT_SETTING -> stringResource(Res.string.live_setting_bot_count)
+    "botLevel" -> stringResource(Res.string.live_setting_bot_level)
     "rounds" -> stringResource(Res.string.live_setting_rounds)
     "extras" -> stringResource(Res.string.live_setting_extras)
     "dropIn" -> stringResource(Res.string.live_setting_drop_in)
@@ -144,6 +152,7 @@ internal fun settingDescription(key: String): String? = when (key) {
     "rush" -> stringResource(Res.string.live_setting_rush_description)
     LIVE_PINS_SETTING -> stringResource(Res.string.live_setting_live_pins_description)
     "fillWithBots", "bots" -> stringResource(Res.string.live_setting_bots_description)
+    BOT_COUNT_SETTING -> stringResource(Res.string.live_setting_bot_count_description)
     "noTrump" -> stringResource(Res.string.live_setting_no_trump_description)
     "extras" -> stringResource(Res.string.live_setting_extras_description)
     "garbage" -> stringResource(Res.string.live_setting_garbage_description)
@@ -200,6 +209,8 @@ private fun optionLabelResource(key: String, option: String): StringResource? = 
     "SMALL" -> Res.string.live_option_small
     "LARGE" -> Res.string.live_option_large
     "LOW" -> Res.string.difficulty_low
+    "EASY" -> Res.string.live_option_easy
+    "HARD" -> Res.string.live_option_hard
     "MEDIUM" -> Res.string.difficulty_medium
     "HIGH" -> Res.string.difficulty_high
     "DE" -> Res.string.games_wordle_language_german

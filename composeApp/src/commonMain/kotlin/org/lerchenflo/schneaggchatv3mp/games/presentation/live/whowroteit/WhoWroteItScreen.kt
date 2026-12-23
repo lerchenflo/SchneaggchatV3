@@ -58,7 +58,7 @@ internal fun WhoWroteItScreen(
 ) {
     val match = state.match
     Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = modifier.fillMaxSize()) {
-        ActivityTitle(title = whoTitle(match), onBackClick = onBackClick)
+        ActivityTitle(isTitleScrollable = false, title = whoTitle(match), onBackClick = onBackClick)
         when {
             match == null -> CenteredProgress()
             match.end != null && (match.reveal == null || state.hasReadSolution) -> WhoEndView(state = state, end = match.end, onAction = onAction)

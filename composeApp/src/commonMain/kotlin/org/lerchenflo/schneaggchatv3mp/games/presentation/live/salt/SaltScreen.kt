@@ -87,7 +87,7 @@ internal fun SaltScreen(
     val map = match?.map
     val meeting = match?.meeting
     Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = modifier.fillMaxSize()) {
-        ActivityTitle(title = stringResource(Res.string.live_game_salt_title), onBackClick = onBackClick)
+        ActivityTitle(isTitleScrollable = false, title = stringResource(Res.string.live_game_salt_title), onBackClick = onBackClick)
         when {
             match?.end != null -> SaltEndView(state = state, end = match.end, onAction = onAction)
             match != null && meeting != null -> SaltMeetingView(state = state, match = match, meeting = meeting, serverNow = serverNow, onAction = onAction)

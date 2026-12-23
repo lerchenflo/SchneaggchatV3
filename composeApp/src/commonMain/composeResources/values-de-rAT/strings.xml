@@ -619,7 +619,6 @@
     <string name="dartcounter_miss">Miss</string>
     <string name="dartcounter_undo">Zruck</string>
     <string name="dartcounter_list_separator">, </string>
-    <string name="dartcounter_winners_format">Gwunna hot Spiela %1$s</string>
     <string name="dartcounter_avg_format">Avg: %1$s</string>
     <string name="dartcounter_finished_suffix"> ✓</string>
     <string name="dartcounter_player_name_label">Spiela Namma</string>
@@ -2793,7 +2792,7 @@ Mealds, egal wie klenn.</string>
     <string name="live_ready_undo">Doch ned parat</string>
     <string name="live_start">Starta</string>
     <string name="live_waiting_for_host">Warta, bis da Host startet</string>
-    <string name="live_get_ready">Glich goht's los!</string>
+    <string name="live_get_ready">Glei goht's los!</string>
     <string name="live_notice_kicked">Da Host hot di usam Spiel ussegworfa</string>
     <string name="live_notice_lobby_closed">Des Spiel isch nümma offa</string>
     <string name="live_error_not_allowed">Du kannsch bei deam Spiel ned mitspiela</string>
@@ -2812,10 +2811,6 @@ Mealds, egal wie klenn.</string>
     <plurals name="live_online_friends">
         <item quantity="one">%1$d Freund</item>
         <item quantity="other">%1$d Freunde</item>
-    </plurals>
-    <plurals name="live_bots_added">
-        <item quantity="one">+ %1$d Bot</item>
-        <item quantity="other">+ %1$d Bots</item>
     </plurals>
     <string name="live_round">Runde %1$d</string>
     <string name="live_guess_loading">Fotos werrand gsuacht…</string>
@@ -2836,7 +2831,7 @@ Mealds, egal wie klenn.</string>
     <string name="live_end_draw">Unentschieda</string>
     <string name="live_end_winner">%1$s hot gwunna!</string>
     <string name="live_back_to_lobby">Zruck zur Lobby</string>
-    <string name="live_waiting_for_lobby">Glich goht's zruck zur Lobby…</string>
+    <string name="live_waiting_for_lobby">Glei goht's zruck zur Lobby…</string>
     <string name="live_settings">Einstellunga</string>
     <string name="live_ready_count">%1$d vo %2$d parat</string>
     <string name="live_invite_here">Grad do</string>
@@ -2855,7 +2850,7 @@ Mealds, egal wie klenn.</string>
     <string name="live_io_loading">Karta wird baut…</string>
     <string name="live_io_bot">Bot</string>
     <string name="live_io_how_to">Wüsch zum Lenka. Fahr um neus Land umme und kumm zu dinam zruck. Meh als d Hälfte vo nam Gebiet bringt Punkte. Niemand darf dine Spur berühra!</string>
-    <string name="live_io_back_soon">Glich goht's witta…</string>
+    <string name="live_io_back_soon">Glei goht's witta…</string>
     <string name="live_io_watching">Du schousch %1$s zua</string>
     <string name="live_io_watch_next">Nächsta aschoua</string>
     <string name="live_io_feed_cut">%1$s hot d Spur vo %2$s durchgschnitta</string>
@@ -3107,7 +3102,6 @@ Mealds, egal wie klenn.</string>
     <string name="live_blockfall_you_are_out">Du bisch dussa, schou da andra zua</string>
     <string name="live_blockfall_left_count">%1$d vo %2$d sind no dabei</string>
     <string name="live_blockfall_end_detail">Reiha %1$d · %2$s</string>
-    <string name="live_min_players">Es brucht mindestens %1$d Spieler</string>
     <string name="live_setting_extras_description">Extraleba, Turbo und Laterna liegand uf da Karta</string>
     <string name="live_io_extra_life">Extraleba</string>
     <string name="live_io_boost">Turbo</string>

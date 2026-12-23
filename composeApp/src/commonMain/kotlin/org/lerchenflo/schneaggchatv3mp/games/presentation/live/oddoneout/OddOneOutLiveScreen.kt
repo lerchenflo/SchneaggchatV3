@@ -80,7 +80,7 @@ internal fun OddOneOutLiveScreen(
     val match = state.match
     val round = match?.round
     Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = modifier.fillMaxSize()) {
-        ActivityTitle(title = raceTitle(match), onBackClick = onBackClick)
+        ActivityTitle(isTitleScrollable = false, title = raceTitle(match), onBackClick = onBackClick)
         when {
             match?.winnerIds != null -> RaceEnd(state, match, match.winnerIds, onAction)
             match != null && round != null -> RunningRound(state, match, round, serverNow, onAction)

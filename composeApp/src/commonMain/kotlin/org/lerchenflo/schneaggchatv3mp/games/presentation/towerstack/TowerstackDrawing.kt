@@ -1,5 +1,11 @@
 package org.lerchenflo.schneaggchatv3mp.games.presentation.towerstack
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.tween
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -8,6 +14,7 @@ import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
@@ -20,6 +27,43 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.towerstack.Platform
 private const val SNAIL_FOOT_FRACTION = 0.785f
 /** The background-colored halo that separates the schneagg from the same-colored bar under it. */
 private const val SNAIL_OUTLINE_SCALE = 1.1f
+
+private const val FALL_GRAVITY = 550f
+private const val FALL_MILLIS = 1_800
+
+/** How far the bars of a falling tower fly to the side, the upper ones further. */
+private const val FALL_SPREAD = 26f
+private const val FALL_SPIN_DEGREES = 25f
+
+/** Runs from 0 to 1 once for every new [cause], for [drawFallingPlatform]. */
+@Composable
+internal fun rememberFall(cause: Any?): Animatable<Float, *> {
+    val fall = remember(cause) { Animatable(0f) }
+    LaunchedEffect(cause) { if (cause != null) fall.animateTo(1f, tween(FALL_MILLIS, easing = LinearEasing)) }
+    return fall
+}
+
+/** [fall] 0: at its place, 1: gone. [index]: how high in the tower. */
+internal fun DrawScope.drawFallingPlatform(
+    platform: Platform,
+    index: Int,
+    fall: Float,
+    color: Color,
+    scaleX: Float,
+    scaleY: Float,
+    cameraOffsetY: Float = 0f,
+) {
+    val seconds = fall * FALL_MILLIS / 1000
+    val side = if (index % 2 == 0) 1 else -1
+    val fallen = platform.copy(
+        x = platform.x + side * FALL_SPREAD * seconds * (1 + index % 5),
+        y = platform.y + 0.5f * FALL_GRAVITY * seconds * seconds,
+    )
+    val pivot = Offset((fallen.x + fallen.width / 2) * scaleX, (fallen.y + cameraOffsetY) * scaleY)
+    rotate(degrees = side * FALL_SPIN_DEGREES * fall * (1 + index % 3), pivot = pivot) {
+        drawRoundedPlatform(fallen, color, scaleX, scaleY, cameraOffsetY)
+    }
+}
 
 internal fun DrawScope.drawRoundedPlatform(
     platform: Platform,

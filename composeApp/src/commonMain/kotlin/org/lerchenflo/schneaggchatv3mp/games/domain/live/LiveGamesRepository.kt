@@ -85,6 +85,9 @@ interface LiveGamesRepository {
     /** Now on the server's clock, which all times in [lobby] and [match] use. */
     fun serverNow(): Long
 
+    /** The server refused something the user sent, so an answer to it will not come any more. */
+    val refusals: Flow<Unit>
+
     suspend fun createLobby(gameWireId: String, visibility: LiveVisibility)
     suspend fun joinLobby(lobbyId: String, asSpectator: Boolean = false)
     suspend fun leaveLobby()
@@ -119,11 +122,10 @@ interface LiveGamesRepository {
     /** Schneaggguess: done with the result of [round]. */
     suspend fun continueAfterRound(round: Int)
 
-    /** Schneagg.io: the direction to turn to, in radians (0 = right, pi/2 = down). */
-    /** Whether the server wants to know with [steer] where the own snail is. */
+    /** Schneagg.io: whether the server wants to know with [steer] where the own snail is. */
     val takesSnailPosition: Boolean
 
-    /** [position] is only sent when the server [takesSnailPosition]. */
+    /** Schneagg.io: the direction to turn to, in radians (0 = right, pi/2 = down). [position] is only sent when the server [takesSnailPosition]. */
     suspend fun steer(angle: Double, position: IoPose? = null)
 
     /** The own move in a game with turns. False when there was no connection to send it on. */

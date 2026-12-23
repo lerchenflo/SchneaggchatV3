@@ -66,7 +66,7 @@ internal fun TowerLiveScreen(
     val match = state.match
     val isEndDue = rememberIsEndDue(isOver = match?.end != null, lastMoment = match?.fall, millis = LAST_FALL_MILLIS)
     Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = modifier.fillMaxSize()) {
-        ActivityTitle(title = towerTitle(match), onBackClick = onBackClick)
+        ActivityTitle(isTitleScrollable = false, title = towerTitle(match), onBackClick = onBackClick)
         when {
             match?.end != null && isEndDue -> TowerEndView(state = state, end = match.end, onAction = onAction)
             match != null && match.blocks.isNotEmpty() -> LiveBoardLayout(

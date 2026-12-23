@@ -89,7 +89,7 @@ internal fun GuessLiveScreen(
     modifier: Modifier = Modifier,
 ) {
     Column(modifier = modifier.fillMaxSize()) {
-        ActivityTitle(title = roundTitle(state), onBackClick = onBackClick)
+        ActivityTitle(isTitleScrollable = false, title = roundTitle(state), onBackClick = onBackClick)
         Box(modifier = Modifier.fillMaxWidth().weight(1f)) {
             val round = state.match?.round
             when (state.step) {

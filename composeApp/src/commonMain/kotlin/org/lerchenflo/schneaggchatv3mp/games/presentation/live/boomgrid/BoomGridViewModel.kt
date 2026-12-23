@@ -34,6 +34,7 @@ class BoomGridViewModel(
             .collectInto { copy(users = it) }
         // A choice sent right before the connection was lost may never have arrived; if it did, the server says so
         repository.connection.filter { it == LiveConnectionState.CONNECTED }.collectInto { copy(sentChoice = null) }
+        repository.refusals.collectInto { copy(sentChoice = null) }
     }
 
     fun serverNow(): Long = repository.serverNow()

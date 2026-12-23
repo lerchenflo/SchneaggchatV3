@@ -82,7 +82,7 @@ internal fun BoomGridScreen(
     val round = match?.round
     val isEndDue = rememberIsEndDue(isOver = match?.end != null, lastMoment = match?.reveal, millis = LAST_REVEAL_MILLIS)
     Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = modifier.fillMaxSize()) {
-        ActivityTitle(title = boomTitle(match), onBackClick = onBackClick)
+        ActivityTitle(isTitleScrollable = false, title = boomTitle(match), onBackClick = onBackClick)
         when {
             match?.end != null && isEndDue -> BoomGridEnd(state = state, end = match.end, onAction = onAction)
             match != null && round != null -> RunningRound(state, match, round, serverNow, onAction)

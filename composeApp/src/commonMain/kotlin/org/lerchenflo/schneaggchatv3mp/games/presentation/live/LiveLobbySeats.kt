@@ -45,7 +45,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import org.lerchenflo.schneaggchatv3mp.app.theme.SchneaggchatTheme
 import org.lerchenflo.schneaggchatv3mp.chat.domain.UserIdentity
@@ -55,11 +54,11 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveRole
 import org.lerchenflo.schneaggchatv3mp.sharedUi.core.ListSectionHeader
 import org.lerchenflo.schneaggchatv3mp.sharedUi.text.text
 import schneaggchatv3mp.composeapp.generated.resources.Res
-import schneaggchatv3mp.composeapp.generated.resources.live_bots_added
 import schneaggchatv3mp.composeapp.generated.resources.live_host
 import schneaggchatv3mp.composeapp.generated.resources.live_invite
 import schneaggchatv3mp.composeapp.generated.resources.live_invite_declined
 import schneaggchatv3mp.composeapp.generated.resources.live_invite_pending
+import schneaggchatv3mp.composeapp.generated.resources.live_io_bot
 import schneaggchatv3mp.composeapp.generated.resources.live_kick
 import schneaggchatv3mp.composeapp.generated.resources.live_member_not_ready
 import schneaggchatv3mp.composeapp.generated.resources.live_member_offline
@@ -69,8 +68,6 @@ import schneaggchatv3mp.composeapp.generated.resources.live_spectators
 import schneaggchatv3mp.composeapp.generated.resources.live_team
 import schneaggchatv3mp.composeapp.generated.resources.live_team_any
 import schneaggchatv3mp.composeapp.generated.resources.live_your_team
-
-private const val DEFAULT_TEAM_COUNT = 2
 
 internal val SEAT_MIN_WIDTH = 88.dp
 private val SNAIL_HEIGHT = 60.dp
@@ -97,12 +94,18 @@ internal fun LazyGridScope.lobbySeats(
     }
     if (lobby.playersPickTeams && state.ownMember?.role == LiveRole.PLAYER) {
         fullWidthItem("own_team") {
-            TeamPicker(teamCount = lobby.teamCount, ownTeam = state.ownMember?.team, onPick = { onAction(LiveGamesAction.OnTeamPick(it)) })
+            TeamPicker(
+                teamCount = lobby.teamCount,
+                ownTeam = state.ownMember?.team,
+                fullTeams = lobby.fullTeamsFor(state.ownUserId),
+                onPick = { onAction(LiveGamesAction.OnTeamPick(it)) },
+            )
         }
     }
     items(lobby.players, key = { it.userId }) { member ->
         MemberSeat(state, lobby, member, isNewcomer = isNewcomer(member), onAction = onAction, modifier = Modifier.animateItem())
     }
+    items(lobby.botCount, key = { "bot_$it" }) { index -> BotSeat(number = index + 1, modifier = Modifier.animateItem()) }
     items(lobby.invites, key = { "invited_${it.userId}" }) { invite ->
         Seat(
             user = state.users[invite.userId],
@@ -115,15 +118,6 @@ internal fun LazyGridScope.lobbySeats(
     item(key = "invite") {
         InviteSeat(onClick = { onAction(LiveGamesAction.OnSheetOpen(LiveSheet.INVITE)) }, modifier = Modifier.animateItem())
     }
-    if (lobby.botCount > 0) {
-        fullWidthItem("bots") {
-            Text(
-                text = pluralStringResource(Res.plurals.live_bots_added, lobby.botCount, lobby.botCount),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-    }
     if (lobby.spectators.isNotEmpty()) {
         fullWidthItem("spectators_header") { ListSectionHeader(stringResource(Res.string.live_spectators)) }
         items(lobby.spectators, key = { it.userId }) { member ->
@@ -135,14 +129,8 @@ internal fun LazyGridScope.lobbySeats(
 internal fun LazyGridScope.fullWidthItem(key: String, content: @Composable LazyGridItemScope.() -> Unit) =
     item(key = key, span = { GridItemSpan(maxLineSpan) }, content = content)
 
-private val LiveLobby.playersPickTeams: Boolean
-    get() = settings["teamAssignment"] == "PICK" && settings["mode"] == "TEAMS"
-
-/** AUTO stands for the server's usual two teams. */
-private val LiveLobby.teamCount: Int get() = settings["teamCount"]?.toIntOrNull() ?: DEFAULT_TEAM_COUNT
-
 @Composable
-private fun TeamPicker(teamCount: Int, ownTeam: Int?, onPick: (Int?) -> Unit) {
+private fun TeamPicker(teamCount: Int, ownTeam: Int?, fullTeams: Set<Int>, onPick: (Int?) -> Unit) {
     Column {
         Text(text = stringResource(Res.string.live_your_team), style = MaterialTheme.typography.bodyLarge)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -155,6 +143,7 @@ private fun TeamPicker(teamCount: Int, ownTeam: Int?, onPick: (Int?) -> Unit) {
                 FilterChip(
                     selected = ownTeam == team,
                     onClick = { onPick(team) },
+                    enabled = team !in fullTeams,
                     label = { Text(stringResource(Res.string.live_team, team + 1)) },
                 )
             }
@@ -204,6 +193,14 @@ private fun MemberSeat(
                 },
             )
         }
+    }
+}
+
+/** The computer plays along; whoever joins takes its seat. */
+@Composable
+private fun BotSeat(number: Int, modifier: Modifier = Modifier) {
+    SeatFrame(name = "${stringResource(Res.string.live_io_bot)} $number", detail = null, isHighlighted = false, modifier = modifier) {
+        LiveSnail(user = null, isBot = true, isOut = true, height = SNAIL_HEIGHT)
     }
 }
 
@@ -314,5 +311,5 @@ private fun SeatPreview() {
 @Preview
 @Composable
 private fun TeamPickerPreview() {
-    SchneaggchatTheme { TeamPicker(teamCount = 3, ownTeam = 1, onPick = {}) }
+    SchneaggchatTheme { TeamPicker(teamCount = 3, ownTeam = 1, fullTeams = setOf(2), onPick = {}) }
 }

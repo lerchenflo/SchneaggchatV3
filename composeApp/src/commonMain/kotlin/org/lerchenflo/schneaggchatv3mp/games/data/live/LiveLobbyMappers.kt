@@ -53,6 +53,7 @@ fun LiveServerFrame.Lobby.toLobby() = LiveLobby(
     members = members.map { it.toMember() },
     botCount = botCount,
     maxPlayers = maxPlayers,
+    minPlayers = minPlayers,
     invites = invites.map { LiveLobbyInvite(it.userId, it.invitedBy, it.declined) },
     proposals = suggestions.map { LiveGameProposal(it.userId, it.gameId) },
     rematchUserIds = rematch.toSet(),

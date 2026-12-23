@@ -124,7 +124,7 @@ internal fun LiveMatchEnd(
                     if (picture != null) {
                         picture()
                     } else {
-                        LivePodium(places = lines.take(3).map { LivePodiumPlace(user = it.user, name = it.name) }, gameId = gameId)
+                        LivePodium(places = lines.take(3).map { LivePodiumPlace(place = it.place, user = it.user, name = it.name) }, gameId = gameId)
                     }
                 }
                 item { LiveWinnerTitle(winnerNames = winnerNames, isOwnWin = isOwnWin, modifier = Modifier.padding(top = 8.dp)) }
@@ -167,8 +167,8 @@ private fun EndNote(text: String, modifier: Modifier = Modifier, style: TextStyl
     )
 }
 
-/** Who stands on the podium of a match's end; [user] null for a bot. */
-internal data class LivePodiumPlace(val user: UserIdentity?, val name: String)
+/** Who stands on the podium of a match's end; [user] null for a bot. Several can share a [place] from 1 to 3. */
+internal data class LivePodiumPlace(val place: Int, val user: UserIdentity?, val name: String)
 
 /** The first three on their steps, the best one in the middle; with fewer players fewer steps. */
 @Composable
@@ -183,15 +183,15 @@ internal fun LivePodium(places: List<LivePodiumPlace>, gameId: LiveGameId?, modi
             // With two players the winner stands left, away from the game's badge
             val leftToRight = if (places.size > 2) listOf(1, 0, 2) else listOf(0, 1)
             leftToRight.forEach { index ->
-                places.getOrNull(index)?.let { PodiumStep(number = index + 1, place = it, modifier = Modifier.weight(1f)) }
+                places.getOrNull(index)?.let { PodiumStep(place = it, modifier = Modifier.weight(1f)) }
             }
         }
     }
 }
 
 @Composable
-private fun PodiumStep(number: Int, place: LivePodiumPlace, modifier: Modifier = Modifier) {
-    val isFirst = number == 1
+private fun PodiumStep(place: LivePodiumPlace, modifier: Modifier = Modifier) {
+    val isFirst = place.place == 1
     val background = if (isFirst) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainerHighest
     val content = if (isFirst) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface
     Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = modifier) {
@@ -200,11 +200,11 @@ private fun PodiumStep(number: Int, place: LivePodiumPlace, modifier: Modifier =
             horizontalAlignment = Alignment.CenterHorizontally,
             modifier = Modifier
                 .fillMaxWidth()
-                .height(PODIUM_STEP_HEIGHTS[number - 1])
+                .height(PODIUM_STEP_HEIGHTS[place.place.coerceIn(1, PODIUM_STEP_HEIGHTS.size) - 1])
                 .background(background, RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp))
                 .padding(6.dp),
         ) {
-            Text(text = number.toString(), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Black, color = content)
+            Text(text = place.place.toString(), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Black, color = content)
             Text(
                 text = place.name,
                 style = MaterialTheme.typography.labelLarge,
@@ -362,7 +362,7 @@ internal fun LivePlayerLine(
 @Preview
 @Composable
 private fun LivePodiumPreview() {
-    val places = previewUsers.values.take(3).map { LivePodiumPlace(user = it, name = it.name.text()) }
+    val places = previewUsers.values.take(3).mapIndexed { index, user -> LivePodiumPlace(place = if (index == 0) 1 else 2, user = user, name = user.name.text()) }
     SchneaggchatTheme { LivePodium(places = places, gameId = LiveGameId.SCHNEAGG_IO) }
 }
 

@@ -101,7 +101,7 @@ import schneaggchatv3mp.composeapp.generated.resources.dartcounter_stop_game
 import schneaggchatv3mp.composeapp.generated.resources.dartcounter_stop_game_confirmation_message
 import schneaggchatv3mp.composeapp.generated.resources.dartcounter_turn_total_format
 import schneaggchatv3mp.composeapp.generated.resources.dartcounter_undo
-import schneaggchatv3mp.composeapp.generated.resources.dartcounter_winners_format
+import schneaggchatv3mp.composeapp.generated.resources.dartcounter_winner_format
 import schneaggchatv3mp.composeapp.generated.resources.games_dartcounter_title
 
 @Composable
@@ -472,15 +472,20 @@ private fun GameStatusDisplay(
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             if (state.gameOver) {
-                val names = state.winnerNames.joinToString(
-                    separator = stringResource(Res.string.dartcounter_list_separator)
-                )
                 Text(
-                    text = stringResource(Res.string.dartcounter_winners_format, names),
+                    text = stringResource(Res.string.dartcounter_winner_format, state.finisherNames.firstOrNull().orEmpty()),
                     style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.primary
                 )
+                if (state.finisherNames.size > 1) {
+                    Text(
+                        text = state.finisherNames.withIndex().drop(1).joinToString(
+                            separator = stringResource(Res.string.dartcounter_list_separator)
+                        ) { (index, name) -> "${index + 1}. $name" },
+                        style = MaterialTheme.typography.titleMedium,
+                    )
+                }
                 HighscoreUploadDoneText(state = state.highscoreUpload)
                 Button(
                     onClick = { onAction(DartCounterAction.OnPlayAgainClick) },

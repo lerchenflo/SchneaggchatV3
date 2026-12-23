@@ -95,7 +95,7 @@ internal fun MazeLiveScreen(
     val roundEnd = match?.roundEnd
     val isResultDue = rememberIsEndDue(isOver = roundEnd != null || match?.end != null, lastMoment = roundEnd, millis = ROUND_END_MILLIS)
     Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = modifier.fillMaxSize()) {
-        ActivityTitle(title = mazeTitle(match), onBackClick = onBackClick)
+        ActivityTitle(isTitleScrollable = false, title = mazeTitle(match), onBackClick = onBackClick)
         when {
             isResultDue && match?.end != null -> MazeEndView(state = state, end = match.end, onAction = onAction)
             isResultDue && match != null && roundEnd != null -> RoundResult(state = state, match = match, roundEnd = roundEnd, serverNow = serverNow)

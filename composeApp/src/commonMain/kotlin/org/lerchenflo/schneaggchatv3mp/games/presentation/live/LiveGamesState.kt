@@ -1,5 +1,6 @@
 package org.lerchenflo.schneaggchatv3mp.games.presentation.live
 
+import org.lerchenflo.schneaggchatv3mp.chat.domain.UserIdentityName
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveChatMessage
 import androidx.compose.runtime.Stable
 import org.lerchenflo.schneaggchatv3mp.chat.domain.UserIdentity
@@ -44,6 +45,7 @@ data class LiveGamesState(
     val friendIds: List<String> = emptyList(),
     /** Own words that go with the invites. */
     val inviteMessage: String = "",
+    val friendSearchQuery: String = "",
     val openSheet: LiveSheet? = null,
     /** Asks before leaving a running match. */
     val isLeaveDialogShown: Boolean = false,
@@ -68,26 +70,40 @@ data class LiveGamesState(
 
     val seatCount: Int get() = lobby?.maxPlayers ?: lobbyGame?.maxPlayers ?: 0
 
-    val hasFreeSeat: Boolean get() = lobby != null && lobby.players.size < seatCount
+    /** How many more people have to join before the match can start. */
+    val missingPlayers: Int
+        get() = ((lobby?.minPlayers ?: lobbyGame?.minPlayers ?: 1) - (lobby?.players?.size ?: 0)).coerceAtLeast(0)
+
+    val freeSeats: Int get() = (seatCount - (lobby?.players?.size ?: 0)).coerceAtLeast(0)
+
+    val hasFreeSeat: Boolean get() = lobby != null && freeSeats > 0
 
     /** Every player but the host said ready; the host's Start counts as their own ready. A host who only watches can start too. */
     val canStart: Boolean
         get() {
             val current = lobby ?: return false
-            val playerCount = current.players.size
             val others = current.players.filter { it.userId != ownUserId }
             return isHost &&
                 knowsLobbyGame &&
-                playerCount >= (lobbyGame?.minPlayers ?: 1) &&
+                missingPlayers == 0 &&
                 others.all { it.ready && it.connected }
         }
 
-    /** Friends who are neither in the lobby nor invited; true: they are in the live games area, so they see it at once. */
-    val invitableFriendIds: Map<Boolean, List<String>>
+    /** Friends who are neither in the lobby nor invited. */
+    val invitableFriendIds: List<String>
         get() {
-            val current = lobby ?: return emptyMap()
+            val current = lobby ?: return emptyList()
             val taken = current.members.map { it.userId } + current.invites.map { it.userId }
-            return (friendIds - taken.toSet()).groupBy { it in online.friendIds }
+            return friendIds - taken.toSet()
+        }
+
+    /** Those the search finds; true: they are in the live games area, so they see an invite at once. */
+    val foundFriendIds: Map<Boolean, List<String>>
+        get() {
+            val query = friendSearchQuery.trim()
+            return invitableFriendIds
+                .filter { query.isEmpty() || (users[it]?.name as? UserIdentityName.Known)?.name.orEmpty().contains(query, ignoreCase = true) }
+                .groupBy { it in online.friendIds }
         }
 
     /** The regions the server offers for the match, for the region list. */
@@ -118,6 +134,7 @@ sealed interface LiveGamesAction {
     data class OnChatTextChange(val text: String) : LiveGamesAction
     data object OnChatSend : LiveGamesAction
     data class OnInviteMessageChange(val message: String) : LiveGamesAction
+    data class OnFriendSearchChange(val query: String) : LiveGamesAction
     data class OnFriendInvite(val userId: String) : LiveGamesAction
     data class OnKickClick(val userId: String) : LiveGamesAction
     data class OnTeamPick(val team: Int?) : LiveGamesAction

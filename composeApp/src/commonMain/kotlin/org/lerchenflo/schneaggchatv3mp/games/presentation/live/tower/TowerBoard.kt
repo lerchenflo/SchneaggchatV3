@@ -1,8 +1,6 @@
 package org.lerchenflo.schneaggchatv3mp.games.presentation.live.tower
 
-import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
@@ -11,14 +9,10 @@ import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.drawscope.DrawScope
-import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.input.pointer.pointerInput
 import org.jetbrains.compose.resources.imageResource
@@ -29,9 +23,10 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.live.TowerDropped
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.TowerMatch
 import org.lerchenflo.schneaggchatv3mp.games.domain.towerstack.Platform
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.rememberServerFrames
-import org.lerchenflo.schneaggchatv3mp.games.presentation.towerstack.drawRoundedPlatform
+import org.lerchenflo.schneaggchatv3mp.games.presentation.towerstack.drawFallingPlatform
 import org.lerchenflo.schneaggchatv3mp.games.presentation.towerstack.drawSnail
 import org.lerchenflo.schneaggchatv3mp.games.presentation.towerstack.getRainbowColor
+import org.lerchenflo.schneaggchatv3mp.games.presentation.towerstack.rememberFall
 import schneaggchatv3mp.composeapp.generated.resources.Res
 import schneaggchatv3mp.composeapp.generated.resources.icon_schneagg_alternative
 
@@ -41,12 +36,6 @@ private const val SNAIL_SIZE = 40f
 
 /** The tower grows up to here from the top, then the picture moves with it. */
 private const val TOP_SPACE = 130f
-private const val GRAVITY = 550f
-private const val FALL_MILLIS = 1_800
-
-/** How far the blocks fly to the side, the upper ones further. */
-private const val FALL_SPREAD = 26f
-private const val FALL_SPIN_DEGREES = 25f
 
 /** The tower with the bar over it, what is cut off falls down. A touch anywhere lets the bar go. */
 @Composable
@@ -110,24 +99,8 @@ internal fun TowerBoard(
 
 private fun topOf(index: Int, groundY: Float): Float = groundY - index * BLOCK_HEIGHT
 
-/** Runs from 0 to 1 once for every new [cause]. */
-@Composable
-private fun rememberFall(cause: Any?): Animatable<Float, *> {
-    val fall = remember(cause) { Animatable(0f) }
-    LaunchedEffect(cause) { if (cause != null) fall.animateTo(1f, tween(FALL_MILLIS, easing = LinearEasing)) }
-    return fall
-}
-
-/** [fall] 0: at its place, 1: gone. */
-private fun DrawScope.drawBlock(x: Float, width: Float, top: Float, index: Int, scale: Float, fall: Float) {
-    val seconds = fall * FALL_MILLIS / 1000
-    val side = if (index % 2 == 0) 1 else -1
-    val left = x + side * FALL_SPREAD * seconds * (1 + index % 5)
-    val fallenTop = top + 0.5f * GRAVITY * seconds * seconds
-    rotate(degrees = side * FALL_SPIN_DEGREES * fall * (1 + index % 3), pivot = Offset((left + width / 2) * scale, fallenTop * scale)) {
-        drawRoundedPlatform(Platform(x = left, y = fallenTop, width = width, height = BLOCK_HEIGHT), getRainbowColor(index), scaleX = scale, scaleY = scale)
-    }
-}
+private fun DrawScope.drawBlock(x: Float, width: Float, top: Float, index: Int, scale: Float, fall: Float) =
+    drawFallingPlatform(Platform(x = x, y = top, width = width, height = BLOCK_HEIGHT), index, fall, getRainbowColor(index), scaleX = scale, scaleY = scale)
 
 /** What of [dropped] did not stay on the tower; all of it without a [placed] block. */
 private fun DrawScope.drawCutOff(dropped: TowerDropped, placed: TowerBlock?, top: Float, index: Int, scale: Float, fall: Float) {

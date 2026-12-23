@@ -132,7 +132,7 @@ class DartCounterViewModel(
                 gameStarted = false,
                 gameOver = false,
                 players = emptyList(),
-                winnerNames = emptyList(),
+                finisherNames = emptyList(),
                 selectedPlayers = emptyList(),
                 turnDarts = emptyList(),
                 checkout = emptyList(),
@@ -184,7 +184,7 @@ class DartCounterViewModel(
                         isCurrent = index == updated.currentPlayerIndex && !updated.gameOver,
                     )
                 },
-                winnerNames = updated.winners.map { it.player.name },
+                finisherNames = updated.finishers.map { it.player.name },
                 currentPlayerName = current.player.name,
                 currentPlayerScore = current.score,
                 currentPlayerIndex = updated.currentPlayerIndex,

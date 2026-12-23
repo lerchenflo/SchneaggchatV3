@@ -619,7 +619,7 @@
     <string name="dartcounter_miss">Miss</string>
     <string name="dartcounter_undo">Undo</string>
     <string name="dartcounter_list_separator">, </string>
-    <string name="dartcounter_winners_format">Winners: %1$s</string>
+    <string name="dartcounter_winner_format">Winner: %1$s</string>
     <string name="dartcounter_avg_format">Avg: %1$s</string>
     <string name="dartcounter_finished_suffix"> ✓</string>
     <string name="dartcounter_player_name_label">Player Name</string>
@@ -3079,6 +3079,11 @@
     <string name="live_setting_map_size">Map size</string>
     <string name="live_setting_bots">Fill up with bots</string>
     <string name="live_setting_bots_description">Empty seats are played by the computer</string>
+    <string name="live_setting_bot_count">Bots</string>
+    <string name="live_setting_bot_count_description">Take free seats; whoever joins gets one of them</string>
+    <string name="live_setting_bot_level">Level of the bots</string>
+    <string name="live_option_easy">Easy</string>
+    <string name="live_option_hard">Hard</string>
     <string name="live_setting_rounds">Rounds</string>
     <string name="live_setting_extras">Extras</string>
     <string name="live_setting_drop_in">Join while running</string>
@@ -3128,10 +3133,6 @@
     <plurals name="live_online_friends">
         <item quantity="one">%1$d friend</item>
         <item quantity="other">%1$d friends</item>
-    </plurals>
-    <plurals name="live_bots_added">
-        <item quantity="one">+ %1$d bot</item>
-        <item quantity="other">+ %1$d bots</item>
     </plurals>
     <string name="live_round">Round %1$d</string>
     <string name="live_guess_loading">Looking for photos…</string>
@@ -3423,7 +3424,25 @@
     <string name="live_blockfall_you_are_out">You are out, watch the others</string>
     <string name="live_blockfall_left_count">%1$d of %2$d are still in</string>
     <string name="live_blockfall_end_detail">Rows %1$d · %2$s</string>
-    <string name="live_min_players">At least %1$d players are needed</string>
+    <plurals name="live_missing_players">
+        <item quantity="one">%1$d more player is needed</item>
+        <item quantity="other">%1$d more players are needed</item>
+    </plurals>
+    <string name="live_missing_players_tip">Invite friends to get started</string>
+    <string name="live_missing_players_bots_tip">Invite friends or add bots in the settings</string>
+    <plurals name="live_players_up_to">
+        <item quantity="one">%1$d player</item>
+        <item quantity="other">1–%1$d players</item>
+    </plurals>
+    <string name="live_players_exactly">%1$d players</string>
+    <string name="live_players_range">%1$d–%2$d players</string>
+    <string name="live_game_fits_with_bots">fits with bots</string>
+    <plurals name="live_players_without_seat">
+        <item quantity="one">%1$d would have to watch</item>
+        <item quantity="other">%1$d would have to watch</item>
+    </plurals>
+    <string name="live_friend_search">Search friends</string>
+    <string name="live_friend_search_empty">No friend with this name</string>
     <string name="live_setting_extras_description">Extra life, boost and lantern lie on the map</string>
     <string name="live_io_extra_life">Extra life</string>
     <string name="live_io_boost">Boost</string>
