@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -132,7 +133,8 @@ private fun SeatPicture(state: JassLiveState, seat: JassSeat, modifier: Modifier
 
 @Composable
 private fun CardBacks(count: Int) {
-    Row(horizontalArrangement = Arrangement.spacedBy(-BACK_WIDTH * 0.6f)) {
+    // As high without cards, so the player doesn't move after the last trick
+    Row(horizontalArrangement = Arrangement.spacedBy(-BACK_WIDTH * 0.6f), modifier = Modifier.height(BACK_WIDTH / JASS_CARD_RATIO)) {
         repeat(count) { JassCardBack(width = BACK_WIDTH) }
     }
 }
