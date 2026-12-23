@@ -16,9 +16,9 @@ import kotlin.random.Random
 enum class RodeoStopKind { PIZZA_OVEN, KIOSK }
 
 /** Game seconds until the first oven, and between two. */
-private const val OVEN_FIRST_SECONDS = 50f
-private const val OVEN_INTERVAL_MIN = 60f
-private const val OVEN_INTERVAL_RANDOM = 45f
+private const val OVEN_FIRST_SECONDS = 25f
+private const val OVEN_INTERVAL_MIN = 30f
+private const val OVEN_INTERVAL_RANDOM = 25f
 /** Size of the oven (grid: x from its left end, y up from the ground). */
 internal const val OVEN_WIDTH = 16f
 /** Middle of the oven's mouth, where the pizza sits and the lasso grabs it. */

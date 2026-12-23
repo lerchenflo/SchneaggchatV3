@@ -240,7 +240,7 @@ After the 3.1.1 release (shipped 2026-12-10):
 - `game-5` · L · no code · Schneagg Rodeo worlds behind doors
 - `game-14` · M · Schneaggguess background music
 - `game-15` · S · Schneaggguess: best players of a region easier to see
-- `game-6` · M · Schneagg Rodeo UX update (input, portrait view, fairness): implement `plans/RODEO_UX_PLAN.md` (17 …
+- `game-18` · S · decision · Schneagg Rodeo: old highscores can't be reached any more
 - `game-7` · M · Schneagg Rodeo follow-ups
 - `game-8` · L · Schneagg Rodeo item shop
 - `game-10` · L · Idea: live online Jass game, similar to Mohrajass (label: "Cool aber bruchts des wirklich")

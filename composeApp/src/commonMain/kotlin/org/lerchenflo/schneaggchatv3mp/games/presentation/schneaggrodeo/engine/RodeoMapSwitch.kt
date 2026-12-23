@@ -25,14 +25,14 @@ import kotlin.random.Random
 // begins (see SchneaggRodeoEngine.switchMap).
 
 /** Game seconds until the first way down, and between two (counted on the surface only). */
-private const val ENTRANCE_FIRST_SECONDS = 90f
-private const val ENTRANCE_INTERVAL_MIN = 150f
-private const val ENTRANCE_INTERVAL_RANDOM = 90f
+private const val ENTRANCE_FIRST_SECONDS = 35f
+private const val ENTRANCE_INTERVAL_MIN = 60f
+private const val ENTRANCE_INTERVAL_RANDOM = 40f
 /** Game seconds in the cave until the way out shows up: time for the drill to come along and drill down to the fossil layer. */
-private const val CAVE_SECONDS = 60f
+private const val CAVE_SECONDS = 25f
 /** The fossil layer lasts a while too; the rainbow up high is short. */
-private const val FOSSIL_SECONDS = 45f
-private const val RAINBOW_SECONDS = 25f
+private const val FOSSIL_SECONDS = 18f
+private const val RAINBOW_SECONDS = 15f
 /** Back in the cave from the fossil layer: seconds until the cave's way out shows up. */
 private const val CAVE_EXIT_AFTER_FOSSIL_SECONDS = 6f
 /** Real seconds the map's name is shown big after arriving on another map. */

@@ -19,7 +19,7 @@ private const val SNAIL_ON_FENCE_CHANCE = 0.3f
 private const val SNAIL_BETWEEN_FENCES_CHANCE = 0.45f
 
 // Lucky horseshoes float between the fences
-private const val HORSESHOE_CHANCE = 0.2f
+private const val HORSESHOE_CHANCE = 0.12f
 private const val HORSESHOE_MIN_HEIGHT = 26f
 private const val HORSESHOE_MAX_HEIGHT = 42f
 
@@ -29,8 +29,8 @@ private const val CARROT_MIN_HEIGHT = 16f
 private const val CARROT_MAX_HEIGHT = 30f
 
 // Mud puddles lie in the gaps once the warm-up is over; jump them or wade through slowly
-private const val MUD_START_SECONDS = 15f
-private const val MUD_CHANCE = 0.22f
+private const val MUD_START_SECONDS = 25f
+private const val MUD_CHANCE = 0.15f
 private const val MUD_MIN_WIDTH = 16f
 private const val MUD_MAX_WIDTH = 32f
 
@@ -142,15 +142,17 @@ internal class RodeoCourse {
             snails.add(Snail(x = fence.x + fence.width + gapAfter / 2f, kind = SnailKind.CRAWLER))
         }
 
-        if (Random.nextFloat() < HORSESHOE_CHANCE) {
+        // At most one more thing per gap, so there is always one clear thing to look at
+        val pickup = Random.nextFloat()
+        if (pickup < HORSESHOE_CHANCE) {
             val height = HORSESHOE_MIN_HEIGHT + Random.nextFloat() * (HORSESHOE_MAX_HEIGHT - HORSESHOE_MIN_HEIGHT)
             horseshoes.add(Horseshoe(x = fence.x + fence.width + gapAfter / 2f, height = height))
+            return fence
         }
-
-        // A carrot at a third of the gap, a puddle past the middle - never on top of each other
-        if (Random.nextFloat() < CARROT_CHANCE) {
+        if (pickup < HORSESHOE_CHANCE + CARROT_CHANCE) {
             val height = CARROT_MIN_HEIGHT + Random.nextFloat() * (CARROT_MAX_HEIGHT - CARROT_MIN_HEIGHT)
             carrots.add(Carrot(x = fence.x + fence.width + gapAfter / 3f, height = height))
+            return fence
         }
         val gapStart = fence.x + fence.width
         when (map) {
@@ -200,6 +202,13 @@ internal class RodeoCourse {
         gaps.clear()
         nextFenceIn = RodeoDifficulty.randomFenceGap(speed, elapsed)
         if (map == RodeoMap.RAINBOW) nextFenceIn += speed * RAINBOW_RUN_IN_SECONDS
+    }
+
+    /** The cowboy is back in the saddle: nothing to jump up to [untilX]. */
+    fun clearAhead(untilX: Float) {
+        fences.removeAll { fence -> !fence.knocked && fence.x < untilX && snails.none { it.onFence == fence && it.state == SnailState.LASSOED } }
+        snails.removeAll { it.state == SnailState.ACTIVE && it.x < untilX }
+        nextFenceIn = max(nextFenceIn, 0f)
     }
 
     /** After a vehicle ride: the next fence comes no earlier than a normal gap. */

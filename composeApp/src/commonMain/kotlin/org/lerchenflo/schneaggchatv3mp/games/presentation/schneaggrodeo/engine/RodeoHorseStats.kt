@@ -25,8 +25,8 @@ private const val BASE_LIVES = 3
  */
 private const val JUMP_BOOST_PER_LEVEL = 0.08f
 /** Seconds of riding one heart lasts at level 1, and how much longer per level. */
-private const val SECONDS_PER_LIFE = 18f
-private const val SECONDS_PER_LIFE_PER_LEVEL = 4f
+private const val SECONDS_PER_LIFE = 25f
+private const val SECONDS_PER_LIFE_PER_LEVEL = 5f
 // The weakest level of a horse coming along rises with the pace: level 2 from LEVEL_UP_START_SPEED
 // on, one more every LEVEL_UP_SPEED_STEP u/s, up to MAX_TOP_PACE_LEVEL
 private const val LEVEL_UP_START_SPEED = 105f

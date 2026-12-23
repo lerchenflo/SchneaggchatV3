@@ -8,11 +8,11 @@ import kotlin.random.Random
 // with the ground, [x] is where they begin.
 
 /** Game seconds until the first section, and between the end of one and the next. */
-private const val SECTION_FIRST_SECONDS = 55f
-private const val SECTION_INTERVAL_MIN = 45f
-private const val SECTION_INTERVAL_RANDOM = 30f
+private const val SECTION_FIRST_SECONDS = 25f
+private const val SECTION_INTERVAL_MIN = 30f
+private const val SECTION_INTERVAL_RANDOM = 20f
 
-internal const val FOREST_WIDTH = 1500f
+internal const val FOREST_WIDTH = 1000f
 
 internal class LandscapeSection(var x: Float, val width: Float) {
     val seed = Random.nextInt(1000)

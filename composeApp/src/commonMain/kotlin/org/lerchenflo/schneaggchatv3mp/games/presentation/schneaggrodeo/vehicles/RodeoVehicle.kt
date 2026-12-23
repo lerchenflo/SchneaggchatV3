@@ -173,7 +173,7 @@ internal abstract class RodeoVehicle(val kind: RodeoVehicleKind) {
         return if (isRiding && factor != null) step * factor else step
     }
 
-    /** Shown on the speedometer while riding, or null for the horse's pace. */
+    /** Shown on the speedometer while riding, or null to show nothing. */
     open fun speedKmh(world: RodeoWorld): Int? {
         val factor = rideSpeedFactor
         return if (isRiding && factor != null) (world.speed * factor * KMH_PER_UNIT_PER_SECOND).roundToInt() else null
