@@ -1968,6 +1968,7 @@
     <string name="games_schneaggrodeo_start_easier">Più facile</string>
     <string name="games_schneaggrodeo_start_harder">Più difficile · punti ×1,5</string>
     <string name="games_schneaggrodeo_fence_height">%1$d cm</string>
+    <string name="games_schneaggrodeo_jump">Salta</string>
     <string name="games_schneaggrodeo_lasso">Lazo</string>
     <string name="games_schneaggrodeo_catch_horse">Prendi il tuo cavallo!</string>
     <string name="games_schneaggrodeo_on_foot_hint">Tocca per saltare · Prendi il cavallo col lazo!</string>
