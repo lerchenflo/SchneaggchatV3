@@ -46,6 +46,10 @@ private const val TABLE_TINT = 0.35f
 /** With five players the lower two sit below the middle, where the bids and choices show. */
 private const val LOW_SEAT_BIAS = 0.65f
 
+/** How far from the middle a card lies: on the side of its player, and no card covers another one. */
+private const val SPOT_SHARE_OF_WIDTH = 1.12f
+private const val SPOT_SHARE_OF_HEIGHT = 0.54f
+
 private const val PLAY_MILLIS = 280
 /** The server waits a little longer before the next trick. */
 private const val LOOK_AT_TRICK_MILLIS = 3_000L
@@ -139,7 +143,7 @@ private fun TrickCard(played: JassPlayedCard, place: JassPlace, winnerPlace: Jas
         delay(LOOK_AT_TRICK_MILLIS)
         collected.animateTo(1f, tween(COLLECT_MILLIS))
     }
-    val spot = place.towards(DpOffset(width * 0.72f, width / JASS_CARD_RATIO * 0.42f))
+    val spot = place.towards(DpOffset(width * SPOT_SHARE_OF_WIDTH, width / JASS_CARD_RATIO * SPOT_SHARE_OF_HEIGHT))
     val start = place.towards(edge)
     val end = winnerPlace?.towards(edge) ?: spot
     val density = LocalDensity.current
@@ -154,7 +158,6 @@ private fun TrickCard(played: JassPlayedCard, place: JassPlace, winnerPlace: Jas
                     translationY = between(start.y, spot.y, end.y, laidDown.value, collected.value).toPx()
                 }
                 alpha = 1f - collected.value
-                rotationZ = place.tilt * laidDown.value
             }
             .then(if (isWinner) Modifier.border(3.dp, MaterialTheme.colorScheme.primary, shape) else Modifier),
     )
@@ -164,19 +167,6 @@ private fun JassPlace.towards(distance: DpOffset) = DpOffset(distance.x * direct
 
 private fun between(start: Dp, spot: Dp, end: Dp, laidDown: Float, collected: Float): Dp =
     start + (spot - start) * laidDown + (end - spot) * collected
-
-/** A little crooked, like laid down by hand. */
-private val JassPlace.tilt: Float
-    get() = when (this) {
-        JassPlace.BOTTOM -> -2f
-        JassPlace.LOW_LEFT -> -7f
-        JassPlace.LEFT -> -6f
-        JassPlace.TOP_LEFT -> -5f
-        JassPlace.TOP -> 3f
-        JassPlace.TOP_RIGHT -> 4f
-        JassPlace.RIGHT -> 5f
-        JassPlace.LOW_RIGHT -> 6f
-    }
 
 @Preview
 @Composable
