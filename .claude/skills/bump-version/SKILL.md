@@ -41,7 +41,8 @@ popup again; the text of the README section and its beta note stay.
 
 - README heading: the next suffix, e.g. `### 3.1.3_beta1`. Push it when the beta is out: the app
   reads the README from `main` and shows the new heading right away, also before the update.
-- `versionCode` + 1 and every `CURRENT_PROJECT_VERSION` + 1, the stores refuse a used number.
+- `versionCode` + 1, Google Play refuses a used number. iOS `CURRENT_PROJECT_VERSION` stays `1`, the
+  build number is set automatically on upload (user, 2026-12-23).
 - Desktop: only the tag, e.g. `v3.1.3_beta1`.
 
 ## Steps

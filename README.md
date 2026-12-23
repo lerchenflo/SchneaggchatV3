@@ -20,7 +20,7 @@ CMP Multiplatform Chat - App für Android, iOS und Desktop
 
 # Changelog
 
-### 3.1.3_beta
+### 3.1.3_beta1
 
 ##### Highlights
 - Online-Spiele: Live gegen Freunde spielen, mit Lobby und Chat

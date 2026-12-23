@@ -51,7 +51,7 @@ version says `### X.Y.Z_beta`, then `_beta1`, `_beta2` ...; the app itself stays
 platform. The app shows the changelog again each time the heading goes one step up, and once more for
 the final `### X.Y.Z`. For the final release take `_beta<n>` out of the heading together with the
 beta note below, under the same rule. If a beta of this version was uploaded to the stores, also
-raise `versionCode` and every `CURRENT_PROJECT_VERSION` by 1. Next beta: `bump-version` skill.
+raise `versionCode` by 1; iOS `CURRENT_PROJECT_VERSION` stays `1`, set automatically on upload (user, 2026-12-23). Next beta: `bump-version` skill.
 
 **Beta note** (user, 2026-12-22): the changelog of an unreleased version has `#### Announcements`
 with `- Beta-Version: ...`, so beta users know it is no official release.
