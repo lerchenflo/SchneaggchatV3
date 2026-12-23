@@ -213,6 +213,7 @@ After the 3.1.1 release (shipped 2026-12-10):
 - `chat-27` · L · Idea: vote that a user must change an ugly profile picture (at least 50 % of the users who chatted …
 - `chat-28` · L · Idea: drunk mode
 - `chat-30` · L · Live activity in chats ("typing…", voice, poll) + setting to hide your online status
+- `chat-38` · M · Message bubbles of the games chat (small corner, picture and name on the first message) in the normal chat too
 
 ### Notifications → `notifications.md`
 - `noti-9` · M · Optional from the conversation docs: publish the conversation shortcut also when the user opens or …
