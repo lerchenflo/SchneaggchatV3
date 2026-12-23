@@ -1,10 +1,8 @@
 package org.lerchenflo.schneaggchatv3mp.games.presentation.live.tower
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.CircleShape
@@ -15,7 +13,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -31,6 +28,7 @@ import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveBoardLayout
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveEndLine
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveMatchEnd
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LivePlayerStrip
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveStatusText
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveTimer
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveWatchingNote
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.rememberIsEndDue
@@ -47,7 +45,6 @@ import schneaggchatv3mp.composeapp.generated.resources.live_tower_turn
 import schneaggchatv3mp.composeapp.generated.resources.live_tower_your_turn
 
 /** Room for two lines, so the tower stays where it is. */
-private val STATUS_MIN_HEIGHT = 52.dp
 private const val LAST_FALL_MILLIS = 3_000L
 
 /** [onBackClick] asks before it leaves a running match. */
@@ -135,18 +132,11 @@ private fun Status(state: TowerLiveState, match: TowerMatch) {
         bar.userId == state.ownUserId -> stringResource(Res.string.live_tower_your_turn)
         else -> stringResource(Res.string.live_tower_turn, state.users[bar.userId]?.name.text())
     }
-    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center, modifier = Modifier.heightIn(min = STATUS_MIN_HEIGHT)) {
-        Text(
-            text = text,
-            style = MaterialTheme.typography.titleLarge,
-            fontWeight = FontWeight.Bold,
-            color = if (fall != null) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
-            textAlign = TextAlign.Center,
-        )
-        if (fall?.isTooSlow == true) {
-            Text(text = stringResource(Res.string.live_tower_too_slow), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface)
-        }
-    }
+    LiveStatusText(
+        title = text,
+        color = if (fall != null) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
+        note = if (fall?.isTooSlow == true) stringResource(Res.string.live_tower_too_slow) else null,
+    )
 }
 
 @Composable
