@@ -3,14 +3,14 @@ package org.lerchenflo.schneaggchatv3mp.games.presentation.live.jass
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
@@ -39,8 +39,8 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.live.JassTable
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.STEIGERN_BID_STEP
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.STEIGERN_MAX_BID
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.STEIGERN_MIDDLE_CARDS
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.cards.CardBack
 import org.lerchenflo.schneaggchatv3mp.sharedUi.buttons.NormalButton
-import schneaggchatv3mp.composeapp.generated.resources.Res
 import schneaggchatv3mp.composeapp.generated.resources.live_jass_bid
 import schneaggchatv3mp.composeapp.generated.resources.live_jass_call_partner
 import schneaggchatv3mp.composeapp.generated.resources.live_jass_got_card
@@ -56,6 +56,7 @@ import schneaggchatv3mp.composeapp.generated.resources.live_jass_pass
 import schneaggchatv3mp.composeapp.generated.resources.live_jass_swap
 import schneaggchatv3mp.composeapp.generated.resources.live_jass_wish_title
 import schneaggchatv3mp.composeapp.generated.resources.live_jass_wishes
+import schneaggchatv3mp.composeapp.generated.resources.Res
 
 private val PANEL_WIDTH = 300.dp
 private val MIDDLE_CARD_WIDTH = 42.dp
@@ -118,7 +119,7 @@ private fun BidStepButton(by: Int, isEnabled: Boolean, onClick: (Int) -> Unit) {
 private fun MiddleCards(steigern: JassSteigern) {
     Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
         steigern.middle.forEach { JassCardImage(card = it, width = MIDDLE_CARD_WIDTH) }
-        repeat(steigern.hiddenCards) { JassCardBack(width = MIDDLE_CARD_WIDTH) }
+        repeat(steigern.hiddenCards) { CardBack(width = MIDDLE_CARD_WIDTH) }
     }
 }
 

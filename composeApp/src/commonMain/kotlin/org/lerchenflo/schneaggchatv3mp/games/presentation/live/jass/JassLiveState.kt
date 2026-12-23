@@ -12,15 +12,10 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.live.JassSeat
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.JassSuit
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.JassTable
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveLobby
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.cards.CardPlace
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.cards.cardPlaceOf
 
 private val WELI = JassCard(JassSuit.SCHELLEN, JassRank.SIX)
-
-/** Where a seat is on the screen, clockwise from the own one. */
-enum class JassPlace { BOTTOM, LOW_LEFT, LEFT, TOP_LEFT, TOP, TOP_RIGHT, RIGHT, LOW_RIGHT }
-
-private val PLACES_OF_THREE = listOf(JassPlace.BOTTOM, JassPlace.TOP_LEFT, JassPlace.TOP_RIGHT)
-private val PLACES_OF_FOUR = listOf(JassPlace.BOTTOM, JassPlace.LEFT, JassPlace.TOP, JassPlace.RIGHT)
-private val PLACES_OF_FIVE = listOf(JassPlace.BOTTOM, JassPlace.LOW_LEFT, JassPlace.TOP_LEFT, JassPlace.TOP_RIGHT, JassPlace.LOW_RIGHT)
 
 @Stable
 data class JassLiveState(
@@ -88,14 +83,7 @@ data class JassLiveState(
             return hand?.cards.orEmpty().filter { it !in played }.sortedWith(compareBy({ it.suit }, { it.rank }))
         }
 
-    fun placeOf(seat: Int): JassPlace {
-        val places = when (table?.seats?.size) {
-            3 -> PLACES_OF_THREE
-            5 -> PLACES_OF_FIVE
-            else -> PLACES_OF_FOUR
-        }
-        return places[(seat - bottomSeat).mod(places.size)]
-    }
+    fun placeOf(seat: Int): CardPlace = cardPlaceOf(clockwiseFromOwn = seat - bottomSeat, seatCount = table?.seats?.size ?: 0)
 }
 
 sealed interface JassLiveAction {

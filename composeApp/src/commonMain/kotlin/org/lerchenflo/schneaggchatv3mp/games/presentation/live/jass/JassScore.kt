@@ -5,10 +5,10 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.HorizontalDivider
@@ -23,10 +23,9 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -37,8 +36,8 @@ import org.lerchenflo.schneaggchatv3mp.app.theme.SchneaggchatTheme
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.JassPhase
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.JassScoreReason
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.JassTable
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.cards.CardResultLine
 import org.lerchenflo.schneaggchatv3mp.sharedUi.badges.BadgeColor
-import schneaggchatv3mp.composeapp.generated.resources.Res
 import schneaggchatv3mp.composeapp.generated.resources.jasscounter_match
 import schneaggchatv3mp.composeapp.generated.resources.jasscounter_stoeck
 import schneaggchatv3mp.composeapp.generated.resources.jasscounter_weis
@@ -50,6 +49,7 @@ import schneaggchatv3mp.composeapp.generated.resources.live_jass_tricks
 import schneaggchatv3mp.composeapp.generated.resources.live_jass_we
 import schneaggchatv3mp.composeapp.generated.resources.live_jass_weis_lost
 import schneaggchatv3mp.composeapp.generated.resources.live_round
+import schneaggchatv3mp.composeapp.generated.resources.Res
 
 private const val GAIN_APPEARS_MILLIS = 200
 private const val GAIN_SHOWN_MILLIS = 1_500L
@@ -171,7 +171,7 @@ internal fun JassRoundResult(state: JassLiveState, table: JassTable, modifier: M
     val teams = listOf(state.nearTeam, 1 - state.nearTeam)
     Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surface, shadowElevation = 6.dp, modifier = modifier) {
         Column(verticalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.width(280.dp).padding(16.dp)) {
-            ResultLine(
+            CardResultLine(
                 title = stringResource(Res.string.live_round, table.round),
                 values = teams.map { teamName(state, table, it) },
                 isStrong = true,
@@ -179,32 +179,13 @@ internal fun JassRoundResult(state: JassLiveState, table: JassTable, modifier: M
             HorizontalDivider()
             JassScoreReason.entries.forEach { reason ->
                 val points = teams.map { table.roundPoints(it, reason) }
-                if (points.any { it != 0 }) ResultLine(title = stringResource(reason.title), values = points.map { it.toString() })
+                if (points.any { it != 0 }) CardResultLine(title = stringResource(reason.title), values = points.map { it.toString() })
             }
             HorizontalDivider()
-            ResultLine(
+            CardResultLine(
                 title = stringResource(Res.string.live_jass_sum),
                 values = teams.map { table.roundPoints(it).toString() },
                 isStrong = true,
-            )
-        }
-    }
-}
-
-@Composable
-private fun ResultLine(title: String, values: List<String>, isStrong: Boolean = false) {
-    val weight = FontWeight.Bold.takeIf { isStrong }
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(text = title, fontWeight = weight, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.weight(1.2f))
-        values.forEach {
-            Text(
-                text = it,
-                fontWeight = weight,
-                color = MaterialTheme.colorScheme.onSurface,
-                textAlign = TextAlign.End,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f),
             )
         }
     }

@@ -2,35 +2,34 @@ package org.lerchenflo.schneaggchatv3mp.games.presentation.live.jass
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowDownward
 import androidx.compose.material.icons.filled.ArrowUpward
 import androidx.compose.material.icons.filled.SwapVert
+import androidx.compose.material.icons.Icons
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import org.jetbrains.compose.resources.DrawableResource
-import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.painterResource
+import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 import org.lerchenflo.schneaggchatv3mp.app.theme.SchneaggchatTheme
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.JassCall
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.JassCard
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.JassRank
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.JassSuit
-import schneaggchatv3mp.composeapp.generated.resources.Res
-import schneaggchatv3mp.composeapp.generated.resources.jass_back
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.cards.CardBack
 import schneaggchatv3mp.composeapp.generated.resources.jass_eichel_10
 import schneaggchatv3mp.composeapp.generated.resources.jass_eichel_6
 import schneaggchatv3mp.composeapp.generated.resources.jass_eichel_7
@@ -79,6 +78,7 @@ import schneaggchatv3mp.composeapp.generated.resources.live_jass_suit_eichel
 import schneaggchatv3mp.composeapp.generated.resources.live_jass_suit_herz
 import schneaggchatv3mp.composeapp.generated.resources.live_jass_suit_laub
 import schneaggchatv3mp.composeapp.generated.resources.live_jass_suit_schellen
+import schneaggchatv3mp.composeapp.generated.resources.Res
 
 /** Width to height of a card. */
 internal const val JASS_CARD_RATIO = 200f / 360f
@@ -90,15 +90,6 @@ internal fun JassCardImage(card: JassCard, width: Dp, modifier: Modifier = Modif
         painter = painterResource(card.picture),
         contentDescription = "${stringResource(card.suit.title)} ${card.rank.title}",
         colorFilter = if (shade > 0f) ColorFilter.tint(MaterialTheme.colorScheme.scrim.copy(alpha = shade), BlendMode.SrcAtop) else null,
-        modifier = modifier.width(width).aspectRatio(JASS_CARD_RATIO),
-    )
-}
-
-@Composable
-internal fun JassCardBack(width: Dp, modifier: Modifier = Modifier) {
-    Image(
-        painter = painterResource(Res.drawable.jass_back),
-        contentDescription = null,
         modifier = modifier.width(width).aspectRatio(JASS_CARD_RATIO),
     )
 }
@@ -226,7 +217,7 @@ private fun JassCardImagePreview() {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             JassCardImage(JassCard(JassSuit.HERZ, JassRank.KOENIG), width = 80.dp)
             JassCardImage(JassCard(JassSuit.SCHELLEN, JassRank.SIX), width = 80.dp)
-            JassCardBack(width = 80.dp)
+            CardBack(width = 80.dp)
             JassCallSign(JassCall.LAUB, size = 48.dp)
             JassCallSign(JassCall.GEISS, size = 48.dp)
         }
