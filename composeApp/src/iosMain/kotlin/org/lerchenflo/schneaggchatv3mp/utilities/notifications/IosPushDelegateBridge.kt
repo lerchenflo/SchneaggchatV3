@@ -79,6 +79,7 @@ class IosPushDelegateBridge {
                 is DecodedNotification.EventUpdate -> decoded.eventId
                 else -> null
             },
+            liveLobbyId = (decoded as? DecodedNotification.GameInvite)?.lobbyId,
         )
         CoroutineScope(Dispatchers.IO).launch {
             runCatching {

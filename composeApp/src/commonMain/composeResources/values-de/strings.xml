@@ -3161,4 +3161,5 @@
     <string name="live_start_cancel">Stopp</string>
     <string name="live_play_again">Nochmal spielen</string>
     <string name="live_play_again_waiting">Warten auf die anderen (%1$d/%2$d)</string>
+    <string name="live_invite_unknown_text">%1$s lädt dich zu einem Spiel ein</string>
 </resources>

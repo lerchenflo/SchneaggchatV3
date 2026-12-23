@@ -3155,4 +3155,5 @@
     <string name="live_start_cancel">Ferma</string>
     <string name="live_play_again">Gioca ancora</string>
     <string name="live_play_again_waiting">In attesa degli altri (%1$d/%2$d)</string>
+    <string name="live_invite_unknown_text">%1$s ti invita a una partita</string>
 </resources>

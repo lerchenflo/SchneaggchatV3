@@ -362,6 +362,15 @@ class GlobalViewModel(
                         navigator.navigate(Route.Events())
                         navigator.navigate(Route.EventDetail(eventId = eventId))
                     }
+
+                    // A live games screen that is still open would keep the user in its lobby
+                    data.liveLobbyId?.let { lobbyId ->
+                        navigator.navigate(Route.GamesSelector)
+                        navigator.navigate(
+                            Route.LiveGames(invitedLobbyId = lobbyId, openRequestId = Clock.System.now().toEpochMilliseconds()),
+                            Navigator.NavigationOptions(removeAllScreensByClass = listOf(Route.LiveGames::class)),
+                        )
+                    }
                 }
         }
 

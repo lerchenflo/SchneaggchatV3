@@ -87,6 +87,8 @@ object AppLifecycleManager {
         val chatId: String? = null,
         val mapEntryId: String? = null,
         val eventId: String? = null,
+        /** Lobby of a live game to join. */
+        val liveLobbyId: String? = null,
     )
 
     // A StateFlow (not a SharedFlow) on purpose: notification taps can arrive before any
@@ -100,8 +102,10 @@ object AppLifecycleManager {
         chatId: String? = null,
         mapEntryId: String? = null,
         eventId: String? = null,
+        liveLobbyId: String? = null,
     ) {
-        _pendingNotificationOpen.value = NotificationOpenData(chatId = chatId, mapEntryId = mapEntryId, eventId = eventId)
+        _pendingNotificationOpen.value =
+            NotificationOpenData(chatId = chatId, mapEntryId = mapEntryId, eventId = eventId, liveLobbyId = liveLobbyId)
     }
 
     /** Atomically reads and clears the pending request so it is only acted on once. */

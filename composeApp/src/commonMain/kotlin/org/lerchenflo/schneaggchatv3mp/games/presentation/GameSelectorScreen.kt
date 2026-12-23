@@ -202,7 +202,7 @@ fun GameSelectorScreen(
                         icon = Icons.Default.Public,
                         text = stringResource(Res.string.live_games_title),
                         subtext = stringResource(Res.string.live_games_description),
-                        onClick = { onGameSelection(Route.LiveGames) },
+                        onClick = { onGameSelection(Route.LiveGames()) },
                     )
                 },
             )

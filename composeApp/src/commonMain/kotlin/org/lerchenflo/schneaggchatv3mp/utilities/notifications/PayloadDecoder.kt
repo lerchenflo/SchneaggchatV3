@@ -112,6 +112,17 @@ sealed interface DecodedNotification {
         val actorName: String,
     ) : DecodedNotification
 
+    /** A friend invites to a live online game; [message]: their own words, "" for none. */
+    data class GameInvite(
+        val lobbyId: String,
+        /** Name of the game on the wire, this app version may not know it. */
+        val gameId: String,
+        val inviterId: String,
+        val inviterName: String,
+        val message: String,
+        val expiresAt: Long?,
+    ) : DecodedNotification
+
     /** Police or a mobile radar was seen. Never says who reported it. */
     data class MapSighting(
         val entryId: String,
@@ -204,6 +215,14 @@ object PayloadDecoder {
                 ),
                 startDate = data["startDate"]?.toLongOrNull() ?: 0L,
                 actorName = data["actorName"] ?: "",
+            )
+            "game_invite" -> DecodedNotification.GameInvite(
+                lobbyId = data["lobbyId"] ?: return null,
+                gameId = data["gameId"] ?: "",
+                inviterId = data["inviterId"] ?: "",
+                inviterName = data["inviterName"] ?: "",
+                message = data["message"] ?: "",
+                expiresAt = data["expiresAt"]?.toLongOrNull(),
             )
             "map_sighting" -> DecodedNotification.MapSighting(
                 entryId = data["entryId"] ?: return null,

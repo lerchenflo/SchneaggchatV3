@@ -194,6 +194,15 @@ class NotificationService: UNNotificationServiceExtension {
             }
             return (NotificationStrings.get(.eventReminderTitle, language: language, eventTitle), body)
 
+        case let .gameInvite(gameId, inviterName, message, _):
+            // Same texts as the app (`gameInviteNotificationContent`); a game this version doesn't know has no name
+            guard let game = LiveGameTexts.of(gameId) else {
+                let title = NotificationStrings.get(.gameInviteUnknownTitle, language: language, inviterName)
+                return (title, message.isEmpty ? NotificationStrings.get(.gameInviteUpdateBody, language: language) : message)
+            }
+            let title = NotificationStrings.get(.gameInviteTitle, language: language, inviterName, game.name)
+            return (title, message.isEmpty ? NotificationStrings.get(game.line, language: language) : message)
+
         case let .eventUpdate(eventTitle, changes, startDate, actorName):
             let start = EventTexts.date(startDate)
             let body: String
@@ -220,8 +229,11 @@ class NotificationService: UNNotificationServiceExtension {
 
 private extension DecodedNotification {
     /// When the notification is outdated, nil = never. Same times as the app (`ActiveSighting.kt`):
-    /// police after 3 hours, a mobile radar at the end of the day.
+    /// police after 3 hours, a mobile radar at the end of the day. A game invite brings its own time.
     func expiry(arrival: Date) -> Date? {
+        if case let .gameInvite(_, _, _, expiresAt?) = self {
+            return Date(timeIntervalSince1970: TimeInterval(expiresAt) / 1000)
+        }
         guard case let .mapSighting(_, sightingType, _) = self else { return nil }
         switch sightingType {
         case .POLICE:
@@ -229,6 +241,20 @@ private extension DecodedNotification {
         case .RADAR:
             let calendar = Calendar.current
             return calendar.date(byAdding: .day, value: 1, to: calendar.startOfDay(for: arrival))
+        }
+    }
+}
+
+/// Name and one line about a live online game, by its name on the wire.
+private struct LiveGameTexts {
+    let name: String
+    let line: NotificationStringKey
+
+    static func of(_ gameId: String) -> LiveGameTexts? {
+        switch gameId {
+        case "SCHNEAGGGUESS_LIVE": return LiveGameTexts(name: "Schneaggguess", line: .liveGameGuessBody)
+        case "SCHNEAGG_IO": return LiveGameTexts(name: "Schneagg.io", line: .liveGameIoBody)
+        default: return nil
         }
     }
 }

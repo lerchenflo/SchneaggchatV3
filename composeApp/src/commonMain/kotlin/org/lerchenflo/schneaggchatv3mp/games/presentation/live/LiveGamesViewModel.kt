@@ -7,6 +7,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
@@ -17,6 +18,7 @@ import org.lerchenflo.schneaggchatv3mp.app.domain.sendError
 import org.lerchenflo.schneaggchatv3mp.app.navigation.Navigator
 import org.lerchenflo.schneaggchatv3mp.chat.domain.UserIdentityRepository
 import org.lerchenflo.schneaggchatv3mp.chat.domain.UserRepository
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveConnectionState
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveGamesRepository
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveLobbyListItem
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveLobbyPhase
@@ -30,6 +32,7 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.schneaggguess.SchneaggguessR
  * connection opens with it and closes when it is cleared. The match has its own ViewModel per game.
  */
 class LiveGamesViewModel(
+    private val invitedLobbyId: String?,
     private val repository: LiveGamesRepository,
     private val schneaggguessRepository: SchneaggguessRepository,
     private val userRepository: UserRepository,
@@ -62,6 +65,7 @@ class LiveGamesViewModel(
         observeShownUsers()
         observeNotices()
         loadRegions()
+        joinInvitedLobby()
     }
 
     fun serverNow(): Long = repository.serverNow()
@@ -127,6 +131,15 @@ class LiveGamesViewModel(
     private fun observeNotices() {
         viewModelScope.launch {
             repository.notices.collect { notice -> notice.toUiText()?.let { errorChannel.sendError(it) } }
+        }
+    }
+
+    /** The user tapped the invite's notification, so it is answered as soon as the server is there. */
+    private fun joinInvitedLobby() {
+        val lobbyId = invitedLobbyId ?: return
+        viewModelScope.launch {
+            repository.connection.first { it == LiveConnectionState.CONNECTED }
+            if (repository.lobby.value?.lobbyId != lobbyId) repository.answerInvite(lobbyId, accept = true)
         }
     }
 
