@@ -3272,4 +3272,13 @@
     <string name="live_blockfall_left_count">%1$d di %2$d sono ancora in gioco</string>
     <string name="live_blockfall_end_detail">Righe %1$d · %2$s</string>
     <string name="live_min_players">Servono almeno %1$d giocatori</string>
+    <string name="live_setting_extras_description">Vita extra, turbo e lanterna si trovano sulla mappa</string>
+    <string name="live_io_extra_life">Vita extra</string>
+    <string name="live_io_boost">Turbo</string>
+    <string name="live_io_lantern">Lanterna</string>
+    <string name="live_io_feed_saved">%1$s si è salvato con una vita extra</string>
+    <plurals name="live_io_rounds_won">
+        <item quantity="one">%1$d round vinto</item>
+        <item quantity="other">%1$d round vinti</item>
+    </plurals>
 </resources>
