@@ -11,8 +11,8 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
-import org.lerchenflo.schneaggchatv3mp.games.domain.towerstack.Platform
 import kotlin.math.roundToInt
+import org.lerchenflo.schneaggchatv3mp.games.domain.towerstack.Platform
 
 // Bars and schneagg of the tower, for the game alone and online
 

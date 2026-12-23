@@ -23,7 +23,6 @@ import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.input.pointer.pointerInput
 import org.jetbrains.compose.resources.imageResource
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.TOWER_FIELD_WIDTH
-import org.lerchenflo.schneaggchatv3mp.games.domain.live.TowerBar
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.TowerBlock
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.TowerDrop
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.TowerDropped
