@@ -15,6 +15,7 @@ private const val FULL_CIRCLE = 360f
 private const val WALL_SHADE = 0.35f
 
 private const val TRAIL_STRENGTH = 0.5f
+private const val GLOW_STRENGTH = 0.7f
 private const val SHADOW_ALPHA = 0.18f
 
 /** How much a name is mixed with the color of normal text, so it can be read. */
@@ -59,6 +60,12 @@ class IoColors(
 
     /** Like the see-through color of its snail on the ground. */
     fun trail(slot: Int): Color = trails[slot] ?: fallback
+
+    private val light = listOf(label, labelBackground).maxBy { it.luminance() }
+    private val glows = snails.mapValues { lerp(it.value, light, GLOW_STRENGTH) }
+
+    /** The bright edge of land that is just being filled. */
+    fun glow(slot: Int): Color = glows[slot] ?: fallback
 
     private val nameColors = snails.mapValues { lerp(it.value, label, NAME_INK) }
 

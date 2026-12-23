@@ -101,6 +101,7 @@ private fun BoardCanvas(
         val view = BoardView(scene, size)
         drawGround(ground, view, colors)
         drawLand(land, view, colors)
+        scene.effects.fills.forEach { drawFill(it, view, colors) }
         drawMountains(ground, view, colors)
         drawRegionBadges(match, round.map, view, colors, textMeasurer, badgeStyle)
         drawTrails(match, trailCurves, scene, view, colors)
