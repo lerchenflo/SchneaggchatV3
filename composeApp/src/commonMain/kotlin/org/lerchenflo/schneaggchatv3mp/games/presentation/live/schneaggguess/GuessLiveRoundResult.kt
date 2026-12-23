@@ -10,7 +10,6 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
@@ -20,8 +19,8 @@ import org.jetbrains.compose.resources.stringResource
 import org.lerchenflo.schneaggchatv3mp.app.theme.SchneaggchatTheme
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.GuessRoundResult
 import org.lerchenflo.schneaggchatv3mp.games.domain.schneaggguess.isPerfectRound
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveNextRoundButton
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LivePlayerLine
-import org.lerchenflo.schneaggchatv3mp.games.presentation.live.rememberSecondsUntil
 import org.lerchenflo.schneaggchatv3mp.games.presentation.schneaggguess.game.DistanceText
 import org.lerchenflo.schneaggchatv3mp.games.presentation.schneaggguess.game.MapWithDetails
 import org.lerchenflo.schneaggchatv3mp.games.presentation.schneaggguess.game.PointsBar
@@ -33,9 +32,7 @@ import org.lerchenflo.schneaggchatv3mp.utilities.geo.formatDistance
 import schneaggchatv3mp.composeapp.generated.resources.Res
 import schneaggchatv3mp.composeapp.generated.resources.live_guess_best
 import schneaggchatv3mp.composeapp.generated.resources.live_guess_damage
-import schneaggchatv3mp.composeapp.generated.resources.live_guess_next_in
 import schneaggchatv3mp.composeapp.generated.resources.live_guess_none
-import schneaggchatv3mp.composeapp.generated.resources.live_guess_waiting_next
 import schneaggchatv3mp.composeapp.generated.resources.schneaggguess_show_result
 import schneaggchatv3mp.composeapp.generated.resources.schneaggguess_total_points
 
@@ -106,13 +103,11 @@ private fun NextStepButton(state: GuessLiveState, result: GuessRoundResult, serv
         )
         return
     }
-    val seconds by rememberSecondsUntil(nextAt, serverNow)
-    val hasContinued = state.continuedRound == result.round || !state.isPlaying
-    NormalButton(
-        text = stringResource(if (hasContinued) Res.string.live_guess_waiting_next else Res.string.live_guess_next_in, seconds),
-        onClick = { if (!hasContinued) onClick() },
-        primary = !hasContinued,
-        modifier = Modifier.fillMaxWidth(),
+    LiveNextRoundButton(
+        nextAt = nextAt,
+        hasContinued = state.continuedRound == result.round || !state.isPlaying,
+        serverNow = serverNow,
+        onClick = onClick,
     )
 }
 

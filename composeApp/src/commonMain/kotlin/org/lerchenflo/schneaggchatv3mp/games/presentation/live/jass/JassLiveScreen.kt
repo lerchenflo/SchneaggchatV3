@@ -24,6 +24,7 @@ import org.koin.compose.viewmodel.koinViewModel
 import org.lerchenflo.schneaggchatv3mp.app.theme.SchneaggchatTheme
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.JassPhase
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.JassTable
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveWatchingNote
 import org.lerchenflo.schneaggchatv3mp.sharedUi.buttons.NormalButton
 import org.lerchenflo.schneaggchatv3mp.sharedUi.core.ActivityTitle
 import schneaggchatv3mp.composeapp.generated.resources.Res
@@ -32,7 +33,6 @@ import schneaggchatv3mp.composeapp.generated.resources.live_jass_away
 import schneaggchatv3mp.composeapp.generated.resources.live_jass_chooses
 import schneaggchatv3mp.composeapp.generated.resources.live_jass_come_back
 import schneaggchatv3mp.composeapp.generated.resources.live_jass_pushed_to
-import schneaggchatv3mp.composeapp.generated.resources.live_watching
 
 /** Wider tables only put the players further apart. */
 private val TABLE_MAX_WIDTH = 720.dp
@@ -86,7 +86,7 @@ private fun PlayingContent(state: JassLiveState, table: JassTable, serverNow: ()
         }
         if (state.ownSeat?.isAway == true) ComputerPlaysNote(onComeBackClick = { onAction(JassLiveAction.OnComeBackClick) })
         if (state.ownSeat == null) {
-            WatchingNote()
+            LiveWatchingNote()
         } else {
             JassHandView(state = state, onAction = onAction, modifier = Modifier.padding(horizontal = HAND_PADDING))
         }
@@ -121,17 +121,6 @@ private fun ComputerPlaysNote(onComeBackClick: () -> Unit) {
         )
         NormalButton(text = stringResource(Res.string.live_jass_come_back), onClick = onComeBackClick)
     }
-}
-
-@Composable
-private fun WatchingNote() {
-    Text(
-        text = stringResource(Res.string.live_watching),
-        style = MaterialTheme.typography.titleMedium,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        textAlign = TextAlign.Center,
-        modifier = Modifier.fillMaxWidth().padding(24.dp),
-    )
 }
 
 @Preview
