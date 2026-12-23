@@ -260,6 +260,8 @@ private struct LiveGameTexts {
         case "BLOCKFALL_LIVE": return LiveGameTexts(name: .liveGameBlockfallName, line: .liveGameBlockfallBody)
         case "TIC_TAC_TOE_LIVE": return LiveGameTexts(name: .liveGameTicTacToeName, line: .liveGameTicTacToeBody)
         case "FOUR_IN_A_ROW_LIVE": return LiveGameTexts(name: .liveGameFourInARowName, line: .liveGameFourInARowBody)
+        case "ODD_ONE_OUT_LIVE": return LiveGameTexts(name: .liveGameOddOneOutName, line: .liveGameOddOneOutBody)
+        case "YATZI_LIVE": return LiveGameTexts(name: .liveGameYatziName, line: .liveGameYatziBody)
         case "UNDERCOVER_LIVE": return LiveGameTexts(name: .liveGameUndercoverName, line: .liveGameUndercoverBody)
         default: return nil
         }

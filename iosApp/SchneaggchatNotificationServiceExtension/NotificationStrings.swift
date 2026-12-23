@@ -39,6 +39,10 @@ enum NotificationStringKey: String {
     case liveGameTicTacToeBody
     case liveGameFourInARowName
     case liveGameFourInARowBody
+    case liveGameOddOneOutName
+    case liveGameOddOneOutBody
+    case liveGameYatziName
+    case liveGameYatziBody
     case liveGameUndercoverName
     case liveGameUndercoverBody
     case mapSightingPoliceTitle
@@ -122,6 +126,10 @@ enum NotificationStrings {
         .liveGameTicTacToeBody: "Three in a row for two, with twists if you like",
         .liveGameFourInARowName: "Four in a Row",
         .liveGameFourInARowBody: "Four in a row for two, with power discs and twists if you like",
+        .liveGameOddOneOutName: "Odd One Out",
+        .liveGameOddOneOutBody: "One tile is different: who finds it first?",
+        .liveGameYatziName: "Dice Poker",
+        .liveGameYatziBody: "Five dice, three rolls, 15 categories to fill",
         .liveGameUndercoverName: "Undercover",
         .liveGameUndercoverBody: "Unmask the impostor by describing your secret word",
         .mapSightingPoliceTitle: "Police seen",
@@ -184,6 +192,10 @@ enum NotificationStrings {
         .liveGameTicTacToeBody: "Drei in einer Reihe zu zweit, auf Wunsch mit Extras",
         .liveGameFourInARowName: "Vier in einer Reihe",
         .liveGameFourInARowBody: "Vier in einer Reihe zu zweit, auf Wunsch mit Spezialsteinen und Extras",
+        .liveGameOddOneOutName: "Odd One Out",
+        .liveGameOddOneOutBody: "Eine Kachel ist anders: Wer findet sie zuerst?",
+        .liveGameYatziName: "Würfelpoker",
+        .liveGameYatziBody: "Fünf Würfel, drei Würfe, 15 Felder zum Füllen",
         .liveGameUndercoverName: "Undercover",
         .liveGameUndercoverBody: "Den Undercover-Spieler durch Umschreibungen entlarven",
         .mapSightingPoliceTitle: "Polizei gesichtet",
@@ -289,6 +301,10 @@ enum NotificationStrings {
         .liveGameTicTacToeBody: "Tre in fila in due, con varianti se vuoi",
         .liveGameFourInARowName: "Quattro in fila",
         .liveGameFourInARowBody: "Quattro in fila in due, con dischi speciali e varianti se vuoi",
+        .liveGameOddOneOutName: "Odd One Out",
+        .liveGameOddOneOutBody: "Una tessera è diversa: chi la trova per primo?",
+        .liveGameYatziName: "Poker di dadi",
+        .liveGameYatziBody: "Cinque dadi, tre lanci, 15 caselle da riempire",
         .liveGameUndercoverName: "Undercover",
         .liveGameUndercoverBody: "Smascherare l'infiltrato descrivendo la parola segreta",
         .mapSightingPoliceTitle: "Polizia avvistata",
