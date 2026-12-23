@@ -53,6 +53,7 @@ import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import org.lerchenflo.schneaggchatv3mp.app.theme.SchneaggchatTheme
 import org.lerchenflo.schneaggchatv3mp.games.domain.GamePlayer
+import org.lerchenflo.schneaggchatv3mp.games.domain.tictactoe.BoardShift
 import org.lerchenflo.schneaggchatv3mp.games.domain.tictactoe.TIC_TAC_TOE_MAX_PLAYERS
 import org.lerchenflo.schneaggchatv3mp.games.domain.tictactoe.TicTacToeConfig
 import org.lerchenflo.schneaggchatv3mp.games.domain.tictactoe.TicTacToeRound
@@ -378,7 +379,12 @@ private fun ColumnScope.MatchContent(
             }
         }
     } else if (round.config.bombs) {
-        BombButton(state = state, round = round, onAction = onAction)
+        TicTacToeBombButton(
+            round = round,
+            player = round.currentPlayer,
+            isArmed = state.bombArmed,
+            onClick = { onAction(TicTacToeAction.OnToggleBomb) },
+        )
     }
 }
 
@@ -431,7 +437,6 @@ private fun Scoreboard(state: TicTacToeState, round: TicTacToeRound) {
 @Composable
 private fun StatusLine(state: TicTacToeState, round: TicTacToeRound) {
     val winner = round.winner
-    val shift = round.lastShift
     val (text, color) = when {
         winner != null -> stringResource(Res.string.tictactoe_winner, state.players.getOrNull(winner)?.name.orEmpty()) to playerColor(winner)
         round.draw -> stringResource(Res.string.tictactoe_draw) to MaterialTheme.colorScheme.onSurface
@@ -455,35 +460,41 @@ private fun StatusLine(state: TicTacToeState, round: TicTacToeRound) {
                 textAlign = TextAlign.Center,
             )
         }
-        // The chaos line: what just shifted, or how long until the next shuffle
         if (!round.isOver) {
-            val chaosText = when {
-                shift != null && shift.isRow -> stringResource(Res.string.tictactoe_shift_row, shift.index + 1)
-                shift != null -> stringResource(Res.string.tictactoe_shift_column, shift.index + 1)
-                else -> round.turnsUntilShift?.let { stringResource(Res.string.tictactoe_shift_countdown, it) }
-            }
-            if (chaosText != null) {
-                Text(
-                    text = chaosText,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = if (shift != null) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
+            ChaosText(shift = round.lastShift, turnsUntilShift = round.turnsUntilShift)
         }
     }
 }
 
+/** What the chaos just shifted, or how long until the next shuffle; nothing without the twist. */
 @Composable
-private fun BombButton(
-    state: TicTacToeState,
+internal fun ChaosText(shift: BoardShift?, turnsUntilShift: Int?) {
+    val text = when {
+        shift != null && shift.isRow -> stringResource(Res.string.tictactoe_shift_row, shift.index + 1)
+        shift != null -> stringResource(Res.string.tictactoe_shift_column, shift.index + 1)
+        else -> turnsUntilShift?.let { stringResource(Res.string.tictactoe_shift_countdown, it) }
+    } ?: return
+    Text(
+        text = text,
+        style = MaterialTheme.typography.bodyMedium,
+        color = if (shift != null) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+}
+
+/** The bomb joker of [player], once per round. */
+@Composable
+internal fun TicTacToeBombButton(
     round: TicTacToeRound,
-    onAction: (TicTacToeAction) -> Unit,
+    player: Int,
+    isArmed: Boolean,
+    onClick: () -> Unit,
+    isEnabled: Boolean = true,
 ) {
-    val used = round.currentPlayer in round.bombsUsed
+    val used = player in round.bombsUsed
     val label = if (used) Res.string.tictactoe_bomb_used else Res.string.tictactoe_bomb
-    if (state.bombArmed) {
+    if (isArmed) {
         Button(
-            onClick = { onAction(TicTacToeAction.OnToggleBomb) },
+            onClick = onClick,
             colors = ButtonDefaults.buttonColors(
                 containerColor = MaterialTheme.colorScheme.error,
                 contentColor = MaterialTheme.colorScheme.onError,
@@ -496,8 +507,8 @@ private fun BombButton(
         }
     } else {
         FilledTonalButton(
-            onClick = { onAction(TicTacToeAction.OnToggleBomb) },
-            enabled = round.canBomb(round.currentPlayer),
+            onClick = onClick,
+            enabled = isEnabled && round.canBomb(player),
             modifier = Modifier.fillMaxWidth()
         ) {
             Icon(Icons.Default.LocalFireDepartment, contentDescription = null)
