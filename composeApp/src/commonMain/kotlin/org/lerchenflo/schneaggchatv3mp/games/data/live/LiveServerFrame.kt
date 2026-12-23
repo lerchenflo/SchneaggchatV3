@@ -8,6 +8,9 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 
 /** The server answers [LiveClientFrame.Time]; an older one would refuse it. */
+/** The app can show a Boom Grid of any size, so more people can play it. */
+const val FEATURE_BOOM_GRID_SIZE = "boomGridSize"
+
 const val FEATURE_TIME = "time"
 
 /** The server lets the own snail follow the positions the app reports with [IoInput.Steer]. */

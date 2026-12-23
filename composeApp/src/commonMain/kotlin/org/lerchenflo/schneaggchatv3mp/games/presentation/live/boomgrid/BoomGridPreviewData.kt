@@ -18,7 +18,7 @@ internal fun previewBoomGridState() = BoomGridState(
     ownUserId = "anna",
     lobby = previewLobbyState().lobby,
     match = BoomGridMatch(
-        round = BoomRound(number = 3, rings = 0, isRingFalling = true, startsAt = 0, endsAt = 5_000),
+        round = BoomRound(number = 3, gridSize = 6, rings = 0, isRingFalling = true, startsAt = 0, endsAt = 5_000),
         players = listOf(
             BoomPlayer("anna", tile = 14, isAlive = true),
             BoomPlayer("ben", tile = 21, isAlive = true),

@@ -48,7 +48,6 @@ import kotlin.math.sin
 import kotlinx.coroutines.delay
 import org.lerchenflo.schneaggchatv3mp.app.theme.SchneaggchatTheme
 import org.lerchenflo.schneaggchatv3mp.chat.domain.UserIdentity
-import org.lerchenflo.schneaggchatv3mp.games.domain.live.BOOM_GRID_SIZE
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.BoomPlayer
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.BoomReveal
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.BoomRound
@@ -88,16 +87,15 @@ internal fun rememberBoomStage(reveal: BoomReveal?): BoomStage? = key(reveal?.ro
 internal fun BoomGridBoard(state: BoomGridState, round: BoomRound, stage: BoomStage?, onTileClick: (Int) -> Unit, modifier: Modifier = Modifier) {
     val reveal = state.match?.reveal
     BoxWithConstraints(modifier = modifier.aspectRatio(1f).fillMaxSize()) {
-        val tileSize = maxWidth / BOOM_GRID_SIZE
-        repeat(BOOM_GRID_SIZE * BOOM_GRID_SIZE) { tile ->
-            if (round.hasTile(tile)) {
-                Tile(state = state, round = round, tile = tile, stage = stage, onClick = { onTileClick(tile) }, modifier = Modifier.onTile(tile, tileSize))
-            }
+        val tileSize = maxWidth / round.gridSize
+        round.tiles.forEach { tile ->
+            Tile(state = state, round = round, tile = tile, stage = stage, onClick = { onTileClick(tile) }, modifier = Modifier.onTile(tile, round, tileSize))
         }
-        state.choice?.bomb?.takeIf { reveal == null }?.let { BombPicture(modifier = Modifier.onTile(it, tileSize).padding(tileSize * 0.2f)) }
+        state.choice?.bomb?.takeIf { reveal == null }?.let { BombPicture(modifier = Modifier.onTile(it, round, tileSize).padding(tileSize * 0.2f)) }
         state.match?.players.orEmpty().filter { it.isAlive }.forEach { player ->
             key(player.userId) {
                 PlayerOnGrid(
+                    round = round,
                     player = player,
                     user = state.users[player.userId],
                     isOwn = player.userId == state.ownUserId,
@@ -110,17 +108,17 @@ internal fun BoomGridBoard(state: BoomGridState, round: BoomRound, stage: BoomSt
         }
         if (stage == BoomStage.EXPLODING) {
             // Several bombs on one tile are one big one
-            reveal?.bombs.orEmpty().map { it.tile }.distinct().forEach { Explosion(modifier = Modifier.onTile(it, tileSize)) }
+            reveal?.bombs.orEmpty().map { it.tile }.distinct().forEach { Explosion(modifier = Modifier.onTile(it, round, tileSize)) }
         }
     }
 }
 
-private fun Modifier.onTile(tile: Int, tileSize: Dp): Modifier =
-    offset(x = tileSize * (tile % BOOM_GRID_SIZE), y = tileSize * (tile / BOOM_GRID_SIZE)).size(tileSize)
+private fun Modifier.onTile(tile: Int, round: BoomRound, tileSize: Dp): Modifier =
+    offset(x = tileSize * round.columnOf(tile), y = tileSize * round.rowOf(tile)).size(tileSize)
 
 @Composable
 private fun Tile(state: BoomGridState, round: BoomRound, tile: Int, stage: BoomStage?, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    val isLoose = round.isRingFalling && BoomRound.ringOf(tile) == round.rings
+    val isLoose = round.isRingFalling && round.ringOf(tile) == round.rings
     val isGone = state.match?.reveal?.isRingFalling == true && isLoose && (stage == BoomStage.FALLING || stage == BoomStage.DONE)
     val fall by animateFloatAsState(if (isGone) 1f else 0f, tween(FALL_MILLIS))
     val isReachable = tile in state.reachableTiles
@@ -159,6 +157,7 @@ private fun looseTint(): Float {
 
 @Composable
 private fun PlayerOnGrid(
+    round: BoomRound,
     player: BoomPlayer,
     user: UserIdentity?,
     isOwn: Boolean,
@@ -178,7 +177,7 @@ private fun PlayerOnGrid(
     val avatarSize = tileSize * AVATAR_SHARE
     // Where the own player goes, only for the own eyes
     if (chosenMove != null && reveal == null) {
-        Box(contentAlignment = Alignment.Center, modifier = Modifier.onTile(chosenMove, tileSize)) {
+        Box(contentAlignment = Alignment.Center, modifier = Modifier.onTile(chosenMove, round, tileSize)) {
             LiveAvatar(user = user, size = avatarSize, modifier = Modifier.alpha(0.5f))
         }
     }
@@ -187,10 +186,10 @@ private fun PlayerOnGrid(
     Box(
         contentAlignment = Alignment.Center,
         modifier = Modifier
-            .onTile(from, tileSize)
+            .onTile(from, round, tileSize)
             .graphicsLayer {
-                translationX = (target % BOOM_GRID_SIZE - from % BOOM_GRID_SIZE) * size.width * way.value
-                translationY = (target / BOOM_GRID_SIZE - from / BOOM_GRID_SIZE) * size.height * way.value
+                translationX = (round.columnOf(target) - round.columnOf(from)) * size.width * way.value
+                translationY = (round.rowOf(target) - round.rowOf(from)) * size.height * way.value
                 scaleX = 0.5f + 0.5f * fade
                 scaleY = scaleX
                 alpha = fade

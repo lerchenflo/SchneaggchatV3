@@ -1,32 +1,41 @@
 package org.lerchenflo.schneaggchatv3mp.games.domain.live
 
-/** Tiles of the grid in one direction. A tile's number is row * [BOOM_GRID_SIZE] + column. */
-const val BOOM_GRID_SIZE = 6
+/** The grid of a server that knows only one size. */
+const val BOOM_GRID_SMALLEST_SIZE = 6
 
 /** After [isAlive] ends a player is a ghost: no tile to stand on, but still a bomb every round. */
 data class BoomPlayer(val userId: String, val tile: Int, val isAlive: Boolean)
 
-/** [rings]: how many outer rings of the grid are gone. [isRingFalling]: one more goes when the round is over. */
-data class BoomRound(val number: Int, val rings: Int, val isRingFalling: Boolean, val startsAt: Long, val endsAt: Long) {
+/**
+ * [gridSize]: tiles in one direction, more for more players; a tile's number is row * [gridSize] + column.
+ * [rings]: how many outer rings of the grid are gone. [isRingFalling]: one more goes when the round is over.
+ */
+data class BoomRound(
+    val number: Int,
+    val gridSize: Int,
+    val rings: Int,
+    val isRingFalling: Boolean,
+    val startsAt: Long,
+    val endsAt: Long,
+) {
+    val tiles: List<Int> get() = (0 until gridSize * gridSize).filter(::hasTile)
+
     fun hasTile(tile: Int): Boolean = ringOf(tile) >= rings
+
+    fun columnOf(tile: Int): Int = tile % gridSize
+
+    fun rowOf(tile: Int): Int = tile / gridSize
 
     /** Where a player can go from [tile], without staying. */
     fun neighboursOf(tile: Int): Set<Int> = buildSet {
-        val column = tile % BOOM_GRID_SIZE
-        if (column > 0) add(tile - 1)
-        if (column < BOOM_GRID_SIZE - 1) add(tile + 1)
-        add(tile - BOOM_GRID_SIZE)
-        add(tile + BOOM_GRID_SIZE)
-    }.filter { it in 0 until BOOM_GRID_SIZE * BOOM_GRID_SIZE && hasTile(it) }.toSet()
+        if (columnOf(tile) > 0) add(tile - 1)
+        if (columnOf(tile) < gridSize - 1) add(tile + 1)
+        add(tile - gridSize)
+        add(tile + gridSize)
+    }.filter { it in 0 until gridSize * gridSize && hasTile(it) }.toSet()
 
-    companion object {
-        /** 0 for the outer ring, counting inwards. */
-        fun ringOf(tile: Int): Int {
-            val row = tile / BOOM_GRID_SIZE
-            val column = tile % BOOM_GRID_SIZE
-            return minOf(row, column, BOOM_GRID_SIZE - 1 - maxOf(row, column))
-        }
-    }
+    /** 0 for the outer ring, counting inwards. */
+    fun ringOf(tile: Int): Int = minOf(rowOf(tile), columnOf(tile), gridSize - 1 - maxOf(rowOf(tile), columnOf(tile)))
 }
 
 /** Everybody ends on [to]; it is not the [target] when somebody else was in the way. */

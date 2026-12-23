@@ -4,6 +4,7 @@ import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonClassDiscriminator
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.BOOM_GRID_SMALLEST_SIZE
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.BoomBomb
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.BoomChoice
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.BoomEnd
@@ -23,6 +24,7 @@ sealed interface BoomGridFrame {
     @SerialName("roundStart")
     data class RoundStart(
         val round: Int,
+        val gridSize: Int = BOOM_GRID_SMALLEST_SIZE,
         val rings: Int = 0,
         val fallsAfter: Boolean = false,
         val startsAt: Long,
@@ -52,6 +54,7 @@ sealed interface BoomGridFrame {
     @SerialName("snapshot")
     data class Snapshot(
         val round: Int,
+        val gridSize: Int = BOOM_GRID_SMALLEST_SIZE,
         val rings: Int = 0,
         val fallsAfter: Boolean = false,
         val startsAt: Long,
@@ -94,11 +97,11 @@ fun BoomGridMatch?.after(frame: BoomGridFrame): BoomGridMatch {
     val before = this ?: BoomGridMatch()
     return when (frame) {
         is BoomGridFrame.RoundStart -> BoomGridMatch(
-            round = BoomRound(frame.round, frame.rings, frame.fallsAfter, frame.startsAt, frame.endsAt),
+            round = BoomRound(frame.round, frame.gridSize, frame.rings, frame.fallsAfter, frame.startsAt, frame.endsAt),
             players = frame.players.map { it.toPlayer() },
         )
         is BoomGridFrame.Snapshot -> BoomGridMatch(
-            round = BoomRound(frame.round, frame.rings, frame.fallsAfter, frame.startsAt, frame.endsAt),
+            round = BoomRound(frame.round, frame.gridSize, frame.rings, frame.fallsAfter, frame.startsAt, frame.endsAt),
             players = frame.players.map { it.toPlayer() },
             chosenUserIds = frame.chosenIds,
             ownChoice = BoomChoice(frame.round, frame.myMove, frame.myBomb),

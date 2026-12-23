@@ -19,7 +19,11 @@ const val LIVE_PROTOCOL_VERSION = 1
 sealed interface LiveClientFrame {
     @Serializable
     @SerialName("hello")
-    data class Hello(val protocol: Int = LIVE_PROTOCOL_VERSION) : LiveClientFrame
+    data class Hello(
+        val protocol: Int = LIVE_PROTOCOL_VERSION,
+        /** What this app can do that an older one with the same protocol can't. */
+        val features: List<String> = listOf(FEATURE_BOOM_GRID_SIZE),
+    ) : LiveClientFrame
 
     /** How late is it on the server? */
     @Serializable
