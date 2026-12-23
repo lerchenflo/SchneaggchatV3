@@ -3162,4 +3162,18 @@
     <string name="live_play_again">Nochmal spielen</string>
     <string name="live_play_again_waiting">Warten auf die anderen (%1$d/%2$d)</string>
     <string name="live_invite_unknown_text">%1$s lädt dich zu einem Spiel ein</string>
+    <string name="live_invite_nobody">Gerade sind keine weiteren Freunde hier. Sie müssen auch „Online spielen“ öffnen.</string>
+    <string name="live_waiting_for_players">Noch nicht bereit: %1$d</string>
+    <string name="live_error_not_online">Dein Freund ist nicht mehr hier</string>
+    <string name="live_io_loading">Karte wird gebaut…</string>
+    <string name="live_io_bot">Bot</string>
+    <string name="live_io_how_to">Wische zum Lenken. Umkreise neues Land und komm zu deinem zurück. Mehr als die Hälfte eines Gebiets bringt Punkte. Niemand darf deine Spur berühren!</string>
+    <string name="live_io_back_soon">Gleich geht's weiter…</string>
+    <string name="live_io_watching">Du schaust %1$s zu</string>
+    <string name="live_io_watch_next">Nächsten anschauen</string>
+    <string name="live_io_feed_cut">%1$s hat die Spur von %2$s durchtrennt</string>
+    <string name="live_io_feed_self">%1$s ist in die eigene Spur gefahren</string>
+    <string name="live_io_feed_zone">%1$s war außerhalb der Zone</string>
+    <string name="live_io_zone_warning">Die Zone wird kleiner!</string>
+    <string name="live_io_result_detail">Land %1$d · Durchtrennt %2$d</string>
 </resources>

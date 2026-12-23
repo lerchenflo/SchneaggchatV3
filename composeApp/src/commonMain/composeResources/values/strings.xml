@@ -3167,4 +3167,18 @@
     <string name="live_play_again">Play again</string>
     <string name="live_play_again_waiting">Waiting for the others (%1$d/%2$d)</string>
     <string name="live_invite_unknown_text">%1$s invites you to a game</string>
+    <string name="live_invite_nobody">No other friends are here right now. They have to open "Play online" too.</string>
+    <string name="live_waiting_for_players">Not ready yet: %1$d</string>
+    <string name="live_error_not_online">Your friend is not here anymore</string>
+    <string name="live_io_loading">Building the map…</string>
+    <string name="live_io_bot">Bot</string>
+    <string name="live_io_how_to">Swipe to steer. Circle new land and come back to yours. More than half of an area pays points. Nobody may touch your trail!</string>
+    <string name="live_io_back_soon">Back in a moment…</string>
+    <string name="live_io_watching">You are watching %1$s</string>
+    <string name="live_io_watch_next">Watch the next one</string>
+    <string name="live_io_feed_cut">%1$s cut the trail of %2$s</string>
+    <string name="live_io_feed_self">%1$s ran into their own trail</string>
+    <string name="live_io_feed_zone">%1$s was outside the zone</string>
+    <string name="live_io_zone_warning">The zone is getting smaller!</string>
+    <string name="live_io_result_detail">Land %1$d · Cuts %2$d</string>
 </resources>
