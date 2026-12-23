@@ -15,6 +15,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import org.lerchenflo.schneaggchatv3mp.app.theme.SchneaggchatTheme
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.GuessRoundResult
@@ -33,8 +34,8 @@ import schneaggchatv3mp.composeapp.generated.resources.Res
 import schneaggchatv3mp.composeapp.generated.resources.live_guess_best
 import schneaggchatv3mp.composeapp.generated.resources.live_guess_damage
 import schneaggchatv3mp.composeapp.generated.resources.live_guess_none
+import schneaggchatv3mp.composeapp.generated.resources.live_points
 import schneaggchatv3mp.composeapp.generated.resources.schneaggguess_show_result
-import schneaggchatv3mp.composeapp.generated.resources.schneaggguess_total_points
 
 /** The photo spot with everyone's pins, the own result, and the list of all players to pull up. */
 @Composable
@@ -141,7 +142,7 @@ private fun ResultRow(position: Int, row: GuessResultRow, isDuel: Boolean) {
                 text = if (isDuel) {
                     stringResource(Res.string.live_guess_damage, row.result.damage, row.standing?.health ?: 0)
                 } else {
-                    stringResource(Res.string.schneaggguess_total_points, row.standing?.totalPoints ?: 0)
+                    (row.standing?.totalPoints ?: 0).let { pluralStringResource(Res.plurals.live_points, it, it) }
                 },
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,

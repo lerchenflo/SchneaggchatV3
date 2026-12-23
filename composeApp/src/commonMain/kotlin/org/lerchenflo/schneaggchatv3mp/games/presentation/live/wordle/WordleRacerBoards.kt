@@ -25,7 +25,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import org.jetbrains.compose.resources.stringResource
+import org.jetbrains.compose.resources.pluralStringResource
 import org.lerchenflo.schneaggchatv3mp.app.theme.SchneaggchatTheme
 import org.lerchenflo.schneaggchatv3mp.chat.domain.UserIdentity
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.WordleRacer
@@ -36,7 +36,7 @@ import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveAvatar
 import org.lerchenflo.schneaggchatv3mp.games.presentation.wordle.tileColors
 import org.lerchenflo.schneaggchatv3mp.sharedUi.text.text
 import schneaggchatv3mp.composeapp.generated.resources.Res
-import schneaggchatv3mp.composeapp.generated.resources.schneaggguess_total_points
+import schneaggchatv3mp.composeapp.generated.resources.live_points
 
 /** The others while the own word is still open: small, so the own board keeps its space. */
 @Composable
@@ -88,7 +88,7 @@ internal fun WordleRacerGrid(racers: List<WordleRacer>, users: Map<String, UserI
                             overflow = TextOverflow.Ellipsis,
                         )
                         Text(
-                            text = stringResource(Res.string.schneaggguess_total_points, racer.points),
+                            text = pluralStringResource(Res.plurals.live_points, racer.points, racer.points),
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )

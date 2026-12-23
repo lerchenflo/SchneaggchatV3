@@ -67,19 +67,31 @@ internal fun previewIoState(): IoLiveState {
     )
 }
 
-internal fun previewIoEndState(): IoLiveState {
+/** Anna stayed in to the end, Ben was out with more points. With [hasTeams] Anna and Clara play together against Ben and the bot. */
+internal fun previewIoEndState(hasTeams: Boolean = false): IoLiveState {
     val state = previewIoState()
     val players = listOf(
-        IoPlayerResult(0, "anna", points = 42, kills = 3, landTiles = 310),
+        IoPlayerResult(0, "anna", points = 21, kills = 3, landTiles = 310),
         IoPlayerResult(1, "ben", points = 38, kills = 1, landTiles = 280),
+        IoPlayerResult(2, "clara", points = 1, kills = 0, landTiles = 40),
         IoPlayerResult(3, null, points = 9, kills = 0, landTiles = 60),
     )
-    return state.copy(match = state.match?.copy(end = IoResult(winnerTeam = 0, players = players, teams = emptyList())))
+    val slots = state.match?.round?.slots.orEmpty().map { if (hasTeams) it.copy(team = it.slot % 2) else it }
+    val teams = slots.groupBy { it.team }.map { (team, members) ->
+        val score = members.sumOf { member -> players[member.slot].points }
+        IoTeamResult(team = team, score = score, isAlive = team == 0, roundsWon = if (team == 0) 1 else 0)
+    }
+    return state.copy(
+        match = state.match?.copy(
+            round = state.match.round?.copy(slots = slots),
+            end = IoResult(winnerTeam = 0, players = players, teams = teams),
+        ),
+    )
 }
 
 internal fun previewIoBreakState(): IoLiveState {
     val state = previewIoState()
-    val teams = listOf(IoTeamResult(team = 0, score = 12, roundsWon = 1), IoTeamResult(team = 1, score = 18, roundsWon = 1))
+    val teams = listOf(IoTeamResult(team = 0, score = 12, isAlive = true, roundsWon = 1), IoTeamResult(team = 1, score = 18, isAlive = false, roundsWon = 1))
     val result = IoResult(winnerTeam = 0, players = emptyList(), teams = teams, nextAt = 4_000L)
     return state.copy(match = state.match?.copy(round = state.match.round?.copy(round = 2, roundsToWin = 2), roundResult = result))
 }

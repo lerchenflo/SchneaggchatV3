@@ -22,6 +22,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import org.lerchenflo.schneaggchatv3mp.app.theme.SchneaggchatTheme
 import org.lerchenflo.schneaggchatv3mp.chat.domain.UserIdentity
@@ -31,7 +32,7 @@ import org.lerchenflo.schneaggchatv3mp.games.presentation.tetris.TetrisBoardPict
 import org.lerchenflo.schneaggchatv3mp.sharedUi.text.text
 import schneaggchatv3mp.composeapp.generated.resources.Res
 import schneaggchatv3mp.composeapp.generated.resources.live_blockfall_out
-import schneaggchatv3mp.composeapp.generated.resources.schneaggguess_total_points
+import schneaggchatv3mp.composeapp.generated.resources.live_points
 
 private const val OUT_ALPHA = 0.35f
 
@@ -88,7 +89,7 @@ private fun FighterName(fighter: BlockfallFighter, user: UserIdentity?) {
                 overflow = TextOverflow.Ellipsis,
             )
             Text(
-                text = if (fighter.isOut) stringResource(Res.string.live_blockfall_out) else stringResource(Res.string.schneaggguess_total_points, fighter.score),
+                text = if (fighter.isOut) stringResource(Res.string.live_blockfall_out) else pluralStringResource(Res.plurals.live_points, fighter.score, fighter.score),
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )

@@ -37,10 +37,10 @@ import org.lerchenflo.schneaggchatv3mp.games.presentation.wordle.tileColors
 import org.lerchenflo.schneaggchatv3mp.sharedUi.text.text
 import schneaggchatv3mp.composeapp.generated.resources.Res
 import schneaggchatv3mp.composeapp.generated.resources.live_guess_waiting_next
+import schneaggchatv3mp.composeapp.generated.resources.live_points
 import schneaggchatv3mp.composeapp.generated.resources.live_wordle_not_found
 import schneaggchatv3mp.composeapp.generated.resources.live_wordle_solution
 import schneaggchatv3mp.composeapp.generated.resources.live_wordle_tries
-import schneaggchatv3mp.composeapp.generated.resources.schneaggguess_total_points
 
 /** The word, and what everyone got for it. */
 @Composable
@@ -115,7 +115,7 @@ private fun ResultLine(state: WordleRaceState, position: Int, result: WordleRace
                 color = MaterialTheme.colorScheme.onSurface,
             )
             Text(
-                text = stringResource(Res.string.schneaggguess_total_points, total),
+                text = pluralStringResource(Res.plurals.live_points, total, total),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
