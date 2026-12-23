@@ -1,5 +1,6 @@
 package org.lerchenflo.schneaggchatv3mp.games.presentation.live.jass
 
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LivePopupNote
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.clickable
@@ -44,7 +45,7 @@ private const val MAX_COVERED = 0.22f
 private const val LIFT_SHARE = 0.16f
 private const val BLOCKED_SHADE = 0.45f
 
-/** The own cards. The space above them stays, so nothing moves when there is a Weis to say. */
+/** The own cards and what to do now. The space above them stays, so nothing moves when a note comes or goes. */
 @Composable
 internal fun JassHandView(
     state: JassLiveState,
@@ -59,6 +60,8 @@ internal fun JassHandView(
                     onClick = { onAction(JassLiveAction.OnSayWeisChange(!state.saysWeis)) },
                     label = { Text(stringResource(Res.string.live_jass_say_weis, state.ownWeisPoints)) },
                 )
+            } else {
+                LivePopupNote(text = turnHint(state))
             }
         }
         HandCards(
@@ -71,7 +74,7 @@ internal fun JassHandView(
 
 /** What to do now, empty while the others play. */
 @Composable
-internal fun turnHint(state: JassLiveState): String = when {
+private fun turnHint(state: JassLiveState): String = when {
     state.selectedCard != null && state.playableCards.isNotEmpty() -> stringResource(Res.string.live_jass_tap_again)
     state.canSwap -> stringResource(Res.string.live_jass_give_hint)
     state.canLayAway -> stringResource(Res.string.live_jass_swap_hint)
