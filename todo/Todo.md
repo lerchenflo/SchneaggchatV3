@@ -258,8 +258,9 @@ Not for the night, needs the user: `game-19` (server release, proxy, real push, 
 - `game-21` · M · Online games: start and join from a chat (plan first)
 - `game-22` · M · Salt!, the online game with an impostor: test with friends, look of the rooms
 - `game-44` · S · Schneagg.io: check gap closing and trail cut on own land once the server has them
-- `game-47` · L · Salt! and Schneaggman: meeting pop-up with the keyboard, movement off the grid (app + server, plan first)
-- `game-49` · S · "Who wrote that?": the text input is buggy (maybe the same keyboard cause as in `game-47`)
+- `game-47` · L · New online game Schneaggo: color and number cards, 2 to 50 players (app + server)
+- `game-50` · L · Salt! and Schneaggman: meeting pop-up with the keyboard, movement off the grid (app + server, plan first)
+- `game-49` · S · "Who wrote that?": the text input is buggy (maybe the same keyboard cause as in `game-50`)
 
 ### Login, profile, tags, settings → `profile.md`
 - `prof-6` · S · no code · Hobby filter in the chat selector: decide how group chats behave (hide them, event groups by their …

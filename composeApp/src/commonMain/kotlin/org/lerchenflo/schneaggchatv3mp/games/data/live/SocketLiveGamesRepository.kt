@@ -55,6 +55,7 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.live.OddOneOutRace
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.OddOneOutTap
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.SaltMatch
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.SaltMove
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.SchneaggoMove
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.SwipeAnswer
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.SwipeMatch
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.TarockMatch
@@ -70,6 +71,7 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.live.WordleRaceMatch
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.YatziLiveMove
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.YatziMatch
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.lastNumber
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.SchneaggoMatch
 import org.lerchenflo.schneaggchatv3mp.schneaggmap.domain.LatLong
 
 private const val MAX_CHAT_MESSAGES = 100
@@ -323,6 +325,10 @@ class SocketLiveGamesRepository(
                     val frame = LiveJson.decodeFromJsonElement(TarockFrame.serializer(), payload)
                     _match.update { (it as? TarockMatch).after(frame) }
                 }
+                LiveGameId.SCHNEAGGO_LIVE -> {
+                    val frame = LiveJson.decodeFromJsonElement(SchneaggoFrame.serializer(), payload)
+                    _match.update { (it as? SchneaggoMatch).after(frame) }
+                }
                 null -> Unit
             }
         } catch (e: SerializationException) {
@@ -423,6 +429,7 @@ class SocketLiveGamesRepository(
             is UndercoverMove -> liveGameInput(move.toInput())
             is SwipeAnswer -> liveGameInput(move.toInput())
             is TarockMove -> liveGameInput(move.toInput())
+            is SchneaggoMove -> liveGameInput(move.toInput())
             IoUseExtra -> liveGameInput<IoInput>(IoInput.UseExtra)
         }
         return socket.send(frame)
