@@ -29,6 +29,9 @@ private const val PLACEMENTS_PER_SPEED_UP = 5
 private const val SPEED_UP_FACTOR = 1.1f
 private const val MAX_SPEED = 8f
 
+/** The bar moves by the game speed in this time, however often a frame comes. */
+private const val SPEED_MILLIS = 16f
+
 @Serializable
 data class Platform(
     val x: Float,
@@ -111,12 +114,11 @@ class TowerstackEngine : RealtimeGameRules<TowerstackGame, PlacePlatform> {
         )
     }
 
-    /** One frame: the bar moves by a fixed step per call, [deltaMillis] only advances the clock. */
     override fun tick(state: TowerstackGame, deltaMillis: Long): TowerstackGame {
         if (state.isOver) return state
         val elapsedMillis = state.elapsedMillis + deltaMillis
         return state.copy(
-            currentPlatform = state.currentPlatform?.let { moved(it, state.gameSpeed) },
+            currentPlatform = state.currentPlatform?.let { moved(it, distance = state.gameSpeed * deltaMillis / SPEED_MILLIS) },
             elapsedMillis = elapsedMillis,
             snailJumps = state.snailJumps.filter { elapsedMillis - it.atElapsedMillis < SNAIL_JUMP_MS },
         )
@@ -144,10 +146,10 @@ class TowerstackEngine : RealtimeGameRules<TowerstackGame, PlacePlatform> {
         direction = 1f,
     )
 
-    /** The bar one step further; at the edge of the play area it stops there and turns around. */
-    private fun moved(platform: Platform, speed: Float): Platform {
+    /** The bar [distance] further; at the edge of the play area it stops there and turns around. */
+    private fun moved(platform: Platform, distance: Float): Platform {
         if (!platform.isMoving) return platform
-        val x = platform.x + platform.direction * speed
+        val x = platform.x + platform.direction * distance
         return when {
             x <= 0f -> platform.copy(x = 0f, direction = -platform.direction)
             x + platform.width >= TOWERSTACK_WIDTH ->

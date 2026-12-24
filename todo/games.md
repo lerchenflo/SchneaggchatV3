@@ -9,14 +9,6 @@ Index and rules: `todo/Todo.md`. Ids (`game-N`) are stable: grep the id. Paths: 
 ## P2
 
 - [ ] `game-3` **S** **English crossword leaderboard after the switch to generated puzzles** (game rename work 2026-11-24). The score is the number of letters in the grid (`C/games/domain/crossword/Crossword.kt`, `letterCellCount`); old NYT puzzles were dense grids, the generated criss-cross ones (`C/games/domain/crossword/CrosswordGenerator.kt`, 14 words) have far fewer letters, so old English (HIGH) scores can no longer be beaten. Same for Word Guess English only if the new list feels much easier or harder. Open: reset the English crossword board on the server, keep it, or change the score. *(game rename work 2026-11-24)*
-- [ ] `game-16` **M** **Small bugs found during the games restructure** (all old behaviour, left as they were): *(games restructure 2026-12-23)*
-  - Morse: the red "?" never shows for a wrong character, only for a code that is too long or a time-out (`C/games/domain/morse/MorseEngine.kt`, `commit`).
-  - Undercover: a word that is open when the screen is left stays open in the ViewModel (`C/games/presentation/undercover/UndercoverViewModel.kt`, `OnLeave`).
-  - Yatzi: a tie names only the first winner; "Play again" keeps the old save until the next background or leave.
-  - Crossword is shown under the daily challenges though every puzzle is random.
-  - Stack Tower: the platform speed depends on the frame rate.
-  - Blockfall: a soft drop held while pausing keeps dropping after the pause.
-
 ## P3
 
 - [ ] `game-17` **S** **Win count of Tic Tac Toe and Four in a Row out of the ViewModels**: `C/games/presentation/tictactoe/TicTacToeViewModel.kt`, `C/games/presentation/fourinarow/FourInARowViewModel.kt` count the wins of a match themselves; the engines own every other rule. *(games restructure 2026-12-23)*

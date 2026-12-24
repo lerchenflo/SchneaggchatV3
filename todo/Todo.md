@@ -125,7 +125,6 @@ Not for the night, needs the user: `game-19` (server release, proxy, real push, 
 
 ### Games → `games.md`
 - `game-3` · S · English crossword leaderboard after the switch to generated puzzles
-- `game-16` · M · Small bugs found during the games restructure
 
 ### Login, profile, tags, settings → `profile.md`
 - `prof-9` · S · Password manager fills and saves logins (profile.md)

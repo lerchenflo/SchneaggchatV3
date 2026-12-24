@@ -23,7 +23,7 @@ enum class GameId(
     GAME_2048,
     // Random puzzle per difficulty: score is always 0, ranked by time (play time + 30 s per hint)
     HONEYCOMB,
-    CROSSWORD(daily = true),
+    CROSSWORD,
     WORDLE,
     // Endless runner: its levels are picked in the game and share one board, points first, run time as tiebreaker
     SCHNEAGG_RODEO,

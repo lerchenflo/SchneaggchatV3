@@ -100,8 +100,7 @@ class TetrisViewModel(
     }
 
     private fun togglePause() {
-        if (!_state.value.isRunning) return
-        _state.update { it.copy(isPaused = !it.isPaused) }
+        if (_state.value.isPaused) _state.update { it.copy(isPaused = false) } else pause()
     }
 
     private fun pause() {

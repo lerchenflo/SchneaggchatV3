@@ -2537,7 +2537,7 @@
     <string name="featurequiz_c_challenge_none">Es gibt keine C-Challenge</string>
     <string name="featurequiz_c_challenge_explanation">Beim ersten Versuch gibt es 100 Punkte, beim zweiten 60 und beim dritten 30.</string>
     <string name="featurequiz_crossword_question">Wie oft gibt es ein neues Kreuzworträtsel?</string>
-    <string name="featurequiz_crossword_answer_1">Jeden Tag</string>
+    <string name="featurequiz_crossword_answer_1">So oft du willst</string>
     <string name="featurequiz_crossword_answer_2">Jede Woche</string>
     <string name="featurequiz_crossword_answer_3">Jeden Monat</string>
     <string name="featurequiz_crossword_none">Es gibt kein Kreuzworträtsel</string>

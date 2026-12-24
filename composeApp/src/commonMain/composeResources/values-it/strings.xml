@@ -2531,7 +2531,7 @@
     <string name="featurequiz_c_challenge_none">La sfida C non esiste</string>
     <string name="featurequiz_c_challenge_explanation">Al primo tentativo ottieni 100 punti, al secondo 60 e al terzo 30.</string>
     <string name="featurequiz_crossword_question">Ogni quanto c'è un nuovo cruciverba?</string>
-    <string name="featurequiz_crossword_answer_1">Ogni giorno</string>
+    <string name="featurequiz_crossword_answer_1">Tutte le volte che vuoi</string>
     <string name="featurequiz_crossword_answer_2">Ogni settimana</string>
     <string name="featurequiz_crossword_answer_3">Ogni mese</string>
     <string name="featurequiz_crossword_none">Il cruciverba non esiste</string>

@@ -2538,7 +2538,7 @@
     <string name="featurequiz_c_challenge_none">There is no C challenge</string>
     <string name="featurequiz_c_challenge_explanation">Solving it on the first try gives 100 points, on the second 60 and on the third 30.</string>
     <string name="featurequiz_crossword_question">How often is there a new crossword?</string>
-    <string name="featurequiz_crossword_answer_1">Every day</string>
+    <string name="featurequiz_crossword_answer_1">As often as you like</string>
     <string name="featurequiz_crossword_answer_2">Every week</string>
     <string name="featurequiz_crossword_answer_3">Every month</string>
     <string name="featurequiz_crossword_none">There is no crossword</string>
