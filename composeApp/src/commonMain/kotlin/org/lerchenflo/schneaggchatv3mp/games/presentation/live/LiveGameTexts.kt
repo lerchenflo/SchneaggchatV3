@@ -59,6 +59,8 @@ import schneaggchatv3mp.composeapp.generated.resources.live_setting_must_move_de
 import schneaggchatv3mp.composeapp.generated.resources.live_setting_runners
 import schneaggchatv3mp.composeapp.generated.resources.live_setting_tasks
 import schneaggchatv3mp.composeapp.generated.resources.live_setting_towers
+import schneaggchatv3mp.composeapp.generated.resources.live_setting_vents
+import schneaggchatv3mp.composeapp.generated.resources.live_setting_vents_description
 import schneaggchatv3mp.composeapp.generated.resources.live_setting_write_seconds
 import org.lerchenflo.schneaggchatv3mp.datasource.network.socket.notificationNameOf
 
@@ -144,6 +146,7 @@ internal fun settingTitle(key: String): String = when (key) {
     "runners" -> stringResource(Res.string.live_setting_runners)
     "impostors" -> stringResource(Res.string.live_setting_impostors)
     "tasks" -> stringResource(Res.string.live_setting_tasks)
+    "vents" -> stringResource(Res.string.live_setting_vents)
     "meetingSeconds" -> stringResource(Res.string.live_setting_meeting_seconds)
     "writeSeconds" -> stringResource(Res.string.live_setting_write_seconds)
     "guessSeconds" -> stringResource(Res.string.live_setting_guess_seconds)
@@ -186,6 +189,7 @@ internal fun settingDescription(key: String): String? = when (key) {
     "schneaggCards" -> stringResource(Res.string.live_setting_schneagg_cards_description)
     "messyPile" -> stringResource(Res.string.live_setting_messy_pile_description)
     "penaltyCards" -> stringResource(Res.string.live_setting_penalty_cards_description)
+    "vents" -> stringResource(Res.string.live_setting_vents_description)
     "garbage" -> stringResource(Res.string.live_setting_garbage_description)
     "vanishing" -> stringResource(Res.string.tictactoe_twist_vanishing_description, TicTacToeConfig(playerCount = 2).marksKept)
     "gravity" -> stringResource(Res.string.tictactoe_twist_gravity_description)

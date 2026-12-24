@@ -17,6 +17,9 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.live.Walking
 /** The clock of the drawing runs a little behind the server's, it must still find the way it is on. */
 private const val DRAWN_LATE_MILLIS = 100L
 
+/** The server puts back who hangs for longer, and closes the connection when too many moves come at once. */
+private const val LONGEST_CATCH_UP_MILLIS = 1000L
+
 /**
  * Moves the own snail without waiting for the server and tells it where the snail is. Only for the main thread.
  * [walkingAt] null: nobody may walk now, which also ends the walk.
@@ -74,6 +77,7 @@ class OwnWalker<D : Any>(
         val walking = walkingAt(now) ?: return stop()
         val walk = _walk.value ?: return
         // After a pause of the app all places in between, so the server sees the corners
+        reportedUntil = maxOf(reportedUntil, now - LONGEST_CATCH_UP_MILLIS)
         while (reportedUntil + PLACES_MILLIS <= now) {
             reportedUntil += PLACES_MILLIS
             report(walk.at(reportedUntil, walking), walk.put)

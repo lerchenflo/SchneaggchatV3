@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Air
 import androidx.compose.material.icons.filled.Bolt
 import androidx.compose.material.icons.filled.Campaign
 import androidx.compose.material.icons.filled.Favorite
@@ -96,6 +97,8 @@ import schneaggchatv3mp.composeapp.generated.resources.live_rules_salt_sabotage
 import schneaggchatv3mp.composeapp.generated.resources.live_rules_salt_sabotage_text
 import schneaggchatv3mp.composeapp.generated.resources.live_rules_salt_slime
 import schneaggchatv3mp.composeapp.generated.resources.live_rules_salt_slime_text
+import schneaggchatv3mp.composeapp.generated.resources.live_rules_salt_vents
+import schneaggchatv3mp.composeapp.generated.resources.live_rules_salt_vents_text
 import schneaggchatv3mp.composeapp.generated.resources.live_rules_schneaggo
 import schneaggchatv3mp.composeapp.generated.resources.live_rules_schneaggo_all_draw_text
 import schneaggchatv3mp.composeapp.generated.resources.live_rules_schneaggo_call_text
@@ -232,6 +235,7 @@ private val saltRules = LiveGameRules(
         point(Icons.Default.Notifications, Res.string.live_rules_salt_bell, Res.string.live_rules_salt_bell_text),
         point(Icons.Default.Gesture, Res.string.live_rules_salt_slime, Res.string.live_rules_salt_slime_text),
         point(Icons.Default.FlashlightOff, Res.string.live_rules_salt_sabotage, Res.string.live_rules_salt_sabotage_text),
+        point(Icons.Default.Air, Res.string.live_rules_salt_vents, Res.string.live_rules_salt_vents_text),
         point(Icons.Default.PersonOff, Res.string.live_rules_ghost, Res.string.live_rules_salt_ghost_text),
     ),
 )

@@ -3284,6 +3284,9 @@
     <string name="live_salt_dark">Lights off</string>
     <string name="live_salt_mirror">Mirror</string>
     <string name="live_salt_same">All the same</string>
+    <string name="live_salt_act_vent">Into the vent</string>
+    <string name="live_salt_act_vent_wait">Vent in %1$d s</string>
+    <string name="live_salt_vent_choose">Where do you want to come out? %1$d s</string>
     <string name="live_salt_bell_rung">%1$s rang the bell!</string>
     <string name="live_salt_found">%1$s found a puddle: %2$s got salted!</string>
     <string name="live_salt_who">Who was it?</string>
@@ -3597,6 +3600,8 @@
     <string name="live_rules_salt_slime_text">Shows for 15 seconds where somebody went</string>
     <string name="live_rules_salt_sabotage">Sabotage</string>
     <string name="live_rules_salt_sabotage_text">The impostor can turn the lights off, mirror your steering or make everybody look the same</string>
+    <string name="live_rules_salt_vents">Vents</string>
+    <string name="live_rules_salt_vents_text">The impostor can hide in one for up to 4 seconds and come out in another room. If you are close, you see the lid move</string>
     <string name="live_rules_ghost">Ghost</string>
     <string name="live_rules_salt_ghost_text">When you are out, your tasks still count</string>
     <string name="live_rules_boom">Everybody secretly picks a step and a tile for their bomb. Then everything happens at once: first the steps, then the bombs. Whoever stands on a tile with a bomb is out, even if it is their own. The longer you last, the more points you get. Whoever has the most points after all rounds wins.</string>
@@ -3645,6 +3650,8 @@
     <string name="live_setting_schneagg_cards_description">Four extra cards: everybody draws, pass on, jump and color hunt</string>
     <string name="live_setting_messy_pile">Messy pile</string>
     <string name="live_setting_messy_pile_description">Dropped cards stay where they were let go, for everybody</string>
+    <string name="live_setting_vents">Vents</string>
+    <string name="live_setting_vents_description">The impostor can hide in a vent and come out in another room</string>
     <string name="live_setting_penalty_cards">Cards for a forgotten Schneaggo!</string>
     <string name="live_setting_penalty_cards_description">0: nobody has to call out the last card</string>
     <string name="live_rules_schneaggo">Play a card with the same color or the same sign. Cards with four colored dots always fit, and you pick the color. If you have none, draw one. Whoever has no cards left first wins the round.</string>

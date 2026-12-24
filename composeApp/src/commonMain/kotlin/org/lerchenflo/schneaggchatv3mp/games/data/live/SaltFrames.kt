@@ -7,6 +7,7 @@ import kotlinx.serialization.json.JsonClassDiscriminator
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.Maze
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.SALT_TRAIL_MILLIS
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.SaltEnd
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.SaltHiding
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.SaltMatch
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.SaltMeeting
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.SaltMove
@@ -41,6 +42,7 @@ sealed interface SaltFrame {
         val total: Int = 0,
         val saltAt: Long? = null,
         val sabotageAt: Long? = null,
+        val ventAt: Long? = null,
         val bellLeft: Int = 0,
     ) : SaltFrame
 
@@ -81,6 +83,21 @@ sealed interface SaltFrame {
     @SerialName("saltAt")
     data class SaltAt(val at: Long) : SaltFrame
 
+    /** Only to the impostor who is inside. */
+    @Serializable
+    @SerialName("vent")
+    data class Vent(val tile: Int, val until: Long) : SaltFrame
+
+    /** Only to the impostor who has just come out. */
+    @Serializable
+    @SerialName("ventAt")
+    data class VentAt(val at: Long) : SaltFrame
+
+    /** To everybody who has the vent in sight. */
+    @Serializable
+    @SerialName("lid")
+    data class Lid(val tile: Int) : SaltFrame
+
     @Serializable
     @SerialName("sabotage")
     data class Sabotage(val kind: SaltSabotage, val until: Long, val nextAt: Long? = null) : SaltFrame
@@ -114,6 +131,7 @@ sealed interface SaltFrame {
         val players: List<SnailAtDto> = emptyList(),
         val outIds: Set<Int> = emptySet(),
         val saltAt: Long? = null,
+        val ventAt: Long? = null,
         val bellLeft: Int = 0,
     ) : SaltFrame
 
@@ -133,6 +151,8 @@ sealed interface SaltFrame {
         val total: Int = 0,
         val saltAt: Long? = null,
         val sabotageAt: Long? = null,
+        val ventAt: Long? = null,
+        val vent: Vent? = null,
         val bellLeft: Int = 0,
         val trails: List<SaltTrailDto> = emptyList(),
         val busy: List<Busy> = emptyList(),
@@ -185,6 +205,14 @@ sealed interface SaltInput {
     data class Sabotage(val kind: SaltSabotage) : SaltInput
 
     @Serializable
+    @SerialName("ventIn")
+    data object VentIn : SaltInput
+
+    @Serializable
+    @SerialName("ventOut")
+    data class VentOut(val tile: Int) : SaltInput
+
+    @Serializable
     @SerialName("say")
     data class Say(val text: String) : SaltInput
 
@@ -227,6 +255,7 @@ fun SaltMatch?.after(frame: SaltFrame): SaltMatch {
             total = frame.total,
             saltAt = frame.saltAt ?: 0,
             sabotageAt = frame.sabotageAt ?: 0,
+            ventAt = frame.ventAt,
             bellsLeft = frame.bellLeft,
         )
         // Where somebody was before they were out of sight says nothing about the way since
@@ -240,8 +269,11 @@ fun SaltMatch?.after(frame: SaltFrame): SaltMatch {
         is SaltFrame.TaskDone -> before.copy(tasks = before.tasks.map { if (it.station == frame.station) it.copy(isDone = true) else it })
         is SaltFrame.Salted -> before.copy(outIds = before.outIds + frame.id, busyAt = before.busyAt - frame.id)
         is SaltFrame.SaltAt -> before.copy(saltAt = frame.at)
+        is SaltFrame.Vent -> before.copy(hiding = frame.toHiding())
+        is SaltFrame.VentAt -> before.copy(ventAt = frame.at, hiding = null)
+        is SaltFrame.Lid -> before.copy(lidMoves = before.lidMoves + (frame.tile to (before.lidMoves[frame.tile] ?: 0) + 1))
         is SaltFrame.Sabotage -> before.copy(sabotage = frame.kind, sabotageUntil = frame.until, sabotageAt = frame.nextAt ?: before.sabotageAt)
-        is SaltFrame.Meeting -> before.copy(phase = SaltPhase.MEETING, meeting = frame.toMeeting(), outIds = frame.outIds, busyAt = emptyMap())
+        is SaltFrame.Meeting -> before.copy(phase = SaltPhase.MEETING, meeting = frame.toMeeting(), outIds = frame.outIds, busyAt = emptyMap(), hiding = null)
         is SaltFrame.Said -> before.withMeeting { copy(said = said + SaltSaid(frame.id, frame.text)) }
         is SaltFrame.Voted -> before.withMeeting { copy(votedIds = votedIds + frame.id) }
         is SaltFrame.VoteEnd -> before.withMeeting { copy(voteEnd = frame.toVoteEnd()) }.copy(phase = SaltPhase.RESULT)
@@ -256,6 +288,8 @@ fun SaltMatch?.after(frame: SaltFrame): SaltMatch {
             puddles = emptyMap(),
             outIds = frame.outIds,
             saltAt = frame.saltAt ?: before.saltAt,
+            ventAt = frame.ventAt,
+            hiding = null,
             bellsLeft = frame.bellLeft,
             meeting = null,
         )
@@ -278,6 +312,8 @@ fun SaltMove.toInput(): SaltInput = when (this) {
     SaltMove.Report -> SaltInput.Report
     SaltMove.RingBell -> SaltInput.Bell
     is SaltMove.Sabotage -> SaltInput.Sabotage(kind)
+    SaltMove.EnterVent -> SaltInput.VentIn
+    is SaltMove.LeaveVent -> SaltInput.VentOut(tile)
     is SaltMove.Say -> SaltInput.Say(text)
     is SaltMove.Vote -> SaltInput.Vote(id)
 }
@@ -299,6 +335,8 @@ private fun SaltTrailDto.toTrail() = SaltTrail(id, tile, to, at)
 
 private fun SaltMatch.withMeeting(change: SaltMeeting.() -> SaltMeeting): SaltMatch = copy(meeting = meeting?.change())
 
+private fun SaltFrame.Vent.toHiding() = SaltHiding(tile, until)
+
 private fun SaltFrame.Meeting.toMeeting() = SaltMeeting(byId = byId, puddleOfId = puddleOfId, endsAt = endsAt)
 
 private fun SaltFrame.VoteEnd.toVoteEnd() = SaltVoteEnd(votes.map { SaltVote(it.id, it.forId) }, outId, wasImpostor == true, nextAt)
@@ -315,6 +353,8 @@ private fun SaltFrame.Snapshot.toMatch() = SaltMatch(
     total = total,
     saltAt = saltAt ?: 0,
     sabotageAt = sabotageAt ?: 0,
+    ventAt = ventAt,
+    hiding = vent?.toHiding(),
     bellsLeft = bellLeft,
     tracks = players.toTracks(),
     trails = trails.map { it.toTrail() },

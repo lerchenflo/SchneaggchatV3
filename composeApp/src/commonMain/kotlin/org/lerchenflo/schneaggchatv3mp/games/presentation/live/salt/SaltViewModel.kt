@@ -57,6 +57,8 @@ class SaltViewModel(
             SaltAction.OnReportClick -> play(SaltMove.Report)
             SaltAction.OnBellClick -> play(SaltMove.RingBell)
             is SaltAction.OnSabotageClick -> play(SaltMove.Sabotage(action.kind))
+            SaltAction.OnVentClick -> enterVent()
+            is SaltAction.OnVentChosen -> play(SaltMove.LeaveVent(action.tile))
             is SaltAction.OnTextChange -> _state.update { it.copy(typed = action.text.take(SALT_TEXT_MAX_LENGTH)) }
             SaltAction.OnSayClick -> say()
             is SaltAction.OnVoteClick -> vote(action.id)
@@ -101,6 +103,12 @@ class SaltViewModel(
         val station = _state.value.openTask ?: return
         _state.update { it.copy(openTask = null) }
         play(SaltMove.FinishTask(station))
+    }
+
+    private fun enterVent() {
+        // Walking on would take the snail off the vent before the server lets it in
+        ownWalker.steer(null)
+        play(SaltMove.EnterVent)
     }
 
     private fun say() {

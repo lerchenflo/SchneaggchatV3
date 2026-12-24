@@ -49,6 +49,8 @@ sealed interface SaltMove : LiveMove {
     data object Report : SaltMove
     data object RingBell : SaltMove
     data class Sabotage(val kind: SaltSabotage) : SaltMove
+    data object EnterVent : SaltMove
+    data class LeaveVent(val tile: Int) : SaltMove
     data class Say(val text: String) : SaltMove
     data class Vote(val id: Int?) : SaltMove
 }
@@ -69,6 +71,12 @@ data class SaltMatch(
     /** From then on the impostor can salt again. */
     val saltAt: Long = 0,
     val sabotageAt: Long = 0,
+    /** From then on the impostor can use a vent again. Null: not at all. */
+    val ventAt: Long? = null,
+    /** Only the own stay in a vent, nobody else learns of it. */
+    val hiding: SaltHiding? = null,
+    /** Vent to how often its lid has moved in sight. */
+    val lidMoves: Map<Int, Int> = emptyMap(),
     val bellsLeft: Int = 0,
     /** By player; only those who have been in sight. */
     val tracks: Map<Int, SnailTrack> = emptyMap(),
@@ -95,7 +103,7 @@ data class SaltMatch(
 
     /** How the own snail walks now, at any angle. Null: nobody may walk. */
     fun ownWalking(now: Long): Walking<Double>? {
-        if (map == null || phase != SaltPhase.PLAY || end != null) return null
+        if (map == null || phase != SaltPhase.PLAY || end != null || hiding != null) return null
         // Steering the wrong way round is the impostor's joke on everybody else
         val turn = if (activeSabotage(now) == SaltSabotage.MIRROR && !isImpostor) PI else 0.0
         return Walking { place, angle, millis -> map.walkFreely(place, angle + turn, millis.toFloat() / SALT_TILE_MILLIS) }

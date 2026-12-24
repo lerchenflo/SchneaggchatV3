@@ -3,6 +3,7 @@ package org.lerchenflo.schneaggchatv3mp.games.presentation.live.salt
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.Maze
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.MazePosition
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.SaltEnd
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.SaltHiding
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.SaltMatch
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.SaltMeeting
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.SaltPlayer
@@ -22,7 +23,7 @@ private val previewFarm = Maze(
         "###########################",
         "#        #       #        #",
         "#  1     #   2   #     3  #",
-        "#        #       #        #",
+        "#     V  #     W #   V    #",
         "#                         #",
         "#        #       #        #",
         "####  ########  #####  ####",
@@ -72,6 +73,9 @@ internal fun previewSaltState(isImpostor: Boolean = false) = SaltState(
     ),
     users = previewUsers,
 )
+
+/** In the vent of the cowshed. */
+internal val previewSaltHiding = SaltHiding(tile = 3 * previewFarm.columns + 6, until = 4_000)
 
 internal val previewSaltMeeting = SaltMeeting(
     byId = 1,

@@ -1,5 +1,5 @@
 # Free movement in Salt! and Schneaggman - Plan
-Status: approved (user, 2026-12-24) · Date: 2026-12-24
+Status: done, played on the emulator with a local server · Date: 2026-12-24
 
 ## Goal
 Walking feels bad: the server moves everybody tile by tile (Salt! 210 ms, Schneaggman 190 ms) and the app only sends a direction, so every start, stop and turn waits for the network and the next tile. Afterwards the own snail reacts at once.

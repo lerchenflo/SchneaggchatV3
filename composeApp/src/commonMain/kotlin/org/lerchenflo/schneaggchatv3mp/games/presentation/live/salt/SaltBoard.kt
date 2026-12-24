@@ -93,6 +93,7 @@ internal fun SaltBoard(state: SaltState, match: SaltMatch, farm: SaltFarm, serve
     val ownId = state.ownPlayer?.id
     val areaNames = farm.middles.keys.associateWith { stringResource(saltAreaTitle(it)) }
     val saltedAt = rememberSaltings(state, match, serverNow)
+    val movingLids = rememberMovingLids(match.lidMoves, serverNow)
     Canvas(modifier = modifier.fillMaxSize().clipToBounds()) {
         val own = state.ownPlayer?.let { state.positionOf(it, now) }
         val seesAll = isWholeMap || own == null
@@ -100,6 +101,7 @@ internal fun SaltBoard(state: SaltState, match: SaltMatch, farm: SaltFarm, serve
         val camera = if (seesAll) Offset(map.columns / 2f, map.rows.size / 2f) else own.middle()
         translate(size.width / 2 - camera.x * tile, size.height / 2 - camera.y * tile) {
             drawSaltFarm(farm, tile, colors)
+            drawVents(farm, movingLids, now, tile, colors)
             drawAreaNames(farm, areaNames, tile, textMeasurer, colors)
             if (!isWholeMap) drawTrails(match, map, shownTime = { id -> if (id == ownId) now else now - OTHERS_LATE_MILLIS }, tile, floorOf = { colors.saltFloor(farm.areas[it] ?: SALT_YARD) }) { id -> if (sabotage == SaltSabotage.SAME) colors.outline else snailColors[id] ?: colors.outline }
             drawStations(match, map, tile, textMeasurer)
@@ -129,7 +131,7 @@ internal fun SaltBoard(state: SaltState, match: SaltMatch, farm: SaltFarm, serve
 }
 
 private fun SaltState.isSeen(player: SaltPlayer, match: SaltMatch): Boolean {
-    if (player.id == ownPlayer?.id) return true
+    if (player.id == ownPlayer?.id) return match.hiding == null
     return player.id !in match.hiddenIds && (player.id !in match.outIds || isOut || ownPlayer == null)
 }
 

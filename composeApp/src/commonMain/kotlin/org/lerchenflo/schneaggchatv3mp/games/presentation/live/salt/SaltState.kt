@@ -11,6 +11,8 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.live.SaltMatch
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.SaltPhase
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.SaltPlayer
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.SaltSabotage
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.placeOf
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.vents
 
 const val SALT_TEXT_MAX_LENGTH = 120
 private const val SALT_REACH = 1.5f
@@ -35,7 +37,7 @@ data class SaltState(
 
     val isOut: Boolean get() = ownPlayer?.id in match?.outIds.orEmpty()
 
-    val canAct: Boolean get() = ownPlayer != null && match?.phase == SaltPhase.PLAY && match.end == null
+    val canAct: Boolean get() = ownPlayer != null && match?.phase == SaltPhase.PLAY && match.end == null && match.hiding == null
 
     val ownTile: Int? get() = ownWalk?.let { match?.map?.tileAt(it.place) } ?: ownPlayer?.let { match?.tileOf(it) }
 
@@ -62,11 +64,15 @@ data class SaltState(
     val canRingBell: Boolean
         get() = canAct && !isOut && (match?.bellsLeft ?: 0) > 0 && ownTile?.let { it in match?.map?.tilesWith(BELL).orEmpty() } == true
 
+    val isOnVent: Boolean
+        get() = canAct && !isOut && match?.ventAt != null && ownTile?.let { it in match.map?.vents().orEmpty() } == true
+
     /** Everybody else is shown a little later than they are. */
     fun positionOf(player: SaltPlayer, now: Long): MazePosition? =
         if (player.id == ownPlayer?.id) ownPosition(now) ?: match?.positionOf(player, now) else match?.positionOf(player, now - OTHERS_LATE_MILLIS)
 
     private fun ownPosition(now: Long): MazePosition? {
+        match?.hiding?.let { hiding -> return match.map?.placeOf(hiding.tile) }
         val walk = ownWalk ?: return null
         val walking = match?.ownWalking(now) ?: return walk.place
         return walk.at(now, walking)
@@ -93,6 +99,8 @@ sealed interface SaltAction {
     data object OnReportClick : SaltAction
     data object OnBellClick : SaltAction
     data class OnSabotageClick(val kind: SaltSabotage) : SaltAction
+    data object OnVentClick : SaltAction
+    data class OnVentChosen(val tile: Int) : SaltAction
     data class OnTextChange(val text: String) : SaltAction
     data object OnSayClick : SaltAction
     /** Null: for nobody. */

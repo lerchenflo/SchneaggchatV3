@@ -3273,6 +3273,9 @@
     <string name="live_salt_dark">Luci spente</string>
     <string name="live_salt_mirror">Specchio</string>
     <string name="live_salt_same">Tutti uguali</string>
+    <string name="live_salt_act_vent">Entra nel condotto</string>
+    <string name="live_salt_act_vent_wait">Condotto tra %1$d s</string>
+    <string name="live_salt_vent_choose">Dove vuoi uscire? %1$d s</string>
     <string name="live_salt_bell_rung">%1$s ha suonato la campana!</string>
     <string name="live_salt_found">%1$s ha trovato una pozza: %2$s è stato salato!</string>
     <string name="live_salt_who">Chi è stato?</string>
@@ -3586,6 +3589,8 @@
     <string name="live_rules_salt_slime_text">Mostra per 15 secondi dove è passato qualcuno</string>
     <string name="live_rules_salt_sabotage">Sabotaggio</string>
     <string name="live_rules_salt_sabotage_text">L’impostore può spegnere le luci, invertire i comandi o rendere tutti uguali</string>
+    <string name="live_rules_salt_vents">Condotti di aerazione</string>
+    <string name="live_rules_salt_vents_text">L’impostore può nascondersi lì dentro fino a 4 secondi e uscire in un’altra stanza. Chi è vicino vede muoversi il coperchio</string>
     <string name="live_rules_ghost">Fantasma</string>
     <string name="live_rules_salt_ghost_text">Se sei fuori, i tuoi compiti contano ancora</string>
     <string name="live_rules_boom">Tutti scelgono in segreto un passo e una casella per la bomba. Poi succede tutto insieme: prima i passi, poi le bombe. Chi sta su una casella con una bomba è fuori, anche se è la sua. Più a lungo resisti, più punti ottieni. Vince chi ha più punti dopo tutti i round.</string>
@@ -3634,6 +3639,8 @@
     <string name="live_setting_schneagg_cards_description">Quattro carte in più: pescano tutti, passa le carte, salto e caccia al colore</string>
     <string name="live_setting_messy_pile">Mazzo disordinato</string>
     <string name="live_setting_messy_pile_description">Le carte restano dove vengono lasciate, per tutti</string>
+    <string name="live_setting_vents">Condotti di aerazione</string>
+    <string name="live_setting_vents_description">L’impostore può nascondersi in un condotto e uscire in un’altra stanza</string>
     <string name="live_setting_penalty_cards">Carte per uno Schneaggo! dimenticato</string>
     <string name="live_setting_penalty_cards_description">0: nessuno deve annunciare l’ultima carta</string>
     <string name="live_rules_schneaggo">Gioca una carta dello stesso colore o con lo stesso simbolo. Le carte con quattro punti colorati vanno sempre bene e scegli tu il colore. Se non ne hai, pesca. Chi resta per primo senza carte vince il giro.</string>

@@ -3279,6 +3279,9 @@
     <string name="live_salt_dark">Licht aus</string>
     <string name="live_salt_mirror">Spiegel</string>
     <string name="live_salt_same">Alle gleich</string>
+    <string name="live_salt_act_vent">In den Schacht</string>
+    <string name="live_salt_act_vent_wait">Schacht in %1$d s</string>
+    <string name="live_salt_vent_choose">Wo willst du rauskommen? %1$d s</string>
     <string name="live_salt_bell_rung">%1$s hat die Glocke geläutet!</string>
     <string name="live_salt_found">%1$s hat eine Pfütze gefunden: %2$s wurde gesalzen!</string>
     <string name="live_salt_who">Wer war es?</string>
@@ -3592,6 +3595,8 @@
     <string name="live_rules_salt_slime_text">Zeigt 15 Sekunden lang, wo jemand gegangen ist</string>
     <string name="live_rules_salt_sabotage">Sabotage</string>
     <string name="live_rules_salt_sabotage_text">Der Verräter kann das Licht ausmachen, eure Steuerung spiegeln oder alle gleich aussehen lassen</string>
+    <string name="live_rules_salt_vents">Lüftungsschächte</string>
+    <string name="live_rules_salt_vents_text">Der Verräter kann sich bis zu 4 Sekunden darin verstecken und in einem anderen Raum rauskommen. Wer in der Nähe ist, sieht den Deckel wackeln</string>
     <string name="live_rules_ghost">Geist</string>
     <string name="live_rules_salt_ghost_text">Wenn du raus bist, zählen deine Aufgaben noch</string>
     <string name="live_rules_boom">Alle wählen geheim einen Schritt und ein Feld für ihre Bombe. Dann passiert alles auf einmal: erst die Schritte, dann die Bomben. Wer auf einem Feld mit Bombe steht, ist raus, auch bei der eigenen. Je länger du durchhältst, desto mehr Punkte bekommst du. Wer nach allen Runden die meisten Punkte hat, gewinnt.</string>
@@ -3640,6 +3645,8 @@
     <string name="live_setting_schneagg_cards_description">Vier Extrakarten: Alle ziehen, Weitergeben, Sprung und Farbjagd</string>
     <string name="live_setting_messy_pile">Chaos-Stapel</string>
     <string name="live_setting_messy_pile_description">Karten bleiben liegen, wo man sie fallen lässt, bei allen</string>
+    <string name="live_setting_vents">Lüftungsschächte</string>
+    <string name="live_setting_vents_description">Der Verräter kann sich darin verstecken und in einem anderen Raum rauskommen</string>
     <string name="live_setting_penalty_cards">Karten für vergessenes Schneaggo!</string>
     <string name="live_setting_penalty_cards_description">0: Niemand muss die letzte Karte ansagen</string>
     <string name="live_rules_schneaggo">Leg eine Karte mit der gleichen Farbe oder dem gleichen Zeichen. Karten mit vier bunten Punkten passen immer, und du suchst die Farbe aus. Hast du keine, zieh eine. Wer zuerst keine Karten mehr hat, gewinnt die Runde.</string>

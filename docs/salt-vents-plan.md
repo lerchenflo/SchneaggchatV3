@@ -1,5 +1,5 @@
 # Vents in Salt! - Plan
-Status: decisions 1-4 by the user, 2026-12-24; details derived from them · Date: 2026-12-24 · Builds on `docs/free-movement-plan.md`
+Status: done, played on the emulator with a local server (going in, choosing a room, lid, pause). Decisions 1-4 by the user, 2026-12-24; details derived from them · Date: 2026-12-24 · Builds on `docs/free-movement-plan.md`
 
 ## Goal
 The impostor can disappear into a vent and come out in another room.
@@ -22,12 +22,14 @@ Details that follow from it:
 - A meeting ends the stay, everybody is back at the start afterwards as always.
 - An impostor who leaves the match inside is out as always.
 
-## Design (proposal, the server session answers with what it built)
+## Design (contract of the server session, 2026-12-24)
 - Lobby setting `vents`: Boolean, default true, resets ready.
 - Map: a floor sign for each group, `V` and `W`. Without the setting they are not in the map.
-- App -> server: `ventIn {}`, `ventOut { tile }`.
-- Server -> app, only to the impostor: `vent { tile, until }` while inside, then the usual `put` at the vent where they come out; `ventAt { at }` like `saltAt`, also as `ventAt` in `start`, `back` and `snapshot`; `snapshot` also tells whether they are inside.
-- Server -> app, to who has the tile in sight: `lid { tile }`. To the others in sight the impostor is `gone`.
+- App -> server: `ventIn {}`, `ventOut { tile }`; the vent they went into is allowed too.
+- Server -> app, only to the impostor: `vent { tile, until }` while inside, then `put` at the new vent and `ventAt { at }`. `ventAt` (nullable) also in `start`, `back` and `snapshot`; `snapshot.vent { tile, until }` for who is inside.
+- Server -> app, to who has the tile in sight: `lid { tile }`, going in and coming out.
+- A meeting ends the stay without a frame of its own.
+- App: button "Into the vent" on a vent; inside a panel with the four rooms and the seconds left. Buttons instead of tapping on the map, so the surroundings stay in sight.
 
 ## Steps
 1. Server: contract, rules, setting, tests.

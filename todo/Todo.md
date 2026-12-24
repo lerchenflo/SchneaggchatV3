@@ -50,7 +50,6 @@ After the 3.1.1 release (shipped 2026-12-10):
 **Night run** (user, 2026-12-23): work an agent can do alone, top to bottom. Starts only when the user says "start the night run" (that is the OK for all items here, no interview per item).
 
 - `game-24` · L · Online games: play on an emulator what nobody has seen yet (games.md)
-- `game-25` · S · Session chat: look at it on a device (games.md)
 - `tool-15` · S · Clean up after the night of 2026-12-23 (tooling.md)
 
 How: start from the newest `main` (server: `beta`, or `live-chat` while that isn't merged), work on an own branch per item, small commits, compile before each. No push to `main` or `beta`, no merge into them. No questions in the night: decide, note it, go on. Changes outside `games/` only where needed, listed in the summary. Ask about the 90 % usage stop at the start. Never touch the real phone, production, or Hufly on the emulators. Helpers for local servers and the build queue: `.scratch/play/` (`server.sh`, `heavy.sh`; only on the Mac, not in git). At the end: finished items out of the list, a short summary of what is done and what is not.
@@ -72,14 +71,8 @@ Not for the night, needs the user: `game-19` (server release, proxy, real push, 
 
 The "Test game session" now only builds the app side of what the server session sends it. Everything else about the games is for the other session, top to bottom; interview the user before each item.
 
-1. `game-49` · S · "Who wrote that?": the keyboard covers the text field (screenshots first)
-2. `game-50` · L · Salt!: meeting pop-up with the keyboard (likely the same cause as `game-49`, do both together); then the movement in Salt! and Schneaggman (plan first, app + server)
-3. `game-48` · S · A tap while the connection is dead does nothing and shows no error
-4. `game-51` · M · Try joining a running game and the new Boom Grid on two emulators, fix what is wrong
-5. `game-44` · S · Schneagg.io: check gap closing and trail cut in the app (on the server's `beta` since 2026-12-24)
-6. `game-25` · S · Session chat: look at it on a device
-7. `game-52` · S · Neutral name for the text "Round x of y"
-8. `game-47` · L · Schneaggo: whoever builds it goes on with it; its Vori texts are still missing (only with the `vori-translator` skill, when the user asks)
+1. `game-47` · L · Schneaggo: what is left (match to its end, 50 players, dragging sideways, Vori texts)
+2. `game-53` · S · Salt! held sideways: panels cover the own snail
 
 Not now (user, 2026-12-24): `game-20` highscores, `game-21` start from a chat.
 
@@ -140,7 +133,6 @@ Not now (user, 2026-12-24): `game-20` highscores, `game-21` start from a chat.
 
 ### Games → `games.md`
 - `game-3` · S · English crossword leaderboard after the switch to generated puzzles
-- `game-48` · S · Online games: a tap while the connection is dead does nothing and shows no error
 
 ### Login, profile, tags, settings → `profile.md`
 - `prof-9` · S · Password manager fills and saves logins (profile.md)
@@ -272,12 +264,8 @@ Not now (user, 2026-12-24): `game-20` highscores, `game-21` start from a chat.
 - `game-20` · M · Online games: highscores
 - `game-21` · M · Online games: start and join from a chat (plan first)
 - `game-22` · M · Salt!, the online game with an impostor: test with friends, look of the rooms
-- `game-44` · S · Schneagg.io: check gap closing and trail cut on own land once the server has them
-- `game-47` · L · New online game Schneaggo: color and number cards, 2 to 50 players (app + server)
-- `game-50` · L · Salt! and Schneaggman: meeting pop-up with the keyboard, movement off the grid (app + server, plan first)
-- `game-49` · S · "Who wrote that?": the text input is buggy (maybe the same keyboard cause as in `game-50`)
-- `game-51` · M · Online games: try joining a running game and the new Boom Grid on two emulators
-- `game-52` · S · Neutral name for the text "Round x of y" (Tarock, Boom Grid)
+- `game-47` · L · Schneaggo: what is left (match to its end, 50 players, dragging sideways, Vori texts)
+- `game-53` · S · Salt! held sideways: panels cover the own snail
 
 ### Login, profile, tags, settings → `profile.md`
 - `prof-6` · S · no code · Hobby filter in the chat selector: decide how group chats behave (hide them, event groups by their …

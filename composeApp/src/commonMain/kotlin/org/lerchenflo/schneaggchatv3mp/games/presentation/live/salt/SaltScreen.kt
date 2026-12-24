@@ -108,14 +108,18 @@ private fun Farm(state: SaltState, match: SaltMatch, map: Maze, serverNow: () ->
     var isMapOpen by remember { mutableStateOf(false) }
     val farm = remember(map) { SaltFarm(map) }
     Box(modifier = Modifier.fillMaxSize()) {
-        SaltBoard(state = state, match = match, farm = farm, serverNow = serverNow, modifier = Modifier.walkable(isEnabled = state.ownPlayer != null && state.openTask == null, onAction = onAction))
+        SaltBoard(state = state, match = match, farm = farm, serverNow = serverNow, modifier = Modifier.walkable(isEnabled = state.ownPlayer != null && state.openTask == null && match.hiding == null, onAction = onAction))
         Todo(state = state, match = match, area = state.ownTile?.let(farm.areas::get), modifier = Modifier.align(Alignment.TopCenter))
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(8.dp),
             modifier = Modifier.align(Alignment.BottomCenter).widthIn(max = LIVE_CONTENT_MAX_WIDTH).fillMaxWidth().padding(16.dp),
         ) {
-            if (state.ownPlayer == null) LiveWatchingNote() else Actions(state = state, match = match, serverNow = serverNow, onAction = onAction, onMapClick = { isMapOpen = true })
+            when {
+                state.ownPlayer == null -> LiveWatchingNote()
+                match.hiding != null -> VentChoice(hiding = match.hiding, farm = farm, serverNow = serverNow, onChoose = { onAction(SaltAction.OnVentChosen(it)) })
+                else -> Actions(state = state, match = match, serverNow = serverNow, onAction = onAction, onMapClick = { isMapOpen = true })
+            }
         }
         if (isMapOpen) {
             Box(modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).pointerInput(Unit) { detectTapGestures { isMapOpen = false } }) {
@@ -195,6 +199,7 @@ private fun ImpostorActions(state: SaltState, match: SaltMatch, serverNow: () ->
     // Blocked buttons are see-through and could not be read on the map
     Surface(shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.surface) {
         Column(verticalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.padding(8.dp)) {
+            if (state.isOnVent && match.ventAt != null) VentButton(ventAt = match.ventAt, serverNow = serverNow) { onAction(SaltAction.OnVentClick) }
             NormalButton(
                 text = when {
                     saltSeconds > 0 -> stringResource(Res.string.live_salt_act_salt_wait, saltSeconds)
@@ -265,6 +270,13 @@ private fun SaltSnailPreview() = SaltPreview(previewSaltState())
 @Preview
 @Composable
 private fun SaltImpostorPreview() = SaltPreview(previewSaltState(isImpostor = true))
+
+@Preview
+@Composable
+private fun SaltHidingPreview() {
+    val state = previewSaltState(isImpostor = true)
+    SaltPreview(state.copy(match = state.match?.copy(hiding = previewSaltHiding)))
+}
 
 @Preview
 @Composable

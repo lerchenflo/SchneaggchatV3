@@ -25,6 +25,7 @@ import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -115,7 +116,8 @@ private fun LiveSheetFrame(title: String?, onDismiss: () -> Unit, isHalfOpenFirs
         ),
         containerColor = MaterialTheme.colorScheme.background,
     ) {
-        Column(modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 24.dp)) {
+        val isKeyboardLeavingNoRoom by rememberIsKeyboardLeavingNoRoom()
+        Column(modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = if (isKeyboardLeavingNoRoom) 0.dp else 24.dp)) {
             if (title != null) {
                 Text(
                     text = title,
