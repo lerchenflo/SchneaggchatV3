@@ -182,7 +182,7 @@ val GameId.leaderboard: LeaderboardSpec
             boardAxis = BoardAxis.DIFFICULTY,
             boards = GameDifficulty.entries,
         )
-        // Region boards live on the selector map, the dialog only shows the overall board
+        // Its boards are shown in the game: one per region and the daily ranking, no highscores dialog
         GameId.SCHNEAGGGUESS -> LeaderboardSpec(
             scoreKind = ScoreKind.POINTS,
             boardAxis = BoardAxis.NONE,

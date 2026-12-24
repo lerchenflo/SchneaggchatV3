@@ -60,7 +60,9 @@ data class GameScreenElement(
     // Set for games with a server leaderboard: enables the highscore button + difficulty selection
     val gameId: GameId? = null,
     // Daily games get their own section at the top of the selector
-    val daily: Boolean = false
+    val daily: Boolean = false,
+    // Off for a game that shows its boards itself
+    val hasHighscoreButton: Boolean = gameId != null,
 )
 
 /** Every game of the selector in show order. The icons are picked in GameSelectorScreen.kt. */
@@ -87,7 +89,9 @@ val selectorGames = listOf(
         route = Route.Schneaggguess,
         inDev = GameId.SCHNEAGGGUESS.indev,
         gameId = GameId.SCHNEAGGGUESS,
-        daily = true
+        daily = true,
+        // One board per region, on the region map in the game
+        hasHighscoreButton = false
     ),
     GameScreenElement(
         title = Res.string.games_schneaggrodeo_title,
