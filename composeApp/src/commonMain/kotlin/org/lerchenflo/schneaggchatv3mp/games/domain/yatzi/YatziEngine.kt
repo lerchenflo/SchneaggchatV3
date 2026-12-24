@@ -57,16 +57,19 @@ data class YatziGame(
 ) {
     val rollsLeft: Int get() = YATZI_ROLLS_PER_TURN - currentRollCount
 
-    /** The best player once everybody has filled every category. */
-    val winner: YatziPlayer?
-        get() = if (players.all { it.scores.size == YatziCategory.entries.size }) {
-            players.maxByOrNull { it.totalScore }
-        } else {
-            null
+    /** Everybody has filled every category. */
+    val isOver: Boolean get() = players.all { it.scores.size == YatziCategory.entries.size }
+
+    /** The best player, or all of them after a tie; empty while the game runs. */
+    val winners: List<YatziPlayer>
+        get() {
+            if (!isOver) return emptyList()
+            val bestScore = players.maxOfOrNull { it.totalScore }
+            return players.filter { it.totalScore == bestScore }
         }
 
-    val canRoll: Boolean get() = rollsLeft > 0 && winner == null
-    val canScore: Boolean get() = currentRollCount > 0 && winner == null
+    val canRoll: Boolean get() = rollsLeft > 0 && !isOver
+    val canScore: Boolean get() = currentRollCount > 0 && !isOver
 
     /** What the dice on the table are worth in [category]. */
     fun potentialScore(category: YatziCategory): Int = scoreDice(category, dice.map { it.value })
@@ -90,7 +93,7 @@ class YatziEngine(
         is YatziMove.SelectCategory -> selectCategory(state, move.category)
     }
 
-    override fun isOver(state: YatziGame): Boolean = state.winner != null
+    override fun isOver(state: YatziGame): Boolean = state.isOver
 
     override fun results(state: YatziGame): List<Pair<GamePlayer, Long>> =
         state.players.map { it.player to it.totalScore.toLong() }

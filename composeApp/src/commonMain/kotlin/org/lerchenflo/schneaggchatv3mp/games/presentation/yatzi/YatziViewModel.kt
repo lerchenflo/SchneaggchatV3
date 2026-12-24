@@ -75,12 +75,14 @@ class YatziViewModel(
         if (_state.value.players.isEmpty()) return
         highscoreUpload.reset()
         _state.update { it.copy(game = engine.newGame(it.players)) }
+        saveSession.persistNow()
     }
 
     private fun restartGame() {
         highscoreUpload.reset()
         val players = _state.value.players
         _state.value = YatziState(players = players, game = engine.newGame(players))
+        saveSession.persistNow()
     }
 
     private fun backToSetup(setup: YatziState) {

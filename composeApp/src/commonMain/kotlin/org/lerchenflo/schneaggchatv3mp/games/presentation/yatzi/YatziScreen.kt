@@ -259,7 +259,7 @@ private fun YatziGameScreen(
     onBack: () -> Unit,
 ) {
     val game = state.game
-    val winner = game?.winner
+    val winners = game?.winners.orEmpty()
 
     Column(modifier = Modifier.fillMaxSize()) {
          ActivityTitle(
@@ -276,8 +276,8 @@ private fun YatziGameScreen(
              }
          )
 
-         if (winner != null) {
-             WinnerScreen(winner, state.highscoreUpload, onBack)
+         if (winners.isNotEmpty()) {
+             WinnerScreen(winners, state.highscoreUpload, onBack)
          } else if (game == null) {
              Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                  Text(stringResource(Res.string.yatzi_no_active_game))
@@ -305,12 +305,12 @@ private fun YatziGameScreen(
 }
 
 @Composable
-fun WinnerScreen(winner: YatziPlayer, highscoreUploadState: HighscoreUploadState, onBack: () -> Unit) {
+fun WinnerScreen(winners: List<YatziPlayer>, highscoreUploadState: HighscoreUploadState, onBack: () -> Unit) {
     Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Text(stringResource(Res.string.yatzi_game_over), style = MaterialTheme.typography.headlineLarge)
-            Text(stringResource(Res.string.yatzi_winner, winner.player.name), style = MaterialTheme.typography.headlineMedium)
-            Text(stringResource(Res.string.yatzi_score, winner.totalScore.toString()), style = MaterialTheme.typography.headlineMedium)
+            Text(stringResource(Res.string.yatzi_winner, winners.joinToString { it.player.name }), style = MaterialTheme.typography.headlineMedium)
+            Text(stringResource(Res.string.yatzi_score, winners.first().totalScore.toString()), style = MaterialTheme.typography.headlineMedium)
             HighscoreUploadDoneText(state = highscoreUploadState, modifier = Modifier.padding(top = 8.dp))
             Spacer(modifier = Modifier.height(16.dp))
             NormalButton(

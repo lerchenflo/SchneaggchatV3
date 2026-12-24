@@ -78,11 +78,7 @@ class UndercoverViewModel(
         saveSession.bind(
             snapshot = ::snapshotOrNull,
             onRestore = ::restore,
-            onAppBackgrounded = {
-                // Whoever picks the phone up next must not see a word that was left open
-                closeSniff()
-                hideRevealedWord()
-            },
+            onAppBackgrounded = ::hideOpenWord,
         )
     }
 
@@ -128,7 +124,10 @@ class UndercoverViewModel(
             UndercoverAction.OnUploadHighscores -> highscoreUpload.upload()
             UndercoverAction.OnDeclineHighscoreUpload -> highscoreUpload.decline()
 
-            UndercoverAction.OnLeave -> saveSession.persistNow()
+            UndercoverAction.OnLeave -> {
+                hideOpenWord()
+                saveSession.persistNow()
+            }
         }
     }
 
@@ -215,6 +214,12 @@ class UndercoverViewModel(
      */
     private fun hideRevealedWord() {
         if (applyMove(UndercoverMove.HideWord)) cancelAutoHide()
+    }
+
+    /** Whoever picks the phone up next must not see a word that was left open. */
+    private fun hideOpenWord() {
+        closeSniff()
+        hideRevealedWord()
     }
 
     private fun continueAfterVotingResult() {

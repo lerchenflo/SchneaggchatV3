@@ -156,7 +156,7 @@ class MorseEngine(
             challenge.isGameOver -> committed
             char == challenge.targetText[challenge.currentIndex] ->
                 committed.copy(challenge = challenge.withCorrectChar(), confirmedChar = char)
-            else -> committed.copy(challenge = challenge.withError(), confirmedChar = null)
+            else -> committed.copy(challenge = challenge.withError(), invalid = true, confirmedChar = null)
         }
     }
 

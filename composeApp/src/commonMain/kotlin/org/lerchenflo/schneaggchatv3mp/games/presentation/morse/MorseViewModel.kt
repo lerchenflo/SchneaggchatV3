@@ -156,7 +156,7 @@ class MorseViewModel(
     private fun commitLater() {
         autoCommitJob = viewModelScope.launch {
             delay(engine.autoCommitDelayMs(game, gameDifficultyRepository.selected.value).milliseconds)
-            applyMove(MorseMove.Commit)
+            if (applyMove(MorseMove.Commit).invalid) hideInvalidLater()
         }
     }
 
