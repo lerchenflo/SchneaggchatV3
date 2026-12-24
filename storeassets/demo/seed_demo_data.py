@@ -4,7 +4,7 @@ Usage: python3 seed_demo_data.py database.db [--no-wall] [--android-user ID]   (
 --no-wall leaves out the three open event invites (INVITES), so no answer wall covers the other screens.
 --android-user is the Android profile the app runs in (default 0, the owner); the picture paths contain it.
 
-Built for the test-server account "luca" whose friends vanessa/emma/noah already exist on the
+Built for the test-server account "luca" whose friends vanessa/claude (EMMA below, was emma, nickname "Emmi")/noah already exist on the
 device; the logged-in user is detected automatically, missing old friends are simply skipped.
 OWN_USER=<name> in the environment picks the logged-in user when several rows qualify (a non-friend
 group member also has no friendship status), e.g. OWN_USER=luca.

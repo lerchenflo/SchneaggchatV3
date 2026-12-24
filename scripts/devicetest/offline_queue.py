@@ -1,8 +1,8 @@
 """Device test of the offline queue (plans/offline-queue-plan.md): luca's phone goes offline, changes
-things, comes back, and emma's phone has to show them. Prints PASS/FAIL lines only.
+things, comes back, and claude's phone has to show them. Prints PASS/FAIL lines only.
 
 Needs two running emulators with the debug app, logged in with login.py: Pixel_10_Pro (Android user
-10, luca, app language German) and Pixel_7 (Android user 0, emma). Uses the test server only and
+10, luca, app language German) and Pixel_7 (Android user 0, claude). Uses the test server only and
 removes its own test data.
 
 Usage: python3 scripts/devicetest/offline_queue.py [changes] [game] [refusal] [closed] [friends]
@@ -22,16 +22,16 @@ DAY_MS = 86_400_000
 
 class Setup:
     def __init__(self):
-        self.luca_phone, self.emma_phone = Phone("Pixel_10_Pro", 10), Phone("Pixel_7", 0)
-        self.luca, self.emma = Account("luca"), Account("emma")
+        self.luca_phone, self.claude_phone = Phone("Pixel_10_Pro", 10), Phone("Pixel_7", 0)
+        self.luca, self.claude = Account("luca"), Account("claude")
         ids = dict(self.luca_phone.database("select name, id from users"))
-        self.luca_id, self.emma_id = ids["luca"], ids["emma"]
+        self.luca_id, self.claude_id = ids["luca"], ids["claude"]
         chats = self.luca_phone.database(
             "select m.chatId from messages m join chats c on c.id = m.chatId where m.senderId = ? and c.type = 'DIRECT' limit 1",
-            self.emma_id,
+            self.claude_id,
         )
         if not chats:
-            sys.exit("luca and emma have no chat with a message from emma")
+            sys.exit("luca and claude have no chat with a message from claude")
         self.chat_id = chats[0][0]
 
     # ─── Test data, created through the API ───────────────────────────────────
@@ -47,7 +47,7 @@ class Setup:
             chatId=self.chat_id, msgType="POLL", answerId=None, clientMessageId=str(uuid.uuid4()), poll=poll)))
 
     def create_event(self, title):
-        answer = self.emma.call("POST", "/events/upsert", dict(
+        answer = self.claude.call("POST", "/events/upsert", dict(
             eventId=None, categoryId="motor", tagIds=[], targetLevels=[], title=title, description="test", location=None,
             startDate=int(time.time() * 1000) + 3 * DAY_MS, closeDate=None, signupDeadline=None, invitedUsers=[self.luca_id],
             visibility="INVITED_FRIENDS_ONLY", maxUsers=None, entryFeeCents=0, membersCanAdd=False, groupDeleteDelay="NEVER",
@@ -59,7 +59,7 @@ class Setup:
         return answer.get("messageId") or answer.get("id") or sys.exit(f"message not sent: {answer}")
 
     def delete_event(self, event_id):
-        return self.emma.call("DELETE", f"/events/delete?eventid={event_id}&deletegroup=true&deleteevent=true")
+        return self.claude.call("DELETE", f"/events/delete?eventid={event_id}&deletegroup=true&deleteevent=true")
 
     # ─── What the phones have stored ──────────────────────────────────────────
 
@@ -88,7 +88,7 @@ class Setup:
     # ─── Steps on luca's phone ────────────────────────────────────────────────
 
     def open_chat(self):
-        for name in ("Emmi", "emma"):
+        for name in ("Emmi", "claude"):
             if self.luca_phone.tap(name):
                 time.sleep(2)
                 self.luca_phone.close_popups()
@@ -136,7 +136,7 @@ def changes(s):
     """Event answer, reaction, edit, delete and vote: shown at once, kept over a restart, sent once."""
     phone = s.luca_phone
     react, edit, delete, poll = f"QREACT{TAG}", f"QEDIT{TAG}", f"QDEL{TAG}", f"QPOLL{TAG}"
-    ids = dict(react=s.send_text(s.emma, react), edit=s.send_text(s.luca, edit), delete=s.send_text(s.luca, delete), poll=s.send_poll(s.emma, poll))
+    ids = dict(react=s.send_text(s.claude, react), edit=s.send_text(s.luca, edit), delete=s.send_text(s.luca, delete), poll=s.send_poll(s.claude, poll))
     event_id = s.create_event(f"QEVENT{TAG}")
     phone.restart()
     check("setup: synced to luca", wait_for(lambda: s.message(phone, ids["poll"], "id") and s.event_answer(phone, event_id) is not None))
@@ -160,7 +160,7 @@ def changes(s):
     phone.airplane_mode(False)
     check("online: queue sent and empty", wait_for(lambda: not s.queue(), 60), s.queue())
     time.sleep(4)
-    for name, device in (("luca", phone), ("emma", s.emma_phone)):
+    for name, device in (("luca", phone), ("claude", s.claude_phone)):
         row = s.message(device, ids["react"], "reactions")
         check(f"{name}: reaction stored once", row and len(json.loads(row[0] or "[]")) == 1 and s.luca_id in row[0], row)
         check(f"{name}: edited text", s.message(device, ids["edit"], "content, edited") == (edit + "X1", 1))
@@ -229,7 +229,7 @@ def closed(s):
     """The app is closed while a change waits: the background job sends it without opening the app."""
     phone = s.luca_phone
     text = f"QCLOSED{TAG}"
-    message_id = s.send_text(s.emma, text)
+    message_id = s.send_text(s.claude, text)
     phone.restart()
     check("setup: message synced to luca", wait_for(lambda: s.message(phone, message_id, "id")))
     phone.airplane_mode(True)
@@ -237,8 +237,8 @@ def closed(s):
     phone.kill_in_background()
     check("app is closed", not phone.is_running())
     phone.airplane_mode(False)
-    check("online, app never opened: emma has the reaction",
-          wait_for(lambda: s.luca_id in (s.message(s.emma_phone, message_id, "reactions") or ("",))[0], 150), s.queue())
+    check("online, app never opened: claude has the reaction",
+          wait_for(lambda: s.luca_id in (s.message(s.claude_phone, message_id, "reactions") or ("",))[0], 150), s.queue())
     check("queue is empty", not s.queue(), s.queue())
     phone.start()
 
@@ -246,7 +246,7 @@ def closed(s):
 def friends(s):
     """Declines and then accepts a friend request offline. Ends with both being friends again."""
     phone = s.luca_phone
-    settings = [(s.luca, s.emma_id, s.friend_settings(phone, s.emma_id)), (s.emma, s.luca_id, s.friend_settings(s.emma_phone, s.luca_id))]
+    settings = [(s.luca, s.claude_id, s.friend_settings(phone, s.claude_id)), (s.claude, s.luca_id, s.friend_settings(s.claude_phone, s.luca_id))]
     try:
         answer_requests_offline(s, phone)
     finally:
@@ -258,23 +258,23 @@ def friends(s):
 
 def answer_requests_offline(s, phone):
     for button, name, expected in (("Ablehnen", "decline", None), ("Akzeptieren", "accept", "ACCEPTED")):
-        s.emma.call("POST", f"/users/removefriend/{s.luca_id}", "")
-        wait_for(lambda: s.friendship(phone, s.emma_id) != "ACCEPTED")
-        s.emma.call("POST", f"/users/addfriend/{s.luca_id}", "")
+        s.claude.call("POST", f"/users/removefriend/{s.luca_id}", "")
+        wait_for(lambda: s.friendship(phone, s.claude_id) != "ACCEPTED")
+        s.claude.call("POST", f"/users/addfriend/{s.luca_id}", "")
         phone.restart()
-        check(f"{name}: request arrived", wait_for(lambda: s.friendship(phone, s.emma_id) == "PENDING"), s.friendship(phone, s.emma_id))
+        check(f"{name}: request arrived", wait_for(lambda: s.friendship(phone, s.claude_id) == "PENDING"), s.friendship(phone, s.claude_id))
         phone.airplane_mode(True)
         phone.tap("hinzufügen")
         time.sleep(2)
         phone.close_popups()
-        opened = phone.tap("Emmi") or phone.tap("emma")
+        opened = phone.tap("Emmi") or phone.tap("claude")
         check(f"{name}: tapped offline", opened and phone.tap(button), phone.texts())
         check(f"{name}: waits in the queue", s.queue() == ["friend"], s.queue())
         if expected is None:
-            check(f"{name}: request leaves the list at once", not (phone.find("Emmi") or phone.find("emma")), phone.texts())
+            check(f"{name}: request leaves the list at once", not (phone.find("Emmi") or phone.find("claude")), phone.texts())
         phone.airplane_mode(False)
         check(f"{name}: sent", wait_for(lambda: not s.queue(), 60), s.queue())
-        check(f"{name}: emma sees it", wait_for(lambda: s.friendship(s.emma_phone, s.luca_id) == expected), s.friendship(s.emma_phone, s.luca_id))
+        check(f"{name}: claude sees it", wait_for(lambda: s.friendship(s.claude_phone, s.luca_id) == expected), s.friendship(s.claude_phone, s.luca_id))
 
 
 def restore_friend_settings(account, friend_id, nickname, share, speed_heading, snail_trail, allow_wake):
@@ -290,22 +290,22 @@ def restore_friend_settings(account, friend_id, nickname, share, speed_heading, 
 
 
 def make_friends_again(s):
-    if wait_for(lambda: s.friendship(s.emma_phone, s.luca_id) == "ACCEPTED", 6):
+    if wait_for(lambda: s.friendship(s.claude_phone, s.luca_id) == "ACCEPTED", 6):
         return
-    s.emma.call("POST", f"/users/addfriend/{s.luca_id}", "")
-    s.luca.call("POST", f"/users/addfriend/{s.emma_id}", "")
+    s.claude.call("POST", f"/users/addfriend/{s.luca_id}", "")
+    s.luca.call("POST", f"/users/addfriend/{s.claude_id}", "")
 
 
 def clean_up(s):
     """Removes the test messages and events, also the ones an aborted earlier run left."""
     failed = 0
-    for (event_id,) in s.emma_phone.database("select id from events where creatorId = ? and (title like 'QEVENT%' or title like 'QGONE%')", s.emma_id):
+    for (event_id,) in s.claude_phone.database("select id from events where creatorId = ? and (title like 'QEVENT%' or title like 'QGONE%')", s.claude_id):
         failed += "http" in s.delete_event(event_id)
-    rows = s.emma_phone.database(
+    rows = s.claude_phone.database(
         "select id, senderId from messages where deleted = 0 and chatId = ? and (content like 'QREACT%' or content like 'QEDIT%' "
         "or content like 'QDEL%' or content like 'QCLOSED%' or poll like '%QPOLL%')", s.chat_id)
     for message_id, sender in rows:
-        failed += "http" in (s.emma if sender == s.emma_id else s.luca).call("DELETE", "/messages/delete?messageid=" + message_id)
+        failed += "http" in (s.claude if sender == s.claude_id else s.luca).call("DELETE", "/messages/delete?messageid=" + message_id)
     print("test data removed" if not failed else f"test data: {failed} items could not be removed")
 
 

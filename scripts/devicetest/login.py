@@ -1,7 +1,7 @@
 """Logs a test account in on an emulator, always on the test server.
 
 Usage: python3 scripts/devicetest/login.py <avd> <android user> <account>
-       python3 scripts/devicetest/login.py Pixel_7 0 emma
+       python3 scripts/devicetest/login.py Pixel_7 0 claude
 """
 import sys
 import time
