@@ -9,6 +9,9 @@ const val BOT_COUNT_SETTING = "botCount"
 private const val JASS_TEAMS = 2
 private const val JASS_TEAM_SIZE = 2
 
+/** So nobody is thrown out by a single opponent. */
+private const val MIN_KICK_VOTERS = 2
+
 /** "AUTO" stands for the server's usual two teams. */
 private const val DEFAULT_TEAM_COUNT = 2
 
@@ -78,8 +81,11 @@ data class LiveMember(
 /** Someone invited into the lobby who has not joined yet. */
 data class LiveLobbyInvite(val userId: String, val invitedBy: String, val declined: Boolean)
 
-/** Something said in the lobby's chat. */
-data class LiveChatMessage(val userId: String, val text: String, val number: Int)
+/** Something said in the lobby's chat. [isOutOnly]: the players still in the match didn't get it. */
+data class LiveChatMessage(val userId: String, val text: String, val number: Int, val isOutOnly: Boolean = false)
+
+/** Whether [userId] has to go; at [needed] votes they are out of the lobby. */
+data class LiveKickVote(val userId: String, val voterIds: Set<String>, val needed: Int, val expiresAt: Long)
 
 data class LiveGameProposal(val userId: String, val gameWireId: String)
 
@@ -104,6 +110,7 @@ data class LiveLobby(
     val maxPlayers: Int? = null,
     /** People needed with the current settings, bots fill up the rest. Null: the game's own limit. */
     val minPlayers: Int? = null,
+    val kickVotes: List<LiveKickVote> = emptyList(),
 ) {
     val gameId: LiveGameId? get() = LiveGameId.ofWireId(gameWireId)
 
@@ -112,6 +119,21 @@ data class LiveLobby(
     val spectators: List<LiveMember> get() = members.filter { it.role == LiveRole.SPECTATOR }
 
     fun member(userId: String): LiveMember? = members.find { it.userId == userId }
+
+    fun kickVoteAgainst(userId: String): LiveKickVote? = kickVotes.find { it.userId == userId }
+
+    /** Only connected players vote, and never one alone. */
+    fun canVoteOut(voterId: String, targetId: String): Boolean {
+        val voters = players.filter { it.connected && it.userId != targetId }
+        return voters.size >= MIN_KICK_VOTERS && voters.any { it.userId == voterId } && member(targetId) != null
+    }
+
+    /** Votes [userId] still has to decide about. */
+    fun openKickVotesFor(userId: String): List<LiveKickVote> =
+        kickVotes.filter { userId !in it.voterIds && canVoteOut(voterId = userId, targetId = it.userId) }
+
+    /** The host alone could win a running match by removing the opponent. */
+    val canHostKick: Boolean get() = phase != LiveLobbyPhase.RUNNING
 
     private val isKreuzjass: Boolean get() = gameId == LiveGameId.JASS_LIVE && settings["variant"] == "KREUZJASS"
 

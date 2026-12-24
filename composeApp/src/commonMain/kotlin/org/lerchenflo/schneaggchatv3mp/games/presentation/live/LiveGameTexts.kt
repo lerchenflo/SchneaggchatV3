@@ -53,6 +53,7 @@ import schneaggchatv3mp.composeapp.generated.resources.live_setting_runners
 import schneaggchatv3mp.composeapp.generated.resources.live_setting_tasks
 import schneaggchatv3mp.composeapp.generated.resources.live_setting_towers
 import schneaggchatv3mp.composeapp.generated.resources.live_setting_write_seconds
+import org.lerchenflo.schneaggchatv3mp.datasource.network.socket.notificationNameOf
 
 /** The one setting whose options are map regions; it gets the searchable region list. */
 const val REGION_SETTING = "region"
@@ -121,6 +122,7 @@ internal fun settingTitle(key: String): String = when (key) {
     "seats" -> stringResource(Res.string.live_setting_seats)
     "minBid" -> stringResource(Res.string.live_setting_min_bid)
     "noTrump" -> stringResource(Res.string.live_setting_no_trump)
+    "firstRoundTrumpOnly" -> stringResource(Res.string.live_setting_first_round_trump)
     "towers" -> stringResource(Res.string.live_setting_towers)
     "runners" -> stringResource(Res.string.live_setting_runners)
     "impostors" -> stringResource(Res.string.live_setting_impostors)
@@ -158,6 +160,7 @@ internal fun settingDescription(key: String): String? = when (key) {
     "fillWithBots", "bots" -> stringResource(Res.string.live_setting_bots_description)
     BOT_COUNT_SETTING -> stringResource(Res.string.live_setting_bot_count_description)
     "noTrump" -> stringResource(Res.string.live_setting_no_trump_description)
+    "firstRoundTrumpOnly" -> stringResource(Res.string.live_setting_first_round_trump_description)
     "extras" -> stringResource(Res.string.live_setting_extras_description)
     "garbage" -> stringResource(Res.string.live_setting_garbage_description)
     "vanishing" -> stringResource(Res.string.tictactoe_twist_vanishing_description, TicTacToeConfig(playerCount = 2).marksKept)
@@ -208,6 +211,7 @@ private fun optionLabelResource(key: String, option: String): StringResource? = 
     "SHRINK_AND_STOP" -> Res.string.live_option_zone_shrink
     "CLOSE_COMPLETELY" -> Res.string.live_option_zone_close
     "FREE" -> Res.string.live_option_respawn_free
+    "BOT" -> Res.string.live_option_respawn_bot
     "KREUZJASS" -> Res.string.live_option_kreuzjass
     "STEIGERN" -> Res.string.live_option_steigern
     "SMALL" -> Res.string.live_option_small
@@ -224,11 +228,17 @@ private fun optionLabelResource(key: String, option: String): StringResource? = 
 }
 
 /** Null for refusals nobody has to read, such as a second tap on a button. */
-internal fun LiveNotice.toUiText(): UiText? {
+internal suspend fun LiveNotice.toUiText(): UiText? {
+    when (this) {
+        is LiveNotice.VotedOut -> return UiText.StringResourceText(Res.string.live_vote_kicked, arrayOf(notificationNameOf(userId)))
+        is LiveNotice.KickVoteExpired -> return UiText.StringResourceText(Res.string.live_vote_expired, arrayOf(notificationNameOf(userId)))
+        else -> Unit
+    }
     val resource = when (this) {
         LiveNotice.Kicked -> Res.string.live_notice_kicked
         LiveNotice.LobbyClosed -> Res.string.live_notice_lobby_closed
         is LiveNotice.Refused -> refusalText(code)
+        is LiveNotice.VotedOut, is LiveNotice.KickVoteExpired -> null
     }
     return resource?.let { UiText.StringResourceText(it) }
 }

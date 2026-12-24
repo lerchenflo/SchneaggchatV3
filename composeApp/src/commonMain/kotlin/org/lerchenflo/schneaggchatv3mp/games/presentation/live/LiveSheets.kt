@@ -67,7 +67,7 @@ import schneaggchatv3mp.composeapp.generated.resources.live_propose_game
 import schneaggchatv3mp.composeapp.generated.resources.live_settings
 
 @Composable
-internal fun LiveSheets(state: LiveGamesState, onAction: (LiveGamesAction) -> Unit) {
+internal fun LiveSheets(state: LiveGamesState, serverNow: () -> Long, onAction: (LiveGamesAction) -> Unit) {
     val dismiss = { onAction(LiveGamesAction.OnSheetDismiss) }
     when (state.openSheet) {
         LiveSheet.HOST_GAME -> GamePickerSheet(Res.string.live_choose_game, state.games, playerCount = null, onAction)
@@ -77,7 +77,9 @@ internal fun LiveSheets(state: LiveGamesState, onAction: (LiveGamesAction) -> Un
         LiveSheet.INVITE -> LiveSheetFrame(title = stringResource(Res.string.live_invite_title), onDismiss = dismiss) {
             InviteFriends(state = state, onAction = onAction)
         }
-        LiveSheet.CHAT -> LiveSheetFrame(title = null, onDismiss = dismiss, isHalfOpenFirst = false) { LobbyChat(state = state, onAction = onAction) }
+        LiveSheet.CHAT -> LiveSheetFrame(title = null, onDismiss = dismiss, isHalfOpenFirst = false) {
+            LobbyChat(state = state, serverNow = serverNow, onAction = onAction)
+        }
         LiveSheet.SETTINGS -> state.lobby?.let { lobby ->
             LiveSheetFrame(title = stringResource(Res.string.live_settings), onDismiss = dismiss) {
                 LiveSettings(state = state, lobby = lobby, onAction = onAction, modifier = Modifier.verticalScroll(rememberScrollState()))

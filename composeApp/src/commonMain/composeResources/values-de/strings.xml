@@ -3092,6 +3092,7 @@
     <string name="live_option_zone_shrink">Wird kleiner</string>
     <string name="live_option_zone_close">Schließt sich ganz</string>
     <string name="live_option_respawn_free">Weiterspielen</string>
+    <string name="live_option_respawn_bot">Bot übernehmen</string>
     <string name="live_option_respawn_off">Raus</string>
     <string name="live_option_small">Klein</string>
     <string name="live_option_large">Groß</string>
@@ -3110,7 +3111,7 @@
     <string name="live_start">Starten</string>
     <string name="live_waiting_for_host">Warten, bis der Host startet</string>
     <string name="live_get_ready">Gleich geht's los!</string>
-    <string name="live_notice_kicked">Der Host hat dich aus dem Spiel entfernt</string>
+    <string name="live_notice_kicked">Du wurdest aus dem Spiel entfernt</string>
     <string name="live_notice_lobby_closed">Dieses Spiel ist nicht mehr offen</string>
     <string name="live_error_not_allowed">Du kannst bei diesem Spiel nicht mitmachen</string>
     <string name="live_error_full">Gerade ist kein Platz mehr frei</string>
@@ -3174,6 +3175,7 @@
     <string name="live_io_feed_cut">%1$s hat die Spur von %2$s durchtrennt</string>
     <string name="live_io_feed_self">%1$s ist in die eigene Spur gefahren</string>
     <string name="live_io_feed_zone">%1$s war außerhalb der Zone</string>
+    <string name="live_io_feed_bot_taken">%1$s hat einen Bot übernommen</string>
     <string name="live_io_zone_warning">Die Zone wird kleiner!</string>
     <string name="live_io_result_detail">Land %1$d · Durchtrennt %2$d</string>
     <string name="live_game_boom_title">Boom Grid</string>
@@ -3278,6 +3280,18 @@
     <string name="live_salt_no_vote">Niemand</string>
     <string name="live_chat">Chat</string>
     <string name="live_chat_empty">Noch hat niemand etwas gesagt</string>
+    <string name="live_chat_members">Alle in diesem Spiel</string>
+    <string name="live_chat_out">Du bist raus. Nur andere, die raus sind oder zuschauen, können lesen, was du schreibst</string>
+    <string name="live_chat_watching">Du schaust zu. Nur andere, die zuschauen oder raus sind, können lesen, was du schreibst</string>
+    <string name="live_chat_out_only">Nicht sichtbar für alle, die noch im Spiel sind</string>
+    <string name="live_vote_open">Eine Abstimmung läuft</string>
+    <string name="live_vote_title">%1$s aus dem Spiel entfernen?</string>
+    <string name="live_vote_title_own">Die anderen stimmen ab, ob du entfernt wirst</string>
+    <string name="live_vote_count">%1$d von %2$d Stimmen: %3$s</string>
+    <string name="live_vote_yes">Fürs Entfernen stimmen</string>
+    <string name="live_vote_take_back">Stimme zurücknehmen</string>
+    <string name="live_vote_kicked">%1$s wurde rausgewählt</string>
+    <string name="live_vote_expired">Nicht genug Stimmen, um %1$s zu entfernen</string>
     <string name="live_salt_say">Sag etwas</string>
     <string name="live_salt_nobody_out">Niemand muss gehen</string>
     <string name="live_salt_out">%1$s muss gehen</string>
@@ -3382,6 +3396,8 @@
     <string name="live_your_turn">Du bist dran</string>
     <string name="live_setting_no_trump">Bock, Geiß und Slalom</string>
     <string name="live_setting_no_trump_description">Auch Runden ohne Trumpf sind erlaubt</string>
+    <string name="live_setting_first_round_trump">Erste Runde mit Trumpf</string>
+    <string name="live_setting_first_round_trump_description">In der ersten Runde ist immer eine Farbe Trumpf</string>
     <string name="live_setting_move_seconds">Zeit pro Zug</string>
     <string name="live_setting_jass_variant">Jassart</string>
     <string name="live_option_kreuzjass">Kreuzjass (zwei gegen zwei)</string>

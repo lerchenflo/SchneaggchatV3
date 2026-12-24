@@ -16,6 +16,7 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveOnline
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveRole
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveSettingSpec
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveVisibility
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.hidesChatOfOut
 import org.lerchenflo.schneaggchatv3mp.games.domain.schneaggguess.RegionLevel
 import org.lerchenflo.schneaggchatv3mp.games.domain.schneaggguess.SchneaggguessRegion
 
@@ -36,6 +37,12 @@ data class LiveGamesState(
     val typedChat: String = "",
     /** Number of the newest message in [chat] the user has seen. */
     val lastReadChatNumber: Int = 0,
+    /** Out of the running match, in a game where that matters for the chat. */
+    val isOwnOut: Boolean = false,
+    /** The server knows votes about removing somebody. */
+    val hasKickVotes: Boolean = false,
+    /** The server keeps what those who are out write from the players still in the match. */
+    val separatesOutChat: Boolean = false,
     /** Name and picture of everyone shown, by user id. */
     val users: Map<String, UserIdentity> = emptyMap(),
     /** All Schneaggguess regions, for the names of the region setting. */
@@ -54,6 +61,15 @@ data class LiveGamesState(
 ) {
     val unreadChatCount: Int
         get() = if (openSheet == LiveSheet.CHAT) 0 else chat.count { it.number > lastReadChatNumber && it.userId != ownUserId }
+
+    /** What the user writes now only reaches others who are out or watch. */
+    val isWritingToOutOnly: Boolean
+        get() = separatesOutChat && lobby?.hidesChatOfOut == true && (isOwnOut || ownMember?.role == LiveRole.SPECTATOR)
+
+    /** The user should vote now. */
+    val hasOpenKickVote: Boolean get() = !lobby?.openKickVotesFor(ownUserId).isNullOrEmpty()
+
+    fun canVoteOut(userId: String): Boolean = hasKickVotes && lobby?.canVoteOut(voterId = ownUserId, targetId = userId) == true
 
     val isHost: Boolean get() = lobby != null && lobby.hostId == ownUserId
 
@@ -138,6 +154,9 @@ sealed interface LiveGamesAction {
     data class OnFriendSearchChange(val query: String) : LiveGamesAction
     data class OnFriendInvite(val userId: String) : LiveGamesAction
     data class OnKickClick(val userId: String) : LiveGamesAction
+
+    /** [isFor] false takes the own vote back. */
+    data class OnKickVote(val userId: String, val isFor: Boolean) : LiveGamesAction
     data class OnTeamPick(val team: Int?) : LiveGamesAction
     data class OnRoleChange(val role: LiveRole) : LiveGamesAction
     data class OnReadyChange(val isReady: Boolean) : LiveGamesAction

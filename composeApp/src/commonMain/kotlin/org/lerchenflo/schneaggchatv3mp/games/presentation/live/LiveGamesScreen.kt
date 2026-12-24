@@ -84,6 +84,7 @@ private val GAMES_WITH_CHAT = setOf(
     LiveGameId.UNDERCOVER_LIVE,
     LiveGameId.SALT_LIVE,
     LiveGameId.TAROCK_LIVE,
+    LiveGameId.TOWER_LIVE,
 )
 
 /** Lists and forms stay readable on tablets and desktop. */
@@ -179,7 +180,7 @@ fun LiveGamesScreen(
         }
     }
 
-    LiveSheets(state = state, onAction = onAction)
+    LiveSheets(state = state, serverNow = serverNow, onAction = onAction)
     if (state.isLeaveDialogShown) LeaveMatchDialog(onAction = onAction)
     if (state.isSwitchDialogShown) SwitchLobbyDialog(onAction = onAction)
 }

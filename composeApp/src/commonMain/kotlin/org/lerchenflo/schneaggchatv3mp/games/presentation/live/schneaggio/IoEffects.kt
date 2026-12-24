@@ -1,5 +1,9 @@
 package org.lerchenflo.schneaggchatv3mp.games.presentation.live.schneaggio
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
@@ -22,10 +26,13 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.live.IoFeedType
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.IoLand
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.IoMatch
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.IoPose
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.IoTilePlace
 
 private const val BURST_MILLIS = 700.0
 private const val GAIN_MILLIS = 1_200.0
 private const val FILL_MILLIS = 800.0
+private const val ROCK_FADE_MILLIS = 350.0
+private const val ROCK_SHAKE_MILLIS = 400.0
 
 /** Fewer new tiles are only the way of a snail. */
 private const val MIN_FILLED_TILES = 4
@@ -42,10 +49,15 @@ private const val FILL_JUMP = 0.5f
 private const val WAVE_WIDTH = 1.4f
 private const val GAIN_START = 1.6f
 private const val GAIN_RISE = 1.6f
+private const val ROCK_SHAKE = 0.18f
+private const val ROCK_WALL = 0.22f
+private const val ROCK_CORNER = 0.25f
+
+private const val ROCK_SHAKES = 4
 
 private val CUTS = setOf(IoFeedType.TRAIL_CUT, IoFeedType.EXTRA_SAVED, IoFeedType.SELF_CRASH, IoFeedType.ZONE_DEATH)
 
-/** What happened on the board and is shown for a moment: a snail was cut or filled an area, or the own one got points. */
+/** What happened on the board and is shown for a moment: a snail was cut or filled an area, or the own one got points or hit a rock. */
 internal class IoEffects(private val ownSlot: Int?, private val boardSize: Int) {
     /** [progress] from 0 to 1, then it is over. */
     class Burst(val slot: Int, val pose: IoPose, val progress: Float)
@@ -57,6 +69,11 @@ internal class IoEffects(private val ownSlot: Int?, private val boardSize: Int) 
 
     class Fill(val filled: Filled, val progress: Float)
 
+    /** [shake]: how far the shaking is, from 0 to 1. [strength] goes from 1 to 0 once the snail is free. */
+    class RockHit(val tile: IoTilePlace, val shake: Float, val strength: Float)
+
+    private class RockContact(var tile: IoTilePlace, var ageMillis: Double = 0.0, var freeMillis: Double = 0.0)
+
     private class Running<T>(val what: T, val lastsMillis: Double, var ageMillis: Double = 0.0) {
         val progress: Float get() = (ageMillis / lastsMillis).toFloat()
     }
@@ -64,6 +81,11 @@ internal class IoEffects(private val ownSlot: Int?, private val boardSize: Int) 
     private val runningBursts = mutableListOf<Running<Pair<Int, IoPose>>>()
     private val runningFills = mutableListOf<Running<Filled>>()
     private var runningGain: Running<Int>? = null
+    private var rockContact: RockContact? = null
+
+    /** Counts up when the own snail runs into something, not again while it slides along. */
+    var rockHits by mutableIntStateOf(0)
+        private set
 
     /** Null before the first match: what happened until then is not shown again. */
     private var lastEventId: Long? = null
@@ -73,6 +95,25 @@ internal class IoEffects(private val ownSlot: Int?, private val boardSize: Int) 
     val bursts: List<Burst> get() = runningBursts.map { Burst(it.what.first, it.what.second, it.progress) }
     val fills: List<Fill> get() = runningFills.map { Fill(it.what, it.progress) }
     val gain: Gain? get() = runningGain?.let { Gain(it.what, it.progress) }
+
+    val rockHit: RockHit?
+        get() = rockContact?.let {
+            RockHit(
+                tile = it.tile,
+                shake = (it.ageMillis / ROCK_SHAKE_MILLIS).coerceAtMost(1.0).toFloat(),
+                strength = (1 - it.freeMillis / ROCK_FADE_MILLIS).toFloat(),
+            )
+        }
+
+    /** For every frame in which [tile] blocks the own snail. */
+    fun onRockHit(tile: IoTilePlace) {
+        val contact = rockContact ?: RockContact(tile).also {
+            rockContact = it
+            rockHits++
+        }
+        contact.tile = tile
+        contact.freeMillis = 0.0
+    }
 
     /** [poseOf]: where a snail was before [match], one that was cut is not in it any more. */
     fun onMatch(match: IoMatch, poseOf: (slot: Int) -> IoPose?) {
@@ -112,6 +153,11 @@ internal class IoEffects(private val ownSlot: Int?, private val boardSize: Int) 
         runningBursts.removeAll { it.ageMillis >= it.lastsMillis }
         runningGain?.let { it.ageMillis += frameMillis }
         runningGain = runningGain?.takeIf { it.ageMillis < it.lastsMillis }
+        rockContact?.let {
+            it.ageMillis += frameMillis
+            it.freeMillis += frameMillis
+        }
+        rockContact = rockContact?.takeIf { it.freeMillis < ROCK_FADE_MILLIS }
     }
 }
 
@@ -130,6 +176,16 @@ internal fun DrawScope.drawBurst(burst: IoEffects.Burst, view: BoardView, colors
         drawRect(colors.landWall(burst.slot), topLeft + wall, Size(side, side))
         drawRect(colors.snail(burst.slot), topLeft, Size(side, side))
     }
+}
+
+/** The tile that stopped the snail turns red and shakes, so it is clear that there is no way through. */
+internal fun DrawScope.drawRockHit(hit: IoEffects.RockHit, view: BoardView, colors: IoColors) {
+    val swing = sin(hit.shake * ROCK_SHAKES * 2 * PI) * (1 - hit.shake) * ROCK_SHAKE
+    val topLeft = view.point(hit.tile.column + swing, hit.tile.row.toDouble())
+    val size = Size(view.tile, view.tileHeight)
+    val corner = CornerRadius(view.tile * ROCK_CORNER)
+    drawRoundRect(colors.blockedWall, topLeft + Offset(0f, ROCK_WALL * view.tile), size, corner, alpha = hit.strength)
+    drawRoundRect(colors.blocked, topLeft, size, corner, alpha = hit.strength)
 }
 
 /** The new land jumps up a little while its color pours over it, with a bright wave in front. */

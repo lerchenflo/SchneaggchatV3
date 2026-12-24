@@ -83,8 +83,8 @@ sealed interface IoLiveAction {
     /** [angle] in radians, 0 = right, pi/2 = down. */
     data class OnSteer(val angle: Double) : IoLiveAction
 
-    /** With every frame: where the own snail is on the screen. */
-    data class OnDrive(val pose: IoPose) : IoLiveAction
+    /** With every frame: where the own snail of [slot] is on the screen. */
+    data class OnDrive(val slot: Int, val pose: IoPose) : IoLiveAction
     data object OnUseExtraClick : IoLiveAction
     data object OnWatchNextClick : IoLiveAction
     data object OnPlayAgainClick : IoLiveAction

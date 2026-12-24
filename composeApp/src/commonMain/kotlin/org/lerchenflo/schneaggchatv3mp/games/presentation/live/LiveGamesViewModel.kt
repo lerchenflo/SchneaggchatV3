@@ -27,6 +27,7 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveLobbyPhase
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveRole
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveVisibility
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.MAX_INVITE_MESSAGE_LENGTH
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.isOut
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.lastNumber
 import org.lerchenflo.schneaggchatv3mp.games.domain.schneaggguess.SchneaggguessRepository
 import org.lerchenflo.schneaggchatv3mp.utilities.notifications.DecodedNotification
@@ -66,10 +67,13 @@ class LiveGamesViewModel(
             val isWaiting = lobby?.phase == LiveLobbyPhase.LOBBY
             copy(
                 lobby = lobby,
+                hasKickVotes = repository.takesKickVotes,
+                separatesOutChat = repository.separatesOutChat,
                 openSheet = openSheet.takeIf { isWaiting == (this.lobby?.phase == LiveLobbyPhase.LOBBY) },
                 isLeaveDialogShown = isLeaveDialogShown && lobby != null,
             )
         }
+        repository.match.map { it.isOut(state.value.ownUserId) }.distinctUntilChanged().collectInto { copy(isOwnOut = it) }
         schneaggguessRepository.observeRegions().collectInto { copy(regions = it) }
         userRepository.getFriendsFlow("").collectInto { friends -> copy(friendIds = friends.sortedBy { it.name.lowercase() }.map { it.id }) }
         observeShownUsers()
@@ -107,6 +111,7 @@ class LiveGamesViewModel(
                 request { invite(action.userId, message) }
             }
             is LiveGamesAction.OnKickClick -> request { kick(action.userId) }
+            is LiveGamesAction.OnKickVote -> request { voteKick(action.userId, vote = action.isFor) }
             is LiveGamesAction.OnTeamPick -> request { setTeam(action.team) }
             is LiveGamesAction.OnRoleChange -> request { setRole(action.role) }
             is LiveGamesAction.OnReadyChange -> request { setReady(action.isReady) }

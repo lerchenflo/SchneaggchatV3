@@ -3086,6 +3086,7 @@
     <string name="live_option_zone_shrink">Si restringe</string>
     <string name="live_option_zone_close">Si chiude del tutto</string>
     <string name="live_option_respawn_free">Si rientra</string>
+    <string name="live_option_respawn_bot">Prendi il posto di un bot</string>
     <string name="live_option_respawn_off">Eliminato</string>
     <string name="live_option_small">Piccola</string>
     <string name="live_option_large">Grande</string>
@@ -3104,7 +3105,7 @@
     <string name="live_start">Inizia</string>
     <string name="live_waiting_for_host">In attesa che l'host inizi</string>
     <string name="live_get_ready">Preparatevi!</string>
-    <string name="live_notice_kicked">L'host ti ha rimosso dalla partita</string>
+    <string name="live_notice_kicked">Sei stato rimosso dalla partita</string>
     <string name="live_notice_lobby_closed">Questa partita non è più aperta</string>
     <string name="live_error_not_allowed">Non puoi partecipare a questa partita</string>
     <string name="live_error_full">Al momento non c'è più posto</string>
@@ -3168,6 +3169,7 @@
     <string name="live_io_feed_cut">%1$s ha tagliato la scia di %2$s</string>
     <string name="live_io_feed_self">%1$s è finito sulla propria scia</string>
     <string name="live_io_feed_zone">%1$s era fuori dalla zona</string>
+    <string name="live_io_feed_bot_taken">%1$s ha preso il posto di un bot</string>
     <string name="live_io_zone_warning">La zona si restringe!</string>
     <string name="live_io_result_detail">Terreno %1$d · Tagli %2$d</string>
     <string name="live_game_boom_title">Boom Grid</string>
@@ -3272,6 +3274,18 @@
     <string name="live_salt_no_vote">Nessuno</string>
     <string name="live_chat">Chat</string>
     <string name="live_chat_empty">Nessuno ha ancora scritto</string>
+    <string name="live_chat_members">Tutti in questa partita</string>
+    <string name="live_chat_out">Sei fuori. Solo chi è fuori o guarda può leggere quello che scrivi</string>
+    <string name="live_chat_watching">Stai guardando. Solo chi guarda o è fuori può leggere quello che scrivi</string>
+    <string name="live_chat_out_only">Non visibile a chi è ancora in gioco</string>
+    <string name="live_vote_open">Votazione in corso</string>
+    <string name="live_vote_title">Rimuovere %1$s dalla partita?</string>
+    <string name="live_vote_title_own">Gli altri stanno votando se rimuoverti</string>
+    <string name="live_vote_count">%1$d voti su %2$d: %3$s</string>
+    <string name="live_vote_yes">Vota per rimuovere</string>
+    <string name="live_vote_take_back">Ritira il voto</string>
+    <string name="live_vote_kicked">%1$s è stato rimosso con un voto</string>
+    <string name="live_vote_expired">Voti insufficienti per rimuovere %1$s</string>
     <string name="live_salt_say">Di’ qualcosa</string>
     <string name="live_salt_nobody_out">Nessuno deve andare</string>
     <string name="live_salt_out">%1$s deve andare</string>
@@ -3376,6 +3390,8 @@
     <string name="live_your_turn">Tocca a te</string>
     <string name="live_setting_no_trump">Bock, Geiss e Slalom</string>
     <string name="live_setting_no_trump_description">Si possono scegliere anche giri senza briscola</string>
+    <string name="live_setting_first_round_trump">Primo giro con briscola</string>
+    <string name="live_setting_first_round_trump_description">Nel primo giro un seme è sempre briscola</string>
     <string name="live_setting_move_seconds">Tempo per mossa</string>
     <string name="live_setting_jass_variant">Tipo di Jass</string>
     <string name="live_option_kreuzjass">Kreuzjass (due contro due)</string>

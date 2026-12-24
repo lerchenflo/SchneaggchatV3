@@ -6,9 +6,11 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.IO_NO_OWNER
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.IoLand
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.IoMatch
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.IoPose
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.IoSlot
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.IoSnail
 
 /** In tiles. */
@@ -27,6 +29,9 @@ private const val POINT_DISTANCE = 0.35f
 /** From one frame to the next, in tiles: further away the snail came back somewhere else. */
 private const val MAX_GAP = 2.5f
 
+/** More points than a snail drives until the server has answered. */
+private const val MAX_WAY_POINTS = 40
+
 /** A trail with more tiles than this was not seen from its beginning. */
 private const val MAX_MISSED_TILES = 5
 
@@ -41,7 +46,7 @@ internal fun DrawScope.drawLand(land: Map<Int, IoOutline>, view: BoardView, colo
  * The way every snail was seen driving since it left its land. A line only grows: what is drawn once
  * stays where it is, also when the server's tiles are a little beside it.
  */
-internal class IoTrailLines(private val boardSize: Int) {
+internal class IoTrailLines(private val boardSize: Int, slots: List<IoSlot>) {
 
     /** [start]: on the land, null when there is none next to the first point. */
     class Line(val start: Offset?, first: Offset) {
@@ -68,7 +73,14 @@ internal class IoTrailLines(private val boardSize: Int) {
         }
     }
 
+    private val teams: Map<Int, Int> = slots.associate { it.slot to it.team }
     private val lines = mutableMapOf<Int, Line>()
+
+    /**
+     * The last places of every snail that belong to no line yet, oldest first. The server can start a new
+     * trail when the snail is already further, then its line still begins at the land.
+     */
+    private val ways = mutableMapOf<Int, ArrayDeque<Offset>>()
 
     operator fun get(slot: Int): Line? = lines[slot]
 
@@ -76,6 +88,7 @@ internal class IoTrailLines(private val boardSize: Int) {
     fun follow(match: IoMatch, poseOf: (IoSnail) -> IoPose) {
         val living = match.snails.map { it.slot }.toSet()
         lines.keys.retainAll { it in living }
+        ways.keys.retainAll { it in living }
         match.snails.forEach { snail ->
             val pose = poseOf(snail)
             val line = lineAfter(snail.slot, Offset(pose.x.toFloat(), pose.y.toFloat()), match.trails[snail.slot].orEmpty(), match.land)
@@ -84,16 +97,36 @@ internal class IoTrailLines(private val boardSize: Int) {
     }
 
     private fun lineAfter(slot: Int, place: Offset, tiles: List<Int>, land: IoLand): Line? {
-        val tile = place.y.toInt() * boardSize + place.x.toInt()
-        val isAtHome = tile in 0 until land.size && land[tile] == slot
+        val tile = tileAt(place)
+        val isAtHome = isHome(tile, slot, land)
+        val way = wayTo(slot, place)
         val known = lines[slot]?.takeUnless { isOver(it, tiles, isAtHome) || (it.last - place).getDistance() > MAX_GAP }
         val line = when {
             isAtHome -> known
             known != null -> known.apply { add(place) }
+            way.any { isHome(tileAt(it), slot, land) } -> lineFromHome(slot, way, place, land)
             tiles.size > MAX_MISSED_TILES -> lineAlong(slot, tiles, land)
             else -> Line(start = homeNextTo(tile, slot, land), first = place)
         }
         return line?.apply { firstTile = firstTile ?: tiles.firstOrNull() }
+    }
+
+    private fun wayTo(slot: Int, place: Offset): ArrayDeque<Offset> {
+        val way = ways.getOrPut(slot) { ArrayDeque() }
+        val distance = way.lastOrNull()?.let { (place - it).getDistance() }
+        if (distance != null && distance > MAX_GAP) way.clear()
+        if (distance == null || distance >= POINT_DISTANCE) way.addLast(place)
+        if (way.size > MAX_WAY_POINTS) way.removeFirst()
+        return way
+    }
+
+    /** From where the snail was last seen at home. That part of the [way] is used up: a trail that was cut must not grow back. */
+    private fun lineFromHome(slot: Int, way: ArrayDeque<Offset>, place: Offset, land: IoLand): Line {
+        val lastAtHome = way.indexOfLast { isHome(tileAt(it), slot, land) }
+        val start = middleOf(tileAt(way[lastAtHome]))
+        repeat(lastAtHome + 1) { way.removeFirst() }
+        val points = way + place
+        return Line(start = start, first = points.first()).apply { points.drop(1).forEach { add(it) } }
     }
 
     /** The own snail is ahead of the server: outside before the server knows of a trail, and back at home before the trail is gone. */
@@ -108,7 +141,15 @@ internal class IoTrailLines(private val boardSize: Int) {
     }
 
     private fun homeNextTo(tile: Int, slot: Int, land: IoLand): Offset? =
-        neighborsOf(tile).find { it in 0 until land.size && land[it] == slot }?.let(::middleOf)
+        neighborsOf(tile).find { isHome(it, slot, land) }?.let(::middleOf)
+
+    /** Land of the whole team: nobody leaves a trail there. */
+    private fun isHome(tile: Int, slot: Int, land: IoLand): Boolean {
+        val owner = if (tile in 0 until land.size) land[tile] else IO_NO_OWNER
+        return owner != IO_NO_OWNER && (owner == slot || teams[owner] != null && teams[owner] == teams[slot])
+    }
+
+    private fun tileAt(place: Offset): Int = place.y.toInt() * boardSize + place.x.toInt()
 
     private fun neighborsOf(index: Int): List<Int> = buildList {
         if (index % boardSize > 0) add(index - 1)

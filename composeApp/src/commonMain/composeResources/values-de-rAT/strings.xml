@@ -2793,7 +2793,6 @@ Mealds, egal wie klenn.</string>
     <string name="live_start">Starta</string>
     <string name="live_waiting_for_host">Warta, bis da Host startet</string>
     <string name="live_get_ready">Glei goht's los!</string>
-    <string name="live_notice_kicked">Da Host hot di usam Spiel ussegworfa</string>
     <string name="live_notice_lobby_closed">Des Spiel isch nümma offa</string>
     <string name="live_error_not_allowed">Du kannsch bei deam Spiel ned mitspiela</string>
     <string name="live_error_full">Grad isch kuan Platz meh frei</string>

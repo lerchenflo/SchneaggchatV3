@@ -3097,6 +3097,7 @@
     <string name="live_option_zone_shrink">Gets smaller</string>
     <string name="live_option_zone_close">Closes completely</string>
     <string name="live_option_respawn_free">Back in</string>
+    <string name="live_option_respawn_bot">Take over a bot</string>
     <string name="live_option_respawn_off">Out</string>
     <string name="live_option_small">Small</string>
     <string name="live_option_large">Large</string>
@@ -3115,7 +3116,7 @@
     <string name="live_start">Start</string>
     <string name="live_waiting_for_host">Waiting for the host to start</string>
     <string name="live_get_ready">Get ready!</string>
-    <string name="live_notice_kicked">The host removed you from the game</string>
+    <string name="live_notice_kicked">You were removed from the game</string>
     <string name="live_notice_lobby_closed">This game is not open anymore</string>
     <string name="live_error_not_allowed">You cannot join this game</string>
     <string name="live_error_full">No room left right now</string>
@@ -3179,6 +3180,7 @@
     <string name="live_io_feed_cut">%1$s cut the trail of %2$s</string>
     <string name="live_io_feed_self">%1$s ran into their own trail</string>
     <string name="live_io_feed_zone">%1$s was outside the zone</string>
+    <string name="live_io_feed_bot_taken">%1$s took over a bot</string>
     <string name="live_io_zone_warning">The zone is getting smaller!</string>
     <string name="live_io_result_detail">Land %1$d · Cuts %2$d</string>
     <string name="live_game_boom_title">Boom Grid</string>
@@ -3283,6 +3285,18 @@
     <string name="live_salt_no_vote">Nobody</string>
     <string name="live_chat">Chat</string>
     <string name="live_chat_empty">Nobody has said anything yet</string>
+    <string name="live_chat_members">Everyone in this game</string>
+    <string name="live_chat_out">You are out. Only others who are out or watching can read what you write</string>
+    <string name="live_chat_watching">You are watching. Only others who are watching or out can read what you write</string>
+    <string name="live_chat_out_only">Not visible to the players still in the game</string>
+    <string name="live_vote_open">A vote is running</string>
+    <string name="live_vote_title">Remove %1$s from the game?</string>
+    <string name="live_vote_title_own">The others are voting on removing you</string>
+    <string name="live_vote_count">%1$d of %2$d votes: %3$s</string>
+    <string name="live_vote_yes">Vote to remove</string>
+    <string name="live_vote_take_back">Take vote back</string>
+    <string name="live_vote_kicked">%1$s was voted out</string>
+    <string name="live_vote_expired">Not enough votes to remove %1$s</string>
     <string name="live_salt_say">Say something</string>
     <string name="live_salt_nobody_out">Nobody has to go</string>
     <string name="live_salt_out">%1$s has to go</string>
@@ -3387,6 +3401,8 @@
     <string name="live_your_turn">Your turn</string>
     <string name="live_setting_no_trump">Bock, Geiss and Slalom</string>
     <string name="live_setting_no_trump_description">Rounds without trump can be chosen too</string>
+    <string name="live_setting_first_round_trump">First round with trump</string>
+    <string name="live_setting_first_round_trump_description">The first round is always played with a suit as trump</string>
     <string name="live_setting_move_seconds">Time per move</string>
     <string name="live_setting_jass_variant">Kind of Jass</string>
     <string name="live_option_kreuzjass">Kreuzjass (two against two)</string>

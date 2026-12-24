@@ -104,6 +104,7 @@ private fun BoardCanvas(
         drawMountains(ground, view, colors)
         drawRegionBadges(match, round.map, view, colors, textMeasurer, badgeStyle)
         drawTrails(scene, view, colors)
+        scene.effects.rockHit?.let { drawRockHit(it, view, colors) }
         drawPickups(match.pickups, round.map, view, extraIcons, colors)
         round.zoneRadiusAt(serverNow())?.let { drawZone(view.circle(round.map.center, round.map.center, it), colors, edgeWidth = 3.dp) }
         round.nextZoneRadiusAt(serverNow())?.let { drawNextZone(view.circle(round.map.center, round.map.center, it), colors.zone) }

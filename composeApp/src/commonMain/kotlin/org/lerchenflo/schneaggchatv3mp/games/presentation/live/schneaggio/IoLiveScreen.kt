@@ -27,6 +27,8 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
@@ -130,7 +132,8 @@ private fun RunningRound(
     }
     // Before the new land is drawn, or it would be seen for one frame before it is filled
     SideEffect { scene.onMatch(match) }
-    FrameLoop(scene = scene, state = state, round = round, steerAngle = { steerAngle }, serverNow = serverNow, onDrive = { onAction(IoLiveAction.OnDrive(it)) })
+    VibrateOnRockHit(scene.effects)
+    FrameLoop(scene = scene, state = state, round = round, steerAngle = { steerAngle }, serverNow = serverNow, onDrive = { pose -> if (ownSlot != null) onAction(IoLiveAction.OnDrive(ownSlot, pose)) })
 
     val input = if (state.isWatching) {
         // The button below does the same, for everyone who doesn't find the tap
@@ -220,6 +223,14 @@ private fun Modifier.behindSystemBars(bars: WindowInsets): Modifier = layout { m
     layout(constraints.maxWidth, constraints.maxHeight) { placeable.place(-left, -top) }
 }
 
+@Composable
+private fun VibrateOnRockHit(effects: IoEffects) {
+    val haptic = LocalHapticFeedback.current
+    LaunchedEffect(effects.rockHits) {
+        if (effects.rockHits > 0) haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+    }
+}
+
 /** Moves [scene] with every frame of the display, whether the server has sent something or not. */
 @Composable
 private fun FrameLoop(
@@ -231,7 +242,6 @@ private fun FrameLoop(
     onDrive: (IoPose) -> Unit,
 ) {
     val currentState by rememberUpdatedState(state)
-    val currentOnDrive by rememberUpdatedState(onDrive)
     LaunchedEffect(scene) {
         var lastFrame = withFrameNanos { it }
         while (true) {
@@ -244,7 +254,7 @@ private fun FrameLoop(
                     hasLantern = currentState.hasLantern,
                     watchedSlot = currentState.watchedSlot,
                 )
-                if (isDriving) scene.ownPose?.let { currentOnDrive(it) }
+                if (isDriving) scene.ownPose?.let { onDrive(it) }
                 lastFrame = now
             }
         }

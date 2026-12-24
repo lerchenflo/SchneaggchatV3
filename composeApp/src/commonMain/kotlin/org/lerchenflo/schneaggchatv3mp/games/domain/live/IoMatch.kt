@@ -124,6 +124,9 @@ enum class IoFeedType {
     TEAM_OUT,
     NEW_HOME,
     RESPAWN,
+
+    /** The player of a snail that is out goes on with the bot of this slot; the old slot is in [IoFeedEvent.by]. */
+    BOT_TAKEN,
 }
 
 /** [id] counts up within a round. */

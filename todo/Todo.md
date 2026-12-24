@@ -261,12 +261,6 @@ Not for the night, needs the user: `game-19` (server release, proxy, real push, 
 - `game-21` · M · Online games: start and join from a chat (plan first)
 - `game-22` · M · Salt!, the online game with an impostor: test with friends, look of the rooms
 - `game-7` · M · Schneagg Rodeo follow-ups
-- `game-41` · S · Schneagg.io: first piece of the trail sometimes missing (bug)
-- `game-42` · S · Schneagg.io: show that a rock was hit (red shake, vibration)
-- `game-45` · S · Jass: lobby setting for only a suit as trump in the first round
-- `game-43` · M · Undercover and Salt!: players who are out only chat with each other
-- `game-44` · M · Schneagg.io: take over a bot after a crash
-- `game-46` · M · Online lobbies: vote to kick
 - `game-8` · L · Schneagg Rodeo item shop
 
 ### Login, profile, tags, settings → `profile.md`

@@ -54,7 +54,7 @@ class IoLiveViewModel(
     fun onAction(action: IoLiveAction) {
         when (action) {
             is IoLiveAction.OnSteer -> steering.update { it.copy(angle = action.angle) }
-            is IoLiveAction.OnDrive -> onDrive(action.pose)
+            is IoLiveAction.OnDrive -> onDrive(action.slot, action.pose)
             IoLiveAction.OnUseExtraClick -> useExtra()
             IoLiveAction.OnWatchNextClick -> _state.update { it.copy(chosenWatchedSlot = nextWatchedSlot(it)) }
             IoLiveAction.OnPlayAgainClick -> viewModelScope.launch { repository.rematch() }
@@ -66,13 +66,18 @@ class IoLiveViewModel(
         viewModelScope.launch { collect { value -> _state.update { it.change(value) } } }
     }
 
-    private fun onDrive(pose: IoPose) {
-        if (repository.takesSnailPosition && _state.value.isOwnSnailAlive) steering.update { it.copy(pose = pose) }
+    private fun onDrive(slot: Int, pose: IoPose) {
+        // The screen can still show the old snail for a moment after the player took over a bot
+        val isCurrentSnail = _state.value.isOwnSnailAlive && _state.value.ownSlot?.slot == slot
+        if (repository.takesSnailPosition && isCurrentSnail) steering.update { it.copy(pose = pose) }
     }
 
     private fun onMatch(match: IoMatch?) {
-        // Every round starts straight on. Before the state, else the heading of the last round would still go out for the new snail
-        if (match?.round?.startsAt != _state.value.match?.round?.startsAt) steering.value = Steering()
+        // A new snail starts straight on. Before the state, else the heading of the last one would still go out for it
+        val before = _state.value
+        val isNewRound = match?.round?.startsAt != before.match?.round?.startsAt
+        val isNewSnail = match?.slotOf(before.ownUserId)?.slot != before.ownSlot?.slot
+        if (isNewRound || isNewSnail) steering.value = Steering()
         _state.update { it.withMatch(match) }
         // It comes back somewhere else
         if (!_state.value.isOwnSnailAlive) steering.update { it.copy(pose = null) }

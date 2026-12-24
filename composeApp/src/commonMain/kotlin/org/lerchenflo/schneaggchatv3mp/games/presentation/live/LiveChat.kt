@@ -42,6 +42,24 @@ import schneaggchatv3mp.composeapp.generated.resources.Res
 import schneaggchatv3mp.composeapp.generated.resources.live_chat_empty
 import schneaggchatv3mp.composeapp.generated.resources.live_lobby_of
 import schneaggchatv3mp.composeapp.generated.resources.live_salt_say
+import androidx.compose.foundation.clickable
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ExpandLess
+import androidx.compose.material.icons.filled.ExpandMore
+import androidx.compose.material3.Icon
+import androidx.compose.material3.minimumInteractiveComponentSize
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontStyle
+import schneaggchatv3mp.composeapp.generated.resources.live_chat_members
+import schneaggchatv3mp.composeapp.generated.resources.live_chat_out
+import schneaggchatv3mp.composeapp.generated.resources.live_chat_out_only
+import schneaggchatv3mp.composeapp.generated.resources.live_chat_watching
 
 private val CHAT_HEIGHT = 280.dp
 private val UNREAD_BADGE_SIZE = 22.dp
@@ -54,7 +72,13 @@ private val OWN_BUBBLE_SHAPE = RoundedCornerShape(topStart = 16.dp, topEnd = 4.d
 private val OTHER_BUBBLE_SHAPE = RoundedCornerShape(topStart = 4.dp, topEnd = 16.dp, bottomEnd = 16.dp, bottomStart = 16.dp)
 
 /** Something somebody said, in a chat or in a meeting. */
-internal class LiveTalkLine(val user: UserIdentity?, val text: String, val isOwn: Boolean)
+internal class LiveTalkLine(
+    val user: UserIdentity?,
+    val text: String,
+    val isOwn: Boolean,
+    /** Those still in the match can't read it. */
+    val isOutOnly: Boolean = false,
+)
 
 /** What was said, the newest at the bottom: the own words on the right. For every game where people talk. */
 @Composable
@@ -83,16 +107,26 @@ private fun TalkBubble(line: LiveTalkLine, isNameShown: Boolean) {
         Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
             if (isNameShown) Text(text = line.user?.name.text(), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
             Text(text = line.text, style = MaterialTheme.typography.bodyLarge)
+            if (line.isOutOnly) Text(text = stringResource(Res.string.live_chat_out_only), style = MaterialTheme.typography.labelMedium, fontStyle = FontStyle.Italic)
         }
     }
 }
 
 /** The chat of everybody in the lobby, also during a match. */
 @Composable
-internal fun LobbyChat(state: LiveGamesState, onAction: (LiveGamesAction) -> Unit) {
+internal fun LobbyChat(state: LiveGamesState, serverNow: () -> Long, onAction: (LiveGamesAction) -> Unit) {
+    val lobby = state.lobby ?: return
+    var isMemberListOpen by rememberSaveable { mutableStateOf(false) }
     Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.imePadding()) {
-        state.lobby?.let { LobbyChatTitle(state = state, lobby = it) }
+        LobbyChatTitle(state = state, lobby = lobby, isMemberListOpen = isMemberListOpen, onMembersClick = { isMemberListOpen = !isMemberListOpen })
         HorizontalDivider()
+        lobby.kickVotes.forEach { vote ->
+            key(vote.userId) { KickVoteCard(vote = vote, state = state, serverNow = serverNow, onAction = onAction) }
+        }
+        if (isMemberListOpen) {
+            LobbyMemberList(state = state, lobby = lobby, onAction = onAction, modifier = Modifier.weight(1f, fill = false).height(CHAT_HEIGHT))
+            return@Column
+        }
         if (state.chat.isEmpty()) {
             Box(contentAlignment = Alignment.Center, modifier = Modifier.weight(1f, fill = false).fillMaxWidth().height(CHAT_HEIGHT)) {
                 Text(
@@ -104,11 +138,12 @@ internal fun LobbyChat(state: LiveGamesState, onAction: (LiveGamesAction) -> Uni
             }
         } else {
             LiveTalk(
-                lines = state.chat.map { LiveTalkLine(user = state.users[it.userId], text = it.text, isOwn = it.userId == state.ownUserId) },
+                lines = state.chat.map { LiveTalkLine(user = state.users[it.userId], text = it.text, isOwn = it.userId == state.ownUserId, isOutOnly = it.isOutOnly) },
                 // Gets smaller before the text field has no space
                 modifier = Modifier.weight(1f, fill = false).height(CHAT_HEIGHT),
             )
         }
+        if (state.isWritingToOutOnly) OutChatHint(isOut = state.isOwnOut)
         LiveTextInput(
             typed = state.typedChat,
             onChange = { onAction(LiveGamesAction.OnChatTextChange(it)) },
@@ -118,9 +153,26 @@ internal fun LobbyChat(state: LiveGamesState, onAction: (LiveGamesAction) -> Uni
     }
 }
 
-/** Whose game this is, what is played and who can read along. */
+/** So nobody wonders why the others don't answer. */
 @Composable
-private fun LobbyChatTitle(state: LiveGamesState, lobby: LiveLobby) {
+private fun OutChatHint(isOut: Boolean) {
+    Surface(
+        color = MaterialTheme.colorScheme.errorContainer,
+        contentColor = MaterialTheme.colorScheme.onErrorContainer,
+        shape = MaterialTheme.shapes.small,
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Text(
+            text = stringResource(if (isOut) Res.string.live_chat_out else Res.string.live_chat_watching),
+            style = MaterialTheme.typography.bodyMedium,
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+        )
+    }
+}
+
+/** Whose game this is, what is played and who can read along; a tap on them shows everyone. */
+@Composable
+private fun LobbyChatTitle(state: LiveGamesState, lobby: LiveLobby, isMemberListOpen: Boolean, onMembersClick: () -> Unit) {
     Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
         LiveGameIcon(gameId = lobby.gameId)
         Column(modifier = Modifier.weight(1f)) {
@@ -136,11 +188,24 @@ private fun LobbyChatTitle(state: LiveGamesState, lobby: LiveLobby) {
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
-        LimitedProfilePictures(
-            filepaths = lobby.members.map { state.users[it.userId]?.profilePictureUrl.orEmpty() },
-            textColor = MaterialTheme.colorScheme.onSurfaceVariant,
-            pictureSize = TALK_AVATAR_SIZE,
-        )
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier
+                .clip(MaterialTheme.shapes.small)
+                .clickable(onClickLabel = stringResource(Res.string.live_chat_members), role = Role.Button, onClick = onMembersClick)
+                .minimumInteractiveComponentSize(),
+        ) {
+            LimitedProfilePictures(
+                filepaths = lobby.members.map { state.users[it.userId]?.profilePictureUrl.orEmpty() },
+                textColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                pictureSize = TALK_AVATAR_SIZE,
+            )
+            Icon(
+                imageVector = if (isMemberListOpen) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
+                contentDescription = stringResource(Res.string.live_chat_members),
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
     }
 }
 
@@ -161,5 +226,5 @@ internal fun UnreadChatBadge(count: Int, modifier: Modifier = Modifier) {
 @Composable
 private fun LobbyChatPreview() {
     val state = previewLobbyState().copy(chat = listOf(LiveChatMessage("ben", "Jass?", number = 1), LiveChatMessage("anna", "Yes, one round", number = 2)))
-    SchneaggchatTheme { LobbyChat(state = state, onAction = {}) }
+    SchneaggchatTheme { LobbyChat(state = state, serverNow = { 0 }, onAction = {}) }
 }
