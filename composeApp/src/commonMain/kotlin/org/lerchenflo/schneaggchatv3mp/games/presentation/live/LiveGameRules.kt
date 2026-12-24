@@ -1,0 +1,232 @@
+package org.lerchenflo.schneaggchatv3mp.games.presentation.live
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Campaign
+import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.FlashlightOff
+import androidx.compose.material.icons.filled.FormatListNumbered
+import androidx.compose.material.icons.filled.Gesture
+import androidx.compose.material.icons.filled.Grid3x3
+import androidx.compose.material.icons.filled.Layers
+import androidx.compose.material.icons.filled.Notifications
+import androidx.compose.material.icons.filled.OpenWith
+import androidx.compose.material.icons.filled.PersonOff
+import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.filled.Style
+import androidx.compose.material.icons.filled.SwapHoriz
+import androidx.compose.material.icons.filled.Terrain
+import androidx.compose.material.icons.filled.TripOrigin
+import androidx.compose.material.icons.filled.WaterDrop
+import androidx.compose.material.icons.filled.Whatshot
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
+import org.jetbrains.compose.resources.StringResource
+import org.jetbrains.compose.resources.stringResource
+import org.lerchenflo.schneaggchatv3mp.app.theme.SchneaggchatTheme
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.IoExtra
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.JassCall
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveGameId
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveLobby
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.jass.JassCallSign
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.schneaggio.icon
+import schneaggchatv3mp.composeapp.generated.resources.Res
+import schneaggchatv3mp.composeapp.generated.resources.jasscounter_stoeck
+import schneaggchatv3mp.composeapp.generated.resources.jasscounter_weis
+import schneaggchatv3mp.composeapp.generated.resources.live_boom_bomb
+import schneaggchatv3mp.composeapp.generated.resources.live_boom_move
+import schneaggchatv3mp.composeapp.generated.resources.live_io_boost
+import schneaggchatv3mp.composeapp.generated.resources.live_io_extra_life
+import schneaggchatv3mp.composeapp.generated.resources.live_io_lantern
+import schneaggchatv3mp.composeapp.generated.resources.live_jass_call_bock
+import schneaggchatv3mp.composeapp.generated.resources.live_jass_call_geiss
+import schneaggchatv3mp.composeapp.generated.resources.live_rules_boom
+import schneaggchatv3mp.composeapp.generated.resources.live_rules_boom_bomb_text
+import schneaggchatv3mp.composeapp.generated.resources.live_rules_boom_crash
+import schneaggchatv3mp.composeapp.generated.resources.live_rules_boom_crash_text
+import schneaggchatv3mp.composeapp.generated.resources.live_rules_boom_edge
+import schneaggchatv3mp.composeapp.generated.resources.live_rules_boom_edge_text
+import schneaggchatv3mp.composeapp.generated.resources.live_rules_boom_ghost_text
+import schneaggchatv3mp.composeapp.generated.resources.live_rules_boom_step_text
+import schneaggchatv3mp.composeapp.generated.resources.live_rules_ghost
+import schneaggchatv3mp.composeapp.generated.resources.live_rules_io
+import schneaggchatv3mp.composeapp.generated.resources.live_rules_io_areas
+import schneaggchatv3mp.composeapp.generated.resources.live_rules_io_areas_text
+import schneaggchatv3mp.composeapp.generated.resources.live_rules_io_boost_text
+import schneaggchatv3mp.composeapp.generated.resources.live_rules_io_extra_life_text
+import schneaggchatv3mp.composeapp.generated.resources.live_rules_io_lantern_text
+import schneaggchatv3mp.composeapp.generated.resources.live_rules_io_terrain
+import schneaggchatv3mp.composeapp.generated.resources.live_rules_io_terrain_text
+import schneaggchatv3mp.composeapp.generated.resources.live_rules_io_zone_text
+import schneaggchatv3mp.composeapp.generated.resources.live_rules_jass
+import schneaggchatv3mp.composeapp.generated.resources.live_rules_jass_bock_text
+import schneaggchatv3mp.composeapp.generated.resources.live_rules_jass_double
+import schneaggchatv3mp.composeapp.generated.resources.live_rules_jass_double_text
+import schneaggchatv3mp.composeapp.generated.resources.live_rules_jass_geiss_text
+import schneaggchatv3mp.composeapp.generated.resources.live_rules_jass_slalom
+import schneaggchatv3mp.composeapp.generated.resources.live_rules_jass_slalom_text
+import schneaggchatv3mp.composeapp.generated.resources.live_rules_jass_stoeck_text
+import schneaggchatv3mp.composeapp.generated.resources.live_rules_jass_trump
+import schneaggchatv3mp.composeapp.generated.resources.live_rules_jass_trump_text
+import schneaggchatv3mp.composeapp.generated.resources.live_rules_jass_weis_text
+import schneaggchatv3mp.composeapp.generated.resources.live_rules_salt
+import schneaggchatv3mp.composeapp.generated.resources.live_rules_salt_bell
+import schneaggchatv3mp.composeapp.generated.resources.live_rules_salt_bell_text
+import schneaggchatv3mp.composeapp.generated.resources.live_rules_salt_ghost_text
+import schneaggchatv3mp.composeapp.generated.resources.live_rules_salt_puddle
+import schneaggchatv3mp.composeapp.generated.resources.live_rules_salt_puddle_text
+import schneaggchatv3mp.composeapp.generated.resources.live_rules_salt_sabotage
+import schneaggchatv3mp.composeapp.generated.resources.live_rules_salt_sabotage_text
+import schneaggchatv3mp.composeapp.generated.resources.live_rules_salt_slime
+import schneaggchatv3mp.composeapp.generated.resources.live_rules_salt_slime_text
+import schneaggchatv3mp.composeapp.generated.resources.live_rules_steigern_five
+import schneaggchatv3mp.composeapp.generated.resources.live_rules_steigern_three
+import schneaggchatv3mp.composeapp.generated.resources.live_rules_tarock
+import schneaggchatv3mp.composeapp.generated.resources.live_rules_tarock_bonus
+import schneaggchatv3mp.composeapp.generated.resources.live_rules_tarock_bonus_text
+import schneaggchatv3mp.composeapp.generated.resources.live_rules_tarock_games
+import schneaggchatv3mp.composeapp.generated.resources.live_rules_tarock_games_text
+import schneaggchatv3mp.composeapp.generated.resources.live_rules_tarock_points
+import schneaggchatv3mp.composeapp.generated.resources.live_rules_tarock_points_text
+import schneaggchatv3mp.composeapp.generated.resources.live_rules_tarock_talon
+import schneaggchatv3mp.composeapp.generated.resources.live_rules_tarock_talon_text
+import schneaggchatv3mp.composeapp.generated.resources.live_setting_zone
+
+private val SIGN_SIZE = 28.dp
+
+private const val STEIGERN = "STEIGERN"
+private const val FIVE_SEATS = "5"
+
+/** How a game works, for who doesn't know it: [intro] as a text, then what there is to know about, each with the sign it has in the game. */
+internal class LiveGameRules(val intro: StringResource, val points: List<LiveRulePoint>)
+
+internal class LiveRulePoint(val title: StringResource, val text: StringResource, val sign: @Composable () -> Unit)
+
+private fun point(icon: ImageVector, title: StringResource, text: StringResource) = LiveRulePoint(title, text) {
+    Icon(imageVector = icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(SIGN_SIZE))
+}
+
+private fun point(call: JassCall, title: StringResource, text: StringResource) = LiveRulePoint(title, text) { JassCallSign(call = call, size = SIGN_SIZE) }
+
+/** With the settings of this lobby. Null for a game that needs no explanation. */
+internal val LiveLobby.rules: LiveGameRules?
+    get() = when (gameId) {
+        LiveGameId.SCHNEAGG_IO -> schneaggIoRules
+        LiveGameId.JASS_LIVE -> jassRules(settings)
+        LiveGameId.TAROCK_LIVE -> tarockRules
+        LiveGameId.SALT_LIVE -> saltRules
+        LiveGameId.BOOM_GRID_LIVE -> boomGridRules
+        else -> null
+    }
+
+private val schneaggIoRules = LiveGameRules(
+    intro = Res.string.live_rules_io,
+    points = listOf(
+        LiveRulePoint(Res.string.live_rules_io_areas, Res.string.live_rules_io_areas_text) {
+            Text(text = "+2", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+        },
+        point(IoExtra.EXTRA_LIFE.icon, Res.string.live_io_extra_life, Res.string.live_rules_io_extra_life_text),
+        point(IoExtra.BOOST.icon, Res.string.live_io_boost, Res.string.live_rules_io_boost_text),
+        point(IoExtra.LANTERN.icon, Res.string.live_io_lantern, Res.string.live_rules_io_lantern_text),
+        point(Icons.Default.TripOrigin, Res.string.live_setting_zone, Res.string.live_rules_io_zone_text),
+        point(Icons.Default.Terrain, Res.string.live_rules_io_terrain, Res.string.live_rules_io_terrain_text),
+    ),
+)
+
+private fun jassRules(settings: Map<String, String>): LiveGameRules {
+    val isSteigern = settings["variant"] == STEIGERN
+    val isForFive = settings["seats"] == FIVE_SEATS
+    val withTrump = listOf(
+        point(Icons.Default.Style, Res.string.live_rules_jass_trump, Res.string.live_rules_jass_trump_text),
+        point(Icons.Default.FormatListNumbered, Res.string.jasscounter_weis, Res.string.live_rules_jass_weis_text),
+        point(Icons.Default.Favorite, Res.string.jasscounter_stoeck, Res.string.live_rules_jass_stoeck_text),
+    )
+    val bock = point(JassCall.BOCK, Res.string.live_jass_call_bock, Res.string.live_rules_jass_bock_text)
+    val double = point(Icons.Default.Star, Res.string.live_rules_jass_double, Res.string.live_rules_jass_double_text)
+    return when {
+        isSteigern && isForFive -> LiveGameRules(Res.string.live_rules_steigern_five, withTrump + bock + double)
+        isSteigern -> LiveGameRules(Res.string.live_rules_steigern_three, withTrump + double)
+        settings["noTrump"] == "true" -> LiveGameRules(
+            intro = Res.string.live_rules_jass,
+            points = withTrump + bock +
+                point(JassCall.GEISS, Res.string.live_jass_call_geiss, Res.string.live_rules_jass_geiss_text) +
+                point(JassCall.SLALOM_BOCK, Res.string.live_rules_jass_slalom, Res.string.live_rules_jass_slalom_text),
+        )
+        else -> LiveGameRules(Res.string.live_rules_jass, withTrump)
+    }
+}
+
+private val tarockRules = LiveGameRules(
+    intro = Res.string.live_rules_tarock,
+    points = listOf(
+        point(Icons.Default.Star, Res.string.live_rules_tarock_points, Res.string.live_rules_tarock_points_text),
+        point(Icons.Default.Layers, Res.string.live_rules_tarock_talon, Res.string.live_rules_tarock_talon_text),
+        point(Icons.Default.Style, Res.string.live_rules_tarock_games, Res.string.live_rules_tarock_games_text),
+        point(Icons.Default.Campaign, Res.string.live_rules_tarock_bonus, Res.string.live_rules_tarock_bonus_text),
+    ),
+)
+
+private val saltRules = LiveGameRules(
+    intro = Res.string.live_rules_salt,
+    points = listOf(
+        point(Icons.Default.WaterDrop, Res.string.live_rules_salt_puddle, Res.string.live_rules_salt_puddle_text),
+        point(Icons.Default.Notifications, Res.string.live_rules_salt_bell, Res.string.live_rules_salt_bell_text),
+        point(Icons.Default.Gesture, Res.string.live_rules_salt_slime, Res.string.live_rules_salt_slime_text),
+        point(Icons.Default.FlashlightOff, Res.string.live_rules_salt_sabotage, Res.string.live_rules_salt_sabotage_text),
+        point(Icons.Default.PersonOff, Res.string.live_rules_ghost, Res.string.live_rules_salt_ghost_text),
+    ),
+)
+
+private val boomGridRules = LiveGameRules(
+    intro = Res.string.live_rules_boom,
+    points = listOf(
+        point(Icons.Default.OpenWith, Res.string.live_boom_move, Res.string.live_rules_boom_step_text),
+        point(Icons.Default.Whatshot, Res.string.live_boom_bomb, Res.string.live_rules_boom_bomb_text),
+        point(Icons.Default.SwapHoriz, Res.string.live_rules_boom_crash, Res.string.live_rules_boom_crash_text),
+        point(Icons.Default.Grid3x3, Res.string.live_rules_boom_edge, Res.string.live_rules_boom_edge_text),
+        point(Icons.Default.PersonOff, Res.string.live_rules_ghost, Res.string.live_rules_boom_ghost_text),
+    ),
+)
+
+/** [target]: the points to reach, only some intros name them. */
+@Composable
+internal fun LiveGameRulesText(rules: LiveGameRules, target: String, modifier: Modifier = Modifier) {
+    Column(verticalArrangement = Arrangement.spacedBy(16.dp), modifier = modifier) {
+        Text(text = stringResource(rules.intro, target), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onBackground)
+        rules.points.forEach { point ->
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                Box(contentAlignment = Alignment.Center, modifier = Modifier.widthIn(min = SIGN_SIZE)) { point.sign() }
+                Column {
+                    Text(text = stringResource(point.title), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onBackground)
+                    Text(text = stringResource(point.text), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onBackground)
+                }
+            }
+        }
+    }
+}
+
+@Preview
+@Composable
+private fun SchneaggIoRulesPreview() {
+    SchneaggchatTheme { Surface(color = MaterialTheme.colorScheme.background) { LiveGameRulesText(rules = schneaggIoRules, target = "") } }
+}
+
+@Preview
+@Composable
+private fun JassRulesPreview() {
+    SchneaggchatTheme { Surface(color = MaterialTheme.colorScheme.background) { LiveGameRulesText(rules = jassRules(mapOf("noTrump" to "true")), target = "1000") } }
+}

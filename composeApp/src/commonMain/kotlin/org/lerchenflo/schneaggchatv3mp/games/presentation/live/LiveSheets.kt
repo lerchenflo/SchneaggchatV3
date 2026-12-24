@@ -83,6 +83,13 @@ internal fun LiveSheets(state: LiveGamesState, onAction: (LiveGamesAction) -> Un
                 LiveSettings(state = state, lobby = lobby, onAction = onAction, modifier = Modifier.verticalScroll(rememberScrollState()))
             }
         }
+        // Gone when the host picks a game without rules in the meantime
+        LiveSheet.RULES -> state.lobby?.let { lobby ->
+            val rules = lobby.rules ?: return@let
+            LiveSheetFrame(title = stringResource(lobby.gameId.title), onDismiss = dismiss, isHalfOpenFirst = false) {
+                LiveGameRulesText(rules = rules, target = lobby.settings["target"].orEmpty(), modifier = Modifier.verticalScroll(rememberScrollState()))
+            }
+        }
         LiveSheet.REGION -> SchneaggguessRegionListSheet(
             regionsByLevel = state.offeredRegions,
             searchQuery = state.regionSearchQuery,

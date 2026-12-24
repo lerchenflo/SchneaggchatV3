@@ -22,9 +22,11 @@ import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.material.icons.filled.GroupAdd
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material.icons.filled.Visibility
+import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -73,6 +75,7 @@ import schneaggchatv3mp.composeapp.generated.resources.live_ready
 import schneaggchatv3mp.composeapp.generated.resources.live_ready_count
 import schneaggchatv3mp.composeapp.generated.resources.live_ready_undo
 import schneaggchatv3mp.composeapp.generated.resources.live_settings
+import schneaggchatv3mp.composeapp.generated.resources.live_rules
 import schneaggchatv3mp.composeapp.generated.resources.live_start
 import schneaggchatv3mp.composeapp.generated.resources.live_waiting_for_host
 import schneaggchatv3mp.composeapp.generated.resources.live_watch_only
@@ -185,11 +188,18 @@ private fun LobbyGame(state: LiveGamesState, lobby: LiveLobby, onAction: (LiveGa
             gameId = lobby.gameId,
             modifier = Modifier.fillMaxWidth().height(sceneryHeight).clip(SCENERY_SHAPE),
         )
-        Text(
-            text = stringResource(lobby.gameId.title),
-            style = MaterialTheme.typography.headlineMedium,
-            fontWeight = FontWeight.Black,
-        )
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                text = stringResource(lobby.gameId.title),
+                style = MaterialTheme.typography.headlineMedium,
+                fontWeight = FontWeight.Black,
+            )
+            if (lobby.rules != null) {
+                IconButton(onClick = { onAction(LiveGamesAction.OnSheetOpen(LiveSheet.RULES)) }) {
+                    Icon(imageVector = Icons.Outlined.Info, contentDescription = stringResource(Res.string.live_rules), tint = MaterialTheme.colorScheme.primary)
+                }
+            }
+        }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(
                 text = stringResource(lobby.gameId.description),
