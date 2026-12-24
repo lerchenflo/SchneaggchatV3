@@ -7,6 +7,8 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Casino
+import androidx.compose.material.icons.filled.Abc
 import androidx.compose.material.icons.filled.Air
 import androidx.compose.material.icons.filled.Bolt
 import androidx.compose.material.icons.filled.Campaign
@@ -66,6 +68,12 @@ import schneaggchatv3mp.composeapp.generated.resources.live_rules_boom_edge
 import schneaggchatv3mp.composeapp.generated.resources.live_rules_boom_edge_text
 import schneaggchatv3mp.composeapp.generated.resources.live_rules_boom_ghost_text
 import schneaggchatv3mp.composeapp.generated.resources.live_rules_boom_step_text
+import schneaggchatv3mp.composeapp.generated.resources.live_draw_like
+import schneaggchatv3mp.composeapp.generated.resources.live_rules_draw
+import schneaggchatv3mp.composeapp.generated.resources.live_rules_draw_like_text
+import schneaggchatv3mp.composeapp.generated.resources.live_rules_draw_points
+import schneaggchatv3mp.composeapp.generated.resources.live_rules_draw_points_text
+import schneaggchatv3mp.composeapp.generated.resources.live_rules_draw_twists_text
 import schneaggchatv3mp.composeapp.generated.resources.live_rules_ghost
 import schneaggchatv3mp.composeapp.generated.resources.live_rules_io
 import schneaggchatv3mp.composeapp.generated.resources.live_rules_io_areas
@@ -125,6 +133,9 @@ import schneaggchatv3mp.composeapp.generated.resources.live_schneaggo_call
 import schneaggchatv3mp.composeapp.generated.resources.live_schneaggo_hunt
 import schneaggchatv3mp.composeapp.generated.resources.live_schneaggo_jump
 import schneaggchatv3mp.composeapp.generated.resources.live_schneaggo_pass_on
+import schneaggchatv3mp.composeapp.generated.resources.live_setting_hints
+import schneaggchatv3mp.composeapp.generated.resources.live_setting_hints_description
+import schneaggchatv3mp.composeapp.generated.resources.live_setting_twists
 import schneaggchatv3mp.composeapp.generated.resources.live_setting_stacking
 import schneaggchatv3mp.composeapp.generated.resources.live_setting_throw_in
 import schneaggchatv3mp.composeapp.generated.resources.live_setting_zone
@@ -156,6 +167,7 @@ internal val LiveLobby.rules: LiveGameRules?
         LiveGameId.TAROCK_LIVE -> tarockRules
         LiveGameId.SCHNEAGGO_LIVE -> schneaggoRules(settings)
         LiveGameId.SALT_LIVE -> saltRules
+        LiveGameId.DRAW_GUESS_LIVE -> drawGuessRules(settings)
         LiveGameId.BOOM_GRID_LIVE -> boomGridRules
         else -> null
     }
@@ -226,6 +238,16 @@ private val schneaggCardRules = listOfNotNull(
     point(SchneaggoKind.PASS_ON, Res.string.live_schneaggo_pass_on, Res.string.live_rules_schneaggo_pass_on_text),
     point(SchneaggoKind.JUMP, Res.string.live_schneaggo_jump, Res.string.live_rules_schneaggo_jump_text),
     point(SchneaggoKind.HUNT, Res.string.live_schneaggo_hunt, Res.string.live_rules_schneaggo_hunt_text),
+)
+
+private fun drawGuessRules(settings: Map<String, String>) = LiveGameRules(
+    intro = Res.string.live_rules_draw,
+    points = listOfNotNull(
+        point(Icons.Default.Star, Res.string.live_rules_draw_points, Res.string.live_rules_draw_points_text),
+        point(Icons.Default.Abc, Res.string.live_setting_hints, Res.string.live_setting_hints_description).takeIf { settings["hints"] == "true" },
+        point(Icons.Default.Casino, Res.string.live_setting_twists, Res.string.live_rules_draw_twists_text).takeIf { settings["twists"] == "true" },
+        point(Icons.Default.Favorite, Res.string.live_draw_like, Res.string.live_rules_draw_like_text),
+    ),
 )
 
 private val saltRules = LiveGameRules(

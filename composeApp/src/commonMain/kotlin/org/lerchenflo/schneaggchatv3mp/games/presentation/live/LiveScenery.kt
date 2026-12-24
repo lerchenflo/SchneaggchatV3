@@ -156,6 +156,7 @@ private fun DrawScope.drawTouchOf(gameId: LiveGameId?, colors: SceneryColors) {
         LiveGameId.MAZE_LIVE -> drawDotTrail(colors)
         LiveGameId.SWIPE_LIVE -> drawArrows(colors)
         LiveGameId.TAROCK_LIVE, LiveGameId.SCHNEAGGO_LIVE -> drawCards(colors)
+        LiveGameId.DRAW_GUESS_LIVE -> drawScribble(colors)
         null -> Unit
     }
 }
@@ -373,6 +374,20 @@ private fun DrawScope.drawOddTile(colors: SceneryColors) {
                 cornerRadius = CornerRadius(side * 0.18f),
             )
         }
+    }
+}
+
+/** A sheet of paper in the grass with a flower on it. */
+private fun DrawScope.drawScribble(colors: SceneryColors) {
+    val sheet = Size(unit * 0.56f, unit * 0.42f)
+    val topLeft = Offset(size.width * 0.1f, size.height * 0.5f)
+    val flower = topLeft + Offset(sheet.width * 0.5f, sheet.height * 0.36f)
+    val petal = unit * 0.045f
+    rotate(-7f, pivot = topLeft) {
+        drawRoundRect(colors.onSun, topLeft, sheet, CornerRadius(unit * 0.03f))
+        drawLine(colors.accent, flower, flower + Offset(0f, sheet.height * 0.5f), strokeWidth = unit * 0.025f, cap = StrokeCap.Round)
+        listOf(Offset(petal, 0f), Offset(-petal, 0f), Offset(0f, petal), Offset(0f, -petal)).forEach { drawCircle(colors.secondAccent, petal, flower + it) }
+        drawCircle(colors.sun, petal * 0.8f, flower)
     }
 }
 

@@ -55,6 +55,8 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.live.OddOneOutRace
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.OddOneOutTap
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.SaltMatch
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.SaltMove
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.DrawGuessMatch
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.DrawGuessMove
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.SchneaggoMatch
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.SchneaggoMove
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.SnailMove
@@ -330,6 +332,11 @@ class SocketLiveGamesRepository(
                     val frame = LiveJson.decodeFromJsonElement(SchneaggoFrame.serializer(), payload)
                     _match.update { (it as? SchneaggoMatch).after(frame) }
                 }
+                LiveGameId.DRAW_GUESS_LIVE -> {
+                    val frame = LiveJson.decodeFromJsonElement(DrawGuessFrame.serializer(), payload)
+                    val ownUserId = SessionCache.requireLoggedIn()?.userId.orEmpty()
+                    _match.update { (it as? DrawGuessMatch).after(frame, ownUserId) }
+                }
                 null -> Unit
             }
         } catch (e: SerializationException) {
@@ -432,6 +439,12 @@ class SocketLiveGamesRepository(
             is SwipeAnswer -> liveGameInput(move.toInput())
             is TarockMove -> liveGameInput(move.toInput())
             is SchneaggoMove -> liveGameInput(move.toInput())
+            is DrawGuessMove -> {
+                _match.update { (it as? DrawGuessMatch)?.withOwnMove(move) ?: it }
+                // Too many pieces to ask for an answer each time
+                if (move is DrawGuessMove.Draw) return socket.send(liveGameInput(move.toInput()))
+                liveGameInput(move.toInput())
+            }
             IoUseExtra -> liveGameInput<IoInput>(IoInput.UseExtra)
         }
         return socket.sendRequest(frame)
