@@ -3,6 +3,7 @@ package org.lerchenflo.schneaggchatv3mp.games.presentation.live
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
@@ -59,6 +60,7 @@ import schneaggchatv3mp.composeapp.generated.resources.live_play_again_waiting
 // What the end of every live game has in common
 
 private val PODIUM_SCENE_HEIGHT = 240.dp
+private val SIDE_BUTTONS_WIDTH = 300.dp
 private val PODIUM_MAX_WIDTH = 380.dp
 
 /** First, second, third. */
@@ -113,44 +115,62 @@ internal fun LiveMatchEnd(
     credits: String? = null,
     /** Null: the podium. */
     picture: (@Composable () -> Unit)? = null,
+    /** Something of the match to look at again, below everybody's place. */
+    extra: (@Composable () -> Unit)? = null,
 ) {
-    Box(modifier = modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
-        Column(modifier = Modifier.widthIn(max = LIVE_CONTENT_MAX_WIDTH).fillMaxSize()) {
-            LazyColumn(
-                contentPadding = PaddingValues(16.dp),
-                verticalArrangement = Arrangement.spacedBy(4.dp),
-                modifier = Modifier.weight(1f),
-            ) {
-                item {
-                    if (picture != null) {
-                        picture()
-                    } else {
-                        LivePodium(places = lines.take(3).map { LivePodiumPlace(place = it.place, user = it.user, name = it.name) }, gameId = gameId)
-                    }
+    val result = @Composable { resultModifier: Modifier ->
+        LazyColumn(
+            contentPadding = PaddingValues(16.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+            modifier = resultModifier,
+        ) {
+            item {
+                if (picture != null) {
+                    picture()
+                } else {
+                    LivePodium(places = lines.take(3).map { LivePodiumPlace(place = it.place, user = it.user, name = it.name) }, gameId = gameId)
                 }
-                item { LiveWinnerTitle(winnerNames = winnerNames, isOwnWin = isOwnWin, modifier = Modifier.padding(top = 8.dp)) }
-                if (note != null) item { EndNote(note) }
-                item { Spacer(Modifier.height(8.dp)) }
-                items(lines) { line ->
-                    LivePlayerLine(place = line.place, user = line.user, name = line.name, isOwn = line.isOwn, detail = line.detail) {
-                        Text(
-                            text = line.score,
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onSurface,
-                        )
-                    }
-                }
-                if (credits != null) item { EndNote(credits, style = MaterialTheme.typography.labelSmall, modifier = Modifier.padding(top = 8.dp)) }
             }
-            if (lobby != null) {
-                LiveMatchEndButtons(
-                    lobby = lobby,
-                    ownUserId = ownUserId,
-                    users = users,
-                    onPlayAgainClick = onPlayAgainClick,
-                    onBackToLobbyClick = onBackToLobbyClick,
-                )
+            item { LiveWinnerTitle(winnerNames = winnerNames, isOwnWin = isOwnWin, modifier = Modifier.padding(top = 8.dp)) }
+            if (note != null) item { EndNote(note) }
+            item { Spacer(Modifier.height(8.dp)) }
+            items(lines) { line ->
+                LivePlayerLine(place = line.place, user = line.user, name = line.name, isOwn = line.isOwn, detail = line.detail) {
+                    Text(
+                        text = line.score,
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onSurface,
+                    )
+                }
+            }
+            if (extra != null) item { extra() }
+            if (credits != null) item { EndNote(credits, style = MaterialTheme.typography.labelSmall, modifier = Modifier.padding(top = 8.dp)) }
+        }
+    }
+    val buttons = @Composable { buttonsModifier: Modifier ->
+        if (lobby != null) {
+            LiveMatchEndButtons(
+                lobby = lobby,
+                ownUserId = ownUserId,
+                users = users,
+                onPlayAgainClick = onPlayAgainClick,
+                onBackToLobbyClick = onBackToLobbyClick,
+                modifier = buttonsModifier,
+            )
+        }
+    }
+    BoxWithConstraints(modifier = modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+        // Below the result the buttons would leave nothing of it
+        if (isLowAndWide) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                result(Modifier.weight(1f))
+                buttons(Modifier.width(SIDE_BUTTONS_WIDTH))
+            }
+        } else {
+            Column(modifier = Modifier.widthIn(max = LIVE_CONTENT_MAX_WIDTH).fillMaxSize()) {
+                result(Modifier.weight(1f))
+                buttons(Modifier)
             }
         }
         if (isOwnWin) ConfettiBurst(key = gameId)

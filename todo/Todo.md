@@ -79,8 +79,7 @@ Not for the night, needs the user: `game-19` (server release, proxy, real push, 
 
 The "Test game session" now only builds the app side of what the server session sends it. Everything else about the games is for the other session, top to bottom; interview the user before each item, except where it says otherwise.
 
-1. `game-47` · L · Schneaggo: what is left (match to its end, 50 players, dragging sideways, Vori texts)
-2. `game-53` · S · Salt! held sideways: panels cover the own snail
+1. `game-47` · S · Vori texts of the live games (Schneaggo, "Messy pile", vents in Salt!)
 
 Planned for the night run (see above), not by day: `game-54` draw and guess, `ext-14` birthday presents, `game-55` runner.
 
@@ -275,8 +274,7 @@ Not now (user, 2026-12-24): `game-20` highscores, `game-21` start from a chat.
 - `game-20` · M · Online games: highscores
 - `game-21` · M · Online games: start and join from a chat (plan first)
 - `game-22` · M · Salt!, the online game with an impostor: test with friends, look of the rooms
-- `game-47` · L · Schneaggo: what is left (match to its end, 50 players, dragging sideways, Vori texts)
-- `game-53` · S · Salt! held sideways: panels cover the own snail
+- `game-47` · S · Vori texts of the live games (Schneaggo, "Messy pile", vents in Salt!)
 - `game-54` · L · New online game: draw and guess (app + server)
 
 ### Login, profile, tags, settings → `profile.md`

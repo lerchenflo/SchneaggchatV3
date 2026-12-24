@@ -37,6 +37,8 @@ data class SaltState(
 
     val isOut: Boolean get() = ownPlayer?.id in match?.outIds.orEmpty()
 
+    val isActiveImpostor: Boolean get() = ownPlayer != null && match?.isImpostor == true && !isOut
+
     val canAct: Boolean get() = ownPlayer != null && match?.phase == SaltPhase.PLAY && match.end == null && match.hiding == null
 
     val ownTile: Int? get() = ownWalk?.let { match?.map?.tileAt(it.place) } ?: ownPlayer?.let { match?.tileOf(it) }
