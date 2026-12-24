@@ -157,6 +157,7 @@ private fun DrawScope.drawTouchOf(gameId: LiveGameId?, colors: SceneryColors) {
         LiveGameId.SWIPE_LIVE -> drawArrows(colors)
         LiveGameId.TAROCK_LIVE, LiveGameId.SCHNEAGGO_LIVE -> drawCards(colors)
         LiveGameId.DRAW_GUESS_LIVE -> drawScribble(colors)
+        LiveGameId.SCHNEAGG_RODEO_LIVE -> drawJumpingFence(colors)
         null -> Unit
     }
 }
@@ -375,6 +376,19 @@ private fun DrawScope.drawOddTile(colors: SceneryColors) {
             )
         }
     }
+}
+
+/** Two posts with poles between them, to be jumped over. */
+private fun DrawScope.drawJumpingFence(colors: SceneryColors) {
+    val left = size.width * 0.14f
+    val right = left + unit * 0.5f
+    val top = size.height * 0.56f
+    val bottom = top + unit * 0.36f
+    repeat(3) { index ->
+        val y = top + unit * (0.06f + index * 0.1f)
+        drawLine(if (index % 2 == 0) colors.accent else colors.secondAccent, Offset(left, y), Offset(right, y), strokeWidth = unit * 0.045f, cap = StrokeCap.Round)
+    }
+    listOf(left, right).forEach { x -> drawLine(colors.onSun, Offset(x, top), Offset(x, bottom), strokeWidth = unit * 0.05f, cap = StrokeCap.Round) }
 }
 
 /** A sheet of paper in the grass with a flower on it. */
