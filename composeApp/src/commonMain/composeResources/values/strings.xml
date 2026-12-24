@@ -3196,18 +3196,16 @@
     <string name="live_boom_bomb">Bomb</string>
     <string name="live_boom_pick_move">Tap where you want to go</string>
     <string name="live_boom_pick_bomb">Now tap where your bomb goes</string>
+    <string name="live_boom_pick_bomb_free_tile">Now tap a free tile for your bomb</string>
+    <string name="live_boom_move_missing">Pick a step too, or you get pushed</string>
     <string name="live_boom_ready">Ready! You can still change it</string>
     <string name="live_boom_ghost">You are a ghost: drop a bomb</string>
-    <string name="live_boom_ring_falls">The red edge falls after this round</string>
+    <string name="live_boom_ring_falls">The red edge falls after this turn</string>
     <string name="live_boom_nobody_out">Everybody survived</string>
     <string name="live_boom_you_are_out">Boom! You are out</string>
     <plurals name="live_boom_out">
         <item quantity="one">%1$s is out</item>
         <item quantity="other">%1$s are out</item>
-    </plurals>
-    <plurals name="live_boom_rounds">
-        <item quantity="one">%1$d round</item>
-        <item quantity="other">%1$d rounds</item>
     </plurals>
     <string name="live_game_tower_description">One tower for everybody, one block each in turn. Whoever knocks it over gets the blame</string>
     <string name="live_setting_towers">Towers</string>
@@ -3600,14 +3598,14 @@
     <string name="live_rules_salt_sabotage_text">The impostor can turn the lights off, mirror your steering or make everybody look the same</string>
     <string name="live_rules_ghost">Ghost</string>
     <string name="live_rules_salt_ghost_text">When you are out, your tasks still count</string>
-    <string name="live_rules_boom">Everybody secretly picks a step and a tile for their bomb. Then everything happens at once: first the steps, then the bombs. Whoever stands on a tile with a bomb is out, even if it is their own. The last one standing wins.</string>
-    <string name="live_rules_boom_step_text">One tile, or stay where you are</string>
+    <string name="live_rules_boom">Everybody secretly picks a step and a tile for their bomb. Then everything happens at once: first the steps, then the bombs. Whoever stands on a tile with a bomb is out, even if it is their own. The longer you last, the more points you get. Whoever has the most points after all rounds wins.</string>
+    <string name="live_rules_boom_step_text">One tile, or stay where you are if that is allowed</string>
     <string name="live_rules_boom_bomb_text">On any tile, also far away</string>
     <string name="live_rules_boom_crash">Crash</string>
     <string name="live_rules_boom_crash_text">If two want the same tile, both stay where they were</string>
     <string name="live_rules_boom_edge">Edge</string>
-    <string name="live_rules_boom_edge_text">After every third round the red edge falls away</string>
-    <string name="live_rules_boom_ghost_text">Whoever is out keeps dropping bombs</string>
+    <string name="live_rules_boom_edge_text">After every third turn the red edge falls away</string>
+    <string name="live_rules_boom_ghost_text">Whoever is out keeps dropping bombs until the next round</string>
     <plurals name="live_io_rounds_won">
         <item quantity="one">%1$d round won</item>
         <item quantity="other">%1$d rounds won</item>
@@ -3656,6 +3654,8 @@
     </plurals>
     <string name="live_setting_live_pins">Live pins</string>
     <string name="live_setting_live_pins_description">Who watches sees every pin the moment it is set</string>
+    <string name="live_setting_must_move">Players must move</string>
+    <string name="live_setting_must_move_description">Whoever picks no step is pushed in a random direction. Bombs only go on free tiles</string>
     <string name="live_pin_choosing">Still choosing</string>
     <string name="live_pin_guessed">Has guessed</string>
     <string name="live_game_chess_title">Chess</string>

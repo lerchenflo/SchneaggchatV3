@@ -53,6 +53,8 @@ import schneaggchatv3mp.composeapp.generated.resources.live_setting_live_pins
 import schneaggchatv3mp.composeapp.generated.resources.live_setting_live_pins_description
 import schneaggchatv3mp.composeapp.generated.resources.live_setting_meeting_seconds
 import schneaggchatv3mp.composeapp.generated.resources.live_setting_min_bid
+import schneaggchatv3mp.composeapp.generated.resources.live_setting_must_move
+import schneaggchatv3mp.composeapp.generated.resources.live_setting_must_move_description
 import schneaggchatv3mp.composeapp.generated.resources.live_setting_runners
 import schneaggchatv3mp.composeapp.generated.resources.live_setting_tasks
 import schneaggchatv3mp.composeapp.generated.resources.live_setting_towers
@@ -67,6 +69,9 @@ private const val BEST_OF_SETTING = "bestOf"
 
 /** Schneaggguess: who watches sees the pins while the others still guess. */
 internal const val LIVE_PINS_SETTING = "livePins"
+
+/** Boom Grid: nobody can stay on their tile. */
+internal const val MUST_MOVE_SETTING = "mustMove"
 
 /** Settings in seconds, their options are plain numbers. */
 private val SECONDS_SETTINGS = setOf("roundSeconds", "roundLength", "moveSeconds", "clueSeconds", "voteSeconds", "writeSeconds", "guessSeconds", "meetingSeconds", "turnSeconds")
@@ -109,6 +114,7 @@ internal fun settingTitle(key: String): String = when (key) {
     "roundSeconds" -> stringResource(Res.string.live_setting_round_seconds)
     "rush" -> stringResource(Res.string.live_setting_rush)
     LIVE_PINS_SETTING -> stringResource(Res.string.live_setting_live_pins)
+    MUST_MOVE_SETTING -> stringResource(Res.string.live_setting_must_move)
     "teamCount" -> stringResource(Res.string.live_setting_team_count)
     "teamAssignment" -> stringResource(Res.string.live_setting_team_assignment)
     "zone" -> stringResource(Res.string.live_setting_zone)
@@ -161,6 +167,7 @@ internal fun settingTitle(key: String): String = when (key) {
 internal fun settingDescription(key: String): String? = when (key) {
     "rush" -> stringResource(Res.string.live_setting_rush_description)
     LIVE_PINS_SETTING -> stringResource(Res.string.live_setting_live_pins_description)
+    MUST_MOVE_SETTING -> stringResource(Res.string.live_setting_must_move_description)
     "fillWithBots", "bots" -> stringResource(Res.string.live_setting_bots_description)
     BOT_COUNT_SETTING -> stringResource(Res.string.live_setting_bot_count_description)
     "joinRunning" -> stringResource(Res.string.live_setting_drop_in_description)

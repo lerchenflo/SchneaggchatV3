@@ -6,6 +6,7 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.live.BoomChoice
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.BoomGridMatch
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.BoomPlayer
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveLobby
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.MUST_MOVE_SETTING
 
 /** What the next tap on the grid chooses. */
 enum class BoomTapMode { MOVE, BOMB }
@@ -31,11 +32,21 @@ data class BoomGridState(
     /** A ghost has only a bomb. */
     val tapMode: BoomTapMode get() = if (ownPlayer?.isAlive == true) pickedMode else BoomTapMode.BOMB
 
+    /** The setting: nobody can stay, and no bomb goes on a tile where somebody stands. */
+    val mustMove: Boolean get() = lobby?.settings?.get(MUST_MOVE_SETTING) == "true"
+
+    /** Without a step the server pushes the own player somewhere. */
+    val isMoveMissing: Boolean get() = mustMove && ownPlayer?.isAlive == true && choice?.move == null
+
+    private val bombFreeTiles: Set<Int>
+        get() = if (mustMove) match?.players.orEmpty().filter { it.isAlive }.map { it.tile }.toSet() else emptySet()
+
     /** Where the own player can go now; empty while the tap is for the bomb. */
     val reachableTiles: Set<Int>
         get() {
             val player = ownPlayer?.takeIf { canChoose && tapMode == BoomTapMode.MOVE } ?: return emptySet()
-            return match?.round?.neighboursOf(player.tile).orEmpty() + player.tile
+            val neighbours = match?.round?.neighboursOf(player.tile).orEmpty()
+            return if (mustMove) neighbours else neighbours + player.tile
         }
 
     /** The choice with [tile] in it, null when a tap there means nothing. */
@@ -44,7 +55,7 @@ data class BoomGridState(
         val current = choice ?: BoomChoice(round.number, round.turn)
         return when (tapMode) {
             BoomTapMode.MOVE -> if (tile in reachableTiles) current.copy(move = tile.takeIf { it != ownPlayer?.tile }) else null
-            BoomTapMode.BOMB -> current.copy(bomb = tile)
+            BoomTapMode.BOMB -> if (tile in bombFreeTiles) null else current.copy(bomb = tile)
         }
     }
 }

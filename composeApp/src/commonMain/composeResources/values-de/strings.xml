@@ -3191,18 +3191,16 @@
     <string name="live_boom_bomb">Bombe</string>
     <string name="live_boom_pick_move">Tippe, wohin du willst</string>
     <string name="live_boom_pick_bomb">Jetzt tippe, wohin deine Bombe soll</string>
+    <string name="live_boom_pick_bomb_free_tile">Jetzt tippe auf ein freies Feld für deine Bombe</string>
+    <string name="live_boom_move_missing">Wähl noch einen Schritt, sonst wirst du geschubst</string>
     <string name="live_boom_ready">Bereit! Du kannst noch ändern</string>
     <string name="live_boom_ghost">Du bist ein Geist: Wirf eine Bombe</string>
-    <string name="live_boom_ring_falls">Der rote Rand fällt nach dieser Runde weg</string>
+    <string name="live_boom_ring_falls">Der rote Rand fällt nach diesem Zug weg</string>
     <string name="live_boom_nobody_out">Alle haben überlebt</string>
     <string name="live_boom_you_are_out">Boom! Du bist raus</string>
     <plurals name="live_boom_out">
         <item quantity="one">%1$s ist raus</item>
         <item quantity="other">%1$s sind raus</item>
-    </plurals>
-    <plurals name="live_boom_rounds">
-        <item quantity="one">%1$d Runde</item>
-        <item quantity="other">%1$d Runden</item>
     </plurals>
     <string name="live_game_tower_description">Ein Turm für alle, reihum legt jeder einen Block. Wer ihn umwirft, ist schuld</string>
     <string name="live_setting_towers">Türme</string>
@@ -3595,14 +3593,14 @@
     <string name="live_rules_salt_sabotage_text">Der Verräter kann das Licht ausmachen, eure Steuerung spiegeln oder alle gleich aussehen lassen</string>
     <string name="live_rules_ghost">Geist</string>
     <string name="live_rules_salt_ghost_text">Wenn du raus bist, zählen deine Aufgaben noch</string>
-    <string name="live_rules_boom">Alle wählen geheim einen Schritt und ein Feld für ihre Bombe. Dann passiert alles auf einmal: erst die Schritte, dann die Bomben. Wer auf einem Feld mit Bombe steht, ist raus, auch bei der eigenen. Wer übrig bleibt, gewinnt.</string>
-    <string name="live_rules_boom_step_text">Ein Feld weit, oder bleib stehen</string>
+    <string name="live_rules_boom">Alle wählen geheim einen Schritt und ein Feld für ihre Bombe. Dann passiert alles auf einmal: erst die Schritte, dann die Bomben. Wer auf einem Feld mit Bombe steht, ist raus, auch bei der eigenen. Je länger du durchhältst, desto mehr Punkte bekommst du. Wer nach allen Runden die meisten Punkte hat, gewinnt.</string>
+    <string name="live_rules_boom_step_text">Ein Feld weit, oder bleib stehen, wenn das erlaubt ist</string>
     <string name="live_rules_boom_bomb_text">Auf jedes Feld, auch weit weg</string>
     <string name="live_rules_boom_crash">Zusammenstoß</string>
     <string name="live_rules_boom_crash_text">Wollen zwei auf dasselbe Feld, bleiben beide, wo sie waren</string>
     <string name="live_rules_boom_edge">Rand</string>
-    <string name="live_rules_boom_edge_text">Nach jeder dritten Runde fällt der rote Rand weg</string>
-    <string name="live_rules_boom_ghost_text">Wer raus ist, wirft weiter Bomben</string>
+    <string name="live_rules_boom_edge_text">Nach jedem dritten Zug fällt der rote Rand weg</string>
+    <string name="live_rules_boom_ghost_text">Wer raus ist, wirft bis zur nächsten Runde weiter Bomben</string>
     <plurals name="live_io_rounds_won">
         <item quantity="one">%1$d Runde gewonnen</item>
         <item quantity="other">%1$d Runden gewonnen</item>
@@ -3651,6 +3649,8 @@
     </plurals>
     <string name="live_setting_live_pins">Live-Pins</string>
     <string name="live_setting_live_pins_description">Wer zuschaut, sieht jeden Pin, sobald er gesetzt wird</string>
+    <string name="live_setting_must_move">Alle müssen sich bewegen</string>
+    <string name="live_setting_must_move_description">Wer keinen Schritt wählt, wird in eine zufällige Richtung geschubst. Bomben gehen nur auf freie Felder</string>
     <string name="live_pin_choosing">Überlegt noch</string>
     <string name="live_pin_guessed">Hat geraten</string>
     <string name="live_game_chess_title">Schach</string>

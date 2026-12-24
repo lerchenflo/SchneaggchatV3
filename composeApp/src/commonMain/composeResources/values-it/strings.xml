@@ -3185,6 +3185,8 @@
     <string name="live_boom_bomb">Bomba</string>
     <string name="live_boom_pick_move">Tocca dove vuoi andare</string>
     <string name="live_boom_pick_bomb">Ora tocca dove mettere la bomba</string>
+    <string name="live_boom_pick_bomb_free_tile">Ora tocca una casella libera per la bomba</string>
+    <string name="live_boom_move_missing">Scegli anche un passo, o verrai spinto</string>
     <string name="live_boom_ready">Pronto! Puoi ancora cambiare</string>
     <string name="live_boom_ghost">Sei un fantasma: lancia una bomba</string>
     <string name="live_boom_ring_falls">Il bordo rosso cade dopo questo giro</string>
@@ -3193,10 +3195,6 @@
     <plurals name="live_boom_out">
         <item quantity="one">%1$s è fuori</item>
         <item quantity="other">%1$s sono fuori</item>
-    </plurals>
-    <plurals name="live_boom_rounds">
-        <item quantity="one">%1$d giro</item>
-        <item quantity="other">%1$d giri</item>
     </plurals>
     <string name="live_game_tower_description">Una torre per tutti, a turno un blocco a testa. Chi la fa cadere ha la colpa</string>
     <string name="live_setting_towers">Torri</string>
@@ -3589,14 +3587,14 @@
     <string name="live_rules_salt_sabotage_text">L’impostore può spegnere le luci, invertire i comandi o rendere tutti uguali</string>
     <string name="live_rules_ghost">Fantasma</string>
     <string name="live_rules_salt_ghost_text">Se sei fuori, i tuoi compiti contano ancora</string>
-    <string name="live_rules_boom">Tutti scelgono in segreto un passo e una casella per la bomba. Poi succede tutto insieme: prima i passi, poi le bombe. Chi sta su una casella con una bomba è fuori, anche se è la sua. Vince chi resta.</string>
-    <string name="live_rules_boom_step_text">Di una casella, oppure resta fermo</string>
+    <string name="live_rules_boom">Tutti scelgono in segreto un passo e una casella per la bomba. Poi succede tutto insieme: prima i passi, poi le bombe. Chi sta su una casella con una bomba è fuori, anche se è la sua. Più a lungo resisti, più punti ottieni. Vince chi ha più punti dopo tutti i round.</string>
+    <string name="live_rules_boom_step_text">Di una casella, oppure resta fermo, se è permesso</string>
     <string name="live_rules_boom_bomb_text">Su qualsiasi casella, anche lontana</string>
     <string name="live_rules_boom_crash">Scontro</string>
     <string name="live_rules_boom_crash_text">Se due vogliono la stessa casella, restano entrambi dov’erano</string>
     <string name="live_rules_boom_edge">Bordo</string>
     <string name="live_rules_boom_edge_text">Ogni tre giri il bordo rosso cade</string>
-    <string name="live_rules_boom_ghost_text">Chi è fuori continua a lanciare bombe</string>
+    <string name="live_rules_boom_ghost_text">Chi è fuori continua a lanciare bombe fino al prossimo round</string>
     <plurals name="live_io_rounds_won">
         <item quantity="one">%1$d round vinto</item>
         <item quantity="other">%1$d round vinti</item>
@@ -3645,6 +3643,8 @@
     </plurals>
     <string name="live_setting_live_pins">Segnaposti in diretta</string>
     <string name="live_setting_live_pins_description">Chi guarda vede ogni segnaposto appena viene messo</string>
+    <string name="live_setting_must_move">Tutti devono muoversi</string>
+    <string name="live_setting_must_move_description">Chi non sceglie un passo viene spinto in una direzione a caso. Le bombe vanno solo sulle caselle libere</string>
     <string name="live_pin_choosing">Sta ancora scegliendo</string>
     <string name="live_pin_guessed">Ha scelto</string>
     <string name="live_game_chess_title">Scacchi</string>

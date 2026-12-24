@@ -47,9 +47,11 @@ import schneaggchatv3mp.composeapp.generated.resources.Res
 import schneaggchatv3mp.composeapp.generated.resources.live_boom_bomb
 import schneaggchatv3mp.composeapp.generated.resources.live_boom_ghost
 import schneaggchatv3mp.composeapp.generated.resources.live_boom_move
+import schneaggchatv3mp.composeapp.generated.resources.live_boom_move_missing
 import schneaggchatv3mp.composeapp.generated.resources.live_boom_nobody_out
 import schneaggchatv3mp.composeapp.generated.resources.live_boom_out
 import schneaggchatv3mp.composeapp.generated.resources.live_boom_pick_bomb
+import schneaggchatv3mp.composeapp.generated.resources.live_boom_pick_bomb_free_tile
 import schneaggchatv3mp.composeapp.generated.resources.live_boom_pick_move
 import schneaggchatv3mp.composeapp.generated.resources.live_boom_ready
 import schneaggchatv3mp.composeapp.generated.resources.live_boom_ring_falls
@@ -153,10 +155,10 @@ private fun choosingText(state: BoomGridState): String {
     val player = state.ownPlayer
     return when {
         player == null -> stringResource(Res.string.live_guess_waiting)
-        state.choice?.bomb != null -> stringResource(Res.string.live_boom_ready)
+        state.choice?.bomb != null -> stringResource(if (state.isMoveMissing) Res.string.live_boom_move_missing else Res.string.live_boom_ready)
         !player.isAlive -> stringResource(Res.string.live_boom_ghost)
         state.tapMode == BoomTapMode.MOVE -> stringResource(Res.string.live_boom_pick_move)
-        else -> stringResource(Res.string.live_boom_pick_bomb)
+        else -> stringResource(if (state.mustMove) Res.string.live_boom_pick_bomb_free_tile else Res.string.live_boom_pick_bomb)
     }
 }
 
