@@ -21,14 +21,12 @@ import androidx.compose.material.icons.filled.Anchor
 import androidx.compose.material.icons.filled.LocalFireDepartment
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.VerticalAlignBottom
-import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -48,6 +46,7 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.fourinarow.PowerDisc
 import org.lerchenflo.schneaggchatv3mp.games.domain.fourinarow.TwistKind
 import org.lerchenflo.schneaggchatv3mp.games.presentation.PlayerSymbol
 import org.lerchenflo.schneaggchatv3mp.games.presentation.playerColor
+import org.lerchenflo.schneaggchatv3mp.sharedUi.buttons.NormalButton
 import schneaggchatv3mp.composeapp.generated.resources.Res
 import schneaggchatv3mp.composeapp.generated.resources.fourinarow_anvil
 import schneaggchatv3mp.composeapp.generated.resources.fourinarow_anvil_armed
@@ -277,25 +276,23 @@ private fun RoundOverButtons(seriesOver: Boolean, onAction: (FourInARowAction) -
     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         if (seriesOver) {
             // The series is decided: only finishing (and the leaderboard offer) is left
-            Button(
+            NormalButton(
+                text = stringResource(Res.string.fourinarow_finish_match),
                 onClick = { onAction(FourInARowAction.OnFinishMatch) },
-                modifier = Modifier.weight(1f)
-            ) {
-                Text(stringResource(Res.string.fourinarow_finish_match), textAlign = TextAlign.Center)
-            }
+                modifier = Modifier.weight(1f),
+            )
         } else {
-            OutlinedButton(
+            NormalButton(
+                text = stringResource(Res.string.fourinarow_finish_match),
                 onClick = { onAction(FourInARowAction.OnFinishMatch) },
-                modifier = Modifier.weight(1f)
-            ) {
-                Text(stringResource(Res.string.fourinarow_finish_match), textAlign = TextAlign.Center)
-            }
-            Button(
+                primary = false,
+                modifier = Modifier.weight(1f),
+            )
+            NormalButton(
+                text = stringResource(Res.string.fourinarow_next_round),
                 onClick = { onAction(FourInARowAction.OnNextRound) },
-                modifier = Modifier.weight(1f)
-            ) {
-                Text(stringResource(Res.string.fourinarow_next_round), textAlign = TextAlign.Center)
-            }
+                modifier = Modifier.weight(1f),
+            )
         }
     }
 }

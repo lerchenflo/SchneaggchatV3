@@ -1,17 +1,25 @@
 package org.lerchenflo.schneaggchatv3mp.games.presentation.live.tower
 
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -64,6 +72,7 @@ internal fun TowerLiveScreen(
     modifier: Modifier = Modifier,
 ) {
     val match = state.match
+    val colors = rememberTowerColors(order = match?.order.orEmpty(), ownUserId = state.ownUserId)
     val isEndDue = rememberIsEndDue(isOver = match?.end != null, lastMoment = match?.fall, millis = LAST_FALL_MILLIS)
     Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = modifier.fillMaxSize()) {
         LiveGameTitle(title = towerTitle(match), onBackClick = onBackClick)
@@ -77,22 +86,43 @@ internal fun TowerLiveScreen(
                         users = state.users,
                         isOut = { false },
                         activeUserId = match.bar?.userId ?: match.fall?.userId,
-                    ) { FallsBadge(falls = state.fallsOf(it), modifier = Modifier.align(Alignment.TopEnd).offset(x = 6.dp, y = (-4).dp)) }
+                    ) {
+                        FallsBadge(falls = state.fallsOf(it), modifier = Modifier.align(Alignment.TopEnd).offset(x = 6.dp, y = (-4).dp))
+                        ColorBadge(color = colors.of(it), modifier = Modifier.align(Alignment.BottomEnd).offset(x = 4.dp, y = 2.dp))
+                    }
                     Status(state = state, match = match)
                 },
                 controls = { if (!state.isPlayer) LiveWatchingNote() },
             ) {
                 TowerBoard(
                     match = match,
+                    ownBar = state.ownBar,
                     sentDrop = state.sentDrop,
                     barDelayMillis = state.barDelayMillis,
                     serverNow = serverNow,
-                    onDrop = { onAction(TowerLiveAction.OnDrop) },
+                    colors = colors,
+                    onDrop = { onAction(TowerLiveAction.OnDrop(it)) },
+                    modifier = Modifier.ownTurnFrame(state.isOwnTurn),
                 )
             }
             else -> CenteredProgress()
         }
     }
+}
+
+/** Around the board while it is the own turn, with a buzz at its start: nobody has to read whose turn it is. */
+@Composable
+private fun Modifier.ownTurnFrame(isOwnTurn: Boolean): Modifier {
+    val haptic = LocalHapticFeedback.current
+    LaunchedEffect(isOwnTurn) { if (isOwnTurn) haptic.performHapticFeedback(HapticFeedbackType.Confirm) }
+    val color by animateColorAsState(MaterialTheme.colorScheme.primary.copy(alpha = if (isOwnTurn) 1f else 0f))
+    return border(width = 3.dp, color = color, shape = MaterialTheme.shapes.large)
+}
+
+/** The color of somebody's blocks. */
+@Composable
+private fun ColorBadge(color: Color, modifier: Modifier = Modifier) {
+    Box(modifier.size(16.dp).background(MaterialTheme.colorScheme.background, CircleShape).padding(2.dp).background(color, CircleShape))
 }
 
 @Composable
@@ -135,12 +165,16 @@ private fun Status(state: TowerLiveState, match: TowerMatch) {
     val text = when {
         fall != null -> stringResource(Res.string.live_tower_fallen, state.users[fall.userId]?.name.text())
         bar == null -> ""
-        bar.userId == state.ownUserId -> stringResource(Res.string.live_tower_your_turn)
+        state.isOwnTurn -> stringResource(Res.string.live_tower_your_turn)
         else -> stringResource(Res.string.live_tower_turn, state.users[bar.userId]?.name.text())
     }
     LiveStatusText(
         title = text,
-        color = if (fall != null) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
+        color = when {
+            fall != null -> MaterialTheme.colorScheme.error
+            state.isOwnTurn -> MaterialTheme.colorScheme.primary
+            else -> MaterialTheme.colorScheme.onSurface
+        },
         note = if (fall?.isTooSlow == true) stringResource(Res.string.live_tower_too_slow) else null,
     )
 }

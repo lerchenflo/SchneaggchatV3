@@ -34,7 +34,6 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -52,6 +51,7 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.live.IoMatch
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.IoRound
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.rememberSecondsUntil
 import schneaggchatv3mp.composeapp.generated.resources.Res
+import schneaggchatv3mp.composeapp.generated.resources.live_io_feed_bot_taken
 import schneaggchatv3mp.composeapp.generated.resources.live_io_feed_cut
 import schneaggchatv3mp.composeapp.generated.resources.live_io_feed_saved
 import schneaggchatv3mp.composeapp.generated.resources.live_io_feed_self
@@ -191,6 +191,7 @@ private fun feedText(event: IoFeedEvent, names: Map<Int, String>): String? {
         IoFeedType.EXTRA_SAVED -> stringResource(Res.string.live_io_feed_saved, name)
         IoFeedType.SELF_CRASH -> stringResource(Res.string.live_io_feed_self, name)
         IoFeedType.ZONE_DEATH -> stringResource(Res.string.live_io_feed_zone, name)
+        IoFeedType.BOT_TAKEN -> stringResource(Res.string.live_io_feed_bot_taken, name)
         IoFeedType.ZONE_WARNING -> stringResource(Res.string.live_io_zone_warning)
         IoFeedType.ZONE_PHASE, IoFeedType.REGION_TAKEN, IoFeedType.TEAM_OUT, IoFeedType.NEW_HOME, IoFeedType.RESPAWN -> null
     }
@@ -213,9 +214,7 @@ internal fun IoMinimap(
         MinimapLand(boardSize = round.map.size, ground = ground, land = land, colors = colors)
         Canvas(modifier = Modifier.fillMaxSize()) {
             val tile = size.minDimension / round.map.size
-            round.zoneRadiusAt(serverNow())?.let {
-                drawCircle(colors.zone, (it * tile).toFloat(), style = Stroke(1.5.dp.toPx()))
-            }
+            round.zoneRadiusAt(serverNow())?.let { drawZone(Rect(center, (it * tile).toFloat()), colors, edgeWidth = 1.dp) }
             round.nextZoneRadiusAt(serverNow())?.let { drawNextZone(Rect(center, (it * tile).toFloat()), colors.zone) }
             match.snails.forEach { snail ->
                 val spot = Offset((snail.x * tile).toFloat(), (snail.y * tile).toFloat())

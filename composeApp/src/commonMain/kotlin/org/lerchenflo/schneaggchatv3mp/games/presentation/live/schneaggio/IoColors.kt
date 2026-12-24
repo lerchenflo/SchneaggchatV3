@@ -27,7 +27,11 @@ private const val TEAM_LIGHTNESS_ON_LIGHT = 0.5f
 /** The board in the colors of the app's theme: the ground from its surfaces, the teams from its primary color. */
 class IoColors(
     val background: Color,
+    /** Where nobody can drive any more. */
     val zone: Color,
+    val zoneEdge: Color,
+    /** What the own snail has just run into. */
+    val blocked: Color,
     val label: Color,
     val labelBackground: Color,
     /** Unlike any team, so an extra never looks like somebody's land. */
@@ -47,6 +51,7 @@ class IoColors(
     val groundWall = ground.asWall()
     val mountainWall = mountain.asWall()
     val extraWall = extra.asWall()
+    val blockedWall = blocked.asWall()
     private val landWalls = snails.mapValues { it.value.asWall() }
     private val teamWalls = teams.mapValues { it.value.asWall() }
 
@@ -80,7 +85,7 @@ class IoColors(
     fun teamWall(team: Int): Color = teamWalls[team] ?: fallback
 }
 
-/** The own team has the theme's primary hue, the others are spread evenly over the rest of the color circle. */
+/** Team mates have the same color. The own team has the theme's primary hue, the others are spread evenly over the rest of the color circle. */
 @Composable
 fun rememberIoColors(slots: List<IoSlot>, ownTeam: Int?): IoColors {
     val scheme = MaterialTheme.colorScheme
@@ -90,12 +95,20 @@ fun rememberIoColors(slots: List<IoSlot>, ownTeam: Int?): IoColors {
         val teamCount = (teamBySlot.values.maxOrNull() ?: 0) + 1
         val isDark = scheme.surface.luminance() < 0.5f
         val ownHue = scheme.primary.hue()
-        fun hueOf(team: Int) = ownHue + FULL_CIRCLE * (team - (ownTeam ?: 0)).mod(teamCount) / teamCount
+        // The own team only swaps with the first one: whoever takes over a bot changes sides, the others keep their colors
+        fun placeOf(team: Int) = when (team) {
+            ownTeam -> 0
+            0 -> ownTeam ?: 0
+            else -> team
+        }
+        fun hueOf(team: Int) = ownHue + FULL_CIRCLE * placeOf(team) / teamCount
         val teams = teamBySlot.values.distinct().associateWith { teamColor(hueOf(it), isDark) }
         val ground = if (isDark) lerp(scheme.surfaceContainerHigh, scheme.secondary, 0.1f) else lerp(scheme.surface, scheme.secondaryContainer, 0.2f)
         IoColors(
             background = lerp(scheme.surface, scheme.secondary, if (isDark) 0.15f else 0.35f),
             zone = scheme.error,
+            zoneEdge = scheme.onError,
+            blocked = scheme.error,
             label = scheme.onSurface,
             labelBackground = scheme.surface,
             extra = if (isDark) scheme.inverseSurface else scheme.surfaceContainerLowest,

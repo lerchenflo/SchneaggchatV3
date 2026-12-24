@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -35,6 +34,7 @@ import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 import org.lerchenflo.schneaggchatv3mp.games.domain.schneaggguess.SchneaggguessPhoto
 import org.lerchenflo.schneaggchatv3mp.sharedUi.buttons.CompassButton
+import org.lerchenflo.schneaggchatv3mp.sharedUi.buttons.NormalButton
 import org.lerchenflo.schneaggchatv3mp.sharedUi.panorama.PanoramaView
 import org.lerchenflo.schneaggchatv3mp.sharedUi.panorama.PanoramaViewState
 import org.lerchenflo.schneaggchatv3mp.sharedUi.panorama.isPanoramaShaped
@@ -210,9 +210,11 @@ private fun PhotoLoadError(onRetryClick: () -> Unit) {
             text = stringResource(Res.string.schneaggguess_photo_load_error),
             color = MaterialTheme.colorScheme.error,
         )
-        TextButton(onClick = onRetryClick) {
-            Text(stringResource(Res.string.schneaggguess_retry))
-        }
+        NormalButton(
+            text = stringResource(Res.string.schneaggguess_retry),
+            onClick = onRetryClick,
+            primary = false,
+        )
     }
 }
 

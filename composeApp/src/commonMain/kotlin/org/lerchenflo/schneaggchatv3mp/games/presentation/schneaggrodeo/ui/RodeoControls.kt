@@ -69,6 +69,7 @@ import org.lerchenflo.schneaggchatv3mp.games.presentation.schneaggrodeo.engine.S
 import org.lerchenflo.schneaggchatv3mp.games.presentation.schneaggrodeo.vehicles.RodeoVehicleKind
 import org.lerchenflo.schneaggchatv3mp.games.presentation.schneaggrodeo.vehicles.carriage.SNAILS_PER_CARRIAGE
 import org.lerchenflo.schneaggchatv3mp.games.presentation.schneaggrodeo.vehicles.rocket.SNAILS_PER_ROCKET
+import org.lerchenflo.schneaggchatv3mp.sharedUi.buttons.NormalButton
 import schneaggchatv3mp.composeapp.generated.resources.Res
 import schneaggchatv3mp.composeapp.generated.resources.game_restart
 import schneaggchatv3mp.composeapp.generated.resources.games_schneaggrodeo_catch_horse
@@ -122,9 +123,10 @@ internal fun RodeoControls(
     Box(modifier = modifier, contentAlignment = Alignment.BottomCenter) {
         when {
             // The ravens carry him off: the next run can start right away
-            state.isEnding -> Button(onClick = { onAction(SchneaggRodeoAction.RestartGame) }) {
-                Text(stringResource(Res.string.game_restart))
-            }
+            state.isEnding -> NormalButton(
+                text = stringResource(Res.string.game_restart),
+                onClick = { onAction(SchneaggRodeoAction.RestartGame) },
+            )
             onTrack -> ButtonsOnTrack(state, showKeyHints, enabled, onAction)
             else -> PadsUnderTrack(state, showKeyHints, enabled, onAction)
         }

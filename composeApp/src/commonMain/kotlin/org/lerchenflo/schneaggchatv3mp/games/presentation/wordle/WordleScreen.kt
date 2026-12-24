@@ -16,7 +16,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Backspace
 import androidx.compose.material.icons.filled.SkipNext
-import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -50,6 +49,7 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.wordle.WordleLanguage
 import org.lerchenflo.schneaggchatv3mp.games.domain.wordle.WordlePuzzle
 import org.lerchenflo.schneaggchatv3mp.games.domain.wordle.keyStates
 import org.lerchenflo.schneaggchatv3mp.games.presentation.formatGameTime
+import org.lerchenflo.schneaggchatv3mp.sharedUi.buttons.NormalButton
 import org.lerchenflo.schneaggchatv3mp.sharedUi.core.ActivityTitle
 import schneaggchatv3mp.composeapp.generated.resources.Res
 import schneaggchatv3mp.composeapp.generated.resources.games_wordle_failed
@@ -177,21 +177,19 @@ private fun LanguageSelection(
 
         Spacer(modifier = Modifier.height(16.dp))
 
-        Button(
+        NormalButton(
+            text = stringResource(Res.string.games_wordle_language_english),
             onClick = { onSelect(WordleLanguage.ENGLISH) },
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Text(text = stringResource(Res.string.games_wordle_language_english))
-        }
+            modifier = Modifier.fillMaxWidth(),
+        )
 
         Spacer(modifier = Modifier.height(8.dp))
 
-        Button(
+        NormalButton(
+            text = stringResource(Res.string.games_wordle_language_german),
             onClick = { onSelect(WordleLanguage.GERMAN) },
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Text(text = stringResource(Res.string.games_wordle_language_german))
-        }
+            modifier = Modifier.fillMaxWidth(),
+        )
     }
 }
 

@@ -51,7 +51,7 @@ import schneaggchatv3mp.composeapp.generated.resources.live_yes
 
 /** Their values say nothing without the title beside them, such as "Automatic". */
 private val SETTINGS_NOT_IN_SUMMARY = setOf(
-    "teamCount", "teamAssignment", "zone", "respawn", "mapSize",
+    "teamCount", "teamAssignment", "zone", "respawn", "mapSize", "firstRoundTrumpOnly",
     "undercovers", "mrWhites", "mrWhiteTip", "clueSeconds", "voteSeconds",
 )
 

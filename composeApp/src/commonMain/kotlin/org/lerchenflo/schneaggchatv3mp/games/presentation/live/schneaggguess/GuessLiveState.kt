@@ -10,6 +10,7 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.live.GuessRoundResult
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.GuessStanding
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveLobby
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveRole
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.computerNumberOf
 import org.lerchenflo.schneaggchatv3mp.games.domain.schneaggguess.SchneaggguessGuess
 import org.lerchenflo.schneaggchatv3mp.games.domain.schneaggguess.SchneaggguessPhoto
 import org.lerchenflo.schneaggchatv3mp.games.domain.schneaggguess.SchneaggguessPlayedRound
@@ -95,7 +96,12 @@ data class GuessLiveState(
 
     /** How many are expected to guess: a lost connection or an eliminated player holds nobody up. */
     val guesserCount: Int
-        get() = lobby?.players.orEmpty().count { it.connected && match?.standing(it.userId)?.eliminated != true }
+        get() = match?.standings.orEmpty().count { !it.eliminated && (hasGuessed(it.userId) || isThere(it.userId)) }
+
+    private fun hasGuessed(userId: String): Boolean = match?.round?.guessedUserIds.orEmpty().contains(userId)
+
+    /** Computer players are no members of the lobby. */
+    private fun isThere(userId: String): Boolean = computerNumberOf(userId) != null || lobby?.member(userId)?.connected == true
 
     /** The own guess with its photo spot, for the shared result map; null without a guess. */
     val ownPlayedRound: SchneaggguessPlayedRound?

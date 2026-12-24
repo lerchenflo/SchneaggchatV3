@@ -27,6 +27,8 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
@@ -52,6 +54,7 @@ import schneaggchatv3mp.composeapp.generated.resources.live_io_back_soon
 import schneaggchatv3mp.composeapp.generated.resources.live_io_bot
 import schneaggchatv3mp.composeapp.generated.resources.live_io_how_to
 import schneaggchatv3mp.composeapp.generated.resources.live_io_loading
+import schneaggchatv3mp.composeapp.generated.resources.live_io_team_mates
 import schneaggchatv3mp.composeapp.generated.resources.live_io_watch_next
 import schneaggchatv3mp.composeapp.generated.resources.live_io_watching
 
@@ -129,7 +132,8 @@ private fun RunningRound(
     }
     // Before the new land is drawn, or it would be seen for one frame before it is filled
     SideEffect { scene.onMatch(match) }
-    FrameLoop(scene = scene, state = state, round = round, steerAngle = { steerAngle }, serverNow = serverNow, onDrive = { onAction(IoLiveAction.OnDrive(it)) })
+    VibrateOnRockHit(scene.effects)
+    FrameLoop(scene = scene, state = state, round = round, steerAngle = { steerAngle }, serverNow = serverNow, onDrive = { pose -> if (ownSlot != null) onAction(IoLiveAction.OnDrive(ownSlot, pose)) })
 
     val input = if (state.isWatching) {
         // The button below does the same, for everyone who doesn't find the tap
@@ -199,7 +203,13 @@ private fun RunningRound(
                 modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp),
             )
         }
-        StartCountdown(round = round, isPlayer = ownSlot != null, serverNow = serverNow, modifier = Modifier.align(Alignment.Center))
+        StartCountdown(
+            round = round,
+            isPlayer = ownSlot != null,
+            teamMateNames = state.teamMates.mapNotNull { names[it.slot] },
+            serverNow = serverNow,
+            modifier = Modifier.align(Alignment.Center),
+        )
     }
 }
 
@@ -213,6 +223,14 @@ private fun Modifier.behindSystemBars(bars: WindowInsets): Modifier = layout { m
     layout(constraints.maxWidth, constraints.maxHeight) { placeable.place(-left, -top) }
 }
 
+@Composable
+private fun VibrateOnRockHit(effects: IoEffects) {
+    val haptic = LocalHapticFeedback.current
+    LaunchedEffect(effects.rockHits) {
+        if (effects.rockHits > 0) haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+    }
+}
+
 /** Moves [scene] with every frame of the display, whether the server has sent something or not. */
 @Composable
 private fun FrameLoop(
@@ -224,7 +242,6 @@ private fun FrameLoop(
     onDrive: (IoPose) -> Unit,
 ) {
     val currentState by rememberUpdatedState(state)
-    val currentOnDrive by rememberUpdatedState(onDrive)
     LaunchedEffect(scene) {
         var lastFrame = withFrameNanos { it }
         while (true) {
@@ -237,7 +254,7 @@ private fun FrameLoop(
                     hasLantern = currentState.hasLantern,
                     watchedSlot = currentState.watchedSlot,
                 )
-                if (isDriving) scene.ownPose?.let { currentOnDrive(it) }
+                if (isDriving) scene.ownPose?.let { onDrive(it) }
                 lastFrame = now
             }
         }
@@ -252,7 +269,7 @@ private fun WatchingBar(watchedName: String, onNextClick: () -> Unit) {
 
 /** Over the board, so everyone can already see where they start. */
 @Composable
-private fun StartCountdown(round: IoRound, isPlayer: Boolean, serverNow: () -> Long, modifier: Modifier = Modifier) {
+private fun StartCountdown(round: IoRound, isPlayer: Boolean, teamMateNames: List<String>, serverNow: () -> Long, modifier: Modifier = Modifier) {
     val seconds by rememberSecondsUntil(round.startsAt, serverNow)
     if (seconds <= 0) return
     // The own snail waits between the two
@@ -264,7 +281,14 @@ private fun StartCountdown(round: IoRound, isPlayer: Boolean, serverNow: () -> L
         HudSurface {
             LiveGetReady(seconds, modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp))
         }
-        if (isPlayer) HudText(text = stringResource(Res.string.live_io_how_to), style = MaterialTheme.typography.bodyLarge)
+        if (isPlayer) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (teamMateNames.isNotEmpty()) {
+                    HudText(text = stringResource(Res.string.live_io_team_mates, teamMateNames.joinToString()), style = MaterialTheme.typography.titleMedium)
+                }
+                HudText(text = stringResource(Res.string.live_io_how_to), style = MaterialTheme.typography.bodyLarge)
+            }
+        }
     }
 }
 

@@ -50,6 +50,7 @@ import org.maplibre.compose.location.rememberDefaultLocationProvider
 import org.maplibre.compose.location.rememberLocationState
 import org.maplibre.compose.map.CameraConstraints
 import org.maplibre.compose.map.MapState
+import org.maplibre.compose.map.MapUiOptions
 import org.maplibre.compose.map.MaplibreMap
 import org.maplibre.compose.map.rememberMapState
 import org.maplibre.compose.material3.DisappearingScaleBar
@@ -179,7 +180,8 @@ class MapPickRequest(
  * [centerOnOwnLocationOnce] the camera flies to the own position once, when it is first known.
  * With [onLocateWithoutPermission] the locate button shows without the location permission too,
  * and a tap then calls it instead of following (e.g. to ask for the permission). A small map can
- * leave out the zoom scrollbar and the scale bar with [showZoomControls].
+ * leave out the zoom scrollbar and the scale bar with [showZoomControls], and one in a panel needs
+ * [inlineMapUiOptions].
  */
 @Composable
 fun BaseMap(
@@ -193,6 +195,7 @@ fun BaseMap(
     pickLocation: MapPickRequest? = null,
     cameraConstraints: CameraConstraints = CameraConstraints.Standard,
     showZoomControls: Boolean = true,
+    uiOptions: MapUiOptions = MapUiOptions.Standard,
     bottomCenter: @Composable BoxScope.() -> Unit = {},
     bottomContent: @Composable ColumnScope.() -> Unit = {},
     content: @Composable BoxScope.() -> Unit = {},
@@ -214,6 +217,7 @@ fun BaseMap(
             modifier = Modifier.fillMaxSize(),
             state = mapState,
             cameraConstraints = cameraConstraints,
+            uiOptions = uiOptions,
             overlay = {
                 // Right edge: vertical zoom scrollbar. Its touch target is invisible but always mounted,
                 // so it is placed first - every button drawn after it (here and in the top bar) sits above

@@ -82,6 +82,11 @@ sealed interface LiveClientFrame {
     @SerialName("kick")
     data class Kick(val userId: String) : LiveClientFrame
 
+    /** [vote] false takes the own vote back. */
+    @Serializable
+    @SerialName("voteKick")
+    data class VoteKick(val userId: String, val vote: Boolean) : LiveClientFrame
+
     @Serializable
     @SerialName("suggestGame")
     data class SuggestGame(val gameId: String?) : LiveClientFrame

@@ -4,6 +4,7 @@ import kotlinx.serialization.json.JsonPrimitive
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveGameInfo
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveGameProposal
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveInvite
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveKickVote
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveLobby
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveLobbyInvite
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveLobbyListItem
@@ -57,6 +58,7 @@ fun LiveServerFrame.Lobby.toLobby() = LiveLobby(
     invites = invites.map { LiveLobbyInvite(it.userId, it.invitedBy, it.declined) },
     proposals = suggestions.map { LiveGameProposal(it.userId, it.gameId) },
     rematchUserIds = rematch.toSet(),
+    kickVotes = kickVotes.map { LiveKickVote(it.userId, it.voters.toSet(), it.needed, it.expiresAt) },
 )
 
 private fun MemberDto.toMember() = LiveMember(

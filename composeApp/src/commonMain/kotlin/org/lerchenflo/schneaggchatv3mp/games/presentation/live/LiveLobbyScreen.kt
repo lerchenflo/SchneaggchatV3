@@ -30,7 +30,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
@@ -209,13 +208,13 @@ private fun LobbyGame(state: LiveGamesState, lobby: LiveLobby, onAction: (LiveGa
             )
             // With a single game there is nothing to change or propose
             if (state.games.size > 1) {
-                TextButton(
+                NormalButton(
+                    text = stringResource(if (state.isHost) Res.string.live_change_game else Res.string.live_propose_game),
                     onClick = {
                         onAction(LiveGamesAction.OnSheetOpen(if (state.isHost) LiveSheet.CHANGE_GAME else LiveSheet.PROPOSE_GAME))
                     },
-                ) {
-                    Text(stringResource(if (state.isHost) Res.string.live_change_game else Res.string.live_propose_game))
-                }
+                    primary = false,
+                )
             }
         }
         SettingsLine(state = state, lobby = lobby, onClick = { onAction(LiveGamesAction.OnSheetOpen(LiveSheet.SETTINGS)) })
@@ -287,12 +286,11 @@ private fun ProposalsCard(
                             text = stringResource(Res.string.live_proposal_accept),
                             onClick = { onAction(LiveGamesAction.OnProposalAccept(gameWireId)) },
                         )
-                        isOwn -> TextButton(onClick = { onAction(LiveGamesAction.OnProposalWithdraw) }) {
-                            Text(
-                                text = stringResource(Res.string.live_proposal_withdraw),
-                                color = MaterialTheme.colorScheme.onSecondaryContainer,
-                            )
-                        }
+                        isOwn -> NormalButton(
+                            text = stringResource(Res.string.live_proposal_withdraw),
+                            onClick = { onAction(LiveGamesAction.OnProposalWithdraw) },
+                            primary = false,
+                        )
                     }
                 }
             }

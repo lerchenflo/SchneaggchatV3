@@ -74,7 +74,10 @@ internal class IoScene(round: IoRound, private val ownSlot: Int?) {
     fun advance(frameMillis: Double, steerAngle: Double?, isDriving: Boolean, hasLantern: Boolean, watchedSlot: Int?) {
         effects.advance(frameMillis)
         playback.advance()
-        if (isDriving) prediction.advance(steerAngle, frameMillis)
+        if (isDriving) {
+            prediction.advance(steerAngle, frameMillis)
+            prediction.hitTile?.let(effects::onRockHit)
+        }
         latest?.let { trails.follow(it, ::shownPose) }
         moveCamera(
             target = ownPose ?: snails.find { it.slot == watchedSlot }?.let(::shownPose),

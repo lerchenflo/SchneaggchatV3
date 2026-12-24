@@ -29,6 +29,7 @@ import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.toSize
 import kotlin.math.atan2
@@ -41,7 +42,6 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.live.IoMatch
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.IoPickup
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.IoRound
 
-private const val OUTSIDE_ZONE_ALPHA = 0.2f
 /** How much shorter the way up and down looks because the camera is tilted. The rules know nothing of it. */
 internal const val BOARD_TILT = 0.9f
 
@@ -104,8 +104,9 @@ private fun BoardCanvas(
         drawMountains(ground, view, colors)
         drawRegionBadges(match, round.map, view, colors, textMeasurer, badgeStyle)
         drawTrails(scene, view, colors)
+        scene.effects.rockHit?.let { drawRockHit(it, view, colors) }
         drawPickups(match.pickups, round.map, view, extraIcons, colors)
-        round.zoneRadiusAt(serverNow())?.let { drawZone(view.circle(round.map.center, round.map.center, it), colors.zone) }
+        round.zoneRadiusAt(serverNow())?.let { drawZone(view.circle(round.map.center, round.map.center, it), colors, edgeWidth = 3.dp) }
         round.nextZoneRadiusAt(serverNow())?.let { drawNextZone(view.circle(round.map.center, round.map.center, it), colors.zone) }
         scene.snails.forEach { snail ->
             val pose = scene.shownPose(snail)
@@ -185,13 +186,13 @@ internal fun DrawScope.drawNextZone(edge: Rect, color: Color) {
     drawOval(color, edge.topLeft, edge.size, style = Stroke(1.5.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(dash, dash))))
 }
 
-/** Red outside of the safe area, with its [edge] as a line. */
-private fun DrawScope.drawZone(edge: Rect, color: Color) {
+/** Everything outside of the safe area filled, whoever drives in there is out; its [edge] as a line. */
+internal fun DrawScope.drawZone(edge: Rect, colors: IoColors, edgeWidth: Dp) {
     val outside = Path().apply {
         fillType = PathFillType.EvenOdd
         addRect(Rect(Offset.Zero, size))
         addOval(edge)
     }
-    drawPath(outside, color.copy(alpha = OUTSIDE_ZONE_ALPHA))
-    drawOval(color, edge.topLeft, edge.size, style = Stroke(3.dp.toPx()))
+    drawPath(outside, colors.zone)
+    drawOval(colors.zoneEdge, edge.topLeft, edge.size, style = Stroke(edgeWidth.toPx()))
 }

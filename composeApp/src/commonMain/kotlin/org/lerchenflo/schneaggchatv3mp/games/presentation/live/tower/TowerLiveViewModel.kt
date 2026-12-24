@@ -44,7 +44,7 @@ class TowerLiveViewModel(
 
     fun onAction(action: TowerLiveAction) {
         when (action) {
-            TowerLiveAction.OnDrop -> drop()
+            is TowerLiveAction.OnDrop -> drop(action.drop)
             TowerLiveAction.OnPlayAgainClick -> viewModelScope.launch { repository.rematch() }
             TowerLiveAction.OnBackToLobbyClick -> viewModelScope.launch { repository.backToLobby() }
         }
@@ -67,11 +67,8 @@ class TowerLiveViewModel(
     private fun TowerMatch?.playerIds(): List<String> =
         (this?.order?.ifEmpty { null } ?: this?.end?.standings?.map { it.userId }).orEmpty()
 
-    private fun drop() {
-        val bar = _state.value.ownBar ?: return
-        val slideMillis = repository.serverNow() - bar.startsAt
-        if (slideMillis < 0) return
-        val drop = TowerDrop(turn = bar.turn, slideMillis = slideMillis)
+    private fun drop(drop: TowerDrop) {
+        if (_state.value.ownBar?.turn != drop.turn) return
         _state.update { it.copy(sentDrop = drop) }
         viewModelScope.launch {
             val isSent = repository.play(drop)

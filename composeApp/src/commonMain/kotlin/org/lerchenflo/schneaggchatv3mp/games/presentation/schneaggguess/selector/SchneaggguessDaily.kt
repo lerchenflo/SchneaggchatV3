@@ -3,7 +3,6 @@ package org.lerchenflo.schneaggchatv3mp.games.presentation.schneaggguess.selecto
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -13,7 +12,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Today
-import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -30,6 +28,7 @@ import org.lerchenflo.schneaggchatv3mp.app.SessionCache
 import org.lerchenflo.schneaggchatv3mp.games.domain.HighscoreEntry
 import org.lerchenflo.schneaggchatv3mp.games.presentation.GameHighscores
 import org.lerchenflo.schneaggchatv3mp.games.presentation.HighscoresState
+import org.lerchenflo.schneaggchatv3mp.sharedUi.buttons.NormalButton
 import org.lerchenflo.schneaggchatv3mp.sharedUi.buttons.ProminentButton
 import schneaggchatv3mp.composeapp.generated.resources.Res
 import schneaggchatv3mp.composeapp.generated.resources.schneaggguess_continue
@@ -116,13 +115,11 @@ fun SchneaggguessDailyCorner(
                 textStyle = MaterialTheme.typography.bodySmall,
                 showTime = false,
             )
-            Button(
+            NormalButton(
+                text = dailyActionText(daily),
                 onClick = onOpenDailyClick,
-                contentPadding = PaddingValues(horizontal = 8.dp),
                 modifier = Modifier.fillMaxWidth().padding(12.dp).height(36.dp),
-            ) {
-                Text(text = dailyActionText(daily), style = MaterialTheme.typography.labelMedium, maxLines = 1)
-            }
+            )
         }
     }
 }

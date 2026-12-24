@@ -21,7 +21,6 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.PersonAdd
-import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
@@ -30,7 +29,6 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -44,6 +42,7 @@ import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import org.lerchenflo.schneaggchatv3mp.games.domain.GamePlayer
+import org.lerchenflo.schneaggchatv3mp.sharedUi.buttons.NormalButton
 import schneaggchatv3mp.composeapp.generated.resources.Res
 import schneaggchatv3mp.composeapp.generated.resources.cancel
 import schneaggchatv3mp.composeapp.generated.resources.player_selector_add_player
@@ -141,20 +140,21 @@ fun PlayerSelectorSheet(
                 horizontalArrangement = Arrangement.End,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                TextButton(onClick = onDismiss) {
-                    Text(stringResource(Res.string.cancel))
-                }
+                NormalButton(
+                    text = stringResource(Res.string.cancel),
+                    onClick = onDismiss,
+                    primary = false,
+                )
                 Spacer(Modifier.width(8.dp))
-                Button(
+                NormalButton(
+                    text = stringResource(Res.string.player_selector_start_format, state.selectedCount),
                     onClick = {
                         onFinish(state.selectedGamePlayers)
                         onAction(PlayerSelectorAction.OnClearSelection)
                         onDismiss()
                     },
-                    enabled = state.selectedCount > 0,
-                ) {
-                    Text(stringResource(Res.string.player_selector_start_format, state.selectedCount))
-                }
+                    disabled = state.selectedCount == 0,
+                )
             }
         }
     }

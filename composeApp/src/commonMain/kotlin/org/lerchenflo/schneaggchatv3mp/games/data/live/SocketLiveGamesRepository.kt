@@ -76,6 +76,9 @@ private const val MAX_CHAT_MESSAGES = 100
 private const val REASON_KICKED = "KICKED"
 private const val REASON_CLOSED = "CLOSED"
 
+private const val VOTE_KICKED = "KICKED"
+private const val VOTE_EXPIRED = "EXPIRED"
+
 private const val ERROR_BAD_GUESS = "BAD_GUESS"
 private const val ERROR_BAD_LOCK = "BAD_LOCK"
 
@@ -123,6 +126,8 @@ class SocketLiveGamesRepository(
 
     private var serverFeatures: Set<String> = emptySet()
     override val takesSnailPosition: Boolean get() = FEATURE_STEER_POSITION in serverFeatures
+    override val takesKickVotes: Boolean get() = FEATURE_VOTE_KICK in serverFeatures
+    override val separatesOutChat: Boolean get() = FEATURE_OUT_CHAT in serverFeatures
 
     /** The first lobby after a (re)connect counts whatever its version is. */
     private var isLobbyOutdated = false
@@ -179,8 +184,9 @@ class SocketLiveGamesRepository(
             is LiveServerFrame.InviteGone -> removeInvite(frame.lobbyId)
             is LiveServerFrame.Game -> if (frame.lobbyId == _lobby.value?.lobbyId) onGameFrame(frame.payload)
             is LiveServerFrame.Chat -> if (frame.lobbyId == _lobby.value?.lobbyId) {
-                _chat.update { (it + LiveChatMessage(frame.userId, frame.text, number = it.lastNumber + 1)).takeLast(MAX_CHAT_MESSAGES) }
+                _chat.update { (it + LiveChatMessage(frame.userId, frame.text, number = it.lastNumber + 1, isOutOnly = frame.outOnly)).takeLast(MAX_CHAT_MESSAGES) }
             }
+            is LiveServerFrame.KickVoteEnded -> if (frame.lobbyId == _lobby.value?.lobbyId) onKickVoteEnded(frame)
             is LiveServerFrame.Error -> onError(frame)
             // The socket keeps the clock itself
             is LiveServerFrame.Time -> Unit
@@ -219,6 +225,14 @@ class SocketLiveGamesRepository(
         when (frame.reason) {
             REASON_KICKED -> _notices.trySend(LiveNotice.Kicked)
             REASON_CLOSED -> _notices.trySend(LiveNotice.LobbyClosed)
+        }
+    }
+
+    /** The other ends need no words: the vote is just gone. */
+    private fun onKickVoteEnded(frame: LiveServerFrame.KickVoteEnded) {
+        when (frame.result) {
+            VOTE_KICKED -> _notices.trySend(LiveNotice.VotedOut(frame.userId))
+            VOTE_EXPIRED -> _notices.trySend(LiveNotice.KickVoteExpired(frame.userId))
         }
     }
 
@@ -355,6 +369,8 @@ class SocketLiveGamesRepository(
     }
 
     override suspend fun kick(userId: String) = send(LiveClientFrame.Kick(userId))
+
+    override suspend fun voteKick(userId: String, vote: Boolean) = send(LiveClientFrame.VoteKick(userId = userId, vote = vote))
 
     override suspend fun proposeGame(gameWireId: String?) = send(LiveClientFrame.SuggestGame(gameWireId))
     override suspend fun sendChat(text: String) = send(LiveClientFrame.Chat(text))

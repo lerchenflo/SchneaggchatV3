@@ -26,6 +26,9 @@ private const val PATH_MILLIS = 1_000.0
 /** Where a snail is and where it looks, in tile units and radians. */
 data class IoPose(val x: Double, val y: Double, val angle: Double)
 
+/** A tile of the board, also one beside it. */
+data class IoTilePlace(val column: Int, val row: Int)
+
 val IoSnail.pose: IoPose get() = IoPose(x, y, angle)
 
 /**
@@ -37,6 +40,10 @@ class OwnSnailPrediction(private val map: IoMap, private val tuning: IoTuning) {
 
     /** Null while the own snail is not alive. */
     var pose: IoPose? = null
+        private set
+
+    /** The blocking tile that was in the way of the last step, null when there was none. */
+    var hitTile: IoTilePlace? = null
         private set
 
     private var isBoosted = false
@@ -83,6 +90,7 @@ class OwnSnailPrediction(private val map: IoMap, private val tuning: IoTuning) {
 
     private fun restartAt(newPose: IoPose?) {
         pose = newPose
+        hitTile = null
         path.clear()
         if (newPose != null) path.addLast(PathPoint(newPose, 0.0))
     }
@@ -96,7 +104,9 @@ class OwnSnailPrediction(private val map: IoMap, private val tuning: IoTuning) {
         val moved = IoPose(from.x + cos(angle) * distance, from.y + sin(angle) * distance, angle)
         val slides = listOf(moved.copy(y = from.y), moved.copy(x = from.x))
         val longerFirst = if (abs(moved.x - from.x) >= abs(moved.y - from.y)) slides else slides.reversed()
-        return (listOf(moved) + longerFirst).firstOrNull { !isBlocked(from, it) } ?: from.copy(angle = angle)
+        hitTile = blockingTile(from, moved)
+        if (hitTile == null) return moved
+        return longerFirst.firstOrNull { blockingTile(from, it) == null } ?: from.copy(angle = angle)
     }
 
     private fun speedAt(pose: IoPose): Double {
@@ -105,17 +115,17 @@ class OwnSnailPrediction(private val map: IoMap, private val tuning: IoTuning) {
     }
 
     /** Over a corner the tile beside it counts too, like on the server. */
-    private fun isBlocked(from: IoPose, to: IoPose): Boolean {
-        if (map.tileAt(to.x, to.y).blocks) return true
+    private fun blockingTile(from: IoPose, to: IoPose): IoTilePlace? {
         val fromColumn = floor(from.x)
         val fromRow = floor(from.y)
         val toColumn = floor(to.x)
         val toRow = floor(to.y)
-        if (fromColumn == toColumn || fromRow == toRow) return false
+        if (map.tileAt(to.x, to.y).blocks) return IoTilePlace(toColumn.toInt(), toRow.toInt())
+        if (fromColumn == toColumn || fromRow == toRow) return null
         val shareToColumn = abs((maxOf(fromColumn, toColumn) - from.x) / (to.x - from.x))
         val shareToRow = abs((maxOf(fromRow, toRow) - from.y) / (to.y - from.y))
-        val beside = if (shareToColumn < shareToRow) map.tileAt(toColumn, fromRow) else map.tileAt(fromColumn, toRow)
-        return beside.blocks
+        val (column, row) = if (shareToColumn < shareToRow) toColumn to fromRow else fromColumn to toRow
+        return IoTilePlace(column.toInt(), row.toInt()).takeIf { map.tileAt(column, row).blocks }
     }
 }
 

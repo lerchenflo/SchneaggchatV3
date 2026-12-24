@@ -16,6 +16,12 @@ const val FEATURE_TIME = "time"
 /** The server lets the own snail follow the positions the app reports with [IoInput.Steer]. */
 const val FEATURE_STEER_POSITION = "steerPosition"
 
+/** The chat of players who are out and of watchers doesn't reach the living, see [LiveServerFrame.Chat.outOnly]. */
+const val FEATURE_OUT_CHAT = "outChat"
+
+/** The server takes [LiveClientFrame.VoteKick]. */
+const val FEATURE_VOTE_KICK = "voteKick"
+
 /** Everything the server sends over the game socket. A frame of an unknown type is skipped. */
 @OptIn(ExperimentalSerializationApi::class)
 @Serializable
@@ -66,6 +72,7 @@ sealed interface LiveServerFrame {
         val minPlayers: Int? = null,
         val invites: List<LobbyInviteDto> = emptyList(),
         val suggestions: List<SuggestionDto> = emptyList(),
+        val kickVotes: List<KickVoteDto> = emptyList(),
         /** Who wants to play the same again, in phase ENDED. */
         val rematch: List<String> = emptyList(),
         /** The game's own `matchEnd` frame, in phase ENDED. */
@@ -97,7 +104,12 @@ sealed interface LiveServerFrame {
 
     @Serializable
     @SerialName("chat")
-    data class Chat(val lobbyId: String, val userId: String, val text: String) : LiveServerFrame
+    data class Chat(val lobbyId: String, val userId: String, val text: String, val outOnly: Boolean = false) : LiveServerFrame
+
+    /** [result]: KICKED, EXPIRED, WITHDRAWN, LEFT or CLEARED. */
+    @Serializable
+    @SerialName("kickVoteEnded")
+    data class KickVoteEnded(val lobbyId: String, val userId: String, val result: String) : LiveServerFrame
 
     @Serializable
     @SerialName("error")
@@ -142,6 +154,15 @@ data class MemberDto(
 
 @Serializable
 data class LobbyInviteDto(val userId: String, val invitedBy: String, val declined: Boolean = false)
+
+@Serializable
+data class KickVoteDto(
+    val userId: String,
+    val startedBy: String = "",
+    val voters: List<String> = emptyList(),
+    val needed: Int,
+    val expiresAt: Long,
+)
 
 @Serializable
 data class SuggestionDto(val userId: String, val gameId: String)

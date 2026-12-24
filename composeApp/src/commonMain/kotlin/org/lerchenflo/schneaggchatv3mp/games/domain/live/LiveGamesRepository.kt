@@ -32,6 +32,8 @@ sealed interface LiveNotice {
     data class Refused(val code: String) : LiveNotice
     data object Kicked : LiveNotice
     data object LobbyClosed : LiveNotice
+    data class VotedOut(val userId: String) : LiveNotice
+    data class KickVoteExpired(val userId: String) : LiveNotice
 }
 
 /**
@@ -104,11 +106,21 @@ interface LiveGamesRepository {
     /** Friends who are not in the live games area get a notification. [message]: own words, "" for none. */
     suspend fun invite(userId: String, message: String)
     suspend fun answerInvite(lobbyId: String, accept: Boolean)
+    /** Only the host, and not during a match. */
     suspend fun kick(userId: String)
+
+    /** An older server knows no votes. */
+    val takesKickVotes: Boolean
+
+    /** [vote] false takes the own vote back. */
+    suspend fun voteKick(userId: String, vote: Boolean)
 
     /** Null takes the own proposal back. */
     suspend fun proposeGame(gameWireId: String?)
     suspend fun sendChat(text: String)
+
+    /** Whether the living are spared what those who are out and the watchers write, see [LiveChatMessage.isOutOnly]. */
+    val separatesOutChat: Boolean
     suspend fun start()
     suspend fun cancelStart()
 

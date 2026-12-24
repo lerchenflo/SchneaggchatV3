@@ -55,7 +55,7 @@ After the 3.1.1 release (shipped 2026-12-10):
 
 How: start from the newest `main` (server: `beta`, or `live-chat` while that isn't merged), work on an own branch per item, small commits, compile before each. No push to `main` or `beta`, no merge into them. No questions in the night: decide, note it, go on. Changes outside `games/` only where needed, listed in the summary. Ask about the 90 % usage stop at the start. Never touch the real phone, production, or Hufly on the emulators. Helpers for local servers and the build queue: `.scratch/play/` (`server.sh`, `heavy.sh`; only on the Mac, not in git). At the end: finished items out of the list, a short summary of what is done and what is not.
 
-Not for the night, needs the user: `game-19` (server release, proxy, real push, iPhone), `game-18`, `game-29`, `game-20`, `game-21`, and Salt! with friends (`game-22`).
+Not for the night, needs the user: `game-19` (server release, proxy, real push, iPhone), `game-18`, `game-20`, `game-21`, and Salt! with friends (`game-22`).
 
 **Top priority** (user, 2026-11-26): these come before everything else below, top to bottom. Each still needs an interview before building.
 
@@ -262,8 +262,6 @@ Not for the night, needs the user: `game-19` (server release, proxy, real push, 
 - `game-22` · M · Salt!, the online game with an impostor: test with friends, look of the rooms
 - `game-7` · M · Schneagg Rodeo follow-ups
 - `game-44` · S · Schneagg.io: check gap closing and trail cut on own land once the server has them
-- `game-41` · M · Online games: app side of vote kick, chat of players who are out, bot takeover (server has them)
-- `game-29` · S · no code · Online games: decisions of the night to confirm
 - `game-8` · L · Schneagg Rodeo item shop
 - `game-45` · L · Online games: whoever watches can join and take over a bot (app + server)
 

@@ -18,10 +18,14 @@ import schneaggchatv3mp.composeapp.generated.resources.Res
 import schneaggchatv3mp.composeapp.generated.resources.live_chat
 
 /** The chat of the lobby, opened from the title bar of the lobby and of its games. */
-internal data class LiveChatAccess(val unreadCount: Int, val onOpen: () -> Unit)
+internal data class LiveChatAccess(val unreadCount: Int, val onOpen: () -> Unit, val hasOpenKickVote: Boolean = false)
 
 internal fun chatAccess(state: LiveGamesState, onAction: (LiveGamesAction) -> Unit) =
-    LiveChatAccess(unreadCount = state.unreadChatCount, onOpen = { onAction(LiveGamesAction.OnSheetOpen(LiveSheet.CHAT)) })
+    LiveChatAccess(
+        unreadCount = state.unreadChatCount,
+        onOpen = { onAction(LiveGamesAction.OnSheetOpen(LiveSheet.CHAT)) },
+        hasOpenKickVote = state.hasOpenKickVote,
+    )
 
 /** Null in games without time to type. */
 internal val LocalLiveChat = compositionLocalOf<LiveChatAccess?> { null }
@@ -50,6 +54,7 @@ internal fun OpenChatButton(chat: LiveChatAccess) {
             Icon(imageVector = Icons.AutoMirrored.Filled.Chat, contentDescription = stringResource(Res.string.live_chat))
         }
         UnreadChatBadge(count = chat.unreadCount, modifier = Modifier.align(Alignment.TopEnd))
+        if (chat.hasOpenKickVote) OpenKickVoteBadge(modifier = Modifier.align(Alignment.BottomEnd))
     }
 }
 
