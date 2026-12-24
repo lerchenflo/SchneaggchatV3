@@ -30,6 +30,7 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.live.SchneaggoTable
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.cards.CardGameLayout
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.cards.CardHand
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.cards.CardHandNote
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.cards.LocalCardDrop
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.CenteredProgress
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveEndLine
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveGameTitle
@@ -41,7 +42,7 @@ import schneaggchatv3mp.composeapp.generated.resources.live_points
 import schneaggchatv3mp.composeapp.generated.resources.live_schneaggo_add_or_draw
 import schneaggchatv3mp.composeapp.generated.resources.live_schneaggo_play_or_keep
 import schneaggchatv3mp.composeapp.generated.resources.live_schneaggo_throw_in_now
-import schneaggchatv3mp.composeapp.generated.resources.live_tarock_round
+import schneaggchatv3mp.composeapp.generated.resources.live_round_of
 import schneaggchatv3mp.composeapp.generated.resources.live_your_turn
 import schneaggchatv3mp.composeapp.generated.resources.Res
 
@@ -84,7 +85,7 @@ internal fun SchneaggoScreen(state: SchneaggoState, serverNow: () -> Long, onAct
 @Composable
 private fun schneaggoTitle(table: SchneaggoTable?): String = listOfNotNull(
     stringResource(Res.string.live_game_schneaggo_title),
-    table?.takeIf { it.rounds > 1 }?.let { stringResource(Res.string.live_tarock_round, it.round, it.rounds) },
+    table?.takeIf { it.rounds > 1 }?.let { stringResource(Res.string.live_round_of, it.round, it.rounds) },
 ).joinToString(" · ")
 
 @Composable
@@ -112,6 +113,7 @@ private fun SchneaggoTableWithChoices(state: SchneaggoState, table: SchneaggoTab
 /** The own cards and what to do now. */
 @Composable
 private fun SchneaggoHandView(state: SchneaggoState, table: SchneaggoTable, onAction: (SchneaggoAction) -> Unit, modifier: Modifier = Modifier) {
+    val drop = LocalCardDrop.current
     Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp), modifier = modifier) {
         CardHandNote(isAway = state.ownSeat?.isAway == true, hint = turnHint(state, table), onComeBackClick = { onAction(SchneaggoAction.OnComeBackClick) })
         CardHand(
@@ -121,8 +123,9 @@ private fun SchneaggoHandView(state: SchneaggoState, table: SchneaggoTable, onAc
             lifted = setOfNotNull(state.selectedCard),
             cardRatio = SCHNEAGGO_CARD_RATIO,
             onCardClick = { onAction(SchneaggoAction.OnCardClick(it)) },
-            onCardSwipeUp = { onAction(SchneaggoAction.OnCardSwipeUp(it)) },
+            onCardPullOut = { onAction(SchneaggoAction.OnCardPullOut(it, drop.spotOnTable())) },
             cardsPerRow = CARDS_PER_ROW,
+            asking = state.pick?.card,
             modifier = Modifier.fillMaxWidth(),
         ) { card, width, shade -> SchneaggoCardFace(card = card, width = width, shade = shade) }
     }
@@ -185,7 +188,7 @@ private fun SchneaggoPickColorPreview() = SchneaggoPreview(previewSchneaggoState
 
 @Preview
 @Composable
-private fun SchneaggoPickPlayerPreview() = SchneaggoPreview(previewSchneaggoState().picking(color = SchneaggoColor.TEAL))
+private fun SchneaggoPickPlayerPreview() = SchneaggoPreview(previewSchneaggoState().picking(color = SchneaggoColor.GREEN))
 
 @Preview
 @Composable

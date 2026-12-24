@@ -13,10 +13,10 @@ import org.lerchenflo.schneaggchatv3mp.chat.domain.UserIdentityRepository
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveGamesRepository
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.MazeDirection
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.MazeMatch
-import org.lerchenflo.schneaggchatv3mp.games.domain.live.MazeTurn
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.OwnWalker
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.observePlayers
 
-/** Schneaggman with everyone in the lobby. The server moves all of them, the app only says where to turn. */
+/** Schneaggman with everyone in the lobby. The own one moves at once, see [OwnWalker]. */
 class MazeLiveViewModel(
     private val repository: LiveGamesRepository,
     userIdentityRepository: UserIdentityRepository,
@@ -27,9 +27,18 @@ class MazeLiveViewModel(
 
     private val mazeMatch: Flow<MazeMatch?> = repository.match.map { it as? MazeMatch }
 
+    private val ownWalker = OwnWalker<MazeDirection>(
+        scope = viewModelScope,
+        serverNow = ::serverNow,
+        walkingAt = { now -> _state.value.run { ownActor?.let { match?.walkingOf(it, now) } } },
+        send = { repository.play(it) },
+    )
+
     init {
         repository.lobby.collectInto { copy(lobby = it) }
         mazeMatch.collectInto { copy(match = it) }
+        viewModelScope.launch { mazeMatch.collect { ownWalker.onPut(it?.ownPut) } }
+        ownWalker.walk.collectInto { copy(ownWalk = it) }
         repository.observePlayers(userIdentityRepository) { match -> (match as? MazeMatch).playerIds() }
             .collectInto { copy(users = it) }
     }
@@ -38,7 +47,7 @@ class MazeLiveViewModel(
 
     fun onAction(action: MazeLiveAction) {
         when (action) {
-            is MazeLiveAction.OnSteer -> steer(action.direction)
+            is MazeLiveAction.OnSteer -> ownWalker.steer(action.direction)
             MazeLiveAction.OnPlayAgainClick -> viewModelScope.launch { repository.rematch() }
             MazeLiveAction.OnBackToLobbyClick -> viewModelScope.launch { repository.backToLobby() }
         }
@@ -50,10 +59,4 @@ class MazeLiveViewModel(
 
     private fun MazeMatch?.playerIds(): List<String> =
         (this?.scores.orEmpty().map { it.userId } + this?.actors.orEmpty().mapNotNull { it.userId } + this?.end?.standings.orEmpty().map { it.userId }).distinct()
-
-    private fun steer(direction: MazeDirection) {
-        val match = _state.value.match ?: return
-        if (_state.value.ownActor == null || match.roundEnd != null) return
-        viewModelScope.launch { repository.play(MazeTurn(match.round, direction)) }
-    }
 }

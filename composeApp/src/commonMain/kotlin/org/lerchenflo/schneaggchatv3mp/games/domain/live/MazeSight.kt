@@ -18,6 +18,11 @@ private const val HALF_BODY = 0.35f
 /** A place on the map in tiles, (0, 0) is the top left corner. */
 data class MazePoint(val x: Float, val y: Float)
 
+/** From tiles counted from their middle to tiles counted from their corner. */
+fun MazePosition.toPoint() = MazePoint(x + 0.5f, y + 0.5f)
+
+fun MazePoint.toPosition() = MazePosition(x - 0.5f, y - 0.5f)
+
 /** The outline of what can be seen from [from] up to [reach] tiles away, with nothing behind the walls. */
 fun Maze.sightFrom(from: MazePoint, reach: Float): List<MazePoint> = List(RAYS) { index ->
     val angle = 2 * PI * index / RAYS

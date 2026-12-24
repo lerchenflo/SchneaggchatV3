@@ -1,5 +1,6 @@
 package org.lerchenflo.schneaggchatv3mp.games.data.live
 
+import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -35,11 +36,11 @@ sealed interface SchneaggoFrame {
         val currentSeat: Int? = null,
         val isClockwise: Boolean = true,
         val topCard: SchneaggoCardDto,
-        val color: SchneaggoColor,
+        val color: SchneaggoColorDto,
         val drawSum: Int = 0,
         val lastMove: SchneaggoEventDto? = null,
         val roundWinnerSeat: Int? = null,
-        val roundPoints: Int = 0,
+        val roundPoints: Int? = null,
     ) : SchneaggoFrame
 
     /** Only for its owner, after every [State] with the same step. */
@@ -67,11 +68,11 @@ sealed interface SchneaggoFrame {
 sealed interface SchneaggoInput {
     @Serializable
     @SerialName("play")
-    data class Play(val step: Int, val cardId: Int, val color: SchneaggoColor? = null, val targetSeat: Int? = null) : SchneaggoInput
+    data class Play(val step: Int, val cardId: Int, val color: SchneaggoColorDto? = null, val targetSeat: Int? = null, @EncodeDefault(EncodeDefault.Mode.NEVER) val dropX: Float? = null, @EncodeDefault(EncodeDefault.Mode.NEVER) val dropY: Float? = null) : SchneaggoInput
 
     @Serializable
     @SerialName("throwIn")
-    data class ThrowIn(val step: Int, val cardId: Int) : SchneaggoInput
+    data class ThrowIn(val step: Int, val cardId: Int, @EncodeDefault(EncodeDefault.Mode.NEVER) val dropX: Float? = null, @EncodeDefault(EncodeDefault.Mode.NEVER) val dropY: Float? = null) : SchneaggoInput
 
     @Serializable
     @SerialName("draw")
@@ -94,8 +95,17 @@ sealed interface SchneaggoInput {
     data object Back : SchneaggoInput
 }
 
+/** The server still has the names of the first colors. */
 @Serializable
-data class SchneaggoCardDto(val id: Int, val color: SchneaggoColor? = null, val kind: SchneaggoKind, val number: Int? = null)
+enum class SchneaggoColorDto(val color: SchneaggoColor) {
+    ORANGE(SchneaggoColor.RED),
+    TEAL(SchneaggoColor.GREEN),
+    PURPLE(SchneaggoColor.BLUE),
+    PINK(SchneaggoColor.PINK),
+}
+
+@Serializable
+data class SchneaggoCardDto(val id: Int, val color: SchneaggoColorDto? = null, val kind: SchneaggoKind, val number: Int? = null)
 
 @Serializable
 data class SchneaggoSeatDto(
@@ -116,6 +126,8 @@ data class SchneaggoEventDto(
     val card: SchneaggoCardDto? = null,
     val drawnCount: Int = 0,
     val targetSeat: Int? = null,
+    val dropX: Float? = null,
+    val dropY: Float? = null,
 )
 
 @Serializable
@@ -132,8 +144,8 @@ fun SchneaggoMatch?.after(frame: SchneaggoFrame): SchneaggoMatch {
 }
 
 fun SchneaggoMove.toInput(): SchneaggoInput = when (this) {
-    is SchneaggoMove.Play -> SchneaggoInput.Play(step, card.id, color, targetSeat)
-    is SchneaggoMove.ThrowIn -> SchneaggoInput.ThrowIn(step, card.id)
+    is SchneaggoMove.Play -> SchneaggoInput.Play(step, card.id, color?.toDto(), targetSeat, dropX = spot?.x, dropY = spot?.y)
+    is SchneaggoMove.ThrowIn -> SchneaggoInput.ThrowIn(step, card.id, dropX = spot?.x, dropY = spot?.y)
     is SchneaggoMove.Draw -> SchneaggoInput.Draw(step)
     is SchneaggoMove.Pass -> SchneaggoInput.Pass(step)
     SchneaggoMove.Call -> SchneaggoInput.Call
@@ -151,11 +163,11 @@ private fun SchneaggoFrame.State.toTable() = SchneaggoTable(
     currentSeat = currentSeat,
     isClockwise = isClockwise,
     topCard = topCard.toCard(),
-    color = color,
+    color = color.color,
     drawSum = drawSum,
     lastEvent = lastMove?.toEvent(),
     roundWinnerSeat = roundWinnerSeat,
-    roundPoints = roundPoints,
+    roundPoints = roundPoints ?: 0,
 )
 
 private fun SchneaggoFrame.Hand.toHand(): SchneaggoHand {
@@ -182,6 +194,8 @@ private fun SchneaggoSeatDto.toSeat() = SchneaggoSeat(
     isCatchable = isCatchable,
 )
 
-private fun SchneaggoEventDto.toEvent() = SchneaggoEvent(seat, kind, card?.toCard(), drawnCount, targetSeat)
+private fun SchneaggoEventDto.toEvent() = SchneaggoEvent(seat, kind, card?.toCard(), drawnCount, targetSeat, cardSpotOf(dropX, dropY))
 
-private fun SchneaggoCardDto.toCard() = SchneaggoCard(id, color, kind, number)
+private fun SchneaggoCardDto.toCard() = SchneaggoCard(id, color?.color, kind, number)
+
+private fun SchneaggoColor.toDto() = SchneaggoColorDto.entries.first { it.color == this }

@@ -1,14 +1,11 @@
 package org.lerchenflo.schneaggchatv3mp.games.presentation.live.cards
 
-import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.AnimationVector1D
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.draggable
 import androidx.compose.foundation.gestures.Orientation
-import androidx.compose.foundation.gestures.rememberDraggableState
-import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.gestures.rememberScrollableState
+import androidx.compose.foundation.gestures.scrollable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -22,22 +19,22 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.Dp
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
+import androidx.compose.ui.unit.IntOffset
 import org.jetbrains.compose.resources.stringResource
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveTurnHint
 import org.lerchenflo.schneaggchatv3mp.sharedUi.buttons.NormalButton
@@ -45,6 +42,7 @@ import org.lerchenflo.schneaggchatv3mp.sharedUi.text.text
 import schneaggchatv3mp.composeapp.generated.resources.live_jass_away
 import schneaggchatv3mp.composeapp.generated.resources.live_jass_come_back
 import schneaggchatv3mp.composeapp.generated.resources.Res
+import kotlin.math.roundToInt
 
 private val MAX_CARD_WIDTH = 68.dp
 
@@ -58,49 +56,61 @@ private const val LIFT_SHARE = 0.16f
 private const val ROW_STEP = 0.62f
 private const val BLOCKED_SHADE = 0.45f
 
-/** Share of its height a card has to be pulled up to be played. */
-private const val SWIPE_SHARE = 0.4f
-
-/** Per second. A quick throw counts over a shorter way too. */
-private val SWIPE_SPEED = 600.dp
-private const val WAIT_FOR_TABLE_MILLIS = 1_000L
-
 /** The whole hand. While some cards are [usable] the others get darker, nothing moves. */
 @Composable
 internal fun <T : Any> CardHand(
     cards: List<T>,
     /** A tap does something. */
     usable: Set<T>,
-    /** Pulling it up plays it. */
+    /** Pulling it out of the hand plays it. */
     playable: Set<T>,
     lifted: Set<T>,
     cardRatio: Float,
     onCardClick: (T) -> Unit,
-    onCardSwipeUp: (T) -> Unit,
+    onCardPullOut: (T) -> Unit,
     modifier: Modifier = Modifier,
     /** Null: always one row. Else more cards than this lie in two rows, and when both are full the hand scrolls sideways. */
     cardsPerRow: Int? = null,
+    /** Pulled out, but a question has to be answered first. */
+    asking: T? = null,
     /** [shade] from 0 to 1 takes the light off the card. */
     cardPicture: @Composable (card: T, width: Dp, shade: Float) -> Unit,
 ) {
     BoxWithConstraints(modifier = modifier) {
         val layout = handLayout(cards.size, maxWidth, cardRatio, cardsPerRow)
-        val scroll = if (layout.width > maxWidth) Modifier.horizontalScroll(rememberScrollState()) else Modifier
-        Box(modifier = scroll.width(layout.width).height(layout.height)) {
+        Box(modifier = Modifier.scrollSideways(hidden = layout.width - maxWidth).width(layout.width).height(layout.height)) {
             cards.zip(layout.spots).forEach { (card, spot) ->
                 key(card) {
                     HandCard(
+                        card = card,
                         spot = spot,
-                        cardRatio = cardRatio,
                         isLifted = card in lifted,
                         isBlocked = usable.isNotEmpty() && card !in usable,
                         onClick = { onCardClick(card) }.takeIf { card in usable },
-                        onSwipeUp = { onCardSwipeUp(card) }.takeIf { card in playable },
+                        isAsking = card == asking,
+                        onPullOut = { onCardPullOut(card) }.takeIf { card in playable },
                     ) { width, shade -> cardPicture(card, width, shade) }
                 }
             }
         }
     }
+}
+
+/** Unlike `horizontalScroll` it doesn't cut off what sticks out at the top, or a card pulled onto the table would disappear. */
+@Composable
+private fun Modifier.scrollSideways(hidden: Dp): Modifier {
+    if (hidden <= 0.dp) return this
+    val hiddenPixels = with(LocalDensity.current) { hidden.toPx() }
+    var scrolled by remember { mutableFloatStateOf(0f) }
+    val visibleStart = scrolled.coerceAtMost(hiddenPixels)
+    val scrollState = rememberScrollableState { delta ->
+        val before = scrolled.coerceAtMost(hiddenPixels)
+        scrolled = (before - delta).coerceIn(0f, hiddenPixels)
+        before - scrolled
+    }
+    return scrollable(scrollState, Orientation.Horizontal)
+        .wrapContentWidth(Alignment.Start, unbounded = true)
+        .offset { IntOffset(x = -visibleStart.roundToInt(), y = 0) }
 }
 
 /** [bottom]: how far above the lower edge of the hand. */
@@ -142,12 +152,13 @@ private fun rowSpots(count: Int, width: Dp, cardWidth: Dp, bottom: Dp = 0.dp): L
 
 @Composable
 private fun BoxScope.HandCard(
+    card: Any,
     spot: CardSpot,
-    cardRatio: Float,
     isLifted: Boolean,
     isBlocked: Boolean,
+    isAsking: Boolean,
     onClick: (() -> Unit)?,
-    onSwipeUp: (() -> Unit)?,
+    onPullOut: (() -> Unit)?,
     picture: @Composable (width: Dp, shade: Float) -> Unit,
 ) {
     val width by animateDpAsState(spot.width)
@@ -155,13 +166,12 @@ private fun BoxScope.HandCard(
     val bottom by animateDpAsState(spot.bottom)
     val lift by animateFloatAsState(if (isLifted) LIFT_SHARE else 0f)
     val shade by animateFloatAsState(if (isBlocked) BLOCKED_SHADE else 0f)
-    val pulledUp = remember { Animatable(0f) }
     Box(
         modifier = Modifier
             .align(Alignment.BottomStart)
             .offset(x = x, y = -bottom)
-            .graphicsLayer { translationY = -size.height * lift - pulledUp.value }
-            .swipeUp(pulledUp, distance = width / cardRatio * SWIPE_SHARE, onSwipeUp = onSwipeUp)
+            .graphicsLayer { translationY = -size.height * lift }
+            .pullOutOfHand(card = card, isAsking = isAsking, onPlay = onPullOut)
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null,
@@ -172,28 +182,6 @@ private fun BoxScope.HandCard(
         // Darker instead of transparent, or the card below would shine through
         picture(width, shade)
     }
-}
-
-/** The card follows the finger by [pulledUp] pixels; let go after [distance] or thrown upwards it counts, else it falls back. */
-@Composable
-private fun Modifier.swipeUp(pulledUp: Animatable<Float, AnimationVector1D>, distance: Dp, onSwipeUp: (() -> Unit)?): Modifier {
-    val scope = rememberCoroutineScope()
-    val density = LocalDensity.current
-    return draggable(
-        orientation = Orientation.Vertical,
-        enabled = onSwipeUp != null,
-        state = rememberDraggableState { delta -> scope.launch { pulledUp.snapTo((pulledUp.value - delta).coerceAtLeast(0f)) } },
-        onDragStopped = { velocity ->
-            val isSwipe = with(density) { pulledUp.value >= distance.toPx() || velocity <= -SWIPE_SPEED.toPx() }
-            if (isSwipe) onSwipeUp?.invoke()
-            // Not in the scope of the drag: that one is cancelled when the turn ends, and the card would hang in the air
-            scope.launch {
-                // Then the card has left the hand, unless the move was refused
-                if (isSwipe) delay(WAIT_FOR_TABLE_MILLIS)
-                pulledUp.animateTo(0f)
-            }
-        },
-    )
 }
 
 /** What to do now, above the own hand, with [other] beside it. The space stays, so nothing moves when a note comes or goes. */

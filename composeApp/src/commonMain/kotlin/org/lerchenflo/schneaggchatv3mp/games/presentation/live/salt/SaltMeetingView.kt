@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.grid.GridCells
@@ -39,6 +38,8 @@ import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveTalkLine
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveTextInput
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveTimer
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveVotes
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.rememberIsKeyboardLeavingNoRoom
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.rememberIsKeyboardOpen
 import org.lerchenflo.schneaggchatv3mp.sharedUi.buttons.NormalButton
 import org.lerchenflo.schneaggchatv3mp.sharedUi.text.text
 import schneaggchatv3mp.composeapp.generated.resources.Res
@@ -62,39 +63,46 @@ internal fun SaltMeetingView(state: SaltState, match: SaltMatch, meeting: SaltMe
     var chosenId by remember(meeting.endsAt) { mutableStateOf<Int?>(null) }
     val snailColors = rememberSnailColors(match.players)
     val voteEnd = meeting.voteEnd
+    // The keyboard leaves no room for the players and what is said
+    val isTyping by rememberIsKeyboardOpen()
+    val isKeyboardLeavingNoRoom by rememberIsKeyboardLeavingNoRoom()
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(8.dp),
-        modifier = modifier.widthIn(max = LIVE_CONTENT_MAX_WIDTH).fillMaxSize().padding(start = 16.dp, end = 16.dp, bottom = 16.dp).imePadding(),
+        modifier = modifier.widthIn(max = LIVE_CONTENT_MAX_WIDTH).fillMaxSize().padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
     ) {
-        LiveTimer(endsAt = voteEnd?.nextAt ?: meeting.endsAt, serverNow = serverNow, canWarn = voteEnd == null && !state.hasVoted && !state.isOut)
-        Text(
-            text = if (voteEnd == null) reasonOf(state, meeting) else resultOf(state, voteEnd),
-            style = MaterialTheme.typography.titleLarge,
-            fontWeight = FontWeight.Bold,
-            textAlign = TextAlign.Center,
-        )
-        // Two next to each other, so everybody can be seen without scrolling
-        LazyVerticalGrid(
-            columns = GridCells.Fixed(2),
-            horizontalArrangement = Arrangement.spacedBy(4.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp),
-            modifier = Modifier.heightIn(max = PLAYERS_MAX_HEIGHT),
-        ) {
-            items(match.players, key = { it.id }) { player ->
-                VoteLine(
-                    state = state,
-                    player = player,
-                    isOut = player.id in match.outIds,
-                    meeting = meeting,
-                    snailColor = snailColors[player.id],
-                    isChosen = player.id == chosenId,
-                    onClick = { chosenId = player.id }.takeIf { canVote(state, meeting) && player.id !in match.outIds && player.id != state.ownPlayer?.id },
-                )
+        if (!isKeyboardLeavingNoRoom) {
+            LiveTimer(endsAt = voteEnd?.nextAt ?: meeting.endsAt, serverNow = serverNow, canWarn = voteEnd == null && !state.hasVoted && !state.isOut)
+            Text(
+                text = if (voteEnd == null) reasonOf(state, meeting) else resultOf(state, voteEnd),
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.Bold,
+                textAlign = TextAlign.Center,
+            )
+        }
+        if (!isTyping) {
+            // Two next to each other, so everybody can be seen without scrolling
+            LazyVerticalGrid(
+                columns = GridCells.Fixed(2),
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+                modifier = Modifier.heightIn(max = PLAYERS_MAX_HEIGHT),
+            ) {
+                items(match.players, key = { it.id }) { player ->
+                    VoteLine(
+                        state = state,
+                        player = player,
+                        isOut = player.id in match.outIds,
+                        meeting = meeting,
+                        snailColor = snailColors[player.id],
+                        isChosen = player.id == chosenId,
+                        onClick = { chosenId = player.id }.takeIf { canVote(state, meeting) && player.id !in match.outIds && player.id != state.ownPlayer?.id },
+                    )
+                }
             }
         }
         LiveTalk(lines = meeting.said.map { LiveTalkLine(user = state.userOf(it.id), text = it.text, isOwn = it.id == state.ownPlayer?.id) }, modifier = Modifier.weight(1f))
-        if (canVote(state, meeting)) {
+        if (canVote(state, meeting) && !isTyping) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 NormalButton(text = stringResource(Res.string.live_salt_no_vote), onClick = { onAction(SaltAction.OnVoteClick(null)) }, primary = false, modifier = Modifier.weight(1f))
                 NormalButton(text = stringResource(Res.string.live_salt_vote), onClick = { onAction(SaltAction.OnVoteClick(chosenId)) }, disabled = chosenId == null, modifier = Modifier.weight(1f))

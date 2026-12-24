@@ -12,6 +12,8 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import org.lerchenflo.schneaggchatv3mp.app.SessionCache
 import org.lerchenflo.schneaggchatv3mp.chat.domain.UserIdentityRepository
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.CardSpot
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.hasMessyPile
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveConnectionState
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveGamesRepository
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.TarockCard
@@ -60,7 +62,7 @@ class TarockViewModel(
             is TarockAction.OnDoubleClick -> _state.update { it.copy(selectedDoubles = it.selectedDoubles.toggled(action.target)) }
             TarockAction.OnAnnounceClick -> move { step -> TarockMove.Announce(step, state.selectedBonuses, state.selectedDoubles) }
             is TarockAction.OnCardClick -> onCardClick(action.card)
-            is TarockAction.OnCardSwipeUp -> playCard(action.card)
+            is TarockAction.OnCardPullOut -> playCard(action.card, action.spot)
             TarockAction.OnComeBackClick -> viewModelScope.launch { repository.play(TarockMove.ComeBack) }
             TarockAction.OnPlayAgainClick -> viewModelScope.launch { repository.rematch() }
             TarockAction.OnBackToLobbyClick -> viewModelScope.launch { repository.backToLobby() }
@@ -105,11 +107,11 @@ class TarockViewModel(
         }
     }
 
-    private fun playCard(card: TarockCard) {
+    private fun playCard(card: TarockCard, spot: CardSpot? = null) {
         if (card !in _state.value.playableCards) return
         // Stays lifted until it lies on the table
         _state.update { it.copy(selectedCard = card) }
-        move { step -> TarockMove.Play(step, card) }
+        move { step -> TarockMove.Play(step, card, spot.takeIf { _state.value.lobby.hasMessyPile }) }
     }
 
     private fun move(createMove: (step: Int) -> TarockMove) {

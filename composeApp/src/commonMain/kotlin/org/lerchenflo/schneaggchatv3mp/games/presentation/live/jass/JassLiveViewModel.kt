@@ -11,6 +11,8 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import org.lerchenflo.schneaggchatv3mp.app.SessionCache
 import org.lerchenflo.schneaggchatv3mp.chat.domain.UserIdentityRepository
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.CardSpot
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.hasMessyPile
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.JassCard
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.JassMatch
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.JassMove
@@ -55,8 +57,8 @@ class JassLiveViewModel(
             JassLiveAction.OnSwapClick -> swap()
             JassLiveAction.OnCallPartnerClick -> _state.value.wishedCard?.let { card -> move { step -> JassMove.CallPartner(step, card) } }
             is JassLiveAction.OnCardClick -> onCardClick(action.card)
-            is JassLiveAction.OnCardSwipeUp -> playCard(action.card)
-            is JassLiveAction.OnSayWeisChange -> _state.update { it.copy(saysWeis = action.saysWeis) }
+            is JassLiveAction.OnCardPullOut -> playCard(action.card, action.spot)
+            JassLiveAction.OnSayWeisClick -> _state.update { it.copy(saysWeis = true) }
             JassLiveAction.OnComeBackClick -> viewModelScope.launch { repository.play(JassMove.ComeBack) }
             JassLiveAction.OnPlayAgainClick -> viewModelScope.launch { repository.rematch() }
             JassLiveAction.OnBackToLobbyClick -> viewModelScope.launch { repository.backToLobby() }
@@ -72,7 +74,7 @@ class JassLiveViewModel(
         return copy(
             match = newMatch,
             selectedCard = selectedCard?.takeIf { it in newMatch?.hand?.cards.orEmpty() },
-            saysWeis = isNewRound || saysWeis,
+            saysWeis = saysWeis && !isNewRound,
             laidAway = laidAwayIn(newMatch?.table),
             wishedCard = wishedCard.takeIf { newMatch?.table?.phase == table?.phase },
         )
@@ -130,12 +132,12 @@ class JassLiveViewModel(
         }
     }
 
-    private fun playCard(card: JassCard) {
+    private fun playCard(card: JassCard, spot: CardSpot? = null) {
         val state = _state.value
         if (card !in state.playableCards) return
         // Stays lifted until it lies on the table
         _state.update { it.copy(selectedCard = card) }
-        move { step -> JassMove.Play(step, card, state.saysWeis) }
+        move { step -> JassMove.Play(step, card, state.saysWeis, spot.takeIf { state.lobby.hasMessyPile }) }
     }
 
     private fun move(createMove: (step: Int) -> JassMove) {

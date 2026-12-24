@@ -52,7 +52,7 @@ private const val PULSE_MILLIS = 600f
 private const val POWER_WARNING_MILLIS = 2_000L
 private const val BLINK_MILLIS = 200L
 
-/** The maze with everybody in it, drawn anew with every frame from the steps the server announces. */
+/** The maze with everybody in it, drawn anew with every frame. */
 @Composable
 internal fun MazeBoard(state: MazeLiveState, match: MazeMatch, maze: Maze, serverNow: () -> Long, modifier: Modifier = Modifier) {
     val now by rememberServerFrames(serverNow)
@@ -73,9 +73,7 @@ internal fun MazeBoard(state: MazeLiveState, match: MazeMatch, maze: Maze, serve
         match.bigDots.forEach { drawCircle(colors.primary, tile * BIG_DOT_RADIUS * pulse, maze.middleOf(it).toPixels(tile)) }
         // The snails on top, nobody loses sight of them
         match.actors.sortedBy { it.isRunner }.forEach { actor ->
-            val shownTime = match.shownTime(actor, state.ownUserId, now)
-            if (!match.isShown(actor, shownTime)) return@forEach
-            val position = match.positionOf(actor, shownTime) ?: return@forEach
+            val position = state.positionOf(actor, now) ?: return@forEach
             if (actor.isRunner) {
                 drawRunner(position, tile, snail, colors, isOwn = actor.userId == state.ownUserId)
             } else {

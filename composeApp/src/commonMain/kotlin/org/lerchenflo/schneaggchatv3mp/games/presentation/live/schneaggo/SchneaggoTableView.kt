@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -24,29 +23,42 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.lerp
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.util.lerp
+import androidx.compose.ui.zIndex
 import kotlin.random.Random
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.CardSpot
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.hasMessyPile
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.SchneaggoCard
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.SchneaggoColor
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.SchneaggoEvent
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.SchneaggoEventKind
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.SchneaggoKind
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.SchneaggoTable
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.cards.boundsBeforeClip
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.cards.cardTableColor
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.cards.LocalCardDrop
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.cards.onCardTableColor
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.cards.rememberCardFlight
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LivePlayerStrip
 import org.lerchenflo.schneaggchatv3mp.sharedUi.text.text
 import schneaggchatv3mp.composeapp.generated.resources.live_schneaggo_backwards
@@ -68,6 +80,10 @@ private val MAX_CARD_WIDTH = 110.dp
 /** Cards of the pile that still peek out below the top one. */
 private const val PILE_SIZE = 3
 private const val MAX_TILT = 9.0
+
+/** Cards lying around, more would only hide each other. */
+private const val MESSY_PILE_SIZE = 15
+private const val MESSY_TILT = 25.0
 
 private const val PLAY_MILLIS = 260
 private const val DRAW_MILLIS = 420
@@ -127,10 +143,11 @@ internal fun SchneaggoTableView(
 ) {
     BoxWithConstraints(
         contentAlignment = Alignment.Center,
-        modifier = modifier.clip(MaterialTheme.shapes.extraLarge).background(cardTableColor).padding(8.dp),
+        modifier = modifier.clip(MaterialTheme.shapes.extraLarge).background(cardTableColor).padding(8.dp).then(LocalCardDrop.current.tableIsHere),
     ) {
         val cardWidth = minOf(maxWidth * CARD_SHARE_OF_WIDTH, maxHeight * CARD_SHARE_OF_HEIGHT * SCHNEAGGO_CARD_RATIO, MAX_CARD_WIDTH)
         val flightHeight = maxHeight / 2
+        var drawPile by remember { mutableStateOf<Rect?>(null) }
         val ownSeat = state.ownSeat?.seat
         Text(
             text = table.lastEvent?.let { eventText(state, table, it) }.orEmpty(),
@@ -140,7 +157,12 @@ internal fun SchneaggoTableView(
             modifier = Modifier.align(Alignment.TopCenter),
         )
         Row(horizontalArrangement = Arrangement.spacedBy(cardWidth * 0.4f), verticalAlignment = Alignment.CenterVertically) {
-            Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            // Above cards that lie anywhere
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+                modifier = Modifier.zIndex(1f).onPlaced { drawPile = it.boundsBeforeClip() },
+            ) {
                 DrawPile(table = table, ownSeat = ownSeat, canDraw = state.options?.canDraw == true, cardWidth = cardWidth, flightHeight = flightHeight, onDrawClick = onDrawClick)
                 Text(
                     text = drawText(table),
@@ -150,8 +172,15 @@ internal fun SchneaggoTableView(
                 )
             }
             Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                PlayedCards(table = table, isFromOwnHand = table.lastEvent?.seat == ownSeat, cardWidth = cardWidth, flightHeight = flightHeight)
-                ColorToPlay(color = table.color)
+                PlayedCards(
+                    table = table,
+                    isFromOwnHand = table.lastEvent?.seat == ownSeat,
+                    isMessy = state.lobby.hasMessyPile,
+                    drawPile = drawPile,
+                    cardWidth = cardWidth,
+                    flightHeight = flightHeight,
+                )
+                ColorToPlay(color = table.color, modifier = Modifier.zIndex(1f))
             }
         }
         overlay()
@@ -164,44 +193,69 @@ internal fun drawText(table: SchneaggoTable): String =
 
 /** On a black card nobody could see the color otherwise. */
 @Composable
-private fun ColorToPlay(color: SchneaggoColor) {
-    Surface(color = color.cardColor, contentColor = color.onCardColor, shape = CircleShape) {
-        Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(horizontal = 10.dp, vertical = 2.dp)) {
-            Icon(imageVector = color.sign, contentDescription = null, modifier = Modifier.size(16.dp))
-            Text(text = stringResource(color.title), style = MaterialTheme.typography.titleMedium)
-        }
+private fun ColorToPlay(color: SchneaggoColor, modifier: Modifier = Modifier) {
+    Surface(modifier = modifier, color = color.cardColor, contentColor = color.onCardColor, shape = CircleShape) {
+        Text(text = stringResource(color.title), style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(horizontal = 10.dp, vertical = 2.dp))
     }
 }
+
+private class PlayedPile {
+    private var cards = emptyList<LyingCard>()
+
+    fun withOnTop(card: LyingCard, maxSize: Int): List<LyingCard> {
+        cards = (cards.filter { it.card != card.card } + card).takeLast(maxSize)
+        return cards
+    }
+}
+
+/** [spot]: where it was dropped, null on the pile. */
+private data class LyingCard(val card: SchneaggoCard, val spot: CardSpot?)
 
 /** The last cards on top of each other; a new one flies in from who played it. */
 @Composable
-private fun PlayedCards(table: SchneaggoTable, isFromOwnHand: Boolean, cardWidth: Dp, flightHeight: Dp) {
-    val pile = remember(table.round) { mutableStateListOf(table.topCard) }
+private fun PlayedCards(table: SchneaggoTable, isFromOwnHand: Boolean, isMessy: Boolean, drawPile: Rect?, cardWidth: Dp, flightHeight: Dp) {
+    val pile = remember(table.round) { PlayedPile() }
     val firstCard = remember(table.round) { table.topCard }
-    LaunchedEffect(table.topCard) {
-        if (pile.lastOrNull() == table.topCard) return@LaunchedEffect
-        pile.remove(table.topCard)
-        pile.add(table.topCard)
-        if (pile.size > PILE_SIZE) pile.removeAt(0)
+    // Not in an effect: the card has already left the hand and would be nowhere for a moment
+    val cards = remember(pile, table.topCard) {
+        val spot = table.lastEvent?.takeIf { it.card == table.topCard }?.spot
+        pile.withOnTop(LyingCard(table.topCard, spot), maxSize = if (isMessy) MESSY_PILE_SIZE else PILE_SIZE)
     }
     Box {
-        pile.forEach { card ->
-            key(card.id) { PlayedCard(card = card, isLyingThere = card == firstCard, isFromOwnHand = isFromOwnHand, width = cardWidth, flightHeight = flightHeight) }
+        cards.forEach { lying ->
+            key(lying.card.id) {
+                PlayedCard(
+                    lying = lying,
+                    isLyingThere = lying.card == firstCard,
+                    isFromOwnHand = isFromOwnHand,
+                    drawPile = drawPile,
+                    width = cardWidth,
+                    flightHeight = flightHeight,
+                )
+            }
         }
     }
 }
 
 @Composable
-private fun PlayedCard(card: SchneaggoCard, isLyingThere: Boolean, isFromOwnHand: Boolean, width: Dp, flightHeight: Dp) {
+private fun PlayedCard(lying: LyingCard, isLyingThere: Boolean, isFromOwnHand: Boolean, drawPile: Rect?, width: Dp, flightHeight: Dp) {
+    val flight = rememberCardFlight(lying.card)
+    val table = LocalCardDrop.current.table
     val laidDown = remember { Animatable(if (isLyingThere) 1f else 0f) }
     val startHeight = remember { if (isFromOwnHand) flightHeight else -flightHeight }
-    val tilt = remember { Random(card.id).nextDouble(-MAX_TILT, MAX_TILT).toFloat() }
+    val maxTilt = if (lying.spot != null) MESSY_TILT else MAX_TILT
+    val tilt = remember { Random(lying.card.id).nextDouble(-maxTilt, maxTilt).toFloat() }
     LaunchedEffect(Unit) { laidDown.animateTo(1f, tween(PLAY_MILLIS, easing = FastOutSlowInEasing)) }
     SchneaggoCardFace(
-        card = card,
+        card = lying.card,
         width = width,
-        modifier = Modifier.graphicsLayer {
-            translationY = startHeight.toPx() * (1f - laidDown.value)
+        modifier = flight.restsHere.graphicsLayer {
+            val lyingAt = lying.spot?.let { flight.to(spot = it, table = table, keepFree = drawPile) } ?: Offset.Zero
+            val position = lerp(flight.start(edge = Offset(x = 0f, y = startHeight.toPx())), lyingAt, laidDown.value)
+            translationX = position.x
+            translationY = position.y
+            scaleX = lerp(flight.startScale, 1f, laidDown.value)
+            scaleY = scaleX
             rotationZ = tilt * laidDown.value
         },
     )

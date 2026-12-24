@@ -8,6 +8,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
@@ -34,6 +35,8 @@ internal val LocalLiveChat = compositionLocalOf<LiveChatAccess?> { null }
 @Composable
 internal fun LiveGameTitle(title: String, onBackClick: () -> Unit, modifier: Modifier = Modifier, actions: @Composable RowScope.() -> Unit = {}) {
     val chat = LocalLiveChat.current
+    val isKeyboardLeavingNoRoom by rememberIsKeyboardLeavingNoRoom()
+    if (isKeyboardLeavingNoRoom) return
     ActivityTitle(
         title = title,
         onBackClick = onBackClick,

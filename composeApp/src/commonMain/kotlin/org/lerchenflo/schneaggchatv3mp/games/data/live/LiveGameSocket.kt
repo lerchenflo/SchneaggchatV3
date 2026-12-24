@@ -15,6 +15,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.channels.SendChannel
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
@@ -32,6 +33,7 @@ import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.transformLatest
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
+import kotlinx.io.IOException
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 import org.lerchenflo.schneaggchatv3mp.app.AppLifecycleManager
@@ -67,6 +69,9 @@ private const val FIRST_TIME_QUESTIONS = 5
 private val FIRST_TIME_QUESTION_INTERVAL = 300.milliseconds
 private val TIME_QUESTION_INTERVAL = 20.seconds
 
+/** Far below the ping timeout, so a tap into a dead connection doesn't go unnoticed. */
+private val ANSWER_TIMEOUT = 5.seconds
+
 /** Reads and writes the frames of the live games; each frame class names its own type field. */
 val LiveJson = Json {
     ignoreUnknownKeys = true
@@ -93,6 +98,16 @@ class LiveGameSocket(
     val clock = ServerClock()
 
     private val retryRequests = Channel<Unit>(Channel.CONFLATED)
+
+    private val _silences = Channel<Unit>(Channel.CONFLATED)
+    /** The server didn't answer after a request, which is lost with the connection. */
+    val silences: Flow<Unit> = _silences.receiveAsFlow()
+
+    private val answerChecks = Channel<Unit>(Channel.CONFLATED)
+    private val lastAnsweredQuestion = MutableStateFlow(0)
+
+    @Volatile
+    private var isServerTellingTime = false
 
     private var connectionJob: Job? = null
 
@@ -154,6 +169,13 @@ class LiveGameSocket(
             currentCoroutineContext().ensureActive()
             false
         }
+    }
+
+    /** [send] for what the user tapped: notices soon when the connection is dead. */
+    suspend fun sendRequest(frame: LiveClientFrame): Boolean {
+        val isSent = send(frame)
+        if (isSent && isServerTellingTime) answerChecks.trySend(Unit)
+        return isSent
     }
 
     @OptIn(ExperimentalCoroutinesApi::class)
@@ -232,6 +254,7 @@ class LiveGameSocket(
     private suspend fun connectOnce(onFrame: suspend (LiveServerFrame) -> Unit): ConnectionEnd {
         var wasWelcomed = false
         var closeCode: Int? = null
+        isServerTellingTime = false
         try {
             val socketUrl = liveSocketUrl(settingsRepository.getServerUrl())
             val accessToken = authSession.currentTokens()?.accessToken
@@ -246,18 +269,20 @@ class LiveGameSocket(
                 outbox = if (isSlow) slowOutbox() else outgoing
                 this@LiveGameSocket.send(LiveClientFrame.Hello())
                 val messages = incoming.consumeAsFlow().let { if (isSlow) it.deliveredLate() else it }
-                messages.collect { message ->
-                    val frame = (message as? Frame.Text)?.let { parse(it.readText()) } ?: return@collect
+                collectUntilSilence(messages) { message ->
+                    val frame = (message as? Frame.Text)?.let { parse(it.readText()) } ?: return@collectUntilSilence
                     // The player has left, what still comes in would show up on the next visit
-                    if (_state.value == LiveConnectionState.CLOSED) return@collect
+                    if (_state.value == LiveConnectionState.CLOSED) return@collectUntilSilence
                     if (frame is LiveServerFrame.Time) {
                         clock.onAnswer(frame.id, frame.serverTime)
-                        return@collect
+                        lastAnsweredQuestion.value = frame.id
+                        return@collectUntilSilence
                     }
                     if (frame is LiveServerFrame.Welcome) {
                         wasWelcomed = true
                         clock.restart(frame.serverTime)
-                        if (FEATURE_TIME in frame.features) launch { keepAskingForTheTime() }
+                        isServerTellingTime = FEATURE_TIME in frame.features
+                        if (isServerTellingTime) launch { keepAskingForTheTime() }
                     }
                     onFrame(frame)
                     if (frame is LiveServerFrame.Welcome) _state.value = LiveConnectionState.CONNECTED
@@ -272,6 +297,27 @@ class LiveGameSocket(
             outbox = null
         }
         return ConnectionEnd(wasWelcomed = wasWelcomed, closeCode = closeCode)
+    }
+
+    private suspend fun collectUntilSilence(messages: Flow<Frame>, onMessage: suspend (Frame) -> Unit) = coroutineScope {
+        val silenceWatch = launch { failOnSilence() }
+        messages.collect { onMessage(it) }
+        silenceWatch.cancel()
+    }
+
+    private suspend fun failOnSilence() {
+        for (check in answerChecks) {
+            val questionId = clock.ask()
+            send(LiveClientFrame.Time(questionId))
+            val answer = withTimeoutOrNull(ANSWER_TIMEOUT) { lastAnsweredQuestion.first { it >= questionId } }
+            if (answer == null) {
+                // Hanging up can take a while on a dead connection
+                outbox = null
+                if (_state.value == LiveConnectionState.CONNECTED) _state.value = LiveConnectionState.RECONNECTING
+                _silences.trySend(Unit)
+                throw IOException("no answer")
+            }
+        }
     }
 
     private fun DefaultWebSocketSession.slowOutbox(): SendChannel<Frame> {

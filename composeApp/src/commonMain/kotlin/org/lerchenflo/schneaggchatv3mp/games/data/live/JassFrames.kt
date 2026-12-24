@@ -1,5 +1,6 @@
 package org.lerchenflo.schneaggchatv3mp.games.data.live
 
+import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -89,7 +90,7 @@ sealed interface JassInput {
     /** [weis]: say the own Weis, only matters in the first trick. */
     @Serializable
     @SerialName("play")
-    data class Play(val step: Int, val suit: JassSuit, val rank: JassRank, val weis: Boolean) : JassInput
+    data class Play(val step: Int, val suit: JassSuit, val rank: JassRank, val weis: Boolean, @EncodeDefault(EncodeDefault.Mode.NEVER) val dropX: Float? = null, @EncodeDefault(EncodeDefault.Mode.NEVER) val dropY: Float? = null) : JassInput
 
     @Serializable
     @SerialName("bid")
@@ -145,7 +146,7 @@ data class JassSteigernDto(
 )
 
 @Serializable
-data class JassPlayedCardDto(val seat: Int, val card: JassCardDto)
+data class JassPlayedCardDto(val seat: Int, val card: JassCardDto, val dropX: Float? = null, val dropY: Float? = null)
 
 @Serializable
 data class JassTrickDto(val winnerSeat: Int)
@@ -180,7 +181,7 @@ fun JassMatch?.after(frame: JassFrame): JassMatch {
 fun JassMove.toInput(): JassInput = when (this) {
     is JassMove.Call -> JassInput.Trump(step, call)
     is JassMove.Push -> JassInput.Push(step)
-    is JassMove.Play -> JassInput.Play(step, card.suit, card.rank, weis = saysWeis)
+    is JassMove.Play -> JassInput.Play(step, card.suit, card.rank, weis = saysWeis, dropX = spot?.x, dropY = spot?.y)
     is JassMove.Bid -> JassInput.Bid(step, points)
     is JassMove.Pass -> JassInput.Pass(step)
     is JassMove.LayAway -> JassInput.LayAway(step, cards.map { it.toDto() })
@@ -201,7 +202,7 @@ private fun JassFrame.State.toTable() = JassTable(
     canPush = canPush,
     possibleCalls = possibleCalls,
     call = call,
-    trick = table.map { JassPlayedCard(it.seat, it.card.toCard()) },
+    trick = table.map { JassPlayedCard(it.seat, it.card.toCard(), cardSpotOf(it.dropX, it.dropY)) },
     lastWinnerSeat = lastTrick?.winnerSeat,
     tricksOfTeams = tricksOfTeams,
     weis = weis.map { said -> JassSaidWeis(said.seat, said.points, said.cards.orEmpty().map { cards -> cards.map { it.toCard() } }) },

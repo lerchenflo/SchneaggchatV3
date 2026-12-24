@@ -57,7 +57,7 @@ data class TarockSeat(
     val isAway: Boolean,
 )
 
-data class TarockPlayedCard(val seat: Int, val card: TarockCard)
+data class TarockPlayedCard(val seat: Int, val card: TarockCard, val spot: CardSpot? = null)
 
 data class TarockAnnouncement(val target: TarockTarget, val seat: Int)
 
@@ -165,7 +165,7 @@ sealed interface TarockMove : LiveMove {
 
     /** Both empty: nothing to say. */
     data class Announce(val step: Int, val bonuses: Set<TarockTarget>, val doubles: Set<TarockTarget>) : TarockMove
-    data class Play(val step: Int, val card: TarockCard) : TarockMove
+    data class Play(val step: Int, val card: TarockCard, val spot: CardSpot? = null) : TarockMove
 
     /** Takes the seat back from the computer. */
     data object ComeBack : TarockMove

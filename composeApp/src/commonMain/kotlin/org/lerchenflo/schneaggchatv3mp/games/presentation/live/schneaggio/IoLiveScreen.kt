@@ -139,7 +139,7 @@ private fun RunningRound(
         // The button below does the same, for everyone who doesn't find the tap
         Modifier.clickable(interactionSource = null, indication = null) { onAction(IoLiveAction.OnWatchNextClick) }
     } else {
-        Modifier.steerWithTouch(steer).useExtraWithKey { onAction(IoLiveAction.OnUseExtraClick) }.steerWithKeys(steer)
+        Modifier.steerWithTouch(steer, boardTilt = BOARD_TILT).useExtraWithKey { onAction(IoLiveAction.OnUseExtraClick) }.steerWithKeys(steer)
     }
     Box(modifier = modifier.fillMaxSize().then(input)) {
         IoBoard(

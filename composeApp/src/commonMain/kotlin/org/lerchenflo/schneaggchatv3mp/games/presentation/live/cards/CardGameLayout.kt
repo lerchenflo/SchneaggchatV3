@@ -15,6 +15,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
@@ -48,23 +50,25 @@ internal fun CardGameLayout(
     hand: @Composable (Modifier) -> Unit,
     table: @Composable (Modifier) -> Unit,
 ) {
-    LiveBoardLayout(
-        header = {
-            LiveMoveTimer(
-                turnEndsAt = turnEndsAt,
-                lobby = lobby,
-                serverNow = serverNow,
-                modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp),
-            )
-            score()
-        },
-        controls = { if (isPlaying) hand(Modifier.padding(horizontal = HAND_PADDING)) else LiveWatchingNote() },
-        columnMaxWidth = TABLE_MAX_WIDTH,
-        contentPadding = PaddingValues(),
-        spacing = 0.dp,
-        boardShare = TABLE_SHARE,
-    ) {
-        table(Modifier.fillMaxSize().padding(horizontal = 8.dp))
+    CompositionLocalProvider(LocalCardDrop provides remember { CardDrop() }) {
+        LiveBoardLayout(
+            header = {
+                LiveMoveTimer(
+                    turnEndsAt = turnEndsAt,
+                    lobby = lobby,
+                    serverNow = serverNow,
+                    modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp),
+                )
+                score()
+            },
+            controls = { if (isPlaying) hand(Modifier.padding(horizontal = HAND_PADDING)) else LiveWatchingNote() },
+            columnMaxWidth = TABLE_MAX_WIDTH,
+            contentPadding = PaddingValues(),
+            spacing = 0.dp,
+            boardShare = TABLE_SHARE,
+        ) {
+            table(Modifier.fillMaxSize().padding(horizontal = 8.dp))
+        }
     }
 }
 

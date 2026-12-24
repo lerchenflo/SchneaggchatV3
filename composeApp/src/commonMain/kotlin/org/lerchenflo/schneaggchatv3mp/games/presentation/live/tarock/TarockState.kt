@@ -5,6 +5,7 @@ import androidx.compose.runtime.Stable
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.map
 import org.lerchenflo.schneaggchatv3mp.chat.domain.UserIdentity
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.CardSpot
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveLobby
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.TarockCard
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.TarockContract
@@ -103,7 +104,7 @@ sealed interface TarockAction {
     data class OnCardClick(val card: TarockCard) : TarockAction
 
     /** Plays the card right away, without lifting it first. */
-    data class OnCardSwipeUp(val card: TarockCard) : TarockAction
+    data class OnCardPullOut(val card: TarockCard, val spot: CardSpot?) : TarockAction
     data object OnComeBackClick : TarockAction
     data object OnPlayAgainClick : TarockAction
     data object OnBackToLobbyClick : TarockAction

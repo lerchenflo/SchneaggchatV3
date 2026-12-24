@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.padding
@@ -28,8 +27,10 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
@@ -63,6 +64,8 @@ private const val EDGE_SHARE = 0.03f
 private const val PADDING_SHARE = 0.08f
 private const val BIG_SIGN_SHARE = 0.56f
 private const val SMALL_SIGN_SHARE = 0.26f
+private const val CHIP_SHARE = 0.66f
+private const val CHIP_SIGN_SHARE = 0.42f
 
 /** 6 and 9 are the same upside down. */
 private val UNDERLINED_NUMBERS = setOf(6, 9)
@@ -71,34 +74,63 @@ private val UNDERLINED_NUMBERS = setOf(6, 9)
 @Composable
 internal fun SchneaggoCardFace(card: SchneaggoCard, width: Dp, modifier: Modifier = Modifier, shade: Float = 0f) {
     val name = cardName(card)
-    val ink = (card.color?.onCardColor ?: onBlackCardColor).shaded(shade)
-    CardBase(width = width, color = (card.color?.cardColor ?: blackCardColor).shaded(shade), edge = ink, modifier = modifier.clearAndSetSemantics { contentDescription = name }) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.align(Alignment.TopStart).padding(width * PADDING_SHARE)) {
-            CardSign(card = card, size = width * SMALL_SIGN_SHARE, color = ink)
-            if (card.color != null) Icon(imageVector = card.color.sign, contentDescription = null, tint = ink, modifier = Modifier.size(width * SMALL_SIGN_SHARE * 0.8f))
+    val look = card.look
+    CardBase(width = width, colors = look.background.map { it.shaded(shade) }, edge = look.edge.shaded(shade), modifier = modifier.clearAndSetSemantics { contentDescription = name }) {
+        if (card.kind == SchneaggoKind.DRAW_TWO && card.color != null) {
+            DrawTwoSigns(card = card, color = card.color, width = width, shade = shade)
+        } else {
+            val ink = look.ink.shaded(shade)
+            CardSign(card = card, size = width * SMALL_SIGN_SHARE, color = ink, modifier = Modifier.align(Alignment.TopStart).padding(width * PADDING_SHARE))
+            CardSign(card = card, size = width * BIG_SIGN_SHARE, color = ink, modifier = Modifier.align(Alignment.Center))
         }
-        CardSign(card = card, size = width * BIG_SIGN_SHARE, color = ink, modifier = Modifier.align(Alignment.Center))
         if (card.color == null) FourColors(dotSize = width * 0.13f, shade = shade, modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = width * PADDING_SHARE))
+    }
+}
+
+/** More than one color in [background] runs from the top left to the bottom right. */
+private class CardLook(val background: List<Color>, val edge: Color, val ink: Color)
+
+private val SchneaggoCard.look: CardLook
+    get() = when {
+        kind.isSchneaggCard -> CardLook(background = goldCardColors, edge = onGoldCardColor, ink = onGoldCardColor)
+        color == null -> CardLook(background = listOf(blackCardColor), edge = onBlackCardColor, ink = onBlackCardColor)
+        kind == SchneaggoKind.DRAW_TWO -> CardLook(background = listOf(blackCardColor), edge = color.cardColor, ink = color.onCardColor)
+        else -> CardLook(background = listOf(color.cardColor), edge = color.onCardColor, ink = color.onCardColor)
+    }
+
+/** The card is black, so both signs lie on its [color]. */
+@Composable
+private fun BoxScope.DrawTwoSigns(card: SchneaggoCard, color: SchneaggoColor, width: Dp, shade: Float) {
+    val chip = Modifier.background(color.cardColor.shaded(shade), RoundedCornerShape(width * CORNER_SHARE))
+    val ink = color.onCardColor.shaded(shade)
+    CardSign(
+        card = card,
+        size = width * SMALL_SIGN_SHARE,
+        color = ink,
+        modifier = Modifier.align(Alignment.TopStart).padding(width * PADDING_SHARE).then(chip).padding(horizontal = width * 0.04f),
+    )
+    Box(contentAlignment = Alignment.Center, modifier = Modifier.align(Alignment.Center).size(width * CHIP_SHARE).then(chip)) {
+        CardSign(card = card, size = width * CHIP_SIGN_SHARE, color = ink)
     }
 }
 
 /** A card from behind. */
 @Composable
 internal fun SchneaggoCardBack(width: Dp, modifier: Modifier = Modifier) {
-    CardBase(width = width, color = blackCardColor, edge = onBlackCardColor, modifier = modifier) {
+    CardBase(width = width, colors = listOf(blackCardColor), edge = onBlackCardColor, modifier = modifier) {
         FourColors(dotSize = width * 0.16f, shade = 0f, modifier = Modifier.align(Alignment.Center))
     }
 }
 
 @Composable
-private fun CardBase(width: Dp, color: Color, edge: Color, modifier: Modifier = Modifier, content: @Composable BoxScope.() -> Unit) {
+private fun CardBase(width: Dp, colors: List<Color>, edge: Color, modifier: Modifier = Modifier, content: @Composable BoxScope.() -> Unit) {
     val shape = RoundedCornerShape(width * CORNER_SHARE)
     Box(
         modifier = modifier
             .width(width)
             .aspectRatio(SCHNEAGGO_CARD_RATIO)
             .clip(shape)
-            .background(color)
+            .background(if (colors.size > 1) Brush.linearGradient(colors) else SolidColor(colors.single()))
             .border(width * EDGE_SHARE, edge, shape),
         content = content,
     )

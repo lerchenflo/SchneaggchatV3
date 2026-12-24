@@ -361,7 +361,7 @@ fun App() {
             onBackCompleted = {
                 awaitingExitConfirmation = true
                 scope.launch {
-                    SnackbarManager.showMessage(getString(Res.string.press_back_again_to_exit))
+                    SnackbarManager.showMessage(getString(Res.string.press_back_again_to_exit), showTime = 1200)
                     delay(2000.milliseconds)
                     awaitingExitConfirmation = false
                 }

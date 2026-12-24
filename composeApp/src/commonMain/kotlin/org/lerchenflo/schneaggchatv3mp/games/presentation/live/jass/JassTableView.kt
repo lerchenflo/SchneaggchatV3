@@ -27,7 +27,7 @@ internal fun JassTableView(
 ) {
     val isTrickOver = table.phase == JassPhase.TRICK_DONE || table.phase == JassPhase.ROUND_DONE || table.phase == JassPhase.MATCH_DONE
     CardTable(
-        trick = table.trick.map { CardOnTable(card = it.card, place = state.placeOf(it.seat)) },
+        trick = table.trick.map { CardOnTable(card = it.card, place = state.placeOf(it.seat), spot = it.spot) },
         round = table.round,
         winnerPlace = table.lastWinnerSeat?.takeIf { isTrickOver }?.let(state::placeOf),
         cardRatio = JASS_CARD_RATIO,

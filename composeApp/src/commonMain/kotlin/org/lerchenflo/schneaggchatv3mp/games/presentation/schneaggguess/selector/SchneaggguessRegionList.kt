@@ -88,6 +88,8 @@ fun SchneaggguessRegionListSheet(
             searchQuery = searchQuery,
             onSearchQueryChange = onSearchQueryChange,
             onRegionClick = onRegionClick,
+            // A sheet is its own window, the app's keyboard padding doesn't reach it
+            modifier = Modifier.imePadding(),
             // Half open, the keyboard would cover all results
             searchModifier = Modifier.onFocusChanged { if (it.isFocused) scope.launch { sheetState.expand() } },
         )
@@ -113,8 +115,7 @@ fun SchneaggguessRegionList(
     modifier: Modifier = Modifier,
     searchModifier: Modifier = Modifier,
 ) {
-    // The results end above the keyboard
-    Column(modifier = modifier.fillMaxSize().imePadding().padding(horizontal = 16.dp)) {
+    Column(modifier = modifier.fillMaxSize().padding(horizontal = 16.dp)) {
         OutlinedTextField(
             value = searchQuery,
             onValueChange = onSearchQueryChange,

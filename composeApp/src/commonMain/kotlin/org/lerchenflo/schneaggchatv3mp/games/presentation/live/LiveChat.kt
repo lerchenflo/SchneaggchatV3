@@ -117,31 +117,20 @@ private fun TalkBubble(line: LiveTalkLine, isNameShown: Boolean) {
 internal fun LobbyChat(state: LiveGamesState, serverNow: () -> Long, onAction: (LiveGamesAction) -> Unit) {
     val lobby = state.lobby ?: return
     var isMemberListOpen by rememberSaveable { mutableStateOf(false) }
+    val isKeyboardLeavingNoRoom by rememberIsKeyboardLeavingNoRoom()
     Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.imePadding()) {
-        LobbyChatTitle(state = state, lobby = lobby, isMemberListOpen = isMemberListOpen, onMembersClick = { isMemberListOpen = !isMemberListOpen })
-        HorizontalDivider()
-        lobby.kickVotes.forEach { vote ->
-            key(vote.userId) { KickVoteCard(vote = vote, state = state, serverNow = serverNow, onAction = onAction) }
-        }
-        if (isMemberListOpen) {
-            LobbyMemberList(state = state, lobby = lobby, onAction = onAction, modifier = Modifier.weight(1f, fill = false).height(CHAT_HEIGHT))
-            return@Column
-        }
-        if (state.chat.isEmpty()) {
-            Box(contentAlignment = Alignment.Center, modifier = Modifier.weight(1f, fill = false).fillMaxWidth().height(CHAT_HEIGHT)) {
-                Text(
-                    text = stringResource(Res.string.live_chat_empty),
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    textAlign = TextAlign.Center,
-                )
+        if (!isKeyboardLeavingNoRoom) {
+            LobbyChatTitle(state = state, lobby = lobby, isMemberListOpen = isMemberListOpen, onMembersClick = { isMemberListOpen = !isMemberListOpen })
+            HorizontalDivider()
+            lobby.kickVotes.forEach { vote ->
+                key(vote.userId) { KickVoteCard(vote = vote, state = state, serverNow = serverNow, onAction = onAction) }
             }
-        } else {
-            LiveTalk(
-                lines = state.chat.map { LiveTalkLine(user = state.users[it.userId], text = it.text, isOwn = it.userId == state.ownUserId, isOutOnly = it.isOutOnly) },
-                // Gets smaller before the text field has no space
-                modifier = Modifier.weight(1f, fill = false).height(CHAT_HEIGHT),
-            )
+            if (isMemberListOpen) {
+                LobbyMemberList(state = state, lobby = lobby, onAction = onAction, modifier = Modifier.weight(1f, fill = false).height(CHAT_HEIGHT))
+                return@Column
+            }
+            // Gets smaller before the text field has no space
+            LobbyChatMessages(state = state, modifier = Modifier.weight(1f, fill = false).height(CHAT_HEIGHT))
         }
         if (state.isWritingToOutOnly) OutChatHint(isOut = state.isOwnOut)
         LiveTextInput(
@@ -149,6 +138,25 @@ internal fun LobbyChat(state: LiveGamesState, serverNow: () -> Long, onAction: (
             onChange = { onAction(LiveGamesAction.OnChatTextChange(it)) },
             onSend = { onAction(LiveGamesAction.OnChatSend) },
             placeholder = stringResource(Res.string.live_salt_say),
+        )
+    }
+}
+
+@Composable
+private fun LobbyChatMessages(state: LiveGamesState, modifier: Modifier = Modifier) {
+    if (state.chat.isEmpty()) {
+        Box(contentAlignment = Alignment.Center, modifier = modifier.fillMaxWidth()) {
+            Text(
+                text = stringResource(Res.string.live_chat_empty),
+                style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+            )
+        }
+    } else {
+        LiveTalk(
+            lines = state.chat.map { LiveTalkLine(user = state.users[it.userId], text = it.text, isOwn = it.userId == state.ownUserId, isOutOnly = it.isOutOnly) },
+            modifier = modifier,
         )
     }
 }

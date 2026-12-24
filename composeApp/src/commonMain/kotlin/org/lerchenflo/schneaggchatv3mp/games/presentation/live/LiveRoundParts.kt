@@ -127,15 +127,13 @@ internal fun LiveTurnHint(text: String, modifier: Modifier = Modifier) {
     var shownText by remember { mutableStateOf(text) }
     LaunchedEffect(text) { if (text.isNotEmpty()) shownText = text }
     AnimatedVisibility(visible = text.isNotEmpty(), enter = fadeIn(), exit = fadeOut(), modifier = modifier) {
-        Surface(color = MaterialTheme.colorScheme.primary, shape = CircleShape, shadowElevation = 4.dp) {
-            Text(
-                text = shownText,
-                style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.onPrimary,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp),
-            )
-        }
+        Text(
+            text = shownText,
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.Bold,
+            color = MaterialTheme.colorScheme.onSurface,
+            textAlign = TextAlign.Center,
+        )
     }
 }
 

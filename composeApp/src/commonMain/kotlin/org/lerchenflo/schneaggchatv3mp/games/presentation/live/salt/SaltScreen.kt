@@ -28,12 +28,13 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import kotlin.math.PI
+import kotlin.math.roundToInt
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import org.lerchenflo.schneaggchatv3mp.app.theme.SchneaggchatTheme
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveGameId
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.Maze
-import org.lerchenflo.schneaggchatv3mp.games.domain.live.MazeDirection
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.SaltEnd
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.SaltFarm
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.SaltMatch
@@ -45,7 +46,6 @@ import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveGameTitle
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveMatchEnd
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveRoundCountdown
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveWatchingNote
-import org.lerchenflo.schneaggchatv3mp.games.presentation.live.maze.directionOf
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.rememberSecondsUntil
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.schneaggio.steerWithKeys
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.schneaggio.steerWithTouch
@@ -67,6 +67,8 @@ import schneaggchatv3mp.composeapp.generated.resources.live_salt_same
 import schneaggchatv3mp.composeapp.generated.resources.live_salt_snail_task
 import schneaggchatv3mp.composeapp.generated.resources.live_salt_tasks
 import schneaggchatv3mp.composeapp.generated.resources.live_salt_you_are_out
+
+private const val ANGLE_STEP = PI / 45
 
 /** [onBackClick] asks before it leaves a running match. */
 @Composable
@@ -134,17 +136,14 @@ private fun Farm(state: SaltState, match: SaltMatch, map: Maze, serverNow: () ->
 /** Walks as long as the finger or the key is down. */
 @Composable
 private fun Modifier.walkable(isEnabled: Boolean, onAction: (SaltAction) -> Unit): Modifier {
-    var last by remember { mutableStateOf<MazeDirection?>(null) }
-    fun walk(direction: MazeDirection?) {
-        if (direction == last) return
-        last = direction
-        onAction(SaltAction.OnWalk(direction))
-    }
     if (!isEnabled) return this
-    val onSteer = remember(onAction) { { angle: Double -> walk(directionOf(angle)) } }
-    val onRelease = remember(onAction) { { walk(null) } }
+    val onSteer = remember(onAction) { { angle: Double -> onAction(SaltAction.OnWalk(angle.inFineSteps())) } }
+    val onRelease = remember(onAction) { { onAction(SaltAction.OnWalk(null)) } }
     return steerWithTouch(onSteer = onSteer, onRelease = onRelease).steerWithKeys(onSteer = onSteer, onRelease = onRelease)
 }
+
+/** A trembling finger is no new direction. */
+private fun Double.inFineSteps(): Double = (this / ANGLE_STEP).roundToInt() * ANGLE_STEP
 
 /** What all snails have done so far, what is left for the own one, and the [area] it is in. */
 @Composable

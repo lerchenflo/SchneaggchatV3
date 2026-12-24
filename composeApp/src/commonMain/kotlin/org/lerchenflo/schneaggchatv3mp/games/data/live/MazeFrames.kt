@@ -6,19 +6,14 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonClassDiscriminator
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.Maze
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.MazeActor
-import org.lerchenflo.schneaggchatv3mp.games.domain.live.MazeDirection
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.MazeEnd
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.MazeMatch
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.MazeRoundEnd
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.MazeRoundReason
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.MazeScore
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.MazeStanding
-import org.lerchenflo.schneaggchatv3mp.games.domain.live.MazeStep
-import org.lerchenflo.schneaggchatv3mp.games.domain.live.MazeTurn
-import org.lerchenflo.schneaggchatv3mp.games.domain.live.OTHERS_LATE_MILLIS
-
-/** The running and the next one, and what the others are still shown doing, see [OTHERS_LATE_MILLIS]. */
-private const val STEPS_KEPT = 4
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.SnailPut
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.SnailTrack
 
 /** Schneaggman, server to app. */
 @OptIn(ExperimentalSerializationApi::class)
@@ -40,8 +35,13 @@ sealed interface MazeFrame {
     ) : MazeFrame
 
     @Serializable
-    @SerialName("steps")
-    data class Steps(val steps: List<MazeStepDto> = emptyList()) : MazeFrame
+    @SerialName("positions")
+    data class Positions(val at: Long, val snails: List<SnailAtDto> = emptyList()) : MazeFrame
+
+    /** Only to who plays there. */
+    @Serializable
+    @SerialName("put")
+    data class Put(val number: Int, val x: Float, val y: Float, val at: Long) : MazeFrame
 
     @Serializable
     @SerialName("eaten")
@@ -88,7 +88,6 @@ sealed interface MazeFrame {
         val lives: Int = 0,
         val actors: List<MazeActorDto> = emptyList(),
         val scores: List<MazeScoreDto> = emptyList(),
-        val steps: List<MazeStepDto> = emptyList(),
         val powerUntil: Long? = null,
         val livesById: Map<Int, Int> = emptyMap(),
         val outIds: Set<Int> = emptySet(),
@@ -101,24 +100,11 @@ sealed interface MazeFrame {
     data class MatchEnd(val winnerIds: List<String> = emptyList(), val standings: List<MazeStandingDto> = emptyList()) : MazeFrame
 }
 
-/** Schneaggman, app to server. */
-@OptIn(ExperimentalSerializationApi::class)
-@Serializable
-@JsonClassDiscriminator("t")
-sealed interface MazeInput {
-    @Serializable
-    @SerialName("turn")
-    data class Turn(val round: Int, val direction: MazeDirection) : MazeInput
-}
-
 @Serializable
 enum class MazeSide { RUNNERS, GHOSTS }
 
 @Serializable
-data class MazeActorDto(val id: Int, val userId: String? = null, val isRunner: Boolean = false, val tile: Int)
-
-@Serializable
-data class MazeStepDto(val id: Int, val from: Int, val to: Int, val at: Long, val millis: Long, val isWrap: Boolean = false)
+data class MazeActorDto(val id: Int, val userId: String? = null, val isRunner: Boolean = false, val x: Float, val y: Float)
 
 @Serializable
 data class MazeScoreDto(val userId: String, val points: Int = 0, val gained: Int = 0)
@@ -140,20 +126,22 @@ fun MazeMatch?.after(frame: MazeFrame): MazeMatch {
                 dots = maze.tilesWith(Maze.DOT),
                 bigDots = maze.tilesWith(Maze.BIG_DOT),
                 actors = frame.actors.map { it.toActor() },
+                tracks = frame.actors.toTracks(),
                 lives = frame.actors.filter { it.isRunner }.associate { it.id to frame.lives },
                 scores = frame.scores.map { it.toScore() },
             )
         }
-        is MazeFrame.Steps -> before.copy(steps = before.steps + frame.steps.groupBy { it.id }.mapValues { (id, new) -> before.stepsOf(id, new) })
+        is MazeFrame.Positions -> before.copy(tracks = before.tracks.with(frame.snails, frame.at))
+        is MazeFrame.Put -> before.copy(ownPut = SnailPut(frame.number, frame.x, frame.y, frame.at))
         is MazeFrame.Eaten -> before.copy(dots = before.dots - frame.tile, bigDots = before.bigDots - frame.tile)
         is MazeFrame.Power -> before.copy(powerUntil = frame.until)
         is MazeFrame.Caught -> before.copy(
             lives = before.lives + (frame.id to frame.livesLeft),
-            steps = before.stepsFrom(frame.id, frame.backAt),
+            tracks = before.tracks - frame.id,
             backAt = frame.backAt?.let { before.backAt + (frame.id to it) } ?: before.backAt,
             outIds = if (frame.backAt == null) before.outIds + frame.id else before.outIds,
         )
-        is MazeFrame.GhostEaten -> before.copy(steps = before.stepsFrom(frame.id, frame.backAt), backAt = before.backAt + (frame.id to frame.backAt))
+        is MazeFrame.GhostEaten -> before.copy(tracks = before.tracks - frame.id, backAt = before.backAt + (frame.id to frame.backAt))
         is MazeFrame.Replaced -> before.copy(actors = before.actors.map { if (it.id == frame.id) it.copy(userId = null) else it })
         is MazeFrame.RoundEnd -> before.copy(roundEnd = frame.toRoundEnd(), scores = frame.scores.map { it.toScore() })
         is MazeFrame.Snapshot -> {
@@ -167,7 +155,7 @@ fun MazeMatch?.after(frame: MazeFrame): MazeMatch {
                 dots = maze.tilesWith(Maze.DOT),
                 bigDots = maze.tilesWith(Maze.BIG_DOT),
                 actors = frame.actors.map { it.toActor() },
-                steps = frame.steps.groupBy({ it.id }, { it.toStep() }),
+                tracks = frame.actors.toTracks(),
                 powerUntil = frame.powerUntil ?: 0,
                 lives = frame.livesById,
                 backAt = frame.backAtById,
@@ -182,17 +170,9 @@ fun MazeMatch?.after(frame: MazeFrame): MazeMatch {
     }
 }
 
-fun MazeTurn.toInput(): MazeInput = MazeInput.Turn(round = round, direction = direction)
+private fun MazeActorDto.toActor() = MazeActor(id, userId, isRunner)
 
-private fun MazeMatch.stepsOf(id: Int, new: List<MazeStepDto>): List<MazeStep> = (steps[id].orEmpty() + new.map { it.toStep() }).takeLast(STEPS_KEPT)
-
-/** The way back into the maze is announced before the news that somebody was caught; what they did until then is void. */
-private fun MazeMatch.stepsFrom(id: Int, backAt: Long?): Map<Int, List<MazeStep>> =
-    steps + (id to steps[id].orEmpty().filter { backAt != null && it.at >= backAt })
-
-private fun MazeActorDto.toActor() = MazeActor(id, userId, isRunner, tile)
-
-private fun MazeStepDto.toStep() = MazeStep(from, to, at, millis, isWrap)
+private fun List<MazeActorDto>.toTracks(): Map<Int, SnailTrack> = associate { it.id to trackAt(it.x, it.y) }
 
 private fun MazeScoreDto.toScore() = MazeScore(userId, points, gained)
 

@@ -5,9 +5,6 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonClassDiscriminator
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.Maze
-import org.lerchenflo.schneaggchatv3mp.games.domain.live.MazeDirection
-import org.lerchenflo.schneaggchatv3mp.games.domain.live.MazeStep
-import org.lerchenflo.schneaggchatv3mp.games.domain.live.OTHERS_LATE_MILLIS
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.SALT_TRAIL_MILLIS
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.SaltEnd
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.SaltMatch
@@ -22,9 +19,8 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.live.SaltTask
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.SaltTrail
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.SaltVote
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.SaltVoteEnd
-
-/** The running and the next one, and what the others are still shown doing, see [OTHERS_LATE_MILLIS]. */
-private const val STEPS_KEPT = 4
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.SnailPut
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.SnailTrack
 
 /** Salt!, server to app. Everybody gets only what they can see and know. */
 @OptIn(ExperimentalSerializationApi::class)
@@ -49,8 +45,13 @@ sealed interface SaltFrame {
     ) : SaltFrame
 
     @Serializable
-    @SerialName("steps")
-    data class Steps(val steps: List<MazeStepDto> = emptyList()) : SaltFrame
+    @SerialName("positions")
+    data class Positions(val at: Long, val snails: List<SnailAtDto> = emptyList()) : SaltFrame
+
+    /** Only to who plays there. */
+    @Serializable
+    @SerialName("put")
+    data class Put(val number: Int, val x: Float, val y: Float, val at: Long) : SaltFrame
 
     @Serializable
     @SerialName("gone")
@@ -100,7 +101,7 @@ sealed interface SaltFrame {
     @SerialName("voteEnd")
     data class VoteEnd(val votes: List<SaltVoteDto> = emptyList(), val outId: Int? = null, val wasImpostor: Boolean? = null, val nextAt: Long = 0) : SaltFrame
 
-    /** Slime that came into sight only now; the rest is known from the steps. */
+    /** New slime, and what came into sight only now. */
     @Serializable
     @SerialName("trails")
     data class Trails(val pieces: List<SaltTrailDto> = emptyList()) : SaltFrame
@@ -110,7 +111,7 @@ sealed interface SaltFrame {
     @SerialName("back")
     data class Back(
         val startsAt: Long,
-        val players: List<SaltTileDto> = emptyList(),
+        val players: List<SnailAtDto> = emptyList(),
         val outIds: Set<Int> = emptySet(),
         val saltAt: Long? = null,
         val bellLeft: Int = 0,
@@ -133,7 +134,6 @@ sealed interface SaltFrame {
         val saltAt: Long? = null,
         val sabotageAt: Long? = null,
         val bellLeft: Int = 0,
-        val steps: List<MazeStepDto> = emptyList(),
         val trails: List<SaltTrailDto> = emptyList(),
         val busy: List<Busy> = emptyList(),
         val aliveIds: Set<Int> = emptySet(),
@@ -160,10 +160,6 @@ sealed interface SaltFrame {
 @Serializable
 @JsonClassDiscriminator("t")
 sealed interface SaltInput {
-    @Serializable
-    @SerialName("walk")
-    data class Walk(val direction: MazeDirection?) : SaltInput
-
     @Serializable
     @SerialName("taskStart")
     data class TaskStart(val station: Int) : SaltInput
@@ -201,10 +197,7 @@ sealed interface SaltInput {
 enum class SaltSide { SNAILS, IMPOSTORS }
 
 @Serializable
-data class SaltPlayerDto(val id: Int, val userId: String, val tile: Int? = null)
-
-@Serializable
-data class SaltTileDto(val id: Int, val tile: Int)
+data class SaltPlayerDto(val id: Int, val userId: String, val x: Float? = null, val y: Float? = null)
 
 @Serializable
 data class SaltTrailDto(val id: Int, val tile: Int, val to: Int, val at: Long)
@@ -225,6 +218,8 @@ fun SaltMatch?.after(frame: SaltFrame): SaltMatch {
             startsAt = frame.startsAt,
             map = Maze(frame.columns, frame.map),
             players = frame.players.map { it.toPlayer() },
+            tracks = frame.players.toTracks(),
+            hiddenIds = frame.players.hiddenIds(),
             isImpostor = frame.isImpostor,
             partnerIds = frame.partnerIds,
             tasks = frame.tasks.map { SaltTask(it.station, it.isDone) },
@@ -234,13 +229,9 @@ fun SaltMatch?.after(frame: SaltFrame): SaltMatch {
             sabotageAt = frame.sabotageAt ?: 0,
             bellsLeft = frame.bellLeft,
         )
-        is SaltFrame.Steps -> before.copy(
-            steps = before.steps + frame.steps.groupBy { it.id }.mapValues { (id, new) ->
-                val known = if (id in before.hiddenIds) emptyList() else before.steps[id].orEmpty()
-                (known + new.map { it.toSaltStep() }).takeLast(STEPS_KEPT)
-            },
-            hiddenIds = before.hiddenIds - frame.steps.map { it.id }.toSet(),
-        ).withTrails(frame.steps.filter { it.from != it.to && it.id !in before.outIds }.map { SaltTrail(it.id, it.from, it.to, it.at) })
+        // Where somebody was before they were out of sight says nothing about the way since
+        is SaltFrame.Positions -> before.copy(tracks = (before.tracks - before.hiddenIds).with(frame.snails, frame.at), hiddenIds = before.hiddenIds - frame.snails.map { it.id }.toSet())
+        is SaltFrame.Put -> before.copy(ownPut = SnailPut(frame.number, frame.x, frame.y, frame.at))
         is SaltFrame.Trails -> before.withTrails(frame.pieces.map { it.toTrail() })
         is SaltFrame.Gone -> before.copy(hiddenIds = before.hiddenIds + frame.ids, busyAt = before.busyAt - frame.ids)
         is SaltFrame.Busy -> before.copy(busyAt = frame.station?.let { before.busyAt + (frame.id to it) } ?: (before.busyAt - frame.id))
@@ -257,8 +248,8 @@ fun SaltMatch?.after(frame: SaltFrame): SaltMatch {
         is SaltFrame.Back -> before.copy(
             phase = SaltPhase.PLAY,
             startsAt = frame.startsAt,
-            players = before.players.map { player -> player.copy(startTile = frame.players.find { it.id == player.id }?.tile ?: player.startTile) },
-            steps = emptyMap(),
+            tracks = frame.players.associate { it.id to trackAt(it.x, it.y) },
+            ownPut = null,
             trails = emptyList(),
             hiddenIds = emptySet(),
             busyAt = emptyMap(),
@@ -281,7 +272,6 @@ fun SaltMatch?.after(frame: SaltFrame): SaltMatch {
 }
 
 fun SaltMove.toInput(): SaltInput = when (this) {
-    is SaltMove.Walk -> SaltInput.Walk(direction)
     is SaltMove.StartTask -> SaltInput.TaskStart(station)
     is SaltMove.FinishTask -> SaltInput.TaskDone(station)
     is SaltMove.Salt -> SaltInput.Salt(id)
@@ -298,14 +288,16 @@ private fun SaltMatch.withTrails(new: List<SaltTrail>): SaltMatch {
     return copy(trails = (trails + new).filter { it.at > newest - SALT_TRAIL_MILLIS })
 }
 
-/** The tile is missing for who is out of sight, see [SaltMatch.hiddenIds]. */
-private fun SaltPlayerDto.toPlayer() = SaltPlayer(id, userId, startTile = tile ?: 0)
+private fun SaltPlayerDto.toPlayer() = SaltPlayer(id, userId)
+
+private fun List<SaltPlayerDto>.toTracks(): Map<Int, SnailTrack> =
+    mapNotNull { player -> player.x?.let { x -> player.y?.let { y -> player.id to trackAt(x, y) } } }.toMap()
+
+private fun List<SaltPlayerDto>.hiddenIds(): Set<Int> = filter { it.x == null || it.y == null }.map { it.id }.toSet()
 
 private fun SaltTrailDto.toTrail() = SaltTrail(id, tile, to, at)
 
 private fun SaltMatch.withMeeting(change: SaltMeeting.() -> SaltMeeting): SaltMatch = copy(meeting = meeting?.change())
-
-private fun MazeStepDto.toSaltStep() = MazeStep(from, to, at, millis, isWrap)
 
 private fun SaltFrame.Meeting.toMeeting() = SaltMeeting(byId = byId, puddleOfId = puddleOfId, endsAt = endsAt)
 
@@ -324,9 +316,9 @@ private fun SaltFrame.Snapshot.toMatch() = SaltMatch(
     saltAt = saltAt ?: 0,
     sabotageAt = sabotageAt ?: 0,
     bellsLeft = bellLeft,
-    steps = steps.groupBy({ it.id }, { it.toSaltStep() }),
+    tracks = players.toTracks(),
     trails = trails.map { it.toTrail() },
-    hiddenIds = players.filter { it.tile == null }.map { it.id }.toSet(),
+    hiddenIds = players.hiddenIds(),
     busyAt = busy.mapNotNull { busy -> busy.station?.let { busy.id to it } }.toMap(),
     puddles = puddles.associate { it.id to it.tile },
     outIds = players.map { it.id }.toSet() - aliveIds,

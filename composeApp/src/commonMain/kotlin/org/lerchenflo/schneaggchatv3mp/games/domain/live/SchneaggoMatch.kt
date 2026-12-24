@@ -1,6 +1,6 @@
 package org.lerchenflo.schneaggchatv3mp.games.domain.live
 
-enum class SchneaggoColor { ORANGE, TEAL, PURPLE, PINK }
+enum class SchneaggoColor { RED, GREEN, BLUE, PINK }
 
 enum class SchneaggoKind {
     NUMBER,
@@ -20,7 +20,10 @@ enum class SchneaggoKind {
     JUMP,
 
     /** The next player draws until the picked color comes. */
-    HUNT,
+    HUNT;
+
+    /** The extra cards that only Schneaggo has. */
+    val isSchneaggCard: Boolean get() = this in setOf(ALL_DRAW, PASS_ON, JUMP, HUNT)
 }
 
 /** The same card is in the deck several times, only the [id] tells them apart. */
@@ -65,6 +68,8 @@ data class SchneaggoEvent(
     val drawnCount: Int,
     /** Who had to draw, was caught or is next after a jump. Null in a [SchneaggoEventKind.DREW]: that is [seat]. */
     val targetSeat: Int?,
+    /** Where the card was dropped, null for a tapped one. */
+    val spot: CardSpot? = null,
 )
 
 /** What everybody sees. [step] grows with every move and phase, but not when somebody calls out or is caught: the running move goes on. */
@@ -128,8 +133,8 @@ data class SchneaggoMatch(
 /** [step] is the one of the table the player looked at, so a double tap counts once. */
 sealed interface SchneaggoMove : LiveMove {
     /** [color] and [targetSeat] only for a card that [SchneaggoCard.needsColor] or [SchneaggoCard.needsTarget]. */
-    data class Play(val step: Int, val card: SchneaggoCard, val color: SchneaggoColor? = null, val targetSeat: Int? = null) : SchneaggoMove
-    data class ThrowIn(val step: Int, val card: SchneaggoCard) : SchneaggoMove
+    data class Play(val step: Int, val card: SchneaggoCard, val color: SchneaggoColor? = null, val targetSeat: Int? = null, val spot: CardSpot? = null) : SchneaggoMove
+    data class ThrowIn(val step: Int, val card: SchneaggoCard, val spot: CardSpot? = null) : SchneaggoMove
     data class Draw(val step: Int) : SchneaggoMove
     data class Pass(val step: Int) : SchneaggoMove
 

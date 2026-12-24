@@ -3,7 +3,7 @@ package org.lerchenflo.schneaggchatv3mp.games.presentation.live.jass
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.material3.FilterChip
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -14,10 +14,13 @@ import org.jetbrains.compose.resources.stringResource
 import org.lerchenflo.schneaggchatv3mp.app.theme.SchneaggchatTheme
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.cards.CardHand
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.cards.CardHandNote
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.cards.LocalCardDrop
+import org.lerchenflo.schneaggchatv3mp.sharedUi.buttons.NormalButton
 import schneaggchatv3mp.composeapp.generated.resources.live_jass_give_hint
 import schneaggchatv3mp.composeapp.generated.resources.live_jass_say_weis
 import schneaggchatv3mp.composeapp.generated.resources.live_jass_swap_hint
 import schneaggchatv3mp.composeapp.generated.resources.live_jass_tap_again
+import schneaggchatv3mp.composeapp.generated.resources.live_jass_weis_points
 import schneaggchatv3mp.composeapp.generated.resources.live_your_turn
 import schneaggchatv3mp.composeapp.generated.resources.Res
 
@@ -28,13 +31,14 @@ internal fun JassHandView(
     onAction: (JassLiveAction) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val drop = LocalCardDrop.current
     Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp), modifier = modifier) {
         CardHandNote(
             isAway = state.ownSeat?.isAway == true,
             hint = turnHint(state),
             onComeBackClick = { onAction(JassLiveAction.OnComeBackClick) },
             other = if (state.ownWeisPoints > 0) {
-                { SayWeisChip(state = state, onAction = onAction) }
+                { SayWeis(state = state, onAction = onAction) }
             } else {
                 null
             },
@@ -46,19 +50,24 @@ internal fun JassHandView(
             lifted = setOfNotNull(state.selectedCard),
             cardRatio = JASS_CARD_RATIO,
             onCardClick = { onAction(JassLiveAction.OnCardClick(it)) },
-            onCardSwipeUp = { onAction(JassLiveAction.OnCardSwipeUp(it)) },
+            onCardPullOut = { onAction(JassLiveAction.OnCardPullOut(it, drop.spotOnTable())) },
             modifier = Modifier.fillMaxWidth(),
         ) { card, width, shade -> JassCardImage(card = card, width = width, shade = shade) }
     }
 }
 
+/** A button until it is said, then only the points. */
 @Composable
-private fun SayWeisChip(state: JassLiveState, onAction: (JassLiveAction) -> Unit) {
-    FilterChip(
-        selected = state.saysWeis,
-        onClick = { onAction(JassLiveAction.OnSayWeisChange(!state.saysWeis)) },
-        label = { Text(stringResource(Res.string.live_jass_say_weis, state.ownWeisPoints)) },
-    )
+private fun SayWeis(state: JassLiveState, onAction: (JassLiveAction) -> Unit) {
+    if (state.saysWeis) {
+        Text(
+            text = stringResource(Res.string.live_jass_weis_points, state.ownWeisPoints),
+            style = MaterialTheme.typography.titleMedium,
+            color = MaterialTheme.colorScheme.onSurface,
+        )
+    } else {
+        NormalButton(text = stringResource(Res.string.live_jass_say_weis, state.ownWeisPoints), onClick = { onAction(JassLiveAction.OnSayWeisClick) })
+    }
 }
 
 /** What to do now, empty while the others play. */

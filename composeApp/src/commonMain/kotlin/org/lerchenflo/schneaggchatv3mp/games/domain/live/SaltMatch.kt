@@ -1,5 +1,7 @@
 package org.lerchenflo.schneaggchatv3mp.games.domain.live
 
+import kotlin.math.PI
+
 private const val REPORT_REACH = 2f
 
 enum class SaltPhase { PLAY, MEETING, RESULT }
@@ -7,10 +9,12 @@ enum class SaltPhase { PLAY, MEETING, RESULT }
 /** What the impostor can do to everybody: hardly any light, steering the wrong way round, all look the same. */
 enum class SaltSabotage { DARK, MIRROR, SAME }
 
-data class SaltPlayer(val id: Int, val userId: String, val startTile: Int)
+data class SaltPlayer(val id: Int, val userId: String)
 
 /** [station]: its number on the map and what there is to do. */
 data class SaltTask(val station: Int, val isDone: Boolean)
+
+const val SALT_TILE_MILLIS = 210L
 
 /** So long the slime can be seen. */
 const val SALT_TRAIL_MILLIS = 15_000L
@@ -39,8 +43,6 @@ data class SaltMeeting(
 data class SaltStanding(val userId: String, val place: Int, val tasks: Int, val salted: Int, val isImpostor: Boolean)
 
 sealed interface SaltMove : LiveMove {
-    /** Until the next one; null to stop. */
-    data class Walk(val direction: MazeDirection?) : SaltMove
     data class StartTask(val station: Int) : SaltMove
     data class FinishTask(val station: Int) : SaltMove
     data class Salt(val id: Int) : SaltMove
@@ -68,7 +70,10 @@ data class SaltMatch(
     val saltAt: Long = 0,
     val sabotageAt: Long = 0,
     val bellsLeft: Int = 0,
-    val steps: Map<Int, List<MazeStep>> = emptyMap(),
+    /** By player; only those who have been in sight. */
+    val tracks: Map<Int, SnailTrack> = emptyMap(),
+    /** Null for who watches. */
+    val ownPut: SnailPut? = null,
     /** The clue of the game: who crept along here a moment ago. */
     val trails: List<SaltTrail> = emptyList(),
     /** Too far away to be seen. */
@@ -84,14 +89,16 @@ data class SaltMatch(
     /** Set when the match is over. */
     val end: SaltEnd? = null,
 ) : LiveMatch {
-    /** Where [player] is or will be in a moment. */
-    fun tileOf(player: SaltPlayer): Int = steps[player.id]?.lastOrNull()?.to ?: player.startTile
+    fun positionOf(player: SaltPlayer, now: Long): MazePosition? = tracks[player.id]?.at(now)
 
-    fun positionOf(player: SaltPlayer, now: Long): MazePosition? {
-        val known = steps[player.id].orEmpty()
-        val step = known.lastOrNull { it.at <= now } ?: known.firstOrNull()
-            ?: MazeStep(player.startTile, player.startTile, at = 0, millis = 1, isWrap = false)
-        return map?.positionAt(step, now)
+    fun tileOf(player: SaltPlayer): Int? = tracks[player.id]?.let { map?.tileAt(it.newest) }
+
+    /** How the own snail walks now, at any angle. Null: nobody may walk. */
+    fun ownWalking(now: Long): Walking<Double>? {
+        if (map == null || phase != SaltPhase.PLAY || end != null) return null
+        // Steering the wrong way round is the impostor's joke on everybody else
+        val turn = if (activeSabotage(now) == SaltSabotage.MIRROR && !isImpostor) PI else 0.0
+        return Walking { place, angle, millis -> map.walkFreely(place, angle + turn, millis.toFloat() / SALT_TILE_MILLIS) }
     }
 
     fun activeSabotage(now: Long): SaltSabotage? = sabotage?.takeIf { now < sabotageUntil }

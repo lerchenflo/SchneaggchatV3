@@ -25,7 +25,7 @@ A new online card game in the style of the well-known "get rid of your cards" ga
 | 12 | Last card of a hand | Any card; a last +2 or +4 still makes the next player draw before the points are counted, the same for "everybody draws" and "hunt" | user | 2026-12-24 |
 | 13 | Other players | One scrolling row on top for every number of players, follows the turn, arrow for the direction | user | 2026-12-24 |
 | 14 | Big hand | Sorted by color, one row up to about 10 cards, then two, then it scrolls sideways | user | 2026-12-24 |
-| 15 | Card colors | Orange, teal, purple, pink, the same in every theme, each with its own small sign | user, exception to "no fixed colors" | 2026-12-24 |
+| 15 | Card colors | Red, green, blue, pink (first orange, teal, purple, pink), the same in every theme, no extra sign for the color; +2 and +4 black, the +2 with its color in the frame and behind the signs; the four Schneagg cards gold | user, exception to "no fixed colors" | 2026-12-24 |
 | 16 | Time for a move | Lobby setting 10 / 15 / 30 s, default 15. After 2 missed moves in a row the computer plays until the person is back | user | 2026-12-24 |
 | 17 | Tour step | None, the info button in the lobby explains the game | user | 2026-12-24 |
 | 18 | Server | The server session builds it after this plan is approved | user | 2026-12-24 |
@@ -82,14 +82,14 @@ New: Schneaggo's domain, frames, screen and the cards, drawn in code (no image f
 ### Screen
 Title with round and chat, player row with direction arrow, in the middle draw pile and played cards with the color to play and the running sum, then the "Schneaggo!" and "Caught!" buttons, below the own hand.
 
-- A tap lifts a card, a second tap or pulling it up plays it, as in Jass. Black cards open the color panel first; "jump" then the list of players.
+- A tap lifts a card, a second tap plays it, as in Jass. Or pull it out: straight up first, from half a card on it follows the finger anywhere; let go above the hand it is played and flies on from there. Black cards open the color panel first; "jump" then the list of players.
 - The same card is in the deck several times, so every card has its own `id`.
 - "Schneaggo!" can be pressed with two cards left on the own turn, or right after the card before the last was played.
 
 ### Contract (proposal; the server session decides and answers with what it built)
 - Game id `SCHNEAGGO_LIVE`, 2 to 50 seats, one person is enough with bots.
 - Settings: `rounds` 1/3/5, `moveSeconds` 10/15/30, `stacking` (true), `throwIn` (false), `schneaggCards` (true), `penaltyCards` "0" to "10" ("2"), `botCount`.
-- Card: `id`, `color` (`ORANGE`, `TEAL`, `PURPLE`, `PINK`, null for black), `kind` (`NUMBER`, `SKIP`, `REVERSE`, `DRAW_TWO`, `WISH`, `DRAW_FOUR`, `ALL_DRAW`, `PASS_ON`, `JUMP`, `HUNT`), `number` only for `NUMBER`.
+- Card: `id`, `color` (`ORANGE`, `TEAL`, `PURPLE`, `PINK`, null for black; the app shows them as red, green, blue, pink), `kind` (`NUMBER`, `SKIP`, `REVERSE`, `DRAW_TWO`, `WISH`, `DRAW_FOUR`, `ALL_DRAW`, `PASS_ON`, `JUMP`, `HUNT`), `number` only for `NUMBER`.
 - `state`, to everybody: `step`, `round`, `rounds`, `phase` (`PLAYING`, `ROUND_DONE`, `MATCH_DONE`), `phaseEndsAt`, `seats` (`seat`, `userId`, `cardCount`, `points`, `goneSince`, `isAway`, `hasCalled`, `isCatchable`), `currentSeat`, `isClockwise`, `topCard`, `color`, `drawSum`, `lastMove` (`seat`, `kind` = `PLAYED`, `THROWN_IN`, `DREW`, `PASSED` or `CAUGHT`, `card`, `drawnCount`, `targetSeat`; for the animation), `roundWinnerSeat`, `roundPoints`.
 - `hand`, only to its owner: `step`, `cards`, `playable` (ids), `throwable` (ids), `canDraw`, `canPass`, `canCall`.
 - `userId` of a seat is never null, bots have their own id as in the other games with `botCount`.

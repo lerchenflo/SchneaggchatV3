@@ -28,13 +28,14 @@ import org.lerchenflo.schneaggchatv3mp.games.presentation.live.cards.CardHand
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.cards.CardHandNote
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.cards.CardOnTable
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.cards.CardTable
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.cards.LocalCardDrop
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.cards.onCardTableColor
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.CenteredProgress
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveGameTitle
 import org.lerchenflo.schneaggchatv3mp.sharedUi.text.text
 import schneaggchatv3mp.composeapp.generated.resources.live_game_tarock_title
 import schneaggchatv3mp.composeapp.generated.resources.live_jass_tap_again
-import schneaggchatv3mp.composeapp.generated.resources.live_tarock_round
+import schneaggchatv3mp.composeapp.generated.resources.live_round_of
 import schneaggchatv3mp.composeapp.generated.resources.live_tarock_talon_card
 import schneaggchatv3mp.composeapp.generated.resources.live_your_turn
 import schneaggchatv3mp.composeapp.generated.resources.Res
@@ -75,13 +76,13 @@ internal fun TarockScreen(state: TarockState, serverNow: () -> Long, onAction: (
 
 @Composable
 private fun tarockTitle(table: TarockTable?): String =
-    listOfNotNull(stringResource(Res.string.live_game_tarock_title), table?.let { stringResource(Res.string.live_tarock_round, it.round, it.rounds) }).joinToString(" · ")
+    listOfNotNull(stringResource(Res.string.live_game_tarock_title), table?.let { stringResource(Res.string.live_round_of, it.round, it.rounds) }).joinToString(" · ")
 
 @Composable
 private fun TarockTableView(state: TarockState, table: TarockTable, serverNow: () -> Long, onAction: (TarockAction) -> Unit, modifier: Modifier = Modifier) {
     val isTrickOver = table.phase == TarockPhase.TRICK_DONE || table.phase == TarockPhase.ROUND_DONE || table.phase == TarockPhase.MATCH_DONE
     CardTable(
-        trick = table.trick.map { CardOnTable(card = it.card, place = state.placeOf(it.seat)) },
+        trick = table.trick.map { CardOnTable(card = it.card, place = state.placeOf(it.seat), spot = it.spot) },
         round = table.round,
         winnerPlace = table.lastWinnerSeat?.takeIf { isTrickOver }?.let(state::placeOf),
         cardRatio = TAROCK_CARD_RATIO,
@@ -117,6 +118,7 @@ private fun TalonCard(card: TarockCard, modifier: Modifier = Modifier) {
 /** The own cards and what to do now. */
 @Composable
 private fun TarockHandView(state: TarockState, onAction: (TarockAction) -> Unit, modifier: Modifier = Modifier) {
+    val drop = LocalCardDrop.current
     Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp), modifier = modifier) {
         CardHandNote(isAway = state.ownSeat?.isAway == true, hint = turnHint(state), onComeBackClick = { onAction(TarockAction.OnComeBackClick) })
         CardHand(
@@ -126,7 +128,7 @@ private fun TarockHandView(state: TarockState, onAction: (TarockAction) -> Unit,
             lifted = setOfNotNull(state.selectedCard),
             cardRatio = TAROCK_CARD_RATIO,
             onCardClick = { onAction(TarockAction.OnCardClick(it)) },
-            onCardSwipeUp = { onAction(TarockAction.OnCardSwipeUp(it)) },
+            onCardPullOut = { onAction(TarockAction.OnCardPullOut(it, drop.spotOnTable())) },
             modifier = Modifier.fillMaxWidth(),
         ) { card, width, shade -> TarockCardImage(card = card, width = width, shade = shade) }
     }

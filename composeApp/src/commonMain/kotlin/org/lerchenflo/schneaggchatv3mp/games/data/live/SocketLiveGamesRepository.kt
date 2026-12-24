@@ -1,21 +1,20 @@
 package org.lerchenflo.schneaggchatv3mp.games.data.live
 
-import kotlinx.coroutines.flow.MutableSharedFlow
-import kotlinx.coroutines.flow.asSharedFlow
-import org.lerchenflo.schneaggchatv3mp.app.SessionCache
-import org.lerchenflo.schneaggchatv3mp.games.domain.live.IoPose
-import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveChatMessage
 import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.JsonObject
+import org.lerchenflo.schneaggchatv3mp.app.SessionCache
 import org.lerchenflo.schneaggchatv3mp.app.domain.DataResult
 import org.lerchenflo.schneaggchatv3mp.app.domain.Logger
 import org.lerchenflo.schneaggchatv3mp.games.data.remote.GameRemoteDataSource
@@ -30,9 +29,11 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.live.ChessMove
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.GuessMatch
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.GuessPin
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.IoMatch
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.IoPose
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.IoUseExtra
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.JassMatch
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.JassMove
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveChatMessage
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveConnectionState
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveGameId
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveGameInfo
@@ -50,12 +51,13 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveRole
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveSettingSpec
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveVisibility
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.MazeMatch
-import org.lerchenflo.schneaggchatv3mp.games.domain.live.MazeTurn
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.OddOneOutRace
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.OddOneOutTap
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.SaltMatch
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.SaltMove
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.SchneaggoMatch
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.SchneaggoMove
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.SnailMove
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.SwipeAnswer
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.SwipeMatch
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.TarockMatch
@@ -71,7 +73,6 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.live.WordleRaceMatch
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.YatziLiveMove
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.YatziMatch
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.lastNumber
-import org.lerchenflo.schneaggchatv3mp.games.domain.live.SchneaggoMatch
 import org.lerchenflo.schneaggchatv3mp.schneaggmap.domain.LatLong
 
 private const val MAX_CHAT_MESSAGES = 100
@@ -118,7 +119,7 @@ class SocketLiveGamesRepository(
     override val match = _match.asStateFlow()
 
     private val _notices = Channel<LiveNotice>(capacity = 16, onBufferOverflow = BufferOverflow.DROP_OLDEST)
-    override val notices: Flow<LiveNotice> = _notices.receiveAsFlow()
+    override val notices: Flow<LiveNotice> = merge(_notices.receiveAsFlow(), socket.silences.map { LiveNotice.NoAnswer })
 
     private val _refusals = MutableSharedFlow<Unit>(extraBufferCapacity = 16, onBufferOverflow = BufferOverflow.DROP_OLDEST)
     override val refusals: Flow<Unit> = _refusals.asSharedFlow()
@@ -341,7 +342,7 @@ class SocketLiveGamesRepository(
     // ─── Requests ─────────────────────────────────────────────────────────────
 
     private suspend fun send(frame: LiveClientFrame) {
-        socket.send(frame)
+        if (!socket.sendRequest(frame)) _notices.trySend(LiveNotice.NoAnswer)
     }
 
     override suspend fun createLobby(gameWireId: String, visibility: LiveVisibility) =
@@ -400,7 +401,7 @@ class SocketLiveGamesRepository(
     override suspend fun joinMatch(join: Boolean) = send(LiveClientFrame.JoinMatch(join))
 
     override suspend fun sendGuess(round: Int, position: LatLong) {
-        val isSent = socket.send(liveGameInput<GuessInput>(GuessInput.Guess(round = round, lat = position.lat, long = position.long)))
+        val isSent = socket.sendRequest(liveGameInput<GuessInput>(GuessInput.Guess(round = round, lat = position.lat, long = position.long)))
         if (isSent) _match.update { (it as? GuessMatch)?.withMyGuess(round, position) ?: it }
     }
 
@@ -408,7 +409,7 @@ class SocketLiveGamesRepository(
 
     override suspend fun steer(angle: Double, position: IoPose?) {
         val sentPosition = position.takeIf { takesSnailPosition }
-        send(liveGameInput<IoInput>(IoInput.Steer(angle, x = sentPosition?.x, y = sentPosition?.y)))
+        socket.send(liveGameInput<IoInput>(IoInput.Steer(angle, x = sentPosition?.x, y = sentPosition?.y)))
     }
 
     override suspend fun play(move: LiveMove): Boolean {
@@ -423,7 +424,8 @@ class SocketLiveGamesRepository(
             is BoomChoice -> liveGameInput(move.toInput())
             is TowerDrop -> liveGameInput(move.toInput())
             is SaltMove -> liveGameInput(move.toInput())
-            is MazeTurn -> liveGameInput(move.toInput())
+            // So many that asking for an answer each time would be too much
+            is SnailMove -> return socket.send(liveGameInput(move.toInput()))
             is WhoMove -> liveGameInput(move.toInput())
             is OddOneOutTap -> liveGameInput(move.toInput())
             is UndercoverMove -> liveGameInput(move.toInput())
@@ -432,6 +434,6 @@ class SocketLiveGamesRepository(
             is SchneaggoMove -> liveGameInput(move.toInput())
             IoUseExtra -> liveGameInput<IoInput>(IoInput.UseExtra)
         }
-        return socket.send(frame)
+        return socket.sendRequest(frame)
     }
 }

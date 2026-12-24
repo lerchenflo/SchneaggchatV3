@@ -20,9 +20,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
@@ -114,7 +112,7 @@ private fun mazeTitle(match: MazeMatch?): String {
 
 @Composable
 private fun RunningRound(state: MazeLiveState, match: MazeMatch, maze: Maze, serverNow: () -> Long, onAction: (MazeLiveAction) -> Unit) {
-    Box(modifier = Modifier.fillMaxSize().steerable(isEnabled = state.ownActor != null, round = match.round, onAction = onAction)) {
+    Box(modifier = Modifier.fillMaxSize().steerable(isEnabled = state.ownActor != null, onAction = onAction)) {
         LiveBoardLayout(
             header = {
                 LiveTimer(endsAt = match.endsAt, serverNow = serverNow, startsAt = match.startsAt) {
@@ -131,20 +129,12 @@ private fun RunningRound(state: MazeLiveState, match: MazeMatch, maze: Maze, ser
     }
 }
 
-/** Sends a direction once, not with every move of the finger. */
+/** Nobody has to hold the finger: the direction stays until the next one. */
 @Composable
-private fun Modifier.steerable(isEnabled: Boolean, round: Int, onAction: (MazeLiveAction) -> Unit): Modifier {
-    var last by remember(round) { mutableStateOf<MazeDirection?>(null) }
-    val onSteer = remember(round, onAction) {
-        { angle: Double ->
-            val direction = directionOf(angle)
-            if (direction != last) {
-                last = direction
-                onAction(MazeLiveAction.OnSteer(direction))
-            }
-        }
-    }
-    return if (isEnabled) steerWithTouch(onSteer).steerWithKeys(onSteer) else this
+private fun Modifier.steerable(isEnabled: Boolean, onAction: (MazeLiveAction) -> Unit): Modifier {
+    if (!isEnabled) return this
+    val onSteer = remember(onAction) { { angle: Double -> onAction(MazeLiveAction.OnSteer(directionOf(angle))) } }
+    return steerWithTouch(onSteer).steerWithKeys(onSteer)
 }
 
 /** The nearest of the four, 0 is to the right and it goes on clockwise. */

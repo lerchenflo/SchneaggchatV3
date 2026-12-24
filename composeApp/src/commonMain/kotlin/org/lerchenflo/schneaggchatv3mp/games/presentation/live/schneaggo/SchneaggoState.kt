@@ -2,6 +2,7 @@ package org.lerchenflo.schneaggchatv3mp.games.presentation.live.schneaggo
 
 import androidx.compose.runtime.Stable
 import org.lerchenflo.schneaggchatv3mp.chat.domain.UserIdentity
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.CardSpot
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveLobby
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.SchneaggoCard
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.SchneaggoColor
@@ -11,7 +12,7 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.live.SchneaggoSeat
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.SchneaggoTable
 
 /** What is still to be picked before [card] can be played. */
-data class SchneaggoPick(val card: SchneaggoCard, val color: SchneaggoColor? = null)
+data class SchneaggoPick(val card: SchneaggoCard, val color: SchneaggoColor? = null, val spot: CardSpot? = null)
 
 @Stable
 data class SchneaggoState(
@@ -60,7 +61,7 @@ sealed interface SchneaggoAction {
     data class OnCardClick(val card: SchneaggoCard) : SchneaggoAction
 
     /** Plays the card right away, without lifting it first. */
-    data class OnCardSwipeUp(val card: SchneaggoCard) : SchneaggoAction
+    data class OnCardPullOut(val card: SchneaggoCard, val spot: CardSpot?) : SchneaggoAction
     data class OnColorClick(val color: SchneaggoColor) : SchneaggoAction
     data class OnTargetClick(val seat: Int) : SchneaggoAction
     data object OnCancelPickClick : SchneaggoAction

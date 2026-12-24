@@ -11,6 +11,8 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import org.lerchenflo.schneaggchatv3mp.app.SessionCache
 import org.lerchenflo.schneaggchatv3mp.chat.domain.UserIdentityRepository
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.CardSpot
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.hasMessyPile
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveConnectionState
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveGamesRepository
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.SchneaggoCard
@@ -44,9 +46,9 @@ class SchneaggoViewModel(
         val state = _state.value
         when (action) {
             is SchneaggoAction.OnCardClick -> onCardClick(action.card)
-            is SchneaggoAction.OnCardSwipeUp -> useCard(action.card)
+            is SchneaggoAction.OnCardPullOut -> useCard(action.card, action.spot.takeIf { state.lobby.hasMessyPile })
             is SchneaggoAction.OnColorClick -> onColorClick(action.color)
-            is SchneaggoAction.OnTargetClick -> state.pick?.let { play(it.card, it.color, targetSeat = action.seat) }
+            is SchneaggoAction.OnTargetClick -> state.pick?.let { play(it.card, it.color, targetSeat = action.seat, spot = it.spot) }
             SchneaggoAction.OnCancelPickClick -> _state.update { it.copy(startedPick = null, selectedCard = null) }
             SchneaggoAction.OnDrawClick -> if (state.options?.canDraw == true) move { step -> SchneaggoMove.Draw(step) }
             SchneaggoAction.OnPassClick -> if (state.options?.canPass == true) move { step -> SchneaggoMove.Pass(step) }
@@ -83,23 +85,23 @@ class SchneaggoViewModel(
         }
     }
 
-    private fun useCard(card: SchneaggoCard) {
+    private fun useCard(card: SchneaggoCard, spot: CardSpot? = null) {
         val state = _state.value
         // Stays lifted until it lies on the table
         if (card in state.usableCards) _state.update { it.copy(selectedCard = card) }
         when (card) {
-            in state.playableCards -> if (card.needsColor) _state.update { it.copy(startedPick = SchneaggoPick(card)) } else play(card)
-            in state.throwableCards -> move { step -> SchneaggoMove.ThrowIn(step, card) }
+            in state.playableCards -> if (card.needsColor) _state.update { it.copy(startedPick = SchneaggoPick(card, spot = spot)) } else play(card, spot = spot)
+            in state.throwableCards -> move { step -> SchneaggoMove.ThrowIn(step, card, spot) }
         }
     }
 
     private fun onColorClick(color: SchneaggoColor) {
-        val card = _state.value.pick?.card ?: return
-        if (card.needsTarget) _state.update { it.copy(startedPick = SchneaggoPick(card, color)) } else play(card, color)
+        val pick = _state.value.pick ?: return
+        if (pick.card.needsTarget) _state.update { it.copy(startedPick = pick.copy(color = color)) } else play(pick.card, color, spot = pick.spot)
     }
 
-    private fun play(card: SchneaggoCard, color: SchneaggoColor? = null, targetSeat: Int? = null) =
-        move { step -> SchneaggoMove.Play(step, card, color, targetSeat) }
+    private fun play(card: SchneaggoCard, color: SchneaggoColor? = null, targetSeat: Int? = null, spot: CardSpot? = null) =
+        move { step -> SchneaggoMove.Play(step, card, color, targetSeat, spot) }
 
     private fun move(createMove: (step: Int) -> SchneaggoMove) {
         val step = _state.value.options?.step ?: return

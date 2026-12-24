@@ -4,7 +4,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.Composable
@@ -32,6 +31,7 @@ import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LivePlayerStrip
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveRoundCountdown
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveTimer
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveWatchingNote
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.rememberIsKeyboardLeavingNoRoom
 import org.lerchenflo.schneaggchatv3mp.sharedUi.text.text
 import schneaggchatv3mp.composeapp.generated.resources.Res
 import schneaggchatv3mp.composeapp.generated.resources.live_game_who_title
@@ -83,14 +83,17 @@ private fun whoTitle(match: WhoWroteItMatch?): String {
 private fun RunningPhase(state: WhoWroteItState, match: WhoWroteItMatch, serverNow: () -> Long, onAction: (WhoWroteItAction) -> Unit) {
     val readyUserIds = if (match.phase == WhoPhase.WRITE) match.writtenUserIds else match.doneUserIds
     val isReady = state.ownUserId in readyUserIds
+    val isKeyboardLeavingNoRoom by rememberIsKeyboardLeavingNoRoom()
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(8.dp),
-        modifier = Modifier.widthIn(max = LIVE_CONTENT_MAX_WIDTH).fillMaxSize().padding(start = 16.dp, end = 16.dp, bottom = 16.dp).imePadding(),
+        modifier = Modifier.widthIn(max = LIVE_CONTENT_MAX_WIDTH).fillMaxSize().padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
     ) {
-        LiveTimer(endsAt = match.endsAt, serverNow = serverNow, startsAt = match.startsAt, canWarn = state.isPlayer && !isReady)
-        LivePlayerStrip(userIds = match.playerIds, users = state.users, isOut = { false }) { userId ->
-            if (userId in readyUserIds) LiveDoneBadge(description = stringResource(Res.string.live_who_done))
+        if (!isKeyboardLeavingNoRoom) {
+            LiveTimer(endsAt = match.endsAt, serverNow = serverNow, startsAt = match.startsAt, canWarn = state.isPlayer && !isReady)
+            LivePlayerStrip(userIds = match.playerIds, users = state.users, isOut = { false }) { userId ->
+                if (userId in readyUserIds) LiveDoneBadge(description = stringResource(Res.string.live_who_done))
+            }
         }
         when {
             match.phase == WhoPhase.GUESS -> WhoGuessing(state = state, onAction = onAction, modifier = Modifier.weight(1f))

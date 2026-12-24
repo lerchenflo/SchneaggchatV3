@@ -31,6 +31,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
@@ -50,6 +51,7 @@ import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LIVE_CONTENT_MAX_
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveAvatar
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveNextRoundButton
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveWatchingNote
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.rememberIsKeyboardLeavingNoRoom
 import org.lerchenflo.schneaggchatv3mp.sharedUi.buttons.NormalButton
 import org.lerchenflo.schneaggchatv3mp.sharedUi.text.text
 import schneaggchatv3mp.composeapp.generated.resources.Res
@@ -74,14 +76,15 @@ import schneaggchatv3mp.composeapp.generated.resources.live_who_your_text
 @Composable
 internal fun WhoWriting(state: WhoWroteItState, onAction: (WhoWroteItAction) -> Unit, modifier: Modifier = Modifier) {
     val sentText = state.sentText
+    val isKeyboardLeavingNoRoom by rememberIsKeyboardLeavingNoRoom()
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(12.dp),
         modifier = modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
     ) {
-        Title(stringResource(if (sentText == null) Res.string.live_who_write else Res.string.live_guess_waiting))
+        if (!isKeyboardLeavingNoRoom) Title(stringResource(if (sentText == null) Res.string.live_who_write else Res.string.live_guess_waiting))
         if (sentText == null) {
-            Hint(stringResource(Res.string.live_who_write_hint))
+            if (!isKeyboardLeavingNoRoom) Hint(stringResource(Res.string.live_who_write_hint))
             OutlinedTextField(
                 value = state.typed,
                 onValueChange = { onAction(WhoWroteItAction.OnTextChange(it)) },

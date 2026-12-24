@@ -59,7 +59,7 @@ import schneaggchatv3mp.composeapp.generated.resources.live_boom_you_are_out
 import schneaggchatv3mp.composeapp.generated.resources.live_game_boom_title
 import schneaggchatv3mp.composeapp.generated.resources.live_guess_waiting
 import schneaggchatv3mp.composeapp.generated.resources.live_points
-import schneaggchatv3mp.composeapp.generated.resources.live_tarock_round
+import schneaggchatv3mp.composeapp.generated.resources.live_round_of
 
 /** Room for two lines, so the grid stays where it is. */
 private const val LAST_REVEAL_MILLIS = 4_000L
@@ -99,7 +99,7 @@ private fun boomTitle(match: BoomGridMatch?): String {
     val round = match?.round?.takeIf { match.end == null && it.count > 1 }
     return listOfNotNull(
         stringResource(Res.string.live_game_boom_title),
-        round?.let { stringResource(Res.string.live_tarock_round, it.number, it.count) },
+        round?.let { stringResource(Res.string.live_round_of, it.number, it.count) },
     ).joinToString(" · ")
 }
 

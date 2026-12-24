@@ -37,10 +37,10 @@ import org.jetbrains.compose.resources.imageResource
 import org.jetbrains.compose.resources.stringResource
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.IoSlot
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.Maze
-import org.lerchenflo.schneaggchatv3mp.games.domain.live.MazeDirection
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.MazePoint
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.MazePosition
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.OTHERS_LATE_MILLIS
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.SALT_TILE_MILLIS
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.SALT_TRAIL_MILLIS
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.SALT_YARD
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.SaltFarm
@@ -49,6 +49,7 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.live.SaltPlayer
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.SaltSabotage
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.canSee
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.sightFrom
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.toPoint
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.rememberServerFrames
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.schneaggio.rememberIoColors
 import org.lerchenflo.schneaggchatv3mp.games.presentation.towerstack.drawSnail
@@ -93,15 +94,14 @@ internal fun SaltBoard(state: SaltState, match: SaltMatch, farm: SaltFarm, serve
     val areaNames = farm.middles.keys.associateWith { stringResource(saltAreaTitle(it)) }
     val saltedAt = rememberSaltings(state, match, serverNow)
     Canvas(modifier = modifier.fillMaxSize().clipToBounds()) {
-        fun shownTime(id: Int) = if (id == ownId) now else now - OTHERS_LATE_MILLIS
-        val own = state.ownPlayer?.let { match.positionOf(it, now) }
+        val own = state.ownPlayer?.let { state.positionOf(it, now) }
         val seesAll = isWholeMap || own == null
         val tile = if (seesAll) minOf(size.width / map.columns, size.height / map.rows.size) else size.minDimension / TILES_IN_VIEW
         val camera = if (seesAll) Offset(map.columns / 2f, map.rows.size / 2f) else own.middle()
         translate(size.width / 2 - camera.x * tile, size.height / 2 - camera.y * tile) {
             drawSaltFarm(farm, tile, colors)
             drawAreaNames(farm, areaNames, tile, textMeasurer, colors)
-            if (!isWholeMap) drawTrails(match, map, ::shownTime, tile, floorOf = { colors.saltFloor(farm.areas[it] ?: SALT_YARD) }) { id -> if (sabotage == SaltSabotage.SAME) colors.outline else snailColors[id] ?: colors.outline }
+            if (!isWholeMap) drawTrails(match, map, shownTime = { id -> if (id == ownId) now else now - OTHERS_LATE_MILLIS }, tile, floorOf = { colors.saltFloor(farm.areas[it] ?: SALT_YARD) }) { id -> if (sabotage == SaltSabotage.SAME) colors.outline else snailColors[id] ?: colors.outline }
             drawStations(match, map, tile, textMeasurer)
             match.puddles.forEach { (id, puddle) ->
                 val done = saltedAt[id]?.let { ((now - it) / SALTING_MILLIS.toFloat()).coerceIn(0f, 1f) } ?: 1f
@@ -110,8 +110,8 @@ internal fun SaltBoard(state: SaltState, match: SaltMatch, farm: SaltFarm, serve
             }
             if (!isWholeMap) {
                 match.players.filter { state.isSeen(it, match) }.forEach { player ->
-                    val position = match.positionOf(player, shownTime(player.id)) ?: return@forEach
-                    if (!seesAll && !state.isOut && player.id != ownId && !map.canSee(own.point(), position.point())) return@forEach
+                    val position = state.positionOf(player, now) ?: return@forEach
+                    if (!seesAll && !state.isOut && player.id != ownId && !map.canSee(own.toPoint(), position.toPoint())) return@forEach
                     val isDisguised = sabotage == SaltSabotage.SAME && player.id != ownId
                     drawPlayer(position, tile, snail, if (isDisguised) colors.outline else snailColors[player.id] ?: colors.outline, colors.surface, isGhost = player.id in match.outIds)
                     match.busyAt[player.id]?.let { drawSign("💭", (position.middle() - Offset(0f, 1.7f)) * tile, tile * 0.6f, textMeasurer) }
@@ -123,7 +123,7 @@ internal fun SaltBoard(state: SaltState, match: SaltMatch, farm: SaltFarm, serve
         }
         if (!seesAll && !state.isOut) {
             val sight = if (match.isImpostor) SIGHT_OF_IMPOSTOR else if (sabotage == SaltSabotage.DARK) SIGHT_IN_THE_DARK else SIGHT
-            drawFog(map.sightFrom(own.point(), sight), camera, tile, colors.scrim.copy(alpha = if (sabotage == SaltSabotage.DARK) 0.92f else 0.6f))
+            drawFog(map.sightFrom(own.toPoint(), sight), camera, tile, colors.scrim.copy(alpha = if (sabotage == SaltSabotage.DARK) 0.92f else 0.6f))
         }
     }
 }
@@ -148,9 +148,8 @@ private fun DrawScope.drawTrails(match: SaltMatch, map: Maze, shownTime: (id: In
         val age = (now - piece.at) / SALT_TRAIL_MILLIS.toFloat()
         if (age !in 0f..1f) return@forEach
         val from = map.middleOf(piece.tile)
-        // Only as far as the snail has already come
-        val running = match.steps[piece.id]?.find { it.at == piece.at }
-        val way = if (running == null) 1f else ((now - piece.at) / running.millis.toFloat()).coerceAtMost(1f)
+        // Only about as far as the snail has already come
+        val way = ((now - piece.at) / SALT_TILE_MILLIS.toFloat()).coerceAtMost(1f)
         drawLine(
             // Not see-through, else every joint would be darker
             color = lerp(floorOf(piece.tile), colorOf(piece.id), (1f - age) * TRAIL_STRENGTH),
@@ -161,8 +160,6 @@ private fun DrawScope.drawTrails(match: SaltMatch, map: Maze, shownTime: (id: In
         )
     }
 }
-
-private fun MazePosition.point() = MazePoint(x + 0.5f, y + 0.5f)
 
 private fun MazePosition.middle() = Offset(x + 0.5f, y + 0.5f)
 
@@ -240,7 +237,7 @@ private fun DrawScope.drawPlayer(position: MazePosition, tile: Float, image: Ima
         centerX = middle.x,
         footY = middle.y + tile * 0.4f,
         size = tile * SNAIL_SIZE,
-        facingLeft = position.heading == MazeDirection.LEFT,
+        facingLeft = position.isFacingLeft,
         tiltDeg = 0f,
         color = color.copy(alpha = alpha),
         outline = outline.copy(alpha = alpha),

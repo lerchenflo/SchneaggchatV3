@@ -11,11 +11,11 @@ import kotlinx.coroutines.launch
 import org.lerchenflo.schneaggchatv3mp.app.SessionCache
 import org.lerchenflo.schneaggchatv3mp.chat.domain.UserIdentityRepository
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveGamesRepository
-import org.lerchenflo.schneaggchatv3mp.games.domain.live.MazeDirection
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.SaltMatch
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.SaltMove
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.SaltPhase
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.SaltSabotage
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.OwnWalker
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.observePlayers
 
 /** Salt! with everyone in the lobby. The server only tells what the own snail can see and know. */
@@ -29,9 +29,18 @@ class SaltViewModel(
 
     private val saltMatch: Flow<SaltMatch?> = repository.match.map { it as? SaltMatch }
 
+    private val ownWalker = OwnWalker<Double>(
+        scope = viewModelScope,
+        serverNow = ::serverNow,
+        walkingAt = { now -> _state.value.match?.ownWalking(now) },
+        send = { repository.play(it) },
+    )
+
     init {
         repository.lobby.collectInto { copy(lobby = it) }
         saltMatch.collectInto { withMatch(it) }
+        viewModelScope.launch { saltMatch.collect { ownWalker.onPut(it?.ownPut) } }
+        ownWalker.walk.collectInto { copy(ownWalk = it) }
         repository.observePlayers(userIdentityRepository) { match -> (match as? SaltMatch).playerIds() }
             .collectInto { copy(users = it) }
     }
@@ -40,7 +49,7 @@ class SaltViewModel(
 
     fun onAction(action: SaltAction) {
         when (action) {
-            is SaltAction.OnWalk -> walk(action.direction)
+            is SaltAction.OnWalk -> ownWalker.steer(action.angle.takeIf { _state.value.openTask == null })
             SaltAction.OnTaskClick -> startTask()
             SaltAction.OnTaskDone -> finishTask()
             SaltAction.OnTaskClose -> _state.update { it.copy(openTask = null) }
@@ -80,27 +89,10 @@ class SaltViewModel(
         if (_state.value.ownPlayer != null) viewModelScope.launch { repository.play(move) }
     }
 
-    /** Mirrored steering is the impostor's joke on everybody else. */
-    private fun walk(direction: MazeDirection?) {
-        val match = _state.value.match ?: return
-        if (!_state.value.canAct || _state.value.openTask != null && direction != null) return
-        val isMirrored = match.activeSabotage(serverNow()) == SaltSabotage.MIRROR && !match.isImpostor
-        play(SaltMove.Walk(if (isMirrored) direction?.opposite() else direction))
-    }
-
-    private fun MazeDirection.opposite(): MazeDirection = when (this) {
-        MazeDirection.UP -> MazeDirection.DOWN
-        MazeDirection.DOWN -> MazeDirection.UP
-        MazeDirection.LEFT -> MazeDirection.RIGHT
-        MazeDirection.RIGHT -> MazeDirection.LEFT
-    }
-
     private fun startTask() {
-        val state = _state.value
-        val station = state.taskHere ?: return
-        val lastStep = state.match?.steps?.get(state.ownPlayer?.id)?.lastOrNull()
-        // Still on the way there, the server would refuse
-        if (lastStep != null && serverNow() < lastStep.at + lastStep.millis) return
+        val station = _state.value.taskHere ?: return
+        // Nobody walks on under the task, the server would stop it
+        ownWalker.steer(null)
         _state.update { it.copy(openTask = station) }
         play(SaltMove.StartTask(station))
     }

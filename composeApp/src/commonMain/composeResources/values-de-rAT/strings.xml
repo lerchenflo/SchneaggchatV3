@@ -3049,7 +3049,7 @@ Mealds, egal wie klenn.</string>
     <string name="live_tarock_tricks">Stich: %1$d</string>
     <string name="live_tarock_partner">Partner</string>
     <string name="live_tarock_player">Spielt</string>
-    <string name="live_tarock_round">Runde %1$d vo %2$d</string>
+    <string name="live_round_of">Runde %1$d vo %2$d</string>
     <string name="live_tarock_suit_herz">Herz</string>
     <string name="live_tarock_suit_karo">Karo</string>
     <string name="live_tarock_suit_pik">Pik</string>

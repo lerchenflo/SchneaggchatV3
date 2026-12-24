@@ -4,7 +4,9 @@ import androidx.compose.runtime.Stable
 import org.lerchenflo.schneaggchatv3mp.chat.domain.UserIdentity
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveLobby
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.Maze
-import org.lerchenflo.schneaggchatv3mp.games.domain.live.MazeDirection
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.MazePosition
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.OTHERS_LATE_MILLIS
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.OwnWalk
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.SaltMatch
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.SaltPhase
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.SaltPlayer
@@ -25,6 +27,8 @@ data class SaltState(
     val typed: String = "",
     /** In the running meeting. */
     val hasVoted: Boolean = false,
+    /** Null for who only watches. */
+    val ownWalk: OwnWalk<Double>? = null,
 ) {
     /** Null for who only watches. */
     val ownPlayer: SaltPlayer? get() = match?.players?.find { it.userId == ownUserId }
@@ -33,7 +37,7 @@ data class SaltState(
 
     val canAct: Boolean get() = ownPlayer != null && match?.phase == SaltPhase.PLAY && match.end == null
 
-    val ownTile: Int? get() = ownPlayer?.let { match?.tileOf(it) }
+    val ownTile: Int? get() = ownWalk?.let { match?.map?.tileAt(it.place) } ?: ownPlayer?.let { match?.tileOf(it) }
 
     /** The station the own player stands on, when there is still something to do. */
     val taskHere: Int?
@@ -46,8 +50,10 @@ data class SaltState(
             if (match == null || tile == null || !canAct || !match.isImpostor || isOut) return null
             return match.players
                 .filter { it.id != ownPlayer?.id && it.id !in match.outIds && it.id !in match.hiddenIds && it.id !in match.partnerIds }
-                .filter { match.distance(tile, match.tileOf(it)) <= SALT_REACH }
-                .minByOrNull { match.distance(tile, match.tileOf(it)) }
+                .mapNotNull { player -> match.tileOf(player)?.let { player to match.distance(tile, it) } }
+                .filter { (_, distance) -> distance <= SALT_REACH }
+                .minByOrNull { (_, distance) -> distance }
+                ?.first
         }
 
     val canReport: Boolean
@@ -55,6 +61,16 @@ data class SaltState(
 
     val canRingBell: Boolean
         get() = canAct && !isOut && (match?.bellsLeft ?: 0) > 0 && ownTile?.let { it in match?.map?.tilesWith(BELL).orEmpty() } == true
+
+    /** Everybody else is shown a little later than they are. */
+    fun positionOf(player: SaltPlayer, now: Long): MazePosition? =
+        if (player.id == ownPlayer?.id) ownPosition(now) ?: match?.positionOf(player, now) else match?.positionOf(player, now - OTHERS_LATE_MILLIS)
+
+    private fun ownPosition(now: Long): MazePosition? {
+        val walk = ownWalk ?: return null
+        val walking = match?.ownWalking(now) ?: return walk.place
+        return walk.at(now, walking)
+    }
 
     fun userOf(id: Int?): UserIdentity? = match?.players?.find { it.id == id }?.let { users[it.userId] }
 
@@ -68,7 +84,8 @@ data class SaltState(
 fun Maze.stationAt(tile: Int): Int? = rows.getOrNull(tile / columns)?.getOrNull(tile % columns)?.digitToIntOrNull()?.takeIf { it in SaltState.STATIONS }
 
 sealed interface SaltAction {
-    data class OnWalk(val direction: MazeDirection?) : SaltAction
+    /** Null to stop. */
+    data class OnWalk(val angle: Double?) : SaltAction
     data object OnTaskClick : SaltAction
     data object OnTaskDone : SaltAction
     data object OnTaskClose : SaltAction

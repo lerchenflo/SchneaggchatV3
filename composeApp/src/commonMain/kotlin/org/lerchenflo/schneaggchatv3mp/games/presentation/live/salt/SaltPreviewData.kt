@@ -1,6 +1,7 @@
 package org.lerchenflo.schneaggchatv3mp.games.presentation.live.salt
 
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.Maze
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.MazePosition
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.SaltEnd
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.SaltMatch
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.SaltMeeting
@@ -9,6 +10,7 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.live.SaltSaid
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.SaltStanding
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.SaltTask
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.SaltTrail
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.SnailTrack
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.previewLobbyState
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.previewUsers
 
@@ -47,12 +49,15 @@ private val previewFarm = Maze(
     ),
 )
 
+private fun trackAt(x: Float, y: Float) = SnailTrack(MazePosition(x, y))
+
 internal fun previewSaltState(isImpostor: Boolean = false) = SaltState(
     ownUserId = "anna",
     lobby = previewLobbyState().lobby,
     match = SaltMatch(
         map = previewFarm,
-        players = listOf(SaltPlayer(0, "anna", 111), SaltPlayer(1, "ben", 113), SaltPlayer(2, "clara", 58), SaltPlayer(3, "david", 194), SaltPlayer(4, "emma", 201)),
+        players = listOf(SaltPlayer(0, "anna"), SaltPlayer(1, "ben"), SaltPlayer(2, "clara"), SaltPlayer(3, "david"), SaltPlayer(4, "emma")),
+        tracks = mapOf(0 to trackAt(3f, 4f), 1 to trackAt(5f, 4f), 2 to trackAt(4f, 2f), 3 to trackAt(5f, 7f), 4 to trackAt(12f, 7f)),
         isImpostor = isImpostor,
         tasks = listOf(SaltTask(1, isDone = false), SaltTask(2, isDone = true), SaltTask(6, isDone = false), SaltTask(8, isDone = false)),
         done = 5,

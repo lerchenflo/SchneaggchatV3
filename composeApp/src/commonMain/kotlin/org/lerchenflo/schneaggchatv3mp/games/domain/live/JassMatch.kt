@@ -50,7 +50,7 @@ data class JassSeat(
     val isAway: Boolean,
 )
 
-data class JassPlayedCard(val seat: Int, val card: JassCard)
+data class JassPlayedCard(val seat: Int, val card: JassCard, val spot: CardSpot? = null)
 
 /** Weis of a player on the table. [cards] stays empty until the first trick is over, and for the team that doesn't write its Weis. */
 data class JassSaidWeis(val seat: Int, val points: Int, val cards: List<List<JassCard>>)
@@ -167,7 +167,7 @@ sealed interface JassMove : LiveMove {
 
     /** Leaves the call to the partner. */
     data class Push(val step: Int) : JassMove
-    data class Play(val step: Int, val card: JassCard, val saysWeis: Boolean) : JassMove
+    data class Play(val step: Int, val card: JassCard, val saysWeis: Boolean, val spot: CardSpot? = null) : JassMove
 
     data class Bid(val step: Int, val points: Int) : JassMove
 

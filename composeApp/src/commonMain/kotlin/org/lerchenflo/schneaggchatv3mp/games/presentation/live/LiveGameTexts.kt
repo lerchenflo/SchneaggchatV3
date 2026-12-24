@@ -138,6 +138,7 @@ internal fun settingTitle(key: String): String = when (key) {
     "stacking" -> stringResource(Res.string.live_setting_stacking)
     "throwIn" -> stringResource(Res.string.live_setting_throw_in)
     "schneaggCards" -> stringResource(Res.string.live_setting_schneagg_cards)
+    "messyPile" -> stringResource(Res.string.live_setting_messy_pile)
     "penaltyCards" -> stringResource(Res.string.live_setting_penalty_cards)
     "towers" -> stringResource(Res.string.live_setting_towers)
     "runners" -> stringResource(Res.string.live_setting_runners)
@@ -183,6 +184,7 @@ internal fun settingDescription(key: String): String? = when (key) {
     "stacking" -> stringResource(Res.string.live_setting_stacking_description)
     "throwIn" -> stringResource(Res.string.live_setting_throw_in_description)
     "schneaggCards" -> stringResource(Res.string.live_setting_schneagg_cards_description)
+    "messyPile" -> stringResource(Res.string.live_setting_messy_pile_description)
     "penaltyCards" -> stringResource(Res.string.live_setting_penalty_cards_description)
     "garbage" -> stringResource(Res.string.live_setting_garbage_description)
     "vanishing" -> stringResource(Res.string.tictactoe_twist_vanishing_description, TicTacToeConfig(playerCount = 2).marksKept)
@@ -262,6 +264,7 @@ internal suspend fun LiveNotice.toUiText(): UiText? {
     val resource = when (this) {
         LiveNotice.Kicked -> Res.string.live_notice_kicked
         LiveNotice.LobbyClosed -> Res.string.live_notice_lobby_closed
+        LiveNotice.NoAnswer -> Res.string.live_notice_no_answer
         is LiveNotice.Refused -> refusalText(code)
         is LiveNotice.VotedOut, is LiveNotice.KickVoteExpired -> null
     }

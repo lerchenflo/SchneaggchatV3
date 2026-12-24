@@ -2,13 +2,15 @@ package org.lerchenflo.schneaggchatv3mp.games.presentation.live.maze
 
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.Maze
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.MazeActor
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.MazeDirection
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.MazeEnd
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.MazeMatch
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.MazePosition
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.MazeRoundEnd
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.MazeRoundReason
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.MazeScore
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.MazeStanding
-import org.lerchenflo.schneaggchatv3mp.games.domain.live.MazeStep
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.SnailTrack
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.previewLobbyState
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.previewUsers
 
@@ -53,15 +55,16 @@ internal fun previewMazeState() = MazeLiveState(
         dots = previewMaze.tilesWith(Maze.DOT).filter { it > 60 }.toSet(),
         bigDots = previewMaze.tilesWith(Maze.BIG_DOT),
         actors = listOf(
-            MazeActor(0, "anna", isRunner = true, startTile = 291),
-            MazeActor(1, "ben", isRunner = false, startTile = 180),
-            MazeActor(2, "clara", isRunner = false, startTile = 142),
-            MazeActor(3, null, isRunner = false, startTile = 66),
+            MazeActor(0, "anna", isRunner = true),
+            MazeActor(1, "ben", isRunner = false),
+            MazeActor(2, "clara", isRunner = false),
+            MazeActor(3, null, isRunner = false),
         ),
-        steps = mapOf(
-            0 to listOf(MazeStep(from = 293, to = 294, at = 1_400, millis = 190, isWrap = false)),
-            1 to listOf(MazeStep(from = 251, to = 252, at = 1_400, millis = 200, isWrap = false)),
-            2 to listOf(MazeStep(from = 80, to = 99, at = 1_400, millis = 200, isWrap = false)),
+        tracks = mapOf(
+            0 to SnailTrack(MazePosition(8.4f, 15f, MazeDirection.RIGHT)),
+            1 to SnailTrack(MazePosition(5.3f, 11f, MazeDirection.RIGHT)),
+            2 to SnailTrack(MazePosition(4f, 3.8f, MazeDirection.DOWN)),
+            3 to SnailTrack(MazePosition(9f, 9f)),
         ),
         lives = mapOf(0 to 2),
         scores = listOf(MazeScore("anna", 84, 31), MazeScore("ben", 65, 35), MazeScore("clara", 50, 50)),

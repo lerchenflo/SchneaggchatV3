@@ -2,6 +2,7 @@ package org.lerchenflo.schneaggchatv3mp.games.presentation.live.jass
 
 import androidx.compose.runtime.Stable
 import org.lerchenflo.schneaggchatv3mp.chat.domain.UserIdentity
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.CardSpot
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.JassCall
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.JassCard
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.JassHand
@@ -26,7 +27,8 @@ data class JassLiveState(
     val users: Map<String, UserIdentity> = emptyMap(),
     /** Lifted out of the hand; the next tap plays it. */
     val selectedCard: JassCard? = null,
-    val saysWeis: Boolean = true,
+    /** Has to be said before the first card, else it is lost. */
+    val saysWeis: Boolean = false,
     /** Steigern: what the solo player has put on the table, at first the cards from the middle. */
     val laidAway: List<JassCard> = emptyList(),
     /** Steigern: the card the highest bidder wants from somebody, to swap or to find a partner. */
@@ -105,8 +107,8 @@ sealed interface JassLiveAction {
     data class OnCardClick(val card: JassCard) : JassLiveAction
 
     /** Plays the card right away, without lifting it first. */
-    data class OnCardSwipeUp(val card: JassCard) : JassLiveAction
-    data class OnSayWeisChange(val saysWeis: Boolean) : JassLiveAction
+    data class OnCardPullOut(val card: JassCard, val spot: CardSpot?) : JassLiveAction
+    data object OnSayWeisClick : JassLiveAction
     data object OnComeBackClick : JassLiveAction
     data object OnPlayAgainClick : JassLiveAction
     data object OnBackToLobbyClick : JassLiveAction

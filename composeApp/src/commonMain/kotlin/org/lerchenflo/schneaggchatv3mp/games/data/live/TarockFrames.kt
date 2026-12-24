@@ -1,5 +1,6 @@
 package org.lerchenflo.schneaggchatv3mp.games.data.live
 
+import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.json.JsonClassDiscriminator
 import kotlinx.serialization.Serializable
@@ -123,7 +124,7 @@ sealed interface TarockInput {
 
     @Serializable
     @SerialName("play")
-    data class Play(val step: Int, val card: TarockCardDto) : TarockInput
+    data class Play(val step: Int, val card: TarockCardDto, @EncodeDefault(EncodeDefault.Mode.NEVER) val dropX: Float? = null, @EncodeDefault(EncodeDefault.Mode.NEVER) val dropY: Float? = null) : TarockInput
 
     @Serializable
     @SerialName("back")
@@ -144,7 +145,7 @@ data class TarockSeatDto(
 )
 
 @Serializable
-data class TarockPlayedCardDto(val seat: Int, val card: TarockCardDto)
+data class TarockPlayedCardDto(val seat: Int, val card: TarockCardDto, val dropX: Float? = null, val dropY: Float? = null)
 
 @Serializable
 data class TarockTrickDto(val winnerSeat: Int)
@@ -196,7 +197,7 @@ fun TarockMove.toInput(): TarockInput = when (this) {
     is TarockMove.GiveUp -> TarockInput.GiveUp(step)
     is TarockMove.LayAway -> TarockInput.LayAway(step, cards.map { it.toDto() })
     is TarockMove.Announce -> TarockInput.Announce(step, bonuses, doubles)
-    is TarockMove.Play -> TarockInput.Play(step, card.toDto())
+    is TarockMove.Play -> TarockInput.Play(step, card.toDto(), dropX = spot?.x, dropY = spot?.y)
     TarockMove.ComeBack -> TarockInput.Back
 }
 
@@ -222,7 +223,7 @@ private fun TarockFrame.State.toTable() = TarockTable(
     openlyLaidAway = laidAwayOpen.map { it.toCard() },
     announcements = announcements.map { TarockAnnouncement(it.bonus, it.seat) },
     doubles = doubles.map { TarockDouble(it.target, it.seat, it.factor) },
-    trick = table.map { TarockPlayedCard(it.seat, it.card.toCard()) },
+    trick = table.map { TarockPlayedCard(it.seat, it.card.toCard(), cardSpotOf(it.dropX, it.dropY)) },
     lastWinnerSeat = lastTrick?.winnerSeat,
     talonCard = talonCard?.toCard(),
     openHands = openHands.associate { hand -> hand.seat to hand.cards.map { it.toCard() } },

@@ -2,6 +2,7 @@ package org.lerchenflo.schneaggchatv3mp.games.presentation.live.schneaggo
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -9,7 +10,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.width
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -75,12 +75,7 @@ private fun ColorButtons(onColorClick: (SchneaggoColor) -> Unit) {
 @Composable
 private fun ColorButton(color: SchneaggoColor, onClick: () -> Unit) {
     Surface(onClick = onClick, color = color.cardColor, contentColor = color.onCardColor, shape = MaterialTheme.shapes.medium) {
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.width(120.dp).heightIn(min = 48.dp).padding(horizontal = 8.dp),
-        ) {
-            Icon(imageVector = color.sign, contentDescription = null)
+        Box(contentAlignment = Alignment.Center, modifier = Modifier.width(120.dp).heightIn(min = 48.dp).padding(horizontal = 8.dp)) {
             Text(text = stringResource(color.title), style = MaterialTheme.typography.titleMedium)
         }
     }

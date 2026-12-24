@@ -4,7 +4,9 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.text.KeyboardActions
@@ -20,9 +22,14 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.contentColorFor
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.State
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -32,6 +39,8 @@ import org.lerchenflo.schneaggchatv3mp.chat.domain.UserIdentity
 import schneaggchatv3mp.composeapp.generated.resources.Res
 import schneaggchatv3mp.composeapp.generated.resources.live_send
 import schneaggchatv3mp.composeapp.generated.resources.live_undercover_has_voted
+
+private val MIN_ROOM_ABOVE_KEYBOARD = 280.dp
 
 private val SNAIL_HEIGHT = 44.dp
 
@@ -82,6 +91,27 @@ internal fun LiveVotes(hasVoted: Boolean, voters: List<UserIdentity?>) {
     if (voters.isEmpty()) return
     FlowRow(horizontalArrangement = Arrangement.spacedBy(2.dp), modifier = Modifier.widthIn(max = 100.dp)) {
         voters.forEach { LiveAvatar(user = it, size = 24.dp) }
+    }
+}
+
+@Composable
+internal fun rememberIsKeyboardOpen(): State<Boolean> {
+    val keyboard = WindowInsets.ime
+    val density = LocalDensity.current
+    return remember(keyboard, density) { derivedStateOf { keyboard.getBottom(density) > 0 } }
+}
+
+/** On a phone held sideways: the text field needs all the room above the keyboard. */
+@Composable
+internal fun rememberIsKeyboardLeavingNoRoom(): State<Boolean> {
+    val keyboard = WindowInsets.ime
+    val density = LocalDensity.current
+    val windowHeight = LocalWindowInfo.current.containerSize.height
+    return remember(keyboard, density, windowHeight) {
+        derivedStateOf {
+            val keyboardHeight = keyboard.getBottom(density)
+            keyboardHeight > 0 && windowHeight - keyboardHeight < with(density) { MIN_ROOM_ABOVE_KEYBOARD.roundToPx() }
+        }
     }
 }
 

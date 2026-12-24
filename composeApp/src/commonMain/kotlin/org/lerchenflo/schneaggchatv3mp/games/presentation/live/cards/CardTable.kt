@@ -20,18 +20,23 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.lerp
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpOffset
+import androidx.compose.ui.util.lerp
 import kotlin.random.Random
 import kotlinx.coroutines.delay
 import org.lerchenflo.schneaggchatv3mp.app.theme.readableOn
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.CardSpot
 import org.lerchenflo.schneaggchatv3mp.sharedUi.text.text
 
 private const val CARD_SHARE_OF_WIDTH = 0.21f
@@ -47,13 +52,16 @@ private const val SPOT_SHARE_OF_HEIGHT = 0.5f
 /** In degrees, so little that every card stays easy to read. */
 private const val MAX_TILT = 6.0
 
+/** So many times more for a card that was dropped anywhere. */
+private const val MESSY_TILT = 3f
+
 private const val PLAY_MILLIS = 280
 /** The server waits a little longer before the next trick. */
 private const val LOOK_AT_TRICK_MILLIS = 1_500L
 private const val COLLECT_MILLIS = 420
 
 /** A card of the running trick and the place of who played it. */
-internal data class CardOnTable<T>(val card: T, val place: CardPlace)
+internal data class CardOnTable<T>(val card: T, val place: CardPlace, val spot: CardSpot? = null)
 
 /** A calm tone of the theme's main color, like the felt of a card table. */
 internal val cardTableColor: Color
@@ -82,7 +90,8 @@ internal fun <T : Any> CardTable(
         modifier = modifier
             .clip(MaterialTheme.shapes.extraLarge)
             .background(cardTableColor)
-            .padding(8.dp),
+            .padding(8.dp)
+            .then(LocalCardDrop.current.tableIsHere),
     ) {
         val cardWidth = minOf(maxWidth * CARD_SHARE_OF_WIDTH, maxHeight * CARD_SHARE_OF_HEIGHT * cardRatio, MAX_TRICK_CARD_WIDTH)
         val edge = DpOffset(maxWidth / 2, maxHeight / 2)
@@ -90,11 +99,12 @@ internal fun <T : Any> CardTable(
         trick.forEach { played ->
             key(round, played.card) {
                 FlyingCard(
+                    card = played.card,
                     place = played.place,
+                    droppedAt = played.spot,
                     winnerPlace = winnerPlace,
                     width = cardWidth,
                     cardRatio = cardRatio,
-                    tilt = tiltOf(played.card),
                     edge = edge,
                 ) { width, cardModifier -> cardPicture(played.card, width, cardModifier) }
             }
@@ -106,14 +116,16 @@ internal fun <T : Any> CardTable(
 /** Flies from its player to the middle, and with the finished trick on to the [winnerPlace]. */
 @Composable
 private fun FlyingCard(
+    card: Any,
     place: CardPlace,
+    droppedAt: CardSpot?,
     winnerPlace: CardPlace?,
     width: Dp,
     cardRatio: Float,
-    tilt: Float,
     edge: DpOffset,
     picture: @Composable (width: Dp, modifier: Modifier) -> Unit,
 ) {
+    val flight = rememberCardFlight(card)
     val laidDown = remember { Animatable(0f) }
     val collected = remember { Animatable(0f) }
     LaunchedEffect(Unit) { laidDown.animateTo(1f, tween(PLAY_MILLIS, easing = FastOutSlowInEasing)) }
@@ -123,18 +135,21 @@ private fun FlyingCard(
         collected.animateTo(1f, tween(COLLECT_MILLIS))
     }
     val spot = place.towards(DpOffset(width * SPOT_SHARE_OF_WIDTH, width / cardRatio * SPOT_SHARE_OF_HEIGHT))
-    val start = place.towards(edge)
-    val end = winnerPlace?.towards(edge) ?: spot
-    val density = LocalDensity.current
+    val end = winnerPlace?.towards(edge)
+    val tilt = tiltOf(card) * if (droppedAt != null) MESSY_TILT else 1f
     val shape = RoundedCornerShape(width * 0.08f)
     picture(
         width,
-        Modifier
+        flight.restsHere
             .graphicsLayer {
-                with(density) {
-                    translationX = between(start.x, spot.x, end.x, laidDown.value, collected.value).toPx()
-                    translationY = between(start.y, spot.y, end.y, laidDown.value, collected.value).toPx()
-                }
+                val halfTable = toOffset(edge)
+                val lyingAt = droppedAt?.fromMiddle(table = Size(halfTable.x * 2, halfTable.y * 2), card = size) ?: toOffset(spot)
+                val laidAt = lerp(flight.start(edge = toOffset(place.towards(edge))), lyingAt, laidDown.value)
+                val position = lerp(laidAt, end?.let { toOffset(it) } ?: lyingAt, collected.value)
+                translationX = position.x
+                translationY = position.y
+                scaleX = lerp(flight.startScale, 1f, laidDown.value)
+                scaleY = scaleX
                 alpha = 1f - collected.value
                 rotationZ = tilt * laidDown.value
             }
@@ -147,8 +162,7 @@ private fun tiltOf(card: Any): Float = Random(card.hashCode()).nextDouble(-MAX_T
 
 private fun CardPlace.towards(distance: DpOffset) = DpOffset(distance.x * direction.first, distance.y * direction.second)
 
-private fun between(start: Dp, spot: Dp, end: Dp, laidDown: Float, collected: Float): Dp =
-    start + (spot - start) * laidDown + (end - spot) * collected
+private fun Density.toOffset(distance: DpOffset) = Offset(distance.x.toPx(), distance.y.toPx())
 
 /** A short text in the middle of the table. */
 @Composable

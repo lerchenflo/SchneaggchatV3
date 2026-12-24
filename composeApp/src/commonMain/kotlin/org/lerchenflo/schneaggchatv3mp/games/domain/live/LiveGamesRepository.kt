@@ -32,6 +32,8 @@ sealed interface LiveNotice {
     data class Refused(val code: String) : LiveNotice
     data object Kicked : LiveNotice
     data object LobbyClosed : LiveNotice
+    /** The connection is dead, the last request never arrived. */
+    data object NoAnswer : LiveNotice
     data class VotedOut(val userId: String) : LiveNotice
     data class KickVoteExpired(val userId: String) : LiveNotice
 }
