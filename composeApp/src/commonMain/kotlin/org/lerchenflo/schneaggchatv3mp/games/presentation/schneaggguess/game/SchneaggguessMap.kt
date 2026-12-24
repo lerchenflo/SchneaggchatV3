@@ -6,9 +6,9 @@ import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
-import androidx.compose.runtime.movableContentOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -38,6 +38,7 @@ import org.lerchenflo.schneaggchatv3mp.games.presentation.schneaggguess.selector
 import org.lerchenflo.schneaggchatv3mp.schneaggmap.domain.LatLong
 import org.lerchenflo.schneaggchatv3mp.settings.domain.MapStyleSetting
 import org.lerchenflo.schneaggchatv3mp.sharedUi.map.BaseMap
+import org.lerchenflo.schneaggchatv3mp.sharedUi.map.BaseMapState
 import org.lerchenflo.schneaggchatv3mp.sharedUi.map.MarkerIcon
 import org.lerchenflo.schneaggchatv3mp.sharedUi.map.PlayerMarkerData
 import org.lerchenflo.schneaggchatv3mp.sharedUi.map.PlayerMarkerLayer
@@ -135,32 +136,37 @@ data class SchneaggguessMapContent(
 typealias SchneaggguessMapSlot = @Composable (content: SchneaggguessMapContent, modifier: Modifier) -> Unit
 
 /**
- * The map for every step of a game: the same running map moves from step to step, because starting
+ * The map for every step of a game: the same map keeps running from step to step, because starting
  * a new one takes long and the result came late (user, 2026-12-22). So it can be shown in one place
- * at a time only.
+ * at a time only. Each place gets its own view of it: a view that moved between two places
+ * (movableContentOf) stayed empty from the second round on (2026-12-24).
  */
 @Composable
 fun rememberSchneaggguessMap(onMapClick: (LatLong) -> Unit): SchneaggguessMapSlot {
     val currentOnMapClick by rememberUpdatedState(onMapClick)
+    var shownContent by remember { mutableStateOf<SchneaggguessMapContent?>(null) }
+    // Null until a place shows the map for the first time
+    val runningMap by rememberUpdatedState(shownContent?.let { rememberRunningGuessMap(it) })
     return remember {
-        movableContentOf { content: SchneaggguessMapContent, modifier: Modifier ->
-            SchneaggguessMap(content = content, onMapClick = { currentOnMapClick(it) }, modifier = modifier)
+        { content, modifier ->
+            SideEffect { shownContent = content }
+            runningMap?.let { SchneaggguessMap(content = content, runningMap = it, onMapClick = { currentOnMapClick(it) }, modifier = modifier) }
         }
     }
 }
 
+/** What stays the same map in every place that shows it. */
+private class RunningGuessMap(val baseMapState: BaseMapState, val closeOpenPin: () -> Unit)
+
 /** The own position is never shown, it would give the photo spot away. */
 @Composable
-private fun SchneaggguessMap(
-    content: SchneaggguessMapContent,
-    onMapClick: (LatLong) -> Unit,
-    modifier: Modifier = Modifier,
-) {
+private fun rememberRunningGuessMap(content: SchneaggguessMapContent): RunningGuessMap {
     val outlineColor = MaterialTheme.colorScheme.primary
     val spots = remember(content.rounds, content.pendingGuess, content.actualSpot) { content.spots() }
     val icons = rememberGuessMarkerIcons()
     val distanceLabels = rememberDistanceLabels(spots.map { spot -> spot.distanceMeters?.let(::formatDistance).orEmpty() })
     var openPinKey by remember(content.rounds, content.actualSpot) { mutableStateOf<String?>(null) }
+    val currentCloseOpenPin by rememberUpdatedState { openPinKey = null }
     val openPin = content.playerPins.find { it.markerKey == openPinKey }
     val livePinMarkers = rememberLivePinMarkers(content.livePins)
     val playerPinIcons = rememberPlayerPinIcons(pins = content.playerPins, openPin = openPin)
@@ -185,18 +191,28 @@ private fun SchneaggguessMap(
         )
         LivePinLayers(pins = content.livePins, markers = livePinMarkers)
     }
+    return remember(baseMapState) { RunningGuessMap(baseMapState = baseMapState, closeOpenPin = { currentCloseOpenPin() }) }
+}
+
+@Composable
+private fun SchneaggguessMap(
+    content: SchneaggguessMapContent,
+    runningMap: RunningGuessMap,
+    onMapClick: (LatLong) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val baseMapState = runningMap.baseMapState
 
     FitCameraEffect(content = content, mapState = baseMapState.mapState)
 
-    // A new view for each step, the map behind it keeps running: a view that moved from the guess
-    // panel to the result kept drawing in its old size on Android and looked stretched (2026-12-22)
+    // Two steps can share a place; a new view for each, one that was kept looked stretched on Android (2026-12-22)
     key(content.isResult, content.isGameOver) {
         BaseMap(
             state = baseMapState,
             modifier = modifier,
             cameraConstraints = GUESS_MAP_CONSTRAINTS,
             showZoomControls = !content.isMini,
-            onMapClick = { if (content.isResult) openPinKey = null else onMapClick(it) },
+            onMapClick = { if (content.isResult) runningMap.closeOpenPin() else onMapClick(it) },
         ) {
             FirstFrameCover(mapState = baseMapState.mapState)
         }
