@@ -134,12 +134,17 @@ internal class IoEffects(private val ownSlot: Int?, private val boardSize: Int) 
     }
 
     private fun addFills(before: IoLand, match: IoMatch, poseOf: (slot: Int) -> IoPose?) {
-        val newTiles = (0 until match.land.size).filter { match.land[it] != before[it] && match.land[it] != IO_NO_OWNER }.groupBy { match.land[it] }
+        val newTiles = mutableMapOf<Int, MutableList<Int>>()
+        for (index in 0 until match.land.size) {
+            val owner = match.land[index]
+            if (owner != before[index] && owner != IO_NO_OWNER) newTiles.getOrPut(owner) { mutableListOf() } += index
+        }
         newTiles.forEach { (slot, tiles) ->
             val pose = poseOf(slot)
             if (pose == null || tiles.size < MIN_FILLED_TILES) return@forEach
-            val isNew = tiles.toSet()
-            val outline = outlineOf(boardSize) { it in isNew }
+            val isNew = BooleanArray(boardSize * boardSize)
+            tiles.forEach { isNew[it] = true }
+            val outline = outlineOf(boardSize, isNew)
             val origin = Offset(pose.x.toFloat(), pose.y.toFloat())
             val corners = with(outline.bounds) { listOf(topLeft, topRight, bottomLeft, bottomRight) }
             runningFills += Running(Filled(slot, outline, origin, reach = corners.maxOf { (it - origin).getDistance() }), FILL_MILLIS)
@@ -189,19 +194,23 @@ internal fun DrawScope.drawRockHit(hit: IoEffects.RockHit, view: BoardView, colo
 }
 
 /** The new land jumps up a little while its color pours over it, with a bright wave in front. */
-internal fun DrawScope.drawFill(fill: IoEffects.Fill, view: BoardView, colors: IoColors) = inTiles(view) {
+internal fun DrawScope.drawFill(fill: IoEffects.Fill, view: BoardView, colors: IoColors) {
     val filled = fill.filled
-    // Fast at first
-    val radius = filled.reach * (1 - (1 - fill.progress) * (1 - fill.progress)) + WAVE_WIDTH * fill.progress
-    val jump = (sin(fill.progress * PI) * FILL_JUMP).toFloat()
-    // From the ground up, so there is no gap below the land
-    translate(top = -jump / 2) { drawSlabWall(filled.outline, view, colors.landWall(filled.slot)) }
-    translate(top = -jump) {
-        drawSlabWall(filled.outline, view, colors.landWall(filled.slot))
-        drawOutline(filled.outline, view, colors.trail(filled.slot))
-        clipPath(filled.outline.path) {
-            drawCircle(colors.snail(filled.slot), radius, filled.origin)
-            drawCircle(colors.glow(filled.slot), radius, filled.origin, style = Stroke(WAVE_WIDTH))
+    // Drawing inside a cut out shape is slow, so not for land out of sight
+    if (!filled.outline.bounds.overlaps(view.visible)) return
+    inTiles(view) {
+        // Fast at first
+        val radius = filled.reach * (1 - (1 - fill.progress) * (1 - fill.progress)) + WAVE_WIDTH * fill.progress
+        val jump = (sin(fill.progress * PI) * FILL_JUMP).toFloat()
+        // From the ground up, so there is no gap below the land
+        translate(top = -jump / 2) { drawSlabWall(filled.outline, view, colors.landWall(filled.slot)) }
+        translate(top = -jump) {
+            drawSlabWall(filled.outline, view, colors.landWall(filled.slot))
+            drawOutline(filled.outline, view, colors.trail(filled.slot))
+            clipPath(filled.outline.path) {
+                drawCircle(colors.snail(filled.slot), radius, filled.origin)
+                drawCircle(colors.glow(filled.slot), radius, filled.origin, style = Stroke(WAVE_WIDTH))
+            }
         }
     }
 }

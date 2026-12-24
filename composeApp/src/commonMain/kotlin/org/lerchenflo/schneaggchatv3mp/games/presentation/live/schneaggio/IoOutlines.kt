@@ -25,18 +25,19 @@ internal class IoOutline(val path: Path, val bounds: Rect)
 /** What of the board never changes in a round. */
 internal class IoGroundOutlines(map: IoMap) {
     /** Everything but the [IoTile.VOID] around it. */
-    val island = outlineOf(map.size) { map.tiles[it] != IoTile.VOID }
+    val island = outlineOf(map.size, BooleanArray(map.tiles.size) { map.tiles[it] != IoTile.VOID })
     val water = outlineOf(map, IoTile.WATER)
     val mountains = outlineOf(map, IoTile.MOUNTAIN)
     val forests = outlineOf(map, IoTile.FOREST)
     val hills = outlineOf(map, IoTile.HILL)
 
-    private fun outlineOf(map: IoMap, tile: IoTile) = outlineOf(map.size) { map.tiles[it] == tile }
+    private fun outlineOf(map: IoMap, tile: IoTile) = outlineOf(map.size, BooleanArray(map.tiles.size) { map.tiles[it] == tile })
 }
 
-/** The land of every team. Only teams with land near a change are traced again. */
+/** The land of every team. Only teams with land near a change are traced again. Runs between two frames, so it makes no lists of tiles. */
 internal class IoLandOutlines(private val boardSize: Int, slots: List<IoSlot>) {
     private val teamBySlot = slots.associate { it.slot to it.team }
+    private val teamCount = (teamBySlot.values.maxOrNull() ?: -1) + 1
     private var teams = IntArray(boardSize * boardSize) { IO_NO_OWNER }
     private var byTeam: Map<Int, IoOutline> = emptyMap()
 
@@ -44,33 +45,45 @@ internal class IoLandOutlines(private val boardSize: Int, slots: List<IoSlot>) {
     fun of(land: IoLand): Map<Int, IoOutline> {
         val before = teams
         teams = IntArray(before.size) { if (it < land.size) teamBySlot[land[it]] ?: IO_NO_OWNER else IO_NO_OWNER }
-        val changedTeams = mutableSetOf<Int>()
+        val isTeamChanged = BooleanArray(teamCount)
         for (index in teams.indices) {
             if (teams[index] == before[index]) continue
-            changedTeams += before[index]
-            changedTeams += teamsAround(index)
+            if (before[index] != IO_NO_OWNER) isTeamChanged[before[index]] = true
+            markTeamsAround(index, isTeamChanged)
         }
-        byTeam = (byTeam + (changedTeams - IO_NO_OWNER).associateWith(::outlineOf)).entries.sortedBy { it.key }.associate { it.toPair() }
+        val changedTeams = isTeamChanged.indices.filter { isTeamChanged[it] }
+        byTeam = (byTeam + changedTeams.associateWith(::outlineOf)).entries.sortedBy { it.key }.associate { it.toPair() }
         return byTeam
     }
 
     /** Every line is rounded, so between two lands the ground would show at their corners: a team's land goes on a little below the teams drawn after it. */
     private fun outlineOf(team: Int): IoOutline {
         val isCovered = BooleanArray(teams.size) { teams[it] == team }
-        var edge = teams.indices.filter { isCovered[it] }
         repeat(LAND_OVERLAP) {
-            edge = edge.flatMap { neighborsOf(it, boardSize) }.filter { teams[it] > team && !isCovered[it] }.distinct()
+            val edge = mutableListOf<Int>()
+            for (index in teams.indices) {
+                if (teams[index] > team && !isCovered[index] && isBeside(index, isCovered)) edge += index
+            }
             edge.forEach { isCovered[it] = true }
         }
-        return outlineOf(boardSize) { isCovered[it] }
+        return outlineOf(boardSize, isCovered)
     }
 
+    private fun isBeside(index: Int, tiles: BooleanArray): Boolean =
+        index % boardSize > 0 && tiles[index - 1] ||
+            index % boardSize < boardSize - 1 && tiles[index + 1] ||
+            index >= boardSize && tiles[index - boardSize] ||
+            index < boardSize * (boardSize - 1) && tiles[index + boardSize]
+
     /** Whose outline can change with this tile. */
-    private fun teamsAround(index: Int): Set<Int> = buildSet {
+    private fun markTeamsAround(index: Int, isMarked: BooleanArray) {
         val x = index % boardSize
         val y = index / boardSize
         for (row in (y - LAND_OVERLAP).coerceAtLeast(0)..(y + LAND_OVERLAP).coerceAtMost(boardSize - 1)) {
-            for (column in (x - LAND_OVERLAP).coerceAtLeast(0)..(x + LAND_OVERLAP).coerceAtMost(boardSize - 1)) add(teams[row * boardSize + column])
+            for (column in (x - LAND_OVERLAP).coerceAtLeast(0)..(x + LAND_OVERLAP).coerceAtMost(boardSize - 1)) {
+                val team = teams[row * boardSize + column]
+                if (team != IO_NO_OWNER) isMarked[team] = true
+            }
         }
     }
 }
@@ -83,14 +96,15 @@ internal fun neighborsOf(index: Int, boardSize: Int): List<Int> = buildList {
     if (index < boardSize * (boardSize - 1)) add(index + boardSize)
 }
 
-internal fun outlineOf(boardSize: Int, isInside: (index: Int) -> Boolean): IoOutline {
+/** [isInside]: for every tile of the board. */
+internal fun outlineOf(boardSize: Int, isInside: BooleanArray): IoOutline {
     val path = Path()
     val isTopDone = BooleanArray(boardSize * boardSize)
-    fun isInside(x: Int, y: Int) = x in 0 until boardSize && y in 0 until boardSize && isInside(y * boardSize + x)
+    fun isInside(x: Int, y: Int) = x in 0 until boardSize && y in 0 until boardSize && isInside[y * boardSize + x]
     // Every line around tiles, also around a hole in them, has an upper side somewhere
     for (index in isTopDone.indices) {
+        if (isTopDone[index] || !isInside[index] || index >= boardSize && isInside[index - boardSize]) continue
         val tile = TilePosition(index % boardSize, index / boardSize)
-        if (isTopDone[index] || !isInside(index) || isInside(tile.x, tile.y - 1)) continue
         val line = sideMiddles(tile, ::isInside, onTop = { isTopDone[it.y * boardSize + it.x] = true })
         path.addClosedCurve(line.smoothed(isClosed = true))
     }
