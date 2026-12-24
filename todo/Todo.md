@@ -67,12 +67,14 @@ Not for the night, needs the user: `game-19` (server release, proxy, real push, 
 - `noti-1` · M · iOS: reply and "Mark as read" directly from a message notification, like Android (notifications.md)
 - `game-1` · L · New game: Honeycomb puzzle / Wabenrätsel (games.md)
 
-## Games: for the other session (user, 2026-12-24)
+## For the other session: games and birthday presents (user, 2026-12-24)
 
-The "Test game session" now only builds the app side of what the server session sends it. Everything else about the games is for the other session, top to bottom; interview the user before each item.
+The "Test game session" now only builds the app side of what the server session sends it. Everything else about the games is for the other session, top to bottom; interview the user before each item, except where it says otherwise.
 
 1. `game-47` · L · Schneaggo: what is left (match to its end, 50 players, dragging sideways, Vori texts)
 2. `game-53` · S · Salt! held sideways: panels cover the own snail
+3. `ext-14` · L · Chat extension "Birthday presents": planned with the user, build it after `docs/birthday-presents-plan.md` (chat-extensions.md)
+4. `game-54` · L · New online game: draw and guess. No interview: think of cool features and build it by yourself (user)
 
 Not now (user, 2026-12-24): `game-20` highscores, `game-21` start from a chat.
 
@@ -256,6 +258,7 @@ Not now (user, 2026-12-24): `game-20` highscores, `game-21` start from a chat.
 - `ext-10` · M · Idea: chat extension "Wichteln" (Secret Santa): assigns every member of the group someone to give a …
 - `ext-11` · L · Group extension: draw together
 - `ext-12` · L · Idea: chat extension "Bingo" (user, 2026-12-11): members enter bingo fields for a trip or evening …
+- `ext-14` · L · Chat extension "Birthday presents": wishes, "I'm in", shared price (plan ready, app + server)
 
 ### Games → `games.md`
 - `game-14` · M · Schneaggguess background music
@@ -266,6 +269,7 @@ Not now (user, 2026-12-24): `game-20` highscores, `game-21` start from a chat.
 - `game-22` · M · Salt!, the online game with an impostor: test with friends, look of the rooms
 - `game-47` · L · Schneaggo: what is left (match to its end, 50 players, dragging sideways, Vori texts)
 - `game-53` · S · Salt! held sideways: panels cover the own snail
+- `game-54` · L · New online game: draw and guess (app + server)
 
 ### Login, profile, tags, settings → `profile.md`
 - `prof-6` · S · no code · Hobby filter in the chat selector: decide how group chats behave (hide them, event groups by their …
