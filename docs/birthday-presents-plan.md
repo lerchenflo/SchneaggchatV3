@@ -38,7 +38,9 @@ Paths: `C/` = `composeApp/src/commonMain/kotlin/org/lerchenflo/schneaggchatv3mp/
 ## App: reuse first
 - Create, rename, delete, sync, live updates and storage are already there (`E/domain/ChatExtensionRepository.kt`). No new table, no migration.
 - Money: `formatMoney`, `isValidAmountInput`, `parseAmountToCents` in `C/utilities/format/NumberFormat.kt`.
-- Members: `resolveSplitMembers` (`E/presentation/split/SplitMembers.kt`). `MemberPickerField` and `MemberAvatar` are private in `SplitExpenseEditorScreen.kt`: move them to a shared file, don't copy them.
+- Members: `resolveExtensionMembers` (`E/presentation/ExtensionMembers.kt`), `MemberPickerField` and `MemberAvatar` (`E/presentation/ExtensionFormFields.kt`), shared since the Quotes extension.
+- Empty list and delete rule: `CenteredMessage` (`E/presentation/CenteredMessage.kt`), `canDeleteItem` (`E/domain/ExtensionRights.kt`).
+- `E/presentation/quotes/` is the newest extension screen: take its structure as the model.
 
 ## Steps (max 5 code files each, review after each)
 1. **Server:** type, settings, items, API test. Hand it over when the app part starts: to the server session, or as an entry in the server's `Todo.md` when none is running.
