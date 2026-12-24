@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -26,16 +25,12 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.AddReaction
-import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.CalendarToday
 import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Error
 import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -74,12 +69,14 @@ import org.koin.core.parameter.parametersOf
 import org.lerchenflo.schneaggchatv3mp.app.navigation.Route
 import org.lerchenflo.schneaggchatv3mp.app.theme.SchneaggchatTheme
 import org.lerchenflo.schneaggchatv3mp.chatextensions.domain.split.SplitMode
-import org.lerchenflo.schneaggchatv3mp.chatextensions.presentation.split.SplitMemberUi
+import org.lerchenflo.schneaggchatv3mp.chatextensions.presentation.ClickableField
+import org.lerchenflo.schneaggchatv3mp.chatextensions.presentation.ExtensionMemberUi
+import org.lerchenflo.schneaggchatv3mp.chatextensions.presentation.FieldError
+import org.lerchenflo.schneaggchatv3mp.chatextensions.presentation.MemberAvatar
+import org.lerchenflo.schneaggchatv3mp.chatextensions.presentation.MemberPickerField
 import org.lerchenflo.schneaggchatv3mp.sharedUi.buttons.CountSegmentedSwitch
 import org.lerchenflo.schneaggchatv3mp.sharedUi.core.ActivityTitle
 import org.lerchenflo.schneaggchatv3mp.sharedUi.pickers.DateTimePickerPopup
-import org.lerchenflo.schneaggchatv3mp.sharedUi.picture.ProfilePictureView
-import org.lerchenflo.schneaggchatv3mp.utilities.ui.UiText
 import schneaggchatv3mp.composeapp.generated.resources.Res
 import schneaggchatv3mp.composeapp.generated.resources.save
 import schneaggchatv3mp.composeapp.generated.resources.split_amount_for
@@ -337,91 +334,6 @@ fun SplitExpenseEditorScreen(
 
 // ─── Fields ───────────────────────────────────────────────────────────────────
 
-/** Error text with an icon, so the error is not shown by color alone. */
-@Composable
-private fun FieldError(error: UiText) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Icon(
-            imageVector = Icons.Default.Error,
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.error,
-            modifier = Modifier.size(16.dp)
-        )
-        Spacer(modifier = Modifier.size(4.dp))
-        Text(
-            text = error.asString(),
-            color = MaterialTheme.colorScheme.error,
-            style = MaterialTheme.typography.bodySmall
-        )
-    }
-}
-
-/** Read-only field that reacts to a tap on its whole area (date, member pickers). */
-@Composable
-private fun ClickableField(
-    label: String,
-    value: String,
-    trailingIcon: @Composable () -> Unit,
-    onClick: () -> Unit,
-    error: UiText? = null,
-) {
-    Box {
-        OutlinedTextField(
-            value = value,
-            onValueChange = {},
-            readOnly = true,
-            label = { Text(label) },
-            trailingIcon = trailingIcon,
-            isError = error != null,
-            supportingText = if (error != null) {
-                { FieldError(error) }
-            } else null,
-            singleLine = true,
-            modifier = Modifier.fillMaxWidth()
-        )
-        // Covers the text field, which would otherwise take the tap for focusing
-        Box(
-            modifier = Modifier
-                .matchParentSize()
-                .clickable(role = Role.Button, onClickLabel = label, onClick = onClick)
-        )
-    }
-}
-
-@Composable
-private fun MemberPickerField(
-    label: String,
-    selectedName: String,
-    members: List<SplitMemberUi>,
-    expanded: Boolean,
-    error: UiText?,
-    onClick: () -> Unit,
-    onDismiss: () -> Unit,
-    onPick: (String) -> Unit,
-) {
-    Box {
-        ClickableField(
-            label = label,
-            value = selectedName,
-            trailingIcon = { Icon(Icons.Default.ArrowDropDown, contentDescription = null) },
-            onClick = onClick,
-            error = error
-        )
-        DropdownMenu(
-            expanded = expanded,
-            onDismissRequest = onDismiss
-        ) {
-            members.forEach { member ->
-                DropdownMenuItem(
-                    text = { Text(member.name) },
-                    leadingIcon = { MemberAvatar(member) },
-                    onClick = { onPick(member.userId) }
-                )
-            }
-        }
-    }
-}
-
 @Composable
 private fun ParticipantRow(
     participant: SplitParticipantUi,
@@ -627,17 +539,6 @@ private fun EmojiPickerSheet(
     }
 }
 
-@Composable
-private fun MemberAvatar(member: SplitMemberUi) {
-    ProfilePictureView(
-        filepath = member.profilePictureUrl,
-        modifier = Modifier
-            .size(32.dp)
-            .clip(CircleShape),
-        contentDescription = null
-    )
-}
-
 /**
  * Same date and time picker as the rest of the app, without limits (future entries are allowed).
  */
@@ -658,9 +559,9 @@ private fun SplitDateTimePickerDialog(
 // ─── Previews ─────────────────────────────────────────────────────────────────
 
 private val previewMembers = listOf(
-    SplitMemberUi(userId = "me", name = "Fabi (you)", isMe = true, profilePictureUrl = ""),
-    SplitMemberUi(userId = "anna", name = "Anna", isMe = false, profilePictureUrl = ""),
-    SplitMemberUi(userId = "ben", name = "Ben", isMe = false, profilePictureUrl = ""),
+    ExtensionMemberUi(userId = "me", name = "Fabi (you)", isMe = true, profilePictureUrl = ""),
+    ExtensionMemberUi(userId = "anna", name = "Anna", isMe = false, profilePictureUrl = ""),
+    ExtensionMemberUi(userId = "ben", name = "Ben", isMe = false, profilePictureUrl = ""),
 )
 
 @Preview(showBackground = true)

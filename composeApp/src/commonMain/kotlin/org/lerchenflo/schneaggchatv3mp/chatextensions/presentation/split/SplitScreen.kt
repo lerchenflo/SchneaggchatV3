@@ -2,7 +2,6 @@ package org.lerchenflo.schneaggchatv3mp.chatextensions.presentation.split
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -23,7 +22,6 @@ import androidx.compose.material.icons.automirrored.filled.ReceiptLong
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.SwapHoriz
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.FilledTonalButton
@@ -35,14 +33,11 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -52,13 +47,13 @@ import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 import org.lerchenflo.schneaggchatv3mp.app.theme.LocalFloatingButtonContentColor
 import org.lerchenflo.schneaggchatv3mp.app.theme.SchneaggchatTheme
+import org.lerchenflo.schneaggchatv3mp.chatextensions.presentation.CenteredMessage
+import org.lerchenflo.schneaggchatv3mp.chatextensions.presentation.DeleteEntryDialog
 import org.lerchenflo.schneaggchatv3mp.chatextensions.presentation.split.detail.SplitExpenseDetailDialog
 import org.lerchenflo.schneaggchatv3mp.sharedUi.buttons.CountSegmentedSwitch
 import org.lerchenflo.schneaggchatv3mp.sharedUi.core.ActivityTitle
 import org.lerchenflo.schneaggchatv3mp.sharedUi.core.TitleMenuItem
 import schneaggchatv3mp.composeapp.generated.resources.Res
-import schneaggchatv3mp.composeapp.generated.resources.cancel
-import schneaggchatv3mp.composeapp.generated.resources.delete
 import schneaggchatv3mp.composeapp.generated.resources.group_extension_not_found
 import schneaggchatv3mp.composeapp.generated.resources.split_add_expense
 import schneaggchatv3mp.composeapp.generated.resources.split_balances_settled
@@ -185,41 +180,15 @@ fun SplitScreen(
 
         if (state.isDeleteDialogVisible) {
             DeleteEntryDialog(
-                isTransfer = detail.isTransfer,
+                title = stringResource(
+                    if (detail.isTransfer) Res.string.split_delete_transfer_title else Res.string.split_delete_expense_title
+                ),
+                message = stringResource(Res.string.split_delete_message),
                 onConfirm = { onAction(SplitAction.OnDeleteConfirm) },
                 onDismiss = { onAction(SplitAction.OnDeleteDismiss) }
             )
         }
     }
-}
-
-@Composable
-private fun DeleteEntryDialog(
-    isTransfer: Boolean,
-    onConfirm: () -> Unit,
-    onDismiss: () -> Unit,
-) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = {
-            Text(
-                stringResource(
-                    if (isTransfer) Res.string.split_delete_transfer_title else Res.string.split_delete_expense_title
-                )
-            )
-        },
-        text = { Text(stringResource(Res.string.split_delete_message)) },
-        confirmButton = {
-            TextButton(onClick = onConfirm) {
-                Text(stringResource(Res.string.delete))
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text(stringResource(Res.string.cancel))
-            }
-        }
-    )
 }
 
 // ─── Expenses tab ─────────────────────────────────────────────────────────────
@@ -493,38 +462,6 @@ private fun SettlementRow(
             }
         }
     )
-}
-
-// ─── Shared pieces ────────────────────────────────────────────────────────────
-
-@Composable
-private fun CenteredMessage(
-    text: String,
-    icon: ImageVector? = null,
-) {
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(32.dp),
-        verticalArrangement = Arrangement.Center,
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-        if (icon != null) {
-            Icon(
-                imageVector = icon,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(48.dp)
-            )
-            Spacer(modifier = Modifier.height(16.dp))
-        }
-        Text(
-            text = text,
-            style = MaterialTheme.typography.bodyLarge,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.Center
-        )
-    }
 }
 
 // ─── Previews ─────────────────────────────────────────────────────────────────

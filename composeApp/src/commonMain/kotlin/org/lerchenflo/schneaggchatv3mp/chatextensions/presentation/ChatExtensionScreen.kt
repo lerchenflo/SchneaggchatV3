@@ -20,6 +20,7 @@ import org.koin.core.parameter.parametersOf
 import org.lerchenflo.schneaggchatv3mp.app.theme.SchneaggchatTheme
 import org.lerchenflo.schneaggchatv3mp.chatextensions.domain.ChatExtension
 import org.lerchenflo.schneaggchatv3mp.chatextensions.domain.ChatExtensionType
+import org.lerchenflo.schneaggchatv3mp.chatextensions.presentation.quotes.QuotesScreenRoot
 import org.lerchenflo.schneaggchatv3mp.chatextensions.presentation.route.RouteScreenRoot
 import org.lerchenflo.schneaggchatv3mp.chatextensions.presentation.sharedtext.SharedTextScreenRoot
 import org.lerchenflo.schneaggchatv3mp.chatextensions.presentation.split.SplitScreenRoot
@@ -64,6 +65,10 @@ fun ChatExtensionScreenRoot(
             topBarMenuItems = topBarMenuItems
         )
         ChatExtensionType.ROUTE_PLANNER -> RouteScreenRoot(
+            extensionId = extensionId,
+            topBarMenuItems = topBarMenuItems
+        )
+        ChatExtensionType.QUOTES -> QuotesScreenRoot(
             extensionId = extensionId,
             topBarMenuItems = topBarMenuItems
         )

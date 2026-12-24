@@ -2193,6 +2193,20 @@
         <item quantity="one">%1$d Eintrag</item>
         <item quantity="other">%1$d Einträge</item>
     </plurals>
+    <string name="quotes_add">Zitat hinzufügen</string>
+    <string name="quotes_edit">Zitat bearbeiten</string>
+    <string name="quotes_empty">Noch keine Zitate. Füge das erste hinzu!</string>
+    <string name="quotes_filter_all">Alle</string>
+    <string name="quotes_text_label">Zitat</string>
+    <string name="quotes_said_by_label">Gesagt von</string>
+    <string name="quotes_someone_else">Jemand anderes</string>
+    <string name="quotes_name_label">Name</string>
+    <string name="quotes_said_at_label">Gesagt am</string>
+    <string name="quotes_context_label">Zusammenhang (optional)</string>
+    <string name="quotes_random">Zufälliges Zitat</string>
+    <string name="quotes_random_next">Noch eins</string>
+    <string name="quotes_delete_title">Zitat löschen?</string>
+    <string name="quotes_delete_message">Es wird für alle in diesem Chat entfernt.</string>
 
     <!-- Group extension: money split -->
     <string name="split_tab_expenses">Ausgaben</string>

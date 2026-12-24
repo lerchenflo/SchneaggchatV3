@@ -34,6 +34,7 @@ CMP Multiplatform Chat - App für Android, iOS und Desktop
 - Schneaggmap: Neue Event-Pins mit Farben und Zeitangabe
 - Events: Details als Kurzinfo von unten
 - Spiele: Mehrspieler und Verbesserungen
+- Extensions: Zitate sammeln
 
 #### Bugfixes
 - 2 Fehler behoben

@@ -121,6 +121,31 @@ fun AddExtensionDialog(
     )
 }
 
+/** Asks before one entry of an extension is deleted, for every member of the chat. */
+@Composable
+fun DeleteEntryDialog(
+    title: String,
+    message: String,
+    onConfirm: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(title) },
+        text = { Text(message) },
+        confirmButton = {
+            TextButton(onClick = onConfirm) {
+                Text(stringResource(Res.string.delete))
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text(stringResource(Res.string.cancel))
+            }
+        }
+    )
+}
+
 /** Asks before an extension is deleted with all its entries, for every member of the group. */
 @Composable
 fun DeleteExtensionDialog(

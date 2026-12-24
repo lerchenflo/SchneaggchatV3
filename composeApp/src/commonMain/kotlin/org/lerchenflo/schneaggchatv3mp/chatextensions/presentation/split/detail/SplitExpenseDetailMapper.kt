@@ -5,7 +5,7 @@ import org.lerchenflo.schneaggchatv3mp.chatextensions.domain.ExtensionItemData.S
 import org.lerchenflo.schneaggchatv3mp.chatextensions.domain.split.SplitMode
 import org.lerchenflo.schneaggchatv3mp.chatextensions.domain.split.consumedCents
 import org.lerchenflo.schneaggchatv3mp.chatextensions.domain.split.splitMode
-import org.lerchenflo.schneaggchatv3mp.chatextensions.presentation.split.SplitMemberUi
+import org.lerchenflo.schneaggchatv3mp.chatextensions.presentation.ExtensionMemberUi
 import org.lerchenflo.schneaggchatv3mp.utilities.format.DATE_TIME_FORMAT
 import org.lerchenflo.schneaggchatv3mp.utilities.format.millisToString
 
@@ -16,7 +16,7 @@ import org.lerchenflo.schneaggchatv3mp.utilities.format.millisToString
  */
 fun ChatExtensionItem.toExpenseDetailUi(
     expense: SplitExpense,
-    members: List<SplitMemberUi>,
+    members: List<ExtensionMemberUi>,
     money: (Long) -> String,
     canDelete: Boolean,
 ): SplitExpenseDetailUi {
@@ -45,7 +45,7 @@ fun ChatExtensionItem.toExpenseDetailUi(
 }
 
 private fun SplitExpense.detailShares(
-    members: List<SplitMemberUi>,
+    members: List<ExtensionMemberUi>,
     money: (Long) -> String,
 ): List<SplitDetailShareUi> {
     val consumed = consumedCents()

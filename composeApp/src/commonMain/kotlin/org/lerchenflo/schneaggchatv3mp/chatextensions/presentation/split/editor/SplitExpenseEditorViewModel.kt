@@ -26,8 +26,8 @@ import org.lerchenflo.schneaggchatv3mp.chatextensions.domain.split.consumedCents
 import org.lerchenflo.schneaggchatv3mp.chatextensions.domain.split.splitMode
 import org.lerchenflo.schneaggchatv3mp.chatextensions.presentation.split.DEFAULT_SPLIT_CURRENCY
 import org.lerchenflo.schneaggchatv3mp.chatextensions.presentation.split.MAX_SPLIT_AMOUNT_CENTS
-import org.lerchenflo.schneaggchatv3mp.chatextensions.presentation.split.SplitMemberUi
-import org.lerchenflo.schneaggchatv3mp.chatextensions.presentation.split.resolveSplitMembers
+import org.lerchenflo.schneaggchatv3mp.chatextensions.presentation.ExtensionMemberUi
+import org.lerchenflo.schneaggchatv3mp.chatextensions.presentation.resolveExtensionMembers
 import org.lerchenflo.schneaggchatv3mp.utilities.format.currencySymbol
 import org.lerchenflo.schneaggchatv3mp.utilities.format.formatAmountNumber
 import org.lerchenflo.schneaggchatv3mp.utilities.format.formatMoney
@@ -110,7 +110,7 @@ class SplitExpenseEditorViewModel(
         val referencedIds = existing?.let { listOf(it.paidBy) + it.participants }
             ?: transfer?.let { listOf(it.fromUserId, it.toUserId) }
             ?: emptyList()
-        val members = resolveSplitMembers(
+        val members = resolveExtensionMembers(
             userIds = groupMembers.map { it.userId } + referencedIds,
             userIdentityRepository = userIdentityRepository,
             ownId = ownId,
@@ -461,6 +461,6 @@ class SplitExpenseEditorViewModel(
         else -> null
     }
 
-    private fun List<SplitMemberUi>.nameOf(userId: String?): String =
+    private fun List<ExtensionMemberUi>.nameOf(userId: String?): String =
         firstOrNull { it.userId == userId }?.name.orEmpty()
 }

@@ -31,6 +31,7 @@ import org.lerchenflo.schneaggchatv3mp.chatextensions.domain.ExtensionItemData
 import org.lerchenflo.schneaggchatv3mp.chatextensions.domain.ExtensionItemData.RoutePath
 import org.lerchenflo.schneaggchatv3mp.chatextensions.domain.ExtensionItemData.RoutePoint
 import org.lerchenflo.schneaggchatv3mp.chatextensions.domain.ExtensionSettings
+import org.lerchenflo.schneaggchatv3mp.chatextensions.domain.canDeleteItem
 import org.lerchenflo.schneaggchatv3mp.chatextensions.domain.RoutePointKind
 import org.lerchenflo.schneaggchatv3mp.chatextensions.domain.route.MAX_NAVIGATION_POINTS
 import org.lerchenflo.schneaggchatv3mp.chatextensions.domain.route.PlannedRoute
@@ -173,14 +174,11 @@ class RouteViewModel(
         route = source.route
 
         routeDefaultMode = RouteTransportMode.fromStored((source.extension.settings as? ExtensionSettings.Route)?.transportMode)
-        val isAdmin = source.members.any { it.userId == ownId && it.admin }
         val content = buildRouteContent(
             route = source.route,
             defaultMode = routeDefaultMode,
             authorName = authorName,
-            canDelete = { createdBy ->
-                ownId != null && (createdBy == ownId || source.extension.createdBy == ownId || isAdmin)
-            },
+            canDelete = { createdBy -> source.extension.canDeleteItem(createdBy, ownId, source.members) },
             availableMapEntryIds = source.mapEntries.map { it.id }.toSet(),
             unnamedWaypointLabel = unnamedWaypointLabel,
         )

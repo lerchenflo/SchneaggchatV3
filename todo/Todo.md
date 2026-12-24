@@ -44,7 +44,7 @@ After the 3.1.1 release (shipped 2026-12-10):
 
 **Side quests, next up** (user, 2026-12-23): the first ones to take when tokens are left over. Each needs an interview before building.
 
-- `ext-5` · M · Chat extension "Quotes" (Zitate): build the screen (chat-extensions.md)
+- `ext-5` · S · Quotes: add from the chat (chat-extensions.md)
 - `ext-13` · L · Chat extension "Decision maker": add options, swipe left/right, shared ranking (chat-extensions.md)
 
 **Night run** (user, 2026-12-23): work an agent can do alone, top to bottom. Starts only when the user says "start the night run" (that is the OK for all items here, no interview per item).

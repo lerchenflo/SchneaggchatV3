@@ -2194,6 +2194,20 @@
         <item quantity="one">%1$d entry</item>
         <item quantity="other">%1$d entries</item>
     </plurals>
+    <string name="quotes_add">Add quote</string>
+    <string name="quotes_edit">Edit quote</string>
+    <string name="quotes_empty">No quotes yet. Add the first one!</string>
+    <string name="quotes_filter_all">All</string>
+    <string name="quotes_text_label">Quote</string>
+    <string name="quotes_said_by_label">Said by</string>
+    <string name="quotes_someone_else">Someone else</string>
+    <string name="quotes_name_label">Name</string>
+    <string name="quotes_said_at_label">Said on</string>
+    <string name="quotes_context_label">Context (optional)</string>
+    <string name="quotes_random">Random quote</string>
+    <string name="quotes_random_next">Another one</string>
+    <string name="quotes_delete_title">Delete quote?</string>
+    <string name="quotes_delete_message">It will be removed for everyone in this chat.</string>
 
     <!-- Group extension: money split -->
     <string name="split_tab_expenses">Expenses</string>

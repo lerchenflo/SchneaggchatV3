@@ -2187,6 +2187,20 @@
         <item quantity="one">%1$d voce</item>
         <item quantity="other">%1$d voci</item>
     </plurals>
+    <string name="quotes_add">Aggiungi citazione</string>
+    <string name="quotes_edit">Modifica citazione</string>
+    <string name="quotes_empty">Ancora nessuna citazione. Aggiungi la prima!</string>
+    <string name="quotes_filter_all">Tutte</string>
+    <string name="quotes_text_label">Citazione</string>
+    <string name="quotes_said_by_label">Detto da</string>
+    <string name="quotes_someone_else">Qualcun altro</string>
+    <string name="quotes_name_label">Nome</string>
+    <string name="quotes_said_at_label">Detto il</string>
+    <string name="quotes_context_label">Contesto (facoltativo)</string>
+    <string name="quotes_random">Citazione casuale</string>
+    <string name="quotes_random_next">Un'altra</string>
+    <string name="quotes_delete_title">Eliminare la citazione?</string>
+    <string name="quotes_delete_message">Verrà rimossa per tutti in questa chat.</string>
 
     <!-- Group extension: money split -->
     <string name="split_tab_expenses">Spese</string>

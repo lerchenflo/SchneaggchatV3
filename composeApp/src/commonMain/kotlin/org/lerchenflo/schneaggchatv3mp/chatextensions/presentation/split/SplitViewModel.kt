@@ -26,10 +26,13 @@ import org.lerchenflo.schneaggchatv3mp.chatextensions.domain.ChatExtensionItem
 import org.lerchenflo.schneaggchatv3mp.chatextensions.domain.ChatExtensionRepository
 import org.lerchenflo.schneaggchatv3mp.chatextensions.domain.ExtensionItemData.SplitExpense
 import org.lerchenflo.schneaggchatv3mp.chatextensions.domain.ExtensionSettings
+import org.lerchenflo.schneaggchatv3mp.chatextensions.domain.canDeleteItem
 import org.lerchenflo.schneaggchatv3mp.chatextensions.domain.split.computeBalances
 import org.lerchenflo.schneaggchatv3mp.chatextensions.domain.split.consumedBy
 import org.lerchenflo.schneaggchatv3mp.chatextensions.domain.split.suggestSettlements
 import org.lerchenflo.schneaggchatv3mp.chatextensions.domain.split.totalExpenses
+import org.lerchenflo.schneaggchatv3mp.chatextensions.presentation.ExtensionMemberUi
+import org.lerchenflo.schneaggchatv3mp.chatextensions.presentation.resolveExtensionMembers
 import org.lerchenflo.schneaggchatv3mp.chatextensions.presentation.split.detail.toExpenseDetailUi
 import org.lerchenflo.schneaggchatv3mp.chatextensions.presentation.split.editor.SplitTransferDraft
 import org.lerchenflo.schneaggchatv3mp.sharedUi.DATE_CHIP_FORMAT
@@ -120,7 +123,7 @@ class SplitViewModel(
         val expenses = expenseItems.map { it.second }
 
         // Former members still show up as long as an entry refers to them
-        val members = resolveSplitMembers(
+        val members = resolveExtensionMembers(
             userIds = source.groupMembers.map { it.userId } + expenseItems.flatMap { (item, expense) ->
                 listOf(expense.paidBy, item.createdBy, item.updatedBy) + expense.participants
             },
@@ -144,7 +147,7 @@ class SplitViewModel(
                     expense = expense,
                     members = members,
                     money = money,
-                    canDelete = canDelete(item, source, ownId),
+                    canDelete = source.extension.canDeleteItem(item.createdBy, ownId, source.groupMembers),
                 )
             },
             isLoading = false,
@@ -184,7 +187,7 @@ class SplitViewModel(
 
     /** Current members always, former ones only while they are not even. */
     private fun buildBalances(
-        members: List<SplitMemberUi>,
+        members: List<ExtensionMemberUi>,
         groupMembers: List<ChatMember>,
         balanceByUser: Map<String, Long>,
         signedMoney: (Long) -> String,
@@ -219,14 +222,6 @@ class SplitViewModel(
             amountText = money(suggestion.amountCents),
         )
     }
-
-    /** Item creator, split creator or group admin. */
-    private fun canDelete(item: ChatExtensionItem, source: SplitSource, ownId: String?): Boolean =
-        ownId != null && (
-            item.createdBy == ownId ||
-                source.extension.createdBy == ownId ||
-                source.groupMembers.any { it.userId == ownId && it.admin }
-            )
 
     fun onAction(action: SplitAction) {
         when (action) {

@@ -3,7 +3,7 @@ package org.lerchenflo.schneaggchatv3mp.chatextensions.presentation.split.editor
 import androidx.compose.runtime.Stable
 import kotlinx.datetime.LocalDateTime
 import org.lerchenflo.schneaggchatv3mp.chatextensions.domain.split.SplitMode
-import org.lerchenflo.schneaggchatv3mp.chatextensions.presentation.split.SplitMemberUi
+import org.lerchenflo.schneaggchatv3mp.chatextensions.presentation.ExtensionMemberUi
 import org.lerchenflo.schneaggchatv3mp.utilities.ui.UiText
 
 @Stable
@@ -28,7 +28,7 @@ data class SplitExpenseEditorState(
     val dateTime: LocalDateTime? = null,
     val dateTimeText: String = "",
 
-    val members: List<SplitMemberUi> = emptyList(),
+    val members: List<ExtensionMemberUi> = emptyList(),
     val paidByUserId: String? = null,
     val paidByName: String = "",
     /** Transfers only */
@@ -51,7 +51,7 @@ data class SplitExpenseEditorState(
 enum class MemberPickerTarget { PAID_BY, RECEIVER }
 
 data class SplitParticipantUi(
-    val member: SplitMemberUi,
+    val member: ExtensionMemberUi,
     val isIncluded: Boolean,
     /** Number of shares in [SplitMode.BY_SHARES] */
     val weight: Int,
