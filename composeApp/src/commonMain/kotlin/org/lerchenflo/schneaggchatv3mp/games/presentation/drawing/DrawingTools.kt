@@ -41,9 +41,8 @@ import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 import org.lerchenflo.schneaggchatv3mp.app.theme.SchneaggchatTheme
 import org.lerchenflo.schneaggchatv3mp.games.domain.drawing.BLACK_INK
-import org.lerchenflo.schneaggchatv3mp.games.domain.drawing.Drawing
 import org.lerchenflo.schneaggchatv3mp.games.domain.drawing.DrawingKind
-import org.lerchenflo.schneaggchatv3mp.games.domain.drawing.WHITE_INK
+import org.lerchenflo.schneaggchatv3mp.games.domain.drawing.PAPER_INK
 import schneaggchatv3mp.composeapp.generated.resources.Res
 import schneaggchatv3mp.composeapp.generated.resources.drawing_clear
 import schneaggchatv3mp.composeapp.generated.resources.drawing_color
@@ -71,14 +70,8 @@ data class DrawingTool(
     val width: Int = PEN_WIDTHS[1],
     val isFilled: Boolean = false,
     val isEraser: Boolean = false,
-    /** Where another color would count as a color of the drawing. */
-    val hasWhiteEraser: Boolean = false,
 ) {
-    fun inkOn(drawing: Drawing): Int = when {
-        !isEraser -> color
-        hasWhiteEraser -> WHITE_INK
-        else -> drawing.paper
-    }
+    val ink: Int get() = if (isEraser) PAPER_INK else color
 
     /** With another [kind], or the eraser. */
     fun switchedTo(kind: DrawingKind, isFilled: Boolean = false, isEraser: Boolean = false) = copy(kind = kind, isFilled = isFilled, isEraser = isEraser)

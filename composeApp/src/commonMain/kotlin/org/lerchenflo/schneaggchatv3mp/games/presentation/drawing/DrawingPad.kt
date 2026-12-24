@@ -50,7 +50,7 @@ private class PadStroke {
         element = DrawingElement(
             id = lastId,
             kind = tool.kind,
-            color = tool.inkOn(drawing),
+            color = tool.ink,
             width = tool.width,
             isFilled = tool.isFilled,
             points = listOf(point.x, point.y),
@@ -99,6 +99,7 @@ private data class PaperPoint(val x: Int, val y: Int) {
  * A [DrawingCanvas] to draw on with one finger. Nothing on it stays unless the drawing it is given has it after [onPiece].
  *
  * @param isMirrored what the finger draws left appears right.
+ * @param onHoldChange true while an element is under the finger: nothing else may change the drawing then.
  * @param canBegin false: no new element, but the current one can be finished.
  */
 @Composable
@@ -110,12 +111,14 @@ internal fun DrawingPad(
     isMirrored: Boolean = false,
     canBegin: Boolean = true,
     fadesAfterMillis: Long? = null,
+    onHoldChange: (Boolean) -> Unit = {},
 ) {
     val stroke = remember { PadStroke() }
     val currentDrawing by rememberUpdatedState(drawing)
     val currentTool by rememberUpdatedState(tool)
     val currentCanBegin by rememberUpdatedState(canBegin)
     val currentOnPiece by rememberUpdatedState(onPiece)
+    val currentOnHoldChange by rememberUpdatedState(onHoldChange)
     LaunchedEffect(drawing) { stroke.leaveTo(drawing) }
     Box(
         modifier = modifier.pointerInput(isMirrored) {
@@ -124,6 +127,7 @@ internal fun DrawingPad(
                 if (!currentCanBegin) return@awaitEachGesture
                 down.consume()
                 stroke.begin(currentDrawing, currentTool, down.position.onPaper(size, isMirrored), down.uptimeMillis)
+                currentOnHoldChange(true)
                 try {
                     while (true) {
                         val change = awaitPointerEvent().changes.find { it.id == down.id } ?: break
@@ -134,6 +138,7 @@ internal fun DrawingPad(
                     }
                 } finally {
                     stroke.end(currentOnPiece)
+                    currentOnHoldChange(false)
                 }
             }
         },

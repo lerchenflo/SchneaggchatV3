@@ -8,6 +8,9 @@ const val PAPER_HEIGHT = 750
 const val BLACK_INK = 0
 const val WHITE_INK = 1
 
+/** Of an element only: always the current color of the paper, so what is erased stays erased when the paper changes. */
+const val PAPER_INK = 12
+
 const val MAX_DRAWING_ELEMENTS = 400
 const val MAX_DRAWING_POINTS = 8_000
 

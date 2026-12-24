@@ -147,7 +147,7 @@ private fun LikeButton(likes: Int, hasLiked: Boolean, onClick: (() -> Unit)?) {
 
 /** The sheet itself, and on top of it what has to be known right now. */
 @Composable
-internal fun DrawGuessPaper(state: DrawGuessState, match: DrawGuessMatch, serverNow: () -> Long, onAction: (DrawGuessAction) -> Unit) {
+internal fun DrawGuessPaper(state: DrawGuessState, match: DrawGuessMatch, serverNow: () -> Long, onAction: (DrawGuessAction) -> Unit, onPenHoldChange: (Boolean) -> Unit) {
     val fadesAfter = FADES_AFTER_MILLIS.takeIf { match.twist == DrawTwist.FADING && match.phase == DrawGuessPhase.DRAW }
     Box(contentAlignment = Alignment.Center) {
         if (state.canDraw) {
@@ -158,6 +158,7 @@ internal fun DrawGuessPaper(state: DrawGuessState, match: DrawGuessMatch, server
                 isMirrored = match.twist == DrawTwist.MIRROR,
                 canBegin = state.canBeginElement,
                 fadesAfterMillis = fadesAfter,
+                onHoldChange = onPenHoldChange,
             )
         } else {
             DrawingCanvas(drawing = match.drawing, fadesAfterMillis = fadesAfter)
