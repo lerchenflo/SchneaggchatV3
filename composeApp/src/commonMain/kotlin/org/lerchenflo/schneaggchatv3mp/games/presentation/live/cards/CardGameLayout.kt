@@ -66,6 +66,7 @@ internal fun CardGameLayout(
             contentPadding = PaddingValues(),
             spacing = 0.dp,
             boardShare = TABLE_SHARE,
+            isScrollable = false,
         ) {
             table(Modifier.fillMaxSize().padding(horizontal = 8.dp))
         }

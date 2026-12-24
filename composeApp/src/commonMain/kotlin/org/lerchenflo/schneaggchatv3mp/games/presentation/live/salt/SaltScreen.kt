@@ -4,12 +4,15 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -46,6 +49,7 @@ import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveGameTitle
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveMatchEnd
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveRoundCountdown
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveWatchingNote
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.isLowAndWide
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.rememberSecondsUntil
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.schneaggio.steerWithKeys
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.schneaggio.steerWithTouch
@@ -69,6 +73,11 @@ import schneaggchatv3mp.composeapp.generated.resources.live_salt_tasks
 import schneaggchatv3mp.composeapp.generated.resources.live_salt_you_are_out
 
 private const val ANGLE_STEP = PI / 45
+
+/** On a phone held sideways, so that the own snail stays in sight between the panels. */
+private val SIDE_PANEL_WIDTH = 260.dp
+private const val SABOTAGES_PER_ROW = 3
+private const val SABOTAGES_PER_ROW_ASIDE = 2
 
 /** [onBackClick] asks before it leaves a running match. */
 @Composable
@@ -107,18 +116,27 @@ internal fun SaltScreen(
 private fun Farm(state: SaltState, match: SaltMatch, map: Maze, serverNow: () -> Long, onAction: (SaltAction) -> Unit) {
     var isMapOpen by remember { mutableStateOf(false) }
     val farm = remember(map) { SaltFarm(map) }
-    Box(modifier = Modifier.fillMaxSize()) {
+    BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+        val isSideways = isLowAndWide
         SaltBoard(state = state, match = match, farm = farm, serverNow = serverNow, modifier = Modifier.walkable(isEnabled = state.ownPlayer != null && state.openTask == null && match.hiding == null, onAction = onAction))
-        Todo(state = state, match = match, area = state.ownTile?.let(farm.areas::get), modifier = Modifier.align(Alignment.TopCenter))
+        Todo(state = state, match = match, area = state.ownTile?.let(farm.areas::get), modifier = if (isSideways) Modifier.align(Alignment.TopStart).width(SIDE_PANEL_WIDTH) else Modifier.align(Alignment.TopCenter))
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(8.dp),
-            modifier = Modifier.align(Alignment.BottomCenter).widthIn(max = LIVE_CONTENT_MAX_WIDTH).fillMaxWidth().padding(16.dp),
+            modifier = when {
+                isSideways -> Modifier.align(Alignment.BottomEnd).width(SIDE_PANEL_WIDTH)
+                else -> Modifier.align(Alignment.BottomCenter).widthIn(max = LIVE_CONTENT_MAX_WIDTH).fillMaxWidth()
+            }.padding(16.dp),
         ) {
             when {
                 state.ownPlayer == null -> LiveWatchingNote()
                 match.hiding != null -> VentChoice(hiding = match.hiding, farm = farm, serverNow = serverNow, onChoose = { onAction(SaltAction.OnVentChosen(it)) })
-                else -> Actions(state = state, match = match, serverNow = serverNow, onAction = onAction, onMapClick = { isMapOpen = true })
+                else -> Actions(state = state, match = match, hasSabotages = !isSideways, serverNow = serverNow, onAction = onAction, onMapClick = { isMapOpen = true })
+            }
+        }
+        if (isSideways && state.isActiveImpostor && match.hiding == null) {
+            ActionPanel(modifier = Modifier.align(Alignment.BottomStart).width(SIDE_PANEL_WIDTH).padding(16.dp)) {
+                SabotageButtons(match = match, perRow = SABOTAGES_PER_ROW_ASIDE, serverNow = serverNow, onAction = onAction)
             }
         }
         if (isMapOpen) {
@@ -178,11 +196,11 @@ private fun Todo(state: SaltState, match: SaltMatch, area: Int?, modifier: Modif
 }
 
 @Composable
-private fun Actions(state: SaltState, match: SaltMatch, serverNow: () -> Long, onAction: (SaltAction) -> Unit, onMapClick: () -> Unit) {
+private fun Actions(state: SaltState, match: SaltMatch, hasSabotages: Boolean, serverNow: () -> Long, onAction: (SaltAction) -> Unit, onMapClick: () -> Unit) {
     if (state.canReport) ActionButton(stringResource(Res.string.live_salt_act_report)) { onAction(SaltAction.OnReportClick) }
     if (state.canRingBell) ActionButton(stringResource(Res.string.live_salt_act_bell)) { onAction(SaltAction.OnBellClick) }
     state.taskHere?.let { station -> ActionButton(stringResource(Res.string.live_salt_act_task) + " " + STATION_SIGNS[station - 1]) { onAction(SaltAction.OnTaskClick) } }
-    if (match.isImpostor && !state.isOut) ImpostorActions(state = state, match = match, serverNow = serverNow, onAction = onAction)
+    if (state.isActiveImpostor) ImpostorActions(state = state, match = match, hasSabotages = hasSabotages, serverNow = serverNow, onAction = onAction)
     NormalButton(text = stringResource(Res.string.live_salt_map), onClick = onMapClick, primary = false, modifier = Modifier.fillMaxWidth())
 }
 
@@ -192,34 +210,46 @@ private fun ActionButton(text: String, onClick: () -> Unit) {
 }
 
 @Composable
-private fun ImpostorActions(state: SaltState, match: SaltMatch, serverNow: () -> Long, onAction: (SaltAction) -> Unit) {
+private fun ImpostorActions(state: SaltState, match: SaltMatch, hasSabotages: Boolean, serverNow: () -> Long, onAction: (SaltAction) -> Unit) {
     val saltSeconds by rememberSecondsUntil(match.saltAt, serverNow)
-    val sabotageSeconds by rememberSecondsUntil(match.sabotageAt, serverNow)
     val target = state.saltTarget
-    // Blocked buttons are see-through and could not be read on the map
-    Surface(shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.surface) {
-        Column(verticalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.padding(8.dp)) {
-            if (state.isOnVent && match.ventAt != null) VentButton(ventAt = match.ventAt, serverNow = serverNow) { onAction(SaltAction.OnVentClick) }
-            NormalButton(
-                text = when {
-                    saltSeconds > 0 -> stringResource(Res.string.live_salt_act_salt_wait, saltSeconds)
-                    else -> stringResource(Res.string.live_salt_act_salt, target?.let { state.userOf(it.id)?.name.text() } ?: "…")
-                },
-                onClick = { target?.let { onAction(SaltAction.OnSaltClick(it.id)) } },
-                disabled = target == null || saltSeconds > 0,
-                modifier = Modifier.fillMaxWidth(),
-            )
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                val texts = mapOf(SaltSabotage.DARK to Res.string.live_salt_dark, SaltSabotage.MIRROR to Res.string.live_salt_mirror, SaltSabotage.SAME to Res.string.live_salt_same)
-                texts.forEach { (kind, text) ->
-                    NormalButton(
-                        text = stringResource(text),
-                        onClick = { onAction(SaltAction.OnSabotageClick(kind)) },
-                        disabled = sabotageSeconds > 0,
-                        primary = false,
-                        modifier = Modifier.weight(1f),
-                    )
-                }
+    ActionPanel {
+        if (state.isOnVent && match.ventAt != null) VentButton(ventAt = match.ventAt, serverNow = serverNow) { onAction(SaltAction.OnVentClick) }
+        NormalButton(
+            text = when {
+                saltSeconds > 0 -> stringResource(Res.string.live_salt_act_salt_wait, saltSeconds)
+                else -> stringResource(Res.string.live_salt_act_salt, target?.let { state.userOf(it.id)?.name.text() } ?: "…")
+            },
+            onClick = { target?.let { onAction(SaltAction.OnSaltClick(it.id)) } },
+            disabled = target == null || saltSeconds > 0,
+            modifier = Modifier.fillMaxWidth(),
+        )
+        if (hasSabotages) SabotageButtons(match = match, perRow = SABOTAGES_PER_ROW, serverNow = serverNow, onAction = onAction)
+    }
+}
+
+/** Blocked buttons are see-through and could not be read on the map without it. */
+@Composable
+private fun ActionPanel(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
+    Surface(shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.surface, modifier = modifier) {
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.padding(8.dp), content = content)
+    }
+}
+
+@Composable
+private fun SabotageButtons(match: SaltMatch, perRow: Int, serverNow: () -> Long, onAction: (SaltAction) -> Unit) {
+    val seconds by rememberSecondsUntil(match.sabotageAt, serverNow)
+    val texts = listOf(SaltSabotage.DARK to Res.string.live_salt_dark, SaltSabotage.MIRROR to Res.string.live_salt_mirror, SaltSabotage.SAME to Res.string.live_salt_same)
+    texts.chunked(perRow).forEach { row ->
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            row.forEach { (kind, text) ->
+                NormalButton(
+                    text = stringResource(text),
+                    onClick = { onAction(SaltAction.OnSabotageClick(kind)) },
+                    disabled = seconds > 0,
+                    primary = false,
+                    modifier = Modifier.weight(1f),
+                )
             }
         }
     }
@@ -270,6 +300,10 @@ private fun SaltSnailPreview() = SaltPreview(previewSaltState())
 @Preview
 @Composable
 private fun SaltImpostorPreview() = SaltPreview(previewSaltState(isImpostor = true))
+
+@Preview(widthDp = 880, heightDp = 400)
+@Composable
+private fun SaltImpostorSidewaysPreview() = SaltPreview(previewSaltState(isImpostor = true))
 
 @Preview
 @Composable
