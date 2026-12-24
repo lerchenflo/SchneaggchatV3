@@ -3825,4 +3825,21 @@
     <string name="drawing_paper">Colora il foglio</string>
     <string name="drawing_undo">Annulla</string>
     <string name="drawing_clear">Cancella il disegno</string>
+
+    <!-- Rodeo online -->
+    <string name="live_game_rodeo_description">Si cavalca tutti insieme e si mandano corvi agli altri. Da 2 a 8 giocatori, gioca anche il computer</string>
+    <string name="live_option_last_rider">L’ultimo in sella</string>
+    <string name="live_rodeo_send">Manda i corvi</string>
+    <string name="live_rodeo_ravens_text">Ogni terza lumaca presa al lazo è uno stormo di corvi per un altro, puoi tenerne 3. Tocca qualcuno in classifica, o il pulsante per il migliore.</string>
+    <string name="live_rodeo_incoming">%1$s ti manda i corvi!</string>
+    <string name="live_rodeo_busy">Lì stanno già arrivando abbastanza corvi</string>
+    <string name="live_rodeo_lead">%1$d m</string>
+    <string name="live_rodeo_out">I corvi ti hanno preso</string>
+    <string name="live_rodeo_end_detail">%1$s · Corvi mandati: %2$d</string>
+    <string name="live_rules_rodeo">Ognuno cavalca sul proprio telefono, gli altri ti corrono accanto semitrasparenti. Salta gli ostacoli, altrimenti i corvi ti raggiungono.</string>
+    <string name="live_rules_rodeo_hits">Quattro colpi</string>
+    <string name="live_rules_rodeo_hits_text">I corvi portano via cappello, braccio e gamba, al quarto colpo è finita</string>
+    <string name="live_rules_rodeo_win">Chi vince</string>
+    <string name="live_rules_rodeo_win_last">Chi resta in sella per ultimo</string>
+    <string name="live_rules_rodeo_win_points">Chi ha più punti quando sono tutti fuori o il tempo è scaduto</string>
 </resources>

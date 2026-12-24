@@ -3831,4 +3831,21 @@
     <string name="drawing_paper">Blatt einfärben</string>
     <string name="drawing_undo">Rückgängig</string>
     <string name="drawing_clear">Bild löschen</string>
+
+    <!-- Rodeo online -->
+    <string name="live_game_rodeo_description">Alle reiten gleichzeitig und schicken den anderen Raben. Für 2 bis 8 Spieler, der Computer spielt auch mit</string>
+    <string name="live_option_last_rider">Wer zuletzt reitet</string>
+    <string name="live_rodeo_send">Raben schicken</string>
+    <string name="live_rodeo_ravens_text">Jede dritte gefangene Schnecke ist ein Schwarm Raben für jemand anderen, 3 kannst du aufheben. Tipp in der Rangliste auf einen Reiter oder auf den Knopf für den Besten.</string>
+    <string name="live_rodeo_incoming">%1$s schickt dir Raben!</string>
+    <string name="live_rodeo_busy">Dorthin sind schon genug Raben unterwegs</string>
+    <string name="live_rodeo_lead">%1$d m</string>
+    <string name="live_rodeo_out">Die Raben haben dich erwischt</string>
+    <string name="live_rodeo_end_detail">%1$s · Raben geschickt: %2$d</string>
+    <string name="live_rules_rodeo">Jeder reitet auf dem eigenen Handy, die anderen reiten halb durchsichtig mit. Spring über die Hindernisse, sonst holen dich die Raben ein.</string>
+    <string name="live_rules_rodeo_hits">Vier Treffer</string>
+    <string name="live_rules_rodeo_hits_text">Die Raben picken Hut, Arm und Bein weg, beim vierten Treffer ist Schluss</string>
+    <string name="live_rules_rodeo_win">Wer gewinnt</string>
+    <string name="live_rules_rodeo_win_last">Wer sich am längsten im Sattel hält</string>
+    <string name="live_rules_rodeo_win_points">Wer die meisten Punkte hat, wenn alle raus sind oder die Zeit um ist</string>
 </resources>

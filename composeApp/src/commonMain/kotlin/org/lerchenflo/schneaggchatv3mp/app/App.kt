@@ -1000,7 +1000,8 @@ fun App() {
 
                                 entry<Route.SchneaggRodeo> {
                                     SchneaggRodeoRoot(
-                                        onBackClick = { scope.launch { navigator.navigateBack() } }
+                                        onBackClick = { scope.launch { navigator.navigateBack() } },
+                                        onPlayOnlineClick = { scope.launch { navigator.navigate(Route.LiveGames()) } }
                                     )
                                 }
 
