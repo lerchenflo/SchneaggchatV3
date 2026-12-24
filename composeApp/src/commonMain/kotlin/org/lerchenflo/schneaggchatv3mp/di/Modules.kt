@@ -85,6 +85,7 @@ import org.lerchenflo.schneaggchatv3mp.chatextensions.data.remote.ChatExtensionR
 import org.lerchenflo.schneaggchatv3mp.chatextensions.data.remote.KtorChatExtensionRemoteDataSource
 import org.lerchenflo.schneaggchatv3mp.chatextensions.domain.ChatExtensionRepository
 import org.lerchenflo.schneaggchatv3mp.chatextensions.presentation.ChatExtensionViewModel
+import org.lerchenflo.schneaggchatv3mp.chatextensions.presentation.gifts.GiftListViewModel
 import org.lerchenflo.schneaggchatv3mp.chatextensions.presentation.quotes.QuotesViewModel
 import org.lerchenflo.schneaggchatv3mp.chatextensions.presentation.route.RouteViewModel
 import org.lerchenflo.schneaggchatv3mp.chatextensions.presentation.sharedtext.SharedTextViewModel
@@ -658,6 +659,18 @@ val sharedmodule = module{
             errorChannel = get(),
             chatExtensionRepository = get(),
             chatRepository = get(),
+            navigator = get(),
+            extensionId = extensionId
+        )
+    }
+
+    // Explicit lambda because the runtime extensionId can't be resolved by viewModelOf
+    viewModel { (extensionId: String) ->
+        GiftListViewModel(
+            errorChannel = get(),
+            chatExtensionRepository = get(),
+            chatRepository = get(),
+            userIdentityRepository = get(),
             navigator = get(),
             extensionId = extensionId
         )

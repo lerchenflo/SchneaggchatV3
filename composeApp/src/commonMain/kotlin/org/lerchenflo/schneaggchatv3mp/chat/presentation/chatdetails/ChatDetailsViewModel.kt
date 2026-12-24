@@ -55,6 +55,8 @@ import org.lerchenflo.schneaggchatv3mp.chat.domain.UserRepository
 import org.lerchenflo.schneaggchatv3mp.chat.domain.WakeOutcome
 import org.lerchenflo.schneaggchatv3mp.chat.domain.toChatListItem
 import org.lerchenflo.schneaggchatv3mp.chatextensions.domain.ChatExtensionRepository
+import org.lerchenflo.schneaggchatv3mp.chatextensions.domain.ChatExtensionType
+import org.lerchenflo.schneaggchatv3mp.chatextensions.presentation.resolveExtensionMembers
 import org.lerchenflo.schneaggchatv3mp.chatextensions.presentation.ExtensionListAction
 import org.lerchenflo.schneaggchatv3mp.events.domain.EventRepository
 import org.lerchenflo.schneaggchatv3mp.events.domain.statusOf
@@ -145,7 +147,7 @@ class ChatDetailsViewModel(
 
             ChatDetailsAction.OnGroupSettingsClick -> openDialog(ChatDetailsDialog.GroupSettings)
             ChatDetailsAction.OnNicknameClick -> openDialog(ChatDetailsDialog.Nickname)
-            is ChatDetailsAction.OnAddExtensionClick -> openDialog(ChatDetailsDialog.AddExtension(action.type))
+            is ChatDetailsAction.OnAddExtensionClick -> openAddExtensionDialog(action.type)
             ChatDetailsAction.OnForkGroupClick -> navigate { navigator.navigate(Route.GroupCreator(forkFromChatId = chatId)) }
             ChatDetailsAction.OnSetGroupTimerClick -> openDialog(ChatDetailsDialog.ExpiryPicker)
             ChatDetailsAction.OnRemoveGroupTimerClick -> openDialog(ChatDetailsDialog.RemoveExpiry)
@@ -395,6 +397,17 @@ class ChatDetailsViewModel(
     // ---- actions ----------------------------------------------------------------------------
 
     private fun openDialog(dialog: ChatDetailsDialog) = _state.update { it.copy(dialog = dialog, groupNameError = null) }
+
+    private fun openAddExtensionDialog(type: ChatExtensionType) {
+        viewModelScope.launch {
+            val members = resolveExtensionMembers(
+                userIds = chatRepository.getChatMembers(chatId).map { it.userId },
+                userIdentityRepository = userIdentityRepository,
+                ownId = _state.value.ownId,
+            )
+            openDialog(ChatDetailsDialog.AddExtension(type, members))
+        }
+    }
 
     private fun closeDialog() = _state.update { it.copy(dialog = null, groupNameError = null) }
 

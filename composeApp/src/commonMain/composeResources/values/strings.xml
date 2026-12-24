@@ -2171,6 +2171,7 @@
     <string name="group_extension_type_shared_text">Shared text editor</string>
     <string name="group_extension_type_split">Money split</string>
     <string name="group_extension_type_quotes">Quotes</string>
+    <string name="group_extension_type_gift_list">Birthday presents</string>
     <string name="group_extension_type_route_planner">Tour planner</string>
     <string name="group_extension_not_found">This extension no longer exists.</string>
     <string name="group_extension_under_construction">%1$s is still under construction.</string>
@@ -2193,6 +2194,30 @@
     <plurals name="group_extension_item_count">
         <item quantity="one">%1$d entry</item>
         <item quantity="other">%1$d entries</item>
+    </plurals>
+    <string name="gifts_birthday_person">Birthday person</string>
+    <string name="gifts_for">Presents for %1$s</string>
+    <string name="gifts_for_me">These are your presents. To keep it a surprise, you only see how many people are in.</string>
+    <string name="gifts_add">Add present</string>
+    <string name="gifts_edit">Edit present</string>
+    <string name="gifts_empty">No presents yet. Add the first one!</string>
+    <string name="gifts_title_label">Present</string>
+    <string name="gifts_price_label">Estimated price (optional)</string>
+    <string name="gifts_link_label">Link (optional)</string>
+    <string name="gifts_link_error">This is not a web address</string>
+    <string name="gifts_important">Important</string>
+    <string name="gifts_added_by">Added by %1$s</string>
+    <string name="gifts_join">I’m in</string>
+    <string name="gifts_share">%1$s each</string>
+    <string name="gifts_open_link">Open link</string>
+    <string name="gifts_bought">I bought it</string>
+    <string name="gifts_bought_undo">Not bought after all</string>
+    <string name="gifts_bought_by">Bought by %1$s</string>
+    <string name="gifts_paid_label">Price paid (optional)</string>
+    <string name="gifts_delete_title">Delete present?</string>
+    <plurals name="gifts_participant_count">
+        <item quantity="one">%1$d person is in</item>
+        <item quantity="other">%1$d people are in</item>
     </plurals>
     <string name="quotes_add">Add quote</string>
     <string name="quotes_edit">Edit quote</string>

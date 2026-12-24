@@ -15,6 +15,7 @@ import org.lerchenflo.schneaggchatv3mp.chat.domain.canAddMembers
 import org.lerchenflo.schneaggchatv3mp.chat.presentation.chatdetails.sharedcontent.SharedContentTab
 import org.lerchenflo.schneaggchatv3mp.chatextensions.domain.ChatExtension
 import org.lerchenflo.schneaggchatv3mp.chatextensions.domain.ChatExtensionType
+import org.lerchenflo.schneaggchatv3mp.chatextensions.presentation.ExtensionMemberUi
 import org.lerchenflo.schneaggchatv3mp.chatextensions.presentation.ExtensionListAction
 import org.lerchenflo.schneaggchatv3mp.events.domain.Event
 import org.lerchenflo.schneaggchatv3mp.tags.domain.ProfileTags
@@ -83,7 +84,7 @@ sealed interface ChatDetailsDialog {
     data object ExpiryPicker : ChatDetailsDialog
     data object RemoveExpiry : ChatDetailsDialog
     data object AddMembers : ChatDetailsDialog
-    data class AddExtension(val type: ChatExtensionType) : ChatDetailsDialog
+    data class AddExtension(val type: ChatExtensionType, val members: List<ExtensionMemberUi>) : ChatDetailsDialog
     data object LeaveGroup : ChatDetailsDialog
     data object DeleteGroup : ChatDetailsDialog
     data object DeleteLeftChat : ChatDetailsDialog

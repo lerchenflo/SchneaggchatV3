@@ -12,6 +12,7 @@ import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import org.lerchenflo.schneaggchatv3mp.chatextensions.domain.ChatExtension
 import org.lerchenflo.schneaggchatv3mp.chatextensions.domain.ChatExtensionType
+import org.lerchenflo.schneaggchatv3mp.chatextensions.domain.ExtensionItemData
 import org.lerchenflo.schneaggchatv3mp.chatextensions.domain.ExtensionSettings
 import org.lerchenflo.schneaggchatv3mp.settings.presentation.uiElements.SettingsDivider
 import org.lerchenflo.schneaggchatv3mp.settings.presentation.uiElements.SettingsOption
@@ -50,7 +51,7 @@ fun ExtensionListSection(
         extensions.forEachIndexed { index, extension ->
             key(extension.id) {
                 val typeName = extension.type.toUiText().asString()
-                val count = extension.items.size
+                val count = extension.items.count { it.data !is ExtensionItemData.GiftVote }
 
                 SettingsOption(
                     icon = extension.type.icon(),
