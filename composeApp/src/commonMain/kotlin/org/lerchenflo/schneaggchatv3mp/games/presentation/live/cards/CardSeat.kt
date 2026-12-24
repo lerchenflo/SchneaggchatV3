@@ -65,7 +65,7 @@ internal class CardPlayer(
     val turnEndsAt: Long?,
 )
 
-/** A player at the table, and what they said: below them, for the own seat beside it, because the own card lies above. */
+/** A player at the table, and what they said: below them, for the seats at the top and bottom beside them, because their card lies there. */
 @Composable
 internal fun CardSeat(
     player: CardPlayer,
@@ -77,11 +77,11 @@ internal fun CardSeat(
     badge: (@Composable () -> Unit)? = null,
     bubbles: @Composable () -> Unit = {},
 ) {
-    if (place == CardPlace.BOTTOM) {
-        Row(verticalAlignment = Alignment.Bottom, modifier = modifier.fillMaxWidth()) {
+    if (place == CardPlace.BOTTOM || place == CardPlace.TOP) {
+        Row(verticalAlignment = if (place == CardPlace.TOP) Alignment.Top else Alignment.Bottom, modifier = modifier.fillMaxWidth()) {
             Spacer(modifier = Modifier.weight(1f))
             SeatedPlayer(player = player, moveMillis = moveMillis, serverNow = serverNow, badge = badge)
-            Column(modifier = Modifier.weight(1f).padding(start = 8.dp)) { bubbles() }
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp), modifier = Modifier.weight(1f).padding(start = 8.dp)) { bubbles() }
         }
     } else {
         Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(2.dp), modifier = modifier) {

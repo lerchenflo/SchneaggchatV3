@@ -91,7 +91,7 @@ internal fun LazyGridScope.lobbySeats(
     fullWidthItem("players_header") {
         ListSectionHeader(stringResource(Res.string.live_player_count, lobby.players.size, maxOf(state.seatCount, lobby.players.size)))
     }
-    if (lobby.playersPickTeams && state.ownMember?.role == LiveRole.PLAYER) {
+    if (lobby.playersPickTeams && !lobby.isMatchOver && state.ownMember?.role == LiveRole.PLAYER) {
         fullWidthItem("own_team") {
             TeamPicker(
                 teamCount = lobby.teamCount,

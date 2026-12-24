@@ -79,6 +79,7 @@ private fun LiveLobby.isNeeded(setting: String): Boolean = when (setting) {
     "mrWhiteTip" -> settings["mrWhites"] != "0"
     "minBid", "seats" -> settings["variant"] == "STEIGERN"
     "noTrump" -> settings["variant"] != "STEIGERN"
+    "firstRoundTrumpOnly" -> settings["variant"] != "STEIGERN" && settings["noTrump"].toBoolean()
     else -> true
 }
 

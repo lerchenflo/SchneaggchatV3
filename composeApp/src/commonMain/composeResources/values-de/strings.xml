@@ -3148,7 +3148,6 @@
     <string name="live_end_draw">Unentschieden</string>
     <string name="live_end_winner">Sieg für %1$s!</string>
     <string name="live_back_to_lobby">Zurück zur Lobby</string>
-    <string name="live_waiting_for_lobby">Gleich geht's zurück zur Lobby…</string>
     <string name="live_settings">Einstellungen</string>
     <string name="live_ready_count">%1$d von %2$d bereit</string>
     <string name="live_invite_here">Gerade hier</string>
@@ -3381,6 +3380,8 @@
     <string name="live_your_turn">Du bist dran</string>
     <string name="live_setting_no_trump">Bock, Geiß und Slalom</string>
     <string name="live_setting_no_trump_description">Auch Runden ohne Trumpf sind erlaubt</string>
+    <string name="live_setting_first_round_trump">Erste Runde mit Trumpf</string>
+    <string name="live_setting_first_round_trump_description">Bock, Geiß und Slalom erst ab Runde 2</string>
     <string name="live_setting_move_seconds">Zeit pro Zug</string>
     <string name="live_setting_jass_variant">Jassart</string>
     <string name="live_option_kreuzjass">Kreuzjass (zwei gegen zwei)</string>

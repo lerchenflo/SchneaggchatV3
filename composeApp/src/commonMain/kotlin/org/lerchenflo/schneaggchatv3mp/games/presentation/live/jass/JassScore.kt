@@ -55,6 +55,9 @@ private const val GAIN_APPEARS_MILLIS = 200
 private const val GAIN_SHOWN_MILLIS = 1_500L
 private const val GAIN_FADES_MILLIS = 600
 
+/** Fits between the players on both sides. */
+private val RESULT_WIDTH = 264.dp
+
 /** Points of both teams on the way to the target, the own team first, and what is played. */
 @Composable
 internal fun JassScoreBar(state: JassLiveState, table: JassTable, modifier: Modifier = Modifier) {
@@ -70,7 +73,7 @@ internal fun JassScoreBar(state: JassLiveState, table: JassTable, modifier: Modi
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier.widthIn(min = 40.dp),
         ) {
-            table.call?.let { JassCallSign(call = it, size = 32.dp) }
+            table.callOfTrick?.let { JassCallSign(call = it, size = 32.dp) }
             if (table.multiplier > 1) {
                 Text(
                     text = "×${table.multiplier}",
@@ -170,7 +173,7 @@ private fun teamName(state: JassLiveState, table: JassTable, team: Int): String 
 internal fun JassRoundResult(state: JassLiveState, table: JassTable, modifier: Modifier = Modifier) {
     val teams = listOf(state.nearTeam, 1 - state.nearTeam)
     Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surface, shadowElevation = 6.dp, modifier = modifier) {
-        Column(verticalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.width(280.dp).padding(16.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.width(RESULT_WIDTH).padding(12.dp)) {
             CardResultLine(
                 title = stringResource(Res.string.live_round, table.round),
                 values = teams.map { teamName(state, table, it) },

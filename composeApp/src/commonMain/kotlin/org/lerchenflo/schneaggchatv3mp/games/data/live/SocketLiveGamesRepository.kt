@@ -2,6 +2,7 @@ package org.lerchenflo.schneaggchatv3mp.games.data.live
 
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.asSharedFlow
+import org.lerchenflo.schneaggchatv3mp.app.SessionCache
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.IoPose
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveChatMessage
 import kotlinx.coroutines.channels.BufferOverflow
@@ -204,15 +205,13 @@ class SocketLiveGamesRepository(
         if (!isLobbyOutdated && known?.lobbyId == frame.lobbyId && frame.version <= known.version) return
         isLobbyOutdated = false
 
-        val lobby = frame.toLobby()
-        // A match belongs to one lobby, and a lobby that waits again is done with it
-        if (known?.lobbyId != lobby.lobbyId || lobby.phase == LiveLobbyPhase.LOBBY || lobby.phase == LiveLobbyPhase.STARTING) {
-            _match.value = null
-        }
+        val lobby = frame.toLobby().withResultOf(known)
+        // A match belongs to one lobby, and nobody sees it any more once its result was left
+        if (known?.lobbyId != lobby.lobbyId || lobby.playedGameId == null) _match.value = null
         if (known?.lobbyId != lobby.lobbyId) _chat.value = emptyList()
         _lobby.value = lobby
         removeInvite(lobby.lobbyId)
-        if (lobby.phase == LiveLobbyPhase.ENDED) frame.results?.let { onGameFrame(it) }
+        if (lobby.isMatchOver && lobby.shownResultGameId != null) frame.results?.let { onGameFrame(it) }
     }
 
     private fun onLobbyLeft(frame: LiveServerFrame.LobbyLeft) {
@@ -364,7 +363,12 @@ class SocketLiveGamesRepository(
 
     override suspend fun cancelStart() = send(LiveClientFrame.CancelStart)
 
-    override suspend fun backToLobby() = send(LiveClientFrame.ToLobby)
+    override suspend fun backToLobby() {
+        val left = _lobby.value ?: return
+        if (left.isMatchOver && left.hostId == SessionCache.requireLoggedIn()?.userId) send(LiveClientFrame.ToLobby)
+        _lobby.update { it?.copy(shownResultGameId = null) }
+        _match.value = null
+    }
 
     override suspend fun rematch() = send(LiveClientFrame.Rematch)
 

@@ -261,6 +261,9 @@ Not for the night, needs the user: `game-19` (server release, proxy, real push, 
 - `game-21` · M · Online games: start and join from a chat (plan first)
 - `game-22` · M · Salt!, the online game with an impostor: test with friends, look of the rooms
 - `game-7` · M · Schneagg Rodeo follow-ups
+- `game-44` · S · Schneagg.io: check gap closing and trail cut on own land once the server has them
+- `game-43` · M · Online games: info button with a short explanation in every game (Schneagg.io items, Tarock, Jass)
+- `game-41` · M · Online games: app side of vote kick, chat of players who are out, bot takeover (server has them)
 - `game-29` · S · no code · Online games: decisions of the night to confirm
 - `game-8` · L · Schneagg Rodeo item shop
 

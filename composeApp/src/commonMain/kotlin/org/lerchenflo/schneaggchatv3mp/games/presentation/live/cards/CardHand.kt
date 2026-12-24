@@ -37,7 +37,7 @@ import androidx.compose.ui.unit.Dp
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
-import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LivePopupNote
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveTurnHint
 import org.lerchenflo.schneaggchatv3mp.sharedUi.buttons.NormalButton
 import org.lerchenflo.schneaggchatv3mp.sharedUi.text.text
 import schneaggchatv3mp.composeapp.generated.resources.live_jass_away
@@ -163,14 +163,16 @@ private fun Modifier.swipeUp(pulledUp: Animatable<Float, AnimationVector1D>, dis
     )
 }
 
-/** What to do now, above the own hand. The space stays, so nothing moves when a note comes or goes. */
+/** What to do now, above the own hand, with [other] beside it. The space stays, so nothing moves when a note comes or goes. */
 @Composable
 internal fun CardHandNote(isAway: Boolean, hint: String, onComeBackClick: () -> Unit, other: (@Composable () -> Unit)? = null) {
     Box(contentAlignment = Alignment.Center, modifier = Modifier.heightIn(min = 48.dp)) {
         when {
             isAway -> ComputerPlaysNote(onComeBackClick = onComeBackClick)
-            other != null -> other()
-            else -> LivePopupNote(text = hint)
+            else -> Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                LiveTurnHint(text = hint)
+                other?.invoke()
+            }
         }
     }
 }

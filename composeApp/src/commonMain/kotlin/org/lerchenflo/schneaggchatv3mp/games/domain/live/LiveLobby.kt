@@ -104,8 +104,31 @@ data class LiveLobby(
     val maxPlayers: Int? = null,
     /** People needed with the current settings, bots fill up the rest. Null: the game's own limit. */
     val minPlayers: Int? = null,
+    /** The finished game whose result the user still looks at, also when the others are back in the lobby. Only this device knows it. */
+    val shownResultGameId: LiveGameId? = null,
 ) {
     val gameId: LiveGameId? get() = LiveGameId.ofWireId(gameWireId)
+
+    /** The game whose own screen covers the lobby now, from the start until the user leaves the result. */
+    val playedGameId: LiveGameId? get() = if (phase == LiveLobbyPhase.RUNNING) gameId else shownResultGameId
+
+    /** A match starts or runs. */
+    val isBusy: Boolean get() = phase == LiveLobbyPhase.STARTING || phase == LiveLobbyPhase.RUNNING
+
+    /** The match is over and the lobby not open again: until then nothing in it can be changed. */
+    val isMatchOver: Boolean get() = phase == LiveLobbyPhase.ENDED
+
+    /** This lobby as the server sent it after [known]: the result stays until the user leaves it or the next match starts. */
+    fun withResultOf(known: LiveLobby?): LiveLobby {
+        val before = known?.takeIf { it.lobbyId == lobbyId }
+        return copy(
+            shownResultGameId = when (phase) {
+                LiveLobbyPhase.ENDED -> if (before?.isMatchOver == true) before.shownResultGameId else gameId
+                LiveLobbyPhase.LOBBY -> before?.shownResultGameId
+                LiveLobbyPhase.STARTING, LiveLobbyPhase.RUNNING -> null
+            },
+        )
+    }
 
     val players: List<LiveMember> get() = members.filter { it.role == LiveRole.PLAYER }
 

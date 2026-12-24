@@ -61,7 +61,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import kotlinx.coroutines.delay
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import org.lerchenflo.schneaggchatv3mp.app.theme.SchneaggchatTheme
@@ -76,7 +75,6 @@ import schneaggchatv3mp.composeapp.generated.resources.live_guess_waiting_next
 import schneaggchatv3mp.composeapp.generated.resources.live_points
 import schneaggchatv3mp.composeapp.generated.resources.live_watching
 
-private const val POPUP_NOTE_MILLIS = 2_000L
 
 // What the rounds of different live games have in common
 
@@ -113,24 +111,18 @@ internal fun LiveStatusText(
     }
 }
 
-/** A short [text] over the game that goes away by itself, so nothing has to move for it. Empty: nothing. */
+/** What the player has to do now, in sight until it is done. Empty: nothing. */
 @Composable
-internal fun LivePopupNote(text: String, modifier: Modifier = Modifier) {
-    var isVisible by remember { mutableStateOf(false) }
+internal fun LiveTurnHint(text: String, modifier: Modifier = Modifier) {
     // Still readable while it fades out
     var shownText by remember { mutableStateOf(text) }
-    LaunchedEffect(text) {
-        if (text.isNotEmpty()) shownText = text
-        isVisible = text.isNotEmpty()
-        delay(POPUP_NOTE_MILLIS)
-        isVisible = false
-    }
-    AnimatedVisibility(visible = isVisible, enter = fadeIn(), exit = fadeOut(), modifier = modifier) {
-        Surface(color = MaterialTheme.colorScheme.inverseSurface, shape = CircleShape, shadowElevation = 4.dp) {
+    LaunchedEffect(text) { if (text.isNotEmpty()) shownText = text }
+    AnimatedVisibility(visible = text.isNotEmpty(), enter = fadeIn(), exit = fadeOut(), modifier = modifier) {
+        Surface(color = MaterialTheme.colorScheme.primary, shape = CircleShape, shadowElevation = 4.dp) {
             Text(
                 text = shownText,
                 style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.inverseOnSurface,
+                color = MaterialTheme.colorScheme.onPrimary,
                 textAlign = TextAlign.Center,
                 modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp),
             )
@@ -430,8 +422,8 @@ private fun LiveStatusTextPreview() {
 
 @Preview
 @Composable
-private fun LivePopupNotePreview() {
-    SchneaggchatTheme { LivePopupNote(text = "Your turn") }
+private fun LiveTurnHintPreview() {
+    SchneaggchatTheme { LiveTurnHint(text = "Your turn") }
 }
 
 @Preview

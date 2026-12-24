@@ -3142,7 +3142,6 @@
     <string name="live_end_draw">Pareggio</string>
     <string name="live_end_winner">Vittoria per %1$s!</string>
     <string name="live_back_to_lobby">Torna alla lobby</string>
-    <string name="live_waiting_for_lobby">Tra poco si torna alla lobby…</string>
     <string name="live_settings">Impostazioni</string>
     <string name="live_ready_count">%1$d di %2$d pronti</string>
     <string name="live_invite_here">Qui adesso</string>
@@ -3375,6 +3374,8 @@
     <string name="live_your_turn">Tocca a te</string>
     <string name="live_setting_no_trump">Bock, Geiss e Slalom</string>
     <string name="live_setting_no_trump_description">Si possono scegliere anche giri senza briscola</string>
+    <string name="live_setting_first_round_trump">Primo giro con briscola</string>
+    <string name="live_setting_first_round_trump_description">Bock, Geiss e Slalom solo dal secondo giro</string>
     <string name="live_setting_move_seconds">Tempo per mossa</string>
     <string name="live_setting_jass_variant">Tipo di Jass</string>
     <string name="live_option_kreuzjass">Kreuzjass (due contro due)</string>

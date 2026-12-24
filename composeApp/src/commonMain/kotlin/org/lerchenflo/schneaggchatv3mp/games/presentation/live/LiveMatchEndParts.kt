@@ -53,7 +53,6 @@ import schneaggchatv3mp.composeapp.generated.resources.live_end_winner
 import schneaggchatv3mp.composeapp.generated.resources.live_end_you_won
 import schneaggchatv3mp.composeapp.generated.resources.live_play_again
 import schneaggchatv3mp.composeapp.generated.resources.live_play_again_waiting
-import schneaggchatv3mp.composeapp.generated.resources.live_waiting_for_lobby
 
 // What the end of every live game has in common
 
@@ -239,8 +238,8 @@ private fun LiveWinnerTitle(winnerNames: List<String>, isOwnWin: Boolean, modifi
 }
 
 /**
- * Play the same again, as soon as all players want to, or back to the lobby. Only the host can take
- * everyone back at once, else the server does it after a minute.
+ * Play the same again, as soon as all players want to, or back to the lobby. Everyone goes back on
+ * their own; once the lobby is open again, that is the only way.
  */
 @Composable
 private fun LiveMatchEndButtons(
@@ -260,7 +259,7 @@ private fun LiveMatchEndButtons(
     ) {
         if (lobby.rematchUserIds.isNotEmpty()) WantToPlayAgain(users = lobby.rematchUserIds.map { users[it] })
         when {
-            !isPlayer -> Unit
+            !isPlayer || !lobby.isMatchOver -> Unit
             ownUserId in lobby.rematchUserIds -> Text(
                 text = stringResource(Res.string.live_play_again_waiting, lobby.rematchUserIds.size, players.size),
                 style = MaterialTheme.typography.bodyLarge,
@@ -273,20 +272,12 @@ private fun LiveMatchEndButtons(
                 modifier = Modifier.fillMaxWidth(),
             )
         }
-        if (lobby.hostId == ownUserId) {
-            NormalButton(
-                text = stringResource(Res.string.live_back_to_lobby),
-                onClick = onBackToLobbyClick,
-                primary = false,
-                modifier = Modifier.fillMaxWidth(),
-            )
-        } else {
-            Text(
-                text = stringResource(Res.string.live_waiting_for_lobby),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
+        NormalButton(
+            text = stringResource(Res.string.live_back_to_lobby),
+            onClick = onBackToLobbyClick,
+            primary = !lobby.isMatchOver,
+            modifier = Modifier.fillMaxWidth(),
+        )
     }
 }
 

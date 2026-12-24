@@ -11,9 +11,11 @@ import androidx.compose.material.icons.filled.ArrowUpward
 import androidx.compose.material.icons.filled.SwapVert
 import androidx.compose.material.icons.Icons
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.Modifier
@@ -24,12 +26,14 @@ import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
+import org.lerchenflo.schneaggchatv3mp.app.theme.readableOn
 import org.lerchenflo.schneaggchatv3mp.app.theme.SchneaggchatTheme
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.JassCall
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.JassCard
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.JassRank
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.JassSuit
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.cards.CardBack
+import org.lerchenflo.schneaggchatv3mp.sharedUi.badges.BadgeColor
 import schneaggchatv3mp.composeapp.generated.resources.jass_eichel_10
 import schneaggchatv3mp.composeapp.generated.resources.jass_eichel_6
 import schneaggchatv3mp.composeapp.generated.resources.jass_eichel_7
@@ -94,14 +98,14 @@ internal fun JassCardImage(card: JassCard, width: Dp, modifier: Modifier = Modif
     )
 }
 
-/** Sign of the trump suit, or an arrow for whether the high or the low cards win. */
+/** Sign of the trump suit, or an arrow for whether the high (green) or the low (red) cards win. */
 @Composable
 internal fun JassCallSign(call: JassCall, size: Dp, modifier: Modifier = Modifier) {
     val trump = call.trump
     if (trump != null) {
         Image(painter = painterResource(trump.sign), contentDescription = stringResource(call.title), modifier = modifier.size(size))
     } else {
-        Icon(imageVector = call.arrow, contentDescription = stringResource(call.title), modifier = modifier.size(size))
+        Icon(imageVector = call.arrow, contentDescription = stringResource(call.title), tint = call.arrowColor, modifier = modifier.size(size))
     }
 }
 
@@ -110,6 +114,17 @@ private val JassCall.arrow: ImageVector
         JassCall.BOCK -> Icons.Default.ArrowUpward
         JassCall.GEISS -> Icons.Default.ArrowDownward
         else -> Icons.Default.SwapVert
+    }
+
+/** Checked against the background of the call buttons, the plain surface of the other places has more contrast. */
+private val JassCall.arrowColor: Color
+    @Composable get() {
+        val color = when (this) {
+            JassCall.BOCK -> BadgeColor.GREEN.container
+            JassCall.GEISS -> BadgeColor.CORAL.container
+            else -> return LocalContentColor.current
+        }
+        return color.readableOn(MaterialTheme.colorScheme.surfaceVariant, textColor = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 
 internal val JassCall.title: StringResource

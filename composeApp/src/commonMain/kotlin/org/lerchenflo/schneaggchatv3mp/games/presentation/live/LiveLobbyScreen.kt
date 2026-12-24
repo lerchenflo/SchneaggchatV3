@@ -62,6 +62,8 @@ import schneaggchatv3mp.composeapp.generated.resources.live_lobby_of
 import schneaggchatv3mp.composeapp.generated.resources.live_missing_players
 import schneaggchatv3mp.composeapp.generated.resources.live_missing_players_bots_tip
 import schneaggchatv3mp.composeapp.generated.resources.live_missing_players_tip
+import schneaggchatv3mp.composeapp.generated.resources.live_play_again
+import schneaggchatv3mp.composeapp.generated.resources.live_play_again_waiting
 import schneaggchatv3mp.composeapp.generated.resources.live_play_along
 import schneaggchatv3mp.composeapp.generated.resources.live_proposal_accept
 import schneaggchatv3mp.composeapp.generated.resources.live_proposal_text
@@ -155,7 +157,7 @@ private fun Seats(
 
 @Composable
 private fun lobbyMenu(state: LiveGamesState, onAction: (LiveGamesAction) -> Unit): List<TitleMenuItem> = buildList {
-    if (state.ownMember?.role == LiveRole.PLAYER) {
+    if (state.ownMember?.role == LiveRole.PLAYER && state.lobby?.isMatchOver == false) {
         add(
             TitleMenuItem(
                 text = stringResource(Res.string.live_watch_only),
@@ -297,6 +299,7 @@ private fun LobbyBottomBar(state: LiveGamesState, lobby: LiveLobby, onAction: (L
     val readyCount = lobby.players.count { lobby.isReady(it) }
     val hint = when {
         !isPlayer && !state.isHost -> stringResource(Res.string.live_watching)
+        lobby.isMatchOver -> stringResource(Res.string.live_play_again_waiting, lobby.rematchUserIds.size, lobby.players.count { it.connected })
         // The warning says it already
         state.missingPlayers > 0 -> null
         readyCount < playerCount -> stringResource(Res.string.live_ready_count, readyCount, playerCount)
@@ -312,7 +315,7 @@ private fun LobbyBottomBar(state: LiveGamesState, lobby: LiveLobby, onAction: (L
         if (hint != null) {
             Text(text = hint, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        if (!isPlayer) {
+        if (!isPlayer && !lobby.isMatchOver) {
             NormalButton(
                 text = stringResource(Res.string.live_play_along),
                 onClick = { onAction(LiveGamesAction.OnRoleChange(LiveRole.PLAYER)) },
@@ -322,6 +325,14 @@ private fun LobbyBottomBar(state: LiveGamesState, lobby: LiveLobby, onAction: (L
             )
         }
         when {
+            lobby.isMatchOver -> if (isPlayer) {
+                ProminentButton(
+                    text = stringResource(Res.string.live_play_again),
+                    onClick = { onAction(LiveGamesAction.OnReadyChange(true)) },
+                    enabled = state.ownUserId !in lobby.rematchUserIds,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
             state.isHost -> ProminentButton(
                 text = stringResource(Res.string.live_start),
                 onClick = { onAction(LiveGamesAction.OnStartClick) },

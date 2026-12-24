@@ -57,7 +57,7 @@ interface LiveGamesRepository {
     /** Null while the user is in no lobby. */
     val lobby: StateFlow<LiveLobby?>
 
-    /** The running match of [lobby], and its result until the lobby is back in its waiting phase. */
+    /** The running match of [lobby], and its result until the user leaves it with [backToLobby] or the next match starts. */
     val match: StateFlow<LiveMatch?>
 
     val notices: Flow<LiveNotice>
@@ -111,6 +111,8 @@ interface LiveGamesRepository {
     suspend fun sendChat(text: String)
     suspend fun start()
     suspend fun cancelStart()
+
+    /** Leaves the result for the lobby. The others can go on looking at it; the host opens the lobby for everyone again. */
     suspend fun backToLobby()
 
     /** Wants to play the same again; the match starts once every connected player does. */

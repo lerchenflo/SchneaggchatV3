@@ -5,12 +5,10 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveChatMessage
 import androidx.compose.runtime.Stable
 import org.lerchenflo.schneaggchatv3mp.chat.domain.UserIdentity
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveConnectionState
-import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveGameId
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveGameInfo
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveInvite
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveLobby
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveLobbyListItem
-import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveLobbyPhase
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveMember
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveOnline
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveRole
@@ -61,10 +59,6 @@ data class LiveGamesState(
 
     /** The game of the lobby as the server describes it. */
     val lobbyGame: LiveGameInfo? get() = lobby?.let { current -> games.find { it.wireId == current.gameWireId } }
-
-    /** The game whose own screen covers the lobby now, from the start until everyone is back in the lobby. */
-    val playedGame: LiveGameId?
-        get() = lobby?.gameId.takeIf { lobby?.phase == LiveLobbyPhase.RUNNING || lobby?.phase == LiveLobbyPhase.ENDED }
 
     /** An older app doesn't know every game: its user can wait along in the lobby, but not play. */
     val knowsLobbyGame: Boolean get() = lobby?.gameId != null

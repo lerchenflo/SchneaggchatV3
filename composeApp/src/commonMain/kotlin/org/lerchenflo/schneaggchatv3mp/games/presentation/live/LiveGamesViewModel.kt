@@ -63,10 +63,11 @@ class LiveGamesViewModel(
         repository.chat.collectInto { copy(chat = it, lastReadChatNumber = if (openSheet == LiveSheet.CHAT) it.lastNumber else minOf(lastReadChatNumber, it.lastNumber)) }
         repository.lobby.collectInto { lobby ->
             // The match starts or the lobby is gone: nothing may stay open over it
-            val isWaiting = lobby?.phase == LiveLobbyPhase.LOBBY
+            val isSameLobby = lobby?.lobbyId == this.lobby?.lobbyId
+            val isMatchStarting = lobby?.isBusy == true && this.lobby?.isBusy == false
             copy(
                 lobby = lobby,
-                openSheet = openSheet.takeIf { isWaiting == (this.lobby?.phase == LiveLobbyPhase.LOBBY) },
+                openSheet = openSheet.takeIf { isSameLobby && !isMatchStarting },
                 isLeaveDialogShown = isLeaveDialogShown && lobby != null,
             )
         }
@@ -109,7 +110,7 @@ class LiveGamesViewModel(
             is LiveGamesAction.OnKickClick -> request { kick(action.userId) }
             is LiveGamesAction.OnTeamPick -> request { setTeam(action.team) }
             is LiveGamesAction.OnRoleChange -> request { setRole(action.role) }
-            is LiveGamesAction.OnReadyChange -> request { setReady(action.isReady) }
+            is LiveGamesAction.OnReadyChange -> onReadyChange(action.isReady)
             LiveGamesAction.OnStartClick -> startMatch()
             LiveGamesAction.OnCancelStartClick -> request { cancelStart() }
             LiveGamesAction.OnLeaveConfirm -> {
@@ -125,7 +126,8 @@ class LiveGamesViewModel(
     private fun sendChat() {
         val text = state.value.typedChat.trim()
         if (text.isEmpty()) return
-        _state.update { it.copy(typedChat = "") }
+        // The game is in sight again at once
+        _state.update { it.copy(typedChat = "", openSheet = null) }
         request { sendChat(text) }
     }
 
@@ -210,11 +212,18 @@ class LiveGamesViewModel(
 
     // A waiting lobby can be joined again, so only a running match asks first
     private fun onBackClick() {
-        when (_state.value.lobby?.phase) {
-            null -> viewModelScope.launch { navigator.navigateBack() }
-            LiveLobbyPhase.RUNNING -> _state.update { it.copy(isLeaveDialogShown = true) }
+        val lobby = _state.value.lobby
+        when {
+            lobby == null -> viewModelScope.launch { navigator.navigateBack() }
+            lobby.phase == LiveLobbyPhase.RUNNING -> _state.update { it.copy(isLeaveDialogShown = true) }
+            lobby.shownResultGameId != null -> request { backToLobby() }
             else -> request { leaveLobby() }
         }
+    }
+
+    /** Right after a match, ready means the same again: the lobby itself is not open yet. */
+    private fun onReadyChange(isReady: Boolean) = request {
+        if (_state.value.lobby?.isMatchOver == true) rematch() else setReady(isReady)
     }
 
     private fun onGamePick(gameWireId: String) {

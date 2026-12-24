@@ -18,7 +18,14 @@ enum class JassCall(val trump: JassSuit? = null) {
 
     /** Bock and Geiss in turn from trick to trick. */
     SLALOM_BOCK,
-    SLALOM_GEISS,
+    SLALOM_GEISS;
+
+    /** What counts in the trick [trickIndex] (from 0): a Slalom is Bock or Geiss, everything else stays the same. */
+    fun inTrick(trickIndex: Int): JassCall = when (this) {
+        SLALOM_BOCK -> if (trickIndex % 2 == 0) BOCK else GEISS
+        SLALOM_GEISS -> if (trickIndex % 2 == 0) GEISS else BOCK
+        else -> this
+    }
 }
 
 /**
@@ -126,6 +133,9 @@ data class JassTable(
     fun membersOf(team: Int): List<JassSeat> = seats.filter { it.team == team }
 
     val finishedTricks: Int get() = tricksOfTeams.sum()
+
+    /** What counts for the next card. After a finished trick already for the next one, because its winner may go on. */
+    val callOfTrick: JassCall? get() = if (phase == JassPhase.ROUND_DONE || phase == JassPhase.MATCH_DONE) call else call?.inTrick(finishedTricks)
 
     fun seatOf(userId: String): JassSeat? = seats.find { it.userId == userId }
 

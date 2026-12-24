@@ -3153,7 +3153,6 @@
     <string name="live_end_draw">A draw</string>
     <string name="live_end_winner">Victory for %1$s!</string>
     <string name="live_back_to_lobby">Back to the lobby</string>
-    <string name="live_waiting_for_lobby">Back to the lobby soon…</string>
     <string name="live_settings">Settings</string>
     <string name="live_ready_count">%1$d of %2$d ready</string>
     <string name="live_invite_here">Here right now</string>
@@ -3386,6 +3385,8 @@
     <string name="live_your_turn">Your turn</string>
     <string name="live_setting_no_trump">Bock, Geiss and Slalom</string>
     <string name="live_setting_no_trump_description">Rounds without trump can be chosen too</string>
+    <string name="live_setting_first_round_trump">First round with trump</string>
+    <string name="live_setting_first_round_trump_description">Bock, Geiss and Slalom only from round 2 on</string>
     <string name="live_setting_move_seconds">Time per move</string>
     <string name="live_setting_jass_variant">Kind of Jass</string>
     <string name="live_option_kreuzjass">Kreuzjass (two against two)</string>

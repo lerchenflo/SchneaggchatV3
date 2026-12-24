@@ -143,7 +143,7 @@ fun LiveGamesScreen(
     match: @Composable (LiveGameId) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val playedGame = state.playedGame
+    val playedGame = state.lobby?.playedGameId
     Column(modifier = modifier.fillMaxSize()) {
         if (state.connection == LiveConnectionState.RECONNECTING) ReconnectingBar()
         Box(modifier = Modifier.weight(1f)) {

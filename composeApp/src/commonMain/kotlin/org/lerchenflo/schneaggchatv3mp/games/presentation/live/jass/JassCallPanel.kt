@@ -32,18 +32,23 @@ import schneaggchatv3mp.composeapp.generated.resources.live_jass_push
 
 /** The four suits side by side, below them the ways to play without trump. */
 private const val CALLS_PER_ROW = 4
-private val CALL_WIDTH = 60.dp
+private val CALL_WIDTH = 52.dp
+private val CALL_SPACING = 6.dp
+private val PANEL_PADDING = 12.dp
+
+/** As wide as a row of calls: a long title wraps, so the players on both sides stay in sight. */
+private val PANEL_WIDTH = CALL_WIDTH * CALLS_PER_ROW + CALL_SPACING * (CALLS_PER_ROW - 1) + PANEL_PADDING * 2
 
 /** What to play in this round, or left to the partner. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun JassCallPanel(table: JassTable, onAction: (JassLiveAction) -> Unit, modifier: Modifier = Modifier) {
-    Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surface, shadowElevation = 6.dp, modifier = modifier) {
+    Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surface, shadowElevation = 6.dp, modifier = modifier.width(PANEL_WIDTH)) {
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(8.dp),
             // With all ways to play it is higher than the table of a small phone
-            modifier = Modifier.verticalScroll(rememberScrollState()).padding(12.dp),
+            modifier = Modifier.verticalScroll(rememberScrollState()).padding(PANEL_PADDING),
         ) {
             Text(
                 text = stringResource(if (table.isPushed) Res.string.live_jass_partner_pushed else Res.string.live_jass_choose_trump),
@@ -52,8 +57,8 @@ internal fun JassCallPanel(table: JassTable, onAction: (JassLiveAction) -> Unit,
                 textAlign = TextAlign.Center,
             )
             FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                verticalArrangement = Arrangement.spacedBy(6.dp),
+                horizontalArrangement = Arrangement.spacedBy(CALL_SPACING),
+                verticalArrangement = Arrangement.spacedBy(CALL_SPACING),
                 maxItemsInEachRow = CALLS_PER_ROW,
             ) {
                 table.possibleCalls.forEach { call -> CallButton(call = call, onClick = { onAction(JassLiveAction.OnCallClick(call)) }, modifier = Modifier.fillMaxRowHeight()) }
@@ -77,15 +82,16 @@ private fun CallButton(call: JassCall, onClick: () -> Unit, modifier: Modifier =
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(2.dp),
-            modifier = Modifier.padding(vertical = 8.dp, horizontal = 2.dp),
+            modifier = Modifier.padding(vertical = 8.dp),
         ) {
             JassCallSign(call = call, size = 36.dp)
+            val title = stringResource(call.title)
             Text(
-                text = stringResource(call.title),
+                text = title,
                 style = MaterialTheme.typography.labelMedium,
                 textAlign = TextAlign.Center,
-                // Only the end tells one Slalom from the other
-                maxLines = 2,
+                // Only the end tells one Slalom from the other. A single word gets smaller instead of breaking
+                maxLines = if (' ' in title) 2 else 1,
                 autoSize = TextAutoSize.StepBased(minFontSize = 8.sp, maxFontSize = MaterialTheme.typography.labelMedium.fontSize),
             )
         }
