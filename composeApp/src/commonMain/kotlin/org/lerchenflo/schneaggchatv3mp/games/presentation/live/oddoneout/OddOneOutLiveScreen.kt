@@ -15,7 +15,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.withFrameMillis
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -42,6 +41,7 @@ import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveRoundCountdow
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveStatusText
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveTimer
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveWatchingNote
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.rememberHasStarted
 import org.lerchenflo.schneaggchatv3mp.games.presentation.oddoneout.OddOneOutBoard
 import org.lerchenflo.schneaggchatv3mp.sharedUi.text.text
 import org.lerchenflo.schneaggchatv3mp.utilities.format.toFixed
@@ -104,10 +104,7 @@ private fun RunningRound(
     serverNow: () -> Long,
     onAction: (OddOneOutLiveAction) -> Unit,
 ) {
-    val hasStarted by produceState(initialValue = serverNow() >= round.startsAt, round.number, round.startsAt) {
-        value = serverNow() >= round.startsAt
-        while (!value) withFrameMillis { value = serverNow() >= round.startsAt }
-    }
+    val hasStarted by rememberHasStarted(startsAt = round.startsAt, serverNow = serverNow)
     Box(modifier = Modifier.fillMaxSize()) {
         LiveBoardLayout(
             header = {

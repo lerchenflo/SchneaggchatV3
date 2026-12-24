@@ -18,7 +18,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
@@ -53,6 +52,7 @@ import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveStatusText
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveTimer
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveWatchingNote
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.maze.directionOf
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.rememberHasStarted
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.schneaggio.steerWithKeys
 import org.lerchenflo.schneaggchatv3mp.sharedUi.text.text
 import org.lerchenflo.schneaggchatv3mp.utilities.format.toFixed
@@ -113,10 +113,7 @@ private fun swipeTitle(match: SwipeMatch?): String {
 
 @Composable
 private fun RunningRound(state: SwipeState, match: SwipeMatch, round: SwipeRound, serverNow: () -> Long, onAction: (SwipeAction) -> Unit) {
-    val hasStarted by produceState(initialValue = serverNow() >= round.startsAt, round.number, round.startsAt) {
-        value = serverNow() >= round.startsAt
-        while (!value) withFrameMillis { value = serverNow() >= round.startsAt }
-    }
+    val hasStarted by rememberHasStarted(startsAt = round.startsAt, serverNow = serverNow)
     val isRunning = hasStarted && match.roundEnd == null
     Box(modifier = Modifier.fillMaxSize()) {
         Column(

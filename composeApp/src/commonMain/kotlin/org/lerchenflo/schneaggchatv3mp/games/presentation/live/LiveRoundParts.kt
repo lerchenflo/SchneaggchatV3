@@ -44,6 +44,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -84,6 +85,14 @@ private const val DEFAULT_MOVE_SECONDS = 30
 
 internal val LiveLobby?.moveMillis: Long
     get() = (this?.settings?.get(MOVE_SECONDS_SETTING)?.toIntOrNull() ?: DEFAULT_MOVE_SECONDS) * 1000L
+
+/** Whether the round that begins at [startsAt] is running. Known anew for every round, else the next one flashes up before its time. */
+@Composable
+internal fun rememberHasStarted(startsAt: Long, serverNow: () -> Long): State<Boolean> = key(startsAt) {
+    produceState(initialValue = serverNow() >= startsAt) {
+        while (!value) withFrameMillis { value = serverNow() >= startsAt }
+    }
+}
 
 /** 1 at the start of a move, 0 when its time is up. */
 @Composable
