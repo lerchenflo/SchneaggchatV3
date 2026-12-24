@@ -118,6 +118,7 @@ class LiveGamesViewModel(
             is LiveGamesAction.OnReadyChange -> onReadyChange(action.isReady)
             LiveGamesAction.OnStartClick -> startMatch()
             LiveGamesAction.OnCancelStartClick -> request { cancelStart() }
+            is LiveGamesAction.OnJoinMatch -> request { joinMatch(action.isJoining) }
             LiveGamesAction.OnLeaveConfirm -> {
                 _state.update { it.copy(isLeaveDialogShown = false) }
                 request { leaveLobby() }

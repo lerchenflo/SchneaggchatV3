@@ -38,6 +38,7 @@ import org.koin.core.parameter.parametersOf
 import org.lerchenflo.schneaggchatv3mp.app.theme.SchneaggchatTheme
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveConnectionState
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveGameId
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveLobbyPhase
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.blockfall.BlockfallLiveRoot
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.board.BoardLiveRoot
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.boomgrid.BoomGridRoot
@@ -61,6 +62,9 @@ import schneaggchatv3mp.composeapp.generated.resources.Res
 import schneaggchatv3mp.composeapp.generated.resources.cancel
 import schneaggchatv3mp.composeapp.generated.resources.live_games_title
 import schneaggchatv3mp.composeapp.generated.resources.live_join
+import schneaggchatv3mp.composeapp.generated.resources.live_join_bot_hint
+import schneaggchatv3mp.composeapp.generated.resources.live_join_next_match_hint
+import schneaggchatv3mp.composeapp.generated.resources.live_join_waiting
 import schneaggchatv3mp.composeapp.generated.resources.live_leave
 import schneaggchatv3mp.composeapp.generated.resources.live_leave_match_message
 import schneaggchatv3mp.composeapp.generated.resources.live_leave_match_title
@@ -178,6 +182,13 @@ fun LiveGamesScreen(
                 else -> WithTitle(onAction) { CenteredProgress() }
             }
         }
+        if (state.canJoinMatch || state.isWaitingToJoin) {
+            JoinMatchBar(
+                isMatchRunning = state.lobby?.phase == LiveLobbyPhase.RUNNING,
+                isWaiting = state.isWaitingToJoin,
+                onJoin = { onAction(LiveGamesAction.OnJoinMatch(it)) },
+            )
+        }
     }
 
     LiveSheets(state = state, serverNow = serverNow, onAction = onAction)
@@ -241,6 +252,48 @@ internal fun CenteredProgress(modifier: Modifier = Modifier, text: String? = nul
     ) {
         CircularProgressIndicator()
         if (text != null) Text(text = text, style = MaterialTheme.typography.bodyLarge)
+    }
+}
+
+/** Below the match for who watches it. [isWaiting]: joined, but only from the next round on. */
+@Composable
+private fun JoinMatchBar(isMatchRunning: Boolean, isWaiting: Boolean, onJoin: (Boolean) -> Unit) {
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(MaterialTheme.colorScheme.secondaryContainer)
+            .padding(horizontal = 16.dp, vertical = 8.dp),
+    ) {
+        Text(
+            text = stringResource(
+                when {
+                    isWaiting -> Res.string.live_join_waiting
+                    isMatchRunning -> Res.string.live_join_bot_hint
+                    else -> Res.string.live_join_next_match_hint
+                }
+            ),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSecondaryContainer,
+            modifier = Modifier.weight(1f),
+        )
+        NormalButton(
+            text = stringResource(if (isWaiting) Res.string.cancel else Res.string.live_join),
+            onClick = { onJoin(!isWaiting) },
+            primary = !isWaiting,
+        )
+    }
+}
+
+@Preview
+@Composable
+private fun JoinMatchBarPreview() {
+    SchneaggchatTheme {
+        Column {
+            JoinMatchBar(isMatchRunning = true, isWaiting = false, onJoin = {})
+            JoinMatchBar(isMatchRunning = true, isWaiting = true, onJoin = {})
+        }
     }
 }
 

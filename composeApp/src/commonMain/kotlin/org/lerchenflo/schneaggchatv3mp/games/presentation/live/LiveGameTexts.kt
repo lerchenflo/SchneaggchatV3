@@ -35,13 +35,17 @@ import org.lerchenflo.schneaggchatv3mp.sharedUi.text.currentAppLanguage
 import org.lerchenflo.schneaggchatv3mp.utilities.ui.UiText
 import schneaggchatv3mp.composeapp.generated.resources.*
 import schneaggchatv3mp.composeapp.generated.resources.live_option_easy
+import schneaggchatv3mp.composeapp.generated.resources.live_option_everyone
 import schneaggchatv3mp.composeapp.generated.resources.live_option_hard
 import schneaggchatv3mp.composeapp.generated.resources.live_option_kreuzjass
+import schneaggchatv3mp.composeapp.generated.resources.live_option_new_viewers
+import schneaggchatv3mp.composeapp.generated.resources.live_option_nobody
 import schneaggchatv3mp.composeapp.generated.resources.live_option_steigern
 import schneaggchatv3mp.composeapp.generated.resources.live_setting_bot_count
 import schneaggchatv3mp.composeapp.generated.resources.live_setting_bot_count_description
 import schneaggchatv3mp.composeapp.generated.resources.live_setting_bot_level
 import schneaggchatv3mp.composeapp.generated.resources.live_setting_clock
+import schneaggchatv3mp.composeapp.generated.resources.live_setting_drop_in_description
 import schneaggchatv3mp.composeapp.generated.resources.live_setting_guess_seconds
 import schneaggchatv3mp.composeapp.generated.resources.live_setting_impostors
 import schneaggchatv3mp.composeapp.generated.resources.live_setting_jass_variant
@@ -116,7 +120,7 @@ internal fun settingTitle(key: String): String = when (key) {
     "botLevel" -> stringResource(Res.string.live_setting_bot_level)
     "rounds" -> stringResource(Res.string.live_setting_rounds)
     "extras" -> stringResource(Res.string.live_setting_extras)
-    "dropIn" -> stringResource(Res.string.live_setting_drop_in)
+    "joinRunning" -> stringResource(Res.string.live_setting_drop_in)
     "target" -> stringResource(Res.string.jasscounter_target_title)
     "variant" -> stringResource(Res.string.live_setting_jass_variant)
     "seats" -> stringResource(Res.string.live_setting_seats)
@@ -159,6 +163,7 @@ internal fun settingDescription(key: String): String? = when (key) {
     LIVE_PINS_SETTING -> stringResource(Res.string.live_setting_live_pins_description)
     "fillWithBots", "bots" -> stringResource(Res.string.live_setting_bots_description)
     BOT_COUNT_SETTING -> stringResource(Res.string.live_setting_bot_count_description)
+    "joinRunning" -> stringResource(Res.string.live_setting_drop_in_description)
     "noTrump" -> stringResource(Res.string.live_setting_no_trump_description)
     "firstRoundTrumpOnly" -> stringResource(Res.string.live_setting_first_round_trump_description)
     "extras" -> stringResource(Res.string.live_setting_extras_description)
@@ -212,6 +217,9 @@ private fun optionLabelResource(key: String, option: String): StringResource? = 
     "CLOSE_COMPLETELY" -> Res.string.live_option_zone_close
     "FREE" -> Res.string.live_option_respawn_free
     "BOT" -> Res.string.live_option_respawn_bot
+    "NOBODY" -> Res.string.live_option_nobody
+    "NEW_VIEWERS" -> Res.string.live_option_new_viewers
+    "EVERYONE" -> Res.string.live_option_everyone
     "KREUZJASS" -> Res.string.live_option_kreuzjass
     "STEIGERN" -> Res.string.live_option_steigern
     "SMALL" -> Res.string.live_option_small

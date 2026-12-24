@@ -51,6 +51,8 @@ import schneaggchatv3mp.composeapp.generated.resources.live_back_to_lobby
 import schneaggchatv3mp.composeapp.generated.resources.live_end_draw
 import schneaggchatv3mp.composeapp.generated.resources.live_end_winner
 import schneaggchatv3mp.composeapp.generated.resources.live_end_you_won
+import schneaggchatv3mp.composeapp.generated.resources.live_join
+import schneaggchatv3mp.composeapp.generated.resources.live_join_no_seat
 import schneaggchatv3mp.composeapp.generated.resources.live_play_again
 import schneaggchatv3mp.composeapp.generated.resources.live_play_again_waiting
 
@@ -259,7 +261,8 @@ private fun LiveMatchEndButtons(
     ) {
         if (lobby.rematchUserIds.isNotEmpty()) WantToPlayAgain(users = lobby.rematchUserIds.map { users[it] })
         when {
-            !isPlayer || !lobby.isMatchOver -> Unit
+            !lobby.isMatchOver -> Unit
+            !isPlayer -> JoinNextMatch(hasSeat = ownUserId in lobby.canJoinUserIds, onClick = onPlayAgainClick)
             ownUserId in lobby.rematchUserIds -> Text(
                 text = stringResource(Res.string.live_play_again_waiting, lobby.rematchUserIds.size, players.size),
                 style = MaterialTheme.typography.bodyLarge,
@@ -279,6 +282,18 @@ private fun LiveMatchEndButtons(
             modifier = Modifier.fillMaxWidth(),
         )
     }
+}
+
+/** For who only watched this match. */
+@Composable
+private fun JoinNextMatch(hasSeat: Boolean, onClick: () -> Unit) {
+    if (!hasSeat) EndNote(stringResource(Res.string.live_join_no_seat))
+    ProminentButton(
+        text = stringResource(Res.string.live_join),
+        onClick = onClick,
+        enabled = hasSeat,
+        modifier = Modifier.fillMaxWidth(),
+    )
 }
 
 /** The snails of everyone who already said yes. */
@@ -368,6 +383,17 @@ private fun LiveWinnerTitlePreview() {
 private fun LivePlayerLinePreview() {
     SchneaggchatTheme {
         LivePlayerLine(place = 1, user = previewUser("ben", "Ben"), name = "Ben", isOwn = true, detail = "1.3 km") { Text("+4926") }
+    }
+}
+
+@Preview
+@Composable
+private fun JoinNextMatchPreview() {
+    SchneaggchatTheme {
+        Column {
+            JoinNextMatch(hasSeat = true, onClick = {})
+            JoinNextMatch(hasSeat = false, onClick = {})
+        }
     }
 }
 

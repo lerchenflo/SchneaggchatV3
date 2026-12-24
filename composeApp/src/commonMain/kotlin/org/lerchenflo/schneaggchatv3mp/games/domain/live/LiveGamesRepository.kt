@@ -127,11 +127,8 @@ interface LiveGamesRepository {
     /** Leaves the result for the lobby. The others can go on looking at it; the host opens the lobby for everyone again. */
     suspend fun backToLobby()
 
-    /** Wants to play the same again; the match starts once every connected player does. */
+    /** Wants to play the same again; the match starts once every connected player does. A watcher becomes a player with it. */
     suspend fun rematch()
-
-    /** An older server lets nobody join a match. */
-    val takesJoins: Boolean
 
     /**
      * A watcher takes over a bot of the running match, in some games only from the next round on, or plays along in the

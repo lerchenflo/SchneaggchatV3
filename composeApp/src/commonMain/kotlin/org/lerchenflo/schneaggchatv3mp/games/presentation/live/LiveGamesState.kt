@@ -69,6 +69,11 @@ data class LiveGamesState(
 
     fun canVoteOut(userId: String): Boolean = hasKickVotes && lobby?.canVoteOut(voterId = ownUserId, targetId = userId) == true
 
+    /** A bot of the running match can be taken over, or the next match still has a seat. The result of a match has its own button. */
+    val canJoinMatch: Boolean get() = lobby != null && lobby.shownResultGameId == null && ownUserId in lobby.canJoinUserIds
+
+    val isWaitingToJoin: Boolean get() = lobby != null && ownUserId in lobby.waitsToJoinUserIds
+
     val isHost: Boolean get() = lobby != null && lobby.hostId == ownUserId
 
     val ownMember: LiveMember? get() = lobby?.member(ownUserId)
@@ -156,6 +161,9 @@ sealed interface LiveGamesAction {
     data class OnReadyChange(val isReady: Boolean) : LiveGamesAction
     data object OnStartClick : LiveGamesAction
     data object OnCancelStartClick : LiveGamesAction
+
+    /** [isJoining] false takes back a join that waits for the next round. */
+    data class OnJoinMatch(val isJoining: Boolean) : LiveGamesAction
     data object OnLeaveConfirm : LiveGamesAction
     data object OnLeaveDismiss : LiveGamesAction
     data object OnSwitchConfirm : LiveGamesAction
