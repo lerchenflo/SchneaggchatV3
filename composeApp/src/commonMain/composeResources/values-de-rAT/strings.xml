@@ -2775,7 +2775,7 @@ Mealds, egal wie klenn.</string>
     <string name="live_setting_rounds">Runda</string>
     <string name="live_setting_extras">Extras</string>
     <string name="live_setting_drop_in">Später istiega</string>
-    <string name="live_setting_drop_in_description">Wer zuaschout, kann an Bot überneah. Neue Zuaschouer hond i dera Partie no ned mitgspielt</string>
+    <string name="live_setting_drop_in_description">Wer zuaschout, kann an Bot übernehma. Neue Zuaschouer hond i dera Partie no ned mitgspielt</string>
     <string name="live_option_nobody">Niemand</string>
     <string name="live_option_new_viewers">Neue Zuaschouer</string>
     <string name="live_option_everyone">Alle</string>
@@ -2793,7 +2793,7 @@ Mealds, egal wie klenn.</string>
     <string name="live_option_zone_shrink">Wird klenner</string>
     <string name="live_option_zone_close">Goht ganz zua</string>
     <string name="live_option_respawn_free">Wittaspiela</string>
-    <string name="live_option_respawn_bot">Bot überneah</string>
+    <string name="live_option_respawn_bot">Bot übernehma</string>
     <string name="live_option_respawn_off">Dussa</string>
     <string name="live_option_small">Klenn</string>
     <string name="live_option_large">Groß</string>
@@ -2885,7 +2885,7 @@ Mealds, egal wie klenn.</string>
     <string name="live_boom_pick_move">Tipp, wo du ane willsch</string>
     <string name="live_boom_pick_bomb">Jetzt tipp, wo dine Bombe ane söll</string>
     <string name="live_boom_pick_bomb_free_tile">Jetzt tipp uf a freies Feald für dine Bombe</string>
-    <string name="live_boom_move_missing">Wähl no an Schritt, sus wirsch gschubst</string>
+    <string name="live_boom_move_missing">Wähl no an Schritt, sus wirsch gschupft</string>
     <string name="live_boom_ready">Parat! Du kannsch no ändra</string>
     <string name="live_boom_ghost">Du bisch an Geist: Wirf a Bombe</string>
     <string name="live_boom_ring_falls">Da rote Rand fallt noch deam Zug abe</string>
@@ -2987,7 +2987,7 @@ Mealds, egal wie klenn.</string>
     <string name="live_vote_title_own">Die andra stimmand ab, ob du usse musch</string>
     <string name="live_vote_count">%1$d vo %2$d Stimma: %3$s</string>
     <string name="live_vote_yes">Fürs Ussewerfa stimma</string>
-    <string name="live_vote_take_back">Stimm zruckneah</string>
+    <string name="live_vote_take_back">Stimm zrucknehma</string>
     <string name="live_vote_kicked">%1$s isch ussegwählt worra</string>
     <string name="live_vote_expired">Ned gnuag Stimma, zum %1$s ussewerfa</string>
     <string name="live_salt_say">Säg eapas</string>
@@ -3006,7 +3006,7 @@ Mealds, egal wie klenn.</string>
     <string name="live_salt_task_8">Züh da Stöpsel, aber nur wenn da Opa schloft</string>
     <string name="live_salt_area_cows">Kuahstall</string>
     <string name="live_salt_area_cheese">Käskeallar</string>
-    <string name="live_salt_area_sheep">Schofwoad</string>
+    <string name="live_salt_area_sheep">Schoffeald</string>
     <string name="live_salt_area_ironing">Bügelzimmer</string>
     <string name="live_salt_area_socks">Sockakammer</string>
     <string name="live_salt_area_gnomes">Zwergagarta</string>
@@ -3028,8 +3028,8 @@ Mealds, egal wie klenn.</string>
     <string name="live_tarock_alone">allua</string>
     <string name="live_tarock_pick_half">Nimm ua Hälfte vom Talon</string>
     <string name="live_tarock_picks_half">%1$s nimmt a Talonhälfte</string>
-    <string name="live_tarock_take">Dia neah</string>
-    <string name="live_tarock_give_up">Schleifa</string>
+    <string name="live_tarock_take">Dia nehma</string>
+    <string name="live_tarock_give_up">Ufgea</string>
     <string name="live_tarock_lay_away_title">Leg glich viel Karta furt, wie du gno hosch</string>
     <string name="live_tarock_lay_away">Weglega (%1$d / %2$d)</string>
     <string name="live_tarock_lays_away">%1$s legt Karta furt</string>
@@ -3055,7 +3055,7 @@ Mealds, egal wie klenn.</string>
     <string name="live_tarock_suit_pik">Pik</string>
     <string name="live_tarock_suit_treff">Treff</string>
     <string name="live_tarock_credits">Kartabilder: Tarockkarta vo Piatnik, zeichnat vom Josef Neumayer, Wikipedia (gemeinfrei)</string>
-    <string name="live_tarock_game_rufer">Mit Partner: König rüafa und an halba Talon neah</string>
+    <string name="live_tarock_game_rufer">Mit Partner: König rüafa und an halba Talon nehma</string>
     <string name="live_tarock_game_trischaken">Jeder für sich: Wer die meista Punkte sticht, zahlt</string>
     <string name="live_tarock_game_sechserdreier">Allua mit allna sechs Talonkarta, verlora zellt er doppelt</string>
     <string name="live_tarock_game_piccolo">Allua: genau uan Stich macha</string>
@@ -3254,8 +3254,8 @@ Mealds, egal wie klenn.</string>
     <string name="live_rules_io_terrain">Gelände</string>
     <string name="live_rules_io_terrain_text">Vo Hügl us siahsch witta, im Wald weniger. Um Wasser und Berg musch ummefahra</string>
     <string name="live_rules_jass">Zwoa gega zwoa, din Partner sitzt visavis. Uana wählt da Trumpf oda schiebt d Wahl zum Partner. Spiel die agspielte Farb oda stich mit Trumpf, die höchste Karta nimmt da Stich. Wer zerscht %1$s Punkte hot, gwinnt.</string>
-    <string name="live_rules_steigern_three">Wer am meista bütet, spielt allua gega die andra zwoa: nimmt die 6 Karta us da Mitte, legt 6 furt und wählt da Trumpf. Er brucht so viele Punkte, wie er botta hot, die andra bruchand %1$s. Spiel die agspielte Farb oda stich mit Trumpf, die höchste Karta nimmt da Stich.</string>
-    <string name="live_rules_steigern_five">Wer am meista bütet, tuscht ua Karta und rüaft denn a Karta: Wer se hot, isch bis zum Schluss sin Partner. Zwoa spieland gega drü. Die zwoa bruchand so viele Punkte, wie botta worra sind, die andra bruchand %1$s. Spiel die agspielte Farb oda stich mit Trumpf, die höchste Karta nimmt da Stich.</string>
+    <string name="live_rules_steigern_three">Wer am meista bütet, spielt allua gega die andra zwoa: nimmt die 6 Karta us da Mitte, legt 6 furt und wählt da Trumpf. Er brucht so viele Punkte, wie er bota hot, die andra bruchand %1$s. Spiel die agspielte Farb oda stich mit Trumpf, die höchste Karta nimmt da Stich.</string>
+    <string name="live_rules_steigern_five">Wer am meista bütet, tuscht ua Karta und rüaft denn a Karta: Wer se hot, isch bis zum Schluss sin Partner. Zwoa spieland gega drü. Die zwoa bruchand so viele Punkte, wie bota worra sind, die andra bruchand %1$s. Spiel die agspielte Farb oda stich mit Trumpf, die höchste Karta nimmt da Stich.</string>
     <string name="live_rules_jass_trump">Trumpf</string>
     <string name="live_rules_jass_trump_text">Unter (20 Punkte) und Nüner (14) sind die stärksta Karta. Da Trumpf-Unter musch du nia heargia</string>
     <string name="live_rules_jass_weis_text">3 Karta i da Reiha zelland 20, 4 i da Reiha 50, vier Gliche ab 100. Nur s Team mitam besta Wies schriebt</string>
@@ -3283,13 +3283,13 @@ Mealds, egal wie klenn.</string>
     <string name="live_rules_salt_slime">Schleimspur</string>
     <string name="live_rules_salt_slime_text">Zoagt 15 Sekunda lang, wo wer ganga isch</string>
     <string name="live_rules_salt_sabotage">Sabotage</string>
-    <string name="live_rules_salt_sabotage_text">Da Verräter kann s Liacht usmacha, eure Stüarung spiegla oda alle glich usluaga lo</string>
+    <string name="live_rules_salt_sabotage_text">Da Verräter kann s Liacht usmacha, eure Steuerung spiegla oda alle glich usluaga lo</string>
     <string name="live_rules_ghost">Geist</string>
     <string name="live_rules_salt_ghost_text">Wenn du dussa bisch, zelland dine Ufgaba no</string>
     <string name="live_rules_boom">Alle wähland gheim an Schritt und a Feald für ihre Bombe. Denn passiert alles uf uamol: zerscht d Schritt, denn d Bomba. Wer uf nam Feald mit Bombe stoht, isch dussa, o bei da eigana. Je länger du durchhebsch, desto meh Punkte kriagsch. Wer noch allna Runda die meista Punkte hot, gwinnt.</string>
     <string name="live_rules_boom_step_text">Ua Feald wit, oda bliebsch stoh, wenn des erloubt isch</string>
     <string name="live_rules_boom_bomb_text">Uf jedes Feald, o wit furt</string>
-    <string name="live_rules_boom_crash">Zemmastoß</string>
+    <string name="live_rules_boom_crash">Zemmagstoßa</string>
     <string name="live_rules_boom_crash_text">Wennd zwoa ufs gliche Feald, blieband beide, wo se warand</string>
     <string name="live_rules_boom_edge">Rand</string>
     <string name="live_rules_boom_edge_text">Noch jedem dritta Zug fallt da rote Rand abe</string>
@@ -3343,7 +3343,7 @@ Mealds, egal wie klenn.</string>
     <string name="live_setting_live_pins">Live-Pins</string>
     <string name="live_setting_live_pins_description">Wer zuaschout, siaht jeden Pin, sobald er gsetzt wird</string>
     <string name="live_setting_must_move">Alle müssand sich bewega</string>
-    <string name="live_setting_must_move_description">Wer kuan Schritt wählt, wird in a zufällige Richtung gschubst. Bomba gond nur uf freie Fealder</string>
+    <string name="live_setting_must_move_description">Wer kuan Schritt wählt, wird in a zufällige Richtung gschupft. Bomba gond nur uf freie Fealder</string>
     <string name="live_pin_choosing">Überlegt no</string>
     <string name="live_pin_guessed">Hot tippt</string>
     <string name="live_game_chess_title">Schach</string>
