@@ -1,0 +1,29 @@
+material {
+    name : RunnerPicture,
+    shadingModel : lit,
+    requires : [ uv0 ],
+    variantFilter : [ skinning, vsm, ssr, stereo ],
+    parameters : [
+        { type : sampler2d, name : picture },
+        { type : float2, name : bend },
+        { type : float4, name : flash }
+    ]
+}
+
+vertex {
+    void materialVertex(inout MaterialVertexInputs material) {
+        float ahead = max(-material.worldPosition.z, 0.0);
+        material.worldPosition.xy += materialParams.bend * ahead * ahead;
+    }
+}
+
+fragment {
+    void material(inout MaterialInputs material) {
+        prepareMaterial(material);
+        vec3 color = texture(materialParams_picture, getUV0()).rgb;
+        material.baseColor = vec4(mix(color, materialParams.flash.rgb, materialParams.flash.a), 1.0);
+        material.roughness = 0.45;
+        material.metallic = 0.0;
+        material.emissive = vec4(color * 0.15, 0.0);
+    }
+}
