@@ -127,6 +127,7 @@ class SocketLiveGamesRepository(
     private var serverFeatures: Set<String> = emptySet()
     override val takesSnailPosition: Boolean get() = FEATURE_STEER_POSITION in serverFeatures
     override val takesKickVotes: Boolean get() = FEATURE_VOTE_KICK in serverFeatures
+    override val takesJoins: Boolean get() = FEATURE_JOIN_MATCH in serverFeatures
     override val separatesOutChat: Boolean get() = FEATURE_OUT_CHAT in serverFeatures
 
     /** The first lobby after a (re)connect counts whatever its version is. */
@@ -387,6 +388,7 @@ class SocketLiveGamesRepository(
     }
 
     override suspend fun rematch() = send(LiveClientFrame.Rematch)
+    override suspend fun joinMatch(join: Boolean) = send(LiveClientFrame.JoinMatch(join))
 
     override suspend fun sendGuess(round: Int, position: LatLong) {
         val isSent = socket.send(liveGameInput<GuessInput>(GuessInput.Guess(round = round, lat = position.lat, long = position.long)))

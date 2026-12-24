@@ -111,6 +111,11 @@ sealed interface LiveClientFrame {
     @SerialName("rematch")
     data object Rematch : LiveClientFrame
 
+    /** [join] false takes back a join that waits for the next round. */
+    @Serializable
+    @SerialName("joinMatch")
+    data class JoinMatch(val join: Boolean) : LiveClientFrame
+
     @Serializable
     @SerialName("game")
     data class Game(val payload: JsonObject) : LiveClientFrame

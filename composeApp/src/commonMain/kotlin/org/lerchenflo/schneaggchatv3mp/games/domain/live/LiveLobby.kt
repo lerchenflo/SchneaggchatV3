@@ -106,6 +106,10 @@ data class LiveLobby(
     val proposals: List<LiveGameProposal>,
     /** Who wants to play the same again after a match; it starts once every connected player does. */
     val rematchUserIds: Set<String> = emptySet(),
+    /** Who can take a bot's seat right now, or a seat in the next match once this one is over. */
+    val canJoinUserIds: Set<String> = emptySet(),
+    /** Who gets a bot's seat at the end of the running round. */
+    val waitsToJoinUserIds: Set<String> = emptySet(),
     /** With the current settings. Null: the game's own limit. */
     val maxPlayers: Int? = null,
     /** People needed with the current settings, bots fill up the rest. Null: the game's own limit. */

@@ -22,6 +22,9 @@ const val FEATURE_OUT_CHAT = "outChat"
 /** The server takes [LiveClientFrame.VoteKick]. */
 const val FEATURE_VOTE_KICK = "voteKick"
 
+/** The server takes [LiveClientFrame.JoinMatch]. */
+const val FEATURE_JOIN_MATCH = "joinMatch"
+
 /** Everything the server sends over the game socket. A frame of an unknown type is skipped. */
 @OptIn(ExperimentalSerializationApi::class)
 @Serializable
@@ -75,6 +78,10 @@ sealed interface LiveServerFrame {
         val kickVotes: List<KickVoteDto> = emptyList(),
         /** Who wants to play the same again, in phase ENDED. */
         val rematch: List<String> = emptyList(),
+        /** For whom [LiveClientFrame.JoinMatch] works right now. */
+        val canJoin: List<String> = emptyList(),
+        /** Who gets a seat at the end of the running round. */
+        val waitsToJoin: List<String> = emptyList(),
         /** The game's own `matchEnd` frame, in phase ENDED. */
         val results: JsonObject? = null,
     ) : LiveServerFrame

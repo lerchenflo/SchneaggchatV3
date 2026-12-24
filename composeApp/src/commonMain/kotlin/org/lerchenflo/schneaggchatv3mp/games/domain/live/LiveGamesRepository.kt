@@ -130,6 +130,15 @@ interface LiveGamesRepository {
     /** Wants to play the same again; the match starts once every connected player does. */
     suspend fun rematch()
 
+    /** An older server lets nobody join a match. */
+    val takesJoins: Boolean
+
+    /**
+     * A watcher takes over a bot of the running match, in some games only from the next round on, or plays along in the
+     * next match, see [LiveLobby.canJoinUserIds]. [join] false takes back a join that still waits for the next round.
+     */
+    suspend fun joinMatch(join: Boolean)
+
     /** Schneaggguess: the final guess of [round]. */
     suspend fun sendGuess(round: Int, position: LatLong)
 
