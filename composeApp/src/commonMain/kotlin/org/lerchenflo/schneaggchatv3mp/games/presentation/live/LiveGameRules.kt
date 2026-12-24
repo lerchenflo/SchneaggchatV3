@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Bolt
 import androidx.compose.material.icons.filled.Campaign
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FlashlightOff
@@ -42,8 +43,10 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.live.IoExtra
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.JassCall
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveGameId
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveLobby
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.SchneaggoKind
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.jass.JassCallSign
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.schneaggio.icon
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.schneaggo.icon
 import schneaggchatv3mp.composeapp.generated.resources.Res
 import schneaggchatv3mp.composeapp.generated.resources.jasscounter_stoeck
 import schneaggchatv3mp.composeapp.generated.resources.jasscounter_weis
@@ -93,6 +96,16 @@ import schneaggchatv3mp.composeapp.generated.resources.live_rules_salt_sabotage
 import schneaggchatv3mp.composeapp.generated.resources.live_rules_salt_sabotage_text
 import schneaggchatv3mp.composeapp.generated.resources.live_rules_salt_slime
 import schneaggchatv3mp.composeapp.generated.resources.live_rules_salt_slime_text
+import schneaggchatv3mp.composeapp.generated.resources.live_rules_schneaggo
+import schneaggchatv3mp.composeapp.generated.resources.live_rules_schneaggo_all_draw_text
+import schneaggchatv3mp.composeapp.generated.resources.live_rules_schneaggo_call_text
+import schneaggchatv3mp.composeapp.generated.resources.live_rules_schneaggo_hunt_text
+import schneaggchatv3mp.composeapp.generated.resources.live_rules_schneaggo_jump_text
+import schneaggchatv3mp.composeapp.generated.resources.live_rules_schneaggo_pass_on_text
+import schneaggchatv3mp.composeapp.generated.resources.live_rules_schneaggo_points
+import schneaggchatv3mp.composeapp.generated.resources.live_rules_schneaggo_points_text
+import schneaggchatv3mp.composeapp.generated.resources.live_rules_schneaggo_stacking_text
+import schneaggchatv3mp.composeapp.generated.resources.live_rules_schneaggo_throw_in_text
 import schneaggchatv3mp.composeapp.generated.resources.live_rules_steigern_five
 import schneaggchatv3mp.composeapp.generated.resources.live_rules_steigern_three
 import schneaggchatv3mp.composeapp.generated.resources.live_rules_tarock
@@ -104,6 +117,13 @@ import schneaggchatv3mp.composeapp.generated.resources.live_rules_tarock_points
 import schneaggchatv3mp.composeapp.generated.resources.live_rules_tarock_points_text
 import schneaggchatv3mp.composeapp.generated.resources.live_rules_tarock_talon
 import schneaggchatv3mp.composeapp.generated.resources.live_rules_tarock_talon_text
+import schneaggchatv3mp.composeapp.generated.resources.live_schneaggo_all_draw
+import schneaggchatv3mp.composeapp.generated.resources.live_schneaggo_call
+import schneaggchatv3mp.composeapp.generated.resources.live_schneaggo_hunt
+import schneaggchatv3mp.composeapp.generated.resources.live_schneaggo_jump
+import schneaggchatv3mp.composeapp.generated.resources.live_schneaggo_pass_on
+import schneaggchatv3mp.composeapp.generated.resources.live_setting_stacking
+import schneaggchatv3mp.composeapp.generated.resources.live_setting_throw_in
 import schneaggchatv3mp.composeapp.generated.resources.live_setting_zone
 
 private val SIGN_SIZE = 28.dp
@@ -122,12 +142,16 @@ private fun point(icon: ImageVector, title: StringResource, text: StringResource
 
 private fun point(call: JassCall, title: StringResource, text: StringResource) = LiveRulePoint(title, text) { JassCallSign(call = call, size = SIGN_SIZE) }
 
+/** Null for a card without an icon. */
+private fun point(kind: SchneaggoKind, title: StringResource, text: StringResource) = kind.icon?.let { point(it, title, text) }
+
 /** With the settings of this lobby. Null for a game that needs no explanation. */
 internal val LiveLobby.rules: LiveGameRules?
     get() = when (gameId) {
         LiveGameId.SCHNEAGG_IO -> schneaggIoRules
         LiveGameId.JASS_LIVE -> jassRules(settings)
         LiveGameId.TAROCK_LIVE -> tarockRules
+        LiveGameId.SCHNEAGGO_LIVE -> schneaggoRules(settings)
         LiveGameId.SALT_LIVE -> saltRules
         LiveGameId.BOOM_GRID_LIVE -> boomGridRules
         else -> null
@@ -178,6 +202,27 @@ private val tarockRules = LiveGameRules(
         point(Icons.Default.Style, Res.string.live_rules_tarock_games, Res.string.live_rules_tarock_games_text),
         point(Icons.Default.Campaign, Res.string.live_rules_tarock_bonus, Res.string.live_rules_tarock_bonus_text),
     ),
+)
+
+/** Only what the settings of the lobby allow. */
+private fun schneaggoRules(settings: Map<String, String>): LiveGameRules {
+    val withoutPenalty = settings["penaltyCards"] == "0"
+    return LiveGameRules(
+        intro = Res.string.live_rules_schneaggo,
+        points = listOfNotNull(
+            point(Icons.Default.Campaign, Res.string.live_schneaggo_call, Res.string.live_rules_schneaggo_call_text).takeUnless { withoutPenalty },
+            point(Icons.Default.Layers, Res.string.live_setting_stacking, Res.string.live_rules_schneaggo_stacking_text).takeIf { settings["stacking"] == "true" },
+            point(Icons.Default.Bolt, Res.string.live_setting_throw_in, Res.string.live_rules_schneaggo_throw_in_text).takeIf { settings["throwIn"] == "true" },
+            point(Icons.Default.Star, Res.string.live_rules_schneaggo_points, Res.string.live_rules_schneaggo_points_text),
+        ) + if (settings["schneaggCards"] == "true") schneaggCardRules else emptyList(),
+    )
+}
+
+private val schneaggCardRules = listOfNotNull(
+    point(SchneaggoKind.ALL_DRAW, Res.string.live_schneaggo_all_draw, Res.string.live_rules_schneaggo_all_draw_text),
+    point(SchneaggoKind.PASS_ON, Res.string.live_schneaggo_pass_on, Res.string.live_rules_schneaggo_pass_on_text),
+    point(SchneaggoKind.JUMP, Res.string.live_schneaggo_jump, Res.string.live_rules_schneaggo_jump_text),
+    point(SchneaggoKind.HUNT, Res.string.live_schneaggo_hunt, Res.string.live_rules_schneaggo_hunt_text),
 )
 
 private val saltRules = LiveGameRules(

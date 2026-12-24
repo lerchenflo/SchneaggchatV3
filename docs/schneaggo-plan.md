@@ -1,5 +1,5 @@
 # Schneaggo - Plan
-Status: approved · Date: 2026-12-24 · To-do: `game-47`
+Status: in progress · Date: 2026-12-24 · To-do: `game-47`
 
 ## Goal
 A new online card game in the style of the well-known "get rid of your cards" games: match color or sign, make the others draw, call out at your last card. Easy to learn, for 2 up to 50 players, with computer players.
@@ -22,7 +22,7 @@ A new online card game in the style of the well-known "get rid of your cards" ga
 | 9 | Drawing | One card, may be played at once if it fits, else the next player goes. Also allowed for who could play | user | 2026-12-24 |
 | 10 | Schneagg cards | Four different black cards, one of each per deck, lobby setting, on by default (see "The deck") | user | 2026-12-24 |
 | 11 | Playing a Schneagg card | Always, except on a running +2/+4 sum; the player picks the next color | user | 2026-12-24 |
-| 12 | Last card of a hand | Any card; a last +2 or +4 still makes the next player draw before the points are counted | user | 2026-12-24 |
+| 12 | Last card of a hand | Any card; a last +2 or +4 still makes the next player draw before the points are counted, the same for "everybody draws" and "hunt" | user | 2026-12-24 |
 | 13 | Other players | One scrolling row on top for every number of players, follows the turn, arrow for the direction | user | 2026-12-24 |
 | 14 | Big hand | Sorted by color, one row up to about 10 cards, then two, then it scrolls sideways | user | 2026-12-24 |
 | 15 | Card colors | Orange, teal, purple, pink, the same in every theme, each with its own small sign | user, exception to "no fixed colors" | 2026-12-24 |
@@ -37,13 +37,13 @@ Proposed with the plan, approved by the user 2026-12-24:
 |---|---|---|
 | P1 | Rounds, default | 3 (1 is the quick game for big groups) |
 | P2 | Points | Number cards their number, colored special cards 20, black cards 50 |
-| P3 | Decks | One for every 8 players that have begun (50 players: 7 decks). Empty pile: the played cards are shuffled in, the top one stays. No card left at all: nobody draws |
+| P3 | Decks | No draw pile: every card dealt or drawn is random, as likely as in the 112-card deck (108 without Schneagg cards), and never runs out (user, in the server session 2026-12-24; replaces one deck per 8 players) |
 | P4 | Start | 7 cards each; the first open card is always a number. A drawn player begins, later the winner of the round |
 | P5 | Two players | Reverse works like skip |
 | P6 | A throw-in while a sum runs | Adds to the sum like a normal card |
 | P7 | Whole hands passed on | Always to the left (next seat clockwise), whatever the direction is. Nobody has to call out for a hand they were given |
 | P8 | Time runs out | The computer draws a card and passes; for who is away it plays normally and calls out |
-| P9 | Bots | Usually call out and catch, but forget it now and then and need human time, so people have a chance |
+| P9 | Bots | Usually call out and catch, but forget it now and then, so people have a chance. 2.5 s for every move (user, in the server session 2026-12-24) |
 
 ## The deck
 112 cards, 108 without the Schneagg cards.
@@ -90,17 +90,19 @@ Title with round and chat, player row with direction arrow, in the middle draw p
 - Game id `SCHNEAGGO_LIVE`, 2 to 50 seats, one person is enough with bots.
 - Settings: `rounds` 1/3/5, `moveSeconds` 10/15/30, `stacking` (true), `throwIn` (false), `schneaggCards` (true), `penaltyCards` "0" to "10" ("2"), `botCount`.
 - Card: `id`, `color` (`ORANGE`, `TEAL`, `PURPLE`, `PINK`, null for black), `kind` (`NUMBER`, `SKIP`, `REVERSE`, `DRAW_TWO`, `WISH`, `DRAW_FOUR`, `ALL_DRAW`, `PASS_ON`, `JUMP`, `HUNT`), `number` only for `NUMBER`.
-- `state`, to everybody: `step`, `round`, `rounds`, `phase` (`PLAYING`, `ROUND_DONE`, `MATCH_DONE`), `phaseEndsAt`, `seats` (`seat`, `userId`, `cardCount`, `points`, `goneSince`, `isAway`, `hasCalled`, `isCatchable`), `currentSeat`, `isClockwise`, `topCard`, `color`, `drawSum`, `lastMove` (`seat`, `kind`, `card`, `drawnCount`, `targetSeat`; for the animation), `roundWinnerSeat`, `roundPoints`.
-- `hand`, only to its owner: `step`, `cards`, `playable` (ids), `throwable` (ids), `canDraw`, `canPass`.
+- `state`, to everybody: `step`, `round`, `rounds`, `phase` (`PLAYING`, `ROUND_DONE`, `MATCH_DONE`), `phaseEndsAt`, `seats` (`seat`, `userId`, `cardCount`, `points`, `goneSince`, `isAway`, `hasCalled`, `isCatchable`), `currentSeat`, `isClockwise`, `topCard`, `color`, `drawSum`, `lastMove` (`seat`, `kind` = `PLAYED`, `THROWN_IN`, `DREW`, `PASSED` or `CAUGHT`, `card`, `drawnCount`, `targetSeat`; for the animation), `roundWinnerSeat`, `roundPoints`.
+- `hand`, only to its owner: `step`, `cards`, `playable` (ids), `throwable` (ids), `canDraw`, `canPass`, `canCall`.
+- `userId` of a seat is never null, bots have their own id as in the other games with `botCount`.
 - `matchEnd`: `places` with `userId`, `place`, `points`.
-- App sends `play` {`step`, `cardId`, `color`?, `targetSeat`?, `calls`}, `throwIn` {`step`, `cardId`}, `draw` {`step`}, `pass` {`step`}, `call`, `catch` {`seat`}, `back`.
+- App sends `play` {`step`, `cardId`, `color`?, `targetSeat`?}, `throwIn` {`step`, `cardId`}, `draw` {`step`}, `pass` {`step`}, `call`, `catch` {`seat`}, `back`.
+- `call` and `catch` send a new `state` with the same `step`: the running move stays valid.
 - With 50 seats a state is roughly 4 to 5 KB (estimate) and goes to everybody once per move. Drawing is one step, not one per card.
 
 ## Compatibility + migration
 An app without the game shows it as "another game" that needs an update (`LiveGameId.ofWireId` gives null). A server without it does not offer it, so app and server can ship in any order. Nothing is stored, no migration.
 
 ## Security + privacy
-- Other hands never leave the server, only their number of cards. Order of the draw pile neither.
+- Other hands never leave the server, only their number of cards. A card somebody else draws is never named.
 - The server checks every move: own seat from the connection, card in the hand, allowed now, seat to jump to exists, target of a catch really catchable.
 - Two throw-ins or catches at the same moment: the first one at the server counts, the later one is refused without a message.
 - Frames for catching and throwing in come outside the own turn: the usual limit per connection has to hold for them.
@@ -109,20 +111,20 @@ An app without the game shows it as "another game" that needs an update (`LiveGa
 App, at most 5 changed files each; one compile per bigger batch, not per step.
 
 1. Server (server session): contract, rules, bots, tests - it answers with the fields it built
-2. App: domain and frames - `SchneaggoMatch.kt`, `SchneaggoFrames.kt` (new), `LiveGameId.kt`, `SocketLiveGamesRepository.kt`, `strings.xml` - low risk
+2. App: domain and frames - `SchneaggoMatch.kt`, `SchneaggoFrames.kt` (new), `SocketLiveGamesRepository.kt` (sending) - low risk
 3. App: the cards - `SchneaggoCardFace.kt`, `SchneaggoColors.kt` (new) with previews - contrast check in every theme
 4. App: big hand - `CardHand.kt` - risk: Jass and Tarock hands, compare their previews before and after
-5. App: screen - `SchneaggoScreen.kt`, `SchneaggoTable.kt`, `SchneaggoViewModel.kt`, `SchneaggoState.kt`, `SchneaggoPreviewData.kt` (new)
-6. App: wiring - `LiveGamesScreen.kt` (screen, chat), `Modules.kt`, `LiveScenery.kt`, `LiveGameTexts.kt`, `strings.xml`
-7. App: panels, "Schneaggo!" and "Caught!" buttons, result - `SchneaggoPanels.kt`, `SchneaggoEnd.kt` (new), `SchneaggoScreen.kt`, `strings.xml`
-8. App: movement of played, drawn and passed cards, vibration when caught - `SchneaggoTable.kt`, `SchneaggoScreen.kt`
+5. App: screen - `SchneaggoScreen.kt`, `SchneaggoTableView.kt`, `SchneaggoViewModel.kt`, `SchneaggoState.kt`, `SchneaggoPreviewData.kt` (new)
+6. App: wiring, all at once because every `when` over the game id has to know it - `LiveGameId.kt`, `SocketLiveGamesRepository.kt` (receiving), `LiveGamesScreen.kt` (screen, chat), `Modules.kt`, `LiveScenery.kt`, `LiveGameTexts.kt`, `strings.xml`
+7. App: panels, "Schneaggo!" and "Caught!" buttons, result - `SchneaggoPanels.kt` (new), `SchneaggoScreen.kt`, `strings.xml`
+8. App: movement of played, drawn and passed cards, vibration when caught - `SchneaggoTableView.kt`, `SchneaggoScreen.kt`
 9. App: info text - `LiveGameRules.kt`, `strings.xml`
 10. German and Italian texts, changelog, to-do; Vori later with the skill
 
 Rollback: revert the commit of the step. Without step 6 the game can't be opened.
 
 ## Done criteria + verification
-- Server tests: every card, stacking, throwing in, catching, empty pile, 2 and 50 players, a match of bots to its end.
+- Server tests: every card, stacking, throwing in, catching, 2 and 50 players, a match of bots to its end.
 - Compile for desktop and Android; iOS on a Mac.
 - Played on phone and emulator: 2 people, 2 people with bots, 50 seats with bots; upright, sideways, light and dark; a hand of 30 cards; leaving and coming back.
 

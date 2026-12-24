@@ -5,6 +5,7 @@ import androidx.compose.material.icons.automirrored.filled.DirectionsRun
 import androidx.compose.material.icons.filled.Abc
 import androidx.compose.material.icons.filled.AutoStories
 import androidx.compose.material.icons.filled.Castle
+import androidx.compose.material.icons.filled.Filter4
 import androidx.compose.material.icons.filled.Gesture
 import androidx.compose.material.icons.filled.Grid3x3
 import androidx.compose.material.icons.filled.HistoryEdu
@@ -87,6 +88,7 @@ internal val LiveGameId?.icon: ImageVector
         LiveGameId.SALT_LIVE -> Icons.Default.PersonSearch
         LiveGameId.SWIPE_LIVE -> Icons.Default.Swipe
         LiveGameId.TAROCK_LIVE -> Icons.Default.AutoStories
+        LiveGameId.SCHNEAGGO_LIVE -> Icons.Default.Filter4
         null -> Icons.Default.SportsEsports
     }
 
@@ -123,6 +125,10 @@ internal fun settingTitle(key: String): String = when (key) {
     "minBid" -> stringResource(Res.string.live_setting_min_bid)
     "noTrump" -> stringResource(Res.string.live_setting_no_trump)
     "firstRoundTrumpOnly" -> stringResource(Res.string.live_setting_first_round_trump)
+    "stacking" -> stringResource(Res.string.live_setting_stacking)
+    "throwIn" -> stringResource(Res.string.live_setting_throw_in)
+    "schneaggCards" -> stringResource(Res.string.live_setting_schneagg_cards)
+    "penaltyCards" -> stringResource(Res.string.live_setting_penalty_cards)
     "towers" -> stringResource(Res.string.live_setting_towers)
     "runners" -> stringResource(Res.string.live_setting_runners)
     "impostors" -> stringResource(Res.string.live_setting_impostors)
@@ -162,6 +168,10 @@ internal fun settingDescription(key: String): String? = when (key) {
     "noTrump" -> stringResource(Res.string.live_setting_no_trump_description)
     "firstRoundTrumpOnly" -> stringResource(Res.string.live_setting_first_round_trump_description)
     "extras" -> stringResource(Res.string.live_setting_extras_description)
+    "stacking" -> stringResource(Res.string.live_setting_stacking_description)
+    "throwIn" -> stringResource(Res.string.live_setting_throw_in_description)
+    "schneaggCards" -> stringResource(Res.string.live_setting_schneagg_cards_description)
+    "penaltyCards" -> stringResource(Res.string.live_setting_penalty_cards_description)
     "garbage" -> stringResource(Res.string.live_setting_garbage_description)
     "vanishing" -> stringResource(Res.string.tictactoe_twist_vanishing_description, TicTacToeConfig(playerCount = 2).marksKept)
     "gravity" -> stringResource(Res.string.tictactoe_twist_gravity_description)
