@@ -69,9 +69,9 @@ private val TILE_GAP = 4.dp
 private const val AVATAR_SHARE = 0.72f
 private const val SPARKS = 8
 
-/** Null while the round runs. */
+/** Null while the turn runs. */
 @Composable
-internal fun rememberBoomStage(reveal: BoomReveal?): BoomStage? = key(reveal?.round) {
+internal fun rememberBoomStage(reveal: BoomReveal?): BoomStage? = key(reveal) {
     produceState(initialValue = if (reveal == null) null else BoomStage.MOVING) {
         if (reveal == null) return@produceState
         delay(MOVING_MILLIS)
@@ -83,14 +83,17 @@ internal fun rememberBoomStage(reveal: BoomReveal?): BoomStage? = key(reveal?.ro
     }.value
 }
 
-/** The grid with everybody on it; after the round the moves, the bombs and the falling ring. */
+/** The grid with everybody on it; after the turn the moves, the bombs and the falling ring. */
 @Composable
 internal fun BoomGridBoard(state: BoomGridState, round: BoomRound, stage: BoomStage?, onTileClick: (Int) -> Unit, modifier: Modifier = Modifier) {
     val reveal = state.match?.reveal
     BoxWithConstraints(modifier = modifier.aspectRatio(1f).fillMaxSize()) {
         val tileSize = maxWidth / round.gridSize
         round.tiles.forEach { tile ->
-            Tile(state = state, round = round, tile = tile, stage = stage, onClick = { onTileClick(tile) }, modifier = Modifier.onTile(tile, round, tileSize))
+            // A tile keeps its own fall when others are gone, or are back in the next round
+            key(tile) {
+                Tile(state = state, round = round, tile = tile, stage = stage, onClick = { onTileClick(tile) }, modifier = Modifier.onTile(tile, round, tileSize))
+            }
         }
         val alivePlayers = state.match?.players.orEmpty().filter { it.isAlive }
         alivePlayers.forEach { player ->
@@ -178,7 +181,7 @@ private fun PlayerOnGrid(
         BoomStage.FALLING, BoomStage.DONE -> player.userId in reveal?.outUserIds.orEmpty()
     }
     val fade by animateFloatAsState(if (isOut) 0f else 1f, tween(durationMillis = 400, delayMillis = if (stage == BoomStage.EXPLODING) FUSE_MILLIS else 0))
-    val way = rememberWay(step, reveal?.round)
+    val way = rememberWay(step, reveal)
     val avatarSize = tileSize * AVATAR_SHARE
     // Where the own player goes, only for the own eyes
     if (chosenMove != null && reveal == null) {
@@ -210,8 +213,8 @@ private fun PlayerOnGrid(
 
 /** How far a player is on the way to the target: 1 is there. Who bounces turns around halfway. */
 @Composable
-private fun rememberWay(step: BoomStep?, round: Int?): Animatable<Float, *> {
-    val way = remember(round) { Animatable(0f) }
+private fun rememberWay(step: BoomStep?, reveal: BoomReveal?): Animatable<Float, *> {
+    val way = remember(reveal) { Animatable(0f) }
     LaunchedEffect(step) {
         if (step == null) return@LaunchedEffect
         if (step.isBounced) {
@@ -310,7 +313,7 @@ private fun OwnBombOnPlayerPreview() {
     val state = previewBoomGridState()
     SchneaggchatTheme {
         state.match?.round?.let {
-            BoomGridBoard(state = state.copy(sentChoice = BoomChoice(round = it.number, bomb = 21)), round = it, stage = null, onTileClick = {})
+            BoomGridBoard(state = state.copy(sentChoice = BoomChoice(round = it.number, turn = it.turn, bomb = 21)), round = it, stage = null, onTileClick = {})
         }
     }
 }

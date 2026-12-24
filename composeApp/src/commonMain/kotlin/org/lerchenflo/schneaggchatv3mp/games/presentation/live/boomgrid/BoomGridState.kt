@@ -14,17 +14,17 @@ enum class BoomTapMode { MOVE, BOMB }
 data class BoomGridState(
     val ownUserId: String = "",
     val lobby: LiveLobby? = null,
-    /** Null until the first round is announced. */
+    /** Null until the first turn is announced. */
     val match: BoomGridMatch? = null,
     val users: Map<String, UserIdentity> = emptyMap(),
-    /** The last choice sent; it counts for its round only. */
+    /** The last choice sent; it counts for its turn only. */
     val sentChoice: BoomChoice? = null,
     val pickedMode: BoomTapMode = BoomTapMode.MOVE,
 ) {
     /** Null for who only watches. */
     val ownPlayer: BoomPlayer? get() = match?.players?.find { it.userId == ownUserId }
 
-    val choice: BoomChoice? get() = sentChoice?.takeIf { it.round == match?.round?.number } ?: match?.ownChoice
+    val choice: BoomChoice? get() = sentChoice?.takeIf { match?.round?.isTurn(it.round, it.turn) == true } ?: match?.ownChoice
 
     val canChoose: Boolean get() = ownPlayer != null && match?.reveal == null && match?.end == null
 
@@ -41,7 +41,7 @@ data class BoomGridState(
     /** The choice with [tile] in it, null when a tap there means nothing. */
     fun choiceWith(tile: Int): BoomChoice? {
         val round = match?.round?.takeIf { canChoose && it.hasTile(tile) } ?: return null
-        val current = choice ?: BoomChoice(round.number)
+        val current = choice ?: BoomChoice(round.number, round.turn)
         return when (tapMode) {
             BoomTapMode.MOVE -> if (tile in reachableTiles) current.copy(move = tile.takeIf { it != ownPlayer?.tile }) else null
             BoomTapMode.BOMB -> current.copy(bomb = tile)

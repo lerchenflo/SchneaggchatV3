@@ -18,7 +18,7 @@ internal fun previewBoomGridState() = BoomGridState(
     ownUserId = "anna",
     lobby = previewLobbyState().lobby,
     match = BoomGridMatch(
-        round = BoomRound(number = 3, gridSize = 6, rings = 0, isRingFalling = true, startsAt = 0, endsAt = 5_000),
+        round = BoomRound(number = 2, count = 3, turn = 3, gridSize = 6, rings = 0, isRingFalling = true, startsAt = 0, endsAt = 5_000),
         players = listOf(
             BoomPlayer("anna", tile = 14, isAlive = true),
             BoomPlayer("ben", tile = 21, isAlive = true),
@@ -29,12 +29,13 @@ internal fun previewBoomGridState() = BoomGridState(
         chosenUserIds = setOf("ben", "emma"),
     ),
     users = previewUsers,
-    sentChoice = BoomChoice(round = 3, move = 15, bomb = 22),
+    sentChoice = BoomChoice(round = 2, turn = 3, move = 15, bomb = 22),
 )
 
 /** Ben bounces off David, who stays, Anna is hit, Clara falls with the outer ring. */
 internal val previewBoomReveal = BoomReveal(
-    round = 3,
+    round = 2,
+    turn = 3,
     steps = listOf(
         BoomStep("anna", from = 14, target = 15, to = 15),
         BoomStep("ben", from = 21, target = 27, to = 21),

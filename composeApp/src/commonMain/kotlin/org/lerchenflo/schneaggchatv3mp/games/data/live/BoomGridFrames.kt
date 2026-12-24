@@ -21,9 +21,11 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.live.BoomStep
 @JsonClassDiscriminator("t")
 sealed interface BoomGridFrame {
     @Serializable
-    @SerialName("roundStart")
-    data class RoundStart(
+    @SerialName("turnStart")
+    data class TurnStart(
         val round: Int,
+        val rounds: Int = 1,
+        val turn: Int,
         val gridSize: Int = BOOM_GRID_SMALLEST_SIZE,
         val rings: Int = 0,
         val fallsAfter: Boolean = false,
@@ -35,12 +37,13 @@ sealed interface BoomGridFrame {
     /** Somebody has made a choice; what it is stays secret until [Reveal]. */
     @Serializable
     @SerialName("chosen")
-    data class Chosen(val round: Int, val userId: String) : BoomGridFrame
+    data class Chosen(val round: Int, val turn: Int, val userId: String) : BoomGridFrame
 
     @Serializable
     @SerialName("reveal")
     data class Reveal(
         val round: Int,
+        val turn: Int,
         val moves: List<BoomStepDto> = emptyList(),
         val bombs: List<BoomBombDto> = emptyList(),
         val hitIds: Set<String> = emptySet(),
@@ -54,6 +57,8 @@ sealed interface BoomGridFrame {
     @SerialName("snapshot")
     data class Snapshot(
         val round: Int,
+        val rounds: Int = 1,
+        val turn: Int,
         val gridSize: Int = BOOM_GRID_SMALLEST_SIZE,
         val rings: Int = 0,
         val fallsAfter: Boolean = false,
@@ -78,7 +83,7 @@ sealed interface BoomGridFrame {
 sealed interface BoomGridInput {
     @Serializable
     @SerialName("choose")
-    data class Choose(val round: Int, val move: Int?, val bomb: Int?) : BoomGridInput
+    data class Choose(val round: Int, val turn: Int, val move: Int?, val bomb: Int?) : BoomGridInput
 }
 
 @Serializable
@@ -96,20 +101,20 @@ data class BoomStandingDto(val userId: String, val place: Int, val rounds: Int =
 fun BoomGridMatch?.after(frame: BoomGridFrame): BoomGridMatch {
     val before = this ?: BoomGridMatch()
     return when (frame) {
-        is BoomGridFrame.RoundStart -> BoomGridMatch(
-            round = BoomRound(frame.round, frame.gridSize, frame.rings, frame.fallsAfter, frame.startsAt, frame.endsAt),
+        is BoomGridFrame.TurnStart -> BoomGridMatch(
+            round = BoomRound(frame.round, frame.rounds, frame.turn, frame.gridSize, frame.rings, frame.fallsAfter, frame.startsAt, frame.endsAt),
             players = frame.players.map { it.toPlayer() },
         )
         is BoomGridFrame.Snapshot -> BoomGridMatch(
-            round = BoomRound(frame.round, frame.gridSize, frame.rings, frame.fallsAfter, frame.startsAt, frame.endsAt),
+            round = BoomRound(frame.round, frame.rounds, frame.turn, frame.gridSize, frame.rings, frame.fallsAfter, frame.startsAt, frame.endsAt),
             players = frame.players.map { it.toPlayer() },
             chosenUserIds = frame.chosenIds,
-            ownChoice = BoomChoice(frame.round, frame.myMove, frame.myBomb),
-            // An older round's reveal is over, its follower is already running
-            reveal = frame.lastReveal?.takeIf { it.round == frame.round }?.toReveal(),
+            ownChoice = BoomChoice(frame.round, frame.turn, frame.myMove, frame.myBomb),
+            // An older turn's reveal is over, its follower is already running
+            reveal = frame.lastReveal?.takeIf { it.round == frame.round && it.turn == frame.turn }?.toReveal(),
         )
         is BoomGridFrame.Chosen ->
-            if (frame.round == before.round?.number) before.copy(chosenUserIds = before.chosenUserIds + frame.userId) else before
+            if (before.round?.isTurn(frame.round, frame.turn) == true) before.copy(chosenUserIds = before.chosenUserIds + frame.userId) else before
         is BoomGridFrame.Reveal -> before.copy(reveal = frame.toReveal())
         is BoomGridFrame.MatchEnd -> before.copy(
             end = BoomEnd(frame.winnerId, frame.standings.map { BoomStanding(it.userId, it.place, it.rounds) }),
@@ -117,12 +122,13 @@ fun BoomGridMatch?.after(frame: BoomGridFrame): BoomGridMatch {
     }
 }
 
-fun BoomChoice.toInput(): BoomGridInput = BoomGridInput.Choose(round = round, move = move, bomb = bomb)
+fun BoomChoice.toInput(): BoomGridInput = BoomGridInput.Choose(round = round, turn = turn, move = move, bomb = bomb)
 
 private fun BoomPlayerDto.toPlayer() = BoomPlayer(userId, tile, isAlive)
 
 private fun BoomGridFrame.Reveal.toReveal() = BoomReveal(
     round = round,
+    turn = turn,
     steps = moves.map { BoomStep(it.userId, it.from, it.target, it.to) },
     bombs = bombs.map { BoomBomb(it.userId, it.tile) },
     hitUserIds = hitIds,
