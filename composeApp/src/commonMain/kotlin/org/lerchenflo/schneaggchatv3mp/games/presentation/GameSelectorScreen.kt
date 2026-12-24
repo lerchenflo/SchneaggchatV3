@@ -536,7 +536,7 @@ private fun GamesTabContent(
                     badgeIcon = { GameDifficultyIcon(game.gameId, selectedDifficulty) },
                     onClick = { onGameSelection(game.route) },
                     rightSideIcon = {
-                        if (game.gameId != null) {
+                        if (game.gameId != null && game.hasHighscoreButton) {
                             IconButton(onClick = { onAction(GameSelectorAction.OnShowHighscores(game.gameId)) }) {
                                 Icon(
                                     imageVector = Icons.Default.EmojiEvents,
