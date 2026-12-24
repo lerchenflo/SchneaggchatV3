@@ -347,6 +347,10 @@ enum NotificationStrings {
         .liveGameMazeBody: "Die uana loufand durchs Labyrinth und freassand alle Punkte, die andra jagand se als Geister",
         .liveGameSaltName: "Salz!",
         .liveGameSaltBody: "Machand komische Ufgaba ufam Hof. Uana vo euch isch da Verräter und salzt d Schneagga",
+        .liveGameTarockName: "Tarock",
+        .liveGameTarockBody: "Königrüafa zu viert: Spiel ersteigera, König rüafa und die meista Punkte steacha. Freie Plätz übernimmt da Computer",
+        .liveGameSwipeName: "Swipe",
+        .liveGameSwipeBody: "Alle seahand da gliche Pfeil: Wüsch mit eam oda gega ean, wer falsch oda z spät isch, flügt usse",
     ]
 
     private static let italianStrings: [NotificationStringKey: String] = [
