@@ -53,11 +53,11 @@ import schneaggchatv3mp.composeapp.generated.resources.live_boom_pick_bomb
 import schneaggchatv3mp.composeapp.generated.resources.live_boom_pick_move
 import schneaggchatv3mp.composeapp.generated.resources.live_boom_ready
 import schneaggchatv3mp.composeapp.generated.resources.live_boom_ring_falls
-import schneaggchatv3mp.composeapp.generated.resources.live_boom_rounds
 import schneaggchatv3mp.composeapp.generated.resources.live_boom_you_are_out
 import schneaggchatv3mp.composeapp.generated.resources.live_game_boom_title
 import schneaggchatv3mp.composeapp.generated.resources.live_guess_waiting
-import schneaggchatv3mp.composeapp.generated.resources.live_round
+import schneaggchatv3mp.composeapp.generated.resources.live_points
+import schneaggchatv3mp.composeapp.generated.resources.live_tarock_round
 
 /** Room for two lines, so the grid stays where it is. */
 private const val LAST_REVEAL_MILLIS = 4_000L
@@ -69,7 +69,7 @@ fun BoomGridRoot(onBackClick: () -> Unit, viewModel: BoomGridViewModel = koinVie
     BoomGridScreen(state = state, serverNow = viewModel::serverNow, onAction = viewModel::onAction, onBackClick = onBackClick)
 }
 
-/** The grid between the players and the two things to choose, and the last one standing at the end. */
+/** The grid between the players and the two things to choose, and the points of all rounds at the end. */
 @Composable
 internal fun BoomGridScreen(
     state: BoomGridState,
@@ -91,10 +91,14 @@ internal fun BoomGridScreen(
     }
 }
 
+/** With the round, unless there is only one. */
 @Composable
 private fun boomTitle(match: BoomGridMatch?): String {
-    val round = match?.round?.takeIf { match.end == null }
-    return listOfNotNull(stringResource(Res.string.live_game_boom_title), round?.let { stringResource(Res.string.live_round, it.number) }).joinToString(" · ")
+    val round = match?.round?.takeIf { match.end == null && it.count > 1 }
+    return listOfNotNull(
+        stringResource(Res.string.live_game_boom_title),
+        round?.let { stringResource(Res.string.live_tarock_round, it.number, it.count) },
+    ).joinToString(" · ")
 }
 
 @Composable
@@ -119,8 +123,8 @@ private fun RunningRound(state: BoomGridState, match: BoomGridMatch, round: Boom
         ) {
             BoomGridBoard(state = state, round = round, stage = stage, onTileClick = { onAction(BoomGridAction.OnTileClick(it)) })
         }
-        // Later rounds follow right after the reveal
-        if (round.number == 1) LiveRoundCountdown(startsAt = round.startsAt, serverNow = serverNow)
+        // Everything after the first turn follows right after the reveal
+        if (round.isTurn(round = 1, turn = 1)) LiveRoundCountdown(startsAt = round.startsAt, serverNow = serverNow)
     }
 }
 
@@ -202,11 +206,11 @@ private fun BoomGridEnd(state: BoomGridState, end: BoomEnd, onAction: (BoomGridA
                 user = user,
                 name = user?.name.text(),
                 isOwn = standing.userId == state.ownUserId,
-                score = pluralStringResource(Res.plurals.live_boom_rounds, standing.rounds, standing.rounds),
+                score = pluralStringResource(Res.plurals.live_points, standing.points, standing.points),
             )
         },
-        winnerNames = listOfNotNull(end.winnerId).map { state.users[it]?.name.text() },
-        isOwnWin = end.winnerId == state.ownUserId,
+        winnerNames = end.winnerIds.map { state.users[it]?.name.text() },
+        isOwnWin = state.ownUserId in end.winnerIds,
         lobby = state.lobby,
         ownUserId = state.ownUserId,
         users = state.users,

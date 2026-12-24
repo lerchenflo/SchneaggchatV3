@@ -52,13 +52,13 @@ class BoomGridViewModel(
         viewModelScope.launch { collect { value -> _state.update { it.change(value) } } }
     }
 
-    /** Every round starts with the move, and the next match counts its rounds from the start again. */
+    /** Every turn starts with the move, and the next match counts its rounds and turns from the start again. */
     private fun BoomGridState.withMatch(newMatch: BoomGridMatch?): BoomGridState {
-        val isNewRound = newMatch?.round != match?.round
+        val isNewTurn = newMatch?.round != match?.round
         return copy(
             match = newMatch,
-            pickedMode = if (isNewRound) BoomTapMode.MOVE else pickedMode,
-            sentChoice = sentChoice.takeIf { !isNewRound },
+            pickedMode = if (isNewTurn) BoomTapMode.MOVE else pickedMode,
+            sentChoice = sentChoice.takeIf { !isNewTurn },
         )
     }
 

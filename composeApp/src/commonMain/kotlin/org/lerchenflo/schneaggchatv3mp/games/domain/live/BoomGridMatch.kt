@@ -66,8 +66,8 @@ data class BoomReveal(
     val outUserIds: Set<String> get() = hitUserIds + fallenUserIds + leftUserIds
 }
 
-/** [rounds] survived; out in the same round is the same place. */
-data class BoomStanding(val userId: String, val place: Int, val rounds: Int)
+/** [points] of all rounds: in each one as many as were out before. */
+data class BoomStanding(val userId: String, val place: Int, val points: Int)
 
 /** The whole choice for a [turn], a new one replaces it. [move]: null to stay. */
 data class BoomChoice(val round: Int, val turn: Int, val move: Int? = null, val bomb: Int? = null) : LiveMove
@@ -87,5 +87,5 @@ data class BoomGridMatch(
     val end: BoomEnd? = null,
 ) : LiveMatch
 
-/** [winnerId] null: a draw. */
-data class BoomEnd(val winnerId: String?, val standings: List<BoomStanding>)
+/** [winnerIds] has everybody with the most points, nobody when there are none. */
+data class BoomEnd(val winnerIds: Set<String>, val standings: List<BoomStanding>)

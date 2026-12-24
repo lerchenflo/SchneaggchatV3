@@ -73,7 +73,7 @@ sealed interface BoomGridFrame {
 
     @Serializable
     @SerialName("matchEnd")
-    data class MatchEnd(val winnerId: String? = null, val standings: List<BoomStandingDto> = emptyList()) : BoomGridFrame
+    data class MatchEnd(val winnerIds: Set<String> = emptySet(), val standings: List<BoomStandingDto> = emptyList()) : BoomGridFrame
 }
 
 /** Boom Grid, app to server. */
@@ -96,7 +96,7 @@ data class BoomStepDto(val userId: String, val from: Int, val target: Int, val t
 data class BoomBombDto(val userId: String, val tile: Int)
 
 @Serializable
-data class BoomStandingDto(val userId: String, val place: Int, val rounds: Int = 0)
+data class BoomStandingDto(val userId: String, val place: Int, val points: Int = 0)
 
 fun BoomGridMatch?.after(frame: BoomGridFrame): BoomGridMatch {
     val before = this ?: BoomGridMatch()
@@ -117,7 +117,7 @@ fun BoomGridMatch?.after(frame: BoomGridFrame): BoomGridMatch {
             if (before.round?.isTurn(frame.round, frame.turn) == true) before.copy(chosenUserIds = before.chosenUserIds + frame.userId) else before
         is BoomGridFrame.Reveal -> before.copy(reveal = frame.toReveal())
         is BoomGridFrame.MatchEnd -> before.copy(
-            end = BoomEnd(frame.winnerId, frame.standings.map { BoomStanding(it.userId, it.place, it.rounds) }),
+            end = BoomEnd(frame.winnerIds, frame.standings.map { BoomStanding(it.userId, it.place, it.points) }),
         )
     }
 }

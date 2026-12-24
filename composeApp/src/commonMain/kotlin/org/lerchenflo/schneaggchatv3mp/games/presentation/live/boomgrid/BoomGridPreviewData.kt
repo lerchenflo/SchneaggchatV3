@@ -50,12 +50,12 @@ internal val previewBoomReveal = BoomReveal(
 )
 
 internal val previewBoomEnd = BoomEnd(
-    winnerId = "ben",
+    winnerIds = setOf("ben"),
     standings = listOf(
-        BoomStanding("ben", place = 1, rounds = 7),
-        BoomStanding("david", place = 2, rounds = 6),
-        BoomStanding("anna", place = 3, rounds = 2),
-        BoomStanding("clara", place = 3, rounds = 2),
-        BoomStanding("emma", place = 5, rounds = 1),
+        BoomStanding("ben", place = 1, points = 10),
+        BoomStanding("david", place = 2, points = 9),
+        BoomStanding("anna", place = 3, points = 4),
+        BoomStanding("clara", place = 3, points = 4),
+        BoomStanding("emma", place = 5, points = 1),
     ),
 )
