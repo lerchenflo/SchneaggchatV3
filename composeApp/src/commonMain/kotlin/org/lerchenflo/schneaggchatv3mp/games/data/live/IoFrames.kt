@@ -148,7 +148,6 @@ data class SlotDto(
     val bot: Boolean = false,
     val standIn: Boolean = false,
     val team: Int,
-    val shade: Int = 0,
 )
 
 @Serializable
@@ -279,7 +278,7 @@ private fun RegionDto.toRegion(tiles: List<Int>, mapSize: Int): IoRegion {
     return IoRegion(id = id, points = points, centerX = center % mapSize + 0.5, centerY = center / mapSize + 0.5)
 }
 
-private fun SlotDto.toSlot() = IoSlot(slot, userId, bot, standIn, team, shade)
+private fun SlotDto.toSlot() = IoSlot(slot, userId, bot, standIn, team)
 
 /** Row: slot, x, y, angle, flags. */
 private fun List<Double>.toSnail(): IoSnail? {

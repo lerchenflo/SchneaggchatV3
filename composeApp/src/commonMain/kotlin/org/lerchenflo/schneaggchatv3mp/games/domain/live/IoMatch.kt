@@ -56,8 +56,6 @@ data class IoSlot(
     val bot: Boolean,
     val standIn: Boolean,
     val team: Int,
-    /** Tells team mates apart: 0, 1, ... within the team. */
-    val shade: Int,
 )
 
 /** What lies on the board and is picked up by driving over it. */

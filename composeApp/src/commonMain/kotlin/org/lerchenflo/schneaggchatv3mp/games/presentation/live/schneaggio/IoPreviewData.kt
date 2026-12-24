@@ -32,7 +32,7 @@ internal val previewIoNames = mapOf(0 to "Anna", 1 to "Ben", 2 to "Clara", 3 to 
 
 internal fun previewIoState(): IoLiveState {
     val slots = listOf("anna", "ben", "clara", null).mapIndexed { index, userId ->
-        IoSlot(slot = index, userId = userId, bot = userId == null, standIn = false, team = index, shade = 0)
+        IoSlot(slot = index, userId = userId, bot = userId == null, standIn = false, team = index)
     }
     return IoLiveState(
         ownUserId = "anna",

@@ -6,9 +6,11 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.IO_NO_OWNER
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.IoLand
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.IoMatch
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.IoPose
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.IoSlot
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.IoSnail
 
 /** In tiles. */
@@ -30,18 +32,19 @@ private const val MAX_GAP = 2.5f
 /** A trail with more tiles than this was not seen from its beginning. */
 private const val MAX_MISSED_TILES = 5
 
-/** The land of everyone as slabs that lie on the ground. */
+/** The land of every team as slabs that lie on the ground. [land]: from [IoLandOutlines]. */
 internal fun DrawScope.drawLand(land: Map<Int, IoOutline>, view: BoardView, colors: IoColors) = inTiles(view) {
     // All walls first, so where two lands touch there is none
-    land.forEach { (slot, outline) -> drawSlabWall(outline, view, colors.landWall(slot)) }
-    land.forEach { (slot, outline) -> drawOutline(outline, view, colors.snail(slot)) }
+    land.forEach { (team, outline) -> drawSlabWall(outline, view, colors.teamWall(team)) }
+    land.forEach { (team, outline) -> drawOutline(outline, view, colors.team(team)) }
 }
 
 /**
- * The way every snail was seen driving since it left its land. A line only grows: what is drawn once
+ * The way every snail was seen driving since it left the land of its team. A line only grows: what is drawn once
  * stays where it is, also when the server's tiles are a little beside it.
  */
-internal class IoTrailLines(private val boardSize: Int) {
+internal class IoTrailLines(private val boardSize: Int, slots: List<IoSlot>) {
+    private val teamBySlot = slots.associate { it.slot to it.team }
 
     /** [start]: on the land, null when there is none next to the first point. */
     class Line(val start: Offset?, first: Offset) {
@@ -85,7 +88,7 @@ internal class IoTrailLines(private val boardSize: Int) {
 
     private fun lineAfter(slot: Int, place: Offset, tiles: List<Int>, land: IoLand): Line? {
         val tile = place.y.toInt() * boardSize + place.x.toInt()
-        val isAtHome = tile in 0 until land.size && land[tile] == slot
+        val isAtHome = isHome(tile, slot, land)
         val known = lines[slot]?.takeUnless { isOver(it, tiles, isAtHome) || (it.last - place).getDistance() > MAX_GAP }
         val line = when {
             isAtHome -> known
@@ -108,14 +111,11 @@ internal class IoTrailLines(private val boardSize: Int) {
     }
 
     private fun homeNextTo(tile: Int, slot: Int, land: IoLand): Offset? =
-        neighborsOf(tile).find { it in 0 until land.size && land[it] == slot }?.let(::middleOf)
+        neighborsOf(tile, boardSize).find { isHome(it, slot, land) }?.let(::middleOf)
 
-    private fun neighborsOf(index: Int): List<Int> = buildList {
-        if (index % boardSize > 0) add(index - 1)
-        if (index % boardSize < boardSize - 1) add(index + 1)
-        if (index >= boardSize) add(index - boardSize)
-        if (index < boardSize * (boardSize - 1)) add(index + boardSize)
-    }
+    /** The land of team mates counts like the own, there is no trail on it. */
+    private fun isHome(tile: Int, slot: Int, land: IoLand): Boolean =
+        tile in 0 until land.size && land[tile] != IO_NO_OWNER && teamBySlot[land[tile]] == teamBySlot[slot]
 
     private fun middleOf(index: Int) = Offset(index % boardSize + 0.5f, index / boardSize + 0.5f)
 }

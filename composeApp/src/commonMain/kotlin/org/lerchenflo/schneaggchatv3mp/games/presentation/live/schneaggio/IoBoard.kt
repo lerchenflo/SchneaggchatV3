@@ -54,7 +54,7 @@ private const val PICKUP_HEIGHT = 0.35f
 /** Of the block it is on. */
 private const val ICON_SHARE = 0.7f
 
-/** The board around the camera of [scene], with [users]' pictures as shells. [land]: the outlines by owner slot. Draws anew with every frame, without recomposing. */
+/** The board around the camera of [scene], with [users]' pictures as shells. [land]: from [IoLandOutlines]. Draws anew with every frame, without recomposing. */
 @Composable
 internal fun IoBoard(
     match: IoMatch,

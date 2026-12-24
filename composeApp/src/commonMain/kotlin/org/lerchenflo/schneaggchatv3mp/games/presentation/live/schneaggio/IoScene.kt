@@ -49,7 +49,7 @@ internal class IoScene(round: IoRound, private val ownSlot: Int?) {
     private val prediction = OwnSnailPrediction(round.map, round.tuning)
     private val playback = SnailPlayback(tickMillis = round.tuning.tickMillis.coerceAtLeast(1).toDouble())
 
-    val trails = IoTrailLines(round.map.size)
+    val trails = IoTrailLines(round.map.size, round.slots)
 
     private var latest: IoMatch? = null
     private var isCameraPlaced = false

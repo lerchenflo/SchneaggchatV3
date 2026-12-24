@@ -7,6 +7,7 @@ import kotlin.math.abs
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.IO_NO_OWNER
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.IoLand
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.IoMap
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.IoSlot
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.IoTile
 
 /** A shorter line around a few tiles would shrink to a dot when it is smoothed. */
@@ -14,6 +15,9 @@ private const val MIN_SMOOTHED_POINTS = 8
 
 /** Three points in a row bend less than this: a straight line. */
 private const val STRAIGHT_LIMIT = 0.001f
+
+/** How far land goes on below its neighbor, in tiles: further than a corner is rounded. */
+private const val LAND_OVERLAP = 3
 
 /** The round lines around tiles, with the holes in them, in tile units. They stay within half a tile of the real border. */
 internal class IoOutline(val path: Path, val bounds: Rect)
@@ -30,23 +34,53 @@ internal class IoGroundOutlines(map: IoMap) {
     private fun outlineOf(map: IoMap, tile: IoTile) = outlineOf(map.size) { map.tiles[it] == tile }
 }
 
-/** Everyone's land. Only the owners whose land has changed since the last time are traced again. */
-internal class IoLandOutlines(private val boardSize: Int) {
-    private var land = IoLand.empty(boardSize * boardSize)
-    private var byOwner: Map<Int, IoOutline> = emptyMap()
+/** The land of every team. Only teams with land near a change are traced again. */
+internal class IoLandOutlines(private val boardSize: Int, slots: List<IoSlot>) {
+    private val teamBySlot = slots.associate { it.slot to it.team }
+    private var teams = IntArray(boardSize * boardSize) { IO_NO_OWNER }
+    private var byTeam: Map<Int, IoOutline> = emptyMap()
 
-    /** By owner slot. */
-    fun of(newLand: IoLand): Map<Int, IoOutline> {
-        val changedOwners = mutableSetOf<Int>()
-        for (index in 0 until newLand.size) {
-            if (newLand[index] == land[index]) continue
-            changedOwners += newLand[index]
-            changedOwners += land[index]
+    /** By team, in the order they have to be drawn, see [outlineOf]. */
+    fun of(land: IoLand): Map<Int, IoOutline> {
+        val before = teams
+        teams = IntArray(before.size) { if (it < land.size) teamBySlot[land[it]] ?: IO_NO_OWNER else IO_NO_OWNER }
+        val changedTeams = mutableSetOf<Int>()
+        for (index in teams.indices) {
+            if (teams[index] == before[index]) continue
+            changedTeams += before[index]
+            changedTeams += teamsAround(index)
         }
-        land = newLand
-        byOwner = byOwner + (changedOwners - IO_NO_OWNER).associateWith { owner -> outlineOf(boardSize) { newLand[it] == owner } }
-        return byOwner
+        byTeam = (byTeam + (changedTeams - IO_NO_OWNER).associateWith(::outlineOf)).entries.sortedBy { it.key }.associate { it.toPair() }
+        return byTeam
     }
+
+    /** Every line is rounded, so between two lands the ground would show at their corners: a team's land goes on a little below the teams drawn after it. */
+    private fun outlineOf(team: Int): IoOutline {
+        val isCovered = BooleanArray(teams.size) { teams[it] == team }
+        var edge = teams.indices.filter { isCovered[it] }
+        repeat(LAND_OVERLAP) {
+            edge = edge.flatMap { neighborsOf(it, boardSize) }.filter { teams[it] > team && !isCovered[it] }.distinct()
+            edge.forEach { isCovered[it] = true }
+        }
+        return outlineOf(boardSize) { isCovered[it] }
+    }
+
+    /** Whose outline can change with this tile. */
+    private fun teamsAround(index: Int): Set<Int> = buildSet {
+        val x = index % boardSize
+        val y = index / boardSize
+        for (row in (y - LAND_OVERLAP).coerceAtLeast(0)..(y + LAND_OVERLAP).coerceAtMost(boardSize - 1)) {
+            for (column in (x - LAND_OVERLAP).coerceAtLeast(0)..(x + LAND_OVERLAP).coerceAtMost(boardSize - 1)) add(teams[row * boardSize + column])
+        }
+    }
+}
+
+/** The tiles beside, above and below a tile. */
+internal fun neighborsOf(index: Int, boardSize: Int): List<Int> = buildList {
+    if (index % boardSize > 0) add(index - 1)
+    if (index % boardSize < boardSize - 1) add(index + 1)
+    if (index >= boardSize) add(index - boardSize)
+    if (index < boardSize * (boardSize - 1)) add(index + boardSize)
 }
 
 internal fun outlineOf(boardSize: Int, isInside: (index: Int) -> Boolean): IoOutline {

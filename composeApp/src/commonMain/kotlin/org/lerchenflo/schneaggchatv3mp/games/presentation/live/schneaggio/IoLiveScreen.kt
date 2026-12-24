@@ -118,7 +118,7 @@ private fun RunningRound(
     val colors = rememberIoColors(slots = round.slots, ownTeam = state.ownSlot?.team)
     val scene = remember(round.startsAt, ownSlot) { IoScene(round, ownSlot) }
     val ground = remember(round.map) { IoGroundOutlines(round.map) }
-    val landOutlines = remember(round.map) { IoLandOutlines(round.map.size) }
+    val landOutlines = remember(round.map) { IoLandOutlines(round.map.size, round.slots) }
     val land = remember(landOutlines, match.land) { landOutlines.of(match.land) }
     var steerAngle by remember(scene) { mutableStateOf<Double?>(null) }
     val steer = remember(scene, onAction) {

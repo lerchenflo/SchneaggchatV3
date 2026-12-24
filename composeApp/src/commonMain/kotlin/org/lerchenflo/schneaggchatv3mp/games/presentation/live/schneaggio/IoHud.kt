@@ -233,7 +233,7 @@ private fun MinimapLand(boardSize: Int, ground: IoGroundOutlines, land: Map<Int,
         scale(size.minDimension / boardSize, pivot = Offset.Zero) {
             drawPath(ground.island.path, colors.ground)
             drawPath(ground.water.path, colors.background)
-            land.forEach { (slot, outline) -> drawPath(outline.path, colors.snail(slot)) }
+            land.forEach { (team, outline) -> drawPath(outline.path, colors.team(team)) }
             drawPath(ground.mountains.path, colors.mountain)
         }
     }
@@ -274,7 +274,7 @@ private fun IoMinimapPreview() {
         IoMinimap(
             match = match,
             ground = IoGroundOutlines(map),
-            land = IoLandOutlines(map.size).of(match.land),
+            land = IoLandOutlines(map.size, match.round.slots).of(match.land),
             colors = rememberIoColors(match.round.slots, ownTeam = 0),
             ownSlot = 0,
             serverNow = { 60_000L },
