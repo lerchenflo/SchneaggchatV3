@@ -68,6 +68,21 @@ Not for the night, needs the user: `game-19` (server release, proxy, real push, 
 - `noti-1` · M · iOS: reply and "Mark as read" directly from a message notification, like Android (notifications.md)
 - `game-1` · L · New game: Honeycomb puzzle / Wabenrätsel (games.md)
 
+## Games: for the other session (user, 2026-12-24)
+
+The "Test game session" now only builds the app side of what the server session sends it. Everything else about the games is for the other session, top to bottom; interview the user before each item.
+
+1. `game-49` · S · "Who wrote that?": the keyboard covers the text field (screenshots first)
+2. `game-50` · L · Salt!: meeting pop-up with the keyboard (likely the same cause as `game-49`, do both together); then the movement in Salt! and Schneaggman (plan first, app + server)
+3. `game-48` · S · A tap while the connection is dead does nothing and shows no error
+4. `game-51` · M · Try joining a running game and the new Boom Grid on two emulators, fix what is wrong
+5. `game-44` · S · Schneagg.io: check gap closing and trail cut in the app (on the server's `beta` since 2026-12-24)
+6. `game-25` · S · Session chat: look at it on a device
+7. `game-52` · S · Neutral name for the text "Round x of y"
+8. `game-47` · L · Schneaggo: whoever builds it goes on with it; its Vori texts are still missing (only with the `vori-translator` skill, when the user asks)
+
+Not now (user, 2026-12-24): `game-20` highscores, `game-21` start from a chat.
+
 ## P1: data loss, crashes, privacy, broken features
 
 ### Notifications → `notifications.md`
@@ -261,6 +276,8 @@ Not for the night, needs the user: `game-19` (server release, proxy, real push, 
 - `game-47` · L · New online game Schneaggo: color and number cards, 2 to 50 players (app + server)
 - `game-50` · L · Salt! and Schneaggman: meeting pop-up with the keyboard, movement off the grid (app + server, plan first)
 - `game-49` · S · "Who wrote that?": the text input is buggy (maybe the same keyboard cause as in `game-50`)
+- `game-51` · M · Online games: try joining a running game and the new Boom Grid on two emulators
+- `game-52` · S · Neutral name for the text "Round x of y" (Tarock, Boom Grid)
 
 ### Login, profile, tags, settings → `profile.md`
 - `prof-6` · S · no code · Hobby filter in the chat selector: decide how group chats behave (hide them, event groups by their …
