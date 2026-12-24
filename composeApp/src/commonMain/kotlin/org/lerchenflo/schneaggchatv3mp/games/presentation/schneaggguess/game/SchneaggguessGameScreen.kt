@@ -35,7 +35,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -239,9 +238,10 @@ private fun DailyIntroDialog(onStartClick: () -> Unit) {
         title = { Text(stringResource(Res.string.schneaggguess_daily_challenge)) },
         text = { Text(stringResource(Res.string.schneaggguess_daily_intro)) },
         confirmButton = {
-            TextButton(onClick = onStartClick) {
-                Text(stringResource(Res.string.schneaggguess_play))
-            }
+            NormalButton(
+                text = stringResource(Res.string.schneaggguess_play),
+                onClick = onStartClick,
+            )
         },
     )
 }
@@ -468,9 +468,11 @@ private fun StartError(error: UiText, onRetryClick: () -> Unit) {
         modifier = Modifier.fillMaxSize().padding(16.dp),
     ) {
         Text(text = error.asString(), color = MaterialTheme.colorScheme.error)
-        TextButton(onClick = onRetryClick) {
-            Text(stringResource(Res.string.schneaggguess_retry))
-        }
+        NormalButton(
+            text = stringResource(Res.string.schneaggguess_retry),
+            onClick = onRetryClick,
+            primary = false,
+        )
     }
 }
 

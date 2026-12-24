@@ -8,11 +8,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.TaskAlt
-import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -24,6 +22,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
+import org.lerchenflo.schneaggchatv3mp.sharedUi.buttons.NormalButton
 import schneaggchatv3mp.composeapp.generated.resources.Res
 import schneaggchatv3mp.composeapp.generated.resources.featurequiz_done
 import schneaggchatv3mp.composeapp.generated.resources.featurevoting_done_skipped
@@ -71,12 +70,10 @@ fun FeatureVotingDone(
         }
 
         Spacer(Modifier.size(4.dp))
-        Button(
+        NormalButton(
+            text = stringResource(Res.string.featurequiz_done),
             onClick = onDoneClick,
-            shape = RoundedCornerShape(16.dp),
             modifier = Modifier.fillMaxWidth(),
-        ) {
-            Text(stringResource(Res.string.featurequiz_done))
-        }
+        )
     }
 }

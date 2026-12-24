@@ -128,7 +128,7 @@ fun TowerMatch?.after(frame: TowerFrame): TowerMatch {
 
 fun TowerDrop.toInput(): TowerInput = TowerInput.Drop(turn = turn, slideMillis = slideMillis)
 
-private fun TowerMatch.dropped(turn: Int, x: Float): TowerDropped? = bar?.let { TowerDropped(turn, x, it.width) }
+private fun TowerMatch.dropped(turn: Int, x: Float): TowerDropped? = bar?.let { TowerDropped(turn, it.userId, x, it.width) }
 
 private fun TowerBlockDto.toBlock() = TowerBlock(userId, x, width, isPerfect)
 

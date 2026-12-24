@@ -29,6 +29,10 @@ data class IoLiveState(
 ) {
     val ownSlot: IoSlot? get() = match?.slotOf(ownUserId)
 
+    /** The own snail and they can't cut each other. */
+    val teamMates: List<IoSlot>
+        get() = ownSlot?.let { own -> match?.round?.slots.orEmpty().filter { it.team == own.team && it.slot != own.slot } }.orEmpty()
+
     val isOwnSnailAlive: Boolean get() = ownSlot?.let { match?.snail(it.slot) } != null
 
     /** What the own snail carries. */

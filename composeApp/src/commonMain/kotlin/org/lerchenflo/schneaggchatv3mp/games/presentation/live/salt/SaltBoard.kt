@@ -136,7 +136,7 @@ private fun SaltState.isSeen(player: SaltPlayer, match: SaltMatch): Boolean {
 /** The same on every phone with the same theme, so in a meeting everybody can talk about the color of the slime. */
 @Composable
 internal fun rememberSnailColors(players: List<SaltPlayer>): Map<Int, Color> {
-    val slots = players.map { IoSlot(slot = it.id, userId = it.userId, bot = false, standIn = false, team = it.id, shade = 0) }
+    val slots = players.map { IoSlot(slot = it.id, userId = it.userId, bot = false, standIn = false, team = it.id) }
     val colors = rememberIoColors(slots = slots, ownTeam = null)
     return players.associate { it.id to colors.snail(it.id) }
 }

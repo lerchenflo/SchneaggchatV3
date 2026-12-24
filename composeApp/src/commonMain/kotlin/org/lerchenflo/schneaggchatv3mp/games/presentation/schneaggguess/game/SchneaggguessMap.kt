@@ -44,6 +44,7 @@ import org.lerchenflo.schneaggchatv3mp.sharedUi.map.PlayerMarkerLayer
 import org.lerchenflo.schneaggchatv3mp.sharedUi.map.RegionOutlineLayers
 import org.lerchenflo.schneaggchatv3mp.sharedUi.map.drawPlaceholderPicture
 import org.lerchenflo.schneaggchatv3mp.sharedUi.map.fitCameraTo
+import org.lerchenflo.schneaggchatv3mp.sharedUi.map.inlineMapUiOptions
 import org.lerchenflo.schneaggchatv3mp.sharedUi.map.rememberBaseMapState
 import org.lerchenflo.schneaggchatv3mp.sharedUi.map.rememberPlayerMarkers
 import org.lerchenflo.schneaggchatv3mp.sharedUi.map.rememberPlayerPictures
@@ -196,6 +197,7 @@ private fun SchneaggguessMap(
             modifier = modifier,
             cameraConstraints = GUESS_MAP_CONSTRAINTS,
             showZoomControls = !content.isMini,
+            uiOptions = inlineMapUiOptions,
             onMapClick = { if (content.isResult) openPinKey = null else onMapClick(it) },
         ) {
             FirstFrameCover(mapState = baseMapState.mapState)

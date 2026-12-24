@@ -19,7 +19,6 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
@@ -271,14 +270,18 @@ private fun LeaveMatchDialog(onAction: (LiveGamesAction) -> Unit) {
         title = { Text(stringResource(Res.string.live_leave_match_title)) },
         text = { Text(stringResource(Res.string.live_leave_match_message)) },
         confirmButton = {
-            TextButton(onClick = { onAction(LiveGamesAction.OnLeaveConfirm) }) {
-                Text(stringResource(Res.string.live_leave))
-            }
+            NormalButton(
+                text = stringResource(Res.string.live_leave),
+                onClick = { onAction(LiveGamesAction.OnLeaveConfirm) },
+                destructive = true,
+            )
         },
         dismissButton = {
-            TextButton(onClick = { onAction(LiveGamesAction.OnLeaveDismiss) }) {
-                Text(stringResource(Res.string.cancel))
-            }
+            NormalButton(
+                text = stringResource(Res.string.cancel),
+                onClick = { onAction(LiveGamesAction.OnLeaveDismiss) },
+                primary = false,
+            )
         },
     )
 }
@@ -291,14 +294,17 @@ private fun SwitchLobbyDialog(onAction: (LiveGamesAction) -> Unit) {
         title = { Text(stringResource(Res.string.live_switch_title)) },
         text = { Text(stringResource(Res.string.live_switch_message)) },
         confirmButton = {
-            TextButton(onClick = { onAction(LiveGamesAction.OnSwitchConfirm) }) {
-                Text(stringResource(Res.string.live_join))
-            }
+            NormalButton(
+                text = stringResource(Res.string.live_join),
+                onClick = { onAction(LiveGamesAction.OnSwitchConfirm) },
+            )
         },
         dismissButton = {
-            TextButton(onClick = { onAction(LiveGamesAction.OnSwitchDismiss) }) {
-                Text(stringResource(Res.string.cancel))
-            }
+            NormalButton(
+                text = stringResource(Res.string.cancel),
+                onClick = { onAction(LiveGamesAction.OnSwitchDismiss) },
+                primary = false,
+            )
         },
     )
 }

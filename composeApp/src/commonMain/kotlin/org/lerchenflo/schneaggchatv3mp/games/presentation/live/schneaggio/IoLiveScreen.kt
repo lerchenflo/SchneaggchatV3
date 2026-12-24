@@ -52,6 +52,7 @@ import schneaggchatv3mp.composeapp.generated.resources.live_io_back_soon
 import schneaggchatv3mp.composeapp.generated.resources.live_io_bot
 import schneaggchatv3mp.composeapp.generated.resources.live_io_how_to
 import schneaggchatv3mp.composeapp.generated.resources.live_io_loading
+import schneaggchatv3mp.composeapp.generated.resources.live_io_team_mates
 import schneaggchatv3mp.composeapp.generated.resources.live_io_watch_next
 import schneaggchatv3mp.composeapp.generated.resources.live_io_watching
 
@@ -199,7 +200,13 @@ private fun RunningRound(
                 modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp),
             )
         }
-        StartCountdown(round = round, isPlayer = ownSlot != null, serverNow = serverNow, modifier = Modifier.align(Alignment.Center))
+        StartCountdown(
+            round = round,
+            isPlayer = ownSlot != null,
+            teamMateNames = state.teamMates.mapNotNull { names[it.slot] },
+            serverNow = serverNow,
+            modifier = Modifier.align(Alignment.Center),
+        )
     }
 }
 
@@ -252,7 +259,7 @@ private fun WatchingBar(watchedName: String, onNextClick: () -> Unit) {
 
 /** Over the board, so everyone can already see where they start. */
 @Composable
-private fun StartCountdown(round: IoRound, isPlayer: Boolean, serverNow: () -> Long, modifier: Modifier = Modifier) {
+private fun StartCountdown(round: IoRound, isPlayer: Boolean, teamMateNames: List<String>, serverNow: () -> Long, modifier: Modifier = Modifier) {
     val seconds by rememberSecondsUntil(round.startsAt, serverNow)
     if (seconds <= 0) return
     // The own snail waits between the two
@@ -264,7 +271,14 @@ private fun StartCountdown(round: IoRound, isPlayer: Boolean, serverNow: () -> L
         HudSurface {
             LiveGetReady(seconds, modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp))
         }
-        if (isPlayer) HudText(text = stringResource(Res.string.live_io_how_to), style = MaterialTheme.typography.bodyLarge)
+        if (isPlayer) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (teamMateNames.isNotEmpty()) {
+                    HudText(text = stringResource(Res.string.live_io_team_mates, teamMateNames.joinToString()), style = MaterialTheme.typography.titleMedium)
+                }
+                HudText(text = stringResource(Res.string.live_io_how_to), style = MaterialTheme.typography.bodyLarge)
+            }
+        }
     }
 }
 

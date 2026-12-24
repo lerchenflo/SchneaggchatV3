@@ -27,7 +27,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -46,7 +45,6 @@ import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -66,6 +64,7 @@ import org.lerchenflo.schneaggchatv3mp.games.presentation.HighscoreUploadDialog
 import org.lerchenflo.schneaggchatv3mp.games.presentation.HighscoreUploadDoneText
 import org.lerchenflo.schneaggchatv3mp.games.presentation.HighscoreUploadState
 import org.lerchenflo.schneaggchatv3mp.games.presentation.PlayerSelector.PlayerSelector
+import org.lerchenflo.schneaggchatv3mp.sharedUi.buttons.NormalButton
 import org.lerchenflo.schneaggchatv3mp.sharedUi.core.ActivityTitle
 import schneaggchatv3mp.composeapp.generated.resources.Res
 import schneaggchatv3mp.composeapp.generated.resources.yatzi_add_manage_players
@@ -180,13 +179,12 @@ private fun YatziSetupScreen(
 
         Column(modifier = Modifier.weight(1f).padding(16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Button(
+                NormalButton(
+                    text = stringResource(Res.string.yatzi_add_manage_players),
                     onClick = { onAction(YatziAction.OnShowPlayerSelector) },
+                    disabled = state.gameStarted,
                     modifier = Modifier.fillMaxWidth(),
-                    enabled = !state.gameStarted
-                ) {
-                   Text(stringResource(Res.string.yatzi_add_manage_players))
-                }
+                )
             }
             
             Spacer(modifier = Modifier.height(16.dp))
@@ -207,45 +205,41 @@ private fun YatziSetupScreen(
             }
             
             if (!state.gameStarted) {
-                Button(
+                NormalButton(
+                    text = stringResource(Res.string.yatzi_start_game),
                     onClick = {
                         if (state.players.isNotEmpty()) {
                             onAction(YatziAction.OnStartGame)
                             onStartGame()
                         }
                     },
+                    disabled = state.players.isEmpty(),
                     modifier = Modifier.fillMaxWidth(),
-                    enabled = state.players.isNotEmpty()
-                ) {
-                    Text(stringResource(Res.string.yatzi_start_game))
-                }
+                )
             } else {
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Button(
+                    NormalButton(
+                        text = stringResource(Res.string.yatzi_continue),
                         onClick = onStartGame,
-                        modifier = Modifier.weight(1f)
-                    ) {
-                        Text(stringResource(Res.string.yatzi_continue))
-                    }
-                    Button(
+                        modifier = Modifier.weight(1f),
+                    )
+                    NormalButton(
+                        text = stringResource(Res.string.yatzi_restart),
                         onClick = {
                             onAction(YatziAction.OnRestartGame)
                             onStartGame()
                         },
-                        modifier = Modifier.weight(1f)
-                    ) {
-                        Text(stringResource(Res.string.yatzi_restart))
-                    }
+                        modifier = Modifier.weight(1f),
+                    )
                 }
 
                 Spacer(modifier = Modifier.height(8.dp))
 
-                Button(
+                NormalButton(
+                    text = stringResource(Res.string.yatzi_new_game),
                     onClick = { onAction(YatziAction.OnResetAll) },
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Text(stringResource(Res.string.yatzi_new_game))
-                }
+                    modifier = Modifier.fillMaxWidth(),
+                )
             }
         }
         }
@@ -319,9 +313,10 @@ fun WinnerScreen(winner: YatziPlayer, highscoreUploadState: HighscoreUploadState
             Text(stringResource(Res.string.yatzi_score, winner.totalScore.toString()), style = MaterialTheme.typography.headlineMedium)
             HighscoreUploadDoneText(state = highscoreUploadState, modifier = Modifier.padding(top = 8.dp))
             Spacer(modifier = Modifier.height(16.dp))
-            Button(onClick = onBack) {
-                Text(stringResource(Res.string.yatzi_back_to_menu))
-            }
+            NormalButton(
+                text = stringResource(Res.string.yatzi_back_to_menu),
+                onClick = onBack,
+            )
         }
     }
 }
@@ -550,14 +545,13 @@ fun DiceArea(
             }
         }
         Spacer(modifier = Modifier.height(10.dp))
-        Button(
+        val rollLabel = if (game.currentRollCount == 0) Res.string.yatzi_roll_dice else Res.string.yatzi_roll_again
+        NormalButton(
+            text = stringResource(rollLabel, game.rollsLeft),
             onClick = onRoll,
-            enabled = isEnabled && game.canRoll,
-            modifier = Modifier.widthIn(min = 200.dp)
-        ) {
-            val label = if (game.currentRollCount == 0) Res.string.yatzi_roll_dice else Res.string.yatzi_roll_again
-            Text(stringResource(label, game.rollsLeft), textAlign = TextAlign.Center)
-        }
+            disabled = !isEnabled || !game.canRoll,
+            modifier = Modifier.widthIn(min = 200.dp),
+        )
     }
 }
 

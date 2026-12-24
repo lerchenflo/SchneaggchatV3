@@ -21,13 +21,11 @@ import androidx.compose.material.icons.filled.PersonAdd
 import androidx.compose.material.icons.filled.ScreenRotation
 import androidx.compose.material.icons.filled.Timer
 import androidx.compose.material.icons.filled.VerticalAlignBottom
-import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -43,6 +41,7 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.fourinarow.FOUR_IN_A_ROW_MOV
 import org.lerchenflo.schneaggchatv3mp.games.presentation.GameOptionSwitchRow
 import org.lerchenflo.schneaggchatv3mp.games.presentation.HighscoreUploadDoneText
 import org.lerchenflo.schneaggchatv3mp.games.presentation.PlayerSymbol
+import org.lerchenflo.schneaggchatv3mp.sharedUi.buttons.NormalButton
 import schneaggchatv3mp.composeapp.generated.resources.Res
 import schneaggchatv3mp.composeapp.generated.resources.fourinarow_best_of
 import schneaggchatv3mp.composeapp.generated.resources.fourinarow_board_info
@@ -178,13 +177,12 @@ fun ColumnScope.FourInARowSetupContent(
     }
 
     Spacer(Modifier.height(12.dp))
-    Button(
+    NormalButton(
+        text = stringResource(Res.string.fourinarow_start),
         onClick = { onAction(FourInARowAction.OnStartGame) },
-        enabled = state.canStart,
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        Text(stringResource(Res.string.fourinarow_start))
-    }
+        disabled = !state.canStart,
+        modifier = Modifier.fillMaxWidth(),
+    )
 }
 
 @Composable
@@ -215,14 +213,16 @@ private fun PlayersCard(state: FourInARowState, onAction: (FourInARowAction) -> 
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-            OutlinedButton(
+            NormalButton(
+                text = stringResource(Res.string.fourinarow_choose_players),
                 onClick = { onAction(FourInARowAction.OnShowPlayerSelector) },
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Icon(Icons.Default.PersonAdd, contentDescription = null)
-                Spacer(Modifier.width(8.dp))
-                Text(stringResource(Res.string.fourinarow_choose_players))
-            }
+                primary = false,
+                leadingIcon = {
+                    Icon(Icons.Default.PersonAdd, contentDescription = null)
+                    Spacer(Modifier.width(8.dp))
+                },
+                modifier = Modifier.fillMaxWidth(),
+            )
         }
     }
 }

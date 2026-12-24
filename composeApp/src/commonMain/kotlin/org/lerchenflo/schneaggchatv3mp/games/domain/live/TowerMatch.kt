@@ -41,7 +41,7 @@ data class TowerBar(val turn: Int, val userId: String, val width: Float, val spe
 }
 
 /** A bar that was let go at [x]; what of it hung over is not in the tower. */
-data class TowerDropped(val turn: Int, val x: Float, val width: Float)
+data class TowerDropped(val turn: Int, val userId: String, val x: Float, val width: Float)
 
 /** [userId] knocked the tower over, [isTooSlow] by not letting go in time. */
 data class TowerFall(val userId: String, val height: Int, val isTooSlow: Boolean, val nextAt: Long?)

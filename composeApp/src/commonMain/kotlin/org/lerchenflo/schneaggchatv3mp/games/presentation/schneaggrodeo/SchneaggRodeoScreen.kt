@@ -14,9 +14,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -55,6 +53,7 @@ import org.lerchenflo.schneaggchatv3mp.games.presentation.schneaggrodeo.ui.Rodeo
 import org.lerchenflo.schneaggchatv3mp.games.presentation.schneaggrodeo.ui.RodeoRestlessWarning
 import org.lerchenflo.schneaggchatv3mp.games.presentation.schneaggrodeo.ui.RodeoSpeedometer
 import org.lerchenflo.schneaggchatv3mp.games.presentation.schneaggrodeo.ui.rodeoInput
+import org.lerchenflo.schneaggchatv3mp.sharedUi.buttons.NormalButton
 import org.lerchenflo.schneaggchatv3mp.sharedUi.core.ActivityTitle
 import org.lerchenflo.schneaggchatv3mp.sharedUi.core.BackButton
 import schneaggchatv3mp.composeapp.generated.resources.Res
@@ -256,18 +255,21 @@ fun SchneaggRodeoScreen(
                         // One start button per level; all levels share one leaderboard
                         options = {
                             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                                OutlinedButton(onClick = {
-                                    onAction(SchneaggRodeoAction.OnLevelSelected(GameDifficulty.MEDIUM))
-                                    onAction(SchneaggRodeoAction.StartGame)
-                                }) {
-                                    Text(stringResource(Res.string.games_schneaggrodeo_start_easier))
-                                }
-                                Button(onClick = {
-                                    onAction(SchneaggRodeoAction.OnLevelSelected(GameDifficulty.HIGH))
-                                    onAction(SchneaggRodeoAction.StartGame)
-                                }) {
-                                    Text(stringResource(Res.string.games_schneaggrodeo_start_harder))
-                                }
+                                NormalButton(
+                                    text = stringResource(Res.string.games_schneaggrodeo_start_easier),
+                                    onClick = {
+                                        onAction(SchneaggRodeoAction.OnLevelSelected(GameDifficulty.MEDIUM))
+                                        onAction(SchneaggRodeoAction.StartGame)
+                                    },
+                                    primary = false,
+                                )
+                                NormalButton(
+                                    text = stringResource(Res.string.games_schneaggrodeo_start_harder),
+                                    onClick = {
+                                        onAction(SchneaggRodeoAction.OnLevelSelected(GameDifficulty.HIGH))
+                                        onAction(SchneaggRodeoAction.StartGame)
+                                    },
+                                )
                             }
                         },
                     )

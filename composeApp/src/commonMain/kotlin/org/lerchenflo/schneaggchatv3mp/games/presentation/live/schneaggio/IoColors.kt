@@ -24,14 +24,12 @@ private const val TEAM_SATURATION = 0.7f
 private const val TEAM_LIGHTNESS_ON_DARK = 0.6f
 private const val TEAM_LIGHTNESS_ON_LIGHT = 0.5f
 
-/** Team mates differ this much in lightness. */
-private const val SHADE_STEP = 0.09f
-private const val MAX_SHADES = 3
-
 /** The board in the colors of the app's theme: the ground from its surfaces, the teams from its primary color. */
 class IoColors(
     val background: Color,
+    /** Where nobody can drive any more. */
     val zone: Color,
+    val zoneEdge: Color,
     val label: Color,
     val labelBackground: Color,
     /** Unlike any team, so an extra never looks like somebody's land. */
@@ -80,22 +78,23 @@ class IoColors(
     fun team(team: Int): Color = teams[team] ?: fallback
 }
 
-/** The own team has the theme's primary hue, the others are spread evenly over the rest of the color circle. */
+/** Team mates have the same color. The own team has the theme's primary hue, the others are spread evenly over the rest of the color circle. */
 @Composable
 fun rememberIoColors(slots: List<IoSlot>, ownTeam: Int?): IoColors {
     val scheme = MaterialTheme.colorScheme
     // Who steers a snail can change, its color can't
-    val teams = slots.map { Triple(it.slot, it.team, it.shade) }
+    val teams = slots.map { it.slot to it.team }
     return remember(scheme, teams, ownTeam) {
         val teamCount = (teams.maxOfOrNull { it.second } ?: 0) + 1
         val isDark = scheme.surface.luminance() < 0.5f
         val ownHue = scheme.primary.hue()
         fun hueOf(team: Int) = ownHue + FULL_CIRCLE * (team - (ownTeam ?: 0)).mod(teamCount) / teamCount
-        val snails = teams.associate { (slot, team, shade) -> slot to teamColor(hueOf(team), shade, isDark) }
+        val snails = teams.associate { (slot, team) -> slot to teamColor(hueOf(team), isDark) }
         val ground = if (isDark) lerp(scheme.surfaceContainerHigh, scheme.secondary, 0.1f) else lerp(scheme.surface, scheme.secondaryContainer, 0.2f)
         IoColors(
             background = lerp(scheme.surface, scheme.secondary, if (isDark) 0.15f else 0.35f),
             zone = scheme.error,
+            zoneEdge = scheme.onError,
             label = scheme.onSurface,
             labelBackground = scheme.surface,
             extra = if (isDark) scheme.inverseSurface else scheme.surfaceContainerLowest,
@@ -107,21 +106,18 @@ fun rememberIoColors(slots: List<IoSlot>, ownTeam: Int?): IoColors {
             mountain = lerp(scheme.surface, scheme.onSurface, 0.35f),
             fallback = scheme.onSurfaceVariant,
             snails = snails,
-            teams = teams.associate { (_, team, _) -> team to teamColor(hueOf(team), shade = 0, isDark = isDark) },
+            teams = teams.associate { (_, team) -> team to teamColor(hueOf(team), isDark) },
         )
     }
 }
 
 private fun Color.asWall(): Color = lerp(this, Color.Black, WALL_SHADE)
 
-private fun teamColor(hue: Float, shade: Int, isDark: Boolean): Color {
-    val lightness = if (isDark) TEAM_LIGHTNESS_ON_DARK else TEAM_LIGHTNESS_ON_LIGHT
-    return Color.hsl(
-        hue = hue.mod(FULL_CIRCLE),
-        saturation = TEAM_SATURATION,
-        lightness = lightness + (shade % MAX_SHADES) * SHADE_STEP,
-    )
-}
+private fun teamColor(hue: Float, isDark: Boolean): Color = Color.hsl(
+    hue = hue.mod(FULL_CIRCLE),
+    saturation = TEAM_SATURATION,
+    lightness = if (isDark) TEAM_LIGHTNESS_ON_DARK else TEAM_LIGHTNESS_ON_LIGHT,
+)
 
 /** Position on the color circle in degrees. */
 private fun Color.hue(): Float {

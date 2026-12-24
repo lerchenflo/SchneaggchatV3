@@ -16,7 +16,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -67,6 +66,7 @@ import schneaggchatv3mp.composeapp.generated.resources.morse_challenge_correct
 import schneaggchatv3mp.composeapp.generated.resources.morse_challenge_start
 import schneaggchatv3mp.composeapp.generated.resources.morse_challenge_type_text
 import kotlin.time.TimeSource
+import org.lerchenflo.schneaggchatv3mp.sharedUi.buttons.NormalButton
 
 @Composable
 fun MorseScreenRoot(onBackClick: () -> Unit) {
@@ -131,12 +131,11 @@ private fun MorseScreen(
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 if (challenge == null) {
-                    Button(
+                    NormalButton(
+                        text = stringResource(Res.string.morse_challenge_start),
                         onClick = { onCommonAction(CommonGameAction.Start) },
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Text(stringResource(Res.string.morse_challenge_start))
-                    }
+                        modifier = Modifier.fillMaxWidth(),
+                    )
 
                     Spacer(modifier = Modifier.height(8.dp))
                 } else {

@@ -24,7 +24,6 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -88,14 +87,16 @@ fun ColumnScope.JassSetupContent(
             )
         }
 
-        OutlinedButton(
+        NormalButton(
+            text = stringResource(Res.string.jasscounter_add_team),
             onClick = { onAction(JassCounterAction.OnAddTeam) },
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Icon(Icons.Default.Add, contentDescription = null)
-            Spacer(Modifier.width(8.dp))
-            Text(stringResource(Res.string.jasscounter_add_team))
-        }
+            primary = false,
+            leadingIcon = {
+                Icon(Icons.Default.Add, contentDescription = null)
+                Spacer(Modifier.width(8.dp))
+            },
+            modifier = Modifier.fillMaxWidth(),
+        )
 
         DecksCard(decks = setup.decks, onAction = onAction)
 

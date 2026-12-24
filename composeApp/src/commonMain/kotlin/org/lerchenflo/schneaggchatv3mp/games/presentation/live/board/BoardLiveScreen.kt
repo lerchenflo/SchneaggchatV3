@@ -15,7 +15,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -46,6 +45,7 @@ import org.lerchenflo.schneaggchatv3mp.games.presentation.playerColor
 import org.lerchenflo.schneaggchatv3mp.games.presentation.tictactoe.ChaosText
 import org.lerchenflo.schneaggchatv3mp.games.presentation.tictactoe.TicTacToeBoard
 import org.lerchenflo.schneaggchatv3mp.games.presentation.tictactoe.TicTacToeBombButton
+import org.lerchenflo.schneaggchatv3mp.sharedUi.buttons.NormalButton
 import org.lerchenflo.schneaggchatv3mp.sharedUi.text.text
 import schneaggchatv3mp.composeapp.generated.resources.Res
 import schneaggchatv3mp.composeapp.generated.resources.cancel
@@ -259,10 +259,18 @@ internal fun ResignDialog(title: String, onDismiss: () -> Unit, onConfirm: () ->
         title = { Text(title) },
         text = { Text(stringResource(Res.string.live_resign_message)) },
         confirmButton = {
-            TextButton(onClick = onConfirm) { Text(stringResource(Res.string.live_resign)) }
+            NormalButton(
+                text = stringResource(Res.string.live_resign),
+                onClick = onConfirm,
+                destructive = true,
+            )
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text(stringResource(Res.string.cancel)) }
+            NormalButton(
+                text = stringResource(Res.string.cancel),
+                onClick = onDismiss,
+                primary = false,
+            )
         },
     )
 }

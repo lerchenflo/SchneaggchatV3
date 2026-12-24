@@ -11,10 +11,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -33,6 +31,7 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.BoardAxis
 import org.lerchenflo.schneaggchatv3mp.games.domain.GameDifficulty
 import org.lerchenflo.schneaggchatv3mp.games.domain.GameId
 import org.lerchenflo.schneaggchatv3mp.games.domain.leaderboard
+import org.lerchenflo.schneaggchatv3mp.sharedUi.buttons.NormalButton
 import schneaggchatv3mp.composeapp.generated.resources.Res
 import schneaggchatv3mp.composeapp.generated.resources.game_exit
 import schneaggchatv3mp.composeapp.generated.resources.game_over
@@ -115,30 +114,29 @@ fun GameOverOverlay(
 
                 Spacer(modifier = Modifier.height(16.dp))
 
-                Button(
+                NormalButton(
+                    text = stringResource(Res.string.game_restart),
                     onClick = onRestart,
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Text(stringResource(Res.string.game_restart))
-                }
+                    modifier = Modifier.fillMaxWidth(),
+                )
 
                 Spacer(modifier = Modifier.height(8.dp))
 
-                OutlinedButton(
+                NormalButton(
+                    text = stringResource(Res.string.highscores_title),
                     onClick = { showHighscores = true },
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Text(stringResource(Res.string.highscores_title))
-                }
+                    primary = false,
+                    modifier = Modifier.fillMaxWidth(),
+                )
 
                 Spacer(modifier = Modifier.height(8.dp))
 
-                OutlinedButton(
+                NormalButton(
+                    text = stringResource(Res.string.game_exit),
                     onClick = onExit,
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Text(stringResource(Res.string.game_exit))
-                }
+                    primary = false,
+                    modifier = Modifier.fillMaxWidth(),
+                )
             }
         }
     }

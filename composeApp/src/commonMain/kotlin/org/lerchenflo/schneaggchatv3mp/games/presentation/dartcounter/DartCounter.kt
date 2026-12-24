@@ -63,6 +63,7 @@ import org.lerchenflo.schneaggchatv3mp.games.presentation.HighscoreUploadDialog
 import org.lerchenflo.schneaggchatv3mp.games.presentation.HighscoreUploadDoneText
 import org.lerchenflo.schneaggchatv3mp.games.presentation.HighscoresDialog
 import org.lerchenflo.schneaggchatv3mp.games.presentation.PlayerSelector.PlayerSelector
+import org.lerchenflo.schneaggchatv3mp.sharedUi.buttons.NormalButton
 import org.lerchenflo.schneaggchatv3mp.sharedUi.core.ActivityTitle
 import schneaggchatv3mp.composeapp.generated.resources.Res
 import schneaggchatv3mp.composeapp.generated.resources.dartcounter_add_players
@@ -487,12 +488,11 @@ private fun GameStatusDisplay(
                     )
                 }
                 HighscoreUploadDoneText(state = state.highscoreUpload)
-                Button(
+                NormalButton(
+                    text = stringResource(Res.string.dartcounter_play_again),
                     onClick = { onAction(DartCounterAction.OnPlayAgainClick) },
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Text(stringResource(Res.string.dartcounter_play_again))
-                }
+                    modifier = Modifier.fillMaxWidth(),
+                )
             } else {
                 CurrentTurnHeader(
                     playerName = state.currentPlayerName,

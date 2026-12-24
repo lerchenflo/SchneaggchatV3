@@ -11,11 +11,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -23,6 +21,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import org.jetbrains.compose.resources.stringResource
+import org.lerchenflo.schneaggchatv3mp.sharedUi.buttons.NormalButton
 import schneaggchatv3mp.composeapp.generated.resources.Res
 import schneaggchatv3mp.composeapp.generated.resources.highscore_upload_confirm
 import schneaggchatv3mp.composeapp.generated.resources.highscore_upload_decline
@@ -109,19 +108,22 @@ fun HighscoreUploadDialog(
             }
         },
         confirmButton = {
-            Button(onClick = onUpload, enabled = !uploading) {
-                Text(
-                    stringResource(
-                        if (state.status == HighscoreUploadStatus.FAILED) Res.string.highscore_upload_retry
-                        else Res.string.highscore_upload_confirm
-                    )
-                )
-            }
+            NormalButton(
+                text = stringResource(
+                    if (state.status == HighscoreUploadStatus.FAILED) Res.string.highscore_upload_retry
+                    else Res.string.highscore_upload_confirm
+                ),
+                onClick = onUpload,
+                disabled = uploading,
+            )
         },
         dismissButton = {
-            TextButton(onClick = onDecline, enabled = !uploading) {
-                Text(stringResource(Res.string.highscore_upload_decline))
-            }
+            NormalButton(
+                text = stringResource(Res.string.highscore_upload_decline),
+                onClick = onDecline,
+                disabled = uploading,
+                primary = false,
+            )
         }
     )
 }

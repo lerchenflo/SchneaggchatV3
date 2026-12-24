@@ -34,7 +34,6 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -213,9 +212,7 @@ internal fun IoMinimap(
         MinimapLand(boardSize = round.map.size, ground = ground, land = land, colors = colors)
         Canvas(modifier = Modifier.fillMaxSize()) {
             val tile = size.minDimension / round.map.size
-            round.zoneRadiusAt(serverNow())?.let {
-                drawCircle(colors.zone, (it * tile).toFloat(), style = Stroke(1.5.dp.toPx()))
-            }
+            round.zoneRadiusAt(serverNow())?.let { drawZone(Rect(center, (it * tile).toFloat()), colors, edgeWidth = 1.dp) }
             round.nextZoneRadiusAt(serverNow())?.let { drawNextZone(Rect(center, (it * tile).toFloat()), colors.zone) }
             match.snails.forEach { snail ->
                 val spot = Offset((snail.x * tile).toFloat(), (snail.y * tile).toFloat())

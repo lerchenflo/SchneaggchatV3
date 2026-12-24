@@ -24,12 +24,10 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -52,6 +50,7 @@ import org.lerchenflo.schneaggchatv3mp.games.presentation.GameResetButton
 import org.lerchenflo.schneaggchatv3mp.games.presentation.HighscoreUploadDialog
 import org.lerchenflo.schneaggchatv3mp.games.presentation.HighscoreUploadDoneText
 import org.lerchenflo.schneaggchatv3mp.games.presentation.PlayerSelector.PlayerSelector
+import org.lerchenflo.schneaggchatv3mp.sharedUi.buttons.NormalButton
 import org.lerchenflo.schneaggchatv3mp.sharedUi.core.ActivityTitle
 import schneaggchatv3mp.composeapp.generated.resources.Res
 import schneaggchatv3mp.composeapp.generated.resources.games_undercover_title
@@ -181,14 +180,16 @@ fun UndercoverScreen(
 
         if (state.game.canSniff) {
             Spacer(Modifier.height(8.dp))
-            OutlinedButton(
+            NormalButton(
+                text = stringResource(Res.string.undercover_sniff_button),
                 onClick = { onAction(UndercoverAction.OnOpenSniff) },
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Icon(imageVector = Icons.Default.Visibility, contentDescription = null)
-                Spacer(Modifier.size(8.dp))
-                Text(stringResource(Res.string.undercover_sniff_button))
-            }
+                primary = false,
+                leadingIcon = {
+                    Icon(imageVector = Icons.Default.Visibility, contentDescription = null)
+                    Spacer(Modifier.size(8.dp))
+                },
+                modifier = Modifier.fillMaxWidth(),
+            )
         }
     }
 
@@ -225,12 +226,11 @@ private fun ColumnScope.SetupPhase(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Button(
+        NormalButton(
+            text = stringResource(Res.string.undercover_add),
             onClick = { onAction(UndercoverAction.OnShowPlayerSelector) },
-            modifier = Modifier.weight(1f)
-        ) {
-            Text(stringResource(Res.string.undercover_add))
-        }
+            modifier = Modifier.weight(1f),
+        )
     }
 
     Spacer(Modifier.height(12.dp))
@@ -258,9 +258,10 @@ private fun ColumnScope.SetupPhase(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(text = name)
-                    Button(onClick = { onAction(UndercoverAction.OnRemoveSetupPlayer(name)) }) {
-                        Text(stringResource(Res.string.undercover_remove))
-                    }
+                    NormalButton(
+                        text = stringResource(Res.string.undercover_remove),
+                        onClick = { onAction(UndercoverAction.OnRemoveSetupPlayer(name)) },
+                    )
                 }
             }
         }
@@ -364,19 +365,17 @@ private fun ColumnScope.SetupPhase(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        Button(
+        NormalButton(
+            text = stringResource(Res.string.undercover_rules_button),
             onClick = { onAction(UndercoverAction.OnShowRules) },
-            modifier = Modifier.weight(1f)
-        ) {
-            Text(stringResource(Res.string.undercover_rules_button))
-        }
-        Button(
+            modifier = Modifier.weight(1f),
+        )
+        NormalButton(
+            text = stringResource(Res.string.undercover_start_game),
             onClick = { onAction(UndercoverAction.OnStartGame) },
-            enabled = state.canStartGame,
-            modifier = Modifier.weight(1f)
-        ) {
-            Text(stringResource(Res.string.undercover_start_game))
-        }
+            disabled = !state.canStartGame,
+            modifier = Modifier.weight(1f),
+        )
     }
 }
 
@@ -402,9 +401,10 @@ private fun ColumnScope.PassPhonePhase(
                 textAlign = TextAlign.Center
             )
             Spacer(Modifier.height(16.dp))
-            Button(onClick = { onAction(UndercoverAction.OnConfirmPlayerIdentity) }) {
-                Text(stringResource(Res.string.undercover_i_am_player, name))
-            }
+            NormalButton(
+                text = stringResource(Res.string.undercover_i_am_player, name),
+                onClick = { onAction(UndercoverAction.OnConfirmPlayerIdentity) },
+            )
         }
     }
 
@@ -420,9 +420,10 @@ private fun ColumnScope.RevealPhase(
     if (player == null) {
         Text(stringResource(Res.string.undercover_no_player))
         Spacer(Modifier.height(12.dp))
-        Button(onClick = { onAction(UndercoverAction.OnResetGame) }) {
-            Text(stringResource(Res.string.undercover_reset))
-        }
+        NormalButton(
+            text = stringResource(Res.string.undercover_reset),
+            onClick = { onAction(UndercoverAction.OnResetGame) },
+        )
         return
     }
 
@@ -457,12 +458,11 @@ private fun ColumnScope.RevealPhase(
                 )
             }
             Spacer(Modifier.height(18.dp))
-            Button(
+            NormalButton(
+                text = stringResource(Res.string.undercover_hide_and_pass_phone),
                 onClick = { onAction(UndercoverAction.OnHideAndPassPhone) },
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Text(stringResource(Res.string.undercover_hide_and_pass_phone))
-            }
+                modifier = Modifier.fillMaxWidth(),
+            )
             if (state.autoHideEnabled) {
                 Spacer(Modifier.height(8.dp))
                 Text(
@@ -518,13 +518,12 @@ private fun ColumnScope.ChooseStarterPhase(
 
     Spacer(Modifier.height(12.dp))
 
-    Button(
+    NormalButton(
+        text = stringResource(Res.string.undercover_continue),
         onClick = { onAction(UndercoverAction.OnConfirmStarter) },
-        enabled = state.game.selectedStarterPlayerId != null,
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        Text(stringResource(Res.string.undercover_continue))
-    }
+        disabled = state.game.selectedStarterPlayerId == null,
+        modifier = Modifier.fillMaxWidth(),
+    )
 }
 
 @Composable
@@ -547,12 +546,11 @@ private fun ColumnScope.DiscussionPhase(onAction: (UndercoverAction) -> Unit) {
 
     Spacer(Modifier.weight(1f))
 
-    Button(
+    NormalButton(
+        text = stringResource(Res.string.undercover_start_voting),
         onClick = { onAction(UndercoverAction.OnStartVoting) },
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        Text(stringResource(Res.string.undercover_start_voting))
-    }
+        modifier = Modifier.fillMaxWidth(),
+    )
 }
 
 @Composable
@@ -611,13 +609,12 @@ private fun ColumnScope.VotingPhase(
 
         Spacer(Modifier.height(12.dp))
 
-        Button(
+        NormalButton(
+            text = stringResource(Res.string.undercover_eliminate),
             onClick = { onAction(UndercoverAction.OnConfirmVote) },
-            enabled = state.game.votingSelectedPlayerId != null,
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Text(stringResource(Res.string.undercover_eliminate))
-        }
+            disabled = state.game.votingSelectedPlayerId == null,
+            modifier = Modifier.fillMaxWidth(),
+        )
     } else {
         Card(modifier = Modifier.fillMaxWidth()) {
             Column(
@@ -643,12 +640,11 @@ private fun ColumnScope.VotingPhase(
 
         Spacer(Modifier.weight(1f))
 
-        Button(
+        NormalButton(
+            text = stringResource(Res.string.undercover_continue),
             onClick = { onAction(UndercoverAction.OnContinueAfterVotingResult) },
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Text(stringResource(Res.string.undercover_continue))
-        }
+            modifier = Modifier.fillMaxWidth(),
+        )
     }
 }
 
@@ -692,13 +688,12 @@ private fun ColumnScope.MrWhiteGuessPhase(
 
     Spacer(Modifier.height(12.dp))
 
-    Button(
+    NormalButton(
+        text = stringResource(Res.string.undercover_submit_guess),
         onClick = { onAction(UndercoverAction.OnSubmitMrWhiteGuess) },
+        disabled = state.mrWhiteGuessInput.isBlank(),
         modifier = Modifier.fillMaxWidth(),
-        enabled = state.mrWhiteGuessInput.trim().isNotEmpty()
-    ) {
-        Text(stringResource(Res.string.undercover_submit_guess))
-    }
+    )
 }
 
 @Composable
@@ -735,21 +730,19 @@ private fun ColumnScope.GameOverPhase(
 
     Spacer(Modifier.height(16.dp))
 
-    Button(
+    NormalButton(
+        text = stringResource(Res.string.undercover_restart_same_players),
         onClick = { onAction(UndercoverAction.OnRestartWithSamePlayers) },
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        Text(stringResource(Res.string.undercover_restart_same_players))
-    }
+        modifier = Modifier.fillMaxWidth(),
+    )
 
     Spacer(Modifier.height(8.dp))
 
-    Button(
+    NormalButton(
+        text = stringResource(Res.string.undercover_new_game),
         onClick = { onAction(UndercoverAction.OnResetGame) },
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        Text(stringResource(Res.string.undercover_new_game))
-    }
+        modifier = Modifier.fillMaxWidth(),
+    )
 
     Spacer(Modifier.weight(1f))
 }
@@ -813,9 +806,11 @@ private fun SniffDialogs(state: UndercoverState, onAction: (UndercoverAction) ->
                 },
                 confirmButton = {},
                 dismissButton = {
-                    TextButton(onClick = { onAction(UndercoverAction.OnCloseSniff) }) {
-                        Text(stringResource(Res.string.undercover_cancel))
-                    }
+                    NormalButton(
+                        text = stringResource(Res.string.undercover_cancel),
+                        onClick = { onAction(UndercoverAction.OnCloseSniff) },
+                        primary = false,
+                    )
                 }
             )
         }
@@ -837,14 +832,17 @@ private fun SniffDialogs(state: UndercoverState, onAction: (UndercoverAction) ->
                     )
                 },
                 confirmButton = {
-                    Button(onClick = { onAction(UndercoverAction.OnConfirmSniffIdentity) }) {
-                        Text(stringResource(Res.string.undercover_sniff_confirm_yes))
-                    }
+                    NormalButton(
+                        text = stringResource(Res.string.undercover_sniff_confirm_yes),
+                        onClick = { onAction(UndercoverAction.OnConfirmSniffIdentity) },
+                    )
                 },
                 dismissButton = {
-                    TextButton(onClick = { onAction(UndercoverAction.OnCloseSniff) }) {
-                        Text(stringResource(Res.string.undercover_cancel))
-                    }
+                    NormalButton(
+                        text = stringResource(Res.string.undercover_cancel),
+                        onClick = { onAction(UndercoverAction.OnCloseSniff) },
+                        primary = false,
+                    )
                 }
             )
         }
@@ -890,9 +888,10 @@ private fun SniffDialogs(state: UndercoverState, onAction: (UndercoverAction) ->
                     }
                 },
                 confirmButton = {
-                    Button(onClick = { onAction(UndercoverAction.OnCloseSniff) }) {
-                        Text(stringResource(Res.string.undercover_sniff_hide))
-                    }
+                    NormalButton(
+                        text = stringResource(Res.string.undercover_sniff_hide),
+                        onClick = { onAction(UndercoverAction.OnCloseSniff) },
+                    )
                 }
             )
         }
@@ -962,9 +961,11 @@ private fun RulesDialog(onAction: (UndercoverAction) -> Unit) {
             }
         },
         confirmButton = {
-            TextButton(onClick = { onAction(UndercoverAction.OnHideRules) }) {
-                Text(stringResource(Res.string.undercover_rules_close))
-            }
+            NormalButton(
+                text = stringResource(Res.string.undercover_rules_close),
+                onClick = { onAction(UndercoverAction.OnHideRules) },
+                primary = false,
+            )
         }
     )
 }

@@ -19,7 +19,6 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
@@ -35,6 +34,7 @@ import org.koin.compose.viewmodel.koinViewModel
 import org.lerchenflo.schneaggchatv3mp.app.SessionCache
 import org.lerchenflo.schneaggchatv3mp.app.theme.SchneaggchatTheme
 import org.lerchenflo.schneaggchatv3mp.games.domain.GlobalRankingEntry
+import org.lerchenflo.schneaggchatv3mp.sharedUi.buttons.NormalButton
 import schneaggchatv3mp.composeapp.generated.resources.Res
 import schneaggchatv3mp.composeapp.generated.resources.close
 import schneaggchatv3mp.composeapp.generated.resources.global_ranking_boards
@@ -79,9 +79,11 @@ private fun GlobalRankingDialogContent(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(Res.string.global_ranking_title)) },
         confirmButton = {
-            TextButton(onClick = onDismiss) {
-                Text(stringResource(Res.string.close))
-            }
+            NormalButton(
+                text = stringResource(Res.string.close),
+                onClick = onDismiss,
+                primary = false,
+            )
         },
         text = {
             Column {
@@ -138,9 +140,11 @@ fun GlobalRanking(
                         color = MaterialTheme.colorScheme.error,
                     )
                     // Without this the only way to retry is closing and reopening the dialog
-                    TextButton(onClick = onRetry) {
-                        Text(stringResource(Res.string.highscores_retry))
-                    }
+                    NormalButton(
+                        text = stringResource(Res.string.highscores_retry),
+                        onClick = onRetry,
+                        primary = false,
+                    )
                 }
             }
             state.entries.isEmpty() -> {

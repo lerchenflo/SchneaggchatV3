@@ -43,6 +43,7 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import kotlin.math.abs
 import kotlinx.coroutines.delay
 import org.jetbrains.compose.resources.stringResource
 import org.lerchenflo.schneaggchatv3mp.app.theme.SchneaggchatTheme
@@ -65,6 +66,10 @@ private const val MIN_CUT_MILLIS = 3_000L
 private const val ALARM_SHOWN_MILLIS = 1_600L
 private const val ALARM_FLIES_MILLIS = 350
 private const val ALARM_PULSE_SCALE = 1.15f
+
+/** Further away than this the shown time jumps to the true one, e.g. after the app was in the background. */
+private const val MAX_DRIFT_MILLIS = 150
+private const val DRIFT_PER_FRAME = 0.05
 
 /**
  * The time of a round or a move, the same in every live game: at the top, the seconds and a bar that runs
@@ -123,10 +128,24 @@ internal fun LiveMoveTimer(turnEndsAt: Long?, lobby: LiveLobby?, serverNow: () -
     )
 }
 
-/** The server's time, new with every frame. */
+/**
+ * The server's time, new with every frame. It goes on by the time between two frames, so whatever moves
+ * by it moves evenly, and drifts to the true time instead of jumping there.
+ */
 @Composable
 internal fun rememberServerFrames(serverNow: () -> Long): State<Long> = produceState(initialValue = serverNow()) {
-    while (true) withFrameMillis { value = serverNow() }
+    var lastFrame = withFrameMillis { it }
+    var shown = serverNow().toDouble()
+    while (true) withFrameMillis { frame ->
+        shown = nextShownTime(shown + (frame - lastFrame), trueTime = serverNow())
+        lastFrame = frame
+        value = shown.toLong()
+    }
+}
+
+private fun nextShownTime(expected: Double, trueTime: Long): Double {
+    val error = trueTime - expected
+    return if (abs(error) > MAX_DRIFT_MILLIS) trueTime.toDouble() else expected + error * DRIFT_PER_FRAME
 }
 
 /** One beat for every new value of [seconds], none at 0. */

@@ -26,17 +26,12 @@ import androidx.compose.material.icons.filled.PersonAdd
 import androidx.compose.material.icons.filled.Shuffle
 import androidx.compose.material.icons.filled.VerticalAlignBottom
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
@@ -64,6 +59,7 @@ import org.lerchenflo.schneaggchatv3mp.games.presentation.HighscoreUploadDoneTex
 import org.lerchenflo.schneaggchatv3mp.games.presentation.PlayerSelector.PlayerSelector
 import org.lerchenflo.schneaggchatv3mp.games.presentation.PlayerSymbol
 import org.lerchenflo.schneaggchatv3mp.games.presentation.playerColor
+import org.lerchenflo.schneaggchatv3mp.sharedUi.buttons.NormalButton
 import org.lerchenflo.schneaggchatv3mp.sharedUi.core.ActivityTitle
 import schneaggchatv3mp.composeapp.generated.resources.Res
 import schneaggchatv3mp.composeapp.generated.resources.close
@@ -173,9 +169,11 @@ fun TicTacToeScreen(
                 )
             },
             confirmButton = {
-                TextButton(onClick = { onAction(TicTacToeAction.OnHideRules) }) {
-                    Text(stringResource(Res.string.close))
-                }
+                NormalButton(
+                    text = stringResource(Res.string.close),
+                    onClick = { onAction(TicTacToeAction.OnHideRules) },
+                    primary = false,
+                )
             }
         )
     }
@@ -232,14 +230,16 @@ private fun ColumnScope.SetupContent(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
-                OutlinedButton(
+                NormalButton(
+                    text = stringResource(Res.string.tictactoe_choose_players),
                     onClick = { onAction(TicTacToeAction.OnShowPlayerSelector) },
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Icon(Icons.Default.PersonAdd, contentDescription = null)
-                    Spacer(Modifier.width(8.dp))
-                    Text(stringResource(Res.string.tictactoe_choose_players))
-                }
+                    primary = false,
+                    leadingIcon = {
+                        Icon(Icons.Default.PersonAdd, contentDescription = null)
+                        Spacer(Modifier.width(8.dp))
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                )
             }
         }
 
@@ -291,13 +291,12 @@ private fun ColumnScope.SetupContent(
     }
 
     Spacer(Modifier.height(12.dp))
-    Button(
+    NormalButton(
+        text = stringResource(Res.string.tictactoe_start),
         onClick = { onAction(TicTacToeAction.OnStartGame) },
-        enabled = state.canStart,
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        Text(stringResource(Res.string.tictactoe_start))
-    }
+        disabled = !state.canStart,
+        modifier = Modifier.fillMaxWidth(),
+    )
 }
 
 @Composable
@@ -365,18 +364,17 @@ private fun ColumnScope.MatchContent(
 
     if (round.isOver) {
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            OutlinedButton(
+            NormalButton(
+                text = stringResource(Res.string.tictactoe_finish_match),
                 onClick = { onAction(TicTacToeAction.OnFinishMatch) },
-                modifier = Modifier.weight(1f)
-            ) {
-                Text(stringResource(Res.string.tictactoe_finish_match), textAlign = TextAlign.Center)
-            }
-            Button(
+                primary = false,
+                modifier = Modifier.weight(1f),
+            )
+            NormalButton(
+                text = stringResource(Res.string.tictactoe_next_round),
                 onClick = { onAction(TicTacToeAction.OnNextRound) },
-                modifier = Modifier.weight(1f)
-            ) {
-                Text(stringResource(Res.string.tictactoe_next_round), textAlign = TextAlign.Center)
-            }
+                modifier = Modifier.weight(1f),
+            )
         }
     } else if (round.config.bombs) {
         TicTacToeBombButton(
@@ -493,28 +491,28 @@ internal fun TicTacToeBombButton(
     val used = player in round.bombsUsed
     val label = if (used) Res.string.tictactoe_bomb_used else Res.string.tictactoe_bomb
     if (isArmed) {
-        Button(
+        NormalButton(
+            text = stringResource(label),
             onClick = onClick,
-            colors = ButtonDefaults.buttonColors(
-                containerColor = MaterialTheme.colorScheme.error,
-                contentColor = MaterialTheme.colorScheme.onError,
-            ),
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Icon(Icons.Default.LocalFireDepartment, contentDescription = null)
-            Spacer(Modifier.width(8.dp))
-            Text(stringResource(label))
-        }
+            destructive = true,
+            leadingIcon = {
+                Icon(Icons.Default.LocalFireDepartment, contentDescription = null)
+                Spacer(Modifier.width(8.dp))
+            },
+            modifier = Modifier.fillMaxWidth(),
+        )
     } else {
-        FilledTonalButton(
+        NormalButton(
+            text = stringResource(label),
             onClick = onClick,
-            enabled = isEnabled && round.canBomb(player),
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Icon(Icons.Default.LocalFireDepartment, contentDescription = null)
-            Spacer(Modifier.width(8.dp))
-            Text(stringResource(label))
-        }
+            disabled = !isEnabled || !round.canBomb(player),
+            primary = false,
+            leadingIcon = {
+                Icon(Icons.Default.LocalFireDepartment, contentDescription = null)
+                Spacer(Modifier.width(8.dp))
+            },
+            modifier = Modifier.fillMaxWidth(),
+        )
     }
 }
 

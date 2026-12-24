@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
@@ -24,6 +23,7 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.schneaggguess.SchneaggguessR
 import org.lerchenflo.schneaggchatv3mp.games.domain.schneaggguess.SchneaggguessRegionOverview
 import org.lerchenflo.schneaggchatv3mp.games.presentation.GameHighscores
 import org.lerchenflo.schneaggchatv3mp.games.presentation.HighscoresState
+import org.lerchenflo.schneaggchatv3mp.sharedUi.buttons.NormalButton
 import org.lerchenflo.schneaggchatv3mp.sharedUi.text.currentAppLanguage
 import schneaggchatv3mp.composeapp.generated.resources.Res
 import schneaggchatv3mp.composeapp.generated.resources.schneaggguess_not_played
@@ -55,9 +55,11 @@ fun SchneaggguessRegionSheet(
                 style = MaterialTheme.typography.titleLarge,
             )
             BestScoreRow(overview = overview)
-            Button(onClick = onPlayClick, modifier = Modifier.fillMaxWidth()) {
-                Text(stringResource(Res.string.schneaggguess_play))
-            }
+            NormalButton(
+                text = stringResource(Res.string.schneaggguess_play),
+                onClick = onPlayClick,
+                modifier = Modifier.fillMaxWidth(),
+            )
             GameHighscores(state = leaderboard, onRetry = onLeaderboardRetry)
         }
     }

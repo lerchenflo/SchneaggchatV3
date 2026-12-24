@@ -27,7 +27,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -47,6 +46,7 @@ import org.lerchenflo.schneaggchatv3mp.app.theme.SchneaggchatTheme
 import org.lerchenflo.schneaggchatv3mp.games.presentation.GameStartOverlay
 import org.lerchenflo.schneaggchatv3mp.settings.domain.MapStyleSetting
 import org.lerchenflo.schneaggchatv3mp.sharedUi.buttons.CountSegmentedSwitch
+import org.lerchenflo.schneaggchatv3mp.sharedUi.buttons.NormalButton
 import org.lerchenflo.schneaggchatv3mp.sharedUi.core.ActivityTitle
 import org.lerchenflo.schneaggchatv3mp.utilities.ui.UiText
 import schneaggchatv3mp.composeapp.generated.resources.Res
@@ -164,9 +164,11 @@ private fun LoadError(error: UiText, onRetryClick: () -> Unit) {
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Text(text = error.asString(), color = MaterialTheme.colorScheme.error)
-            TextButton(onClick = onRetryClick) {
-                Text(stringResource(Res.string.schneaggguess_retry))
-            }
+            NormalButton(
+                text = stringResource(Res.string.schneaggguess_retry),
+                onClick = onRetryClick,
+                primary = false,
+            )
         }
     }
 }
@@ -342,17 +344,26 @@ private fun RegionMapHint(onClick: () -> Unit) {
 @Composable
 private fun MoreInfoButton() {
     var isInfoShown by remember { mutableStateOf(false) }
-    TextButton(onClick = { isInfoShown = true }, modifier = Modifier.padding(top = 16.dp)) {
-        Icon(Icons.Outlined.Info, contentDescription = null, modifier = Modifier.padding(end = 8.dp))
-        Text(stringResource(Res.string.schneaggguess_more_info))
-    }
+    NormalButton(
+        text = stringResource(Res.string.schneaggguess_more_info),
+        onClick = { isInfoShown = true },
+        primary = false,
+        leadingIcon = {
+            Icon(Icons.Outlined.Info, contentDescription = null, modifier = Modifier.padding(end = 8.dp))
+        },
+        modifier = Modifier.padding(top = 16.dp),
+    )
     if (isInfoShown) {
         AlertDialog(
             onDismissRequest = { isInfoShown = false },
             title = { Text(stringResource(Res.string.schneaggguess_more_info)) },
             text = { Text(text = moreInfoText(), modifier = Modifier.verticalScroll(rememberScrollState())) },
             confirmButton = {
-                TextButton(onClick = { isInfoShown = false }) { Text(stringResource(Res.string.close)) }
+                NormalButton(
+                    text = stringResource(Res.string.close),
+                    onClick = { isInfoShown = false },
+                    primary = false,
+                )
             },
         )
     }

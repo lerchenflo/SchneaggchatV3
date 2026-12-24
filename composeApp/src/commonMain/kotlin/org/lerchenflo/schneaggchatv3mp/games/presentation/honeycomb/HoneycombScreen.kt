@@ -29,7 +29,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.contentColorFor
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -48,7 +47,6 @@ import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -68,6 +66,7 @@ import org.lerchenflo.schneaggchatv3mp.games.presentation.HighscoresDialog
 import org.lerchenflo.schneaggchatv3mp.games.presentation.formatGameTime
 import org.lerchenflo.schneaggchatv3mp.games.presentation.rememberGameRun
 import org.lerchenflo.schneaggchatv3mp.games.presentation.stringRes
+import org.lerchenflo.schneaggchatv3mp.sharedUi.buttons.NormalButton
 import org.lerchenflo.schneaggchatv3mp.sharedUi.core.ActivityTitle
 import schneaggchatv3mp.composeapp.generated.resources.Res
 import schneaggchatv3mp.composeapp.generated.resources.game_exit
@@ -183,9 +182,18 @@ private fun LevelStartButtons(
             val modifier = Modifier.width(220.dp)
             val start = { onLevelClick(difficulty) }
             if (difficulty == selected) {
-                Button(onClick = start, modifier = modifier) { Text(stringResource(difficulty.stringRes())) }
+                NormalButton(
+                    text = stringResource(difficulty.stringRes()),
+                    onClick = start,
+                    modifier = modifier,
+                )
             } else {
-                OutlinedButton(onClick = start, modifier = modifier) { Text(stringResource(difficulty.stringRes())) }
+                NormalButton(
+                    text = stringResource(difficulty.stringRes()),
+                    onClick = start,
+                    primary = false,
+                    modifier = modifier,
+                )
             }
         }
     }
@@ -362,21 +370,36 @@ private fun PadButton(number: Int, row: PadRow, active: Boolean, enabled: Boolea
 @Composable
 private fun ActionRow(state: HoneycombState, onAction: (HoneycombAction) -> Unit) {
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 4.dp)) {
-        TextButton(onClick = { onAction(HoneycombAction.Undo) }, enabled = state.isPlaying && state.canUndo) {
-            Icon(Icons.AutoMirrored.Filled.Undo, contentDescription = null)
-            Spacer(Modifier.width(4.dp))
-            Text(stringResource(Res.string.honeycomb_undo))
-        }
-        TextButton(onClick = { onAction(HoneycombAction.ClearCells) }, enabled = state.canClearSelected) {
-            Icon(Icons.AutoMirrored.Filled.Backspace, contentDescription = null)
-            Spacer(Modifier.width(4.dp))
-            Text(stringResource(Res.string.honeycomb_clear))
-        }
-        TextButton(onClick = { onAction(HoneycombAction.Hint) }, enabled = state.isPlaying) {
-            Icon(Icons.Default.Lightbulb, contentDescription = null)
-            Spacer(Modifier.width(4.dp))
-            Text(stringResource(Res.string.honeycomb_hint))
-        }
+        NormalButton(
+            text = stringResource(Res.string.honeycomb_undo),
+            onClick = { onAction(HoneycombAction.Undo) },
+            disabled = !state.isPlaying || !state.canUndo,
+            primary = false,
+            leadingIcon = {
+                Icon(Icons.AutoMirrored.Filled.Undo, contentDescription = null)
+                Spacer(Modifier.width(4.dp))
+            },
+        )
+        NormalButton(
+            text = stringResource(Res.string.honeycomb_clear),
+            onClick = { onAction(HoneycombAction.ClearCells) },
+            disabled = !state.canClearSelected,
+            primary = false,
+            leadingIcon = {
+                Icon(Icons.AutoMirrored.Filled.Backspace, contentDescription = null)
+                Spacer(Modifier.width(4.dp))
+            },
+        )
+        NormalButton(
+            text = stringResource(Res.string.honeycomb_hint),
+            onClick = { onAction(HoneycombAction.Hint) },
+            disabled = !state.isPlaying,
+            primary = false,
+            leadingIcon = {
+                Icon(Icons.Default.Lightbulb, contentDescription = null)
+                Spacer(Modifier.width(4.dp))
+            },
+        )
     }
 }
 
@@ -433,15 +456,23 @@ private fun SolvedOverlay(
                     selected = state.selectedDifficulty,
                     onSelect = onSelectDifficulty,
                 )
-                Button(onClick = onNewPuzzle, modifier = Modifier.fillMaxWidth()) {
-                    Text(stringResource(Res.string.honeycomb_new_puzzle), textAlign = TextAlign.Center)
-                }
-                OutlinedButton(onClick = { showHighscores = true }, modifier = Modifier.fillMaxWidth()) {
-                    Text(stringResource(Res.string.highscores_title))
-                }
-                OutlinedButton(onClick = onExit, modifier = Modifier.fillMaxWidth()) {
-                    Text(stringResource(Res.string.game_exit))
-                }
+                NormalButton(
+                    text = stringResource(Res.string.honeycomb_new_puzzle),
+                    onClick = onNewPuzzle,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                NormalButton(
+                    text = stringResource(Res.string.highscores_title),
+                    onClick = { showHighscores = true },
+                    primary = false,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                NormalButton(
+                    text = stringResource(Res.string.game_exit),
+                    onClick = onExit,
+                    primary = false,
+                    modifier = Modifier.fillMaxWidth(),
+                )
             }
         }
     }

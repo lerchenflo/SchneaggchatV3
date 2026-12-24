@@ -10,11 +10,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
@@ -46,6 +44,7 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.cchallenge.CSyntaxBug
 import org.lerchenflo.schneaggchatv3mp.games.presentation.GameStartOverlay
 import org.lerchenflo.schneaggchatv3mp.games.presentation.HighscoresDialog
 import org.lerchenflo.schneaggchatv3mp.games.presentation.formatGameTime
+import org.lerchenflo.schneaggchatv3mp.sharedUi.buttons.NormalButton
 import org.lerchenflo.schneaggchatv3mp.sharedUi.core.ActivityTitle
 import org.lerchenflo.schneaggchatv3mp.utilities.format.rememberToday
 import schneaggchatv3mp.composeapp.generated.resources.Res
@@ -337,13 +336,12 @@ private fun OrderLinesPuzzle(
         )
     }
 
-    Button(
+    NormalButton(
+        text = stringResource(Res.string.games_cchallenge_check),
         onClick = { onAction(CChallengeAction.Play(CChallengeMove.SubmitOrder)) },
-        enabled = state.game.orderPicked.size == challenge.orderPool.size,
+        disabled = state.game.orderPicked.size != challenge.orderPool.size,
         modifier = Modifier.fillMaxWidth(),
-    ) {
-        Text(stringResource(Res.string.games_cchallenge_check))
-    }
+    )
 }
 
 @Composable
@@ -383,19 +381,17 @@ private fun ResultCard(
                 style = MaterialTheme.typography.bodySmall,
                 textAlign = TextAlign.Center,
             )
-            Button(
+            NormalButton(
+                text = stringResource(Res.string.highscores_title),
                 onClick = onShowHighscores,
                 modifier = Modifier.fillMaxWidth(),
-            ) {
-                Text(stringResource(Res.string.highscores_title))
-            }
-            OutlinedButton(
+            )
+            NormalButton(
+                text = stringResource(Res.string.game_exit),
                 onClick = onExit,
-                colors = ButtonDefaults.outlinedButtonColors(contentColor = LocalContentColor.current),
+                primary = false,
                 modifier = Modifier.fillMaxWidth(),
-            ) {
-                Text(stringResource(Res.string.game_exit))
-            }
+            )
         }
     }
 }

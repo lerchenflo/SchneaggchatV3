@@ -3172,6 +3172,7 @@
     <string name="live_io_loading">Building the map…</string>
     <string name="live_io_bot">Bot</string>
     <string name="live_io_how_to">Swipe to steer. Circle new land and come back to yours. More than half of an area pays points. Nobody may touch your trail!</string>
+    <string name="live_io_team_mates">In your team: %1$s. Same color, and you can’t cut each other</string>
     <string name="live_io_back_soon">Back in a moment…</string>
     <string name="live_io_watching">You are watching %1$s</string>
     <string name="live_io_watch_next">Watch the next one</string>

@@ -16,7 +16,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -248,7 +247,7 @@ private fun PromotionDialog(color: ChessColor, onAction: (ChessLiveAction) -> Un
             }
         },
         confirmButton = {},
-        dismissButton = { TextButton(onClick = { onAction(ChessLiveAction.OnPromotionDismiss) }) { Text(stringResource(Res.string.cancel)) } },
+        dismissButton = { NormalButton(text = stringResource(Res.string.cancel), onClick = { onAction(ChessLiveAction.OnPromotionDismiss) }, primary = false) },
     )
 }
 
