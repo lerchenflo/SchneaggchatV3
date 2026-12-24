@@ -19,6 +19,10 @@ private const val NEAR_PLANE = 0.05f
 
 internal const val DEGREES_TO_RADIANS = (PI / 180.0).toFloat()
 
+/** How far the camera is from the picture plane, in pixels: something at an angle is drawn tan(angle) times this from the centre. */
+internal fun focalLength(verticalFovDegrees: Float, viewportHeight: Float): Float =
+    (viewportHeight / 2f) / tan(verticalFovDegrees * DEGREES_TO_RADIANS / 2f)
+
 /**
  * A 360° equirectangular image (2:1, horizontal centre = camera direction, top = straight up)
  * laid on a sphere around the viewer. [project] turns it into the triangles a perspective camera
@@ -61,7 +65,7 @@ internal class PanoramaMesh(imageWidth: Int, imageHeight: Int) {
     fun project(yawDegrees: Float, pitchDegrees: Float, verticalFovDegrees: Float, viewport: Size): Vertices {
         val yaw = yawDegrees * DEGREES_TO_RADIANS
         val pitch = pitchDegrees * DEGREES_TO_RADIANS
-        val focalLength = (viewport.height / 2f) / tan(verticalFovDegrees * DEGREES_TO_RADIANS / 2f)
+        val focalLength = focalLength(verticalFovDegrees, viewport.height)
         val camera = CameraRotation(cos(yaw), sin(yaw), cos(pitch), sin(pitch))
 
         val positions = ArrayList<Offset>(vertexCount)
