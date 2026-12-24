@@ -3,6 +3,7 @@ package org.lerchenflo.schneaggchatv3mp.games.domain.fourinarow
 import kotlin.math.abs
 import kotlin.random.Random
 import org.lerchenflo.schneaggchatv3mp.games.domain.engine.GameRules
+import org.lerchenflo.schneaggchatv3mp.games.domain.engine.withWinOf
 
 /**
  * Pure rules: no Compose, coroutines or clock. Randomness (board twist) comes in through [random].
@@ -11,6 +12,12 @@ class FourInARowEngine(private val random: Random = Random.Default) : GameRules<
 
     fun newRound(config: FourInARowConfig, startingPlayer: Int): FourInARowRound =
         FourInARowRound(config = config, startingPlayer = startingPlayer)
+
+    /** The win counts a match starts with. */
+    fun noWins(config: FourInARowConfig): List<Int> = List(config.sideCount) { 0 }
+
+    /** The win counts of the match once [round] was played on. */
+    fun winsAfter(round: FourInARowRound, wins: List<Int>): List<Int> = wins.withWinOf(round.winnerSide)
 
     override fun apply(state: FourInARowRound, move: FourInARowMove): FourInARowRound {
         if (state.isOver) return state

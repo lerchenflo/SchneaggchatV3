@@ -28,3 +28,7 @@ interface RealtimeGameRules<State, Move> : ScoredGameRules<State, Move> {
 interface SharedDeviceGameRules<State, Move> : GameRules<State, Move> {
     fun results(state: State): List<Pair<GamePlayer, Long>>
 }
+
+/** The wins of a match, one count per player or team, after a round that [winner] won; null: a draw or not over yet. */
+fun List<Int>.withWinOf(winner: Int?): List<Int> =
+    mapIndexed { index, wins -> if (index == winner) wins + 1 else wins }

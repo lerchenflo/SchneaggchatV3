@@ -108,7 +108,7 @@ class FourInARowViewModel(
             it.copy(
                 round = engine.newRound(config = config, startingPlayer = 0),
                 previousRound = null,
-                wins = List(config.sideCount) { 0 },
+                wins = engine.noWins(config),
                 roundNumber = 1,
                 armedTool = null,
             )
@@ -135,17 +135,12 @@ class FourInARowViewModel(
         val next = engine.apply(round, move)
         if (next == round) return false
 
-        val winner = next.winnerSide
         _state.update {
             it.copy(
                 round = next,
                 previousRound = round,
                 armedTool = null,
-                wins = if (winner != null) {
-                    it.wins.mapIndexed { side, count -> if (side == winner) count + 1 else count }
-                } else {
-                    it.wins
-                },
+                wins = engine.winsAfter(next, it.wins),
             )
         }
         saveSession.persistNow()

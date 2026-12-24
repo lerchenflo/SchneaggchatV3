@@ -92,10 +92,11 @@ class TicTacToeViewModel(
         val current = _state.value
         if (!current.canStart) return
         highscoreUpload.reset()
+        val config = current.setupConfig
         _state.update {
             it.copy(
-                round = engine.newRound(config = it.setupConfig, startingPlayer = 0),
-                wins = List(it.players.size) { 0 },
+                round = engine.newRound(config = config, startingPlayer = 0),
+                wins = engine.noWins(config),
                 roundNumber = 1,
                 bombArmed = false,
             )
@@ -116,16 +117,11 @@ class TicTacToeViewModel(
             return
         }
 
-        val winner = next.winner
         _state.update {
             it.copy(
                 round = next,
                 bombArmed = false,
-                wins = if (winner != null) {
-                    it.wins.mapIndexed { index, count -> if (index == winner) count + 1 else count }
-                } else {
-                    it.wins
-                },
+                wins = engine.winsAfter(next, it.wins),
             )
         }
         saveSession.persistNow()

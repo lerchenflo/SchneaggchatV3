@@ -159,7 +159,6 @@ Not for the night, needs the user: `game-19` (server release, proxy, real push, 
 - `map-13` · L · MapLibre Compose 0.22 migration, after 3.1.2 (plan first)
 
 ### Games → `games.md`
-- `game-17` · S · Win count of Tic Tac Toe and Four in a Row out of the ViewModels
 
 ### Login, profile, tags, settings → `profile.md`
 - `prof-4` · S · After the release with `OldServerUrlMigration` is out: remove …

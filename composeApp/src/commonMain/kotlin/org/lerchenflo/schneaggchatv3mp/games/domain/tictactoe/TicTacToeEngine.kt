@@ -3,6 +3,7 @@ package org.lerchenflo.schneaggchatv3mp.games.domain.tictactoe
 import kotlin.random.Random
 import kotlinx.serialization.Serializable
 import org.lerchenflo.schneaggchatv3mp.games.domain.engine.GameRules
+import org.lerchenflo.schneaggchatv3mp.games.domain.engine.withWinOf
 
 const val TIC_TAC_TOE_MIN_PLAYERS = 2
 const val TIC_TAC_TOE_MAX_PLAYERS = 4
@@ -108,6 +109,12 @@ class TicTacToeEngine(private val random: Random = Random.Default) : GameRules<T
 
     fun newRound(config: TicTacToeConfig, startingPlayer: Int): TicTacToeRound =
         TicTacToeRound(config = config, startingPlayer = startingPlayer)
+
+    /** The win counts a match starts with. */
+    fun noWins(config: TicTacToeConfig): List<Int> = List(config.playerCount) { 0 }
+
+    /** The win counts of the match once [round] was played on. */
+    fun winsAfter(round: TicTacToeRound, wins: List<Int>): List<Int> = wins.withWinOf(round.winner)
 
     override fun apply(state: TicTacToeRound, move: TicTacToeMove): TicTacToeRound {
         if (state.isOver) return state
