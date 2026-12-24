@@ -81,7 +81,8 @@ class JassLiveViewModel(
     /** Starts with the cards from the middle, so the solo player only changes what they want to. */
     private fun JassLiveState.laidAwayIn(newTable: JassTable?): List<JassCard> = when {
         newTable?.phase != JassPhase.LAYING_AWAY || newTable.currentSeat != newTable.seatOf(ownUserId)?.seat -> emptyList()
-        table?.phase == JassPhase.LAYING_AWAY -> laidAway
+        // Who takes over the solo player starts with the middle too
+        table?.phase == JassPhase.LAYING_AWAY && table?.currentSeat == ownSeat?.seat -> laidAway
         else -> newTable.steigern?.middle.orEmpty()
     }
 

@@ -19,6 +19,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -123,7 +124,8 @@ private fun TeamScore(state: JassLiveState, table: JassTable, team: Int, modifie
                 modifier = Modifier.fillMaxWidth().height(6.dp),
             )
         }
-        GainedPoints(points = points, modifier = Modifier.align(Alignment.TopEnd))
+        // Another team here is no gain: a viewer who joins sees the own team first
+        key(team) { GainedPoints(points = points, modifier = Modifier.align(Alignment.TopEnd)) }
     }
 }
 

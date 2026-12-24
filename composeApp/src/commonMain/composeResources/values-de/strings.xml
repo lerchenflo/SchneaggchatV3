@@ -3082,6 +3082,14 @@
     <string name="live_setting_rounds">Runden</string>
     <string name="live_setting_extras">Extras</string>
     <string name="live_setting_drop_in">Später einsteigen</string>
+    <string name="live_setting_drop_in_description">Wer zuschaut, kann einen Bot übernehmen. Neue Zuschauer haben in dieser Partie noch nicht mitgespielt</string>
+    <string name="live_option_nobody">Niemand</string>
+    <string name="live_option_new_viewers">Neue Zuschauer</string>
+    <string name="live_option_everyone">Alle</string>
+    <string name="live_join_bot_hint">Übernimm einen Bot und spiel mit</string>
+    <string name="live_join_next_match_hint">Spiel in der nächsten Partie mit</string>
+    <string name="live_join_waiting">Du spielst ab der nächsten Runde mit</string>
+    <string name="live_join_no_seat">In der nächsten Partie ist kein Platz mehr frei</string>
     <string name="live_option_points">Punkte</string>
     <string name="live_option_duel">Duell</string>
     <string name="live_option_teams">Teams</string>

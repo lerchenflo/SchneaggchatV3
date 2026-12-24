@@ -76,8 +76,10 @@ class BlockfallLiveViewModel(
         val fighter = _state.value.ownFighter ?: return
         val hasLostLandings = newBattle?.lostLandings != before.match?.lostLandings
         if (!isNewMatch && !hasLostLandings && fighter == before.ownFighter) return
+        // Whoever was out and took over a bot has another field now
+        val isNewSeat = before.ownFighter?.isOut != false && !fighter.isOut
         _state.update { state ->
-            val known = state.ownField ?: OwnBlockfallField(TetrisGame(difficulty = difficultyOf(state.lobby)))
+            val known = state.ownField?.takeUnless { isNewSeat } ?: OwnBlockfallField(TetrisGame(difficulty = difficultyOf(state.lobby)))
             val field = if (hasLostLandings) known.withoutUnconfirmed() else known
             state.copy(ownField = field.confirmedBy(fighter, engine))
         }
