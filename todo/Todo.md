@@ -260,6 +260,7 @@ Not for the night, needs the user: `game-19` (server release, proxy, real push, 
 - `game-45` · L · Online games: whoever watches can join and take over a bot (app + server)
 - `game-46` · M · Boom Grid: several rounds back to back, 3 by default (app + server)
 - `game-47` · L · Salt! and Schneaggman: meeting pop-up with the keyboard, movement off the grid (app + server, plan first)
+- `game-49` · S · "Who wrote that?": the text input is buggy (maybe the same keyboard cause as in `game-47`)
 
 ### Login, profile, tags, settings → `profile.md`
 - `prof-6` · S · no code · Hobby filter in the chat selector: decide how group chats behave (hide them, event groups by their …
