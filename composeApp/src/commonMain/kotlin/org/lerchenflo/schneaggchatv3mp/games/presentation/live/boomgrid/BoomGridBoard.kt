@@ -48,6 +48,7 @@ import kotlin.math.sin
 import kotlinx.coroutines.delay
 import org.lerchenflo.schneaggchatv3mp.app.theme.SchneaggchatTheme
 import org.lerchenflo.schneaggchatv3mp.chat.domain.UserIdentity
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.BoomChoice
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.BoomPlayer
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.BoomReveal
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.BoomRound
@@ -91,8 +92,8 @@ internal fun BoomGridBoard(state: BoomGridState, round: BoomRound, stage: BoomSt
         round.tiles.forEach { tile ->
             Tile(state = state, round = round, tile = tile, stage = stage, onClick = { onTileClick(tile) }, modifier = Modifier.onTile(tile, round, tileSize))
         }
-        state.choice?.bomb?.takeIf { reveal == null }?.let { BombPicture(modifier = Modifier.onTile(it, round, tileSize).padding(tileSize * 0.2f)) }
-        state.match?.players.orEmpty().filter { it.isAlive }.forEach { player ->
+        val alivePlayers = state.match?.players.orEmpty().filter { it.isAlive }
+        alivePlayers.forEach { player ->
             key(player.userId) {
                 PlayerOnGrid(
                     round = round,
@@ -105,6 +106,10 @@ internal fun BoomGridBoard(state: BoomGridState, round: BoomRound, stage: BoomSt
                     tileSize = tileSize,
                 )
             }
+        }
+        state.choice?.takeIf { reveal == null }?.bomb?.let { tile ->
+            val isOccupied = tile == state.choice?.move || alivePlayers.any { it.tile == tile }
+            OwnBomb(isOccupied = isOccupied, tileSize = tileSize, modifier = Modifier.onTile(tile, round, tileSize))
         }
         if (stage == BoomStage.EXPLODING) {
             // Several bombs on one tile are one big one
@@ -257,6 +262,24 @@ private fun DrawScope.drawSpark(angle: Float, from: Float, to: Float, color: Col
     drawLine(color, center + direction * from, center + direction * to, strokeWidth = size.minDimension * 0.06f, cap = StrokeCap.Round)
 }
 
+/** Where the own bomb goes. [isOccupied]: small in the corner, so the player on the tile can still be recognized. */
+@Composable
+private fun OwnBomb(isOccupied: Boolean, tileSize: Dp, modifier: Modifier = Modifier) {
+    if (!isOccupied) {
+        BombPicture(modifier = modifier.padding(tileSize * 0.2f))
+        return
+    }
+    Box(contentAlignment = Alignment.BottomEnd, modifier = modifier) {
+        BombPicture(
+            modifier = Modifier
+                .size(tileSize * 0.5f)
+                .background(MaterialTheme.colorScheme.surface, CircleShape)
+                .border(1.dp, MaterialTheme.colorScheme.outline, CircleShape)
+                .padding(tileSize * 0.07f),
+        )
+    }
+}
+
 /** A round bomb with a burning fuse. */
 @Composable
 internal fun BombPicture(modifier: Modifier = Modifier) {
@@ -279,6 +302,17 @@ internal fun BombPicture(modifier: Modifier = Modifier) {
 private fun BoomGridBoardPreview() {
     val state = previewBoomGridState()
     SchneaggchatTheme { state.match?.round?.let { BoomGridBoard(state = state, round = it, stage = null, onTileClick = {}) } }
+}
+
+@Preview
+@Composable
+private fun OwnBombOnPlayerPreview() {
+    val state = previewBoomGridState()
+    SchneaggchatTheme {
+        state.match?.round?.let {
+            BoomGridBoard(state = state.copy(sentChoice = BoomChoice(round = it.number, bomb = 21)), round = it, stage = null, onTileClick = {})
+        }
+    }
 }
 
 @Preview
