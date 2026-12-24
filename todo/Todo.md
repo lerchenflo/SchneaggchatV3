@@ -49,6 +49,14 @@ After the 3.1.1 release (shipped 2026-12-10):
 
 **Night run** (user, 2026-12-23): work an agent can do alone, top to bottom. Starts only when the user says "start the night run" (that is the OK for all items here, no interview per item).
 
+**Next night, for the other session** (user, 2026-12-24), in this order; the user gives the start and more instructions:
+
+1. `game-54` · L · New online game: draw and guess; think of cool features and build it by yourself (games.md)
+2. `ext-14` · L · Chat extension "Birthday presents", plan `docs/birthday-presents-plan.md`; everything is decided, build all steps in a row, the review comes in the morning (chat-extensions.md)
+3. `game-55` · L · New online game: runner in 3D style with pushing, plan `docs/runner-game-plan.md`; keep building, testing and improving the look for the rest of the night (games.md)
+
+After that, only with time left:
+
 - `game-24` · L · Online games: play on an emulator what nobody has seen yet (games.md)
 - `tool-15` · S · Clean up after the night of 2026-12-23 (tooling.md)
 
@@ -73,8 +81,8 @@ The "Test game session" now only builds the app side of what the server session 
 
 1. `game-47` · L · Schneaggo: what is left (match to its end, 50 players, dragging sideways, Vori texts)
 2. `game-53` · S · Salt! held sideways: panels cover the own snail
-3. `ext-14` · L · Chat extension "Birthday presents": planned with the user, build it after `docs/birthday-presents-plan.md` (chat-extensions.md)
-4. `game-54` · L · New online game: draw and guess. No interview: think of cool features and build it by yourself (user)
+
+Planned for the night run (see above), not by day: `game-54` draw and guess, `ext-14` birthday presents, `game-55` runner.
 
 Not now (user, 2026-12-24): `game-20` highscores, `game-21` start from a chat.
 

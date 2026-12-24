@@ -43,6 +43,8 @@ Paths: `C/` = `composeApp/src/commonMain/kotlin/org/lerchenflo/schneaggchatv3mp/
 - `E/presentation/quotes/` is the newest extension screen: take its structure as the model.
 
 ## Steps (max 5 code files each, review after each)
+In the night run (user, 2026-12-24): all steps in a row on an own branch, one commit per step, review in the morning. Open questions, like the tour step, go into the summary.
+
 1. **Server:** type, settings, items, API test. Hand it over when the app part starts: to the server session, or as an entry in the server's `Todo.md` when none is running.
 2. **App data and rules:** type (still hidden), settings, items, name and icon, and a small `GiftList.kt` in `E/domain/`: who is in, share per person (rounded up to the cent), order, what the birthday person may see.
 3. **Creating:** birthday person and currency in `AddExtensionDialog`, shared member picker.
