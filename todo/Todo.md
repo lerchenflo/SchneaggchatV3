@@ -55,7 +55,7 @@ After the 3.1.1 release (shipped 2026-12-10):
 
 How: start from the newest `main` (server: `beta`, or `live-chat` while that isn't merged), work on an own branch per item, small commits, compile before each. No push to `main` or `beta`, no merge into them. No questions in the night: decide, note it, go on. Changes outside `games/` only where needed, listed in the summary. Ask about the 90 % usage stop at the start. Never touch the real phone, production, or Hufly on the emulators. Helpers for local servers and the build queue: `.scratch/play/` (`server.sh`, `heavy.sh`; only on the Mac, not in git). At the end: finished items out of the list, a short summary of what is done and what is not.
 
-Not for the night, needs the user: `game-19` (server release, proxy, real push, iPhone), `game-18`, `game-29`, `game-20`, `game-21`, and Salt! with friends (`game-22`).
+Not for the night, needs the user: `game-19` (server release, proxy, real push, iPhone), `game-18`, `game-20`, `game-21`, and Salt! with friends (`game-22`).
 
 **Top priority** (user, 2026-11-26): these come before everything else below, top to bottom. Each still needs an interview before building.
 
@@ -261,7 +261,12 @@ Not for the night, needs the user: `game-19` (server release, proxy, real push, 
 - `game-21` · M · Online games: start and join from a chat (plan first)
 - `game-22` · M · Salt!, the online game with an impostor: test with friends, look of the rooms
 - `game-7` · M · Schneagg Rodeo follow-ups
-- `game-29` · S · no code · Online games: decisions of the night to confirm
+- `game-41` · S · Schneagg.io: first piece of the trail sometimes missing (bug)
+- `game-42` · S · Schneagg.io: show that a rock was hit (red shake, vibration)
+- `game-45` · S · Jass: lobby setting for only a suit as trump in the first round
+- `game-43` · M · Undercover and Salt!: players who are out only chat with each other
+- `game-44` · M · Schneagg.io: take over a bot after a crash
+- `game-46` · M · Online lobbies: vote to kick
 - `game-8` · L · Schneagg Rodeo item shop
 
 ### Login, profile, tags, settings → `profile.md`
