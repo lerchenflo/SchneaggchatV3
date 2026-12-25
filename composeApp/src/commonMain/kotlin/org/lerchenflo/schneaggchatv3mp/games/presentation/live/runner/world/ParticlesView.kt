@@ -1,5 +1,6 @@
 package org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.world
 
+import io.github.erkko68.filament.MaterialInstance
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.stage.RunnerStage
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.stage.StageMesh
 import kotlin.math.PI
@@ -26,13 +27,13 @@ internal val Stars = ParticleLook(life = 0.75f, gravity = 14f, spin = 9f, aside 
 /** From wheels that are pressed down. */
 internal val Sparks = ParticleLook(life = 0.3f, gravity = 12f, spin = 20f, aside = 2f, slowestUp = 0.6f, fastestUp = 2.8f, sizeAt = { 0.45f * (1f - it) })
 
-/** Swells and is gone. */
-internal val Dust = ParticleLook(life = 0.45f, gravity = -1f, spin = 2f, aside = 2.6f, slowestUp = 0.2f, fastestUp = 1.3f, sizeAt = { (0.5f + 1.3f * it) * (1f - it * it * it) })
+/** Swells a bit and slowly becomes nothing. */
+internal val Dust = ParticleLook(life = 0.5f, gravity = -1f, spin = 2f, aside = 2.2f, slowestUp = 0.2f, fastestUp = 1.1f, sizeAt = { sin(PI.toFloat() * (0.25f + 0.75f * it)) })
 
 internal val Confetti = ParticleLook(life = 1.6f, gravity = 7f, spin = 7f, aside = 3.2f, slowestUp = 3f, fastestUp = 7.5f, sizeAt = { minOf(1f, 3f * (1f - it)) })
 
 /** Many small things that burst out of a place. */
-internal class ParticlesView(stage: RunnerStage, mesh: StageMesh, private val look: ParticleLook) {
+internal class ParticlesView(stage: RunnerStage, mesh: StageMesh, private val look: ParticleLook, paint: MaterialInstance = stage.matte) {
     private inner class Particle {
         var age = look.life
         var x = 0f
@@ -43,7 +44,7 @@ internal class ParticlesView(stage: RunnerStage, mesh: StageMesh, private val lo
         var speedZ = 0f
     }
 
-    private val crowd = stage.addCrowd(mesh, PARTICLES, castsShadow = false)
+    private val crowd = stage.addCrowd(mesh, PARTICLES, paint, castsShadow = false)
     private val particles = List(PARTICLES) { Particle() }
     private val random = Random(0)
     private var next = 0

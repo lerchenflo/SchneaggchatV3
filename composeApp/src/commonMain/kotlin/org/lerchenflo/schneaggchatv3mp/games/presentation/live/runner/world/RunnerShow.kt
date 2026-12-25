@@ -6,10 +6,13 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.live.runner.ObjectKind
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.runner.RunnerHappening
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.runner.RunnerObject
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.runner.laneX
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.stage.LightColor
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.stage.Point3
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.stage.RunnerStage
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.stage.StageCamera
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.stage.StageShow
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.stage.flash
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.world.scenery.look
 import kotlin.math.abs
 
 /** After a break, e.g. in the background, nothing should fly through the picture. */
@@ -27,19 +30,23 @@ private const val PUSH_STARS = 9
 private const val STUMBLE_STARS = 5
 private const val COIN_GLINTS = 2
 private const val GLINT_AHEAD = 0.5f
-private const val PUFFS_PER_LANDING_SPEED = 0.8f
+private const val PUFFS_PER_LANDING_SPEED = 0.55f
+
+/** How much dust looks like the road it comes from. */
+private const val DUST_OF_ROAD_SHARE = 0.7f
+private const val DUST_ROUGHNESS = 1f
 private const val DUSTY_SIDE_SPEED = 5f
 private const val DUST_CARRIED_ALONG = 0.45f
-private const val TRAIN_PUFFS = 7
+private const val TRAIN_PUFFS = 5
 private const val TRAIN_SHAKE = 0.45f
 private const val TRAIN_FELT_WITHIN_LANES = 1.5f
 
-private const val SLAM_PUFFS = 16
+private const val SLAM_PUFFS = 12
 private const val SLAM_RING_SPEED = 5f
 private const val SLAM_SHAKE = 0.45f
 private const val GATE_SHAKE = 0.3f
-private const val GATE_PUFFS = 5
-private const val TRAIL_PAUSE = 0.06f
+private const val GATE_PUFFS = 3
+private const val TRAIL_PAUSE = 0.08f
 private const val SPARKS_IN_TRAIL = 2
 private const val GROUND_WIND_SECONDS = 0.05f
 
@@ -66,7 +73,8 @@ internal class RunnerShow(private val stage: RunnerStage, private val input: Run
     private val coins = CoinsView(stage)
     private val snails = SnailsView(stage, input)
     private val stars = ParticlesView(stage, stage.mesh(starShape()), Stars)
-    private val dust = ParticlesView(stage, stage.mesh(dustShape()), Dust)
+    private val dustPaint = stage.createPaint(DUST_ROUGHNESS)
+    private val dust = ParticlesView(stage, stage.mesh(dustShape()), Dust, dustPaint)
     private val sparks = ParticlesView(stage, stage.mesh(starShape()), Sparks)
     private val edgeWind = WindView(stage, EdgeWind)
     private val groundWind = WindView(stage, GroundWind)
@@ -78,6 +86,7 @@ internal class RunnerShow(private val stage: RunnerStage, private val input: Run
     private var finale: Finale? = null
     private var lastNanos: Long? = null
     private var sinceTrail = 0f
+    private var isTrailDue = false
 
     /** Of the race, as it is shown. */
     private var now = race.now
@@ -93,7 +102,10 @@ internal class RunnerShow(private val stage: RunnerStage, private val input: Run
         val followed = (finale?.winnerId ?: input.followedId())?.let(race::find) ?: race.runs.firstOrNull() ?: return
         val distance = followed.distanceAt(now)
         landscape.show(race.match.sections, distance)
-        sky.show(race.match.sections.sceneAt(distance), seconds, camera)
+        val scene = race.match.sections.sceneAt(distance)
+        sky.show(scene, seconds, camera)
+        dustPaint.flash(LightColor(scene.look.ground.road), DUST_OF_ROAD_SHARE)
+        waitForTrail(seconds)
         course.bend(distance)
         if (followed.isRunning && followed.isProtected(now) && followed.heightAt(now) < BLOCK_HEIGHT) {
             things.clearWay(followed.body.laneAt(now), distance, now)
@@ -109,7 +121,7 @@ internal class RunnerShow(private val stage: RunnerStage, private val input: Run
             if (finale == null) raiseDust(it, race.pace.speedAt(distance).toFloat())
             showGroundWind(it, seconds)
         }
-        showTuckedSnails(race.pace.speedAt(distance).toFloat(), seconds)
+        showTuckedSnails(race.pace.speedAt(distance).toFloat())
         coins.show(if (finale == null) race.match.objects else emptyList(), distance, now, seconds, camera)
         runningItems.show(if (finale == null) race.runs else emptyList(), now) { snails.find(it.userId) }
         stars.show(seconds)
@@ -211,15 +223,19 @@ internal class RunnerShow(private val stage: RunnerStage, private val input: Run
     /** At a landing all around the board, in a lane change behind the wheels. It stays back. */
     private fun raiseDust(snail: SnailFigure, speed: Float) {
         if (snail.hasSlammed) return camera.shake(SLAM_SHAKE)
-        val puffs = (snail.landingSpeed * PUFFS_PER_LANDING_SPEED).toInt() + if (abs(snail.sideSpeed) > DUSTY_SIDE_SPEED && !snail.isInAir) 1 else 0
+        val puffs = (snail.landingSpeed * PUFFS_PER_LANDING_SPEED).toInt() + if (isTrailDue && abs(snail.sideSpeed) > DUSTY_SIDE_SPEED && !snail.isInAir) 1 else 0
         if (puffs > 0) dust.burst(puffs, snail.x, snail.groundY + 0.1f, snail.z + 0.4f, forwardSpeed = speed * DUST_CARRIED_ALONG)
     }
 
-    /** A ring around whoever dives onto the ground, and a trail behind every shell. */
-    private fun showTuckedSnails(speed: Float, seconds: Float) {
+    /** A trail is equally dense, however many pictures there are in a second. */
+    private fun waitForTrail(seconds: Float) {
         sinceTrail += seconds
-        val isTrailDue = sinceTrail >= TRAIL_PAUSE
+        isTrailDue = sinceTrail >= TRAIL_PAUSE
         if (isTrailDue) sinceTrail = 0f
+    }
+
+    /** A ring around whoever dives onto the ground, and a trail behind every shell. */
+    private fun showTuckedSnails(speed: Float) {
         snails.all.forEach { snail ->
             val y = snail.groundY + 0.1f
             if (snail.hasSlammed) dust.burstRing(SLAM_PUFFS, snail.x, y, snail.z, SLAM_RING_SPEED, forwardSpeed = speed)
