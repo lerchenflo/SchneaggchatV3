@@ -108,7 +108,7 @@ private fun RunningLevel(
         BoxWithConstraints(modifier = Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.displayCutout.exclude(WindowInsets.systemBars))) {
             val topBar = @Composable { ElementsTopBar(match = match, stage = stage, serverNow = serverNow, onPauseClick = { isPauseOpen = true }) }
             val board = @Composable { boardModifier: Modifier ->
-                ElementsBoard(play = play, users = state.users, ownUserId = state.ownUserId, serverNow = serverNow, modifier = boardModifier)
+                ElementsBoard(play = play, players = stage.players, users = state.users, ownUserId = state.ownUserId, serverNow = serverNow, modifier = boardModifier)
             }
             val buttons = @Composable { buttonsModifier: Modifier -> if (canSteer) SteeringButtons(steering, buttonsModifier) }
             if (maxWidth > maxHeight) {

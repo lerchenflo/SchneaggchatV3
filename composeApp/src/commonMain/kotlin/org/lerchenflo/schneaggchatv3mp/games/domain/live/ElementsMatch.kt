@@ -50,7 +50,7 @@ data class ElementsSample(
 /** [penaltyMillis]: what it adds to the time. */
 data class ElementsDeath(val epoch: Int, val userId: String, val at: Long, val x: Double, val y: Double, val penaltyMillis: Long)
 
-/** How far a team is, in the race. */
+/** How far a team is, in the race: [number] levels are done. */
 data class ElementsProgress(val team: Int, val number: Int, val stars: Int)
 
 data class ElementsStageEnd(val stars: Int, val millis: Long, val gems: Int, val nextAt: Long?)

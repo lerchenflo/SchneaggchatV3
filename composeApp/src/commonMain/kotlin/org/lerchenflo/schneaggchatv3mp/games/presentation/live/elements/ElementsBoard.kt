@@ -47,6 +47,7 @@ import androidx.compose.ui.unit.dp
 import kotlin.math.ceil
 import kotlin.math.sin
 import org.lerchenflo.schneaggchatv3mp.chat.domain.UserIdentity
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.ElementsPlayer
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.elements.ElementsHappening
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.elements.ElementsLevel
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.elements.ElementsPlay
@@ -63,9 +64,9 @@ private const val SIGN_RADIUS_DP = 13
 
 /** The running level. Everything in it is drawn anew with each frame, nothing is composed again for it. */
 @Composable
-internal fun ElementsBoard(play: ElementsPlay, users: Map<String, UserIdentity>, ownUserId: String, serverNow: () -> Long, modifier: Modifier = Modifier) {
+internal fun ElementsBoard(play: ElementsPlay, players: List<ElementsPlayer>, users: Map<String, UserIdentity>, ownUserId: String, serverNow: () -> Long, modifier: Modifier = Modifier) {
     val level = play.level
-    val show = remember(play) { ElementsShow(play, ownUserId).apply { advance(serverNow(), onHappening = {}) } }
+    val show = remember(play, players) { ElementsShow(play, ownUserId).apply { advance(serverNow(), onHappening = {}) } }
     val frame = remember { mutableLongStateOf(0L) }
     BoxWithConstraints(modifier = modifier) {
         val density = LocalDensity.current

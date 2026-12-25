@@ -45,6 +45,7 @@ class ElementsViewModel(
         viewModelScope.launch { repository.match.collect { onMatch(it as? ElementsMatch) } }
         repository.observePlayers(userIdentityRepository) { match -> (match as? ElementsMatch).playerIds() }
             .collectInto { copy(users = it) }
+        viewModelScope.launch { repository.refusals.collect { _state.value.play?.giveGemsBack() } }
         viewModelScope.launch { for (move in moves) repository.play(move) }
         viewModelScope.launch { keepPlaying() }
     }
@@ -80,8 +81,7 @@ class ElementsViewModel(
     /** The [known] one goes on until the level starts again or another one does. */
     private fun playOf(match: ElementsMatch?, known: ElementsPlay?): ElementsPlay? {
         val stage = match?.stage ?: return null
-        val isSameStart = known != null && known.stage.epoch == stage.epoch && known.stage.startsAt == stage.startsAt
-        if (isSameStart) return known.also { it.follow(match) }
+        if (known != null && known.isStillOf(stage)) return known.also { it.follow(match) }
         return ElementsPlay(match, stage, _state.value.ownUserId, send = moves::trySend).also { it.input = known?.input ?: it.input }
     }
 

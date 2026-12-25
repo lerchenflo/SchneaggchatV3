@@ -86,7 +86,7 @@ internal fun previewElementsMatch(mode: ElementsMode = ElementsMode.TOGETHER): E
         samples = mapOf("ben" to listOf(standingAt(16.5, 13.0)), "clara" to listOf(standingAt(28.0, 19.0)), "david" to listOf(standingAt(8.0, 19.0))),
         activeSwitchIds = setOf("b5"),
         takenGems = mapOf(1 to "ben"),
-        progress = if (isRace) listOf(ElementsProgress(team = 0, number = 2, stars = 3), ElementsProgress(team = 1, number = 2, stars = 2)) else emptyList(),
+        progress = if (isRace) listOf(ElementsProgress(team = 0, number = 1, stars = 3), ElementsProgress(team = 1, number = 1, stars = 2)) else emptyList(),
     )
 }
 

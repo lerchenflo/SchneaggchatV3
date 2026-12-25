@@ -195,7 +195,7 @@ fun ElementsMatch?.after(frame: ElementsFrame): ElementsMatch {
     val before = this ?: ElementsMatch()
     return when (frame) {
         is ElementsFrame.Level -> frame.toMatch()
-        is ElementsFrame.Snapshot -> frame.toMatch()
+        is ElementsFrame.Snapshot -> frame.toMatch().goingOnFrom(before)
         is ElementsFrame.Moved -> before.withMoved(frame)
         is ElementsFrame.Machine -> before.inEpoch(frame.epoch) { copy(runs = runs + (frame.id to frame.toRun())) }
         is ElementsFrame.Switches -> before.inEpoch(frame.epoch) { copy(activeSwitchIds = frame.activeIds) }
@@ -228,6 +228,13 @@ fun ElementsMove.toInput(): ElementsLiveInput = when (this) {
     is ElementsMove.AtDoor -> ElementsLiveInput.Door(epoch, isInside)
     is ElementsMove.WantAgain -> ElementsLiveInput.Again(epoch, isWanted)
     is ElementsMove.GiveUp -> ElementsLiveInput.GiveUp(epoch, isWanted)
+}
+
+/** Somebody else may have taken over a seat: for everybody who already plays nothing jumps. */
+private fun ElementsMatch.goingOnFrom(before: ElementsMatch): ElementsMatch {
+    val known = before.stage
+    val isSameStart = stage != null && known != null && stage.epoch == known.epoch && stage.startsAt == known.startsAt
+    return if (isSameStart) copy(stage = stage.copy(level = known.level), samples = samples + before.samples) else this
 }
 
 /** Something from before the last start comes too late. */

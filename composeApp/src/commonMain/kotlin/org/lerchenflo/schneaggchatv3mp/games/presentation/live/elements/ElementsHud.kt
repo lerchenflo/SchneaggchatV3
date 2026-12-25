@@ -169,9 +169,9 @@ private fun RaceLine(match: ElementsMatch, stage: ElementsStage) {
         Row(horizontalArrangement = Arrangement.spacedBy(16.dp), modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp)) {
             stage.players.map { it.team }.distinct().sorted().forEach { team ->
                 val isOwn = team == stage.team
-                val number = if (isOwn) stage.number else match.progress.find { it.team == team }?.number ?: 1
+                val finished = match.progress.find { it.team == team }?.number ?: 0
                 Text(
-                    text = "${stringResource(Res.string.live_team, team + 1)}: $number/${stage.count}",
+                    text = "${stringResource(Res.string.live_team, team + 1)}: $finished/${stage.count}",
                     style = MaterialTheme.typography.labelLarge,
                     fontWeight = if (isOwn) FontWeight.Black else FontWeight.Normal,
                     color = if (isOwn) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,

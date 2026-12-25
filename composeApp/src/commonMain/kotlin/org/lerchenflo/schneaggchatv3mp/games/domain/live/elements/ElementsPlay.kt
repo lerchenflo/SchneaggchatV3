@@ -32,9 +32,12 @@ sealed interface ElementsHappening {
  * One start of a level as it runs on this device: the own figure moves at once and the server hears of it through [send],
  * the others are shown a moment late. Everything is moved on by [advance], with every picture.
  */
-class ElementsPlay(match: ElementsMatch, val stage: ElementsStage, private val ownUserId: String, private val send: (ElementsMove) -> Unit) {
+class ElementsPlay(match: ElementsMatch, stage: ElementsStage, private val ownUserId: String, private val send: (ElementsMove) -> Unit) {
     private class LateRun(val run: ElementsRun, val seenAt: Double, val lateBy: Double)
 
+    /** Only its players can change, when somebody takes over a seat. */
+    var stage = stage
+        private set
     val level: ElementsLevel get() = stage.level
     val world = ElementsWorld(level, stage.startsAt.toDouble())
     val own: OwnElementsFigure? = stage.ownTeam.find { it.userId == ownUserId }?.let { OwnElementsFigure(it, stage, world, send) }
@@ -80,10 +83,17 @@ class ElementsPlay(match: ElementsMatch, val stage: ElementsStage, private val o
         turnFans(match)
     }
 
+    /** False when the level starts again, another one does, or the own user has only now got a seat. */
+    fun isStillOf(next: ElementsStage): Boolean {
+        val isSameStart = next.epoch == stage.epoch && next.startsAt == stage.startsAt
+        return isSameStart && next.ownTeam.find { it.userId == ownUserId } == own?.player
+    }
+
     /** Only news of the same start of the level. */
     fun follow(next: ElementsMatch) {
         val before = match
         match = next
+        stage = next.stage ?: stage
         if (next.runs !== before.runs) startRuns(next, known = before)
         if (next.activeSwitchIds !== before.activeSwitchIds) turnFans(next)
         (next.takenGems - before.takenGems.keys).filterValues { it != ownUserId }.forEach { (gem, userId) -> happen(ElementsHappening.GemTaken(gem, userId)) }
@@ -94,6 +104,9 @@ class ElementsPlay(match: ElementsMatch, val stage: ElementsStage, private val o
 
     /** Rivals are only somewhere in this level while they play it too. */
     fun isSomewhere(player: ElementsPlayer): Boolean = player.team == stage.team || match.samples[player.userId] != null
+
+    /** The server didn't agree with a gem. */
+    fun giveGemsBack() = own?.giveGemsBack(isGemKnown = { it in match.takenGems })
 
     /** After a lost connection: what the server may never have heard. */
     fun tellAgain() = own?.tellAgain(isGemKnown = { it in match.takenGems })
@@ -212,6 +225,8 @@ class OwnElementsFigure(
     private var lastY = 0.0
     private var diedAt: Long? = null
     private var lastPool: ElementsPool? = null
+    private var now = 0L
+    private var noGemsUntil = 0L
     private var isInDoor = false
 
     private var pushedBox: ElementsBox? = null
@@ -230,6 +245,11 @@ class OwnElementsFigure(
     fun touchedAt(box: ElementsBox): Long = if (box === pushedBox) pushedAt else 0
 
     internal fun continueAt(sample: ElementsSample) = placeAt(sample.x, sample.y)
+
+    internal fun giveGemsBack(isGemKnown: (Int) -> Boolean) {
+        takenGems.retainAll(isGemKnown)
+        noGemsUntil = now + GEM_PAUSE_MILLIS
+    }
 
     internal fun tellAgain(isGemKnown: (Int) -> Boolean) {
         val dead = diedAt
@@ -258,6 +278,7 @@ class OwnElementsFigure(
     }
 
     internal fun step(at: Long, input: ElementsInput, isGemFree: (Int) -> Boolean, happen: (ElementsHappening) -> Unit) {
+        now = at
         val dead = diedAt
         if (dead != null) {
             if (!stage.isRespawning || at - dead < RESPAWN_MILLIS) return
@@ -269,7 +290,7 @@ class OwnElementsFigure(
         figure.step(world, input)
         notePush(at, input)
         turnLevers(at)
-        takeGems(isGemFree, happen)
+        if (at >= noGemsUntil) takeGems(isGemFree, happen)
         noticeDoor()
         tellPlace(at)
         figure.deadlyPool(level)?.let { die(at, it, happen) }
@@ -347,6 +368,9 @@ class OwnElementsFigure(
         const val MOVE_INTERVAL_MILLIS = 66L
         const val IDLE_INTERVAL_MILLIS = 1_000L
         const val STILL = 0.02
+
+        /** Else a refused gem would be asked for again with every step. */
+        const val GEM_PAUSE_MILLIS = 700L
 
         /** A box that was pushed over an edge is still falling. */
         const val BOX_TOLD_MILLIS = 1_500L
