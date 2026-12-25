@@ -4,8 +4,12 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.engine.ScoredGameRules
 import kotlin.random.Random
 
 sealed interface CrosswordMove {
-    /** Selects a cell; selecting the current one again turns the direction. */
+    /**
+     * Selects a cell; selecting the current one again turns the direction. A cell with clues selects
+     * the word of its clue, and the other one when it is selected again.
+     */
     data class SelectCell(val index: Int) : CrosswordMove
+    data class SelectClue(val clue: CrosswordClue) : CrosswordMove
     data class TypeLetter(val letter: Char) : CrosswordMove
     data object Backspace : CrosswordMove
     data object NextClue : CrosswordMove
@@ -17,7 +21,7 @@ class CrosswordEngine(
     private val random: Random = Random.Default,
 ) : ScoredGameRules<CrosswordGame, CrosswordMove> {
 
-    /** A fresh random puzzle from the local word list — there is no limit on how many can be played. */
+    /** A fresh random puzzle, there is no limit on how many can be played. Slow, see [generateCrosswordPuzzle]. */
     fun newGame(language: CrosswordLanguage): CrosswordGame {
         val words = when (language) {
             CrosswordLanguage.GERMAN -> germanCrosswordWords
@@ -29,21 +33,30 @@ class CrosswordEngine(
     /** The same grid without any entered letters. */
     fun restart(game: CrosswordGame): CrosswordGame = emptyGame(game.language, game.puzzle)
 
-    override fun apply(state: CrosswordGame, move: CrosswordMove): CrosswordGame = when (move) {
-        is CrosswordMove.SelectCell -> selectCell(state, move.index)
-        is CrosswordMove.TypeLetter -> typeLetter(state, move.letter)
-        CrosswordMove.Backspace -> backspace(state)
-        CrosswordMove.NextClue -> moveClue(state, 1)
-        CrosswordMove.PreviousClue -> moveClue(state, -1)
-        CrosswordMove.MarkMistakes -> markMistakes(state)
+    override fun apply(state: CrosswordGame, move: CrosswordMove): CrosswordGame = when {
+        state.isSolved || state.selectedCell < 0 -> state
+        else -> applyWhilePlaying(state, move).let { new ->
+            // Only a backspace right after the jump goes back
+            if (new.cursorBeforeJump == state.cursorBeforeJump) new.copy(cursorBeforeJump = null) else new
+        }
     }
 
     override fun isOver(state: CrosswordGame): Boolean = state.isSolved
 
     override fun score(state: CrosswordGame): Long = state.puzzle.letterCellCount.toLong()
 
+    private fun applyWhilePlaying(game: CrosswordGame, move: CrosswordMove): CrosswordGame = when (move) {
+        is CrosswordMove.SelectCell -> if (game.puzzle.solution.getOrNull(move.index) == null) selectClueCell(game, move.index) else selectLetterCell(game, move.index)
+        is CrosswordMove.SelectClue -> selectClue(game, move.clue)
+        is CrosswordMove.TypeLetter -> typeLetter(game, move.letter.uppercaseChar())
+        CrosswordMove.Backspace -> backspace(game)
+        CrosswordMove.NextClue -> selectClue(game, nextClue(game, 1))
+        CrosswordMove.PreviousClue -> selectClue(game, nextClue(game, -1))
+        CrosswordMove.MarkMistakes -> markMistakes(game)
+    }
+
     private fun emptyGame(language: CrosswordLanguage, puzzle: CrosswordPuzzle): CrosswordGame {
-        val firstClue = puzzle.clues.minWithOrNull(displayOrder)
+        val firstClue = puzzle.clues.firstOrNull()
         return CrosswordGame(
             language = language,
             puzzle = puzzle,
@@ -53,9 +66,7 @@ class CrosswordEngine(
         )
     }
 
-    private fun selectCell(game: CrosswordGame, index: Int): CrosswordGame {
-        if (game.isSolved || game.puzzle.solution.getOrNull(index) == null) return game
-
+    private fun selectLetterCell(game: CrosswordGame, index: Int): CrosswordGame {
         val hasAcross = game.puzzle.hasClue(CrosswordDirection.ACROSS, index)
         val hasDown = game.puzzle.hasClue(CrosswordDirection.DOWN, index)
         val direction = when {
@@ -71,66 +82,71 @@ class CrosswordEngine(
     private fun CrosswordPuzzle.hasClue(direction: CrosswordDirection, cell: Int): Boolean =
         clues.any { it.direction == direction && cell in it.cells }
 
+    private fun selectClueCell(game: CrosswordGame, index: Int): CrosswordGame {
+        val clues = game.puzzle.clues.filter { it.clueCell == index }
+        val clue = clues.getOrNull((clues.indexOf(game.currentClue) + 1) % clues.size.coerceAtLeast(1)) ?: return game
+        return selectClue(game, clue)
+    }
+
+    /** Goes to the first empty cell of the word, to its first one when there is none. */
+    private fun selectClue(game: CrosswordGame, clue: CrosswordClue): CrosswordGame {
+        val cell = clue.cells.firstOrNull { game.entries[it] == null } ?: clue.cells.first()
+        return game.copy(selectedCell = cell, direction = clue.direction)
+    }
+
+    /** The next one with something left to fill in; simply the next one when all are filled. */
+    private fun nextClue(game: CrosswordGame, step: Int): CrosswordClue {
+        val clues = game.puzzle.clues
+        val current = clues.indexOf(game.currentClue)
+        val others = (1 until clues.size).map { distance -> clues[(current + step * distance).mod(clues.size)] }
+        return others.firstOrNull { !game.isFilled(it) } ?: others.firstOrNull() ?: clues.first()
+    }
+
     private fun typeLetter(game: CrosswordGame, letter: Char): CrosswordGame {
-        if (game.isSolved || game.selectedCell < 0) return game
-
-        val entries = game.entries.toMutableList()
-        entries[game.selectedCell] = letter.uppercaseChar()
-
-        val clueCells = game.currentClue?.cells ?: emptyList()
-        val position = clueCells.indexOf(game.selectedCell)
-        val nextCell = if (position >= 0 && position < clueCells.size - 1) clueCells[position + 1] else game.selectedCell
+        val clue = game.currentClue ?: return game
+        val wasEmpty = game.entries[game.selectedCell] == null
+        val entries = game.entries.toMutableList().also { it[game.selectedCell] = letter }
+        val typed = game.copy(entries = entries, wrongCells = emptySet())
 
         val solution = game.puzzle.solution
-        val solved = solution.indices.all { i -> solution[i] == null || entries[i] == solution[i] }
-        return game.copy(
-            entries = entries,
-            selectedCell = if (solved) game.selectedCell else nextCell,
-            wrongCells = emptySet(),
-            isSolved = solved,
-        )
+        if (solution.indices.all { solution[it] == null || entries[it] == solution[it] }) return typed.copy(isSolved = true)
+        return if (wasEmpty) goOnAfterFilling(typed, clue) else goOnAfterOverwriting(typed, clue)
+    }
+
+    /** Letters that are there already are skipped, and after the last one of a word comes the next word. */
+    private fun goOnAfterFilling(game: CrosswordGame, clue: CrosswordClue): CrosswordGame {
+        val emptyCells = clue.cells.filter { game.entries[it] == null }
+        val nextCell = emptyCells.firstOrNull { clue.cells.indexOf(it) > clue.cells.indexOf(game.selectedCell) } ?: emptyCells.firstOrNull()
+        if (nextCell != null) return game.copy(selectedCell = nextCell)
+
+        val next = nextClue(game, 1)
+        if (game.isFilled(next)) return game
+        return selectClue(game, next).copy(cursorBeforeJump = CrosswordCursor(game.selectedCell, game.direction))
+    }
+
+    private fun goOnAfterOverwriting(game: CrosswordGame, clue: CrosswordClue): CrosswordGame {
+        val nextCell = clue.cells.getOrNull(clue.cells.indexOf(game.selectedCell) + 1) ?: game.selectedCell
+        return game.copy(selectedCell = nextCell)
     }
 
     private fun backspace(game: CrosswordGame): CrosswordGame {
-        if (game.isSolved || game.selectedCell < 0) return game
-
-        val entries = game.entries.toMutableList()
-        if (entries[game.selectedCell] != null) {
-            entries[game.selectedCell] = null
-            return game.copy(entries = entries, wrongCells = emptySet())
-        }
-        // Cell already empty: step back within the word and clear that cell
-        val clueCells = game.currentClue?.cells ?: return game
-        val position = clueCells.indexOf(game.selectedCell)
-        if (position <= 0) return game
-        val previousCell = clueCells[position - 1]
-        entries[previousCell] = null
-        return game.copy(entries = entries, selectedCell = previousCell, wrongCells = emptySet())
-    }
-
-    private fun moveClue(game: CrosswordGame, offset: Int): CrosswordGame {
-        val ordered = game.puzzle.clues.sortedWith(displayOrder)
-        if (ordered.isEmpty()) return game
-        val currentClue = game.currentClue
-        val currentIndex = ordered.indexOfFirst { it == currentClue }
-        val nextIndex = ((if (currentIndex < 0) 0 else currentIndex + offset) + ordered.size) % ordered.size
-        val clue = ordered[nextIndex]
-        // Jump to the first empty cell of the clue (or its start when complete)
-        val target = clue.cells.firstOrNull { game.entries[it] == null } ?: clue.cells.first()
-        return game.copy(selectedCell = target, direction = clue.direction)
+        val clue = game.currentClue ?: return game
+        val cursor = when {
+            game.entries[game.selectedCell] != null -> CrosswordCursor(game.selectedCell, game.direction)
+            game.cursorBeforeJump != null -> game.cursorBeforeJump
+            else -> clue.cells.getOrNull(clue.cells.indexOf(game.selectedCell) - 1)?.let { CrosswordCursor(it, game.direction) }
+        } ?: return game
+        return game.copy(
+            entries = game.entries.toMutableList().also { it[cursor.cell] = null },
+            selectedCell = cursor.cell,
+            direction = cursor.direction,
+            wrongCells = emptySet(),
+        )
     }
 
     private fun markMistakes(game: CrosswordGame): CrosswordGame {
-        if (game.isSolved) return game
         val solution = game.puzzle.solution
-        val wrong = solution.indices.filterTo(mutableSetOf()) { i ->
-            game.entries[i] != null && game.entries[i] != solution[i]
-        }
+        val wrong = solution.indices.filterTo(mutableSetOf()) { i -> game.entries[i] != null && game.entries[i] != solution[i] }
         return game.copy(wrongCells = wrong)
-    }
-
-    private companion object {
-        /** All across clues, then all down clues. */
-        val displayOrder = compareBy<CrosswordClue>({ it.direction }, { it.number })
     }
 }

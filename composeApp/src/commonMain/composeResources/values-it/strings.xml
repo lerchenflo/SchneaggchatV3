@@ -993,7 +993,7 @@
 
     <!-- Games: Crossword -->
     <string name="games_crossword_title">Cruciverba</string>
-    <string name="games_crossword_instructions">Risolvi tutti i cruciverba che vuoi! Tocca una casella per selezionarla, tocca di nuovo per passare da orizzontale a verticale e scrivi con la tastiera qui sotto. Ogni cruciverba viene generato da zero, in inglese e in tedesco. Più grande è la griglia che risolvi e più sei veloce, migliore è il tuo posto in classifica.</string>
+    <string name="games_crossword_instructions">Un grande cruciverba come sul giornale: le definizioni sono nella griglia e una freccia mostra dove inizia la parola. Tocca una casella per selezionarla, toccala di nuovo per passare da orizzontale a verticale, oppure tocca una definizione. Sposta e ingrandisci la griglia con le dita. Nelle parole tedesche Ä si scrive AE e ß si scrive SS. Ogni cruciverba viene generato da zero, in inglese e in tedesco. Più grande è la griglia che risolvi e più sei veloce, migliore è il tuo posto in classifica.</string>
     <string name="games_crossword_language_question">Scegli la lingua del cruciverba</string>
     <string name="games_crossword_language_english">Inglese</string>
     <string name="games_crossword_language_german">Tedesco</string>
@@ -1003,6 +1003,13 @@
     <string name="games_crossword_previous_clue">Definizione precedente</string>
     <string name="games_crossword_next_clue">Definizione successiva</string>
     <string name="games_crossword_new_puzzle">Nuovo cruciverba</string>
+    <string name="games_crossword_all_clues">Tutte le definizioni</string>
+    <string name="games_crossword_creating">Creazione del cruciverba…</string>
+    <string name="games_crossword_filled_in">Completata</string>
+    <string name="games_crossword_new_puzzle_message">Le lettere inserite andranno perse.</string>
+    <string name="games_crossword_restart_message">Tutte le lettere vengono cancellate e il tempo riparte da zero.</string>
+    <string name="games_crossword_whole_grid">Mostra tutta la griglia</string>
+    <string name="games_crossword_zoom_in">Ingrandisci</string>
 
     <!-- Games: Wordle -->
     <string name="games_wordle_title">Indovina la parola</string>

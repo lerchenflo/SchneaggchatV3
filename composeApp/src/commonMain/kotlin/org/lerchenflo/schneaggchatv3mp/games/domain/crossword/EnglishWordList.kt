@@ -84,7 +84,7 @@ val englishCrosswordWords: List<CrosswordEntry> = listOf(
     CrosswordEntry("CLOCK", "Tells the time"),
     CrosswordEntry("WATCH", "Clock on the wrist"),
     CrosswordEntry("ALARM", "Wakes you up"),
-    CrosswordEntry("SUN", "Star at the center of our solar system"),
+    CrosswordEntry("SUN", "Star at the center of our solar system", "Star nearest to us"),
     CrosswordEntry("MOON", "Earth's natural satellite"),
     CrosswordEntry("STAR", "Twinkles in the night sky"),
     CrosswordEntry("PLANET", "Mars or Venus, for example"),
@@ -293,7 +293,7 @@ val englishCrosswordWords: List<CrosswordEntry> = listOf(
     CrosswordEntry("NAPKIN", "Wipes your mouth"),
     CrosswordEntry("TABLE", "Furniture to eat at"),
     CrosswordEntry("CHAIR", "Seat with a back"),
-    CrosswordEntry("SOFA", "Comfortable seat for several people"),
+    CrosswordEntry("SOFA", "Comfortable seat for several people", "Seat for several people"),
     CrosswordEntry("BED", "Where you sleep"),
     CrosswordEntry("PILLOW", "Rest your head on it"),
     CrosswordEntry("BLANKET", "Keeps you warm in bed"),
@@ -521,7 +521,7 @@ val englishCrosswordWords: List<CrosswordEntry> = listOf(
     CrosswordEntry("RACE", "Contest of speed"),
     CrosswordEntry("STADIUM", "Arena for sports"),
     CrosswordEntry("GUITAR", "Six-stringed instrument"),
-    CrosswordEntry("PIANO", "Instrument with black and white keys"),
+    CrosswordEntry("PIANO", "Instrument with black and white keys", "It has black and white keys"),
     CrosswordEntry("VIOLIN", "Instrument played with a bow"),
     CrosswordEntry("DRUM", "Instrument you hit"),
     CrosswordEntry("FLUTE", "Woodwind instrument"),
@@ -959,4 +959,4 @@ val englishCrosswordWords: List<CrosswordEntry> = listOf(
     CrosswordEntry("RESTAURANT", "Place to eat out"),
     CrosswordEntry("MENU", "List of dishes"),
     CrosswordEntry("TIP", "Extra money for service"),
-)
+) + englishShortCrosswordWords1 + englishShortCrosswordWords2 + englishShortCrosswordWords3 + englishShortCrosswordWords4

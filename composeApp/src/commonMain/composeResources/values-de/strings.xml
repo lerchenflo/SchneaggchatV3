@@ -999,7 +999,7 @@
 
     <!-- Games: Crossword -->
     <string name="games_crossword_title">Kreuzworträtsel</string>
-    <string name="games_crossword_instructions">Löse so viele Kreuzworträtsel, wie du willst! Tippe auf ein Feld, um es auszuwählen, tippe erneut, um zwischen waagrecht und senkrecht zu wechseln, und schreibe mit der Tastatur unten. Jedes Rätsel wird neu generiert, auf Englisch und auf Deutsch. Je größer das gelöste Gitter und je schneller du bist, desto besser dein Platz in der Rangliste.</string>
+    <string name="games_crossword_instructions">Ein großes Kreuzworträtsel wie in der Zeitung: Die Fragen stehen im Gitter, und ein Pfeil zeigt, wo das Wort beginnt. Tippe auf ein Feld, um es auszuwählen, tippe erneut, um zwischen waagrecht und senkrecht zu wechseln, oder tippe auf eine Frage. Mit den Fingern verschiebst und vergrößerst du das Gitter. Umlaute werden als AE, OE und UE geschrieben, ß als SS. Jedes Rätsel wird neu generiert, auf Englisch und auf Deutsch. Je größer das gelöste Gitter und je schneller du bist, desto besser dein Platz in der Rangliste.</string>
     <string name="games_crossword_language_question">Wähle deine Rätselsprache</string>
     <string name="games_crossword_language_english">Englisch</string>
     <string name="games_crossword_language_german">Deutsch</string>
@@ -1009,6 +1009,13 @@
     <string name="games_crossword_previous_clue">Vorherige Frage</string>
     <string name="games_crossword_next_clue">Nächste Frage</string>
     <string name="games_crossword_new_puzzle">Neues Rätsel</string>
+    <string name="games_crossword_all_clues">Alle Fragen</string>
+    <string name="games_crossword_creating">Dein Kreuzworträtsel wird erstellt …</string>
+    <string name="games_crossword_filled_in">Ausgefüllt</string>
+    <string name="games_crossword_new_puzzle_message">Die eingetragenen Buchstaben gehen verloren.</string>
+    <string name="games_crossword_restart_message">Alle Buchstaben werden gelöscht und die Zeit beginnt wieder bei null.</string>
+    <string name="games_crossword_whole_grid">Ganzes Gitter zeigen</string>
+    <string name="games_crossword_zoom_in">Vergrößern</string>
 
     <!-- Games: Wordle -->
     <string name="games_wordle_title">Wörter raten</string>

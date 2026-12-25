@@ -999,7 +999,6 @@
 
     <!-- Games: Crossword -->
     <string name="games_crossword_title">Krützworträtsel</string>
-    <string name="games_crossword_instructions">Lös so viele Krützworträtsel, wie du willsch! Tipp uf a Feald zum Uswähla, tipp nomml druf zum zwüschat waagrecht und senkrecht wechsla, und schrieb mit da Tastatur unta. Jeds Rätsel wird neu gmacht, uf Englisch und uf Dütsch. Je größer s glöste Gitter und je schnealla du bisch, desto besser din Platz in da Highscores.</string>
     <string name="games_crossword_language_question">Wähl dine Rätselsproch</string>
     <string name="games_crossword_language_english">Englisch</string>
     <string name="games_crossword_language_german">Dütsch</string>
