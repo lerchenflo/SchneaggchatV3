@@ -40,7 +40,7 @@ class OtherRun(status: RunnerStatus, startsAt: Long, private val pace: RunnerPac
     private fun isMaybeDodged(thing: RunnerObject, now: Long): Boolean {
         if (thing.kind != ObjectKind.PLATFORM || body.heightAt(now) >= PLATFORM_HEIGHT - 2 * EDGE_HELP) return false
         val distance = body.distanceAt(now)
-        return distance - thing.at in 0.0..pace.speedAt(distance) * LATE_SECONDS
+        return distance - thing.placeAt(now, pace) in 0.0..(pace.speedAt(distance) + (thing.speed ?: 0.0)) * LATE_SECONDS
     }
 
     fun step(step: RunnerStep) = comingSteps.addLast(step)

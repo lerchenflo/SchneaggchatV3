@@ -17,6 +17,7 @@ private const val SHOWN_AHEAD = 170.0
 /** What comes into view is only looked for after this many meters. */
 private const val STRIDE = 4.0
 private const val RAMP_LENGTH = 8f
+private const val RAMP_TOUCHES_WITHIN = 0.5
 
 /** Meters that the followed snail is past something. */
 private const val STARTS_TO_SINK_BEHIND = 0.4f
@@ -51,7 +52,7 @@ internal class ThingsView(private val stage: RunnerStage, private val pace: Runn
         ObjectKind.RAMP to FigurePool(stage, stage.mesh(rampShape(RAMP_LENGTH))),
         ObjectKind.SLIME to FigurePool(stage, stage.mesh(slimeShape())),
     )
-    private val trains = HashMap<Int, FigurePool>()
+    private val trains = HashMap<Train, FigurePool>()
     private val items = RunnerItem.entries.associateWith { FigurePool(stage, stage.mesh(itemShape(it))) }
     private val shown = LinkedHashMap<Int, ShownThing>()
     private val taken = HashSet<Int>()
@@ -125,17 +126,26 @@ internal class ThingsView(private val stage: RunnerStage, private val pace: Runn
 
     private fun poolOf(thing: RunnerObject): FigurePool? = when (thing.kind) {
         ObjectKind.ITEM -> items[thing.item]
-        ObjectKind.PLATFORM -> trains.getOrPut(thing.wagons) { FigurePool(stage, stage.mesh(trainShape(thing.wagons), bendRoom = 6f)) }
+        ObjectKind.PLATFORM -> trainOf(thing).let { trains.getOrPut(it) { FigurePool(stage, stage.mesh(trainShape(it.wagons, it.front), bendRoom = 6f)) } }
         else -> pools[thing.kind]
     }
 
-    private val RunnerObject.wagons: Int get() = wagonsFor(length ?: 0.0)
+    private data class Train(val wagons: Int, val front: TrainFront)
+
+    private fun trainOf(thing: RunnerObject) = Train(
+        wagons = wagonsFor(thing.length ?: 0.0),
+        front = when {
+            thing.speed != null -> TrainFront.ONCOMING
+            objects.any { it.kind == ObjectKind.RAMP && it.lane == thing.lane && abs(it.at + (it.length ?: 0.0) - thing.at) < RAMP_TOUCHES_WITHIN } -> TrainFront.RAMP
+            else -> TrainFront.WALL
+        },
+    )
 
     private fun stand(shown: ShownThing, place: Double) {
         val thing = shown.thing
         val stretch = when (thing.kind) {
             ObjectKind.BLOCK -> thing.length ?: 1.0
-            ObjectKind.PLATFORM -> (thing.length ?: 0.0) / (thing.wagons * WAGON_LENGTH)
+            ObjectKind.PLATFORM -> (thing.length ?: 0.0).let { it / (wagonsFor(it) * WAGON_LENGTH) }
             else -> 1.0
         }
         shown.figure.moveTo(

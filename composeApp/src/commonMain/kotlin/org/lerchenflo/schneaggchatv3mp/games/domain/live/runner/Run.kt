@@ -47,7 +47,7 @@ internal fun RunnerStatus.toBody(pace: RunnerPace, startsAt: Long, now: Long, gr
     stumbles.forEach { body.stumble(it - startsAt) }
     body.advance(now, emptyList(), isJudged = false)
     val distance = body.distanceAt(now)
-    val isInsidePlatform = grounds.any { it.kind == ObjectKind.PLATFORM && it.lane == lane && distance in it.at..it.at + (it.length ?: 0.0) }
+    val isInsidePlatform = grounds.any { it.kind == ObjectKind.PLATFORM && it.lane == lane && distance - it.placeAt(now, pace) in 0.0..(it.length ?: 0.0) }
     if (isInsidePlatform) body.putOnPlatform()
     return body
 }
