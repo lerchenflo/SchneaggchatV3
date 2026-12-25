@@ -11,6 +11,7 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveLobby
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveLobbyListItem
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveMember
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveOnline
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveParty
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveRole
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveSettingSpec
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveVisibility
@@ -61,6 +62,9 @@ data class LiveGamesState(
     /** Asks the host before the party ends for everybody. */
     val isEndPartyDialogShown: Boolean = false,
 ) {
+    /** The party whose winner is on the screen, at once when there is no result of a last game to look at. */
+    val partyWithWinnerShown: LiveParty? get() = lobby?.party?.takeIf { it.isOver && lobby.shownResultGameId != null && (isPartyWinnerShown || !lobby.hasResult) }
+
     val unreadChatCount: Int
         get() = if (openSheet == LiveSheet.CHAT) 0 else chat.count { it.number > lastReadChatNumber && it.userId != ownUserId }
 

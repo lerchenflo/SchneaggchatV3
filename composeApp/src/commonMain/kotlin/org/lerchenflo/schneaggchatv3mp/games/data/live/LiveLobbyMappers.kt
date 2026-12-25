@@ -64,6 +64,7 @@ fun LiveServerFrame.Lobby.toLobby() = LiveLobby(
     waitsToJoinUserIds = waitsToJoin.toSet(),
     kickVotes = kickVotes.map { LiveKickVote(it.userId, it.voters.toSet(), it.needed, it.expiresAt) },
     party = party?.toParty(),
+    hasResult = results != null,
 )
 
 private fun PartyDto.toParty() = LiveParty(

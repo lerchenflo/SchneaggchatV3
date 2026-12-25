@@ -119,6 +119,8 @@ data class LiveLobby(
     val kickVotes: List<LiveKickVote> = emptyList(),
     /** Null outside of a party, also while its lobby waits for the start. */
     val party: LiveParty? = null,
+    /** The server sent the result of the match that is over; a match that broke off or never began has none. */
+    val hasResult: Boolean = false,
 ) {
     val gameId: LiveGameId? get() = LiveGameId.ofWireId(gameWireId)
 

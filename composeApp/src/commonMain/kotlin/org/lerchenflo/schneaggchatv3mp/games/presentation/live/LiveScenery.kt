@@ -167,7 +167,7 @@ private fun DrawScope.drawTouchOf(gameId: LiveGameId?, colors: SceneryColors) {
 private fun DrawScope.drawPennants(colors: SceneryColors) {
     val pennants = 9
     val width = size.width / pennants
-    fun hang(x: Float) = size.height * (0.08f + 0.16f * sin(x / size.width * PI.toFloat()))
+    fun hang(x: Float) = size.height * (0.01f + 0.05f * sin(x / size.width * PI.toFloat()))
     val pennantColors = listOf(colors.accent, colors.sun, colors.secondAccent)
     repeat(pennants) { index ->
         val left = Offset(index * width, hang(index * width))
@@ -176,7 +176,7 @@ private fun DrawScope.drawPennants(colors: SceneryColors) {
         val pennant = Path().apply {
             moveTo(left.x + width * 0.12f, left.y)
             lineTo(right.x - width * 0.12f, right.y)
-            lineTo((left.x + right.x) / 2, (left.y + right.y) / 2 + unit * 0.17f)
+            lineTo((left.x + right.x) / 2, (left.y + right.y) / 2 + unit * 0.12f)
             close()
         }
         drawPath(pennant, pennantColors[index % pennantColors.size])

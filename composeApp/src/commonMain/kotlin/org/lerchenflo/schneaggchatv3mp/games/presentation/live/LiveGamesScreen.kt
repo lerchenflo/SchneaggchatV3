@@ -167,6 +167,7 @@ fun LiveGamesScreen(
     modifier: Modifier = Modifier,
 ) {
     val playedGame = state.lobby?.playedGameId
+    val partyWithWinner = state.partyWithWinnerShown
     Column(modifier = modifier.fillMaxSize()) {
         if (state.connection == LiveConnectionState.RECONNECTING) ReconnectingBar()
         Box(modifier = Modifier.weight(1f)) {
@@ -191,7 +192,7 @@ fun LiveGamesScreen(
                         onButtonClick = { onAction(LiveGamesAction.OnRetryClick) },
                     )
                 }
-                state.lobby?.party != null && playedGame != null && state.isPartyWinnerShown -> LivePartyEnd(state = state, party = state.lobby.party, onAction = onAction)
+                partyWithWinner != null -> LivePartyEnd(state = state, party = partyWithWinner, onAction = onAction)
                 state.lobby != null && playedGame != null -> {
                     val chat = chatAccess(state, onAction)
                     CompositionLocalProvider(
