@@ -28,7 +28,7 @@ sealed class Run(status: RunnerStatus, protected val startsAt: Long) {
     open fun heightAt(now: Long): Double = body.heightAt(now)
 
     /** Whoever is out stays where it happened. */
-    fun distanceAt(now: Long): Double = body.distanceAt(outAt ?: now)
+    open fun distanceAt(now: Long): Double = body.distanceAt(outAt ?: now)
 
     fun isProtected(now: Long): Boolean = now in protectedFrom..<protectedFrom + PROTECTED_MS || now < status.protectedUntil - startsAt
 

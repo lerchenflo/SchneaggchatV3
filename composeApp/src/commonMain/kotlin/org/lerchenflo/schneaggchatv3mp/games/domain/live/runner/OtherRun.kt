@@ -8,6 +8,9 @@ import kotlin.math.exp
 /** News are late by the way through the net. What they change is made up for within a few pictures instead of jumping. */
 private const val CATCH_UP_MILLIS = 70.0
 
+/** Along the track slower, so that nobody rolls backwards on the road. */
+private const val CATCH_UP_DISTANCE_MILLIS = 250.0
+
 /** Whoever dodged a platform at the last moment must not hop onto it until that news is here. */
 private const val LATE_SECONDS = 0.15
 
@@ -18,22 +21,19 @@ class OtherRun(status: RunnerStatus, startsAt: Long, private val pace: RunnerPac
 
     private val comingSteps = ArrayDeque<RunnerStep>()
 
-    /** How far the shown place still is from the true one. */
-    private var xError = 0.0
-    private var heightError = 0.0
+    private var error = ShownError(since = now)
     private var shownAt = now
 
-    override fun xAt(now: Long): Double = super.xAt(now) + xError
+    override fun xAt(now: Long): Double = super.xAt(now) + error.xAt(now)
 
-    override fun heightAt(now: Long): Double = super.heightAt(now) + heightError
+    override fun heightAt(now: Long): Double = super.heightAt(now) + error.heightAt(now)
+
+    override fun distanceAt(now: Long): Double = super.distanceAt(now) + error.distanceAt(now)
 
     fun advance(now: Long, grounds: List<RunnerObject>) {
         while (comingSteps.isNotEmpty() && comingSteps.first().at - startsAt <= now) carryOut(comingSteps.removeFirst())
         val hasDodged = grounds.any { isMaybeDodged(it, now) }
         body.advance(now, if (hasDodged) grounds.filterNot { isMaybeDodged(it, now) } else grounds, isJudged = false)
-        val left = exp(-(now - shownAt) / CATCH_UP_MILLIS)
-        xError *= left
-        heightError *= left
         shownAt = now
     }
 
@@ -83,8 +83,24 @@ class OtherRun(status: RunnerStatus, startsAt: Long, private val pace: RunnerPac
     private fun smoothly(change: () -> Unit) {
         val x = xAt(shownAt)
         val height = heightAt(shownAt)
+        val distance = distanceAt(shownAt)
         change()
-        xError = x - super.xAt(shownAt)
-        heightError = height - super.heightAt(shownAt)
+        error = ShownError(
+            since = shownAt,
+            x = x - super.xAt(shownAt),
+            height = height - super.heightAt(shownAt),
+            distance = distance - super.distanceAt(shownAt),
+        )
     }
+}
+
+/** How far the shown place was from the true one [since] the news came. It fades away. */
+private class ShownError(private val since: Long, private val x: Double = 0.0, private val height: Double = 0.0, private val distance: Double = 0.0) {
+    fun xAt(now: Long): Double = x * leftAt(now, CATCH_UP_MILLIS)
+
+    fun heightAt(now: Long): Double = height * leftAt(now, CATCH_UP_MILLIS)
+
+    fun distanceAt(now: Long): Double = distance * leftAt(now, CATCH_UP_DISTANCE_MILLIS)
+
+    private fun leftAt(now: Long, millis: Double): Double = exp(-(now - since).coerceAtLeast(0) / millis)
 }
