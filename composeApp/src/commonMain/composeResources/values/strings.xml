@@ -3856,7 +3856,7 @@
     <string name="live_game_runner_title">Snail Rush</string>
     <string name="live_game_runner_description">Race on skateboards through Vorarlberg, dodge what is in your way and push the others off the track. 1 to 8 players</string>
     <string name="live_game_party_title">Party</string>
-    <string name="live_game_party_description">5 random games in a row, the most wins win. 2 to 8 players</string>
+    <string name="live_game_party_description">5 random games in a row, the most wins win</string>
     <string name="live_party_game_number">Game %1$d of %2$d</string>
     <string name="live_party_wins_after">Party: wins after game %1$d of %2$d</string>
     <string name="live_party_next_game">Next game (%1$d)</string>

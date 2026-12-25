@@ -3845,7 +3845,7 @@
     <string name="live_game_runner_title">Corsa lumaca</string>
     <string name="live_game_runner_description">In skateboard attraverso il Vorarlberg: schiva gli ostacoli e spingi gli altri fuori pista. Da 1 a 8 giocatori</string>
     <string name="live_game_party_title">Party</string>
-    <string name="live_game_party_description">5 giochi a caso di fila, vince chi ne vince di più. Da 2 a 8 giocatori</string>
+    <string name="live_game_party_description">5 giochi a caso di fila, vince chi ne vince di più</string>
     <string name="live_party_game_number">Gioco %1$d di %2$d</string>
     <string name="live_party_wins_after">Party: vittorie dopo il gioco %1$d di %2$d</string>
     <string name="live_party_next_game">Prossimo gioco (%1$d)</string>

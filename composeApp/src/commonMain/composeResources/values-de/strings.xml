@@ -3851,7 +3851,7 @@
     <string name="live_game_runner_title">Schneagga-Rennen</string>
     <string name="live_game_runner_description">Mit Skateboards durch Vorarlberg: weich allem aus und schubs die anderen von der Strecke. 1 bis 8 Spieler</string>
     <string name="live_game_party_title">Party</string>
-    <string name="live_game_party_description">5 zufällige Spiele hintereinander, wer am öftesten gewinnt, gewinnt. 2 bis 8 Personen</string>
+    <string name="live_game_party_description">5 zufällige Spiele hintereinander, wer am öftesten gewinnt, gewinnt</string>
     <string name="live_party_game_number">Spiel %1$d von %2$d</string>
     <string name="live_party_wins_after">Party: Siege nach Spiel %1$d von %2$d</string>
     <string name="live_party_next_game">Nächstes Spiel (%1$d)</string>
