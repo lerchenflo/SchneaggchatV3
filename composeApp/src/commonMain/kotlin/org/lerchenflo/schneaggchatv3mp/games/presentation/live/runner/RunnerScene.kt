@@ -23,7 +23,9 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
 import org.lerchenflo.schneaggchatv3mp.chat.domain.UserIdentity
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.runner.RunnerRace
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.FrameClock
@@ -37,6 +39,7 @@ import org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.world.Runn
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.world.RunnerWorldInput
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.world.WorldColors
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.world.fillWithSample
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.world.scenery.FirstSceneShapes
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.world.scenery.SceneWorkshop
 import org.lerchenflo.schneaggchatv3mp.sharedUi.map.drawPlaceholderPicture
 import org.lerchenflo.schneaggchatv3mp.sharedUi.map.rememberPlayerPictures
@@ -102,6 +105,7 @@ internal fun RunnerWarmUp(isRaceOpen: Boolean) {
     LaunchedEffect(Unit) {
         delay(WARM_UP_DELAY)
         isDue = true
+        withContext(Dispatchers.Default) { FirstSceneShapes }
     }
     if (!isDue) return
     // The race itself tells when this device can't show it

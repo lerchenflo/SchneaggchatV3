@@ -9,7 +9,7 @@ import org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.stage.Stag
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.world.scenery.FirstScene
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.world.scenery.SceneShapes
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.world.scenery.SceneWorkshop
-import org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.world.scenery.sceneShapes
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.world.scenery.FirstSceneShapes
 
 private const val PIECES = 6
 private const val PIECES_BEHIND = 1
@@ -29,7 +29,7 @@ private fun List<RunnerSection>.sceneOfPiece(piece: Int): RunnerScene {
 
 /** A few pieces of ground and scenery that are always put down again further ahead. */
 internal class LandscapeView(private val stage: RunnerStage, private val workshop: SceneWorkshop) {
-    private val meshes = SceneMeshes(stage).also { it.uploadAll(sceneShapes(FirstScene)) }
+    private val meshes = SceneMeshes(stage).also { it.uploadAll(FirstSceneShapes) }
     private val pieces = List(PIECES) { Piece(meshes.find(FirstScene)) }
 
     fun show(sections: List<RunnerSection>, distance: Double) {

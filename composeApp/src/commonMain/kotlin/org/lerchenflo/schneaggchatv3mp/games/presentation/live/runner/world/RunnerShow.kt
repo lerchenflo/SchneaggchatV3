@@ -27,6 +27,9 @@ private const val PUSH_STARS = 9
 private const val PUFFS_PER_LANDING_SPEED = 0.8f
 private const val DUSTY_SIDE_SPEED = 5f
 private const val DUST_CARRIED_ALONG = 0.45f
+private const val TRAIN_PUFFS = 7
+private const val TRAIN_SHAKE = 0.45f
+private const val TRAIN_FELT_WITHIN_LANES = 1.5f
 
 /** Where two snails touch, over the ground. */
 private const val TOUCH_HEIGHT = 0.8f
@@ -73,6 +76,7 @@ internal class RunnerShow(private val stage: RunnerStage, private val input: Run
             things.clearWay(followed.body.laneAt(now), distance, now)
         }
         if (finale != null) things.sinkAll(seconds)
+        things.findRushingTrains(distance, toWorldX(followed.xAt(now)), now, ::rushPast)
         things.show(race.match.objects, distance, toWorldX(followed.xAt(now)), now)
         finale?.show(toWorldZ(distance), seconds)
         snails.show(race, followed, finale?.podium, now, seconds)
@@ -133,6 +137,14 @@ internal class RunnerShow(private val stage: RunnerStage, private val input: Run
         clock.hold(HOLD_AT_HIT_MILLIS)
         camera.shake(if (push.toId == input.followedId()) 0.7f else 0.3f)
         if (push.toId == input.followedId()) snails.onFollowedPushed(now)
+    }
+
+    /** An oncoming train tears at the camera and at the dust. */
+    private fun rushPast(aside: Float) {
+        if (abs(aside) > LANE * TRAIN_FELT_WITHIN_LANES) return
+        camera.shake(TRAIN_SHAKE)
+        val snail = snails.find(input.followedId()) ?: return
+        dust.burst(TRAIN_PUFFS, snail.x + aside / 2, snail.y + TOUCH_HEIGHT, snail.z, forwardSpeed = 0f)
     }
 
     private fun showThrow(userId: String, slime: RunnerObject) {

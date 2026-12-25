@@ -36,6 +36,9 @@ internal fun sceneShapes(scene: RunnerScene): SceneShapes {
     )
 }
 
+/** Worked out only once. The first picture of a race waits for them, so it is good to ask for them long before. */
+internal val FirstSceneShapes: SceneShapes by lazy { sceneShapes(FirstScene) }
+
 /** Works out the shapes of all scenes after the first one beside the pictures, for one picture that would take too long. */
 internal class SceneWorkshop(scope: CoroutineScope) {
     private val finished = Channel<SceneShapes>(Channel.UNLIMITED)

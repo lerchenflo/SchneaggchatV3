@@ -46,6 +46,7 @@ internal class ThingsView(private val stage: RunnerStage, private val pace: Runn
 
         /** From 0 to 1: gone into the ground, so it doesn't stand between the camera and the followed snail. */
         var sunkShare = 0f
+        var hasRushedPast = false
     }
 
     private val pools = mapOf(
@@ -89,6 +90,13 @@ internal class ThingsView(private val stage: RunnerStage, private val pace: Runn
 
     /** For the picture of the winner: everything that could be in front of the camera goes into the ground. */
     fun sinkAll(seconds: Float) = shown.values.forEach { it.sunkShare = minOf(1f, it.sunkShare + seconds / SINK_SECONDS) }
+
+    /** Calls [onRush] once for each oncoming train whose front has just passed [distance], with how far beside it that is. */
+    fun findRushingTrains(distance: Double, followedX: Float, now: Long, onRush: (aside: Float) -> Unit) = shown.values.forEach {
+        if (it.thing.speed == null || it.hasRushedPast || it.thing.placeAt(now, pace) > distance) return@forEach
+        it.hasRushedPast = true
+        onRush(toWorldX(laneX(it.thing.lane)) - followedX)
+    }
 
     /** [distance] and [followedX]: where the snail is that the camera runs behind. */
     fun show(all: List<RunnerObject>, distance: Double, followedX: Float, now: Long) {

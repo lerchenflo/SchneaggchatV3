@@ -30,7 +30,7 @@ internal class RunningItemsView(stage: RunnerStage) {
         val angle = ((now % MILLIS_PER_ROUND).toFloat() / MILLIS_PER_ROUND + number.toFloat() / kinds.size) * FULL_ROUND
         var used = 0
         runs.forEach { run ->
-            val snail = snailOf(run)?.takeIf { run.isRunning && !it.isInTheWay && kind.isAtWork(run, now) } ?: return@forEach
+            val snail = snailOf(run)?.takeIf { used < MOST_RUNNERS && run.isRunning && !it.isInTheWay && kind.isAtWork(run, now) } ?: return@forEach
             kind.crowd.place(
                 used++,
                 snail.x + ASIDE * cos(angle), snail.y + HEIGHT + number * 0.25f, snail.z + ASIDE * sin(angle),
