@@ -11,11 +11,12 @@ enum class ChatExtensionType {
     SHARED_TEXT,
     SPLIT,
     QUOTES,
-    ROUTE_PLANNER;
+    ROUTE_PLANNER,
+    GIFT_LIST;
 
     /** Whether users can create and see extensions of this type. */
     val isAvailable: Boolean
         get() = when (this) {
-            SPLIT, SHARED_TEXT, ROUTE_PLANNER, QUOTES -> true
+            SPLIT, SHARED_TEXT, ROUTE_PLANNER, QUOTES, GIFT_LIST -> true
         }
 }

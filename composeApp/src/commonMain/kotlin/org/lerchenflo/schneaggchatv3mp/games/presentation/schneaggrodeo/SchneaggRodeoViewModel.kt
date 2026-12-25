@@ -1,22 +1,13 @@
 package org.lerchenflo.schneaggchatv3mp.games.presentation.schneaggrodeo
 
-import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.decodeToImageBitmap
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.IO
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
-import kotlinx.io.buffered
-import kotlinx.io.files.Path
-import kotlinx.io.files.SystemFileSystem
-import kotlinx.io.readByteArray
 import org.lerchenflo.schneaggchatv3mp.app.SessionCache
 import org.lerchenflo.schneaggchatv3mp.app.domain.DataResult
 import org.lerchenflo.schneaggchatv3mp.chat.domain.UserRepository
@@ -219,26 +210,7 @@ class SchneaggRodeoViewModel(
         _frame.value = engine.toFrame()
         val score = engine.score
         _state.update {
-            it.copy(
-                score = score,
-                // Whole seconds are all the HUD shows; finer steps would only recompose it every frame
-                runTimeMillis = engine.runTimeSeconds.toLong() * 1000L,
-                snailsCaught = engine.snailsCaught,
-                superJumpCharges = engine.superJumpCharges,
-                superJumpAllowed = engine.superJumpAllowed,
-                luckyCharms = engine.luckyCharms,
-                isOnFoot = engine.isOnFoot,
-                canCatchHorse = engine.canCatchHorse,
-                ride = engine.rideKind,
-                rocketReady = engine.rocketReady,
-                carriageReady = engine.carriageReady,
-                vehicleSpeedKmh = engine.vehicleSpeedKmh,
-                announcement = engine.announcement,
-                mapTitle = engine.mapTitle,
-                nextToBeat = ghosts.firstOrNull { ghost -> ghost.score > score },
-                isEnding = engine.isEnding,
-                horseRestless = engine.horseRestless,
-            )
+            it.withRunOf(engine).copy(nextToBeat = ghosts.firstOrNull { ghost -> ghost.score > score })
         }
     }
 
@@ -305,18 +277,8 @@ class SchneaggRodeoViewModel(
         peopleJob?.cancel()
         peopleJob = viewModelScope.launch {
             val picturePaths = userRepository.getFriends("").associate { it.id to it.profilePictureUrl }
-            val pictures = withContext(Dispatchers.IO) {
-                picturePaths.mapNotNull { (userId, path) -> loadPicture(path)?.let { userId to it } }.toMap()
-            }
-            _people.value = RodeoPeopleUi(pictures = pictures)
+            _people.value = RodeoPeopleUi(pictures = pictureManager.loadRodeoPictures(picturePaths))
         }
-    }
-
-    private fun loadPicture(storedPicture: String): ImageBitmap? {
-        if (storedPicture.isBlank()) return null
-        return runCatching {
-            SystemFileSystem.source(Path(pictureManager.path(storedPicture))).buffered().use { it.readByteArray() }.decodeToImageBitmap()
-        }.getOrNull()
     }
 
     /** Leaving the screen or backgrounding the app freezes the run. */

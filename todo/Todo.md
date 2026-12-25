@@ -51,9 +51,7 @@ After the 3.1.1 release (shipped 2026-12-10):
 
 **Next night, for the other session** (user, 2026-12-24), in this order; the user gives the start and more instructions:
 
-1. `game-54` · L · New online game: draw and guess; think of cool features and build it by yourself (games.md)
-2. `ext-14` · L · Chat extension "Birthday presents", plan `docs/birthday-presents-plan.md`; everything is decided, build all steps in a row, the review comes in the morning (chat-extensions.md)
-3. `game-55` · L · New online game: runner in 3D style with pushing, plan `docs/runner-game-plan.md`; keep building, testing and improving the look for the rest of the night (games.md)
+1. `game-55` · L · New online game: runner in 3D style with pushing, plan `docs/runner-game-plan.md`; keep building, testing and improving the look for the rest of the night (games.md)
 
 After that, only with time left:
 
@@ -79,10 +77,9 @@ Not for the night, needs the user: `game-19` (server release, proxy, real push, 
 
 The "Test game session" now only builds the app side of what the server session sends it. Everything else about the games is for the other session, top to bottom; interview the user before each item, except where it says otherwise.
 
-1. `game-47` · L · Schneaggo: what is left (match to its end, 50 players, dragging sideways, Vori texts)
-2. `game-53` · S · Salt! held sideways: panels cover the own snail
+1. `game-47` · S · Vori texts of the live games (Schneaggo, "Messy pile", vents in Salt!)
 
-Planned for the night run (see above), not by day: `game-54` draw and guess, `ext-14` birthday presents, `game-55` runner.
+Planned for the night run (see above), not by day: `game-55` runner.
 
 Not now (user, 2026-12-24): `game-20` highscores, `game-21` start from a chat.
 
@@ -266,7 +263,6 @@ Not now (user, 2026-12-24): `game-20` highscores, `game-21` start from a chat.
 - `ext-10` · M · Idea: chat extension "Wichteln" (Secret Santa): assigns every member of the group someone to give a …
 - `ext-11` · L · Group extension: draw together
 - `ext-12` · L · Idea: chat extension "Bingo" (user, 2026-12-11): members enter bingo fields for a trip or evening …
-- `ext-14` · L · Chat extension "Birthday presents": wishes, "I'm in", shared price (plan ready, app + server)
 
 ### Games → `games.md`
 - `game-14` · M · Schneaggguess background music
@@ -275,9 +271,7 @@ Not now (user, 2026-12-24): `game-20` highscores, `game-21` start from a chat.
 - `game-20` · M · Online games: highscores
 - `game-21` · M · Online games: start and join from a chat (plan first)
 - `game-22` · M · Salt!, the online game with an impostor: test with friends, look of the rooms
-- `game-47` · L · Schneaggo: what is left (match to its end, 50 players, dragging sideways, Vori texts)
-- `game-53` · S · Salt! held sideways: panels cover the own snail
-- `game-54` · L · New online game: draw and guess (app + server)
+- `game-47` · S · Vori texts of the live games (Schneaggo, "Messy pile", vents in Salt!)
 
 ### Login, profile, tags, settings → `profile.md`
 - `prof-6` · S · no code · Hobby filter in the chat selector: decide how group chats behave (hide them, event groups by their …

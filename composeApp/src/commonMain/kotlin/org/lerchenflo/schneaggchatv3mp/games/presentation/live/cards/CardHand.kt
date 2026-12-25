@@ -77,7 +77,7 @@ internal fun <T : Any> CardHand(
     cardPicture: @Composable (card: T, width: Dp, shade: Float) -> Unit,
 ) {
     BoxWithConstraints(modifier = modifier) {
-        val layout = handLayout(cards.size, maxWidth, cardRatio, cardsPerRow)
+        val layout = handLayout(cards.size, visibleWidth = maxWidth, visibleHeight = maxHeight, cardRatio, cardsPerRow)
         Box(modifier = Modifier.scrollSideways(hidden = layout.width - maxWidth).width(layout.width).height(layout.height)) {
             cards.zip(layout.spots).forEach { (card, spot) ->
                 key(card) {
@@ -118,18 +118,22 @@ private class CardSpot(val x: Dp, val bottom: Dp, val width: Dp)
 
 private class HandLayout(val spots: List<CardSpot>, val width: Dp, val height: Dp)
 
-private fun handLayout(count: Int, visibleWidth: Dp, cardRatio: Float, cardsPerRow: Int?): HandLayout {
+private fun handLayout(count: Int, visibleWidth: Dp, visibleHeight: Dp, cardRatio: Float, cardsPerRow: Int?): HandLayout {
+    /** For a hand that is [heightInCards] cards high. */
+    fun maxCardWidth(heightInCards: Float) = minOf(MAX_CARD_WIDTH, visibleHeight / heightInCards * cardRatio)
+
     if (cardsPerRow == null || count <= cardsPerRow) {
+        val maxCardWidth = maxCardWidth(heightInCards = 1 + LIFT_SHARE)
         return HandLayout(
-            spots = rowSpots(count, visibleWidth, cardWidthOf(count, visibleWidth)),
+            spots = rowSpots(count, visibleWidth, cardWidthOf(count, visibleWidth, maxCardWidth)),
             width = visibleWidth,
             // Always as high as the biggest card, so the table above doesn't move
-            height = MAX_CARD_WIDTH / cardRatio * (1 + LIFT_SHARE),
+            height = maxCardWidth / cardRatio * (1 + LIFT_SHARE),
         )
     }
     val upperCount = (count + 1) / 2
     val width = visibleWidth * maxOf(1f, upperCount / cardsPerRow.toFloat())
-    val cardWidth = cardWidthOf(upperCount, width)
+    val cardWidth = cardWidthOf(upperCount, width, maxCardWidth(heightInCards = 1 + ROW_STEP + LIFT_SHARE))
     val cardHeight = cardWidth / cardRatio
     return HandLayout(
         spots = rowSpots(upperCount, width, cardWidth, bottom = cardHeight * ROW_STEP) + rowSpots(count - upperCount, width, cardWidth),
@@ -139,8 +143,8 @@ private fun handLayout(count: Int, visibleWidth: Dp, cardRatio: Float, cardsPerR
 }
 
 /** So that [count] cards fit into [width]; they cover each other a little when there are many. */
-private fun cardWidthOf(count: Int, width: Dp): Dp =
-    if (count == 0) MAX_CARD_WIDTH else minOf(width / (count - MAX_COVERED * (count - 1)), MAX_CARD_WIDTH)
+private fun cardWidthOf(count: Int, width: Dp, maxCardWidth: Dp): Dp =
+    if (count == 0) maxCardWidth else minOf(width / (count - MAX_COVERED * (count - 1)), maxCardWidth)
 
 /** Where every one of the [count] cards lies, in the middle of [width]. */
 private fun rowSpots(count: Int, width: Dp, cardWidth: Dp, bottom: Dp = 0.dp): List<CardSpot> {

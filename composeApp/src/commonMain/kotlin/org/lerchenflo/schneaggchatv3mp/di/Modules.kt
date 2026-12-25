@@ -85,6 +85,7 @@ import org.lerchenflo.schneaggchatv3mp.chatextensions.data.remote.ChatExtensionR
 import org.lerchenflo.schneaggchatv3mp.chatextensions.data.remote.KtorChatExtensionRemoteDataSource
 import org.lerchenflo.schneaggchatv3mp.chatextensions.domain.ChatExtensionRepository
 import org.lerchenflo.schneaggchatv3mp.chatextensions.presentation.ChatExtensionViewModel
+import org.lerchenflo.schneaggchatv3mp.chatextensions.presentation.gifts.GiftListViewModel
 import org.lerchenflo.schneaggchatv3mp.chatextensions.presentation.quotes.QuotesViewModel
 import org.lerchenflo.schneaggchatv3mp.chatextensions.presentation.route.RouteViewModel
 import org.lerchenflo.schneaggchatv3mp.chatextensions.presentation.sharedtext.SharedTextViewModel
@@ -179,6 +180,8 @@ import org.lerchenflo.schneaggchatv3mp.games.presentation.live.swipe.SwipeViewMo
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.tarock.TarockViewModel
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.tower.TowerLiveViewModel
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.undercover.UndercoverLiveViewModel
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.drawguess.DrawGuessViewModel
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.rodeo.RodeoLiveViewModel
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.whowroteit.WhoWroteItViewModel
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.wordle.WordleRaceViewModel
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.yatzi.YatziLiveViewModel
@@ -665,6 +668,18 @@ val sharedmodule = module{
 
     // Explicit lambda because the runtime extensionId can't be resolved by viewModelOf
     viewModel { (extensionId: String) ->
+        GiftListViewModel(
+            errorChannel = get(),
+            chatExtensionRepository = get(),
+            chatRepository = get(),
+            userIdentityRepository = get(),
+            navigator = get(),
+            extensionId = extensionId
+        )
+    }
+
+    // Explicit lambda because the runtime extensionId can't be resolved by viewModelOf
+    viewModel { (extensionId: String) ->
         QuotesViewModel(
             errorChannel = get(),
             chatExtensionRepository = get(),
@@ -906,6 +921,8 @@ val sharedmodule = module{
     viewModelOf(::MazeLiveViewModel)
     viewModelOf(::RunnerLiveViewModel)
     viewModelOf(::WhoWroteItViewModel)
+    viewModelOf(::DrawGuessViewModel)
+    viewModelOf(::RodeoLiveViewModel)
 
     viewModelOf(::PlayerSelectorViewModel)
     viewModelOf(::HighscoresViewModel)

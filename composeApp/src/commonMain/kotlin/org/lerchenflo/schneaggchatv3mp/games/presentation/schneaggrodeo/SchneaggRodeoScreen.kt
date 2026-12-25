@@ -66,6 +66,7 @@ import schneaggchatv3mp.composeapp.generated.resources.games_schneaggrodeo_snail
 import schneaggchatv3mp.composeapp.generated.resources.games_schneaggrodeo_start_easier
 import schneaggchatv3mp.composeapp.generated.resources.games_schneaggrodeo_start_harder
 import schneaggchatv3mp.composeapp.generated.resources.games_schneaggrodeo_title
+import schneaggchatv3mp.composeapp.generated.resources.live_games_title
 
 /**
  * Widest the track may get for its height: in portrait it fills the width and stays this low, so
@@ -90,6 +91,7 @@ private val BANNER_TOP_ON_TRACK = 60.dp
 @Composable
 fun SchneaggRodeoRoot(
     onBackClick: () -> Unit,
+    onPlayOnlineClick: () -> Unit,
     viewModel: SchneaggRodeoViewModel = koinViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -134,6 +136,7 @@ fun SchneaggRodeoRoot(
             viewModel.onAction(action)
         },
         onBackClick = onBackClick,
+        onPlayOnlineClick = onPlayOnlineClick,
     )
 }
 
@@ -142,7 +145,7 @@ fun SchneaggRodeoRoot(
  * delay loop in the ViewModel so it moves in step with vsync, which keeps the scrolling smooth.
  */
 @Composable
-private fun FrameClock(running: Boolean, onFrame: (Float) -> Unit) {
+internal fun FrameClock(running: Boolean, onFrame: (Float) -> Unit) {
     val currentOnFrame by rememberUpdatedState(onFrame)
     LaunchedEffect(running) {
         if (!running) return@LaunchedEffect
@@ -169,19 +172,8 @@ fun SchneaggRodeoScreen(
     onBackClick: () -> Unit,
     showKeyHints: Boolean = false,
     people: () -> RodeoPeopleUi = { RodeoPeopleUi() },
+    onPlayOnlineClick: () -> Unit = {},
 ) {
-    val colors = MaterialTheme.colorScheme
-    val currentOnAction by rememberUpdatedState(onAction)
-    val steers by rememberUpdatedState(state.steers)
-    val downKey by rememberUpdatedState(state.downKey)
-    val heldInput = remember { RodeoHeldInput() }
-
-    val focusRequester = remember { FocusRequester() }
-    // The overlays' buttons take the keyboard focus; hand it back to the play area whenever riding
-    // (re)starts so the keys keep working on desktop.
-    val riding = state.isPlaying && !state.isPaused
-    LaunchedEffect(riding) { focusRequester.requestFocus() }
-
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
         // Landscape phones are short: the title bar goes and a floating back button keeps the way out.
         // Wide but tall screens (desktop windows, tablets) keep the title bar.
@@ -195,63 +187,22 @@ fun SchneaggRodeoScreen(
                 )
             }
 
-            BoxWithConstraints(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .weight(1f)
-                    .background(colors.background)
-                    .focusRequester(focusRequester)
-                    .focusable()
-                    .rodeoInput(held = heldInput, steers = { steers }, downKey = { downKey }, onAction = { currentOnAction(it) }),
-                contentAlignment = Alignment.Center
+            RodeoPlayArea(
+                state = state,
+                frame = frame,
+                people = people,
+                showKeyHints = showKeyHints,
+                isCompactLandscape = isCompactLandscape,
+                onAction = onAction,
+                topBar = { modifier -> RodeoTopBar(state = state, onAction = onAction, modifier = modifier) },
+                modifier = Modifier.weight(1f),
             ) {
-                // Everything inside the track scales with its height
-                val trackHeight = min(maxHeight, maxWidth / MIN_TRACK_ASPECT)
-                val track = @Composable { modifier: Modifier, bannerTop: Dp ->
-                    RodeoTrackWithBanners(state, frame, people, onAction, bannerTop, modifier)
-                }
-                val controls = @Composable { modifier: Modifier, onTrack: Boolean ->
-                    RodeoControls(
-                        state = state,
-                        showKeyHints = showKeyHints,
-                        onTrack = onTrack,
-                        onAction = onAction,
-                        modifier = modifier
-                    )
-                }
-                if (maxHeight - trackHeight >= SPLIT_LAYOUT_MIN_SPACE) {
-                    // Portrait: nothing covers the track. Numbers above it, buttons in the thumbs' reach below
-                    Column(modifier = Modifier.fillMaxSize()) {
-                        RodeoTopBar(
-                            state = state,
-                            onAction = onAction,
-                            modifier = Modifier.heightIn(min = TOP_BAR_MIN_HEIGHT).padding(OVERLAY_PADDING)
-                        )
-                        Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.Center) {
-                            track(Modifier.fillMaxWidth().height(trackHeight), OVERLAY_PADDING)
-                        }
-                        controls(Modifier.fillMaxWidth().height(CONTROLS_HEIGHT).padding(CONTROLS_PADDING), false)
-                    }
-                } else {
-                    // Landscape: the track takes the whole screen, everything else floats on it
-                    Box(modifier = Modifier.fillMaxWidth().height(trackHeight)) {
-                        track(Modifier.fillMaxSize(), BANNER_TOP_ON_TRACK)
-                        RodeoTopBar(
-                            state = state,
-                            onAction = onAction,
-                            modifier = Modifier
-                                .padding(OVERLAY_PADDING)
-                                .padding(start = if (isCompactLandscape) BACK_BUTTON_SPACE else 0.dp)
-                        )
-                        controls(Modifier.fillMaxSize().padding(OVERLAY_PADDING), true)
-                    }
-                }
-
                 if (showStartOverlay) {
                     GameStartOverlay(
                         title = stringResource(Res.string.games_schneaggrodeo_title),
                         explanation = stringResource(Res.string.games_schneaggrodeo_instructions),
                         onStart = { onAction(SchneaggRodeoAction.StartGame) },
+                        footer = { NormalButton(text = stringResource(Res.string.live_games_title), onClick = onPlayOnlineClick, primary = false) },
                         // One start button per level; all levels share one leaderboard
                         options = {
                             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -307,6 +258,81 @@ fun SchneaggRodeoScreen(
     }
 }
 
+/**
+ * Track, numbers and buttons, and the input on all of it; the solo and the online game share it. In
+ * portrait [topBar] stands above the track with at least [topBarHeight], in landscape it floats on it.
+ */
+@Composable
+internal fun RodeoPlayArea(
+    state: SchneaggRodeoState,
+    frame: () -> SchneaggRodeoFrame,
+    people: () -> RodeoPeopleUi,
+    showKeyHints: Boolean,
+    isCompactLandscape: Boolean,
+    onAction: (SchneaggRodeoAction) -> Unit,
+    topBar: @Composable (Modifier) -> Unit,
+    modifier: Modifier = Modifier,
+    topBarHeight: Dp = TOP_BAR_MIN_HEIGHT,
+    /** Below the short messages at the top of the track. */
+    banners: @Composable () -> Unit = {},
+    overlay: @Composable () -> Unit = {},
+) {
+    val colors = MaterialTheme.colorScheme
+    val currentOnAction by rememberUpdatedState(onAction)
+    val steers by rememberUpdatedState(state.steers)
+    val downKey by rememberUpdatedState(state.downKey)
+    val heldInput = remember { RodeoHeldInput() }
+
+    val focusRequester = remember { FocusRequester() }
+    // The overlays' buttons take the keyboard focus; hand it back to the play area whenever riding
+    // (re)starts so the keys keep working on desktop.
+    val riding = state.isPlaying && !state.isPaused
+    LaunchedEffect(riding) { focusRequester.requestFocus() }
+
+    BoxWithConstraints(
+        modifier = modifier
+            .fillMaxWidth()
+            .background(colors.background)
+            .focusRequester(focusRequester)
+            .focusable()
+            .rodeoInput(held = heldInput, steers = { steers }, downKey = { downKey }, onAction = { currentOnAction(it) }),
+        contentAlignment = Alignment.Center
+    ) {
+        // Everything inside the track scales with its height
+        val trackHeight = min(maxHeight, maxWidth / MIN_TRACK_ASPECT)
+        val track = @Composable { modifier: Modifier, bannerTop: Dp ->
+            RodeoTrackWithBanners(state, frame, people, onAction, bannerTop, modifier, banners)
+        }
+        val controls = @Composable { modifier: Modifier, onTrack: Boolean ->
+            RodeoControls(
+                state = state,
+                showKeyHints = showKeyHints,
+                onTrack = onTrack,
+                onAction = onAction,
+                modifier = modifier
+            )
+        }
+        if (maxHeight - trackHeight >= SPLIT_LAYOUT_MIN_SPACE + (topBarHeight - TOP_BAR_MIN_HEIGHT)) {
+            // Portrait: nothing covers the track. Numbers above it, buttons in the thumbs' reach below
+            Column(modifier = Modifier.fillMaxSize()) {
+                topBar(Modifier.heightIn(min = topBarHeight).padding(OVERLAY_PADDING))
+                Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.Center) {
+                    track(Modifier.fillMaxWidth().height(trackHeight), OVERLAY_PADDING)
+                }
+                controls(Modifier.fillMaxWidth().height(CONTROLS_HEIGHT).padding(CONTROLS_PADDING), false)
+            }
+        } else {
+            // Landscape: the track takes the whole screen, everything else floats on it
+            Box(modifier = Modifier.fillMaxWidth().height(trackHeight)) {
+                track(Modifier.fillMaxSize(), BANNER_TOP_ON_TRACK)
+                topBar(Modifier.padding(OVERLAY_PADDING).padding(start = if (isCompactLandscape) BACK_BUTTON_SPACE else 0.dp))
+                controls(Modifier.fillMaxSize().padding(OVERLAY_PADDING), true)
+            }
+        }
+        overlay()
+    }
+}
+
 /** The track with the short messages at its top: another map, a vehicle to board, a restless horse. */
 @Composable
 private fun RodeoTrackWithBanners(
@@ -316,6 +342,7 @@ private fun RodeoTrackWithBanners(
     onAction: (SchneaggRodeoAction) -> Unit,
     bannerTop: Dp,
     modifier: Modifier = Modifier,
+    banners: @Composable () -> Unit = {},
 ) {
     Box(modifier = modifier) {
         RodeoTrack(
@@ -335,6 +362,7 @@ private fun RodeoTrackWithBanners(
             RodeoMapTitle(map = state.mapTitle)
             RodeoAnnouncementBanner(announcement = state.announcement)
             RodeoRestlessWarning(visible = state.horseRestless)
+            banners()
         }
     }
 }
@@ -374,7 +402,7 @@ private fun RodeoTopBar(state: SchneaggRodeoState, onAction: (SchneaggRodeoActio
 
 /** Caught snails, and the lucky horseshoes while there are any. */
 @Composable
-private fun RodeoCounters(state: SchneaggRodeoState, modifier: Modifier = Modifier) {
+internal fun RodeoCounters(state: SchneaggRodeoState, modifier: Modifier = Modifier) {
     Column(
         modifier = modifier
             .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.85f), RoundedCornerShape(8.dp))

@@ -125,6 +125,7 @@ fun ChatDetailsDialogs(
 
         is ChatDetailsDialog.AddExtension -> AddExtensionDialog(
             type = dialog.type,
+            members = dialog.members,
             onDismiss = dismiss,
             onCreate = { title, settings ->
                 onAction(

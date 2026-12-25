@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.BoxWithConstraintsScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
@@ -377,6 +378,9 @@ internal fun BoxScope.LiveDoneBadge(description: String) {
 /** Below this height a wide screen has no room for anything above and below the board. */
 private val LOW_SCREEN_HEIGHT = 480.dp
 
+/** A phone held sideways. */
+internal val BoxWithConstraintsScope.isLowAndWide: Boolean get() = maxWidth > maxHeight && maxHeight < LOW_SCREEN_HEIGHT
+
 /**
  * [header], board and [controls] below each other. On a phone held sideways the board stands beside
  * the other two, nothing would be left of it otherwise.
@@ -392,16 +396,18 @@ internal fun LiveBoardLayout(
     spacing: Dp = 12.dp,
     /** Of the width, when header and controls stand beside the board. */
     boardShare: Float = 0.5f,
+    /** False when something is pulled from the [controls] onto the board: the edge of a scrolling column would cut it off. */
+    isScrollable: Boolean = true,
     board: @Composable BoxScope.() -> Unit,
 ) {
     BoxWithConstraints(contentAlignment = Alignment.TopCenter, modifier = modifier.fillMaxSize().padding(contentPadding)) {
-        if (maxWidth > maxHeight && maxHeight < LOW_SCREEN_HEIGHT) {
+        if (isLowAndWide) {
             Row(horizontalArrangement = Arrangement.spacedBy(24.dp)) {
                 Box(contentAlignment = Alignment.Center, modifier = Modifier.weight(boardShare).fillMaxHeight(), content = board)
                 Column(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(spacing),
-                    modifier = Modifier.weight(1f - boardShare).verticalScroll(rememberScrollState()),
+                    modifier = Modifier.weight(1f - boardShare).then(if (isScrollable) Modifier.verticalScroll(rememberScrollState()) else Modifier),
                 ) {
                     header()
                     controls()

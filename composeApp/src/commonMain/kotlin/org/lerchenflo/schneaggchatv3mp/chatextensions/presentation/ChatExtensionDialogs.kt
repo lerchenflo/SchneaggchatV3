@@ -15,6 +15,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -30,6 +31,7 @@ import org.lerchenflo.schneaggchatv3mp.sharedUi.core.TitleMenuItem
 import schneaggchatv3mp.composeapp.generated.resources.Res
 import schneaggchatv3mp.composeapp.generated.resources.cancel
 import schneaggchatv3mp.composeapp.generated.resources.delete
+import schneaggchatv3mp.composeapp.generated.resources.gifts_birthday_person
 import schneaggchatv3mp.composeapp.generated.resources.group_extension_create
 import schneaggchatv3mp.composeapp.generated.resources.group_extension_create_title
 import schneaggchatv3mp.composeapp.generated.resources.group_extension_currency
@@ -43,22 +45,26 @@ import schneaggchatv3mp.composeapp.generated.resources.route_transport_default
 private const val CURRENCY_CODE_LENGTH = 3
 
 /**
- * Asks for the title of a new extension of [type], and for SPLIT also its currency (ISO 4217 code).
+ * Asks for the title of a new extension of [type] and for the settings of that type. [members]: the chat's,
+ * one of them gets the presents of a GIFT_LIST.
  * Create stays disabled until the input is valid, so there is no error text to show.
  */
 @Composable
 fun AddExtensionDialog(
     type: ChatExtensionType,
+    members: List<ExtensionMemberUi>,
     onDismiss: () -> Unit,
     onCreate: (title: String, settings: ExtensionSettings) -> Unit,
 ) {
     var title by rememberSaveable { mutableStateOf("") }
     var currency by rememberSaveable { mutableStateOf(DEFAULT_SPLIT_CURRENCY) }
+    var birthdayUserId by rememberSaveable { mutableStateOf<String?>(null) }
     var transportMode by rememberSaveable { mutableStateOf(RouteTransportMode.DEFAULT) }
 
-    val isSplit = type == ChatExtensionType.SPLIT
+    val hasCurrency = type == ChatExtensionType.SPLIT || type == ChatExtensionType.GIFT_LIST
     val isValid = validateExtensionTitle(title.trim()) == null &&
-        (!isSplit || currency.length == CURRENCY_CODE_LENGTH)
+        (!hasCurrency || currency.length == CURRENCY_CODE_LENGTH) &&
+        (type != ChatExtensionType.GIFT_LIST || birthdayUserId != null)
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -74,7 +80,11 @@ fun AddExtensionDialog(
                     modifier = Modifier.fillMaxWidth()
                 )
 
-                if (isSplit) {
+                if (type == ChatExtensionType.GIFT_LIST) {
+                    BirthdayPersonPicker(members = members, selectedUserId = birthdayUserId, onPick = { birthdayUserId = it })
+                }
+
+                if (hasCurrency) {
                     OutlinedTextField(
                         value = currency,
                         onValueChange = { input ->
@@ -104,6 +114,7 @@ fun AddExtensionDialog(
                     val settings = when (type) {
                         ChatExtensionType.SPLIT -> ExtensionSettings.Split(currency = currency)
                         ChatExtensionType.ROUTE_PLANNER -> ExtensionSettings.Route(transportMode = transportMode.name)
+                        ChatExtensionType.GIFT_LIST -> ExtensionSettings.GiftList(birthdayUserId = birthdayUserId.orEmpty(), currency = currency)
                         ChatExtensionType.SHARED_TEXT,
                         ChatExtensionType.QUOTES -> ExtensionSettings.None
                     }
@@ -117,6 +128,23 @@ fun AddExtensionDialog(
             TextButton(onClick = onDismiss) {
                 Text(stringResource(Res.string.cancel))
             }
+        }
+    )
+}
+
+@Composable
+private fun BirthdayPersonPicker(members: List<ExtensionMemberUi>, selectedUserId: String?, onPick: (String) -> Unit) {
+    var isMenuOpen by remember { mutableStateOf(false) }
+    MemberPickerField(
+        label = stringResource(Res.string.gifts_birthday_person),
+        selectedName = members.find { it.userId == selectedUserId }?.name.orEmpty(),
+        members = members,
+        expanded = isMenuOpen,
+        onClick = { isMenuOpen = true },
+        onDismiss = { isMenuOpen = false },
+        onPick = { userId ->
+            isMenuOpen = false
+            onPick(userId)
         }
     )
 }
