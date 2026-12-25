@@ -83,8 +83,7 @@ internal fun DrawGuessScreen(
 ) {
     val match = state.match
     Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = modifier.fillMaxSize()) {
-        val hasNoRoom by rememberIsKeyboardLeavingNoRoom()
-        if (!hasNoRoom) LiveGameTitle(title = drawGuessTitle(match), onBackClick = onBackClick)
+        LiveGameTitle(title = drawGuessTitle(match), onBackClick = onBackClick)
         when {
             match == null -> CenteredProgress()
             match.end != null -> DrawGuessEndView(state = state, end = match.end, onAction = onAction)
@@ -125,14 +124,17 @@ private fun DrawGuessTurn(state: DrawGuessState, match: DrawGuessMatch, serverNo
     val hasNoRoom by rememberIsKeyboardLeavingNoRoom()
     val focusManager = LocalFocusManager.current
     LaunchedEffect(state.canGuess) { if (!state.canGuess) focusManager.clearFocus() }
-    val header = @Composable { if (hasNoRoom) WordLine(match = match) else DrawGuessHeader(state = state, match = match, hasPlayers = !isKeyboardOpen, serverNow = serverNow, onAction = onAction) }
+    val header = @Composable { if (hasNoRoom) WordLine(match = match, hasLevel = false) else DrawGuessHeader(state = state, match = match, hasPlayers = !isKeyboardOpen, serverNow = serverNow, onAction = onAction) }
     var isPenHeld by remember { mutableStateOf(false) }
     val paper = @Composable { DrawGuessPaper(state = state, match = match, serverNow = serverNow, onAction = onAction, onPenHoldChange = { isPenHeld = it }) }
     val controls = @Composable { DrawGuessControls(state = state, match = match, isPenHeld = { isPenHeld }, onAction = onAction) }
     val news = @Composable { newsModifier: Modifier -> TurnNews(state = state, match = match, modifier = newsModifier) }
     if (isWindowWide()) {
-        Row(horizontalArrangement = Arrangement.spacedBy(16.dp), modifier = Modifier.fillMaxSize().padding(start = 16.dp, end = 16.dp, bottom = 8.dp)) {
-            Box(contentAlignment = Alignment.Center, modifier = Modifier.weight(1f - SIDE_COLUMN_SHARE).fillMaxHeight()) { paper() }
+        Row(horizontalArrangement = Arrangement.spacedBy(16.dp), modifier = Modifier.fillMaxSize().padding(start = 16.dp, end = 16.dp, bottom = if (hasNoRoom) 0.dp else 8.dp)) {
+            Row(horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f - SIDE_COLUMN_SHARE).fillMaxHeight()) {
+                if (hasNoRoom) news(Modifier.weight(1f).padding(end = 8.dp))
+                paper()
+            }
             SideColumn(isScrollable = state.canDraw, modifier = Modifier.weight(SIDE_COLUMN_SHARE, fill = false)) {
                 header()
                 if (!state.canDraw && !isKeyboardOpen) news(Modifier.weight(1f))
