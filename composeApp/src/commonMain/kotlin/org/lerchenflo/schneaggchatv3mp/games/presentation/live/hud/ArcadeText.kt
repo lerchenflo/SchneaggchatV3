@@ -1,4 +1,4 @@
-package org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner
+package org.lerchenflo.schneaggchatv3mp.games.presentation.live.hud
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -28,7 +28,6 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import org.lerchenflo.schneaggchatv3mp.app.theme.SchneaggchatTheme
-import org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.world.WorldColors
 
 /** Of the size of the letters. Half of it lies below them. */
 private const val TEXT_EDGE_SHARE = 0.24f
@@ -36,11 +35,11 @@ private const val ICON_EDGE_SHARE = 0.12f
 
 /** Thick letters with a dark edge: readable on every part of the world without a surface behind them. */
 @Composable
-internal fun ArcadeText(text: String, style: TextStyle, modifier: Modifier = Modifier, color: Color = WorldColors.number) {
+internal fun ArcadeText(text: String, style: TextStyle, modifier: Modifier = Modifier, color: Color = HudColors.number) {
     val thick = style.copy(fontWeight = FontWeight.Black, textAlign = TextAlign.Center)
     val edge = with(LocalDensity.current) { Stroke(width = style.fontSize.toPx() * TEXT_EDGE_SHARE, join = StrokeJoin.Round) }
     Box(contentAlignment = Alignment.Center, modifier = modifier) {
-        Text(text = text, style = thick.copy(drawStyle = edge), color = WorldColors.numberEdge, modifier = Modifier.clearAndSetSemantics {})
+        Text(text = text, style = thick.copy(drawStyle = edge), color = HudColors.numberEdge, modifier = Modifier.clearAndSetSemantics {})
         // Without a style of its own, Android goes on with the edge's
         Text(text = text, style = thick.copy(drawStyle = Fill), color = color)
     }
@@ -50,7 +49,7 @@ internal fun ArcadeText(text: String, style: TextStyle, modifier: Modifier = Mod
 @Composable
 internal fun ArcadeIcon(icon: ImageVector, contentDescription: String?, tint: Color, size: Dp, modifier: Modifier = Modifier) {
     Box(contentAlignment = Alignment.Center, modifier = modifier.size(size)) {
-        Icon(imageVector = icon, contentDescription = contentDescription, tint = WorldColors.numberEdge, modifier = Modifier.size(size))
+        Icon(imageVector = icon, contentDescription = contentDescription, tint = HudColors.numberEdge, modifier = Modifier.size(size))
         Icon(imageVector = icon, contentDescription = null, tint = tint, modifier = Modifier.padding(size * ICON_EDGE_SHARE).size(size))
     }
 }
@@ -61,7 +60,7 @@ private fun ArcadePartsPreview() {
     SchneaggchatTheme {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             ArcadeText(text = "1204", style = MaterialTheme.typography.displaySmall)
-            Row { repeat(3) { ArcadeIcon(icon = Icons.Default.Favorite, contentDescription = null, tint = WorldColors.life, size = 32.dp) } }
+            Row { repeat(3) { ArcadeIcon(icon = Icons.Default.Favorite, contentDescription = null, tint = HudColors.life, size = 32.dp) } }
         }
     }
 }

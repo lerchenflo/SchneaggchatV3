@@ -37,8 +37,8 @@ import androidx.compose.ui.unit.dp
 import org.jetbrains.compose.resources.stringResource
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.RacerMode
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.HudSurface
-import org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.ArcadeText
-import org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.RoundButton
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.hud.ArcadeText
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.hud.RoundButton
 import org.lerchenflo.schneaggchatv3mp.sharedUi.buttons.BackButton
 import schneaggchatv3mp.composeapp.generated.resources.Res
 import schneaggchatv3mp.composeapp.generated.resources.live_racer_boost

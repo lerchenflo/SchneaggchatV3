@@ -1,8 +1,5 @@
-package org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.world
+package org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage
 
-import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.MeshShape
-import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.Point3
-import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.RunnerStage
 import kotlin.random.Random
 
 /** Where lines of wind fly past somebody and how fast, in meters from there on. They keep a gap in the middle, so nothing important is behind them. */
@@ -16,14 +13,8 @@ internal class WindZone(
     val highest: Float,
 )
 
-/** Seen from the camera. */
-internal val EdgeWind = WindZone(lines = 26, metersPerSecond = 75f, farthestAhead = 70f, nearestAside = 2.6f, farthestAside = 8f, lowest = -2.6f, highest = 4f)
-
-/** Seen from behind a snail in its shell. */
-internal val GroundWind = WindZone(lines = 12, metersPerSecond = 48f, farthestAhead = 17f, nearestAside = 0.8f, farthestAside = 2.4f, lowest = 0.12f, highest = 0.8f)
-
 /** Lines of wind, they show how fast it goes. */
-internal class WindView(stage: RunnerStage, private val zone: WindZone, line: MeshShape = windShape()) {
+internal class WindView(stage: RunnerStage, private val zone: WindZone, line: MeshShape) {
     private class Line {
         var ahead = 0f
         var aside = 0f

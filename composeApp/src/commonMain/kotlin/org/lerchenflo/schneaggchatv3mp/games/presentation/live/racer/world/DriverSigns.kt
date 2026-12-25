@@ -1,10 +1,11 @@
 package org.lerchenflo.schneaggchatv3mp.games.presentation.live.racer.world
 
 import io.github.erkko68.filament.MaterialInstance
-import org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.world.pictureDisc
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.PICTURE_RADIUS
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.RunnerStage
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.StagePicture
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.StageThing
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.pictureDisc
 
 private const val ABOVE_ROAD = 2.15f
 
@@ -15,7 +16,6 @@ private const val SHOWN_FROM = 5f
 private const val FULL_SIZE_UNTIL = 14f
 private const val SMALLEST = 1.15f
 private const val BIGGEST = 3.6f
-private const val PICTURE_REACH = 0.42f
 
 /** The round picture of a driver above the car, so one knows whom one rams. */
 internal class DriverSigns(private val stage: RunnerStage, private val pictureOf: (userId: String) -> StagePicture?) {
@@ -30,7 +30,7 @@ internal class DriverSigns(private val stage: RunnerStage, private val pictureOf
         val sign = signOf(userId) ?: return
         sign.thing.isShown = distance > SHOWN_FROM
         val size = (SMALLEST * distance / FULL_SIZE_UNTIL).coerceIn(SMALLEST, BIGGEST)
-        sign.thing.moveTo(car.x, ABOVE_ROAD + PICTURE_REACH * size, car.z, scaleX = size)
+        sign.thing.moveTo(car.x, ABOVE_ROAD + PICTURE_RADIUS * size, car.z, scaleX = size)
     }
 
     fun hide(userId: String) {

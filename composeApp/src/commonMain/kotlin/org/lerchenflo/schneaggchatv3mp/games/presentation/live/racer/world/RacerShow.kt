@@ -7,14 +7,14 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.Drive
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.HitKind
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.RAIL_X
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.RacerHappening
-import org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.world.ParticlesView
-import org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.world.WindView
-import org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.world.shareBetween
-import org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.world.smooth
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.ParticlesView
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.Point3
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.RunnerStage
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.StageCamera
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.StageShow
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.WindView
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.shareBetween
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.smooth
 import kotlin.math.abs
 
 /** After a break, e.g. in the background, nothing should fly through the picture. */

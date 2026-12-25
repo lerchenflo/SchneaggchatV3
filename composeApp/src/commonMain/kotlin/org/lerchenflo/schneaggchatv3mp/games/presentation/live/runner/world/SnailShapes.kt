@@ -29,8 +29,6 @@ internal val FeelersPlace = Point3(0f, 0.79f, -0.32f)
 /** On the shell: the disc with the profile picture. */
 internal val PicturePlace = Point3(0f, 0.03f, 0.47f)
 internal const val PICTURE_PITCH = -0.3f
-private const val PICTURE_RADIUS = 0.4f
-private const val PICTURE_SIDES = 32
 
 internal val ShellHalf = Point3(0.44f, 0.52f, 0.5f)
 private const val SWIRL_STEPS = 26
@@ -113,15 +111,4 @@ internal fun starShape(): MeshShape = meshShape {
         val next = corner(index + 1)
         if (front > 0) quad(middle, here, next, next, WorldColors.star, glow = 0.6f) else quad(middle, next, here, here, WorldColors.star, glow = 0.6f)
     }
-}
-
-internal class PictureDisc(val shape: MeshShape, val pictureCorners: FloatArray)
-
-internal fun pictureDisc(): PictureDisc {
-    val shape = meshShape { tube(Point3.Zero, Point3(0f, 0f, 0.08f), PICTURE_RADIUS, PICTURE_RADIUS * 0.9f, WorldColors.eye, sides = PICTURE_SIDES) }
-    val corners = FloatArray(shape.cornerCount * 2) { index ->
-        val across = shape.positions[index / 2 * 3 + index % 2] / (2 * PICTURE_RADIUS)
-        0.5f + across
-    }
-    return PictureDisc(shape, corners)
 }

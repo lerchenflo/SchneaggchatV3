@@ -7,12 +7,17 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.live.runner.RunnerHappening
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.runner.RunnerObject
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.runner.laneX
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.world.scenery.look
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.Follower
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.LightColor
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.ParticlesView
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.Point3
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.RunnerStage
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.StageCamera
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.StageShow
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.WindView
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.flash
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.shareBetween
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.smooth
 import kotlin.math.abs
 
 /** After a break, e.g. in the background, nothing should fly through the picture. */
@@ -76,8 +81,8 @@ internal class RunnerShow(private val stage: RunnerStage, private val input: Run
     private val dustPaint = stage.createPaint(DUST_ROUGHNESS)
     private val dust = ParticlesView(stage, stage.mesh(dustShape()), Dust, dustPaint)
     private val sparks = ParticlesView(stage, stage.mesh(starShape()), Sparks)
-    private val edgeWind = WindView(stage, EdgeWind)
-    private val groundWind = WindView(stage, GroundWind)
+    private val edgeWind = WindView(stage, EdgeWind, windShape())
+    private val groundWind = WindView(stage, GroundWind, windShape())
     private val groundWindStrength = Follower(GROUND_WIND_SECONDS)
     private val slimeThrows = SlimeThrows(stage)
     private val runningItems = RunningItemsView(stage)

@@ -11,11 +11,11 @@ import androidx.compose.ui.platform.LocalInspectionMode
 import org.lerchenflo.schneaggchatv3mp.chat.domain.UserIdentity
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.RacerRace
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.FrameClock
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.hud.rememberStagePictures
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.racer.world.RacerShapes
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.racer.world.RacerShow
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.racer.world.RacerWorldInput
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.racer.world.fillWithRacerSample
-import org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.rememberStagePictures
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.LobbyWarmUp
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.PhotoLook
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.StageView

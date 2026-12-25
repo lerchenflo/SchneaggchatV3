@@ -1,4 +1,4 @@
-package org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.world
+package org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage
 
 import kotlin.math.PI
 import kotlin.math.exp

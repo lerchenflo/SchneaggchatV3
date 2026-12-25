@@ -6,6 +6,7 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.live.runner.laneX
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.Point3
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.RunnerStage
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.StageCamera
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.shareBetween
 
 private const val CROWD_SIZE = 64
 private const val CROWDS = 3

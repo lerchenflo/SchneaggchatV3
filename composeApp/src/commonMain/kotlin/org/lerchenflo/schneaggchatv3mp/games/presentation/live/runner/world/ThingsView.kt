@@ -8,6 +8,8 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.live.runner.RunnerPace
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.runner.laneX
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.RunnerStage
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.StageThing
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.mix
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.shareBetween
 import kotlin.math.abs
 import kotlin.math.sin
 

@@ -44,13 +44,13 @@ import org.lerchenflo.schneaggchatv3mp.games.presentation.live.board.BoardLiveRo
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.boomgrid.BoomGridRoot
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.chess.ChessLiveRoot
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.drawguess.DrawGuessRoot
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.hud.HideSystemBars
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.racer.RacerLiveRoot
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.racer.RacerWarmUp
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.rodeo.RodeoLiveRoot
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.jass.JassLiveRoot
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.maze.MazeLiveRoot
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.oddoneout.OddOneOutLiveRoot
-import org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.HideSystemBars
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.RunnerLiveRoot
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.RunnerWarmUp
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.salt.SaltRoot

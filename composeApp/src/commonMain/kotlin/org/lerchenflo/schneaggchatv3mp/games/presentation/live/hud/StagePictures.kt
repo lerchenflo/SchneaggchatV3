@@ -1,4 +1,4 @@
-package org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner
+package org.lerchenflo.schneaggchatv3mp.games.presentation.live.hud
 
 import androidx.compose.foundation.background
 import androidx.compose.material.icons.Icons
@@ -14,7 +14,6 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import org.lerchenflo.schneaggchatv3mp.chat.domain.UserIdentity
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.isComputer
-import org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.world.WorldColors
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.StagePicture
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.toStagePicture
 import org.lerchenflo.schneaggchatv3mp.sharedUi.map.drawPlaceholderPicture
@@ -32,9 +31,9 @@ internal fun rememberStagePictures(users: Map<String, UserIdentity>): Map<String
     val placeholder = remember(placeholderPainter, density) { drawPlaceholderPicture(density, placeholderPainter) }
     val storedPictures = remember(users) { users.filterValues { !it.isComputer }.mapValues { it.value.profilePictureUrl } }
     val icons = rememberPlayerPictures(storedPictures = storedPictures, placeholder = placeholder, size = PICTURE_SIZE)
-    val playerPictures = remember(icons) { icons.mapValues { it.value.bitmap.toStagePicture(WorldColors.pictureBackground) } }
+    val playerPictures = remember(icons) { icons.mapValues { it.value.bitmap.toStagePicture(HudColors.pictureBackground) } }
     val robot = rememberRobotPicture()
-    val robotPicture = remember(robot) { robot.toStagePicture(WorldColors.pictureBackground) }
+    val robotPicture = remember(robot) { robot.toStagePicture(HudColors.pictureBackground) }
     return remember(users, playerPictures, robotPicture) {
         playerPictures + users.filterValues { it.isComputer }.mapValues { robotPicture }
     }

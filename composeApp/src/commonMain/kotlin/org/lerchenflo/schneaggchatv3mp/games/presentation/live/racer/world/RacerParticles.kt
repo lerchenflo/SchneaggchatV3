@@ -1,10 +1,10 @@
 package org.lerchenflo.schneaggchatv3mp.games.presentation.live.racer.world
 
 import androidx.compose.ui.graphics.Color
-import org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.world.ParticleLook
-import org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.world.WindZone
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.MeshShape
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.ParticleLook
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.Point3
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.WindZone
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.meshShape
 import kotlin.math.PI
 import kotlin.math.sin

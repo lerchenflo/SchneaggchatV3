@@ -1,6 +1,8 @@
 package org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.world
 
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.RunnerEnd
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.Follower
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.ParticlesView
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.RunnerStage
 import kotlin.math.exp
 

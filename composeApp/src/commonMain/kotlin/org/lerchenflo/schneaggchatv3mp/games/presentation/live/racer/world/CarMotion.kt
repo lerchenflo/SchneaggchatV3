@@ -1,7 +1,7 @@
 package org.lerchenflo.schneaggchatv3mp.games.presentation.live.racer.world
 
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.CarState
-import org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.world.Spring
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.Spring
 
 private const val PITCH_PER_FORCE = 0.0042f
 private const val ROLL_PER_FORCE = 0.0036f

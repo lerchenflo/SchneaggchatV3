@@ -6,6 +6,8 @@ import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.Point3
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.RunnerStage
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.StageThing
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.meshShape
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.shareBetween
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.smooth
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.sin

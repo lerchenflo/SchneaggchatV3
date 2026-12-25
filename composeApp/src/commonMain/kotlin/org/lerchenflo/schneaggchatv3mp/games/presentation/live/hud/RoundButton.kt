@@ -1,0 +1,74 @@
+package org.lerchenflo.schneaggchatv3mp.games.presentation.live.hud
+
+import androidx.compose.animation.core.Animatable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.contentColorFor
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.launch
+
+private val BUTTON_THICKNESS = 7.dp
+private const val BUTTON_EDGE_DARKNESS = 0.35f
+
+/** Thick like those of an arcade machine, and it goes down when it is pressed. */
+@Composable
+internal fun RoundButton(label: String, color: Color, size: Dp, onPress: () -> Unit, content: @Composable () -> Unit) {
+    val scope = rememberCoroutineScope()
+    val pressedShare = remember { Animatable(0f) }
+    val press = {
+        onPress()
+        scope.launch {
+            pressedShare.snapTo(1f)
+            pressedShare.animateTo(0f)
+        }
+        Unit
+    }
+    Box(modifier = Modifier.size(width = size, height = size + BUTTON_THICKNESS).pressAtOnce(label, press)) {
+        Surface(shape = CircleShape, color = lerp(color, MaterialTheme.colorScheme.scrim, BUTTON_EDGE_DARKNESS), modifier = Modifier.padding(top = BUTTON_THICKNESS).size(size)) {}
+        Surface(
+            shape = CircleShape,
+            color = color,
+            contentColor = contentColorFor(color),
+            modifier = Modifier.size(size).graphicsLayer { translationY = BUTTON_THICKNESS.toPx() * pressedShare.value },
+        ) {
+            Box(contentAlignment = Alignment.Center) { content() }
+        }
+    }
+}
+
+/** A button that acts when the finger comes down, in a race nobody waits until it lifts. */
+internal fun Modifier.pressAtOnce(label: String, onPress: () -> Unit): Modifier = this
+    .pointerInput(onPress) {
+        awaitEachGesture {
+            awaitFirstDown().consume()
+            onPress()
+        }
+    }
+    .semantics {
+        role = Role.Button
+        onClick(label) {
+            onPress()
+            true
+        }
+    }

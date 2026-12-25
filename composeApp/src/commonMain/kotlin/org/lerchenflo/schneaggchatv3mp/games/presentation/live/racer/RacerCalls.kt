@@ -13,7 +13,7 @@ import org.jetbrains.compose.resources.StringResource
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.HitKind
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.RacerHappening
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.RacerRace
-import org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.RaceCall
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.hud.RaceCall
 import schneaggchatv3mp.composeapp.generated.resources.Res
 import schneaggchatv3mp.composeapp.generated.resources.live_racer_boost_ready
 import schneaggchatv3mp.composeapp.generated.resources.live_racer_crash

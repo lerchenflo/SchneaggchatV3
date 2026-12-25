@@ -6,6 +6,7 @@ import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.LightColor
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.RunnerStage
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.StageCamera
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.StagePicture
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.pictureDisc
 
 private const val SAMPLE_PICTURE_SIDE = 64
 

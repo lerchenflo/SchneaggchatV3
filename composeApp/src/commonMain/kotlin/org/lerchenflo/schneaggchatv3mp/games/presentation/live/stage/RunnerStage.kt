@@ -1,6 +1,7 @@
 package org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage
 
 import io.github.erkko68.filament.Entity
+import io.github.erkko68.filament.IndexBuffer
 import io.github.erkko68.filament.IndirectLight
 import io.github.erkko68.filament.InstanceBuffer
 import io.github.erkko68.filament.LightManager
@@ -11,7 +12,6 @@ import io.github.erkko68.filament.Scene
 import io.github.erkko68.filament.Texture
 import io.github.erkko68.filament.TextureSampler
 import io.github.erkko68.filament.VertexBuffer
-import io.github.erkko68.filament.IndexBuffer
 import io.github.erkko68.filament.toBytes
 
 /**

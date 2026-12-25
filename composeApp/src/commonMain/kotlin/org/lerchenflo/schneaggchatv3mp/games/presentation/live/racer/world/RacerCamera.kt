@@ -2,12 +2,12 @@ package org.lerchenflo.schneaggchatv3mp.games.presentation.live.racer.world
 
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.MIN_SPEED
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.TOP_SPEED
-import org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.world.Follower
-import org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.world.Spring
-import org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.world.mix
-import org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.world.shareBetween
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.Follower
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.Point3
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.Spring
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.StageCamera
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.mix
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.shareBetween
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.exp
