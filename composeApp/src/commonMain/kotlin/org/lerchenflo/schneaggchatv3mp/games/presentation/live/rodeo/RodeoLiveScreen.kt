@@ -46,6 +46,9 @@ import schneaggchatv3mp.composeapp.generated.resources.live_rodeo_end_detail
 /** Two lines of numbers and the ranking need more room above the track than the solo game's. */
 private val TOP_BAR_HEIGHT = 136.dp
 
+/** On the track of a phone held sideways, below those two lines. */
+private val BANNER_TOP_ON_TRACK = 112.dp
+
 /** [onBackClick] asks before it leaves a running match. */
 @Composable
 fun RodeoLiveRoot(onBackClick: () -> Unit, viewModel: RodeoLiveViewModel = koinViewModel()) {
@@ -125,6 +128,7 @@ private fun OwnRide(
         isCompactLandscape = isCompactLandscape,
         onAction = { onAction(RodeoLiveAction.OnRide(it)) },
         topBarHeight = TOP_BAR_HEIGHT,
+        bannerTopOnTrack = BANNER_TOP_ON_TRACK,
         topBar = { barModifier -> RodeoLiveTopBar(state = state, match = match, run = run, serverNow = serverNow, onAction = onAction, modifier = barModifier) },
         banners = {
             state.incoming?.let { IncomingRavensBanner(senderName = state.users[it.fromId]?.name.text()) }
