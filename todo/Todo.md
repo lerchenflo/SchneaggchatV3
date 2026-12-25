@@ -139,7 +139,7 @@ Not now (user, 2026-12-24): `game-20` highscores, `game-21` start from a chat.
 - `fb-6` · M · Feedback board: pin specific requests, pinned entries stay on top
 
 ### Games → `games.md`
-- `game-3` · S · English crossword leaderboard after the switch to generated puzzles
+- `game-3` · S · Crossword leaderboard after the change of the puzzles
 
 ### Login, profile, tags, settings → `profile.md`
 - `prof-9` · S · Password manager fills and saves logins (profile.md)

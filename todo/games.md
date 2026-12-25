@@ -8,7 +8,7 @@ Index and rules: `todo/Todo.md`. Ids (`game-N`) are stable: grep the id. Paths: 
 
 ## P2
 
-- [ ] `game-3` **S** **English crossword leaderboard after the switch to generated puzzles** (game rename work 2026-11-24). The score is the number of letters in the grid (`C/games/domain/crossword/Crossword.kt`, `letterCellCount`); old NYT puzzles were dense grids, the generated criss-cross ones (`C/games/domain/crossword/CrosswordGenerator.kt`, 14 words) have far fewer letters, so old English (HIGH) scores can no longer be beaten. Same for Word Guess English only if the new list feels much easier or harder. Open: reset the English crossword board on the server, keep it, or change the score. *(game rename work 2026-11-24)*
+- [ ] `game-3` **S** **Crossword leaderboard after the change of the puzzles** (game rename work 2026-11-24, crossword work 2026-12-25). The score is the number of letters in the grid (`C/games/domain/crossword/Crossword.kt`, `letterCellCount`). The newspaper grids (`C/games/domain/crossword/CrosswordGenerator.kt`) have about 210 letters, the small ones before them about 60: every score made with those is beaten by the first new puzzle, and all new ones are close together, so the time hardly counts. Open: reset both crossword boards on the server, keep them, or change the score (e.g. letters per minute). *(user decides)*
 
 ## P3
 

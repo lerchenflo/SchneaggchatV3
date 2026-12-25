@@ -1000,7 +1000,7 @@
 
     <!-- Games: Crossword -->
     <string name="games_crossword_title">Crossword</string>
-    <string name="games_crossword_instructions">Solve as many crosswords as you like! Tap a cell to select it, tap again to switch between across and down, then type with the keyboard below. Every puzzle is generated fresh, in English and in German. The bigger the grid you solve and the faster you are, the better your place on the leaderboard.</string>
+    <string name="games_crossword_instructions">A big crossword like in the newspaper: the clues stand in the grid, and an arrow shows where the word begins. Tap a cell to select it, tap it again to switch between across and down, or tap a clue. Move and zoom the grid with your fingers. In German words, Ä is written AE and ß is SS. Every puzzle is generated fresh, in English and in German. The bigger the grid you solve and the faster you are, the better your place on the leaderboard.</string>
     <string name="games_crossword_language_question">Choose your puzzle language</string>
     <string name="games_crossword_language_english">English</string>
     <string name="games_crossword_language_german">German</string>
@@ -1010,6 +1010,13 @@
     <string name="games_crossword_previous_clue">Previous clue</string>
     <string name="games_crossword_next_clue">Next clue</string>
     <string name="games_crossword_new_puzzle">New puzzle</string>
+    <string name="games_crossword_all_clues">All clues</string>
+    <string name="games_crossword_creating">Creating your crossword…</string>
+    <string name="games_crossword_filled_in">Filled in</string>
+    <string name="games_crossword_new_puzzle_message">The letters you have entered will be lost.</string>
+    <string name="games_crossword_restart_message">All letters are deleted and the time starts from zero.</string>
+    <string name="games_crossword_whole_grid">Show the whole grid</string>
+    <string name="games_crossword_zoom_in">Zoom in</string>
 
     <!-- Games: Wordle -->
     <string name="games_wordle_title">Word Guess</string>
