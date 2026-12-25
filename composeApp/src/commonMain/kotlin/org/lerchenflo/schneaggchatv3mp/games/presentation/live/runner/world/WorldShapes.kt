@@ -21,6 +21,8 @@ internal const val LANE = LANE_WIDTH.toFloat()
 internal const val TRACK_HALF = LANE * LANES / 2
 
 private const val BAR_DEPTH = 0.3f
+private const val RING_SIDES = 32
+private const val RING_HEIGHT = 0.06f
 private const val WIND_LENGTH = 7f
 private const val SWIRL_TURNS = 1.8f
 private const val THING_WIDTH = 1.9f
@@ -110,13 +112,17 @@ internal fun arrowShape(color: Color): MeshShape = meshShape {
 
 /** Lies around a board. */
 internal fun ringShape(): MeshShape = meshShape {
-    val sides = 32
+    flatRing(innerRadius = 0.86f, outerRadius = 1f, WorldColors.followed, glow = 0.35f, wide = 0.72f, deep = 1.15f)
+}
+
+/** On the ground. [wide] and [deep] make it longer to one side. */
+internal fun MeshBuilder.flatRing(innerRadius: Float, outerRadius: Float, color: Color, glow: Float, wide: Float = 1f, deep: Float = 1f) {
     fun onRing(side: Int, radius: Float): Point3 {
-        val angle = side * 2 * PI.toFloat() / sides
-        return Point3(radius * 0.72f * cos(angle), 0.06f, radius * 1.15f * sin(angle))
+        val angle = side * 2 * PI.toFloat() / RING_SIDES
+        return Point3(radius * wide * cos(angle), RING_HEIGHT, radius * deep * sin(angle))
     }
-    repeat(sides) { side ->
-        quad(onRing(side + 1, 0.86f), onRing(side + 1, 1f), onRing(side, 1f), onRing(side, 0.86f), WorldColors.followed, glow = 0.35f)
+    repeat(RING_SIDES) { side ->
+        quad(onRing(side + 1, innerRadius), onRing(side + 1, outerRadius), onRing(side, outerRadius), onRing(side, innerRadius), color, glow = glow)
     }
 }
 
