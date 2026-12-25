@@ -42,12 +42,13 @@ internal fun DrawScope.drawTemple(level: ElementsLevel, torches: List<Offset>) {
     level.movers.filter { it.look == ElementsMoverLook.WALL }.forEach { drawGateSlot(it) }
     for (row in 0 until level.rowCount) for (column in 0 until level.columns) {
         when {
-            level.poolAt(column, row) != null -> drawBasin(column, row)
             level.isSlope(column, row) -> drawSlope(level, column, row)
             level.isSolid(column, row) && level.bottomOf(column, row) < row + 1 -> drawPlank(level, column, row)
             level.isSolid(column, row) -> drawStone(column, row)
         }
     }
+    // Not before all stones are there, else each one would leave a thin line in the pool beside it
+    for (row in 0 until level.rowCount) for (column in 0 until level.columns) if (level.poolAt(column, row) != null) drawBasin(column, row)
     for (row in 0 until level.rowCount) for (column in 0 until level.columns) {
         if (level.isSolid(column, row) && level.poolAt(column, row) == null) drawEdges(level, column, row)
     }
@@ -169,7 +170,6 @@ private fun DrawScope.drawSlope(level: ElementsLevel, column: Int, row: Int) {
 
 /** What is in it moves and is drawn on top. */
 private fun DrawScope.drawBasin(column: Int, row: Int) {
-    drawStone(column, row)
     drawRect(ElementsColors.caveBottom, Offset(column.toFloat(), row.toFloat()), Size(1.02f, 0.88f))
 }
 

@@ -80,6 +80,19 @@ internal class ElementsFigurePainter {
         }
     }
 
+    /** Whoever is gone for long: the same figure in stone, fast asleep. */
+    fun drawStone(scope: DrawScope, pose: ElementsPose) = with(scope) {
+        withTransform({ translate(pose.x.toFloat(), pose.y.toFloat()) }) {
+            drawRoundRect(ElementsColors.darkStone, Offset(-0.42f, -0.24f), Size(0.84f, 0.24f), CornerRadius(0.06f))
+            drawRoundRect(ElementsColors.stone, Offset(-0.25f, -0.72f), Size(0.5f, 0.54f), CornerRadius(0.16f))
+            drawCircle(ElementsColors.stone, HEAD_RADIUS, Offset(0f, -HEAD_HEIGHT))
+            drawCircle(ElementsColors.stoneEdge, HEAD_RADIUS * 0.8f, Offset(-0.06f, -HEAD_HEIGHT - 0.06f), alpha = 0.45f)
+            for (side in -1..1 step 2) {
+                drawLine(ElementsColors.mortar, Offset(side * 0.17f - 0.08f, -HEAD_HEIGHT), Offset(side * 0.17f + 0.08f, -HEAD_HEIGHT), strokeWidth = 0.05f, cap = StrokeCap.Round)
+            }
+        }
+    }
+
     private fun isBlinking(seconds: Float, element: ElementsElement): Boolean = (seconds + element.ordinal * 0.9f) % 3.7f < 0.12f
 
     private fun DrawScope.drawLegs(colors: ElementColors, look: ElementsFigureLook, isGrounded: Boolean, isWalking: Boolean, alpha: Float) {

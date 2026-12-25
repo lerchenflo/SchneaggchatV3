@@ -453,12 +453,7 @@ class SocketLiveGamesRepository(
             // So many that asking for an answer each time would be too much
             is SnailMove -> return socket.send(liveGameInput(move.toInput()))
             is RunnerMove -> return socket.send(liveGameInput(move.toInput()))
-            is ElementsMove -> {
-                val input = liveGameInput(move.toInput())
-                // The places several times a second, so without asking for an answer
-                if (move is ElementsMove.Move) return socket.send(input)
-                input
-            }
+            is ElementsMove -> return socket.send(liveGameInput(move.toInput()))
             is WhoMove -> liveGameInput(move.toInput())
             is OddOneOutTap -> liveGameInput(move.toInput())
             is UndercoverMove -> liveGameInput(move.toInput())

@@ -15,6 +15,7 @@ import androidx.compose.material.icons.filled.HistoryEdu
 import androidx.compose.material.icons.filled.Layers
 import androidx.compose.material.icons.filled.PersonSearch
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.LocalFireDepartment
 import androidx.compose.material.icons.filled.Skateboarding
 import androidx.compose.material.icons.filled.SportsEsports
 import androidx.compose.material.icons.filled.Star
@@ -57,7 +58,13 @@ import schneaggchatv3mp.composeapp.generated.resources.live_setting_jass_variant
 import schneaggchatv3mp.composeapp.generated.resources.live_setting_live_pins
 import schneaggchatv3mp.composeapp.generated.resources.live_setting_live_pins_description
 import schneaggchatv3mp.composeapp.generated.resources.live_setting_meeting_seconds
+import schneaggchatv3mp.composeapp.generated.resources.live_option_race
+import schneaggchatv3mp.composeapp.generated.resources.live_option_respawn
+import schneaggchatv3mp.composeapp.generated.resources.live_option_restart
+import schneaggchatv3mp.composeapp.generated.resources.live_option_together
+import schneaggchatv3mp.composeapp.generated.resources.live_setting_levels
 import schneaggchatv3mp.composeapp.generated.resources.live_setting_min_bid
+import schneaggchatv3mp.composeapp.generated.resources.live_setting_on_death
 import schneaggchatv3mp.composeapp.generated.resources.live_setting_must_move
 import schneaggchatv3mp.composeapp.generated.resources.live_setting_must_move_description
 import schneaggchatv3mp.composeapp.generated.resources.live_setting_runners
@@ -107,6 +114,7 @@ internal val LiveGameId?.icon: ImageVector
         LiveGameId.DRAW_GUESS_LIVE -> Icons.Default.Brush
         LiveGameId.SCHNEAGG_RODEO_LIVE -> Icons.Default.BedroomBaby
         LiveGameId.RUNNER_LIVE -> Icons.Default.Skateboarding
+        LiveGameId.ELEMENTS_LIVE -> Icons.Default.LocalFireDepartment
         LiveGameId.PARTY_LIVE -> Icons.Default.Celebration
         null -> Icons.Default.SportsEsports
     }
@@ -156,6 +164,8 @@ internal fun settingTitle(key: String): String = when (key) {
     "tasks" -> stringResource(Res.string.live_setting_tasks)
     "vents" -> stringResource(Res.string.live_setting_vents)
     "seconds" -> stringResource(Res.string.live_setting_match_seconds)
+    "levels" -> stringResource(Res.string.live_setting_levels)
+    "onDeath" -> stringResource(Res.string.live_setting_on_death)
     "speed" -> stringResource(Res.string.live_setting_speed)
     "items" -> stringResource(Res.string.live_setting_items)
     "meetingSeconds" -> stringResource(Res.string.live_setting_meeting_seconds)
@@ -253,6 +263,10 @@ private fun optionLabelResource(key: String, option: String): StringResource? = 
     "LAST_RIDER" -> Res.string.live_option_last_rider
     "LAST_RUNNER" -> Res.string.live_option_last_runner
     "TEAMS" -> Res.string.live_option_teams
+    "TOGETHER" -> Res.string.live_option_together
+    "RACE" -> Res.string.live_option_race
+    "RESTART" -> Res.string.live_option_restart
+    "RESPAWN" -> Res.string.live_option_respawn
     "SOLO" -> Res.string.live_option_solo
     "AUTO" -> Res.string.live_option_auto
     "RANDOM" -> Res.string.live_option_random

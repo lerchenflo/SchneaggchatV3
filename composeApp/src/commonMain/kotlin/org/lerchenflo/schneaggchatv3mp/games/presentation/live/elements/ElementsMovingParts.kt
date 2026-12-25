@@ -45,6 +45,7 @@ private class PoolStrip(val pool: ElementsPool, val left: Int, val right: Int, v
 /** Draws everything of a level that moves or changes but the figures. All sizes are in fields of the grid. */
 internal class ElementsMachinePainter(private val level: ElementsLevel, private val torches: List<Offset>) {
     private val path = Path()
+    private val gems = ElementsGemPainter()
     private val pools = level.poolStrips()
     private val switchColors: Map<String, Color> = level.switches.associate { switch -> switch.id to colorOf(switch) }
 
@@ -166,42 +167,8 @@ internal class ElementsMachinePainter(private val level: ElementsLevel, private 
         drawPath(path, color)
     }
 
-    private fun DrawScope.drawGem(gem: ElementsSpot, seconds: Float) {
-        val colors = gem.element?.colors
-        val center = Offset(gem.x.toFloat(), gem.y.toFloat() - 0.5f + sin(seconds * 2.2f) * 0.08f)
-        val turn = 0.75f + 0.25f * abs(sin(seconds * 1.3f))
-        withTransform({
-            translate(center.x, center.y)
-            scale(turn, 1f, pivot = Offset.Zero)
-        }) {
-            drawCircle(colors?.main ?: ElementsColors.whiteGem, 0.62f, Offset.Zero, alpha = 0.16f)
-            gemOutline(1f)
-            drawPath(path, colors?.main ?: ElementsColors.whiteGem)
-            gemFacet()
-            drawPath(path, colors?.light ?: ElementsColors.glass, alpha = 0.75f)
-            gemOutline(1f)
-            drawPath(path, colors?.deep ?: ElementsColors.lightIron, style = ThinLine)
-        }
-    }
-
-    private fun gemOutline(size: Float) {
-        path.rewind()
-        path.moveTo(-0.2f * size, -0.34f * size)
-        path.lineTo(0.2f * size, -0.34f * size)
-        path.lineTo(0.38f * size, -0.1f * size)
-        path.lineTo(0f, 0.4f * size)
-        path.lineTo(-0.38f * size, -0.1f * size)
-        path.close()
-    }
-
-    private fun gemFacet() {
-        path.rewind()
-        path.moveTo(-0.2f, -0.34f)
-        path.lineTo(0.08f, -0.34f)
-        path.lineTo(-0.06f, -0.1f)
-        path.lineTo(-0.38f, -0.1f)
-        path.close()
-    }
+    private fun DrawScope.drawGem(gem: ElementsSpot, seconds: Float) =
+        gems.draw(this, gem.element, center = Offset(gem.x.toFloat(), gem.y.toFloat() - 0.5f + sin(seconds * 2.2f) * 0.08f), seconds)
 
     private fun DrawScope.drawButton(button: ElementsButton, isPressed: Boolean) {
         val color = switchColors.getValue(button.id)

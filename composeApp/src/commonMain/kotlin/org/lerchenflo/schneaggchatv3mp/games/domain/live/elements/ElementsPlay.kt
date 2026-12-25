@@ -44,17 +44,34 @@ class ElementsPlay(match: ElementsMatch, val stage: ElementsStage, private val o
     private val lateRuns = arrayOfNulls<LateRun>(level.movers.size)
     private val happenings = ArrayDeque<ElementsHappening>()
 
+    // Made once, a step comes 120 times a second
+    private val isGemFree: (Int) -> Boolean = { !isGemTaken(it) }
+    private val tellHappening: (ElementsHappening) -> Unit = ::happen
+
     /** Since [ElementsStage.startsAt]. */
     private var steps = 0L
 
     /** What the own player wants right now. */
     var input = ElementsInput()
+        set(value) {
+            if (value.isJumpPressed && !field.isJumpPressed) isJumpWaiting = true
+            field = value
+        }
+
+    /** A tap may be over before the next step, it is a jump all the same. */
+    private var isJumpWaiting = false
+
+    /** How far [advance] has come, on the server's clock. */
+    var now = stage.startsAt
+        private set
 
     /** From the last step to the next one, for a picture in between. */
     var stepShare = 0.0
         private set
 
     val isRunning: Boolean get() = steps > 0 && match.stageEnd == null && match.end == null
+    val activeSwitchIds: Set<String> get() = match.activeSwitchIds
+    val stoneIds: Set<String> get() = match.stoneIds
 
     init {
         match.boxes.forEach { place -> world.boxes.find { it.start.id == place.id }?.moveTo(place.x, place.y) }
@@ -75,6 +92,12 @@ class ElementsPlay(match: ElementsMatch, val stage: ElementsStage, private val o
 
     fun isGemTaken(gem: Int): Boolean = gem in match.takenGems || own?.hasTaken(gem) == true
 
+    /** Rivals are only somewhere in this level while they play it too. */
+    fun isSomewhere(player: ElementsPlayer): Boolean = player.team == stage.team || match.samples[player.userId] != null
+
+    /** After a lost connection: what the server may never have heard. */
+    fun tellAgain() = own?.tellAgain(isGemKnown = { it in match.takenGems })
+
     fun poseOf(player: ElementsPlayer, now: Long, pose: ElementsPose) {
         val figure = own.takeIf { player.userId == ownUserId }
         if (figure != null) figure.show(pose, stepShare) else others.show(player, match.samples[player.userId].orEmpty(), now, pose)
@@ -88,6 +111,7 @@ class ElementsPlay(match: ElementsMatch, val stage: ElementsStage, private val o
 
     /** [now] on the server's clock. */
     fun advance(now: Long) {
+        this.now = maxOf(this.now, now)
         val passed = (now - stage.startsAt) / ELEMENTS_STEP_MILLIS
         if (passed < 0) return
         val wanted = passed.toLong()
@@ -103,7 +127,13 @@ class ElementsPlay(match: ElementsMatch, val stage: ElementsStage, private val o
         catchUpRuns(at)
         world.moveMachines(at)
         for (index in world.boxes.indices) moveBox(world.boxes[index], at.toLong())
-        own?.step(at.toLong(), if (isRunning) input else ElementsInput(), isGemFree = { !isGemTaken(it) }, ::happen)
+        own?.step(at.toLong(), if (isRunning) nextInput() else ElementsInput(), isGemFree = isGemFree, happen = tellHappening)
+    }
+
+    private fun nextInput(): ElementsInput {
+        val isShortTap = isJumpWaiting && !input.isJumpPressed
+        isJumpWaiting = false
+        return if (isShortTap) input.copy(isJumpPressed = true) else input
     }
 
     private fun happen(happening: ElementsHappening) {
@@ -181,6 +211,7 @@ class OwnElementsFigure(
     private var lastX = 0.0
     private var lastY = 0.0
     private var diedAt: Long? = null
+    private var lastPool: ElementsPool? = null
     private var isInDoor = false
 
     private var pushedBox: ElementsBox? = null
@@ -199,6 +230,13 @@ class OwnElementsFigure(
     fun touchedAt(box: ElementsBox): Long = if (box === pushedBox) pushedAt else 0
 
     internal fun continueAt(sample: ElementsSample) = placeAt(sample.x, sample.y)
+
+    internal fun tellAgain(isGemKnown: (Int) -> Boolean) {
+        val dead = diedAt
+        if (dead != null && !stage.isRespawning) lastPool?.let { send(ElementsMove.Die(stage.epoch, dead, it.name)) }
+        takenGems.filterNot(isGemKnown).forEach { send(ElementsMove.TakeGem(stage.epoch, it)) }
+        send(ElementsMove.AtDoor(stage.epoch, isInDoor))
+    }
 
     private fun toStart() {
         val start = level.starts.find { it.element == player.element } ?: return
@@ -239,6 +277,7 @@ class OwnElementsFigure(
 
     private fun die(at: Long, pool: ElementsPool, happen: (ElementsHappening) -> Unit) {
         diedAt = at
+        lastPool = pool
         send(ElementsMove.Die(stage.epoch, at, pool.name))
         happen(ElementsHappening.Died(player.userId, body.x, body.y))
     }
