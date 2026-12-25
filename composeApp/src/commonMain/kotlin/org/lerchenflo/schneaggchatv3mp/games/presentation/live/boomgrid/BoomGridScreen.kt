@@ -58,6 +58,7 @@ import schneaggchatv3mp.composeapp.generated.resources.live_boom_ring_falls
 import schneaggchatv3mp.composeapp.generated.resources.live_boom_you_are_out
 import schneaggchatv3mp.composeapp.generated.resources.live_game_boom_title
 import schneaggchatv3mp.composeapp.generated.resources.live_guess_waiting
+import schneaggchatv3mp.composeapp.generated.resources.live_member_ready
 import schneaggchatv3mp.composeapp.generated.resources.live_points
 import schneaggchatv3mp.composeapp.generated.resources.live_round_of
 
@@ -136,7 +137,7 @@ private fun PlayerStrip(match: BoomGridMatch, stage: BoomStage?, users: Map<Stri
     val outNow = match.reveal?.outUserIds?.takeIf { stage == BoomStage.DONE }.orEmpty()
     val ghosts = match.players.filterNot { it.isAlive }.map { it.userId } + outNow
     LivePlayerStrip(userIds = match.players.map { it.userId }, users = users, isOut = { it in ghosts }) { userId ->
-        if (userId in match.chosenUserIds && match.reveal == null) LiveDoneBadge(description = stringResource(Res.string.live_boom_ready))
+        if (userId in match.chosenUserIds && match.reveal == null) LiveDoneBadge(description = stringResource(Res.string.live_member_ready))
     }
 }
 

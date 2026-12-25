@@ -84,7 +84,8 @@ class BoardLiveViewModel(
         // The next match counts its turns and rounds from the start again
         newMatch == null -> BoardLiveState(ownUserId = ownUserId, lobby = lobby, users = users)
         newMatch.table?.turn == table?.turn && newMatch.table?.roundOver == null -> copy(match = newMatch)
-        else -> copy(match = newMatch, armedTool = null, isBombArmed = false)
+        // An open question whether to give up is about this game, not about the next one
+        else -> copy(match = newMatch, armedTool = null, isBombArmed = false, isResignDialogShown = isResignDialogShown && newMatch.table?.roundOver == null)
     }
 
     private fun onCellClick(cell: Cell) {

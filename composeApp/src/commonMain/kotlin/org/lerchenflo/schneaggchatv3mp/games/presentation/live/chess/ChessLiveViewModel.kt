@@ -74,7 +74,8 @@ class ChessLiveViewModel(
         newMatch == null -> ChessLiveState(ownUserId = ownUserId, lobby = lobby, users = users)
         // Only a draw offer or a lost connection: the own choice stays
         newMatch.table?.turn == table?.turn && newMatch.table?.roundOver == null -> copy(match = newMatch)
-        else -> copy(match = newMatch, selected = null, promotion = null)
+        // An open question whether to give up is about this game, not about the next one
+        else -> copy(match = newMatch, selected = null, promotion = null, isResignDialogShown = isResignDialogShown && newMatch.table?.roundOver == null)
     }
 
     private fun onSquareClick(square: ChessSquare) {
