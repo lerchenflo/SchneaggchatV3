@@ -2170,6 +2170,7 @@
     <string name="group_extension_type_shared_text">Gemeinsamer Texteditor</string>
     <string name="group_extension_type_split">Geld aufteilen</string>
     <string name="group_extension_type_quotes">Zitate</string>
+    <string name="group_extension_type_gift_list">Geburtstagsgeschenke</string>
     <string name="group_extension_type_route_planner">Tourenplaner</string>
     <string name="group_extension_not_found">Diese Erweiterung existiert nicht mehr.</string>
     <string name="group_extension_under_construction">%1$s ist noch in Arbeit.</string>
@@ -2192,6 +2193,30 @@
     <plurals name="group_extension_item_count">
         <item quantity="one">%1$d Eintrag</item>
         <item quantity="other">%1$d Einträge</item>
+    </plurals>
+    <string name="gifts_birthday_person">Geburtstagskind</string>
+    <string name="gifts_for">Geschenke für %1$s</string>
+    <string name="gifts_for_me">Das sind deine Geschenke. Damit es eine Überraschung bleibt, siehst du nur, wie viele mitmachen.</string>
+    <string name="gifts_add">Geschenk hinzufügen</string>
+    <string name="gifts_edit">Geschenk bearbeiten</string>
+    <string name="gifts_empty">Noch keine Geschenke. Füge das erste hinzu!</string>
+    <string name="gifts_title_label">Geschenk</string>
+    <string name="gifts_price_label">Geschätzter Preis (optional)</string>
+    <string name="gifts_link_label">Link (optional)</string>
+    <string name="gifts_link_error">Das ist keine Webadresse</string>
+    <string name="gifts_important">Wichtig</string>
+    <string name="gifts_added_by">Hinzugefügt von %1$s</string>
+    <string name="gifts_join">Bin dabei</string>
+    <string name="gifts_share">%1$s pro Person</string>
+    <string name="gifts_open_link">Link öffnen</string>
+    <string name="gifts_bought">Ich hab’s gekauft</string>
+    <string name="gifts_bought_undo">Doch nicht gekauft</string>
+    <string name="gifts_bought_by">Gekauft von %1$s</string>
+    <string name="gifts_paid_label">Bezahlter Preis (optional)</string>
+    <string name="gifts_delete_title">Geschenk löschen?</string>
+    <plurals name="gifts_participant_count">
+        <item quantity="one">%1$d Person macht mit</item>
+        <item quantity="other">%1$d Personen machen mit</item>
     </plurals>
     <string name="quotes_add">Zitat hinzufügen</string>
     <string name="quotes_edit">Zitat bearbeiten</string>

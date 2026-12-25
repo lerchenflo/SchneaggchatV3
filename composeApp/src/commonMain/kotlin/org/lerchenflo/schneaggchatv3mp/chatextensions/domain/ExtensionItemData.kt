@@ -140,6 +140,37 @@ sealed class ExtensionItemData {
     ) : ExtensionItemData() {
         override val extensionType: ChatExtensionType get() = ChatExtensionType.ROUTE_PLANNER
     }
+
+    /** GIFT_LIST: one item per present. Who added it is the item's `createdBy`. */
+    @Serializable
+    @SerialName("gift")
+    data class Gift(
+        val title: String,
+        /** Estimated */
+        val priceCents: Long? = null,
+        /** http or https */
+        val link: String? = null,
+        /** Set by the birthday person */
+        val isImportant: Boolean = false,
+    ) : ExtensionItemData() {
+        override val extensionType: ChatExtensionType get() = ChatExtensionType.GIFT_LIST
+    }
+
+    /**
+     * GIFT_LIST: the item's `createdBy` helps to pay for [giftId]. One item per person, so nobody gets lost
+     * when two join at once. Deleting the present leaves it behind.
+     */
+    @Serializable
+    @SerialName("gift_vote")
+    data class GiftVote(
+        val giftId: String,
+        /** Set when this person bought the present */
+        val boughtAt: Long? = null,
+        /** The real price */
+        val paidCents: Long? = null,
+    ) : ExtensionItemData() {
+        override val extensionType: ChatExtensionType get() = ChatExtensionType.GIFT_LIST
+    }
 }
 
 /** One run of [ExtensionItemData.SharedText.text]: [length] chars written by [writtenBy]. */

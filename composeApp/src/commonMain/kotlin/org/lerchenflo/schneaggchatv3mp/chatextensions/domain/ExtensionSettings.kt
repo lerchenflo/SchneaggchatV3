@@ -30,4 +30,12 @@ sealed class ExtensionSettings {
         val transportMode: String? = null,
         val startDate: Long? = null,
     ) : ExtensionSettings()
+
+    /** GIFT_LIST: presents for one person, all prices in one currency (ISO 4217). */
+    @Serializable
+    @SerialName("gift_list")
+    data class GiftList(
+        val birthdayUserId: String,
+        val currency: String = "EUR",
+    ) : ExtensionSettings()
 }
