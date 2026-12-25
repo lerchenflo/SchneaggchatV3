@@ -131,14 +131,20 @@ internal class ElementsFigurePainter {
 
     private fun DrawScope.drawDrop(head: Offset, colors: ElementColors, seconds: Float, drift: Float, lift: Float, alpha: Float) {
         val sway = sin(seconds * 3.2f) * 0.05f
-        // A wave of hair that swings behind
+        // Drops splash up around the crest of a wave
+        for (index in 0 until 4) {
+            val life = (seconds * 0.9f + index * 0.25f) % 1f
+            val side = if (index % 2 == 0) 1f else -1f
+            val place = head + Offset(side * (0.18f + 0.3f * life) + drift, -0.42f - lift - 1.3f * life * (1 - life))
+            drawCircle(colors.light, 0.075f * (1f - life * 0.6f), place, alpha = alpha * (1f - life))
+        }
         path.rewind()
-        path.moveTo(head.x - 0.2f, head.y - 0.38f)
-        path.cubicTo(head.x + drift - 0.1f, head.y - 0.95f - lift, head.x + drift * 2.2f + sway - 0.2f, head.y - 0.7f - lift, head.x + drift * 2.6f - 0.3f + sway, head.y - 0.28f - lift)
-        path.cubicTo(head.x + drift * 1.6f, head.y - 0.5f, head.x + drift + 0.2f, head.y - 0.5f, head.x + 0.25f, head.y - 0.3f)
+        path.moveTo(head.x - HEAD_RADIUS, head.y)
+        path.cubicTo(head.x - 0.5f, head.y - 0.5f, head.x - 0.2f + drift, head.y - 0.8f - lift, head.x + 0.24f + drift + sway, head.y - 0.66f - lift)
+        path.quadraticTo(head.x + 0.02f + drift, head.y - 0.6f, head.x + 0.12f, head.y - 0.44f)
+        path.quadraticTo(head.x + 0.44f, head.y - 0.36f, head.x + HEAD_RADIUS, head.y)
+        path.cubicTo(head.x + HEAD_RADIUS, head.y + 0.58f, head.x - HEAD_RADIUS, head.y + 0.58f, head.x - HEAD_RADIUS, head.y)
         path.close()
-        drawPath(path, colors.deep, alpha)
-        pointedHead(head, width = 1f, tipX = drift * 0.8f + sway, tipY = 0.78f + lift * 0.6f)
         drawPath(path, colors.main, alpha)
         drawCircle(colors.light, 0.1f, head + Offset(-0.24f, -0.22f), alpha = alpha * 0.9f)
         drawCircle(colors.light, 0.05f, head + Offset(-0.1f, -0.34f), alpha = alpha * 0.9f)

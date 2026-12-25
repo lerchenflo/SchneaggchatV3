@@ -47,6 +47,9 @@ class ElementsPlay(match: ElementsMatch, val stage: ElementsStage, private val o
     /** Since [ElementsStage.startsAt]. */
     private var steps = 0L
 
+    /** What the own player wants right now. */
+    var input = ElementsInput()
+
     /** From the last step to the next one, for a picture in between. */
     var stepShare = 0.0
         private set
@@ -84,19 +87,19 @@ class ElementsPlay(match: ElementsMatch, val stage: ElementsStage, private val o
     }
 
     /** [now] on the server's clock. */
-    fun advance(now: Long, input: ElementsInput) {
+    fun advance(now: Long) {
         val passed = (now - stage.startsAt) / ELEMENTS_STEP_MILLIS
         if (passed < 0) return
         val wanted = passed.toLong()
         steps = maxOf(steps, wanted - MOST_STEPS_AT_ONCE)
         while (steps < wanted) {
             steps++
-            step(stage.startsAt + steps * ELEMENTS_STEP_MILLIS, input)
+            step(stage.startsAt + steps * ELEMENTS_STEP_MILLIS)
         }
         stepShare = (passed - steps).coerceIn(0.0, 1.0)
     }
 
-    private fun step(at: Double, input: ElementsInput) {
+    private fun step(at: Double) {
         catchUpRuns(at)
         world.moveMachines(at)
         for (index in world.boxes.indices) moveBox(world.boxes[index], at.toLong())

@@ -47,7 +47,8 @@ data class ElementsSample(
     val box: ElementsBoxPlace? = null,
 )
 
-data class ElementsDeath(val epoch: Int, val userId: String, val at: Long, val x: Double, val y: Double)
+/** [penaltyMillis]: what it adds to the time. */
+data class ElementsDeath(val epoch: Int, val userId: String, val at: Long, val x: Double, val y: Double, val penaltyMillis: Long)
 
 /** How far a team is, in the race. */
 data class ElementsProgress(val team: Int, val number: Int, val stars: Int)
@@ -88,6 +89,8 @@ data class ElementsMatch(
     /** Where boxes were when the user came back into a running level. */
     val boxes: List<ElementsBoxPlace> = emptyList(),
     val lastDeath: ElementsDeath? = null,
+    /** What all deaths of this start have added to the time. */
+    val penaltyMillis: Long = 0,
     /** Of the running level. */
     val deaths: Int = 0,
     /** Gone for so long that their figure is a stone now. */

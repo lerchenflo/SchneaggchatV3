@@ -11,6 +11,8 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.lerp
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.elements.ElementsLevel
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.elements.ElementsMover
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.elements.ElementsMoverLook
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.elements.ElementsSpot
 
 /** Everything of a level that never moves. All sizes are in fields of the grid, whoever draws scales them up. */
@@ -37,6 +39,7 @@ internal fun DrawScope.drawTemple(level: ElementsLevel, torches: List<Offset>) {
     drawBackWall(level)
     torches.forEach { drawTorchLight(it) }
     level.doors.forEach { drawDoorFrame(it) }
+    level.movers.filter { it.look == ElementsMoverLook.WALL }.forEach { drawGateSlot(it) }
     for (row in 0 until level.rowCount) for (column in 0 until level.columns) {
         when {
             level.poolAt(column, row) != null -> drawBasin(column, row)
@@ -86,25 +89,36 @@ private fun DrawScope.drawTorchHolder(torch: Offset) {
     drawLine(ElementsColors.lightIron, torch + Offset(-0.2f, 0.12f), torch + Offset(0.2f, 0.12f), strokeWidth = 0.13f, cap = StrokeCap.Round)
 }
 
+private fun isLeftHalf(column: Int, row: Int): Boolean = (column + row) % 2 == 0
+
+private fun stoneColor(column: Int, row: Int): Color =
+    lerp(ElementsColors.darkStone, ElementsColors.stone, noise(if (isLeftHalf(column, row)) column else column - 1, row))
+
 private fun DrawScope.drawStone(column: Int, row: Int) {
     val x = column.toFloat()
     val y = row.toFloat()
     drawRect(ElementsColors.mortar, Offset(x, y), Size(1.02f, 1.02f))
     // Bricks are two fields wide and shifted in every other row, each field draws its half
-    val isLeftHalf = (column + row) % 2 == 0
-    val brick = if (isLeftHalf) column else column - 1
-    val color = lerp(ElementsColors.darkStone, ElementsColors.stone, noise(brick, row))
+    val isLeftHalf = isLeftHalf(column, row)
+    val color = stoneColor(column, row)
     val left = if (isLeftHalf) x + 0.05f else x - 0.02f
     val right = if (isLeftHalf) x + 1.02f else x + 0.95f
     drawRect(color, Offset(left, y + 0.05f), Size(right - left, 0.9f))
     drawRect(ElementsColors.stoneEdge.copy(alpha = 0.18f), Offset(left, y + 0.05f), Size(right - left, 0.1f))
     drawRect(ElementsColors.shadow.copy(alpha = 0.2f), Offset(left, y + 0.83f), Size(right - left, 0.12f))
-    if (noise(column, row, salt = 3) > 0.82f) drawCrack(x, y)
+    if (noise(column, row, salt = 3) > 0.92f) drawCrack(column, row)
 }
 
-private fun DrawScope.drawCrack(x: Float, y: Float) {
-    drawLine(ElementsColors.mortar, Offset(x + 0.3f, y + 0.2f), Offset(x + 0.5f, y + 0.5f), strokeWidth = 0.05f)
-    drawLine(ElementsColors.mortar, Offset(x + 0.5f, y + 0.5f), Offset(x + 0.42f, y + 0.75f), strokeWidth = 0.04f)
+/** Each one from a corner of the stone into it, in small turns. */
+private fun DrawScope.drawCrack(column: Int, row: Int) {
+    val side = if (noise(column, row, salt = 4) > 0.5f) 1f else -1f
+    var from = Offset(column + 0.5f - side * 0.35f, if (noise(column, row, salt = 5) > 0.5f) row + 0.08f else row + 0.9f)
+    val upOrDown = if (from.y < row + 0.5f) 1f else -1f
+    repeat(3) { index ->
+        val to = from + Offset(side * (0.05f + 0.2f * noise(column, row, salt = 80 + index)), upOrDown * (0.08f + 0.17f * noise(column, row, salt = 90 + index)))
+        drawLine(ElementsColors.mortar, from, to, strokeWidth = 0.055f - index * 0.014f, cap = StrokeCap.Round)
+        from = to
+    }
 }
 
 /** Light on the sides that are open, moss on some of the floors. */
@@ -149,14 +163,24 @@ private fun DrawScope.drawSlope(level: ElementsLevel, column: Int, row: Int) {
         lineTo(from.x, bottom)
         close()
     }
-    drawPath(body, lerp(ElementsColors.darkStone, ElementsColors.stone, noise(column, row)))
+    drawPath(body, stoneColor(column, row))
     drawLine(ElementsColors.stoneEdge, from + Offset(0f, 0.06f), to + Offset(0f, 0.06f), strokeWidth = 0.14f, cap = StrokeCap.Round)
 }
 
 /** What is in it moves and is drawn on top. */
 private fun DrawScope.drawBasin(column: Int, row: Int) {
     drawStone(column, row)
-    drawRect(ElementsColors.shadow.copy(alpha = 0.75f), Offset(column.toFloat(), row.toFloat()), Size(1.01f, 0.8f))
+    drawRect(ElementsColors.caveBottom, Offset(column.toFloat(), row.toFloat()), Size(1.02f, 0.88f))
+}
+
+/** The rails of a gate, to be seen when it is open. */
+private fun DrawScope.drawGateSlot(gate: ElementsMover) {
+    val corner = Offset(gate.x.toFloat(), gate.y.toFloat())
+    val size = Size(gate.width.toFloat(), gate.height.toFloat())
+    drawRect(ElementsColors.shadow.copy(alpha = 0.6f), corner, size)
+    for (x in listOf(corner.x + 0.06f, corner.x + size.width - 0.06f)) {
+        drawLine(ElementsColors.iron, Offset(x, corner.y), Offset(x, corner.y + size.height), strokeWidth = 0.12f)
+    }
 }
 
 private fun DrawScope.drawDoorFrame(door: ElementsSpot) {

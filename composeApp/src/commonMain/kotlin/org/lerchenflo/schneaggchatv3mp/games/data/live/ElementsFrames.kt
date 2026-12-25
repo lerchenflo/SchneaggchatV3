@@ -40,6 +40,8 @@ sealed interface ElementsFrame {
         val mode: ElementsMode = ElementsMode.TOGETHER,
         val team: Int = 0,
         val isRespawning: Boolean = false,
+        /** So far, for who comes back. */
+        val penaltyMillis: Long = 0,
         val progress: List<ElementsProgressDto> = emptyList(),
     ) : ElementsFrame
 
@@ -79,7 +81,7 @@ sealed interface ElementsFrame {
 
     @Serializable
     @SerialName("died")
-    data class Died(val epoch: Int, val userId: String, val at: Long = 0, val x: Double, val y: Double) : ElementsFrame
+    data class Died(val epoch: Int, val userId: String, val at: Long = 0, val x: Double, val y: Double, val penaltyMillis: Long = 0) : ElementsFrame
 
     /** The same level once more, under a new [epoch]. */
     @Serializable
@@ -198,7 +200,7 @@ fun ElementsMatch?.after(frame: ElementsFrame): ElementsMatch {
         is ElementsFrame.Machine -> before.inEpoch(frame.epoch) { copy(runs = runs + (frame.id to frame.toRun())) }
         is ElementsFrame.Switches -> before.inEpoch(frame.epoch) { copy(activeSwitchIds = frame.activeIds) }
         is ElementsFrame.Taken -> before.inEpoch(frame.epoch) { copy(takenGems = takenGems + (frame.id to frame.userId)) }
-        is ElementsFrame.Died -> before.inEpoch(frame.epoch) { copy(lastDeath = ElementsDeath(frame.epoch, frame.userId, frame.at, frame.x, frame.y)) }
+        is ElementsFrame.Died -> before.inEpoch(frame.epoch) { withDeath(frame) }
         is ElementsFrame.Restart -> before.restarted(frame)
         is ElementsFrame.Stones -> before.inEpoch(frame.epoch) { copy(stoneIds = frame.userIds) }
         is ElementsFrame.Wishes -> before.inEpoch(frame.epoch) { copy(wantAgainIds = frame.again, giveUpIds = frame.giveUp) }
@@ -237,6 +239,11 @@ private fun ElementsMatch.withMoved(frame: ElementsFrame.Moved): ElementsMatch {
     return if (isInSight) withSamples(frame.figures.associate { it.userId to it.toSample() }) else this
 }
 
+private fun ElementsMatch.withDeath(frame: ElementsFrame.Died): ElementsMatch = copy(
+    lastDeath = ElementsDeath(frame.epoch, frame.userId, frame.at, frame.x, frame.y, frame.penaltyMillis),
+    penaltyMillis = penaltyMillis + frame.penaltyMillis,
+)
+
 /** Who wants to give up still does, a new start changes nothing about that. */
 private fun ElementsMatch.restarted(frame: ElementsFrame.Restart): ElementsMatch = ElementsMatch(
     mode = mode,
@@ -261,6 +268,7 @@ private fun ElementsFrame.Level.toMatch() = ElementsMatch(
         team = team,
         isRespawning = isRespawning,
     ),
+    penaltyMillis = penaltyMillis,
     progress = progress.map { it.toProgress() },
 )
 

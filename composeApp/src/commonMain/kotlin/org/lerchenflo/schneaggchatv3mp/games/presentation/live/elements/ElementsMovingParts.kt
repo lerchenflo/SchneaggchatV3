@@ -18,6 +18,7 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.live.elements.ElementsButton
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.elements.ElementsFan
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.elements.ElementsLevel
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.elements.ElementsLever
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.elements.ElementsMover
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.elements.ElementsMoverLook
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.elements.ElementsPool
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.elements.ElementsSolid
@@ -28,14 +29,17 @@ import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.sin
 
-private const val GLOW_HEIGHT = 1.9f
+private const val GLOW_HEIGHT = 2.4f
+private const val GLOW_ASIDE = 0.8f
 private const val WAVE_STEP = 0.25f
 
 /** A pool in one piece, from [left] to [right] in the floor at [row]. Its brushes are made once. */
 private class PoolStrip(val pool: ElementsPool, val left: Int, val right: Int, val row: Int) {
     val surface = row + ElementsLevel.POOL_DEPTH.toFloat()
     val liquid = Brush.verticalGradient(listOf(pool.colors.main, pool.colors.deep), startY = surface, endY = row + 0.85f)
-    val glow = Brush.verticalGradient(listOf(Color.Transparent, pool.colors.main.copy(alpha = 0.42f)), startY = surface - GLOW_HEIGHT, endY = surface)
+
+    /** Around the origin with a radius of 1, whoever draws stretches it. */
+    val glow = Brush.radialGradient(listOf(pool.colors.main.copy(alpha = 0.5f), Color.Transparent), center = Offset.Zero, radius = 1f)
 }
 
 /** Draws everything of a level that moves or changes but the figures. All sizes are in fields of the grid. */
@@ -66,16 +70,20 @@ internal class ElementsMachinePainter(private val level: ElementsLevel, private 
         for (strip in pools) drawPool(strip, seconds)
         for (index in level.movers.indices) {
             val mover = level.movers[index]
-            drawMover(world.solidOf(index), mover.look, machineColor(mover.color), stepShare)
+            drawMover(world.solidOf(index), mover, stepShare)
         }
     }
 
     // ── Pools ──
 
     private fun DrawScope.drawPool(strip: PoolStrip, seconds: Float) {
-        val width = (strip.right - strip.left).toFloat()
+        val halfWidth = (strip.right - strip.left) / 2f
         val pulse = 0.8f + 0.2f * sin(seconds * 2.1f + strip.left)
-        drawRect(strip.glow, Offset(strip.left.toFloat(), strip.surface - GLOW_HEIGHT), Size(width, GLOW_HEIGHT), alpha = pulse, blendMode = BlendMode.Screen)
+        withTransform({
+            translate(strip.left + halfWidth, strip.surface)
+            scale(halfWidth + GLOW_ASIDE, GLOW_HEIGHT, pivot = Offset.Zero)
+            clipRect(left = -1f, top = -1f, right = 1f, bottom = 0f)
+        }) { drawCircle(strip.glow, radius = 1f, center = Offset.Zero, alpha = pulse, blendMode = BlendMode.Screen) }
         when (strip.pool) {
             ElementsPool.THORNS -> drawThorns(strip, seconds)
             ElementsPool.CURRENT -> drawCurrent(strip, seconds)
@@ -216,11 +224,12 @@ internal class ElementsMachinePainter(private val level: ElementsLevel, private 
         drawArc(ElementsColors.iron, startAngle = 180f, sweepAngle = 180f, useCenter = true, topLeft = foot - Offset(0.38f, 0.28f), size = Size(0.76f, 0.56f))
     }
 
-    private fun DrawScope.drawMover(solid: ElementsSolid, look: ElementsMoverLook, color: Color, stepShare: Double) {
+    private fun DrawScope.drawMover(solid: ElementsSolid, mover: ElementsMover, stepShare: Double) {
+        val color = machineColor(mover.color)
         val corner = solid.shownAt(stepShare)
         val size = Size(solid.width.toFloat(), solid.height.toFloat())
         drawRoundRect(ElementsColors.iron, corner, size, CornerRadius(0.12f))
-        when (look) {
+        when (mover.look) {
             ElementsMoverLook.LIFT -> {
                 drawRoundRect(color, corner, Size(size.width, minOf(0.17f, size.height)), CornerRadius(0.08f))
                 var x = 0.4f
@@ -230,7 +239,10 @@ internal class ElementsMachinePainter(private val level: ElementsLevel, private 
                 }
             }
             ElementsMoverLook.WALL -> {
-                drawRoundRect(color, corner + Offset(size.width * 0.3f, 0.2f), Size(size.width * 0.4f, size.height - 0.4f), CornerRadius(0.12f))
+                val isAway = solid.left != mover.x || solid.top != mover.y
+                val light = if (isAway) lerp(color, ElementsColors.glass, 0.4f) else lerp(color, ElementsColors.shadow, 0.25f)
+                drawRoundRect(light, corner + Offset(size.width * 0.3f, 0.2f), Size(size.width * 0.4f, size.height - 0.4f), CornerRadius(0.12f))
+                if (isAway) drawRoundRect(color, corner - Offset(0.1f, 0.1f), Size(size.width + 0.2f, size.height + 0.2f), CornerRadius(0.2f), alpha = 0.35f, style = ThickLine)
                 drawRoundRect(ElementsColors.lightIron, corner, size, CornerRadius(0.12f), style = ThinLine)
             }
         }
