@@ -1,20 +1,24 @@
 package org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.stage
 
 import io.github.erkko68.filament.Camera
+import io.github.erkko68.filament.Engine
 import io.github.erkko68.filament.View
 import kotlin.math.cos
 import kotlin.math.sin
 
-/** Where the world is seen from, and the haze in the distance. */
-internal class StageCamera(val view: View) {
-    private val camera: Camera? = view.camera
+/**
+ * Where the world is seen from, and the haze in the distance. It brings an own camera into the [view]: the one
+ * of the library is moved back to its state whenever something is composed again, which would flash up.
+ */
+internal class StageCamera(private val engine: Engine, val view: View) {
+    private val libraryCamera: Camera? = view.camera
+    private val camera: Camera = engine.createCamera(engine.entityManager.create()).also { view.camera = it }
 
     /** Width by height, upright less than 1. */
     val aspect: Float get() = view.viewport.run { if (height > 0) width.toFloat() / height else 1f }
 
     /** [tilt] in radians leans the picture into a curve. [opening] in degrees from the bottom to the top. */
     fun lookFrom(eye: Point3, target: Point3, opening: Float, tilt: Float = 0f) {
-        val camera = camera ?: return
         val viewport = view.viewport
         if (viewport.width <= 0 || viewport.height <= 0) return
         camera.setProjection(
@@ -31,6 +35,13 @@ internal class StageCamera(val view: View) {
             upY = cos(tilt).toDouble(),
             upZ = 0.0,
         )
+    }
+
+    /** [isViewThere]: false when the view is already gone, it can't be changed anymore then. */
+    fun close(isViewThere: Boolean) {
+        if (isViewThere) view.camera = libraryCamera
+        engine.destroyCameraComponent(camera.entity)
+        engine.entityManager.destroy(camera.entity)
     }
 
     fun haze(mood: StageMood) {

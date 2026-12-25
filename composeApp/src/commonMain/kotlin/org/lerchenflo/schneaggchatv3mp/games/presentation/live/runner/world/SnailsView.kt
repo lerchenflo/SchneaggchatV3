@@ -15,7 +15,9 @@ private const val TUMBLE_UP = 8f
 private const val GRAVITY = 18f
 private const val TUMBLE_SPIN = 11f
 
-private const val BLINK_MILLIS = 110L
+/** Long enough to be seen, short enough to never lose the own snail. */
+private const val BLINK_MILLIS = 170L
+private const val BLINK_AWAY_MILLIS = 60L
 private const val DUCKED_HEIGHT = 0.5f
 
 /** Radians per meter and second to the side. */
@@ -147,13 +149,14 @@ internal class SnailFigure(
         val isDucking = now >= 0 && run.body.isDucking(now)
         val tall = tallness.follow(if (isDucking) DUCKED_HEIGHT else 1f, seconds)
         snail.moveTo(0f, BOARD_TOP, 0f, scaleX = 1f + (1f - tall) * 0.3f, scaleY = tall)
-        setShown(!run.isProtected(now) || now / BLINK_MILLIS % 2 == 0L)
+        setShown(isBoardShown = true, isSnailShown = !run.isProtected(now) || now.mod(BLINK_MILLIS) >= BLINK_AWAY_MILLIS)
     }
 
     /** Off the track for good. */
     private fun tumble(seconds: Float) {
-        setShown(seconds < TUMBLE_SECONDS)
-        if (seconds >= TUMBLE_SECONDS) return
+        val isStillSeen = seconds < TUMBLE_SECONDS
+        setShown(isBoardShown = isStillSeen, isSnailShown = isStillSeen)
+        if (!isStillSeen) return
         board.moveTo(
             x, y + TUMBLE_UP * seconds - GRAVITY / 2 * seconds * seconds, z,
             pitch = -TUMBLE_SPIN * seconds,
@@ -161,9 +164,9 @@ internal class SnailFigure(
         )
     }
 
-    private fun setShown(isShown: Boolean) {
-        board.isShown = isShown
-        snail.isShown = isShown
-        disc?.isShown = isShown
+    private fun setShown(isBoardShown: Boolean, isSnailShown: Boolean) {
+        board.isShown = isBoardShown
+        snail.isShown = isSnailShown
+        disc?.isShown = isSnailShown
     }
 }

@@ -73,11 +73,14 @@ private fun StagePictures(
             var pictures = 0
             onFrame { frame ->
                 val view = viewState.view ?: return@onFrame
-                val current = camera?.takeIf { it.view === view } ?: StageCamera(view).also { camera = it }
+                val current = camera?.takeIf { it.view === view } ?: StageCamera(engine, view).also { camera = it }
                 show.play(frame.frameTimeNanos, current)
                 if (view.viewport.width > 0 && ++pictures == PICTURES_UNTIL_SHOWN) currentOnShown.value()
             }
-            onDispose(stage::close)
+            onDispose {
+                camera?.let { it.close(isViewThere = viewState.view === it.view) }
+                stage.close()
+            }
         }
     }
     FilamentView(

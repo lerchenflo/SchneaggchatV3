@@ -29,7 +29,8 @@ class OtherRun(status: RunnerStatus, startsAt: Long, private val pace: RunnerPac
 
     fun advance(now: Long, grounds: List<RunnerObject>) {
         while (comingSteps.isNotEmpty() && comingSteps.first().at - startsAt <= now) carryOut(comingSteps.removeFirst())
-        body.advance(now, grounds.filter { !isMaybeDodged(it, now) }, isJudged = false)
+        val hasDodged = grounds.any { isMaybeDodged(it, now) }
+        body.advance(now, if (hasDodged) grounds.filterNot { isMaybeDodged(it, now) } else grounds, isJudged = false)
         val left = exp(-(now - shownAt) / CATCH_UP_MILLIS)
         xError *= left
         heightError *= left

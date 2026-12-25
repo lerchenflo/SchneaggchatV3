@@ -19,7 +19,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
@@ -97,7 +96,8 @@ internal fun RunnerLiveScreen(
 ) {
     val match = state.match
     val end = match?.end
-    var canShow3d by rememberSaveable { mutableStateOf(true) }
+    // The next race gets a new chance, the device may only have been too busy
+    var canShow3d by remember(state.race) { mutableStateOf(true) }
     val isResultDue = rememberIsEndDue(isOver = end != null, lastMoment = end.takeIf { state.race != null }, millis = RACE_END_MILLIS)
     if (match != null && state.race != null && !isResultDue && canShow3d) {
         RunningRace(state, match, state.race, isDesktop, serverNow, onAction, onBackClick, onFailed = { canShow3d = false }, modifier)
@@ -140,7 +140,7 @@ private fun RunningRace(
         // The button below does the same, for everyone who doesn't find the tap
         Modifier.clickable(interactionSource = null, indication = null) { onAction(RunnerLiveAction.OnWatchNextClick) }
     } else {
-        Modifier.steerWithSwipes(onAction).steerRunnerWithKeys(onAction)
+        Modifier.keepSwipesFromBackGesture().steerWithSwipes(onAction).steerRunnerWithKeys(onAction)
     }
     if (!isShown) GiveUpAfterLongStart(race, onFailed)
     Box(modifier = modifier.fillMaxSize().then(input)) {

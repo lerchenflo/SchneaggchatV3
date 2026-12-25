@@ -24,7 +24,7 @@ internal class RunnerShow(stage: RunnerStage, private val input: RunnerWorldInpu
     private val camera = ChaseCamera()
 
     private var lastNanos: Long? = null
-    private var isHazeSet = false
+    private var hazyCamera: StageCamera? = null
 
     init {
         stage.light(WorldColors.day)
@@ -34,8 +34,8 @@ internal class RunnerShow(stage: RunnerStage, private val input: RunnerWorldInpu
     override fun play(nanos: Long, camera: StageCamera) {
         val seconds = lastNanos?.let { ((nanos - it) / 1e9f).coerceIn(0f, LONGEST_PICTURE_SECONDS) } ?: 0f
         lastNanos = nanos
-        if (!isHazeSet) camera.haze(WorldColors.day)
-        isHazeSet = true
+        if (camera !== hazyCamera) camera.haze(WorldColors.day)
+        hazyCamera = camera
 
         race.advance(input.serverTimeAt(nanos))
         happenings.readNew(::react)
