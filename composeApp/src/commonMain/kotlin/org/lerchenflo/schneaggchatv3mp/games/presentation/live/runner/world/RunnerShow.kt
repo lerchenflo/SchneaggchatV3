@@ -111,7 +111,7 @@ internal class RunnerShow(private val stage: RunnerStage, private val input: Run
             things.clearWay(followed.body.laneAt(now), distance, now)
         }
         if (finale != null) things.sinkAll(seconds)
-        things.findRushingTrains(distance, toWorldX(followed.xAt(now)), now, ::rushPast)
+        things.findRushingVehicles(distance, toWorldX(followed.xAt(now)), now, ::rushPast)
         things.show(race.match.objects, distance, toWorldX(followed.xAt(now)), now)
         finale?.show(toWorldZ(distance), seconds)
         snails.show(race, followed, finale?.podium, now, seconds)
@@ -206,7 +206,7 @@ internal class RunnerShow(private val stage: RunnerStage, private val input: Run
         dust.burst(GATE_PUFFS, snail.x, snail.y + TOUCH_HEIGHT, snail.z, forwardSpeed = 0f)
     }
 
-    /** An oncoming train tears at the camera and at the dust. */
+    /** An oncoming truck tears at the camera and at the dust. */
     private fun rushPast(aside: Float) {
         if (abs(aside) > LANE * TRAIN_FELT_WITHIN_LANES) return
         camera.shake(TRAIN_SHAKE)

@@ -20,6 +20,7 @@ import androidx.compose.material.icons.filled.FormatListNumbered
 import androidx.compose.material.icons.filled.Gesture
 import androidx.compose.material.icons.filled.Grid3x3
 import androidx.compose.material.icons.filled.Layers
+import androidx.compose.material.icons.filled.LocalShipping
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.OpenWith
 import androidx.compose.material.icons.filled.PanTool
@@ -29,7 +30,6 @@ import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.Style
 import androidx.compose.material.icons.filled.SwapHoriz
 import androidx.compose.material.icons.filled.Terrain
-import androidx.compose.material.icons.filled.Train
 import androidx.compose.material.icons.filled.TripOrigin
 import androidx.compose.material.icons.filled.WaterDrop
 import androidx.compose.material.icons.filled.Whatshot
@@ -340,7 +340,7 @@ private fun runnerRules(settings: Map<String, String>) = LiveGameRules(
     intro = Res.string.live_rules_runner,
     points = listOf(
         point(Icons.Default.PanTool, Res.string.live_runner_push, Res.string.live_rules_runner_push_text),
-        point(Icons.Default.Train, Res.string.live_rules_runner_platform, Res.string.live_rules_runner_platform_text),
+        point(Icons.Default.LocalShipping, Res.string.live_rules_runner_platform, Res.string.live_rules_runner_platform_text),
     ) + if (settings["items"] == "true") runnerItemRules else emptyList(),
 )
 
