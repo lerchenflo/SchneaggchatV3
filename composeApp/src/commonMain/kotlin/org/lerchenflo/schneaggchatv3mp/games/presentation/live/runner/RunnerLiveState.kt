@@ -12,6 +12,7 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.live.runner.RunnerRace
 data class RunnerLiveState(
     val ownUserId: String = "",
     val lobby: LiveLobby? = null,
+    val isReconnecting: Boolean = false,
     /** Null until the start is announced. */
     val match: RunnerMatch? = null,
     /** The running match with everything that moves, null without one. */

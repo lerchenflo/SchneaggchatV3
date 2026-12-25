@@ -1,13 +1,17 @@
 package org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.world
 
 import io.github.erkko68.filament.MaterialInstance
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.runner.PLATFORM_HEIGHT
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.runner.PUSH_FARTHEST_BEHIND
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.runner.Run
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.runner.RunnerObject
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.runner.RunnerRace
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.stage.RunnerStage
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.stage.StageMesh
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.stage.StagePicture
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.stage.StageThing
 import kotlin.math.abs
+import kotlin.math.atan
 import kotlin.math.sin
 
 private const val TUMBLE_SECONDS = 1.2f
@@ -32,30 +36,51 @@ private const val SHARED_LANE_ASIDE = 0.68f
 private const val SHARED_LANE_AHEAD = 0.5f
 
 /** Whoever is this many meters behind the followed snail runs right in front of the camera, so they get smaller until they are gone. */
-private const val STARTS_TO_SHRINK_BEHIND = 2.4f
-private const val GONE_BEHIND = 3.6f
+private const val STARTS_TO_SHRINK_BEHIND = PUSH_FARTHEST_BEHIND.toFloat()
+private const val GONE_BEHIND = STARTS_TO_SHRINK_BEHIND + 1f
 
 /** All runners, each on their board with their picture on the shell. */
 internal class SnailsView(private val stage: RunnerStage, private val input: RunnerWorldInput) {
     private val boardMesh = stage.mesh(boardShape())
     private val disc = pictureDisc()
     private val discMesh = stage.pictureMesh(disc.shape, disc.pictureCorners)
-    private val target = stage.add(stage.mesh(targetShape()), castsShadow = false)
+    private val target = stage.add(stage.mesh(arrowShape(WorldColors.target)), castsShadow = false)
+    private val followedMark = FollowedMark(stage)
     private val snails = LinkedHashMap<String, SnailFigure>()
+
+    /** Of runners who gave their place to somebody else. */
+    private val freeSnails = ArrayDeque<SnailFigure>()
 
     /** [followedZ]: where the snail is that the camera runs behind. */
     fun show(race: RunnerRace, followedZ: Float, seconds: Float) {
+        freeWhoeverIsGone(race)
         race.runs.forEach { run ->
-            val snail = snails.getOrPut(run.userId) { newSnail(run, number = snails.size) }
-            snail.showPicture()
-            snail.show(run, race.now, seconds, shareLane(run, race), followedZ)
+            val snail = snails.getOrPut(run.userId) { freeSnails.removeFirstOrNull() ?: newSnail(number = snails.size) }
+            snail.showPicture(input.pictureOf(run.userId))
+            snail.show(run, race.now, seconds, race.rampUnder(run, race.now), shareLane(run, race), followedZ)
         }
         showTarget(race)
+        val followed = input.followedId()?.let(race::find) ?: return
+        snails[followed.userId]?.let { followedMark.show(it, followed.isRunning, race.now) }
     }
 
-    private fun newSnail(run: Run, number: Int): SnailFigure {
+    /** Afterwards it isn't where one last looked. */
+    fun onFollowedPushed(now: Long) = followedMark.onPushed(now)
+
+    private fun newSnail(number: Int): SnailFigure {
         val mesh = stage.mesh(snailShape(WorldColors.shells[number % WorldColors.shells.size]))
-        return SnailFigure(stage, boardMesh, mesh, discMesh, picture = { input.pictureOf(run.userId) })
+        return SnailFigure(stage, boardMesh, mesh, discMesh)
+    }
+
+    private fun freeWhoeverIsGone(race: RunnerRace) {
+        val left = snails.iterator()
+        while (left.hasNext()) {
+            val (userId, snail) = left.next()
+            if (race.find(userId) != null) continue
+            left.remove()
+            snail.hide()
+            freeSnails += snail
+        }
     }
 
     /** Which place next to each other: 0 in the middle, 1 right of it, 2 left of it and so on. The own runner never moves aside. */
@@ -88,7 +113,6 @@ internal class SnailFigure(
     boardMesh: StageMesh,
     snailMesh: StageMesh,
     private val discMesh: StageMesh,
-    private val picture: () -> StagePicture?,
 ) {
     private val board = stage.add(boardMesh)
     private val snail = stage.add(snailMesh).also { it.attachTo(board) }
@@ -101,6 +125,7 @@ internal class SnailFigure(
     private val tallness = Follower(seconds = 0.045f, start = 1f)
     private val aside = Follower(seconds = 0.12f)
     private val ahead = Follower(seconds = 0.12f)
+    private val climbAngle = Follower(seconds = 0.05f)
     private var lastX: Float? = null
     private var lastY = 0f
 
@@ -111,12 +136,18 @@ internal class SnailFigure(
     var z = 0f
         private set
 
+    /** Below a snail in the air this is where it left the ground. */
+    var groundY = 0f
+        private set
+
+    /** Of the ramp under the board, in radians. */
+    val slope: Float get() = climbAngle.value
+
     /** The first one is often only a placeholder. */
-    fun showPicture() {
-        val loaded = picture() ?: return
-        if (loaded === shownPicture) return
-        shownPicture = loaded
-        picturePaint?.let { stage.changePicture(it, loaded) } ?: addDisc(loaded)
+    fun showPicture(picture: StagePicture?) {
+        if (picture == null || picture === shownPicture) return
+        shownPicture = picture
+        picturePaint?.let { stage.changePicture(it, picture) } ?: addDisc(picture)
     }
 
     private fun addDisc(picture: StagePicture) {
@@ -127,19 +158,29 @@ internal class SnailFigure(
         }
     }
 
-    /** [lanePlace]: how many others already stand at the same place. */
-    fun show(run: Run, now: Long, seconds: Float, lanePlace: Int, followedZ: Float) {
+    /** [ramp]: the one it is on. [lanePlace]: how many others already stand at the same place. */
+    fun show(run: Run, now: Long, seconds: Float, ramp: RunnerObject?, lanePlace: Int, followedZ: Float) {
         val side = if (lanePlace % 2 == 1) 1 else -1
         val row = (lanePlace + 1) / 2
         x = toWorldX(run.xAt(now)) + aside.follow(side * row * SHARED_LANE_ASIDE, seconds)
-        y = run.heightAt(now).toFloat()
+        y = heightOf(run, now, ramp)
         z = toWorldZ(run.distanceAt(now)) - ahead.follow(row * SHARED_LANE_AHEAD, seconds)
+        if (!run.body.isInAir()) groundY = y
+        climbAngle.follow(slopeOf(ramp), seconds)
         val outAt = run.outAt
         val size = 1f - shareBetween(z - followedZ, STARTS_TO_SHRINK_BEHIND, GONE_BEHIND)
         if (outAt == null) roll(run, now, seconds, size) else tumble((now - outAt) / 1000f, size)
         lastX = x
         lastY = y
     }
+
+    /** The body only knows its height in steps, on a [ramp] one would see them. */
+    private fun heightOf(run: Run, now: Long, ramp: RunnerObject?): Float {
+        if (ramp == null) return run.heightAt(now).toFloat()
+        return (PLATFORM_HEIGHT * (run.distanceAt(now) - ramp.at) / (ramp.length ?: 1.0)).toFloat()
+    }
+
+    private fun slopeOf(ramp: RunnerObject?): Float = if (ramp == null) 0f else atan(PLATFORM_HEIGHT / (ramp.length ?: 1.0)).toFloat()
 
     private fun roll(run: Run, now: Long, seconds: Float, size: Float) {
         val sideways = if (seconds > 0f) (x - (lastX ?: x)) / seconds else 0f
@@ -149,7 +190,7 @@ internal class SnailFigure(
         board.moveTo(
             x, y, z,
             turn = -leaning * TURN_PER_SPEED,
-            pitch = rising * PITCH_PER_SPEED,
+            pitch = rising * PITCH_PER_SPEED + slope,
             roll = (-leaning * LEAN_PER_SPEED).coerceIn(-MOST_LEAN, MOST_LEAN),
             scaleX = size,
         )
@@ -171,6 +212,11 @@ internal class SnailFigure(
             roll = TUMBLE_SPIN / 3 * seconds,
             scaleX = size,
         )
+    }
+
+    fun hide() {
+        setShown(isBoardShown = false, isSnailShown = false)
+        lastX = null
     }
 
     private fun setShown(isBoardShown: Boolean, isSnailShown: Boolean) {

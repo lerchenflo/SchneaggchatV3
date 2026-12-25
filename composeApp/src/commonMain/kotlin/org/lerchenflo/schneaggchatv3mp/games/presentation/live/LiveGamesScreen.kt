@@ -49,6 +49,7 @@ import org.lerchenflo.schneaggchatv3mp.games.presentation.live.jass.JassLiveRoot
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.maze.MazeLiveRoot
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.oddoneout.OddOneOutLiveRoot
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.RunnerLiveRoot
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.RunnerWarmUp
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.salt.SaltRoot
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.schneaggguess.GuessLiveRoot
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.schneaggio.IoLiveRoot
@@ -115,6 +116,9 @@ fun LiveGamesRoot(
         isBackEnabled = state.lobby != null,
         onBackCompleted = { viewModel.onAction(LiveGamesAction.OnBackClick) },
     )
+
+    // Stays for the whole lobby, so a rematch finds it ready as well
+    if (state.lobby?.gameId == LiveGameId.RUNNER_LIVE) RunnerWarmUp()
 
     LiveGamesScreen(
         state = state,

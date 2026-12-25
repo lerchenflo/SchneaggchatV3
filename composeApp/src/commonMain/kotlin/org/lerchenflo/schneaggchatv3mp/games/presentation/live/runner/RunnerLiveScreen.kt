@@ -1,19 +1,26 @@
 package org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.displayCutout
+import androidx.compose.foundation.layout.exclude
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ViewInAr
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -52,7 +59,8 @@ import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveGameTitle
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveGetReady
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveMatchEnd
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveMessage
-import org.lerchenflo.schneaggchatv3mp.games.presentation.live.behindSystemBars
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveScenery
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.overWholeWindow
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.rememberIsEndDue
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.rememberSecondsUntil
 import org.lerchenflo.schneaggchatv3mp.sharedUi.text.text
@@ -60,6 +68,7 @@ import schneaggchatv3mp.composeapp.generated.resources.Res
 import schneaggchatv3mp.composeapp.generated.resources.go_back
 import schneaggchatv3mp.composeapp.generated.resources.live_game_runner_title
 import schneaggchatv3mp.composeapp.generated.resources.live_points
+import schneaggchatv3mp.composeapp.generated.resources.live_reconnecting
 import schneaggchatv3mp.composeapp.generated.resources.live_runner_how_to
 import schneaggchatv3mp.composeapp.generated.resources.live_runner_how_to_keys
 import schneaggchatv3mp.composeapp.generated.resources.live_runner_metres
@@ -135,7 +144,6 @@ private fun RunningRace(
     var isShown by remember(race) { mutableStateOf(false) }
     val followedId = if (state.isWatching) state.watchedId else state.ownUserId
     val numbers by rememberRunnerNumbers(race, followedId)
-    val pusherId = rememberPusherId(race, state.ownUserId)
     val input = if (state.isWatching) {
         // The button below does the same, for everyone who doesn't find the tap
         Modifier.clickable(interactionSource = null, indication = null) { onAction(RunnerLiveAction.OnWatchNextClick) }
@@ -143,6 +151,7 @@ private fun RunningRace(
         Modifier.keepSwipesFromBackGesture().steerWithSwipes(onAction).steerRunnerWithKeys(onAction)
     }
     if (!isShown) GiveUpAfterLongStart(race, onFailed)
+    HideSystemBars()
     Box(modifier = modifier.fillMaxSize().then(input)) {
         RunnerScene(
             race = race,
@@ -151,15 +160,55 @@ private fun RunningRace(
             serverNow = serverNow,
             onShown = { isShown = true },
             onFailed = onFailed,
-            modifier = Modifier.fillMaxSize().behindSystemBars(WindowInsets.systemBars),
+            modifier = Modifier.overWholeWindow(),
         )
-        if (!isShown) Surface(color = MaterialTheme.colorScheme.background, modifier = Modifier.fillMaxSize().behindSystemBars(WindowInsets.systemBars)) {}
+        AnimatedVisibility(visible = !isShown, enter = EnterTransition.None, exit = fadeOut(), modifier = Modifier.overWholeWindow()) { RaceCover() }
+        RaceControls(
+            state = state,
+            match = match,
+            race = race,
+            numbers = numbers,
+            isDesktop = isDesktop,
+            serverNow = serverNow,
+            onAction = onAction,
+            onBackClick = onBackClick,
+            // With hidden bars the app's content begins at the very edge
+            modifier = Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.displayCutout.exclude(WindowInsets.systemBars)),
+        )
+    }
+}
+
+/** The scenery of the lobby's countdown stays until the 3D picture is there. */
+@Composable
+private fun RaceCover() {
+    Column(modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+        LiveScenery(gameId = LiveGameId.RUNNER_LIVE, modifier = Modifier.weight(1f).fillMaxWidth())
+        Spacer(modifier = Modifier.weight(1f))
+    }
+}
+
+/** Everything that lies on the 3D picture. */
+@Composable
+private fun RaceControls(
+    state: RunnerLiveState,
+    match: RunnerMatch,
+    race: RunnerRace,
+    numbers: RunnerNumbers,
+    isDesktop: Boolean,
+    serverNow: () -> Long,
+    onAction: (RunnerLiveAction) -> Unit,
+    onBackClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val pusherId = rememberPusherId(race, state.ownUserId)
+    Box(modifier = modifier) {
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(12.dp),
             modifier = Modifier.fillMaxWidth().padding(8.dp),
         ) {
             RunnerTopBar(state = state, match = match, numbers = numbers, serverNow = serverNow, onBackClick = onBackClick)
+            if (state.isReconnecting) HudText(text = stringResource(Res.string.live_reconnecting), style = MaterialTheme.typography.titleMedium)
             if (pusherId != null) {
                 HudText(text = stringResource(Res.string.live_runner_pushed_you, state.users[pusherId]?.name.text()), style = MaterialTheme.typography.titleMedium)
             }

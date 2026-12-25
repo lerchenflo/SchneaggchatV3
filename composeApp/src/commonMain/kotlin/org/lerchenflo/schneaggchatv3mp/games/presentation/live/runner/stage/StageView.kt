@@ -4,7 +4,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
-import io.github.erkko68.filament.Engine
 import io.github.erkko68.filament.compose.FilamentEffect
 import io.github.erkko68.filament.compose.FilamentView
 import io.github.erkko68.filament.compose.rememberFilamentScene
@@ -14,9 +13,6 @@ import io.github.erkko68.filament.compose.scene.ColorGrade
 import io.github.erkko68.filament.compose.scene.PostProcessing
 import io.github.erkko68.filament.compose.scene.Shadows
 import io.github.erkko68.filament.compose.scene.ToneMapping
-
-/** The first ones are still on their way to the screen, and slow because everything is new to the graphics chip. */
-private const val PICTURES_UNTIL_SHOWN = 4
 
 /** Fills the stage once and then moves everything for each picture. */
 internal fun interface StageShow {
@@ -39,45 +35,45 @@ internal fun StageView(
     modifier: Modifier = Modifier,
     open: (RunnerStage) -> StageShow,
 ) {
-    val engine = rememberStageEngine()
+    val engine = rememberStageEngine(files)
     if (engine == null) {
         LaunchedEffect(Unit) { onFailed() }
     } else {
-        StagePictures(engine, files, key, onShown, onFailed, modifier, open)
+        StagePictures(engine, key, onShown, modifier, open)
     }
 }
 
 @Composable
 private fun StagePictures(
-    engine: Engine,
-    files: StageMaterialFiles,
+    engine: StageEngine,
     key: Any,
     onShown: () -> Unit,
-    onFailed: () -> Unit,
     modifier: Modifier,
     open: (RunnerStage) -> StageShow,
 ) {
     val currentOpen = rememberUpdatedState(open)
     val currentOnShown = rememberUpdatedState(onShown)
-    val currentOnFailed = rememberUpdatedState(onFailed)
     val viewState = rememberFilamentViewState()
-    val scene = rememberFilamentScene(engine) {
-        FilamentEffect(files, key) {
-            val stage = RunnerStage.openOrNull(engine, scene, files)
-            if (stage == null) {
-                currentOnFailed.value()
-                return@FilamentEffect
-            }
+    val scene = rememberFilamentScene(engine.filament) {
+        FilamentEffect(key) {
+            val stage = RunnerStage(engine, scene)
             val show = currentOpen.value(stage)
+            val finished = FinishedPictures(engine.filament)
             var camera: StageCamera? = null
-            var pictures = 0
+            var isShown = false
             onFrame { frame ->
                 val view = viewState.view ?: return@onFrame
-                val current = camera?.takeIf { it.view === view } ?: StageCamera(engine, view).also { camera = it }
+                val current = camera?.takeIf { it.view === view } ?: StageCamera(engine.filament, view).also { camera = it }
                 show.play(frame.frameTimeNanos, current)
-                if (view.viewport.width > 0 && ++pictures == PICTURES_UNTIL_SHOWN) currentOnShown.value()
+                if (isShown || view.viewport.width <= 0) return@onFrame
+                finished.check()
+                isShown = finished.hasAny
+                if (!isShown) return@onFrame
+                engine.isWarm = true
+                currentOnShown.value()
             }
             onDispose {
+                finished.close()
                 camera?.let { it.close(isViewThere = viewState.view === it.view) }
                 stage.close()
             }
@@ -88,12 +84,14 @@ private fun StagePictures(
         modifier = modifier,
         viewState = viewState,
         postProcessing = StageLook,
-        shadows = if (canStageCastShadows) Shadows.Pcf else null,
+        shadows = StageShadows,
     )
 }
 
 /** Clear, strong colors like in a toy world, instead of the usual film look. */
-private val StageLook = PostProcessing(
+internal val StageLook = PostProcessing(
     colorGrade = ColorGrade(toneMapping = ToneMapping.PBRNeutral, saturation = 1.1f),
     antiAliasing = AntiAliasing(msaaEnabled = true, msaaSampleCount = 4, fxaaEnabled = false),
 )
+
+internal val StageShadows: Shadows? = Shadows.Pcf.takeIf { canStageCastShadows }

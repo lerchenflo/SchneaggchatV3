@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
@@ -18,7 +19,6 @@ import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.filled.BackHand
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FavoriteBorder
-import androidx.compose.material.icons.filled.Paid
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
@@ -34,6 +34,7 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -67,7 +68,13 @@ private const val START_LIVES = 3
 private const val MAX_SHOWN_STANDINGS = 4
 private const val LOW_TIME_SECONDS = 10
 private const val OUT_ALPHA = 0.5f
-private val STANDING_NAME_WIDTH = 72.dp
+private val STANDING_NAME_WIDTH = 64.dp
+
+/** Of an icon with four digits, so nothing moves while the numbers grow. */
+private val NUMBERS_WIDTH = 68.dp
+private val STANDING_PLACE_WIDTH = 16.dp
+private val STANDING_POINTS_WIDTH = 32.dp
+private val STANDING_LIVES_WIDTH = 10.dp
 private val PUSH_BUTTON_SIZE = 96.dp
 private val ITEM_BUTTON_SIZE = 72.dp
 private val EFFECT_SIZE = 44.dp
@@ -106,9 +113,19 @@ private fun FollowedNumbers(mode: RunnerMode, numbers: RunnerNumbers) {
         Column(verticalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)) {
             when (mode) {
                 RunnerMode.LAST_RUNNER -> Hearts(lives = numbers.lives)
-                RunnerMode.POINTS -> LiveStatusValue(icon = Icons.Default.Star, description = stringResource(Res.string.live_option_points), text = numbers.points.toString())
+                RunnerMode.POINTS -> LiveStatusValue(
+                    icon = Icons.Default.Star,
+                    description = stringResource(Res.string.live_option_points),
+                    text = numbers.points.toString(),
+                    modifier = Modifier.widthIn(min = NUMBERS_WIDTH),
+                )
             }
-            LiveStatusValue(icon = Icons.Default.Paid, description = stringResource(Res.string.live_runner_coins), text = numbers.coins.toString())
+            LiveStatusValue(
+                icon = SnailCoinIcon,
+                description = stringResource(Res.string.live_runner_coins),
+                text = numbers.coins.toString(),
+                modifier = Modifier.widthIn(min = NUMBERS_WIDTH),
+            )
         }
     }
 }
@@ -159,34 +176,45 @@ private fun Metres(metres: Int) {
 @Composable
 private fun RunnerStandings(standings: List<RunnerStatus>, mode: RunnerMode, users: Map<String, UserIdentity>, ownUserId: String) {
     if (standings.size < 2) return
-    val shown = standings.filterIndexed { index, runner -> index < MAX_SHOWN_STANDINGS || runner.userId == ownUserId }
+    val ownIndex = standings.indexOfFirst { it.userId == ownUserId }
+    val lastOfTop = if (ownIndex < MAX_SHOWN_STANDINGS) MAX_SHOWN_STANDINGS else MAX_SHOWN_STANDINGS - 1
     HudSurface {
         Column(verticalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.padding(6.dp)) {
-            shown.forEach { runner ->
-                StandingLine(runner = runner, mode = mode, user = users[runner.userId], isOwn = runner.userId == ownUserId)
+            standings.forEachIndexed { index, runner ->
+                if (index >= lastOfTop && index != ownIndex) return@forEachIndexed
+                StandingLine(place = index + 1, runner = runner, mode = mode, user = users[runner.userId], isOwn = index == ownIndex)
             }
         }
     }
 }
 
 @Composable
-private fun StandingLine(runner: RunnerStatus, mode: RunnerMode, user: UserIdentity?, isOwn: Boolean) {
+private fun StandingLine(place: Int, runner: RunnerStatus, mode: RunnerMode, user: UserIdentity?, isOwn: Boolean) {
     Row(
         horizontalArrangement = Arrangement.spacedBy(6.dp),
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier.alpha(if (runner.outAt == null) 1f else OUT_ALPHA),
     ) {
+        val weight = if (isOwn) FontWeight.Black else null
+        Text(text = "$place.", style = MaterialTheme.typography.labelMedium, fontWeight = weight, maxLines = 1, modifier = Modifier.width(STANDING_PLACE_WIDTH))
         LiveAvatar(user = user, size = 20.dp)
         Text(
             text = user?.name.text(),
             style = MaterialTheme.typography.labelMedium,
-            fontWeight = if (isOwn) FontWeight.Black else null,
+            fontWeight = weight,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.widthIn(max = STANDING_NAME_WIDTH),
+            modifier = Modifier.width(STANDING_NAME_WIDTH),
         )
-        val value = if (mode == RunnerMode.POINTS) runner.points else runner.lives
-        Text(text = value.toString(), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
+        val hasPoints = mode == RunnerMode.POINTS
+        Text(
+            text = (if (hasPoints) runner.points else runner.lives).toString(),
+            style = MaterialTheme.typography.labelLarge,
+            fontWeight = FontWeight.Bold,
+            textAlign = TextAlign.End,
+            maxLines = 1,
+            modifier = Modifier.widthIn(min = if (hasPoints) STANDING_POINTS_WIDTH else STANDING_LIVES_WIDTH),
+        )
         if (mode == RunnerMode.LAST_RUNNER) {
             Icon(imageVector = Icons.Default.Favorite, contentDescription = null, tint = MaterialTheme.colorScheme.error, modifier = Modifier.size(12.dp))
         }

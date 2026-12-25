@@ -12,11 +12,16 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.layout.positionInWindow
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.offset
+import androidx.compose.ui.unit.round
 import org.jetbrains.compose.resources.stringResource
 import org.lerchenflo.schneaggchatv3mp.app.theme.SchneaggchatTheme
 import org.lerchenflo.schneaggchatv3mp.sharedUi.buttons.NormalButton
@@ -64,6 +69,19 @@ internal fun Modifier.behindSystemBars(bars: WindowInsets): Modifier = layout { 
         constraints.offset(horizontal = left + bars.getRight(this, layoutDirection), vertical = top + bars.getBottom(this))
     )
     layout(constraints.maxWidth, constraints.maxHeight) { placeable.place(-left, -top) }
+}
+
+/** Over the whole window, also over whatever the app shows above and below the game. */
+@Composable
+internal fun Modifier.overWholeWindow(): Modifier {
+    val window = LocalWindowInfo.current.containerSize
+    return layout { measurable, constraints ->
+        val placeable = measurable.measure(Constraints.fixed(window.width, window.height))
+        layout(constraints.maxWidth, constraints.maxHeight) {
+            val offset = coordinates?.positionInWindow()?.round() ?: IntOffset.Zero
+            placeable.place(-offset)
+        }
+    }
 }
 
 @Preview

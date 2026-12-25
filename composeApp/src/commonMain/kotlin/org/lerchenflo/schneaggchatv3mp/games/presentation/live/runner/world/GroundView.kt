@@ -7,6 +7,7 @@ import kotlin.random.Random
 private const val PIECES = 6
 private const val PIECES_BEHIND = 1
 private const val MEADOWS = 4
+private const val GROUND_SEED = 7
 
 /** The bent world moves corners out of the box a shape is measured with. */
 private const val BEND_ROOM = 14f
@@ -15,7 +16,7 @@ private const val BEND_ROOM = 14f
 internal class GroundView(stage: RunnerStage) {
     private class Piece(val ground: StageThing, val scenery: StageThing)
 
-    private val groundMesh = stage.mesh(groundShape(), BEND_ROOM)
+    private val groundMesh = stage.mesh(groundShape(Random(GROUND_SEED)), BEND_ROOM)
     private val meadowMeshes = List(MEADOWS) { stage.mesh(meadowShape(Random(it)), BEND_ROOM) }
     private val pieces = List(PIECES) { index ->
         Piece(

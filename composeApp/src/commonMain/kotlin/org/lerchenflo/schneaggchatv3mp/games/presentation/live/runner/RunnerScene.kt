@@ -6,11 +6,14 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.SmartToy
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ImageBitmap
@@ -19,22 +22,30 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.delay
 import org.lerchenflo.schneaggchatv3mp.chat.domain.UserIdentity
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.runner.RunnerRace
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.FrameClock
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.isComputer
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.stage.RunnerStage
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.stage.StageMaterialFiles
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.stage.StagePicture
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.stage.StageView
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.stage.StageWarmUp
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.stage.toStagePicture
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.world.RunnerShow
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.world.RunnerWorldInput
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.world.fillWithSample
 import org.lerchenflo.schneaggchatv3mp.sharedUi.map.drawPlaceholderPicture
 import org.lerchenflo.schneaggchatv3mp.sharedUi.map.rememberPlayerPictures
 import org.lerchenflo.schneaggchatv3mp.sharedUi.picture.rememberProfilePicturePlaceholder
 import schneaggchatv3mp.composeapp.generated.resources.Res
+import kotlin.time.Duration.Companion.milliseconds
 
 private const val NANOS_PER_MILLI = 1_000_000L
+
+/** The lobby has to be there first, then there is time for the graphics chip. */
+private val WARM_UP_DELAY = 500.milliseconds
 
 /** On the shell of the snail, never large. */
 private val SHELL_PICTURE_SIZE = 64.dp
@@ -73,6 +84,21 @@ internal fun RunnerScene(
             ),
         )
     }
+}
+
+/** For the lobby: gets the 3D picture ready, so that the race can begin without waiting for it. Shows nothing. */
+@Composable
+internal fun RunnerWarmUp() {
+    if (LocalInspectionMode.current) return
+    var isDue by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        delay(WARM_UP_DELAY)
+        isDue = true
+    }
+    if (!isDue) return
+    // The race itself tells when this device can't show it
+    val files by rememberMaterialFiles(onFailed = {})
+    StageWarmUp(files = files ?: return, fill = RunnerStage::fillWithSample)
 }
 
 @Composable

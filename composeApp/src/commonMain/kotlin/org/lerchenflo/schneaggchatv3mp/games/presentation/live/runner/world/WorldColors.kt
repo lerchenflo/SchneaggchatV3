@@ -8,10 +8,14 @@ import org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.stage.Stag
 internal object WorldColors {
     val grass = Color(0xFF7CC242)
     val darkGrass = Color(0xFF6DB437)
-    val road = Color(0xFFB9A68C)
-    val darkRoad = Color(0xFFB29F85)
+    val road = Color(0xFFC0AD92)
+    val darkRoad = Color(0xFFA8957B)
+    val roadJoint = Color(0xFF85745D)
     val roadLine = Color(0xFFE9DDC6)
-    val curb = Color(0xFFD8D3C8)
+    val curb = Color(0xFFE4DFD4)
+    val darkCurb = Color(0xFFA9A192)
+    val stone = Color(0xFF9C968A)
+    val tuft = Color(0xFF559A2B)
 
     val trunk = Color(0xFF7A5230)
     val firs = listOf(Color(0xFF2E7D38), Color(0xFF388A3C), Color(0xFF43963F))
@@ -33,13 +37,19 @@ internal object WorldColors {
 
     val wagon = Color(0xFFC62828)
     val wagonStripe = Color(0xFFF5E6C8)
-    val wagonRoof = Color(0xFFE5E0D5)
+    val darkWagon = Color(0xFF8E1F24)
+    val wagonRoof = Color(0xFFB9BEC4)
+    val darkWagonRoof = Color(0xFF9CA3AB)
+    val wagonSeam = Color(0xFF6B737C)
+    val wagonEnd = Color(0xFFF2B632)
+    val wagonWindow = Color(0xFF2C3A4A)
     val wagonBase = Color(0xFF333A44)
     val ramp = Color(0xFFFFA726)
     val rampArrow = Color(0xFFFFF3E0)
 
     val coin = Color(0xFFFFC107)
     val coinMiddle = Color(0xFFFFE082)
+    val coinSwirl = Color(0xFFE08A00)
     val slime = Color(0xFF9CCC3C)
     val slimeShine = Color(0xFFD4EE8A)
 
@@ -50,6 +60,7 @@ internal object WorldColors {
     val boardGrip = Color(0xFF424242)
     val wheel = Color(0xFFFF7043)
     val target = Color(0xFFFF5252)
+    val followed = Color(0xFF26E0F5)
 
     /** One per runner. */
     val shells = listOf(

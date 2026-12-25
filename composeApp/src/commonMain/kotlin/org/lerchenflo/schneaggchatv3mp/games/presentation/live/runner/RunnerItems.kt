@@ -7,6 +7,8 @@ import androidx.compose.material.icons.filled.SportsMma
 import androidx.compose.material.icons.filled.WaterDrop
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.path
 import androidx.compose.ui.unit.dp
@@ -18,6 +20,9 @@ import schneaggchatv3mp.composeapp.generated.resources.live_runner_magnet
 import schneaggchatv3mp.composeapp.generated.resources.live_runner_shield
 import schneaggchatv3mp.composeapp.generated.resources.live_runner_slime
 import schneaggchatv3mp.composeapp.generated.resources.live_runner_strong_push
+import kotlin.math.PI
+import kotlin.math.cos
+import kotlin.math.sin
 
 internal val RunnerItem.icon: ImageVector
     get() = when (this) {
@@ -60,6 +65,34 @@ private val MagnetIcon: ImageVector by lazy {
             verticalLineTo(7f)
             horizontalLineTo(15f)
             close()
+        }
+        .build()
+}
+
+private const val COIN_RIM = 10f
+private const val SWIRL_STEPS = 28
+private const val SWIRL_TURNS = 1.9f
+
+/** The coin of the track: a snail's swirl in a rim. */
+internal val SnailCoinIcon: ImageVector by lazy {
+    ImageVector.Builder(name = "SnailCoin", defaultWidth = 24.dp, defaultHeight = 24.dp, viewportWidth = 24f, viewportHeight = 24f)
+        .path(stroke = SolidColor(Color.Black), strokeLineWidth = 2f) {
+            moveTo(12f - COIN_RIM, 12f)
+            repeat(2) { half ->
+                val end = if (half == 0) 12f + COIN_RIM else 12f - COIN_RIM
+                arcTo(COIN_RIM, COIN_RIM, 0f, isMoreThanHalf = false, isPositiveArc = true, end, 12f)
+            }
+            close()
+        }
+        .path(stroke = SolidColor(Color.Black), strokeLineWidth = 2f, strokeLineCap = StrokeCap.Round, strokeLineJoin = StrokeJoin.Round) {
+            repeat(SWIRL_STEPS + 1) { step ->
+                val share = step.toFloat() / SWIRL_STEPS
+                val angle = share * SWIRL_TURNS * 2 * PI.toFloat()
+                val radius = 0.4f + 6f * share
+                val x = 12f + radius * cos(angle)
+                val y = 12f + radius * sin(angle)
+                if (step == 0) moveTo(x, y) else lineTo(x, y)
+            }
         }
         .build()
 }

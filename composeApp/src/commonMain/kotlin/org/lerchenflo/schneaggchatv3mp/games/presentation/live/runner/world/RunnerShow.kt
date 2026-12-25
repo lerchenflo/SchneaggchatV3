@@ -1,5 +1,6 @@
 package org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.world
 
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.runner.BLOCK_HEIGHT
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.runner.ObjectKind
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.runner.Run
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.runner.RunnerHappening
@@ -42,7 +43,10 @@ internal class RunnerShow(stage: RunnerStage, private val input: RunnerWorldInpu
         val followed = input.followedId()?.let(race::find) ?: race.runs.firstOrNull() ?: return
         val distance = followed.distanceAt(race.now)
         ground.showAround(distance)
-        things.show(race.match.objects, distance, race.now)
+        if (followed.isRunning && followed.isProtected(race.now) && followed.heightAt(race.now) < BLOCK_HEIGHT) {
+            things.clearWay(followed.body.laneAt(race.now), distance, race.now)
+        }
+        things.show(race.match.objects, distance, toWorldX(followed.xAt(race.now)), race.now)
         coins.show(race.match.objects, distance, race.now)
         snails.show(race, toWorldZ(distance), seconds)
         follow(followed, distance, seconds, camera)
@@ -72,7 +76,10 @@ internal class RunnerShow(stage: RunnerStage, private val input: RunnerWorldInpu
                 happening.thing?.let { things.knockAway(it, race.now) }
             }
             is RunnerHappening.Slip -> if (happening.userId == input.followedId()) camera.shake(0.4f)
-            is RunnerHappening.Push -> if (happening.toId == input.followedId()) camera.shake(0.7f)
+            is RunnerHappening.Push -> if (happening.toId == input.followedId()) {
+                camera.shake(0.7f)
+                snails.onFollowedPushed(race.now)
+            }
             is RunnerHappening.EdgeTouched, is RunnerHappening.ItemTaken, is RunnerHappening.Out, is RunnerHappening.SlimeThrown -> Unit
         }
     }

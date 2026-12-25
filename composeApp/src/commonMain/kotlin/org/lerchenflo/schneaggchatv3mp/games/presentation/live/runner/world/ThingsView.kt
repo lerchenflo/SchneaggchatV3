@@ -8,6 +8,7 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.live.runner.laneX
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.stage.RunnerStage
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.stage.StageMesh
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.stage.StageThing
+import kotlin.math.abs
 import kotlin.math.sin
 
 private const val SHOWN_BEHIND = 12.0
@@ -16,6 +17,15 @@ private const val SHOWN_AHEAD = 170.0
 /** What comes into view is only looked for after this many meters. */
 private const val STRIDE = 4.0
 private const val RAMP_LENGTH = 8f
+
+/** Meters that the followed snail is past something. */
+private const val STARTS_TO_SINK_BEHIND = 0.4f
+private const val SUNK_BEHIND = 2.6f
+private const val SINK_DEPTH = 3f
+private const val SINKS_WITHIN_LANES = 0.8f
+
+private const val CLEARED_AHEAD = 1.2
+private val Obstacles = setOf(ObjectKind.BLOCK, ObjectKind.LOW, ObjectKind.HIGH)
 
 private const val KNOCKED_MILLIS = 900L
 private const val KNOCK_UP = 9f
@@ -29,6 +39,9 @@ internal class ThingsView(private val stage: RunnerStage, private val pace: Runn
 
     private class ShownThing(val thing: RunnerObject, val figure: StageThing, val pool: FigurePool) {
         var knockedAt: Long? = null
+
+        /** From 0 to 1: gone into the ground, so it doesn't stand between the camera and the followed snail. */
+        var sunkShare = 0f
     }
 
     private val pools = mapOf(
@@ -36,9 +49,9 @@ internal class ThingsView(private val stage: RunnerStage, private val pace: Runn
         ObjectKind.HIGH to FigurePool(stage, stage.mesh(highBarShape())),
         ObjectKind.BLOCK to FigurePool(stage, stage.mesh(crateShape())),
         ObjectKind.RAMP to FigurePool(stage, stage.mesh(rampShape(RAMP_LENGTH))),
-        ObjectKind.PLATFORM to FigurePool(stage, stage.mesh(wagonShape(), bendRoom = 6f)),
         ObjectKind.SLIME to FigurePool(stage, stage.mesh(slimeShape())),
     )
+    private val trains = HashMap<Int, FigurePool>()
     private val items = RunnerItem.entries.associateWith { FigurePool(stage, stage.mesh(itemShape(it))) }
     private val shown = LinkedHashMap<Int, ShownThing>()
     private val taken = HashSet<Int>()
@@ -57,7 +70,15 @@ internal class ThingsView(private val stage: RunnerStage, private val pace: Runn
         shown[thing.id]?.takeIf { thing.kind != ObjectKind.PLATFORM }?.knockedAt = now
     }
 
-    fun show(all: List<RunnerObject>, distance: Double, now: Long) {
+    /** Whom nothing can harm would run right through the obstacles in the way, so these make room. */
+    fun clearWay(lane: Int, distance: Double, now: Long) = shown.values.forEach { shown ->
+        val thing = shown.thing
+        if (thing.kind !in Obstacles || thing.lane != lane || shown.knockedAt != null) return@forEach
+        if (distance - thing.placeAt(now, pace) in -CLEARED_AHEAD..(thing.length ?: 0.0)) shown.knockedAt = now
+    }
+
+    /** [distance] and [followedX]: where the snail is that the camera runs behind. */
+    fun show(all: List<RunnerObject>, distance: Double, followedX: Float, now: Long) {
         if (all !== objects || distance - middle >= STRIDE) {
             objects = all
             middle = distance
@@ -71,9 +92,19 @@ internal class ThingsView(private val stage: RunnerStage, private val pace: Runn
                 taken += next.thing.id
                 next.pool.giveBack(next.figure)
             } else {
+                sinkBehind(next, distance, followedX, now)
                 animate(next, now)
             }
         }
+    }
+
+    private fun sinkBehind(shown: ShownThing, distance: Double, followedX: Float, now: Long) {
+        val thing = shown.thing
+        // Whoever has just come up a ramp is above it
+        if (thing.kind == ObjectKind.ITEM || thing.kind == ObjectKind.RAMP) return
+        if (abs(toWorldX(laneX(thing.lane)) - followedX) > LANE * SINKS_WITHIN_LANES) return
+        val passed = (distance - thing.placeAt(now, pace) - (thing.length ?: 0.0)).toFloat()
+        shown.sunkShare = maxOf(shown.sunkShare, shareBetween(passed, STARTS_TO_SINK_BEHIND, SUNK_BEHIND))
     }
 
     private fun isGone(shown: ShownThing, now: Long): Boolean = shown.knockedAt?.let { now - it > KNOCKED_MILLIS } == true
@@ -92,17 +123,27 @@ internal class ThingsView(private val stage: RunnerStage, private val pace: Runn
         }
     }
 
-    private fun poolOf(thing: RunnerObject): FigurePool? = if (thing.kind == ObjectKind.ITEM) items[thing.item] else pools[thing.kind]
+    private fun poolOf(thing: RunnerObject): FigurePool? = when (thing.kind) {
+        ObjectKind.ITEM -> items[thing.item]
+        ObjectKind.PLATFORM -> trains.getOrPut(thing.wagons) { FigurePool(stage, stage.mesh(trainShape(thing.wagons), bendRoom = 6f)) }
+        else -> pools[thing.kind]
+    }
+
+    private val RunnerObject.wagons: Int get() = wagonsFor(length ?: 0.0)
 
     private fun stand(shown: ShownThing, place: Double) {
         val thing = shown.thing
-        val isStretched = thing.kind == ObjectKind.BLOCK || thing.kind == ObjectKind.PLATFORM
+        val stretch = when (thing.kind) {
+            ObjectKind.BLOCK -> thing.length ?: 1.0
+            ObjectKind.PLATFORM -> (thing.length ?: 0.0) / (thing.wagons * WAGON_LENGTH)
+            else -> 1.0
+        }
         shown.figure.moveTo(
             x = toWorldX(laneX(thing.lane)),
-            y = 0f,
+            y = -SINK_DEPTH * shown.sunkShare,
             z = toWorldZ(place),
             scaleX = 1f,
-            scaleZ = if (isStretched) (thing.length ?: 1.0).toFloat() else 1f,
+            scaleZ = stretch.toFloat(),
         )
     }
 
@@ -111,7 +152,7 @@ internal class ThingsView(private val stage: RunnerStage, private val pace: Runn
         val knockedAt = shown.knockedAt
         when {
             knockedAt != null -> fly(shown, (now - knockedAt) / 1000f)
-            thing.speed != null -> stand(shown, thing.placeAt(now, pace))
+            thing.speed != null || shown.sunkShare > 0f -> stand(shown, thing.placeAt(now, pace))
             thing.kind == ObjectKind.ITEM -> hover(shown, now / 1000f)
         }
     }

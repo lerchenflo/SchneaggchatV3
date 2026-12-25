@@ -1,6 +1,5 @@
 package org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.stage
 
-import io.github.erkko68.filament.Engine
 import io.github.erkko68.filament.Entity
 import io.github.erkko68.filament.IndirectLight
 import io.github.erkko68.filament.InstanceBuffer
@@ -15,21 +14,12 @@ import io.github.erkko68.filament.VertexBuffer
 import io.github.erkko68.filament.IndexBuffer
 import io.github.erkko68.filament.toBytes
 
-/** The compiled materials (files/games/runner), made from the .mat files next to this package. */
-internal class StageMaterialFiles(val world: ByteArray, val picture: ByteArray, val sky: ByteArray)
-
 /**
  * The 3D world on the graphics chip: light, sky and things standing in it. Everything is uploaded once; for a new
  * picture only the places of the moving things change. Has to be used from the main thread.
  */
-internal class RunnerStage private constructor(
-    private val engine: Engine,
-    private val scene: Scene,
-    private val worldMaterial: Material,
-    private val pictureMaterial: Material,
-    private val skyMaterial: Material,
-) {
-
+internal class RunnerStage(private val stageEngine: StageEngine, private val scene: Scene) {
+    private val engine = stageEngine.filament
     private val bentPaints = mutableListOf<MaterialInstance>()
     private var bendX = 0f
     private var bendY = 0f
@@ -46,11 +36,11 @@ internal class RunnerStage private constructor(
     fun mesh(shape: MeshShape, bendRoom: Float = 0f): StageMesh = shape.upload(engine, bendRoom).also(meshes::add)
 
     /** An own paint, for things that light up on their own (see [flash]). */
-    fun createPaint(roughness: Float): MaterialInstance = createBentPaint(worldMaterial).also {
+    fun createPaint(roughness: Float): MaterialInstance = createBentPaint(stageEngine.worldMaterial).also {
         it.setParameter("roughness", roughness)
     }
 
-    fun createPicturePaint(picture: StagePicture): MaterialInstance = createBentPaint(pictureMaterial).also {
+    fun createPicturePaint(picture: StagePicture): MaterialInstance = createBentPaint(stageEngine.pictureMaterial).also {
         changePicture(it, picture)
     }
 
@@ -111,7 +101,6 @@ internal class RunnerStage private constructor(
         engine.destroy(sky.indices)
         (bentPaints + sky.paint).forEach(engine::destroy)
         textures.forEach(engine::destroy)
-        listOf(worldMaterial, pictureMaterial, skyMaterial).forEach(engine::destroy)
     }
 
     private fun buildRenderable(
@@ -181,7 +170,7 @@ internal class RunnerStage private constructor(
         vertices.setBufferAt(engine, 0, floatArrayOf(-1f, -1f, 1f, 3f, -1f, 1f, -1f, 3f, 1f).toBytes())
         val indices = IndexBuffer.Builder().indexCount(3).bufferType(IndexBuffer.IndexType.USHORT).build(engine)
         indices.setBuffer(engine, shortArrayOf(0, 1, 2).toBytes())
-        val paint = skyMaterial.createInstance()
+        val paint = stageEngine.skyMaterial.createInstance()
         paint.setParameter("sunDirection", SunDirection.x, SunDirection.y, SunDirection.z)
         val entity = engine.entityManager.create().also(entities::add)
         RenderableManager.Builder(1)
@@ -216,18 +205,6 @@ internal class RunnerStage private constructor(
     }
 
     private class StageSky(val vertices: VertexBuffer, val indices: IndexBuffer, val paint: MaterialInstance)
-
-    companion object {
-        /** Null when this device can't use the [files]. */
-        fun openOrNull(engine: Engine, scene: Scene, files: StageMaterialFiles): RunnerStage? {
-            val world = engine.loadMaterial(files.world)
-            val picture = engine.loadMaterial(files.picture)
-            val sky = engine.loadMaterial(files.sky)
-            if (world != null && picture != null && sky != null) return RunnerStage(engine, scene, world, picture, sky)
-            listOfNotNull(world, picture, sky).forEach(engine::destroy)
-            return null
-        }
-    }
 }
 
 private const val SHADOW_MAP_SIZE = 2048
@@ -242,8 +219,6 @@ private val PictureSampler = TextureSampler(
     TextureSampler.MagFilter.LINEAR,
     TextureSampler.WrapMode.CLAMP_TO_EDGE,
 )
-
-private fun Engine.loadMaterial(file: ByteArray): Material? = Material.Builder().payload(file).build(this)
 
 /** Paints the thing over with [color], from 0 (not at all) to 1 (completely). */
 internal fun MaterialInstance.flash(color: LightColor, share: Float) =

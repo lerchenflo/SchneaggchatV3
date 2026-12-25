@@ -11,45 +11,34 @@ import org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.stage.Mesh
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.stage.MeshShape
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.stage.Point3
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.stage.meshShape
+import kotlin.math.PI
+import kotlin.math.cos
+import kotlin.math.sin
 import kotlin.random.Random
 
 // Everything stands on y = 0 and begins at z = 0, away from the viewer it goes on to -z
 
 internal const val LANE = LANE_WIDTH.toFloat()
 internal const val TRACK_HALF = LANE * LANES / 2
-internal const val GROUND_LENGTH = 60f
-
-private const val STRIP = 3f
-private const val MEADOW_HALF = 90f
+/** Nothing tall is nearer to the middle, it would stand between the camera and the road in the curves. */
+private const val OPEN_HALF = TRACK_HALF + 3.2f
+private const val FIR_HALF_WIDTH = 1.6f
 private const val BAR_DEPTH = 0.3f
+private const val SWIRL_TURNS = 1.8f
 private const val THING_WIDTH = 1.9f
-
-internal fun groundShape(): MeshShape = meshShape {
-    repeat((GROUND_LENGTH / STRIP).toInt()) { strip ->
-        val near = -strip * STRIP
-        val isDark = strip % 2 == 1
-        floor(-MEADOW_HALF, -TRACK_HALF, near, if (isDark) WorldColors.darkGrass else WorldColors.grass)
-        floor(TRACK_HALF, MEADOW_HALF, near, if (isDark) WorldColors.darkGrass else WorldColors.grass)
-        floor(-TRACK_HALF, TRACK_HALF, near, if (isDark) WorldColors.darkRoad else WorldColors.road)
-        for (line in 1 until LANES) box(Point3(-TRACK_HALF + line * LANE, 0f, near - STRIP * 0.3f), 0.12f, 0.03f, STRIP / 2, WorldColors.roadLine)
-    }
-    for (side in listOf(-1f, 1f)) box(Point3(side * (TRACK_HALF + 0.15f), 0f, -GROUND_LENGTH / 2), 0.3f, 0.22f, GROUND_LENGTH, WorldColors.curb)
-}
-
-private fun MeshBuilder.floor(left: Float, right: Float, near: Float, color: Color) {
-    val far = near - STRIP
-    quad(Point3(left, 0f, near), Point3(right, 0f, near), Point3(right, 0f, far), Point3(left, 0f, far), color)
-}
 
 /** Firs, houses and a fence on both sides, as long as a piece of ground. */
 internal fun meadowShape(random: Random): MeshShape = meshShape {
-    fun beside(from: Float, to: Float) = Point3(
-        x = (if (random.nextBoolean()) 1 else -1) * (from + random.nextFloat() * (to - from)),
+    fun beside(halfWidth: Float, upTo: Float) = Point3(
+        x = (if (random.nextBoolean()) 1 else -1) * (OPEN_HALF + halfWidth + random.nextFloat() * (upTo - OPEN_HALF)),
         y = 0f,
         z = -random.nextFloat() * GROUND_LENGTH,
     )
-    repeat(26) { fir(at = beside(8.5f, 42f), size = 0.8f + random.nextFloat() * 0.9f, color = WorldColors.firs.random(random)) }
-    repeat(3) { house(at = beside(12f, 22f)) }
+    repeat(26) {
+        val size = 0.8f + random.nextFloat() * 0.9f
+        fir(at = beside(FIR_HALF_WIDTH * size, upTo = 42f), size, color = WorldColors.firs.random(random))
+    }
+    repeat(3) { house(at = beside(halfWidth = 3f, upTo = 22f)) }
     for (side in listOf(-1f, 1f)) fence(x = side * (TRACK_HALF + 1.1f))
 }
 
@@ -57,7 +46,7 @@ private fun MeshBuilder.fir(at: Point3, size: Float, color: Color) {
     tube(at, at + Point3(0f, 1.2f * size, 0f), 0.22f * size, 0.16f * size, WorldColors.trunk)
     repeat(3) { tier ->
         val bottom = at + Point3(0f, (0.9f + tier) * size, 0f)
-        tube(bottom, bottom + Point3(0f, 1.7f * size, 0f), (1.6f - tier * 0.4f) * size, 0f, color, sides = 9)
+        tube(bottom, bottom + Point3(0f, 1.7f * size, 0f), (FIR_HALF_WIDTH - tier * 0.4f) * size, 0f, color, sides = 9)
     }
 }
 
@@ -68,10 +57,16 @@ private fun MeshBuilder.house(at: Point3) {
     val eaves = at + Point3(0f, 3.4f, 0f)
     quad(eaves + Point3(-3f, 0f, 3.5f), eaves + Point3(0f, ridge, 3.5f), eaves + Point3(0f, ridge, -3.5f), eaves + Point3(-3f, 0f, -3.5f), WorldColors.roof)
     quad(eaves + Point3(3f, 0f, -3.5f), eaves + Point3(0f, ridge, -3.5f), eaves + Point3(0f, ridge, 3.5f), eaves + Point3(3f, 0f, 3.5f), WorldColors.roof)
+    for (side in listOf(-1f, 1f)) {
+        val left = eaves + Point3(-3f * side, 0f, 3.5f * side)
+        val right = eaves + Point3(3f * side, 0f, 3.5f * side)
+        val top = eaves + Point3(0f, ridge, 3.5f * side)
+        quad(left, right, top, top, WorldColors.wall)
+    }
     for (column in -1..1) box(at + Point3(column * 1.5f, 1.2f, 3.02f), 0.8f, 1f, 0.06f, WorldColors.window, glow = 0.25f)
 }
 
-private fun MeshBuilder.fence(x: Float) = repeat((GROUND_LENGTH / STRIP).toInt()) { post ->
+private fun MeshBuilder.fence(x: Float) = repeat(STRIPS) { post ->
     val at = Point3(x, 0f, -post * STRIP)
     box(at, 0.14f, 0.9f, 0.14f, WorldColors.fencePost)
     box(at + Point3(0f, 0.55f, -STRIP / 2), 0.07f, 0.14f, STRIP, WorldColors.fence)
@@ -106,19 +101,6 @@ internal fun crateShape(): MeshShape = meshShape {
     for (band in listOf(0.15f, 0.75f)) box(Point3(0f, height * band, -0.5f), THING_WIDTH + 0.06f, 0.2f, 1.04f, WorldColors.crateBand)
 }
 
-/** To run on. One meter long, longer ones are stretched. */
-internal fun wagonShape(): MeshShape = meshShape {
-    val top = PLATFORM_HEIGHT.toFloat()
-    box(Point3(0f, 0f, -0.5f), 1.6f, 0.35f, 1f, WorldColors.wagonBase)
-    box(Point3(0f, 0.35f, -0.5f), 2f, top - 0.35f, 1f, WorldColors.wagon, topColor = WorldColors.wagonRoof)
-    box(Point3(0f, 1.5f, -0.5f), 2.04f, 0.16f, 1f, WorldColors.wagonStripe)
-}
-
-internal fun wagonFaceShape(): MeshShape = meshShape {
-    box(Point3(0f, 1.25f, 0.02f), 1.5f, 0.75f, 0.06f, WorldColors.wagonBase)
-    for (x in listOf(-0.65f, 0.65f)) ellipsoid(Point3(x, 0.8f, 0.04f), Point3(0.17f, 0.17f, 0.07f), WorldColors.window, glow = 1f)
-}
-
 internal fun rampShape(length: Float): MeshShape = meshShape {
     val top = PLATFORM_HEIGHT.toFloat()
     val half = THING_WIDTH / 2
@@ -141,7 +123,21 @@ internal fun rampShape(length: Float): MeshShape = meshShape {
 
 internal fun coinShape(): MeshShape = meshShape {
     tube(Point3(0f, 0f, -0.06f), Point3(0f, 0f, 0.06f), 0.36f, 0.36f, WorldColors.coin, sides = 20, glow = 0.12f)
-    tube(Point3(0f, 0f, -0.075f), Point3(0f, 0f, 0.075f), 0.25f, 0.25f, WorldColors.coinMiddle, sides = 20, glow = 0.12f)
+    tube(Point3(0f, 0f, -0.075f), Point3(0f, 0f, 0.075f), 0.27f, 0.27f, WorldColors.coinMiddle, sides = 20, glow = 0.12f)
+    for (side in listOf(-1f, 1f)) swirl(side)
+}
+
+/** Like on the shell of a snail, on one side of a coin. */
+private fun MeshBuilder.swirl(side: Float) {
+    val steps = 18
+    fun onCoin(step: Int, width: Float): Point3 {
+        val angle = step * SWIRL_TURNS * 2 * PI.toFloat() / steps
+        val radius = 0.03f + 0.17f * step / steps + width
+        return Point3(side * radius * cos(angle), radius * sin(angle), side * 0.085f)
+    }
+    repeat(steps) { step ->
+        quad(onCoin(step, 0f), onCoin(step, 0.05f), onCoin(step + 1, 0.05f), onCoin(step + 1, 0f), WorldColors.coinSwirl, glow = 0.12f)
+    }
 }
 
 internal fun slimeShape(): MeshShape = meshShape {
@@ -150,7 +146,19 @@ internal fun slimeShape(): MeshShape = meshShape {
     ellipsoid(Point3(0.4f, 0.04f, -1f), Point3(0.18f, 0.07f, 0.14f), WorldColors.slimeShine)
 }
 
-/** Points down at whom a push would hit. */
-internal fun targetShape(): MeshShape = meshShape {
-    tube(Point3(0f, 0f, 0f), Point3(0f, 0.45f, 0f), 0f, 0.32f, WorldColors.target, sides = 4, glow = 0.8f)
+/** Points down at somebody. */
+internal fun arrowShape(color: Color): MeshShape = meshShape {
+    tube(Point3(0f, 0f, 0f), Point3(0f, 0.45f, 0f), 0f, 0.32f, color, sides = 4, glow = 0.3f)
+}
+
+/** Lies around a board. */
+internal fun ringShape(): MeshShape = meshShape {
+    val sides = 32
+    fun onRing(side: Int, radius: Float): Point3 {
+        val angle = side * 2 * PI.toFloat() / sides
+        return Point3(radius * 0.72f * cos(angle), 0.06f, radius * 1.15f * sin(angle))
+    }
+    repeat(sides) { side ->
+        quad(onRing(side + 1, 0.86f), onRing(side + 1, 1f), onRing(side, 1f), onRing(side, 0.86f), WorldColors.followed, glow = 0.35f)
+    }
 }
