@@ -156,14 +156,14 @@ private fun SeatedPlayer(player: CardPlayer, moveMillis: Long, serverNow: () -> 
 }
 
 @Composable
-private fun SeatPicture(player: CardPlayer, modifier: Modifier = Modifier) {
+internal fun SeatPicture(player: CardPlayer, modifier: Modifier = Modifier, size: Dp = AVATAR_SIZE) {
     if (player.isComputer) {
-        LiveAvatar(user = player.user, isBot = true, size = AVATAR_SIZE, modifier = modifier)
+        LiveAvatar(user = player.user, isBot = true, size = size, modifier = modifier)
         return
     }
     Box(contentAlignment = Alignment.Center, modifier = modifier) {
         val isThere = player.isConnected && !player.isAway
-        LiveAvatar(user = player.user, size = AVATAR_SIZE, modifier = Modifier.alpha(if (isThere) 1f else FADED_ALPHA))
+        LiveAvatar(user = player.user, size = size, modifier = Modifier.alpha(if (isThere) 1f else FADED_ALPHA))
         if (!isThere) {
             Icon(
                 imageVector = if (player.isConnected) Icons.Default.SmartToy else Icons.Default.WifiOff,
