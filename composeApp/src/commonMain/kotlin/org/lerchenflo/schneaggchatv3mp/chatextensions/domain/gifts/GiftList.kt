@@ -9,7 +9,8 @@ const val MAX_GIFT_TITLE_LENGTH = 100
 const val MAX_GIFT_LINK_LENGTH = 2_000
 const val MAX_GIFT_PRICE_CENTS = 100_000_000L
 
-private val WEB_LINK = Regex("^https?://\\S+$", RegexOption.IGNORE_CASE)
+/** With a dot in the host, else every single word would be a link. */
+private val WEB_LINK = Regex("^https?://[^\\s/?#.]+(\\.[^\\s/?#.]+)+([/?#]\\S*)?$", RegexOption.IGNORE_CASE)
 
 /** Somebody helps to pay for a present, and may be the one who bought it. */
 data class SavedGiftVote(
