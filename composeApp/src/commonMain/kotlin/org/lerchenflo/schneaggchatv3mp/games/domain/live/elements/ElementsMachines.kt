@@ -90,11 +90,17 @@ class ElementsWorld(override val level: ElementsLevel, private val startsAt: Dou
 
     fun isFanOn(fan: Int): Boolean = isBlowing[fan]
 
+    /** How far the mover with this index is on its way then. */
+    fun shareAt(mover: Int, at: Double): Double {
+        val moving = level.movers[mover]
+        return if (moving.trigger.isAlwaysOn) moving.loopShareAt(at - startsAt) else moving.shareAt(runs[mover], at)
+    }
+
     /** Before the boxes and figures make their step. */
     fun moveMachines(at: Double) {
         for (index in moverSolids.indices) {
             val mover = level.movers[index]
-            val share = if (mover.trigger.isAlwaysOn) mover.loopShareAt(at - startsAt) else mover.shareAt(runs[index], at)
+            val share = shareAt(index, at)
             moverSolids[index].moveTo(mover.x + mover.wayX * share, mover.y + mover.wayY * share)
         }
     }
