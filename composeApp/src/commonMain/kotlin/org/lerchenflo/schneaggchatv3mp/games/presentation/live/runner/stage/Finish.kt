@@ -1,0 +1,35 @@
+package org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.stage
+
+import io.github.erkko68.filament.MaterialInstance
+
+/** How a surface with a lacquer shines. The material (runner_lacquer.mat) knows them by their number. */
+internal enum class Finish {
+    /** Rubber, plastic, dark gaps. */
+    DULL,
+
+    /** In the color of the car. */
+    PAINT,
+    GLASS,
+    CHROME,
+    HEADLIGHT,
+    REAR_LIGHT,
+    LEFT_INDICATOR,
+    RIGHT_INDICATOR,
+
+    /** With grain and worn places, mirrors a bit far away. */
+    ASPHALT,
+    GRASS,
+    ;
+
+    /** Kept in the alpha of a corner. */
+    val mark: Float get() = ordinal / 10f
+}
+
+/** How strongly the lights of a vehicle shine, 1 is as bright as white paper in the sun. */
+internal data class VehicleLights(val front: Float, val rear: Float, val left: Float, val right: Float) {
+    companion object {
+        val Off = VehicleLights(front = 0.5f, rear = 0.25f, left = 0.3f, right = 0.3f)
+    }
+}
+
+internal fun MaterialInstance.switchLights(lights: VehicleLights) = setParameter("lights", lights.front, lights.rear, lights.left, lights.right)

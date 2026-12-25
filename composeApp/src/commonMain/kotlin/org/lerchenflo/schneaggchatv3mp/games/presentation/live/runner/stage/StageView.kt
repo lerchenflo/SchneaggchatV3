@@ -11,6 +11,7 @@ import io.github.erkko68.filament.compose.FilamentEffect
 import io.github.erkko68.filament.compose.FilamentView
 import io.github.erkko68.filament.compose.rememberFilamentScene
 import io.github.erkko68.filament.compose.rememberFilamentViewState
+import io.github.erkko68.filament.compose.scene.PostProcessing
 
 /** Fills the stage once and then moves everything for each picture. */
 internal fun interface StageShow {
@@ -31,13 +32,14 @@ internal fun StageView(
     onShown: () -> Unit,
     onFailed: () -> Unit,
     modifier: Modifier = Modifier,
+    look: PostProcessing = StageLook,
     open: (RunnerStage) -> StageShow,
 ) {
     val engine = rememberStageEngine(files)
     if (engine == null) {
         LaunchedEffect(Unit) { onFailed() }
     } else {
-        StagePictures(engine, key, onShown, modifier, open)
+        StagePictures(engine, key, onShown, modifier, look, open)
     }
 }
 
@@ -47,6 +49,7 @@ private fun StagePictures(
     key: Any,
     onShown: () -> Unit,
     modifier: Modifier,
+    look: PostProcessing,
     open: (RunnerStage) -> StageShow,
 ) {
     val currentOpen = rememberUpdatedState(open)
@@ -91,7 +94,7 @@ private fun StagePictures(
         // Android opens the surface only while it draws the window, and nothing else asks for that when animations are off
         modifier = modifier.drawBehind { picturesUntilShown.intValue },
         viewState = viewState,
-        postProcessing = StageLook,
+        postProcessing = look,
         shadows = StageShadows,
     )
 }

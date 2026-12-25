@@ -21,6 +21,8 @@ import io.github.erkko68.filament.toBytes
 internal class RunnerStage(private val stageEngine: StageEngine, private val scene: Scene) {
     private val engine = stageEngine.filament
     private val bentPaints = mutableListOf<MaterialInstance>()
+    private val lacquers = mutableListOf<MaterialInstance>()
+    private var mood: StageMood? = null
     private var bendX = 0f
     private var bendY = 0f
     private val meshes = mutableListOf<StageMesh>()
@@ -38,6 +40,14 @@ internal class RunnerStage(private val stageEngine: StageEngine, private val sce
     /** An own paint, for things that light up on their own (see [flash]). */
     fun createPaint(roughness: Float): MaterialInstance = createBentPaint(stageEngine.worldMaterial).also {
         it.setParameter("roughness", roughness)
+    }
+
+    /** For cars: mirrors the sky and the land around. What shines how is told by the [Finish] of each surface. */
+    fun createLacquer(color: LightColor): MaterialInstance = createBentPaint(stageEngine.lacquerMaterial).also {
+        it.setParameter("paint", color.red, color.green, color.blue)
+        it.switchLights(VehicleLights.Off)
+        mood?.let(it::mirror)
+        lacquers += it
     }
 
     fun createPicturePaint(picture: StagePicture): MaterialInstance = createBentPaint(stageEngine.pictureMaterial).also {
@@ -73,6 +83,21 @@ internal class RunnerStage(private val stageEngine: StageEngine, private val sce
         return StageCrowd(places, size, thing = StageThing(engine, scene, entity))
     }
 
+    /** Light that falls forwards (-z) and a bit down from where it stands. */
+    fun addBeam(color: LightColor, reach: Float): StageThing {
+        val entity = engine.entityManager.create().also(entities::add)
+        val strength = maxOf(color.red, color.green, color.blue)
+        LightManager.Builder(LightManager.Type.SPOT)
+            .direction(0f, BEAM_FALLS, -1f)
+            .color(color.red / strength, color.green / strength, color.blue / strength)
+            .intensityCandela(strength)
+            .falloff(reach)
+            .spotLightCone(BEAM_INSIDE, BEAM_OUTSIDE)
+            .build(engine, entity)
+        engine.transformManager.create(entity)
+        return StageThing(engine, scene, entity)
+    }
+
     /**
      * How much the track curves sideways ([x]) and falls away ([y]) with the square of the distance. [heading]: where it
      * leads to by now in radians, the mountains move aside with it.
@@ -85,6 +110,8 @@ internal class RunnerStage(private val stageEngine: StageEngine, private val sce
     }
 
     fun light(mood: StageMood) {
+        this.mood = mood
+        lacquers.forEach { it.mirror(mood) }
         val lights = engine.lightManager
         val strength = maxOf(mood.sun.red, mood.sun.green, mood.sun.blue).coerceAtLeast(MIN_LIGHT)
         lights.setColor(lights.getInstance(sun), mood.sun.red / strength, mood.sun.green / strength, mood.sun.blue / strength)
@@ -226,6 +253,13 @@ private const val SHADOW_DISTANCE = 70f
 private const val PICTURE_LEVELS = 7
 private const val LAST_PRIORITY = 7
 private const val MIN_LIGHT = 0.0001f
+private const val BEAM_FALLS = -0.09f
+
+/** In radians from the middle of the beam. */
+private const val BEAM_INSIDE = 0.1f
+private const val BEAM_OUTSIDE = 0.6f
+private const val LAND_IN_MIRROR = 0.5f
+private const val ROAD_IN_MIRROR = 0.12f
 private val SunDirection = Point3(-0.45f, -0.8f, -0.4f).normalized()
 
 private val PictureSampler = TextureSampler(
@@ -233,6 +267,14 @@ private val PictureSampler = TextureSampler(
     TextureSampler.MagFilter.LINEAR,
     TextureSampler.WrapMode.CLAMP_TO_EDGE,
 )
+
+private fun MaterialInstance.mirror(mood: StageMood) {
+    setParameter("zenith", mood.zenith.red, mood.zenith.green, mood.zenith.blue)
+    setParameter("horizon", mood.horizon.red, mood.horizon.green, mood.horizon.blue)
+    val land = mood.mountains.mix(mood.ground, 0.5f)
+    setParameter("land", land.red * LAND_IN_MIRROR, land.green * LAND_IN_MIRROR, land.blue * LAND_IN_MIRROR)
+    setParameter("road", mood.horizon.red * ROAD_IN_MIRROR, mood.horizon.green * ROAD_IN_MIRROR, mood.horizon.blue * ROAD_IN_MIRROR)
+}
 
 /** Paints the thing over with [color], from 0 (not at all) to 1 (completely). */
 internal fun MaterialInstance.flash(color: LightColor, share: Float) =

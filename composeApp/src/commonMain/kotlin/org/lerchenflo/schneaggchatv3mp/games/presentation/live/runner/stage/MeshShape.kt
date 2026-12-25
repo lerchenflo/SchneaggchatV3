@@ -112,6 +112,34 @@ internal class MeshBuilder {
         if (toRadius > 0f) cap(to, rim.map { to + it * toRadius }, axis, color, glow)
     }
 
+    /**
+     * A smooth skin over a grid of points. Seen from the front [at] goes from left to right with the column and upwards
+     * with the row. [isClosed]: the last column meets the first one again.
+     */
+    fun skin(columns: Int, rows: Int, isClosed: Boolean = false, glow: Float = 0f, color: (Point3) -> Color, at: (column: Int, row: Int) -> Point3) {
+        val points = List(rows) { row -> List(columns) { column -> at(column, row) } }
+        val normals = List(rows) { Array(columns) { Point3.Zero } }
+        val steps = if (isClosed) columns else columns - 1
+        for (row in 0 until rows - 1) for (column in 0 until steps) {
+            val next = (column + 1) % columns
+            val across = points[row + 1][next] - points[row][column]
+            val back = points[row + 1][column] - points[row][next]
+            val normal = across.cross(back)
+            for ((r, c) in listOf(row to column, row to next, row + 1 to column, row + 1 to next)) normals[r][c] = normals[r][c] + normal
+        }
+        val first = cornerCount
+        for (row in 0 until rows) for (column in 0 until columns) {
+            val point = points[row][column]
+            corner(point, normals[row][column].normalized(), color(point), glow)
+        }
+        for (row in 0 until rows - 1) for (column in 0 until steps) {
+            val here = first + row * columns + column
+            val next = first + row * columns + (column + 1) % columns
+            triangle(here, next, next + columns)
+            triangle(here, next + columns, here + columns)
+        }
+    }
+
     fun ellipsoid(
         center: Point3,
         radius: Point3,
