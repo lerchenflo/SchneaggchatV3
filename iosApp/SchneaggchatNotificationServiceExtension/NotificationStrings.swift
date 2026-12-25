@@ -69,6 +69,8 @@ enum NotificationStringKey: String {
     case liveGameRodeoBody
     case liveGameRunnerName
     case liveGameRunnerBody
+    case liveGameElementsName
+    case liveGameElementsBody
     case liveGamePartyName
     case liveGamePartyBody
     case mapSightingPoliceTitle
@@ -182,6 +184,8 @@ enum NotificationStrings {
         .liveGameRodeoBody: "Everybody rides at the same time and sends ravens to the others. For 2 to 8 players, the computer plays too",
         .liveGameRunnerName: "Snail Rush",
         .liveGameRunnerBody: "Race on skateboards through Vorarlberg, dodge what is in your way and push the others off the track. 1 to 8 players",
+        .liveGameElementsName: "Fire & Water",
+        .liveGameElementsBody: "Through the temple together: everybody is an element, and only yours lets you pass. For 2 to 4 players, or two teams in a race",
         .liveGamePartyName: "Party",
         .liveGamePartyBody: "5 random games in a row, the most wins win",
         .mapSightingPoliceTitle: "Police seen",
@@ -274,6 +278,8 @@ enum NotificationStrings {
         .liveGameRodeoBody: "Alle reiten gleichzeitig und schicken den anderen Raben. Für 2 bis 8 Spieler, der Computer spielt auch mit",
         .liveGameRunnerName: "Schneagga-Rennen",
         .liveGameRunnerBody: "Mit Skateboards durch Vorarlberg: weich allem aus und schubs die anderen von der Strecke. 1 bis 8 Spieler",
+        .liveGameElementsName: "Feuer & Wasser",
+        .liveGameElementsBody: "Gemeinsam durch den Tempel: jeder ist ein Element, und nur das eigene lässt dich durch. Für 2 bis 4 Spieler, oder zwei Teams im Rennen",
         .liveGamePartyName: "Party",
         .liveGamePartyBody: "5 zufällige Spiele hintereinander, wer am häufigsten gewinnt, gewinnt die Party",
         .mapSightingPoliceTitle: "Polizei gesichtet",
@@ -448,6 +454,8 @@ enum NotificationStrings {
         .liveGameRodeoBody: "Si cavalca tutti insieme e si mandano corvi agli altri. Da 2 a 8 giocatori, gioca anche il computer",
         .liveGameRunnerName: "Corsa lumaca",
         .liveGameRunnerBody: "In skateboard attraverso il Vorarlberg: schiva gli ostacoli e spingi gli altri fuori pista. Da 1 a 8 giocatori",
+        .liveGameElementsName: "Fuoco e acqua",
+        .liveGameElementsBody: "Insieme attraverso il tempio: ognuno è un elemento, e solo il proprio lascia passare. Da 2 a 4 giocatori, o due squadre in gara",
         .liveGamePartyName: "Party",
         .liveGamePartyBody: "5 giochi a caso di fila, vince chi ne vince di più",
         .mapSightingPoliceTitle: "Polizia avvistata",
