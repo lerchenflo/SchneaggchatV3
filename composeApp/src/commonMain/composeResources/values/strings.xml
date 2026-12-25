@@ -3913,4 +3913,40 @@
     <string name="live_rules_runner_high_jump_text">You jump over everything</string>
     <string name="live_rules_runner_slime_text">A puddle in front of the next one ahead, whoever drives through it slips</string>
     <string name="live_rules_runner_strong_push_text">The next push throws two lanes far</string>
+
+    <!-- Vollgas, the street race -->
+    <string name="live_game_racer_title">Vollgas</string>
+    <string name="live_game_racer_description">Race through dense traffic in the mountains, slip past the others and ram them aside. 1 to 8 drivers</string>
+    <string name="live_option_finish">To the finish</string>
+    <string name="live_option_last_driver">Last one driving</string>
+    <string name="live_setting_kilometers">Distance</string>
+    <string name="live_setting_traffic">Traffic</string>
+    <string name="live_option_kilometers">%1$s km</string>
+    <string name="live_option_light">Light</string>
+    <string name="live_option_dense">Dense</string>
+    <string name="live_racer_kmh">km/h</string>
+    <string name="live_racer_gas">Gas</string>
+    <string name="live_racer_brake">Brake</string>
+    <string name="live_racer_light_horn">Flash the lights</string>
+    <string name="live_racer_boost">Boost</string>
+    <string name="live_racer_boost_ready">Boost ready!</string>
+    <string name="live_racer_rank">%1$d/%2$d</string>
+    <string name="live_racer_metres_left">%1$d m to go</string>
+    <string name="live_racer_steer_by_tilt">Steer by tilting</string>
+    <string name="live_racer_steer_by_touch">Steer with your finger</string>
+    <string name="live_racer_steer_here">Drag here to steer</string>
+    <string name="live_racer_crash">Crash!</string>
+    <string name="live_racer_finished">Finished!</string>
+    <string name="live_racer_rammed">Rammed!</string>
+    <string name="live_racer_rammed_you">You got rammed!</string>
+    <string name="live_racer_how_to_tilt">Tilt the phone to steer, right pedal for gas, left pedal to brake</string>
+    <string name="live_racer_how_to_touch">Drag on the left to steer, the pedals are on the right</string>
+    <string name="live_racer_how_to_keys">Arrow keys to drive, L to flash the lights, space for the boost</string>
+    <string name="live_racer_result_detail">%1$d rams, %2$d close passes</string>
+    <string name="live_rules_racer">Three lanes are yours, the other three come towards you. Traffic drives on both sides, a head-on crash ends your race. Depending on the mode the first one at the finish wins, or whoever drives the longest</string>
+    <string name="live_rules_racer_ram">Ram</string>
+    <string name="live_rules_racer_ram_text">Hit another driver from the side and they slide away, into the rail or into the traffic</string>
+    <string name="live_rules_racer_light_horn_text">Whoever drives in front of you moves over, most of the time</string>
+    <string name="live_rules_racer_boost_text">Close passes and the oncoming lanes fill it. For a few seconds you are faster than everybody</string>
+    <string name="live_rules_racer_lives_text">Driving into somebody from behind costs one of three lives</string>
 </resources>

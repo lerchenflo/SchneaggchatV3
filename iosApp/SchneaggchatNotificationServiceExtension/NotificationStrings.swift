@@ -69,6 +69,8 @@ enum NotificationStringKey: String {
     case liveGameRodeoBody
     case liveGameRunnerName
     case liveGameRunnerBody
+    case liveGameRacerName
+    case liveGameRacerBody
     case liveGamePartyName
     case liveGamePartyBody
     case mapSightingPoliceTitle
@@ -182,6 +184,8 @@ enum NotificationStrings {
         .liveGameRodeoBody: "Everybody rides at the same time and sends ravens to the others. For 2 to 8 players, the computer plays too",
         .liveGameRunnerName: "Snail Rush",
         .liveGameRunnerBody: "Race on skateboards through Vorarlberg, dodge what is in your way and push the others off the track. 1 to 8 players",
+        .liveGameRacerName: "Vollgas",
+        .liveGameRacerBody: "Race through dense traffic in the mountains, slip past the others and ram them aside. 1 to 8 drivers",
         .liveGamePartyName: "Party",
         .liveGamePartyBody: "5 random games in a row, the most wins win",
         .mapSightingPoliceTitle: "Police seen",
@@ -274,6 +278,8 @@ enum NotificationStrings {
         .liveGameRodeoBody: "Alle reiten gleichzeitig und schicken den anderen Raben. Für 2 bis 8 Spieler, der Computer spielt auch mit",
         .liveGameRunnerName: "Schneagga-Rennen",
         .liveGameRunnerBody: "Mit Skateboards durch Vorarlberg: weich allem aus und schubs die anderen von der Strecke. 1 bis 8 Spieler",
+        .liveGameRacerName: "Vollgas",
+        .liveGameRacerBody: "Durch dichten Verkehr in den Bergen: überhole knapp und ramm die anderen zur Seite. 1 bis 8 Fahrer",
         .liveGamePartyName: "Party",
         .liveGamePartyBody: "5 zufällige Spiele hintereinander, wer am häufigsten gewinnt, gewinnt die Party",
         .mapSightingPoliceTitle: "Polizei gesichtet",
@@ -448,6 +454,8 @@ enum NotificationStrings {
         .liveGameRodeoBody: "Si cavalca tutti insieme e si mandano corvi agli altri. Da 2 a 8 giocatori, gioca anche il computer",
         .liveGameRunnerName: "Corsa lumaca",
         .liveGameRunnerBody: "In skateboard attraverso il Vorarlberg: schiva gli ostacoli e spingi gli altri fuori pista. Da 1 a 8 giocatori",
+        .liveGameRacerName: "Vollgas",
+        .liveGameRacerBody: "Nel traffico tra le montagne: sorpassa per un pelo e sperona gli altri. Da 1 a 8 piloti",
         .liveGamePartyName: "Party",
         .liveGamePartyBody: "5 giochi a caso di fila, vince chi ne vince di più",
         .mapSightingPoliceTitle: "Polizia avvistata",
