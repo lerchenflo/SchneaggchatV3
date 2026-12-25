@@ -6,9 +6,8 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material3.Icon
@@ -43,6 +42,7 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.live.SwipeRound
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.SwipeRoundEnd
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.SwipeRule
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.CenteredProgress
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveBoardLayout
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveEndLine
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveGameTitle
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveMatchEnd
@@ -115,41 +115,50 @@ private fun swipeTitle(match: SwipeMatch?): String {
 private fun RunningRound(state: SwipeState, match: SwipeMatch, round: SwipeRound, serverNow: () -> Long, onAction: (SwipeAction) -> Unit) {
     val hasStarted by rememberHasStarted(startsAt = round.startsAt, serverNow = serverNow)
     val isRunning = hasStarted && match.roundEnd == null
-    Box(modifier = Modifier.fillMaxSize()) {
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-            // The whole screen is there to swipe on
-            modifier = Modifier.fillMaxSize().swipeable(isEnabled = isRunning && state.canSwipe) { onAction(SwipeAction.OnSwipe(it)) }.padding(16.dp),
-        ) {
-            LivePlayerStrip(userIds = match.playerIds, users = state.users, isOut = { it !in match.aliveIds }) { userId ->
-                if (userId in match.answeredIds && match.roundEnd == null) {
-                    Icon(Icons.Default.Check, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.align(Alignment.BottomEnd))
-                }
-            }
-            LiveTimer(endsAt = round.endsAt, serverNow = serverNow, startsAt = round.startsAt, canWarn = false, modifier = Modifier.alpha(if (isRunning) 1f else 0f))
-            LiveStatusText(title = statusText(state, match, round), note = stringResource(Res.string.live_swipe_left, match.aliveIds.size))
-            BoxWithConstraints(contentAlignment = Alignment.Center, modifier = Modifier.weight(1f).fillMaxWidth()) {
-                if (hasStarted) {
-                    LaunchedEffect(round.number) { withFrameMillis { onAction(SwipeAction.OnArrowShown(round.number)) } }
-                    val size = minOf(maxWidth / round.arrows.size, maxHeight, MAX_ARROW_SIZE)
-                    Row {
-                        round.arrows.forEachIndexed { index, arrow ->
-                            val isDone = index < arrowsDone(round, state.ownSwipes.size)
-                            RunningSwipeArrow(arrow = arrow, round = round, serverNow = serverNow, size = size, modifier = Modifier.alpha(if (isDone) WAITING_ALPHA else 1f))
-                        }
+    // The whole screen is there to swipe on
+    Box(modifier = Modifier.fillMaxSize().swipeable(isEnabled = isRunning && state.canSwipe) { onAction(SwipeAction.OnSwipe(it)) }) {
+        LiveBoardLayout(
+            header = {
+                LivePlayerStrip(userIds = match.playerIds, users = state.users, isOut = { it !in match.aliveIds }) { userId ->
+                    if (userId in match.answeredIds && match.roundEnd == null) {
+                        Icon(Icons.Default.Check, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.align(Alignment.BottomEnd))
                     }
                 }
-            }
-            Legend()
-            if (!state.isPlayer) {
-                LiveWatchingNote()
-            } else if (!state.isAlive) {
-                Text(text = stringResource(Res.string.live_swipe_watching), color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
+                LiveTimer(endsAt = round.endsAt, serverNow = serverNow, startsAt = round.startsAt, canWarn = false, modifier = Modifier.alpha(if (isRunning) 1f else 0f))
+                LiveStatusText(title = statusText(state, match, round), note = stringResource(Res.string.live_swipe_left, match.aliveIds.size))
+            },
+            controls = {
+                Legend()
+                if (!state.isPlayer) {
+                    LiveWatchingNote()
+                } else if (!state.isAlive) {
+                    Text(text = stringResource(Res.string.live_swipe_watching), color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
+                }
+            },
+            contentPadding = PaddingValues(16.dp),
+            // Scrolling would take the swipes away
+            isScrollable = false,
+        ) {
+            if (hasStarted) {
+                LaunchedEffect(round.number) { withFrameMillis { onAction(SwipeAction.OnArrowShown(round.number)) } }
+                Arrows(round = round, swipesDone = state.ownSwipes.size, serverNow = serverNow)
             }
         }
         // Later rounds follow within a second
         if (round.number == 1) LiveRoundCountdown(startsAt = round.startsAt, serverNow = serverNow)
+    }
+}
+
+@Composable
+private fun Arrows(round: SwipeRound, swipesDone: Int, serverNow: () -> Long) {
+    BoxWithConstraints(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
+        val size = minOf(maxWidth / round.arrows.size, maxHeight, MAX_ARROW_SIZE)
+        Row {
+            round.arrows.forEachIndexed { index, arrow ->
+                val isDone = index < arrowsDone(round, swipesDone)
+                RunningSwipeArrow(arrow = arrow, round = round, serverNow = serverNow, size = size, modifier = Modifier.alpha(if (isDone) WAITING_ALPHA else 1f))
+            }
+        }
     }
 }
 

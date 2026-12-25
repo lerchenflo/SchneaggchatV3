@@ -59,6 +59,8 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
@@ -380,6 +382,13 @@ private val LOW_SCREEN_HEIGHT = 480.dp
 
 /** A phone held sideways. */
 internal val BoxWithConstraintsScope.isLowAndWide: Boolean get() = maxWidth > maxHeight && maxHeight < LOW_SCREEN_HEIGHT
+
+/** The same for the whole window: stays as it is when the keyboard opens, else the text field would lose the keyboard it has just opened. */
+@Composable
+internal fun isWindowLowAndWide(): Boolean {
+    val window = LocalWindowInfo.current.containerSize
+    return window.width > window.height && window.height < with(LocalDensity.current) { LOW_SCREEN_HEIGHT.roundToPx() }
+}
 
 /**
  * [header], board and [controls] below each other. On a phone held sideways the board stands beside

@@ -51,6 +51,13 @@ private val BACK_WIDTH = 16.dp
 private const val BACK_RATIO = 200f / 360f
 private const val FADED_ALPHA = 0.5f
 
+/** With five players two of them sit at the same side. */
+private val LEFT_CORNERS = setOf(CardPlace.TOP_LEFT, CardPlace.LOW_LEFT)
+private val RIGHT_CORNERS = setOf(CardPlace.TOP_RIGHT, CardPlace.LOW_RIGHT)
+
+/** Another player or the running trick is right below them. */
+private val PLACES_WITH_LITTLE_ROOM = LEFT_CORNERS + RIGHT_CORNERS + CardPlace.TOP
+
 /** Who sits at the table; [user] null for a computer player. */
 internal class CardPlayer(
     val name: String,
@@ -65,7 +72,10 @@ internal class CardPlayer(
     val turnEndsAt: Long?,
 )
 
-/** A player at the table, and what they said: below them, for the seats at the top and bottom beside them, because their card lies there. */
+/**
+ * A player at the table, and what they said: below them, for the seats at the top and bottom beside them, because their card lies there.
+ * On a low table only the picture and the name are above each other, everything else is beside them.
+ */
 @Composable
 internal fun CardSeat(
     player: CardPlayer,
@@ -77,23 +87,41 @@ internal fun CardSeat(
     badge: (@Composable () -> Unit)? = null,
     bubbles: @Composable () -> Unit = {},
 ) {
-    if (place == CardPlace.BOTTOM || place == CardPlace.TOP) {
-        Row(verticalAlignment = if (place == CardPlace.TOP) Alignment.Top else Alignment.Bottom, modifier = modifier.fillMaxWidth()) {
-            Spacer(modifier = Modifier.weight(1f))
-            SeatedPlayer(player = player, moveMillis = moveMillis, serverNow = serverNow, badge = badge)
-            Column(verticalArrangement = Arrangement.spacedBy(2.dp), modifier = Modifier.weight(1f).padding(start = 8.dp)) { bubbles() }
-        }
-    } else {
-        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(2.dp), modifier = modifier) {
-            SeatedPlayer(player = player, moveMillis = moveMillis, serverNow = serverNow, badge = badge)
+    val hasCardsBeside = LocalIsCardTableLow.current && place in PLACES_WITH_LITTLE_ROOM
+    val seated = @Composable { SeatedPlayer(player = player, moveMillis = moveMillis, serverNow = serverNow, badge = badge, hasCards = !hasCardsBeside) }
+    val beside = @Composable { besideModifier: Modifier ->
+        Column(verticalArrangement = Arrangement.spacedBy(2.dp), modifier = besideModifier) {
+            if (hasCardsBeside) CardBacks(count = player.hiddenCards ?: 0)
             bubbles()
+        }
+    }
+    when {
+        place == CardPlace.BOTTOM || place == CardPlace.TOP -> {
+            Row(verticalAlignment = if (place == CardPlace.TOP) Alignment.Top else Alignment.Bottom, modifier = modifier.fillMaxWidth()) {
+                Spacer(modifier = Modifier.weight(1f))
+                seated()
+                beside(Modifier.weight(1f).padding(start = 8.dp))
+            }
+        }
+        hasCardsBeside -> {
+            Row(horizontalArrangement = Arrangement.spacedBy(4.dp), modifier = modifier) {
+                if (place in RIGHT_CORNERS) beside(Modifier)
+                seated()
+                if (place in LEFT_CORNERS) beside(Modifier)
+            }
+        }
+        else -> {
+            Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(2.dp), modifier = modifier) {
+                seated()
+                bubbles()
+            }
         }
     }
 }
 
 /** Picture with the time left around it, name and cards left. */
 @Composable
-private fun SeatedPlayer(player: CardPlayer, moveMillis: Long, serverNow: () -> Long, badge: (@Composable () -> Unit)?) {
+private fun SeatedPlayer(player: CardPlayer, moveMillis: Long, serverNow: () -> Long, badge: (@Composable () -> Unit)?, hasCards: Boolean) {
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(2.dp),
@@ -123,7 +151,7 @@ private fun SeatedPlayer(player: CardPlayer, moveMillis: Long, serverNow: () -> 
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
-        if (player.hiddenCards != null) CardBacks(count = player.hiddenCards)
+        if (hasCards && player.hiddenCards != null) CardBacks(count = player.hiddenCards)
     }
 }
 

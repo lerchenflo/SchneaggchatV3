@@ -72,7 +72,7 @@ class RodeoLiveViewModel(
         viewModelScope.launch { repository.lobby.collect { lobby -> _state.update { it.copy(lobby = lobby) } } }
         viewModelScope.launch { repository.match.map { it as? RodeoMatch }.collect(::onMatch) }
         viewModelScope.launch {
-            repository.observePlayers(userIdentityRepository) { match -> (match as? RodeoMatch)?.riders.orEmpty().map { it.userId } }
+            repository.observePlayers(userIdentityRepository) { match -> (match as? RodeoMatch)?.let { it.riders.map { rider -> rider.userId } + it.end?.standings.orEmpty().map { line -> line.userId } }.orEmpty().distinct() }
                 .collect { users -> _state.update { it.copy(users = users) } }
         }
         viewModelScope.launch { loadPictures() }

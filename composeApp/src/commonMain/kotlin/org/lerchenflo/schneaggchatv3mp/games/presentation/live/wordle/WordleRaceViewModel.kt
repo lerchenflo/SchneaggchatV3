@@ -30,7 +30,7 @@ class WordleRaceViewModel(
     init {
         repository.lobby.collectInto { copy(lobby = it) }
         race.collectInto { withMatch(it) }
-        repository.observePlayers(userIdentityRepository) { match -> (match as? WordleRaceMatch)?.racers.orEmpty().map { it.userId } }
+        repository.observePlayers(userIdentityRepository) { match -> (match as? WordleRaceMatch)?.let { it.racers.map { racer -> racer.userId } + it.standings.map { line -> line.userId } }.orEmpty().distinct() }
             .collectInto { copy(users = it) }
     }
 

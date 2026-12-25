@@ -27,7 +27,6 @@ import androidx.compose.ui.unit.dp
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import org.lerchenflo.schneaggchatv3mp.app.theme.SchneaggchatTheme
-import org.lerchenflo.schneaggchatv3mp.games.domain.live.IoMatch
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.IoResult
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveGameId
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LIVE_CONTENT_MAX_WIDTH
@@ -79,7 +78,7 @@ internal fun IoLiveEnd(
         onPlayAgainClick = { onAction(IoLiveAction.OnPlayAgainClick) },
         onBackToLobbyClick = { onAction(IoLiveAction.OnBackToLobbyClick) },
         modifier = modifier,
-        note = roundsWonNote(match, result) ?: stayingAliveNote(result),
+        note = roundsWonNote(result) ?: stayingAliveNote(result),
         picture = if (hasTeams) {
             { LiveWinningSide(gameId = LiveGameId.SCHNEAGG_IO, winners = winners.map { state.users[it.userId] }) }
         } else {
@@ -90,8 +89,8 @@ internal fun IoLiveEnd(
 
 /** Null when the match was only one round. */
 @Composable
-private fun roundsWonNote(match: IoMatch, result: IoResult): String? {
-    if (match.round == null || match.round.roundsToWin == 1) return null
+private fun roundsWonNote(result: IoResult): String? {
+    if (result.teams.sumOf { it.roundsWon } <= 1) return null
     val roundsWon = result.teams.find { it.team == result.winnerTeam }?.roundsWon ?: return null
     return pluralStringResource(Res.plurals.live_io_rounds_won, roundsWon, roundsWon)
 }

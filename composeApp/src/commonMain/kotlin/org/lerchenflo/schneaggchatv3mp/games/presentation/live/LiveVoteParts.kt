@@ -30,6 +30,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -123,7 +124,7 @@ internal fun LiveTextInput(typed: String, onChange: (String) -> Unit, onSend: ()
             value = typed,
             onValueChange = onChange,
             singleLine = true,
-            placeholder = placeholder?.let { { Text(it) } },
+            placeholder = placeholder?.let { { Text(text = it, maxLines = 1, overflow = TextOverflow.Ellipsis) } },
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
             keyboardActions = KeyboardActions(onSend = { onSend() }),
             shape = MaterialTheme.shapes.medium,

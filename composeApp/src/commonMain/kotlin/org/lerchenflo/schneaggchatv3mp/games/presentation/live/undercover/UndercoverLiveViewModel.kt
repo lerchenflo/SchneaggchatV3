@@ -28,7 +28,7 @@ class UndercoverLiveViewModel(
     init {
         repository.lobby.collectInto { copy(lobby = it) }
         repository.match.collectInto { withMatch(it as? UndercoverMatch) }
-        repository.observePlayers(userIdentityRepository) { match -> (match as? UndercoverMatch)?.players.orEmpty().map { it.userId } }
+        repository.observePlayers(userIdentityRepository) { match -> (match as? UndercoverMatch)?.let { it.players.map { player -> player.userId } + it.end?.players.orEmpty().map { player -> player.userId } }.orEmpty().distinct() }
             .collectInto { copy(users = it) }
     }
 

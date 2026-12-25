@@ -54,6 +54,7 @@ import schneaggchatv3mp.composeapp.generated.resources.live_end_winner
 import schneaggchatv3mp.composeapp.generated.resources.live_end_you_won
 import schneaggchatv3mp.composeapp.generated.resources.live_join
 import schneaggchatv3mp.composeapp.generated.resources.live_join_no_seat
+import schneaggchatv3mp.composeapp.generated.resources.live_error_too_few_players
 import schneaggchatv3mp.composeapp.generated.resources.live_play_again
 import schneaggchatv3mp.composeapp.generated.resources.live_play_again_waiting
 
@@ -277,6 +278,8 @@ private fun LiveMatchEndButtons(
 ) {
     val players = lobby.players.filter { it.connected }
     val isPlayer = players.any { it.userId == ownUserId }
+    // Everybody who stayed wants to, but the server starts nothing with so few: more can only be invited in the lobby
+    val isTooFewToPlay = lobby.rematchUserIds.containsAll(players.map { it.userId }) && players.size < (lobby.minPlayers ?: 0)
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -287,7 +290,11 @@ private fun LiveMatchEndButtons(
             !lobby.isMatchOver -> Unit
             !isPlayer -> JoinNextMatch(hasSeat = ownUserId in lobby.canJoinUserIds, onClick = onPlayAgainClick)
             ownUserId in lobby.rematchUserIds -> Text(
-                text = stringResource(Res.string.live_play_again_waiting, lobby.rematchUserIds.size, players.size),
+                text = if (isTooFewToPlay) {
+                    stringResource(Res.string.live_error_too_few_players)
+                } else {
+                    stringResource(Res.string.live_play_again_waiting, lobby.rematchUserIds.size, players.size)
+                },
                 style = MaterialTheme.typography.bodyLarge,
                 color = MaterialTheme.colorScheme.onSurface,
                 modifier = Modifier.padding(vertical = 12.dp),
@@ -301,7 +308,7 @@ private fun LiveMatchEndButtons(
         NormalButton(
             text = stringResource(Res.string.live_back_to_lobby),
             onClick = onBackToLobbyClick,
-            primary = !lobby.isMatchOver,
+            primary = !lobby.isMatchOver || isTooFewToPlay,
             modifier = Modifier.fillMaxWidth(),
         )
     }

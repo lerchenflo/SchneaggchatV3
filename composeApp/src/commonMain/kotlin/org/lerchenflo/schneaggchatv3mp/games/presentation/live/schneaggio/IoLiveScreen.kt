@@ -96,9 +96,7 @@ internal fun IoLiveScreen(
 @Composable
 private fun snailNames(state: IoLiveState): Map<Int, String> {
     val botName = stringResource(Res.string.live_io_bot)
-    val players = state.match?.round?.slots?.associate { it.slot to it.userId }
-        ?: state.result?.players.orEmpty().associate { it.slot to it.userId }
-    return players.mapValues { (slot, userId) -> if (userId == null) "$botName ${slot + 1}" else state.users[userId]?.name.text() }
+    return state.match?.userIds.orEmpty().mapValues { (slot, userId) -> if (userId == null) "$botName ${slot + 1}" else state.users[userId]?.name.text() }
 }
 
 /** The board fills the whole screen, also behind the bars of the system; everything else lies on it. */
