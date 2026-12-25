@@ -15,7 +15,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.key
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.draw.alpha
@@ -49,6 +51,9 @@ private const val TABLE_TINT = 0.35f
 private const val SPOT_SHARE_OF_WIDTH = 0.9f
 private const val SPOT_SHARE_OF_HEIGHT = 0.5f
 
+/** Closer together, so the name of the player at the top stays free. */
+private const val LOW_TABLE_SPOT_SHARE_OF_HEIGHT = 0.4f
+
 /** In degrees, so little that every card stays easy to read. */
 private const val MAX_TILT = 6.0
 
@@ -59,6 +64,12 @@ private const val PLAY_MILLIS = 280
 /** The server waits a little longer before the next trick. */
 private const val LOOK_AT_TRICK_MILLIS = 1_500L
 private const val COLLECT_MILLIS = 420
+
+/** On a lower table two players at one side, or the running trick, would cover the cards below a player. */
+private val LOW_TABLE_HEIGHT = 300.dp
+
+/** True on a small phone and on one held sideways. */
+internal val LocalIsCardTableLow = compositionLocalOf { false }
 
 /** A card of the running trick and the place of who played it. */
 internal data class CardOnTable<T>(val card: T, val place: CardPlace, val spot: CardSpot? = null)
@@ -95,7 +106,8 @@ internal fun <T : Any> CardTable(
     ) {
         val cardWidth = minOf(maxWidth * CARD_SHARE_OF_WIDTH, maxHeight * CARD_SHARE_OF_HEIGHT * cardRatio, MAX_TRICK_CARD_WIDTH)
         val edge = DpOffset(maxWidth / 2, maxHeight / 2)
-        seats()
+        val isLow = maxHeight < LOW_TABLE_HEIGHT
+        CompositionLocalProvider(LocalIsCardTableLow provides isLow) { seats() }
         trick.forEach { played ->
             key(round, played.card) {
                 FlyingCard(
@@ -104,7 +116,7 @@ internal fun <T : Any> CardTable(
                     droppedAt = played.spot,
                     winnerPlace = winnerPlace,
                     width = cardWidth,
-                    cardRatio = cardRatio,
+                    spotHeight = cardWidth / cardRatio * if (isLow) LOW_TABLE_SPOT_SHARE_OF_HEIGHT else SPOT_SHARE_OF_HEIGHT,
                     edge = edge,
                 ) { width, cardModifier -> cardPicture(played.card, width, cardModifier) }
             }
@@ -121,7 +133,7 @@ private fun FlyingCard(
     droppedAt: CardSpot?,
     winnerPlace: CardPlace?,
     width: Dp,
-    cardRatio: Float,
+    spotHeight: Dp,
     edge: DpOffset,
     picture: @Composable (width: Dp, modifier: Modifier) -> Unit,
 ) {
@@ -134,7 +146,7 @@ private fun FlyingCard(
         delay(LOOK_AT_TRICK_MILLIS)
         collected.animateTo(1f, tween(COLLECT_MILLIS))
     }
-    val spot = place.towards(DpOffset(width * SPOT_SHARE_OF_WIDTH, width / cardRatio * SPOT_SHARE_OF_HEIGHT))
+    val spot = place.towards(DpOffset(width * SPOT_SHARE_OF_WIDTH, spotHeight))
     val end = winnerPlace?.towards(edge)
     val tilt = tiltOf(card) * if (droppedAt != null) MESSY_TILT else 1f
     val shape = RoundedCornerShape(width * 0.08f)
