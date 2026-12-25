@@ -1,7 +1,9 @@
 package org.lerchenflo.schneaggchatv3mp.chatextensions.presentation.gifts
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Checkbox
@@ -15,6 +17,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
 import org.jetbrains.compose.resources.stringResource
 import org.lerchenflo.schneaggchatv3mp.app.theme.SchneaggchatTheme
 import org.lerchenflo.schneaggchatv3mp.chatextensions.presentation.FieldError
@@ -118,9 +121,11 @@ private fun PriceField(label: String, price: String, currencySymbol: String, onP
 @Composable
 private fun ImportantCheckbox(isImportant: Boolean, onChange: (Boolean) -> Unit) {
     Row(
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
             .fillMaxWidth()
+            .heightIn(min = 48.dp)
             .toggleable(value = isImportant, role = Role.Checkbox, onValueChange = onChange)
     ) {
         Checkbox(checked = isImportant, onCheckedChange = null)

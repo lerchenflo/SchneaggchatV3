@@ -106,7 +106,7 @@ internal fun DrawGuessHeader(state: DrawGuessState, match: DrawGuessMatch, hasPl
 
 /** The word, or its letters as far as they are uncovered, and how it is to be drawn. */
 @Composable
-private fun WordLine(match: DrawGuessMatch, modifier: Modifier = Modifier) {
+internal fun WordLine(match: DrawGuessMatch, modifier: Modifier = Modifier, hasLevel: Boolean = true) {
     Column(modifier = modifier) {
         Text(
             text = match.word ?: match.mask.spaced(),
@@ -117,12 +117,14 @@ private fun WordLine(match: DrawGuessMatch, modifier: Modifier = Modifier) {
             autoSize = TextAutoSize.StepBased(minFontSize = 12.sp, maxFontSize = 26.sp),
             modifier = Modifier.fillMaxWidth(),
         )
-        val twist = match.twist.title?.let { stringResource(it) }
-        Text(
-            text = listOfNotNull("★".repeat(match.level), twist).joinToString("  ·  "),
-            style = MaterialTheme.typography.labelLarge,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
+        if (hasLevel) {
+            val twist = match.twist.title?.let { stringResource(it) }
+            Text(
+                text = listOfNotNull("★".repeat(match.level), twist).joinToString("  ·  "),
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
     }
 }
 

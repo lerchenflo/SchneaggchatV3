@@ -273,6 +273,7 @@ internal fun RodeoPlayArea(
     topBar: @Composable (Modifier) -> Unit,
     modifier: Modifier = Modifier,
     topBarHeight: Dp = TOP_BAR_MIN_HEIGHT,
+    bannerTopOnTrack: Dp = BANNER_TOP_ON_TRACK,
     /** Below the short messages at the top of the track. */
     banners: @Composable () -> Unit = {},
     overlay: @Composable () -> Unit = {},
@@ -324,7 +325,7 @@ internal fun RodeoPlayArea(
         } else {
             // Landscape: the track takes the whole screen, everything else floats on it
             Box(modifier = Modifier.fillMaxWidth().height(trackHeight)) {
-                track(Modifier.fillMaxSize(), BANNER_TOP_ON_TRACK)
+                track(Modifier.fillMaxSize(), bannerTopOnTrack)
                 topBar(Modifier.padding(OVERLAY_PADDING).padding(start = if (isCompactLandscape) BACK_BUTTON_SPACE else 0.dp))
                 controls(Modifier.fillMaxSize().padding(OVERLAY_PADDING), true)
             }

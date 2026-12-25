@@ -56,7 +56,8 @@ private const val MAX_RIDERS_OUT_OF_SIGHT = 3
 @Composable
 internal fun RodeoRanking(state: RodeoLiveState, match: RodeoMatch, onTargetClick: (userId: String) -> Unit, modifier: Modifier = Modifier) {
     LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = modifier) {
-        items(match.ranking, key = { it.userId }) { rider ->
+        // Without keys: the row would follow whoever falls back and hide the first places
+        items(match.ranking) { rider ->
             val isOwn = rider.userId == state.ownUserId
             RiderChip(
                 rider = rider,

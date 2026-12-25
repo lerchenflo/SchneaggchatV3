@@ -18,8 +18,8 @@ private const val HEIGHT_CATCH_UP = 12f
 /** Farther apart than this there is nothing to smooth. */
 private const val JUMP_DISTANCE = 300f
 private const val HORSE_LENGTH = 30f
-/** Closer to the own horse, the names would lie on top of each other. */
-private const val MIN_NAME_DISTANCE = 10f
+/** Closer to another horse, the names would lie on top of each other. */
+private const val MIN_NAME_DISTANCE = 14f
 
 /** Where the others ride, moving evenly between the few updates of the server. */
 internal class RodeoRiderTracks {
@@ -35,11 +35,16 @@ internal class RodeoRiderTracks {
 
     fun step(dt: Float) = tracks.values.forEach { it.step(dt) }
 
-    /** Those in the picture, half transparent; [nameOf] stands above them. */
-    fun ui(ownDistance: Float, worldWidth: Float, nameOf: (String) -> String?): List<RodeoWildHorseUi> = tracks.values.mapNotNull { track ->
-        val lead = track.distance - ownDistance
-        val x = HORSE_X + lead
-        if (x < -HORSE_LENGTH || x > worldWidth) null else track.ui(x, nameOf(track.rider.userId).takeIf { abs(lead) >= MIN_NAME_DISTANCE })
+    /** Those in the picture, half transparent; [nameOf] stands above them where there is room for it. */
+    fun ui(ownDistance: Float, worldWidth: Float, nameOf: (String) -> String?): List<RodeoWildHorseUi> {
+        val takenPlaces = mutableListOf(HORSE_X)
+        return tracks.values.mapNotNull { track ->
+            val x = HORSE_X + track.distance - ownDistance
+            if (x < -HORSE_LENGTH || x > worldWidth) return@mapNotNull null
+            val hasRoom = takenPlaces.none { abs(it - x) < MIN_NAME_DISTANCE }
+            if (hasRoom) takenPlaces += x
+            track.ui(x, if (hasRoom) nameOf(track.rider.userId) else null)
+        }
     }
 
     private class Track(var rider: RodeoRider) {
