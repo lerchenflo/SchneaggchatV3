@@ -29,6 +29,11 @@ import kotlin.math.abs
 /** A swipe counts as soon as the finger has come this far, not only when it lifts. */
 private val SWIPE_LENGTH = 24.dp
 
+/** A fast finger that clearly goes in one direction means it, so it counts much earlier. */
+private val FLICK_LENGTH = 9.dp
+private val FLICK_LENGTH_PER_MILLI = 0.35.dp
+private const val FLICK_CLEARNESS = 1.7f
+
 /** After a rest this long the same finger can swipe in the same direction again. */
 private const val REST_MILLIS = 90L
 
@@ -38,11 +43,12 @@ private val LANE_RIGHT = RunnerLiveAction.OnChangeLane(1)
 /** Swipes anywhere outside of buttons, with every finger on its own. Without lifting it, a finger can go on in another direction. */
 internal fun Modifier.steerWithSwipes(onAction: (RunnerLiveAction) -> Unit): Modifier = pointerInput(onAction) {
     val fingers = HashMap<PointerId, Finger>()
+    val lengths = SwipeLengths(swipe = SWIPE_LENGTH.toPx(), flick = FLICK_LENGTH.toPx(), flickPerMilli = FLICK_LENGTH_PER_MILLI.toPx())
     awaitPointerEventScope {
         while (true) {
             awaitPointerEvent().changes.forEach { change ->
                 if (change.changedToDown()) fingers[change.id] = Finger(change)
-                fingers[change.id]?.move(change, SWIPE_LENGTH.toPx())?.let(onAction)
+                fingers[change.id]?.move(change, lengths)?.let(onAction)
                 if (!change.pressed) fingers -= change.id
             }
         }
@@ -65,6 +71,16 @@ internal fun Modifier.pressAtOnce(label: String, onPress: () -> Unit): Modifier 
         }
     }
 
+/** In pixels. */
+private class SwipeLengths(private val swipe: Float, private val flick: Float, private val flickPerMilli: Float) {
+    fun areReachedBy(way: Offset, lengthPerMilli: Float): Boolean {
+        val along = maxOf(abs(way.x), abs(way.y))
+        val across = minOf(abs(way.x), abs(way.y))
+        val isFlick = along >= flick && lengthPerMilli >= flickPerMilli && along >= across * FLICK_CLEARNESS
+        return isFlick || along >= swipe
+    }
+}
+
 private class Finger(down: PointerInputChange) {
     /** Where the next swipe is measured from. */
     private var start = down.position
@@ -75,18 +91,20 @@ private class Finger(down: PointerInputChange) {
     private var done: RunnerLiveAction? = null
 
     /** The action of a swipe that has just become long enough. */
-    fun move(change: PointerInputChange, swipeLength: Float): RunnerLiveAction? {
-        if (change.uptimeMillis - movedAt > REST_MILLIS) {
+    fun move(change: PointerInputChange, lengths: SwipeLengths): RunnerLiveAction? {
+        val passedMillis = change.uptimeMillis - movedAt
+        if (passedMillis > REST_MILLIS) {
             done = null
             start = last
         }
+        val lengthPerMilli = if (passedMillis > 0) (change.position - last).getDistance() / passedMillis else 0f
         if (change.position != last) movedAt = change.uptimeMillis
         last = change.position
         val way = last - start
         val action = directionOf(way)
         // The start comes along, so turning back is as short as the first swipe
         if (action == done) start = last
-        if (action == done || maxOf(abs(way.x), abs(way.y)) < swipeLength) return null
+        if (action == done || !lengths.areReachedBy(way, lengthPerMilli)) return null
         done = action
         start = last
         return action

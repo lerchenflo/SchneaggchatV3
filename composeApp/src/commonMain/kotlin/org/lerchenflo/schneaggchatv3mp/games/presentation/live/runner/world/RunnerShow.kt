@@ -145,7 +145,9 @@ internal class RunnerShow(private val stage: RunnerStage, private val input: Run
             is RunnerHappening.Pickup -> showPickup(happening.thing)
             is RunnerHappening.Crash -> showCrash(happening)
             is RunnerHappening.Slip -> showStumble(happening.userId)
+            is RunnerHappening.Swing -> snails.find(happening.userId)?.onPush(happening.side.towards)
             is RunnerHappening.Push -> showPush(happening)
+            RunnerHappening.OwnMove -> clock.goOn()
             is RunnerHappening.SlimeThrown -> showThrow(happening.userId, happening.slime)
             is RunnerHappening.DuckedUnder -> showDuckedUnder(happening.bar)
             is RunnerHappening.CloseCall, is RunnerHappening.EdgeTouched, is RunnerHappening.ItemTaken, is RunnerHappening.Out -> Unit
@@ -180,8 +182,8 @@ internal class RunnerShow(private val stage: RunnerStage, private val input: Run
     }
 
     private fun showPush(push: RunnerHappening.Push) {
-        val side = if (push.side == PushSide.LEFT) -1 else 1
-        val from = snails.find(push.fromId)?.also { it.onPush(side) }
+        val side = push.side.towards
+        val from = snails.find(push.fromId)
         val to = push.toId?.let(snails::find) ?: return
         if (!push.isBlocked) to.onPushed(now, side)
         burstStars(PUSH_STARS, x = from?.let { (it.x + to.x) / 2 } ?: to.x, to.y, to.z)
@@ -250,3 +252,6 @@ internal class RunnerShow(private val stage: RunnerStage, private val input: Run
         groundWind.show(strength, seconds, from = Point3(snail.x, snail.groundY, snail.z + WIND_ENDS_BEHIND))
     }
 }
+
+/** On the x axis. */
+private val PushSide.towards: Int get() = if (this == PushSide.LEFT) -1 else 1

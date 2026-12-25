@@ -16,6 +16,9 @@ sealed interface RunnerHappening {
 
     data class ItemTaken(val userId: String, val item: RunnerItem) : RunnerHappening
 
+    /** Somebody pushes to the [side], whoever is there. The own swing is told at once, only the server knows whom it hits. */
+    data class Swing(val userId: String, val side: PushSide) : RunnerHappening
+
     /** [toId] null: nobody was there. */
     data class Push(val fromId: String, val toId: String?, val side: PushSide, val isBlocked: Boolean) : RunnerHappening
 
@@ -26,6 +29,9 @@ sealed interface RunnerHappening {
 
     /** The own runner got out of the way of a [thing] only just in time. */
     data class CloseCall(val thing: RunnerObject) : RunnerHappening
+
+    /** The own runner does something new. */
+    data object OwnMove : RunnerHappening
 
     /** The own runner wanted further than the outermost lane. */
     data class EdgeTouched(val side: Int) : RunnerHappening

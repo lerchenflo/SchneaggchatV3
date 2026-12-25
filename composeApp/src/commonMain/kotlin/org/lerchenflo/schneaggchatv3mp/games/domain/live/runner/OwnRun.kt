@@ -92,6 +92,7 @@ class OwnRun(
     }
 
     private fun step(kind: RunnerStepKind, now: Long) {
+        tell(RunnerHappening.OwnMove)
         send(RunnerMove.Step(epoch, RunnerStep(++stepNumber, startsAt + now, kind, body.lane)))
     }
 
@@ -100,6 +101,7 @@ class OwnRun(
     fun push(side: PushSide, targetId: String?, now: Long) {
         if (!canPush(now)) return
         pushReadyAt = now + PUSH_PAUSE_MS
+        tell(RunnerHappening.Swing(userId, side))
         send(RunnerMove.Push(side, startsAt + now, targetId))
     }
 
