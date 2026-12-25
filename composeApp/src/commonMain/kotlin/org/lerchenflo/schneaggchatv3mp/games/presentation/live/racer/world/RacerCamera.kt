@@ -101,6 +101,8 @@ internal class RacerCamera {
         )
     }
 
-    private fun shake(): Point3 =
-        Point3(sin(passed * 61f), sin(passed * 79f + 1f), 0f) * (shakeStrength * SHAKE_METERS + shareBetween(speedShare.value, SHAKES_FROM, 1f) * SHAKE_AT_TOP_SPEED * sin(passed * 23f))
+    private fun shake(): Point3 {
+        val fromSpeed = shareBetween(speedShare.value, SHAKES_FROM, 1f) * SHAKE_AT_TOP_SPEED * sin(passed * 23f)
+        return Point3(sin(passed * 61f), sin(passed * 79f + 1f), 0f) * (shakeStrength * SHAKE_METERS + fromSpeed)
+    }
 }
