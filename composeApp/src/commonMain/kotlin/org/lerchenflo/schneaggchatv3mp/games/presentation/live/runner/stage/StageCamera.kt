@@ -3,8 +3,10 @@ package org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.stage
 import io.github.erkko68.filament.Camera
 import io.github.erkko68.filament.Engine
 import io.github.erkko68.filament.View
+import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
+import kotlin.math.tan
 
 /**
  * Where the world is seen from, and the haze in the distance. It brings an own camera into the [view]: the one
@@ -14,6 +16,13 @@ internal class StageCamera(private val engine: Engine, val view: View) {
     private val libraryCamera: Camera? = view.camera
     private val camera: Camera = engine.createCamera(engine.entityManager.create()).also { view.camera = it }
 
+    var eye = Point3.Zero
+        private set
+    private var ahead = Point3.Zero
+    private var right = Point3.Zero
+    private var up = Point3.Up
+    private var halfHeight = 0f
+
     /** Width by height, upright less than 1. */
     val aspect: Float get() = view.viewport.run { if (height > 0) width.toFloat() / height else 1f }
 
@@ -21,6 +30,11 @@ internal class StageCamera(private val engine: Engine, val view: View) {
     fun lookFrom(eye: Point3, target: Point3, opening: Float, tilt: Float = 0f) {
         val viewport = view.viewport
         if (viewport.width <= 0 || viewport.height <= 0) return
+        this.eye = eye
+        ahead = (target - eye).normalized()
+        right = ahead.cross(Point3(sin(tilt), cos(tilt), 0f)).normalized()
+        up = right.cross(ahead)
+        halfHeight = tan(opening * PI.toFloat() / 360)
         camera.setProjection(
             fovInDegrees = opening.toDouble(),
             aspect = aspect.toDouble(),
@@ -36,6 +50,10 @@ internal class StageCamera(private val engine: Engine, val view: View) {
             upZ = 0.0,
         )
     }
+
+    /** What is seen at this place of the picture [distance] in front of the camera. [across] and [upwards] go from -1 to 1. */
+    fun pointAt(across: Float, upwards: Float, distance: Float): Point3 =
+        eye + (ahead + right * (across * halfHeight * aspect) + up * (upwards * halfHeight)) * distance
 
     /** [isViewThere]: false when the view is already gone, it can't be changed anymore then. */
     fun close(isViewThere: Boolean) {

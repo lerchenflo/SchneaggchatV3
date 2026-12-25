@@ -45,6 +45,8 @@ internal object WorldColors {
     val target = Color(0xFFFF5252)
     val followed = Color(0xFF26E0F5)
     val star = Color(0xFFFFD740)
+    val dust = Color(0xFFF3EDE2)
+    val wind = Color(0xFFFFFFFF)
 
     /** Behind profile pictures that are not filled everywhere. */
     val pictureBackground = Color(0xFFF7EFE0)

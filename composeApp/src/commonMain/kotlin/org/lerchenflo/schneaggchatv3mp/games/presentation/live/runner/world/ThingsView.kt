@@ -21,6 +21,8 @@ private const val RAMP_TOUCHES_WITHIN = 0.5
 
 /** Meters that the followed snail is past something. */
 private const val STARTS_TO_SINK_BEHIND = 0.4f
+private const val SPREAD_MILLIS = 140f
+private const val SMALLEST_SPREAD = 0.01f
 private const val SUNK_BEHIND = 2.6f
 private const val SINK_DEPTH = 3f
 private const val SINKS_WITHIN_LANES = 0.8f
@@ -56,6 +58,7 @@ internal class ThingsView(private val stage: RunnerStage, private val pace: Runn
     private val items = RunnerItem.entries.associateWith { FigurePool(stage, stage.mesh(itemShape(it))) }
     private val shown = LinkedHashMap<Int, ShownThing>()
     private val taken = HashSet<Int>()
+    private val landings = HashMap<Int, Long>()
 
     private var objects: List<RunnerObject> = emptyList()
     private var middle = Double.NEGATIVE_INFINITY
@@ -64,6 +67,11 @@ internal class ThingsView(private val stage: RunnerStage, private val pace: Runn
     fun take(thing: RunnerObject) {
         taken += thing.id
         shown.remove(thing.id)?.let { it.pool.giveBack(it.figure) }
+    }
+
+    /** Thrown slime isn't on the road before that. */
+    fun landAt(slime: RunnerObject, time: Long) {
+        landings[slime.id] = time
     }
 
     /** Flies out of the way of who ran into it. */
@@ -141,7 +149,8 @@ internal class ThingsView(private val stage: RunnerStage, private val pace: Runn
         },
     )
 
-    private fun stand(shown: ShownThing, place: Double) {
+    /** [spread]: from 0 to 1, slime that has just landed. */
+    private fun stand(shown: ShownThing, place: Double, spread: Float = 1f) {
         val thing = shown.thing
         val stretch = when (thing.kind) {
             ObjectKind.BLOCK -> thing.length ?: 1.0
@@ -152,8 +161,8 @@ internal class ThingsView(private val stage: RunnerStage, private val pace: Runn
             x = toWorldX(laneX(thing.lane)),
             y = -SINK_DEPTH * shown.sunkShare,
             z = toWorldZ(place),
-            scaleX = 1f,
-            scaleZ = stretch.toFloat(),
+            scaleX = spread,
+            scaleZ = stretch.toFloat() * spread,
         )
     }
 
@@ -163,8 +172,15 @@ internal class ThingsView(private val stage: RunnerStage, private val pace: Runn
         when {
             knockedAt != null -> fly(shown, (now - knockedAt) / 1000f)
             thing.speed != null || shown.sunkShare > 0f -> stand(shown, thing.placeAt(now, pace))
+            thing.id in landings -> stand(shown, thing.at, spread = spreadOf(thing, now))
             thing.kind == ObjectKind.ITEM -> hover(shown, now / 1000f)
         }
+    }
+
+    private fun spreadOf(slime: RunnerObject, now: Long): Float {
+        val landedFor = now - (landings[slime.id] ?: return 1f)
+        if (landedFor >= SPREAD_MILLIS) landings.remove(slime.id)
+        return shareBetween(landedFor.toFloat(), 0f, SPREAD_MILLIS).coerceAtLeast(SMALLEST_SPREAD)
     }
 
     private fun hover(shown: ShownThing, seconds: Float) {

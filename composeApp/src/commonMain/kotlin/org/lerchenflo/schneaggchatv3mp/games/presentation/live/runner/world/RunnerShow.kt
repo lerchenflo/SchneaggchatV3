@@ -4,9 +4,13 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.live.PushSide
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.runner.BLOCK_HEIGHT
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.runner.ObjectKind
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.runner.RunnerHappening
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.runner.RunnerObject
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.runner.laneX
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.stage.Point3
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.stage.RunnerStage
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.stage.StageCamera
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.stage.StageShow
+import kotlin.math.abs
 
 /** After a break, e.g. in the background, nothing should fly through the picture. */
 private const val LONGEST_PICTURE_SECONDS = 0.1f
@@ -16,6 +20,9 @@ private const val HOLD_AT_SLIP_MILLIS = 30
 
 private const val CRASH_STARS = 14
 private const val PUSH_STARS = 9
+private const val PUFFS_PER_LANDING_SPEED = 0.8f
+private const val DUSTY_SIDE_SPEED = 5f
+private const val DUST_CARRIED_ALONG = 0.45f
 
 /** Where two snails touch, over the ground. */
 private const val TOUCH_HEIGHT = 0.8f
@@ -32,7 +39,11 @@ internal class RunnerShow(stage: RunnerStage, private val input: RunnerWorldInpu
     private val things = ThingsView(stage, race.pace)
     private val coins = CoinsView(stage)
     private val snails = SnailsView(stage, input)
-    private val stars = StarsView(stage)
+    private val stars = ParticlesView(stage, stage.mesh(starShape()), Stars)
+    private val dust = ParticlesView(stage, stage.mesh(dustShape()), Dust)
+    private val wind = WindView(stage)
+    private val slimeThrows = SlimeThrows(stage)
+    private val runningItems = RunningItemsView(stage)
     private val camera = ChaseCamera()
 
     private var lastNanos: Long? = null
@@ -57,9 +68,17 @@ internal class RunnerShow(stage: RunnerStage, private val input: RunnerWorldInpu
         }
         things.show(race.match.objects, distance, toWorldX(followed.xAt(now)), now)
         snails.show(race, followed, now, seconds)
-        snails.find(followed.userId)?.let { this.camera.follow(it, shareOfTopSpeed(distance), seconds, camera) }
-        coins.show(race.match.objects, distance, now)
+        val speedShare = shareOfTopSpeed(distance)
+        snails.find(followed.userId)?.let {
+            this.camera.follow(it, speedShare, seconds, camera)
+            raiseDust(it, race.pace.speedAt(distance).toFloat())
+        }
+        coins.show(race.match.objects, distance, now, seconds, camera)
+        runningItems.show(race.runs, now) { snails.find(it.userId) }
         stars.show(seconds)
+        dust.show(seconds)
+        slimeThrows.show(now, seconds)
+        wind.show(speedShare, seconds, camera)
     }
 
     /** From 0 at the start of the run to 1. */
@@ -77,7 +96,8 @@ internal class RunnerShow(stage: RunnerStage, private val input: RunnerWorldInpu
                 clock.hold(HOLD_AT_SLIP_MILLIS)
             }
             is RunnerHappening.Push -> showPush(happening)
-            is RunnerHappening.EdgeTouched, is RunnerHappening.ItemTaken, is RunnerHappening.Out, is RunnerHappening.SlimeThrown -> Unit
+            is RunnerHappening.SlimeThrown -> showThrow(happening.userId, happening.slime)
+            is RunnerHappening.EdgeTouched, is RunnerHappening.ItemTaken, is RunnerHappening.Out -> Unit
         }
     }
 
@@ -104,6 +124,22 @@ internal class RunnerShow(stage: RunnerStage, private val input: RunnerWorldInpu
         if (push.toId == input.followedId()) snails.onFollowedPushed(now)
     }
 
+    private fun showThrow(userId: String, slime: RunnerObject) {
+        val thrower = snails.find(userId) ?: return
+        things.landAt(slime, now + THROW_MILLIS)
+        slimeThrows.start(
+            from = Point3(thrower.x, thrower.y + TOUCH_HEIGHT, thrower.z),
+            to = Point3(toWorldX(laneX(slime.lane)), 0f, toWorldZ(slime.at)),
+            now,
+        )
+    }
+
     private fun burstStars(count: Int, x: Float, y: Float, z: Float) =
         stars.burst(count, x, y + TOUCH_HEIGHT, z, forwardSpeed = race.pace.speedAt(-z.toDouble()).toFloat())
+
+    /** At a landing all around the board, in a lane change behind the wheels. It stays back. */
+    private fun raiseDust(snail: SnailFigure, speed: Float) {
+        val puffs = (snail.landingSpeed * PUFFS_PER_LANDING_SPEED).toInt() + if (abs(snail.sideSpeed) > DUSTY_SIDE_SPEED && !snail.isInAir) 1 else 0
+        if (puffs > 0) dust.burst(puffs, snail.x, snail.groundY + 0.1f, snail.z + 0.4f, forwardSpeed = speed * DUST_CARRIED_ALONG)
+    }
 }

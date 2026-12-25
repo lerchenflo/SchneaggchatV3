@@ -110,6 +110,10 @@ internal class SnailFigure(private val stage: RunnerStage, private val meshes: S
     var landingSpeed = 0f
         private set
 
+    /** Meters per second to the right. */
+    var sideSpeed = 0f
+        private set
+
     /** Below a snail in the air this is where it left the ground. */
     var groundY = 0f
         private set
@@ -198,9 +202,9 @@ internal class SnailFigure(private val stage: RunnerStage, private val meshes: S
     }
 
     private fun roll(now: Long, seconds: Float, size: Float) {
-        val sideways = if (seconds > 0f) (x - (lastX ?: x)) / seconds else 0f
+        sideSpeed = if (seconds > 0f) (x - (lastX ?: x)) / seconds else 0f
         sway.land(landingSpeed)
-        sway.follow(sideways, upwards, isDucking, seconds)
+        sway.follow(sideSpeed, upwards, isDucking, seconds)
         stunt.update(now)
         tuck.follow(if (isDucking) 1f else 0f, seconds)
         root.moveTo(x, y, z, pitch = slope, scaleX = size)

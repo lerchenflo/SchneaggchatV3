@@ -21,6 +21,7 @@ internal const val LANE = LANE_WIDTH.toFloat()
 internal const val TRACK_HALF = LANE * LANES / 2
 
 private const val BAR_DEPTH = 0.3f
+private const val WIND_LENGTH = 7f
 private const val SWIRL_TURNS = 1.8f
 private const val THING_WIDTH = 1.9f
 
@@ -98,6 +99,10 @@ internal fun slimeShape(): MeshShape = meshShape {
     ellipsoid(Point3(0.4f, 0.04f, -1f), Point3(0.18f, 0.07f, 0.14f), WorldColors.slimeShine)
 }
 
+internal fun slimeDropShape(): MeshShape = meshShape {
+    ellipsoid(Point3.Zero, Point3(0.11f, 0.11f, 0.11f), WorldColors.slime, rings = 6, sides = 8, glow = 0.1f)
+}
+
 /** Points down at somebody. */
 internal fun arrowShape(color: Color): MeshShape = meshShape {
     tube(Point3(0f, 0f, 0f), Point3(0f, 0.45f, 0f), 0f, 0.32f, color, sides = 4, glow = 0.3f)
@@ -113,4 +118,14 @@ internal fun ringShape(): MeshShape = meshShape {
     repeat(sides) { side ->
         quad(onRing(side + 1, 0.86f), onRing(side + 1, 1f), onRing(side, 1f), onRing(side, 0.86f), WorldColors.followed, glow = 0.35f)
     }
+}
+
+/** A bit of dust, or of snow. */
+internal fun dustShape(): MeshShape = meshShape {
+    ellipsoid(Point3.Zero, Point3(0.16f, 0.13f, 0.16f), WorldColors.dust, rings = 5, sides = 7, glow = 0.05f)
+}
+
+/** Begins at zero and goes on ahead. */
+internal fun windShape(): MeshShape = meshShape {
+    box(Point3(0f, 0f, -WIND_LENGTH / 2), 0.05f, 0.05f, WIND_LENGTH, WorldColors.wind, glow = 0.2f)
 }
