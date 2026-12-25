@@ -7,7 +7,9 @@ import org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.stage.Runn
 
 private const val CROWD_SIZE = 64
 private const val CROWDS = 3
-private const val SHOWN_BEHIND = 6.0
+/** Behind the runner coins would fly right past the camera, so they get smaller there until they are gone. */
+private const val SHRINK_BEHIND = 0.4f
+private const val SHOWN_BEHIND = 1.4f
 private const val SHOWN_AHEAD = 120.0
 private const val STRIDE = 4.0
 private const val TURNS_PER_SECOND = 3.2f
@@ -35,7 +37,7 @@ internal class CoinsView(stage: RunnerStage) {
             objects = all
             middle = distance
             shown.clear()
-            all.filterTo(shown) { it.kind == ObjectKind.COIN && it.id !in taken && it.at - distance in -SHOWN_BEHIND..SHOWN_AHEAD }
+            all.filterTo(shown) { it.kind == ObjectKind.COIN && it.id !in taken && it.at - distance in -SHOWN_BEHIND.toDouble()..SHOWN_AHEAD }
         }
         val turn = now / 1000f * TURNS_PER_SECOND
         crowds.forEachIndexed { number, crowd ->
@@ -45,7 +47,11 @@ internal class CoinsView(stage: RunnerStage) {
                     crowd.hide(index)
                 } else {
                     val at = coin.at.toFloat()
-                    crowd.place(index, toWorldX(laneX(coin.lane)), (coin.height ?: 0.0).toFloat() + 0.1f, -at, turn = turn + at * TURN_PER_METER)
+                    crowd.place(
+                        index, toWorldX(laneX(coin.lane)), (coin.height ?: 0.0).toFloat() + 0.1f, -at,
+                        turn = turn + at * TURN_PER_METER,
+                        scale = 1f - shareBetween((distance - coin.at).toFloat(), SHRINK_BEHIND, SHOWN_BEHIND),
+                    )
                 }
             }
             crowd.commit()

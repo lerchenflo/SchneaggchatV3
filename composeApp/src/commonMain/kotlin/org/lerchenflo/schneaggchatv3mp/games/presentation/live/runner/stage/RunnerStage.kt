@@ -59,6 +59,13 @@ internal class RunnerStage(private val stageEngine: StageEngine, private val sce
     fun add(mesh: StageMesh, paint: MaterialInstance = matte, castsShadow: Boolean = true): StageThing =
         StageThing(engine, scene, entity = buildRenderable(mesh, paint, castsShadow))
 
+    /** Nothing to see: a place that other things can be attached to. */
+    fun addJoint(): StageThing {
+        val entity = engine.entityManager.create().also(entities::add)
+        engine.transformManager.create(entity)
+        return StageThing(engine, scene, entity)
+    }
+
     /** Up to 64 times the same shape (more is not possible on every device), drawn in one go. */
     fun addCrowd(mesh: StageMesh, size: Int, paint: MaterialInstance = matte, castsShadow: Boolean = true): StageCrowd {
         val places = InstanceBuffer.Builder(size).build(engine).also(instanceBuffers::add)

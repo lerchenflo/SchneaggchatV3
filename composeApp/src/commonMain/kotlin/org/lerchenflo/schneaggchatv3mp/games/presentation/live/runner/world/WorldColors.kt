@@ -64,6 +64,7 @@ internal object WorldColors {
     val wheel = Color(0xFFFF7043)
     val target = Color(0xFFFF5252)
     val followed = Color(0xFF26E0F5)
+    val star = Color(0xFFFFD740)
 
     /** One per runner. */
     val shells = listOf(
