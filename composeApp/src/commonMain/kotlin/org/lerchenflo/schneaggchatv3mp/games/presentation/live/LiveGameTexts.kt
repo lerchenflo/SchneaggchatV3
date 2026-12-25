@@ -6,6 +6,7 @@ import androidx.compose.material.icons.filled.Abc
 import androidx.compose.material.icons.filled.AutoStories
 import androidx.compose.material.icons.filled.BedroomBaby
 import androidx.compose.material.icons.filled.Brush
+import androidx.compose.material.icons.filled.Casino
 import androidx.compose.material.icons.filled.Castle
 import androidx.compose.material.icons.filled.Celebration
 import androidx.compose.material.icons.filled.Filter4
@@ -104,6 +105,7 @@ internal val LiveGameId?.icon: ImageVector
         LiveGameId.SWIPE_LIVE -> Icons.Default.Swipe
         LiveGameId.TAROCK_LIVE -> Icons.Default.AutoStories
         LiveGameId.SCHNEAGGO_LIVE -> Icons.Default.Filter4
+        LiveGameId.BLACKJACK_LIVE -> Icons.Default.Casino
         LiveGameId.DRAW_GUESS_LIVE -> Icons.Default.Brush
         LiveGameId.SCHNEAGG_RODEO_LIVE -> Icons.Default.BedroomBaby
         LiveGameId.RUNNER_LIVE -> Icons.Default.Skateboarding
@@ -313,6 +315,7 @@ private fun refusalText(code: String): StringResource? = when (code) {
     "MATCH_ABORTED" -> Res.string.live_error_match_aborted
     "BAD_GUESS" -> Res.string.live_error_bad_guess
     "BAD_CLUE" -> Res.string.live_error_bad_clue
+    "BAD_BET" -> Res.string.live_error_bad_bet
     "BAD_DRAWING" -> Res.string.live_draw_full
     "BUSY" -> Res.string.live_rodeo_busy
     "BAD_SETTINGS", "UNKNOWN_GAME" -> Res.string.live_error_settings

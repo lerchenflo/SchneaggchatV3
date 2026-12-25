@@ -67,6 +67,19 @@ import schneaggchatv3mp.composeapp.generated.resources.live_io_extra_life
 import schneaggchatv3mp.composeapp.generated.resources.live_io_lantern
 import schneaggchatv3mp.composeapp.generated.resources.live_jass_call_bock
 import schneaggchatv3mp.composeapp.generated.resources.live_jass_call_geiss
+import schneaggchatv3mp.composeapp.generated.resources.live_blackjack_bank
+import schneaggchatv3mp.composeapp.generated.resources.live_blackjack_double
+import schneaggchatv3mp.composeapp.generated.resources.live_blackjack_split
+import schneaggchatv3mp.composeapp.generated.resources.live_game_blackjack_title
+import schneaggchatv3mp.composeapp.generated.resources.live_rules_blackjack
+import schneaggchatv3mp.composeapp.generated.resources.live_rules_blackjack_bank_text
+import schneaggchatv3mp.composeapp.generated.resources.live_rules_blackjack_blackjack_text
+import schneaggchatv3mp.composeapp.generated.resources.live_rules_blackjack_double_text
+import schneaggchatv3mp.composeapp.generated.resources.live_rules_blackjack_insurance
+import schneaggchatv3mp.composeapp.generated.resources.live_rules_blackjack_insurance_text
+import schneaggchatv3mp.composeapp.generated.resources.live_rules_blackjack_split_text
+import schneaggchatv3mp.composeapp.generated.resources.live_rules_blackjack_values
+import schneaggchatv3mp.composeapp.generated.resources.live_rules_blackjack_values_text
 import schneaggchatv3mp.composeapp.generated.resources.live_rules_boom
 import schneaggchatv3mp.composeapp.generated.resources.live_rules_boom_bomb_text
 import schneaggchatv3mp.composeapp.generated.resources.live_rules_boom_crash
@@ -196,6 +209,7 @@ internal val LiveLobby.rules: LiveGameRules?
         LiveGameId.JASS_LIVE -> jassRules(settings)
         LiveGameId.TAROCK_LIVE -> tarockRules
         LiveGameId.SCHNEAGGO_LIVE -> schneaggoRules(settings)
+        LiveGameId.BLACKJACK_LIVE -> blackjackRules
         LiveGameId.SALT_LIVE -> saltRules
         LiveGameId.DRAW_GUESS_LIVE -> drawGuessRules(settings)
         LiveGameId.SCHNEAGG_RODEO_LIVE -> rodeoRules(settings)
@@ -257,6 +271,18 @@ private val tarockRules = LiveGameRules(
         point(Icons.Default.Layers, Res.string.live_rules_tarock_talon, Res.string.live_rules_tarock_talon_text),
         point(Icons.Default.Style, Res.string.live_rules_tarock_games, Res.string.live_rules_tarock_games_text),
         point(Icons.Default.Campaign, Res.string.live_rules_tarock_bonus, Res.string.live_rules_tarock_bonus_text),
+    ),
+)
+
+private val blackjackRules = LiveGameRules(
+    intro = Res.string.live_rules_blackjack,
+    points = listOf(
+        point(Icons.Default.Style, Res.string.live_rules_blackjack_values, Res.string.live_rules_blackjack_values_text),
+        point(Icons.Default.Star, Res.string.live_game_blackjack_title, Res.string.live_rules_blackjack_blackjack_text),
+        point(Icons.Default.Layers, Res.string.live_blackjack_double, Res.string.live_rules_blackjack_double_text),
+        point(Icons.Default.SwapHoriz, Res.string.live_blackjack_split, Res.string.live_rules_blackjack_split_text),
+        point(Icons.Default.PanTool, Res.string.live_rules_blackjack_insurance, Res.string.live_rules_blackjack_insurance_text),
+        point(Icons.Default.Casino, Res.string.live_blackjack_bank, Res.string.live_rules_blackjack_bank_text),
     ),
 )
 
