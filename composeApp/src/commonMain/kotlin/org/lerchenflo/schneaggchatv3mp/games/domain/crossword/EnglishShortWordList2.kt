@@ -2,7 +2,7 @@ package org.lerchenflo.schneaggchatv3mp.games.domain.crossword
 
 /** Short words, see [englishCrosswordWords]: they are what fills the gaps between the long ones. */
 internal val englishShortCrosswordWords2: List<CrosswordEntry> = listOf(
-    CrosswordEntry("AFAR", "From a long way off"),
+    CrosswordEntry("AFAR", "At a great distance"),
     CrosswordEntry("AIDE", "Assistant of a minister"),
     CrosswordEntry("ALAS", "Word of regret"),
     CrosswordEntry("ALOE", "Plant for skin cream"),
@@ -45,7 +45,7 @@ internal val englishShortCrosswordWords2: List<CrosswordEntry> = listOf(
     CrosswordEntry("DOSE", "Amount of medicine"),
     CrosswordEntry("DOZE", "Sleep lightly"),
     CrosswordEntry("DRAIN", "Water flows into it"),
-    CrosswordEntry("EARL", "British nobleman"),
+    CrosswordEntry("EARL", "... Grey, a kind of tea"),
     CrosswordEntry("EDEN", "Garden of Adam and Eve"),
     CrosswordEntry("EDIT", "Correct a text"),
     CrosswordEntry("EERIE", "Strange and frightening"),
@@ -121,7 +121,7 @@ internal val englishShortCrosswordWords2: List<CrosswordEntry> = listOf(
     CrosswordEntry("GASP", "Breathe in suddenly"),
     CrosswordEntry("GEAR", "Part of a bicycle"),
     CrosswordEntry("GEM", "Precious stone"),
-    CrosswordEntry("GENE", "Part of the DNA"),
+    CrosswordEntry("GENE", "Piece of DNA"),
     CrosswordEntry("GERM", "It makes you ill"),
     CrosswordEntry("GET", "Receive"),
     CrosswordEntry("GIRL", "Female child"),
@@ -228,7 +228,6 @@ internal val englishShortCrosswordWords2: List<CrosswordEntry> = listOf(
     CrosswordEntry("JAR", "Glass for marmalade"),
     CrosswordEntry("JAW", "Bone with the teeth in it"),
     CrosswordEntry("JAZZ", "Music from New Orleans"),
-    CrosswordEntry("JEEP", "Car for rough ground"),
     CrosswordEntry("JET", "Fast aircraft"),
     CrosswordEntry("JEWEL", "Diamond on a ring"),
     CrosswordEntry("JOIN", "Become a member"),
@@ -300,7 +299,7 @@ internal val englishShortCrosswordWords2: List<CrosswordEntry> = listOf(
     CrosswordEntry("LOG", "Piece of a tree for the fire"),
     CrosswordEntry("LOOK", "Use your eyes"),
     CrosswordEntry("LOOP", "Ring in a rope"),
-    CrosswordEntry("LORD", "British nobleman"),
+    CrosswordEntry("LORD", "Noble title: ... Byron"),
     CrosswordEntry("LOSS", "Opposite of a win"),
     CrosswordEntry("LOST", "Not knowing the way"),
     CrosswordEntry("LOT", "A great many: a ..."),
