@@ -31,6 +31,10 @@ private const val SHARED_LANE_REACH = 1.9
 private const val SHARED_LANE_ASIDE = 0.68f
 private const val SHARED_LANE_AHEAD = 0.5f
 
+/** Whoever is this many meters behind the followed snail runs right in front of the camera, so they get smaller until they are gone. */
+private const val STARTS_TO_SHRINK_BEHIND = 2.4f
+private const val GONE_BEHIND = 3.6f
+
 /** All runners, each on their board with their picture on the shell. */
 internal class SnailsView(private val stage: RunnerStage, private val input: RunnerWorldInput) {
     private val boardMesh = stage.mesh(boardShape())
@@ -39,11 +43,12 @@ internal class SnailsView(private val stage: RunnerStage, private val input: Run
     private val target = stage.add(stage.mesh(targetShape()), castsShadow = false)
     private val snails = LinkedHashMap<String, SnailFigure>()
 
-    fun show(race: RunnerRace, seconds: Float) {
+    /** [followedZ]: where the snail is that the camera runs behind. */
+    fun show(race: RunnerRace, followedZ: Float, seconds: Float) {
         race.runs.forEach { run ->
             val snail = snails.getOrPut(run.userId) { newSnail(run, number = snails.size) }
             snail.showPicture()
-            snail.show(run, race.now, seconds, shareLane(run, race))
+            snail.show(run, race.now, seconds, shareLane(run, race), followedZ)
         }
         showTarget(race)
     }
@@ -123,19 +128,20 @@ internal class SnailFigure(
     }
 
     /** [lanePlace]: how many others already stand at the same place. */
-    fun show(run: Run, now: Long, seconds: Float, lanePlace: Int) {
+    fun show(run: Run, now: Long, seconds: Float, lanePlace: Int, followedZ: Float) {
         val side = if (lanePlace % 2 == 1) 1 else -1
         val row = (lanePlace + 1) / 2
         x = toWorldX(run.xAt(now)) + aside.follow(side * row * SHARED_LANE_ASIDE, seconds)
         y = run.heightAt(now).toFloat()
         z = toWorldZ(run.distanceAt(now)) - ahead.follow(row * SHARED_LANE_AHEAD, seconds)
         val outAt = run.outAt
-        if (outAt == null) roll(run, now, seconds) else tumble((now - outAt) / 1000f)
+        val size = 1f - shareBetween(z - followedZ, STARTS_TO_SHRINK_BEHIND, GONE_BEHIND)
+        if (outAt == null) roll(run, now, seconds, size) else tumble((now - outAt) / 1000f, size)
         lastX = x
         lastY = y
     }
 
-    private fun roll(run: Run, now: Long, seconds: Float) {
+    private fun roll(run: Run, now: Long, seconds: Float, size: Float) {
         val sideways = if (seconds > 0f) (x - (lastX ?: x)) / seconds else 0f
         val upwards = if (seconds > 0f) (y - lastY) / seconds else 0f
         val leaning = lean.follow(sideways, seconds)
@@ -145,22 +151,25 @@ internal class SnailFigure(
             turn = -leaning * TURN_PER_SPEED,
             pitch = rising * PITCH_PER_SPEED,
             roll = (-leaning * LEAN_PER_SPEED).coerceIn(-MOST_LEAN, MOST_LEAN),
+            scaleX = size,
         )
         val isDucking = now >= 0 && run.body.isDucking(now)
         val tall = tallness.follow(if (isDucking) DUCKED_HEIGHT else 1f, seconds)
         snail.moveTo(0f, BOARD_TOP, 0f, scaleX = 1f + (1f - tall) * 0.3f, scaleY = tall)
-        setShown(isBoardShown = true, isSnailShown = !run.isProtected(now) || now.mod(BLINK_MILLIS) >= BLINK_AWAY_MILLIS)
+        val isBlinkedAway = run.isProtected(now) && now.mod(BLINK_MILLIS) < BLINK_AWAY_MILLIS
+        setShown(isBoardShown = size > 0f, isSnailShown = size > 0f && !isBlinkedAway)
     }
 
     /** Off the track for good. */
-    private fun tumble(seconds: Float) {
-        val isStillSeen = seconds < TUMBLE_SECONDS
+    private fun tumble(seconds: Float, size: Float) {
+        val isStillSeen = seconds < TUMBLE_SECONDS && size > 0f
         setShown(isBoardShown = isStillSeen, isSnailShown = isStillSeen)
         if (!isStillSeen) return
         board.moveTo(
             x, y + TUMBLE_UP * seconds - GRAVITY / 2 * seconds * seconds, z,
             pitch = -TUMBLE_SPIN * seconds,
             roll = TUMBLE_SPIN / 3 * seconds,
+            scaleX = size,
         )
     }
 

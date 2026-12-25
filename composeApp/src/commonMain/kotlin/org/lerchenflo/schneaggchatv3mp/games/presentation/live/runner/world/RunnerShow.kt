@@ -44,7 +44,7 @@ internal class RunnerShow(stage: RunnerStage, private val input: RunnerWorldInpu
         ground.showAround(distance)
         things.show(race.match.objects, distance, race.now)
         coins.show(race.match.objects, distance, race.now)
-        snails.show(race, seconds)
+        snails.show(race, toWorldZ(distance), seconds)
         follow(followed, distance, seconds, camera)
     }
 

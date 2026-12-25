@@ -91,7 +91,7 @@ internal fun RunnerTopBar(
             FollowedNumbers(mode = match.mode, numbers = numbers)
         }
         Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            if (match.mode == RunnerMode.POINTS && match.endsAt != null) TimeLeft(endsAt = match.endsAt, serverNow = serverNow)
+            if (match.mode == RunnerMode.POINTS && match.endsAt != null) TimeLeft(startsAt = match.startsAt, endsAt = match.endsAt, serverNow = serverNow)
             Metres(metres = numbers.metres)
         }
         Box(contentAlignment = Alignment.TopEnd, modifier = Modifier.weight(1f)) {
@@ -129,8 +129,9 @@ private fun Hearts(lives: Int) {
 }
 
 @Composable
-private fun TimeLeft(endsAt: Long, serverNow: () -> Long) {
-    val seconds by rememberSecondsUntil(endsAt, serverNow)
+private fun TimeLeft(startsAt: Long, endsAt: Long, serverNow: () -> Long) {
+    // The clock waits for the start, the countdown is no part of the time
+    val seconds by rememberSecondsUntil(endsAt, serverNow = { maxOf(serverNow(), startsAt) })
     HudSurface {
         Text(
             text = formatGameTime(seconds * 1000L),
