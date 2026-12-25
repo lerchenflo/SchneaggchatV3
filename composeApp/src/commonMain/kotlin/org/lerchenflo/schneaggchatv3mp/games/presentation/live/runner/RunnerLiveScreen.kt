@@ -23,7 +23,6 @@ import androidx.compose.material.icons.filled.ViewInAr
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -151,7 +150,7 @@ private fun RunningRace(
     modifier: Modifier = Modifier,
 ) {
     var isShown by remember(race) { mutableStateOf(false) }
-    val followedId by rememberFollowedId(state)
+    val followedId = rememberFollowedId(state)
     val numbers by rememberRunnerNumbers(race, followedId)
     val input = if (state.isWatching) {
         // The button below does the same, for everyone who doesn't find the tap
@@ -304,14 +303,13 @@ private fun vibrationOf(happening: RunnerHappening, ownUserId: String): HapticFe
 
 /** The own runner, and after its last fall whom one watches. */
 @Composable
-private fun rememberFollowedId(state: RunnerLiveState): State<String?> {
-    val wanted = if (state.isWatching) state.watchedId else state.ownUserId
-    val followed = remember(state.race) { mutableStateOf(wanted) }
-    LaunchedEffect(wanted, state.race) {
-        if (followed.value == state.ownUserId && wanted != state.ownUserId) delay(OWN_FALL_MILLIS)
-        followed.value = wanted
+private fun rememberFollowedId(state: RunnerLiveState): String? {
+    var isOwnFallSeen by remember(state.race) { mutableStateOf(state.isWatching) }
+    LaunchedEffect(state.race, state.isWatching) {
+        if (state.isWatching) delay(OWN_FALL_MILLIS)
+        isOwnFallSeen = state.isWatching
     }
-    return followed
+    return if (state.isWatching && isOwnFallSeen) state.watchedId else state.ownUserId
 }
 
 /** Over the track, so everyone can already see where they start. */
