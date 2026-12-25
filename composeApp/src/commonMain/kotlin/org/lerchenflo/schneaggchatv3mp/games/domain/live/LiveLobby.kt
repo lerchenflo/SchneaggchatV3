@@ -124,6 +124,9 @@ data class LiveLobby(
 ) {
     val gameId: LiveGameId? get() = LiveGameId.ofWireId(gameWireId)
 
+    /** What the people came for: the party, not the game that was drawn last. */
+    val chosenGameId: LiveGameId? get() = if (party != null) LiveGameId.PARTY_LIVE else gameId
+
     /** The game whose own screen covers the lobby now, from the start until the user leaves the result. */
     val playedGameId: LiveGameId? get() = if (phase == LiveLobbyPhase.RUNNING) gameId else shownResultGameId
 

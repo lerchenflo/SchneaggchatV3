@@ -38,6 +38,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
+import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 import org.lerchenflo.schneaggchatv3mp.app.theme.SchneaggchatTheme
 import org.lerchenflo.schneaggchatv3mp.chat.domain.UserIdentity
@@ -102,7 +103,7 @@ internal fun rememberIsEndDue(isOver: Boolean, lastMoment: Any?, millis: Long): 
 internal fun LiveMatchEnd(
     gameId: LiveGameId,
     lines: List<LiveEndLine>,
-    /** Empty for a draw. */
+    /** Empty: nobody won, see [noWinnerText]. */
     winnerNames: List<String>,
     isOwnWin: Boolean,
     lobby: LiveLobby?,
@@ -111,6 +112,7 @@ internal fun LiveMatchEnd(
     onPlayAgainClick: () -> Unit,
     onBackToLobbyClick: () -> Unit,
     modifier: Modifier = Modifier,
+    noWinnerText: StringResource = Res.string.live_end_draw,
     /** One more line below the winner. */
     note: String? = null,
     /** Whose pictures the game shows, below everything else. */
@@ -133,7 +135,7 @@ internal fun LiveMatchEnd(
                     LivePodium(places = lines.take(3).map { LivePodiumPlace(place = it.place, user = it.user, name = it.name) }, gameId = gameId)
                 }
             }
-            item { LiveWinnerTitle(winnerNames = winnerNames, isOwnWin = isOwnWin, modifier = Modifier.padding(top = 8.dp)) }
+            item { LiveWinnerTitle(winnerNames = winnerNames, isOwnWin = isOwnWin, noWinnerText = noWinnerText, modifier = Modifier.padding(top = 8.dp)) }
             if (note != null) item { EndNote(note) }
             item { Spacer(Modifier.height(8.dp)) }
             items(lines) { line ->
@@ -239,23 +241,23 @@ private fun PodiumStep(place: LivePodiumPlace, modifier: Modifier = Modifier) {
     }
 }
 
-/** Nobody in [winnerNames]: a draw. Computer players can share one name, it is said once. */
+/** Computer players can share one name, it is said once. */
 @Composable
-internal fun liveWinnerText(winnerNames: List<String>, isOwnWin: Boolean): String = when {
+internal fun liveWinnerText(winnerNames: List<String>, isOwnWin: Boolean, noWinnerText: StringResource = Res.string.live_end_draw): String = when {
     isOwnWin -> stringResource(Res.string.live_end_you_won)
-    winnerNames.isEmpty() -> stringResource(Res.string.live_end_draw)
+    winnerNames.isEmpty() -> stringResource(noWinnerText)
     else -> stringResource(Res.string.live_end_winner, winnerNames.distinct().joinToString())
 }
 
 @Composable
-private fun LiveWinnerTitle(winnerNames: List<String>, isOwnWin: Boolean, modifier: Modifier = Modifier) {
+private fun LiveWinnerTitle(winnerNames: List<String>, isOwnWin: Boolean, noWinnerText: StringResource, modifier: Modifier = Modifier) {
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(8.dp),
         modifier = modifier.fillMaxWidth(),
     ) {
         Text(
-            text = liveWinnerText(winnerNames, isOwnWin),
+            text = liveWinnerText(winnerNames, isOwnWin, noWinnerText),
             style = MaterialTheme.typography.headlineMedium,
             fontWeight = FontWeight.Bold,
             color = MaterialTheme.colorScheme.onSurface,
@@ -413,7 +415,7 @@ private fun LivePodiumPreview() {
 @Preview
 @Composable
 private fun LiveWinnerTitlePreview() {
-    SchneaggchatTheme { LiveWinnerTitle(winnerNames = listOf("Ben"), isOwnWin = false) }
+    SchneaggchatTheme { LiveWinnerTitle(winnerNames = listOf("Ben"), isOwnWin = false, noWinnerText = Res.string.live_end_draw) }
 }
 
 @Preview

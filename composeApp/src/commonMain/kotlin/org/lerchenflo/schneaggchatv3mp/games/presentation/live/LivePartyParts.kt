@@ -49,6 +49,8 @@ import schneaggchatv3mp.composeapp.generated.resources.live_party_end_title
 import schneaggchatv3mp.composeapp.generated.resources.live_party_game_number
 import schneaggchatv3mp.composeapp.generated.resources.live_party_next_game
 import schneaggchatv3mp.composeapp.generated.resources.live_party_next_game_waiting
+import schneaggchatv3mp.composeapp.generated.resources.live_party_no_winner
+import schneaggchatv3mp.composeapp.generated.resources.live_party_no_winner_note
 import schneaggchatv3mp.composeapp.generated.resources.live_party_nobody_won
 import schneaggchatv3mp.composeapp.generated.resources.live_party_show_winner
 import schneaggchatv3mp.composeapp.generated.resources.live_party_wins
@@ -173,6 +175,8 @@ internal fun LivePartyEnd(state: LiveGamesState, party: LiveParty, onAction: (Li
             users = state.users,
             onPlayAgainClick = { onAction(LiveGamesAction.OnReadyChange(isReady = true)) },
             onBackToLobbyClick = { onAction(LiveGamesAction.OnBackClick) },
+            noWinnerText = Res.string.live_party_no_winner,
+            note = if (winnerIds.isEmpty() && party.wins.values.any { it > 0 }) stringResource(Res.string.live_party_no_winner_note) else null,
             extra = { PartyGames(party = party, users = state.users) },
         )
     }

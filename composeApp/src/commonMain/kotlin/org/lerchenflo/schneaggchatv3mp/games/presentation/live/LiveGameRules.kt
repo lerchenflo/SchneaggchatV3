@@ -191,7 +191,7 @@ private fun point(kind: SchneaggoKind, title: StringResource, text: StringResour
 
 /** With the settings of this lobby. Null for a game that needs no explanation. */
 internal val LiveLobby.rules: LiveGameRules?
-    get() = when (gameId) {
+    get() = when (chosenGameId) {
         LiveGameId.SCHNEAGG_IO -> schneaggIoRules
         LiveGameId.JASS_LIVE -> jassRules(settings)
         LiveGameId.TAROCK_LIVE -> tarockRules

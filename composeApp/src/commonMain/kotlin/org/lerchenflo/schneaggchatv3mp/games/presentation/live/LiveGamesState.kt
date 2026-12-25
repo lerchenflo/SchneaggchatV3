@@ -87,7 +87,7 @@ data class LiveGamesState(
     val ownMember: LiveMember? get() = lobby?.member(ownUserId)
 
     /** The game of the lobby as the server describes it. */
-    val lobbyGame: LiveGameInfo? get() = lobby?.let { current -> games.find { it.wireId == current.gameWireId } }
+    val lobbyGame: LiveGameInfo? get() = lobby?.let { current -> games.find { it.wireId == (current.chosenGameId?.name ?: current.gameWireId) } }
 
     /** An older app doesn't know every game: its user can wait along in the lobby, but not play. */
     val knowsLobbyGame: Boolean get() = lobby?.gameId != null

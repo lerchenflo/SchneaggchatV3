@@ -123,7 +123,7 @@ fun LiveLobbyContent(
                     Seats(state, lobby, knownUserIds, onAction, modifier = Modifier.widthIn(max = LIVE_CONTENT_MAX_WIDTH), isGameShown = true)
                 }
             }
-            LobbyBottomBar(state = state, lobby = lobby, onAction = onAction)
+            LobbyBottomBar(state = state, lobby = lobby, party = partyAccess(state, serverNow, onAction)?.takeUnless { it.party.isOver }, onAction = onAction)
         }
         val startsAt = lobby.startsAt
         if (lobby.phase == LiveLobbyPhase.STARTING && startsAt != null) {
@@ -186,12 +186,12 @@ private fun LobbyGame(state: LiveGamesState, lobby: LiveLobby, onAction: (LiveGa
     val sceneryHeight by animateDpAsState(if (lobby.players.size < CROWD_SIZE) SCENERY_HEIGHT else CROWD_SCENERY_HEIGHT)
     Column(modifier = Modifier.padding(bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         LiveScenery(
-            gameId = lobby.gameId,
+            gameId = lobby.chosenGameId,
             modifier = Modifier.fillMaxWidth().height(sceneryHeight).clip(SCENERY_SHAPE),
         )
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
-                text = stringResource(lobby.gameId.title),
+                text = stringResource(lobby.chosenGameId.title),
                 style = MaterialTheme.typography.headlineMedium,
                 fontWeight = FontWeight.Black,
             )
@@ -203,13 +203,13 @@ private fun LobbyGame(state: LiveGamesState, lobby: LiveLobby, onAction: (LiveGa
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(
-                text = stringResource(lobby.gameId.description),
+                text = stringResource(lobby.chosenGameId.description),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.weight(1f),
             )
-            // With a single game there is nothing to change or propose
-            if (state.games.size > 1) {
+            // With a single game there is nothing to change or propose, and a party goes on
+            if (state.games.size > 1 && lobby.party?.isOver != false) {
                 NormalButton(
                     text = stringResource(if (state.isHost) Res.string.live_change_game else Res.string.live_propose_game),
                     onClick = {
@@ -302,13 +302,14 @@ private fun ProposalsCard(
 
 /** The host starts, also when they only watch; the other players say ready; who watches can take a free seat. */
 @Composable
-private fun LobbyBottomBar(state: LiveGamesState, lobby: LiveLobby, onAction: (LiveGamesAction) -> Unit) {
+private fun LobbyBottomBar(state: LiveGamesState, lobby: LiveLobby, party: LivePartyAccess?, onAction: (LiveGamesAction) -> Unit) {
     val own = state.ownMember ?: return
     val isPlayer = own.role == LiveRole.PLAYER
     val playerCount = lobby.players.size
     val readyCount = lobby.players.count { lobby.isReady(it) }
     val hint = when {
         !isPlayer && !state.isHost -> stringResource(Res.string.live_watching)
+        party != null -> null
         lobby.isMatchOver -> stringResource(Res.string.live_play_again_waiting, lobby.rematchUserIds.size, lobby.players.count { it.connected })
         // The warning says it already
         state.missingPlayers > 0 -> null
@@ -334,7 +335,11 @@ private fun LobbyBottomBar(state: LiveGamesState, lobby: LiveLobby, onAction: (L
                 modifier = Modifier.fillMaxWidth(),
             )
         }
+        if (party != null) LivePartyStrip(party = party.party, lobby = lobby, users = state.users)
         when {
+            party != null -> if (isPlayer) {
+                LivePartyNextGameButton(access = party, hasContinued = state.ownUserId in lobby.rematchUserIds, onClick = { onAction(LiveGamesAction.OnReadyChange(true)) })
+            }
             lobby.isMatchOver -> if (isPlayer) {
                 ProminentButton(
                     text = stringResource(Res.string.live_play_again),

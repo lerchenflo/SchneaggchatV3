@@ -89,7 +89,7 @@ internal fun LiveSheets(state: LiveGamesState, serverNow: () -> Long, onAction: 
         // Gone when the host picks a game without rules in the meantime
         LiveSheet.RULES -> state.lobby?.let { lobby ->
             val rules = lobby.rules ?: return@let
-            LiveSheetFrame(title = stringResource(lobby.gameId.title), onDismiss = dismiss, isHalfOpenFirst = false) {
+            LiveSheetFrame(title = stringResource(lobby.chosenGameId.title), onDismiss = dismiss, isHalfOpenFirst = false) {
                 LiveGameRulesText(rules = rules, target = lobby.settings["target"].orEmpty(), modifier = Modifier.verticalScroll(rememberScrollState()))
             }
         }
