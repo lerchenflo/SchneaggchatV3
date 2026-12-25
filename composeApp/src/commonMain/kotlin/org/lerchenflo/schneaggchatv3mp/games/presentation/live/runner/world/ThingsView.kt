@@ -1,6 +1,7 @@
 package org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.world
 
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.runner.ObjectKind
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.runner.PLATFORM_HEIGHT
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.runner.RunnerItem
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.runner.RunnerObject
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.runner.RunnerPace
@@ -21,6 +22,10 @@ private const val RAMP_TOUCHES_WITHIN = 0.5
 
 /** Meters that the followed snail is past something. */
 private const val STARTS_TO_SINK_BEHIND = 0.4f
+private const val ITEM_SCALE = 1.7f
+
+/** In radians to both sides. Never further, from the side a shape can't be told apart. */
+private const val ITEM_SWING = 0.6f
 private const val SPREAD_MILLIS = 140f
 private const val SMALLEST_SPREAD = 0.01f
 private const val SINK_SECONDS = 0.35f
@@ -41,7 +46,7 @@ private const val KNOCK_SPIN = 9f
 /** Obstacles, platforms and items. A figure that is passed is used again for the next thing of its kind. */
 internal class ThingsView(private val stage: RunnerStage, private val pace: RunnerPace) {
 
-    private class ShownThing(val thing: RunnerObject, val figure: StageThing, val pool: FigurePool) {
+    private class ShownThing(val thing: RunnerObject, val figure: StageThing, val pool: FigurePool, val glow: StageThing?) {
         var knockedAt: Long? = null
 
         /** From 0 to 1: gone into the ground, so it doesn't stand between the camera and the followed snail. */
@@ -58,6 +63,7 @@ internal class ThingsView(private val stage: RunnerStage, private val pace: Runn
     )
     private val trains = HashMap<Train, FigurePool>()
     private val items = RunnerItem.entries.associateWith { FigurePool(stage, stage.mesh(itemShape(it))) }
+    private val itemGlows = RunnerItem.entries.associateWith { FigurePool(stage, stage.mesh(itemGlowShape(it)), castsShadow = false) }
     private val shown = LinkedHashMap<Int, ShownThing>()
     private val taken = HashSet<Int>()
     private val landings = HashMap<Int, Long>()
@@ -68,7 +74,7 @@ internal class ThingsView(private val stage: RunnerStage, private val pace: Runn
     /** It is the own runner's, for the others it is still there. */
     fun take(thing: RunnerObject) {
         taken += thing.id
-        shown.remove(thing.id)?.let { it.pool.giveBack(it.figure) }
+        shown.remove(thing.id)?.let(::giveBack)
     }
 
     /** Thrown slime isn't on the road before that. */
@@ -111,7 +117,7 @@ internal class ThingsView(private val stage: RunnerStage, private val pace: Runn
             if (isGone(next, now)) {
                 left.remove()
                 taken += next.thing.id
-                next.pool.giveBack(next.figure)
+                giveBack(next)
             } else {
                 sinkBehind(next, distance, followedX, now)
                 animate(next, now)
@@ -133,15 +139,20 @@ internal class ThingsView(private val stage: RunnerStage, private val pace: Runn
     private fun putDown(distance: Double, now: Long) {
         shown.values.filter { it.thing.placeAt(now, pace) + (it.thing.length ?: 0.0) < distance - SHOWN_BEHIND }.forEach {
             shown.remove(it.thing.id)
-            it.pool.giveBack(it.figure)
+            giveBack(it)
         }
         objects.forEach { thing ->
             if (thing.id in shown || thing.id in taken) return@forEach
             val pool = poolOf(thing) ?: return@forEach
             val place = thing.placeAt(now, pace)
             if (place + (thing.length ?: 0.0) < distance - SHOWN_BEHIND || place > distance + SHOWN_AHEAD) return@forEach
-            shown[thing.id] = ShownThing(thing, pool.take(), pool).also { stand(it, place) }
+            shown[thing.id] = ShownThing(thing, pool.take(), pool, glow = itemGlows[thing.item]?.take()).also { stand(it, place) }
         }
+    }
+
+    private fun giveBack(shown: ShownThing) {
+        shown.pool.giveBack(shown.figure)
+        shown.glow?.let { itemGlows.getValue(shown.thing.item ?: return).giveBack(it) }
     }
 
     private fun poolOf(thing: RunnerObject): FigurePool? = when (thing.kind) {
@@ -164,6 +175,7 @@ internal class ThingsView(private val stage: RunnerStage, private val pace: Runn
     /** [spread]: from 0 to 1, slime that has just landed. */
     private fun stand(shown: ShownThing, place: Double, spread: Float = 1f) {
         val thing = shown.thing
+        if (shown.sunkShare > 0f) shown.glow?.isShown = false
         val stretch = when (thing.kind) {
             ObjectKind.BLOCK -> thing.length ?: 1.0
             ObjectKind.PLATFORM -> (thing.length ?: 0.0).let { it / (wagonsFor(it) * WAGON_LENGTH) }
@@ -197,13 +209,12 @@ internal class ThingsView(private val stage: RunnerStage, private val pace: Runn
 
     private fun hover(shown: ShownThing, seconds: Float) {
         val thing = shown.thing
-        shown.figure.moveTo(
-            x = toWorldX(laneX(thing.lane)),
-            y = (thing.height ?: 0.0).toFloat() + 0.15f + 0.12f * sin(seconds * 3f),
-            z = toWorldZ(thing.at),
-            turn = seconds * 2.2f,
-            scaleX = 1.25f,
-        )
+        val x = toWorldX(laneX(thing.lane))
+        val z = toWorldZ(thing.at)
+        val height = (thing.height ?: 0.0).toFloat()
+        shown.figure.moveTo(x, height + 0.35f + 0.12f * sin(seconds * 3f), z, turn = ITEM_SWING * sin(seconds * 2.2f), scaleX = ITEM_SCALE)
+        val ground = if (height > PLATFORM_HEIGHT) PLATFORM_HEIGHT.toFloat() else 0f
+        shown.glow?.moveTo(x, ground, z, scaleX = 1f + 0.12f * sin(seconds * 6f))
     }
 
     private fun fly(shown: ShownThing, seconds: Float) {
@@ -221,10 +232,10 @@ internal class ThingsView(private val stage: RunnerStage, private val pace: Runn
 }
 
 /** Figures of one shape, as many as are seen at once. */
-private class FigurePool(private val stage: RunnerStage, private val mesh: StageMesh) {
+private class FigurePool(private val stage: RunnerStage, private val mesh: StageMesh, private val castsShadow: Boolean = true) {
     private val free = ArrayDeque<StageThing>()
 
-    fun take(): StageThing = (free.removeLastOrNull() ?: stage.add(mesh)).also { it.isShown = true }
+    fun take(): StageThing = (free.removeLastOrNull() ?: stage.add(mesh, castsShadow = castsShadow)).also { it.isShown = true }
 
     fun giveBack(figure: StageThing) {
         figure.isShown = false

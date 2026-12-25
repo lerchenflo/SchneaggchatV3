@@ -71,7 +71,7 @@ class RunnerLiveViewModel(
         viewModelScope.launch { collect { value -> _state.update { it.change(value) } } }
     }
 
-    private fun onMatch(match: RunnerMatch?) = _state.update { it.copy(match = match, race = raceOf(match, known = it.race)) }
+    private fun onMatch(match: RunnerMatch?) = _state.update { it.copy(match = match, race = raceOf(match, known = it.race)).keepWatching() }
 
     /** The [known] one goes on until another match starts. */
     private fun raceOf(match: RunnerMatch?, known: RunnerRace?): RunnerRace? = when {

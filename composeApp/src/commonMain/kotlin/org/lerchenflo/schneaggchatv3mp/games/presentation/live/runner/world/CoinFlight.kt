@@ -5,8 +5,8 @@ import org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.stage.Runn
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.stage.StageCamera
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.stage.StageMesh
 
+internal const val COIN_FLIGHT_SECONDS = 0.38f
 private const val MOST_AT_ONCE = 16
-private const val FLIGHT_SECONDS = 0.38f
 private const val TURNS = 9f
 
 /** Where the number of coins is on the screen, and how far in front of the camera they get there. */
@@ -17,7 +17,7 @@ private const val SIZE_AT_COUNTER = 0.2f
 
 /** Coins on their way from the road to their number. */
 internal class CoinFlight(stage: RunnerStage, coinMesh: StageMesh) {
-    private class Flight(var from: Point3 = Point3.Zero, var age: Float = FLIGHT_SECONDS)
+    private class Flight(var from: Point3 = Point3.Zero, var age: Float = COIN_FLIGHT_SECONDS)
 
     private val crowd = stage.addCrowd(coinMesh, MOST_AT_ONCE, castsShadow = false)
     private val flights = List(MOST_AT_ONCE) { Flight() }
@@ -31,12 +31,12 @@ internal class CoinFlight(stage: RunnerStage, coinMesh: StageMesh) {
     }
 
     fun show(seconds: Float, camera: StageCamera) {
-        crowd.thing.isShown = flights.any { it.age < FLIGHT_SECONDS }
+        crowd.thing.isShown = flights.any { it.age < COIN_FLIGHT_SECONDS }
         if (!crowd.thing.isShown) return
         val counter = camera.pointAt(COUNTER_ACROSS, COUNTER_UPWARDS, COUNTER_DISTANCE)
         flights.forEachIndexed { index, flight ->
             flight.age += seconds
-            val share = flight.age / FLIGHT_SECONDS
+            val share = flight.age / COIN_FLIGHT_SECONDS
             if (share >= 1f) return@forEachIndexed crowd.hide(index)
             // Slow at first, then it is pulled in
             val way = share * share

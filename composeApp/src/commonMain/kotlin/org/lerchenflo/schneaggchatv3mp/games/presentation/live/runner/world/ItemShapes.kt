@@ -9,9 +9,9 @@ import org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.stage.mesh
 /** Of the thing on the track and of its button. */
 internal val RunnerItem.color: Color
     get() = when (this) {
-        RunnerItem.MAGNET -> Color(0xFFE53935)
+        RunnerItem.MAGNET -> Color(0xFFF0287A)
         RunnerItem.SHIELD -> Color(0xFF29B6F6)
-        RunnerItem.HIGH_JUMP -> Color(0xFFAB47BC)
+        RunnerItem.HIGH_JUMP -> Color(0xFF9B4DFF)
         RunnerItem.SLIME -> WorldColors.slime
         RunnerItem.STRONG_PUSH -> Color(0xFFFF7043)
     }
@@ -40,9 +40,17 @@ internal fun itemShape(item: RunnerItem): MeshShape = meshShape {
             tube(Point3(0f, 0.15f, 0f), Point3(0f, 0.55f, 0f), 0.26f, 0f, color, glow = 0.2f)
         }
         RunnerItem.STRONG_PUSH -> {
-            box(Point3(0f, -0.3f, 0f), 0.6f, 0.55f, 0.55f, color, glow = 0.2f)
-            box(Point3(-0.4f, -0.12f, 0.05f), 0.2f, 0.3f, 0.3f, color, glow = 0.2f)
-            box(Point3(0f, -0.48f, 0f), 0.5f, 0.18f, 0.45f, WorldColors.barWhite, glow = 0.2f)
+            // A boxing glove
+            ellipsoid(Point3(0.04f, 0.14f, 0f), Point3(0.42f, 0.4f, 0.36f), color, glow = 0.2f)
+            ellipsoid(Point3(-0.38f, 0.02f, 0.06f), Point3(0.15f, 0.24f, 0.17f), color, glow = 0.2f)
+            tube(Point3(0f, -0.34f, 0f), Point3(0f, -0.12f, 0f), 0.25f, 0.3f, color, glow = 0.2f)
+            tube(Point3(0f, -0.52f, 0f), Point3(0f, -0.3f, 0f), 0.31f, 0.31f, WorldColors.barWhite, glow = 0.2f)
         }
     }
+}
+
+/** Lies on the ground under an item: its color is seen long before its shape. */
+internal fun itemGlowShape(item: RunnerItem): MeshShape = meshShape {
+    flatRing(innerRadius = 0.62f, outerRadius = 0.92f, item.color, glow = 0.9f)
+    flatRing(innerRadius = 0f, outerRadius = 0.5f, item.color, glow = 0.45f)
 }

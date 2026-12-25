@@ -18,7 +18,7 @@ data class RunnerLiveState(
     /** The running match with everything that moves, null without one. */
     val race: RunnerRace? = null,
     val users: Map<String, UserIdentity> = emptyMap(),
-    /** Whom somebody without an own runner looks at; null: the best one. */
+    /** Whom somebody without an own runner looks at, until that one is out; null: the best one. */
     val chosenWatchedId: String? = null,
 ) {
     /** Null for who only watches. */
@@ -36,11 +36,21 @@ data class RunnerLiveState(
             return match?.runners.orEmpty().sortedWith(bestFirst)
         }
 
+    /** Fixed from the moment on in which the own runner is out: only who runs on can still be better. */
+    val placeWhenOut: Int?
+        get() {
+            val ownOutAt = own?.outAt ?: return null
+            return 1 + match?.runners.orEmpty().count { (it.outAt ?: Long.MAX_VALUE) > ownOutAt }
+        }
+
     val watchedId: String?
         get() {
             val running = standings.filter { it.outAt == null }.map { it.userId }
             return chosenWatchedId?.takeIf { it in running } ?: running.firstOrNull()
         }
+
+    /** Stays with whom one watches, otherwise the picture jumps each time somebody else gets the lead. */
+    fun keepWatching(): RunnerLiveState = copy(chosenWatchedId = watchedId.takeIf { isWatching })
 
     val nextWatchedId: String?
         get() {

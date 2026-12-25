@@ -29,6 +29,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.BiasAlignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -38,6 +39,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
+import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.delay
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
@@ -59,8 +61,8 @@ import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveGameTitle
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveGetReady
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveMatchEnd
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveMessage
-import org.lerchenflo.schneaggchatv3mp.games.presentation.live.liveWinnerText
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveScenery
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.liveWinnerText
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.overWholeWindow
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.rememberIsEndDue
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.rememberSecondsUntil
@@ -77,10 +79,15 @@ import schneaggchatv3mp.composeapp.generated.resources.live_runner_no_3d
 import schneaggchatv3mp.composeapp.generated.resources.live_runner_no_3d_hint
 import schneaggchatv3mp.composeapp.generated.resources.live_runner_pushed_you
 import schneaggchatv3mp.composeapp.generated.resources.live_runner_result_detail
-import kotlin.time.Duration.Companion.seconds
 
 /** The last moment of a race before its result. */
 private const val RACE_END_MILLIS = 4_200L
+
+/** The own last fall is seen before the picture goes to somebody else. */
+private const val OWN_FALL_MILLIS = 1_300L
+
+/** Above the own snail. */
+private val CountdownPlace = BiasAlignment(horizontalBias = 0f, verticalBias = -0.3f)
 private const val PUSHED_NOTE_MILLIS = 1_800L
 
 /** A device that has not shown anything by then never will. */
@@ -143,7 +150,7 @@ private fun RunningRace(
     modifier: Modifier = Modifier,
 ) {
     var isShown by remember(race) { mutableStateOf(false) }
-    val followedId = if (state.isWatching) state.watchedId else state.ownUserId
+    val followedId = rememberFollowedId(state)
     val numbers by rememberRunnerNumbers(race, followedId)
     val input = if (state.isWatching) {
         // The button below does the same, for everyone who doesn't find the tap
@@ -213,6 +220,7 @@ private fun RaceControls(
             modifier = Modifier.fillMaxWidth().padding(8.dp),
         ) {
             RunnerTopBar(state = state, match = match, numbers = numbers, serverNow = serverNow, onBackClick = onBackClick)
+            state.placeWhenOut?.let { OwnPlace(place = it) }
             if (state.isReconnecting) HudText(text = stringResource(Res.string.live_reconnecting), style = MaterialTheme.typography.titleMedium)
             if (pusherId != null) {
                 HudText(text = stringResource(Res.string.live_runner_pushed_you, state.users[pusherId]?.name.text()), style = MaterialTheme.typography.titleMedium)
@@ -232,7 +240,7 @@ private fun RaceControls(
             startsAt = match.startsAt,
             howTo = stringResource(if (isDesktop) Res.string.live_runner_how_to_keys else Res.string.live_runner_how_to).takeUnless { state.isWatching },
             serverNow = serverNow,
-            modifier = Modifier.align(Alignment.Center),
+            modifier = Modifier.align(CountdownPlace),
         )
     }
 }
@@ -291,6 +299,17 @@ private fun vibrationOf(happening: RunnerHappening, ownUserId: String): HapticFe
     is RunnerHappening.Pickup -> HapticFeedbackType.Confirm.takeIf { happening.thing.kind != ObjectKind.COIN }
     is RunnerHappening.EdgeTouched -> HapticFeedbackType.SegmentTick
     is RunnerHappening.ItemTaken, is RunnerHappening.Out, is RunnerHappening.SlimeThrown -> null
+}
+
+/** The own runner, and after its last fall whom one watches. */
+@Composable
+private fun rememberFollowedId(state: RunnerLiveState): String? {
+    var isOwnFallSeen by remember(state.race) { mutableStateOf(state.isWatching) }
+    LaunchedEffect(state.race, state.isWatching) {
+        if (state.isWatching) delay(OWN_FALL_MILLIS)
+        isOwnFallSeen = state.isWatching
+    }
+    return if (state.isWatching && isOwnFallSeen) state.watchedId else state.ownUserId
 }
 
 /** Over the track, so everyone can already see where they start. */
