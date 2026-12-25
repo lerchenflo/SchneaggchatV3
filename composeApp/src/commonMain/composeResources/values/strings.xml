@@ -3906,7 +3906,7 @@
     <string name="live_runner_strong_push">Strong push</string>
     <string name="live_rules_runner">Everybody races along the same track, faster and faster. Swipe left or right to change lanes, up to jump and down to duck. Whoever crashes loses a life or points. Depending on the mode the last one running wins, or whoever has the most points when the time is up.</string>
     <string name="live_rules_runner_push_text">Whoever is right beside you lands one lane further. Over the edge or into an obstacle is a crash for them</string>
-    <string name="live_rules_runner_platform">Trains</string>
+    <string name="live_rules_runner_platform">Trucks</string>
     <string name="live_rules_runner_platform_text">Over the ramp you get on top, there are coins up there</string>
     <string name="live_rules_runner_magnet_text">Pulls the coins of all lanes to you</string>
     <string name="live_rules_runner_shield_text">Takes one crash or push</string>

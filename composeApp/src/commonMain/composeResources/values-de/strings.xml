@@ -3901,7 +3901,7 @@
     <string name="live_runner_strong_push">Starker Schubser</string>
     <string name="live_rules_runner">Alle rennen auf derselben Strecke, immer schneller. Wische nach links oder rechts zum Spurwechseln, nach oben zum Springen und nach unten zum Ducken. Wer irgendwo dagegenrennt, verliert ein Leben oder Punkte. Je nach Modus gewinnt, wer als Letzter noch rennt, oder wer am Ende die meisten Punkte hat.</string>
     <string name="live_rules_runner_push_text">Wer direkt neben dir ist, landet eine Spur weiter. Über den Rand oder in ein Hindernis ist für ihn ein Unfall</string>
-    <string name="live_rules_runner_platform">Züge</string>
+    <string name="live_rules_runner_platform">Lastwagen</string>
     <string name="live_rules_runner_platform_text">Über die Rampe kommst du hinauf, oben gibt es Münzen</string>
     <string name="live_rules_runner_magnet_text">Zieht die Münzen aller Spuren zu dir</string>
     <string name="live_rules_runner_shield_text">Fängt einen Unfall oder Schubser ab</string>
