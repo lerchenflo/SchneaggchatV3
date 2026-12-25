@@ -1,7 +1,7 @@
 package org.lerchenflo.schneaggchatv3mp.games.presentation.live
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
@@ -52,10 +52,16 @@ internal fun HudText(text: String, style: TextStyle, modifier: Modifier = Modifi
     }
 }
 
-/** For who has nobody of their own to look at. */
+/** For who has nobody of their own to look at. [isWide]: the button beside the text, that hides less of a low picture. */
 @Composable
-internal fun HudWatchingBar(watchedName: String, onNextClick: () -> Unit, modifier: Modifier = Modifier) {
-    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp), modifier = modifier) {
+internal fun HudWatchingBar(watchedName: String, onNextClick: () -> Unit, modifier: Modifier = Modifier, isWide: Boolean = false) {
+    FlowRow(
+        horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+        itemVerticalAlignment = Alignment.CenterVertically,
+        maxItemsInEachRow = if (isWide) 2 else 1,
+        modifier = modifier,
+    ) {
         HudText(text = stringResource(Res.string.live_io_watching, watchedName), style = MaterialTheme.typography.titleMedium)
         NormalButton(text = stringResource(Res.string.live_io_watch_next), onClick = onNextClick, primary = false)
     }
@@ -88,4 +94,10 @@ internal fun Modifier.overWholeWindow(): Modifier {
 @Composable
 private fun HudWatchingBarPreview() {
     SchneaggchatTheme { HudWatchingBar(watchedName = "Anna", onNextClick = {}) }
+}
+
+@Preview
+@Composable
+private fun HudWatchingBarWidePreview() {
+    SchneaggchatTheme { HudWatchingBar(watchedName = "Anna", onNextClick = {}, isWide = true) }
 }

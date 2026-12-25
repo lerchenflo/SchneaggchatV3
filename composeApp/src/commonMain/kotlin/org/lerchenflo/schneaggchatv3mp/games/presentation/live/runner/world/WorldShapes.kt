@@ -128,7 +128,7 @@ internal fun MeshBuilder.flatRing(innerRadius: Float, outerRadius: Float, color:
 
 /** A bit of dust, or of snow. */
 internal fun dustShape(): MeshShape = meshShape {
-    ellipsoid(Point3.Zero, Point3(0.16f, 0.13f, 0.16f), WorldColors.dust, rings = 5, sides = 7, glow = 0.05f)
+    ellipsoid(Point3.Zero, Point3(0.12f, 0.09f, 0.12f), WorldColors.dust, rings = 6, sides = 10)
 }
 
 internal fun confettiShape(color: Color): MeshShape = meshShape {

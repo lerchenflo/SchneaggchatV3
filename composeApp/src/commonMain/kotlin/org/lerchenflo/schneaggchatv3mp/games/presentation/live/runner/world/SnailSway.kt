@@ -3,13 +3,15 @@ package org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.world
 import kotlin.math.abs
 
 /** Radians per meter and second to the side. */
-private const val LEAN_PER_SPEED = 0.034f
-private const val MOST_LEAN = 0.5f
+private const val LEAN_PER_SPEED = 0.05f
+private const val MOST_LEAN = 0.72f
 private const val STRETCH_PER_SPEED = 0.018f
 private const val MOST_STRETCH = 0.2f
 private const val SQUASH_PER_LANDING = 0.42f
-private const val DUCKED_HEIGHT = 0.62f
 private const val LUNGE_SPEED = 9f
+private const val WHIP_SPEED = 14f
+private const val TAKE_OFF_SPEED = 3f
+private const val STUMBLE_SPEED = 9f
 
 /**
  * How a snail sways on its board. Everything hangs on springs, and the higher up the softer: the board carves first, foot and
@@ -45,7 +47,7 @@ internal class SnailSway {
     val tallness: Float get() = stretch.value
 
     /** [sideways] and [upwards] in meters per second, [upwards] 0 on the ground. */
-    fun follow(sideways: Float, upwards: Float, isDucking: Boolean, seconds: Float) {
+    fun follow(sideways: Float, upwards: Float, seconds: Float) {
         val lean = (sideways * LEAN_PER_SPEED).coerceIn(-MOST_LEAN, MOST_LEAN)
         board.follow(lean, seconds)
         foot.follow(board.value, seconds)
@@ -54,12 +56,24 @@ internal class SnailSway {
         feelers.follow(head.value, seconds)
         lunge.follow(0f, seconds)
         val stretched = 1f + (abs(upwards) * STRETCH_PER_SPEED).coerceAtMost(MOST_STRETCH)
-        stretch.follow(if (isDucking) DUCKED_HEIGHT else stretched, seconds)
+        stretch.follow(stretched, seconds)
         feelersBack.follow((upwards * 0.05f).coerceIn(-0.5f, 0.5f), seconds)
     }
 
     /** [speed] in meters per second. */
     fun land(speed: Float) = stretch.push(-speed * SQUASH_PER_LANDING)
+
+    fun takeOff() = stretch.push(TAKE_OFF_SPEED)
+
+    /** Nearly falls: the board slides away to a [side], everything above it swings against that. */
+    fun stumble(side: Int) {
+        board.push(side * STUMBLE_SPEED)
+        foot.push(-side * STUMBLE_SPEED)
+        head.push(-side * STUMBLE_SPEED * 2)
+    }
+
+    /** The feelers come after everything else. */
+    fun whipFeelers() = feelersBack.push(WHIP_SPEED)
 
     /** Throws itself to a side, against somebody. */
     fun lunge(side: Int) = lunge.push(side * LUNGE_SPEED)

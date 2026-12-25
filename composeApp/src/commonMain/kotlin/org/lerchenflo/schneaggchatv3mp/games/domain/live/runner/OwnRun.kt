@@ -9,8 +9,13 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.live.RunnerStepKind
 import kotlin.math.abs
 
 /** Pressed this shortly before the landing, a jump is still meant: it is done as soon as the ground is there. */
-private const val EARLY_JUMP_MILLIS = 150L
+private const val EARLY_JUMP_MILLIS = 260L
 private const val COINS_EVERY_MILLIS = 250L
+
+/** Who moves only this shortly before an obstacle hardly made it. */
+private const val CLOSE_CALL_MILLIS = 200L
+private const val OWN_MOVE_MILLIS = 250L
+private val Obstacles = setOf(ObjectKind.BLOCK, ObjectKind.LOW, ObjectKind.HIGH)
 
 /**
  * The own run is decided on this phone: inputs, crashes and coins count at once and are then told to the server
@@ -39,6 +44,13 @@ class OwnRun(
     private var stepNumber = status.lastStep?.number ?: 0
     private var earlyJumpAt: Long? = null
 
+    /** The last move, and out of which lane or over what in it. */
+    private var movedAt = 0L
+    private var movedInLane = body.lane
+
+    /** By their ids, as they were the last time. */
+    private var obstaclesAhead: Set<Int> = emptySet()
+
     /** What the server will confirm, it is already done here. */
     private val toldCrashes = HashSet<Int>()
     private val toldSlips = HashSet<Int>()
@@ -53,6 +65,7 @@ class OwnRun(
     fun changeLane(side: Int, now: Long) {
         val lane = body.lane + side
         if (lane !in 0 until LANES) return tell(RunnerHappening.EdgeTouched(side))
+        rememberMove(now)
         body.changeLane(now, lane, isSlow = isSlow(now))
         step(RunnerStepKind.LANE, now)
     }
@@ -62,17 +75,28 @@ class OwnRun(
             earlyJumpAt = now
             return
         }
+        rememberMove(now)
         body.jump(now, isHigh = jumpsHigh(now))
         step(RunnerStepKind.JUMP, now)
     }
 
     fun duck(now: Long) {
         earlyJumpAt = null
+        rememberMove(now)
         body.duck(now)
         step(RunnerStepKind.DUCK, now)
     }
 
+    /** The last thing the finger told is still under way. */
+    fun isMoving(now: Long): Boolean = now - movedAt < OWN_MOVE_MILLIS
+
+    private fun rememberMove(now: Long) {
+        movedAt = now
+        movedInLane = body.laneAt(now)
+    }
+
     private fun step(kind: RunnerStepKind, now: Long) {
+        tell(RunnerHappening.OwnMove)
         send(RunnerMove.Step(epoch, RunnerStep(++stepNumber, startsAt + now, kind, body.lane)))
     }
 
@@ -81,6 +105,7 @@ class OwnRun(
     fun push(side: PushSide, targetId: String?, now: Long) {
         if (!canPush(now)) return
         pushReadyAt = now + PUSH_PAUSE_MS
+        tell(RunnerHappening.Swing(userId, side))
         send(RunnerMove.Push(side, startsAt + now, targetId))
     }
 
@@ -94,6 +119,7 @@ class OwnRun(
         val wasInAir = body.isInAir()
         body.advance(now, things, hasMagnet = hasMagnet(now)).forEach(::meet)
         if (wasInAir && !body.isInAir()) land(now)
+        tellPassedObstacles(now, things)
         ownCoins.follow(status.coins, now)
         tellCoins(now)
     }
@@ -108,6 +134,19 @@ class OwnRun(
         earlyJumpAt = null
         if (isJumpMeant) jump(now)
     }
+
+    private fun tellPassedObstacles(now: Long, things: List<RunnerObject>) {
+        val here = distanceAt(now)
+        val (ahead, behind) = things.filter { it.kind in Obstacles }.partition { it.placeAt(now, pace) > here }
+        behind.filter { it.id in obstaclesAhead }.forEach { passed ->
+            if (passed.kind == ObjectKind.HIGH && passed.lane == body.laneAt(now) && body.isDucking(now)) tell(RunnerHappening.DuckedUnder(passed))
+            if (isCloseCall(passed, now)) tell(RunnerHappening.CloseCall(passed))
+        }
+        obstaclesAhead = ahead.mapTo(HashSet()) { it.id }
+    }
+
+    private fun isCloseCall(passed: RunnerObject, now: Long): Boolean =
+        passed.lane == movedInLane && now - movedAt <= CLOSE_CALL_MILLIS && !isProtected(now) && body.lagAt(now) == 0.0
 
     private fun meet(contact: Contact) {
         val thing = contact.what

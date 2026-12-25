@@ -2,12 +2,16 @@ package org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.stage
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
 import io.github.erkko68.filament.compose.FilamentEffect
 import io.github.erkko68.filament.compose.FilamentView
 import io.github.erkko68.filament.compose.rememberFilamentScene
 import io.github.erkko68.filament.compose.rememberFilamentViewState
+import io.github.erkko68.filament.compose.scene.PostProcessing
 
 /** Fills the stage once and then moves everything for each picture. */
 internal fun interface StageShow {
@@ -28,13 +32,14 @@ internal fun StageView(
     onShown: () -> Unit,
     onFailed: () -> Unit,
     modifier: Modifier = Modifier,
+    look: PostProcessing = StageLook,
     open: (RunnerStage) -> StageShow,
 ) {
     val engine = rememberStageEngine(files)
     if (engine == null) {
         LaunchedEffect(Unit) { onFailed() }
     } else {
-        StagePictures(engine, key, onShown, modifier, open)
+        StagePictures(engine, key, onShown, modifier, look, open)
     }
 }
 
@@ -44,11 +49,13 @@ private fun StagePictures(
     key: Any,
     onShown: () -> Unit,
     modifier: Modifier,
+    look: PostProcessing,
     open: (RunnerStage) -> StageShow,
 ) {
     val currentOpen = rememberUpdatedState(open)
     val currentOnShown = rememberUpdatedState(onShown)
     val viewState = rememberFilamentViewState()
+    val picturesUntilShown = remember { mutableIntStateOf(0) }
     val scene = rememberFilamentScene(engine.filament) {
         FilamentEffect(key) {
             val stage = RunnerStage(engine, scene)
@@ -59,6 +66,7 @@ private fun StagePictures(
             var lastNanos: Long? = null
             var isShown = false
             onFrame { frame ->
+                if (!isShown) picturesUntilShown.intValue++
                 val view = viewState.view ?: return@onFrame
                 val current = camera?.takeIf { it.view === view } ?: StageCamera(engine.filament, view).also {
                     camera = it
@@ -83,9 +91,10 @@ private fun StagePictures(
     }
     FilamentView(
         scene = scene,
-        modifier = modifier,
+        // Android opens the surface only while it draws the window, and nothing else asks for that when animations are off
+        modifier = modifier.drawBehind { picturesUntilShown.intValue },
         viewState = viewState,
-        postProcessing = StageLook,
+        postProcessing = look,
         shadows = StageShadows,
     )
 }

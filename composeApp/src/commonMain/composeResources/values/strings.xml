@@ -3892,6 +3892,10 @@
     <string name="live_runner_how_to_keys">Arrow keys to steer, space to push, E to throw slime</string>
     <string name="live_runner_pushed_you">%1$s pushed you!</string>
     <string name="live_runner_your_place">You are out: place %1$d</string>
+    <string name="live_runner_go">Go!</string>
+    <string name="live_runner_close">Close!</string>
+    <string name="live_runner_saved">Saved!</string>
+    <string name="live_runner_pushed">Pushed!</string>
     <string name="live_runner_no_3d">The race cannot be shown here</string>
     <string name="live_runner_no_3d_hint">This device cannot draw the 3D track</string>
     <string name="live_runner_result_detail">%1$d coins, %2$d pushes</string>

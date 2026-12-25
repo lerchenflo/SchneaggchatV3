@@ -116,7 +116,7 @@ internal fun RunnerWarmUp(isRaceOpen: Boolean) {
 @Composable
 private fun rememberMaterialFiles(onFailed: () -> Unit): State<StageMaterialFiles?> = produceState<StageMaterialFiles?>(initialValue = null) {
     try {
-        value = StageMaterialFiles(world = readMaterial("world"), picture = readMaterial("picture"), sky = readMaterial("sky"))
+        value = StageMaterialFiles(world = readMaterial("world"), picture = readMaterial("picture"), sky = readMaterial("sky"), lacquer = readMaterial("lacquer"))
     } catch (e: CancellationException) {
         throw e
     } catch (_: Exception) {

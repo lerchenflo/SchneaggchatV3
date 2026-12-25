@@ -12,12 +12,17 @@ import io.github.erkko68.filament.compose.scene.PostProcessing
 import io.github.erkko68.filament.compose.scene.Shadows
 import io.github.erkko68.filament.compose.scene.ToneMapping
 
-private const val SATURATION = 1.1f
+private const val SATURATION = 1.2f
 private const val EDGE_SAMPLES = 4
 
 /** Clear, strong colors like in a toy world, instead of the usual film look. */
-internal val StageLook = PostProcessing(
-    colorGrade = ColorGrade(toneMapping = ToneMapping.PBRNeutral, saturation = SATURATION),
+internal val StageLook = lookWith(ColorGrade(toneMapping = ToneMapping.PBRNeutral, saturation = SATURATION))
+
+/** As a camera sees it. */
+internal val PhotoLook = lookWith(ColorGrade(toneMapping = ToneMapping.PBRNeutral, contrast = 1.06f, saturation = 0.94f))
+
+private fun lookWith(grade: ColorGrade) = PostProcessing(
+    colorGrade = grade,
     antiAliasing = AntiAliasing(msaaEnabled = true, msaaSampleCount = EDGE_SAMPLES, fxaaEnabled = false),
 )
 

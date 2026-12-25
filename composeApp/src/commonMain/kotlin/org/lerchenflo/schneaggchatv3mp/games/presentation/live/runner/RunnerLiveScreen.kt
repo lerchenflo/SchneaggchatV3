@@ -2,13 +2,20 @@ package org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.exclude
@@ -20,9 +27,12 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ViewInAr
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -31,14 +41,17 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.BiasAlignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
+import kotlin.math.roundToInt
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.delay
 import org.jetbrains.compose.resources.pluralStringResource
@@ -53,12 +66,10 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.live.runner.ObjectKind
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.runner.RunnerHappening
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.runner.RunnerRace
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.CenteredProgress
-import org.lerchenflo.schneaggchatv3mp.games.presentation.live.HudSurface
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.HudText
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.HudWatchingBar
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveEndLine
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveGameTitle
-import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveGetReady
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveMatchEnd
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveMessage
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveScenery
@@ -72,6 +83,7 @@ import schneaggchatv3mp.composeapp.generated.resources.go_back
 import schneaggchatv3mp.composeapp.generated.resources.live_game_runner_title
 import schneaggchatv3mp.composeapp.generated.resources.live_points
 import schneaggchatv3mp.composeapp.generated.resources.live_reconnecting
+import schneaggchatv3mp.composeapp.generated.resources.live_runner_go
 import schneaggchatv3mp.composeapp.generated.resources.live_runner_how_to
 import schneaggchatv3mp.composeapp.generated.resources.live_runner_how_to_keys
 import schneaggchatv3mp.composeapp.generated.resources.live_runner_metres
@@ -88,7 +100,12 @@ private const val OWN_FALL_MILLIS = 1_300L
 
 /** Above the own snail. */
 private val CountdownPlace = BiasAlignment(horizontalBias = 0f, verticalBias = -0.3f)
+
+/** In the sky, the road below it stays free. */
+private val CallPlace = BiasAlignment(horizontalBias = 0f, verticalBias = -0.42f)
+private const val COUNT_UP_MILLIS = 1_100
 private const val PUSHED_NOTE_MILLIS = 1_800L
+private const val COUNTDOWN_FALLS_FROM = 2.2f
 
 /** A device that has not shown anything by then never will. */
 private val LONGEST_3D_START = 15.seconds
@@ -170,30 +187,48 @@ private fun RunningRace(
             onFailed = onFailed,
             modifier = Modifier.overWholeWindow(),
         )
-        AnimatedVisibility(visible = !isShown, enter = EnterTransition.None, exit = fadeOut(), modifier = Modifier.overWholeWindow()) { RaceCover() }
-        RaceControls(
-            state = state,
-            match = match,
-            race = race,
-            numbers = numbers,
-            isDesktop = isDesktop,
-            serverNow = serverNow,
-            onAction = onAction,
-            onBackClick = onBackClick,
-            // With hidden bars the app's content begins at the very edge
-            modifier = Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.displayCutout.exclude(WindowInsets.systemBars)),
-        )
+        AnimatedVisibility(visible = !isShown, enter = EnterTransition.None, exit = fadeOut(), modifier = Modifier.overWholeWindow()) { RaceCover(howToRide(isDesktop)) }
+        AnimatedVisibility(visible = isShown, enter = fadeIn(), exit = ExitTransition.None) {
+            RaceControls(
+                state = state,
+                match = match,
+                race = race,
+                numbers = numbers,
+                isDesktop = isDesktop,
+                serverNow = serverNow,
+                onAction = onAction,
+                onBackClick = onBackClick,
+                // With hidden bars the app's content begins at the very edge
+                modifier = Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.displayCutout.exclude(WindowInsets.systemBars)),
+            )
+        }
     }
 }
 
 /** The scenery of the lobby's countdown stays until the 3D picture is there. */
 @Composable
-private fun RaceCover() {
+private fun RaceCover(howTo: String) {
     Column(modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
         LiveScenery(gameId = LiveGameId.RUNNER_LIVE, modifier = Modifier.weight(1f).fillMaxWidth())
-        Spacer(modifier = Modifier.weight(1f))
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(24.dp, Alignment.CenterVertically),
+            modifier = Modifier.weight(1f).fillMaxWidth().padding(24.dp),
+        ) {
+            CircularProgressIndicator()
+            Text(
+                text = howTo,
+                style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.onBackground,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.widthIn(max = HOW_TO_MAX_WIDTH),
+            )
+        }
     }
 }
+
+@Composable
+private fun howToRide(isDesktop: Boolean): String = stringResource(if (isDesktop) Res.string.live_runner_how_to_keys else Res.string.live_runner_how_to)
 
 /** Everything that lies on the 3D picture. */
 @Composable
@@ -213,7 +248,8 @@ private fun RaceControls(
         WinnerCall(state = state, end = match.end, modifier = modifier)
         return
     }
-    Box(modifier = modifier) {
+    BoxWithConstraints(modifier = modifier) {
+        val isWide = maxWidth > maxHeight
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -231,17 +267,20 @@ private fun RaceControls(
             HudWatchingBar(
                 watchedName = state.watchedId?.let { state.users[it] }?.name.text(),
                 onNextClick = { onAction(RunnerLiveAction.OnWatchNextClick) },
-                modifier = Modifier.align(Alignment.BottomCenter).padding(16.dp),
+                isWide = isWide,
+                // The followed runner is in the middle, a wide picture has room beside it
+                modifier = Modifier.align(if (isWide) Alignment.BottomEnd else Alignment.BottomCenter).padding(16.dp),
             )
         } else {
             RunnerButtons(numbers = numbers, serverNow = serverNow, onAction = onAction, modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp))
         }
         StartCountdown(
             startsAt = match.startsAt,
-            howTo = stringResource(if (isDesktop) Res.string.live_runner_how_to_keys else Res.string.live_runner_how_to).takeUnless { state.isWatching },
+            howTo = howToRide(isDesktop).takeUnless { state.isWatching },
             serverNow = serverNow,
             modifier = Modifier.align(CountdownPlace),
         )
+        if (!state.isWatching) rememberRaceCall(race, state.ownUserId, match.mode)?.let { RaceCallText(call = it, modifier = Modifier.align(CallPlace)) }
     }
 }
 
@@ -297,8 +336,9 @@ private fun vibrationOf(happening: RunnerHappening, ownUserId: String): HapticFe
     is RunnerHappening.Slip -> HapticFeedbackType.LongPress.takeIf { happening.userId == ownUserId }
     is RunnerHappening.Push -> HapticFeedbackType.LongPress.takeIf { ownUserId == happening.toId || ownUserId == happening.fromId && happening.toId != null }
     is RunnerHappening.Pickup -> HapticFeedbackType.Confirm.takeIf { happening.thing.kind != ObjectKind.COIN }
-    is RunnerHappening.EdgeTouched -> HapticFeedbackType.SegmentTick
-    is RunnerHappening.ItemTaken, is RunnerHappening.Out, is RunnerHappening.SlimeThrown -> null
+    is RunnerHappening.EdgeTouched, is RunnerHappening.DuckedUnder, is RunnerHappening.CloseCall -> HapticFeedbackType.SegmentTick
+    is RunnerHappening.Swing -> HapticFeedbackType.SegmentTick.takeIf { happening.userId == ownUserId }
+    is RunnerHappening.ItemTaken, is RunnerHappening.Out, is RunnerHappening.SlimeThrown, RunnerHappening.OwnMove -> null
 }
 
 /** The own runner, and after its last fall whom one watches. */
@@ -316,15 +356,48 @@ private fun rememberFollowedId(state: RunnerLiveState): String? {
 @Composable
 private fun StartCountdown(startsAt: Long, howTo: String?, serverNow: () -> Long, modifier: Modifier = Modifier) {
     val seconds by rememberSecondsUntil(startsAt, serverNow)
-    if (seconds <= 0) return
+    var hasWaited by remember { mutableStateOf(false) }
+    if (seconds <= 0) {
+        if (hasWaited) RaceCallText(call = RaceCall(number = 0, text = Res.string.live_runner_go), modifier = modifier)
+        return
+    }
+    LaunchedEffect(Unit) { hasWaited = true }
     Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(16.dp), modifier = modifier.padding(24.dp)) {
-        HudSurface { LiveGetReady(seconds, modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp)) }
+        CountdownNumber(seconds)
         if (howTo != null) HudText(text = howTo, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.widthIn(max = HOW_TO_MAX_WIDTH))
     }
 }
 
+/** Every second falls into the picture. */
+@Composable
+private fun CountdownNumber(seconds: Int) {
+    val scale = remember { Animatable(1f) }
+    LaunchedEffect(seconds) {
+        scale.snapTo(COUNTDOWN_FALLS_FROM)
+        scale.animateTo(1f, spring(dampingRatio = Spring.DampingRatioMediumBouncy))
+    }
+    ArcadeText(
+        text = seconds.toString(),
+        style = MaterialTheme.typography.displayLarge,
+        modifier = Modifier.graphicsLayer {
+            scaleX = scale.value
+            scaleY = scale.value
+        },
+    )
+}
+
+/** From 0 to 1, for numbers that count up to their value. */
+@Composable
+private fun rememberCountUp(): State<Float> {
+    val share = remember { Animatable(0f) }
+    LaunchedEffect(Unit) { share.animateTo(1f, tween(COUNT_UP_MILLIS, easing = FastOutSlowInEasing)) }
+    return share.asState()
+}
+
 @Composable
 private fun RaceEndView(state: RunnerLiveState, match: RunnerMatch, end: RunnerEnd, onAction: (RunnerLiveAction) -> Unit) {
+    val countedShare by rememberCountUp()
+    fun counted(value: Int) = (value * countedShare).roundToInt()
     LiveMatchEnd(
         gameId = LiveGameId.RUNNER_LIVE,
         lines = end.standings.map { standing ->
@@ -335,8 +408,8 @@ private fun RaceEndView(state: RunnerLiveState, match: RunnerMatch, end: RunnerE
                 name = user?.name.text(),
                 isOwn = standing.userId == state.ownUserId,
                 score = when (match.mode) {
-                    RunnerMode.LAST_RUNNER -> stringResource(Res.string.live_runner_metres, standing.metres)
-                    RunnerMode.POINTS -> pluralStringResource(Res.plurals.live_points, standing.points, standing.points)
+                    RunnerMode.LAST_RUNNER -> stringResource(Res.string.live_runner_metres, counted(standing.metres))
+                    RunnerMode.POINTS -> counted(standing.points).let { pluralStringResource(Res.plurals.live_points, it, it) }
                 },
                 detail = stringResource(Res.string.live_runner_result_detail, standing.coins, standing.pushes),
             )

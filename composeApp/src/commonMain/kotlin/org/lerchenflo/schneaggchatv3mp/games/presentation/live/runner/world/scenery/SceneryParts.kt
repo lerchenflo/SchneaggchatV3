@@ -22,6 +22,7 @@ internal val LampLight = Color(0xFFFFE3A0)
 internal val Iron = Color(0xFF3B4148)
 internal val Snowy = Color(0xFFF7FAFE)
 internal val FirGreens = listOf(Color(0xFF2E7D38), Color(0xFF388A3C), Color(0xFF43963F))
+private val Reflector = Color(0xFFFF7A2F)
 private val WindowLight = Color(0xFFFFD98A)
 private val WindowFrame = Color(0xFFFFFFFF)
 
@@ -40,6 +41,7 @@ internal class HouseLook(
 )
 
 private const val FLOOR_HEIGHT = 2.7f
+private const val POST_DISTANCE = 7.5f
 private const val RIDGE_SHARE = 0.42f
 
 /** The gable with door and windows looks towards the viewer. */
@@ -118,6 +120,16 @@ internal fun MeshBuilder.fir(color: Color, snow: Color? = null) {
         val radius = 1.6f - tier * 0.4f
         tube(bottom, bottom + Point3(0f, 1.7f, 0f), radius, 0f, color, sides = 9)
         if (snow != null) tube(bottom + Point3(0f, 0.66f, 0f), bottom + Point3(0f, 1.76f, 0f), radius * 0.68f, 0f, snow, sides = 9)
+    }
+}
+
+/** At the edge of the road: near and always equally far apart, so they show how fast it goes. */
+internal fun MeshBuilder.roadPosts() = repeat((GROUND_LENGTH / POST_DISTANCE).toInt()) { number ->
+    for (side in BothSides) {
+        val foot = Point3(side * (TRACK_HALF + 0.55f), 0f, -(number + 0.5f) * POST_DISTANCE)
+        box(foot, 0.16f, 0.95f, 0.1f, Plaster)
+        box(foot + Point3(0f, 0.62f, 0f), 0.17f, 0.2f, 0.11f, Iron)
+        box(foot + Point3(0f, 0.66f, 0.06f), 0.09f, 0.12f, 0.02f, Reflector, glow = 0.6f)
     }
 }
 

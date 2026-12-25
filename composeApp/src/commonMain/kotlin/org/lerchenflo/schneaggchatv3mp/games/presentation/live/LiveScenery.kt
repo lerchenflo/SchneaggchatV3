@@ -20,6 +20,7 @@ import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
@@ -30,6 +31,7 @@ import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import kotlin.math.PI
+import kotlin.math.cos
 import kotlin.math.sin
 import org.lerchenflo.schneaggchatv3mp.app.theme.SchneaggchatTheme
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.ChessPieceKind
@@ -44,6 +46,9 @@ private const val MAX_UNIT_TO_WIDTH = 0.55f
 
 /** Points a ridge is drawn with, enough to look round. */
 private const val RIDGE_STEPS = 48
+
+private const val SWIRL_STEPS = 32
+private const val SWIRL_TURNS = 2.1f
 
 private class SceneryColors(
     val sky: Color,
@@ -154,7 +159,8 @@ private fun DrawScope.drawTouchOf(gameId: LiveGameId?, colors: SceneryColors) {
         LiveGameId.BOOM_GRID_LIVE -> drawBombs(colors)
         LiveGameId.TOWER_LIVE -> drawTower(colors)
         LiveGameId.MAZE_LIVE -> drawDotTrail(colors)
-        LiveGameId.SWIPE_LIVE, LiveGameId.RUNNER_LIVE -> drawArrows(colors)
+        LiveGameId.SWIPE_LIVE -> drawArrows(colors)
+        LiveGameId.RUNNER_LIVE -> drawSkatingSnail(colors)
         LiveGameId.TAROCK_LIVE, LiveGameId.SCHNEAGGO_LIVE -> drawCards(colors)
         LiveGameId.DRAW_GUESS_LIVE -> drawScribble(colors)
         LiveGameId.SCHNEAGG_RODEO_LIVE -> drawJumpingFence(colors)
@@ -306,6 +312,52 @@ private fun DrawScope.drawArrows(colors: SceneryColors) {
             drawPath(arrow, color)
             drawPath(arrow, colors.onSun, style = Stroke(length * 0.07f))
         }
+    }
+}
+
+/** On its board over the hill, after a bow of coins. */
+private fun DrawScope.drawSkatingSnail(colors: SceneryColors) {
+    val radius = unit * 0.12f
+    val board = Offset(size.width * 0.24f, size.height * 0.7f)
+    repeat(4) { index ->
+        val share = index / 3f
+        val coin = board + Offset(radius * (3.4f + index * 1.2f), -radius * (1.2f + 4f * share * (1 - share)))
+        drawCircle(colors.sun, radius * 0.4f, coin)
+        drawCircle(colors.onSun, radius * 0.4f, coin, style = Stroke(radius * 0.08f))
+    }
+    rotate(-7f, pivot = board) {
+        for (wheel in listOf(-1f, 1f)) drawCircle(colors.accent, radius * 0.22f, board + Offset(wheel * radius * 1.1f, radius * 0.24f))
+        drawLine(colors.onSun, board - Offset(radius * 1.7f, 0f), board + Offset(radius * 1.7f, 0f), strokeWidth = radius * 0.2f, cap = StrokeCap.Round)
+        drawSnail(foot = board - Offset(0f, radius * 0.1f), radius, colors)
+    }
+}
+
+/** Looks to the right, the shell as big as [radius]. */
+private fun DrawScope.drawSnail(foot: Offset, radius: Float, colors: SceneryColors) {
+    val head = foot + Offset(radius * 1.35f, -radius * 1.15f)
+    val body = Path().apply {
+        moveTo(foot.x - radius * 1.5f, foot.y)
+        lineTo(foot.x + radius * 0.9f, foot.y)
+        quadraticTo(foot.x + radius * 1.5f, foot.y, head.x, head.y)
+    }
+    for (aside in listOf(-0.25f, 0.35f)) {
+        val feeler = head + Offset(radius * aside, -radius * 0.75f)
+        drawLine(colors.sun, head, feeler, strokeWidth = radius * 0.1f, cap = StrokeCap.Round)
+        drawCircle(colors.sun, radius * 0.12f, feeler)
+    }
+    drawPath(body, colors.sun, style = Stroke(radius * 0.42f, cap = StrokeCap.Round, join = StrokeJoin.Round))
+    drawCircle(colors.sun, radius * 0.32f, head)
+    val shell = foot + Offset(-radius * 0.2f, -radius * 1.05f)
+    drawCircle(colors.secondAccent, radius, shell)
+    drawPath(swirl(shell, radius * 0.78f), colors.onSun, style = Stroke(radius * 0.13f, cap = StrokeCap.Round))
+}
+
+private fun swirl(middle: Offset, radius: Float) = Path().apply {
+    for (step in 0..SWIRL_STEPS) {
+        val share = step / SWIRL_STEPS.toFloat()
+        val angle = share * SWIRL_TURNS * 2 * PI.toFloat()
+        val point = middle + Offset(cos(angle), sin(angle)) * (radius * share)
+        if (step == 0) moveTo(point.x, point.y) else lineTo(point.x, point.y)
     }
 }
 

@@ -109,7 +109,7 @@ class RunnerRace(match: RunnerMatch, private val ownUserId: String, serverNow: L
     }
 
     private fun showPush(event: RunnerEvent.Pushed) {
-        if (event.fromId == ownUserId) own?.onPushCounted(event)
+        if (event.fromId == ownUserId) own?.onPushCounted(event) else happenings.add(RunnerHappening.Swing(event.fromId, event.side))
         when (val run = runsById[event.toId]) {
             is OwnRun -> run.onPush(event, now)
             is OtherRun -> if (!event.isBlocked) run.getPushed(event.at - startsAt, event.toLane, event.isHit)

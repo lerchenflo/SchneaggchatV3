@@ -13,7 +13,7 @@ import kotlinx.coroutines.launch
 import kotlin.time.Duration
 
 /** The compiled materials (files/games/runner), made from the .mat files next to this package. */
-internal class StageMaterialFiles(val world: ByteArray, val picture: ByteArray, val sky: ByteArray)
+internal class StageMaterialFiles(val world: ByteArray, val picture: ByteArray, val sky: ByteArray, val lacquer: ByteArray)
 
 /**
  * The connection to the graphics chip with the materials. The chip has to learn them before the first picture, which
@@ -24,12 +24,13 @@ internal class StageEngine private constructor(
     val worldMaterial: Material,
     val pictureMaterial: Material,
     val skyMaterial: Material,
+    val lacquerMaterial: Material,
 ) {
     /** The graphics chip knows the materials, a new picture is there at once. */
     var isWarm = false
 
     private fun close() {
-        listOf(worldMaterial, pictureMaterial, skyMaterial).forEach(filament::destroy)
+        listOf(worldMaterial, pictureMaterial, skyMaterial, lacquerMaterial).forEach(filament::destroy)
         Engine.destroy(filament)
     }
 
@@ -75,9 +76,9 @@ internal class StageEngine private constructor(
         }.getOrNull()?.let { it.withMaterialsOrNull(files) }
 
         private fun Engine.withMaterialsOrNull(files: StageMaterialFiles): StageEngine? {
-            val materials = listOf(files.world, files.picture, files.sky).map { Material.Builder().payload(it).build(this) }
-            val (world, picture, sky) = materials
-            if (world != null && picture != null && sky != null) return StageEngine(this, world, picture, sky)
+            val materials = listOf(files.world, files.picture, files.sky, files.lacquer).map { Material.Builder().payload(it).build(this) }
+            val (world, picture, sky, lacquer) = materials
+            if (world != null && picture != null && sky != null && lacquer != null) return StageEngine(this, world, picture, sky, lacquer)
             materials.filterNotNull().forEach(::destroy)
             Engine.destroy(this)
             return null

@@ -66,6 +66,7 @@ private fun MeshBuilder.meadow(roadside: Roadside) {
     roadside.spread(count = 1, radius = 2f, farthest = 12f) { standing(it, towardsRoad(it) + 0.4f) { hayCart() } }
     roadside.spread(count = 22, radius = 2f, nearest = OPEN_HALF + 8f, farthest = 52f) { standing(it, size = roadside.between(0.9f, 1.8f)) { fir(FirGreens.random(random)) } }
     for (side in BothSides) fence(x = side * (TRACK_HALF + 1.1f))
+    roadPosts()
     telegraphLine(x = -(TRACK_HALF + 1.7f))
     for (tree in 0 until 4) standing(Point3(TRACK_HALF + 2.4f, 0f, -8f - tree * POLE_DISTANCE)) { poplar(Leaves[tree % Leaves.size]) }
     repeat(30) { flower(besideFence(roadside), Blossoms.random(random), Stalk) }

@@ -3887,6 +3887,10 @@
     <string name="live_runner_how_to_keys">Pfeiltasten zum Lenken, Leertaste zum Schubsen, E zum Schleimwerfen</string>
     <string name="live_runner_pushed_you">%1$s hat dich geschubst!</string>
     <string name="live_runner_your_place">Du bist raus: Platz %1$d</string>
+    <string name="live_runner_go">Los!</string>
+    <string name="live_runner_close">Knapp!</string>
+    <string name="live_runner_saved">Gerettet!</string>
+    <string name="live_runner_pushed">Geschubst!</string>
     <string name="live_runner_no_3d">Das Rennen kann hier nicht angezeigt werden</string>
     <string name="live_runner_no_3d_hint">Dieses Gerät kann die 3D-Strecke nicht zeichnen</string>
     <string name="live_runner_result_detail">%1$d Münzen, %2$d Schubser</string>

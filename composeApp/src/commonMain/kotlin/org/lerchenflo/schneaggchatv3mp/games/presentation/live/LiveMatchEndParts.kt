@@ -27,6 +27,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -86,7 +87,7 @@ internal data class LiveEndLine(
  */
 @Composable
 internal fun rememberIsEndDue(isOver: Boolean, lastMoment: Any?, millis: Long): Boolean {
-    var isSeen by remember(lastMoment) { mutableStateOf(lastMoment == null) }
+    var isSeen by rememberSaveable(lastMoment) { mutableStateOf(lastMoment == null) }
     LaunchedEffect(lastMoment) {
         delay(millis)
         isSeen = true

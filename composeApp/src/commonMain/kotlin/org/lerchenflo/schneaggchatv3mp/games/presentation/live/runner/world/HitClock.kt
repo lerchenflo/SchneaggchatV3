@@ -13,6 +13,12 @@ internal class HitClock {
         holdSeconds = maxOf(holdSeconds, millis / 1000f)
     }
 
+    /** Whoever moves wants to see that at once. */
+    fun goOn() {
+        holdSeconds = 0f
+        behindMillis = 0f
+    }
+
     /** The time of the race to show when it is [now] in the race. */
     fun shownAt(now: Long, passedSeconds: Float): Long {
         if (holdSeconds > 0f) {
