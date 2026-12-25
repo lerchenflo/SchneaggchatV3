@@ -12,6 +12,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -36,6 +37,7 @@ import org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.world.Runn
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.world.RunnerWorldInput
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.world.WorldColors
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.world.fillWithSample
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.world.scenery.SceneWorkshop
 import org.lerchenflo.schneaggchatv3mp.sharedUi.map.drawPlaceholderPicture
 import org.lerchenflo.schneaggchatv3mp.sharedUi.map.rememberPlayerPictures
 import org.lerchenflo.schneaggchatv3mp.sharedUi.picture.rememberProfilePicturePlaceholder
@@ -72,6 +74,7 @@ internal fun RunnerScene(
     val files by rememberMaterialFiles(onFailed)
     val pictures by rememberUpdatedState(rememberShellPictures(users))
     val currentFollowedId by rememberUpdatedState(followedId)
+    val scope = rememberCoroutineScope()
     StageView(files = files ?: return, key = race, onShown = onShown, onFailed = onFailed, modifier = modifier) { stage ->
         val clock = FrameClock(serverNow)
         RunnerShow(
@@ -81,6 +84,7 @@ internal fun RunnerScene(
                 serverTimeAt = { nanos -> clock.timeAt(nanos / NANOS_PER_MILLI) },
                 followedId = { currentFollowedId },
                 pictureOf = { userId -> pictures[userId] },
+                workshop = SceneWorkshop(scope),
             ),
         )
     }

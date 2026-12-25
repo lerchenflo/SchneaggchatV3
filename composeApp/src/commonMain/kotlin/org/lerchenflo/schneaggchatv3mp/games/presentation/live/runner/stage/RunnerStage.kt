@@ -73,11 +73,15 @@ internal class RunnerStage(private val stageEngine: StageEngine, private val sce
         return StageCrowd(places, size, thing = StageThing(engine, scene, entity))
     }
 
-    /** How much the track curves sideways ([x]) and falls away ([y]) with the square of the distance. */
-    fun bend(x: Float, y: Float) {
+    /**
+     * How much the track curves sideways ([x]) and falls away ([y]) with the square of the distance. [heading]: where it
+     * leads to by now in radians, the mountains move aside with it.
+     */
+    fun bend(x: Float, y: Float, heading: Float) {
         bendX = x
         bendY = y
         bentPaints.forEach { it.setParameter("bend", x, y) }
+        sky.paint.setParameter("heading", heading)
     }
 
     fun light(mood: StageMood) {
@@ -89,6 +93,9 @@ internal class RunnerStage(private val stageEngine: StageEngine, private val sce
         sky.paint.setParameter("zenith", mood.zenith.red, mood.zenith.green, mood.zenith.blue)
         sky.paint.setParameter("horizon", mood.horizon.red, mood.horizon.green, mood.horizon.blue)
         sky.paint.setParameter("sunGlow", mood.sun.red, mood.sun.green, mood.sun.blue)
+        sky.paint.setParameter("mountains", mood.mountains.red, mood.mountains.green, mood.mountains.blue)
+        sky.paint.setParameter("mountainHeight", mood.mountainHeight)
+        sky.paint.setParameter("clouds", mood.clouds)
     }
 
     fun close() {

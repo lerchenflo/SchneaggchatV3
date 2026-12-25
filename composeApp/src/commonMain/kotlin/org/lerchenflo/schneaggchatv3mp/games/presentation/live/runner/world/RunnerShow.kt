@@ -10,11 +10,10 @@ import org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.stage.Stag
 
 /** After a break, e.g. in the background, nothing should fly through the picture. */
 private const val LONGEST_PICTURE_SECONDS = 0.1f
-private const val BEND_ASIDE = 0.0007f
-private const val BEND_DOWN = -0.0009f
 
 private const val HOLD_AT_HIT_MILLIS = 70
 private const val HOLD_AT_SLIP_MILLIS = 30
+
 private const val CRASH_STARS = 14
 private const val PUSH_STARS = 9
 
@@ -27,7 +26,9 @@ internal class RunnerShow(stage: RunnerStage, private val input: RunnerWorldInpu
     private val happenings = race.happenings.reader()
     private val clock = HitClock()
 
-    private val ground = GroundView(stage)
+    private val landscape = LandscapeView(stage, input.workshop)
+    private val sky = SkyView(stage)
+    private val course = RoadCourse(stage)
     private val things = ThingsView(stage, race.pace)
     private val coins = CoinsView(stage)
     private val snails = SnailsView(stage, input)
@@ -35,36 +36,30 @@ internal class RunnerShow(stage: RunnerStage, private val input: RunnerWorldInpu
     private val camera = ChaseCamera()
 
     private var lastNanos: Long? = null
-    private var hazyCamera: StageCamera? = null
 
     /** Of the race, as it is shown. */
     private var now = race.now
 
-    init {
-        stage.light(WorldColors.day)
-        stage.bend(BEND_ASIDE, BEND_DOWN)
-    }
-
     override fun play(nanos: Long, camera: StageCamera) {
         val seconds = lastNanos?.let { ((nanos - it) / 1e9f).coerceIn(0f, LONGEST_PICTURE_SECONDS) } ?: 0f
         lastNanos = nanos
-        if (camera !== hazyCamera) camera.haze(WorldColors.day)
-        hazyCamera = camera
 
         race.advance(input.serverTimeAt(nanos))
         happenings.readNew(::react)
         now = clock.shownAt(race.now, seconds)
         val followed = input.followedId()?.let(race::find) ?: race.runs.firstOrNull() ?: return
         val distance = followed.distanceAt(now)
-        ground.showAround(distance)
+        landscape.show(race.match.sections, distance)
+        sky.show(race.match.sections.sceneAt(distance), seconds, camera)
+        course.bend(distance)
         if (followed.isRunning && followed.isProtected(now) && followed.heightAt(now) < BLOCK_HEIGHT) {
             things.clearWay(followed.body.laneAt(now), distance, now)
         }
         things.show(race.match.objects, distance, toWorldX(followed.xAt(now)), now)
-        coins.show(race.match.objects, distance, now)
         snails.show(race, followed, now, seconds)
-        stars.show(seconds)
         snails.find(followed.userId)?.let { this.camera.follow(it, shareOfTopSpeed(distance), seconds, camera) }
+        coins.show(race.match.objects, distance, now)
+        stars.show(seconds)
     }
 
     /** From 0 at the start of the run to 1. */
@@ -109,5 +104,6 @@ internal class RunnerShow(stage: RunnerStage, private val input: RunnerWorldInpu
         if (push.toId == input.followedId()) snails.onFollowedPushed(now)
     }
 
-    private fun burstStars(count: Int, x: Float, y: Float, z: Float) = stars.burst(count, x, y + TOUCH_HEIGHT, z, forwardSpeed = race.pace.speedAt(-z.toDouble()).toFloat())
+    private fun burstStars(count: Int, x: Float, y: Float, z: Float) =
+        stars.burst(count, x, y + TOUCH_HEIGHT, z, forwardSpeed = race.pace.speedAt(-z.toDouble()).toFloat())
 }

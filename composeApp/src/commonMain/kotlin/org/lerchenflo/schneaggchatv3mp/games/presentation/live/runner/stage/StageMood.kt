@@ -10,6 +10,11 @@ internal data class StageMood(
     val ground: LightColor,
     val zenith: LightColor,
     val horizon: LightColor,
+    val mountains: LightColor,
+    /** 0: none, 1: as high as those beside a wide valley. */
+    val mountainHeight: Float,
+    /** From 0 to 1. */
+    val clouds: Float,
     val hazeStart: Float,
     val hazeDensity: Float,
 )
@@ -35,6 +40,9 @@ internal fun StageMood.mix(other: StageMood, share: Float) = StageMood(
     ground = ground.mix(other.ground, share),
     zenith = zenith.mix(other.zenith, share),
     horizon = horizon.mix(other.horizon, share),
+    mountains = mountains.mix(other.mountains, share),
+    mountainHeight = mountainHeight.mix(other.mountainHeight, share),
+    clouds = clouds.mix(other.clouds, share),
     hazeStart = hazeStart.mix(other.hazeStart, share),
     hazeDensity = hazeDensity.mix(other.hazeDensity, share),
 )

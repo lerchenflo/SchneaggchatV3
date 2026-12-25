@@ -14,63 +14,15 @@ import org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.stage.mesh
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
-import kotlin.random.Random
 
 // Everything stands on y = 0 and begins at z = 0, away from the viewer it goes on to -z
 
 internal const val LANE = LANE_WIDTH.toFloat()
 internal const val TRACK_HALF = LANE * LANES / 2
-/** Nothing tall is nearer to the middle, it would stand between the camera and the road in the curves. */
-private const val OPEN_HALF = TRACK_HALF + 3.2f
-private const val FIR_HALF_WIDTH = 1.6f
+
 private const val BAR_DEPTH = 0.3f
 private const val SWIRL_TURNS = 1.8f
 private const val THING_WIDTH = 1.9f
-
-/** Firs, houses and a fence on both sides, as long as a piece of ground. */
-internal fun meadowShape(random: Random): MeshShape = meshShape {
-    fun beside(halfWidth: Float, upTo: Float) = Point3(
-        x = (if (random.nextBoolean()) 1 else -1) * (OPEN_HALF + halfWidth + random.nextFloat() * (upTo - OPEN_HALF)),
-        y = 0f,
-        z = -random.nextFloat() * GROUND_LENGTH,
-    )
-    repeat(26) {
-        val size = 0.8f + random.nextFloat() * 0.9f
-        fir(at = beside(FIR_HALF_WIDTH * size, upTo = 42f), size, color = WorldColors.firs.random(random))
-    }
-    repeat(3) { house(at = beside(halfWidth = 3f, upTo = 22f)) }
-    for (side in listOf(-1f, 1f)) fence(x = side * (TRACK_HALF + 1.1f))
-}
-
-private fun MeshBuilder.fir(at: Point3, size: Float, color: Color) {
-    tube(at, at + Point3(0f, 1.2f * size, 0f), 0.22f * size, 0.16f * size, WorldColors.trunk)
-    repeat(3) { tier ->
-        val bottom = at + Point3(0f, (0.9f + tier) * size, 0f)
-        tube(bottom, bottom + Point3(0f, 1.7f * size, 0f), (FIR_HALF_WIDTH - tier * 0.4f) * size, 0f, color, sides = 9)
-    }
-}
-
-private fun MeshBuilder.house(at: Point3) {
-    box(at, 5f, 3.2f, 6f, WorldColors.wall)
-    box(at + Point3(0f, 3.2f, 0f), 6f, 0.2f, 7f, WorldColors.roofEdge)
-    val ridge = 2.2f
-    val eaves = at + Point3(0f, 3.4f, 0f)
-    quad(eaves + Point3(-3f, 0f, 3.5f), eaves + Point3(0f, ridge, 3.5f), eaves + Point3(0f, ridge, -3.5f), eaves + Point3(-3f, 0f, -3.5f), WorldColors.roof)
-    quad(eaves + Point3(3f, 0f, -3.5f), eaves + Point3(0f, ridge, -3.5f), eaves + Point3(0f, ridge, 3.5f), eaves + Point3(3f, 0f, 3.5f), WorldColors.roof)
-    for (side in listOf(-1f, 1f)) {
-        val left = eaves + Point3(-3f * side, 0f, 3.5f * side)
-        val right = eaves + Point3(3f * side, 0f, 3.5f * side)
-        val top = eaves + Point3(0f, ridge, 3.5f * side)
-        quad(left, right, top, top, WorldColors.wall)
-    }
-    for (column in -1..1) box(at + Point3(column * 1.5f, 1.2f, 3.02f), 0.8f, 1f, 0.06f, WorldColors.window, glow = 0.25f)
-}
-
-private fun MeshBuilder.fence(x: Float) = repeat(STRIPS) { post ->
-    val at = Point3(x, 0f, -post * STRIP)
-    box(at, 0.14f, 0.9f, 0.14f, WorldColors.fencePost)
-    box(at + Point3(0f, 0.55f, -STRIP / 2), 0.07f, 0.14f, STRIP, WorldColors.fence)
-}
 
 /** To jump over. */
 internal fun lowBarShape(): MeshShape = meshShape {
