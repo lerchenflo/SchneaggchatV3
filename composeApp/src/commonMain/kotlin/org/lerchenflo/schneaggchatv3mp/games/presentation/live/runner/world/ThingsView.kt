@@ -128,7 +128,7 @@ internal class ThingsView(private val stage: RunnerStage, private val pace: Runn
     private fun sinkBehind(shown: ShownThing, distance: Double, followedX: Float, now: Long) {
         val thing = shown.thing
         // Whoever has just come up a ramp is above it
-        if (thing.kind == ObjectKind.ITEM || thing.kind == ObjectKind.RAMP) return
+        if (thing.kind == ObjectKind.RAMP) return
         if (abs(toWorldX(laneX(thing.lane)) - followedX) > LANE * SINKS_WITHIN_LANES) return
         val passed = (distance - thing.placeAt(now, pace) - (thing.length ?: 0.0)).toFloat()
         shown.sunkShare = maxOf(shown.sunkShare, shareBetween(passed, STARTS_TO_SINK_BEHIND, SUNK_BEHIND))
@@ -175,7 +175,6 @@ internal class ThingsView(private val stage: RunnerStage, private val pace: Runn
     /** [spread]: from 0 to 1, slime that has just landed. */
     private fun stand(shown: ShownThing, place: Double, spread: Float = 1f) {
         val thing = shown.thing
-        if (shown.sunkShare > 0f) shown.glow?.isShown = false
         val stretch = when (thing.kind) {
             ObjectKind.BLOCK -> thing.length ?: 1.0
             ObjectKind.PLATFORM -> (thing.length ?: 0.0).let { it / (wagonsFor(it) * WAGON_LENGTH) }
@@ -195,9 +194,9 @@ internal class ThingsView(private val stage: RunnerStage, private val pace: Runn
         val knockedAt = shown.knockedAt
         when {
             knockedAt != null -> fly(shown, (now - knockedAt) / 1000f)
+            thing.kind == ObjectKind.ITEM -> hover(shown, now / 1000f)
             thing.speed != null || shown.sunkShare > 0f -> stand(shown, thing.placeAt(now, pace))
             thing.id in landings -> stand(shown, thing.at, spread = spreadOf(thing, now))
-            thing.kind == ObjectKind.ITEM -> hover(shown, now / 1000f)
         }
     }
 
@@ -212,8 +211,9 @@ internal class ThingsView(private val stage: RunnerStage, private val pace: Runn
         val x = toWorldX(laneX(thing.lane))
         val z = toWorldZ(thing.at)
         val height = (thing.height ?: 0.0).toFloat()
-        shown.figure.moveTo(x, height + 0.35f + 0.12f * sin(seconds * 3f), z, turn = ITEM_SWING * sin(seconds * 2.2f), scaleX = ITEM_SCALE)
+        shown.figure.moveTo(x, height + 0.35f + 0.12f * sin(seconds * 3f) - SINK_DEPTH * shown.sunkShare, z, turn = ITEM_SWING * sin(seconds * 2.2f), scaleX = ITEM_SCALE)
         val ground = if (height > PLATFORM_HEIGHT) PLATFORM_HEIGHT.toFloat() else 0f
+        shown.glow?.isShown = shown.sunkShare == 0f
         shown.glow?.moveTo(x, ground, z, scaleX = 1f + 0.12f * sin(seconds * 6f))
     }
 
