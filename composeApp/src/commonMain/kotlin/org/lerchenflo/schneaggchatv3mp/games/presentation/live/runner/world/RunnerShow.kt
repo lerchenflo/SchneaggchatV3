@@ -85,8 +85,8 @@ internal class RunnerShow(private val stage: RunnerStage, private val input: Run
             this.camera.follow(it, speedShare, finale?.frontShare ?: startFlight(), seconds, camera)
             if (finale == null) raiseDust(it, race.pace.speedAt(distance).toFloat())
         }
-        coins.show(race.match.objects, distance, now, seconds, camera)
-        runningItems.show(race.runs, now) { snails.find(it.userId) }
+        coins.show(if (finale == null) race.match.objects else emptyList(), distance, now, seconds, camera)
+        runningItems.show(if (finale == null) race.runs else emptyList(), now) { snails.find(it.userId) }
         stars.show(seconds)
         dust.show(seconds)
         slimeThrows.show(now, seconds)
