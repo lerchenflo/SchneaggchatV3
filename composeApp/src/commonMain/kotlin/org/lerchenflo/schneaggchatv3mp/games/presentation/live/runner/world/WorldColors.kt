@@ -52,6 +52,12 @@ internal object WorldColors {
     val podiumEdge = Color(0xFFFFFFFF)
     val confetti = listOf(Color(0xFFFF4D5E), Color(0xFF2FA8FF), Color(0xFF38C95C), Color(0xFFFFD740))
 
+    /** What is written onto the world. */
+    val number = Color(0xFFFFFFFF)
+    val numberEdge = Color(0xFF17212E)
+    val life = Color(0xFFFF4D5E)
+    val lostLife = Color(0xFF6B737C)
+
     /** Behind profile pictures that are not filled everywhere. */
     val pictureBackground = Color(0xFFF7EFE0)
 

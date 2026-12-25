@@ -27,6 +27,13 @@ private const val PITCH_PER_SPEED = 0.03f
 
 private const val HARDEST_LANDING = 14f
 
+/** Of the race: until then the snail waits behind its board. */
+private const val HOPS_ON_AT = -1_000f
+private const val STANDS_ON_AT = -550f
+private const val WAITS_BEHIND = 1.15f
+private const val HOP_ON_HEIGHT = 0.9f
+private const val HOP_ON_SQUASH = 8f
+
 /** Two in one lane at the same place stand side by side, for the rules they are in the same one. */
 private const val SHARED_LANE_ASIDE = 0.68f
 private const val SHARED_LANE_AHEAD = 0.5f
@@ -42,6 +49,7 @@ private const val INSIDE_HEIGHT = 0.3f
 private const val TUCK_SQUASH = 7f
 private const val NOSE_DIP_SPEED = -2.6f
 private const val NOSE_DOWN = -0.07f
+private const val NOSE_UP_SPEED = 5f
 
 /** Nobody falls like this without diving: so much faster within one picture. */
 private const val DIVE_JERK = 5f
@@ -100,6 +108,12 @@ internal class SnailFigure(private val stage: RunnerStage, private val meshes: S
     private val lateBoardX = Follower(seconds = BOARD_LATE_SECONDS)
     private var isBoardLate = false
     private var flashShare = 0f
+    private var hasTakenOff = false
+    private var jumpCount = 0
+
+    /** From 0 behind the board to 1 on it. */
+    private var onBoardShare = 1f
+    private var stumbleSide = 1
 
     private var lastX: Float? = null
     private var lastY = 0f
@@ -176,6 +190,13 @@ internal class SnailFigure(private val stage: RunnerStage, private val meshes: S
 
     fun onPush(side: Int) = sway.lunge(side)
 
+    /** Always to the other side than before. */
+    fun onStumble() {
+        stumbleSide = -stumbleSide
+        sway.stumble(stumbleSide)
+        nose.push(NOSE_UP_SPEED)
+    }
+
     // ── Every picture ──
 
     /** [ramp]: the one it is on. [lanePlace]: how many others already stand at the same place. */
@@ -191,11 +212,21 @@ internal class SnailFigure(private val stage: RunnerStage, private val meshes: S
         followHeight(run, now, seconds)
         if (now >= 0) tuckIn(podium == null && (isDiving || run.body.isDucking(now)), now, seconds)
         climbAngle.follow(slopeOf(ramp), seconds)
+        hopOn(shareBetween(now.toFloat(), HOPS_ON_AT, STANDS_ON_AT))
         val outAt = run.outAt
         shine(run, now, seconds)
         if (outAt == null || podium != null) roll(now, seconds, size) else tumble((now - outAt) / 1000f, size)
         lastX = x
         lastY = y
+    }
+
+    private fun hopOn(share: Float) {
+        if (onBoardShare == 0f && share > 0f) sway.takeOff()
+        if (onBoardShare < 1f && share == 1f) {
+            sway.land(HOP_ON_SQUASH)
+            nose.push(NOSE_DIP_SPEED)
+        }
+        onBoardShare = share
     }
 
     private fun climbOn(podium: PodiumStep) {
@@ -213,7 +244,18 @@ internal class SnailFigure(private val stage: RunnerStage, private val meshes: S
         groundY = if (isInAir) minOf(groundY, y) else y
         hasSlammed = isDiving && !isInAir
         isDiving = isInAir && (isDiving || upwards < DIVES_FROM && upwards < upwardsBefore - DIVE_JERK)
-        if (!wasInAir && isInAir && upwards > 0f && run.jumpsHigh(now)) stunt.start(StuntKind.BOARD_FLIP, side = 0, now)
+        // The first picture of a jump may still show it on the ground
+        if (isInAir && !hasTakenOff && upwards > 0f) takeOff(isHigh = run.jumpsHigh(now), now)
+        if (wasInAir && !isInAir) stunt.land()
+        hasTakenOff = isInAir && (hasTakenOff || upwards > 0f)
+    }
+
+    private fun takeOff(isHigh: Boolean, now: Long) {
+        sway.takeOff()
+        nose.push(NOSE_UP_SPEED)
+        jumpCount++
+        val trick = if (isHigh) StuntKind.BIG_SPIN else if (jumpCount % 2 == 0) StuntKind.SHOVE_IT else StuntKind.KICK_FLIP
+        stunt.start(trick, side = 0, now)
     }
 
     private fun tuckIn(isWanted: Boolean, now: Long, seconds: Float) {
@@ -260,7 +302,7 @@ internal class SnailFigure(private val stage: RunnerStage, private val meshes: S
             x = lateBoardX.value - x,
             y = stunt.boardY,
             z = 0f,
-            turn = sway.boardRoll * BOARD_TURN_PER_ROLL,
+            turn = sway.boardRoll * BOARD_TURN_PER_ROLL + stunt.boardTurn,
             pitch = rising * PITCH_PER_SPEED + nose.value + stunt.boardPitch,
             roll = sway.boardRoll + stunt.boardRoll,
         )
@@ -273,9 +315,9 @@ internal class SnailFigure(private val stage: RunnerStage, private val meshes: S
         val wide = 1f + (1f - tall) * 0.5f
         body.moveTo(
             x = stunt.snailX + sway.aside,
-            y = BOARD_TOP + stunt.snailY,
-            z = stunt.snailZ,
-            turn = sway.headTurn * 0.4f,
+            y = BOARD_TOP * onBoardShare + 4 * HOP_ON_HEIGHT * onBoardShare * (1f - onBoardShare) + stunt.snailY,
+            z = stunt.snailZ + WAITS_BEHIND * (1f - onBoardShare),
+            turn = sway.headTurn * 0.4f + stunt.snailTurn,
             pitch = nose.value + stunt.snailPitch,
             roll = sway.footRoll + stunt.snailRoll,
             scaleX = wide,

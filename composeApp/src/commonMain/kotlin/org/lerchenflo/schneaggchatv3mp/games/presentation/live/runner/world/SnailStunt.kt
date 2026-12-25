@@ -4,7 +4,7 @@ import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
 
-/** What turns a snail completely upside down for a moment. */
+/** What turns a snail or its board all the way around for a moment. */
 internal enum class StuntKind(val seconds: Float, val height: Float) {
     /** After a crash: over the head, the board flies its own way. */
     SOMERSAULT(0.62f, 0.9f),
@@ -12,9 +12,17 @@ internal enum class StuntKind(val seconds: Float, val height: Float) {
     /** Pushed: around to the side, the board comes after. */
     SIDE_ROLL(0.56f, 0.8f),
 
-    /** In a high jump only the board turns. */
-    BOARD_FLIP(0.7f, 0.25f),
+    /** In a jump: the board rolls over below the snail. */
+    KICK_FLIP(0.46f, 0.24f),
+
+    /** In a jump: the board turns flat below the snail. */
+    SHOVE_IT(0.46f, 0.2f),
+
+    /** In a high jump: the snail turns around, and the board does everything at once. */
+    BIG_SPIN(0.8f, 0.3f),
 }
+
+private val JumpTricks = setOf(StuntKind.KICK_FLIP, StuntKind.SHOVE_IT, StuntKind.BIG_SPIN)
 
 /** The middle of a snail over its board, it turns around this point. */
 private const val MIDDLE_HEIGHT = 0.5f
@@ -37,7 +45,11 @@ internal class StuntPose {
         private set
     var snailRoll = 0f
         private set
+    var snailTurn = 0f
+        private set
     var boardY = 0f
+        private set
+    var boardTurn = 0f
         private set
     var boardPitch = 0f
         private set
@@ -46,9 +58,16 @@ internal class StuntPose {
 
     /** [side]: where it goes to, -1 to the left, 1 to the right. */
     fun start(kind: StuntKind, side: Int, now: Long) {
+        // A crash or a push is shown to its end, also when the runner already jumps again
+        if (kind in JumpTricks && this.kind != null && this.kind !in JumpTricks) return
         this.kind = kind
         this.side = side
         startedAt = now
+    }
+
+    /** On the ground nobody does tricks any more. */
+    fun land() {
+        if (kind in JumpTricks) rest()
     }
 
     fun update(now: Long) {
@@ -65,7 +84,9 @@ internal class StuntPose {
         snailY = lift + MIDDLE_HEIGHT * (1 - cos(snailPitch + snailRoll))
         boardY = if (running == StuntKind.SOMERSAULT) lift * BOARD_HIGHER else 0f
         boardPitch = if (running == StuntKind.SOMERSAULT) turned else 0f
-        boardRoll = if (running == StuntKind.BOARD_FLIP) turned else 0f
+        snailTurn = if (running == StuntKind.BIG_SPIN) turned else 0f
+        boardTurn = if (running == StuntKind.SHOVE_IT || running == StuntKind.BIG_SPIN) turned else 0f
+        boardRoll = if (running == StuntKind.KICK_FLIP || running == StuntKind.BIG_SPIN) turned else 0f
     }
 
     private fun turnedAt(share: Float): Float = share * share * (3 - 2 * share)
@@ -77,7 +98,9 @@ internal class StuntPose {
         snailZ = 0f
         snailPitch = 0f
         snailRoll = 0f
+        snailTurn = 0f
         boardY = 0f
+        boardTurn = 0f
         boardPitch = 0f
         boardRoll = 0f
     }

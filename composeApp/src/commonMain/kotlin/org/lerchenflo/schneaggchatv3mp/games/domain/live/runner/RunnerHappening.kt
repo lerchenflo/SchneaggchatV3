@@ -24,6 +24,9 @@ sealed interface RunnerHappening {
     /** The own runner came through under a [bar]. */
     data class DuckedUnder(val bar: RunnerObject) : RunnerHappening
 
+    /** The own runner got out of the way of a [thing] only just in time. */
+    data class CloseCall(val thing: RunnerObject) : RunnerHappening
+
     /** The own runner wanted further than the outermost lane. */
     data class EdgeTouched(val side: Int) : RunnerHappening
 }

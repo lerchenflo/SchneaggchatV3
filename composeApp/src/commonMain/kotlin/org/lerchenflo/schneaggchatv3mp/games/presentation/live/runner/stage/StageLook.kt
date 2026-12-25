@@ -12,7 +12,7 @@ import io.github.erkko68.filament.compose.scene.PostProcessing
 import io.github.erkko68.filament.compose.scene.Shadows
 import io.github.erkko68.filament.compose.scene.ToneMapping
 
-private const val SATURATION = 1.1f
+private const val SATURATION = 1.2f
 private const val EDGE_SAMPLES = 4
 
 /** Clear, strong colors like in a toy world, instead of the usual film look. */

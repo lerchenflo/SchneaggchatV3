@@ -24,6 +24,9 @@ private const val FLIGHT_ENDS_AT = -500f
 
 private const val CRASH_STARS = 14
 private const val PUSH_STARS = 9
+private const val STUMBLE_STARS = 5
+private const val COIN_GLINTS = 2
+private const val GLINT_AHEAD = 0.5f
 private const val PUFFS_PER_LANDING_SPEED = 0.8f
 private const val DUSTY_SIDE_SPEED = 5f
 private const val DUST_CARRIED_ALONG = 0.45f
@@ -127,17 +130,30 @@ internal class RunnerShow(private val stage: RunnerStage, private val input: Run
 
     private fun react(happening: RunnerHappening) {
         when (happening) {
-            is RunnerHappening.Pickup -> if (happening.thing.kind == ObjectKind.COIN) coins.take(happening.thing) else things.take(happening.thing)
+            is RunnerHappening.Pickup -> showPickup(happening.thing)
             is RunnerHappening.Crash -> showCrash(happening)
-            is RunnerHappening.Slip -> if (happening.userId == input.followedId()) {
-                camera.shake(0.4f)
-                clock.hold(HOLD_AT_SLIP_MILLIS)
-            }
+            is RunnerHappening.Slip -> showStumble(happening.userId)
             is RunnerHappening.Push -> showPush(happening)
             is RunnerHappening.SlimeThrown -> showThrow(happening.userId, happening.slime)
             is RunnerHappening.DuckedUnder -> showDuckedUnder(happening.bar)
-            is RunnerHappening.EdgeTouched, is RunnerHappening.ItemTaken, is RunnerHappening.Out -> Unit
+            is RunnerHappening.CloseCall, is RunnerHappening.EdgeTouched, is RunnerHappening.ItemTaken, is RunnerHappening.Out -> Unit
         }
+    }
+
+    private fun showPickup(thing: RunnerObject) {
+        if (thing.kind != ObjectKind.COIN) return things.take(thing)
+        coins.take(thing)
+        val snail = snails.find(input.followedId()) ?: return
+        sparks.burst(COIN_GLINTS, snail.x, snail.y + TOUCH_HEIGHT, snail.z - GLINT_AHEAD, forwardSpeed = race.pace.speedAt(thing.at).toFloat())
+    }
+
+    private fun showStumble(userId: String) {
+        val snail = snails.find(userId) ?: return
+        snail.onStumble()
+        burstStars(STUMBLE_STARS, snail.x, snail.y, snail.z)
+        if (userId != input.followedId()) return
+        camera.hit(side = 0, strength = 0.4f)
+        clock.hold(HOLD_AT_SLIP_MILLIS)
     }
 
     private fun showCrash(crash: RunnerHappening.Crash) {
@@ -146,7 +162,7 @@ internal class RunnerShow(private val stage: RunnerStage, private val input: Run
             burstStars(CRASH_STARS, it.x, it.y, it.z)
         }
         if (crash.userId != input.followedId()) return
-        camera.shake(if (crash.isSaved) 0.5f else 1f)
+        camera.hit(side = 0, strength = if (crash.isSaved) 0.5f else 1f)
         clock.hold(HOLD_AT_HIT_MILLIS)
         crash.thing?.let { things.knockAway(it, now) }
     }
@@ -159,7 +175,7 @@ internal class RunnerShow(private val stage: RunnerStage, private val input: Run
         burstStars(PUSH_STARS, x = from?.let { (it.x + to.x) / 2 } ?: to.x, to.y, to.z)
         if (input.followedId() != push.fromId && input.followedId() != push.toId) return
         clock.hold(HOLD_AT_HIT_MILLIS)
-        camera.shake(if (push.toId == input.followedId()) 0.7f else 0.3f)
+        camera.hit(side, strength = if (push.toId == input.followedId()) 0.8f else 0.35f)
         if (push.toId == input.followedId()) snails.onFollowedPushed(now)
     }
 
