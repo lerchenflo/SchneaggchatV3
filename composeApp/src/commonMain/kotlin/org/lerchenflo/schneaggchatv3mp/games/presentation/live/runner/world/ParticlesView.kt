@@ -23,6 +23,8 @@ internal val Stars = ParticleLook(life = 0.75f, gravity = 14f, spin = 9f, aside 
 /** Swells and is gone. */
 internal val Dust = ParticleLook(life = 0.45f, gravity = -1f, spin = 2f, aside = 2.6f, slowestUp = 0.2f, fastestUp = 1.3f, sizeAt = { (0.5f + 1.3f * it) * (1f - it * it * it) })
 
+internal val Confetti = ParticleLook(life = 1.6f, gravity = 7f, spin = 7f, aside = 3.2f, slowestUp = 3f, fastestUp = 7.5f, sizeAt = { minOf(1f, 3f * (1f - it)) })
+
 /** Many small things that burst out of a place. */
 internal class ParticlesView(stage: RunnerStage, mesh: StageMesh, private val look: ParticleLook) {
     private inner class Particle {

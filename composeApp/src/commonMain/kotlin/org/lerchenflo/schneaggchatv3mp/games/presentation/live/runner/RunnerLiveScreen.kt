@@ -79,7 +79,7 @@ import schneaggchatv3mp.composeapp.generated.resources.live_runner_result_detail
 import kotlin.time.Duration.Companion.seconds
 
 /** The last moment of a race before its result. */
-private const val RACE_END_MILLIS = 1_800L
+private const val RACE_END_MILLIS = 4_200L
 private const val PUSHED_NOTE_MILLIS = 1_800L
 
 /** A device that has not shown anything by then never will. */

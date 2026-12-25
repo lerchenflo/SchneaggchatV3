@@ -23,6 +23,7 @@ private const val RAMP_TOUCHES_WITHIN = 0.5
 private const val STARTS_TO_SINK_BEHIND = 0.4f
 private const val SPREAD_MILLIS = 140f
 private const val SMALLEST_SPREAD = 0.01f
+private const val SINK_SECONDS = 0.35f
 private const val SUNK_BEHIND = 2.6f
 private const val SINK_DEPTH = 3f
 private const val SINKS_WITHIN_LANES = 0.8f
@@ -85,6 +86,9 @@ internal class ThingsView(private val stage: RunnerStage, private val pace: Runn
         if (thing.kind !in Obstacles || thing.lane != lane || shown.knockedAt != null) return@forEach
         if (distance - thing.placeAt(now, pace) in -CLEARED_AHEAD..(thing.length ?: 0.0)) shown.knockedAt = now
     }
+
+    /** For the picture of the winner: everything that could be in front of the camera goes into the ground. */
+    fun sinkAll(seconds: Float) = shown.values.forEach { it.sunkShare = minOf(1f, it.sunkShare + seconds / SINK_SECONDS) }
 
     /** [distance] and [followedX]: where the snail is that the camera runs behind. */
     fun show(all: List<RunnerObject>, distance: Double, followedX: Float, now: Long) {

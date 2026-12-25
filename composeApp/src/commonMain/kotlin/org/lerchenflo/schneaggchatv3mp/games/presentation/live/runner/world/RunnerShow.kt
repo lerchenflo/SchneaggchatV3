@@ -32,7 +32,7 @@ private const val DUST_CARRIED_ALONG = 0.45f
 private const val TOUCH_HEIGHT = 0.8f
 
 /** The whole picture of the race: moves on the race itself and everything that is seen of it. */
-internal class RunnerShow(stage: RunnerStage, private val input: RunnerWorldInput) : StageShow {
+internal class RunnerShow(private val stage: RunnerStage, private val input: RunnerWorldInput) : StageShow {
     private val race = input.race
     private val happenings = race.happenings.reader()
     private val clock = HitClock()
@@ -50,6 +50,7 @@ internal class RunnerShow(stage: RunnerStage, private val input: RunnerWorldInpu
     private val runningItems = RunningItemsView(stage)
     private val camera = ChaseCamera()
 
+    private var finale: Finale? = null
     private var lastNanos: Long? = null
 
     /** Of the race, as it is shown. */
@@ -61,8 +62,9 @@ internal class RunnerShow(stage: RunnerStage, private val input: RunnerWorldInpu
 
         race.advance(input.serverTimeAt(nanos))
         happenings.readNew(::react)
-        now = clock.shownAt(race.now, seconds)
-        val followed = input.followedId()?.let(race::find) ?: race.runs.firstOrNull() ?: return
+        val finale = finale ?: race.match.end?.let { Finale(stage, it, endedAt = now) }?.also { finale = it }
+        now = finale?.slowedDown(seconds) ?: clock.shownAt(race.now, seconds)
+        val followed = (finale?.winnerId ?: input.followedId())?.let(race::find) ?: race.runs.firstOrNull() ?: return
         val distance = followed.distanceAt(now)
         landscape.show(race.match.sections, distance)
         sky.show(race.match.sections.sceneAt(distance), seconds, camera)
@@ -70,19 +72,21 @@ internal class RunnerShow(stage: RunnerStage, private val input: RunnerWorldInpu
         if (followed.isRunning && followed.isProtected(now) && followed.heightAt(now) < BLOCK_HEIGHT) {
             things.clearWay(followed.body.laneAt(now), distance, now)
         }
+        if (finale != null) things.sinkAll(seconds)
         things.show(race.match.objects, distance, toWorldX(followed.xAt(now)), now)
-        snails.show(race, followed, now, seconds)
+        finale?.show(toWorldZ(distance), seconds)
+        snails.show(race, followed, finale?.podium, now, seconds)
         val speedShare = shareOfTopSpeed(distance)
         snails.find(followed.userId)?.let {
-            this.camera.follow(it, speedShare, startFlight(), seconds, camera)
-            raiseDust(it, race.pace.speedAt(distance).toFloat())
+            this.camera.follow(it, speedShare, finale?.frontShare ?: startFlight(), seconds, camera)
+            if (finale == null) raiseDust(it, race.pace.speedAt(distance).toFloat())
         }
         coins.show(race.match.objects, distance, now, seconds, camera)
         runningItems.show(race.runs, now) { snails.find(it.userId) }
         stars.show(seconds)
         dust.show(seconds)
         slimeThrows.show(now, seconds)
-        wind.show(speedShare, seconds, camera)
+        wind.show(if (finale == null) speedShare else 0f, seconds, camera)
     }
 
     /** Before the start the camera flies around the own snail: 1 in front of it, 0 at its place behind it. */

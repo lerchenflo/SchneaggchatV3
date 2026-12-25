@@ -47,6 +47,9 @@ internal object WorldColors {
     val star = Color(0xFFFFD740)
     val dust = Color(0xFFF3EDE2)
     val wind = Color(0xFFFFFFFF)
+    val podium = listOf(Color(0xFFFFC928), Color(0xFFB9C4D0), Color(0xFFD08A4E))
+    val podiumEdge = Color(0xFFFFFFFF)
+    val confetti = listOf(Color(0xFFFF4D5E), Color(0xFF2FA8FF), Color(0xFF38C95C), Color(0xFFFFD740))
 
     /** Behind profile pictures that are not filled everywhere. */
     val pictureBackground = Color(0xFFF7EFE0)

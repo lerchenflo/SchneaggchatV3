@@ -2,6 +2,7 @@ package org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.world
 
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.runner.PUSH_FARTHEST_BEHIND
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.runner.PUSH_FARTHEST_BEHIND_IN_LANE
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.runner.PushTarget
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.runner.Run
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.runner.RunnerRace
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.stage.RunnerStage
@@ -36,17 +37,20 @@ internal class SnailsView(private val stage: RunnerStage, private val input: Run
 
     fun find(userId: String?): SnailFigure? = snails[userId]
 
-    /** At [now] of the race. The camera runs behind [followed]. */
-    fun show(race: RunnerRace, followed: Run, now: Long, seconds: Float) {
+    /** At [now] of the race. The camera runs behind [followed]. With a [podium] only the best are left. */
+    fun show(race: RunnerRace, followed: Run, podium: Podium?, now: Long, seconds: Float) {
         freeWhoeverIsGone(race)
         race.runs.forEach { run ->
             val snail = snails.getOrPut(run.userId) { freeSnails.removeFirstOrNull() ?: newSnail(number = snails.size) }
             snail.showPicture(input.pictureOf(run.userId))
-            snail.show(run, now, seconds, race.rampUnder(run, now), shareLane(run, race, now), isInTheWay = isInTheWay(run, snail, followed, now))
+            val place = podium?.placeOf(run.userId)
+            val ramp = if (podium == null) race.rampUnder(run, now) else null
+            val isInTheWay = if (podium == null) isInTheWay(run, snail, followed, now) else place == null
+            snail.show(run, now, seconds, ramp, shareLane(run, race, now), isInTheWay, place)
         }
         val leading = find(followed.userId) ?: return
-        followedMark.show(leading, followed.isRunning, now)
-        showTarget(race, now, leading.z, seconds)
+        followedMark.show(leading, followed.isRunning && podium == null, now)
+        showTarget(race.pushTarget.takeIf { podium == null }, now, leading.z, seconds)
     }
 
     /** Afterwards it isn't where one last looked. */
@@ -92,8 +96,8 @@ internal class SnailsView(private val stage: RunnerStage, private val input: Run
         return place
     }
 
-    private fun showTarget(race: RunnerRace, now: Long, followedZ: Float, seconds: Float) {
-        val aimed = race.pushTarget?.let { find(it.userId) }
+    private fun showTarget(aimedAt: PushTarget?, now: Long, followedZ: Float, seconds: Float) {
+        val aimed = aimedAt?.let { find(it.userId) }
         if (aimed == null) {
             target.isShown = false
             return
