@@ -4,6 +4,9 @@ import io.github.erkko68.filament.View
 
 private const val WATCHED_PICTURES = 90
 
+/** So often in a row, for a moment every device can be busy with something else. */
+private const val SLOW_TIMES = 2
+
 /** Longer than that on average is below 50 pictures a second. */
 private const val SLOW_PICTURE_SECONDS = 0.0205f
 
@@ -16,12 +19,14 @@ internal class PictureEffort(private val view: View) {
     private val simplifications = ArrayDeque(listOf(::drawCoarser, ::leaveOutSmoothEdges, ::leaveOutShadows))
     private var seconds = 0f
     private var pictures = 0
+    private var slowTimes = 0
 
     fun onPicture(passedSeconds: Float) {
         if (simplifications.isEmpty() || passedSeconds > HICCUP_SECONDS) return
         seconds += passedSeconds
         if (++pictures < WATCHED_PICTURES) return
-        if (seconds / pictures > SLOW_PICTURE_SECONDS) simplifications.removeFirst().invoke()
+        slowTimes = if (seconds / pictures > SLOW_PICTURE_SECONDS) slowTimes + 1 else 0
+        if (slowTimes >= SLOW_TIMES) simplifications.removeFirst().invoke()
         seconds = 0f
         pictures = 0
     }
