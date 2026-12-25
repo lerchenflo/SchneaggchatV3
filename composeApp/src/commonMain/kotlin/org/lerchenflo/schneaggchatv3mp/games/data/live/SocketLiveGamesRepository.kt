@@ -53,6 +53,8 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveVisibility
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.MazeMatch
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.OddOneOutRace
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.OddOneOutTap
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.RacerMatch
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.RacerMove
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.RunnerMatch
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.RunnerMove
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.SaltMatch
@@ -350,6 +352,10 @@ class SocketLiveGamesRepository(
                     val frame = LiveJson.decodeFromJsonElement(RunnerFrame.serializer(), payload)
                     _match.update { (it as? RunnerMatch).after(frame) }
                 }
+                LiveGameId.RACER_LIVE -> {
+                    val frame = LiveJson.decodeFromJsonElement(RacerFrame.serializer(), payload)
+                    _match.update { (it as? RacerMatch).after(frame, serverNow()) }
+                }
                 LiveGameId.PARTY_LIVE, null -> Unit
             }
         } catch (e: SerializationException) {
@@ -447,6 +453,7 @@ class SocketLiveGamesRepository(
             // So many that asking for an answer each time would be too much
             is SnailMove -> return socket.send(liveGameInput(move.toInput()))
             is RunnerMove -> return socket.send(liveGameInput(move.toInput()))
+            is RacerMove -> return socket.send(liveGameInput(move.toInput()))
             is WhoMove -> liveGameInput(move.toInput())
             is OddOneOutTap -> liveGameInput(move.toInput())
             is UndercoverMove -> liveGameInput(move.toInput())

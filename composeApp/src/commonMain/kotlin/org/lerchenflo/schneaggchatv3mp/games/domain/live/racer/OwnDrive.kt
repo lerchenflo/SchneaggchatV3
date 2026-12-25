@@ -1,0 +1,128 @@
+package org.lerchenflo.schneaggchatv3mp.games.domain.live.racer
+
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.CarReport
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.DriverStatus
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.RacerEvent
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.RacerMove
+
+/** The server and the others hear of the own car this often. */
+private const val REPORT_INTERVAL_MILLIS = 80L
+
+/** The server measures the pause where the messages arrive, and the second one may be faster than the first. */
+const val OWN_HORN_PAUSE_MS = HORN_PAUSE_MS + 250
+
+/** No vehicle farther away can be touched before the next picture. */
+private const val NEAR_METERS = 120.0
+
+/**
+ * The own car is driven on this phone: steering, hits and close passes count at once and are then told to the server with [send].
+ * Only what others do to the car comes from there.
+ */
+class OwnDrive(
+    status: DriverStatus,
+    report: CarReport,
+    startsAt: Long,
+    isPaceRising: Boolean,
+    private val finish: Double?,
+    private var epoch: Int,
+    private var number: Int,
+    private val send: (RacerMove) -> Unit,
+    private val tell: (RacerHappening) -> Unit,
+) : Drive(status, startsAt) {
+
+    private val car = RacerCar(report.state, report.millis(), isPaceRising)
+    override val state: CarState get() = car.state
+    override val controls: Controls get() = car.controls
+
+    private var reportedAt = 0L
+    var hornReadyAt = 0L
+        private set
+
+    /** From 0 to 1. */
+    val boostFill: Double get() = car.boostFill
+
+    // In the shared file "never yet" is 0, which would still be ahead during the countdown
+    override fun isSpinning(now: Long): Boolean = now > 0 && car.isSpinning(now)
+
+    override fun isBoosting(now: Long): Boolean = now > 0 && car.isBoosting(now)
+
+    override fun isProtected(now: Long): Boolean = now > 0 && car.isProtected(now)
+
+    // ── Inputs ──
+
+    fun control(controls: Controls) {
+        car.controls = controls
+    }
+
+    fun canFlash(now: Long): Boolean = isDriving && now >= hornReadyAt
+
+    fun flashLights(now: Long) {
+        if (!canFlash(now)) return
+        hornReadyAt = now + OWN_HORN_PAUSE_MS
+        tell(RacerHappening.LightHorn(userId))
+        send(RacerMove.LightHorn(startsAt + now))
+    }
+
+    fun boost(now: Long) {
+        if (!isDriving || !car.boost()) return
+        tell(RacerHappening.Boost(userId))
+        send(RacerMove.Boost(startsAt + now))
+    }
+
+    // ── Driving ──
+
+    fun advance(now: Long, traffic: Collection<Vehicle>) {
+        val wasBoostReady = car.boostFill >= 1
+        val near = traffic.filter { it.placeAt(now) - state.place in -NEAR_METERS..NEAR_METERS }
+        val events = car.advance(now, near)
+        events.closePasses.forEach { tell(RacerHappening.CloseCall(it.vehicle, it.gap)) }
+        if (!wasBoostReady && car.boostFill >= 1) tell(RacerHappening.BoostReady)
+        if (now - reportedAt >= REPORT_INTERVAL_MILLIS) report()
+        events.hits.forEach(::meet)
+        if (finish != null && state.place >= finish && isDriving) crossLine()
+    }
+
+    /** Over the line: the car goes on by itself, but nothing counts any more. */
+    fun coast(now: Long) {
+        car.controls = Controls()
+        car.advance(now, emptyList())
+    }
+
+    private fun report() {
+        reportedAt = car.time
+        send(RacerMove.Drive(++number, epoch, CarReport(startsAt + car.time, car.state, car.controls)))
+    }
+
+    private fun meet(hit: Hit) {
+        tell(RacerHappening.Hit(userId, hit.kind, hit.vehicle?.id))
+        send(RacerMove.Hit(epoch, startsAt + hit.at, hit.kind, hit.vehicle?.id))
+        if (hit.kind == HitKind.HEAD_ON) getOut(hit.at)
+    }
+
+    /** The server works out the exact moment from the reports before and after the line. */
+    private fun crossLine() {
+        report()
+        finishedAt = car.time
+        tell(RacerHappening.Finished(userId))
+    }
+
+    private fun getOut(at: Long) {
+        outAt = at
+        tell(RacerHappening.Out(userId))
+    }
+
+    // ── From the server ──
+
+    fun getPushed(sideways: Double, forward: Double) = car.pushed(sideways, forward)
+
+    /** This phone has shown it already, unless only the server saw that it was over. */
+    fun onHit(event: RacerEvent.Hit) {
+        if (event.isOut && outAt == null) getOut(event.at - startsAt)
+    }
+
+    fun putTo(report: CarReport, epoch: Int, lastNumber: Int, now: Long) {
+        this.epoch = epoch
+        number = maxOf(number, lastNumber)
+        car.putTo(report.state, minOf(report.millis(), now))
+    }
+}

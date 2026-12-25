@@ -1,0 +1,23 @@
+package org.lerchenflo.schneaggchatv3mp.games.domain.live.racer
+
+/** A moment worth showing: sparks, a shaking picture, a vibration. */
+sealed interface RacerHappening {
+    /** [vehicleId] null: the rail. */
+    data class Hit(val userId: String, val kind: HitKind, val vehicleId: Int?) : RacerHappening
+
+    data class Out(val userId: String) : RacerHappening
+
+    data class Ram(val fromId: String, val toId: String, val sideways: Double, val forward: Double) : RacerHappening
+
+    /** The own car passed a vehicle with [gap] meters between them. */
+    data class CloseCall(val vehicle: Vehicle, val gap: Double) : RacerHappening
+
+    data class LightHorn(val userId: String) : RacerHappening
+
+    data class Boost(val userId: String) : RacerHappening
+
+    /** The own boost can be used now. */
+    data object BoostReady : RacerHappening
+
+    data class Finished(val userId: String) : RacerHappening
+}

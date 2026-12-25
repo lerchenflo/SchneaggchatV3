@@ -161,6 +161,7 @@ private fun DrawScope.drawTouchOf(gameId: LiveGameId?, colors: SceneryColors) {
         LiveGameId.MAZE_LIVE -> drawDotTrail(colors)
         LiveGameId.SWIPE_LIVE -> drawArrows(colors)
         LiveGameId.RUNNER_LIVE -> drawSkatingSnail(colors)
+        LiveGameId.RACER_LIVE -> drawSpeedingCar(colors)
         LiveGameId.TAROCK_LIVE, LiveGameId.SCHNEAGGO_LIVE -> drawCards(colors)
         LiveGameId.DRAW_GUESS_LIVE -> drawScribble(colors)
         LiveGameId.SCHNEAGG_RODEO_LIVE -> drawJumpingFence(colors)
@@ -331,6 +332,41 @@ private fun DrawScope.drawSkatingSnail(colors: SceneryColors) {
         drawSnail(foot = board - Offset(0f, radius * 0.1f), radius, colors)
     }
 }
+
+/** Low and flat over the hill, with the wind behind it. */
+private fun DrawScope.drawSpeedingCar(colors: SceneryColors) {
+    val length = unit * 0.62f
+    val rear = Offset(size.width * 0.17f, size.height * 0.78f)
+    fun at(along: Float, up: Float) = rear + Offset(along, -up) * length
+    val body = Path().apply {
+        moveTo(at(0f, 0.05f))
+        lineTo(at(0.01f, 0.2f))
+        quadraticTo(at(0.16f, 0.24f), at(0.28f, 0.3f))
+        quadraticTo(at(0.5f, 0.36f), at(0.66f, 0.22f))
+        quadraticTo(at(0.92f, 0.2f), at(1f, 0.1f))
+        lineTo(at(0.99f, 0.05f))
+        close()
+    }
+    val window = Path().apply {
+        moveTo(at(0.3f, 0.215f))
+        quadraticTo(at(0.44f, 0.33f), at(0.61f, 0.215f))
+        close()
+    }
+    for ((index, height) in listOf(0.27f, 0.17f, 0.08f).withIndex()) {
+        drawLine(colors.onSun, at(-0.34f + index * 0.07f, height), at(-0.07f, height), strokeWidth = length * 0.018f, cap = StrokeCap.Round)
+    }
+    drawPath(body, colors.accent)
+    drawPath(window, colors.sky)
+    drawLine(colors.accent, at(0.01f, 0.27f), at(0.13f, 0.27f), strokeWidth = length * 0.03f, cap = StrokeCap.Round)
+    for (along in listOf(0.2f, 0.8f)) {
+        drawCircle(colors.onSun, length * 0.085f, at(along, 0.06f))
+        drawCircle(colors.sun, length * 0.045f, at(along, 0.06f))
+    }
+}
+
+private fun Path.moveTo(point: Offset) = moveTo(point.x, point.y)
+private fun Path.lineTo(point: Offset) = lineTo(point.x, point.y)
+private fun Path.quadraticTo(bend: Offset, end: Offset) = quadraticTo(bend.x, bend.y, end.x, end.y)
 
 /** Looks to the right, the shell as big as [radius]. */
 private fun DrawScope.drawSnail(foot: Offset, radius: Float, colors: SceneryColors) {

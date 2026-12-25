@@ -1,0 +1,55 @@
+package org.lerchenflo.schneaggchatv3mp.games.domain.live.racer
+
+const val INDICATOR_MS = 1_500L
+const val LANE_CHANGE_MS = 1_800L
+
+enum class VehicleKind(val width: Double, val length: Double) {
+    SMALL_CAR(1.75, 4.0),
+    VAN(2.0, 5.6),
+    TRUCK(2.5, 11.0),
+    COACH(2.5, 12.5),
+}
+
+/** Changes to lane [to] at [at], the indicator is on [INDICATOR_MS] before that until it is over. */
+data class LaneChange(val at: Long, val to: Int) {
+    val endsAt: Long get() = at + LANE_CHANGE_MS
+}
+
+/**
+ * A car of the traffic. It drives on with the same [speed]: at [at] its middle was at [place]. When the server changes something
+ * (speed, lane), it sends the vehicle again with the same [id], anchored at a new [at].
+ * [lane] is counted from the middle of the road, [look] picks the paint.
+ */
+data class Vehicle(
+    val id: Int,
+    val kind: VehicleKind,
+    val isOncoming: Boolean,
+    val lane: Int,
+    val at: Long,
+    val place: Double,
+    val speed: Double,
+    val change: LaneChange?,
+    val look: Int,
+) {
+    /** Along the road, below 0 for the oncoming ones. */
+    val velocity: Double get() = if (isOncoming) -speed else speed
+
+    fun placeAt(millis: Long): Double = place + velocity * (millis - at) / 1000.0
+
+    fun xAt(millis: Long): Double {
+        val from = laneX(lane, isOncoming)
+        val turn = change ?: return from
+        return from + (laneX(turn.to, isOncoming) - from) * smooth((millis - turn.at).toDouble() / LANE_CHANGE_MS)
+    }
+
+    fun isIndicating(millis: Long): Boolean = change?.let { millis >= it.at - INDICATOR_MS && millis < it.endsAt } == true
+
+    /** The lanes it needs from [millis] on: two while it changes. */
+    fun lanesFrom(millis: Long): Set<Int> = change.let { turn ->
+        when {
+            turn == null -> setOf(lane)
+            millis >= turn.endsAt -> setOf(turn.to)
+            else -> setOf(lane, turn.to)
+        }
+    }
+}

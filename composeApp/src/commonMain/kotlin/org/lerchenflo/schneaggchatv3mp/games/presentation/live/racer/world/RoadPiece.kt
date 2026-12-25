@@ -15,7 +15,7 @@ internal const val PIECE_LENGTH = 120f
 private const val LANE = 3.5f
 private const val LANES = 3
 private const val ROAD_HALF = LANE * LANES
-private const val PAVED_HALF = ROAD_HALF + 1.4f
+internal const val PAVED_HALF = ROAD_HALF + 1.4f
 private const val RAIL_AT = PAVED_HALF + 0.15f
 private const val DASH = 6f
 private const val DASH_EVERY = 15f
@@ -23,26 +23,45 @@ private const val POST_EVERY = 30f
 private const val RAIL_POST_EVERY = 4f
 private const val LAND_END = 190f
 
-private val Asphalt = Color(0xFF5A5C60)
+internal val Asphalt = Color(0xFF5A5C60)
 private val WornAsphalt = Color(0xFF56585C)
 private val Line = Color(0xFFDCDCD6)
 private val Gravel = Color(0xFF7D776B)
-private val Meadow = Color(0xFF5F7A3C)
+private val Meadow = Color(0xFF667650)
 private val Steel = Color(0xFFB4BAC0)
 private val SteelPost = Color(0xFF7E848A)
 private val PostWhite = Color(0xFFECECE8)
 private val PostDark = Color(0xFF1C1E20)
 private val Reflector = Color(0xFFFF8A2B)
 
-/** [PIECE_LENGTH] of the road with everything beside it, from z = 0 towards -z. One fits behind the other. */
-internal fun roadPiece(random: Random): MeshShape = meshShape {
+/** What there is to see beside the road. */
+internal enum class Countryside { WOODS, FIELDS, VILLAGE, BRIDGE }
+
+/** [PIECE_LENGTH] of the road with everything beside it, from z = 0 towards -z. Any one fits behind any other. */
+internal fun roadPiece(countryside: Countryside, random: Random): MeshShape = meshShape {
     asphalt()
     lines()
     for (side in listOf(-1f, 1f)) {
         guardRail(side)
         delineators(side)
         land(side)
-        woods(side, random)
+        when (countryside) {
+            Countryside.WOODS -> trees(side, random, near = 8, wood = 42)
+            Countryside.FIELDS -> {
+                fields(side, random)
+                trees(side, random, near = 5, wood = 8)
+            }
+            Countryside.VILLAGE -> {
+                houses(side, random)
+                trees(side, random, near = 7, wood = 10)
+            }
+            Countryside.BRIDGE -> trees(side, random, near = 5, wood = 24)
+        }
+    }
+    when (countryside) {
+        Countryside.BRIDGE -> bridge(z = -PIECE_LENGTH * 0.5f)
+        Countryside.FIELDS -> signGantry(z = -PIECE_LENGTH * 0.4f)
+        else -> Unit
     }
 }
 
@@ -109,7 +128,7 @@ private fun MeshBuilder.land(side: Float) {
 }
 
 /** The same at both ends of a piece. */
-private fun landHeight(side: Float, outwards: Float, z: Float): Float {
+internal fun landHeight(side: Float, outwards: Float, z: Float): Float {
     val around = z / PIECE_LENGTH * 2 * PI.toFloat()
     val rise = ((outwards - 5f) / 90f).coerceIn(0f, 1.6f)
     val waves = 1f + 0.45f * sin(around + side) + 0.25f * sin(around * 2 + outwards * 0.05f)
@@ -117,15 +136,17 @@ private fun landHeight(side: Float, outwards: Float, z: Float): Float {
 }
 
 /** Single trees near the road, a wood further away. */
-private fun MeshBuilder.woods(side: Float, random: Random) {
-    repeat(9) { plant(side, random.between(4f, 16f), random, isWood = false) }
-    repeat(46) { plant(side, 20f + 90f * random.nextFloat() * random.nextFloat(), random, isWood = true) }
+private fun MeshBuilder.trees(side: Float, random: Random, near: Int, wood: Int) {
+    repeat(near) { plant(side, random.between(4f, 16f), random, isNear = true) }
+    repeat(wood) { plant(side, 26f + 90f * random.nextFloat() * random.nextFloat(), random, isNear = false) }
 }
 
-private fun MeshBuilder.plant(side: Float, outwards: Float, random: Random, isWood: Boolean) {
+private fun MeshBuilder.plant(side: Float, outwards: Float, random: Random, isNear: Boolean) {
     val z = -random.between(1f, PIECE_LENGTH - 1f)
-    val at = Point3(side * (PAVED_HALF + outwards), landHeight(side, outwards, z), z)
-    standing(at, turn = random.between(0f, 6f)) {
-        if (random.nextFloat() < (if (isWood) 0.72f else 0.35f)) spruce(random, random.between(8f, 17f)) else leafTree(random, random.between(6f, 11f))
+    standing(onLand(side, outwards, z), turn = random.between(0f, 6f)) {
+        if (random.nextFloat() < (if (isNear) 0.35f else 0.72f)) spruce(random, random.between(8f, 17f)) else leafTree(random, random.between(6f, 11f), isNear)
     }
 }
+
+/** [outwards]: meters from the edge of the road. */
+internal fun onLand(side: Float, outwards: Float, z: Float) = Point3(side * (PAVED_HALF + outwards), landHeight(side, outwards, z), z)

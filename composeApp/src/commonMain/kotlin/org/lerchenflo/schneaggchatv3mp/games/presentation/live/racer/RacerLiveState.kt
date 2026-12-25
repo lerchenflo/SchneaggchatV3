@@ -1,0 +1,44 @@
+package org.lerchenflo.schneaggchatv3mp.games.presentation.live.racer
+
+import androidx.compose.runtime.Stable
+import org.lerchenflo.schneaggchatv3mp.chat.domain.UserIdentity
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.DriverStatus
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveLobby
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.RacerOverview
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.RacerRace
+
+@Stable
+data class RacerLiveState(
+    val ownUserId: String = "",
+    val lobby: LiveLobby? = null,
+    val isReconnecting: Boolean = false,
+    /** Null until the start is announced. */
+    val overview: RacerOverview? = null,
+    /** The running match with everything that moves, null without one. */
+    val race: RacerRace? = null,
+    val users: Map<String, UserIdentity> = emptyMap(),
+    /** Whom somebody without an own car looks at, until that one is done; null: the first one. */
+    val chosenWatchedId: String? = null,
+) {
+    /** Null for who only watches. */
+    val own: DriverStatus? get() = overview?.statusOf(ownUserId)
+
+    val isWatching: Boolean get() = own?.isDriving != true
+
+    private val drivingIds: List<String> get() = overview?.drivers.orEmpty().filter { it.isDriving }.map { it.userId }
+
+    val watchedId: String? get() = drivingIds.let { driving -> chosenWatchedId?.takeIf { it in driving } ?: driving.firstOrNull() }
+
+    /** Stays with whom one watches, otherwise the picture jumps each time somebody else gets the lead. */
+    fun keepWatching(): RacerLiveState = copy(chosenWatchedId = watchedId.takeIf { isWatching })
+
+    val nextWatchedId: String? get() = drivingIds.let { driving -> driving.getOrNull(driving.indexOf(watchedId) + 1) ?: driving.firstOrNull() }
+}
+
+sealed interface RacerLiveAction {
+    data object OnLightHorn : RacerLiveAction
+    data object OnBoost : RacerLiveAction
+    data object OnWatchNextClick : RacerLiveAction
+    data object OnPlayAgainClick : RacerLiveAction
+    data object OnBackToLobbyClick : RacerLiveAction
+}

@@ -1,0 +1,99 @@
+package org.lerchenflo.schneaggchatv3mp.games.domain.live
+
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.CarState
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.Controls
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.HitKind
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.Vehicle
+
+/** FINISH: the first over the line wins. LAST_DRIVER: whoever drives the longest. */
+enum class RacerMode { FINISH, LAST_DRIVER }
+
+/** Which car somebody drives, numbers into the lists of the app. */
+data class CarLook(val model: Int = 0, val paint: Int = 0)
+
+/** What the server knows of one driver. All times are the server's, 0: not now. */
+data class DriverStatus(
+    val userId: String,
+    val look: CarLook = CarLook(),
+    /** Null in a race to the finish. */
+    val lives: Int? = null,
+    val boostUntil: Long = 0,
+    val protectedUntil: Long = 0,
+    val outAt: Long? = null,
+    val finishedAt: Long? = null,
+    /** Among those who are over the line. */
+    val finishPlace: Int? = null,
+) {
+    val isDriving: Boolean get() = outAt == null && finishedAt == null
+}
+
+/** Where a car was at [at], on the server's clock, and what its driver did. */
+data class CarReport(val at: Long, val state: CarState, val controls: Controls = Controls())
+
+/** What the server told about the race. All times are the server's. */
+sealed interface RacerEvent {
+    data class Hit(val userId: String, val at: Long, val kind: HitKind, val vehicleId: Int?, val isOut: Boolean) : RacerEvent
+
+    /** Meters per second to add to both cars. */
+    data class Ram(
+        val fromId: String,
+        val toId: String,
+        val sideways: Double,
+        val forward: Double,
+        val ownSideways: Double,
+        val ownForward: Double,
+    ) : RacerEvent
+
+    data class LightHorn(val userId: String) : RacerEvent
+
+    data class Boost(val userId: String) : RacerEvent
+
+    data class Finished(val userId: String, val at: Long, val place: Int) : RacerEvent
+
+    /** The own car is where the server says, reports with an older [epoch] don't count. */
+    data class Corrected(val epoch: Int, val report: CarReport) : RacerEvent
+
+    /** The whole state came anew: this phone was away. */
+    data object Renewed : RacerEvent
+}
+
+/** What stays the same for seconds: enough for everything around the picture of the race. */
+data class RacerOverview(
+    val startsAt: Long = 0,
+    val mode: RacerMode = RacerMode.FINISH,
+    /** Meters from the start, null without a line. */
+    val finish: Double? = null,
+    /** Empty only when the user came back into a lobby whose match is already over. */
+    val drivers: List<DriverStatus> = emptyList(),
+    /** Set when the match is over. */
+    val end: RacerEnd? = null,
+) {
+    fun statusOf(userId: String): DriverStatus? = drivers.find { it.userId == userId }
+}
+
+/** Vollgas: everybody races on the same road through the traffic and rams the others out of the way. */
+data class RacerMatch(
+    val overview: RacerOverview = RacerOverview(),
+    /** The last one of every driver by user id, only seldom for the own car. */
+    val reports: Map<String, CarReport> = emptyMap(),
+    /** By their ids, also those everybody has passed. */
+    val vehicles: Map<Int, Vehicle> = emptyMap(),
+    /** Goes up with everything the server changed about the own car. */
+    val epoch: Int = 0,
+    /** By user id, of the last report the server took. */
+    val lastNumbers: Map<String, Int> = emptyMap(),
+    val events: RecentEvents<RacerEvent> = RecentEvents(),
+) : LiveMatch
+
+/** [millis] null: not over the line. */
+data class RacerStanding(
+    val userId: String,
+    val place: Int,
+    val metres: Int,
+    val millis: Long?,
+    val rams: Int,
+    val closePasses: Int,
+    val isOut: Boolean,
+)
+
+data class RacerEnd(val winnerIds: List<String>, val standings: List<RacerStanding>)

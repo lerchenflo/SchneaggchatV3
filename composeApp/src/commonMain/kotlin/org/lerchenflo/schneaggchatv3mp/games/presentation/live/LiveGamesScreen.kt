@@ -44,6 +44,8 @@ import org.lerchenflo.schneaggchatv3mp.games.presentation.live.board.BoardLiveRo
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.boomgrid.BoomGridRoot
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.chess.ChessLiveRoot
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.drawguess.DrawGuessRoot
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.racer.RacerLiveRoot
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.racer.RacerWarmUp
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.rodeo.RodeoLiveRoot
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.jass.JassLiveRoot
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.maze.MazeLiveRoot
@@ -100,6 +102,9 @@ private val GAMES_WITH_CHAT = setOf(
     LiveGameId.SCHNEAGG_RODEO_LIVE,
 )
 
+/** Their 3D picture has the whole display. */
+private val GAMES_WITHOUT_SYSTEM_BARS = setOf(LiveGameId.RUNNER_LIVE, LiveGameId.RACER_LIVE)
+
 /** Lists and forms stay readable on tablets and desktop. */
 internal val LIVE_CONTENT_MAX_WIDTH = 640.dp
 
@@ -119,9 +124,13 @@ fun LiveGamesRoot(
     )
 
     // Stays for the whole lobby, so a rematch finds it ready as well
-    if (state.lobby?.gameId == LiveGameId.RUNNER_LIVE) RunnerWarmUp(isRaceOpen = state.lobby?.playedGameId != null)
+    when (state.lobby?.gameId) {
+        LiveGameId.RUNNER_LIVE -> RunnerWarmUp(isRaceOpen = state.lobby?.playedGameId != null)
+        LiveGameId.RACER_LIVE -> RacerWarmUp(isRaceOpen = state.lobby?.playedGameId != null)
+        else -> Unit
+    }
     // From the countdown on: Android explains it over the picture the first time, that has to be read before the race
-    if (state.lobby?.gameId == LiveGameId.RUNNER_LIVE && state.lobby?.isBusy == true) HideSystemBars()
+    if (state.lobby?.gameId in GAMES_WITHOUT_SYSTEM_BARS && state.lobby?.isBusy == true) HideSystemBars()
 
     LiveGamesScreen(
         state = state,
@@ -150,6 +159,7 @@ fun LiveGamesRoot(
                 LiveGameId.DRAW_GUESS_LIVE -> DrawGuessRoot(onBackClick = { viewModel.onAction(LiveGamesAction.OnBackClick) })
                 LiveGameId.SCHNEAGG_RODEO_LIVE -> RodeoLiveRoot(onBackClick = { viewModel.onAction(LiveGamesAction.OnBackClick) })
                 LiveGameId.RUNNER_LIVE -> RunnerLiveRoot(onBackClick = { viewModel.onAction(LiveGamesAction.OnBackClick) })
+                LiveGameId.RACER_LIVE -> RacerLiveRoot(onBackClick = { viewModel.onAction(LiveGamesAction.OnBackClick) })
                 LiveGameId.SWIPE_LIVE -> SwipeRoot(onBackClick = { viewModel.onAction(LiveGamesAction.OnBackClick) })
                 LiveGameId.PARTY_LIVE -> Unit
             }
