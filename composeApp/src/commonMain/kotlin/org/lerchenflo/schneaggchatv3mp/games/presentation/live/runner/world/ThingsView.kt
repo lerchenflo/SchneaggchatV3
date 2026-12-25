@@ -175,6 +175,7 @@ internal class ThingsView(private val stage: RunnerStage, private val pace: Runn
     /** [spread]: from 0 to 1, slime that has just landed. */
     private fun stand(shown: ShownThing, place: Double, spread: Float = 1f) {
         val thing = shown.thing
+        if (shown.sunkShare > 0f) shown.glow?.isShown = false
         val stretch = when (thing.kind) {
             ObjectKind.BLOCK -> thing.length ?: 1.0
             ObjectKind.PLATFORM -> (thing.length ?: 0.0).let { it / (wagonsFor(it) * WAGON_LENGTH) }
