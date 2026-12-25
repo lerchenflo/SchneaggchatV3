@@ -1,5 +1,6 @@
 package org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner
 
+import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -27,17 +28,29 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.contentColorFor
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 import org.lerchenflo.schneaggchatv3mp.app.theme.SchneaggchatTheme
 import org.lerchenflo.schneaggchatv3mp.chat.domain.UserIdentity
@@ -51,9 +64,10 @@ import org.lerchenflo.schneaggchatv3mp.games.presentation.formatGameTime
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.HUD_ALPHA
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.HudSurface
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveAvatar
-import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveStatusValue
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.rememberSecondsUntil
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.rememberShareOfTimeLeft
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.world.COIN_FLIGHT_SECONDS
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.world.WorldColors
 import org.lerchenflo.schneaggchatv3mp.sharedUi.core.BackButton
 import org.lerchenflo.schneaggchatv3mp.sharedUi.text.text
 import schneaggchatv3mp.composeapp.generated.resources.Res
@@ -63,15 +77,17 @@ import schneaggchatv3mp.composeapp.generated.resources.live_runner_lives
 import schneaggchatv3mp.composeapp.generated.resources.live_runner_metres
 import schneaggchatv3mp.composeapp.generated.resources.live_runner_push
 import schneaggchatv3mp.composeapp.generated.resources.live_runner_throw_slime
+import schneaggchatv3mp.composeapp.generated.resources.live_runner_your_place
 
 private const val START_LIVES = 3
-private const val MAX_SHOWN_STANDINGS = 4
+private const val MAX_SHOWN_STANDINGS = 3
+private const val JUMP_SCALE = 1.35f
 private const val LOW_TIME_SECONDS = 10
 private const val OUT_ALPHA = 0.5f
 private val STANDINGS_WIDTH = 176.dp
 
 /** Of an icon with four digits, so nothing moves while the numbers grow. */
-private val NUMBERS_WIDTH = 68.dp
+private val NUMBERS_WIDTH = 92.dp
 private val STANDING_PLACE_WIDTH = 14.dp
 private val STANDING_POINTS_WIDTH = 32.dp
 private val STANDING_LIVES_WIDTH = 10.dp
@@ -98,8 +114,13 @@ internal fun RunnerTopBar(
             FollowedNumbers(mode = match.mode, numbers = numbers)
         }
         Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            if (match.mode == RunnerMode.POINTS && match.endsAt != null) TimeLeft(startsAt = match.startsAt, endsAt = match.endsAt, serverNow = serverNow)
-            Metres(metres = numbers.metres)
+            val endsAt = match.endsAt.takeIf { match.mode == RunnerMode.POINTS }
+            HudSurface(shape = MaterialTheme.shapes.large) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(horizontal = 14.dp, vertical = 4.dp)) {
+                    if (endsAt != null) TimeLeft(startsAt = match.startsAt, endsAt = endsAt, serverNow = serverNow)
+                    Metres(metres = numbers.metres, isMain = endsAt == null)
+                }
+            }
         }
         Box(contentAlignment = Alignment.TopEnd, modifier = Modifier.weight(1f)) {
             RunnerStandings(standings = state.standings, mode = match.mode, users = state.users, ownUserId = state.ownUserId)
@@ -109,25 +130,82 @@ internal fun RunnerTopBar(
 
 @Composable
 private fun FollowedNumbers(mode: RunnerMode, numbers: RunnerNumbers) {
-    HudSurface {
-        Column(verticalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)) {
+    HudSurface(shape = MaterialTheme.shapes.large) {
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp)) {
             when (mode) {
                 RunnerMode.LAST_RUNNER -> Hearts(lives = numbers.lives)
-                RunnerMode.POINTS -> LiveStatusValue(
+                RunnerMode.POINTS -> CountedValue(
                     icon = Icons.Default.Star,
+                    disc = MaterialTheme.colorScheme.primary,
+                    onDisc = MaterialTheme.colorScheme.onPrimary,
                     description = stringResource(Res.string.live_option_points),
-                    text = numbers.points.toString(),
-                    modifier = Modifier.widthIn(min = NUMBERS_WIDTH),
+                    count = numbers.points,
                 )
             }
-            LiveStatusValue(
+            CountedValue(
                 icon = SnailCoinIcon,
+                disc = WorldColors.coin,
+                onDisc = WorldColors.coinDark,
                 description = stringResource(Res.string.live_runner_coins),
-                text = numbers.coins.toString(),
-                modifier = Modifier.widthIn(min = NUMBERS_WIDTH),
+                count = rememberArrivedCoins(numbers.coins),
             )
         }
     }
+}
+
+/** On a round disc, as coins look on the road. The number jumps when it grows. */
+@Composable
+private fun CountedValue(icon: ImageVector, disc: Color, onDisc: Color, description: String, count: Int) {
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier.widthIn(min = NUMBERS_WIDTH).semantics(mergeDescendants = true) {},
+    ) {
+        Box(contentAlignment = Alignment.Center, modifier = Modifier.size(26.dp).background(disc, CircleShape)) {
+            Icon(imageVector = icon, contentDescription = description, tint = onDisc, modifier = Modifier.size(22.dp))
+        }
+        val scale by rememberJump(count)
+        Text(
+            text = count.toString(),
+            style = MaterialTheme.typography.titleLarge,
+            fontWeight = FontWeight.Black,
+            maxLines = 1,
+            modifier = Modifier.graphicsLayer {
+                scaleX = scale
+                scaleY = scale
+                transformOrigin = TransformOrigin(0f, 0.5f)
+            },
+        )
+    }
+}
+
+/** A coin first flies to its number. */
+@Composable
+private fun rememberArrivedCoins(coins: Int): Int {
+    val latest by rememberUpdatedState(coins)
+    var arrived by remember { mutableIntStateOf(coins) }
+    LaunchedEffect(Unit) {
+        snapshotFlow { latest }.collect { taken ->
+            launch {
+                delay((COIN_FLIGHT_SECONDS * 1000).toLong())
+                arrived = taken
+            }
+        }
+    }
+    return arrived
+}
+
+@Composable
+private fun rememberJump(count: Int): State<Float> {
+    val scale = remember { Animatable(1f) }
+    var before by remember { mutableIntStateOf(count) }
+    LaunchedEffect(count) {
+        val hasGrown = count > before
+        before = count
+        if (hasGrown) scale.snapTo(JUMP_SCALE)
+        scale.animateTo(1f)
+    }
+    return scale.asState()
 }
 
 @Composable
@@ -139,7 +217,7 @@ private fun Hearts(lives: Int) {
                 imageVector = if (index < lives) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
                 contentDescription = if (index == 0) "$description: $lives" else null,
                 tint = MaterialTheme.colorScheme.error,
-                modifier = Modifier.size(20.dp),
+                modifier = Modifier.size(26.dp),
             )
         }
     }
@@ -149,25 +227,32 @@ private fun Hearts(lives: Int) {
 private fun TimeLeft(startsAt: Long, endsAt: Long, serverNow: () -> Long) {
     // The clock waits for the start, the countdown is no part of the time
     val seconds by rememberSecondsUntil(endsAt, serverNow = { maxOf(serverNow(), startsAt) })
-    HudSurface {
-        Text(
-            text = formatGameTime(seconds * 1000L),
-            style = MaterialTheme.typography.titleLarge,
-            fontWeight = FontWeight.Bold,
-            color = if (seconds <= LOW_TIME_SECONDS) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
-        )
-    }
+    Text(
+        text = formatGameTime(seconds * 1000L),
+        style = MaterialTheme.typography.headlineSmall,
+        fontWeight = FontWeight.Black,
+        color = if (seconds <= LOW_TIME_SECONDS) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
+    )
 }
 
 @Composable
-private fun Metres(metres: Int) {
-    HudSurface {
+private fun Metres(metres: Int, isMain: Boolean) {
+    Text(
+        text = stringResource(Res.string.live_runner_metres, metres),
+        style = if (isMain) MaterialTheme.typography.headlineSmall else MaterialTheme.typography.titleSmall,
+        fontWeight = if (isMain) FontWeight.Black else FontWeight.Bold,
+    )
+}
+
+@Composable
+internal fun OwnPlace(place: Int) {
+    Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.primary, contentColor = MaterialTheme.colorScheme.onPrimary) {
         Text(
-            text = stringResource(Res.string.live_runner_metres, metres),
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.Bold,
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
+            text = stringResource(Res.string.live_runner_your_place, place),
+            style = MaterialTheme.typography.titleLarge,
+            fontWeight = FontWeight.Black,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp),
         )
     }
 }
@@ -178,8 +263,8 @@ private fun RunnerStandings(standings: List<RunnerStatus>, mode: RunnerMode, use
     if (standings.size < 2) return
     val ownIndex = standings.indexOfFirst { it.userId == ownUserId }
     val lastOfTop = if (ownIndex < MAX_SHOWN_STANDINGS) MAX_SHOWN_STANDINGS else MAX_SHOWN_STANDINGS - 1
-    HudSurface {
-        Column(verticalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.widthIn(max = STANDINGS_WIDTH).fillMaxWidth().padding(6.dp)) {
+    HudSurface(shape = MaterialTheme.shapes.large) {
+        Column(modifier = Modifier.widthIn(max = STANDINGS_WIDTH).fillMaxWidth().padding(4.dp)) {
             standings.forEachIndexed { index, runner ->
                 if (index >= lastOfTop && index != ownIndex) return@forEachIndexed
                 StandingLine(place = index + 1, runner = runner, mode = mode, user = users[runner.userId], isOwn = index == ownIndex)
@@ -190,33 +275,45 @@ private fun RunnerStandings(standings: List<RunnerStatus>, mode: RunnerMode, use
 
 @Composable
 private fun StandingLine(place: Int, runner: RunnerStatus, mode: RunnerMode, user: UserIdentity?, isOwn: Boolean) {
-    Row(
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
-        verticalAlignment = Alignment.CenterVertically,
+    val weight = if (isOwn) FontWeight.Black else null
+    Surface(
+        shape = MaterialTheme.shapes.medium,
+        color = if (isOwn) MaterialTheme.colorScheme.primaryContainer else Color.Transparent,
+        contentColor = if (isOwn) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface,
         modifier = Modifier.alpha(if (runner.outAt == null) 1f else OUT_ALPHA),
     ) {
-        val weight = if (isOwn) FontWeight.Black else null
-        Text(text = "$place.", style = MaterialTheme.typography.labelMedium, fontWeight = weight, maxLines = 1, modifier = Modifier.width(STANDING_PLACE_WIDTH))
-        LiveAvatar(user = user, size = 20.dp)
-        Text(
-            text = user?.name?.text().orEmpty(),
-            style = MaterialTheme.typography.labelMedium,
-            fontWeight = weight,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f),
-        )
-        val hasPoints = mode == RunnerMode.POINTS
-        Text(
-            text = (if (hasPoints) runner.points else runner.lives).toString(),
-            style = MaterialTheme.typography.labelLarge,
-            fontWeight = FontWeight.Bold,
-            textAlign = TextAlign.End,
-            maxLines = 1,
-            modifier = Modifier.widthIn(min = if (hasPoints) STANDING_POINTS_WIDTH else STANDING_LIVES_WIDTH),
-        )
-        if (mode == RunnerMode.LAST_RUNNER) {
-            Icon(imageVector = Icons.Default.Favorite, contentDescription = null, tint = MaterialTheme.colorScheme.error, modifier = Modifier.size(12.dp))
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.padding(horizontal = 6.dp, vertical = 3.dp),
+        ) {
+            Text(text = "$place", style = MaterialTheme.typography.labelLarge, fontWeight = weight, maxLines = 1, modifier = Modifier.width(STANDING_PLACE_WIDTH))
+            LiveAvatar(user = user, size = 20.dp)
+            Text(
+                text = user?.name?.text().orEmpty(),
+                style = MaterialTheme.typography.labelMedium,
+                fontWeight = weight,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f),
+            )
+            val hasPoints = mode == RunnerMode.POINTS
+            Text(
+                text = (if (hasPoints) runner.points else runner.lives).toString(),
+                style = MaterialTheme.typography.labelLarge,
+                fontWeight = FontWeight.Bold,
+                textAlign = TextAlign.End,
+                maxLines = 1,
+                modifier = Modifier.widthIn(min = if (hasPoints) STANDING_POINTS_WIDTH else STANDING_LIVES_WIDTH),
+            )
+            if (!hasPoints) {
+                Icon(
+                    imageVector = Icons.Default.Favorite,
+                    contentDescription = null,
+                    tint = if (isOwn) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.error,
+                    modifier = Modifier.size(12.dp),
+                )
+            }
         }
     }
 }

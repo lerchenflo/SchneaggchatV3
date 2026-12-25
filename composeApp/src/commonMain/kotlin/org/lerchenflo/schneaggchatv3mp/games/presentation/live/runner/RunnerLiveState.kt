@@ -36,6 +36,13 @@ data class RunnerLiveState(
             return match?.runners.orEmpty().sortedWith(bestFirst)
         }
 
+    /** Fixed from the moment on in which the own runner is out: only who runs on can still be better. */
+    val placeWhenOut: Int?
+        get() {
+            val ownOutAt = own?.outAt ?: return null
+            return 1 + match?.runners.orEmpty().count { (it.outAt ?: Long.MAX_VALUE) > ownOutAt }
+        }
+
     val watchedId: String?
         get() {
             val running = standings.filter { it.outAt == null }.map { it.userId }

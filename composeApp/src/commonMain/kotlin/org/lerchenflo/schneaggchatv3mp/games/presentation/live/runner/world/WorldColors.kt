@@ -33,6 +33,7 @@ internal object WorldColors {
     val coin = Color(0xFFFFC107)
     val coinMiddle = Color(0xFFFFE082)
     val coinSwirl = Color(0xFFE08A00)
+    val coinDark = Color(0xFF6B3A00)
     val slime = Color(0xFF9CCC3C)
     val slimeShine = Color(0xFFD4EE8A)
 
