@@ -47,6 +47,8 @@ import schneaggchatv3mp.composeapp.generated.resources.live_party_end
 import schneaggchatv3mp.composeapp.generated.resources.live_party_end_message
 import schneaggchatv3mp.composeapp.generated.resources.live_party_end_title
 import schneaggchatv3mp.composeapp.generated.resources.live_party_game_number
+import schneaggchatv3mp.composeapp.generated.resources.live_party_next_game
+import schneaggchatv3mp.composeapp.generated.resources.live_party_next_game_waiting
 import schneaggchatv3mp.composeapp.generated.resources.live_party_nobody_won
 import schneaggchatv3mp.composeapp.generated.resources.live_party_show_winner
 import schneaggchatv3mp.composeapp.generated.resources.live_party_wins
@@ -111,6 +113,20 @@ private fun BoxScope.WinsBadge(wins: Int) {
             .widthIn(min = 18.dp)
             .padding(horizontal = 4.dp)
             .clearAndSetSemantics { contentDescription = description },
+    )
+}
+
+/** Nothing while no game follows. */
+@Composable
+internal fun LivePartyNextGameButton(access: LivePartyAccess, hasContinued: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    LiveNextRoundButton(
+        nextAt = access.party.nextAt ?: return,
+        hasContinued = hasContinued,
+        serverNow = access.serverNow,
+        onClick = onClick,
+        text = Res.string.live_party_next_game,
+        waitingText = Res.string.live_party_next_game_waiting,
+        modifier = modifier,
     )
 }
 

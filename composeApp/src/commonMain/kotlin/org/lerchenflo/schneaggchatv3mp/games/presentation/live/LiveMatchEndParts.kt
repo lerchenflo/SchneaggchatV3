@@ -56,8 +56,6 @@ import schneaggchatv3mp.composeapp.generated.resources.live_join
 import schneaggchatv3mp.composeapp.generated.resources.live_join_no_seat
 import schneaggchatv3mp.composeapp.generated.resources.live_error_too_few_players
 import schneaggchatv3mp.composeapp.generated.resources.live_party_end
-import schneaggchatv3mp.composeapp.generated.resources.live_party_next_game
-import schneaggchatv3mp.composeapp.generated.resources.live_party_next_game_waiting
 import schneaggchatv3mp.composeapp.generated.resources.live_play_again
 import schneaggchatv3mp.composeapp.generated.resources.live_play_again_waiting
 
@@ -284,7 +282,6 @@ private fun LiveMatchEndButtons(
     // Everybody who stayed wants to, but the server starts nothing with so few: more can only be invited in the lobby
     val isTooFewToPlay = lobby.rematchUserIds.containsAll(players.map { it.userId }) && players.size < (lobby.minPlayers ?: 0)
     val partyAccess = LocalLiveParty.current
-    val nextPartyGameAt = partyAccess?.party?.nextAt
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -299,14 +296,7 @@ private fun LiveMatchEndButtons(
             partyAccess?.party?.isOver == true -> LivePartyWinnerButton(partyAccess)
             !lobby.isMatchOver -> Unit
             !isPlayer -> JoinNextMatch(hasSeat = ownUserId in lobby.canJoinUserIds, onClick = onPlayAgainClick)
-            nextPartyGameAt != null -> LiveNextRoundButton(
-                nextAt = nextPartyGameAt,
-                hasContinued = ownUserId in lobby.rematchUserIds,
-                serverNow = partyAccess.serverNow,
-                onClick = onPlayAgainClick,
-                text = Res.string.live_party_next_game,
-                waitingText = Res.string.live_party_next_game_waiting,
-            )
+            partyAccess?.party?.nextAt != null -> LivePartyNextGameButton(access = partyAccess, hasContinued = ownUserId in lobby.rematchUserIds, onClick = onPlayAgainClick)
             ownUserId in lobby.rematchUserIds -> Text(
                 text = if (isTooFewToPlay) {
                     stringResource(Res.string.live_error_too_few_players)

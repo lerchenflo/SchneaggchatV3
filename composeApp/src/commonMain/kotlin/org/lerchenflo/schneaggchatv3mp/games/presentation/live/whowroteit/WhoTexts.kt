@@ -50,7 +50,9 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.live.WhoWroteItMatch
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LIVE_CONTENT_MAX_WIDTH
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveAvatar
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveNextRoundButton
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LivePartyNextGameButton
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveWatchingNote
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LocalLiveParty
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.rememberIsKeyboardLeavingNoRoom
 import org.lerchenflo.schneaggchatv3mp.sharedUi.buttons.NormalButton
 import org.lerchenflo.schneaggchatv3mp.sharedUi.text.text
@@ -211,10 +213,19 @@ internal fun WhoSolution(state: WhoWroteItState, match: WhoWroteItMatch, serverN
             items(reveal.texts, key = { it.id }) { text -> SolutionCard(state = state, text = text) }
         }
         val nextAt = reveal.nextAt
+        val partyAccess = LocalLiveParty.current?.takeIf { match.end != null && state.isPlayer && it.party.nextAt != null }
+        if (partyAccess != null) {
+            LivePartyNextGameButton(
+                access = partyAccess,
+                hasContinued = state.ownUserId in state.lobby?.rematchUserIds.orEmpty(),
+                onClick = { onAction(WhoWroteItAction.OnPlayAgainClick) },
+            )
+        }
         when {
             match.end != null || nextAt == null -> NormalButton(
                 text = stringResource(Res.string.live_who_to_result),
                 onClick = { onAction(WhoWroteItAction.OnNextClick) },
+                primary = partyAccess == null,
                 modifier = Modifier.fillMaxWidth(),
             )
             else -> LiveNextRoundButton(nextAt = nextAt, hasContinued = !state.isHost, serverNow = serverNow, onClick = { onAction(WhoWroteItAction.OnNextClick) })
