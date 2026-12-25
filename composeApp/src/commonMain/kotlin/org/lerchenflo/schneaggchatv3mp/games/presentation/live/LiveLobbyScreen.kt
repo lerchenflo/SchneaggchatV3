@@ -132,7 +132,9 @@ fun LiveLobbyContent(
                 players = lobby.players.map { state.users[it.userId] },
                 startsAt = startsAt,
                 serverNow = serverNow,
-                onCancelClick = { onAction(LiveGamesAction.OnCancelStartClick) }.takeIf { state.isHost },
+                // Once a party runs, its games follow each other without a way back
+                onCancelClick = { onAction(LiveGamesAction.OnCancelStartClick) }.takeIf { state.isHost && (lobby.party == null || lobby.party.number == 1) },
+                party = lobby.party,
             )
         }
     }

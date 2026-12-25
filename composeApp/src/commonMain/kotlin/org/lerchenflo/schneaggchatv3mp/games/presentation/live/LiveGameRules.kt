@@ -12,6 +12,7 @@ import androidx.compose.material.icons.filled.Abc
 import androidx.compose.material.icons.filled.Air
 import androidx.compose.material.icons.filled.Bolt
 import androidx.compose.material.icons.filled.Campaign
+import androidx.compose.material.icons.filled.EmojiEvents
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FlashlightOff
 import androidx.compose.material.icons.filled.FormatListNumbered
@@ -21,6 +22,7 @@ import androidx.compose.material.icons.filled.Layers
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.OpenWith
 import androidx.compose.material.icons.filled.PanTool
+import androidx.compose.material.icons.filled.PersonAdd
 import androidx.compose.material.icons.filled.PersonOff
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.Style
@@ -81,6 +83,11 @@ import schneaggchatv3mp.composeapp.generated.resources.live_rules_draw_points_te
 import schneaggchatv3mp.composeapp.generated.resources.live_rules_draw_twists_text
 import schneaggchatv3mp.composeapp.generated.resources.live_rodeo_ravens_text
 import schneaggchatv3mp.composeapp.generated.resources.live_rodeo_send
+import schneaggchatv3mp.composeapp.generated.resources.live_rules_party
+import schneaggchatv3mp.composeapp.generated.resources.live_rules_party_late
+import schneaggchatv3mp.composeapp.generated.resources.live_rules_party_late_text
+import schneaggchatv3mp.composeapp.generated.resources.live_rules_party_wins
+import schneaggchatv3mp.composeapp.generated.resources.live_rules_party_wins_text
 import schneaggchatv3mp.composeapp.generated.resources.live_rules_rodeo
 import schneaggchatv3mp.composeapp.generated.resources.live_rules_rodeo_hits
 import schneaggchatv3mp.composeapp.generated.resources.live_rules_rodeo_hits_text
@@ -194,8 +201,17 @@ internal val LiveLobby.rules: LiveGameRules?
         LiveGameId.SCHNEAGG_RODEO_LIVE -> rodeoRules(settings)
         LiveGameId.BOOM_GRID_LIVE -> boomGridRules
         LiveGameId.RUNNER_LIVE -> runnerRules(settings)
+        LiveGameId.PARTY_LIVE -> partyRules
         else -> null
     }
+
+private val partyRules = LiveGameRules(
+    intro = Res.string.live_rules_party,
+    points = listOf(
+        point(Icons.Default.EmojiEvents, Res.string.live_rules_party_wins, Res.string.live_rules_party_wins_text),
+        point(Icons.Default.PersonAdd, Res.string.live_rules_party_late, Res.string.live_rules_party_late_text),
+    ),
+)
 
 private val schneaggIoRules = LiveGameRules(
     intro = Res.string.live_rules_io,

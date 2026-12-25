@@ -350,7 +350,7 @@ class SocketLiveGamesRepository(
                     val frame = LiveJson.decodeFromJsonElement(RunnerFrame.serializer(), payload)
                     _match.update { (it as? RunnerMatch).after(frame) }
                 }
-                null -> Unit
+                LiveGameId.PARTY_LIVE, null -> Unit
             }
         } catch (e: SerializationException) {
             logger.logWarning("Live games: game frame skipped (${e.message?.take(200)})")

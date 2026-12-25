@@ -65,6 +65,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import org.lerchenflo.schneaggchatv3mp.app.theme.SchneaggchatTheme
@@ -295,10 +296,13 @@ internal fun LiveNextRoundButton(
     serverNow: () -> Long,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    /** Both with the seconds left. */
+    text: StringResource = Res.string.live_guess_next_in,
+    waitingText: StringResource = Res.string.live_guess_waiting_next,
 ) {
     val seconds by rememberSecondsUntil(nextAt, serverNow)
     NormalButton(
-        text = stringResource(if (hasContinued) Res.string.live_guess_waiting_next else Res.string.live_guess_next_in, seconds),
+        text = stringResource(if (hasContinued) waitingText else text, seconds),
         onClick = { if (!hasContinued) onClick() },
         primary = !hasContinued,
         modifier = modifier.fillMaxWidth(),

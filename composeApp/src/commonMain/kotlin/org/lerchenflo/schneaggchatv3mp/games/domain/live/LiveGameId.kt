@@ -26,6 +26,8 @@ import schneaggchatv3mp.composeapp.generated.resources.live_game_jass_title
 import schneaggchatv3mp.composeapp.generated.resources.live_game_maze_description
 import schneaggchatv3mp.composeapp.generated.resources.live_game_maze_title
 import schneaggchatv3mp.composeapp.generated.resources.live_game_oddoneout_description
+import schneaggchatv3mp.composeapp.generated.resources.live_game_party_description
+import schneaggchatv3mp.composeapp.generated.resources.live_game_party_title
 import schneaggchatv3mp.composeapp.generated.resources.live_game_runner_description
 import schneaggchatv3mp.composeapp.generated.resources.live_game_runner_title
 import schneaggchatv3mp.composeapp.generated.resources.live_game_salt_description
@@ -72,7 +74,10 @@ enum class LiveGameId {
     SCHNEAGGO_LIVE,
     DRAW_GUESS_LIVE,
     SCHNEAGG_RODEO_LIVE,
-    RUNNER_LIVE;
+    RUNNER_LIVE,
+
+    /** Several of the others in a row: only a lobby has it, its matches have the game that was drawn. */
+    PARTY_LIVE;
 
     companion object {
         fun ofWireId(wireId: String): LiveGameId? = entries.find { it.name == wireId }
@@ -104,6 +109,7 @@ val LiveGameId?.title: StringResource
         LiveGameId.DRAW_GUESS_LIVE -> Res.string.live_game_draw_title
         LiveGameId.SCHNEAGG_RODEO_LIVE -> Res.string.games_schneaggrodeo_title
         LiveGameId.RUNNER_LIVE -> Res.string.live_game_runner_title
+        LiveGameId.PARTY_LIVE -> Res.string.live_game_party_title
         null -> Res.string.live_game_unknown
     }
 
@@ -131,5 +137,6 @@ val LiveGameId?.description: StringResource
         LiveGameId.DRAW_GUESS_LIVE -> Res.string.live_game_draw_description
         LiveGameId.SCHNEAGG_RODEO_LIVE -> Res.string.live_game_rodeo_description
         LiveGameId.RUNNER_LIVE -> Res.string.live_game_runner_description
+        LiveGameId.PARTY_LIVE -> Res.string.live_game_party_description
         null -> Res.string.live_update_required
     }

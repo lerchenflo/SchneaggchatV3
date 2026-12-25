@@ -56,6 +56,10 @@ data class LiveGamesState(
     val isLeaveDialogShown: Boolean = false,
     /** Asks before leaving the lobby or match for the one of a tapped invite. */
     val isSwitchDialogShown: Boolean = false,
+    /** The party is over and the result of its last game was looked at. */
+    val isPartyWinnerShown: Boolean = false,
+    /** Asks the host before the party ends for everybody. */
+    val isEndPartyDialogShown: Boolean = false,
 ) {
     val unreadChatCount: Int
         get() = if (openSheet == LiveSheet.CHAT) 0 else chat.count { it.number > lastReadChatNumber && it.userId != ownUserId }
@@ -166,6 +170,9 @@ sealed interface LiveGamesAction {
     data class OnJoinMatch(val isJoining: Boolean) : LiveGamesAction
     data object OnLeaveConfirm : LiveGamesAction
     data object OnLeaveDismiss : LiveGamesAction
+    data object OnPartyWinnerClick : LiveGamesAction
+    data object OnEndPartyConfirm : LiveGamesAction
+    data object OnEndPartyDismiss : LiveGamesAction
     data object OnSwitchConfirm : LiveGamesAction
     data object OnSwitchDismiss : LiveGamesAction
 }
