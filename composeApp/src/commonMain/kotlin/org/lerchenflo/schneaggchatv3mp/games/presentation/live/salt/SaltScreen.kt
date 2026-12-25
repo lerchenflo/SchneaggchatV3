@@ -149,7 +149,8 @@ private fun Farm(state: SaltState, match: SaltMatch, map: Maze, serverNow: () ->
                 station = station,
                 onDone = { onAction(SaltAction.OnTaskDone) },
                 onClose = { onAction(SaltAction.OnTaskClose) },
-                modifier = Modifier.align(Alignment.Center).widthIn(max = LIVE_CONTENT_MAX_WIDTH).padding(16.dp),
+                isSideways = isSideways,
+                modifier = Modifier.align(Alignment.Center).widthIn(max = LIVE_CONTENT_MAX_WIDTH).padding(if (isSideways) 8.dp else 16.dp),
             )
         }
     }
