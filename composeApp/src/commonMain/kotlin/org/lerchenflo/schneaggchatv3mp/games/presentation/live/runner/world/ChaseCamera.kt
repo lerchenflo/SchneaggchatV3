@@ -21,8 +21,9 @@ private const val BEHIND_AT_TOP_SPEED = 0.9f
 private const val ABOVE_AT_TOP_SPEED = 0.7f
 private const val OPENING_AT_TOP_SPEED = 9f
 
-/** Where the horizon is between the middle (0) and the top (1) of the picture. */
-private const val HORIZON = 0.46f
+/** Where the horizon is between the middle (0) and the top (1) of the picture. Sideways the snail would touch the lower edge otherwise. */
+private const val HORIZON = 0.6f
+private const val HORIZON_UPRIGHT = 0.46f
 private const val LOOKS_AHEAD = 10f
 
 /** The camera stays nearer to the middle than the runner, so the whole track stays in sight. */
@@ -88,7 +89,7 @@ internal class ChaseCamera {
         speed.follow(speedShare, passedSeconds)
         val above = mix(ABOVE, ABOVE_UPRIGHT, uprightShare) + ABOVE_AT_TOP_SPEED * speed.value
         val behind = mix(BEHIND, BEHIND_UPRIGHT, uprightShare) + BEHIND_AT_TOP_SPEED * speed.value
-        val lookDown = HORIZON * tan(opening.toRadians() / 2) * (behind + LOOKS_AHEAD)
+        val lookDown = mix(HORIZON, HORIZON_UPRIGHT, uprightShare) * tan(opening.toRadians() / 2) * (behind + LOOKS_AHEAD)
         val around = frontShare * PI.toFloat()
         val away = mix(behind, IN_FRONT, frontShare)
         val eye = Point3(x.value + sin(around) * away, rise + mix(above, ABOVE_IN_FRONT, frontShare), snail.z + cos(around) * away)
