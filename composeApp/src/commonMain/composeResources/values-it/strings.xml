@@ -3844,6 +3844,26 @@
     <string name="live_rules_rodeo_win_points">Chi ha più punti quando sono tutti fuori o il tempo è scaduto</string>
     <string name="live_game_runner_title">Corsa lumaca</string>
     <string name="live_game_runner_description">In skateboard attraverso il Vorarlberg: schiva gli ostacoli e spingi gli altri fuori pista. Da 1 a 8 giocatori</string>
+    <string name="live_game_party_title">Party</string>
+    <string name="live_game_party_description">5 giochi a caso di fila, vince chi ne vince di più. Da 2 a 8 giocatori</string>
+    <string name="live_party_game_number">Gioco %1$d di %2$d</string>
+    <string name="live_party_wins_after">Party: vittorie dopo il gioco %1$d di %2$d</string>
+    <string name="live_party_next_game">Prossimo gioco (%1$d)</string>
+    <string name="live_party_next_game_waiting">Prossimo gioco tra %1$d s</string>
+    <string name="live_party_show_winner">Chi ha vinto il party? (%1$d)</string>
+    <string name="live_party_nobody_won">Nessuno</string>
+    <string name="live_party_end">Termina il party</string>
+    <string name="live_party_end_title">Terminare il party per tutti?</string>
+    <string name="live_party_end_message">I giochi rimasti non vengono giocati e nessuno vince il party.</string>
+    <string name="live_rules_party">Un gioco a caso segue l’altro. Giocano tutti, e alla fine chi ha più vittorie vince il party.</string>
+    <string name="live_rules_party_wins">Vittorie</string>
+    <string name="live_rules_party_wins_text">Ogni gioco vinto vale una vittoria, anche in squadra o se in più arrivano primi. Con lo stesso numero di vittorie si condivide anche il party.</string>
+    <string name="live_rules_party_late">Arrivare dopo</string>
+    <string name="live_rules_party_late_text">Chi arriva a metà gioca dal gioco successivo con 0 vittorie. Chi esce tiene le sue vittorie, ma per vincere deve essere tornato alla fine.</string>
+    <plurals name="live_party_wins">
+        <item quantity="one">%1$d vittoria</item>
+        <item quantity="other">%1$d vittorie</item>
+    </plurals>
     <string name="live_setting_match_seconds">Durata della corsa</string>
     <string name="live_setting_speed">Velocità</string>
     <string name="live_setting_items">Oggetti</string>

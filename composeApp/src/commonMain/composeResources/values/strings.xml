@@ -3855,6 +3855,26 @@
     <string name="live_rules_rodeo_win_points">Whoever has the most points once all are out or the time is up</string>
     <string name="live_game_runner_title">Snail Rush</string>
     <string name="live_game_runner_description">Race on skateboards through Vorarlberg, dodge what is in your way and push the others off the track. 1 to 8 players</string>
+    <string name="live_game_party_title">Party</string>
+    <string name="live_game_party_description">5 random games in a row, the most wins win. 2 to 8 players</string>
+    <string name="live_party_game_number">Game %1$d of %2$d</string>
+    <string name="live_party_wins_after">Party: wins after game %1$d of %2$d</string>
+    <string name="live_party_next_game">Next game (%1$d)</string>
+    <string name="live_party_next_game_waiting">Next game in %1$d s</string>
+    <string name="live_party_show_winner">Who won the party? (%1$d)</string>
+    <string name="live_party_nobody_won">Nobody</string>
+    <string name="live_party_end">End the party</string>
+    <string name="live_party_end_title">End the party for everyone?</string>
+    <string name="live_party_end_message">The remaining games are not played, and nobody wins the party.</string>
+    <string name="live_rules_party">One random game follows the other. Everybody plays along, and at the end the one with the most wins has won the party.</string>
+    <string name="live_rules_party_wins">Wins</string>
+    <string name="live_rules_party_wins_text">Winning a game counts one win, also in a team or when several share first place. With the same number of wins the party is shared too.</string>
+    <string name="live_rules_party_late">Coming later</string>
+    <string name="live_rules_party_late_text">Whoever joins in the middle plays from the next game on, with 0 wins. Whoever leaves keeps their wins, but has to be back at the end to win.</string>
+    <plurals name="live_party_wins">
+        <item quantity="one">%1$d win</item>
+        <item quantity="other">%1$d wins</item>
+    </plurals>
     <string name="live_setting_match_seconds">Length of the race</string>
     <string name="live_setting_speed">Speed</string>
     <string name="live_setting_items">Items</string>
