@@ -199,7 +199,7 @@ private fun StandingLine(place: Int, runner: RunnerStatus, mode: RunnerMode, use
         Text(text = "$place.", style = MaterialTheme.typography.labelMedium, fontWeight = weight, maxLines = 1, modifier = Modifier.width(STANDING_PLACE_WIDTH))
         LiveAvatar(user = user, size = 20.dp)
         Text(
-            text = user?.name.text(),
+            text = user?.name?.text().orEmpty(),
             style = MaterialTheme.typography.labelMedium,
             fontWeight = weight,
             maxLines = 1,

@@ -44,7 +44,7 @@ import kotlin.time.Duration.Companion.milliseconds
 private const val NANOS_PER_MILLI = 1_000_000L
 
 /** The lobby has to be there first, then there is time for the graphics chip. */
-private val WARM_UP_DELAY = 500.milliseconds
+private val WARM_UP_DELAY = 250.milliseconds
 
 /** On the shell of the snail, never large. */
 private val SHELL_PICTURE_SIZE = 64.dp

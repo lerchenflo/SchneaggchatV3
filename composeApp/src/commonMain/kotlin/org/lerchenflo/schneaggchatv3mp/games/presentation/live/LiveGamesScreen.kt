@@ -48,6 +48,7 @@ import org.lerchenflo.schneaggchatv3mp.games.presentation.live.rodeo.RodeoLiveRo
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.jass.JassLiveRoot
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.maze.MazeLiveRoot
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.oddoneout.OddOneOutLiveRoot
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.HideSystemBars
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.RunnerLiveRoot
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.RunnerWarmUp
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.salt.SaltRoot
@@ -119,6 +120,8 @@ fun LiveGamesRoot(
 
     // Stays for the whole lobby, so a rematch finds it ready as well
     if (state.lobby?.gameId == LiveGameId.RUNNER_LIVE) RunnerWarmUp()
+    // From the countdown on: Android explains it over the picture the first time, that has to be read before the race
+    if (state.lobby?.gameId == LiveGameId.RUNNER_LIVE && state.lobby?.isBusy == true) HideSystemBars()
 
     LiveGamesScreen(
         state = state,
