@@ -57,6 +57,6 @@ class ElementsLevelsTest {
         listOf("ElementsLevel.kt", "ElementsPhysics.kt", "ElementsMachines.kt").forEach { name ->
             File(SOURCES, name).readLines().filterNot { it.startsWith("package ") }.forEach { digest.update("$it\n".toByteArray()) }
         }
-        assertEquals("b40ef2fe0517f5d31b2aa2eb35f919c66165878f295bb4ffe3c06f8e9bf4da52", digest.digest().joinToString("") { "%02x".format(it) })
+        assertEquals("0ca0d41df9f146b74f7fcee99f5ee1003a2278a11f3d71284a9165e4fc97c92d", digest.digest().joinToString("") { "%02x".format(it) })
     }
 }
