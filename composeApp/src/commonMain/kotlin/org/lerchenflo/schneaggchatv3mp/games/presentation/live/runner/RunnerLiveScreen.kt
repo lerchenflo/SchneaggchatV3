@@ -2,6 +2,8 @@ package org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -9,7 +11,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.exclude
@@ -21,7 +22,9 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ViewInAr
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -34,6 +37,7 @@ import androidx.compose.ui.BiasAlignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
@@ -171,30 +175,48 @@ private fun RunningRace(
             onFailed = onFailed,
             modifier = Modifier.overWholeWindow(),
         )
-        AnimatedVisibility(visible = !isShown, enter = EnterTransition.None, exit = fadeOut(), modifier = Modifier.overWholeWindow()) { RaceCover() }
-        RaceControls(
-            state = state,
-            match = match,
-            race = race,
-            numbers = numbers,
-            isDesktop = isDesktop,
-            serverNow = serverNow,
-            onAction = onAction,
-            onBackClick = onBackClick,
-            // With hidden bars the app's content begins at the very edge
-            modifier = Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.displayCutout.exclude(WindowInsets.systemBars)),
-        )
+        AnimatedVisibility(visible = !isShown, enter = EnterTransition.None, exit = fadeOut(), modifier = Modifier.overWholeWindow()) { RaceCover(howToRide(isDesktop)) }
+        AnimatedVisibility(visible = isShown, enter = fadeIn(), exit = ExitTransition.None) {
+            RaceControls(
+                state = state,
+                match = match,
+                race = race,
+                numbers = numbers,
+                isDesktop = isDesktop,
+                serverNow = serverNow,
+                onAction = onAction,
+                onBackClick = onBackClick,
+                // With hidden bars the app's content begins at the very edge
+                modifier = Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.displayCutout.exclude(WindowInsets.systemBars)),
+            )
+        }
     }
 }
 
 /** The scenery of the lobby's countdown stays until the 3D picture is there. */
 @Composable
-private fun RaceCover() {
+private fun RaceCover(howTo: String) {
     Column(modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
         LiveScenery(gameId = LiveGameId.RUNNER_LIVE, modifier = Modifier.weight(1f).fillMaxWidth())
-        Spacer(modifier = Modifier.weight(1f))
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(24.dp, Alignment.CenterVertically),
+            modifier = Modifier.weight(1f).fillMaxWidth().padding(24.dp),
+        ) {
+            CircularProgressIndicator()
+            Text(
+                text = howTo,
+                style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.onBackground,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.widthIn(max = HOW_TO_MAX_WIDTH),
+            )
+        }
     }
 }
+
+@Composable
+private fun howToRide(isDesktop: Boolean): String = stringResource(if (isDesktop) Res.string.live_runner_how_to_keys else Res.string.live_runner_how_to)
 
 /** Everything that lies on the 3D picture. */
 @Composable
@@ -242,7 +264,7 @@ private fun RaceControls(
         }
         StartCountdown(
             startsAt = match.startsAt,
-            howTo = stringResource(if (isDesktop) Res.string.live_runner_how_to_keys else Res.string.live_runner_how_to).takeUnless { state.isWatching },
+            howTo = howToRide(isDesktop).takeUnless { state.isWatching },
             serverNow = serverNow,
             modifier = Modifier.align(CountdownPlace),
         )
