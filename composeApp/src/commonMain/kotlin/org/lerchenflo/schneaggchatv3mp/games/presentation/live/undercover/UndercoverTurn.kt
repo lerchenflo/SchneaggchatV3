@@ -107,7 +107,8 @@ private fun TextTurn(title: String, typed: String, onAction: (UndercoverLiveActi
         onChange = { onAction(UndercoverLiveAction.OnTextChange(it)) },
         onSend = { onAction(UndercoverLiveAction.OnSendClick) },
         fieldModifier = Modifier.focusRequester(focusRequester),
-        placeholder = title.takeIf { isKeyboardLeavingNoRoom },
+        // Empty and not null: a placeholder that is added later to a focused field stays invisible
+        placeholder = if (isKeyboardLeavingNoRoom) title else "",
     )
 }
 

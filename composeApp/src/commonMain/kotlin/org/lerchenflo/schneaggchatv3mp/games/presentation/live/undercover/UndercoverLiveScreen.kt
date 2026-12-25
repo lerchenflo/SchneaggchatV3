@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -20,6 +21,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
@@ -35,6 +37,7 @@ import org.lerchenflo.schneaggchatv3mp.games.presentation.live.CenteredProgress
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LIVE_CONTENT_MAX_WIDTH
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveGameTitle
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveTimer
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.isWindowLowAndWide
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.rememberIsKeyboardLeavingNoRoom
 import schneaggchatv3mp.composeapp.generated.resources.Res
 import schneaggchatv3mp.composeapp.generated.resources.games_undercover_title
@@ -112,7 +115,7 @@ private fun ReadWord(match: UndercoverMatch, serverNow: () -> Long) {
             color = MaterialTheme.colorScheme.primary,
             textAlign = TextAlign.Center,
         )
-        MrWhiteTip(secret)
+        MrWhiteTip(secret, color = MaterialTheme.colorScheme.onSurface)
         Text(
             text = stringResource(if (secret.word == null) Res.string.live_undercover_mr_white_hint else Res.string.live_undercover_read_hint),
             style = MaterialTheme.typography.bodyLarge,
@@ -123,12 +126,12 @@ private fun ReadWord(match: UndercoverMatch, serverNow: () -> Long) {
 }
 
 @Composable
-private fun MrWhiteTip(secret: UndercoverSecret) {
+private fun MrWhiteTip(secret: UndercoverSecret, color: Color = LocalContentColor.current) {
     if (secret.tip == null) return
     Text(
         text = stringResource(Res.string.undercover_mr_white_tip_format, secret.tip),
         style = MaterialTheme.typography.titleMedium,
-        color = MaterialTheme.colorScheme.onSurface,
+        color = color,
     )
 }
 
@@ -139,32 +142,50 @@ private fun RunningRound(
     serverNow: () -> Long,
     onAction: (UndercoverLiveAction) -> Unit,
 ) {
-    val listState = rememberLazyListState()
     val isKeyboardLeavingNoRoom by rememberIsKeyboardLeavingNoRoom()
+    val playerList = @Composable { listModifier: Modifier -> PlayerList(state = state, match = match, onAction = onAction, modifier = listModifier) }
+    if (isWindowLowAndWide()) {
+        Row(modifier = Modifier.fillMaxSize()) {
+            Column(modifier = Modifier.weight(1f)) {
+                if (isKeyboardLeavingNoRoom) WordAndTimeLine(match, serverNow) else WordAndTime(match, serverNow)
+                UndercoverTurn(state = state, match = match, onAction = onAction)
+            }
+            if (!isKeyboardLeavingNoRoom) playerList(Modifier.weight(1f))
+        }
+    } else {
+        Column(modifier = Modifier.widthIn(max = LIVE_CONTENT_MAX_WIDTH).fillMaxSize()) {
+            WordAndTime(match, serverNow)
+            playerList(Modifier.weight(1f))
+            UndercoverTurn(state = state, match = match, onAction = onAction)
+        }
+    }
+}
+
+/** Everybody with their clues, whose turn it is in sight. */
+@Composable
+private fun PlayerList(state: UndercoverLiveState, match: UndercoverMatch, onAction: (UndercoverLiveAction) -> Unit, modifier: Modifier = Modifier) {
+    val listState = rememberLazyListState()
     LaunchedEffect(match.currentPlayerId) {
         val turn = match.players.indexOfFirst { it.userId == match.currentPlayerId }
         if (turn >= 0) listState.animateScrollToItem(turn)
     }
-    Column(modifier = Modifier.widthIn(max = LIVE_CONTENT_MAX_WIDTH).fillMaxSize()) {
-        if (isKeyboardLeavingNoRoom) {
-            WordAndTimeLine(match, serverNow)
-        } else {
-            TimeLeft(match, serverNow, modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
-            Box(modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 8.dp)) {
-                OwnWord(match.secret)
-            }
-            LazyColumn(
-                state = listState,
-                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-                modifier = Modifier.weight(1f),
-            ) {
-                items(match.players, key = { it.userId }) { player ->
-                    UndercoverPlayerRow(state = state, match = match, player = player, onClick = { onAction(UndercoverLiveAction.OnPlayerClick(player.userId)) })
-                }
-            }
+    LazyColumn(
+        state = listState,
+        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+        modifier = modifier,
+    ) {
+        items(match.players, key = { it.userId }) { player ->
+            UndercoverPlayerRow(state = state, match = match, player = player, onClick = { onAction(UndercoverLiveAction.OnPlayerClick(player.userId)) })
         }
-        UndercoverTurn(state = state, match = match, onAction = onAction)
+    }
+}
+
+@Composable
+private fun WordAndTime(match: UndercoverMatch, serverNow: () -> Long) {
+    TimeLeft(match, serverNow, modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
+    Box(modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 8.dp)) {
+        OwnWord(match.secret)
     }
 }
 
