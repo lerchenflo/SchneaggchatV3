@@ -78,10 +78,10 @@ class OwnRun(
 
     fun canPush(now: Long): Boolean = isRunning && now >= pushReadyAt
 
-    fun push(side: PushSide, now: Long) {
+    fun push(side: PushSide, targetId: String?, now: Long) {
         if (!canPush(now)) return
         pushReadyAt = now + PUSH_PAUSE_MS
-        send(RunnerMove.Push(side, startsAt + now))
+        send(RunnerMove.Push(side, startsAt + now, targetId))
     }
 
     fun throwSlime(now: Long) {

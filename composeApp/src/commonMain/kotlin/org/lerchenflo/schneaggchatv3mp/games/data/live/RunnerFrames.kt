@@ -195,7 +195,7 @@ sealed interface RunnerInput {
 
     @Serializable
     @SerialName("push")
-    data class Push(val side: PushSide, val at: Long) : RunnerInput
+    data class Push(val side: PushSide, val at: Long, val targetId: String?) : RunnerInput
 
     @Serializable
     @SerialName("use")
@@ -208,7 +208,7 @@ fun RunnerMove.toInput(): RunnerInput = when (this) {
     is RunnerMove.Slip -> RunnerInput.Slip(epoch, at, thingId)
     is RunnerMove.CollectCoins -> RunnerInput.Coins(coinIds)
     is RunnerMove.TakeItem -> RunnerInput.Take(itemId)
-    is RunnerMove.Push -> RunnerInput.Push(side, at)
+    is RunnerMove.Push -> RunnerInput.Push(side, at, targetId)
     is RunnerMove.ThrowSlime -> RunnerInput.Use(at)
 }
 

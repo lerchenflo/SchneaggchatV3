@@ -12,7 +12,8 @@ sealed interface RunnerMove : LiveMove {
 
     data class TakeItem(val itemId: Int) : RunnerMove
 
-    data class Push(val side: PushSide, val at: Long) : RunnerMove
+    /** [targetId]: whom the player sees marked, they get pushed even if somebody else is nearer by now. */
+    data class Push(val side: PushSide, val at: Long, val targetId: String?) : RunnerMove
 
     /** Throws the held slime. */
     data class ThrowSlime(val at: Long) : RunnerMove

@@ -7,6 +7,8 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.live.RunnerMove
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.RunnerStatus
 import kotlin.math.abs
 
+private const val TARGET_STAYS_METERS = 0.8
+
 /** Whom a push would hit, and to which side. */
 data class PushTarget(val userId: String, val side: PushSide)
 
@@ -35,6 +37,10 @@ class RunnerRace(match: RunnerMatch, private val ownUserId: String, serverNow: L
         private set
     val isOver: Boolean get() = match.end != null
     private var seenEvents = match.events.count
+
+    /** Whom a push would hit now. */
+    var pushTarget: PushTarget? = null
+        private set
 
     init {
         window.follow(match.objects)
@@ -149,6 +155,7 @@ class RunnerRace(match: RunnerMatch, private val ownUserId: String, serverNow: L
                 is OtherRun -> run.advance(now, window.grounds)
             }
         }
+        pushTarget = findPushTarget()
     }
 
     // ── Inputs of the own runner ──
@@ -169,24 +176,27 @@ class RunnerRace(match: RunnerMatch, private val ownUserId: String, serverNow: L
 
     /** Swings also when nobody is there. */
     fun push() {
-        steerable?.push(pushTarget()?.side ?: PushSide.LEFT, now)
+        steerable?.push(pushTarget?.side ?: PushSide.LEFT, pushTarget?.userId, now)
     }
 
     fun throwSlime() {
         steerable?.throwSlime(now)
     }
 
-    /** The one the server would choose for the side with the nearest runner. */
-    fun pushTarget(): PushTarget? {
+    /** The one before stays until somebody else is clearly nearer, so it doesn't jump between two who run side by side. */
+    private fun findPushTarget(): PushTarget? {
         val own = steerable ?: return null
         val reach = if (own.status.held == RunnerItem.STRONG_PUSH) STRONG_PUSH_REACH else PUSH_REACH
-        val nearest = runs.filter { it !== own && canBePushed(own, it, reach) }.minByOrNull { abs(aheadOf(own, it)) } ?: return null
-        return PushTarget(nearest.userId, sideOf(own, nearest))
+        val nearest = runs.filter { it !== own && canBePushed(own, it, reach) }
+            .minByOrNull { abs(aheadOf(own, it)) - if (it.userId == pushTarget?.userId) TARGET_STAYS_METERS else 0.0 } ?: return null
+        val side = sideOf(own, nearest)
+        return pushTarget?.takeIf { it.userId == nearest.userId && it.side == side } ?: PushTarget(nearest.userId, side)
     }
 
     private fun canBePushed(own: OwnRun, other: Run, reach: Double): Boolean {
-        val ahead = aheadOf(own, other)
-        return other.isRunning && !other.isProtected(now) && abs(other.body.lane - own.body.lane) <= 1 && ahead in -minOf(reach, PUSH_FARTHEST_BEHIND)..minOf(reach, PUSH_FARTHEST_AHEAD)
+        val lanes = abs(other.body.lane - own.body.lane)
+        val farthestBehind = if (lanes == 0) PUSH_FARTHEST_BEHIND_IN_LANE else PUSH_FARTHEST_BEHIND
+        return other.isRunning && !other.isProtected(now) && lanes <= 1 && aheadOf(own, other) in -minOf(reach, farthestBehind)..minOf(reach, PUSH_FARTHEST_AHEAD)
     }
 
     private fun aheadOf(own: OwnRun, other: Run): Double = other.distanceAt(now) - own.distanceAt(now)

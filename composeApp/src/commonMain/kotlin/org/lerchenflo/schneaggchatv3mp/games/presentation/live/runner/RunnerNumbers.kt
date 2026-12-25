@@ -50,7 +50,7 @@ private fun RunnerRace.numbersOf(userId: String?): RunnerNumbers {
         lives = run.status.lives,
         points = run.status.points,
         coins = ownRun?.coins ?: run.status.coins,
-        pushSide = ownRun?.let { pushTarget()?.side },
+        pushSide = ownRun?.let { pushTarget?.side },
         pushReadyAt = startsAt + (ownRun?.pushReadyAt ?: 0),
         held = run.status.held,
         effects = effectsOf(run),
