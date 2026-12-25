@@ -37,6 +37,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -317,7 +318,7 @@ private fun CrosswordContent(
 @Composable
 private fun ZoomButton(viewport: CrosswordViewport, game: CrosswordGame, modifier: Modifier = Modifier) {
     val scope = rememberCoroutineScope()
-    val isWholeGridShown = viewport.isWholeGridShown
+    val isWholeGridShown by remember(viewport) { derivedStateOf { viewport.isWholeGridShown } }
     FilledTonalIconButton(
         onClick = { scope.launch { if (isWholeGridShown) viewport.zoomIn(game) else viewport.showWholeGrid() } },
         modifier = modifier,
