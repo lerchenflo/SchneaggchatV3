@@ -43,7 +43,13 @@ internal fun LobbyWarmUp(isRaceOpen: Boolean, prepare: () -> Unit, fill: (Runner
 @Composable
 internal fun rememberMaterialFiles(onFailed: () -> Unit): State<StageMaterialFiles?> = produceState<StageMaterialFiles?>(initialValue = null) {
     try {
-        value = StageMaterialFiles(world = readMaterial("world"), picture = readMaterial("picture"), sky = readMaterial("sky"), lacquer = readMaterial("lacquer"))
+        value = StageMaterialFiles(
+            world = readMaterial("world"),
+            picture = readMaterial("picture"),
+            sky = readMaterial("sky"),
+            lacquer = readMaterial("lacquer"),
+            glass = readMaterial("glass"),
+        )
     } catch (e: CancellationException) {
         throw e
     } catch (_: Exception) {

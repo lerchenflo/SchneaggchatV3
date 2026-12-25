@@ -21,7 +21,7 @@ import io.github.erkko68.filament.toBytes
 internal class RunnerStage(private val stageEngine: StageEngine, private val scene: Scene) {
     private val engine = stageEngine.filament
     private val bentPaints = mutableListOf<MaterialInstance>()
-    private val lacquers = mutableListOf<MaterialInstance>()
+    private val mirrors = mutableListOf<MaterialInstance>()
     private var mood: StageMood? = null
     private var bendX = 0f
     private var bendY = 0f
@@ -46,8 +46,15 @@ internal class RunnerStage(private val stageEngine: StageEngine, private val sce
     fun createLacquer(color: LightColor): MaterialInstance = createBentPaint(stageEngine.lacquerMaterial).also {
         it.setParameter("paint", color.red, color.green, color.blue)
         it.switchLights(VehicleLights.Off)
-        mood?.let(it::mirror)
-        lacquers += it
+        startMirroring(it)
+    }
+
+    /** See-through, for the windows of cars and the covers of their lamps. */
+    val glass: MaterialInstance by lazy { createBentPaint(stageEngine.glassMaterial).also(::startMirroring) }
+
+    private fun startMirroring(paint: MaterialInstance) {
+        mood?.let(paint::mirror)
+        mirrors += paint
     }
 
     fun createPicturePaint(picture: StagePicture): MaterialInstance = createBentPaint(stageEngine.pictureMaterial).also {
@@ -111,7 +118,7 @@ internal class RunnerStage(private val stageEngine: StageEngine, private val sce
 
     fun light(mood: StageMood) {
         this.mood = mood
-        lacquers.forEach { it.mirror(mood) }
+        mirrors.forEach { it.mirror(mood) }
         val lights = engine.lightManager
         val strength = maxOf(mood.sun.red, mood.sun.green, mood.sun.blue).coerceAtLeast(MIN_LIGHT)
         lights.setColor(lights.getInstance(sun), mood.sun.red / strength, mood.sun.green / strength, mood.sun.blue / strength)

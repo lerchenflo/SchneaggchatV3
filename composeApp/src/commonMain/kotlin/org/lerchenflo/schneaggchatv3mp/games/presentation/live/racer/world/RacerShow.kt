@@ -77,7 +77,11 @@ internal class RacerShow(private val stage: RunnerStage, private val input: Race
         val place = followed.state.place
         road.show(place)
         traffic.show(race, place, seconds)
-        race.drives.forEach { figureOf(it).show(it, race.now, seconds) }
+        race.drives.forEach { drive ->
+            val figure = figureOf(drive)
+            figure.detailFor(distance = abs(drive.state.place - place).toFloat())
+            figure.show(drive, race.now, seconds)
+        }
         happenings.readNew(::react)
         showLastingEffects(seconds)
         sparks.show(seconds)

@@ -7,6 +7,7 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.Vehicle
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.VehicleKind
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.LightColor
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.RunnerStage
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.vehicles.CarForm
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.vehicles.Detail
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.vehicles.Estate
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.vehicles.Hatchback
@@ -29,9 +30,20 @@ internal val DriverPaints = listOf(
 
 private val TrafficPaints = listOf(Color(0xFFE9ECEE), Color(0xFF8F989F), Color(0xFF35507A), Color(0xFF3A3D42), Color(0xFF8C2B2B), Color(0xFF5F6B4E))
 
+/** The own car and whoever is close to it are drawn with all details. */
+internal class DriverShape(form: CarForm) {
+    val near: VehicleShape by lazy { VehicleShape.car(form, Asphalt) }
+    val far: VehicleShape by lazy { VehicleShape.car(form, Asphalt, Detail.MEDIUM) }
+
+    fun prepare() {
+        near
+        far
+    }
+}
+
 /** Built in the lobby already, away from the main thread. */
 internal object RacerShapes {
-    val drivers: List<VehicleShape> by lazy { DriverCars.map { VehicleShape.car(it, Asphalt) } }
+    val drivers: List<DriverShape> = DriverCars.map(::DriverShape)
     val traffic: Map<VehicleKind, VehicleShape> by lazy {
         VehicleKind.entries.associateWith { kind ->
             when (kind) {
@@ -44,7 +56,7 @@ internal object RacerShapes {
     }
 
     fun prepare() {
-        drivers
+        drivers.forEach(DriverShape::prepare)
         traffic
         RoadShapes
     }
@@ -52,16 +64,21 @@ internal object RacerShapes {
 
 /** Every car of the race comes from here, those of the traffic are used again. */
 internal class Garage(private val stage: RunnerStage) {
-    private val driverModels = HashMap<Int, VehicleModel>()
+    private val driverModels = HashMap<Int, DriverModel>()
     private val trafficModels = RacerShapes.traffic.mapValues { (_, shape) -> VehicleModel(stage, shape) }
     private val parked = HashMap<TrafficLook, ArrayDeque<VehicleFigure>>()
+
+    private class DriverModel(val near: VehicleModel, val far: VehicleModel)
 
     internal data class TrafficLook(val kind: VehicleKind, val paint: Color)
 
     fun driverCar(look: CarLook): VehicleFigure {
         val number = look.model.mod(DriverCars.size)
-        val model = driverModels.getOrPut(number) { VehicleModel(stage, RacerShapes.drivers[number]) }
-        return VehicleFigure(stage, model, LightColor(DriverPaints[look.paint]))
+        val model = driverModels.getOrPut(number) {
+            val shape = RacerShapes.drivers[number]
+            DriverModel(near = VehicleModel(stage, shape.near), far = VehicleModel(stage, shape.far))
+        }
+        return VehicleFigure(stage, model.near, LightColor(DriverPaints[look.paint]), far = model.far)
     }
 
     fun lookOf(vehicle: Vehicle) = TrafficLook(vehicle.kind, TrafficPaints[vehicle.look.mod(TrafficPaints.size)])

@@ -10,6 +10,11 @@ import kotlin.math.PI
 
 private const val SPIN_SECONDS = SPIN_MS / 1000f
 private const val BLINK_MILLIS = 110L
+
+/** In meters. Two of them, or a car that stays there would change all the time. */
+private const val NEAR_FROM = 25f
+private const val NEAR_UNTIL = 29f
+
 /** Higher than the lamps are, so that more light falls on the road than on the cars ahead. */
 private const val BEAM_HEIGHT = 2.4f
 private const val BEAM_AHEAD = 1.4f
@@ -34,6 +39,11 @@ internal class DriverFigure(stage: RunnerStage, private val car: VehicleFigure, 
         private set
     var z = 0f
         private set
+
+    /** [distance]: from whoever the camera follows, in meters. */
+    fun detailFor(distance: Float) {
+        car.isNear = distance < if (car.isNear) NEAR_UNTIL else NEAR_FROM
+    }
 
     fun show(drive: Drive, now: Long, seconds: Float) {
         val state = drive.state

@@ -1,150 +1,200 @@
 package org.lerchenflo.schneaggchatv3mp.games.presentation.live.vehicles
 
-private val UprightNose = Profile(0f to 0.12f, 0.12f to 0.04f, 0.35f to 0f, 0.6f to 0.03f, 0.8f to 0.09f, 0.93f to 0.2f, 1f to 0.36f)
-private val UprightTail = Profile(0f to 0.14f, 0.18f to 0.04f, 0.42f to 0f, 0.7f to 0.03f, 0.9f to 0.07f, 1f to 0.12f)
+import androidx.compose.ui.graphics.Color
 
 /** Low and wide with a long bonnet and a roof that falls to the rear. */
 internal val SportsCar = CarForm(
-    length = 4.45f, width = 1.9f, sill = 0.2f,
-    wheel = WheelForm(radius = 0.345f, width = 0.27f, spokes = 5, rimShare = 0.76f),
-    frontAxle = -1.36f, rearAxle = 1.28f,
-    shoulder = Profile(-2.2f to 0.66f, -1.9f to 0.75f, -1.36f to 0.845f, -0.7f to 0.85f, 0.2f to 0.85f, 1.2f to 0.94f, 1.8f to 0.92f, 2.2f to 0.88f),
+    length = 4.45f, width = 1.92f, sill = 0.17f,
+    wheel = WheelForm(radius = 0.328f, width = 0.26f, spokes = 5, isDoubleSpoke = true, rimShare = 0.725f, rim = Color(0xFF8E949B), caliper = Color(0xFFA8231A)),
+    frontAxle = -1.34f, rearAxle = 1.3f, archGap = 0.03f,
+    shoulder = Profile(-1.95f to 0.69f, -1.34f to 0.785f, -0.7f to 0.815f, 0.2f to 0.845f, 1.25f to 0.915f, 1.75f to 0.915f, 2.1f to 0.89f),
+    deck = Profile(-2.05f to 0.665f, -1.6f to 0.755f, -1f to 0.835f, 1.72f to 0.955f, 2.2f to 0.915f),
+    plan = Profile(-1.9f to 0.9f, -1.4f to 0.985f, -0.6f to 0.955f, 0.4f to 0.965f, 1.3f to 1f, 1.9f to 0.93f),
+    doorGaps = -0.74f to 0.5f, hasRearDoors = false,
     cabin = CabinForm(
-        frontBase = -0.9f, frontTop = -0.02f, rearTop = 0.62f, rearBase = 1.8f,
-        roof = Profile(-0.1f to 1.2f, 0.25f to 1.235f, 0.7f to 1.21f, 1.2f to 1.1f),
-        baseShare = 0.86f, topShare = 0.64f,
-        windows = listOf(-0.62f..0.42f, 0.46f..1.1f),
+        frontBase = -1.02f, frontTop = -0.02f, rearTop = 0.72f, rearBase = 1.72f,
+        roof = Profile(-0.1f to 1.2f, 0.3f to 1.235f, 0.8f to 1.2f),
+        baseShare = 0.86f, topShare = 0.6f,
+        stations = CabinStations(frontBase = 5, frontTop = 7, rearTop = 9, rearBase = 12, lastWindow = 10),
     ),
-    nose = Profile(0f to 0.08f, 0.12f to 0.02f, 0.32f to 0f, 0.55f to 0.04f, 0.75f to 0.11f, 0.92f to 0.24f, 1f to 0.4f),
-    tail = Profile(0f to 0.2f, 0.2f to 0.06f, 0.5f to 0.02f, 0.75f to 0f, 0.92f to 0.03f, 1f to 0.09f),
-    frontCorners = 3.3f, rearCorners = 4f,
-    doorGaps = listOf(-0.72f, 0.5f),
-    headlights = LampForm(across = 0.56f, along = 0.72f, shares = 0.62f..0.82f),
-    rearLights = LampForm(across = 0.4f, along = 0.3f, shares = 0.72f..0.88f),
-    hasLightBar = true, hasSpoiler = true, exhausts = 2,
+    front = EndForm(
+        heights = listOf(0.15f, 0.205f, 0.365f, 0.5f, 0.61f, 0.645f), backs = listOf(-0.01f, 0.02f, 0f, 0.045f, 0.1f, 0.17f),
+        cornerBack = 0.34f, cornerShare = 0.935f, rise = 0.045f,
+    ),
+    rear = EndForm(
+        heights = listOf(0.2f, 0.39f, 0.55f, 0.71f, 0.825f, 0.9f), backs = listOf(0.13f, 0.02f, 0f, 0.05f, 0.07f, 0.02f),
+        cornerBack = 0.24f, cornerShare = 0.9f, rise = 0.01f,
+    ),
+    grille = GrilleForm.WIDE_MOUTH, hasLightBar = true, hasSideVents = true,
 )
 
 internal val Hatchback = CarForm(
-    length = 4.2f, width = 1.79f, sill = 0.23f,
-    wheel = WheelForm(radius = 0.325f, width = 0.22f, spokes = 7),
+    length = 4.2f, width = 1.8f, sill = 0.21f,
+    wheel = WheelForm(radius = 0.33f, width = 0.23f, spokes = 5, rimShare = 0.73f),
     frontAxle = -1.3f, rearAxle = 1.3f,
-    shoulder = Profile(-2.1f to 0.68f, -1.8f to 0.8f, -1.2f to 0.92f, -0.8f to 0.95f, 0.5f to 0.98f, 1.5f to 1.02f, 2.1f to 1.0f),
+    shoulder = Profile(-1.85f to 0.82f, -1.3f to 0.935f, -0.7f to 0.945f, 0.5f to 0.97f, 1.3f to 1.02f, 2f to 1.03f),
+    deck = Profile(-1.95f to 0.83f, -1.5f to 0.935f, -1.08f to 1.0f, 1.5f to 1.03f),
+    plan = Profile(-1.85f to 0.92f, -1.3f to 0.99f, -0.4f to 0.975f, 0.5f to 0.98f, 1.3f to 1f, 1.9f to 0.94f),
+    doorGaps = -0.79f to 0.29f,
     cabin = CabinForm(
-        frontBase = -1.02f, frontTop = -0.22f, rearTop = 1.68f, rearBase = 2.0f,
-        roof = Profile(-0.3f to 1.42f, 0.2f to 1.47f, 1f to 1.455f, 1.8f to 1.38f),
-        windows = listOf(-0.72f..0.24f, 0.3f..1.16f, 1.22f..1.62f),
+        frontBase = -1.12f, frontTop = -0.3f, rearTop = 1.6f, rearBase = 1.98f,
+        roof = Profile(-0.4f to 1.42f, 0.2f to 1.475f, 1f to 1.455f, 1.7f to 1.38f),
+        baseShare = 0.9f, topShare = 0.7f,
     ),
-    nose = UprightNose, tail = UprightTail,
-    doorGaps = listOf(-0.82f, 0.27f, 1.12f),
-    headlights = LampForm(across = 0.58f, along = 0.62f, shares = 0.62f..0.85f),
-    rearLights = LampForm(across = 0.56f, along = 0.3f, shares = 0.68f..0.92f),
+    front = EndForm(
+        heights = listOf(0.19f, 0.27f, 0.43f, 0.61f, 0.76f, 0.825f), backs = listOf(0.02f, 0.01f, 0f, 0.03f, 0.09f, 0.15f),
+        cornerBack = 0.32f, cornerShare = 0.87f, rise = 0.04f,
+    ),
+    rear = EndForm(
+        heights = listOf(0.25f, 0.4f, 0.6f, 0.76f, 0.95f, 1.02f), backs = listOf(0.09f, 0.01f, 0f, 0.05f, 0.09f, 0.11f),
+        cornerBack = 0.26f, cornerShare = 0.9f, lampsFrom = 4,
+    ),
+    grille = GrilleForm.SLIM,
 )
 
 internal val Estate = CarForm(
-    length = 4.72f, width = 1.84f, sill = 0.22f,
-    wheel = WheelForm(radius = 0.335f, width = 0.23f, spokes = 10),
-    frontAxle = -1.46f, rearAxle = 1.36f,
-    shoulder = Profile(-2.36f to 0.66f, -2f to 0.78f, -1.4f to 0.89f, -0.9f to 0.93f, 0.5f to 0.96f, 1.6f to 0.99f, 2.36f to 0.98f),
+    length = 4.75f, width = 1.85f, sill = 0.2f,
+    wheel = WheelForm(radius = 0.342f, width = 0.24f, spokes = 10, rimShare = 0.74f),
+    frontAxle = -1.45f, rearAxle = 1.42f,
+    shoulder = Profile(-2.1f to 0.79f, -1.45f to 0.905f, -0.8f to 0.92f, 0.5f to 0.945f, 1.4f to 0.98f, 2.3f to 0.99f),
+    deck = Profile(-2.2f to 0.8f, -1.7f to 0.9f, -1.22f to 0.965f, 1.5f to 0.99f),
+    plan = Profile(-2.1f to 0.92f, -1.45f to 0.99f, -0.4f to 0.975f, 0.6f to 0.98f, 1.4f to 1f, 2.1f to 0.95f),
+    doorGaps = -0.9f to 0.25f,
     cabin = CabinForm(
-        frontBase = -1.12f, frontTop = -0.2f, rearTop = 1.82f, rearBase = 2.26f,
-        roof = Profile(-0.3f to 1.41f, 0.2f to 1.45f, 1.2f to 1.44f, 2f to 1.38f),
-        windows = listOf(-0.8f..0.2f, 0.26f..1.14f, 1.2f..1.86f),
+        frontBase = -1.26f, frontTop = -0.32f, rearTop = 1.86f, rearBase = 2.22f,
+        roof = Profile(-0.4f to 1.4f, 0.2f to 1.45f, 1.2f to 1.435f, 2f to 1.37f),
+        baseShare = 0.89f, topShare = 0.68f, stations = CabinStations(rearTop = 13, lastWindow = 13),
     ),
-    nose = UprightNose, tail = UprightTail,
-    doorGaps = listOf(-0.9f, 0.23f, 1.14f),
-    headlights = LampForm(across = 0.56f, along = 0.68f, shares = 0.64f..0.84f),
-    rearLights = LampForm(across = 0.48f, along = 0.36f, shares = 0.7f..0.9f),
-    hasRails = true, exhausts = 2,
+    front = EndForm(
+        heights = listOf(0.18f, 0.25f, 0.41f, 0.585f, 0.72f, 0.79f), backs = listOf(0.01f, 0.01f, 0f, 0.03f, 0.08f, 0.14f),
+        cornerBack = 0.36f, cornerShare = 0.87f, rise = 0.035f,
+    ),
+    rear = EndForm(
+        heights = listOf(0.24f, 0.38f, 0.58f, 0.76f, 0.905f, 0.98f), backs = listOf(0.09f, 0.01f, 0f, 0.05f, 0.08f, 0.1f),
+        cornerBack = 0.26f, cornerShare = 0.91f,
+    ),
+    grille = GrilleForm.TALL, hasLightBar = true, hasRails = true,
 )
 
 internal val OffRoader = CarForm(
-    length = 4.62f, width = 1.92f, sill = 0.32f,
-    wheel = WheelForm(radius = 0.385f, width = 0.25f, spokes = 6),
-    frontAxle = -1.4f, rearAxle = 1.38f,
-    shoulder = Profile(-2.31f to 0.88f, -2f to 1.0f, -1.4f to 1.08f, -0.9f to 1.1f, 0.5f to 1.12f, 1.6f to 1.16f, 2.31f to 1.14f),
+    length = 4.65f, width = 1.94f, sill = 0.31f,
+    wheel = WheelForm(radius = 0.39f, width = 0.26f, spokes = 5, isDoubleSpoke = true, rimShare = 0.68f, rim = Color(0xFF9BA1A8)),
+    frontAxle = -1.4f, rearAxle = 1.4f, archGap = 0.05f,
+    shoulder = Profile(-2f to 0.99f, -1.4f to 1.08f, -0.8f to 1.09f, 0.5f to 1.11f, 1.4f to 1.15f, 2.2f to 1.15f),
+    deck = Profile(-2.15f to 1f, -1.7f to 1.085f, -1.16f to 1.14f, 1.5f to 1.15f),
+    plan = Profile(-2f to 0.95f, -1.4f to 1f, -0.4f to 0.98f, 0.6f to 0.98f, 1.4f to 1f, 2f to 0.96f),
+    doorGaps = -0.84f to 0.29f,
     cabin = CabinForm(
-        frontBase = -1.02f, frontTop = -0.3f, rearTop = 1.86f, rearBase = 2.2f,
-        roof = Profile(-0.4f to 1.65f, 0.2f to 1.7f, 1.2f to 1.69f, 2f to 1.62f),
-        windows = listOf(-0.72f..0.24f, 0.3f..1.18f, 1.24f..1.78f),
+        frontBase = -1.18f, frontTop = -0.44f, rearTop = 1.88f, rearBase = 2.16f,
+        roof = Profile(-0.5f to 1.65f, 0.2f to 1.705f, 1.2f to 1.695f, 2f to 1.63f),
+        baseShare = 0.92f, topShare = 0.74f, stations = CabinStations(rearTop = 13, lastWindow = 13),
     ),
-    nose = UprightNose, tail = UprightTail,
-    doorGaps = listOf(-0.84f, 0.27f, 1.16f),
-    headlights = LampForm(across = 0.56f, along = 0.55f, shares = 0.66f..0.85f),
-    rearLights = LampForm(across = 0.5f, along = 0.32f, shares = 0.7f..0.9f),
-    hasRails = true, hasCladding = true, exhausts = 2,
-)
-
-internal val Van = CarForm(
-    length = 5.6f, width = 2.0f, sill = 0.28f,
-    wheel = WheelForm(radius = 0.35f, width = 0.23f, spokes = 8, rimShare = 0.62f),
-    frontAxle = -1.85f, rearAxle = 1.65f,
-    shoulder = Profile(-2.8f to 0.92f, -2.5f to 1.06f, -2.1f to 1.16f, -1.4f to 1.2f, 2.8f to 1.22f),
-    cabin = CabinForm(
-        frontBase = -2.2f, frontTop = -1.35f, rearTop = 2.7f, rearBase = 2.74f,
-        roof = Profile(-1.5f to 2.2f, -0.9f to 2.3f, 2.8f to 2.28f),
-        baseShare = 0.96f, topShare = 0.84f,
-        windows = listOf(-1.86f..-0.85f),
+    front = EndForm(
+        heights = listOf(0.3f, 0.4f, 0.56f, 0.76f, 0.91f, 0.99f), backs = listOf(0.05f, 0.01f, 0f, 0.02f, 0.05f, 0.11f),
+        cornerBack = 0.3f, cornerShare = 0.9f, rise = 0.02f,
     ),
-    nose = UprightNose, tail = Profile(0f to 0.1f, 0.15f to 0.02f, 0.4f to 0f, 1f to 0.03f),
-    frontCorners = 3.8f, rearCorners = 9f,
-    doorGaps = listOf(-1.98f, -0.78f, 0.55f),
-    headlights = LampForm(across = 0.6f, along = 0.5f, shares = 0.6f..0.86f),
-    rearLights = LampForm(across = 0.82f, along = 0.12f, shares = 0.45f..0.9f),
-    hasCladding = true,
-)
-
-/** Short and tall, for parcels in narrow streets. */
-internal val CityVan = CarForm(
-    length = 2.65f, width = 1.6f, sill = 0.25f,
-    wheel = WheelForm(radius = 0.27f, width = 0.18f, spokes = 6, rimShare = 0.62f),
-    frontAxle = -0.88f, rearAxle = 0.82f,
-    shoulder = Profile(-1.32f to 0.8f, -1.15f to 0.92f, -0.9f to 0.97f, 1.32f to 1f),
-    cabin = CabinForm(
-        frontBase = -1.06f, frontTop = -0.62f, rearTop = 1.24f, rearBase = 1.27f,
-        roof = Profile(-0.7f to 1.84f, -0.3f to 1.9f, 1.32f to 1.89f),
-        baseShare = 0.96f, topShare = 0.86f,
-        windows = listOf(-0.88f..-0.2f),
+    rear = EndForm(
+        heights = listOf(0.34f, 0.52f, 0.7f, 0.86f, 1.05f, 1.13f), backs = listOf(0.1f, 0.01f, 0f, 0.05f, 0.08f, 0.1f),
+        cornerBack = 0.24f, cornerShare = 0.92f, lampsFrom = 4,
     ),
-    nose = Profile(0f to 0.08f, 0.15f to 0.02f, 0.4f to 0f, 0.8f to 0.04f, 1f to 0.16f),
-    tail = Profile(0f to 0.06f, 0.15f to 0.01f, 0.4f to 0f, 1f to 0.02f),
-    frontCorners = 4.4f, rearCorners = 9f,
-    doorGaps = listOf(-0.96f, -0.14f, 0.5f),
-    headlights = LampForm(across = 0.62f, along = 0.3f, shares = 0.6f..0.88f),
-    rearLights = LampForm(across = 0.82f, along = 0.1f, shares = 0.4f..0.85f),
+    grille = GrilleForm.TALL, hasRails = true, hasCladding = true,
 )
 
 /** With a cover over its bed. */
 internal val Pickup = CarForm(
-    length = 4.75f, width = 1.9f, sill = 0.34f,
-    wheel = WheelForm(radius = 0.385f, width = 0.26f, spokes = 6),
-    frontAxle = -1.5f, rearAxle = 1.42f,
-    shoulder = Profile(-2.38f to 0.92f, -2.1f to 1.04f, -1.5f to 1.1f, -1f to 1.12f, 0.6f to 1.14f, 1f to 1.16f, 2.38f to 1.15f),
+    length = 4.95f, width = 1.92f, sill = 0.34f,
+    wheel = WheelForm(radius = 0.39f, width = 0.27f, spokes = 6, rimShare = 0.66f, rim = Color(0xFF7E848B)),
+    frontAxle = -1.56f, rearAxle = 1.5f, archGap = 0.055f,
+    shoulder = Profile(-2.2f to 1.02f, -1.56f to 1.1f, -0.9f to 1.1f, 0.5f to 1.12f, 1.2f to 1.17f, 2.4f to 1.16f),
+    deck = Profile(-2.3f to 1.03f, -1.8f to 1.12f, -1.28f to 1.16f, 0.9f to 1.15f, 1.2f to 1.18f, 2.4f to 1.17f),
+    plan = Profile(-2.2f to 0.95f, -1.56f to 1f, -0.4f to 0.98f, 0.6f to 0.98f, 1.5f to 1f, 2.3f to 0.98f),
+    doorGaps = -0.98f to 0.0f,
     cabin = CabinForm(
-        frontBase = -1.12f, frontTop = -0.42f, rearTop = 0.78f, rearBase = 0.95f,
-        roof = Profile(-0.5f to 1.69f, 0f to 1.74f, 0.9f to 1.71f),
-        windows = listOf(-0.82f..0.02f, 0.08f..0.76f),
+        frontBase = -1.3f, frontTop = -0.56f, rearTop = 0.72f, rearBase = 0.92f,
+        roof = Profile(-0.6f to 1.68f, 0f to 1.735f, 0.8f to 1.7f),
+        baseShare = 0.92f, topShare = 0.74f, stations = CabinStations(rearTop = 9, rearBase = 10, lastWindow = 9),
     ),
-    nose = UprightNose, tail = Profile(0f to 0.08f, 0.15f to 0.01f, 0.4f to 0f, 1f to 0.03f),
-    rearCorners = 8f,
-    doorGaps = listOf(-0.94f, 0.05f, 0.84f),
-    headlights = LampForm(across = 0.56f, along = 0.5f, shares = 0.66f..0.88f),
-    rearLights = LampForm(across = 0.8f, along = 0.14f, shares = 0.55f..0.92f),
-    hasCladding = true, exhausts = 2,
+    front = EndForm(
+        heights = listOf(0.33f, 0.43f, 0.6f, 0.79f, 0.94f, 1.03f), backs = listOf(0.05f, 0.01f, 0f, 0.02f, 0.05f, 0.1f),
+        cornerBack = 0.3f, cornerShare = 0.9f, rise = 0.01f,
+    ),
+    rear = EndForm(
+        heights = listOf(0.4f, 0.55f, 0.72f, 0.86f, 1.06f, 1.16f), backs = listOf(0.06f, 0f, 0.01f, 0.05f, 0.05f, 0.05f),
+        cornerBack = 0.08f, cornerShare = 0.96f, lampsFrom = 5,
+    ),
+    grille = GrilleForm.TALL, hasCladding = true,
+)
+
+internal val Van = CarForm(
+    length = 5.6f, width = 2.02f, sill = 0.28f,
+    wheel = WheelForm(radius = 0.35f, width = 0.23f, spokes = 8, rimShare = 0.62f),
+    frontAxle = -1.85f, rearAxle = 1.65f, archGap = 0.05f,
+    shoulder = Profile(-2.5f to 1.02f, -1.9f to 1.15f, -1.2f to 1.2f, 2.8f to 1.22f),
+    deck = Profile(-2.6f to 1.06f, -2.3f to 1.2f, 2.6f to 1.22f),
+    plan = Profile(-2.5f to 0.93f, -1.85f to 1f, 1.65f to 1f, 2.6f to 0.99f),
+    doorGaps = -1.12f to -0.62f, hasRearDoors = false,
+    cabin = CabinForm(
+        frontBase = -2.3f, frontTop = -1.5f, rearTop = 2.7f, rearBase = 2.77f,
+        roof = Profile(-1.5f to 2.18f, -0.8f to 2.28f, 2.8f to 2.26f),
+        baseShare = 0.95f, topShare = 0.875f, roofDrop = 0.07f, stations = CabinStations(frontBase = 1, frontTop = 4, rearTop = 13, lastWindow = 8), isClosedBehind = true,
+    ),
+    front = EndForm(
+        heights = listOf(0.27f, 0.38f, 0.56f, 0.76f, 0.97f, 1.06f), backs = listOf(0.05f, 0.01f, 0f, 0.03f, 0.09f, 0.15f),
+        cornerBack = 0.3f, cornerShare = 0.9f, rise = 0.03f,
+    ),
+    rear = EndForm(
+        heights = listOf(0.3f, 0.42f, 0.56f, 0.72f, 1.1f, 1.22f), backs = listOf(0f, 0f, 0.02f, 0.02f, 0.02f, 0.02f),
+        cornerBack = 0.05f, cornerShare = 0.97f, lampsFrom = 5,
+    ),
+    grille = GrilleForm.SLIM, hasCladding = true, exhausts = 1,
+)
+
+/** Short and tall, for parcels in narrow streets. */
+internal val CityVan = CarForm(
+    length = 2.65f, width = 1.6f, sill = 0.24f,
+    wheel = WheelForm(radius = 0.27f, width = 0.18f, spokes = 6, rimShare = 0.64f),
+    frontAxle = -0.84f, rearAxle = 0.84f, archGap = 0.03f,
+    shoulder = Profile(-1.2f to 0.86f, -0.84f to 0.95f, 1.3f to 1f),
+    deck = Profile(-1.25f to 0.88f, -1.06f to 0.97f, 1.3f to 1f),
+    plan = Profile(-1.2f to 0.94f, -0.84f to 1f, 0.84f to 1f, 1.25f to 0.99f),
+    doorGaps = -0.36f to -0.06f, hasRearDoors = false,
+    cabin = CabinForm(
+        frontBase = -1.08f, frontTop = -0.64f, rearTop = 1.25f, rearBase = 1.28f,
+        roof = Profile(-0.7f to 1.84f, -0.3f to 1.9f, 1.3f to 1.88f),
+        baseShare = 0.95f, topShare = 0.885f, stations = CabinStations(frontBase = 1, frontTop = 4, rearTop = 13, lastWindow = 8), isClosedBehind = true,
+    ),
+    front = EndForm(
+        heights = listOf(0.23f, 0.31f, 0.45f, 0.6f, 0.77f, 0.87f), backs = listOf(0.03f, 0.01f, 0f, 0.02f, 0.05f, 0.09f),
+        cornerBack = 0.14f, cornerShare = 0.92f, rise = 0.02f,
+    ),
+    rear = EndForm(
+        heights = listOf(0.25f, 0.35f, 0.48f, 0.6f, 0.9f, 1f), backs = listOf(0f, 0f, 0.01f, 0.01f, 0.01f, 0.01f),
+        cornerBack = 0.04f, cornerShare = 0.97f, lampsFrom = 5,
+    ),
+    grille = GrilleForm.SLIM, exhausts = 1,
 )
 
 /** For the traffic. */
 internal val SmallCar = CarForm(
-    length = 4f, width = 1.75f, sill = 0.23f,
-    wheel = WheelForm(radius = 0.31f, width = 0.2f, spokes = 8, rimShare = 0.66f),
+    length = 3.95f, width = 1.75f, sill = 0.21f,
+    wheel = WheelForm(radius = 0.31f, width = 0.2f, spokes = 8, rimShare = 0.68f),
     frontAxle = -1.24f, rearAxle = 1.24f,
-    shoulder = Profile(-2f to 0.7f, -1.7f to 0.83f, -1.15f to 0.95f, 0.5f to 1f, 1.4f to 1.04f, 2f to 1.02f),
+    shoulder = Profile(-1.75f to 0.85f, -1.24f to 0.95f, -0.7f to 0.97f, 0.5f to 1f, 1.24f to 1.04f, 1.9f to 1.04f),
+    deck = Profile(-1.85f to 0.86f, -1.4f to 0.97f, -1.1f to 1.02f, 1.5f to 1.04f),
+    plan = Profile(-1.75f to 0.93f, -1.24f to 0.99f, 0f to 0.975f, 1.24f to 1f, 1.8f to 0.94f),
+    doorGaps = -0.77f to 0.25f,
     cabin = CabinForm(
-        frontBase = -1.04f, frontTop = -0.3f, rearTop = 1.6f, rearBase = 1.9f,
-        roof = Profile(-0.4f to 1.47f, 0.2f to 1.52f, 1f to 1.5f, 1.7f to 1.43f),
-        windows = listOf(-0.74f..0.18f, 0.24f..1.06f, 1.12f..1.54f),
+        frontBase = -1.14f, frontTop = -0.4f, rearTop = 1.5f, rearBase = 1.86f,
+        roof = Profile(-0.5f to 1.47f, 0.1f to 1.525f, 0.9f to 1.51f, 1.6f to 1.43f),
+        baseShare = 0.9f, topShare = 0.72f,
     ),
-    nose = UprightNose, tail = UprightTail,
-    doorGaps = listOf(-0.84f, 0.21f, 1.02f),
-    headlights = LampForm(across = 0.6f, along = 0.56f, shares = 0.6f..0.86f),
-    rearLights = LampForm(across = 0.6f, along = 0.26f, shares = 0.62f..0.92f),
+    front = EndForm(
+        heights = listOf(0.2f, 0.28f, 0.44f, 0.63f, 0.8f, 0.865f), backs = listOf(0.02f, 0.01f, 0f, 0.03f, 0.08f, 0.14f),
+        cornerBack = 0.3f, cornerShare = 0.87f, rise = 0.04f,
+    ),
+    rear = EndForm(
+        heights = listOf(0.26f, 0.4f, 0.6f, 0.78f, 0.98f, 1.04f), backs = listOf(0.08f, 0.01f, 0f, 0.05f, 0.09f, 0.11f),
+        cornerBack = 0.24f, cornerShare = 0.9f, lampsFrom = 4,
+    ),
+    grille = GrilleForm.SLIM, exhausts = 1,
 )

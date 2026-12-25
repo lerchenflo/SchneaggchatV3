@@ -190,7 +190,8 @@ internal class MeshBuilder {
         for (side in rim.indices) triangle(middle, middle + 1 + side, middle + 1 + (side + 1) % rim.size)
     }
 
-    private fun corner(at: Point3, normal: Point3, color: Color, glow: Float): Int {
+    /** For surfaces that know their normals. The number it returns is for [triangle]. */
+    fun corner(at: Point3, normal: Point3, color: Color, glow: Float): Int {
         if (cornerCount * 3 == positions.size) growCorners()
         positions.write(cornerCount, at)
         normals.write(cornerCount, normal)
@@ -201,7 +202,8 @@ internal class MeshBuilder {
         return cornerCount++
     }
 
-    private fun triangle(a: Int, b: Int, c: Int) {
+    /** Counterclockwise, seen from the front. */
+    fun triangle(a: Int, b: Int, c: Int) {
         if (indexCount == indices.size) indices = indices.copyOf(indices.size * 2)
         indices[indexCount++] = a
         indices[indexCount++] = b
