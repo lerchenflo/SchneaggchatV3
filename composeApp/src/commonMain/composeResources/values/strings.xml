@@ -3863,6 +3863,8 @@
     <string name="live_party_next_game_waiting">Next game in %1$d s</string>
     <string name="live_party_show_winner">Who won the party? (%1$d)</string>
     <string name="live_party_nobody_won">Nobody</string>
+    <string name="live_party_no_winner">Nobody wins the party</string>
+    <string name="live_party_no_winner_note">Whoever is gone at the end can’t win</string>
     <string name="live_party_end">End the party</string>
     <string name="live_party_end_title">End the party for everyone?</string>
     <string name="live_party_end_message">The remaining games are not played, and nobody wins the party.</string>
