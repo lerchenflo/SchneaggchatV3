@@ -58,6 +58,9 @@ ksafe = "3.3.2"
 #Schneaggmap
 map = "0.21.0"
 
+#3D for the runner game. 0.11 and newer need Kotlin 2.5. After an update: compile the materials again with the matc of its Filament version (compile.sh in the runner package)
+filament = "0.10.1"
+
 swipeableKmp = "1.0.8"
 reorderable = "3.1.0"
 kmpTaptarget = "1.2.3" #Onboarding tour library, https://github.com/lerchenflo/kmp-taptarget (JitPack)
@@ -74,6 +77,8 @@ maplibre-compose-runtime-vulkan-linux-arm64 = { module = "org.maplibre.compose:m
 maplibre-compose-runtime-vulkan-windows-x64 = { module = "org.maplibre.compose:maplibre-compose-runtime-vulkan-windows-x64", version.ref = "map" }
 maplibre-compose-runtime-vulkan-windows-arm64 = { module = "org.maplibre.compose:maplibre-compose-runtime-vulkan-windows-arm64", version.ref = "map" }
 maplibre-compose-runtime-metal-macos-arm64 = { module = "org.maplibre.compose:maplibre-compose-runtime-metal-macos-arm64", version.ref = "map" }
+
+filament-compose = { module = "io.github.erkko68.filament:filament-compose", version.ref = "filament" }
 
 swipeable-kmp = { module = "com.stevdza-san:swipeable-kmp", version.ref = "swipeableKmp" }
 reorderable = { module = "sh.calvin.reorderable:reorderable", version.ref = "reorderable" }

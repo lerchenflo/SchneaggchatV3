@@ -1,0 +1,44 @@
+package org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.stage
+
+import androidx.compose.ui.graphics.Color
+import kotlin.math.pow
+
+/** Light, sky and haze of a part of the world. Going from one to the next is a [mix] of both. */
+internal data class StageMood(
+    val sun: LightColor,
+    val ambient: LightColor,
+    val ground: LightColor,
+    val zenith: LightColor,
+    val horizon: LightColor,
+    val hazeStart: Float,
+    val hazeDensity: Float,
+)
+
+/** Light adds up only in linear numbers; [strength] can go far above the white of a screen. */
+internal data class LightColor(val red: Float, val green: Float, val blue: Float) {
+    constructor(color: Color, strength: Float = 1f) : this(
+        red = color.red.toLinearLight() * strength,
+        green = color.green.toLinearLight() * strength,
+        blue = color.blue.toLinearLight() * strength,
+    )
+
+    fun mix(other: LightColor, share: Float) = LightColor(
+        red = red.mix(other.red, share),
+        green = green.mix(other.green, share),
+        blue = blue.mix(other.blue, share),
+    )
+}
+
+internal fun StageMood.mix(other: StageMood, share: Float) = StageMood(
+    sun = sun.mix(other.sun, share),
+    ambient = ambient.mix(other.ambient, share),
+    ground = ground.mix(other.ground, share),
+    zenith = zenith.mix(other.zenith, share),
+    horizon = horizon.mix(other.horizon, share),
+    hazeStart = hazeStart.mix(other.hazeStart, share),
+    hazeDensity = hazeDensity.mix(other.hazeDensity, share),
+)
+
+private fun Float.mix(other: Float, share: Float) = this + (other - this) * share
+
+private fun Float.toLinearLight(): Float = if (this <= 0.04045f) this / 12.92f else ((this + 0.055f) / 1.055f).pow(2.4f)

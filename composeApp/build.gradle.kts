@@ -225,6 +225,9 @@ kotlin {
             implementation(libs.maplibre.compose)
             implementation(libs.maplibre.compose.material3)
 
+            //3D world of the runner game
+            implementation(libs.filament.compose)
+
         }
         commonTest.dependencies {
             implementation(libs.kotlin.test)
@@ -271,6 +274,20 @@ kotlin {
 
 
 
+
+//Filament brings the native code of all desktop systems by default. The app only needs the one it runs on.
+configurations.matching { it.name == "jvmRuntimeClasspath" || it.name == "jvmTestRuntimeClasspath" }.configureEach {
+    val system = when {
+        desktopHostIsMac -> OperatingSystemFamily.MACOS
+        desktopHostIsWindows -> OperatingSystemFamily.WINDOWS
+        else -> OperatingSystemFamily.LINUX
+    }
+    val processor = if (desktopHostIsMac || desktopHostIsArm64) MachineArchitecture.ARM64 else MachineArchitecture.X86_64
+    attributes {
+        attribute(OperatingSystemFamily.OPERATING_SYSTEM_ATTRIBUTE, objects.named(system))
+        attribute(MachineArchitecture.ARCHITECTURE_ATTRIBUTE, objects.named(processor))
+    }
+}
 
 //Compose core alignment: puts every Compose Multiplatform core module into one virtual platform, so
 //Gradle resolves them all to the same version. Without it, modules only a library asks for stay on

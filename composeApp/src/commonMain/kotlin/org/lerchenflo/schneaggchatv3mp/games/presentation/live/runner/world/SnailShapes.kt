@@ -1,0 +1,128 @@
+package org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.world
+
+import androidx.compose.ui.graphics.Color
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.stage.MeshBuilder
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.stage.MeshShape
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.stage.Point3
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.stage.meshShape
+import kotlin.math.PI
+import kotlin.math.cos
+import kotlin.math.sin
+import kotlin.math.sqrt
+
+// A snail on a skateboard, seen from behind; it looks towards -z. Every part is shaped around the point it turns around
+
+/** Where the snail stands on its board. */
+internal const val BOARD_TOP = 0.25f
+internal const val WHEEL_RADIUS = 0.1f
+
+/** From the middle of the board to each axle. */
+internal const val AXLE_AT = 0.55f
+
+/** On the foot of the snail. */
+internal val ShellPlace = Point3(0f, 0.12f, 0.05f)
+internal val HeadPlace = Point3(0f, 0.11f, -0.6f)
+
+/** On the head. */
+internal val FeelersPlace = Point3(0f, 0.79f, -0.32f)
+
+/** On the shell: the disc with the profile picture. */
+internal val PicturePlace = Point3(0f, 0.52f, 0.47f)
+internal const val PICTURE_PITCH = -0.3f
+private const val PICTURE_RADIUS = 0.4f
+private const val PICTURE_SIDES = 32
+
+private val ShellMiddle = Point3(0f, 0.49f, 0f)
+private val ShellHalf = Point3(0.44f, 0.52f, 0.5f)
+private const val SWIRL_STEPS = 26
+private const val SWIRL_TURNS = 2.1f
+
+internal fun boardShape(): MeshShape = meshShape {
+    val thickness = BOARD_TOP - 0.18f
+    box(Point3(0f, 0.18f, 0f), 0.62f, thickness, 1.4f, WorldColors.board, topColor = WorldColors.boardGrip)
+    for (end in listOf(-1f, 1f)) kick(end, thickness)
+    for (z in listOf(-AXLE_AT, AXLE_AT)) box(Point3(0f, 0.1f, z), 0.4f, 0.08f, 0.12f, WorldColors.boardGrip)
+}
+
+/** The end of the board that is bent up. */
+private fun MeshBuilder.kick(end: Float, thickness: Float) {
+    fun at(x: Float, y: Float, z: Float) = Point3(x * end, y, z * end)
+    val bottom = 0.18f
+    val top = bottom + thickness
+    quad(at(-0.22f, top + 0.12f, 1f), at(0.22f, top + 0.12f, 1f), at(0.31f, top, 0.7f), at(-0.31f, top, 0.7f), WorldColors.boardGrip)
+    quad(at(0.31f, bottom, 0.7f), at(0.22f, bottom + 0.12f, 1f), at(-0.22f, bottom + 0.12f, 1f), at(-0.31f, bottom, 0.7f), WorldColors.board)
+    quad(at(0.22f, bottom + 0.12f, 1f), at(0.22f, top + 0.12f, 1f), at(-0.22f, top + 0.12f, 1f), at(-0.22f, bottom + 0.12f, 1f), WorldColors.board)
+    quad(at(0.31f, top, 0.7f), at(0.22f, top + 0.12f, 1f), at(0.22f, bottom + 0.12f, 1f), at(0.31f, bottom, 0.7f), WorldColors.board)
+    quad(at(-0.22f, bottom + 0.12f, 1f), at(-0.22f, top + 0.12f, 1f), at(-0.31f, top, 0.7f), at(-0.31f, bottom, 0.7f), WorldColors.board)
+}
+
+/** Two wheels with a light spot, so one sees them turn. */
+internal fun axleShape(): MeshShape = meshShape {
+    for (x in listOf(-0.27f, 0.27f)) {
+        tube(Point3(x - 0.06f, 0f, 0f), Point3(x + 0.06f, 0f, 0f), WHEEL_RADIUS, WHEEL_RADIUS, WorldColors.wheel, sides = 12)
+        box(Point3(x, WHEEL_RADIUS * 0.7f, 0f), 0.13f, WHEEL_RADIUS * 0.4f, 0.05f, WorldColors.barWhite)
+    }
+}
+
+internal fun footShape(): MeshShape = meshShape {
+    ellipsoid(Point3(0f, 0.11f, -0.1f), Point3(0.27f, 0.15f, 0.8f), WorldColors.snailSkin)
+}
+
+internal fun headShape(): MeshShape = meshShape {
+    val skin = WorldColors.snailSkin
+    tube(Point3(0f, -0.02f, -0.06f), Point3(0f, 0.64f, -0.28f), 0.19f, 0.15f, skin)
+    ellipsoid(Point3(0f, 0.69f, -0.3f), Point3(0.21f, 0.2f, 0.22f), skin)
+}
+
+internal fun feelersShape(): MeshShape = meshShape {
+    for (side in listOf(-1f, 1f)) {
+        val tip = Point3(side * 0.19f, 0.45f, -0.03f)
+        tube(Point3(side * 0.1f, 0f, 0f), tip, 0.035f, 0.03f, WorldColors.snailSkin, sides = 6)
+        ellipsoid(tip, Point3(0.09f, 0.09f, 0.09f), WorldColors.eye)
+        ellipsoid(tip + Point3(0f, 0f, -0.06f), Point3(0.05f, 0.05f, 0.05f), WorldColors.pupil)
+    }
+}
+
+internal fun shellShape(color: Color): MeshShape = meshShape {
+    ellipsoid(ShellMiddle, ShellHalf, color, rings = 16, sides = 24)
+    for (side in listOf(-1f, 1f)) swirl(side, color.darker())
+}
+
+/** Runs around on one side of the shell, up to its edge. */
+private fun MeshBuilder.swirl(side: Float, color: Color) {
+    fun onShell(step: Int): Point3 {
+        val share = step.toFloat() / SWIRL_STEPS
+        val angle = share * SWIRL_TURNS * 2 * PI.toFloat()
+        val out = 0.1f + 0.78f * share
+        return ShellMiddle + Point3(side * ShellHalf.x * sqrt(1f - out * out), ShellHalf.y * out * sin(angle), ShellHalf.z * out * cos(angle))
+    }
+    repeat(SWIRL_STEPS) { step -> tube(onShell(step), onShell(step + 1), 0.032f, 0.032f, color, sides = 5) }
+}
+
+private fun Color.darker() = Color(red * 0.62f, green * 0.62f, blue * 0.62f)
+
+/** Flies away from a crash. */
+internal fun starShape(): MeshShape = meshShape {
+    fun corner(index: Int): Point3 {
+        val angle = index * PI.toFloat() / 5 + PI.toFloat() / 2
+        val radius = if (index % 2 == 0) 0.2f else 0.085f
+        return Point3(radius * cos(angle), radius * sin(angle), 0f)
+    }
+    for (front in listOf(0.035f, -0.035f)) repeat(10) { index ->
+        val middle = Point3(0f, 0f, front)
+        val here = corner(index)
+        val next = corner(index + 1)
+        if (front > 0) quad(middle, here, next, next, WorldColors.star, glow = 0.6f) else quad(middle, next, here, here, WorldColors.star, glow = 0.6f)
+    }
+}
+
+internal class PictureDisc(val shape: MeshShape, val pictureCorners: FloatArray)
+
+internal fun pictureDisc(): PictureDisc {
+    val shape = meshShape { tube(Point3.Zero, Point3(0f, 0f, 0.08f), PICTURE_RADIUS, PICTURE_RADIUS * 0.9f, WorldColors.eye, sides = PICTURE_SIDES) }
+    val corners = FloatArray(shape.cornerCount * 2) { index ->
+        val across = shape.positions[index / 2 * 3 + index % 2] / (2 * PICTURE_RADIUS)
+        0.5f + across
+    }
+    return PictureDisc(shape, corners)
+}

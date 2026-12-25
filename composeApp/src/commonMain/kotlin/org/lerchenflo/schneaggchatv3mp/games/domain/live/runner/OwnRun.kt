@@ -1,0 +1,221 @@
+package org.lerchenflo.schneaggchatv3mp.games.domain.live.runner
+
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.PushSide
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.RunnerEvent
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.RunnerMove
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.RunnerStatus
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.RunnerStep
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.RunnerStepKind
+import kotlin.math.abs
+
+/** Pressed this shortly before the landing, a jump is still meant: it is done as soon as the ground is there. */
+private const val EARLY_JUMP_MILLIS = 150L
+private const val COINS_EVERY_MILLIS = 250L
+
+/**
+ * The own run is decided on this phone: inputs, crashes and coins count at once and are then told to the server
+ * with [send]. Only what others do to the runner comes from there.
+ */
+class OwnRun(
+    status: RunnerStatus,
+    startsAt: Long,
+    private val pace: RunnerPace,
+    now: Long,
+    grounds: List<RunnerObject>,
+    private var epoch: Int,
+    private val send: (RunnerMove) -> Unit,
+    private val tell: (RunnerHappening) -> Unit,
+) : Run(status, startsAt) {
+
+    override val body = status.toBody(pace, startsAt, now, grounds)
+
+    private val ownCoins = OwnCoins(counted = status.coins)
+    val coins: Int get() = ownCoins.count
+    private var coinsToldAt = now
+
+    var pushReadyAt = 0L
+        private set
+
+    private var stepNumber = status.lastStep?.number ?: 0
+    private var earlyJumpAt: Long? = null
+
+    /** What the server will confirm, it is already done here. */
+    private val toldCrashes = HashSet<Int>()
+    private val toldSlips = HashSet<Int>()
+
+    /** Until when the shield would have lasted that is used up, but not yet for the server. */
+    private var usedShieldUntil = 0L
+
+    override fun isShielded(now: Long): Boolean = super.isShielded(now) && status.shieldUntil != usedShieldUntil
+
+    // ── Inputs ──
+
+    fun changeLane(side: Int, now: Long) {
+        val lane = body.lane + side
+        if (lane !in 0 until LANES) return tell(RunnerHappening.EdgeTouched(side))
+        body.changeLane(now, lane, isSlow = isSlow(now))
+        step(RunnerStepKind.LANE, now)
+    }
+
+    fun jump(now: Long) {
+        if (body.isInAir()) {
+            earlyJumpAt = now
+            return
+        }
+        body.jump(now, isHigh = jumpsHigh(now))
+        step(RunnerStepKind.JUMP, now)
+    }
+
+    fun duck(now: Long) {
+        earlyJumpAt = null
+        body.duck(now)
+        step(RunnerStepKind.DUCK, now)
+    }
+
+    private fun step(kind: RunnerStepKind, now: Long) {
+        send(RunnerMove.Step(epoch, RunnerStep(++stepNumber, startsAt + now, kind, body.lane)))
+    }
+
+    fun canPush(now: Long): Boolean = isRunning && now >= pushReadyAt
+
+    fun push(side: PushSide, targetId: String?, now: Long) {
+        if (!canPush(now)) return
+        pushReadyAt = now + PUSH_PAUSE_MS
+        send(RunnerMove.Push(side, startsAt + now, targetId))
+    }
+
+    fun throwSlime(now: Long) {
+        if (isRunning && status.held == RunnerItem.SLIME) send(RunnerMove.ThrowSlime(startsAt + now))
+    }
+
+    // ── Running ──
+
+    fun advance(now: Long, things: List<RunnerObject>) {
+        val wasInAir = body.isInAir()
+        body.advance(now, things, hasMagnet = hasMagnet(now)).forEach(::meet)
+        if (wasInAir && !body.isInAir()) land(now)
+        ownCoins.follow(status.coins, now)
+        tellCoins(now)
+    }
+
+    /** The match is over: the runner goes on, but nothing counts any more. */
+    fun coast(now: Long, grounds: List<RunnerObject>) {
+        body.advance(now, grounds, isJudged = false)
+    }
+
+    private fun land(now: Long) {
+        val isJumpMeant = earlyJumpAt?.let { now - it <= EARLY_JUMP_MILLIS } == true
+        earlyJumpAt = null
+        if (isJumpMeant) jump(now)
+    }
+
+    private fun meet(contact: Contact) {
+        val thing = contact.what
+        when (contact.kind) {
+            ContactKind.CRASH -> if (!isProtected(contact.at)) crash(contact.at, thing)
+            ContactKind.BUMP, ContactKind.SLIP -> slip(contact.at, thing)
+            ContactKind.PICKUP -> pickUp(thing)
+        }
+    }
+
+    private fun crash(at: Long, thing: RunnerObject) {
+        val isSaved = isShielded(at)
+        toldCrashes += thing.id
+        send(RunnerMove.Crash(epoch, startsAt + at, thing.id))
+        takeCrash(at, thing, isSaved)
+    }
+
+    private fun takeCrash(at: Long, thing: RunnerObject?, isSaved: Boolean) {
+        protectedFrom = at
+        if (isSaved) usedShieldUntil = status.shieldUntil else body.stumble(at)
+        tell(RunnerHappening.Crash(userId, thing, isSaved))
+    }
+
+    private fun slip(at: Long, thing: RunnerObject) {
+        toldSlips += thing.id
+        send(RunnerMove.Slip(epoch, startsAt + at, thing.id))
+        takeSlip(at, thing)
+    }
+
+    private fun takeSlip(at: Long, thing: RunnerObject?) {
+        body.stumble(at)
+        if (thing?.kind == ObjectKind.SLIME) slowUntil = at + SLOW_MS
+        tell(RunnerHappening.Slip(userId, thing))
+    }
+
+    private fun pickUp(thing: RunnerObject) {
+        if (thing.kind == ObjectKind.COIN) {
+            ownCoins.add(thing.id)
+        } else {
+            send(RunnerMove.TakeItem(thing.id))
+        }
+        tell(RunnerHappening.Pickup(thing))
+    }
+
+    private fun tellCoins(now: Long) {
+        if (!ownCoins.hasUntold || now - coinsToldAt < COINS_EVERY_MILLIS) return
+        coinsToldAt = now
+        send(RunnerMove.CollectCoins(ownCoins.tell(now)))
+    }
+
+    /** There was no connection. Coins are told again, everything else is too old by then. */
+    internal fun onLost(move: RunnerMove) {
+        if (move is RunnerMove.CollectCoins) ownCoins.onLost(move.coinIds)
+    }
+
+    // ── From the server ──
+
+    internal fun onCrash(event: RunnerEvent.Crashed, thing: RunnerObject?) {
+        epoch = event.epoch
+        val at = event.at - startsAt
+        if (event.isOut) outAt = at
+        if (event.thingId != null && toldCrashes.remove(event.thingId)) return
+        if (thing?.kind == ObjectKind.PLATFORM) body.putOnPlatform()
+        takeCrash(at, thing, event.isSaved)
+    }
+
+    internal fun onSlip(event: RunnerEvent.Slipped, thing: RunnerObject?) {
+        if (toldSlips.remove(event.thingId)) return
+        val at = event.at - startsAt
+        if (event.lane != body.lane) body.changeLane(at, event.lane)
+        takeSlip(at, thing)
+    }
+
+    internal fun onPush(event: RunnerEvent.Pushed, now: Long) {
+        val at = event.at - startsAt
+        if (event.isBlocked) {
+            protectedFrom = at
+            return
+        }
+        epoch = event.epoch ?: epoch
+        event.toLane?.takeIf { it != body.lane }?.let { body.changeLane(now, it) }
+        if (!event.isHit) body.stumble(at)
+    }
+
+    /** The server counts the pause from the moment the push arrived there. */
+    internal fun onPushCounted(event: RunnerEvent.Pushed) {
+        pushReadyAt = maxOf(pushReadyAt, event.at - startsAt + PUSH_PAUSE_MS)
+    }
+
+    internal fun onRefused(event: RunnerEvent.StepRefused, now: Long) {
+        // What came after the refused step went out with the new epoch and counts
+        val isAnswered = event.number < stepNumber && epoch == event.epoch
+        epoch = event.epoch
+        if (!isAnswered && event.lane != body.lane) body.changeLane(now, event.lane)
+    }
+
+    internal fun onRenewed(newEpoch: Int, now: Long) {
+        epoch = newEpoch
+        outAt = status.outAt?.minus(startsAt)
+        ownCoins.restart(status.coins)
+        val serverStepNumber = status.lastStep?.number ?: 0
+        val hasLostSteps = serverStepNumber < stepNumber
+        // Somebody else may have steered this runner in the meantime
+        stepNumber = maxOf(stepNumber, serverStepNumber)
+        when {
+            status.lane == body.lane -> Unit
+            hasLostSteps && abs(status.lane - body.lane) == 1 -> step(RunnerStepKind.LANE, now)
+            else -> body.changeLane(now, status.lane)
+        }
+    }
+}

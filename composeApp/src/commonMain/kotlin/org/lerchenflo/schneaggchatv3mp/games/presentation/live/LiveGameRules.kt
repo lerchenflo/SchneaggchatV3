@@ -20,11 +20,13 @@ import androidx.compose.material.icons.filled.Grid3x3
 import androidx.compose.material.icons.filled.Layers
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.OpenWith
+import androidx.compose.material.icons.filled.PanTool
 import androidx.compose.material.icons.filled.PersonOff
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.Style
 import androidx.compose.material.icons.filled.SwapHoriz
 import androidx.compose.material.icons.filled.Terrain
+import androidx.compose.material.icons.filled.Train
 import androidx.compose.material.icons.filled.TripOrigin
 import androidx.compose.material.icons.filled.WaterDrop
 import androidx.compose.material.icons.filled.Whatshot
@@ -47,7 +49,10 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.live.JassCall
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveGameId
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveLobby
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.SchneaggoKind
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.runner.RunnerItem
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.jass.JassCallSign
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.icon
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.title
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.schneaggio.icon
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.schneaggo.icon
 import schneaggchatv3mp.composeapp.generated.resources.Res
@@ -103,6 +108,15 @@ import schneaggchatv3mp.composeapp.generated.resources.live_rules_jass_stoeck_te
 import schneaggchatv3mp.composeapp.generated.resources.live_rules_jass_trump
 import schneaggchatv3mp.composeapp.generated.resources.live_rules_jass_trump_text
 import schneaggchatv3mp.composeapp.generated.resources.live_rules_jass_weis_text
+import schneaggchatv3mp.composeapp.generated.resources.live_rules_runner
+import schneaggchatv3mp.composeapp.generated.resources.live_rules_runner_high_jump_text
+import schneaggchatv3mp.composeapp.generated.resources.live_rules_runner_magnet_text
+import schneaggchatv3mp.composeapp.generated.resources.live_rules_runner_platform
+import schneaggchatv3mp.composeapp.generated.resources.live_rules_runner_platform_text
+import schneaggchatv3mp.composeapp.generated.resources.live_rules_runner_push_text
+import schneaggchatv3mp.composeapp.generated.resources.live_rules_runner_shield_text
+import schneaggchatv3mp.composeapp.generated.resources.live_rules_runner_slime_text
+import schneaggchatv3mp.composeapp.generated.resources.live_rules_runner_strong_push_text
 import schneaggchatv3mp.composeapp.generated.resources.live_rules_salt
 import schneaggchatv3mp.composeapp.generated.resources.live_rules_salt_bell
 import schneaggchatv3mp.composeapp.generated.resources.live_rules_salt_bell_text
@@ -136,6 +150,7 @@ import schneaggchatv3mp.composeapp.generated.resources.live_rules_tarock_points
 import schneaggchatv3mp.composeapp.generated.resources.live_rules_tarock_points_text
 import schneaggchatv3mp.composeapp.generated.resources.live_rules_tarock_talon
 import schneaggchatv3mp.composeapp.generated.resources.live_rules_tarock_talon_text
+import schneaggchatv3mp.composeapp.generated.resources.live_runner_push
 import schneaggchatv3mp.composeapp.generated.resources.live_schneaggo_all_draw
 import schneaggchatv3mp.composeapp.generated.resources.live_schneaggo_call
 import schneaggchatv3mp.composeapp.generated.resources.live_schneaggo_hunt
@@ -178,6 +193,7 @@ internal val LiveLobby.rules: LiveGameRules?
         LiveGameId.DRAW_GUESS_LIVE -> drawGuessRules(settings)
         LiveGameId.SCHNEAGG_RODEO_LIVE -> rodeoRules(settings)
         LiveGameId.BOOM_GRID_LIVE -> boomGridRules
+        LiveGameId.RUNNER_LIVE -> runnerRules(settings)
         else -> null
     }
 
@@ -289,6 +305,22 @@ private val boomGridRules = LiveGameRules(
         point(Icons.Default.Grid3x3, Res.string.live_rules_boom_edge, Res.string.live_rules_boom_edge_text),
         point(Icons.Default.PersonOff, Res.string.live_rules_ghost, Res.string.live_rules_boom_ghost_text),
     ),
+)
+
+private fun runnerRules(settings: Map<String, String>) = LiveGameRules(
+    intro = Res.string.live_rules_runner,
+    points = listOf(
+        point(Icons.Default.PanTool, Res.string.live_runner_push, Res.string.live_rules_runner_push_text),
+        point(Icons.Default.Train, Res.string.live_rules_runner_platform, Res.string.live_rules_runner_platform_text),
+    ) + if (settings["items"] == "true") runnerItemRules else emptyList(),
+)
+
+private val runnerItemRules = listOf(
+    point(RunnerItem.MAGNET.icon, RunnerItem.MAGNET.title, Res.string.live_rules_runner_magnet_text),
+    point(RunnerItem.SHIELD.icon, RunnerItem.SHIELD.title, Res.string.live_rules_runner_shield_text),
+    point(RunnerItem.HIGH_JUMP.icon, RunnerItem.HIGH_JUMP.title, Res.string.live_rules_runner_high_jump_text),
+    point(RunnerItem.SLIME.icon, RunnerItem.SLIME.title, Res.string.live_rules_runner_slime_text),
+    point(RunnerItem.STRONG_PUSH.icon, RunnerItem.STRONG_PUSH.title, Res.string.live_rules_runner_strong_push_text),
 )
 
 /** [target]: the points to reach, only some intros name them. */

@@ -19,7 +19,6 @@ import androidx.compose.material.icons.filled.ContentCut
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -33,7 +32,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -49,6 +47,8 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.live.IoFeedEvent
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.IoFeedType
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.IoMatch
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.IoRound
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.HUD_ALPHA
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.HudSurface
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.rememberSecondsUntil
 import schneaggchatv3mp.composeapp.generated.resources.Res
 import schneaggchatv3mp.composeapp.generated.resources.live_io_feed_bot_taken
@@ -59,7 +59,6 @@ import schneaggchatv3mp.composeapp.generated.resources.live_io_feed_zone
 import schneaggchatv3mp.composeapp.generated.resources.live_io_zone_warning
 import schneaggchatv3mp.composeapp.generated.resources.live_round
 
-private const val HUD_ALPHA = 0.85f
 private const val MAX_SHOWN_STANDINGS = 3
 private val MIN_BAR_WIDTH = 96.dp
 private val MAX_BAR_WIDTH = 132.dp
@@ -236,17 +235,6 @@ private fun MinimapLand(boardSize: Int, ground: IoGroundOutlines, land: Map<Int,
             drawPath(ground.mountains.path, colors.mountain)
         }
     }
-}
-
-@Composable
-internal fun HudSurface(modifier: Modifier = Modifier, shape: Shape = MaterialTheme.shapes.medium, content: @Composable () -> Unit) {
-    Surface(
-        shape = shape,
-        color = MaterialTheme.colorScheme.surface.copy(alpha = HUD_ALPHA),
-        contentColor = MaterialTheme.colorScheme.onSurface,
-        modifier = modifier,
-        content = content,
-    )
 }
 
 @Preview

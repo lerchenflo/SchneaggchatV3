@@ -42,6 +42,7 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveLobby
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveSettingKind
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveSettingSpec
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveVisibility
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.RunnerMode
 import org.lerchenflo.schneaggchatv3mp.games.domain.schneaggguess.SchneaggguessRegion
 import org.lerchenflo.schneaggchatv3mp.sharedUi.pickers.ValueSlider
 import schneaggchatv3mp.composeapp.generated.resources.Res
@@ -79,6 +80,7 @@ private fun LiveLobby.isNeeded(setting: String): Boolean = when (setting) {
     "mrWhiteTip" -> settings["mrWhites"] != "0"
     "minBid", "seats" -> settings["variant"] == "STEIGERN"
     "noTrump" -> settings["variant"] != "STEIGERN"
+    "seconds" -> settings["mode"] == RunnerMode.POINTS.name
     "firstRoundTrumpOnly" -> settings["variant"] != "STEIGERN" && settings["noTrump"].toBoolean()
     else -> true
 }

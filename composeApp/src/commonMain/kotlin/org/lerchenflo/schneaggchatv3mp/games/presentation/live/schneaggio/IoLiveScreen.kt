@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
@@ -26,14 +25,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.layout.layout
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.offset
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
@@ -42,10 +37,13 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.live.IoMatch
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.IoPose
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.IoRound
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.CenteredProgress
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.HudSurface
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.HudText
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.HudWatchingBar
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveGameTitle
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveGetReady
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.behindSystemBars
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.rememberSecondsUntil
-import org.lerchenflo.schneaggchatv3mp.sharedUi.buttons.NormalButton
 import org.lerchenflo.schneaggchatv3mp.sharedUi.core.BackButton
 import org.lerchenflo.schneaggchatv3mp.sharedUi.text.text
 import schneaggchatv3mp.composeapp.generated.resources.Res
@@ -55,8 +53,6 @@ import schneaggchatv3mp.composeapp.generated.resources.live_io_bot
 import schneaggchatv3mp.composeapp.generated.resources.live_io_how_to
 import schneaggchatv3mp.composeapp.generated.resources.live_io_loading
 import schneaggchatv3mp.composeapp.generated.resources.live_io_team_mates
-import schneaggchatv3mp.composeapp.generated.resources.live_io_watch_next
-import schneaggchatv3mp.composeapp.generated.resources.live_io_watching
 
 private const val NANOS_PER_MILLI = 1_000_000.0
 
@@ -190,7 +186,7 @@ private fun RunningRound(
             modifier = Modifier.align(Alignment.BottomCenter).padding(start = MINIMAP_SIZE, end = MINIMAP_SIZE, bottom = 16.dp),
         ) {
             if (state.isWatching) {
-                WatchingBar(watchedName = state.watchedSlot?.let { names[it] }.orEmpty(), onNextClick = { onAction(IoLiveAction.OnWatchNextClick) })
+                HudWatchingBar(watchedName = state.watchedSlot?.let { names[it] }.orEmpty(), onNextClick = { onAction(IoLiveAction.OnWatchNextClick) })
             } else if (match.snails.isNotEmpty() && !state.isOwnSnailAlive) {
                 HudText(text = stringResource(Res.string.live_io_back_soon), style = MaterialTheme.typography.titleLarge)
             }
@@ -211,16 +207,6 @@ private fun RunningRound(
             modifier = Modifier.align(Alignment.Center),
         )
     }
-}
-
-/** The app keeps every screen between the bars of the system, this reaches out behind them. */
-private fun Modifier.behindSystemBars(bars: WindowInsets): Modifier = layout { measurable, constraints ->
-    val left = bars.getLeft(this, layoutDirection)
-    val top = bars.getTop(this)
-    val placeable = measurable.measure(
-        constraints.offset(horizontal = left + bars.getRight(this, layoutDirection), vertical = top + bars.getBottom(this))
-    )
-    layout(constraints.maxWidth, constraints.maxHeight) { placeable.place(-left, -top) }
 }
 
 @Composable
@@ -261,12 +247,6 @@ private fun FrameLoop(
     }
 }
 
-@Composable
-private fun WatchingBar(watchedName: String, onNextClick: () -> Unit) {
-    HudText(text = stringResource(Res.string.live_io_watching, watchedName), style = MaterialTheme.typography.titleMedium)
-    NormalButton(text = stringResource(Res.string.live_io_watch_next), onClick = onNextClick, primary = false)
-}
-
 /** Over the board, so everyone can already see where they start. */
 @Composable
 private fun StartCountdown(round: IoRound, isPlayer: Boolean, teamMateNames: List<String>, serverNow: () -> Long, modifier: Modifier = Modifier) {
@@ -289,14 +269,6 @@ private fun StartCountdown(round: IoRound, isPlayer: Boolean, teamMateNames: Lis
                 HudText(text = stringResource(Res.string.live_io_how_to), style = MaterialTheme.typography.bodyLarge)
             }
         }
-    }
-}
-
-/** Readable on every ground of the board. */
-@Composable
-private fun HudText(text: String, style: TextStyle) {
-    HudSurface {
-        Text(text = text, style = style, textAlign = TextAlign.Center, modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp))
     }
 }
 

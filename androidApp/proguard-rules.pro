@@ -19,3 +19,7 @@
 # Replace the original source file names with a placeholder, so the attribute
 # above does not leak them into the shipped APK.
 -renamesourcefileattribute SourceFile
+
+# Filament (3D of the runner game) looks this up by its name from native code and brings no rule of its own.
+# Without it only the release build crashes, as soon as the game opens.
+-keep class io.github.erkko68.filament.jni.FilaCallback { *; }
