@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -34,6 +35,7 @@ import org.lerchenflo.schneaggchatv3mp.games.presentation.live.CenteredProgress
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LIVE_CONTENT_MAX_WIDTH
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveGameTitle
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveTimer
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.rememberIsKeyboardLeavingNoRoom
 import schneaggchatv3mp.composeapp.generated.resources.Res
 import schneaggchatv3mp.composeapp.generated.resources.games_undercover_title
 import schneaggchatv3mp.composeapp.generated.resources.live_undercover_mr_white_hint
@@ -104,7 +106,7 @@ private fun ReadWord(match: UndercoverMatch, serverNow: () -> Long) {
             )
         }
         Text(
-            text = secret.word ?: stringResource(Res.string.undercover_reveal_mr_white),
+            text = wordText(secret),
             style = MaterialTheme.typography.displaySmall,
             fontWeight = FontWeight.Bold,
             color = MaterialTheme.colorScheme.primary,
@@ -138,26 +140,51 @@ private fun RunningRound(
     onAction: (UndercoverLiveAction) -> Unit,
 ) {
     val listState = rememberLazyListState()
+    val isKeyboardLeavingNoRoom by rememberIsKeyboardLeavingNoRoom()
     LaunchedEffect(match.currentPlayerId) {
         val turn = match.players.indexOfFirst { it.userId == match.currentPlayerId }
         if (turn >= 0) listState.animateScrollToItem(turn)
     }
     Column(modifier = Modifier.widthIn(max = LIVE_CONTENT_MAX_WIDTH).fillMaxSize()) {
-        TimeLeft(match, serverNow, modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
-        Box(modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 8.dp)) {
-            OwnWord(match.secret)
-        }
-        LazyColumn(
-            state = listState,
-            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-            modifier = Modifier.weight(1f),
-        ) {
-            items(match.players, key = { it.userId }) { player ->
-                UndercoverPlayerRow(state = state, match = match, player = player, onClick = { onAction(UndercoverLiveAction.OnPlayerClick(player.userId)) })
+        if (isKeyboardLeavingNoRoom) {
+            WordAndTimeLine(match, serverNow)
+        } else {
+            TimeLeft(match, serverNow, modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
+            Box(modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 8.dp)) {
+                OwnWord(match.secret)
+            }
+            LazyColumn(
+                state = listState,
+                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.weight(1f),
+            ) {
+                items(match.players, key = { it.userId }) { player ->
+                    UndercoverPlayerRow(state = state, match = match, player = player, onClick = { onAction(UndercoverLiveAction.OnPlayerClick(player.userId)) })
+                }
             }
         }
         UndercoverTurn(state = state, match = match, onAction = onAction)
+    }
+}
+
+@Composable
+private fun wordText(secret: UndercoverSecret): String = secret.word ?: stringResource(Res.string.undercover_reveal_mr_white)
+
+/** All that fits above the text field on a phone held sideways. */
+@Composable
+private fun WordAndTimeLine(match: UndercoverMatch, serverNow: () -> Long) {
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(16.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+    ) {
+        Text(
+            text = if (match.secret == null) stringResource(Res.string.live_watching) else wordText(match.secret),
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.Bold,
+        )
+        TimeLeft(match, serverNow, modifier = Modifier.weight(1f))
     }
 }
 
@@ -172,7 +199,7 @@ private fun OwnWord(secret: UndercoverSecret?) {
         Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) {
             if (secret.word != null) Text(text = stringResource(Res.string.live_undercover_your_word), style = MaterialTheme.typography.labelMedium)
             Text(
-                text = secret.word ?: stringResource(Res.string.undercover_reveal_mr_white),
+                text = wordText(secret),
                 style = MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.Bold,
             )

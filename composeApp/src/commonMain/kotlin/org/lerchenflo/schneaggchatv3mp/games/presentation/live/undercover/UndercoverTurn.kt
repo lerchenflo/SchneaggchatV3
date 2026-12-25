@@ -10,6 +10,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -23,6 +24,7 @@ import org.lerchenflo.schneaggchatv3mp.app.theme.SchneaggchatTheme
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.UndercoverLivePhase
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.UndercoverMatch
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveTextInput
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.rememberIsKeyboardLeavingNoRoom
 import org.lerchenflo.schneaggchatv3mp.sharedUi.buttons.NormalButton
 import org.lerchenflo.schneaggchatv3mp.sharedUi.text.text
 import schneaggchatv3mp.composeapp.generated.resources.Res
@@ -46,17 +48,18 @@ internal fun UndercoverTurn(
     onAction: (UndercoverLiveAction) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val isKeyboardLeavingNoRoom by rememberIsKeyboardLeavingNoRoom()
     Surface(color = MaterialTheme.colorScheme.surfaceContainer, modifier = modifier.fillMaxWidth()) {
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically),
-            modifier = Modifier.heightIn(min = 120.dp).padding(16.dp),
+            modifier = if (isKeyboardLeavingNoRoom) Modifier.padding(horizontal = 16.dp) else Modifier.heightIn(min = 120.dp).padding(16.dp),
         ) {
             val currentName = state.users[match.currentPlayerId]?.name.text()
             when (match.phase) {
                 UndercoverLivePhase.READ_WORD -> Unit
                 UndercoverLivePhase.CLUES -> {
-                    WrongGuess(state, match)
+                    if (!isKeyboardLeavingNoRoom) WrongGuess(state, match)
                     if (state.isOwnTurn) {
                         TextTurn(title = stringResource(Res.string.live_undercover_turn_own), typed = state.typed, onAction = onAction)
                     } else {
@@ -97,12 +100,14 @@ private fun WrongGuess(state: UndercoverLiveState, match: UndercoverMatch) {
 private fun TextTurn(title: String, typed: String, onAction: (UndercoverLiveAction) -> Unit) {
     val focusRequester = remember { FocusRequester() }
     LaunchedEffect(focusRequester) { focusRequester.requestFocus() }
-    TurnTitle(title)
+    val isKeyboardLeavingNoRoom by rememberIsKeyboardLeavingNoRoom()
+    if (!isKeyboardLeavingNoRoom) TurnTitle(title)
     LiveTextInput(
         typed = typed,
         onChange = { onAction(UndercoverLiveAction.OnTextChange(it)) },
         onSend = { onAction(UndercoverLiveAction.OnSendClick) },
         fieldModifier = Modifier.focusRequester(focusRequester),
+        placeholder = title.takeIf { isKeyboardLeavingNoRoom },
     )
 }
 
