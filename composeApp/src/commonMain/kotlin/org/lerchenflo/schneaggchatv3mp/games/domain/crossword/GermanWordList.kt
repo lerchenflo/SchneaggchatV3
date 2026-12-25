@@ -284,7 +284,7 @@ val germanCrosswordWords: List<CrosswordEntry> = listOf(
     CrosswordEntry("BRIEF", "Post im Umschlag"),
     CrosswordEntry("MARKE", "Klebt auf dem Brief|umschlag"),
     CrosswordEntry("STEMPEL", "Drückt Tinte aufs Papier"),
-    CrosswordEntry("TINTE", "Flüssigkeit im Füller"),
+    CrosswordEntry("TINTE", "Flüssig|keit im Füller"),
     CrosswordEntry("PAPIER", "Beschreib|barer Bogen"),
     CrosswordEntry("FEDER", "Historisches Schreib|gerät vom Vogel"),
     CrosswordEntry("PINSEL", "Werkzeug des Malers"),
@@ -582,7 +582,7 @@ val germanCrosswordWords: List<CrosswordEntry> = listOf(
     CrosswordEntry("ZEHE", "Finger am Fuß"),
     CrosswordEntry("RIPPE", "Knochen im Brustkorb"),
     CrosswordEntry("RUECKEN", "Körperseite hinten"),
-    CrosswordEntry("BAUCH", "Vorderseite des Rumpfes"),
+    CrosswordEntry("BAUCH", "Vorder|seite des Rumpfes"),
     CrosswordEntry("HUEFTE", "Seitlicher Becken|bereich"),
     CrosswordEntry("WIRBEL", "Knochen der Wirbelsäule"),
     CrosswordEntry("FIEBER", "Erhöhte Körper|temperatur"),
@@ -1065,4 +1065,4 @@ val germanCrosswordWords: List<CrosswordEntry> = listOf(
     CrosswordEntry("MUMIE", "Einbalsa|mierter Leichnam"),
     CrosswordEntry("SPHINX", "Wesen mit Löwenleib"),
     CrosswordEntry("LABYRINTH", "Irrgarten mit vielen Wegen"),
-) + germanShortCrosswordWords1 + germanShortCrosswordWords2
+) + germanShortCrosswordWords1 + germanShortCrosswordWords2 + germanShortCrosswordWords3 + germanShortCrosswordWords4

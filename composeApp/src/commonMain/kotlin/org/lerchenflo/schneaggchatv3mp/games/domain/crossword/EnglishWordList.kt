@@ -959,4 +959,4 @@ val englishCrosswordWords: List<CrosswordEntry> = listOf(
     CrosswordEntry("RESTAURANT", "Place to eat out"),
     CrosswordEntry("MENU", "List of dishes"),
     CrosswordEntry("TIP", "Extra money for service"),
-)
+) + englishShortCrosswordWords1 + englishShortCrosswordWords2 + englishShortCrosswordWords3 + englishShortCrosswordWords4
