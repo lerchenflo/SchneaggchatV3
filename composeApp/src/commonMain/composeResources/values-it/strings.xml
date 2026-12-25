@@ -3859,6 +3859,10 @@
     <string name="live_runner_how_to_keys">Frecce per guidare, barra spaziatrice per spingere, E per lanciare la bava</string>
     <string name="live_runner_pushed_you">%1$s ti ha dato una spinta!</string>
     <string name="live_runner_your_place">Sei fuori: posto %1$d</string>
+    <string name="live_runner_go">Via!</string>
+    <string name="live_runner_close">Per un pelo!</string>
+    <string name="live_runner_saved">Salvo!</string>
+    <string name="live_runner_pushed">Spinto!</string>
     <string name="live_runner_no_3d">La corsa non può essere mostrata qui</string>
     <string name="live_runner_no_3d_hint">Questo dispositivo non riesce a disegnare la pista 3D</string>
     <string name="live_runner_result_detail">%1$d monete, %2$d spinte</string>
