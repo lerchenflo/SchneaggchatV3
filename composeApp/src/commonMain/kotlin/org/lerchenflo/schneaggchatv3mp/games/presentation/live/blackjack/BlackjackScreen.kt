@@ -95,7 +95,7 @@ private fun BlackjackClock(state: BlackjackState, table: BlackjackTable, serverN
         BlackjackPhase.ROUND_DONE -> RESULT_MILLIS
     }
     LiveTimer(
-        endsAt = endsAt ?: 0,
+        endsAt = endsAt ?: 0L,
         serverNow = serverNow,
         startsAt = endsAt?.minus(wholeMillis),
         canWarn = endsAt != null && state.hasToAct,
