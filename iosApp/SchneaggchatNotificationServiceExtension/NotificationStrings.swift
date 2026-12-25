@@ -63,6 +63,8 @@ enum NotificationStringKey: String {
     case liveGameSwipeBody
     case liveGameSchneaggoName
     case liveGameSchneaggoBody
+    case liveGameBlackjackName
+    case liveGameBlackjackBody
     case liveGameDrawGuessName
     case liveGameDrawGuessBody
     case liveGameRodeoName
@@ -176,6 +178,8 @@ enum NotificationStrings {
         .liveGameSwipeBody: "Everybody sees the same arrow: swipe along or against it, wrong or too late is out",
         .liveGameSchneaggoName: "Schneaggo",
         .liveGameSchneaggoBody: "Match color or sign and get rid of all cards first. For 2 to 50 players, the computer plays too",
+        .liveGameBlackjackName: "Blackjack",
+        .liveGameBlackjackBody: "Closer to 21 than the bank, without going over. For 1 to 7 players with play chips, the computer plays too",
         .liveGameDrawGuessName: "Draw & Guess",
         .liveGameDrawGuessBody: "One draws, all the others guess what it is. For 2 to 12 players",
         .liveGameRodeoName: "Schneagg Rodeo",
@@ -268,6 +272,8 @@ enum NotificationStrings {
         .liveGameSwipeBody: "Alle sehen denselben Pfeil: Wisch mit oder gegen ihn, wer falsch oder zu spät ist, fliegt raus",
         .liveGameSchneaggoName: "Schneaggo",
         .liveGameSchneaggoBody: "Farbe oder Zeichen treffen und als Erster alle Karten loswerden. Für 2 bis 50 Spieler, der Computer spielt auch mit",
+        .liveGameBlackjackName: "Blackjack",
+        .liveGameBlackjackBody: "Näher an 21 als die Bank, aber nicht drüber. Für 1 bis 7 Spieler mit Spielchips, der Computer spielt auch mit",
         .liveGameDrawGuessName: "Malen & Raten",
         .liveGameDrawGuessBody: "Einer malt, alle anderen raten, was es ist. Für 2 bis 12 Spieler",
         .liveGameRodeoName: "Schneagg Rodeo",
@@ -442,6 +448,8 @@ enum NotificationStrings {
         .liveGameSwipeBody: "Tutti vedono la stessa freccia: scorri nel suo verso o contro, chi sbaglia o è lento è fuori",
         .liveGameSchneaggoName: "Schneaggo",
         .liveGameSchneaggoBody: "Abbina colore o simbolo e resta per primo senza carte. Da 2 a 50 giocatori, gioca anche il computer",
+        .liveGameBlackjackName: "Blackjack",
+        .liveGameBlackjackBody: "Più vicino a 21 del banco, senza superarlo. Da 1 a 7 giocatori con fiches di gioco, gioca anche il computer",
         .liveGameDrawGuessName: "Disegna e indovina",
         .liveGameDrawGuessBody: "Uno disegna, tutti gli altri indovinano. Da 2 a 12 giocatori",
         .liveGameRodeoName: "Schneagg Rodeo",
