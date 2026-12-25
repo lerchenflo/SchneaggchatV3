@@ -202,10 +202,9 @@ internal fun DrawScope.drawFill(fill: IoEffects.Fill, view: BoardView, colors: I
         // Fast at first
         val radius = filled.reach * (1 - (1 - fill.progress) * (1 - fill.progress)) + WAVE_WIDTH * fill.progress
         val jump = (sin(fill.progress * PI) * FILL_JUMP).toFloat()
-        // From the ground up, so there is no gap below the land
-        translate(top = -jump / 2) { drawSlabWall(filled.outline, view, colors.landWall(filled.slot)) }
+        // Only as high as the jump: the land below has its own wall, and none where it touches the land from before
+        listOf(0f, -jump / 2).forEach { height -> translate(top = height) { drawOutline(filled.outline, view, colors.landWall(filled.slot)) } }
         translate(top = -jump) {
-            drawSlabWall(filled.outline, view, colors.landWall(filled.slot))
             drawOutline(filled.outline, view, colors.trail(filled.slot))
             clipPath(filled.outline.path) {
                 drawCircle(colors.snail(filled.slot), radius, filled.origin)
