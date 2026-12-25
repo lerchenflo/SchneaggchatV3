@@ -1,5 +1,6 @@
 package org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.world
 
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.MeshShape
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.Point3
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.RunnerStage
 import kotlin.random.Random
@@ -22,7 +23,7 @@ internal val EdgeWind = WindZone(lines = 26, metersPerSecond = 75f, farthestAhea
 internal val GroundWind = WindZone(lines = 12, metersPerSecond = 48f, farthestAhead = 17f, nearestAside = 0.8f, farthestAside = 2.4f, lowest = 0.12f, highest = 0.8f)
 
 /** Lines of wind, they show how fast it goes. */
-internal class WindView(stage: RunnerStage, private val zone: WindZone) {
+internal class WindView(stage: RunnerStage, private val zone: WindZone, line: MeshShape = windShape()) {
     private class Line {
         var ahead = 0f
         var aside = 0f
@@ -30,7 +31,7 @@ internal class WindView(stage: RunnerStage, private val zone: WindZone) {
     }
 
     private val random = Random(0)
-    private val crowd = stage.addCrowd(stage.mesh(windShape()), zone.lines, castsShadow = false)
+    private val crowd = stage.addCrowd(stage.mesh(line), zone.lines, castsShadow = false)
     private val lines = List(zone.lines) { Line().also { putElsewhere(it, ahead = between(0f, zone.farthestAhead)) } }
 
     /** [strength]: from 0 to 1, how many of the lines are seen. */

@@ -16,79 +16,103 @@ private val LampRed = Color(0xFFD80F16)
 private val Orange = Color(0xFFFF8A00)
 private val Shares = listOf(0f, 0.03f, 0.1f, 0.25f, 0.45f, 0.65f, 0.85f, 0.95f, 0.98f, 1f)
 private val Ways = List(57) { it / 56f }
+private val BoxWays = listOf(0f, 0.04f, 0.06f, 0.075f, 0.09f, 0.11f, 0.5f, 0.89f, 0.91f, 0.925f, 0.94f, 0.96f, 1f)
+private val BoxShares = listOf(0f, 0.02f, 0.5f, 0.97f, 1f)
 
 internal val HeavyWheel = WheelForm(radius = 0.5f, width = 0.32f, spokes = 10, rimShare = 0.6f)
 internal const val HEAVY_WIDTH = 2.5f
 internal const val TRUCK_LENGTH = 11f
+internal const val TRUCK_HEIGHT = 3.6f
 internal const val COACH_LENGTH = 12.5f
+internal const val COACH_HEIGHT = 3.35f
 private const val CAB_LENGTH = 2.3f
 private const val CARGO_FLOOR = 1.12f
+private const val DEFLECTOR = 0.55f
 internal val TruckAxles = listOf(-4.2f, 2.9f, 4.1f)
+internal val TrailerAxles = listOf(2.1f, 3.3f)
 internal val CoachAxles = listOf(-3.7f, 2.6f, 3.8f)
 
-private fun boxHull(width: Float, front: Profile, rear: Profile, low: Float, high: Float, corners: Float): Hull {
+private fun boxHull(width: Float, front: Profile, rear: Profile, low: Float, high: Float, corners: Float, detail: Detail): Hull {
     val roundEdge = Profile(0f to 0.96f, 0.06f to 1f, 0.9f to 0.99f, 0.97f to 0.965f, 1f to 0.92f)
-    return Hull(corners, corners, { width / 2 * roundEdge.at(it) }, front::at, rear::at, { low }, { high })
+    return Hull(corners, corners, { width / 2 * roundEdge.at(it) }, front::at, rear::at, { low }, { high }, detail)
 }
 
 private fun plain(brightness: Float) = { _: Point3 -> Color(brightness, brightness, brightness) }
 
 /** A cab with a long box behind it. */
-internal fun truckShape(): MeshShape = meshShape {
+internal fun truckShape(detail: Detail = Detail.FULL): MeshShape = meshShape { truck(TRUCK_HEIGHT, detail) }
+
+/** [isFlat]: the cab is as high as the box, so that the roof is one plane. */
+internal fun MeshBuilder.truck(height: Float, detail: Detail, isFlat: Boolean = false) {
     val nose = -TRUCK_LENGTH / 2
-    val cab = boxHull(
+    val cabHeight = if (isFlat) height else height - DEFLECTOR
+    cab(nose, cabHeight, detail)
+    if (!isFlat) box(Point3(0f, cabHeight - 0.05f, nose + 1.45f), 2f, 0.5f, 1.5f, Color.White, glow = Finish.PAINT.mark, topShare = 0.86f)
+    cargo(from = nose + CAB_LENGTH + 0.3f, height, detail)
+    chassis(from = nose + 1.2f, TruckAxles)
+    for (side in listOf(-1f, 1f)) box(Point3(side * 1.12f, 0.42f, -0.55f), 0.12f, 0.6f, 4.6f, Steel)
+}
+
+/** Follows a truck. */
+internal fun MeshBuilder.trailer(height: Float, detail: Detail) {
+    cargo(from = -TRUCK_LENGTH / 2 + 0.1f, height, detail)
+    chassis(from = -TRUCK_LENGTH / 2 + 0.4f, TrailerAxles)
+    for (side in listOf(-1f, 1f)) box(Point3(side * 0.8f, 0.2f, -3f), 0.14f, 0.9f, 0.14f, Steel)
+}
+
+private fun MeshBuilder.cab(nose: Float, height: Float, detail: Detail) {
+    val hull = boxHull(
         HEAVY_WIDTH * 0.98f,
         front = Profile(0f to nose + 0.1f, 0.2f to nose, 0.42f to nose + 0.03f, 0.75f to nose + 0.24f, 1f to nose + 0.55f),
-        rear = Profile(0f to nose + CAB_LENGTH, 1f to nose + CAB_LENGTH), low = 0.45f, high = 3.05f, corners = 11f,
+        rear = Profile(0f to nose + CAB_LENGTH, 1f to nose + CAB_LENGTH), low = 0.45f, high = height, corners = 11f, detail,
     )
-    hullSkin(cab, Ways, Shares, crown = 0.05f, color = plain(1f))
-    windscreen(cab, 0.46f..0.8f)
-    patches(cab, cab.wayAlong(nose + 0.55f)..cab.wayAlong(nose + 1.6f), 0.48f..0.78f, Finish.GLASS, DarkGlass)
-    faceOfHeavy(cab, lamps = 0.1f..0.18f, grille = 0.2f..0.38f)
-    // The wind goes over the box
-    box(Point3(0f, 3f, nose + 1.45f), 2f, 0.5f, 1.5f, Color.White, glow = Finish.PAINT.mark, topShare = 0.86f)
-    val boxFront = nose + CAB_LENGTH + 0.3f
+    hullSkin(hull, Ways.thinnedFor(detail), Shares.thinnedFor(detail), crown = 0.03f, color = plain(1f))
+    windscreen(hull, 0.46f..0.8f)
+    patches(hull, hull.wayAlong(nose + 0.55f)..hull.wayAlong(nose + 1.6f), 0.48f..0.78f, Finish.GLASS, DarkGlass)
+    faceOfHeavy(hull, lamps = 0.1f..0.18f, grille = 0.2f..0.38f)
+    for (side in listOf(-1f, 1f)) box(Point3(side * 1.42f, 1.85f, nose + 0.3f), 0.16f, 0.6f, 0.2f, Steel, glow = Finish.GLASS.mark, topShare = 0.8f)
+}
+
+/** The box with its doors, up to the rear end. */
+private fun MeshBuilder.cargo(from: Float, height: Float, detail: Detail) {
     val tail = TRUCK_LENGTH / 2
-    val cargo = boxHull(HEAVY_WIDTH, Profile(0f to boxFront), Profile(0f to tail), low = CARGO_FLOOR, high = 3.6f, corners = 40f)
-    hullSkin(cargo, Ways, Shares, crown = 0.01f, color = plain(1f))
-    for (height in listOf(CARGO_FLOOR, 3.56f)) box(Point3(0f, height, (boxFront + tail) / 2), HEAVY_WIDTH + 0.03f, 0.07f, tail - boxFront + 0.03f, Bare, glow = Finish.CHROME.mark)
-    chassis(from = nose + 1.2f, to = tail - 0.1f)
-    for (side in listOf(-1f, 1f)) {
-        box(Point3(side * 1.12f, 0.42f, -0.55f), 0.12f, 0.6f, 4.6f, Steel)
-        ellipsoid(Point3(side * 1.42f, 2.15f, nose + 0.3f), Point3(0.1f, 0.3f, 0.12f), Steel, glow = Finish.GLASS.mark)
-    }
-    // Two doors with bars and hinges
+    val hull = boxHull(HEAVY_WIDTH, Profile(0f to from), Profile(0f to tail), low = CARGO_FLOOR, high = height, corners = 40f, detail)
+    hullSkin(hull, BoxWays, BoxShares, crown = 0f, color = plain(1f))
+    for (edge in listOf(CARGO_FLOOR, height - 0.04f)) box(Point3(0f, edge, (from + tail) / 2), HEAVY_WIDTH + 0.03f, 0.07f, tail - from + 0.03f, Bare, glow = Finish.CHROME.mark)
     val back = tail + 0.012f
-    box(Point3(0f, CARGO_FLOOR + 0.08f, back), 0.02f, 2.3f, 0.02f, Gap)
-    for (x in listOf(-0.75f, -0.28f, 0.28f, 0.75f)) tube(Point3(x, CARGO_FLOOR + 0.1f, back + 0.02f), Point3(x, 3.5f, back + 0.02f), 0.018f, 0.018f, Bare, sides = 6, glow = Finish.CHROME.mark)
+    val doors = height - CARGO_FLOOR - 0.16f
+    box(Point3(0f, CARGO_FLOOR + 0.08f, back), 0.02f, doors, 0.02f, Gap)
+    for (x in listOf(-0.75f, -0.28f, 0.28f, 0.75f)) box(Point3(x, CARGO_FLOOR + 0.1f, back + 0.02f), 0.035f, doors, 0.03f, Bare, glow = Finish.CHROME.mark)
     rearOfHeavy(z = tail, height = 0.72f)
 }
 
 /** Large dark windows all around. */
-internal fun coachShape(): MeshShape = meshShape {
-    val nose = -COACH_LENGTH / 2
-    val tail = COACH_LENGTH / 2
+internal fun coachShape(detail: Detail = Detail.FULL): MeshShape = meshShape { coach(COACH_LENGTH, COACH_HEIGHT, CoachAxles, detail) }
+
+internal fun MeshBuilder.coach(length: Float, height: Float, axles: List<Float>, detail: Detail) {
+    val nose = -length / 2
+    val tail = length / 2
     val hull = boxHull(
         HEAVY_WIDTH,
         front = Profile(0f to nose + 0.12f, 0.12f to nose, 0.35f to nose + 0.04f, 0.8f to nose + 0.3f, 1f to nose + 0.6f),
-        rear = Profile(0f to tail - 0.1f, 0.3f to tail, 0.8f to tail - 0.08f, 1f to tail - 0.3f), low = 0.4f, high = 3.35f, corners = 9f,
+        rear = Profile(0f to tail - 0.1f, 0.3f to tail, 0.8f to tail - 0.08f, 1f to tail - 0.3f), low = 0.4f, high = height, corners = 9f, detail,
     )
     val arch = HeavyWheel.radius * 1.12f
-    hullSkin(hull, (Ways + hull.waysOver(CoachAxles, arch)).distinct().sorted(), Shares, crown = 0.06f, color = plain(1f)) { hull.startOver(it, CoachAxles, HeavyWheel.radius, arch) }
-    box(Point3(0f, 0.36f, 0f), 1.7f, 0.9f, COACH_LENGTH * 0.86f, Gap)
+    hullSkin(hull, (Ways.thinnedFor(detail) + hull.waysOver(axles, arch)).distinct().sorted(), Shares.thinnedFor(detail), crown = 0.02f, color = plain(1f)) { hull.startOver(it, axles, HeavyWheel.radius, arch) }
+    box(Point3(0f, 0.36f, 0f), 1.7f, 0.9f, length * 0.86f, Gap)
     windscreen(hull, 0.3f..0.88f)
     val pane = 1.42f
     patches(hull, hull.wayAlong(nose + 0.8f)..hull.wayAlong(tail - 0.5f), 0.46f..0.87f, Finish.GLASS, Gap, columns = 40, corners = 14f)
-    repeat(((COACH_LENGTH - 1.4f) / pane).toInt()) { number ->
+    repeat(((length - 1.4f) / pane).toInt()) { number ->
         val from = nose + 0.85f + number * pane
         patches(hull, hull.wayAlong(from)..hull.wayAlong(from + pane - 0.06f), 0.48f..0.85f, Finish.GLASS, DarkGlass, lift = 0.016f, corners = 14f)
     }
     patch(hull, acrossRear(hull.wayAcrossRear(0.84f)), 0.55f..0.86f, Finish.GLASS, DarkGlass, columns = 16)
     faceOfHeavy(hull, lamps = 0.1f..0.17f, grille = 0.04f..0.08f)
     // Luggage doors
-    for (number in 0..3) hull.wayAlong(-2.2f + number * 1.2f).let { patches(hull, it - 0.0008f..it + 0.0008f, 0.04f..0.24f, Finish.DULL, Gap, columns = 3, corners = 30f) }
+    if (detail == Detail.FULL) for (number in 0..3) hull.wayAlong(-2.2f + number * 1.2f).let { patches(hull, it - 0.0008f..it + 0.0008f, 0.04f..0.24f, Finish.DULL, Gap, columns = 3, corners = 30f) }
     patches(hull, hull.wayAlong(nose + 0.7f)..hull.wayAlong(tail - 0.4f), 0.3f..0.32f, Finish.CHROME, Bare, columns = 30, rows = 3, corners = 30f)
-    for (side in listOf(-1f, 1f)) ellipsoid(Point3(side * 1.4f, 2.5f, nose + 0.1f), Point3(0.1f, 0.26f, 0.12f), Steel, glow = Finish.GLASS.mark)
+    for (side in listOf(-1f, 1f)) box(Point3(side * 1.4f, height - 1.1f, nose + 0.1f), 0.16f, 0.5f, 0.2f, Steel, glow = Finish.GLASS.mark, topShare = 0.8f)
     rearOfHeavy(z = tail - 0.02f, height = 0.75f)
 }
 
@@ -112,7 +136,8 @@ private fun MeshBuilder.rearOfHeavy(z: Float, height: Float) {
     }
 }
 
-private fun MeshBuilder.chassis(from: Float, to: Float) {
+private fun MeshBuilder.chassis(from: Float, axles: List<Float>) {
+    val to = TRUCK_LENGTH / 2 - 0.1f
     box(Point3(0f, 0.62f, (from + to) / 2), 1f, 0.5f, to - from, Steel)
-    for (axle in TruckAxles) box(Point3(0f, 0.45f, axle), 1.6f, 0.12f, 0.12f, Steel)
+    for (axle in axles) box(Point3(0f, 0.45f, axle), 1.6f, 0.12f, 0.12f, Steel)
 }

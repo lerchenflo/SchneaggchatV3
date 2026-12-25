@@ -19,6 +19,7 @@ internal enum class Finish {
     /** With grain and worn places, mirrors a bit far away. */
     ASPHALT,
     GRASS,
+    LEAVES,
     ;
 
     /** Kept in the alpha of a corner. */

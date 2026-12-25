@@ -1,9 +1,9 @@
 package org.lerchenflo.schneaggchatv3mp.games.domain.live.runner
 
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.FadingOffset
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.RunnerStatus
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.RunnerStep
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.RunnerStepKind
-import kotlin.math.exp
 
 /** News are late by the way through the net. What they change is made up for within a few pictures instead of jumping. */
 private const val CATCH_UP_MILLIS = 70.0
@@ -21,14 +21,16 @@ class OtherRun(status: RunnerStatus, startsAt: Long, private val pace: RunnerPac
 
     private val comingSteps = ArrayDeque<RunnerStep>()
 
-    private var error = ShownError(since = now)
+    private var asideOffset = FadingOffset(0.0, since = now, CATCH_UP_MILLIS)
+    private var heightOffset = FadingOffset(0.0, since = now, CATCH_UP_MILLIS)
+    private var alongOffset = FadingOffset(0.0, since = now, CATCH_UP_DISTANCE_MILLIS)
     private var shownAt = now
 
-    override fun xAt(now: Long): Double = super.xAt(now) + error.xAt(now)
+    override fun xAt(now: Long): Double = super.xAt(now) + asideOffset.at(now)
 
-    override fun heightAt(now: Long): Double = super.heightAt(now) + error.heightAt(now)
+    override fun heightAt(now: Long): Double = super.heightAt(now) + heightOffset.at(now)
 
-    override fun distanceAt(now: Long): Double = super.distanceAt(now) + error.distanceAt(now)
+    override fun distanceAt(now: Long): Double = super.distanceAt(now) + alongOffset.at(now)
 
     fun advance(now: Long, grounds: List<RunnerObject>) {
         while (comingSteps.isNotEmpty() && comingSteps.first().at - startsAt <= now) carryOut(comingSteps.removeFirst())
@@ -85,22 +87,8 @@ class OtherRun(status: RunnerStatus, startsAt: Long, private val pace: RunnerPac
         val height = heightAt(shownAt)
         val distance = distanceAt(shownAt)
         change()
-        error = ShownError(
-            since = shownAt,
-            x = x - super.xAt(shownAt),
-            height = height - super.heightAt(shownAt),
-            distance = distance - super.distanceAt(shownAt),
-        )
+        asideOffset = FadingOffset(x - super.xAt(shownAt), since = shownAt, CATCH_UP_MILLIS)
+        heightOffset = FadingOffset(height - super.heightAt(shownAt), since = shownAt, CATCH_UP_MILLIS)
+        alongOffset = FadingOffset(distance - super.distanceAt(shownAt), since = shownAt, CATCH_UP_DISTANCE_MILLIS)
     }
-}
-
-/** How far the shown place was from the true one [since] the news came. It fades away. */
-private class ShownError(private val since: Long, private val x: Double = 0.0, private val height: Double = 0.0, private val distance: Double = 0.0) {
-    fun xAt(now: Long): Double = x * leftAt(now, CATCH_UP_MILLIS)
-
-    fun heightAt(now: Long): Double = height * leftAt(now, CATCH_UP_MILLIS)
-
-    fun distanceAt(now: Long): Double = distance * leftAt(now, CATCH_UP_DISTANCE_MILLIS)
-
-    private fun leftAt(now: Long, millis: Double): Double = exp(-(now - since).coerceAtLeast(0) / millis)
 }

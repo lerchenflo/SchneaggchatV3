@@ -6,10 +6,12 @@ import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.MeshBuilder
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.MeshShape
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.Point3
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.meshShape
+import kotlin.math.abs
 
 private val Plastic = Color(0xFF15171A)
 private val Gap = Color(0xFF08090A)
 private val DarkGlass = Color(0xFF0A0E13)
+private val InsideLight = Color(0xFF262B31)
 private val Chrome = Color(0xFFDDE1E6)
 private val Plate = Color(0xFFBFC3C7)
 private val WarmWhite = Color(0xFFFFF6E3)
@@ -21,27 +23,40 @@ private val Orange = Color(0xFFFF8A00)
 private const val ARCH = 1.14f
 private const val DOOR_GAP = 0.007f
 
+/** How high on the body the arches of the wheels are. */
+private const val WHEEL_SHARE = 0.35f
+
 private val BodyShares = listOf(0f, 0.05f, 0.14f, 0.28f, 0.42f, 0.56f, 0.68f, 0.745f, 0.785f, 0.86f, 0.93f, 0.97f, 1f)
-private val CabinShares = listOf(0f, 0.2f, 0.45f, 0.7f, 0.86f, 0.93f, 0.97f, 1f)
+/** Close enough together that the skin doesn't come through the panes, which are curved. */
+private val CabinShares = listOf(0f, 0.08f, 0.16f, 0.24f, 0.32f, 0.4f, 0.48f, 0.56f, 0.64f, 0.72f, 0.8f, 0.87f, 0.93f, 0.97f, 1f)
+private const val PANE_ROWS = 15
+private const val PANE_LIFT = 0.012f
 
 /** Widest in the middle, with an edge along the doors above that and a round shoulder. */
 private val BodyWidth = Profile(0f to 0.93f, 0.14f to 0.975f, 0.5f to 1f, 0.74f to 0.997f, 0.79f to 0.978f, 0.93f to 0.962f, 1f to 0.925f)
 
 /** Everything of a car but its wheels. White paint gets the color from the lacquer. */
-internal fun carShape(form: CarForm): MeshShape = meshShape {
-    val body = form.bodyHull()
-    val cabin = form.cabinHull()
+internal fun carShape(form: CarForm, detail: Detail = Detail.FULL): MeshShape = meshShape { car(form, detail) }
+
+internal fun MeshBuilder.car(form: CarForm, detail: Detail) {
+    val body = form.bodyHull(detail)
+    val cabin = form.cabinHull(detail)
     lowerPart(form, body)
     upperPart(form, cabin)
     front(form, body)
     rear(form, body)
-    doors(form, body)
     extras(form, body, cabin)
+    if (detail == Detail.FULL) doors(form, body)
 }
 
-internal fun CarForm.track(): Float = width - wheel.width - 0.04f
+/** From the middle of one wheel to the other: they stay inside of the body, which is narrower towards its ends. */
+internal fun CarForm.track(): Float {
+    val hull = bodyHull(Detail.SIMPLE)
+    val halfWidth = listOf(frontAxle, rearAxle).minOf { abs(hull.at(hull.wayAlong(it), WHEEL_SHARE).x) }
+    return 2 * halfWidth - wheel.width - 0.05f
+}
 
-private fun CarForm.bodyHull() = Hull(
+private fun CarForm.bodyHull(detail: Detail) = Hull(
     frontCorners = frontCorners,
     rearCorners = rearCorners,
     halfWidth = { width / 2 * BodyWidth.at(it) },
@@ -49,9 +64,10 @@ private fun CarForm.bodyHull() = Hull(
     rear = { length / 2 - tail.at(it) },
     lower = { sill },
     upper = shoulder::at,
+    detail = detail,
 )
 
-private fun CarForm.cabinHull(): Hull {
+private fun CarForm.cabinHull(detail: Detail): Hull {
     val roundEdge = Profile(0f to cabin.baseShare, 0.45f to cabin.baseShare * 0.55f + cabin.topShare * 0.45f + 0.012f, 0.86f to cabin.topShare + 0.035f, 0.95f to cabin.topShare + 0.005f, 1f to cabin.topShare - 0.045f)
     val windscreen = Profile(0f to cabin.frontBase, 0.5f to cabin.frontBase * 0.53f + cabin.frontTop * 0.47f, 1f to cabin.frontTop)
     val rearWindow = Profile(0f to cabin.rearBase, 0.5f to cabin.rearBase * 0.55f + cabin.rearTop * 0.45f, 1f to cabin.rearTop)
@@ -63,6 +79,7 @@ private fun CarForm.cabinHull(): Hull {
         rear = rearWindow::at,
         lower = { shoulder.at(it) - 0.02f },
         upper = cabin.roof::at,
+        detail = detail,
     )
 }
 
@@ -75,8 +92,8 @@ private fun shadedPaint(sill: Float): (Point3) -> Color = { point ->
 private fun MeshBuilder.lowerPart(form: CarForm, hull: Hull) {
     val arch = form.wheel.radius * ARCH
     val axles = listOf(form.frontAxle, form.rearAxle)
-    val ways = (List(29) { it / 28f } + List(5) { hull.wayAcross(0.5f + it * 0.12f) } + List(5) { hull.wayAcrossRear(0.98f - it * 0.12f) } + hull.waysOver(axles, arch)).distinct().sorted()
-    hullSkin(hull, ways, BodyShares, crown = 0.045f, color = shadedPaint(form.sill)) { hull.startOver(it, axles, form.wheel.radius, arch) }
+    val ways = (List(29) { it / 28f }.thinnedFor(hull.detail) + List(5) { hull.wayAcross(0.5f + it * 0.12f) } + List(5) { hull.wayAcrossRear(0.98f - it * 0.12f) } + hull.waysOver(axles, arch)).distinct().sorted()
+    hullSkin(hull, ways, BodyShares.thinnedFor(hull.detail), crown = 0.045f, color = shadedPaint(form.sill)) { hull.startOver(it, axles, form.wheel.radius, arch) }
     // The dark inside behind the wheels
     val inside = form.track() - form.wheel.width - 0.02f
     box(Point3(0f, form.sill - 0.02f, (form.frontAxle + form.rearAxle) / 2), inside, form.shoulder.at(form.frontAxle) - form.sill - 0.1f, form.rearAxle - form.frontAxle + arch * 2.1f, Gap, topShare = 0.9f)
@@ -84,15 +101,23 @@ private fun MeshBuilder.lowerPart(form: CarForm, hull: Hull) {
 }
 
 private fun MeshBuilder.upperPart(form: CarForm, hull: Hull) {
-    val ways = (List(33) { it / 32f } + List(4) { hull.wayAcross(0.7f + it * 0.09f) } + List(4) { hull.wayAcrossRear(0.97f - it * 0.09f) }).distinct().sorted()
-    hullSkin(hull, ways, CabinShares, crown = 0.035f, color = { Color.White })
+    val ways = (List(33) { it / 32f }.thinnedFor(hull.detail) + List(4) { hull.wayAcross(0.7f + it * 0.09f) } + List(4) { hull.wayAcrossRear(0.97f - it * 0.09f) }).distinct().sorted()
+    hullSkin(hull, ways, CabinShares.thinnedFor(hull.detail), crown = 0.035f, color = { Color.White })
     val pane = 0.05f..0.875f
-    patch(hull, acrossFront(hull.wayAcross(0.9f)), 0.03f..0.9f, Finish.GLASS, DarkGlass, columns = 34, rows = 9, corners = 12f)
-    patch(hull, acrossRear(hull.wayAcrossRear(0.86f)), 0.12f..0.87f, Finish.GLASS, DarkGlass, columns = 30, rows = 9, corners = 9f)
+    patch(hull, acrossFront(hull.wayAcross(0.9f)), 0.03f..0.9f, Finish.GLASS, DarkGlass, lift = PANE_LIFT, columns = 34, rows = PANE_ROWS, corners = 12f)
+    patch(hull, acrossRear(hull.wayAcrossRear(0.86f)), 0.12f..0.87f, Finish.GLASS, DarkGlass, lift = PANE_LIFT, columns = 30, rows = PANE_ROWS, corners = 9f)
+    if (hull.detail == Detail.FULL) seats(hull)
     val windows = form.cabin.windows
     // The posts between the windows are dark, so all of them look like one
     patches(hull, hull.wayAlong(windows.first().start)..hull.wayAlong(windows.last().endInclusive), pane, Finish.GLASS, Gap, columns = 40, rows = 9, corners = 9f)
     windows.forEach { patches(hull, hull.wayAlong(it.start + 0.03f)..hull.wayAlong(it.endInclusive - 0.03f), 0.09f..0.84f, Finish.GLASS, DarkGlass, lift = 0.013f, columns = 18, rows = 9, corners = 10f) }
+}
+
+/** What can be guessed of the inside: the backs of the seats behind the panes. */
+private fun MeshBuilder.seats(hull: Hull) {
+    patches(hull, hull.wayAcrossRear(0.62f)..hull.wayAcrossRear(0.2f), 0.13f..0.42f, Finish.GLASS, InsideLight, lift = PANE_LIFT + 0.004f, corners = 3.5f)
+    patches(hull, hull.wayAcrossRear(0.5f)..hull.wayAcrossRear(0.32f), 0.4f..0.58f, Finish.GLASS, InsideLight, lift = PANE_LIFT + 0.004f, corners = 3f)
+    patches(hull, hull.wayAcross(0.28f)..hull.wayAcross(0.58f), 0.24f..0.6f, Finish.GLASS, InsideLight, lift = PANE_LIFT + 0.004f, corners = 3f)
 }
 
 private fun MeshBuilder.front(form: CarForm, hull: Hull) {

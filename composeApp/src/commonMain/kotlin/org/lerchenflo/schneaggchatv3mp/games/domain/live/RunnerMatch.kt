@@ -67,18 +67,6 @@ sealed interface RunnerEvent {
     data object Renewed : RunnerEvent
 }
 
-/** The last ones of all [count] events, so that none gets lost when several come at once. */
-data class RunnerEvents(val count: Int = 0, private val last: List<RunnerEvent> = emptyList()) {
-    operator fun plus(event: RunnerEvent) = RunnerEvents(count + 1, (last + event).takeLast(MAX_EVENTS))
-
-    /** Those that came after the first [seen] ones. */
-    fun after(seen: Int): List<RunnerEvent> = last.takeLast((count - seen).coerceAtLeast(0))
-
-    private companion object {
-        const val MAX_EVENTS = 80
-    }
-}
-
 /** Snail Rush: everybody runs on the same track and pushes the others off it. */
 data class RunnerMatch(
     val startsAt: Long = 0,
@@ -92,7 +80,7 @@ data class RunnerMatch(
     val objects: List<RunnerObject> = emptyList(),
     /** Goes up with everything that moves the own runner from outside; steps that name an older one don't count. */
     val epoch: Int = 0,
-    val events: RunnerEvents = RunnerEvents(),
+    val events: RecentEvents<RunnerEvent> = RecentEvents(),
     /** Set when the match is over. */
     val end: RunnerEnd? = null,
 ) : LiveMatch {

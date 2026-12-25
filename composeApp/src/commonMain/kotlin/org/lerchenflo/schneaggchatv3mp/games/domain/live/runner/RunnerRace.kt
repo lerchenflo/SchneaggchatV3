@@ -1,5 +1,6 @@
 package org.lerchenflo.schneaggchatv3mp.games.domain.live.runner
 
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.HappeningLog
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.PushSide
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.RunnerEvent
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.RunnerMatch
@@ -24,7 +25,7 @@ class RunnerRace(match: RunnerMatch, private val ownUserId: String, serverNow: L
     var now = serverNow - match.startsAt
         private set
 
-    val happenings = HappeningLog { now }
+    val happenings = HappeningLog<RunnerHappening> { now }
 
     private val window = TrackWindow()
     private val runsById = LinkedHashMap<String, Run>()

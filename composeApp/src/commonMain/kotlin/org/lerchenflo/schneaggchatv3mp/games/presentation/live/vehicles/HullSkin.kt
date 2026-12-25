@@ -15,8 +15,10 @@ import kotlin.math.sqrt
 /** How far towards the middle the rows of a lid lie. */
 private val LidRows = listOf(0.03f, 0.08f, 0.2f, 0.45f, 0.75f, 1f)
 private val ArchSteps = listOf(1.002f, 0.998f, 0.985f, 0.95f, 0.89f, 0.8f, 0.68f, 0.52f, 0.35f, 0.17f, 0f)
+private val SimpleArchSteps = listOf(1.002f, 0.99f, 0.8f, 0.45f)
 private const val PATCH_CORNERS = 7f
 private const val PATCH_LIFT = 0.008f
+private const val SIMPLE_LIFT = 2.5f
 
 /** Around a hull and over its top. [startAt]: the share where the skin begins, higher over a wheel. */
 internal fun MeshBuilder.hullSkin(
@@ -29,16 +31,17 @@ internal fun MeshBuilder.hullSkin(
     startAt: (way: Float) -> Float = { 0f },
 ) {
     val around = ways + ways.drop(1).dropLast(1).asReversed().map { 2f - it }
+    val lid = LidRows.thinnedFor(hull.detail)
     val starts = around.map { startAt(if (it > 1f) 2f - it else it) }
-    skin(columns = around.size, rows = shares.size + LidRows.size, isClosed = true, glow = Finish.PAINT.mark, color = color) { column, row ->
+    skin(columns = around.size, rows = shares.size + lid.size, isClosed = true, glow = Finish.PAINT.mark, color = color) { column, row ->
         val way = around[column]
-        if (row < shares.size) hull.at(way, starts[column] + (1f - starts[column]) * shares[row]) else hull.lid(way, LidRows[row - shares.size], crown)
+        if (row < shares.size) hull.at(way, starts[column] + (1f - starts[column]) * shares[row]) else hull.lid(way, lid[row - shares.size], crown)
     }
 }
 
 /** Closely spread over the arches of the wheels, where the skin has to be cut exactly. */
 internal fun Hull.waysOver(axles: List<Float>, arch: Float): List<Float> =
-    axles.flatMap { axle -> ArchSteps.flatMap { listOf(wayAlong(axle - it * arch), wayAlong(axle + it * arch)) } }
+    axles.flatMap { axle -> (if (detail == Detail.FULL) ArchSteps else SimpleArchSteps).flatMap { listOf(wayAlong(axle - it * arch), wayAlong(axle + it * arch)) } }
 
 /** The share where the skin begins so that the wheels stay free. */
 internal fun Hull.startOver(way: Float, axles: List<Float>, wheelRadius: Float, arch: Float): Float {
@@ -68,15 +71,22 @@ internal fun MeshBuilder.patch(
     columns: Int = 12,
     rows: Int = 5,
     corners: Float = PATCH_CORNERS,
-) = skin(columns, rows, glow = finish.mark, color = { color }) { column, row ->
-    // Closer together at the ends, where the corners are
-    val across = sin(PI.toFloat() * (column / (columns - 1f) - 0.5f))
-    val upwards = (row / (rows - 1f) * 2 - 1) * (1f - abs(across).pow(corners)).coerceAtLeast(0f).pow(1 / corners)
-    hull.above(
-        way = ways.start + (ways.endInclusive - ways.start) * (across + 1) / 2,
-        share = shares.start + (shares.endInclusive - shares.start) * (upwards + 1) / 2,
-        lift = lift,
-    )
+) {
+    val isSimple = hull.detail == Detail.SIMPLE
+    val steps = if (isSimple) (columns / 3).coerceIn(4, 10) else columns
+    val levels = if (isSimple) (rows / 4).coerceAtLeast(2) else rows
+    // The simple skin below is less exact
+    val height = if (isSimple) lift * SIMPLE_LIFT else lift
+    skin(steps, levels, glow = finish.mark, color = { color }) { column, row ->
+        // Closer together at the ends, where the corners are
+        val across = sin(PI.toFloat() * (column / (steps - 1f) - 0.5f))
+        val upwards = (row / (levels - 1f) * 2 - 1) * (1f - abs(across).pow(corners)).coerceAtLeast(0f).pow(1 / corners)
+        hull.above(
+            way = ways.start + (ways.endInclusive - ways.start) * (across + 1) / 2,
+            share = shares.start + (shares.endInclusive - shares.start) * (upwards + 1) / 2,
+            lift = height,
+        )
+    }
 }
 
 /** The same on the left and on the right side. */

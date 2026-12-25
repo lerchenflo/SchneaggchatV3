@@ -15,12 +15,24 @@ private val Tread = Color(0xFF222427)
 private val InsideRim = Color(0xFF0C0D0E)
 private val Disc = Color(0xFF8A8D92)
 private const val SIDES = 28
+private const val SIMPLE_SIDES = 12
 
 internal data class WheelForm(val radius: Float, val width: Float, val spokes: Int = 5, val rimShare: Float = 0.7f, val rim: Color = Color(0xFFC9CDD2))
 
 /** Two wheels [track] apart, around the middle between them, so that they can turn as one thing. */
-internal fun axleShape(form: WheelForm, track: Float): MeshShape = meshShape {
-    for (side in listOf(-1f, 1f)) wheel(form, x = side * track / 2, side = side)
+internal fun axleShape(form: WheelForm, track: Float, detail: Detail = Detail.FULL): MeshShape = meshShape { axle(form, track, detail) }
+
+internal fun MeshBuilder.axle(form: WheelForm, track: Float, detail: Detail) = listOf(-1f, 1f).forEach { side ->
+    val x = side * track / 2
+    if (detail == Detail.FULL) wheel(form, x, side) else simpleWheel(form, x, side)
+}
+
+private fun MeshBuilder.simpleWheel(form: WheelForm, x: Float, side: Float) {
+    val half = form.width / 2
+    val rim = form.radius * form.rimShare
+    tube(Point3(x - side * half, 0f, 0f), Point3(x + side * half, 0f, 0f), form.radius, form.radius, Rubber, sides = SIMPLE_SIDES)
+    tube(Point3(x, 0f, 0f), Point3(x + side * (half + 0.012f), 0f, 0f), rim, rim, form.rim, sides = SIMPLE_SIDES, glow = Finish.CHROME.mark)
+    tube(Point3(x, 0f, 0f), Point3(x + side * (half + 0.02f), 0f, 0f), rim * 0.4f, rim * 0.4f, InsideRim, sides = SIMPLE_SIDES / 2)
 }
 
 private fun MeshBuilder.wheel(form: WheelForm, x: Float, side: Float) {

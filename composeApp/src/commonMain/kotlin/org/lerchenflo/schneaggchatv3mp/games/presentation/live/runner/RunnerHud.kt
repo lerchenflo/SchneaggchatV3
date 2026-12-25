@@ -255,7 +255,7 @@ private fun rememberJump(count: Int): State<Float> {
 }
 
 @Composable
-private fun Hearts(lives: Int) {
+internal fun Hearts(lives: Int) {
     val description = stringResource(Res.string.live_runner_lives)
     Row {
         repeat(maxOf(START_LIVES, lives)) { index ->
@@ -452,7 +452,7 @@ private fun SideArrow(icon: ImageVector, isShown: Boolean) {
 
 /** Thick like those of an arcade machine, and it goes down when it is pressed. */
 @Composable
-private fun RoundButton(label: String, color: Color, size: Dp, onPress: () -> Unit, content: @Composable () -> Unit) {
+internal fun RoundButton(label: String, color: Color, size: Dp, onPress: () -> Unit, content: @Composable () -> Unit) {
     val scope = rememberCoroutineScope()
     val pressedShare = remember { Animatable(0f) }
     val press = {

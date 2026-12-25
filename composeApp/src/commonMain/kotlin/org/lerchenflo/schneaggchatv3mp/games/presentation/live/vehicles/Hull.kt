@@ -28,6 +28,7 @@ internal class Hull(
     val rear: (share: Float) -> Float,
     private val lower: (z: Float) -> Float,
     private val upper: (z: Float) -> Float,
+    val detail: Detail = Detail.FULL,
 ) {
     private val ways = measureWays()
 
