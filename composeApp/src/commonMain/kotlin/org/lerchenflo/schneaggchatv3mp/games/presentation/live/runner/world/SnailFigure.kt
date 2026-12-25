@@ -158,7 +158,7 @@ internal class SnailFigure(private val stage: RunnerStage, private val meshes: S
     // ── Every picture ──
 
     /** [ramp]: the one it is on. [lanePlace]: how many others already stand at the same place. */
-    fun show(run: Run, now: Long, seconds: Float, ramp: RunnerObject?, lanePlace: Int, isInTheWay: Boolean, podium: PodiumPlace?) {
+    fun show(run: Run, now: Long, seconds: Float, ramp: RunnerObject?, lanePlace: Int, isInTheWay: Boolean, podium: PodiumStep?) {
         this.isInTheWay = isInTheWay
         val size = presence.follow(if (isInTheWay) 0f else 1f, seconds).takeIf { it > SMALLEST_SIZE } ?: 0f
         val side = if (lanePlace % 2 == 1) 1 else -1
@@ -176,7 +176,7 @@ internal class SnailFigure(private val stage: RunnerStage, private val meshes: S
         lastY = y
     }
 
-    private fun climbOn(podium: PodiumPlace) {
+    private fun climbOn(podium: PodiumStep) {
         x = mix(x, podium.x, podium.share)
         y = mix(y, podium.y, podium.share)
         z = mix(z, podium.z, podium.share)

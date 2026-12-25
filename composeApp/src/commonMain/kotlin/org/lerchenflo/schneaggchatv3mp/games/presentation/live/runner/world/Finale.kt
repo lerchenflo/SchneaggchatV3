@@ -12,10 +12,9 @@ private const val CONFETTI_HEIGHT = 2.6f
 private const val CONFETTI_ASIDE = 2.8f
 
 /** The end of a race: everybody rolls to a stop, the podium comes up, the camera flies around it and confetti rains. */
-internal class Finale(stage: RunnerStage, private val end: RunnerEnd, private val endedAt: Long) {
-    val podium = Podium(stage)
+internal class Finale(stage: RunnerStage, end: RunnerEnd, private val endedAt: Long) {
+    val podium = Podium(stage, end.standings)
     val winnerId: String? = end.standings.firstOrNull()?.userId
-    private val best = end.standings.take(PODIUM_PLACES).map { it.userId }
     private val confetti = WorldColors.confetti.map { ParticlesView(stage, stage.mesh(confettiShape(it)), Confetti) }
     private val front = Follower(CAMERA_SECONDS)
     private var seconds = 0f
@@ -33,7 +32,7 @@ internal class Finale(stage: RunnerStage, private val end: RunnerEnd, private va
 
     fun show(z: Float, passedSeconds: Float) {
         front.follow(1f, passedSeconds)
-        podium.show(best, z, passedSeconds)
+        podium.show(z, passedSeconds)
         if (podium.share == 1f) throwConfetti(z, passedSeconds)
         confetti.forEach { it.show(passedSeconds) }
     }
