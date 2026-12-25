@@ -117,8 +117,15 @@ data class LiveLobby(
     /** The finished game whose result the user still looks at, also when the others are back in the lobby. Only this device knows it. */
     val shownResultGameId: LiveGameId? = null,
     val kickVotes: List<LiveKickVote> = emptyList(),
+    /** Null outside of a party, also while its lobby waits for the start. */
+    val party: LiveParty? = null,
+    /** The server sent the result of the match that is over; a match that broke off or never began has none. */
+    val hasResult: Boolean = false,
 ) {
     val gameId: LiveGameId? get() = LiveGameId.ofWireId(gameWireId)
+
+    /** What the people came for: the party, not the game that was drawn last. */
+    val chosenGameId: LiveGameId? get() = if (party != null) LiveGameId.PARTY_LIVE else gameId
 
     /** The game whose own screen covers the lobby now, from the start until the user leaves the result. */
     val playedGameId: LiveGameId? get() = if (phase == LiveLobbyPhase.RUNNING) gameId else shownResultGameId
@@ -132,14 +139,16 @@ data class LiveLobby(
     /** This lobby as the server sent it after [known]: the result stays until the user leaves it or the next match starts. */
     fun withResultOf(known: LiveLobby?): LiveLobby {
         val before = known?.takeIf { it.lobbyId == lobbyId }
-        return copy(
-            shownResultGameId = when (phase) {
-                LiveLobbyPhase.ENDED -> if (before?.isMatchOver == true) before.shownResultGameId else gameId
-                LiveLobbyPhase.LOBBY -> before?.shownResultGameId
-                LiveLobbyPhase.STARTING, LiveLobbyPhase.RUNNING -> null
-            },
-        )
+        val shownGameId = when (phase) {
+            LiveLobbyPhase.ENDED -> if (before?.isMatchOver == true) before.shownResultGameId else gameId
+            LiveLobbyPhase.LOBBY -> before?.shownResultGameId
+            LiveLobbyPhase.STARTING, LiveLobbyPhase.RUNNING -> null
+        }
+        return copy(shownResultGameId = shownGameId, party = party ?: before?.party.takeIf { shownGameId != null })
     }
+
+    /** Between two games of a party the host's way back to the lobby is the end of it for everybody. */
+    fun endsPartyWhenLeftBy(userId: String): Boolean = isMatchOver && hostId == userId && party?.isOver == false
 
     val players: List<LiveMember> get() = members.filter { it.role == LiveRole.PLAYER }
 

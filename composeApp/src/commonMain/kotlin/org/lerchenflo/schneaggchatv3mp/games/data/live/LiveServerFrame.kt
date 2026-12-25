@@ -19,6 +19,9 @@ const val FEATURE_STEER_POSITION = "steerPosition"
 /** The chat of players who are out and of watchers doesn't reach the living, see [LiveServerFrame.Chat.outOnly]. */
 const val FEATURE_OUT_CHAT = "outChat"
 
+/** The app and the server know [LiveServerFrame.Lobby.party]. */
+const val FEATURE_PARTY = "party"
+
 /** The server takes [LiveClientFrame.VoteKick]. */
 const val FEATURE_VOTE_KICK = "voteKick"
 
@@ -81,6 +84,8 @@ sealed interface LiveServerFrame {
         val waitsToJoin: List<String> = emptyList(),
         /** The game's own `matchEnd` frame, in phase ENDED. */
         val results: JsonObject? = null,
+        /** Only from the start of a party until its lobby is open again. */
+        val party: PartyDto? = null,
     ) : LiveServerFrame
 
     @Serializable
@@ -131,6 +136,17 @@ data class GameInfoDto(
 
 @Serializable
 data class SettingSpecDto(val key: String, val kind: String, val options: List<String>? = null)
+
+@Serializable
+data class PartyDto(
+    val number: Int,
+    val total: Int,
+    val games: List<String> = emptyList(),
+    val winners: List<List<String>> = emptyList(),
+    val wins: Map<String, Int> = emptyMap(),
+    val nextAt: Long? = null,
+    val winnerIds: List<String>? = null,
+)
 
 @Serializable
 data class LobbyListItemDto(

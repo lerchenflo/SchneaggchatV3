@@ -12,6 +12,7 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveLobbyListItem
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveLobbyPhase
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveMember
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveOnline
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveParty
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveRole
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveSettingKind
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveSettingSpec
@@ -37,6 +38,16 @@ internal val previewGames = listOf(
         ),
     ),
     LiveGameInfo(LiveGameId.SCHNEAGG_IO.name, minPlayers = 1, maxPlayers = 8, supportsTeams = true, settings = emptyList()),
+)
+
+internal fun previewParty(winnerIds: Set<String>? = null) = LiveParty(
+    number = 3,
+    total = 5,
+    games = listOf(LiveGameId.SWIPE_LIVE, LiveGameId.BOOM_GRID_LIVE, LiveGameId.CHESS_LIVE),
+    winnersOfGames = listOf(setOf("ben"), setOf("anna", "ben"), emptySet()),
+    wins = mapOf("anna" to 1, "ben" to 2, "clara" to 0),
+    nextAt = 14_000L.takeIf { winnerIds == null },
+    winnerIds = winnerIds,
 )
 
 internal fun previewListState() = LiveGamesState(

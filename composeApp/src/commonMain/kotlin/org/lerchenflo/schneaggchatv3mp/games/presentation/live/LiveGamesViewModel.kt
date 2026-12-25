@@ -72,6 +72,8 @@ class LiveGamesViewModel(
                 separatesOutChat = repository.separatesOutChat,
                 openSheet = openSheet.takeIf { isSameLobby && !isMatchStarting },
                 isLeaveDialogShown = isLeaveDialogShown && lobby != null,
+                isPartyWinnerShown = isPartyWinnerShown && lobby?.party?.isOver == true,
+                isEndPartyDialogShown = isEndPartyDialogShown && lobby?.endsPartyWhenLeftBy(ownUserId) == true,
             )
         }
         repository.match.map { it.isOut(state.value.ownUserId) }.distinctUntilChanged().collectInto { copy(isOwnOut = it) }
@@ -124,6 +126,12 @@ class LiveGamesViewModel(
                 request { leaveLobby() }
             }
             LiveGamesAction.OnLeaveDismiss -> _state.update { it.copy(isLeaveDialogShown = false) }
+            LiveGamesAction.OnPartyWinnerClick -> _state.update { it.copy(isPartyWinnerShown = true) }
+            LiveGamesAction.OnEndPartyConfirm -> {
+                _state.update { it.copy(isEndPartyDialogShown = false) }
+                request { backToLobby() }
+            }
+            LiveGamesAction.OnEndPartyDismiss -> _state.update { it.copy(isEndPartyDialogShown = false) }
             LiveGamesAction.OnSwitchConfirm -> switchToAskedInvite()
             LiveGamesAction.OnSwitchDismiss -> repository.closeAskedInvite()
         }
@@ -222,6 +230,7 @@ class LiveGamesViewModel(
         when {
             lobby == null -> viewModelScope.launch { navigator.navigateBack() }
             lobby.phase == LiveLobbyPhase.RUNNING -> _state.update { it.copy(isLeaveDialogShown = true) }
+            lobby.endsPartyWhenLeftBy(_state.value.ownUserId) -> _state.update { it.copy(isEndPartyDialogShown = true) }
             lobby.shownResultGameId != null -> request { backToLobby() }
             else -> request { leaveLobby() }
         }
@@ -277,5 +286,6 @@ private fun LiveGamesState.shownUserIds(): Set<String> = buildSet {
         current.members.forEach { add(it.userId) }
         current.invites.forEach { add(it.userId) }
         current.proposals.forEach { add(it.userId) }
+        addAll(current.party?.wins.orEmpty().keys)
     }
 }

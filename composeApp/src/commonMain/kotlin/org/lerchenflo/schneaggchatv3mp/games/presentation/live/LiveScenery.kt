@@ -158,7 +158,28 @@ private fun DrawScope.drawTouchOf(gameId: LiveGameId?, colors: SceneryColors) {
         LiveGameId.TAROCK_LIVE, LiveGameId.SCHNEAGGO_LIVE -> drawCards(colors)
         LiveGameId.DRAW_GUESS_LIVE -> drawScribble(colors)
         LiveGameId.SCHNEAGG_RODEO_LIVE -> drawJumpingFence(colors)
+        LiveGameId.PARTY_LIVE -> drawPennants(colors)
         null -> Unit
+    }
+}
+
+/** A string of pennants across the sky. */
+private fun DrawScope.drawPennants(colors: SceneryColors) {
+    val pennants = 9
+    val width = size.width / pennants
+    fun hang(x: Float) = size.height * (0.01f + 0.05f * sin(x / size.width * PI.toFloat()))
+    val pennantColors = listOf(colors.accent, colors.sun, colors.secondAccent)
+    repeat(pennants) { index ->
+        val left = Offset(index * width, hang(index * width))
+        val right = Offset((index + 1) * width, hang((index + 1) * width))
+        drawLine(colors.farRidge, left, right, strokeWidth = unit * 0.012f)
+        val pennant = Path().apply {
+            moveTo(left.x + width * 0.12f, left.y)
+            lineTo(right.x - width * 0.12f, right.y)
+            lineTo((left.x + right.x) / 2, (left.y + right.y) / 2 + unit * 0.12f)
+            close()
+        }
+        drawPath(pennant, pennantColors[index % pennantColors.size])
     }
 }
 

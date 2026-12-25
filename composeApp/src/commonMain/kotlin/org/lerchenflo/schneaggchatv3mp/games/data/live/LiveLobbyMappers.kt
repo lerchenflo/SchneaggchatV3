@@ -1,6 +1,7 @@
 package org.lerchenflo.schneaggchatv3mp.games.data.live
 
 import kotlinx.serialization.json.JsonPrimitive
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveGameId
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveGameInfo
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveGameProposal
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveInvite
@@ -10,6 +11,7 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveLobbyInvite
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveLobbyListItem
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveLobbyPhase
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveMember
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveParty
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveRole
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveSettingKind
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveSettingSpec
@@ -61,6 +63,18 @@ fun LiveServerFrame.Lobby.toLobby() = LiveLobby(
     canJoinUserIds = canJoin.toSet(),
     waitsToJoinUserIds = waitsToJoin.toSet(),
     kickVotes = kickVotes.map { LiveKickVote(it.userId, it.voters.toSet(), it.needed, it.expiresAt) },
+    party = party?.toParty(),
+    hasResult = results != null,
+)
+
+private fun PartyDto.toParty() = LiveParty(
+    number = number,
+    total = total,
+    games = games.map { LiveGameId.ofWireId(it) },
+    winnersOfGames = winners.map { it.toSet() },
+    wins = wins,
+    nextAt = nextAt,
+    winnerIds = winnerIds?.toSet(),
 )
 
 private fun MemberDto.toMember() = LiveMember(

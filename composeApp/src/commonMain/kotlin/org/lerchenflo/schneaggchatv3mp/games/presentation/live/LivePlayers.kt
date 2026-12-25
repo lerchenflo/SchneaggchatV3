@@ -24,7 +24,7 @@ internal fun LiveGamesRepository.observePlayers(
     identities: UserIdentityRepository,
     playerIds: (LiveMatch?) -> List<String>,
 ): Flow<Map<String, UserIdentity>> =
-    combine(lobby, match) { lobby, match -> (lobby?.members.orEmpty().map { it.userId } + playerIds(match)).toSet() }
+    combine(lobby, match) { lobby, match -> (lobby?.members.orEmpty().map { it.userId } + lobby?.party?.wins.orEmpty().keys + playerIds(match)).toSet() }
         .distinctUntilChanged()
         .flatMapLatest { userIds ->
             val (computerIds, personIds) = userIds.partition { computerNumberOf(it) != null }

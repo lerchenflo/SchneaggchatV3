@@ -7,6 +7,7 @@ import androidx.compose.material.icons.filled.AutoStories
 import androidx.compose.material.icons.filled.BedroomBaby
 import androidx.compose.material.icons.filled.Brush
 import androidx.compose.material.icons.filled.Castle
+import androidx.compose.material.icons.filled.Celebration
 import androidx.compose.material.icons.filled.Filter4
 import androidx.compose.material.icons.filled.Gesture
 import androidx.compose.material.icons.filled.Grid3x3
@@ -106,6 +107,7 @@ internal val LiveGameId?.icon: ImageVector
         LiveGameId.DRAW_GUESS_LIVE -> Icons.Default.Brush
         LiveGameId.SCHNEAGG_RODEO_LIVE -> Icons.Default.BedroomBaby
         LiveGameId.RUNNER_LIVE -> Icons.Default.Skateboarding
+        LiveGameId.PARTY_LIVE -> Icons.Default.Celebration
         null -> Icons.Default.SportsEsports
     }
 

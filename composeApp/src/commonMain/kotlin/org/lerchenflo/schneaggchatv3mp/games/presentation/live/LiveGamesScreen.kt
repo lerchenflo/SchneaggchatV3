@@ -151,6 +151,7 @@ fun LiveGamesRoot(
                 LiveGameId.SCHNEAGG_RODEO_LIVE -> RodeoLiveRoot(onBackClick = { viewModel.onAction(LiveGamesAction.OnBackClick) })
                 LiveGameId.RUNNER_LIVE -> RunnerLiveRoot(onBackClick = { viewModel.onAction(LiveGamesAction.OnBackClick) })
                 LiveGameId.SWIPE_LIVE -> SwipeRoot(onBackClick = { viewModel.onAction(LiveGamesAction.OnBackClick) })
+                LiveGameId.PARTY_LIVE -> Unit
             }
         },
     )
@@ -166,6 +167,7 @@ fun LiveGamesScreen(
     modifier: Modifier = Modifier,
 ) {
     val playedGame = state.lobby?.playedGameId
+    val partyWithWinner = state.partyWithWinnerShown
     Column(modifier = modifier.fillMaxSize()) {
         if (state.connection == LiveConnectionState.RECONNECTING) ReconnectingBar()
         Box(modifier = Modifier.weight(1f)) {
@@ -190,9 +192,13 @@ fun LiveGamesScreen(
                         onButtonClick = { onAction(LiveGamesAction.OnRetryClick) },
                     )
                 }
+                partyWithWinner != null -> LivePartyEnd(state = state, party = partyWithWinner, onAction = onAction)
                 state.lobby != null && playedGame != null -> {
                     val chat = chatAccess(state, onAction)
-                    CompositionLocalProvider(LocalLiveChat provides chat.takeIf { playedGame in GAMES_WITH_CHAT }) { match(playedGame) }
+                    CompositionLocalProvider(
+                        LocalLiveChat provides chat.takeIf { playedGame in GAMES_WITH_CHAT },
+                        LocalLiveParty provides partyAccess(state, serverNow, onAction),
+                    ) { match(playedGame) }
                 }
                 state.lobby != null -> LiveLobbyContent(state = state, lobby = state.lobby, serverNow = serverNow, onAction = onAction)
                 state.connection == LiveConnectionState.CONNECTED ||
@@ -212,6 +218,7 @@ fun LiveGamesScreen(
     LiveSheets(state = state, serverNow = serverNow, onAction = onAction)
     if (state.isLeaveDialogShown) LeaveMatchDialog(onAction = onAction)
     if (state.isSwitchDialogShown) SwitchLobbyDialog(onAction = onAction)
+    if (state.isEndPartyDialogShown) EndPartyDialog(onAction = onAction)
 }
 
 @Composable

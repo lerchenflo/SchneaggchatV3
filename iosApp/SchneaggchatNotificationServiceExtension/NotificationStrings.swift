@@ -61,6 +61,16 @@ enum NotificationStringKey: String {
     case liveGameTarockBody
     case liveGameSwipeName
     case liveGameSwipeBody
+    case liveGameSchneaggoName
+    case liveGameSchneaggoBody
+    case liveGameDrawGuessName
+    case liveGameDrawGuessBody
+    case liveGameRodeoName
+    case liveGameRodeoBody
+    case liveGameRunnerName
+    case liveGameRunnerBody
+    case liveGamePartyName
+    case liveGamePartyBody
     case mapSightingPoliceTitle
     case mapSightingRadarTitle
     case mapSightingPoliceAreaTitle
@@ -164,6 +174,16 @@ enum NotificationStrings {
         .liveGameTarockBody: "Königrufen for four: bid for a game, call a king and catch the most points. The computer takes the empty seats",
         .liveGameSwipeName: "Swipe",
         .liveGameSwipeBody: "Everybody sees the same arrow: swipe along or against it, wrong or too late is out",
+        .liveGameSchneaggoName: "Schneaggo",
+        .liveGameSchneaggoBody: "Match color or sign and get rid of all cards first. For 2 to 50 players, the computer plays too",
+        .liveGameDrawGuessName: "Draw & Guess",
+        .liveGameDrawGuessBody: "One draws, all the others guess what it is. For 2 to 12 players",
+        .liveGameRodeoName: "Schneagg Rodeo",
+        .liveGameRodeoBody: "Everybody rides at the same time and sends ravens to the others. For 2 to 8 players, the computer plays too",
+        .liveGameRunnerName: "Snail Rush",
+        .liveGameRunnerBody: "Race on skateboards through Vorarlberg, dodge what is in your way and push the others off the track. 1 to 8 players",
+        .liveGamePartyName: "Party",
+        .liveGamePartyBody: "5 random games in a row, the most wins win",
         .mapSightingPoliceTitle: "Police seen",
         .mapSightingRadarTitle: "Mobile radar seen",
         .mapSightingPoliceAreaTitle: "Police seen in %1$@",
@@ -246,6 +266,16 @@ enum NotificationStrings {
         .liveGameTarockBody: "Königrufen zu viert: Spiel ersteigern, König rufen und die meisten Punkte stechen. Freie Plätze übernimmt der Computer",
         .liveGameSwipeName: "Swipe",
         .liveGameSwipeBody: "Alle sehen denselben Pfeil: Wisch mit oder gegen ihn, wer falsch oder zu spät ist, fliegt raus",
+        .liveGameSchneaggoName: "Schneaggo",
+        .liveGameSchneaggoBody: "Farbe oder Zeichen treffen und als Erster alle Karten loswerden. Für 2 bis 50 Spieler, der Computer spielt auch mit",
+        .liveGameDrawGuessName: "Malen & Raten",
+        .liveGameDrawGuessBody: "Einer malt, alle anderen raten, was es ist. Für 2 bis 12 Spieler",
+        .liveGameRodeoName: "Schneagg Rodeo",
+        .liveGameRodeoBody: "Alle reiten gleichzeitig und schicken den anderen Raben. Für 2 bis 8 Spieler, der Computer spielt auch mit",
+        .liveGameRunnerName: "Schneagga-Rennen",
+        .liveGameRunnerBody: "Mit Skateboards durch Vorarlberg: weich allem aus und schubs die anderen von der Strecke. 1 bis 8 Spieler",
+        .liveGamePartyName: "Party",
+        .liveGamePartyBody: "5 zufällige Spiele hintereinander, wer am häufigsten gewinnt, gewinnt die Party",
         .mapSightingPoliceTitle: "Polizei gesichtet",
         .mapSightingRadarTitle: "Mobiles Radar gesichtet",
         .mapSightingPoliceAreaTitle: "Polizei in %1$@ gesichtet",
@@ -410,6 +440,16 @@ enum NotificationStrings {
         .liveGameTarockBody: "Königrufen in quattro: vinci l’asta, chiama un re e prendi più punti. Il computer occupa i posti liberi",
         .liveGameSwipeName: "Swipe",
         .liveGameSwipeBody: "Tutti vedono la stessa freccia: scorri nel suo verso o contro, chi sbaglia o è lento è fuori",
+        .liveGameSchneaggoName: "Schneaggo",
+        .liveGameSchneaggoBody: "Abbina colore o simbolo e resta per primo senza carte. Da 2 a 50 giocatori, gioca anche il computer",
+        .liveGameDrawGuessName: "Disegna e indovina",
+        .liveGameDrawGuessBody: "Uno disegna, tutti gli altri indovinano. Da 2 a 12 giocatori",
+        .liveGameRodeoName: "Schneagg Rodeo",
+        .liveGameRodeoBody: "Si cavalca tutti insieme e si mandano corvi agli altri. Da 2 a 8 giocatori, gioca anche il computer",
+        .liveGameRunnerName: "Corsa lumaca",
+        .liveGameRunnerBody: "In skateboard attraverso il Vorarlberg: schiva gli ostacoli e spingi gli altri fuori pista. Da 1 a 8 giocatori",
+        .liveGamePartyName: "Party",
+        .liveGamePartyBody: "5 giochi a caso di fila, vince chi ne vince di più",
         .mapSightingPoliceTitle: "Polizia avvistata",
         .mapSightingRadarTitle: "Autovelox mobile avvistato",
         .mapSightingPoliceAreaTitle: "Polizia avvistata in %1$@",
