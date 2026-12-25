@@ -11,7 +11,9 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.em
 
 private const val SOFT_HYPHEN = '\u00AD'
-private val lineLengths = 5..16
+
+/** Long ones first: of two ways with equally large letters the one with fewer lines is taken. */
+private val lineLengths = 16 downTo 5
 
 /** Rough shape of the letters, to compare the ways to break a text without measuring each one. */
 private const val LETTER_WIDTH = 0.54f

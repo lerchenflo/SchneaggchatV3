@@ -1,7 +1,7 @@
 package org.lerchenflo.schneaggchatv3mp.games.presentation.crossword
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -20,12 +20,14 @@ import androidx.compose.material.icons.filled.Check
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import org.jetbrains.compose.resources.stringResource
@@ -100,7 +102,7 @@ private fun ClueRow(clue: CrosswordClue, isCurrent: Boolean, isFilled: Boolean, 
             .heightIn(min = 48.dp)
             .padding(horizontal = 16.dp, vertical = 8.dp),
     ) {
-        ClueDirectionIcon(clue)
+        ClueDirectionIcon(clue, tint = textColor)
         Text(text = clue.textWithLength, style = MaterialTheme.typography.bodyLarge, color = textColor, modifier = Modifier.weight(1f))
         if (isFilled) {
             Icon(
@@ -114,10 +116,11 @@ private fun ClueRow(clue: CrosswordClue, isCurrent: Boolean, isFilled: Boolean, 
 }
 
 @Composable
-internal fun ClueDirectionIcon(clue: CrosswordClue) {
+internal fun ClueDirectionIcon(clue: CrosswordClue, tint: Color = LocalContentColor.current) {
     Icon(
         imageVector = if (clue.direction == CrosswordDirection.ACROSS) Icons.AutoMirrored.Filled.ArrowForward else Icons.Default.ArrowDownward,
         contentDescription = null,
+        tint = tint,
         modifier = Modifier.size(18.dp),
     )
 }

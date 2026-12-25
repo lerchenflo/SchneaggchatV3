@@ -47,7 +47,6 @@ private const val WORD_OUTLINE = 0.06f
 private class CrosswordColors(scheme: ColorScheme) {
     val letterCell = scheme.surface to scheme.onSurface
     val clueCell = scheme.surfaceVariant to scheme.onSurfaceVariant
-    val currentClue = scheme.tertiaryContainer to scheme.onTertiaryContainer
     val currentWord = scheme.secondaryContainer to scheme.onSecondaryContainer
     val selectedCell = scheme.primary to scheme.onPrimary
     val wrongCell = scheme.errorContainer to scheme.onErrorContainer
@@ -88,6 +87,7 @@ internal fun CrosswordGrid(
     val measurer = rememberTextMeasurer(cacheSize = 0)
     val texts = remember(puzzle, density) { CrosswordTexts(measurer, density, cell) }
     val cluesByCell = remember(puzzle) { puzzle.clues.filter { it.clueCell != null }.groupBy { it.clueCell } }
+    val currentClue = game.currentClue.takeIf { !game.isSolved }
     val scheme = MaterialTheme.colorScheme
     val colors = remember(scheme) { CrosswordColors(scheme) }
 
@@ -106,7 +106,7 @@ internal fun CrosswordGrid(
                 val clues = cluesByCell[index]
                 when {
                     puzzle.solution[index] != null -> drawLetterCell(game, index, rect, colors, texts)
-                    clues != null -> drawClueCell(clues, game.currentClue, rect, colors, texts, areCluesReadable)
+                    clues != null -> drawClueCell(clues, currentClue, rect, colors, texts, areCluesReadable)
                     cluesByCell.isEmpty() -> drawRect(colors.block, rect.topLeft, rect.size)
                     else -> drawRect(colors.clueCell.first, rect.topLeft, rect.size)
                 }
@@ -114,7 +114,7 @@ internal fun CrosswordGrid(
             }
             // Above the cells, because an arrow points into the first cell of its word
             visibleCells.forEach { index -> cluesByCell[index]?.forEach { drawArrow(it, puzzle.cellRect(it.cells.first(), cell), game, colors) } }
-            game.currentClue?.takeIf { !game.isSolved }?.let { clue ->
+            currentClue?.let { clue ->
                 val word = Rect(puzzle.cellRect(clue.cells.first(), cell).topLeft, puzzle.cellRect(clue.cells.last(), cell).bottomRight)
                 drawRect(colors.selectedCell.first, word.topLeft, word.size, style = Stroke(width = cell * WORD_OUTLINE))
             }
@@ -151,7 +151,7 @@ private fun DrawScope.drawClueCell(
     val height = rect.height / clues.size
     clues.forEachIndexed { position, clue ->
         val part = Rect(Offset(rect.left, rect.top + position * height), Size(rect.width, height))
-        val (background, foreground) = if (clue == currentClue) colors.currentClue else colors.clueCell
+        val (background, foreground) = if (clue == currentClue) colors.currentWord else colors.clueCell
         drawRect(background, part.topLeft, part.size)
         if (position > 0) drawLine(colors.line, part.topLeft, part.topRight, strokeWidth = 1.dp.toPx())
         if (isReadable) {

@@ -46,6 +46,8 @@ internal class CrosswordViewport(private val puzzle: CrosswordPuzzle, private va
     private var moveNumber = 0
 
     private val wholeGridCellSize: Float get() = minOf(viewSize.width / puzzle.cols, viewSize.height / puzzle.rows)
+    private val zoomedInCellSize: Float get() = readableCellSize.coerceIn(wholeGridCellSize, maxCellSize())
+    private val hasCluesInGrid = puzzle.clues.any { it.clueCell != null }
     val isWholeGridShown: Boolean get() = cellSize <= wholeGridCellSize * ZOOM_TOLERANCE
 
     fun resize(size: Size) {
@@ -69,7 +71,8 @@ internal class CrosswordViewport(private val puzzle: CrosswordPuzzle, private va
     suspend fun showCurrentWord(game: CrosswordGame) {
         if (viewSize == Size.Zero) return
         if (cellSize == 0f) {
-            zoomTo(readableCellSize.coerceIn(wholeGridCellSize, maxCellSize()), Offset.Zero)
+            // Puzzles saved before the clues stood in the grid have nothing to read in it
+            zoomTo(if (hasCluesInGrid) zoomedInCellSize else wholeGridCellSize, Offset.Zero)
             offset = offsetShowing(game, cellSize)
         } else {
             moveTo(cellSize, offsetShowing(game, cellSize))
@@ -79,7 +82,7 @@ internal class CrosswordViewport(private val puzzle: CrosswordPuzzle, private va
     suspend fun showWholeGrid() = moveTo(wholeGridCellSize, Offset.Zero)
 
     suspend fun zoomIn(game: CrosswordGame) {
-        val target = readableCellSize.coerceIn(wholeGridCellSize, maxCellSize())
+        val target = zoomedInCellSize
         moveTo(target, offsetShowing(game, target))
     }
 
