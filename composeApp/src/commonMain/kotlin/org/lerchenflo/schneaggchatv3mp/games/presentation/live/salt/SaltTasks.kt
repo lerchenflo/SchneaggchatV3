@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -73,9 +74,9 @@ private val taskTexts: List<StringResource> = listOf(
 
 internal fun taskText(station: Int): StringResource = taskTexts[station - 1]
 
-/** One strange thing to do, over the map. [onDone] comes once, when it worked. */
+/** One strange thing to do, over the map. [onDone] comes once, when it worked. [isSideways]: text and button beside it, there is no room below. */
 @Composable
-internal fun SaltTaskPanel(station: Int, onDone: () -> Unit, onClose: () -> Unit, modifier: Modifier = Modifier) {
+internal fun SaltTaskPanel(station: Int, onDone: () -> Unit, onClose: () -> Unit, modifier: Modifier = Modifier, isSideways: Boolean = false) {
     var isDone by remember(station) { mutableStateOf(false) }
     val currentOnDone by rememberUpdatedState(onDone)
     LaunchedEffect(station) {
@@ -83,21 +84,42 @@ internal fun SaltTaskPanel(station: Int, onDone: () -> Unit, onClose: () -> Unit
         while (!isDone) delay(TICK_MILLIS)
         currentOnDone()
     }
+    val title = @Composable {
+        Text(
+            text = stringResource(if (isDone) Res.string.live_salt_task_done else taskText(station)),
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.Bold,
+            textAlign = TextAlign.Center,
+        )
+    }
+    val game = @Composable { gameModifier: Modifier ->
+        Box(contentAlignment = Alignment.Center, modifier = gameModifier) {
+            if (isDone) Sign("✅", isBig = true) else TaskGame(station = station, onDone = { isDone = true })
+        }
+    }
+    val cancel = @Composable { NormalButton(text = stringResource(Res.string.cancel), onClick = onClose, primary = false, modifier = Modifier.fillMaxWidth()) }
     Surface(color = MaterialTheme.colorScheme.surface, shape = MaterialTheme.shapes.large, shadowElevation = 8.dp, modifier = modifier.fillMaxWidth()) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.padding(16.dp)) {
-            Text(
-                text = stringResource(if (isDone) Res.string.live_salt_task_done else taskText(station)),
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold,
-                textAlign = TextAlign.Center,
-            )
-            Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxWidth().height(260.dp)) {
-                if (isDone) Sign("✅", isBig = true) else TaskGame(station = station, onDone = { isDone = true })
+        if (isSideways) {
+            Row(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(12.dp)) {
+                game(Modifier.weight(1f).height(GAME_HEIGHT_SIDEWAYS))
+                Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.width(TEXT_WIDTH_SIDEWAYS)) {
+                    title()
+                    cancel()
+                }
             }
-            NormalButton(text = stringResource(Res.string.cancel), onClick = onClose, primary = false, modifier = Modifier.fillMaxWidth())
+        } else {
+            Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.padding(16.dp)) {
+                title()
+                game(Modifier.fillMaxWidth().height(GAME_HEIGHT))
+                cancel()
+            }
         }
     }
 }
+
+private val GAME_HEIGHT = 260.dp
+private val GAME_HEIGHT_SIDEWAYS = 208.dp
+private val TEXT_WIDTH_SIDEWAYS = 200.dp
 
 @Composable
 private fun TaskGame(station: Int, onDone: () -> Unit) = when (station) {
