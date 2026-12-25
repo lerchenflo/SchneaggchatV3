@@ -1,6 +1,8 @@
 package org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner
 
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -32,6 +34,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
@@ -97,6 +100,7 @@ private val EFFECT_SIZE = 44.dp
 
 /** The ring stays full as long as an effect lasts longer than this. */
 private const val EFFECT_RING_MILLIS = 8_000L
+private const val OWN_PLACE_MILLIS = 3_000L
 
 /** The way out and the own numbers to the left, how far it is in the middle, the others to the right. */
 @Composable
@@ -244,16 +248,24 @@ private fun Metres(metres: Int, isMain: Boolean) {
     )
 }
 
+/** Only for a moment, the standings go on showing it. */
 @Composable
 internal fun OwnPlace(place: Int) {
-    Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.primary, contentColor = MaterialTheme.colorScheme.onPrimary) {
-        Text(
-            text = stringResource(Res.string.live_runner_your_place, place),
-            style = MaterialTheme.typography.titleLarge,
-            fontWeight = FontWeight.Black,
-            textAlign = TextAlign.Center,
-            modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp),
-        )
+    var isShown by remember { mutableStateOf(true) }
+    LaunchedEffect(Unit) {
+        delay(OWN_PLACE_MILLIS)
+        isShown = false
+    }
+    AnimatedVisibility(visible = isShown, exit = fadeOut()) {
+        Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.primary, contentColor = MaterialTheme.colorScheme.onPrimary) {
+            Text(
+                text = stringResource(Res.string.live_runner_your_place, place),
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.Black,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp),
+            )
+        }
     }
 }
 

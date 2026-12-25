@@ -7,6 +7,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
@@ -213,7 +214,8 @@ private fun RaceControls(
         WinnerCall(state = state, end = match.end, modifier = modifier)
         return
     }
-    Box(modifier = modifier) {
+    BoxWithConstraints(modifier = modifier) {
+        val isWide = maxWidth > maxHeight
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -231,7 +233,9 @@ private fun RaceControls(
             HudWatchingBar(
                 watchedName = state.watchedId?.let { state.users[it] }?.name.text(),
                 onNextClick = { onAction(RunnerLiveAction.OnWatchNextClick) },
-                modifier = Modifier.align(Alignment.BottomCenter).padding(16.dp),
+                isWide = isWide,
+                // The followed runner is in the middle, a wide picture has room beside it
+                modifier = Modifier.align(if (isWide) Alignment.BottomEnd else Alignment.BottomCenter).padding(16.dp),
             )
         } else {
             RunnerButtons(numbers = numbers, serverNow = serverNow, onAction = onAction, modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp))
