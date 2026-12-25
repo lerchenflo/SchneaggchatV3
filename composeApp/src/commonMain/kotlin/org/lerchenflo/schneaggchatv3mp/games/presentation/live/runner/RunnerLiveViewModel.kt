@@ -11,6 +11,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import org.lerchenflo.schneaggchatv3mp.app.SessionCache
 import org.lerchenflo.schneaggchatv3mp.chat.domain.UserIdentityRepository
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveConnectionState
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveGamesRepository
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.RunnerMatch
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.RunnerMove
@@ -40,10 +41,13 @@ class RunnerLiveViewModel(
 
     init {
         repository.lobby.collectInto { copy(lobby = it) }
+        repository.connection.collectInto { copy(isReconnecting = it == LiveConnectionState.RECONNECTING) }
         viewModelScope.launch { repository.match.collect { onMatch(it as? RunnerMatch) } }
         repository.observePlayers(userIdentityRepository) { match -> (match as? RunnerMatch).playerIds() }
             .collectInto { copy(users = it) }
-        viewModelScope.launch { for (move in moves) repository.play(move) }
+        viewModelScope.launch {
+            for (move in moves) if (!repository.play(move)) _state.value.race?.onLost(move)
+        }
         viewModelScope.launch { keepRacing() }
     }
 
@@ -79,7 +83,7 @@ class RunnerLiveViewModel(
     private suspend fun keepRacing() {
         while (true) {
             delay(WATCHDOG_INTERVAL)
-            val race = _state.value.race ?: continue
+            val race = _state.value.race?.takeUnless { it.isOver } ?: continue
             val passed = serverNow() - race.startsAt - race.now
             if (passed > LONGEST_WITHOUT_PICTURE_MILLIS) race.advance(serverNow())
         }

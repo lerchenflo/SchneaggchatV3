@@ -17,11 +17,12 @@ data class PushTarget(val userId: String, val side: PushSide)
 class RunnerRace(match: RunnerMatch, private val ownUserId: String, serverNow: Long, private val send: (RunnerMove) -> Unit) {
     val startsAt: Long = match.startsAt
     val pace = RunnerPace(match.speed)
-    val happenings = HappeningLog()
 
     /** Since the start of the run, before it negative. */
     var now = serverNow - match.startsAt
         private set
+
+    val happenings = HappeningLog { now }
 
     private val window = TrackWindow()
     private val runsById = LinkedHashMap<String, Run>()
@@ -32,6 +33,7 @@ class RunnerRace(match: RunnerMatch, private val ownUserId: String, serverNow: L
 
     var match: RunnerMatch = match
         private set
+    val isOver: Boolean get() = match.end != null
     private var seenEvents = match.events.count
 
     init {
@@ -121,6 +123,19 @@ class RunnerRace(match: RunnerMatch, private val ownUserId: String, serverNow: L
         }
     }
 
+    /** Null in the air, on the road and on a platform. */
+    fun rampUnder(run: Run, at: Long): RunnerObject? {
+        if (run.body.isInAir()) return null
+        val lane = run.body.laneAt(at)
+        val distance = run.distanceAt(at)
+        return window.grounds.firstOrNull { it.kind == ObjectKind.RAMP && it.lane == lane && distance in it.at..it.at + (it.length ?: 0.0) }
+    }
+
+    /** It never reached the server. */
+    fun onLost(move: RunnerMove) {
+        own?.onLost(move)
+    }
+
     // ── Running ──
 
     fun advance(serverNow: Long) {
@@ -130,7 +145,7 @@ class RunnerRace(match: RunnerMatch, private val ownUserId: String, serverNow: L
         runs.forEach { run ->
             if (!run.isRunning) return@forEach
             when (run) {
-                is OwnRun -> run.advance(now, window.things)
+                is OwnRun -> if (isOver) run.coast(now, window.grounds) else run.advance(now, window.things)
                 is OtherRun -> run.advance(now, window.grounds)
             }
         }
@@ -138,7 +153,7 @@ class RunnerRace(match: RunnerMatch, private val ownUserId: String, serverNow: L
 
     // ── Inputs of the own runner ──
 
-    private val steerable: OwnRun? get() = own?.takeIf { it.isRunning && now >= 0 && match.end == null }
+    private val steerable: OwnRun? get() = own?.takeIf { it.isRunning && now >= 0 && !isOver }
 
     fun changeLane(side: Int) {
         steerable?.changeLane(side, now)
@@ -171,7 +186,7 @@ class RunnerRace(match: RunnerMatch, private val ownUserId: String, serverNow: L
 
     private fun canBePushed(own: OwnRun, other: Run, reach: Double): Boolean {
         val ahead = aheadOf(own, other)
-        return other.isRunning && !other.isProtected(now) && abs(other.body.lane - own.body.lane) <= 1 && abs(ahead) <= reach && ahead <= PUSH_FARTHEST_AHEAD
+        return other.isRunning && !other.isProtected(now) && abs(other.body.lane - own.body.lane) <= 1 && ahead in -minOf(reach, PUSH_FARTHEST_BEHIND)..minOf(reach, PUSH_FARTHEST_AHEAD)
     }
 
     private fun aheadOf(own: OwnRun, other: Run): Double = other.distanceAt(now) - own.distanceAt(now)

@@ -6,13 +6,11 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.live.RunnerMove
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.RunnerStatus
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.RunnerStep
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.RunnerStepKind
+import kotlin.math.abs
 
 /** Pressed this shortly before the landing, a jump is still meant: it is done as soon as the ground is there. */
 private const val EARLY_JUMP_MILLIS = 150L
 private const val COINS_EVERY_MILLIS = 250L
-
-/** A step this new may still be on its way to the server, its lane is not known there. */
-private const val STEP_ON_ITS_WAY_MILLIS = 1_000L
 
 /**
  * The own run is decided on this phone: inputs, crashes and coins count at once and are then told to the server
@@ -31,17 +29,14 @@ class OwnRun(
 
     override val body = status.toBody(pace, startsAt, now, grounds)
 
-    /** Counted here, so that they are there at once. */
-    var coins = status.coins
-        private set
-    private val untoldCoins = mutableListOf<Int>()
+    private val ownCoins = OwnCoins(counted = status.coins)
+    val coins: Int get() = ownCoins.count
     private var coinsToldAt = now
 
     var pushReadyAt = 0L
         private set
 
     private var stepNumber = status.lastStep?.number ?: 0
-    private var steppedAt = -STEP_ON_ITS_WAY_MILLIS
     private var earlyJumpAt: Long? = null
 
     /** What the server will confirm, it is already done here. */
@@ -78,7 +73,6 @@ class OwnRun(
     }
 
     private fun step(kind: RunnerStepKind, now: Long) {
-        steppedAt = now
         send(RunnerMove.Step(epoch, RunnerStep(++stepNumber, startsAt + now, kind, body.lane)))
     }
 
@@ -100,7 +94,13 @@ class OwnRun(
         val wasInAir = body.isInAir()
         body.advance(now, things, hasMagnet = hasMagnet(now)).forEach(::meet)
         if (wasInAir && !body.isInAir()) land(now)
+        ownCoins.follow(status.coins, now)
         tellCoins(now)
+    }
+
+    /** The match is over: the runner goes on, but nothing counts any more. */
+    fun coast(now: Long, grounds: List<RunnerObject>) {
+        body.advance(now, grounds, isJudged = false)
     }
 
     private fun land(now: Long) {
@@ -145,8 +145,7 @@ class OwnRun(
 
     private fun pickUp(thing: RunnerObject) {
         if (thing.kind == ObjectKind.COIN) {
-            coins++
-            untoldCoins += thing.id
+            ownCoins.add(thing.id)
         } else {
             send(RunnerMove.TakeItem(thing.id))
         }
@@ -154,10 +153,14 @@ class OwnRun(
     }
 
     private fun tellCoins(now: Long) {
-        if (untoldCoins.isEmpty() || now - coinsToldAt < COINS_EVERY_MILLIS) return
+        if (!ownCoins.hasUntold || now - coinsToldAt < COINS_EVERY_MILLIS) return
         coinsToldAt = now
-        send(RunnerMove.CollectCoins(untoldCoins.toList()))
-        untoldCoins.clear()
+        send(RunnerMove.CollectCoins(ownCoins.tell(now)))
+    }
+
+    /** There was no connection. Coins are told again, everything else is too old by then. */
+    internal fun onLost(move: RunnerMove) {
+        if (move is RunnerMove.CollectCoins) ownCoins.onLost(move.coinIds)
     }
 
     // ── From the server ──
@@ -204,10 +207,15 @@ class OwnRun(
     internal fun onRenewed(newEpoch: Int, now: Long) {
         epoch = newEpoch
         outAt = status.outAt?.minus(startsAt)
+        ownCoins.restart(status.coins)
+        val serverStepNumber = status.lastStep?.number ?: 0
+        val hasLostSteps = serverStepNumber < stepNumber
         // Somebody else may have steered this runner in the meantime
-        stepNumber = maxOf(stepNumber, status.lastStep?.number ?: 0)
-        coins = maxOf(coins, status.coins)
-        val isServerBehind = now - steppedAt < STEP_ON_ITS_WAY_MILLIS
-        if (!isServerBehind && status.lane != body.lane) body.changeLane(now, status.lane)
+        stepNumber = maxOf(stepNumber, serverStepNumber)
+        when {
+            status.lane == body.lane -> Unit
+            hasLostSteps && abs(status.lane - body.lane) == 1 -> step(RunnerStepKind.LANE, now)
+            else -> body.changeLane(now, status.lane)
+        }
     }
 }

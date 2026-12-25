@@ -12,6 +12,9 @@ const val STRONG_PUSH_REACH = 6.0
 /** Nobody gets pushed by somebody they can't see. */
 const val PUSH_FARTHEST_AHEAD = 5.0
 
+/** The server would allow more, but further back somebody is out of the picture. */
+const val PUSH_FARTHEST_BEHIND = 2.0
+
 const val COIN_POINTS = 10
 const val PUSH_POINTS = 50
 
