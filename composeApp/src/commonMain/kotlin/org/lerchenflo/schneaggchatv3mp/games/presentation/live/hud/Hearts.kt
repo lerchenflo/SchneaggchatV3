@@ -16,6 +16,7 @@ import org.jetbrains.compose.resources.stringResource
 import schneaggchatv3mp.composeapp.generated.resources.Res
 import schneaggchatv3mp.composeapp.generated.resources.live_runner_lives
 
+private const val START_LIVES = 3
 private val HEART_SIZE = 38.dp
 private const val LOST_HEART_SCALE = 0.7f
 

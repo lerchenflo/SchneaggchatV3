@@ -70,12 +70,12 @@ internal class RacerSteering(private val tilt: Tilt?) {
     /** What the race gets with every picture. */
     fun controls() = Controls(
         steer = steer().toDouble(),
-        hasGas = hasGas || isHeld(Key.DirectionUp, Key.W),
-        hasBrake = hasBrake || isHeld(Key.DirectionDown, Key.S),
+        hasGas = hasGas || isHeld(GasKeys),
+        hasBrake = hasBrake || isHeld(BrakeKeys),
     )
 
     private fun steer(): Float {
-        val keys = (if (isHeld(Key.DirectionRight, Key.D)) 1f else 0f) - (if (isHeld(Key.DirectionLeft, Key.A)) 1f else 0f)
+        val keys = (if (isHeld(RightKeys)) 1f else 0f) - (if (isHeld(LeftKeys)) 1f else 0f)
         if (keys != 0f) return keys
         if (way == SteeringWay.TOUCH || tilt == null) return curved(finger)
         val turned = tilt.angle() - straight
@@ -84,7 +84,7 @@ internal class RacerSteering(private val tilt: Tilt?) {
 
     private fun curved(share: Float): Float = abs(share).coerceAtMost(1f).pow(STEER_CURVE) * sign(share)
 
-    private fun isHeld(vararg keys: Key): Boolean = keys.any { it in heldKeys }
+    private fun isHeld(keys: Set<Key>): Boolean = keys.any { it in heldKeys }
 
     /** False: the key means nothing here. */
     fun onKey(key: Key, isDown: Boolean): Boolean {
@@ -101,9 +101,11 @@ internal class RacerSteering(private val tilt: Tilt?) {
     }
 
     private companion object {
-        val DrivingKeys = setOf(
-            Key.DirectionUp, Key.DirectionDown, Key.DirectionLeft, Key.DirectionRight, Key.W, Key.A, Key.S, Key.D,
-        )
+        val GasKeys = setOf(Key.DirectionUp, Key.W)
+        val BrakeKeys = setOf(Key.DirectionDown, Key.S)
+        val LeftKeys = setOf(Key.DirectionLeft, Key.A)
+        val RightKeys = setOf(Key.DirectionRight, Key.D)
+        val DrivingKeys = GasKeys + BrakeKeys + LeftKeys + RightKeys
     }
 }
 

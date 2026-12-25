@@ -39,7 +39,7 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.live.RacerMode
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.HudSurface
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.hud.ArcadeText
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.hud.RoundButton
-import org.lerchenflo.schneaggchatv3mp.sharedUi.buttons.BackButton
+import org.lerchenflo.schneaggchatv3mp.sharedUi.core.BackButton
 import schneaggchatv3mp.composeapp.generated.resources.Res
 import schneaggchatv3mp.composeapp.generated.resources.live_racer_boost
 import schneaggchatv3mp.composeapp.generated.resources.live_racer_light_horn

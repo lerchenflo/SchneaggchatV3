@@ -86,7 +86,6 @@ import schneaggchatv3mp.composeapp.generated.resources.live_runner_push
 import schneaggchatv3mp.composeapp.generated.resources.live_runner_throw_slime
 import schneaggchatv3mp.composeapp.generated.resources.live_runner_your_place
 
-private const val START_LIVES = 3
 private const val MAX_SHOWN_STANDINGS = 3
 private const val JUMP_SCALE = 1.35f
 private const val LOW_TIME_SECONDS = 10
