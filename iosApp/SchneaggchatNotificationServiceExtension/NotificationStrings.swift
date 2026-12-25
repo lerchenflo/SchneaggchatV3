@@ -275,7 +275,7 @@ enum NotificationStrings {
         .liveGameRunnerName: "Schneagga-Rennen",
         .liveGameRunnerBody: "Mit Skateboards durch Vorarlberg: weich allem aus und schubs die anderen von der Strecke. 1 bis 8 Spieler",
         .liveGamePartyName: "Party",
-        .liveGamePartyBody: "5 zufällige Spiele hintereinander, wer am öftesten gewinnt, gewinnt",
+        .liveGamePartyBody: "5 zufällige Spiele hintereinander, wer am häufigsten gewinnt, gewinnt die Party",
         .mapSightingPoliceTitle: "Polizei gesichtet",
         .mapSightingRadarTitle: "Mobiles Radar gesichtet",
         .mapSightingPoliceAreaTitle: "Polizei in %1$@ gesichtet",
