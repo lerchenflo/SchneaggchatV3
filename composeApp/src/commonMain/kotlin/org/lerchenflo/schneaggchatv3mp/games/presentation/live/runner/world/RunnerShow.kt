@@ -19,8 +19,8 @@ private const val HOLD_AT_HIT_MILLIS = 70
 private const val HOLD_AT_SLIP_MILLIS = 30
 
 /** In milliseconds of the race, it starts at 0. */
-private const val FLIGHT_BEGINS_AT = -2500f
-private const val FLIGHT_ENDS_AT = -600f
+private const val FLIGHT_BEGINS_AT = -1900f
+private const val FLIGHT_ENDS_AT = -500f
 
 private const val CRASH_STARS = 14
 private const val PUSH_STARS = 9
