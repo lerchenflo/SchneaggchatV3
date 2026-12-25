@@ -1,0 +1,222 @@
+package org.lerchenflo.schneaggchatv3mp.games.domain.live.runner
+
+import kotlin.math.abs
+import kotlin.math.roundToInt
+
+/** BUMP: against the side of a platform. PICKUP: a coin or an item. */
+enum class ContactKind { CRASH, BUMP, SLIP, PICKUP }
+
+class Contact(val at: Long, val what: RunnerObject, val kind: ContactKind)
+
+/** Where one runner is: lane, height and distance from the inputs, and what they run into. */
+class RunnerBody(startLane: Int, private val pace: RunnerPace) {
+
+    private class Flight(val startedAt: Long, val from: Double, val climb: Double, val gravity: Double) {
+        fun heightAt(millis: Long): Double = ((millis - startedAt) / 1000.0).let { from + climb * it - gravity * it * it / 2 }
+    }
+
+    private class Lag(val startedAt: Long, val from: Double, val peak: Double) {
+        fun at(millis: Long): Double {
+            val passed = (millis - startedAt).toDouble()
+            return if (passed <= STUMBLE_MS) from + (peak - from) * smooth(passed / STUMBLE_MS)
+            else peak * (1 - smooth((passed - STUMBLE_MS) / (CATCH_UP_MS - STUMBLE_MS)))
+        }
+    }
+
+    /** Where the runner is or goes to. */
+    var lane = startLane
+        private set
+    private var changeFrom = laneX(startLane)
+    private var changeAt = 0L
+    private var changeMillis = LANE_CHANGE_MS
+
+    /** Of the ground, a ramp or a platform under a runner who is not in the air. */
+    private var ground = 0.0
+    private var flight: Flight? = null
+    private var duckUntil = 0L
+    private var ducksOnLanding = false
+
+    private var lag: Lag? = null
+
+    /** Those that still slow the runner down, for a phone that has to work out the lag itself. */
+    var stumbles: List<Long> = emptyList()
+        private set
+
+    /** [advance] has come this far. */
+    private var time = 0L
+    private val touched = HashSet<Int>()
+
+    /** The platform whose side the runner just ran against, until they are out of its lane again. */
+    private var bumpedInto: Int? = null
+
+    // ── Where ──
+
+    fun distanceAt(millis: Long): Double = pace.distanceAt(millis) - lagAt(millis)
+
+    fun lagAt(millis: Long): Double = lag?.at(millis) ?: 0.0
+
+    fun xAt(millis: Long): Double = changeFrom + (laneX(lane) - changeFrom) * smooth((millis - changeAt).toDouble() / changeMillis)
+
+    /** The nearest one while changing. */
+    fun laneAt(millis: Long): Int = (xAt(millis) / LANE_WIDTH).roundToInt()
+
+    /** Of the feet. */
+    fun heightAt(millis: Long): Double = flight?.heightAt(millis) ?: ground
+
+    fun isInAir(): Boolean = flight != null
+
+    fun isDucking(millis: Long): Boolean = flight == null && millis < duckUntil
+
+    // ── Inputs ──
+
+    fun changeLane(at: Long, to: Int, isSlow: Boolean = false) {
+        changeFrom = xAt(at)
+        lane = to
+        changeAt = at
+        changeMillis = if (isSlow) SLOW_LANE_CHANGE_MS else LANE_CHANGE_MS
+    }
+
+    /** From the side of a platform in [platformLane] back to the lane the runner came from, wherever they wanted to go. */
+    fun bumpBack(at: Long, platformLane: Int) {
+        val side = if (changeFrom < laneX(platformLane)) -1 else 1
+        changeLane(at, (platformLane + side).coerceIn(0, LANES - 1))
+    }
+
+    /** Does nothing in the air. */
+    fun jump(at: Long, isHigh: Boolean = false) {
+        if (flight != null) return
+        val height = if (isHigh) HIGH_JUMP_HEIGHT else JUMP_HEIGHT
+        val seconds = (if (isHigh) HIGH_JUMP_MS else JUMP_MS) / 1000.0
+        duckUntil = at
+        flight = Flight(at, ground, climb = 4 * height / seconds, gravity = 8 * height / (seconds * seconds))
+    }
+
+    /** In the air: down fast, then duck. */
+    fun duck(at: Long) {
+        if (flight == null) {
+            duckUntil = at + DUCK_MS
+        } else {
+            flight = Flight(at, heightAt(at), climb = -DIVE_SPEED, gravity = FALL_GRAVITY)
+            ducksOnLanding = true
+        }
+    }
+
+    fun stumble(at: Long) {
+        val current = lagAt(at)
+        stumbles = if (current > 0.01) stumbles + at else listOf(at)
+        lag = Lag(at, from = current, peak = minOf(MAX_LAG, current + STUMBLE_LAG))
+    }
+
+    /** After a crash into the front of a platform. */
+    fun putOnPlatform() {
+        flight = null
+        ground = PLATFORM_HEIGHT
+    }
+
+    // ── Running ──
+
+    /**
+     * Runs on to [until]. With [isJudged] this decides what happens: a bump goes back to the lane before. Without,
+     * it only follows a phone that decides by itself.
+     */
+    fun advance(until: Long, objects: Collection<RunnerObject>, hasMagnet: Boolean = false, isJudged: Boolean = true): List<Contact> {
+        val contacts = mutableListOf<Contact>()
+        while (time < until) {
+            val before = time
+            time = minOf(until, time + STEP_MS)
+            step(before, time, objects, hasMagnet, isJudged, contacts)
+        }
+        return contacts
+    }
+
+    private fun step(before: Long, now: Long, objects: Collection<RunnerObject>, hasMagnet: Boolean, isJudged: Boolean, contacts: MutableList<Contact>) {
+        val from = distanceAt(before)
+        val to = distanceAt(now)
+        for (thing in objects) {
+            if (thing.id == bumpedInto) {
+                if (thing.lane == laneAt(now)) continue
+                bumpedInto = null
+            }
+            if (thing.id in touched || !isTouching(thing, before, now, from, to, hasMagnet)) continue
+            val kind = contactWith(thing, before, now) ?: continue
+            contacts += Contact(now, thing, kind)
+            when {
+                thing.kind != ObjectKind.PLATFORM -> touched += thing.id
+                kind == ContactKind.CRASH -> putOnPlatform()
+                else -> {
+                    bumpedInto = thing.id
+                    if (isJudged) bumpBack(now, thing.lane)
+                }
+            }
+        }
+        settle(now, supportAt(now, to, objects))
+    }
+
+    private fun isTouching(thing: RunnerObject, before: Long, now: Long, from: Double, to: Double, hasMagnet: Boolean): Boolean {
+        val isPickup = thing.kind == ObjectKind.COIN || thing.kind == ObjectKind.ITEM
+        val isPulled = hasMagnet && thing.kind == ObjectKind.COIN
+        if (thing.lane != laneAt(now) && !isPulled) return false
+        val reach = if (isPulled) MAGNET_REACH else if (isPickup) PICKUP_REACH else 0.0
+        val begin = thing.placeAt(now, pace) - reach
+        val end = thing.placeAt(before, pace) + (thing.length ?: 0.0) + reach
+        return maxOf(from, to) >= begin && minOf(from, to) <= end
+    }
+
+    /** Null: the runner gets past it. */
+    private fun contactWith(thing: RunnerObject, before: Long, now: Long): ContactKind? {
+        val feet = heightAt(now)
+        return when (thing.kind) {
+            ObjectKind.BLOCK -> ContactKind.CRASH.takeIf { feet < BLOCK_HEIGHT }
+            ObjectKind.LOW -> ContactKind.CRASH.takeIf { feet < LOW_HEIGHT }
+            ObjectKind.HIGH -> ContactKind.CRASH.takeIf { feet < HIGH_BAR_TOP && !isDucking(now) }
+            ObjectKind.RAMP -> null
+            ObjectKind.PLATFORM -> when {
+                feet >= PLATFORM_HEIGHT - EDGE_HELP -> null
+                laneAt(before) != thing.lane -> ContactKind.BUMP
+                else -> ContactKind.CRASH
+            }
+            ObjectKind.COIN, ObjectKind.ITEM -> ContactKind.PICKUP.takeIf { thing.lane != laneAt(now) || abs((thing.height ?: 0.0) - feet) <= PICKUP_HEIGHT }
+            ObjectKind.SLIME -> ContactKind.SLIP.takeIf { flight == null && ground < EDGE_HELP }
+        }
+    }
+
+    /** The height somebody at [distance] stands on. */
+    private fun supportAt(now: Long, distance: Double, objects: Collection<RunnerObject>): Double {
+        val lane = laneAt(now)
+        val feet = heightAt(now)
+        return objects.maxOfOrNull { thing ->
+            val behindStart = distance - thing.placeAt(now, pace)
+            val length = thing.length ?: 0.0
+            when {
+                thing.lane != lane || behindStart < 0 || behindStart > length -> 0.0
+                thing.kind == ObjectKind.RAMP -> PLATFORM_HEIGHT * behindStart / length
+                thing.kind == ObjectKind.PLATFORM && feet >= PLATFORM_HEIGHT - EDGE_HELP -> PLATFORM_HEIGHT
+                else -> 0.0
+            }
+        } ?: 0.0
+    }
+
+    private fun settle(now: Long, support: Double) {
+        val flying = flight
+        when {
+            flying != null -> if (flying.heightAt(now) <= support) land(now, support)
+            support < ground - EDGE_HELP -> flight = Flight(now, ground, climb = 0.0, gravity = FALL_GRAVITY)
+            else -> ground = support
+        }
+    }
+
+    private fun land(now: Long, support: Double) {
+        flight = null
+        ground = support
+        if (ducksOnLanding) duckUntil = now + DUCK_MS
+        ducksOnLanding = false
+    }
+
+    private companion object {
+        /** At top speed less than a meter, so nothing is jumped over. */
+        const val STEP_MS = 25L
+
+        /** The one of a normal jump. */
+        const val FALL_GRAVITY = 8 * JUMP_HEIGHT * 1_000_000 / (JUMP_MS * JUMP_MS)
+    }
+}

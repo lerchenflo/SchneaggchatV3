@@ -12,6 +12,7 @@ import androidx.compose.material.icons.filled.HistoryEdu
 import androidx.compose.material.icons.filled.Layers
 import androidx.compose.material.icons.filled.PersonSearch
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Skateboarding
 import androidx.compose.material.icons.filled.SportsEsports
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.Style
@@ -77,7 +78,7 @@ internal const val LIVE_PINS_SETTING = "livePins"
 internal const val MUST_MOVE_SETTING = "mustMove"
 
 /** Settings in seconds, their options are plain numbers. */
-private val SECONDS_SETTINGS = setOf("roundSeconds", "roundLength", "moveSeconds", "clueSeconds", "voteSeconds", "writeSeconds", "guessSeconds", "meetingSeconds", "turnSeconds")
+private val SECONDS_SETTINGS = setOf("roundSeconds", "roundLength", "moveSeconds", "clueSeconds", "voteSeconds", "writeSeconds", "guessSeconds", "meetingSeconds", "turnSeconds", "seconds")
 
 internal val LiveGameId?.icon: ImageVector
     get() = when (this) {
@@ -100,6 +101,7 @@ internal val LiveGameId?.icon: ImageVector
         LiveGameId.SWIPE_LIVE -> Icons.Default.Swipe
         LiveGameId.TAROCK_LIVE -> Icons.Default.AutoStories
         LiveGameId.SCHNEAGGO_LIVE -> Icons.Default.Filter4
+        LiveGameId.RUNNER_LIVE -> Icons.Default.Skateboarding
         null -> Icons.Default.SportsEsports
     }
 
@@ -147,6 +149,9 @@ internal fun settingTitle(key: String): String = when (key) {
     "impostors" -> stringResource(Res.string.live_setting_impostors)
     "tasks" -> stringResource(Res.string.live_setting_tasks)
     "vents" -> stringResource(Res.string.live_setting_vents)
+    "seconds" -> stringResource(Res.string.live_setting_match_seconds)
+    "speed" -> stringResource(Res.string.live_setting_speed)
+    "items" -> stringResource(Res.string.live_setting_items)
     "meetingSeconds" -> stringResource(Res.string.live_setting_meeting_seconds)
     "writeSeconds" -> stringResource(Res.string.live_setting_write_seconds)
     "guessSeconds" -> stringResource(Res.string.live_setting_guess_seconds)
@@ -190,6 +195,7 @@ internal fun settingDescription(key: String): String? = when (key) {
     "messyPile" -> stringResource(Res.string.live_setting_messy_pile_description)
     "penaltyCards" -> stringResource(Res.string.live_setting_penalty_cards_description)
     "vents" -> stringResource(Res.string.live_setting_vents_description)
+    "items" -> stringResource(Res.string.live_setting_items_description)
     "garbage" -> stringResource(Res.string.live_setting_garbage_description)
     "vanishing" -> stringResource(Res.string.tictactoe_twist_vanishing_description, TicTacToeConfig(playerCount = 2).marksKept)
     "gravity" -> stringResource(Res.string.tictactoe_twist_gravity_description)
@@ -231,6 +237,7 @@ private fun bestOfLabel(option: String): String = when (val rounds = option.toIn
 private fun optionLabelResource(key: String, option: String): StringResource? = when (option) {
     "POINTS" -> Res.string.live_option_points
     "DUEL" -> Res.string.live_option_duel
+    "LAST_RUNNER" -> Res.string.live_option_last_runner
     "TEAMS" -> Res.string.live_option_teams
     "SOLO" -> Res.string.live_option_solo
     "AUTO" -> Res.string.live_option_auto
@@ -249,6 +256,7 @@ private fun optionLabelResource(key: String, option: String): StringResource? = 
     "LARGE" -> Res.string.live_option_large
     "LOW" -> Res.string.difficulty_low
     "EASY" -> Res.string.live_option_easy
+    "NORMAL" -> Res.string.live_option_normal
     "HARD" -> Res.string.live_option_hard
     "MEDIUM" -> Res.string.difficulty_medium
     "HIGH" -> Res.string.difficulty_high

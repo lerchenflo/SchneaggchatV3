@@ -9,6 +9,9 @@ import kotlin.math.sin
 internal class StageCamera(val view: View) {
     private val camera: Camera? = view.camera
 
+    /** Width by height, upright less than 1. */
+    val aspect: Float get() = view.viewport.run { if (height > 0) width.toFloat() / height else 1f }
+
     /** [tilt] in radians leans the picture into a curve. [opening] in degrees from the bottom to the top. */
     fun lookFrom(eye: Point3, target: Point3, opening: Float, tilt: Float = 0f) {
         val camera = camera ?: return
@@ -16,7 +19,7 @@ internal class StageCamera(val view: View) {
         if (viewport.width <= 0 || viewport.height <= 0) return
         camera.setProjection(
             fovInDegrees = opening.toDouble(),
-            aspect = viewport.width.toDouble() / viewport.height,
+            aspect = aspect.toDouble(),
             near = NEAREST,
             far = FARTHEST,
         )

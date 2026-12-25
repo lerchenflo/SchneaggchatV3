@@ -1,0 +1,54 @@
+package org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.world
+
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.runner.ObjectKind
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.runner.RunnerObject
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.runner.laneX
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.stage.RunnerStage
+
+private const val CROWD_SIZE = 64
+private const val CROWDS = 3
+private const val SHOWN_BEHIND = 6.0
+private const val SHOWN_AHEAD = 120.0
+private const val STRIDE = 4.0
+private const val TURNS_PER_SECOND = 3.2f
+
+/** Those next to each other are turned a bit further, a wave runs through the row. */
+private const val TURN_PER_METER = 0.25f
+
+/** All coins in sight, drawn as a few crowds. */
+internal class CoinsView(stage: RunnerStage) {
+    private val mesh = stage.mesh(coinShape())
+    private val crowds = List(CROWDS) { stage.addCrowd(mesh, CROWD_SIZE).also { it.thing.isShown = true } }
+    private val taken = HashSet<Int>()
+    private val shown = ArrayList<RunnerObject>()
+
+    private var objects: List<RunnerObject> = emptyList()
+    private var middle = Double.NEGATIVE_INFINITY
+
+    fun take(coin: RunnerObject) {
+        taken += coin.id
+        shown.remove(coin)
+    }
+
+    fun show(all: List<RunnerObject>, distance: Double, now: Long) {
+        if (all !== objects || distance - middle >= STRIDE) {
+            objects = all
+            middle = distance
+            shown.clear()
+            all.filterTo(shown) { it.kind == ObjectKind.COIN && it.id !in taken && it.at - distance in -SHOWN_BEHIND..SHOWN_AHEAD }
+        }
+        val turn = now / 1000f * TURNS_PER_SECOND
+        crowds.forEachIndexed { number, crowd ->
+            for (index in 0 until CROWD_SIZE) {
+                val coin = shown.getOrNull(number * CROWD_SIZE + index)
+                if (coin == null) {
+                    crowd.hide(index)
+                } else {
+                    val at = coin.at.toFloat()
+                    crowd.place(index, toWorldX(laneX(coin.lane)), (coin.height ?: 0.0).toFloat() + 0.1f, -at, turn = turn + at * TURN_PER_METER)
+                }
+            }
+            crowd.commit()
+        }
+    }
+}

@@ -22,12 +22,17 @@ internal class StageMaterialFiles(val world: ByteArray, val picture: ByteArray, 
  * The 3D world on the graphics chip: light, sky and things standing in it. Everything is uploaded once; for a new
  * picture only the places of the moving things change. Has to be used from the main thread.
  */
-internal class RunnerStage(private val engine: Engine, private val scene: Scene, files: StageMaterialFiles) {
-    private val worldMaterial = engine.loadMaterial(files.world)
-    private val pictureMaterial = engine.loadMaterial(files.picture)
-    private val skyMaterial = engine.loadMaterial(files.sky)
+internal class RunnerStage private constructor(
+    private val engine: Engine,
+    private val scene: Scene,
+    private val worldMaterial: Material,
+    private val pictureMaterial: Material,
+    private val skyMaterial: Material,
+) {
 
     private val bentPaints = mutableListOf<MaterialInstance>()
+    private var bendX = 0f
+    private var bendY = 0f
     private val meshes = mutableListOf<StageMesh>()
     private val textures = mutableListOf<Texture>()
     private val instanceBuffers = mutableListOf<InstanceBuffer>()
@@ -41,15 +46,19 @@ internal class RunnerStage(private val engine: Engine, private val scene: Scene,
     fun mesh(shape: MeshShape, bendRoom: Float = 0f): StageMesh = shape.upload(engine, bendRoom).also(meshes::add)
 
     /** An own paint, for things that light up on their own (see [flash]). */
-    fun createPaint(roughness: Float): MaterialInstance = worldMaterial.createInstance().also {
+    fun createPaint(roughness: Float): MaterialInstance = createBentPaint(worldMaterial).also {
         it.setParameter("roughness", roughness)
-        it.flash(LightColor(0f, 0f, 0f), share = 0f)
-        bentPaints += it
     }
 
-    fun createPicturePaint(picture: StagePicture): MaterialInstance = pictureMaterial.createInstance().also {
-        it.setParameter("picture", upload(picture), PictureSampler)
+    fun createPicturePaint(picture: StagePicture): MaterialInstance = createBentPaint(pictureMaterial).also {
+        changePicture(it, picture)
+    }
+
+    fun changePicture(paint: MaterialInstance, picture: StagePicture) = paint.setParameter("picture", upload(picture), PictureSampler)
+
+    private fun createBentPaint(material: Material): MaterialInstance = material.createInstance().also {
         it.flash(LightColor(0f, 0f, 0f), share = 0f)
+        it.setParameter("bend", bendX, bendY)
         bentPaints += it
     }
 
@@ -68,7 +77,11 @@ internal class RunnerStage(private val engine: Engine, private val scene: Scene,
     }
 
     /** How much the track curves sideways ([x]) and falls away ([y]) with the square of the distance. */
-    fun bend(x: Float, y: Float) = bentPaints.forEach { it.setParameter("bend", x, y) }
+    fun bend(x: Float, y: Float) {
+        bendX = x
+        bendY = y
+        bentPaints.forEach { it.setParameter("bend", x, y) }
+    }
 
     fun light(mood: StageMood) {
         val lights = engine.lightManager
@@ -203,6 +216,18 @@ internal class RunnerStage(private val engine: Engine, private val scene: Scene,
     }
 
     private class StageSky(val vertices: VertexBuffer, val indices: IndexBuffer, val paint: MaterialInstance)
+
+    companion object {
+        /** Null when this device can't use the [files]. */
+        fun openOrNull(engine: Engine, scene: Scene, files: StageMaterialFiles): RunnerStage? {
+            val world = engine.loadMaterial(files.world)
+            val picture = engine.loadMaterial(files.picture)
+            val sky = engine.loadMaterial(files.sky)
+            if (world != null && picture != null && sky != null) return RunnerStage(engine, scene, world, picture, sky)
+            listOfNotNull(world, picture, sky).forEach(engine::destroy)
+            return null
+        }
+    }
 }
 
 private const val SHADOW_MAP_SIZE = 2048
@@ -218,7 +243,7 @@ private val PictureSampler = TextureSampler(
     TextureSampler.WrapMode.CLAMP_TO_EDGE,
 )
 
-private fun Engine.loadMaterial(file: ByteArray): Material = checkNotNull(Material.Builder().payload(file).build(this))
+private fun Engine.loadMaterial(file: ByteArray): Material? = Material.Builder().payload(file).build(this)
 
 /** Paints the thing over with [color], from 0 (not at all) to 1 (completely). */
 internal fun MaterialInstance.flash(color: LightColor, share: Float) =

@@ -128,24 +128,29 @@ internal fun LiveMoveTimer(turnEndsAt: Long?, lobby: LiveLobby?, serverNow: () -
     )
 }
 
-/**
- * The server's time, new with every frame. It goes on by the time between two frames, so whatever moves
- * by it moves evenly, and drifts to the true time instead of jumping there.
- */
+/** The server's time, new with every frame. */
 @Composable
 internal fun rememberServerFrames(serverNow: () -> Long): State<Long> = produceState(initialValue = serverNow()) {
-    var lastFrame = withFrameMillis { it }
-    var shown = serverNow().toDouble()
-    while (true) withFrameMillis { frame ->
-        shown = nextShownTime(shown + (frame - lastFrame), trueTime = serverNow())
-        lastFrame = frame
-        value = shown.toLong()
-    }
+    val clock = FrameClock(serverNow)
+    while (true) withFrameMillis { value = clock.timeAt(it) }
 }
 
-private fun nextShownTime(expected: Double, trueTime: Long): Double {
-    val error = trueTime - expected
-    return if (abs(error) > MAX_DRIFT_MILLIS) trueTime.toDouble() else expected + error * DRIFT_PER_FRAME
+/**
+ * The server's time of a frame. It goes on by the time between two frames, so whatever moves by it moves
+ * evenly, and drifts to the true time instead of jumping there.
+ */
+internal class FrameClock(private val serverNow: () -> Long) {
+    private var lastFrame: Long? = null
+    private var shown = 0.0
+
+    fun timeAt(frameMillis: Long): Long {
+        val trueTime = serverNow()
+        val expected = lastFrame?.let { shown + (frameMillis - it) } ?: trueTime.toDouble()
+        val error = trueTime - expected
+        lastFrame = frameMillis
+        shown = if (abs(error) > MAX_DRIFT_MILLIS) trueTime.toDouble() else expected + error * DRIFT_PER_FRAME
+        return shown.toLong()
+    }
 }
 
 /** One beat for every new value of [seconds], none at 0. */
