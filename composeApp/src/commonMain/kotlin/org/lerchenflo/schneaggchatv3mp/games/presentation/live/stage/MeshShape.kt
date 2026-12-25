@@ -127,6 +127,7 @@ internal class MeshBuilder {
             val normal = across.cross(back)
             for ((r, c) in listOf(row to column, row to next, row + 1 to column, row + 1 to next)) normals[r][c] = normals[r][c] + normal
         }
+        shareNormals(points.last(), normals.last())
         val first = cornerCount
         for (row in 0 until rows) for (column in 0 until columns) {
             val point = points[row][column]
@@ -137,6 +138,14 @@ internal class MeshBuilder {
             val next = first + row * columns + (column + 1) % columns
             triangle(here, next, next + columns)
             triangle(here, next + columns, here + columns)
+        }
+    }
+
+    /** Where the last row closes the skin its points meet in pairs, without this there is a seam in the light. */
+    private fun shareNormals(row: List<Point3>, normals: Array<Point3>) {
+        val own = normals.copyOf()
+        row.forEachIndexed { here, point ->
+            normals[here] = row.indices.filter { (row[it] - point).length < SAME_PLACE }.fold(Point3.Zero) { sum, there -> sum + own[there] }
         }
     }
 
@@ -207,6 +216,9 @@ internal class MeshBuilder {
 }
 
 private const val START_CORNERS = 256
+
+/** In meters. */
+private const val SAME_PLACE = 0.0005f
 
 private fun FloatArray.read(corner: Int) = Point3(this[corner * 3], this[corner * 3 + 1], this[corner * 3 + 2])
 

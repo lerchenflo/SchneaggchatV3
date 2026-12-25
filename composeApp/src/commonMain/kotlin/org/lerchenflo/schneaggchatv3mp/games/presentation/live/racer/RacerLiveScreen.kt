@@ -153,6 +153,7 @@ private fun RunningRace(
             race = race,
             steering = steering,
             followedId = followedId,
+            users = state.users,
             serverNow = serverNow,
             onShown = { isShown = true },
             onFailed = onFailed,

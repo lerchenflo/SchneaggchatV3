@@ -76,7 +76,7 @@ private fun RacerRace.routeOf(ranked: List<Drive>): List<RouteDot> {
         RouteDot(
             userId = drive.userId,
             share = ((drive.state.place - begin) / (end - begin)).toFloat().coerceIn(0f, 1f),
-            color = DriverPaints[drive.status.look.paint.mod(DriverPaints.size)],
+            color = DriverPaints[lookOf(drive).paint],
             isOut = drive.outAt != null,
         )
     }

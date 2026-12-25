@@ -11,6 +11,9 @@ enum class RacerMode { FINISH, LAST_DRIVER }
 /** Which car somebody drives, numbers into the lists of the app. */
 data class CarLook(val model: Int = 0, val paint: Int = 0)
 
+/** As many as there can be drivers. */
+const val CAR_PAINTS = 8
+
 /** What the server knows of one driver. All times are the server's, 0: not now. */
 data class DriverStatus(
     val userId: String,
@@ -68,6 +71,16 @@ data class RacerOverview(
     /** Set when the match is over. */
     val end: RacerEnd? = null,
 ) {
+    /** By user id. Two cars with the same paint would be hard to tell apart, so the later one gets the next free paint. */
+    val looks: Map<String, CarLook> by lazy {
+        val taken = HashSet<Int>()
+        drivers.associate { driver ->
+            val wishes = (0 until CAR_PAINTS).map { (driver.look.paint + it).mod(CAR_PAINTS) }
+            val paint = wishes.firstOrNull(taken::add) ?: wishes.first()
+            driver.userId to driver.look.copy(paint = paint)
+        }
+    }
+
     fun statusOf(userId: String): DriverStatus? = drivers.find { it.userId == userId }
 }
 

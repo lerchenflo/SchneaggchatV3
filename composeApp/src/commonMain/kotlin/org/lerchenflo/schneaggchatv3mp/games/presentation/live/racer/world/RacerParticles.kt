@@ -18,7 +18,7 @@ internal val Smoke = ParticleLook(life = 1.1f, gravity = -0.8f, spin = 1.2f, asi
 /** Behind the exhaust during a boost. */
 internal val Flames = ParticleLook(life = 0.16f, gravity = 0f, spin = 20f, aside = 0.4f, slowestUp = -0.2f, fastestUp = 0.4f, sizeAt = { 1.6f * (1f - it) })
 
-/** The grain of the asphalt runs together into lines, only on the road and beside the followed car. */
+/** During a boost the grain of the asphalt runs together into lines, only on the road and beside the followed car. */
 internal val RoadWind = WindZone(lines = 34, metersPerSecond = 58f, farthestAhead = 75f, nearestAside = 1.3f, farthestAside = 7f, lowest = 0.014f, highest = 0.02f)
 
 private val SparkColor = Color(0xFFFFC46A)

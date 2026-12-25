@@ -8,12 +8,14 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalInspectionMode
+import org.lerchenflo.schneaggchatv3mp.chat.domain.UserIdentity
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.RacerRace
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.FrameClock
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.racer.world.RacerShapes
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.racer.world.RacerShow
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.racer.world.RacerWorldInput
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.racer.world.fillWithRacerSample
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.rememberStagePictures
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.LobbyWarmUp
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.PhotoLook
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.StageView
@@ -31,6 +33,7 @@ internal fun RacerScene(
     race: RacerRace,
     steering: RacerSteering,
     followedId: String?,
+    users: Map<String, UserIdentity>,
     serverNow: () -> Long,
     onShown: () -> Unit,
     onFailed: () -> Unit,
@@ -41,6 +44,7 @@ internal fun RacerScene(
         return
     }
     val files by rememberMaterialFiles(onFailed)
+    val pictures by rememberUpdatedState(rememberStagePictures(users))
     val currentFollowedId by rememberUpdatedState(followedId)
     val currentSteering by rememberUpdatedState(steering)
     StageView(files = files ?: return, key = race, onShown = onShown, onFailed = onFailed, modifier = modifier, look = PhotoLook) { stage ->
@@ -52,6 +56,7 @@ internal fun RacerScene(
                 serverTimeAt = { nanos -> clock.timeAt(nanos / NANOS_PER_MILLI) },
                 controls = { currentSteering.controls() },
                 followedId = { currentFollowedId },
+                pictureOf = { userId -> pictures[userId] },
             ),
         )
     }

@@ -19,7 +19,7 @@ internal const val PAVED_HALF = ROAD_HALF + 1.4f
 private const val RAIL_AT = PAVED_HALF + 0.15f
 private const val DASH = 6f
 private const val DASH_EVERY = 15f
-private const val POST_EVERY = 30f
+private const val POST_EVERY = 15f
 private const val RAIL_POST_EVERY = 4f
 private const val LAND_END = 190f
 

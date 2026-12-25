@@ -1,5 +1,6 @@
 package org.lerchenflo.schneaggchatv3mp.games.domain.live.racer
 
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.CarLook
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.DriverStatus
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.HappeningLog
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.RacerEvent
@@ -36,6 +37,8 @@ class RacerRace(private var match: RacerMatch, private val ownUserId: String, se
     }
 
     fun find(userId: String): Drive? = drivesById[userId]
+
+    fun lookOf(drive: Drive): CarLook = match.overview.looks[drive.userId] ?: drive.status.look
 
     private fun enter(status: DriverStatus) {
         val report = match.reports[status.userId] ?: return

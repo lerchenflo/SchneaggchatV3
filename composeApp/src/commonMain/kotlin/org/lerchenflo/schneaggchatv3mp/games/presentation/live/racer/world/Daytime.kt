@@ -19,16 +19,16 @@ private val Day = StageMood(
 )
 
 private val Evening = StageMood(
-    sun = LightColor(Color(0xFFFFD0AC), 0.42f),
-    ambient = LightColor(Color(0xFFA6B8E2), 0.42f),
-    ground = LightColor(Color(0xFF70727E), 0.16f),
-    zenith = LightColor(Color(0xFF2C4C8E), 0.55f),
-    horizon = LightColor(Color(0xFFF3C3A0), 0.5f),
-    mountains = LightColor(Color(0xFF33456E), 0.5f),
+    sun = LightColor(Color(0xFFFFBE94), 0.95f),
+    ambient = LightColor(Color(0xFF9DB4EA), 0.95f),
+    ground = LightColor(Color(0xFF70727E), 0.3f),
+    zenith = LightColor(Color(0xFF3A5FA8), 0.85f),
+    horizon = LightColor(Color(0xFFF7BE96), 0.68f),
+    mountains = LightColor(Color(0xFF3D5182), 0.8f),
     mountainHeight = 1f,
-    clouds = 0.6f,
-    hazeStart = 90f,
-    hazeDensity = 0.0025f,
+    clouds = 0.75f,
+    hazeStart = 55f,
+    hazeDensity = 0.0045f,
 )
 
 /** [front], [rear], [brake] and [signal]: how bright the lamps of a car are. */

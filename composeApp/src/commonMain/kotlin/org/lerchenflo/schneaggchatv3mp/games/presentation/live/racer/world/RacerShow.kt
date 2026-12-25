@@ -5,10 +5,8 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.CAR_LENGTH
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.CAR_WIDTH
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.Drive
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.HitKind
-import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.MIN_SPEED
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.RAIL_X
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.RacerHappening
-import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.TOP_SPEED
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.world.ParticlesView
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.world.WindView
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.world.shareBetween
@@ -33,8 +31,6 @@ private const val FLIGHT_FROM = 0.5f
 private const val WINNER_ROUND_SECONDS = 11f
 private const val WINNER_FROM = 0.42f
 
-private const val STREAKS_FROM = 0.25f
-private const val STREAKS_ALL_FROM = 0.95f
 private const val EFFECT_PAUSE = 0.035f
 private const val DOOR_HEIGHT = 0.55f
 private const val EXHAUST_HEIGHT = 0.32f
@@ -57,6 +53,7 @@ internal class RacerShow(private val stage: RunnerStage, private val input: Race
     private val smoke = ParticlesView(stage, stage.mesh(smokeShape()), Smoke)
     private val flames = ParticlesView(stage, stage.mesh(flameShape()), Flames)
     private val streaks = WindView(stage, RoadWind, streakShape())
+    private val signs = DriverSigns(stage, input.pictureOf)
     private val camera = RacerCamera()
 
     private var lastNanos: Long? = null
@@ -95,9 +92,13 @@ internal class RacerShow(private val stage: RunnerStage, private val input: Race
         val speed = followed.state.speed
         val figure = figureOf(followed)
         this.camera.follow(figure, speed, followed.isBoosting(race.now), around(seconds), seconds, camera)
-        val speedShare = shareBetween(speed.toFloat(), MIN_SPEED.toFloat(), TOP_SPEED.toFloat())
-        val strength = if (followed.outAt == null && race.now > 0) shareBetween(speedShare, STREAKS_FROM, STREAKS_ALL_FROM) else 0f
-        streaks.show(strength, seconds, from = Point3(figure.x, 0f, camera.eye.z))
+        streaks.show(if (followed.isBoosting(race.now)) 1f else 0f, seconds, from = Point3(figure.x, 0f, camera.eye.z))
+        showSigns(followed, from = camera.eye.z)
+    }
+
+    private fun showSigns(followed: Drive, from: Float) = race.drives.forEach { drive ->
+        val isShown = drive !== followed && drive.outAt == null && !race.isOver
+        if (isShown) signs.show(drive.userId, figureOf(drive), from) else signs.hide(drive.userId)
     }
 
     /** Before the start the camera goes from the front of the car to its place, at the end around the winner. */
@@ -109,7 +110,7 @@ internal class RacerShow(private val stage: RunnerStage, private val input: Race
 
     /** Before the start somebody can still choose another car. */
     private fun figureOf(drive: Drive): DriverFigure {
-        val look = drive.status.look
+        val look = race.lookOf(drive)
         drivers[drive.userId]?.let { if (it.look == look) return it.figure else it.figure.hide() }
         return DriverFigure(stage, garage.driverCar(look), daytime, hasBeam = drive === race.own).also { drivers[drive.userId] = Driver(look, it) }
     }

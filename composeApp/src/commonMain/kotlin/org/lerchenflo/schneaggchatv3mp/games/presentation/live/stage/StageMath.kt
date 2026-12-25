@@ -16,10 +16,9 @@ internal data class Point3(val x: Float, val y: Float, val z: Float) {
         z = x * other.y - y * other.x,
     )
 
-    fun normalized(): Point3 {
-        val length = sqrt(x * x + y * y + z * z)
-        return if (length == 0f) this else this * (1f / length)
-    }
+    val length: Float get() = sqrt(x * x + y * y + z * z)
+
+    fun normalized(): Point3 = length.let { if (it == 0f) this else this * (1f / it) }
 
     companion object {
         val Zero = Point3(0f, 0f, 0f)

@@ -1,6 +1,7 @@
 package org.lerchenflo.schneaggchatv3mp.games.presentation.live.racer.world
 
 import androidx.compose.ui.graphics.Color
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.CAR_PAINTS
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.CarLook
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.Vehicle
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.VehicleKind
@@ -21,7 +22,7 @@ import org.lerchenflo.schneaggchatv3mp.games.presentation.live.vehicles.VehicleS
 /** What the drivers can choose, [CarLook.model] counts from here. */
 internal val DriverCars = listOf(SportsCar, Hatchback, Estate, OffRoader, Pickup)
 
-/** [CarLook.paint] counts from here. */
+/** [CarLook.paint] counts from here, there are [CAR_PAINTS]. */
 internal val DriverPaints = listOf(
     Color(0xFFA0131A), Color(0xFF14509E), Color(0xFFD9870E), Color(0xFF1E7D4B), Color(0xFFDDE2E6), Color(0xFF5B2A86), Color(0xFF23262B), Color(0xFF1C8A9A),
 )
@@ -60,7 +61,7 @@ internal class Garage(private val stage: RunnerStage) {
     fun driverCar(look: CarLook): VehicleFigure {
         val number = look.model.mod(DriverCars.size)
         val model = driverModels.getOrPut(number) { VehicleModel(stage, RacerShapes.drivers[number]) }
-        return VehicleFigure(stage, model, LightColor(DriverPaints[look.paint.mod(DriverPaints.size)]))
+        return VehicleFigure(stage, model, LightColor(DriverPaints[look.paint]))
     }
 
     fun lookOf(vehicle: Vehicle) = TrafficLook(vehicle.kind, TrafficPaints[vehicle.look.mod(TrafficPaints.size)])

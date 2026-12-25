@@ -10,8 +10,9 @@ import kotlin.math.PI
 
 private const val SPIN_SECONDS = SPIN_MS / 1000f
 private const val BLINK_MILLIS = 110L
-private const val BEAM_HEIGHT = 0.7f
-private const val BEAM_AHEAD = 2.4f
+/** Higher than the lamps are, so that more light falls on the road than on the cars ahead. */
+private const val BEAM_HEIGHT = 2.4f
+private const val BEAM_AHEAD = 1.4f
 private const val BEAM_REACH = 80f
 private const val FLASH_REACH = 130f
 private val BeamColor = Color(0xFFFFF0D0)
@@ -19,8 +20,8 @@ private val BeamColor = Color(0xFFFFF0D0)
 /** The car of somebody in the race. */
 internal class DriverFigure(stage: RunnerStage, private val car: VehicleFigure, private val daytime: Daytime, hasBeam: Boolean) {
     val motion = CarMotion()
-    private val beam = if (hasBeam && daytime.hasBeams) stage.addBeam(LightColor(BeamColor, 1500f), BEAM_REACH) else null
-    private val flashBeam = if (hasBeam) stage.addBeam(LightColor(BeamColor, 9000f), FLASH_REACH) else null
+    private val beam = if (hasBeam && daytime.hasBeams) stage.addBeam(LightColor(BeamColor, 7000f), BEAM_REACH) else null
+    private val flashBeam = if (hasBeam) stage.addBeam(LightColor(BeamColor, 16000f), FLASH_REACH) else null
     private var wreck: Wreck? = null
     private var spun = SPIN_SECONDS
     private var wasSpinning = false

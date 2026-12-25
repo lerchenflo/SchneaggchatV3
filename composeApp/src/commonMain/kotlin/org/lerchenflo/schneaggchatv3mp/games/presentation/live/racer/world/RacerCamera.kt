@@ -25,11 +25,14 @@ private const val UPRIGHT_BELOW_ASPECT = 0.7f
 private const val SIDEWAYS_FROM_ASPECT = 1.4f
 
 /** With the speed the view gets wider, so everything beside the road rushes past. A bit closer the car stays big. */
-private const val CLOSER_AT_TOP_SPEED = 0.7f
-private const val LOWER_AT_TOP_SPEED = 0.2f
-private const val OPENING_AT_TOP_SPEED = 13f
-private const val OPENING_IN_BOOST = 9f
-private const val SHAKE_AT_TOP_SPEED = 0.055f
+private const val CLOSER_AT_TOP_SPEED = 1.3f
+private const val LOWER_AT_TOP_SPEED = 0.45f
+private const val OPENING_AT_TOP_SPEED = 24f
+private const val OPENING_IN_BOOST = 12f
+
+/** From 200 km/h on, as a share of the way from the lowest to the highest speed. */
+private const val SHAKES_FROM = 0.75f
+private const val SHAKE_AT_TOP_SPEED = 0.045f
 
 private const val LOOKS_AHEAD = 11f
 private const val LOOKS_AT_HEIGHT = 0.95f
@@ -91,13 +94,13 @@ internal class RacerCamera {
         // Fully beside the car except right at both ends of the way around it
         val share = shareBetween(minOf(around, 1f - around), 0f, 0.12f)
         camera.lookFrom(
-            eye = chase * (1f - share) + beside * share + shakeAt(fast),
+            eye = chase * (1f - share) + beside * share + shake(),
             target = ahead * (1f - share) + Point3(car.x, CAR_MIDDLE, car.z) * share,
             opening = mix(OPENING, OPENING_UPRIGHT, upright) + (OPENING_AT_TOP_SPEED * fast + OPENING_IN_BOOST * boost.value) * (1f - share),
             tilt = sideSpeed.value * TILT_PER_SPEED,
         )
     }
 
-    private fun shakeAt(fast: Float): Point3 =
-        Point3(sin(passed * 61f), sin(passed * 79f + 1f), 0f) * (shakeStrength * SHAKE_METERS + fast * fast * SHAKE_AT_TOP_SPEED * sin(passed * 23f))
+    private fun shake(): Point3 =
+        Point3(sin(passed * 61f), sin(passed * 79f + 1f), 0f) * (shakeStrength * SHAKE_METERS + shareBetween(speedShare.value, SHAKES_FROM, 1f) * SHAKE_AT_TOP_SPEED * sin(passed * 23f))
 }
