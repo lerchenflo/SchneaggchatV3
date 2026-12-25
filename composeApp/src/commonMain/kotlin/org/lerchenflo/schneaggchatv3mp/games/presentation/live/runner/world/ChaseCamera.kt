@@ -4,6 +4,7 @@ import org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.stage.Poin
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.stage.StageCamera
 import kotlin.math.PI
 import kotlin.math.atan
+import kotlin.math.cos
 import kotlin.math.exp
 import kotlin.math.sin
 import kotlin.math.tan
@@ -39,6 +40,12 @@ private const val TILT_PER_SPEED = 0.009f
 private const val SHAKE_SECONDS = 0.16f
 private const val SHAKE_METERS = 0.2f
 
+/** While it looks into the face of the snail. */
+private const val IN_FRONT = 7.6f
+private const val ABOVE_IN_FRONT = 1.5f
+private const val FACE_HEIGHT = 1.1f
+private const val FACES_WITHIN = 4f
+
 private const val DUCK_DIP = -0.55f
 private const val DIP_PER_LANDING_SPEED = 0.32f
 
@@ -57,8 +64,11 @@ internal class ChaseCamera {
         shakeStrength = maxOf(shakeStrength, strength)
     }
 
-    /** [speedShare]: from 0 at the start to 1 at the top speed. */
-    fun follow(snail: SnailFigure, speedShare: Float, passedSeconds: Float, camera: StageCamera) {
+    /**
+     * [speedShare]: from 0 at the start to 1 at the top speed. [frontShare]: from 0 behind the snail to 1, where it looks
+     * into its face; between them it flies around it.
+     */
+    fun follow(snail: SnailFigure, speedShare: Float, frontShare: Float, passedSeconds: Float, camera: StageCamera) {
         if (!isPlaced) x.jumpTo(snail.x * SIDE_SHARE)
         isPlaced = true
         seconds += passedSeconds
@@ -79,9 +89,16 @@ internal class ChaseCamera {
         val above = mix(ABOVE, ABOVE_UPRIGHT, uprightShare) + ABOVE_AT_TOP_SPEED * speed.value
         val behind = mix(BEHIND, BEHIND_UPRIGHT, uprightShare) + BEHIND_AT_TOP_SPEED * speed.value
         val lookDown = HORIZON * tan(opening.toRadians() / 2) * (behind + LOOKS_AHEAD)
+        val around = frontShare * PI.toFloat()
+        val away = mix(behind, IN_FRONT, frontShare)
+        val eye = Point3(x.value + sin(around) * away, rise + mix(above, ABOVE_IN_FRONT, frontShare), snail.z + cos(around) * away)
+        val ahead = Point3(mix(x.value, snail.x, 0.4f), rise + above - lookDown, snail.z - LOOKS_AHEAD)
+        // Looks at the snail right from the beginning, otherwise it flies out of the picture on the way
+        val faceShare = (frontShare * FACES_WITHIN).coerceAtMost(1f)
+        val face = Point3(snail.x, rise + FACE_HEIGHT, snail.z)
         camera.lookFrom(
-            eye = Point3(x.value, rise + above, snail.z + behind) + shake,
-            target = Point3(mix(x.value, snail.x, 0.4f), rise + above - lookDown, snail.z - LOOKS_AHEAD) + shake,
+            eye = eye + shake,
+            target = ahead * (1f - faceShare) + face * faceShare + shake,
             opening = opening + OPENING_AT_TOP_SPEED * speed.value,
             tilt = sideSpeed.value * TILT_PER_SPEED,
         )

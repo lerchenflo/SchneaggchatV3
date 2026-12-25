@@ -18,6 +18,10 @@ private const val LONGEST_PICTURE_SECONDS = 0.1f
 private const val HOLD_AT_HIT_MILLIS = 70
 private const val HOLD_AT_SLIP_MILLIS = 30
 
+/** In milliseconds of the race, it starts at 0. */
+private const val FLIGHT_BEGINS_AT = -2500f
+private const val FLIGHT_ENDS_AT = -600f
+
 private const val CRASH_STARS = 14
 private const val PUSH_STARS = 9
 private const val PUFFS_PER_LANDING_SPEED = 0.8f
@@ -70,7 +74,7 @@ internal class RunnerShow(stage: RunnerStage, private val input: RunnerWorldInpu
         snails.show(race, followed, now, seconds)
         val speedShare = shareOfTopSpeed(distance)
         snails.find(followed.userId)?.let {
-            this.camera.follow(it, speedShare, seconds, camera)
+            this.camera.follow(it, speedShare, startFlight(), seconds, camera)
             raiseDust(it, race.pace.speedAt(distance).toFloat())
         }
         coins.show(race.match.objects, distance, now, seconds, camera)
@@ -80,6 +84,9 @@ internal class RunnerShow(stage: RunnerStage, private val input: RunnerWorldInpu
         slimeThrows.show(now, seconds)
         wind.show(speedShare, seconds, camera)
     }
+
+    /** Before the start the camera flies around the own snail: 1 in front of it, 0 at its place behind it. */
+    private fun startFlight(): Float = smooth(1f - shareBetween(now.toFloat(), FLIGHT_BEGINS_AT, FLIGHT_ENDS_AT))
 
     /** From 0 at the start of the run to 1. */
     private fun shareOfTopSpeed(distance: Double): Float {
