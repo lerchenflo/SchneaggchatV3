@@ -55,7 +55,7 @@ After the 3.1.1 release (shipped 2026-12-10):
 
 After that, only with time left:
 
-- `game-24` · L · Online games: play on an emulator what nobody has seen yet (games.md)
+- `game-24` · M · Online games: look at what is still unseen on an emulator (games.md)
 - `tool-15` · S · Clean up after the night of 2026-12-23 (tooling.md)
 
 How: start from the newest `main` (server: `beta`, or `live-chat` while that isn't merged), work on an own branch per item, small commits, compile before each. No push to `main` or `beta`, no merge into them. No questions in the night: decide, note it, go on. Changes outside `games/` only where needed, listed in the summary. Ask about the 90 % usage stop at the start. Never touch the real phone, production, or Hufly on the emulators. Helpers for local servers and the build queue: `.scratch/play/` (`server.sh`, `heavy.sh`; only on the Mac, not in git). At the end: finished items out of the list, a short summary of what is done and what is not.
@@ -273,6 +273,7 @@ Not now (user, 2026-12-24): `game-20` highscores, `game-21` start from a chat.
 - `game-21` · M · Online games: start and join from a chat (plan first)
 - `game-22` · M · Salt!, the online game with an impostor: test with friends, look of the rooms
 - `game-47` · S · Vori texts of the live games (Schneaggo, "Messy pile", vents in Salt!)
+- `game-56` · S · Schneaggman: two of the four ghosts look the same (user decides on a color), quicker ghosts (server)
 
 ### Login, profile, tags, settings → `profile.md`
 - `prof-6` · S · no code · Hobby filter in the chat selector: decide how group chats behave (hide them, event groups by their …
