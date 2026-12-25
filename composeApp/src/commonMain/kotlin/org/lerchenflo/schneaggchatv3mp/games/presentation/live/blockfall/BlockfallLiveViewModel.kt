@@ -49,7 +49,7 @@ class BlockfallLiveViewModel(
         viewModelScope.launch { battle.collect(::onBattle) }
         viewModelScope.launch { for (landing in landings) repository.play(BlockfallMove(landing)) }
         viewModelScope.launch { runClock() }
-        repository.observePlayers(userIdentityRepository) { match -> (match as? BlockfallBattle)?.fighters.orEmpty().map { it.userId } }
+        repository.observePlayers(userIdentityRepository) { match -> (match as? BlockfallBattle)?.let { it.fighters.map { fighter -> fighter.userId } + it.end?.standings.orEmpty().map { line -> line.userId } }.orEmpty().distinct() }
             .collectInto { copy(users = it) }
     }
 

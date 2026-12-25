@@ -44,7 +44,7 @@ class IoLiveViewModel(
     init {
         viewModelScope.launch { repository.match.collect { onMatch(it as? IoMatch) } }
         repository.lobby.collectInto { copy(lobby = it) }
-        repository.observePlayers(userIdentityRepository) { match -> (match as? IoMatch)?.round?.slots.orEmpty().mapNotNull { it.userId } }
+        repository.observePlayers(userIdentityRepository) { match -> (match as? IoMatch)?.userIds.orEmpty().values.filterNotNull() }
             .collectInto { copy(users = it) }
         sendSteering()
     }

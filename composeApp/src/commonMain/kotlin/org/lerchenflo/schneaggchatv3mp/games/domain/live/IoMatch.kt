@@ -239,6 +239,10 @@ data class IoMatch(
     val end: IoResult? = null,
 ) : LiveMatch {
 
+    /** By slot, null for a bot. */
+    val userIds: Map<Int, String?>
+        get() = round?.slots?.associate { it.slot to it.userId } ?: (end ?: roundResult)?.players.orEmpty().associate { it.slot to it.userId }
+
     fun slotOf(userId: String): IoSlot? = round?.slots?.find { it.userId == userId }
 
     fun snail(slot: Int): IoSnail? = snails.find { it.slot == slot }
