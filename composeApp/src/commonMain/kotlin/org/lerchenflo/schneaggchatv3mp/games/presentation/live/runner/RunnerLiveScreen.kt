@@ -59,6 +59,7 @@ import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveGameTitle
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveGetReady
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveMatchEnd
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveMessage
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.liveWinnerText
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveScenery
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.overWholeWindow
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.rememberIsEndDue
@@ -201,6 +202,10 @@ private fun RaceControls(
     modifier: Modifier = Modifier,
 ) {
     val pusherId = rememberPusherId(race, state.ownUserId)
+    if (match.end != null) {
+        WinnerCall(state = state, end = match.end, modifier = modifier)
+        return
+    }
     Box(modifier = modifier) {
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -231,6 +236,21 @@ private fun RaceControls(
         )
     }
 }
+
+/** Over the podium, until the result with all runners comes. */
+@Composable
+private fun WinnerCall(state: RunnerLiveState, end: RunnerEnd, modifier: Modifier = Modifier) {
+    Box(contentAlignment = Alignment.TopCenter, modifier = modifier) {
+        HudText(
+            text = liveWinnerText(winnerNames = end.winnerNames(state), isOwnWin = state.ownUserId in end.winnerIds),
+            style = MaterialTheme.typography.headlineMedium,
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 72.dp),
+        )
+    }
+}
+
+@Composable
+private fun RunnerEnd.winnerNames(state: RunnerLiveState): List<String> = winnerIds.map { state.users[it]?.name.text() }
 
 /** Counts only while the app is seen: in the background nothing is drawn. */
 @Composable
@@ -302,7 +322,7 @@ private fun RaceEndView(state: RunnerLiveState, match: RunnerMatch, end: RunnerE
                 detail = stringResource(Res.string.live_runner_result_detail, standing.coins, standing.pushes),
             )
         },
-        winnerNames = end.winnerIds.map { state.users[it]?.name.text() },
+        winnerNames = end.winnerNames(state),
         isOwnWin = state.ownUserId in end.winnerIds,
         lobby = state.lobby,
         ownUserId = state.ownUserId,
