@@ -66,6 +66,9 @@ internal object WorldColors {
     val followed = Color(0xFF26E0F5)
     val star = Color(0xFFFFD740)
 
+    /** Behind profile pictures that are not filled everywhere. */
+    val pictureBackground = Color(0xFFF7EFE0)
+
     /** One per runner. */
     val shells = listOf(
         Color(0xFF3F7AD6), Color(0xFFE5533D), Color(0xFF8E5BD0), Color(0xFF26A69A),

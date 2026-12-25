@@ -11,12 +11,14 @@ private const val OPENING = 60f
 /**
  * Keeps the engine ready as long as this is shown. At first it draws [fill] a few times where nobody sees it, so the
  * graphics chip has already learned everything when the real picture comes. [fill] stands around the middle.
+ *
+ * @param isPaused only keeps the engine and draws nothing.
  */
 @Composable
-internal fun StageWarmUp(files: StageMaterialFiles, fill: (RunnerStage, StageCamera) -> Unit) {
+internal fun StageWarmUp(files: StageMaterialFiles, isPaused: Boolean, fill: (RunnerStage, StageCamera) -> Unit) {
     val engine = rememberStageEngine(files) ?: return
-    LaunchedEffect(engine) {
-        if (engine.isWarm) return@LaunchedEffect
+    LaunchedEffect(engine, isPaused) {
+        if (isPaused || engine.isWarm) return@LaunchedEffect
         StageEngine.borrowAgain()
         try {
             drawUnseen(engine, fill)

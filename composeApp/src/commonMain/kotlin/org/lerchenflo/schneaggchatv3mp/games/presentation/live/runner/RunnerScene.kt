@@ -34,6 +34,7 @@ import org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.stage.Stag
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.stage.toStagePicture
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.world.RunnerShow
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.world.RunnerWorldInput
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.world.WorldColors
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.world.fillWithSample
 import org.lerchenflo.schneaggchatv3mp.sharedUi.map.drawPlaceholderPicture
 import org.lerchenflo.schneaggchatv3mp.sharedUi.map.rememberPlayerPictures
@@ -85,9 +86,13 @@ internal fun RunnerScene(
     }
 }
 
-/** For the lobby: gets the 3D picture ready, so that the race can begin without waiting for it. Shows nothing. */
+/**
+ * For the lobby: gets the 3D picture ready, so that the race can begin without waiting for it. Shows nothing.
+ *
+ * @param isRaceOpen its own picture is being drawn, then this one would only be in the way.
+ */
 @Composable
-internal fun RunnerWarmUp() {
+internal fun RunnerWarmUp(isRaceOpen: Boolean) {
     if (LocalInspectionMode.current) return
     var isDue by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) {
@@ -97,7 +102,7 @@ internal fun RunnerWarmUp() {
     if (!isDue) return
     // The race itself tells when this device can't show it
     val files by rememberMaterialFiles(onFailed = {})
-    StageWarmUp(files = files ?: return, fill = ::fillWithSample)
+    StageWarmUp(files = files ?: return, isPaused = isRaceOpen, fill = ::fillWithSample)
 }
 
 @Composable
@@ -121,9 +126,9 @@ private fun rememberShellPictures(users: Map<String, UserIdentity>): Map<String,
     val placeholder = remember(placeholderPainter, density) { drawPlaceholderPicture(density, placeholderPainter) }
     val storedPictures = remember(users) { users.filterValues { !it.isComputer }.mapValues { it.value.profilePictureUrl } }
     val icons = rememberPlayerPictures(storedPictures = storedPictures, placeholder = placeholder, size = SHELL_PICTURE_SIZE)
-    val playerPictures = remember(icons) { icons.mapValues { it.value.bitmap.toStagePicture() } }
+    val playerPictures = remember(icons) { icons.mapValues { it.value.bitmap.toStagePicture(WorldColors.pictureBackground) } }
     val robot = rememberRobotPicture()
-    val robotPicture = remember(robot) { robot.toStagePicture() }
+    val robotPicture = remember(robot) { robot.toStagePicture(WorldColors.pictureBackground) }
     return remember(users, playerPictures, robotPicture) {
         playerPictures + users.filterValues { it.isComputer }.mapValues { robotPicture }
     }

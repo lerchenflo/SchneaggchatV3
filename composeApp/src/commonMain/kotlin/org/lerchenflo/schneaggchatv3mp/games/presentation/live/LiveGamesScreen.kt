@@ -119,7 +119,7 @@ fun LiveGamesRoot(
     )
 
     // Stays for the whole lobby, so a rematch finds it ready as well
-    if (state.lobby?.gameId == LiveGameId.RUNNER_LIVE) RunnerWarmUp()
+    if (state.lobby?.gameId == LiveGameId.RUNNER_LIVE) RunnerWarmUp(isRaceOpen = state.lobby?.playedGameId != null)
     // From the countdown on: Android explains it over the picture the first time, that has to be read before the race
     if (state.lobby?.gameId == LiveGameId.RUNNER_LIVE && state.lobby?.isBusy == true) HideSystemBars()
 
