@@ -58,6 +58,9 @@ private val JUMP_BUTTON_SIZE = 88.dp
 private val TOUCH_MARGIN = 16.dp
 private const val RESTING_ALPHA = 0.55f
 
+/** Over the picture a figure behind a button has to stay visible. */
+private const val RESTING_FILL_OVER_PICTURE = 0.12f
+
 /** What fingers and keys want together. [onSteer] hears of every change at once. */
 @Stable
 internal class ElementsSteering(private val onSteer: (ElementsInput) -> Unit) {
@@ -90,7 +93,7 @@ internal fun rememberElementsSteering(onAction: (ElementsAction) -> Unit): Eleme
 
 /** Left and right for one thumb, which can slide from one to the other. */
 @Composable
-internal fun WalkButtons(steering: ElementsSteering, modifier: Modifier = Modifier) {
+internal fun WalkButtons(steering: ElementsSteering, isOverPicture: Boolean, modifier: Modifier = Modifier) {
     val description = stringResource(Res.string.live_elements_walk)
     Row(
         horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -99,31 +102,32 @@ internal fun WalkButtons(steering: ElementsSteering, modifier: Modifier = Modifi
             .holdToWalk(steering)
             .padding(TOUCH_MARGIN),
     ) {
-        HoldButton(icon = Icons.Default.ChevronLeft, isPressed = steering.direction < 0, size = WALK_BUTTON_SIZE)
-        HoldButton(icon = Icons.Default.ChevronRight, isPressed = steering.direction > 0, size = WALK_BUTTON_SIZE)
+        HoldButton(icon = Icons.Default.ChevronLeft, isPressed = steering.direction < 0, isOverPicture = isOverPicture, size = WALK_BUTTON_SIZE)
+        HoldButton(icon = Icons.Default.ChevronRight, isPressed = steering.direction > 0, isOverPicture = isOverPicture, size = WALK_BUTTON_SIZE)
     }
 }
 
 @Composable
-internal fun JumpButton(steering: ElementsSteering, modifier: Modifier = Modifier) {
+internal fun JumpButton(steering: ElementsSteering, isOverPicture: Boolean, modifier: Modifier = Modifier) {
     val description = stringResource(Res.string.live_elements_jump)
     Box(
         modifier = modifier
             .semantics { contentDescription = description }
             .holdToJump(steering)
             .padding(TOUCH_MARGIN),
-    ) { HoldButton(icon = Icons.Default.KeyboardDoubleArrowUp, isPressed = steering.isJumpPressed, size = JUMP_BUTTON_SIZE) }
+    ) { HoldButton(icon = Icons.Default.KeyboardDoubleArrowUp, isPressed = steering.isJumpPressed, isOverPicture = isOverPicture, size = JUMP_BUTTON_SIZE) }
 }
 
 /** The level shines through until a finger is on it. */
 @Composable
-private fun HoldButton(icon: ImageVector, isPressed: Boolean, size: Dp) {
+private fun HoldButton(icon: ImageVector, isPressed: Boolean, isOverPicture: Boolean, size: Dp) {
+    val fillAlpha = if (isOverPicture && !isPressed) RESTING_FILL_OVER_PICTURE else 1f
     Box(
         contentAlignment = Alignment.Center,
         modifier = Modifier
             .size(size)
             .alpha(if (isPressed) 1f else RESTING_ALPHA)
-            .background(if (isPressed) ElementsColors.lightIron else ElementsColors.iron, CircleShape)
+            .background(if (isPressed) ElementsColors.lightIron else ElementsColors.iron.copy(alpha = fillAlpha), CircleShape)
             .border(2.dp, ElementsColors.stoneEdge, CircleShape),
     ) { Icon(imageVector = icon, contentDescription = null, tint = ElementsColors.glass, modifier = Modifier.size(size * 0.6f)) }
 }
@@ -198,8 +202,8 @@ private fun SteeringPreview() {
     SchneaggchatTheme {
         val steering = remember { ElementsSteering {}.apply { walk(1) } }
         Row {
-            WalkButtons(steering)
-            JumpButton(steering)
+            WalkButtons(steering, isOverPicture = false)
+            JumpButton(steering, isOverPicture = true)
         }
     }
 }

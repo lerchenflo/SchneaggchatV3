@@ -62,15 +62,17 @@ private const val MISSING_ALPHA = 0.3f
 private val GEM_SIZE = 18.dp
 private val StoneShape = RoundedCornerShape(10.dp)
 
-/** Pause to the left, the time in the middle, chat to the right; below it the gems and in a race both teams. */
+/** Pause to the left, the time in the middle, chat to the right, the gems below it. In a race both teams too, in a wide picture where they cover nothing. */
 @Composable
-internal fun ElementsTopBar(match: ElementsMatch, stage: ElementsStage, serverNow: () -> Long, onPauseClick: () -> Unit, modifier: Modifier = Modifier) {
+internal fun ElementsTopBar(match: ElementsMatch, stage: ElementsStage, isWide: Boolean, serverNow: () -> Long, onPauseClick: () -> Unit, modifier: Modifier = Modifier) {
+    val isRace = match.mode == ElementsMode.RACE
     Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp), modifier = modifier.fillMaxWidth().padding(8.dp)) {
         Row(verticalAlignment = Alignment.Top) {
-            Box(modifier = Modifier.weight(1f)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
                 HudSurface(shape = CircleShape) {
                     IconButton(onClick = onPauseClick) { Icon(imageVector = Icons.Default.Pause, contentDescription = stringResource(Res.string.live_elements_pause)) }
                 }
+                if (isRace && isWide) RaceLine(match = match, stage = stage)
             }
             LevelTime(match = match, stage = stage, serverNow = serverNow)
             Box(contentAlignment = Alignment.TopEnd, modifier = Modifier.weight(1f)) {
@@ -78,7 +80,7 @@ internal fun ElementsTopBar(match: ElementsMatch, stage: ElementsStage, serverNo
             }
         }
         GemRow(gems = stage.level.gems, takenGems = match.takenGems.keys)
-        if (match.mode == ElementsMode.RACE) RaceLine(match = match, stage = stage)
+        if (isRace && !isWide) RaceLine(match = match, stage = stage)
     }
 }
 
@@ -185,5 +187,5 @@ private fun RaceLine(match: ElementsMatch, stage: ElementsStage) {
 @Composable
 private fun ElementsTopBarPreview() {
     val match = previewElementsMatch(ElementsMode.RACE)
-    SchneaggchatTheme { match.stage?.let { ElementsTopBar(match = match, stage = it, serverNow = { 43_000L }, onPauseClick = {}) } }
+    SchneaggchatTheme { match.stage?.let { ElementsTopBar(match = match, stage = it, isWide = false, serverNow = { 43_000L }, onPauseClick = {}) } }
 }

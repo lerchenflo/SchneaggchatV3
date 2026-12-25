@@ -106,12 +106,13 @@ private fun RunningLevel(
     Box(modifier = modifier.fillMaxSize().keepScreenOn().keepSwipesFromBackGesture().steerElementsWithKeys(steering, isActive = !isPauseOpen)) {
         Box(modifier = Modifier.overWholeWindow().background(ElementsColors.shadow))
         BoxWithConstraints(modifier = Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.displayCutout.exclude(WindowInsets.systemBars))) {
-            val topBar = @Composable { ElementsTopBar(match = match, stage = stage, serverNow = serverNow, onPauseClick = { isPauseOpen = true }) }
+            val isWide = maxWidth > maxHeight
+            val topBar = @Composable { ElementsTopBar(match = match, stage = stage, isWide = isWide, serverNow = serverNow, onPauseClick = { isPauseOpen = true }) }
             val board = @Composable { boardModifier: Modifier ->
                 ElementsBoard(play = play, players = stage.players, users = state.users, ownUserId = state.ownUserId, serverNow = serverNow, modifier = boardModifier)
             }
-            val buttons = @Composable { buttonsModifier: Modifier -> if (canSteer) SteeringButtons(steering, buttonsModifier) }
-            if (maxWidth > maxHeight) {
+            val buttons = @Composable { buttonsModifier: Modifier -> if (canSteer) SteeringButtons(steering, isOverPicture = isWide, buttonsModifier) }
+            if (isWide) {
                 board(Modifier.fillMaxSize())
                 topBar()
                 buttons(Modifier.align(Alignment.BottomCenter))
@@ -139,11 +140,11 @@ private fun RunningLevel(
 }
 
 @Composable
-private fun SteeringButtons(steering: ElementsSteering, modifier: Modifier = Modifier) {
+private fun SteeringButtons(steering: ElementsSteering, isOverPicture: Boolean, modifier: Modifier = Modifier) {
     Row(verticalAlignment = Alignment.Bottom, modifier = modifier.fillMaxWidth().padding(horizontal = 4.dp)) {
-        WalkButtons(steering)
+        WalkButtons(steering, isOverPicture)
         Spacer(modifier = Modifier.weight(1f))
-        JumpButton(steering)
+        JumpButton(steering, isOverPicture)
     }
 }
 
