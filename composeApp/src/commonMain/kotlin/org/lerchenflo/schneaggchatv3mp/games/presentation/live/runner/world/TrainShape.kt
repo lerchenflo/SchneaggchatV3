@@ -93,7 +93,7 @@ private fun MeshBuilder.face() {
         ellipsoid(Point3(side * 0.25f, 1.48f, z + 0.8f), Point3(0.07f, 0.09f, 0.06f), WorldColors.pupil)
         tube(Point3(side * 0.08f, 1.63f, z + 0.82f), Point3(side * 0.46f, 1.78f, z + 0.7f), 0.045f, 0.045f, WorldColors.pupil, sides = 6)
         tube(Point3(side * 0.72f, 0.72f, z + 0.3f), Point3(side * 0.72f, 0.72f, z + 0.62f), 0.2f, 0.24f, WorldColors.wagonStripe, sides = 14)
-        ellipsoid(Point3(side * 0.72f, 0.72f, z + 0.62f), Point3(0.2f, 0.2f, 0.08f), WorldColors.window, glow = 1f)
+        ellipsoid(Point3(side * 0.72f, 0.72f, z + 0.62f), Point3(0.2f, 0.2f, 0.08f), WorldColors.lamp, glow = 1f)
         lightOnRoad(side * 0.6f, from = z + 0.8f)
     }
     ellipsoid(Point3(0f, 1.25f, z + 0.86f), Point3(0.12f, 0.12f, 0.12f), WorldColors.wagonEnd)
@@ -102,5 +102,5 @@ private fun MeshBuilder.face() {
 
 private fun MeshBuilder.lightOnRoad(x: Float, from: Float) = quad(
     Point3(x - 0.25f, 0.02f, from), Point3(x - 0.55f, 0.02f, from + LIGHT_CONE), Point3(x + 0.55f, 0.02f, from + LIGHT_CONE), Point3(x + 0.25f, 0.02f, from),
-    WorldColors.window, glow = 0.12f,
+    WorldColors.lamp, glow = 0.12f,
 )

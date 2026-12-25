@@ -3,7 +3,9 @@ package org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.world
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.runner.ObjectKind
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.runner.RunnerObject
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.runner.laneX
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.stage.Point3
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.stage.RunnerStage
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.stage.StageCamera
 
 private const val CROWD_SIZE = 64
 private const val CROWDS = 3
@@ -21,18 +23,22 @@ private const val TURN_PER_METER = 0.25f
 internal class CoinsView(stage: RunnerStage) {
     private val mesh = stage.mesh(coinShape())
     private val crowds = List(CROWDS) { stage.addCrowd(mesh, CROWD_SIZE).also { it.thing.isShown = true } }
+    private val flight = CoinFlight(stage, mesh)
     private val taken = HashSet<Int>()
     private val shown = ArrayList<RunnerObject>()
 
     private var objects: List<RunnerObject> = emptyList()
     private var middle = Double.NEGATIVE_INFINITY
 
+    /** Taken by the followed runner: it flies to the number of coins at the edge of the screen. */
     fun take(coin: RunnerObject) {
         taken += coin.id
         shown.remove(coin)
+        flight.start(coin.shownAt())
     }
 
-    fun show(all: List<RunnerObject>, distance: Double, now: Long) {
+    fun show(all: List<RunnerObject>, distance: Double, now: Long, seconds: Float, camera: StageCamera) {
+        flight.show(seconds, camera)
         if (all !== objects || distance - middle >= STRIDE) {
             objects = all
             middle = distance
@@ -48,7 +54,7 @@ internal class CoinsView(stage: RunnerStage) {
                 } else {
                     val at = coin.at.toFloat()
                     crowd.place(
-                        index, toWorldX(laneX(coin.lane)), (coin.height ?: 0.0).toFloat() + 0.1f, -at,
+                        index, toWorldX(laneX(coin.lane)), coin.shownHeight(), -at,
                         turn = turn + at * TURN_PER_METER,
                         scale = 1f - shareBetween((distance - coin.at).toFloat(), SHRINK_BEHIND, SHOWN_BEHIND),
                     )
@@ -58,3 +64,7 @@ internal class CoinsView(stage: RunnerStage) {
         }
     }
 }
+
+private fun RunnerObject.shownHeight() = (height ?: 0.0).toFloat() + 0.1f
+
+private fun RunnerObject.shownAt() = Point3(toWorldX(laneX(lane)), shownHeight(), toWorldZ(at))

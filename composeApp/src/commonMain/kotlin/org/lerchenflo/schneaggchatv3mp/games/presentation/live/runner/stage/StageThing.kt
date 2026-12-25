@@ -3,6 +3,7 @@ package org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.stage
 import io.github.erkko68.filament.Engine
 import io.github.erkko68.filament.Entity
 import io.github.erkko68.filament.InstanceBuffer
+import io.github.erkko68.filament.RenderableManager
 import io.github.erkko68.filament.Scene
 
 /** One thing in the world. It is made once and then only moved, shown and hidden. */
@@ -31,6 +32,13 @@ internal class StageThing(private val engine: Engine, private val scene: Scene, 
         writePose(matrix, x, y, z, turn, pitch, roll, scaleX, scaleY, scaleZ)
         val transforms = engine.transformManager
         transforms.setTransform(transforms.getInstance(entity), matrix)
+    }
+
+    fun changeMesh(mesh: StageMesh) {
+        val renderables = engine.renderableManager
+        val instance = renderables.getInstance(entity)
+        renderables.setGeometryAt(instance, 0, RenderableManager.PrimitiveType.TRIANGLES, mesh.vertices, mesh.indices)
+        renderables.setAxisAlignedBoundingBox(instance, mesh.bounds)
     }
 
     /** From now on [moveTo] is meant from [parent] on, and moves together with it. */

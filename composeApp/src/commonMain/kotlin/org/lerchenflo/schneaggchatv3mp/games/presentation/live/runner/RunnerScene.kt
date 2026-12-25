@@ -12,6 +12,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -22,7 +23,9 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
 import org.lerchenflo.schneaggchatv3mp.chat.domain.UserIdentity
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.runner.RunnerRace
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.FrameClock
@@ -36,6 +39,8 @@ import org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.world.Runn
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.world.RunnerWorldInput
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.world.WorldColors
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.world.fillWithSample
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.world.scenery.FirstSceneShapes
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.world.scenery.SceneWorkshop
 import org.lerchenflo.schneaggchatv3mp.sharedUi.map.drawPlaceholderPicture
 import org.lerchenflo.schneaggchatv3mp.sharedUi.map.rememberPlayerPictures
 import org.lerchenflo.schneaggchatv3mp.sharedUi.picture.rememberProfilePicturePlaceholder
@@ -72,6 +77,7 @@ internal fun RunnerScene(
     val files by rememberMaterialFiles(onFailed)
     val pictures by rememberUpdatedState(rememberShellPictures(users))
     val currentFollowedId by rememberUpdatedState(followedId)
+    val scope = rememberCoroutineScope()
     StageView(files = files ?: return, key = race, onShown = onShown, onFailed = onFailed, modifier = modifier) { stage ->
         val clock = FrameClock(serverNow)
         RunnerShow(
@@ -81,6 +87,7 @@ internal fun RunnerScene(
                 serverTimeAt = { nanos -> clock.timeAt(nanos / NANOS_PER_MILLI) },
                 followedId = { currentFollowedId },
                 pictureOf = { userId -> pictures[userId] },
+                workshop = SceneWorkshop(scope),
             ),
         )
     }
@@ -98,6 +105,7 @@ internal fun RunnerWarmUp(isRaceOpen: Boolean) {
     LaunchedEffect(Unit) {
         delay(WARM_UP_DELAY)
         isDue = true
+        withContext(Dispatchers.Default) { FirstSceneShapes }
     }
     if (!isDue) return
     // The race itself tells when this device can't show it

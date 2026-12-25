@@ -50,3 +50,6 @@ internal fun mix(from: Float, to: Float, share: Float): Float = from + (to - fro
 
 /** 0 up to [from], 1 from [to] on. */
 internal fun shareBetween(value: Float, from: Float, to: Float): Float = ((value - from) / (to - from)).coerceIn(0f, 1f)
+
+/** Begins and ends slowly. */
+internal fun smooth(share: Float): Float = share * share * (3f - 2f * share)

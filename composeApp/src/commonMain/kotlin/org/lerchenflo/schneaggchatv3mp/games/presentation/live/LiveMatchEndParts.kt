@@ -239,6 +239,13 @@ private fun PodiumStep(place: LivePodiumPlace, modifier: Modifier = Modifier) {
 
 /** Nobody in [winnerNames]: a draw. Computer players can share one name, it is said once. */
 @Composable
+internal fun liveWinnerText(winnerNames: List<String>, isOwnWin: Boolean): String = when {
+    isOwnWin -> stringResource(Res.string.live_end_you_won)
+    winnerNames.isEmpty() -> stringResource(Res.string.live_end_draw)
+    else -> stringResource(Res.string.live_end_winner, winnerNames.distinct().joinToString())
+}
+
+@Composable
 private fun LiveWinnerTitle(winnerNames: List<String>, isOwnWin: Boolean, modifier: Modifier = Modifier) {
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -246,11 +253,7 @@ private fun LiveWinnerTitle(winnerNames: List<String>, isOwnWin: Boolean, modifi
         modifier = modifier.fillMaxWidth(),
     ) {
         Text(
-            text = when {
-                isOwnWin -> stringResource(Res.string.live_end_you_won)
-                winnerNames.isEmpty() -> stringResource(Res.string.live_end_draw)
-                else -> stringResource(Res.string.live_end_winner, winnerNames.distinct().joinToString())
-            },
+            text = liveWinnerText(winnerNames, isOwnWin),
             style = MaterialTheme.typography.headlineMedium,
             fontWeight = FontWeight.Bold,
             color = MaterialTheme.colorScheme.onSurface,

@@ -55,11 +55,18 @@ private fun StagePictures(
             val show = currentOpen.value(stage)
             val finished = FinishedPictures(engine.filament)
             var camera: StageCamera? = null
+            var effort: PictureEffort? = null
+            var lastNanos: Long? = null
             var isShown = false
             onFrame { frame ->
                 val view = viewState.view ?: return@onFrame
-                val current = camera?.takeIf { it.view === view } ?: StageCamera(engine.filament, view).also { camera = it }
+                val current = camera?.takeIf { it.view === view } ?: StageCamera(engine.filament, view).also {
+                    camera = it
+                    effort = PictureEffort(view)
+                }
                 show.play(frame.frameTimeNanos, current)
+                lastNanos?.takeIf { isShown }?.let { effort?.onPicture((frame.frameTimeNanos - it) / 1e9f) }
+                lastNanos = frame.frameTimeNanos
                 if (isShown || view.viewport.width <= 0) return@onFrame
                 finished.check()
                 isShown = finished.hasAny

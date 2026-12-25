@@ -34,6 +34,20 @@ internal class MeshBuilder {
         indices = indices.copyOf(indexCount),
     )
 
+    /** Whatever [draw] draws around zero stands [at] a place in the end, [turn]ed around y in radians. */
+    fun standing(at: Point3, turn: Float = 0f, size: Float = 1f, draw: MeshBuilder.() -> Unit) {
+        val first = cornerCount
+        draw()
+        val along = cos(turn)
+        val aside = sin(turn)
+        for (corner in first until cornerCount) {
+            val place = positions.read(corner)
+            positions.write(corner, at + Point3(place.x * along + place.z * aside, place.y, place.z * along - place.x * aside) * size)
+            val normal = normals.read(corner)
+            normals.write(corner, Point3(normal.x * along + normal.z * aside, normal.y, normal.z * along - normal.x * aside))
+        }
+    }
+
     /** Corners counterclockwise, seen from the front. */
     fun quad(a: Point3, b: Point3, c: Point3, d: Point3, color: Color, glow: Float = 0f) {
         val normal = (b - a).cross(c - a).normalized()
@@ -165,6 +179,8 @@ internal class MeshBuilder {
 }
 
 private const val START_CORNERS = 256
+
+private fun FloatArray.read(corner: Int) = Point3(this[corner * 3], this[corner * 3 + 1], this[corner * 3 + 2])
 
 private fun FloatArray.write(corner: Int, point: Point3) {
     this[corner * 3] = point.x

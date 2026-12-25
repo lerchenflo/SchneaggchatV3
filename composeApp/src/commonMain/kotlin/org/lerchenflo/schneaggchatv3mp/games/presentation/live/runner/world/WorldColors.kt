@@ -1,30 +1,10 @@
 package org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.world
 
 import androidx.compose.ui.graphics.Color
-import org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.stage.LightColor
-import org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.stage.StageMood
 
 /** The world of Snail Rush looks the same in every theme of the app, like the boards of the other games. */
 internal object WorldColors {
-    val grass = Color(0xFF7CC242)
-    val darkGrass = Color(0xFF6DB437)
-    val road = Color(0xFFC0AD92)
-    val darkRoad = Color(0xFFA8957B)
-    val roadJoint = Color(0xFF85745D)
-    val roadLine = Color(0xFFE9DDC6)
-    val curb = Color(0xFFE4DFD4)
-    val darkCurb = Color(0xFFA9A192)
-    val stone = Color(0xFF9C968A)
-    val tuft = Color(0xFF559A2B)
-
-    val trunk = Color(0xFF7A5230)
-    val firs = listOf(Color(0xFF2E7D38), Color(0xFF388A3C), Color(0xFF43963F))
-    val wall = Color(0xFFF4EAD6)
-    val roof = Color(0xFFC1512F)
-    val roofEdge = Color(0xFF7A4A2B)
-    val window = Color(0xFFFFD98A)
-    val fence = Color(0xFFB98452)
-    val fencePost = Color(0xFF9A6B3F)
+    val lamp = Color(0xFFFFD98A)
 
     // Obstacles: the same signal everywhere, red and white means jump, yellow and black means duck, wood means dodge
     val barRed = Color(0xFFE53935)
@@ -65,6 +45,11 @@ internal object WorldColors {
     val target = Color(0xFFFF5252)
     val followed = Color(0xFF26E0F5)
     val star = Color(0xFFFFD740)
+    val dust = Color(0xFFF3EDE2)
+    val wind = Color(0xFFFFFFFF)
+    val podium = listOf(Color(0xFFFFC928), Color(0xFFB9C4D0), Color(0xFFD08A4E))
+    val podiumEdge = Color(0xFFFFFFFF)
+    val confetti = listOf(Color(0xFFFF4D5E), Color(0xFF2FA8FF), Color(0xFF38C95C), Color(0xFFFFD740))
 
     /** Behind profile pictures that are not filled everywhere. */
     val pictureBackground = Color(0xFFF7EFE0)
@@ -73,15 +58,5 @@ internal object WorldColors {
     val shells = listOf(
         Color(0xFF3F7AD6), Color(0xFFE5533D), Color(0xFF8E5BD0), Color(0xFF26A69A),
         Color(0xFFF2A33A), Color(0xFFD84C8B), Color(0xFF7CB342), Color(0xFF5C6B7A),
-    )
-
-    val day = StageMood(
-        sun = LightColor(Color(0xFFFFF1D6), 3.6f),
-        ambient = LightColor(Color(0xFFBFE0FF), 1.15f),
-        ground = LightColor(Color(0xFF9DBB6A), 0.55f),
-        zenith = LightColor(Color(0xFF3F8FE8), 1f),
-        horizon = LightColor(Color(0xFFCFEAFB), 1f),
-        hazeStart = 45f,
-        hazeDensity = 0.012f,
     )
 }
