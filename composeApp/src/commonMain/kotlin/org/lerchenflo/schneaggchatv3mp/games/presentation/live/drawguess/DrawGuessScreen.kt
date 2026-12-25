@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
@@ -47,6 +46,7 @@ import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveMatchEnd
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveRoundCountdown
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveTextInput
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveWatchingNote
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.rememberIsKeyboardLeavingNoRoom
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.rememberIsKeyboardOpen
 import org.lerchenflo.schneaggchatv3mp.sharedUi.core.ConfettiBurst
 import org.lerchenflo.schneaggchatv3mp.sharedUi.text.text
@@ -63,6 +63,7 @@ import schneaggchatv3mp.composeapp.generated.resources.live_points
 import schneaggchatv3mp.composeapp.generated.resources.live_round_of
 
 private val SIDE_COLUMN_MAX_WIDTH = 420.dp
+private const val SIDE_COLUMN_SHARE = 0.45f
 
 /** [onBackClick] asks before it leaves a running match. */
 @Composable
@@ -82,7 +83,8 @@ internal fun DrawGuessScreen(
 ) {
     val match = state.match
     Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = modifier.fillMaxSize()) {
-        LiveGameTitle(title = drawGuessTitle(match), onBackClick = onBackClick)
+        val hasNoRoom by rememberIsKeyboardLeavingNoRoom()
+        if (!hasNoRoom) LiveGameTitle(title = drawGuessTitle(match), onBackClick = onBackClick)
         when {
             match == null -> CenteredProgress()
             match.end != null -> DrawGuessEndView(state = state, end = match.end, onAction = onAction)
@@ -93,7 +95,7 @@ internal fun DrawGuessScreen(
             }
         }
     }
-    if (state.isAskingToClear) {
+    if (state.isAskingToClear && state.canDraw) {
         ConfirmationDialog(
             message = stringResource(Res.string.live_draw_clear_question),
             onConfirm = { onAction(DrawGuessAction.OnClearConfirm) },
@@ -120,17 +122,18 @@ private fun isWindowWide(): Boolean = LocalWindowInfo.current.containerSize.let 
 @Composable
 private fun DrawGuessTurn(state: DrawGuessState, match: DrawGuessMatch, serverNow: () -> Long, onAction: (DrawGuessAction) -> Unit) {
     val isKeyboardOpen by rememberIsKeyboardOpen()
+    val hasNoRoom by rememberIsKeyboardLeavingNoRoom()
     val focusManager = LocalFocusManager.current
     LaunchedEffect(state.canGuess) { if (!state.canGuess) focusManager.clearFocus() }
-    val header = @Composable { DrawGuessHeader(state = state, match = match, hasPlayers = !isKeyboardOpen, serverNow = serverNow, onAction = onAction) }
+    val header = @Composable { if (hasNoRoom) WordLine(match = match) else DrawGuessHeader(state = state, match = match, hasPlayers = !isKeyboardOpen, serverNow = serverNow, onAction = onAction) }
     var isPenHeld by remember { mutableStateOf(false) }
     val paper = @Composable { DrawGuessPaper(state = state, match = match, serverNow = serverNow, onAction = onAction, onPenHoldChange = { isPenHeld = it }) }
     val controls = @Composable { DrawGuessControls(state = state, match = match, isPenHeld = { isPenHeld }, onAction = onAction) }
     val news = @Composable { newsModifier: Modifier -> TurnNews(state = state, match = match, modifier = newsModifier) }
     if (isWindowWide()) {
-        Row(horizontalArrangement = Arrangement.spacedBy(16.dp), modifier = Modifier.fillMaxSize().imePadding().padding(start = 16.dp, end = 16.dp, bottom = 8.dp)) {
-            Box(contentAlignment = Alignment.Center, modifier = Modifier.weight(1f).fillMaxHeight()) { paper() }
-            SideColumn(isScrollable = state.canDraw) {
+        Row(horizontalArrangement = Arrangement.spacedBy(16.dp), modifier = Modifier.fillMaxSize().padding(start = 16.dp, end = 16.dp, bottom = 8.dp)) {
+            Box(contentAlignment = Alignment.Center, modifier = Modifier.weight(1f - SIDE_COLUMN_SHARE).fillMaxHeight()) { paper() }
+            SideColumn(isScrollable = state.canDraw, modifier = Modifier.weight(SIDE_COLUMN_SHARE, fill = false)) {
                 header()
                 if (!state.canDraw && !isKeyboardOpen) news(Modifier.weight(1f))
                 controls()
@@ -140,7 +143,7 @@ private fun DrawGuessTurn(state: DrawGuessState, match: DrawGuessMatch, serverNo
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(8.dp),
-            modifier = Modifier.widthIn(max = LIVE_CONTENT_MAX_WIDTH).fillMaxSize().imePadding().padding(start = 16.dp, end = 16.dp, bottom = 8.dp),
+            modifier = Modifier.widthIn(max = LIVE_CONTENT_MAX_WIDTH).fillMaxSize().padding(start = 16.dp, end = 16.dp, bottom = 8.dp),
         ) {
             header()
             Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.weight(1f)) {
@@ -155,10 +158,10 @@ private fun DrawGuessTurn(state: DrawGuessState, match: DrawGuessMatch, serverNo
 
 /** The tools of the drawer are higher than a phone held sideways. */
 @Composable
-private fun SideColumn(isScrollable: Boolean, content: @Composable ColumnScope.() -> Unit) {
+private fun SideColumn(isScrollable: Boolean, modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
     Column(
         verticalArrangement = Arrangement.spacedBy(8.dp),
-        modifier = Modifier.widthIn(max = SIDE_COLUMN_MAX_WIDTH).fillMaxWidth(0.45f).fillMaxHeight().then(if (isScrollable) Modifier.verticalScroll(rememberScrollState()) else Modifier),
+        modifier = modifier.widthIn(max = SIDE_COLUMN_MAX_WIDTH).fillMaxSize().then(if (isScrollable) Modifier.verticalScroll(rememberScrollState()) else Modifier),
         content = content,
     )
 }

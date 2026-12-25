@@ -106,7 +106,7 @@ internal fun DrawGuessHeader(state: DrawGuessState, match: DrawGuessMatch, hasPl
 
 /** The word, or its letters as far as they are uncovered, and how it is to be drawn. */
 @Composable
-private fun WordLine(match: DrawGuessMatch, modifier: Modifier = Modifier) {
+internal fun WordLine(match: DrawGuessMatch, modifier: Modifier = Modifier) {
     Column(modifier = modifier) {
         Text(
             text = match.word ?: match.mask.spaced(),

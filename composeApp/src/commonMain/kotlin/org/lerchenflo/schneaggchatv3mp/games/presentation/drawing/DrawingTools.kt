@@ -100,7 +100,8 @@ internal fun DrawingTools(
         if (!isPenOnly) KindRow(tool = tool, onToolChange = onToolChange)
         Row(modifier = Modifier.fillMaxWidth()) {
             PEN_WIDTHS.forEach { width -> WidthButton(width = width, isChosen = tool.width == width, onClick = { onToolChange(tool.copy(width = width)) }) }
-            ActionButton(Icons.Default.FormatColorFill, Res.string.drawing_paper, onClick = onPaperClick)
+            // In the only color of the drawing the paper would hide all of it
+            ActionButton(Icons.Default.FormatColorFill, Res.string.drawing_paper, isEnabled = onlyColor == null, onClick = onPaperClick)
             if (!isPenOnly) {
                 ActionButton(Icons.AutoMirrored.Filled.Undo, Res.string.drawing_undo, isEnabled = !isPaperEmpty, onClick = onUndoClick)
                 ActionButton(Icons.Default.Delete, Res.string.drawing_clear, isEnabled = !isPaperEmpty, onClick = onClearClick)
