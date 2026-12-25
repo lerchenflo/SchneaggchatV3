@@ -161,13 +161,18 @@ internal class RunnerShow(private val stage: RunnerStage, private val input: Run
         sparks.burst(COIN_GLINTS, snail.x, snail.y + TOUCH_HEIGHT, snail.z - GLINT_AHEAD, forwardSpeed = race.pace.speedAt(thing.at).toFloat())
     }
 
+    /** Not in the middle of an own move, that would look as if the finger was not noticed. */
+    private fun holdAtHit(millis: Int) {
+        if (race.own?.isMoving(race.now) != true) clock.hold(millis)
+    }
+
     private fun showStumble(userId: String) {
         val snail = snails.find(userId) ?: return
         snail.onStumble()
         burstStars(STUMBLE_STARS, snail.x, snail.y, snail.z)
         if (userId != input.followedId()) return
         camera.hit(side = 0, strength = 0.4f)
-        clock.hold(HOLD_AT_SLIP_MILLIS)
+        holdAtHit(HOLD_AT_SLIP_MILLIS)
     }
 
     private fun showCrash(crash: RunnerHappening.Crash) {
@@ -177,7 +182,7 @@ internal class RunnerShow(private val stage: RunnerStage, private val input: Run
         }
         if (crash.userId != input.followedId()) return
         camera.hit(side = 0, strength = if (crash.isSaved) 0.5f else 1f)
-        clock.hold(HOLD_AT_HIT_MILLIS)
+        holdAtHit(HOLD_AT_HIT_MILLIS)
         crash.thing?.let { things.knockAway(it, now) }
     }
 
@@ -188,7 +193,7 @@ internal class RunnerShow(private val stage: RunnerStage, private val input: Run
         if (!push.isBlocked) to.onPushed(now, side)
         burstStars(PUSH_STARS, x = from?.let { (it.x + to.x) / 2 } ?: to.x, to.y, to.z)
         if (input.followedId() != push.fromId && input.followedId() != push.toId) return
-        clock.hold(HOLD_AT_HIT_MILLIS)
+        holdAtHit(HOLD_AT_HIT_MILLIS)
         camera.hit(side, strength = if (push.toId == input.followedId()) 0.8f else 0.35f)
         if (push.toId == input.followedId()) snails.onFollowedPushed(now)
     }

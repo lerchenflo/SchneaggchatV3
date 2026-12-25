@@ -14,6 +14,7 @@ private const val COINS_EVERY_MILLIS = 250L
 
 /** Who moves only this shortly before an obstacle hardly made it. */
 private const val CLOSE_CALL_MILLIS = 200L
+private const val OWN_MOVE_MILLIS = 250L
 private val Obstacles = setOf(ObjectKind.BLOCK, ObjectKind.LOW, ObjectKind.HIGH)
 
 /**
@@ -85,6 +86,9 @@ class OwnRun(
         body.duck(now)
         step(RunnerStepKind.DUCK, now)
     }
+
+    /** The last thing the finger told is still under way. */
+    fun isMoving(now: Long): Boolean = now - movedAt < OWN_MOVE_MILLIS
 
     private fun rememberMove(now: Long) {
         movedAt = now
