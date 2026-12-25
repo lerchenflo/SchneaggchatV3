@@ -61,6 +61,8 @@ enum NotificationStringKey: String {
     case liveGameTarockBody
     case liveGameSwipeName
     case liveGameSwipeBody
+    case liveGamePartyName
+    case liveGamePartyBody
     case mapSightingPoliceTitle
     case mapSightingRadarTitle
     case mapSightingPoliceAreaTitle
@@ -164,6 +166,8 @@ enum NotificationStrings {
         .liveGameTarockBody: "Königrufen for four: bid for a game, call a king and catch the most points. The computer takes the empty seats",
         .liveGameSwipeName: "Swipe",
         .liveGameSwipeBody: "Everybody sees the same arrow: swipe along or against it, wrong or too late is out",
+        .liveGamePartyName: "Party",
+        .liveGamePartyBody: "5 random games in a row, the most wins win. 2 to 8 players",
         .mapSightingPoliceTitle: "Police seen",
         .mapSightingRadarTitle: "Mobile radar seen",
         .mapSightingPoliceAreaTitle: "Police seen in %1$@",
@@ -246,6 +250,8 @@ enum NotificationStrings {
         .liveGameTarockBody: "Königrufen zu viert: Spiel ersteigern, König rufen und die meisten Punkte stechen. Freie Plätze übernimmt der Computer",
         .liveGameSwipeName: "Swipe",
         .liveGameSwipeBody: "Alle sehen denselben Pfeil: Wisch mit oder gegen ihn, wer falsch oder zu spät ist, fliegt raus",
+        .liveGamePartyName: "Party",
+        .liveGamePartyBody: "5 zufällige Spiele hintereinander, wer am öftesten gewinnt, gewinnt. 2 bis 8 Personen",
         .mapSightingPoliceTitle: "Polizei gesichtet",
         .mapSightingRadarTitle: "Mobiles Radar gesichtet",
         .mapSightingPoliceAreaTitle: "Polizei in %1$@ gesichtet",
@@ -410,6 +416,8 @@ enum NotificationStrings {
         .liveGameTarockBody: "Königrufen in quattro: vinci l’asta, chiama un re e prendi più punti. Il computer occupa i posti liberi",
         .liveGameSwipeName: "Swipe",
         .liveGameSwipeBody: "Tutti vedono la stessa freccia: scorri nel suo verso o contro, chi sbaglia o è lento è fuori",
+        .liveGamePartyName: "Party",
+        .liveGamePartyBody: "5 giochi a caso di fila, vince chi ne vince di più. Da 2 a 8 giocatori",
         .mapSightingPoliceTitle: "Polizia avvistata",
         .mapSightingRadarTitle: "Autovelox mobile avvistato",
         .mapSightingPoliceAreaTitle: "Polizia avvistata in %1$@",
