@@ -23,7 +23,7 @@ internal val germanShortCrosswordWords1: List<CrosswordEntry> = listOf(
     CrosswordEntry("ARA", "Bunter Papagei"),
     CrosswordEntry("ARIE", "Lied in der Oper"),
     CrosswordEntry("ARM", "Nicht reich"),
-    CrosswordEntry("ARE", "Flächen von je 100 m²"),
+    CrosswordEntry("ARE", "100 m² in der Schweiz"),
     CrosswordEntry("ART", "Weise, Sorte"),
     CrosswordEntry("ASS", "Höchste Karte"),
     CrosswordEntry("ASCHE", "Rest vom Feuer"),

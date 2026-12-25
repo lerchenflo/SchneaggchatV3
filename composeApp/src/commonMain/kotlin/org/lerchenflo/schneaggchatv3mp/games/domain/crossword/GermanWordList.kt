@@ -371,7 +371,7 @@ val germanCrosswordWords: List<CrosswordEntry> = listOf(
     CrosswordEntry("ARLBERG", "Pass zwischen Tirol und Vorarlberg"),
     CrosswordEntry("MATTERHORN", "Berühmter Berg der Schweiz"),
     CrosswordEntry("EVEREST", "Höchster Berg der Erde"),
-    CrosswordEntry("ETNA", "Vulkan auf Sizilien"),
+    CrosswordEntry("AETNA", "Vulkan auf Sizilien"),
     CrosswordEntry("FJORD", "Schmale Meeresbucht in Norwegen"),
     CrosswordEntry("KANAL", "Künstlicher Wasserweg"),
     CrosswordEntry("KUESTE", "Wo Land auf Meer trifft"),
