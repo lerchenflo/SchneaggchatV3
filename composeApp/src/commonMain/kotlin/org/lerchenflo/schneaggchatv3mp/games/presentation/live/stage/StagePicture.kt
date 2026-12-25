@@ -1,4 +1,4 @@
-package org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.stage
+package org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage
 
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap

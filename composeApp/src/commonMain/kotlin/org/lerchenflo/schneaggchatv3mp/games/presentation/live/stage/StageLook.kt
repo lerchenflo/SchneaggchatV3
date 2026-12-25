@@ -1,4 +1,4 @@
-package org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.stage
+package org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage
 
 import io.github.erkko68.filament.AntiAliasing as EdgeSmoothing
 import io.github.erkko68.filament.ColorGrading

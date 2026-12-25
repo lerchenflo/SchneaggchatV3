@@ -1,10 +1,10 @@
 package org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.world
 
-import org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.stage.RunnerStage
-import org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.stage.StageCamera
-import org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.stage.StagePicture
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.world.scenery.FirstScene
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.world.scenery.look
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.RunnerStage
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.StageCamera
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.StagePicture
 
 private const val SAMPLE_PICTURE_SIDE = 64
 

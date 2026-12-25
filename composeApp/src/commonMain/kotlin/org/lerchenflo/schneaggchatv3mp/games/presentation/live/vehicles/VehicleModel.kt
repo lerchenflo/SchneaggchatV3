@@ -1,11 +1,11 @@
 package org.lerchenflo.schneaggchatv3mp.games.presentation.live.vehicles
 
-import org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.stage.LightColor
-import org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.stage.MeshShape
-import org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.stage.RunnerStage
-import org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.stage.StageMesh
-import org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.stage.VehicleLights
-import org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.stage.switchLights
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.LightColor
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.MeshShape
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.RunnerStage
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.StageMesh
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.VehicleLights
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.switchLights
 
 /** Everything that has to be uploaded once for all vehicles of a kind. */
 internal class VehicleModel(stage: RunnerStage, body: MeshShape, axle: MeshShape, val axles: List<Float>, val wheelRadius: Float) {

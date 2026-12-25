@@ -1,11 +1,11 @@
 package org.lerchenflo.schneaggchatv3mp.games.presentation.live.vehicles
 
 import androidx.compose.ui.graphics.Color
-import org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.stage.Finish
-import org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.stage.MeshBuilder
-import org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.stage.MeshShape
-import org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.stage.Point3
-import org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.stage.meshShape
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.Finish
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.MeshBuilder
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.MeshShape
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.Point3
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.meshShape
 
 private val Gap = Color(0xFF08090A)
 private val DarkGlass = Color(0xFF0A0E13)

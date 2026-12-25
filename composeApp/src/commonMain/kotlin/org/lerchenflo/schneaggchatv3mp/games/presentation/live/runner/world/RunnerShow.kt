@@ -6,13 +6,13 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.live.runner.ObjectKind
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.runner.RunnerHappening
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.runner.RunnerObject
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.runner.laneX
-import org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.stage.LightColor
-import org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.stage.Point3
-import org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.stage.RunnerStage
-import org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.stage.StageCamera
-import org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.stage.StageShow
-import org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.stage.flash
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.world.scenery.look
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.LightColor
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.Point3
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.RunnerStage
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.StageCamera
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.StageShow
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.flash
 import kotlin.math.abs
 
 /** After a break, e.g. in the background, nothing should fly through the picture. */

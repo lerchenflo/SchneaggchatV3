@@ -1,6 +1,6 @@
 package org.lerchenflo.schneaggchatv3mp.games.presentation.live.vehicles
 
-import org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.stage.Point3
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.Point3
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos

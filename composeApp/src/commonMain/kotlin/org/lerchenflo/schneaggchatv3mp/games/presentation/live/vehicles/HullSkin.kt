@@ -1,9 +1,9 @@
 package org.lerchenflo.schneaggchatv3mp.games.presentation.live.vehicles
 
 import androidx.compose.ui.graphics.Color
-import org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.stage.Finish
-import org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.stage.MeshBuilder
-import org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.stage.Point3
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.Finish
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.MeshBuilder
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.Point3
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.max

@@ -1,7 +1,7 @@
 package org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.world
 
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.RunnerEnd
-import org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.stage.RunnerStage
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.RunnerStage
 import kotlin.math.exp
 
 private const val BRAKE_MILLIS = 450f

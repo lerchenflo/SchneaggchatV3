@@ -1,4 +1,4 @@
-package org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.stage
+package org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect

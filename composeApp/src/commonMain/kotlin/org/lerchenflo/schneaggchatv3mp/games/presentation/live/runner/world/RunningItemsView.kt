@@ -2,7 +2,7 @@ package org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.world
 
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.runner.Run
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.runner.RunnerItem
-import org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.stage.RunnerStage
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.RunnerStage
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin

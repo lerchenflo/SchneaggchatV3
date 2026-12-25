@@ -5,9 +5,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.launch
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.runner.RunnerScene
-import org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.stage.MeshShape
-import org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.stage.meshShape
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.world.groundShape
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.MeshShape
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.meshShape
 import kotlin.random.Random
 
 private const val VARIANTS = 3

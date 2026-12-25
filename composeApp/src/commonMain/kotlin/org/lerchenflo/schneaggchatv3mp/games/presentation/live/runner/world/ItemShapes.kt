@@ -2,9 +2,9 @@ package org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.world
 
 import androidx.compose.ui.graphics.Color
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.runner.RunnerItem
-import org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.stage.MeshShape
-import org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.stage.Point3
-import org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.stage.meshShape
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.MeshShape
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.Point3
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.meshShape
 
 /** Of the thing on the track and of its button. */
 internal val RunnerItem.color: Color

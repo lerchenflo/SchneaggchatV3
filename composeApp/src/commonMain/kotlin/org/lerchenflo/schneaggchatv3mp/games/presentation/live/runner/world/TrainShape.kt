@@ -2,10 +2,10 @@ package org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.world
 
 import androidx.compose.ui.graphics.Color
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.runner.PLATFORM_HEIGHT
-import org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.stage.MeshBuilder
-import org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.stage.MeshShape
-import org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.stage.Point3
-import org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.stage.meshShape
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.MeshBuilder
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.MeshShape
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.Point3
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.meshShape
 import kotlin.math.roundToInt
 
 /** With the gap to the next one. */

@@ -1,4 +1,4 @@
-package org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.stage
+package org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage
 
 import platform.Foundation.NSProcessInfo
 import kotlin.time.Duration

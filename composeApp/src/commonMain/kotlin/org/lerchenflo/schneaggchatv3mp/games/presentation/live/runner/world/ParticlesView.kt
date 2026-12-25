@@ -1,8 +1,8 @@
 package org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.world
 
 import io.github.erkko68.filament.MaterialInstance
-import org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.stage.RunnerStage
-import org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.stage.StageMesh
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.RunnerStage
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.StageMesh
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin

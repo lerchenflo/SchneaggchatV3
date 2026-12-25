@@ -1,11 +1,11 @@
 package org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.world
 
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.runner.RunnerScene
-import org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.stage.RunnerStage
-import org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.stage.StageCamera
-import org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.stage.mix
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.world.scenery.FirstScene
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.world.scenery.look
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.RunnerStage
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.StageCamera
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.mix
 
 private const val CHANGE_SECONDS = 1.5f
 

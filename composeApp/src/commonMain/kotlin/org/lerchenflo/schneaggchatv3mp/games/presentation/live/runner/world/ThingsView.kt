@@ -6,9 +6,9 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.live.runner.RunnerItem
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.runner.RunnerObject
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.runner.RunnerPace
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.runner.laneX
-import org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.stage.RunnerStage
-import org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.stage.StageMesh
-import org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.stage.StageThing
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.RunnerStage
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.StageMesh
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.StageThing
 import kotlin.math.abs
 import kotlin.math.sin
 

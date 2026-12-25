@@ -7,10 +7,10 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.live.runner.LANES
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.runner.LANE_WIDTH
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.runner.LOW_HEIGHT
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.runner.PLATFORM_HEIGHT
-import org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.stage.MeshBuilder
-import org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.stage.MeshShape
-import org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.stage.Point3
-import org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.stage.meshShape
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.MeshBuilder
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.MeshShape
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.Point3
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.meshShape
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin

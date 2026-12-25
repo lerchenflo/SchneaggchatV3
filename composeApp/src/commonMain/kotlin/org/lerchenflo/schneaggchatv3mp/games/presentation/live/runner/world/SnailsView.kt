@@ -5,7 +5,7 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.live.runner.PUSH_FARTHEST_BE
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.runner.PushTarget
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.runner.Run
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.runner.RunnerRace
-import org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.stage.RunnerStage
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.RunnerStage
 import kotlin.math.abs
 import kotlin.math.sin
 
