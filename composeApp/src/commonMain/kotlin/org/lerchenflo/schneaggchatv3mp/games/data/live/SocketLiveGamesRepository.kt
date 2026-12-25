@@ -57,6 +57,8 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.live.SaltMatch
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.SaltMove
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.DrawGuessMatch
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.DrawGuessMove
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.RodeoMatch
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.RodeoMove
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.SchneaggoMatch
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.SchneaggoMove
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.SnailMove
@@ -337,6 +339,11 @@ class SocketLiveGamesRepository(
                     val ownUserId = SessionCache.requireLoggedIn()?.userId.orEmpty()
                     _match.update { (it as? DrawGuessMatch).after(frame, ownUserId) }
                 }
+                LiveGameId.SCHNEAGG_RODEO_LIVE -> {
+                    val frame = LiveJson.decodeFromJsonElement(RodeoLiveFrame.serializer(), payload)
+                    val ownUserId = SessionCache.requireLoggedIn()?.userId.orEmpty()
+                    _match.update { (it as? RodeoMatch).after(frame, ownUserId, serverNow()) }
+                }
                 null -> Unit
             }
         } catch (e: SerializationException) {
@@ -443,6 +450,12 @@ class SocketLiveGamesRepository(
                 _match.update { (it as? DrawGuessMatch)?.withOwnMove(move) ?: it }
                 // Too many pieces to ask for an answer each time
                 if (move is DrawGuessMove.Draw) return socket.send(liveGameInput(move.toInput()))
+                liveGameInput(move.toInput())
+            }
+            is RodeoMove -> {
+                _match.update { (it as? RodeoMatch)?.withOwnMove(move) ?: it }
+                // Several times a second, so without asking for an answer
+                if (move is RodeoMove.Ride) return socket.send(liveGameInput(move.toInput()))
                 liveGameInput(move.toInput())
             }
             IoUseExtra -> liveGameInput<IoInput>(IoInput.UseExtra)

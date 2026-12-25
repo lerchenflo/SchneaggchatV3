@@ -27,6 +27,7 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.drawing.Drawing
 import org.lerchenflo.schneaggchatv3mp.games.domain.drawing.DrawingElement
 import org.lerchenflo.schneaggchatv3mp.games.domain.drawing.DrawingKind
 import org.lerchenflo.schneaggchatv3mp.games.domain.drawing.PAPER_HEIGHT
+import org.lerchenflo.schneaggchatv3mp.games.domain.drawing.PAPER_INK
 import org.lerchenflo.schneaggchatv3mp.games.domain.drawing.PAPER_WIDTH
 
 private const val FADE_OUT_MILLIS = 1_000f
@@ -67,18 +68,20 @@ internal fun DrawingCanvas(
     Canvas(modifier = modifier.aspectRatio(PAPER_WIDTH / PAPER_HEIGHT.toFloat()).clip(MaterialTheme.shapes.medium)) {
         drawRect(inkColor(drawing.paper))
         val current = stroke()
+        paths.forgetAllBut(drawing.elements, current)
         scale(size.width / PAPER_WIDTH, pivot = Offset.Zero) {
             drawing.elements.forEach { element ->
-                if (element.id != current?.id) drawElement(element, paths.of(element), alpha = fading?.alphaOf(element) ?: 1f)
+                if (element.id != current?.id) drawElement(element, paths.of(element), drawing.colorOf(element), alpha = fading?.alphaOf(element) ?: 1f)
             }
-            if (current != null) drawElement(current, paths.of(current), alpha = 1f)
+            if (current != null) drawElement(current, paths.of(current), drawing.colorOf(current), alpha = 1f)
         }
     }
 }
 
-private fun DrawScope.drawElement(element: DrawingElement, path: Path, alpha: Float) {
+private fun Drawing.colorOf(element: DrawingElement): Color = inkColor(if (element.color == PAPER_INK) paper else element.color)
+
+private fun DrawScope.drawElement(element: DrawingElement, path: Path, color: Color, alpha: Float) {
     if (alpha <= 0f) return
-    val color = inkColor(element.color)
     when {
         element.isFilled -> drawPath(path, color, alpha = alpha, style = Fill)
         // A path that goes nowhere is not drawn
@@ -98,6 +101,13 @@ private class ElementPaths {
     fun of(element: DrawingElement): Path {
         known[element.id]?.let { if (it.element === element) return it.path }
         return element.toPath().also { known[element.id] = Known(element, it) }
+    }
+
+    /** Undone or cleared ones never come back. */
+    fun forgetAllBut(elements: List<DrawingElement>, current: DrawingElement?) {
+        if (known.size <= elements.size) return
+        val ids = elements.mapTo(mutableSetOf()) { it.id }
+        known.keys.retainAll { it in ids || it == current?.id }
     }
 }
 

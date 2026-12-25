@@ -4,6 +4,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.DirectionsRun
 import androidx.compose.material.icons.filled.Abc
 import androidx.compose.material.icons.filled.AutoStories
+import androidx.compose.material.icons.filled.BedroomBaby
 import androidx.compose.material.icons.filled.Brush
 import androidx.compose.material.icons.filled.Castle
 import androidx.compose.material.icons.filled.Filter4
@@ -102,6 +103,7 @@ internal val LiveGameId?.icon: ImageVector
         LiveGameId.TAROCK_LIVE -> Icons.Default.AutoStories
         LiveGameId.SCHNEAGGO_LIVE -> Icons.Default.Filter4
         LiveGameId.DRAW_GUESS_LIVE -> Icons.Default.Brush
+        LiveGameId.SCHNEAGG_RODEO_LIVE -> Icons.Default.BedroomBaby
         null -> Icons.Default.SportsEsports
     }
 
@@ -157,11 +159,12 @@ internal fun settingTitle(key: String): String = when (key) {
     "drawSeconds" -> stringResource(Res.string.live_setting_draw_seconds)
     "hints" -> stringResource(Res.string.live_setting_hints)
     "twists" -> stringResource(Res.string.live_setting_twists)
+    "attacks" -> stringResource(Res.string.live_rodeo_send)
     "language" -> stringResource(Res.string.live_setting_language)
     "garbage" -> stringResource(Res.string.live_setting_garbage)
     "minutes" -> stringResource(Res.string.live_setting_minutes)
     BEST_OF_SETTING -> stringResource(Res.string.fourinarow_series_title)
-    "difficulty" -> stringResource(Res.string.difficulty)
+    "level", "difficulty" -> stringResource(Res.string.difficulty)
     "vanishing" -> stringResource(Res.string.tictactoe_twist_vanishing)
     "gravity" -> stringResource(Res.string.tictactoe_twist_gravity)
     "bombs" -> stringResource(Res.string.tictactoe_twist_bombs)
@@ -197,6 +200,7 @@ internal fun settingDescription(key: String): String? = when (key) {
     "vents" -> stringResource(Res.string.live_setting_vents_description)
     "hints" -> stringResource(Res.string.live_setting_hints_description)
     "twists" -> stringResource(Res.string.live_setting_twists_description)
+    "attacks" -> stringResource(Res.string.live_rodeo_ravens_text)
     "garbage" -> stringResource(Res.string.live_setting_garbage_description)
     "vanishing" -> stringResource(Res.string.tictactoe_twist_vanishing_description, TicTacToeConfig(playerCount = 2).marksKept)
     "gravity" -> stringResource(Res.string.tictactoe_twist_gravity_description)
@@ -238,6 +242,7 @@ private fun bestOfLabel(option: String): String = when (val rounds = option.toIn
 private fun optionLabelResource(key: String, option: String): StringResource? = when (option) {
     "POINTS" -> Res.string.live_option_points
     "DUEL" -> Res.string.live_option_duel
+    "LAST_RIDER" -> Res.string.live_option_last_rider
     "TEAMS" -> Res.string.live_option_teams
     "SOLO" -> Res.string.live_option_solo
     "AUTO" -> Res.string.live_option_auto
@@ -299,6 +304,7 @@ private fun refusalText(code: String): StringResource? = when (code) {
     "BAD_GUESS" -> Res.string.live_error_bad_guess
     "BAD_CLUE" -> Res.string.live_error_bad_clue
     "BAD_DRAWING" -> Res.string.live_draw_full
+    "BUSY" -> Res.string.live_rodeo_busy
     "BAD_SETTINGS", "UNKNOWN_GAME" -> Res.string.live_error_settings
     else -> null
 }

@@ -220,7 +220,8 @@ internal class SchneaggRodeoEngine : RodeoWorld {
     var luckyCharms = 0
         private set
     /** Hits the cowboy took from the ravens: hat, arm, leg (see RodeoCowboyPart), the next one ends the run. */
-    private var cowboyWounds = 0
+    var cowboyWounds = 0
+        private set
     /** How far the ground has scrolled; runs away from [distance] while a vehicle races. */
     private var groundScroll = 0f
     /** Height of the riderless horse hopping the fences on its own while the cowboy flies. */
@@ -269,6 +270,13 @@ internal class SchneaggRodeoEngine : RodeoWorld {
 
     /** The ravens are taking the cowboy away (the long ending of a good run). */
     val isEnding: Boolean get() = death.isActive && !death.isOver
+
+    /** How far the ravens are behind the horse. */
+    val ravenGap: Float get() = pack.gap
+
+    /** Ravens sent by somebody else would do something now: he rides, and nothing protects him. */
+    val canRavensCloseIn: Boolean
+        get() = fall.isInSaddle && !invulnerable && !pack.isAttacking && !death.isActive && !caughtAtOnce && digTime < 0f
 
     /** Banner currently shown over the track, if any. */
     val announcement: RodeoVehicleKind? get() = effects.announcement
@@ -525,6 +533,9 @@ internal class SchneaggRodeoEngine : RodeoWorld {
                 ?: shovelGrab(reach, timeToCatch, groundSpeed).takeIf { ride == null && !superJump.isActive }
         }
     }
+
+    /** Somebody else sent ravens: they gain [units], like after a crash. */
+    fun letRavensCloseIn(units: Float) = pack.closeIn(units)
 
     // --- The frame
 

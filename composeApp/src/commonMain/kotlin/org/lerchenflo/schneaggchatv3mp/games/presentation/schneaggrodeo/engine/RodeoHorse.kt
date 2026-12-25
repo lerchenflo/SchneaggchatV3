@@ -17,7 +17,7 @@ internal const val STUMBLE_SECONDS = 0.4f
 private const val CRASH_LIVES = 0.5f
 
 private const val RIDER_LEAN_RESPONSE = 12f   // 1/s, how fast the rider follows the lean target
-private const val GALLOP_STRIDE = 0.12f       // gait radians per unit ridden
+internal const val GALLOP_STRIDE = 0.12f       // gait radians per unit ridden
 private const val REMOUNT_SPEED_FACTOR = 0.8f // pace lost while the cowboy was off the horse
 // Momentum on the hills: how fast a slope changes the pace, how fast it settles back on the flat,
 // and how slow / fast it can get

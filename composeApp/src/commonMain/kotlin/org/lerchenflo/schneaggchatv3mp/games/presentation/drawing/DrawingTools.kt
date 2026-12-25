@@ -41,9 +41,8 @@ import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 import org.lerchenflo.schneaggchatv3mp.app.theme.SchneaggchatTheme
 import org.lerchenflo.schneaggchatv3mp.games.domain.drawing.BLACK_INK
-import org.lerchenflo.schneaggchatv3mp.games.domain.drawing.Drawing
 import org.lerchenflo.schneaggchatv3mp.games.domain.drawing.DrawingKind
-import org.lerchenflo.schneaggchatv3mp.games.domain.drawing.WHITE_INK
+import org.lerchenflo.schneaggchatv3mp.games.domain.drawing.PAPER_INK
 import schneaggchatv3mp.composeapp.generated.resources.Res
 import schneaggchatv3mp.composeapp.generated.resources.drawing_clear
 import schneaggchatv3mp.composeapp.generated.resources.drawing_color
@@ -71,14 +70,8 @@ data class DrawingTool(
     val width: Int = PEN_WIDTHS[1],
     val isFilled: Boolean = false,
     val isEraser: Boolean = false,
-    /** Where another color would count as a color of the drawing. */
-    val hasWhiteEraser: Boolean = false,
 ) {
-    fun inkOn(drawing: Drawing): Int = when {
-        !isEraser -> color
-        hasWhiteEraser -> WHITE_INK
-        else -> drawing.paper
-    }
+    val ink: Int get() = if (isEraser) PAPER_INK else color
 
     /** With another [kind], or the eraser. */
     fun switchedTo(kind: DrawingKind, isFilled: Boolean = false, isEraser: Boolean = false) = copy(kind = kind, isFilled = isFilled, isEraser = isEraser)
@@ -107,7 +100,8 @@ internal fun DrawingTools(
         if (!isPenOnly) KindRow(tool = tool, onToolChange = onToolChange)
         Row(modifier = Modifier.fillMaxWidth()) {
             PEN_WIDTHS.forEach { width -> WidthButton(width = width, isChosen = tool.width == width, onClick = { onToolChange(tool.copy(width = width)) }) }
-            ActionButton(Icons.Default.FormatColorFill, Res.string.drawing_paper, onClick = onPaperClick)
+            // In the only color of the drawing the paper would hide all of it
+            ActionButton(Icons.Default.FormatColorFill, Res.string.drawing_paper, isEnabled = onlyColor == null, onClick = onPaperClick)
             if (!isPenOnly) {
                 ActionButton(Icons.AutoMirrored.Filled.Undo, Res.string.drawing_undo, isEnabled = !isPaperEmpty, onClick = onUndoClick)
                 ActionButton(Icons.Default.Delete, Res.string.drawing_clear, isEnabled = !isPaperEmpty, onClick = onClearClick)

@@ -44,6 +44,7 @@ import org.lerchenflo.schneaggchatv3mp.games.presentation.live.board.BoardLiveRo
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.boomgrid.BoomGridRoot
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.chess.ChessLiveRoot
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.drawguess.DrawGuessRoot
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.rodeo.RodeoLiveRoot
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.jass.JassLiveRoot
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.maze.MazeLiveRoot
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.oddoneout.OddOneOutLiveRoot
@@ -93,6 +94,7 @@ private val GAMES_WITH_CHAT = setOf(
     LiveGameId.TOWER_LIVE,
     LiveGameId.SCHNEAGGO_LIVE,
     LiveGameId.DRAW_GUESS_LIVE,
+    LiveGameId.SCHNEAGG_RODEO_LIVE,
 )
 
 /** Lists and forms stay readable on tablets and desktop. */
@@ -138,6 +140,7 @@ fun LiveGamesRoot(
                 LiveGameId.TAROCK_LIVE -> TarockRoot(onBackClick = { viewModel.onAction(LiveGamesAction.OnBackClick) })
                 LiveGameId.SCHNEAGGO_LIVE -> SchneaggoRoot(onBackClick = { viewModel.onAction(LiveGamesAction.OnBackClick) })
                 LiveGameId.DRAW_GUESS_LIVE -> DrawGuessRoot(onBackClick = { viewModel.onAction(LiveGamesAction.OnBackClick) })
+                LiveGameId.SCHNEAGG_RODEO_LIVE -> RodeoLiveRoot(onBackClick = { viewModel.onAction(LiveGamesAction.OnBackClick) })
                 LiveGameId.SWIPE_LIVE -> SwipeRoot(onBackClick = { viewModel.onAction(LiveGamesAction.OnBackClick) })
             }
         },

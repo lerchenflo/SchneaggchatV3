@@ -4,8 +4,7 @@ import androidx.compose.runtime.Stable
 import org.lerchenflo.schneaggchatv3mp.chat.domain.UserIdentity
 import org.lerchenflo.schneaggchatv3mp.games.domain.drawing.Drawing
 import org.lerchenflo.schneaggchatv3mp.games.domain.drawing.DrawingElement
-import org.lerchenflo.schneaggchatv3mp.games.domain.drawing.DrawingKind
-import org.lerchenflo.schneaggchatv3mp.games.domain.drawing.WHITE_INK
+import org.lerchenflo.schneaggchatv3mp.games.domain.drawing.PAPER_INK
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.DrawGuessMatch
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.DrawGuessPhase
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.DrawTwist
@@ -52,12 +51,10 @@ data class DrawGuessState(
 
     /** The first element decides, null while every color is free. */
     val onlyColor: Int?
-        get() = if (match?.twist == DrawTwist.ONE_COLOR) drawing.elements.find { !it.isWhitePen }?.color else null
+        get() = if (match?.twist == DrawTwist.ONE_COLOR) drawing.elements.find { it.color != PAPER_INK }?.color else null
 
-    val tool: DrawingTool get() = chosenTool.copy(color = onlyColor ?: chosenTool.color, hasWhiteEraser = match?.twist == DrawTwist.ONE_COLOR)
+    val tool: DrawingTool get() = chosenTool.copy(color = onlyColor ?: chosenTool.color)
 }
-
-private val DrawingElement.isWhitePen: Boolean get() = kind == DrawingKind.PEN && color == WHITE_INK
 
 sealed interface DrawGuessAction {
     data class OnWordClick(val index: Int) : DrawGuessAction

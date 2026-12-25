@@ -74,6 +74,14 @@ import schneaggchatv3mp.composeapp.generated.resources.live_rules_draw_like_text
 import schneaggchatv3mp.composeapp.generated.resources.live_rules_draw_points
 import schneaggchatv3mp.composeapp.generated.resources.live_rules_draw_points_text
 import schneaggchatv3mp.composeapp.generated.resources.live_rules_draw_twists_text
+import schneaggchatv3mp.composeapp.generated.resources.live_rodeo_ravens_text
+import schneaggchatv3mp.composeapp.generated.resources.live_rodeo_send
+import schneaggchatv3mp.composeapp.generated.resources.live_rules_rodeo
+import schneaggchatv3mp.composeapp.generated.resources.live_rules_rodeo_hits
+import schneaggchatv3mp.composeapp.generated.resources.live_rules_rodeo_hits_text
+import schneaggchatv3mp.composeapp.generated.resources.live_rules_rodeo_win
+import schneaggchatv3mp.composeapp.generated.resources.live_rules_rodeo_win_last
+import schneaggchatv3mp.composeapp.generated.resources.live_rules_rodeo_win_points
 import schneaggchatv3mp.composeapp.generated.resources.live_rules_ghost
 import schneaggchatv3mp.composeapp.generated.resources.live_rules_io
 import schneaggchatv3mp.composeapp.generated.resources.live_rules_io_areas
@@ -168,6 +176,7 @@ internal val LiveLobby.rules: LiveGameRules?
         LiveGameId.SCHNEAGGO_LIVE -> schneaggoRules(settings)
         LiveGameId.SALT_LIVE -> saltRules
         LiveGameId.DRAW_GUESS_LIVE -> drawGuessRules(settings)
+        LiveGameId.SCHNEAGG_RODEO_LIVE -> rodeoRules(settings)
         LiveGameId.BOOM_GRID_LIVE -> boomGridRules
         else -> null
     }
@@ -247,6 +256,15 @@ private fun drawGuessRules(settings: Map<String, String>) = LiveGameRules(
         point(Icons.Default.Abc, Res.string.live_setting_hints, Res.string.live_setting_hints_description).takeIf { settings["hints"] == "true" },
         point(Icons.Default.Casino, Res.string.live_setting_twists, Res.string.live_rules_draw_twists_text).takeIf { settings["twists"] == "true" },
         point(Icons.Default.Favorite, Res.string.live_draw_like, Res.string.live_rules_draw_like_text),
+    ),
+)
+
+private fun rodeoRules(settings: Map<String, String>) = LiveGameRules(
+    intro = Res.string.live_rules_rodeo,
+    points = listOfNotNull(
+        point(Icons.Default.Favorite, Res.string.live_rules_rodeo_hits, Res.string.live_rules_rodeo_hits_text),
+        point(Icons.Default.Whatshot, Res.string.live_rodeo_send, Res.string.live_rodeo_ravens_text).takeIf { settings["attacks"] == "true" },
+        point(Icons.Default.Star, Res.string.live_rules_rodeo_win, if (settings["mode"] == "POINTS") Res.string.live_rules_rodeo_win_points else Res.string.live_rules_rodeo_win_last),
     ),
 )
 
