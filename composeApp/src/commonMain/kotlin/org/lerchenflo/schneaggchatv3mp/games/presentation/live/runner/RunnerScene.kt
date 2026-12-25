@@ -27,7 +27,6 @@ import org.lerchenflo.schneaggchatv3mp.chat.domain.UserIdentity
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.runner.RunnerRace
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.FrameClock
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.isComputer
-import org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.stage.RunnerStage
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.stage.StageMaterialFiles
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.stage.StagePicture
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.stage.StageView
@@ -98,7 +97,7 @@ internal fun RunnerWarmUp() {
     if (!isDue) return
     // The race itself tells when this device can't show it
     val files by rememberMaterialFiles(onFailed = {})
-    StageWarmUp(files = files ?: return, fill = RunnerStage::fillWithSample)
+    StageWarmUp(files = files ?: return, fill = ::fillWithSample)
 }
 
 @Composable

@@ -10,10 +10,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import kotlin.time.Duration.Companion.seconds
-
-/** When the screen is built anew, e.g. for the dark theme, the next one borrows it right after the last one gave it back. */
-private val KEPT_AFTER_LAST_USE = 5.seconds
+import kotlin.time.Duration
 
 /** The compiled materials (files/games/runner), made from the .mat files next to this package. */
 internal class StageMaterialFiles(val world: ByteArray, val picture: ByteArray, val sky: ByteArray)
@@ -51,14 +48,24 @@ internal class StageEngine private constructor(
             return engine
         }
 
+        /** For somebody who may still need it when the screen that borrowed it is gone. */
+        fun borrowAgain() {
+            borrowers++
+        }
+
         fun giveBack() {
             borrowers--
             if (borrowers > 0) return
+            if (engineRest == Duration.ZERO) return closeShared()
             closing = scope.launch {
-                delay(KEPT_AFTER_LAST_USE)
-                shared?.close()
-                shared = null
+                delay(engineRest)
+                closeShared()
             }
+        }
+
+        private fun closeShared() {
+            shared?.close()
+            shared = null
         }
 
         // Missing native code is an Error, not an Exception, and should end in a note as well

@@ -8,11 +8,6 @@ import io.github.erkko68.filament.compose.FilamentEffect
 import io.github.erkko68.filament.compose.FilamentView
 import io.github.erkko68.filament.compose.rememberFilamentScene
 import io.github.erkko68.filament.compose.rememberFilamentViewState
-import io.github.erkko68.filament.compose.scene.AntiAliasing
-import io.github.erkko68.filament.compose.scene.ColorGrade
-import io.github.erkko68.filament.compose.scene.PostProcessing
-import io.github.erkko68.filament.compose.scene.Shadows
-import io.github.erkko68.filament.compose.scene.ToneMapping
 
 /** Fills the stage once and then moves everything for each picture. */
 internal fun interface StageShow {
@@ -87,11 +82,3 @@ private fun StagePictures(
         shadows = StageShadows,
     )
 }
-
-/** Clear, strong colors like in a toy world, instead of the usual film look. */
-internal val StageLook = PostProcessing(
-    colorGrade = ColorGrade(toneMapping = ToneMapping.PBRNeutral, saturation = 1.1f),
-    antiAliasing = AntiAliasing(msaaEnabled = true, msaaSampleCount = 4, fxaaEnabled = false),
-)
-
-internal val StageShadows: Shadows? = Shadows.Pcf.takeIf { canStageCastShadows }

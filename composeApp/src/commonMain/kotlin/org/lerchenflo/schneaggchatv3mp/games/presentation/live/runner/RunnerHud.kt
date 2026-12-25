@@ -68,11 +68,11 @@ private const val START_LIVES = 3
 private const val MAX_SHOWN_STANDINGS = 4
 private const val LOW_TIME_SECONDS = 10
 private const val OUT_ALPHA = 0.5f
-private val STANDING_NAME_WIDTH = 64.dp
+private val STANDINGS_WIDTH = 176.dp
 
 /** Of an icon with four digits, so nothing moves while the numbers grow. */
 private val NUMBERS_WIDTH = 68.dp
-private val STANDING_PLACE_WIDTH = 16.dp
+private val STANDING_PLACE_WIDTH = 14.dp
 private val STANDING_POINTS_WIDTH = 32.dp
 private val STANDING_LIVES_WIDTH = 10.dp
 private val PUSH_BUTTON_SIZE = 96.dp
@@ -179,7 +179,7 @@ private fun RunnerStandings(standings: List<RunnerStatus>, mode: RunnerMode, use
     val ownIndex = standings.indexOfFirst { it.userId == ownUserId }
     val lastOfTop = if (ownIndex < MAX_SHOWN_STANDINGS) MAX_SHOWN_STANDINGS else MAX_SHOWN_STANDINGS - 1
     HudSurface {
-        Column(verticalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.padding(6.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.widthIn(max = STANDINGS_WIDTH).fillMaxWidth().padding(6.dp)) {
             standings.forEachIndexed { index, runner ->
                 if (index >= lastOfTop && index != ownIndex) return@forEachIndexed
                 StandingLine(place = index + 1, runner = runner, mode = mode, user = users[runner.userId], isOwn = index == ownIndex)
@@ -191,7 +191,7 @@ private fun RunnerStandings(standings: List<RunnerStatus>, mode: RunnerMode, use
 @Composable
 private fun StandingLine(place: Int, runner: RunnerStatus, mode: RunnerMode, user: UserIdentity?, isOwn: Boolean) {
     Row(
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier.alpha(if (runner.outAt == null) 1f else OUT_ALPHA),
     ) {
@@ -204,7 +204,7 @@ private fun StandingLine(place: Int, runner: RunnerStatus, mode: RunnerMode, use
             fontWeight = weight,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.width(STANDING_NAME_WIDTH),
+            modifier = Modifier.weight(1f),
         )
         val hasPoints = mode == RunnerMode.POINTS
         Text(

@@ -1,57 +1,63 @@
 package org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.stage
 
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
-import io.github.erkko68.filament.compose.FilamentEffect
-import io.github.erkko68.filament.compose.rememberFilamentScene
-import io.github.erkko68.filament.compose.rememberRenderTargetTexture
-import io.github.erkko68.filament.compose.scene.Fog
-import io.github.erkko68.filament.compose.scene.Position
-import io.github.erkko68.filament.compose.scene.rememberCameraState
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.withFrameNanos
+import io.github.erkko68.filament.Viewport
 
 private const val PICTURE_SIDE = 64
+private const val OPENING = 60f
 
 /**
  * Keeps the engine ready as long as this is shown. At first it draws [fill] a few times where nobody sees it, so the
  * graphics chip has already learned everything when the real picture comes. [fill] stands around the middle.
  */
 @Composable
-internal fun StageWarmUp(files: StageMaterialFiles, fill: (RunnerStage) -> Unit) {
+internal fun StageWarmUp(files: StageMaterialFiles, fill: (RunnerStage, StageCamera) -> Unit) {
     val engine = rememberStageEngine(files) ?: return
-    var isWarm by remember(engine) { mutableStateOf(engine.isWarm) }
-    if (!isWarm) {
-        UnseenPictures(engine, fill) {
+    LaunchedEffect(engine) {
+        if (engine.isWarm) return@LaunchedEffect
+        StageEngine.borrowAgain()
+        try {
+            drawUnseen(engine, fill)
             engine.isWarm = true
-            isWarm = true
+        } finally {
+            StageEngine.giveBack()
         }
     }
 }
 
-@Composable
-private fun UnseenPictures(engine: StageEngine, fill: (RunnerStage) -> Unit, onFinished: () -> Unit) {
-    val scene = rememberFilamentScene(engine.filament) {
-        FilamentEffect(engine) {
-            val stage = RunnerStage(engine, scene).also(fill)
-            val finished = FinishedPictures(engine.filament)
-            onFrame {
-                finished.check()
-                if (finished.hasAny) onFinished()
-            }
-            onDispose {
-                finished.close()
-                stage.close()
+private suspend fun drawUnseen(engine: StageEngine, fill: (RunnerStage, StageCamera) -> Unit) {
+    val filament = engine.filament
+    val renderer = filament.createRenderer()
+    val target = filament.createSwapChain(PICTURE_SIDE, PICTURE_SIDE)
+    val scene = filament.createScene()
+    val view = filament.createView().also {
+        it.scene = scene
+        it.viewport = Viewport(0, 0, PICTURE_SIDE, PICTURE_SIDE)
+    }
+    val colorGrading = view.applyStageLook(filament)
+    val camera = StageCamera(filament, view)
+    val stage = RunnerStage(engine, scene)
+    val finished = FinishedPictures(filament)
+    try {
+        fill(stage, camera)
+        camera.lookFrom(eye = Point3(0f, 3f, 6f), target = Point3.Zero, OPENING)
+        while (!finished.hasAny) withFrameNanos { nanos ->
+            finished.check()
+            if (renderer.beginFrame(target, nanos)) {
+                renderer.render(view)
+                renderer.endFrame()
             }
         }
+    } finally {
+        finished.close()
+        stage.close()
+        camera.close(isViewThere = false)
+        filament.destroy(view)
+        filament.destroy(colorGrading)
+        filament.destroy(scene)
+        filament.destroy(target)
+        filament.destroy(renderer)
     }
-    rememberRenderTargetTexture(
-        scene = scene,
-        cameraState = rememberCameraState(initialEye = Position(0f, 3f, 6f), initialTarget = Position(0f, 0f, 0f)),
-        width = PICTURE_SIDE,
-        height = PICTURE_SIDE,
-        postProcessing = StageLook.copy(fog = Fog()),
-        shadows = StageShadows,
-    )
 }
