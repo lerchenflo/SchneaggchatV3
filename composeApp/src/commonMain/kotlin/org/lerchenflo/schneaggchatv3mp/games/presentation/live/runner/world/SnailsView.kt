@@ -37,6 +37,8 @@ internal class SnailsView(private val stage: RunnerStage, private val input: Run
 
     fun find(userId: String?): SnailFigure? = snails[userId]
 
+    val all: Collection<SnailFigure> get() = snails.values
+
     /** At [now] of the race. The camera runs behind [followed]. With a [podium] only the best are left. */
     fun show(race: RunnerRace, followed: Run, podium: Podium?, now: Long, seconds: Float) {
         freeWhoeverIsGone(race)

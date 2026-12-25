@@ -31,6 +31,22 @@ private const val TRAIN_PUFFS = 7
 private const val TRAIN_SHAKE = 0.45f
 private const val TRAIN_FELT_WITHIN_LANES = 1.5f
 
+private const val SLAM_PUFFS = 16
+private const val SLAM_RING_SPEED = 5f
+private const val SLAM_SHAKE = 0.45f
+private const val GATE_SHAKE = 0.3f
+private const val GATE_PUFFS = 5
+private const val TRAIL_PAUSE = 0.06f
+private const val SPARKS_IN_TRAIL = 2
+private const val GROUND_WIND_SECONDS = 0.05f
+
+/** Of the way from the first to the top speed: below that no wind is seen at the edges. */
+private const val EDGE_WIND_FROM = 0.08f
+private const val EDGE_WIND_ALL_FROM = 0.7f
+
+/** The wind over the ground is still seen this far behind the snail. */
+private const val WIND_ENDS_BEHIND = 3f
+
 /** Where two snails touch, over the ground. */
 private const val TOUCH_HEIGHT = 0.8f
 
@@ -48,13 +64,17 @@ internal class RunnerShow(private val stage: RunnerStage, private val input: Run
     private val snails = SnailsView(stage, input)
     private val stars = ParticlesView(stage, stage.mesh(starShape()), Stars)
     private val dust = ParticlesView(stage, stage.mesh(dustShape()), Dust)
-    private val wind = WindView(stage)
+    private val sparks = ParticlesView(stage, stage.mesh(starShape()), Sparks)
+    private val edgeWind = WindView(stage, EdgeWind)
+    private val groundWind = WindView(stage, GroundWind)
+    private val groundWindStrength = Follower(GROUND_WIND_SECONDS)
     private val slimeThrows = SlimeThrows(stage)
     private val runningItems = RunningItemsView(stage)
     private val camera = ChaseCamera()
 
     private var finale: Finale? = null
     private var lastNanos: Long? = null
+    private var sinceTrail = 0f
 
     /** Of the race, as it is shown. */
     private var now = race.now
@@ -84,13 +104,16 @@ internal class RunnerShow(private val stage: RunnerStage, private val input: Run
         snails.find(followed.userId)?.let {
             this.camera.follow(it, speedShare, finale?.frontShare ?: startFlight(), seconds, camera)
             if (finale == null) raiseDust(it, race.pace.speedAt(distance).toFloat())
+            showGroundWind(it, seconds)
         }
+        showTuckedSnails(race.pace.speedAt(distance).toFloat(), seconds)
         coins.show(if (finale == null) race.match.objects else emptyList(), distance, now, seconds, camera)
         runningItems.show(if (finale == null) race.runs else emptyList(), now) { snails.find(it.userId) }
         stars.show(seconds)
         dust.show(seconds)
+        sparks.show(seconds)
         slimeThrows.show(now, seconds)
-        wind.show(if (finale == null) speedShare else 0f, seconds, camera)
+        edgeWind.show(if (finale == null) shareBetween(speedShare, EDGE_WIND_FROM, EDGE_WIND_ALL_FROM) else 0f, seconds, camera.eye)
     }
 
     /** Before the start the camera flies around the own snail: 1 in front of it, 0 at its place behind it. */
@@ -112,6 +135,7 @@ internal class RunnerShow(private val stage: RunnerStage, private val input: Run
             }
             is RunnerHappening.Push -> showPush(happening)
             is RunnerHappening.SlimeThrown -> showThrow(happening.userId, happening.slime)
+            is RunnerHappening.DuckedUnder -> showDuckedUnder(happening.bar)
             is RunnerHappening.EdgeTouched, is RunnerHappening.ItemTaken, is RunnerHappening.Out -> Unit
         }
     }
@@ -139,6 +163,14 @@ internal class RunnerShow(private val stage: RunnerStage, private val input: Run
         if (push.toId == input.followedId()) snails.onFollowedPushed(now)
     }
 
+    /** Closely over the shell and right after that over the camera. */
+    private fun showDuckedUnder(bar: RunnerObject) {
+        things.openGate(bar)
+        camera.shake(GATE_SHAKE)
+        val snail = snails.find(input.followedId()) ?: return
+        dust.burst(GATE_PUFFS, snail.x, snail.y + TOUCH_HEIGHT, snail.z, forwardSpeed = 0f)
+    }
+
     /** An oncoming train tears at the camera and at the dust. */
     private fun rushPast(aside: Float) {
         if (abs(aside) > LANE * TRAIN_FELT_WITHIN_LANES) return
@@ -162,7 +194,27 @@ internal class RunnerShow(private val stage: RunnerStage, private val input: Run
 
     /** At a landing all around the board, in a lane change behind the wheels. It stays back. */
     private fun raiseDust(snail: SnailFigure, speed: Float) {
+        if (snail.hasSlammed) return camera.shake(SLAM_SHAKE)
         val puffs = (snail.landingSpeed * PUFFS_PER_LANDING_SPEED).toInt() + if (abs(snail.sideSpeed) > DUSTY_SIDE_SPEED && !snail.isInAir) 1 else 0
         if (puffs > 0) dust.burst(puffs, snail.x, snail.groundY + 0.1f, snail.z + 0.4f, forwardSpeed = speed * DUST_CARRIED_ALONG)
+    }
+
+    /** A ring around whoever dives onto the ground, and a trail behind every shell. */
+    private fun showTuckedSnails(speed: Float, seconds: Float) {
+        sinceTrail += seconds
+        val isTrailDue = sinceTrail >= TRAIL_PAUSE
+        if (isTrailDue) sinceTrail = 0f
+        snails.all.forEach { snail ->
+            val y = snail.groundY + 0.1f
+            if (snail.hasSlammed) dust.burstRing(SLAM_PUFFS, snail.x, y, snail.z, SLAM_RING_SPEED, forwardSpeed = speed)
+            if (!isTrailDue || !snail.isTucked || snail.isInAir || snail.isInTheWay) return@forEach
+            dust.burst(1, snail.x, y, snail.z + 0.7f, forwardSpeed = speed * DUST_CARRIED_ALONG)
+            sparks.burst(SPARKS_IN_TRAIL, snail.x, y, snail.z + AXLE_AT, forwardSpeed = speed * DUST_CARRIED_ALONG)
+        }
+    }
+
+    private fun showGroundWind(snail: SnailFigure, seconds: Float) {
+        val strength = groundWindStrength.follow(if (snail.isTucked && !snail.isInAir) 1f else 0f, seconds)
+        groundWind.show(strength, seconds, from = Point3(snail.x, snail.groundY, snail.z + WIND_ENDS_BEHIND))
     }
 }

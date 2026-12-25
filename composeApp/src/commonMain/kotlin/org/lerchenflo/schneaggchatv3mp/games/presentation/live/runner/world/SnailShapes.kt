@@ -20,20 +20,19 @@ internal const val WHEEL_RADIUS = 0.1f
 internal const val AXLE_AT = 0.55f
 
 /** On the foot of the snail. */
-internal val ShellPlace = Point3(0f, 0.12f, 0.05f)
+internal val ShellPlace = Point3(0f, 0.61f, 0.05f)
 internal val HeadPlace = Point3(0f, 0.11f, -0.6f)
 
 /** On the head. */
 internal val FeelersPlace = Point3(0f, 0.79f, -0.32f)
 
 /** On the shell: the disc with the profile picture. */
-internal val PicturePlace = Point3(0f, 0.52f, 0.47f)
+internal val PicturePlace = Point3(0f, 0.03f, 0.47f)
 internal const val PICTURE_PITCH = -0.3f
 private const val PICTURE_RADIUS = 0.4f
 private const val PICTURE_SIDES = 32
 
-private val ShellMiddle = Point3(0f, 0.49f, 0f)
-private val ShellHalf = Point3(0.44f, 0.52f, 0.5f)
+internal val ShellHalf = Point3(0.44f, 0.52f, 0.5f)
 private const val SWIRL_STEPS = 26
 private const val SWIRL_TURNS = 2.1f
 
@@ -84,7 +83,7 @@ internal fun feelersShape(): MeshShape = meshShape {
 }
 
 internal fun shellShape(color: Color): MeshShape = meshShape {
-    ellipsoid(ShellMiddle, ShellHalf, color, rings = 16, sides = 24)
+    ellipsoid(Point3.Zero, ShellHalf, color, rings = 16, sides = 24)
     for (side in listOf(-1f, 1f)) swirl(side, color.darker())
 }
 
@@ -94,7 +93,7 @@ private fun MeshBuilder.swirl(side: Float, color: Color) {
         val share = step.toFloat() / SWIRL_STEPS
         val angle = share * SWIRL_TURNS * 2 * PI.toFloat()
         val out = 0.1f + 0.78f * share
-        return ShellMiddle + Point3(side * ShellHalf.x * sqrt(1f - out * out), ShellHalf.y * out * sin(angle), ShellHalf.z * out * cos(angle))
+        return Point3(side * ShellHalf.x * sqrt(1f - out * out), ShellHalf.y * out * sin(angle), ShellHalf.z * out * cos(angle))
     }
     repeat(SWIRL_STEPS) { step -> tube(onShell(step), onShell(step + 1), 0.032f, 0.032f, color, sides = 5) }
 }

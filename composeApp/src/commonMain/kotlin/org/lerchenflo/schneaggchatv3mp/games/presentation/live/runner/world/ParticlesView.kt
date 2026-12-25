@@ -2,6 +2,9 @@ package org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.world
 
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.stage.RunnerStage
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.stage.StageMesh
+import kotlin.math.PI
+import kotlin.math.cos
+import kotlin.math.sin
 import kotlin.random.Random
 
 private const val PARTICLES = 48
@@ -19,6 +22,9 @@ internal class ParticleLook(
 )
 
 internal val Stars = ParticleLook(life = 0.75f, gravity = 14f, spin = 9f, aside = 6f, slowestUp = 2f, fastestUp = 8f, sizeAt = { 1.3f * (1f - it) })
+
+/** From wheels that are pressed down. */
+internal val Sparks = ParticleLook(life = 0.3f, gravity = 12f, spin = 20f, aside = 2f, slowestUp = 0.6f, fastestUp = 2.8f, sizeAt = { 0.45f * (1f - it) })
 
 /** Swells and is gone. */
 internal val Dust = ParticleLook(life = 0.45f, gravity = -1f, spin = 2f, aside = 2.6f, slowestUp = 0.2f, fastestUp = 1.3f, sizeAt = { (0.5f + 1.3f * it) * (1f - it * it * it) })
@@ -44,15 +50,25 @@ internal class ParticlesView(stage: RunnerStage, mesh: StageMesh, private val lo
 
     /** [forwardSpeed]: how fast who bursts them out goes. */
     fun burst(count: Int, x: Float, y: Float, z: Float, forwardSpeed: Float) = repeat(count) {
+        throwOut(x, y, z, speedX = between(-look.aside, look.aside), speedZ = between(-look.aside, look.aside) * 0.6f - forwardSpeed)
+    }
+
+    /** Evenly to all sides, with [speed]. */
+    fun burstRing(count: Int, x: Float, y: Float, z: Float, speed: Float, forwardSpeed: Float) = repeat(count) { index ->
+        val angle = index * 2 * PI.toFloat() / count
+        throwOut(x, y, z, speedX = sin(angle) * speed, speedZ = cos(angle) * speed - forwardSpeed)
+    }
+
+    private fun throwOut(x: Float, y: Float, z: Float, speedX: Float, speedZ: Float) {
         val particle = particles[next]
         next = (next + 1) % PARTICLES
         particle.age = 0f
         particle.x = x
         particle.y = y
         particle.z = z
-        particle.speedX = between(-look.aside, look.aside)
+        particle.speedX = speedX
         particle.speedY = between(look.slowestUp, look.fastestUp)
-        particle.speedZ = between(-look.aside, look.aside) * 0.6f - forwardSpeed
+        particle.speedZ = speedZ
     }
 
     fun show(seconds: Float) {

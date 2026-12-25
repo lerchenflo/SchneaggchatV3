@@ -39,6 +39,9 @@ class OwnRun(
     private var stepNumber = status.lastStep?.number ?: 0
     private var earlyJumpAt: Long? = null
 
+    /** Bars up to here are behind the runner. */
+    private var barsPassedTo = 0.0
+
     /** What the server will confirm, it is already done here. */
     private val toldCrashes = HashSet<Int>()
     private val toldSlips = HashSet<Int>()
@@ -94,6 +97,7 @@ class OwnRun(
         val wasInAir = body.isInAir()
         body.advance(now, things, hasMagnet = hasMagnet(now)).forEach(::meet)
         if (wasInAir && !body.isInAir()) land(now)
+        tellPassedBars(now, things)
         ownCoins.follow(status.coins, now)
         tellCoins(now)
     }
@@ -107,6 +111,16 @@ class OwnRun(
         val isJumpMeant = earlyJumpAt?.let { now - it <= EARLY_JUMP_MILLIS } == true
         earlyJumpAt = null
         if (isJumpMeant) jump(now)
+    }
+
+    private fun tellPassedBars(now: Long, things: List<RunnerObject>) {
+        val here = distanceAt(now)
+        if (here <= barsPassedTo) return
+        if (body.isDucking(now)) {
+            things.filter { it.kind == ObjectKind.HIGH && it.lane == body.laneAt(now) && it.at > barsPassedTo && it.at <= here }
+                .forEach { tell(RunnerHappening.DuckedUnder(it)) }
+        }
+        barsPassedTo = here
     }
 
     private fun meet(contact: Contact) {

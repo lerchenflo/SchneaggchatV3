@@ -1,6 +1,7 @@
 package org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.world
 
 import io.github.erkko68.filament.MaterialInstance
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.runner.DIVE_SPEED
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.runner.PLATFORM_HEIGHT
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.runner.Run
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.runner.RunnerObject
@@ -32,7 +33,19 @@ private const val SHARED_LANE_AHEAD = 0.5f
 
 /** The board of a pushed snail stays behind at first. */
 private const val BOARD_LATE_SECONDS = 0.11f
-private const val HEAD_INSIDE_SCALE = 0.5f
+
+/** Small enough to be seen no more, inside of the shell. */
+private const val INSIDE_SCALE = 0.3f
+private const val INSIDE_HEIGHT = 0.3f
+
+/** Like a landing, in meters per second. */
+private const val TUCK_SQUASH = 7f
+private const val NOSE_DIP_SPEED = -2.6f
+private const val NOSE_DOWN = -0.07f
+
+/** Nobody falls like this without diving: so much faster within one picture. */
+private const val DIVE_JERK = 5f
+private const val DIVES_FROM = -0.8f * DIVE_SPEED.toFloat()
 
 /** Turning as fast as they really do, wheels would only flicker. */
 private const val WHEEL_TURN_SHARE = 0.17f
@@ -64,9 +77,10 @@ internal class SnailFigure(private val stage: RunnerStage, private val meshes: S
     private val root = stage.addJoint()
     private val board = part(meshes.board, root)
     private val axles = List(2) { part(meshes.axle, board, castsShadow = false) }
-    private val foot = part(meshes.foot, root)
-    private val shell = part(shellMesh, foot)
-    private val head = part(meshes.head, foot)
+    private val body = stage.addJoint().also { it.attachTo(root) }
+    private val foot = part(meshes.foot, body)
+    private val shell = part(shellMesh, body)
+    private val head = part(meshes.head, body)
     private val feelers = part(meshes.feelers, head, castsShadow = false)
     private val boardParts = axles + board
     private val snailParts = listOf(foot, shell, head, feelers)
@@ -79,7 +93,8 @@ internal class SnailFigure(private val stage: RunnerStage, private val meshes: S
     private val presence = Follower(AWAY_SECONDS, start = 1f)
     private val climb = Follower(seconds = 0.05f)
     private val climbAngle = Follower(seconds = 0.05f)
-    private val tuck = Follower(seconds = 0.04f)
+    private val tuck = SnailTuck()
+    private val nose = Spring(swings = 3.4f, damping = 0.45f)
     private val aside = Follower(seconds = 0.12f)
     private val ahead = Follower(seconds = 0.12f)
     private val lateBoardX = Follower(seconds = BOARD_LATE_SECONDS)
@@ -99,7 +114,13 @@ internal class SnailFigure(private val stage: RunnerStage, private val meshes: S
 
     var isInAir = false
         private set
-    var isDucking = false
+
+    /** In its shell: it ducks, or dives down to do so. */
+    val isTucked: Boolean get() = tuck.isTucked
+    private var isDiving = false
+
+    /** Only in the picture in which a dive ends on the ground. */
+    var hasSlammed = false
         private set
 
     /** Of the camera: then it isn't seen. */
@@ -168,6 +189,7 @@ internal class SnailFigure(private val stage: RunnerStage, private val meshes: S
         z = toWorldZ(run.distanceAt(now)) - ahead.follow(row * SHARED_LANE_AHEAD, seconds)
         podium?.let(::climbOn)
         followHeight(run, now, seconds)
+        if (now >= 0) tuckIn(podium == null && (isDiving || run.body.isDucking(now)), now, seconds)
         climbAngle.follow(slopeOf(ramp), seconds)
         val outAt = run.outAt
         shine(run, now, seconds)
@@ -184,12 +206,24 @@ internal class SnailFigure(private val stage: RunnerStage, private val meshes: S
 
     private fun followHeight(run: Run, now: Long, seconds: Float) {
         val wasInAir = isInAir
+        val upwardsBefore = upwards
         isInAir = run.body.isInAir()
-        isDucking = now >= 0 && run.body.isDucking(now)
         landingSpeed = if (wasInAir && !isInAir) (-upwards).coerceIn(0f, HARDEST_LANDING) else 0f
         upwards = if (isInAir && seconds > 0f) (y - lastY) / seconds else 0f
         groundY = if (isInAir) minOf(groundY, y) else y
+        hasSlammed = isDiving && !isInAir
+        isDiving = isInAir && (isDiving || upwards < DIVES_FROM && upwards < upwardsBefore - DIVE_JERK)
         if (!wasInAir && isInAir && upwards > 0f && run.jumpsHigh(now)) stunt.start(StuntKind.BOARD_FLIP, side = 0, now)
+    }
+
+    private fun tuckIn(isWanted: Boolean, now: Long, seconds: Float) {
+        if (isWanted && !isTucked) {
+            nose.push(NOSE_DIP_SPEED)
+            sway.land(TUCK_SQUASH)
+        }
+        if (!isWanted && isTucked) sway.whipFeelers()
+        tuck.follow(isWanted, isOnGround = !isInAir, now, seconds)
+        nose.follow(if (isWanted) NOSE_DOWN else 0f, seconds)
     }
 
     /** The body only knows its height in steps, on a [ramp] one would see them. */
@@ -211,9 +245,8 @@ internal class SnailFigure(private val stage: RunnerStage, private val meshes: S
     private fun roll(now: Long, seconds: Float, size: Float) {
         sideSpeed = if (seconds > 0f) (x - (lastX ?: x)) / seconds else 0f
         sway.land(landingSpeed)
-        sway.follow(sideSpeed, upwards, isDucking, seconds)
+        sway.follow(sideSpeed, upwards, seconds)
         stunt.update(now)
-        tuck.follow(if (isDucking) 1f else 0f, seconds)
         root.moveTo(x, y, z, pitch = slope, scaleX = size)
         poseBoard(now, rising = climb.follow(upwards, seconds), seconds)
         poseSnail()
@@ -228,7 +261,7 @@ internal class SnailFigure(private val stage: RunnerStage, private val meshes: S
             y = stunt.boardY,
             z = 0f,
             turn = sway.boardRoll * BOARD_TURN_PER_ROLL,
-            pitch = rising * PITCH_PER_SPEED + stunt.boardPitch,
+            pitch = rising * PITCH_PER_SPEED + nose.value + stunt.boardPitch,
             roll = sway.boardRoll + stunt.boardRoll,
         )
         val turned = z / WHEEL_RADIUS * WHEEL_TURN_SHARE
@@ -238,28 +271,47 @@ internal class SnailFigure(private val stage: RunnerStage, private val meshes: S
     private fun poseSnail() {
         val tall = sway.tallness
         val wide = 1f + (1f - tall) * 0.5f
-        foot.moveTo(
+        body.moveTo(
             x = stunt.snailX + sway.aside,
             y = BOARD_TOP + stunt.snailY,
             z = stunt.snailZ,
             turn = sway.headTurn * 0.4f,
-            pitch = stunt.snailPitch,
+            pitch = nose.value + stunt.snailPitch,
             roll = sway.footRoll + stunt.snailRoll,
             scaleX = wide,
             scaleY = tall,
         )
-        shell.moveTo(ShellPlace.x, ShellPlace.y, ShellPlace.z, roll = sway.shellRoll)
-        val inside = tuck.value
+        poseShell()
+        val inside = tuck.headInside
+        val headScale = mix(1f, INSIDE_SCALE, inside)
+        foot.moveTo(0f, INSIDE_HEIGHT * inside, 0f, scaleX = headScale)
         head.moveTo(
             x = HeadPlace.x,
-            y = HeadPlace.y,
-            z = HeadPlace.z + 0.35f * inside,
+            y = mix(HeadPlace.y, INSIDE_HEIGHT, inside),
+            z = HeadPlace.z * (1f - inside),
             turn = sway.headTurn,
-            pitch = 0.5f * inside,
             roll = sway.headRoll,
-            scaleX = mix(1f, HEAD_INSIDE_SCALE, inside),
+            scaleX = headScale,
         )
-        feelers.moveTo(FeelersPlace.x, FeelersPlace.y, FeelersPlace.z, pitch = sway.feelersPitch, roll = sway.feelersRoll)
+        feelers.moveTo(
+            FeelersPlace.x, FeelersPlace.y, FeelersPlace.z,
+            pitch = sway.feelersPitch,
+            roll = sway.feelersRoll,
+            // They hang on the head, but only become small after it
+            scaleX = mix(1f, INSIDE_SCALE, tuck.feelersInside) / headScale,
+        )
+    }
+
+    /** On the foot it leans over its lower edge, on the board it spins like a top. */
+    private fun poseShell() {
+        val onFoot = 1f - tuck.shellDown
+        shell.moveTo(
+            x = -ShellHalf.y * sin(sway.shellRoll) * onFoot,
+            y = mix(ShellHalf.y, ShellPlace.y, onFoot) + tuck.hop,
+            z = ShellPlace.z * onFoot,
+            turn = tuck.turned,
+            roll = sway.shellRoll * onFoot,
+        )
     }
 
     /** Off the track for good. */

@@ -47,7 +47,7 @@ private const val ABOVE_IN_FRONT = 1.5f
 private const val FACE_HEIGHT = 1.1f
 private const val FACES_WITHIN = 4f
 
-private const val DUCK_DIP = -0.55f
+private const val DUCK_DIP = -1.1f
 private const val DIP_PER_LANDING_SPEED = 0.32f
 
 /** Runs behind the followed snail. */
@@ -55,7 +55,7 @@ internal class ChaseCamera {
     private val x = Follower(seconds = 0.085f)
     private val groundHeight = Follower(seconds = 0.12f)
     private val sideSpeed = Follower(seconds = 0.08f)
-    private val dip = Spring(swings = 2.4f, damping = 0.5f)
+    private val dip = Spring(swings = 3f, damping = 0.55f)
     private val speed = Follower(seconds = 0.8f)
     private var shakeStrength = 0f
     private var seconds = 0f
@@ -79,7 +79,7 @@ internal class ChaseCamera {
         if (!snail.isInAir) groundHeight.follow(snail.y, passedSeconds)
         // Goes along with the knees: down with a duck and deep at a hard landing
         dip.push(-snail.landingSpeed * DIP_PER_LANDING_SPEED)
-        dip.follow(if (snail.isDucking) DUCK_DIP else 0f, passedSeconds)
+        dip.follow(if (snail.isTucked) DUCK_DIP else 0f, passedSeconds)
         val rise = groundHeight.value + (snail.y - groundHeight.value) * JUMP_SHARE + dip.value
 
         shakeStrength *= exp(-passedSeconds / SHAKE_SECONDS)

@@ -323,7 +323,7 @@ private fun vibrationOf(happening: RunnerHappening, ownUserId: String): HapticFe
     is RunnerHappening.Slip -> HapticFeedbackType.LongPress.takeIf { happening.userId == ownUserId }
     is RunnerHappening.Push -> HapticFeedbackType.LongPress.takeIf { ownUserId == happening.toId || ownUserId == happening.fromId && happening.toId != null }
     is RunnerHappening.Pickup -> HapticFeedbackType.Confirm.takeIf { happening.thing.kind != ObjectKind.COIN }
-    is RunnerHappening.EdgeTouched -> HapticFeedbackType.SegmentTick
+    is RunnerHappening.EdgeTouched, is RunnerHappening.DuckedUnder -> HapticFeedbackType.SegmentTick
     is RunnerHappening.ItemTaken, is RunnerHappening.Out, is RunnerHappening.SlimeThrown -> null
 }
 
