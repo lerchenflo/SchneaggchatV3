@@ -1,71 +1,57 @@
 package org.lerchenflo.schneaggchatv3mp.games.presentation.crossword
 
-import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.text.input.TextFieldLineLimits
-import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.ChevronLeft
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.SkipNext
 import androidx.compose.material.icons.filled.Spellcheck
+import androidx.compose.material.icons.filled.ZoomIn
+import androidx.compose.material.icons.filled.ZoomOutMap
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.input.key.Key
-import androidx.compose.ui.input.key.KeyEventType
-import androidx.compose.ui.input.key.key
-import androidx.compose.ui.input.key.onPreviewKeyEvent
-import androidx.compose.ui.input.key.type
-import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.text.AnnotatedString
-import androidx.compose.ui.text.TextRange
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.drawText
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.input.KeyboardCapitalization
-import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import org.lerchenflo.schneaggchatv3mp.app.theme.SchneaggchatTheme
@@ -74,11 +60,19 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.crossword.CrosswordDirection
 import org.lerchenflo.schneaggchatv3mp.games.domain.crossword.CrosswordGame
 import org.lerchenflo.schneaggchatv3mp.games.domain.crossword.CrosswordLanguage
 import org.lerchenflo.schneaggchatv3mp.games.domain.crossword.CrosswordPuzzle
+import org.lerchenflo.schneaggchatv3mp.games.domain.wordle.WordleLanguage
 import org.lerchenflo.schneaggchatv3mp.games.presentation.formatGameTime
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveBoardLayout
+import org.lerchenflo.schneaggchatv3mp.games.presentation.wordle.WordleKeyboard
+import org.lerchenflo.schneaggchatv3mp.games.presentation.wordle.wordleKeyInput
 import org.lerchenflo.schneaggchatv3mp.sharedUi.buttons.NormalButton
 import org.lerchenflo.schneaggchatv3mp.sharedUi.core.ActivityTitle
+import org.lerchenflo.schneaggchatv3mp.sharedUi.core.ConfettiBurst
+import org.lerchenflo.schneaggchatv3mp.sharedUi.core.TitleMenuItem
 import schneaggchatv3mp.composeapp.generated.resources.Res
+import schneaggchatv3mp.composeapp.generated.resources.games_crossword_all_clues
 import schneaggchatv3mp.composeapp.generated.resources.games_crossword_check
+import schneaggchatv3mp.composeapp.generated.resources.games_crossword_creating
 import schneaggchatv3mp.composeapp.generated.resources.games_crossword_instructions
 import schneaggchatv3mp.composeapp.generated.resources.games_crossword_language_english
 import schneaggchatv3mp.composeapp.generated.resources.games_crossword_language_german
@@ -89,6 +83,13 @@ import schneaggchatv3mp.composeapp.generated.resources.games_crossword_previous_
 import schneaggchatv3mp.composeapp.generated.resources.games_crossword_restart
 import schneaggchatv3mp.composeapp.generated.resources.games_crossword_solved
 import schneaggchatv3mp.composeapp.generated.resources.games_crossword_title
+import schneaggchatv3mp.composeapp.generated.resources.games_crossword_whole_grid
+import schneaggchatv3mp.composeapp.generated.resources.games_crossword_zoom_in
+
+/** The clues in the grid can be read from this size on. */
+private val READABLE_CELL_SIZE = 66.dp
+private val GRID_MAX_WIDTH = 1000.dp
+private val KEYBOARD_MAX_WIDTH = 560.dp
 
 @Composable
 fun CrosswordScreenRoot(
@@ -122,32 +123,63 @@ fun CrosswordScreen(
     Column(
         modifier = Modifier.fillMaxSize()
     ) {
+        val game = state.game
         ActivityTitle(
             title = stringResource(Res.string.games_crossword_title),
-            onBackClick = onBackClick
+            onBackClick = onBackClick,
+            actions = { if (game != null && !state.isCreatingPuzzle) PuzzleActions(state = state, onAction = onAction) },
+            menuItems = if (game != null && !state.isCreatingPuzzle) puzzleMenuItems(onAction) else emptyList(),
         )
 
         when {
             // Checked first so a restored puzzle is not preceded by a flash of the language chooser
-            !restoreChecked -> Box(
-                modifier = Modifier.fillMaxSize(),
-                contentAlignment = Alignment.Center
-            ) {
-                CircularProgressIndicator()
+            !restoreChecked -> Loading()
+            state.isCreatingPuzzle -> Loading(text = stringResource(Res.string.games_crossword_creating))
+            game == null -> LanguageSelection(onSelect = { onAction(CrosswordAction.NewPuzzle(it)) })
+            else -> {
+                CrosswordContent(game = game, elapsedMillis = state.elapsedMillis, onAction = onAction)
+                CrosswordOverlays(overlay = state.overlay, game = game, onAction = onAction)
             }
-
-            state.game == null -> LanguageSelection(
-                onSelect = { onAction(CrosswordAction.SelectLanguage(it)) }
-            )
-
-            else -> CrosswordContent(
-                game = state.game,
-                elapsedMillis = state.elapsedMillis,
-                onAction = onAction,
-            )
         }
     }
 }
+
+@Composable
+private fun Loading(text: String? = null) {
+    Column(
+        modifier = Modifier.fillMaxSize(),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
+    ) {
+        CircularProgressIndicator()
+        if (text != null) Text(text = text, style = MaterialTheme.typography.bodyLarge)
+    }
+}
+
+@Composable
+private fun PuzzleActions(state: CrosswordState, onAction: (CrosswordAction) -> Unit) {
+    Text(text = formatGameTime(state.elapsedMillis), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+    IconButton(onClick = { onAction(CrosswordAction.Open(CrosswordOverlay.ALL_CLUES)) }) {
+        Icon(imageVector = Icons.AutoMirrored.Filled.List, contentDescription = stringResource(Res.string.games_crossword_all_clues))
+    }
+    IconButton(onClick = { onAction(CrosswordAction.CheckPuzzle) }) {
+        Icon(imageVector = Icons.Default.Spellcheck, contentDescription = stringResource(Res.string.games_crossword_check))
+    }
+}
+
+@Composable
+private fun puzzleMenuItems(onAction: (CrosswordAction) -> Unit) = listOf(
+    TitleMenuItem(
+        text = stringResource(Res.string.games_crossword_new_puzzle),
+        icon = Icons.Default.SkipNext,
+        onClick = { onAction(CrosswordAction.Open(CrosswordOverlay.NEW_PUZZLE)) },
+    ),
+    TitleMenuItem(
+        text = stringResource(Res.string.games_crossword_restart),
+        icon = Icons.Default.Refresh,
+        onClick = { onAction(CrosswordAction.Open(CrosswordOverlay.RESTART)) },
+    ),
+)
 
 @Composable
 private fun LanguageSelection(
@@ -204,14 +236,18 @@ private fun LanguageSelection(
 
         Spacer(modifier = Modifier.height(16.dp))
 
+        CrosswordLanguageButtons(onSelect = onSelect)
+    }
+}
+
+@Composable
+internal fun CrosswordLanguageButtons(onSelect: (CrosswordLanguage) -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         NormalButton(
             text = stringResource(Res.string.games_crossword_language_english),
             onClick = { onSelect(CrosswordLanguage.ENGLISH) },
             modifier = Modifier.fillMaxWidth(),
         )
-
-        Spacer(modifier = Modifier.height(8.dp))
-
         NormalButton(
             text = stringResource(Res.string.games_crossword_language_german),
             onClick = { onSelect(CrosswordLanguage.GERMAN) },
@@ -226,212 +262,78 @@ private fun CrosswordContent(
     elapsedMillis: Long,
     onAction: (CrosswordAction) -> Unit,
 ) {
-    val puzzle = game.puzzle
+    val readableCellSize = with(LocalDensity.current) { READABLE_CELL_SIZE.toPx() }
+    val viewport = remember(game.puzzle) { CrosswordViewport(game.puzzle, readableCellSize) }
     val focusRequester = remember { FocusRequester() }
+    val wasAlreadySolved = remember(game.puzzle) { game.isSolved }
 
-    // Grab the keyboard as soon as the puzzle is playable (and again after restart)
-    LaunchedEffect(puzzle, game.isSolved) {
-        if (!game.isSolved) focusRequester.requestFocus()
+    // Hardware keyboards (desktop) type straight into the grid
+    LaunchedEffect(game.puzzle, game.isSolved) { focusRequester.requestFocus() }
+    LaunchedEffect(viewport, viewport.viewSize, game.selectedCell, game.direction, game.isSolved) {
+        if (game.isSolved) viewport.showWholeGrid() else viewport.showCurrentWord(game)
     }
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(horizontal = 8.dp)
-    ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text(
-                text = formatGameTime(elapsedMillis),
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold,
-                modifier = Modifier.padding(start = 8.dp)
-            )
-
-            Spacer(modifier = Modifier.weight(1f))
-
-            IconButton(onClick = { onAction(CrosswordAction.CheckPuzzle) }) {
-                Icon(
-                    imageVector = Icons.Default.Spellcheck,
-                    contentDescription = stringResource(Res.string.games_crossword_check),
-                    tint = MaterialTheme.colorScheme.primary
-                )
-            }
-
-            IconButton(onClick = { onAction(CrosswordAction.RestartGame) }) {
-                Icon(
-                    imageVector = Icons.Default.Refresh,
-                    contentDescription = stringResource(Res.string.games_crossword_restart),
-                    tint = MaterialTheme.colorScheme.primary
-                )
-            }
-
-            IconButton(onClick = { onAction(CrosswordAction.NewPuzzle) }) {
-                Icon(
-                    imageVector = Icons.Default.SkipNext,
-                    contentDescription = stringResource(Res.string.games_crossword_new_puzzle),
-                    tint = MaterialTheme.colorScheme.primary
-                )
-            }
-        }
-
-        ClueBanner(game = game, onAction = onAction)
-
-        Spacer(modifier = Modifier.height(8.dp))
-
-        Box(
-            modifier = Modifier
-                .weight(1f)
-                .fillMaxWidth(),
-            contentAlignment = Alignment.TopCenter
-        ) {
-            if (!game.isSolved) {
-                CrosswordInputField(
-                    focusRequester = focusRequester,
-                    onAction = onAction,
-                )
-            }
-
-            // Size the grid to fit the remaining space in BOTH dimensions so the
-            // whole screen fits without scrolling on phones and desktop alike
-            BoxWithConstraints(
-                modifier = Modifier.fillMaxSize(),
-                contentAlignment = Alignment.Center
-            ) {
-                val attributionSpace = if (puzzle.sourceInfo != null) 22.dp else 0.dp
-                val cellSize = minOf(
-                    maxWidth / puzzle.cols,
-                    (maxHeight - attributionSpace) / puzzle.rows
-                )
-
-                Column(
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
-                    CrosswordGrid(
-                        game = game,
-                        onCellTapped = {
-                            onAction(CrosswordAction.CellTapped(it))
-                            // Re-tapping the grid brings the soft keyboard back on mobile
-                            if (!game.isSolved) focusRequester.requestFocus()
-                        },
-                        modifier = Modifier.size(
-                            width = cellSize * puzzle.cols,
-                            height = cellSize * puzzle.rows
-                        )
-                    )
-
-                    puzzle.sourceInfo?.let {
-                        Text(
-                            text = it,
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 1,
-                            modifier = Modifier.padding(top = 4.dp)
-                        )
-                    }
-                }
-            }
-
+    LiveBoardLayout(
+        header = { game.puzzle.sourceInfo?.let { Text(text = it, style = MaterialTheme.typography.labelSmall) } },
+        controls = {
             if (game.isSolved) {
-                SolvedCard(elapsedMillis = elapsedMillis)
-            }
-        }
-    }
-}
-
-/** Leading spaces so IME deletions stay observable while the grid is still empty. */
-private const val INPUT_DELETION_BUFFER = 16
-
-/** Rewriting the field races a fast typist's next keystroke, so it only happens rarely. */
-private const val INPUT_MAX_LENGTH = 256
-
-private val EMPTY_INPUT_TEXT = " ".repeat(INPUT_DELETION_BUFFER)
-
-/**
- * Invisible 1dp text field that owns the focus while playing: it opens the
- * soft keyboard on mobile and receives hardware key events on desktop.
- * Letters arrive through onValueChange (works with any IME), while backspace
- * and enter are intercepted as key events so they also work when the field
- * text is empty.
- *
- * The field keeps whatever the IME produced and only the diff against the
- * previous text is turned into actions. Writing a corrected value back on every
- * keystroke would restart the IME input session and drop letters still in
- * flight, which is what fast typing used to lose. The diff works on the whole
- * text, so edits that arrive together are handled at once.
- */
-@Composable
-private fun CrosswordInputField(
-    focusRequester: FocusRequester,
-    onAction: (CrosswordAction) -> Unit,
-) {
-    val fieldState = remember { TextFieldState(EMPTY_INPUT_TEXT, initialSelection = TextRange(INPUT_DELETION_BUFFER)) }
-    val currentOnAction by rememberUpdatedState(onAction)
-
-    LaunchedEffect(fieldState) {
-        var processedText = EMPTY_INPUT_TEXT
-        snapshotFlow { fieldState.text.toString() }.collect { text ->
-            val keptLength = text.commonPrefixWith(processedText).length
-
-            repeat(processedText.length - keptLength) { currentOnAction(CrosswordAction.Backspace) }
-            text.substring(keptLength).forEach { char ->
-                if (char.isLetter()) currentOnAction(CrosswordAction.KeyPressed(char.uppercaseChar()))
-            }
-
-            val bufferExhausted = text.length < INPUT_DELETION_BUFFER / 2
-            if (bufferExhausted || text.length > INPUT_MAX_LENGTH) {
-                fieldState.edit {
-                    replace(0, length, EMPTY_INPUT_TEXT)
-                    selection = TextRange(INPUT_DELETION_BUFFER)
-                }
-                processedText = EMPTY_INPUT_TEXT
+                SolvedControls(elapsedMillis = elapsedMillis, onAction = onAction)
             } else {
-                processedText = text
-            }
-        }
-    }
-
-    BasicTextField(
-        state = fieldState,
-        lineLimits = TextFieldLineLimits.SingleLine,
-        keyboardOptions = KeyboardOptions(
-            capitalization = KeyboardCapitalization.Characters,
-            autoCorrectEnabled = false,
-            imeAction = ImeAction.Next,
-        ),
-        onKeyboardAction = { onAction(CrosswordAction.NextClue) },
-        modifier = Modifier
-            .size(1.dp)
-            .alpha(0f)
-            .focusRequester(focusRequester)
-            .onPreviewKeyEvent { event ->
-                if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
-                when (event.key) {
-                    Key.Enter, Key.NumPadEnter -> {
-                        onAction(CrosswordAction.NextClue)
-                        true
-                    }
-
-                    Key.Backspace -> {
-                        onAction(CrosswordAction.Backspace)
-                        true
-                    }
-
-                    else -> false
+                ClueBar(game = game, onAction = onAction)
+                Box(modifier = Modifier.widthIn(max = KEYBOARD_MAX_WIDTH)) {
+                    WordleKeyboard(
+                        language = if (game.language == CrosswordLanguage.GERMAN) WordleLanguage.GERMAN else WordleLanguage.ENGLISH,
+                        keyStates = emptyMap(),
+                        onLetterClick = { onAction(CrosswordAction.KeyPressed(it)) },
+                        onBackspaceClick = { onAction(CrosswordAction.Backspace) },
+                    )
                 }
             }
-    )
+        },
+        columnMaxWidth = GRID_MAX_WIDTH,
+        contentPadding = PaddingValues(start = 8.dp, end = 8.dp, bottom = 8.dp),
+        spacing = 8.dp,
+        modifier = Modifier
+            .wordleKeyInput(
+                onLetter = { onAction(CrosswordAction.KeyPressed(it)) },
+                onBackspace = { onAction(CrosswordAction.Backspace) },
+                onEnter = { onAction(CrosswordAction.NextClue) },
+            )
+            .focusRequester(focusRequester)
+            .focusable(),
+    ) {
+        CrosswordGrid(
+            game = game,
+            viewport = viewport,
+            onCellTapped = { onAction(CrosswordAction.CellTapped(it)) },
+            modifier = Modifier.fillMaxSize(),
+        )
+        ZoomButton(viewport = viewport, game = game, modifier = Modifier.align(Alignment.BottomEnd))
+        if (game.isSolved && !wasAlreadySolved) ConfettiBurst(key = game.puzzle, modifier = Modifier.fillMaxSize())
+    }
+}
+
+/** Changes between the whole grid and a size in which the clues can be read. */
+@Composable
+private fun ZoomButton(viewport: CrosswordViewport, game: CrosswordGame, modifier: Modifier = Modifier) {
+    val scope = rememberCoroutineScope()
+    val isWholeGridShown = viewport.isWholeGridShown
+    FilledTonalIconButton(
+        onClick = { scope.launch { if (isWholeGridShown) viewport.zoomIn(game) else viewport.showWholeGrid() } },
+        modifier = modifier,
+    ) {
+        Icon(
+            imageVector = if (isWholeGridShown) Icons.Default.ZoomIn else Icons.Default.ZoomOutMap,
+            contentDescription = stringResource(if (isWholeGridShown) Res.string.games_crossword_zoom_in else Res.string.games_crossword_whole_grid),
+        )
+    }
 }
 
 @Composable
-private fun ClueBanner(
+private fun ClueBar(
     game: CrosswordGame,
     onAction: (CrosswordAction) -> Unit,
 ) {
-    val clue = game.currentClue
-
     Row(
         modifier = Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically
@@ -443,23 +345,24 @@ private fun ClueBanner(
             )
         }
 
-        Card(
+        Surface(
+            onClick = { onAction(CrosswordAction.Open(CrosswordOverlay.ALL_CLUES)) },
+            shape = MaterialTheme.shapes.medium,
+            color = MaterialTheme.colorScheme.secondaryContainer,
+            contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
             modifier = Modifier.weight(1f),
-            colors = CardDefaults.cardColors(
-                containerColor = MaterialTheme.colorScheme.secondaryContainer
-            )
         ) {
-            Text(
-                text = clue?.let {
-                    val arrow = if (it.direction == CrosswordDirection.ACROSS) "→" else "↓"
-                    "${it.number} $arrow  ${it.text}"
-                } ?: "",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSecondaryContainer,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 12.dp, vertical = 8.dp)
-            )
+            // Always as high as two lines, so the grid keeps its size from clue to clue
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.heightIn(min = 52.dp).padding(horizontal = 12.dp, vertical = 6.dp),
+            ) {
+                game.currentClue?.let { clue ->
+                    ClueDirectionIcon(clue)
+                    Text(text = clue.textWithLength, style = MaterialTheme.typography.bodyMedium)
+                }
+            }
         }
 
         IconButton(onClick = { onAction(CrosswordAction.NextClue) }) {
@@ -472,167 +375,22 @@ private fun ClueBanner(
 }
 
 @Composable
-private fun CrosswordGrid(
-    game: CrosswordGame,
-    onCellTapped: (Int) -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val puzzle = game.puzzle
-    val textMeasurer = rememberTextMeasurer()
-
-    // Every background is paired with its matching "on" color so letters stay
-    // readable in both light and dark theme
-    val blockColor = MaterialTheme.colorScheme.inverseSurface
-    val cellColor = MaterialTheme.colorScheme.surface
-    val cellLetterColor = MaterialTheme.colorScheme.onSurface
-    val cellNumberColor = MaterialTheme.colorScheme.onSurfaceVariant
-    val wordHighlightColor = MaterialTheme.colorScheme.secondaryContainer
-    val wordLetterColor = MaterialTheme.colorScheme.onSecondaryContainer
-    val selectedColor = MaterialTheme.colorScheme.primary
-    val selectedLetterColor = MaterialTheme.colorScheme.onPrimary
-    val wrongColor = MaterialTheme.colorScheme.errorContainer
-    val wrongLetterColor = MaterialTheme.colorScheme.onErrorContainer
-    val gridLineColor = MaterialTheme.colorScheme.outlineVariant
-
-    val highlightedCells = game.currentClue?.cells?.toSet() ?: emptySet()
-
-    Canvas(
-        modifier = modifier
-            .pointerInput(puzzle) {
-                detectTapGestures { offset ->
-                    val cellSize = size.width.toFloat() / puzzle.cols
-                    val col = (offset.x / cellSize).toInt().coerceIn(0, puzzle.cols - 1)
-                    val row = (offset.y / cellSize).toInt().coerceIn(0, puzzle.rows - 1)
-                    onCellTapped(row * puzzle.cols + col)
-                }
-            }
-    ) {
-        val cellSize = size.width / puzzle.cols
-        val letterStyle = TextStyle(
-            fontSize = (cellSize * 0.55f).toSp(),
-            fontWeight = FontWeight.Bold,
-        )
-        val numberStyle = TextStyle(
-            fontSize = (cellSize * 0.26f).toSp(),
-        )
-
-        for (index in puzzle.solution.indices) {
-            val row = index / puzzle.cols
-            val col = index % puzzle.cols
-            val topLeft = Offset(col * cellSize, row * cellSize)
-            val cellRect = Size(cellSize, cellSize)
-
-            if (puzzle.solution[index] == null) {
-                drawRect(color = blockColor, topLeft = topLeft, size = cellRect)
-                continue
-            }
-
-            val (background, foreground) = when {
-                index == game.selectedCell -> selectedColor to selectedLetterColor
-                index in game.wrongCells -> wrongColor to wrongLetterColor
-                index in highlightedCells -> wordHighlightColor to wordLetterColor
-                else -> cellColor to cellLetterColor
-            }
-            drawRect(color = background, topLeft = topLeft, size = cellRect)
-
-            val number = puzzle.cellNumbers[index]
-            if (number != 0) {
-                drawText(
-                    textMeasurer = textMeasurer,
-                    text = AnnotatedString(number.toString()),
-                    style = numberStyle.copy(
-                        color = if (index == game.selectedCell) selectedLetterColor else cellNumberColor
-                    ),
-                    topLeft = topLeft + Offset(cellSize * 0.06f, 0f)
-                )
-            }
-
-            game.entries[index]?.let { letter ->
-                val layout = textMeasurer.measure(AnnotatedString(letter.toString()), letterStyle)
-                drawText(
-                    textLayoutResult = layout,
-                    color = foreground,
-                    topLeft = topLeft + Offset(
-                        (cellSize - layout.size.width) / 2f,
-                        (cellSize - layout.size.height) / 2f
-                    )
-                )
-            }
-        }
-
-        // Grid lines on top
-        for (c in 0..puzzle.cols) {
-            drawLine(
-                color = gridLineColor,
-                start = Offset(c * cellSize, 0f),
-                end = Offset(c * cellSize, puzzle.rows * cellSize),
-                strokeWidth = 1f
-            )
-        }
-        for (r in 0..puzzle.rows) {
-            drawLine(
-                color = gridLineColor,
-                start = Offset(0f, r * cellSize),
-                end = Offset(puzzle.cols * cellSize, r * cellSize),
-                strokeWidth = 1f
-            )
-        }
-
-        // Outline around the boxes of the active word so its span is obvious
-        game.currentClue?.cells?.let { cells ->
-            if (cells.isNotEmpty()) {
-                val startRow = cells.first() / puzzle.cols
-                val startCol = cells.first() % puzzle.cols
-                val endRow = cells.last() / puzzle.cols
-                val endCol = cells.last() % puzzle.cols
-                val strokeWidth = (cellSize * 0.08f).coerceAtLeast(2f)
-                drawRect(
-                    color = selectedColor,
-                    topLeft = Offset(startCol * cellSize, startRow * cellSize),
-                    size = Size(
-                        (endCol - startCol + 1) * cellSize,
-                        (endRow - startRow + 1) * cellSize
-                    ),
-                    style = Stroke(width = strokeWidth)
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun SolvedCard(
+private fun SolvedControls(
     elapsedMillis: Long,
+    onAction: (CrosswordAction) -> Unit,
 ) {
-    Box(
-        modifier = Modifier.fillMaxSize(),
-        contentAlignment = Alignment.Center
-    ) {
-        Card(
-            colors = CardDefaults.cardColors(
-                containerColor = MaterialTheme.colorScheme.primaryContainer
-            ),
-            elevation = CardDefaults.cardElevation(defaultElevation = 8.dp)
-        ) {
-            Column(
-                modifier = Modifier.padding(24.dp),
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-                Text(
-                    text = "🎉",
-                    fontSize = 40.sp
-                )
-                Spacer(modifier = Modifier.height(8.dp))
-                Text(
-                    text = stringResource(Res.string.games_crossword_solved, formatGameTime(elapsedMillis)),
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onPrimaryContainer,
-                    textAlign = TextAlign.Center
-                )
-            }
-        }
-    }
+    Text(
+        text = stringResource(Res.string.games_crossword_solved, formatGameTime(elapsedMillis)),
+        style = MaterialTheme.typography.headlineSmall,
+        fontWeight = FontWeight.Bold,
+        textAlign = TextAlign.Center,
+        modifier = Modifier.padding(vertical = 8.dp),
+    )
+    NormalButton(
+        text = stringResource(Res.string.games_crossword_new_puzzle),
+        onClick = { onAction(CrosswordAction.Open(CrosswordOverlay.NEW_PUZZLE)) },
+        modifier = Modifier.widthIn(max = KEYBOARD_MAX_WIDTH).fillMaxWidth(),
+    )
 }
 
 @Preview
@@ -644,17 +402,17 @@ private fun CrosswordScreenPreview() {
                 game = CrosswordGame(
                     language = CrosswordLanguage.ENGLISH,
                     puzzle = CrosswordPuzzle(
-                        rows = 3,
-                        cols = 3,
-                        solution = listOf('T', 'I', 'P', 'E', null, null, 'A', null, null),
-                        cellNumbers = listOf(1, 0, 0, 0, 0, 0, 0, 0, 0),
+                        rows = 4,
+                        cols = 4,
+                        solution = listOf(null, null, null, null, null, 'T', 'I', 'P', null, 'E', null, null, null, 'A', null, null),
+                        cellNumbers = List(16) { 0 },
                         clues = listOf(
-                            CrosswordClue(1, CrosswordDirection.ACROSS, "Extra money for service", listOf(0, 1, 2)),
-                            CrosswordClue(1, CrosswordDirection.DOWN, "Hot drink", listOf(0, 3, 6)),
+                            CrosswordClue(0, CrosswordDirection.DOWN, "Hot drink", listOf(5, 9, 13), clueCell = 1, cellText = "Hot drink"),
+                            CrosswordClue(0, CrosswordDirection.ACROSS, "Extra money for service", listOf(5, 6, 7), clueCell = 4, cellText = "Extra money for service"),
                         ),
                     ),
-                    entries = listOf('T', 'I', null, null, null, null, null, null, null),
-                    selectedCell = 2,
+                    entries = List(16) { if (it == 5) 'T' else null },
+                    selectedCell = 6,
                     direction = CrosswordDirection.ACROSS,
                 ),
                 elapsedMillis = 42_000,

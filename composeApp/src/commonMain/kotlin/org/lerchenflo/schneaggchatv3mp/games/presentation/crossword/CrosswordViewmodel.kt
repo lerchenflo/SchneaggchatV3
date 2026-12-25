@@ -2,10 +2,12 @@ package org.lerchenflo.schneaggchatv3mp.games.presentation.crossword
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import org.lerchenflo.schneaggchatv3mp.app.AppLifecycleManager
 import org.lerchenflo.schneaggchatv3mp.games.domain.GameDifficulty
 import org.lerchenflo.schneaggchatv3mp.games.domain.GameHighscoreRepository
@@ -15,6 +17,7 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.GameSaveRepository
 import org.lerchenflo.schneaggchatv3mp.games.domain.crossword.CROSSWORD_SNAPSHOT_VERSION
 import org.lerchenflo.schneaggchatv3mp.games.domain.crossword.CrosswordEngine
 import org.lerchenflo.schneaggchatv3mp.games.domain.crossword.CrosswordGame
+import org.lerchenflo.schneaggchatv3mp.games.domain.crossword.CrosswordLanguage
 import org.lerchenflo.schneaggchatv3mp.games.domain.crossword.CrosswordMove
 import org.lerchenflo.schneaggchatv3mp.games.domain.crossword.CrosswordSnapshot
 import org.lerchenflo.schneaggchatv3mp.games.domain.crossword.leaderboardDifficulty
@@ -72,8 +75,7 @@ class CrosswordViewmodel(
 
     fun onAction(action: CrosswordAction) {
         when (action) {
-            is CrosswordAction.SelectLanguage -> startGame(engine.newGame(action.language))
-            CrosswordAction.NewPuzzle -> _state.value.game?.let { startGame(engine.newGame(it.language)) }
+            is CrosswordAction.NewPuzzle -> createPuzzle(action.language)
             CrosswordAction.EnterGame -> {
                 screenVisible = true
                 resumeTimerIfNeeded()
@@ -85,6 +87,12 @@ class CrosswordViewmodel(
                 saveSession.persistNow()
             }
             CrosswordAction.RestartGame -> _state.value.game?.let { startGame(engine.restart(it)) }
+            is CrosswordAction.Open -> _state.update { it.copy(overlay = action.overlay) }
+            CrosswordAction.CloseOverlay -> _state.update { it.copy(overlay = null) }
+            is CrosswordAction.ClueTapped -> {
+                _state.update { it.copy(overlay = null) }
+                play(CrosswordMove.SelectClue(action.clue))
+            }
             is CrosswordAction.CellTapped -> play(CrosswordMove.SelectCell(action.index))
             is CrosswordAction.KeyPressed -> play(CrosswordMove.TypeLetter(action.letter))
             CrosswordAction.Backspace -> play(CrosswordMove.Backspace)
@@ -94,15 +102,26 @@ class CrosswordViewmodel(
         }
     }
 
+    private fun createPuzzle(language: CrosswordLanguage) {
+        if (_state.value.isCreatingPuzzle) return
+        timer.stop()
+        _state.update { it.copy(isCreatingPuzzle = true, overlay = null) }
+        viewModelScope.launch {
+            startGame(withContext(Dispatchers.Default) { engine.newGame(language) })
+        }
+    }
+
     private fun startGame(game: CrosswordGame) {
         saveSession.clear()
         _state.value = CrosswordState(game = game)
-        timer.start()
+        timer.stop()
+        if (screenVisible) resumeTimerIfNeeded()
     }
 
     private fun resumeTimerIfNeeded() {
         val current = _state.value
         val game = current.game ?: return
+        if (current.isCreatingPuzzle) return
         if (!engine.isOver(game) && !timer.isRunning) timer.start(current.elapsedMillis)
     }
 
