@@ -4,6 +4,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.DirectionsRun
 import androidx.compose.material.icons.filled.Abc
 import androidx.compose.material.icons.filled.AutoStories
+import androidx.compose.material.icons.filled.Brush
 import androidx.compose.material.icons.filled.Castle
 import androidx.compose.material.icons.filled.Filter4
 import androidx.compose.material.icons.filled.Gesture
@@ -77,7 +78,7 @@ internal const val LIVE_PINS_SETTING = "livePins"
 internal const val MUST_MOVE_SETTING = "mustMove"
 
 /** Settings in seconds, their options are plain numbers. */
-private val SECONDS_SETTINGS = setOf("roundSeconds", "roundLength", "moveSeconds", "clueSeconds", "voteSeconds", "writeSeconds", "guessSeconds", "meetingSeconds", "turnSeconds")
+private val SECONDS_SETTINGS = setOf("roundSeconds", "roundLength", "moveSeconds", "clueSeconds", "voteSeconds", "writeSeconds", "guessSeconds", "meetingSeconds", "turnSeconds", "drawSeconds")
 
 internal val LiveGameId?.icon: ImageVector
     get() = when (this) {
@@ -100,6 +101,7 @@ internal val LiveGameId?.icon: ImageVector
         LiveGameId.SWIPE_LIVE -> Icons.Default.Swipe
         LiveGameId.TAROCK_LIVE -> Icons.Default.AutoStories
         LiveGameId.SCHNEAGGO_LIVE -> Icons.Default.Filter4
+        LiveGameId.DRAW_GUESS_LIVE -> Icons.Default.Brush
         null -> Icons.Default.SportsEsports
     }
 
@@ -152,6 +154,9 @@ internal fun settingTitle(key: String): String = when (key) {
     "guessSeconds" -> stringResource(Res.string.live_setting_guess_seconds)
     "moveSeconds", "turnSeconds" -> stringResource(Res.string.live_setting_move_seconds)
     "clock" -> stringResource(Res.string.live_setting_clock)
+    "drawSeconds" -> stringResource(Res.string.live_setting_draw_seconds)
+    "hints" -> stringResource(Res.string.live_setting_hints)
+    "twists" -> stringResource(Res.string.live_setting_twists)
     "language" -> stringResource(Res.string.live_setting_language)
     "garbage" -> stringResource(Res.string.live_setting_garbage)
     "minutes" -> stringResource(Res.string.live_setting_minutes)
@@ -190,6 +195,8 @@ internal fun settingDescription(key: String): String? = when (key) {
     "messyPile" -> stringResource(Res.string.live_setting_messy_pile_description)
     "penaltyCards" -> stringResource(Res.string.live_setting_penalty_cards_description)
     "vents" -> stringResource(Res.string.live_setting_vents_description)
+    "hints" -> stringResource(Res.string.live_setting_hints_description)
+    "twists" -> stringResource(Res.string.live_setting_twists_description)
     "garbage" -> stringResource(Res.string.live_setting_garbage_description)
     "vanishing" -> stringResource(Res.string.tictactoe_twist_vanishing_description, TicTacToeConfig(playerCount = 2).marksKept)
     "gravity" -> stringResource(Res.string.tictactoe_twist_gravity_description)
@@ -254,6 +261,7 @@ private fun optionLabelResource(key: String, option: String): StringResource? = 
     "HIGH" -> Res.string.difficulty_high
     "DE" -> Res.string.games_wordle_language_german
     "EN" -> Res.string.games_wordle_language_english
+    "IT" -> Res.string.italian_language
     "OFF" -> if (key == "respawn") Res.string.live_option_respawn_off else Res.string.live_option_off
     else -> null
 }
@@ -290,6 +298,7 @@ private fun refusalText(code: String): StringResource? = when (code) {
     "MATCH_ABORTED" -> Res.string.live_error_match_aborted
     "BAD_GUESS" -> Res.string.live_error_bad_guess
     "BAD_CLUE" -> Res.string.live_error_bad_clue
+    "BAD_DRAWING" -> Res.string.live_draw_full
     "BAD_SETTINGS", "UNKNOWN_GAME" -> Res.string.live_error_settings
     else -> null
 }
