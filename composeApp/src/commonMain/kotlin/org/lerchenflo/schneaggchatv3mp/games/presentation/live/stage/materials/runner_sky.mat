@@ -63,11 +63,13 @@ fragment {
         sky += materialParams.sunGlow * (0.35 * pow(towardsSun, 24.0) + 6.0 * disc);
 
         // Snow and clouds are only as white as the day is bright
-        float daylight = min(1.0, 1.2 * max(materialParams.horizon.r, max(materialParams.horizon.g, materialParams.horizon.b)));
+        float brightness = min(1.0, 1.2 * max(materialParams.horizon.r, max(materialParams.horizon.g, materialParams.horizon.b)));
+        // and in the evening they have the color of the low sun
+        vec3 daylight = mix(materialParams.horizon * 1.1, vec3(brightness), smoothstep(0.65, 0.85, brightness));
         highp vec2 inClouds = vec2(around * 4.5, ray.y * 17.0);
         float cloud = 0.6 * puffs(inClouds) + 0.28 * puffs(inClouds * 2.6 + 5.0) + 0.12 * puffs(inClouds * 6.1 + 2.0);
         cloud -= 0.3 * (1.0 - smoothstep(0.2, 0.32, ray.y));
-        vec3 cloudColor = mix(materialParams.horizon * 0.86, vec3(daylight), smoothstep(0.55, 0.68, cloud));
+        vec3 cloudColor = mix(materialParams.horizon * 0.86, daylight, smoothstep(0.55, 0.68, cloud));
         sky = mix(sky, cloudColor, smoothstep(0.555, 0.585, cloud) * materialParams.clouds);
 
         float farTop = (0.05 + 0.24 * ridge(around)) * materialParams.mountainHeight;
