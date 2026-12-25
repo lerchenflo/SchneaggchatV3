@@ -2,8 +2,12 @@ package org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -16,12 +20,12 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.GenericShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.filled.BackHand
 import androidx.compose.material.icons.filled.Favorite
-import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
@@ -36,6 +40,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
@@ -45,12 +50,15 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -88,21 +96,32 @@ private const val JUMP_SCALE = 1.35f
 private const val LOW_TIME_SECONDS = 10
 private const val OUT_ALPHA = 0.5f
 private val STANDINGS_WIDTH = 176.dp
-
-/** Of an icon with four digits, so nothing moves while the numbers grow. */
-private val NUMBERS_WIDTH = 92.dp
 private val STANDING_PLACE_WIDTH = 14.dp
 private val STANDING_POINTS_WIDTH = 32.dp
 private val STANDING_LIVES_WIDTH = 10.dp
+
+/** Of the way out and a gap. */
+private val NUMBERS_BELOW = 56.dp
+private val COUNT_DISC_SIZE = 34.dp
+private val HEART_SIZE = 38.dp
+private const val LOST_HEART_SCALE = 0.7f
+
+/** Of its height. */
+private const val SIGNPOST_TIP_SHARE = 0.36f
 private val PUSH_BUTTON_SIZE = 96.dp
+private val BUTTON_THICKNESS = 7.dp
+private const val BUTTON_EDGE_DARKNESS = 0.35f
 private val ITEM_BUTTON_SIZE = 72.dp
 private val EFFECT_SIZE = 44.dp
+private val EFFECT_BAR_LENGTH = 112.dp
+private val EFFECT_BAR_HEIGHT = 18.dp
+private const val LOW_EFFECT_SHARE = 0.25f
 
-/** The ring stays full as long as an effect lasts longer than this. */
-private const val EFFECT_RING_MILLIS = 8_000L
+/** The bar stays full as long as an effect lasts longer than this. */
+private const val EFFECT_BAR_MILLIS = 8_000L
 private const val OWN_PLACE_MILLIS = 3_000L
 
-/** The way out and the own numbers to the left, how far it is in the middle, the others to the right. */
+/** The way out and below it the own numbers to the left, how far it is in the middle, the others to the right. */
 @Composable
 internal fun RunnerTopBar(
     state: RunnerLiveState,
@@ -112,68 +131,91 @@ internal fun RunnerTopBar(
     onBackClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = modifier.fillMaxWidth()) {
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.weight(1f)) {
-            HudSurface(shape = CircleShape) { BackButton(onBackClick = onBackClick, contentPadding = PaddingValues(0.dp)) }
-            FollowedNumbers(mode = match.mode, numbers = numbers)
-        }
-        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            val endsAt = match.endsAt.takeIf { match.mode == RunnerMode.POINTS }
-            HudSurface(shape = MaterialTheme.shapes.large) {
-                Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(horizontal = 14.dp, vertical = 4.dp)) {
-                    if (endsAt != null) TimeLeft(startsAt = match.startsAt, endsAt = endsAt, serverNow = serverNow)
-                    Metres(metres = numbers.metres, isMain = endsAt == null)
-                }
+    Box(modifier = modifier.fillMaxWidth()) {
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Box(modifier = Modifier.weight(1f)) {
+                HudSurface(shape = CircleShape) { BackButton(onBackClick = onBackClick, contentPadding = PaddingValues(0.dp)) }
+            }
+            HowFar(match = match, metres = numbers.metres, serverNow = serverNow)
+            Box(contentAlignment = Alignment.TopEnd, modifier = Modifier.weight(1f)) {
+                RunnerStandings(standings = state.standings, mode = match.mode, users = state.users, ownUserId = state.ownUserId)
             }
         }
-        Box(contentAlignment = Alignment.TopEnd, modifier = Modifier.weight(1f)) {
-            RunnerStandings(standings = state.standings, mode = match.mode, users = state.users, ownUserId = state.ownUserId)
+        // They grow, so they may be wider than the way out
+        FollowedNumbers(mode = match.mode, numbers = numbers, modifier = Modifier.padding(start = 4.dp, top = NUMBERS_BELOW))
+    }
+}
+
+/** The time that is left, if there is one, and the metres. */
+@Composable
+private fun HowFar(match: RunnerMatch, metres: Int, serverNow: () -> Long) {
+    val secondsLeft = match.endsAt?.takeIf { match.mode == RunnerMode.POINTS }?.let { secondsLeft(match.startsAt, endsAt = it, serverNow) }
+    Signpost(isUrgent = secondsLeft != null && secondsLeft <= LOW_TIME_SECONDS) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            if (secondsLeft != null) TimeLeft(secondsLeft)
+            Metres(metres = metres, isMain = secondsLeft == null)
         }
     }
 }
 
+/** Like those of the hiking trails: with a tip to where it goes on. */
 @Composable
-private fun FollowedNumbers(mode: RunnerMode, numbers: RunnerNumbers) {
-    HudSurface(shape = MaterialTheme.shapes.large) {
-        Column(verticalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp)) {
-            when (mode) {
-                RunnerMode.LAST_RUNNER -> Hearts(lives = numbers.lives)
-                RunnerMode.POINTS -> CountedValue(
-                    icon = Icons.Default.Star,
-                    disc = MaterialTheme.colorScheme.primary,
-                    onDisc = MaterialTheme.colorScheme.onPrimary,
-                    description = stringResource(Res.string.live_option_points),
-                    count = numbers.points,
-                )
-            }
-            CountedValue(
-                icon = SnailCoinIcon,
-                disc = WorldColors.coin,
-                onDisc = WorldColors.coinDark,
-                description = stringResource(Res.string.live_runner_coins),
-                count = rememberArrivedCoins(numbers.coins),
+private fun Signpost(isUrgent: Boolean, content: @Composable () -> Unit) {
+    val color = if (isUrgent) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
+    Surface(shape = SignpostShape, color = color, contentColor = contentColorFor(color)) {
+        Box(modifier = Modifier.padding(start = 14.dp, end = 24.dp, top = 4.dp, bottom = 4.dp)) { content() }
+    }
+}
+
+private val SignpostShape = GenericShape { size, _ ->
+    val tipStartsAt = size.width - size.height * SIGNPOST_TIP_SHARE
+    lineTo(tipStartsAt, 0f)
+    lineTo(size.width, size.height / 2)
+    lineTo(tipStartsAt, size.height)
+    lineTo(0f, size.height)
+    close()
+}
+
+@Composable
+private fun FollowedNumbers(mode: RunnerMode, numbers: RunnerNumbers, modifier: Modifier = Modifier) {
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp), modifier = modifier) {
+        when (mode) {
+            RunnerMode.LAST_RUNNER -> Hearts(lives = numbers.lives)
+            RunnerMode.POINTS -> CountedValue(
+                icon = Icons.Default.Star,
+                disc = MaterialTheme.colorScheme.primary,
+                onDisc = MaterialTheme.colorScheme.onPrimary,
+                description = stringResource(Res.string.live_option_points),
+                count = numbers.points,
+                style = MaterialTheme.typography.displaySmall,
             )
         }
+        CountedValue(
+            icon = SnailCoinIcon,
+            disc = WorldColors.coin,
+            onDisc = WorldColors.coinDark,
+            description = stringResource(Res.string.live_runner_coins),
+            count = rememberArrivedCoins(numbers.coins),
+            style = MaterialTheme.typography.headlineMedium,
+        )
     }
 }
 
 /** On a round disc, as coins look on the road. The number jumps when it grows. */
 @Composable
-private fun CountedValue(icon: ImageVector, disc: Color, onDisc: Color, description: String, count: Int) {
+private fun CountedValue(icon: ImageVector, disc: Color, onDisc: Color, description: String, count: Int, style: TextStyle) {
     Row(
         horizontalArrangement = Arrangement.spacedBy(6.dp),
         verticalAlignment = Alignment.CenterVertically,
-        modifier = Modifier.widthIn(min = NUMBERS_WIDTH).semantics(mergeDescendants = true) {},
+        modifier = Modifier.semantics(mergeDescendants = true) {},
     ) {
-        Box(contentAlignment = Alignment.Center, modifier = Modifier.size(26.dp).background(disc, CircleShape)) {
-            Icon(imageVector = icon, contentDescription = description, tint = onDisc, modifier = Modifier.size(22.dp))
+        Box(contentAlignment = Alignment.Center, modifier = Modifier.size(COUNT_DISC_SIZE).background(disc, CircleShape).border(2.dp, WorldColors.numberEdge, CircleShape)) {
+            Icon(imageVector = icon, contentDescription = description, tint = onDisc, modifier = Modifier.size(COUNT_DISC_SIZE - 10.dp))
         }
         val scale by rememberJump(count)
-        Text(
+        ArcadeText(
             text = count.toString(),
-            style = MaterialTheme.typography.titleLarge,
-            fontWeight = FontWeight.Black,
-            maxLines = 1,
+            style = style,
             modifier = Modifier.graphicsLayer {
                 scaleX = scale
                 scaleY = scale
@@ -215,27 +257,47 @@ private fun rememberJump(count: Int): State<Float> {
 @Composable
 private fun Hearts(lives: Int) {
     val description = stringResource(Res.string.live_runner_lives)
-    Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+    Row {
         repeat(maxOf(START_LIVES, lives)) { index ->
-            Icon(
-                imageVector = if (index < lives) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
-                contentDescription = if (index == 0) "$description: $lives" else null,
-                tint = MaterialTheme.colorScheme.error,
-                modifier = Modifier.size(26.dp),
-            )
+            Heart(isLeft = index < lives, contentDescription = if (index == 0) "$description: $lives" else null)
         }
     }
 }
 
 @Composable
-private fun TimeLeft(startsAt: Long, endsAt: Long, serverNow: () -> Long) {
-    // The clock waits for the start, the countdown is no part of the time
+private fun Heart(isLeft: Boolean, contentDescription: String?) {
+    val size by animateFloatAsState(if (isLeft) 1f else LOST_HEART_SCALE, spring(dampingRatio = Spring.DampingRatioHighBouncy, stiffness = Spring.StiffnessMediumLow))
+    ArcadeIcon(
+        icon = Icons.Default.Favorite,
+        contentDescription = contentDescription,
+        tint = if (isLeft) WorldColors.life else WorldColors.lostLife,
+        size = HEART_SIZE,
+        modifier = Modifier.graphicsLayer {
+            scaleX = size
+            scaleY = size
+        },
+    )
+}
+
+/** The clock waits for the start, the countdown is no part of the time. */
+@Composable
+private fun secondsLeft(startsAt: Long, endsAt: Long, serverNow: () -> Long): Int {
     val seconds by rememberSecondsUntil(endsAt, serverNow = { maxOf(serverNow(), startsAt) })
+    return seconds
+}
+
+/** The last seconds jump. */
+@Composable
+private fun TimeLeft(seconds: Int) {
+    val scale by rememberJump(count = (LOW_TIME_SECONDS - seconds).coerceAtLeast(0))
     Text(
         text = formatGameTime(seconds * 1000L),
         style = MaterialTheme.typography.headlineSmall,
         fontWeight = FontWeight.Black,
-        color = if (seconds <= LOW_TIME_SECONDS) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
+        modifier = Modifier.graphicsLayer {
+            scaleX = scale
+            scaleY = scale
+        },
     )
 }
 
@@ -348,8 +410,8 @@ internal fun RunnerButtons(numbers: RunnerNumbers, serverNow: () -> Long, onActi
 @Composable
 private fun SlimeButton(onClick: () -> Unit) {
     val label = stringResource(Res.string.live_runner_throw_slime)
-    RoundButton(color = MaterialTheme.colorScheme.tertiary, modifier = Modifier.size(ITEM_BUTTON_SIZE).pressAtOnce(label, onClick)) {
-        Icon(imageVector = RunnerItem.SLIME.icon, contentDescription = label, modifier = Modifier.size(36.dp))
+    RoundButton(label = label, color = MaterialTheme.colorScheme.tertiary, size = ITEM_BUTTON_SIZE, onPress = onClick) {
+        Icon(imageVector = RunnerItem.SLIME.icon, contentDescription = null, modifier = Modifier.size(36.dp))
     }
 }
 
@@ -359,7 +421,7 @@ private fun PushButton(side: PushSide?, isStrong: Boolean, readyAt: Long, server
     val pauseLeft by rememberShareOfTimeLeft(endsAt = readyAt, wholeMillis = PUSH_PAUSE_MS, serverNow = serverNow)
     val color = if (side == null) MaterialTheme.colorScheme.surface else MaterialTheme.colorScheme.primary
     val label = stringResource(Res.string.live_runner_push)
-    RoundButton(color = color, modifier = Modifier.size(PUSH_BUTTON_SIZE).pressAtOnce(label, onClick)) {
+    RoundButton(label = label, color = color, size = PUSH_BUTTON_SIZE, onPress = onClick) {
         CircularProgressIndicator(
             progress = { pauseLeft },
             color = contentColorFor(color),
@@ -388,24 +450,59 @@ private fun SideArrow(icon: ImageVector, isShown: Boolean) {
     Icon(imageVector = icon, contentDescription = null, modifier = Modifier.size(20.dp).alpha(if (isShown) 1f else 0f))
 }
 
+/** Thick like those of an arcade machine, and it goes down when it is pressed. */
 @Composable
-private fun RoundButton(color: Color, modifier: Modifier, content: @Composable () -> Unit) {
-    Surface(shape = CircleShape, color = color.copy(alpha = HUD_ALPHA), contentColor = contentColorFor(color), modifier = modifier) {
-        Box(contentAlignment = Alignment.Center) { content() }
+private fun RoundButton(label: String, color: Color, size: Dp, onPress: () -> Unit, content: @Composable () -> Unit) {
+    val scope = rememberCoroutineScope()
+    val pressedShare = remember { Animatable(0f) }
+    val press = {
+        onPress()
+        scope.launch {
+            pressedShare.snapTo(1f)
+            pressedShare.animateTo(0f)
+        }
+        Unit
+    }
+    Box(modifier = Modifier.size(width = size, height = size + BUTTON_THICKNESS).pressAtOnce(label, press)) {
+        Surface(shape = CircleShape, color = lerp(color, MaterialTheme.colorScheme.scrim, BUTTON_EDGE_DARKNESS), modifier = Modifier.padding(top = BUTTON_THICKNESS).size(size)) {}
+        Surface(
+            shape = CircleShape,
+            color = color,
+            contentColor = contentColorFor(color),
+            modifier = Modifier.size(size).graphicsLayer { translationY = BUTTON_THICKNESS.toPx() * pressedShare.value },
+        ) {
+            Box(contentAlignment = Alignment.Center) { content() }
+        }
     }
 }
 
-/** What works at the moment, each in a ring of the time left. */
+/** What works at the moment, each with a bar that runs down. */
 @Composable
 internal fun RunnerEffects(effects: List<RunnerEffect>, serverNow: () -> Long, modifier: Modifier = Modifier) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = modifier) {
-        effects.forEach { effect ->
-            val shareLeft by rememberShareOfTimeLeft(endsAt = effect.endsAt, wholeMillis = EFFECT_RING_MILLIS, serverNow = serverNow)
-            HudSurface(shape = CircleShape, modifier = Modifier.size(EFFECT_SIZE)) {
-                Box(contentAlignment = Alignment.Center) {
-                    CircularProgressIndicator(progress = { shareLeft }, trackColor = Color.Transparent, modifier = Modifier.fillMaxSize())
-                    Icon(imageVector = effect.item.icon, contentDescription = stringResource(effect.item.title), modifier = Modifier.size(24.dp))
-                }
+        effects.forEach { EffectBar(effect = it, serverNow = serverNow) }
+    }
+}
+
+@Composable
+private fun EffectBar(effect: RunnerEffect, serverNow: () -> Long) {
+    val shareLeft by rememberShareOfTimeLeft(endsAt = effect.endsAt, wholeMillis = EFFECT_BAR_MILLIS, serverNow = serverNow)
+    val color = if (shareLeft > LOW_EFFECT_SHARE) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error
+    Box(contentAlignment = Alignment.CenterStart) {
+        HudSurface(shape = CircleShape, modifier = Modifier.padding(start = EFFECT_SIZE / 2).size(EFFECT_BAR_LENGTH, EFFECT_BAR_HEIGHT)) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .graphicsLayer {
+                        scaleX = shareLeft
+                        transformOrigin = TransformOrigin(0f, 0.5f)
+                    }
+                    .background(color)
+            )
+        }
+        Surface(shape = CircleShape, color = color, contentColor = contentColorFor(color), modifier = Modifier.size(EFFECT_SIZE)) {
+            Box(contentAlignment = Alignment.Center) {
+                Icon(imageVector = effect.item.icon, contentDescription = stringResource(effect.item.title), modifier = Modifier.size(24.dp))
             }
         }
     }
