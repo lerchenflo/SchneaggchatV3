@@ -151,7 +151,8 @@ data class BlackjackMatch(
     fun usualBet(seat: BlackjackSeat): Int = seat.allowedBet(lastBets[seat.userId] ?: BLACKJACK_FIRST_BET)
 
     fun withTable(newTable: BlackjackTable): BlackjackMatch {
-        val isNextMatch = newTable.round < (table?.round ?: 0)
+        val isAfterEnd = end != null && newTable.phase == BlackjackPhase.BETTING
+        val isNextMatch = isAfterEnd || newTable.round < (table?.round ?: 0)
         if (isNextMatch) return BlackjackMatch().withTable(newTable)
         val roundBefore = table?.takeIf { it.round < newTable.round }
         val finishedRound = when (newTable.phase) {
