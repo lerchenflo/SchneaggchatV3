@@ -49,6 +49,7 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
+private const val CLOSE_SERVER_RESTARTS = 1012
 private const val CLOSE_REPLACED = 4000
 private const val CLOSE_PROTOCOL_MISMATCH = 4001
 private const val CLOSE_SIGN_IN_AGAIN = 4004
@@ -69,6 +70,9 @@ private val FAREWELL_TIMEOUT = 1.seconds
 private const val FIRST_TIME_QUESTIONS = 5
 private val FIRST_TIME_QUESTION_INTERVAL = 300.milliseconds
 private val TIME_QUESTION_INTERVAL = 20.seconds
+
+/** A server that takes the connection but doesn't greet back is as good as gone. */
+private val WELCOME_TIMEOUT = 10.seconds
 
 /** Far below the ping timeout, so a tap into a dead connection doesn't go unnoticed. */
 private val ANSWER_TIMEOUT = 5.seconds
@@ -121,15 +125,16 @@ class LiveGameSocket(
 
     /**
      * [onFrame] gets every frame in the order the server sent them. While [isInLobby], the connection
-     * outlives a short trip to another app.
+     * outlives a short trip to another app. [onServerRestart]: nothing the server knew is left.
      */
-    fun open(isInLobby: Flow<Boolean>, onFrame: suspend (LiveServerFrame) -> Unit) {
+    fun open(isInLobby: Flow<Boolean>, onServerRestart: () -> Unit, onFrame: suspend (LiveServerFrame) -> Unit) {
         val previousJob = connectionJob
         connectionJob = scope.launch {
             previousJob?.join()
             launch { AppLifecycleManager.appResumedEvent.collect { onAppResumed() } }
             isWanted(isInLobby).collectLatest { isWanted ->
-                if (isWanted) keepConnected(onFrame) else _state.value = LiveConnectionState.RECONNECTING
+                if (isWanted) keepConnected(onServerRestart, onFrame)
+                else if (_state.value == LiveConnectionState.CONNECTED) _state.value = LiveConnectionState.RECONNECTING
             }
         }
     }
@@ -198,7 +203,9 @@ class LiveGameSocket(
         else -> LIST_BACKGROUND_GRACE
     }
 
-    private suspend fun keepConnected(onFrame: suspend (LiveServerFrame) -> Unit) {
+    private suspend fun keepConnected(onServerRestart: () -> Unit, onFrame: suspend (LiveServerFrame) -> Unit) {
+        // Back from another app: that is no reason to take the match away from the other device
+        if (_state.value.waitsForUser) waitForUser(_state.value)
         var failedAttempts = 0
         while (true) {
             if (_state.value != LiveConnectionState.UNAVAILABLE) {
@@ -210,6 +217,7 @@ class LiveGameSocket(
             if (_state.value == LiveConnectionState.CLOSED) return
             failedAttempts = if (end.wasWelcomed) 0 else failedAttempts + 1
 
+            if (end.closeCode == CLOSE_SERVER_RESTARTS) onServerRestart()
             when (end.closeCode) {
                 CLOSE_REPLACED -> waitForUser(LiveConnectionState.REPLACED)
                 CLOSE_PROTOCOL_MISMATCH -> waitForUser(LiveConnectionState.UPDATE_REQUIRED)
@@ -225,9 +233,6 @@ class LiveGameSocket(
             }
         }
     }
-
-    private val LiveConnectionState.wasConnected: Boolean
-        get() = this == LiveConnectionState.CONNECTED || this == LiveConnectionState.RECONNECTING
 
     private fun retryDelay(failedAttempts: Int): Duration =
         FIRST_RETRY_DELAY * (1 shl (failedAttempts - 1).coerceIn(0, MAX_RETRY_DOUBLINGS))
@@ -270,6 +275,7 @@ class LiveGameSocket(
                 untilRead {
                     outbox = if (isSlow) slowOutbox(outgoing) else outgoing
                     this@LiveGameSocket.send(LiveClientFrame.Hello())
+                    val welcomeWatch = launch { failWithoutWelcome() }
                     val messages = incoming.consumeAsFlow().let { if (isSlow) it.deliveredLate() else it }
                     collectUntilSilence(messages) { message ->
                         val frame = (message as? Frame.Text)?.let { parse(it.readText()) } ?: return@collectUntilSilence
@@ -282,6 +288,7 @@ class LiveGameSocket(
                         }
                         if (frame is LiveServerFrame.Welcome) {
                             wasWelcomed = true
+                            welcomeWatch.cancel()
                             clock.restart(frame.serverTime)
                             isServerTellingTime = FEATURE_TIME in frame.features
                             if (isServerTellingTime) launch { keepAskingForTheTime() }
@@ -312,6 +319,11 @@ class LiveGameSocket(
         val silenceWatch = launch { failOnSilence() }
         messages.collect { onMessage(it) }
         silenceWatch.cancel()
+    }
+
+    private suspend fun failWithoutWelcome() {
+        delay(WELCOME_TIMEOUT)
+        throw IOException("no welcome")
     }
 
     private suspend fun failOnSilence() {

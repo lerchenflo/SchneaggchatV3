@@ -27,6 +27,7 @@ import org.lerchenflo.schneaggchatv3mp.games.presentation.live.cards.CardGameLay
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.cards.CardHand
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.cards.CardHandNote
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.cards.CardOnTable
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.cards.CardPlace
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.cards.CardTable
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.cards.LocalCardDrop
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.cards.onCardTableColor
@@ -78,6 +79,14 @@ internal fun TarockScreen(state: TarockState, serverNow: () -> Long, onAction: (
 private fun tarockTitle(table: TarockTable?): String =
     listOfNotNull(stringResource(Res.string.live_game_tarock_title), table?.let { stringResource(Res.string.live_round_of, it.round, it.rounds) }).joinToString(" · ")
 
+/** While hands lie open, the players on both sides move down: the cards of the one at the top need the room above them. */
+private fun CardPlace.alignmentAt(table: TarockTable): Alignment = when {
+    table.openHands.isEmpty() -> alignment
+    this == CardPlace.LEFT -> CardPlace.LOW_LEFT.alignment
+    this == CardPlace.RIGHT -> CardPlace.LOW_RIGHT.alignment
+    else -> alignment
+}
+
 @Composable
 private fun TarockTableView(state: TarockState, table: TarockTable, serverNow: () -> Long, onAction: (TarockAction) -> Unit, modifier: Modifier = Modifier) {
     val isTrickOver = table.phase == TarockPhase.TRICK_DONE || table.phase == TarockPhase.ROUND_DONE || table.phase == TarockPhase.MATCH_DONE
@@ -89,7 +98,7 @@ private fun TarockTableView(state: TarockState, table: TarockTable, serverNow: (
         cardPicture = { card, width, cardModifier -> TarockCardImage(card = card, width = width, modifier = cardModifier) },
         seats = {
             table.seats.forEach { seat ->
-                TarockSeatView(state = state, table = table, seat = seat, serverNow = serverNow, modifier = Modifier.align(state.placeOf(seat.seat).alignment))
+                TarockSeatView(state = state, table = table, seat = seat, serverNow = serverNow, modifier = Modifier.align(state.placeOf(seat.seat).alignmentAt(table)))
             }
         },
         modifier = modifier,
