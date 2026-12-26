@@ -77,6 +77,12 @@ Not for the night, needs the user: `game-19` (server release, proxy, real push, 
 
 The "Test game session" now only builds the app side of what the server session sends it. Everything else about the games is for the other session, top to bottom; interview the user before each item, except where it says otherwise.
 
+**From playing the new games** (user, 2026-12-26): the user plays them and says what to improve. These come first, no interview needed, start right away; ask only when something in an item is unclear.
+
+- `game-58` · S · Online games: order of the game list, playable ones first, the big games at the top (games.md)
+
+After that:
+
 1. `game-47` · S · Vori texts of the live games (Schneaggo, "Messy pile", vents in Salt!)
 
 Planned for the night run (see above), not by day: `game-55` runner.
