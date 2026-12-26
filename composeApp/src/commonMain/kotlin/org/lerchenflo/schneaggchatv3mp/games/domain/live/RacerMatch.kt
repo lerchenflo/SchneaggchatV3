@@ -87,10 +87,10 @@ data class RacerOverview(
     /** Set when the match is over. */
     val end: RacerEnd? = null,
 ) {
-    /** By user id. Two cars with the same paint would be hard to tell apart, so the later one gets the next free paint. */
+    /** By user id. Two cars with the same paint would be hard to tell apart, so the later one gets the next free paint. People come before computer players, they chose theirs. */
     val looks: Map<String, CarLook> by lazy {
         val taken = HashSet<Int>()
-        drivers.associate { driver ->
+        drivers.sortedBy { computerNumberOf(it.userId) != null }.associate { driver ->
             val wishes = (0 until CAR_PAINTS).map { (driver.look.paint + it).mod(CAR_PAINTS) }
             val paint = wishes.firstOrNull(taken::add) ?: wishes.first()
             driver.userId to driver.look.copy(paint = paint)
