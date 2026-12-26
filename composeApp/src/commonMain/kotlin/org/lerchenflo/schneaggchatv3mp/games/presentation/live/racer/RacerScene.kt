@@ -16,7 +16,7 @@ import org.lerchenflo.schneaggchatv3mp.games.presentation.live.FrameClock
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.hud.rememberStagePictures
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.racer.world.Daytime
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.racer.world.GarageShow
-import org.lerchenflo.schneaggchatv3mp.games.presentation.live.racer.world.RacerShapes
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.racer.world.RacerMeshes
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.racer.world.RacerShow
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.racer.world.RacerWorldInput
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.racer.world.fillWithRacerSample
@@ -51,8 +51,8 @@ internal fun RacerScene(
     val workshop = rememberCoroutineScope()
     // The other cars get their details during the race
     val areShapesReady by rememberIsPrepared(race) {
-        RacerShapes.prepare()
-        RacerShapes.shapeOf(ownCar).detailed
+        RacerMeshes.prepare()
+        RacerMeshes.of(ownCar).detailed.prepare()
     }
     if (!areShapesReady) return
     val files by rememberMaterialFiles(onFailed)
@@ -81,7 +81,7 @@ internal fun GarageScene(car: CarLook, onShown: () -> Unit, onFailed: () -> Unit
     if (LocalInspectionMode.current) return
     val workshop = rememberCoroutineScope()
     val currentCar by rememberUpdatedState(car)
-    val areShapesReady by rememberIsPrepared(Unit) { RacerShapes.prepare() }
+    val areShapesReady by rememberIsPrepared(Unit) { RacerMeshes.prepare() }
     if (!areShapesReady) return
     val files by rememberMaterialFiles(onFailed)
     StageView(files = files ?: return, key = Unit, onShown = onShown, onFailed = onFailed, modifier = modifier, look = Daytime.DAY.look) { stage ->
@@ -91,4 +91,4 @@ internal fun GarageScene(car: CarLook, onShown: () -> Unit, onFailed: () -> Unit
 
 /** For the lobby, see [LobbyWarmUp]. */
 @Composable
-internal fun RacerWarmUp(isRaceOpen: Boolean) = LobbyWarmUp(isRaceOpen, prepare = RacerShapes::prepare, fill = ::fillWithRacerSample)
+internal fun RacerWarmUp(isRaceOpen: Boolean) = LobbyWarmUp(isRaceOpen, prepare = RacerMeshes::prepare, fill = ::fillWithRacerSample)

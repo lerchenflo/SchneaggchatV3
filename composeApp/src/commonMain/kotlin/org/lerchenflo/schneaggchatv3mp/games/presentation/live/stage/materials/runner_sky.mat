@@ -37,6 +37,14 @@ fragment {
         return 0.52 * zigzag(at * 0.83 + 0.21) + 0.25 * zigzag(at * 2.17 + 0.6) + 0.15 * zigzag(at * 5.3 + 0.1) + 0.08 * zigzag(at * 12.7);
     }
 
+    // The side of a mountain away from the sun, 0 to 1. The edge begins at its peak and runs down in bends, it is gone
+    // before the next mountain begins.
+    float shadedSide(highp float at, highp float belowTop) {
+        highp float down = max(belowTop, 0.0);
+        highp float inMountain = fract(at + down * 0.55 + zigzag(down * 21.0 + 0.5) * 0.035);
+        return (1.0 - smoothstep(0.985, 0.995, inMountain)) * smoothstep(0.52, 0.88, inMountain);
+    }
+
     highp float grain(highp vec2 cell) {
         return fract(sin(dot(cell, vec2(12.9898, 78.233))) * 43758.5453);
     }
@@ -85,8 +93,9 @@ fragment {
         vec3 farColor = mix(materialParams.haze, materialParams.mountains, 0.30 + 0.35 * farShare);
         float snowLine = 0.135 + 0.022 * zigzag(around * 9.1) + 0.012 * zigzag(around * 23.0 + 0.3);
         float isSnow = smoothstep(-0.0012, 0.0012, ray.y - snowLine * materialParams.mountainHeight);
-        // The side away from the sun
-        float shade = step(0.5, fract(around * 0.83 + 0.21)) * 0.10;
+        // The same peaks as in the two biggest parts of the ridge
+        highp float belowTop = farTop - ray.y;
+        float shade = 0.11 * shadedSide(around * 0.83 + 0.21, belowTop) + 0.07 * shadedSide(around * 2.17 + 0.6, belowTop);
         farColor = mix(farColor, (vec3(0.88, 0.93, 1.0) - shade) * daylight, 0.85 * isSnow) - shade * 0.5 * daylight;
         sky = mix(sky, farColor, smoothstep(-0.0012, 0.0012, farTop - ray.y));
 

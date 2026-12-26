@@ -37,6 +37,8 @@ internal class RunnerStage(private val stageEngine: StageEngine, private val sce
 
     fun mesh(shape: MeshShape, bendRoom: Float = 0f): StageMesh = shape.upload(engine, bendRoom).also(meshes::add)
 
+    fun <Meshes : Any> meshes(lasting: LastingMeshes<*, Meshes>): Meshes = lasting.on(stageEngine)
+
     /** An own paint, for things that light up on their own (see [flash]). */
     fun createPaint(roughness: Float): MaterialInstance = createBentPaint(stageEngine.worldMaterial).also {
         it.setParameter("roughness", roughness)

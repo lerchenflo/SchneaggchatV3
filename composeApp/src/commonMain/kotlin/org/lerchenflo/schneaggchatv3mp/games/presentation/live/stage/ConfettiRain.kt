@@ -9,7 +9,6 @@ private val ConfettiColors = listOf(Color(0xFFFF4D5E), Color(0xFF2FA8FF), Color(
 /** So many are in the air at once as the crowds of all colors hold. */
 private const val PAUSE = 1f / 64
 
-/** Reaches further than the camera stands away, so some fall right in front of it. */
 private const val RAINS_WITHIN = 6f
 private const val LOWEST = 0.8f
 private const val HIGHEST = 5f
@@ -22,10 +21,11 @@ internal class ConfettiRain(stage: RunnerStage) {
     private var count = 0
     private var winnerZ: Float? = null
 
-    fun rainOver(x: Float, z: Float, seconds: Float) {
+    /** [eye]: the camera, no paper covers its picture. */
+    fun rainOver(x: Float, z: Float, seconds: Float, eye: Point3) {
         val moved = z - (winnerZ ?: z)
         winnerZ = z
-        colors.forEach { it.show(seconds, carriedAlong = moved) }
+        colors.forEach { it.show(seconds, carriedAlong = moved, clearAround = eye) }
         sinceLast += seconds
         while (sinceLast >= PAUSE) {
             sinceLast -= PAUSE

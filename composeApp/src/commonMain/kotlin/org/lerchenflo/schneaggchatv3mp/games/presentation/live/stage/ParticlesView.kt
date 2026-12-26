@@ -8,6 +8,10 @@ import kotlin.random.Random
 
 private const val PARTICLES = 48
 
+/** Meters from the camera. */
+private const val GONE_WITHIN = 2.2f
+private const val WHOLE_FROM = 3.6f
+
 /** How the parts of a burst fly, in meters and seconds. */
 internal class ParticleLook(
     val life: Float,
@@ -60,8 +64,11 @@ internal class ParticlesView(stage: RunnerStage, mesh: StageMesh, private val lo
         particle.speedZ = speedZ
     }
 
-    /** [carriedAlong]: how far those they belong to moved on. */
-    fun show(seconds: Float, carriedAlong: Float = 0f) {
+    /**
+     * @param carriedAlong how far those they belong to moved on.
+     * @param clearAround whoever looks from there sees none right in front of them.
+     */
+    fun show(seconds: Float, carriedAlong: Float = 0f, clearAround: Point3? = null) {
         var isAnyShown = false
         particles.forEachIndexed { index, particle ->
             particle.age += seconds
@@ -71,11 +78,14 @@ internal class ParticlesView(stage: RunnerStage, mesh: StageMesh, private val lo
             particle.x += particle.speedX * seconds
             particle.y += particle.speedY * seconds
             particle.z += particle.speedZ * seconds + carriedAlong
-            crowd.place(index, particle.x, particle.y, particle.z, turn = particle.age * look.spin + index, scale = look.sizeAt(particle.age / look.life))
+            crowd.place(index, particle.x, particle.y, particle.z, turn = particle.age * look.spin + index, scale = look.sizeAt(particle.age / look.life) * particle.shareFrom(clearAround))
         }
         if (isAnyShown) crowd.commit()
         crowd.thing.isShown = isAnyShown
     }
+
+    private fun Particle.shareFrom(eye: Point3?): Float =
+        if (eye == null) 1f else shareBetween((Point3(x, y, z) - eye).length, GONE_WITHIN, WHOLE_FROM)
 
     private fun between(from: Float, to: Float) = from + random.nextFloat() * (to - from)
 }

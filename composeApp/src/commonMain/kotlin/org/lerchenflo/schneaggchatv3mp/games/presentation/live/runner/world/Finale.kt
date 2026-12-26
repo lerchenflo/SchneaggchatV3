@@ -3,6 +3,7 @@ package org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.world
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.RunnerEnd
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.ConfettiRain
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.Follower
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.Point3
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.RunnerStage
 import kotlin.math.exp
 
@@ -26,9 +27,9 @@ internal class Finale(stage: RunnerStage, end: RunnerEnd, private val endedAt: L
         return endedAt + (BRAKE_MILLIS * (1f - exp(-seconds * 1000 / BRAKE_MILLIS))).toLong()
     }
 
-    fun show(z: Float, passedSeconds: Float) {
+    fun show(z: Float, passedSeconds: Float, eye: Point3) {
         front.follow(1f, passedSeconds)
         podium.show(z, passedSeconds)
-        if (podium.share == 1f) confetti.rainOver(x = 0f, z, passedSeconds)
+        if (podium.share == 1f) confetti.rainOver(x = 0f, z, passedSeconds, eye)
     }
 }

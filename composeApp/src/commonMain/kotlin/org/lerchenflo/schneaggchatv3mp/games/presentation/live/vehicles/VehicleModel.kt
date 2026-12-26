@@ -1,6 +1,7 @@
 package org.lerchenflo.schneaggchatv3mp.games.presentation.live.vehicles
 
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.LightColor
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.MeshShape
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.Point3
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.RunnerStage
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.StageMesh
@@ -10,11 +11,11 @@ import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.switchLight
 import kotlin.math.abs
 
 /** Everything of one kind of vehicle that is uploaded once for all of them. */
-internal class VehicleModel(stage: RunnerStage, shape: VehicleShape) {
-    val body: StageMesh = stage.mesh(shape.body)
-    val axle: StageMesh = stage.mesh(shape.axle)
-    val shadow: StageMesh = stage.mesh(shape.shadow)
-    val glass: StageMesh? = shape.glass?.let(stage::mesh)
+internal class VehicleModel(shape: VehicleShape, upload: (MeshShape) -> StageMesh) {
+    val body: StageMesh = upload(shape.body)
+    val axle: StageMesh = upload(shape.axle)
+    val shadow: StageMesh = upload(shape.shadow)
+    val glass: StageMesh? = shape.glass?.let(upload)
     val axles: List<Float> = shape.axles
     val wheelRadius: Float = shape.wheelRadius
 }

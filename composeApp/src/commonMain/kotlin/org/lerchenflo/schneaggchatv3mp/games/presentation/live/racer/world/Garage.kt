@@ -3,12 +3,12 @@ package org.lerchenflo.schneaggchatv3mp.games.presentation.live.racer.world
 import androidx.compose.ui.graphics.Color
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.launch
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.CAR_PAINTS
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.CarLook
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.Vehicle
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.VehicleKind
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.LastingMeshes
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.LightColor
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.RunnerStage
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.vehicles.CarForm
@@ -38,16 +38,18 @@ internal val CarLook.color: Color get() = DriverPaints[paint.mod(DriverPaints.si
 private val TrafficPaints = listOf(Color(0xFFE9ECEE), Color(0xFF8F989F), Color(0xFF35507A), Color(0xFF3A3D42), Color(0xFF8C2B2B), Color(0xFF5F6B4E))
 
 /** The own car and whoever is close to it are drawn [detailed], the others [simple]. */
-internal class DriverShape(form: CarForm) {
-    val simple: VehicleShape by lazy { VehicleShape.car(form, Asphalt, Detail.MEDIUM) }
-    val detailed: VehicleShape by lazy { VehicleShape.car(form, Asphalt) }
+internal class DriverMeshes(form: CarForm) {
+    val simple = lastingVehicle { VehicleShape.car(form, Asphalt, Detail.MEDIUM) }
+    val detailed = lastingVehicle { VehicleShape.car(form, Asphalt) }
 }
 
+private fun lastingVehicle(build: () -> VehicleShape) = LastingMeshes(build, upload = ::VehicleModel)
+
 /** Working them out takes seconds on a slow phone, so the main thread may only ask for what is finished already. */
-internal object RacerShapes {
-    val drivers: List<DriverShape> = DriverCars.map(::DriverShape)
-    val traffic: Map<VehicleKind, VehicleShape> by lazy {
-        VehicleKind.entries.associateWith { kind ->
+internal object RacerMeshes {
+    private val drivers = DriverCars.map(::DriverMeshes)
+    val traffic: Map<VehicleKind, LastingMeshes<VehicleShape, VehicleModel>> = VehicleKind.entries.associateWith { kind ->
+        lastingVehicle {
             when (kind) {
                 VehicleKind.SMALL_CAR -> VehicleShape.car(SmallCar, Asphalt, Detail.SIMPLE)
                 VehicleKind.VAN -> VehicleShape.car(Van, Asphalt, Detail.SIMPLE)
@@ -58,40 +60,39 @@ internal object RacerShapes {
     }
 
     /** Enough for a race to begin. */
-    fun prepare() {
-        drivers.forEach { it.simple }
-        traffic
-        RoadShapes
+    suspend fun prepare() {
+        drivers.forEach { it.simple.prepare() }
+        traffic.values.forEach { it.prepare() }
+        LastingRoad.prepare()
     }
 
-    fun shapeOf(look: CarLook): DriverShape = drivers[look.model.mod(drivers.size)]
+    fun of(look: CarLook): DriverMeshes = drivers[look.model.mod(drivers.size)]
 }
 
 /** Every car of the race comes from here, those of the traffic are used again. */
 internal class Garage(private val stage: RunnerStage, private val workshop: CoroutineScope) {
-    private val driverModels = HashMap<DriverShape, DriverModel>()
-    private val trafficModels = RacerShapes.traffic.mapValues { (_, shape) -> VehicleModel(stage, shape) }
+    private val driverModels = HashMap<DriverMeshes, DriverModel>()
+    private val trafficModels = RacerMeshes.traffic.mapValues { (_, meshes) -> stage.meshes(meshes) }
     private val parked = HashMap<TrafficLook, ArrayDeque<VehicleFigure>>()
 
-    private inner class DriverModel(private val shape: DriverShape) {
-        val simple = VehicleModel(stage, shape.simple)
-        private var detailed: VehicleModel? = null
-        private val finished = Channel<VehicleShape>(Channel.CONFLATED)
+    private inner class DriverModel(private val meshes: DriverMeshes) {
+        val simple = stage.meshes(meshes.simple)
         private var isOrdered = false
 
         /** Null until it is worked out, that begins with the first question. */
         fun detailed(): VehicleModel? {
-            if (!isOrdered) workshop.launch(Dispatchers.Default) { finished.send(shape.detailed) }
+            val details = meshes.detailed
+            if (details.isPrepared) return stage.meshes(details)
+            if (!isOrdered) workshop.launch(Dispatchers.Default) { details.prepare() }
             isOrdered = true
-            if (detailed == null) detailed = finished.tryReceive().getOrNull()?.let { VehicleModel(stage, it) }
-            return detailed
+            return null
         }
     }
 
     internal data class TrafficLook(val kind: VehicleKind, val paint: Color)
 
     fun driverCar(look: CarLook): VehicleFigure {
-        val model = driverModels.getOrPut(RacerShapes.shapeOf(look)) { DriverModel(RacerShapes.shapeOf(look)) }
+        val model = RacerMeshes.of(look).let { meshes -> driverModels.getOrPut(meshes) { DriverModel(meshes) } }
         return VehicleFigure(stage, model.simple, LightColor(look.color), detailed = model::detailed)
     }
 
