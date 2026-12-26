@@ -4,7 +4,8 @@ import androidx.compose.ui.graphics.Color
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.CAR_WIDTH
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.CarState
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.Drive
-import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.SPIN_MS
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.HitKind
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.Vehicle
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.LightColor
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.LitThings
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.Point3
@@ -12,10 +13,13 @@ import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.RunnerStage
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.StageThing
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.vehicles.CarDamage
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.vehicles.VehicleFigure
-import kotlin.math.PI
+import kotlin.math.abs
 
-private const val SPIN_SECONDS = SPIN_MS / 1000f
 private const val BLINK_MILLIS = 110L
+
+/** For somebody who comes back into the race, it just lies there. */
+private const val ENDED_LONG_AGO_MILLIS = 2_500L
+private const val FRONT_WHEELS_AHEAD = 1.3f
 
 /** In meters. Two of them, or a car that stays there would change all the time. */
 private const val NEAR_FROM = 25f
@@ -44,14 +48,19 @@ internal class DriverFigure(stage: RunnerStage, private val car: VehicleFigure, 
     private val laneChange = LaneChangeSignal()
     private val brakeLights = BrakeLights()
     private val blinker = Blinker()
-    private var wreck: Wreck? = null
-    private var spun = SPIN_SECONDS
-    private var wasSpinning = false
+    private val skid = Skid()
+    private var lastCrash: Crash? = null
+    private var ending: CarEnding? = null
     private var place: Double? = null
     private val damage = CarDamage(CAR_WIDTH.toFloat(), car.length)
 
     /** From 0 to 1. */
     val smoke: Float get() = damage.smoke
+
+    /** As it was drawn last, so in a crash how it came. */
+    var lastState: CarState? = null
+        private set
+    val isSliding: Boolean get() = skid.isSliding && ending == null
 
     var flashedAt: Long? = null
     /** Of its roof above the road. */
@@ -69,17 +78,31 @@ internal class DriverFigure(stage: RunnerStage, private val car: VehicleFigure, 
         car.isNear = distance < if (car.isNear) NEAR_UNTIL else NEAR_FROM
     }
 
-    /** [chosen]: what the driver has switched on. */
-    fun show(drive: Drive, now: Long, seconds: Float, chosen: Signal = Signal.NONE) {
+    fun crash(crash: Crash) {
+        lastCrash = crash
+        if (crash.isAlongSide) return motion.kick(sideOf(crash.turns), strength = 0.3f + crash.strength)
+        motion.dive(strength = 0.5f + 2.2f * crash.strength)
+        skid.start(crash)
+    }
+
+    /** [pictureSeconds]: with slow motion. [chosen]: what the driver has switched on. [wreck]: what the car has become in the traffic. */
+    fun show(drive: Drive, now: Long, seconds: Float, pictureSeconds: Float = seconds, chosen: Signal = Signal.NONE, wreck: Vehicle? = null) {
         val state = drive.shown
         val driven = (state.place - (place ?: state.place)).toFloat()
         place = state.place
-        drive.outAt?.let { outAt -> return showWreck(wreck ?: wreckAt(state, isOver = now - outAt > FLIGHT_SECONDS * 1000), seconds) }
+        drive.outAt?.let { outAt ->
+            val ending = ending ?: endingFrom(state, isOver = now - outAt > ENDED_LONG_AGO_MILLIS).also { ending = it }
+            return showEnding(ending, wreck, now, pictureSeconds)
+        }
+        lastState = state
         motion.follow(state, seconds)
+        skid.follow(pictureSeconds)
         x = state.x.toFloat()
-        z = toWorldZ(state.place)
-        val turn = state.turn + spinAngle(drive.isSpinning(now), seconds)
-        car.moveTo(x, z, turn = turn, pitch = motion.pitch, roll = motion.roll, driven = driven.coerceAtLeast(0f))
+        z = toWorldZ(state.place) + skid.back
+        val turn = state.turn + skid.angle
+        // On its nose the front wheels would be in the road
+        y = abs(motion.pitch) * FRONT_WHEELS_AHEAD
+        car.moveTo(x, z, y = y, turn = turn, pitch = motion.pitch, roll = motion.roll, driven = driven.coerceAtLeast(0f))
         val isFlashing = isFlashing(now, flashedAt)
         brakeLights.follow(drive, now, seconds)
         val signal = blinker.lit(signalOf(drive, chosen, now), now, isQuick = brakeLights.isBrakingHard)
@@ -111,34 +134,28 @@ internal class DriverFigure(stage: RunnerStage, private val car: VehicleFigure, 
     }
 
     fun showTo(eye: Point3, watchedZ: Float) {
-        if (wreck == null) car.showTo(eye, watchedZ)
+        if (ending == null) car.showTo(eye, watchedZ)
     }
 
-    private fun wreckAt(state: CarState, isOver: Boolean): Wreck {
+    private fun endingFrom(state: CarState, isOver: Boolean): CarEnding {
+        val crash = lastCrash ?: Crash(HitKind.HEAD_ON, strength = 1f, turns = 0.5f)
+        if (crash.kind != HitKind.HEAD_ON) return Breakdown(state, isOver)
         hurt {
-            hitFront(WRECKED_AT, aside = 0f)
+            hitFront(WRECKED_AT, aside = -crash.turns)
             crushRoof(car.height)
         }
-        return Wreck(state, isOver).also { wreck = it }
+        return CrashFlight(state, crash, length = car.length, height = car.height, isOver)
     }
 
-    private fun showWreck(wreck: Wreck, seconds: Float) {
-        wreck.follow(seconds)
-        x = wreck.x
-        y = wreck.y
-        z = wreck.z
-        car.moveTo(x, z, y = y, turn = wreck.turn, roll = wreck.roll)
+    private fun showEnding(ending: CarEnding, wreck: Vehicle?, now: Long, seconds: Float) {
+        ending.follow(seconds, goal = wreck?.let { RestingPlace(it.xAt(now).toFloat(), toWorldZ(it.placeAt(now))) })
+        x = ending.x
+        y = ending.y
+        z = ending.z
+        car.moveTo(x, z, y = y, turn = ending.turn, pitch = ending.pitch, roll = ending.roll)
+        car.switch(daytime.lights(isBraking = false, isFlashing = false, signal = blinker.lit(Signal.HAZARDS, now)))
         car.isShown = true
         switchBeams(isOn = false)
-    }
-
-    /** Once around, first fast and then slower. */
-    private fun spinAngle(isSpinning: Boolean, seconds: Float): Float {
-        if (isSpinning && !wasSpinning) spun = 0f
-        wasSpinning = isSpinning
-        spun = minOf(spun + seconds, SPIN_SECONDS)
-        val share = spun / SPIN_SECONDS
-        return share * (2 - share) * 2 * PI.toFloat()
     }
 
     fun hide() {

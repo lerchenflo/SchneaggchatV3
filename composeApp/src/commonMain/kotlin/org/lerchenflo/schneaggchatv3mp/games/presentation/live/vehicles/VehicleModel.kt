@@ -95,7 +95,7 @@ internal class VehicleFigure(stage: RunnerStage, private val model: VehicleModel
         this.z = z
         this.turn = turn
         body.moveTo(x, y, z, turn = turn, pitch = pitch, roll = roll)
-        shadow.moveTo(x, CONTACT_SHADOW_LIFT, z, turn = turn)
+        shadow.moveTo(x, CONTACT_SHADOW_LIFT, z, turn = turn, scaleX = (1f - y / SHADOW_UNTIL_HEIGHT).coerceAtLeast(0f))
         rolled = (rolled + driven) % ROLLED_AT_MOST
         model.axles.forEachIndexed { index, axle -> axles[index].moveTo(0f, axle.radius, axle.at, pitch = -(rolled / axle.radius) % FULL_TURN) }
     }
@@ -124,5 +124,8 @@ internal class VehicleFigure(stage: RunnerStage, private val model: VehicleModel
 
         /** In meters, the camera has a bit of space to both sides. */
         const val ROOM_ASIDE = 0.4f
+
+        /** Higher above the road it doesn't darken it any more. */
+        const val SHADOW_UNTIL_HEIGHT = 1.6f
     }
 }

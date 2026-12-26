@@ -12,6 +12,11 @@ private const val PARTICLES = 48
 private const val GONE_WITHIN = 2.2f
 private const val WHOLE_FROM = 3.6f
 
+/** What has fallen down: its height, how fast it has to fall to jump up again, and what is left of its speed each time. */
+private const val LIES_AT = 0.03f
+private const val SLOWEST_BOUNCE = 1f
+private const val SLIDES_ON = 0.55f
+
 /** How the parts of a burst fly, in meters and seconds. */
 internal class ParticleLook(
     val life: Float,
@@ -22,6 +27,10 @@ internal class ParticleLook(
     val fastestUp: Float,
     /** For how much of its life it has passed already. */
     val sizeAt: (Float) -> Float,
+    /** Of its speed when it falls on the road, null: it falls through. */
+    val bounce: Float? = null,
+    /** In meters around the place they burst out of. */
+    val scatter: Float = 0f,
 )
 
 /** Many small things that burst out of a place. */
@@ -34,6 +43,27 @@ internal class ParticlesView(stage: RunnerStage, mesh: StageMesh, private val lo
         var speedX = 0f
         var speedY = 0f
         var speedZ = 0f
+        var angle = 0f
+
+        fun fly(seconds: Float) {
+            speedY -= look.gravity * seconds
+            x += speedX * seconds
+            y += speedY * seconds
+            z += speedZ * seconds
+            if (look.bounce == null) angle += look.spin * seconds else bounceOn(look.bounce, seconds)
+        }
+
+        /** Tumbles through the air and lies flat in the end. */
+        private fun bounceOn(bounce: Float, seconds: Float) {
+            if (y <= LIES_AT && speedY < 0f) {
+                y = LIES_AT
+                speedY = if (speedY < -SLOWEST_BOUNCE) -speedY * bounce else 0f
+                speedX *= SLIDES_ON
+                speedZ *= SLIDES_ON
+            }
+            val isLying = y <= LIES_AT && speedY == 0f
+            angle = if (isLying) 0f else angle + look.spin * seconds
+        }
     }
 
     private val crowd = stage.addCrowd(mesh, PARTICLES, paint, castsShadow = false)
@@ -56,12 +86,13 @@ internal class ParticlesView(stage: RunnerStage, mesh: StageMesh, private val lo
         val particle = particles[next]
         next = (next + 1) % PARTICLES
         particle.age = 0f
-        particle.x = x
-        particle.y = y
-        particle.z = z
+        particle.x = x + between(-look.scatter, look.scatter)
+        particle.y = y + between(-look.scatter, look.scatter) / 2
+        particle.z = z + between(-look.scatter, look.scatter)
         particle.speedX = speedX
         particle.speedY = between(look.slowestUp, look.fastestUp)
         particle.speedZ = speedZ
+        particle.angle = next.toFloat()
     }
 
     /**
@@ -74,11 +105,10 @@ internal class ParticlesView(stage: RunnerStage, mesh: StageMesh, private val lo
             particle.age += seconds
             if (particle.age >= look.life) return@forEachIndexed crowd.hide(index)
             isAnyShown = true
-            particle.speedY -= look.gravity * seconds
-            particle.x += particle.speedX * seconds
-            particle.y += particle.speedY * seconds
-            particle.z += particle.speedZ * seconds + carriedAlong
-            crowd.place(index, particle.x, particle.y, particle.z, turn = particle.age * look.spin + index, scale = look.sizeAt(particle.age / look.life) * particle.shareFrom(clearAround))
+            particle.fly(seconds)
+            particle.z += carriedAlong
+            val tumbles = if (look.bounce == null) 0f else particle.angle
+            crowd.place(index, particle.x, particle.y, particle.z, turn = particle.angle + index, pitch = tumbles, scale = look.sizeAt(particle.age / look.life) * particle.shareFrom(clearAround))
         }
         if (isAnyShown) crowd.commit()
         crowd.thing.isShown = isAnyShown

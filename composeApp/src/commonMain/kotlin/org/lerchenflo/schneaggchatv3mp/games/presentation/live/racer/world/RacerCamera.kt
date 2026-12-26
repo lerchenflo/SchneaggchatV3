@@ -35,6 +35,8 @@ private const val OPENING_IN_BOOST = 12f
 
 private const val LOOKS_AHEAD = 11f
 private const val LOOKS_AT_HEIGHT = 0.95f
+/** Of its height, so that a car that flies stays in the picture. */
+private const val LOOKS_AFTER_FLIGHT = 1.3f
 private const val TILT_PER_SPEED = 0.0045f
 private const val SHAKE_SECONDS = 0.22f
 private const val SHAKE_METERS = 0.22f
@@ -95,7 +97,7 @@ internal class RacerCamera {
         val overRoof = if (car.height > HIGH_ROOF) car.height + OVER_ROOF else 0f
         val above = maxOf(mix(ABOVE, ABOVE_UPRIGHT, upright) - LOWER_AT_TOP_SPEED * fast, overRoof)
         val chase = Point3(x.value, above, car.z + behind)
-        val ahead = Point3(mix(x.value, car.x, 0.35f), LOOKS_AT_HEIGHT, car.z - LOOKS_AHEAD)
+        val ahead = Point3(mix(x.value, car.x, 0.35f), LOOKS_AT_HEIGHT + car.y * LOOKS_AFTER_FLIGHT, car.z - LOOKS_AHEAD)
         val angle = around * 2 * PI.toFloat()
         val beside = Point3(car.x + sin(angle) * AROUND_DISTANCE, AROUND_HEIGHT + AROUND_LIFT * sin(angle) * sin(angle), car.z + cos(angle) * AROUND_DISTANCE)
         // Fully beside the car except right at both ends of the way around it
