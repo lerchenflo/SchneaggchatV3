@@ -75,6 +75,9 @@ class OtherRun(status: RunnerStatus, startsAt: Long, private val pace: RunnerPac
         if (!isHit) body.stumble(at)
     }
 
+    /** It took the propeller. */
+    fun fly() = smoothly { startFlight(at = status.flyUntil - startsAt - FLY_MS, shownAt) }
+
     /** The server sent the whole state again. */
     fun restart(now: Long, grounds: List<RunnerObject>) = smoothly {
         comingSteps.clear()

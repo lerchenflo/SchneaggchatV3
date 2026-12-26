@@ -31,6 +31,8 @@ data class BlackjackState(
     /** Round of the last answer about the insurance. */
     val insuranceSentRound: Int? = null,
     val sentMove: BlackjackSentMove? = null,
+    /** Round whose result the own player has seen enough of. */
+    val goOnSentRound: Int? = null,
 ) {
     val table: BlackjackTable? get() = match?.table
 
@@ -65,6 +67,11 @@ data class BlackjackState(
     val isAskedForInsurance: Boolean
         get() = table?.phase == BlackjackPhase.INSURANCE && insuranceSentRound != table?.round &&
             playingSeat?.let { it.hands.isNotEmpty() && it.insurance == null && it.insurancePrice in 1..it.chips } == true
+
+    /** While everybody looks at the result of the round. */
+    val canGoOn: Boolean get() = table?.phase == BlackjackPhase.ROUND_DONE && playingSeat != null
+
+    val hasGoneOn: Boolean get() = ownSeat?.isReady == true || goOnSentRound == table?.round
 
     /** Null while there is nothing to decide. */
     val ownTurn: BlackjackTurn?
@@ -102,6 +109,7 @@ sealed interface BlackjackAction {
     data object OnSitOutClick : BlackjackAction
     data class OnInsuranceClick(val isWanted: Boolean) : BlackjackAction
     data class OnMoveClick(val kind: BlackjackMoveKind) : BlackjackAction
+    data object OnGoOnClick : BlackjackAction
     data object OnComeBackClick : BlackjackAction
     data object OnPlayAgainClick : BlackjackAction
     data object OnBackToLobbyClick : BlackjackAction

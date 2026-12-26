@@ -55,6 +55,7 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.live.JassCall
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveGameId
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveLobby
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.RacerMode
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.RunnerMode
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.SchneaggoKind
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.runner.RunnerItem
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.jass.JassCallSign
@@ -153,7 +154,9 @@ import schneaggchatv3mp.composeapp.generated.resources.live_rules_jass_trump
 import schneaggchatv3mp.composeapp.generated.resources.live_rules_jass_trump_text
 import schneaggchatv3mp.composeapp.generated.resources.live_rules_jass_weis_text
 import schneaggchatv3mp.composeapp.generated.resources.live_rules_runner
+import schneaggchatv3mp.composeapp.generated.resources.live_rules_runner_double_points_text
 import schneaggchatv3mp.composeapp.generated.resources.live_rules_runner_high_jump_text
+import schneaggchatv3mp.composeapp.generated.resources.live_rules_runner_propeller_text
 import schneaggchatv3mp.composeapp.generated.resources.live_rules_runner_magnet_text
 import schneaggchatv3mp.composeapp.generated.resources.live_rules_runner_platform
 import schneaggchatv3mp.composeapp.generated.resources.live_rules_runner_platform_text
@@ -394,8 +397,10 @@ private fun runnerRules(settings: Map<String, String>) = LiveGameRules(
     points = listOf(
         point(Icons.Default.PanTool, Res.string.live_runner_push, Res.string.live_rules_runner_push_text),
         point(Icons.Default.LocalShipping, Res.string.live_rules_runner_platform, Res.string.live_rules_runner_platform_text),
-    ) + if (settings["items"] == "true") runnerItemRules else emptyList(),
+    ) + if (settings["items"] == "true") runnerItemRules + listOfNotNull(doublePointsRule.takeIf { settings["mode"] == RunnerMode.POINTS.name }) else emptyList(),
 )
+
+private val doublePointsRule = point(RunnerItem.DOUBLE_POINTS.icon, RunnerItem.DOUBLE_POINTS.title, Res.string.live_rules_runner_double_points_text)
 
 private val runnerItemRules = listOf(
     point(RunnerItem.MAGNET.icon, RunnerItem.MAGNET.title, Res.string.live_rules_runner_magnet_text),
@@ -403,6 +408,7 @@ private val runnerItemRules = listOf(
     point(RunnerItem.HIGH_JUMP.icon, RunnerItem.HIGH_JUMP.title, Res.string.live_rules_runner_high_jump_text),
     point(RunnerItem.SLIME.icon, RunnerItem.SLIME.title, Res.string.live_rules_runner_slime_text),
     point(RunnerItem.STRONG_PUSH.icon, RunnerItem.STRONG_PUSH.title, Res.string.live_rules_runner_strong_push_text),
+    point(RunnerItem.PROPELLER.icon, RunnerItem.PROPELLER.title, Res.string.live_rules_runner_propeller_text),
 )
 
 private fun racerRules(settings: Map<String, String>) = LiveGameRules(

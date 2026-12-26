@@ -21,7 +21,7 @@ private const val STRIDE = 4.0
 private const val RAMP_LENGTH = 8f
 
 /** Meters that the followed snail is past something. */
-private const val STARTS_TO_SINK_BEHIND = 0.4f
+private const val STARTS_TO_SINK_BEHIND = 0.05f
 private const val ITEM_SCALE = 1.7f
 
 /** In radians to both sides. Never further, from the side a shape can't be told apart. */
@@ -29,8 +29,8 @@ private const val ITEM_SWING = 0.6f
 private const val SPREAD_MILLIS = 140f
 private const val SMALLEST_SPREAD = 0.01f
 private const val SINK_SECONDS = 0.35f
-private const val SUNK_BEHIND = 2.6f
-private const val SINK_DEPTH = 3f
+private const val SUNK_BEHIND = 1.3f
+private const val SINK_DEPTH = PLATFORM_HEIGHT.toFloat() + 0.3f
 private const val SINKS_WITHIN_LANES = 0.8f
 
 /** A bar somebody has ducked under grows so high that the camera fits through as well. */
@@ -116,8 +116,8 @@ internal class ThingsView(private val stage: RunnerStage, private val pace: Runn
         onRush(toWorldX(laneX(it.thing.lane)) - followedX)
     }
 
-    /** [distance] and [followedX]: where the snail is that the camera runs behind. */
-    fun show(all: List<RunnerObject>, distance: Double, followedX: Float, exactNow: Double) {
+    /** [distance] and [followedX]: where the snail is that the camera runs behind, at [cameraX]. */
+    fun show(all: List<RunnerObject>, distance: Double, followedX: Float, cameraX: Float, exactNow: Double) {
         val now = exactNow.toLong()
         if (all !== objects || distance - middle >= STRIDE) {
             objects = all
@@ -132,17 +132,18 @@ internal class ThingsView(private val stage: RunnerStage, private val pace: Runn
                 taken += next.thing.id
                 giveBack(next)
             } else {
-                makeRoomBehind(next, distance, followedX, now)
+                makeRoomBehind(next, distance, followedX, cameraX, now)
                 animate(next, exactNow)
             }
         }
     }
 
-    /** For the camera, which comes along behind the snail. */
-    private fun makeRoomBehind(shown: ShownThing, distance: Double, followedX: Float, now: Long) {
+    /** Whatever the snail has passed must not stand between it and the camera, also while that still comes over from another lane. */
+    private fun makeRoomBehind(shown: ShownThing, distance: Double, followedX: Float, cameraX: Float, now: Long) {
         val thing = shown.thing
         val passed = (distance - thing.placeAt(now, pace) - (thing.length ?: 0.0)).toFloat()
-        val isBeside = abs(toWorldX(laneX(thing.lane)) - followedX) > LANE * SINKS_WITHIN_LANES
+        val x = toWorldX(laneX(thing.lane))
+        val isBeside = minOf(abs(x - followedX), abs(x - cameraX)) > LANE * SINKS_WITHIN_LANES
         when {
             shown.isGate -> shown.openShare = maxOf(shown.openShare, shareBetween(passed, STARTS_TO_OPEN_BEHIND, OPEN_BEHIND))
             // Whoever has just come up a ramp is above it

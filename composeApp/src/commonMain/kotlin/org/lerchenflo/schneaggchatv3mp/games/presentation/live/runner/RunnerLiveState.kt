@@ -28,14 +28,15 @@ data class RunnerLiveState(
 
     val isWatching: Boolean get() = own?.outAt != null || own == null
 
-    /** Best first, whoever is out at the end. */
+    /** Best first, whoever is out at the end. Their points are those that decide, as far as they have come by now. */
     val standings: List<RunnerStatus>
         get() {
             val bestFirst = when (match?.mode) {
                 RunnerMode.POINTS -> compareByDescending<RunnerStatus> { it.points }
                 else -> compareByDescending<RunnerStatus> { it.outAt ?: Long.MAX_VALUE }.thenByDescending { it.lives }.thenByDescending { it.points }
             }
-            return match?.runners.orEmpty().sortedWith(bestFirst)
+            val runners = match?.runners.orEmpty().map { runner -> race?.find(runner.userId)?.let { runner.copy(points = race.pointsOf(it)) } ?: runner }
+            return runners.sortedWith(bestFirst)
         }
 
     /** Fixed from the moment on in which the own runner is out: only who runs on can still be better. */

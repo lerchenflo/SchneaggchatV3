@@ -3453,6 +3453,7 @@
     <string name="live_setting_first_round_trump">Primo giro con briscola</string>
     <string name="live_setting_first_round_trump_description">Bock, Geiss e Slalom solo dal secondo giro</string>
     <string name="live_setting_move_seconds">Tempo per mossa</string>
+    <string name="live_setting_start_chips">Fiches iniziali</string>
     <string name="live_setting_jass_variant">Tipo di Jass</string>
     <string name="live_option_kreuzjass">Kreuzjass (due contro due)</string>
     <string name="live_option_steigern">Steigern (uno contro gli altri)</string>
@@ -3738,6 +3739,7 @@
     <string name="live_blackjack_stand">Stai</string>
     <string name="live_blackjack_double">Raddoppia</string>
     <string name="live_blackjack_split">Dividi</string>
+    <string name="live_blackjack_go_on">Prossimo turno</string>
     <string name="live_blackjack_waiting">In attesa degli altri</string>
     <string name="live_blackjack_bank_draws">Il banco pesca</string>
     <string name="live_blackjack_place">Sei al posto %1$d di %2$d</string>
@@ -3752,9 +3754,9 @@
     <string name="live_blackjack_scene_bank_blackjack">Il banco ha un blackjack</string>
     <string name="live_blackjack_scene_bank_bust">Il banco ha sballato!</string>
     <string name="live_blackjack_curve">Fiches dopo ogni turno</string>
-    <string name="live_blackjack_end_detail">Massimo: %1$d · Blackjack: %2$d</string>
+    <string name="live_blackjack_end_detail">%1$s · Blackjack: %2$d</string>
     <string name="live_error_bad_bet">Questa puntata non è possibile</string>
-    <string name="live_rules_blackjack">Tutti giocano contro il banco: chi è più vicino a 21 vince quanto ha puntato. Più di 21 è sballato e perde subito. Tutti iniziano con 1000 fiches di gioco e chi ne ha di più dopo l’ultimo turno vince.</string>
+    <string name="live_rules_blackjack">Tutti giocano contro il banco: chi è più vicino a 21 vince quanto ha puntato. Più di 21 è sballato e perde subito. Tutti iniziano con lo stesso numero di fiches di gioco e chi ne ha di più dopo l’ultimo turno vince.</string>
     <string name="live_rules_blackjack_values">Valore delle carte</string>
     <string name="live_rules_blackjack_values_text">Fante, donna e re valgono 10, un asso 1 o 11, come conviene</string>
     <string name="live_rules_blackjack_blackjack_text">21 con le prime due carte porta una volta e mezza la puntata</string>
@@ -3961,7 +3963,9 @@
     <string name="live_runner_high_jump">Salto alto</string>
     <string name="live_runner_slime">Bava</string>
     <string name="live_runner_strong_push">Spinta forte</string>
-    <string name="live_rules_runner">Tutti corrono sulla stessa pista, sempre più veloci. Scorri a sinistra o destra per cambiare corsia, in su per saltare e in giù per abbassarti. Chi si schianta perde una vita o punti. A seconda della modalità vince l’ultimo in corsa oppure chi ha più punti alla fine del tempo.</string>
+    <string name="live_runner_propeller">Elica</string>
+    <string name="live_runner_double_points">Punti doppi</string>
+    <string name="live_rules_runner">Tutti corrono sulla stessa pista, sempre più veloci. Scorri a sinistra o destra per cambiare corsia, in su per saltare e in giù per abbassarti. Chi si schianta perde una vita o punti. A seconda della modalità vince l’ultimo in corsa oppure chi ha più punti alla fine del tempo. In quel caso anche ogni metro vale un punto.</string>
     <string name="live_rules_runner_push_text">Con un tocco o con il pulsante. Chi è accanto a te finisce una corsia più in là. Oltre il bordo o contro un ostacolo per lui è uno schianto</string>
     <string name="live_rules_runner_platform">Camion</string>
     <string name="live_rules_runner_platform_text">Con la rampa sali sopra, lassù ci sono monete</string>
@@ -3970,6 +3974,8 @@
     <string name="live_rules_runner_high_jump_text">Salti sopra a tutto</string>
     <string name="live_rules_runner_slime_text">Una pozza davanti a chi ti precede, chi ci passa scivola</string>
     <string name="live_rules_runner_strong_push_text">La prossima spinta arriva due corsie più in là</string>
+    <string name="live_rules_runner_propeller_text">Voli sopra a tutto per qualche secondo, anche lassù ci sono monete</string>
+    <string name="live_rules_runner_double_points_text">Monete e colpi contano doppio per un po’</string>
     <string name="live_game_elements_title">Fuoco e acqua</string>
     <string name="live_game_elements_description">Insieme attraverso il tempio: ognuno è un elemento, e solo il proprio lascia passare. Da 2 a 4 giocatori, o due squadre in gara</string>
     <string name="live_elements_fire">Fuoco</string>

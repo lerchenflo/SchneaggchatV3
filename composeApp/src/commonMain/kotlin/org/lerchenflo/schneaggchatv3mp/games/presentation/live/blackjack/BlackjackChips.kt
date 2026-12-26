@@ -27,9 +27,16 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.Dp
 import org.lerchenflo.schneaggchatv3mp.app.theme.SchneaggchatTheme
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.BlackjackTable
+
+/** In steps of the bets, from the smallest chip to the biggest. */
+private val ChipSteps = listOf(1, 5, 10, 50)
+private const val PREVIEW_STEP = 10
 
 /** What a bet is made of, from the smallest chip to the biggest. */
-internal val blackjackChips = listOf(10, 50, 100, 500)
+internal val BlackjackTable.chipValues: List<Int> get() = chipValuesFor(betStep)
+
+private fun chipValuesFor(betStep: Int): List<Int> = ChipSteps.map { it * betStep }
 
 /** More chips would only make the stack higher. */
 private const val MAX_STACK_SIZE = 5
@@ -40,20 +47,20 @@ private const val NOTCH_DEGREES = 26f
 private class ChipColors(val chip: Color, val ink: Color)
 
 @Composable
-private fun chipColorsOf(value: Int): ChipColors {
+private fun chipColorsOf(steps: Int): ChipColors {
     val scheme = MaterialTheme.colorScheme
     return when {
-        value >= 500 -> ChipColors(scheme.inverseSurface, scheme.inverseOnSurface)
-        value >= 100 -> ChipColors(scheme.primary, scheme.onPrimary)
-        value >= 50 -> ChipColors(scheme.tertiary, scheme.onTertiary)
+        steps >= 50 -> ChipColors(scheme.inverseSurface, scheme.inverseOnSurface)
+        steps >= 10 -> ChipColors(scheme.primary, scheme.onPrimary)
+        steps >= 5 -> ChipColors(scheme.tertiary, scheme.onTertiary)
         else -> ChipColors(scheme.secondary, scheme.onSecondary)
     }
 }
 
-/** [hasValue]: only a big chip has room for its number. */
+/** Its color depends on how many times the [betStep] it is worth. [hasValue]: only a big chip has room for its number. */
 @Composable
-internal fun BlackjackChip(value: Int, size: Dp, modifier: Modifier = Modifier, hasValue: Boolean = false) {
-    val colors = chipColorsOf(value)
+internal fun BlackjackChip(value: Int, betStep: Int, size: Dp, modifier: Modifier = Modifier, hasValue: Boolean = false) {
+    val colors = chipColorsOf(steps = value / betStep)
     Box(contentAlignment = Alignment.Center, modifier = modifier.size(size)) {
         Canvas(modifier = Modifier.matchParentSize()) { drawChip(colors) }
         if (hasValue) {
@@ -85,22 +92,23 @@ private fun DrawScope.drawChip(colors: ChipColors) {
 }
 
 /** The [amount] in as few chips as possible, the biggest at the bottom. */
-private fun chipsFor(amount: Int): List<Int> {
+private fun chipsFor(amount: Int, betStep: Int): List<Int> {
     var rest = amount
-    val chips = blackjackChips.asReversed().flatMap { value ->
+    val values = chipValuesFor(betStep)
+    val chips = values.asReversed().flatMap { value ->
         val count = rest / value
         rest %= value
         List(count.coerceAtMost(MAX_STACK_SIZE)) { value }
     }
-    return chips.ifEmpty { listOf(blackjackChips.first()) }.take(MAX_STACK_SIZE)
+    return chips.ifEmpty { listOf(values.first()) }.take(MAX_STACK_SIZE)
 }
 
 /** Always as high as the highest stack, so nothing beside it moves. */
 @Composable
-internal fun BlackjackChipStack(amount: Int, chipSize: Dp, modifier: Modifier = Modifier) {
+internal fun BlackjackChipStack(amount: Int, betStep: Int, chipSize: Dp, modifier: Modifier = Modifier) {
     val step = chipSize * STACK_STEP_SHARE
     Box(contentAlignment = Alignment.BottomCenter, modifier = modifier.width(chipSize).height(chipSize + step * (MAX_STACK_SIZE - 1))) {
-        chipsFor(amount).forEachIndexed { index, value -> BlackjackChip(value = value, size = chipSize, modifier = Modifier.offset(y = -step * index)) }
+        chipsFor(amount, betStep).forEachIndexed { index, value -> BlackjackChip(value = value, betStep = betStep, size = chipSize, modifier = Modifier.offset(y = -step * index)) }
     }
 }
 
@@ -113,9 +121,9 @@ private fun BlackjackChipsPreview() {
             verticalAlignment = Alignment.Bottom,
             modifier = Modifier.background(MaterialTheme.colorScheme.surface, CircleShape).padding(16.dp),
         ) {
-            blackjackChips.forEach { BlackjackChip(value = it, size = 48.dp, hasValue = true) }
-            BlackjackChipStack(amount = 780, chipSize = 28.dp)
-            BlackjackChipStack(amount = 5, chipSize = 16.dp)
+            chipValuesFor(PREVIEW_STEP).forEach { BlackjackChip(value = it, betStep = PREVIEW_STEP, size = 48.dp, hasValue = true) }
+            BlackjackChipStack(amount = 780, betStep = PREVIEW_STEP, chipSize = 28.dp)
+            BlackjackChipStack(amount = 5, betStep = PREVIEW_STEP, chipSize = 16.dp)
         }
     }
 }

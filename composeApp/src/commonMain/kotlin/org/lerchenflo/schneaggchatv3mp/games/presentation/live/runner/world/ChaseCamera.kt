@@ -36,8 +36,8 @@ private const val LOOKS_AHEAD = 10f
 /** The camera stays nearer to the middle than the runner, so the whole track stays in sight. */
 private const val SIDE_SHARE = 0.9f
 
-/** Of a jump, a platform is followed completely. */
-private const val JUMP_SHARE = 0.42f
+/** Of a jump, so one sees how high it goes. A platform, a flight and a fall are followed completely. */
+private const val JUMP_SHARE = 0.34f
 
 /** Degrees. Upright this many are needed to see the lanes to both sides, sideways the height decides. */
 private const val WIDTH_OPENING = 43f
@@ -93,7 +93,7 @@ internal class ChaseCamera {
         isPlaced = true
         seconds += passedSeconds
         x.follow(snail.x * SIDE_SHARE, passedSeconds)
-        if (!snail.isInAir) groundHeight.follow(snail.y, passedSeconds)
+        if (!snail.isInAir || snail.isFlying || snail.y < groundHeight.value) groundHeight.follow(snail.y, passedSeconds)
         // Goes along with the knees: down with a duck and deep at a hard landing
         dip.push(-snail.landingSpeed * DIP_PER_LANDING_SPEED)
         dip.follow(if (snail.isTucked) DUCK_DIP else 0f, passedSeconds)

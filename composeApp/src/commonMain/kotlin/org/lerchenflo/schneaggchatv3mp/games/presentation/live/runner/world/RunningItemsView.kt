@@ -24,6 +24,7 @@ internal class RunningItemsView(stage: RunnerStage) {
         Circling(RunnerItem.SHIELD, stage, Run::isShielded),
         Circling(RunnerItem.MAGNET, stage, Run::hasMagnet),
         Circling(RunnerItem.HIGH_JUMP, stage, Run::jumpsHigh),
+        Circling(RunnerItem.DOUBLE_POINTS, stage, Run::hasDoublePoints),
     )
 
     fun show(runs: Collection<Run>, now: Long, snailOf: (Run) -> SnailFigure?) = kinds.forEachIndexed { number, kind ->

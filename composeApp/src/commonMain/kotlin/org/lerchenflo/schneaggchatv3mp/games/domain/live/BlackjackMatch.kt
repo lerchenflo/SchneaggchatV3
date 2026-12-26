@@ -1,9 +1,7 @@
 package org.lerchenflo.schneaggchatv3mp.games.domain.live
 
-/** Bets go up in steps of the smallest chip, only the last chips of a player may be fewer. */
-const val BLACKJACK_SMALLEST_BET = 10
-
-private const val BLACKJACK_FIRST_BET = 50
+/** The first bet, in steps of the bets. */
+private const val FIRST_BET_STEPS = 5
 private const val HIGHEST_POINTS = 21
 private const val MORE_FOR_AN_ACE = 10
 
@@ -93,6 +91,8 @@ data class BlackjackSeat(
     val isConnected: Boolean,
     /** The computer plays for this person until they are back. */
     val isAway: Boolean,
+    /** Has seen enough of the result of the round. */
+    val isReady: Boolean = false,
 ) {
     val handToPlay: BlackjackHand? get() = currentHand?.let(hands::getOrNull)
 
@@ -103,9 +103,8 @@ data class BlackjackSeat(
 
     val insurancePrice: Int get() = (hands.firstOrNull()?.bet ?: 0) / 2
 
-    /** The bet closest to [wanted] that is allowed: whole steps, or all chips whatever is left. */
-    fun allowedBet(wanted: Int): Int =
-        if (wanted >= chips) chips else (wanted / BLACKJACK_SMALLEST_BET * BLACKJACK_SMALLEST_BET).coerceAtLeast(BLACKJACK_SMALLEST_BET).coerceAtMost(chips)
+    /** The bet closest to [wanted] that is allowed: whole [step]s, or all chips whatever is left. */
+    fun allowedBet(wanted: Int, step: Int): Int = if (wanted >= chips) chips else (wanted / step * step).coerceAtLeast(step).coerceAtMost(chips)
 }
 
 /** What everybody sees. [step] grows with every change of the game. */
@@ -115,6 +114,12 @@ data class BlackjackTable(
     val rounds: Int,
     val phase: BlackjackPhase,
     val phaseEndsAt: Long?,
+    /** How long the phase is as a whole, while PLAYING the time for a move. */
+    val phaseMillis: Long,
+    /** What everybody had at the beginning. */
+    val startChips: Int,
+    /** The smallest chip: bets go up in steps of it, only the last chips of a player may be fewer. */
+    val betStep: Int,
     val bank: BlackjackBank,
     /** In the order of the table. */
     val seats: List<BlackjackSeat>,
@@ -151,7 +156,10 @@ data class BlackjackMatch(
     val playerIds: List<String>
         get() = (table?.seats.orEmpty().map { it.userId } + end?.standings.orEmpty().map { it.userId } + chipsByRound.values.flatMap { it.keys }).distinct()
 
-    fun usualBet(seat: BlackjackSeat): Int = seat.allowedBet(lastBets[seat.userId] ?: BLACKJACK_FIRST_BET)
+    fun usualBet(seat: BlackjackSeat): Int {
+        val step = table?.betStep ?: return 0
+        return seat.allowedBet(lastBets[seat.userId] ?: (FIRST_BET_STEPS * step), step)
+    }
 
     fun withTable(newTable: BlackjackTable): BlackjackMatch {
         val isAfterEnd = end != null && newTable.phase == BlackjackPhase.BETTING
@@ -181,6 +189,9 @@ sealed interface BlackjackMove : LiveMove {
 
     /** [cardCount]: how many cards the hand had, so a double tap counts once. */
     data class Play(val round: Int, val hand: Int, val cardCount: Int, val kind: BlackjackMoveKind) : BlackjackMove
+
+    /** The next round may begin. */
+    data class GoOn(val round: Int) : BlackjackMove
 
     /** Takes the seat back from the computer. */
     data object ComeBack : BlackjackMove

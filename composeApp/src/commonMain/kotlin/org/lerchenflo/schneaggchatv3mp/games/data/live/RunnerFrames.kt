@@ -14,6 +14,7 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.live.RunnerStanding
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.RunnerStatus
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.RunnerStep
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.RunnerStepKind
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.runner.LANDING_SAFE_MS
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.runner.ObjectKind
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.runner.PROTECTED_MS
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.runner.PUSH_POINTS
@@ -132,6 +133,8 @@ data class RunnerDto(
     val shieldUntil: Long? = null,
     val magnetUntil: Long? = null,
     val highJumpUntil: Long? = null,
+    val flyUntil: Long? = null,
+    val doubleUntil: Long? = null,
     val held: RunnerItem? = null,
     val outAt: Long? = null,
     val lastMove: RunnerStepDto? = null,
@@ -277,7 +280,7 @@ private fun RunnerMatch.withHit(frame: RunnerFrame.Hit): RunnerMatch {
 
 private fun RunnerMatch.withSlip(frame: RunnerFrame.Slipped): RunnerMatch {
     val thrower = objects.find { it.id == frame.id }?.by?.takeIf { it != frame.userId }
-    val scored = if (thrower == null) this else withStatus(thrower) { it.copy(points = it.points + SLIME_POINTS) }
+    val scored = if (thrower == null) this else withStatus(thrower) { it.earning(SLIME_POINTS, frame.at) }
     return scored.afterEvent(RunnerEvent.Slipped(frame.userId, frame.at, frame.id, frame.lane))
 }
 
@@ -285,10 +288,8 @@ private fun RunnerMatch.withPush(frame: RunnerFrame.Push): RunnerMatch {
     val event = RunnerEvent.Pushed(frame.fromId, frame.toId, frame.side, frame.at, frame.toLane, frame.epoch, frame.isHit, frame.isBlocked)
     if (frame.toId == null) return afterEvent(event)
     return withStatus(frame.fromId) {
-        it.copy(
-            points = if (frame.isBlocked) it.points else it.points + PUSH_POINTS,
-            held = it.held.takeIf { item -> item != RunnerItem.STRONG_PUSH },
-        )
+        val earning = if (frame.isBlocked) it else it.earning(PUSH_POINTS, frame.at)
+        earning.copy(held = it.held.takeIf { item -> item != RunnerItem.STRONG_PUSH })
     }.withStatus(frame.toId) {
         if (frame.isBlocked) it.copy(shieldUntil = 0, protectedUntil = frame.at + PROTECTED_MS) else it
     }.afterEvent(event)
@@ -299,10 +300,15 @@ private fun RunnerMatch.withSlime(frame: RunnerFrame.Thrown): RunnerMatch {
     return copy(objects = objects + slime).afterEvent(RunnerEvent.Threw(frame.userId, slime))
 }
 
+/** The server tells the points only with the coins. */
+private fun RunnerStatus.earning(points: Int, at: Long) = copy(points = this.points + if (at < doubleUntil) 2 * points else points)
+
 private fun RunnerStatus.with(item: RunnerItem, until: Long?): RunnerStatus = when (item) {
     RunnerItem.MAGNET -> copy(magnetUntil = until ?: 0)
     RunnerItem.SHIELD -> copy(shieldUntil = until ?: 0)
     RunnerItem.HIGH_JUMP -> copy(highJumpUntil = until ?: 0)
+    RunnerItem.PROPELLER -> copy(flyUntil = until ?: 0, protectedUntil = maxOf(protectedUntil, (until ?: 0) + LANDING_SAFE_MS))
+    RunnerItem.DOUBLE_POINTS -> copy(doubleUntil = until ?: 0)
     RunnerItem.SLIME, RunnerItem.STRONG_PUSH -> copy(held = item)
 }
 
@@ -317,6 +323,8 @@ private fun RunnerDto.toStatus() = RunnerStatus(
     shieldUntil = shieldUntil ?: 0,
     magnetUntil = magnetUntil ?: 0,
     highJumpUntil = highJumpUntil ?: 0,
+    flyUntil = flyUntil ?: 0,
+    doubleUntil = doubleUntil ?: 0,
     held = held,
     outAt = outAt,
     lastStep = lastMove?.let { RunnerStep(it.number, it.at, it.kind, it.lane) },

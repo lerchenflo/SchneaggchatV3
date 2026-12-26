@@ -77,6 +77,7 @@ import schneaggchatv3mp.composeapp.generated.resources.live_setting_on_death
 import schneaggchatv3mp.composeapp.generated.resources.live_setting_must_move
 import schneaggchatv3mp.composeapp.generated.resources.live_setting_must_move_description
 import schneaggchatv3mp.composeapp.generated.resources.live_setting_runners
+import schneaggchatv3mp.composeapp.generated.resources.live_setting_start_chips
 import schneaggchatv3mp.composeapp.generated.resources.live_setting_tasks
 import schneaggchatv3mp.composeapp.generated.resources.live_setting_towers
 import schneaggchatv3mp.composeapp.generated.resources.live_setting_traffic
@@ -185,6 +186,7 @@ internal fun settingTitle(key: String): String = when (key) {
     KILOMETERS_SETTING -> stringResource(Res.string.live_setting_kilometers)
     "traffic" -> stringResource(Res.string.live_setting_traffic)
     "items" -> stringResource(Res.string.live_setting_items)
+    "startChips" -> stringResource(Res.string.live_setting_start_chips)
     "meetingSeconds" -> stringResource(Res.string.live_setting_meeting_seconds)
     "writeSeconds" -> stringResource(Res.string.live_setting_write_seconds)
     "guessSeconds" -> stringResource(Res.string.live_setting_guess_seconds)

@@ -20,6 +20,8 @@ internal data class RunnerNumbers(
     val metres: Int = 0,
     val lives: Int = 0,
     val points: Int = 0,
+    /** Of the [points] those that are not metres. */
+    val earned: Int = 0,
     val coins: Int = 0,
     /** Where a push would throw somebody, null: nobody is near. */
     val pushSide: PushSide? = null,
@@ -46,9 +48,10 @@ private fun RunnerRace.numbersOf(userId: String?): RunnerNumbers {
     val run = userId?.let(::find) ?: return RunnerNumbers()
     val ownRun = own?.takeIf { it === run }
     return RunnerNumbers(
-        metres = run.distanceAt(now).toInt().coerceAtLeast(0),
+        metres = metresOf(run),
         lives = run.status.lives,
-        points = run.status.points,
+        points = pointsOf(run),
+        earned = run.status.points,
         coins = ownRun?.coins ?: run.status.coins,
         pushSide = ownRun?.let { pushTarget?.side },
         pushReadyAt = startsAt + (ownRun?.pushReadyAt ?: 0),
@@ -61,4 +64,6 @@ private fun RunnerRace.effectsOf(run: Run): List<RunnerEffect> = buildList {
     if (run.isShielded(now)) add(RunnerEffect(RunnerItem.SHIELD, run.status.shieldUntil))
     if (run.hasMagnet(now)) add(RunnerEffect(RunnerItem.MAGNET, run.status.magnetUntil))
     if (run.jumpsHigh(now)) add(RunnerEffect(RunnerItem.HIGH_JUMP, run.status.highJumpUntil))
+    if (run.body.isFlying()) add(RunnerEffect(RunnerItem.PROPELLER, run.status.flyUntil))
+    if (run.hasDoublePoints(now)) add(RunnerEffect(RunnerItem.DOUBLE_POINTS, run.status.doubleUntil))
 }

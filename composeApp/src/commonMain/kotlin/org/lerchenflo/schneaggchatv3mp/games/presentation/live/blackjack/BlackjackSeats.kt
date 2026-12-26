@@ -138,7 +138,7 @@ private fun SeatHeader(state: BlackjackState, table: BlackjackTable, seat: Black
         }
         Column(modifier = Modifier.weight(1f, fill = false)) {
             Text(text = player.name, style = MaterialTheme.typography.labelMedium, color = onCardTableColor, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            ChipCount(chips = seat.chips, style = MaterialTheme.typography.labelMedium)
+            ChipCount(chips = seat.chips, style = if (seat.chips < 10_000) MaterialTheme.typography.labelMedium else MaterialTheme.typography.labelSmall)
         }
     }
 }
@@ -200,6 +200,7 @@ private fun BetOnTable(table: BlackjackTable, seat: BlackjackSeat, dealing: Blac
             key(table.round) {
                 BlackjackBetChips(
                     bet = seat.chipsOnTable,
+                    betStep = table.betStep,
                     gained = seat.gained,
                     isNew = remember { dealing.isUnderWay },
                     bank = spots.bank,
@@ -242,7 +243,7 @@ internal fun BlackjackOwnSeat(state: BlackjackState, table: BlackjackTable, seat
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically, modifier = Modifier.wrapContentWidth(unbounded = true)) {
             Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
                 if (table.hasPlaces) PlaceBadge(place = seat.place)
-                BlackjackChip(value = 100, size = OWN_CHIP_SIZE)
+                BlackjackChip(value = 10 * table.betStep, betStep = table.betStep, size = OWN_CHIP_SIZE)
                 ChipCount(chips = seat.chips, style = MaterialTheme.typography.titleMedium)
             }
             BetOnTable(table = table, seat = seat, dealing = dealing, spots = spots, isOwn = true)
@@ -255,18 +256,18 @@ private fun OwnBetOrNote(state: BlackjackState, table: BlackjackTable, seat: Bla
     val isBetting = table.phase == BlackjackPhase.BETTING
     when {
         seat.isOut -> TableText(stringResource(Res.string.live_blackjack_no_chips), MaterialTheme.typography.titleMedium)
-        isBetting && seat.placedBet != 0 -> OwnBet(state = state, seat = seat)
+        isBetting && seat.placedBet != 0 -> OwnBet(state = state, table = table, seat = seat)
         else -> TableText(stringResource(Res.string.live_blackjack_you_sit_out), MaterialTheme.typography.titleMedium)
     }
 }
 
 /** Grows with every chip; the check stands for a bet the server knows. */
 @Composable
-private fun OwnBet(state: BlackjackState, seat: BlackjackSeat) {
+private fun OwnBet(state: BlackjackState, table: BlackjackTable, seat: BlackjackSeat) {
     val amount = state.shownBet
     if (amount == 0) return
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-        BlackjackChipStack(amount = amount, chipSize = DRAFT_CHIP_SIZE)
+        BlackjackChipStack(amount = amount, betStep = table.betStep, chipSize = DRAFT_CHIP_SIZE)
         Text(text = amount.toString(), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, color = onCardTableColor, maxLines = 1)
         if (seat.placedBet == amount) Icon(imageVector = Icons.Default.Check, contentDescription = stringResource(Res.string.live_blackjack_has_bet), tint = onCardTableColor)
     }

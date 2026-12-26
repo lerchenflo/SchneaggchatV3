@@ -32,6 +32,9 @@ sealed interface BlackjackFrame {
         val rounds: Int = 1,
         val phase: String = "",
         val phaseEndsAt: Long? = null,
+        val phaseMillis: Long = 15_000,
+        val startChips: Int = 1_000,
+        val betStep: Int = 10,
         val dealer: BlackjackDealerDto? = null,
         val seats: List<BlackjackSeatDto> = emptyList(),
         val shoeShare: Double = 1.0,
@@ -59,6 +62,10 @@ sealed interface BlackjackInput {
     @Serializable
     @SerialName("move")
     data class Move(val round: Int, val hand: Int, val number: Int, val kind: BlackjackMoveKind) : BlackjackInput
+
+    @Serializable
+    @SerialName("next")
+    data class Next(val round: Int) : BlackjackInput
 
     @Serializable
     @SerialName("back")
@@ -90,6 +97,7 @@ data class BlackjackSeatDto(
     val isOut: Boolean = false,
     val goneSince: Long? = null,
     val isAway: Boolean = false,
+    val isReady: Boolean = false,
 )
 
 @Serializable
@@ -126,6 +134,7 @@ fun BlackjackMove.toInput(): BlackjackInput = when (this) {
     is BlackjackMove.Bet -> BlackjackInput.Bet(round, amount)
     is BlackjackMove.Insure -> BlackjackInput.Insure(round, isWanted)
     is BlackjackMove.Play -> BlackjackInput.Move(round, hand, number = cardCount, kind)
+    is BlackjackMove.GoOn -> BlackjackInput.Next(round)
     BlackjackMove.ComeBack -> BlackjackInput.Back
 }
 
@@ -136,6 +145,9 @@ private fun BlackjackFrame.State.toTable() = BlackjackTable(
     // Then there is nothing to do but to watch
     phase = BlackjackPhase.entries.find { it.name == phase } ?: BlackjackPhase.DEALER,
     phaseEndsAt = phaseEndsAt,
+    phaseMillis = phaseMillis,
+    startChips = startChips,
+    betStep = betStep.coerceAtLeast(1),
     bank = dealer?.toBank() ?: BlackjackBank(),
     seats = seats.map { it.toSeat() }.sortedBy { it.seat },
     shoeShare = shoeShare.toFloat().coerceIn(0f, 1f),
@@ -160,6 +172,7 @@ private fun BlackjackSeatDto.toSeat() = BlackjackSeat(
     isOut = isOut,
     isConnected = goneSince == null,
     isAway = isAway,
+    isReady = isReady,
 )
 
 private fun BlackjackHandDto.toHand(): BlackjackHand {

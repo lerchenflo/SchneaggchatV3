@@ -27,6 +27,9 @@ private const val WIND_LENGTH = 7f
 private const val SWIRL_TURNS = 1.8f
 private const val THING_WIDTH = 1.9f
 
+/** Closely over a snail in its shell. */
+private const val HIGH_BAR_BOTTOM = 1.35f
+
 /** To jump over. */
 internal fun lowBarShape(): MeshShape = meshShape {
     val height = LOW_HEIGHT.toFloat()
@@ -38,7 +41,12 @@ internal fun lowBarShape(): MeshShape = meshShape {
 internal fun highBarShape(): MeshShape = meshShape {
     val top = HIGH_BAR_TOP.toFloat()
     for (side in listOf(-1f, 1f)) box(Point3(side * (THING_WIDTH / 2), 0f, -0.5f), 0.14f, top, 0.14f, WorldColors.gateBlack)
-    stripes(bottom = top * 0.48f, height = top * 0.52f, count = 4, first = WorldColors.gateYellow, second = WorldColors.gateBlack)
+    val low = HIGH_BAR_BOTTOM + 0.8f
+    val high = top - 0.45f
+    stripes(bottom = HIGH_BAR_BOTTOM, height = low - HIGH_BAR_BOTTOM, count = 4, first = WorldColors.gateYellow, second = WorldColors.gateBlack)
+    stripes(bottom = high, height = top - high, count = 4, first = WorldColors.gateYellow, second = WorldColors.gateBlack)
+    // Open between the two, or nobody would see what comes behind it
+    for (side in listOf(-1f, 1f)) tube(Point3(side * THING_WIDTH / 2, high, -0.5f), Point3(0f, low, -0.5f), 0.045f, 0.045f, WorldColors.gateBlack, sides = 6)
 }
 
 private fun MeshBuilder.stripes(bottom: Float, height: Float, count: Int, first: Color, second: Color) {
@@ -49,11 +57,16 @@ private fun MeshBuilder.stripes(bottom: Float, height: Float, count: Int, first:
     }
 }
 
-/** To dodge. One meter long, longer ones are stretched. */
+/** Two on top of each other, to dodge. One meter long, longer ones are stretched. */
 internal fun crateShape(): MeshShape = meshShape {
-    val height = BLOCK_HEIGHT.toFloat()
-    box(Point3(0f, 0f, -0.5f), THING_WIDTH, height, 1f, WorldColors.crate, topColor = WorldColors.crateTop)
-    for (band in listOf(0.15f, 0.75f)) box(Point3(0f, height * band, -0.5f), THING_WIDTH + 0.06f, 0.2f, 1.04f, WorldColors.crateBand)
+    val lower = BLOCK_HEIGHT.toFloat() * 0.54f
+    crate(bottom = 0f, height = lower, x = 0f, width = THING_WIDTH)
+    crate(bottom = lower, height = BLOCK_HEIGHT.toFloat() - lower, x = 0.06f, width = THING_WIDTH - 0.24f)
+}
+
+private fun MeshBuilder.crate(bottom: Float, height: Float, x: Float, width: Float) {
+    box(Point3(x, bottom, -0.5f), width, height, 1f, WorldColors.crate, topColor = WorldColors.crateTop)
+    for (band in listOf(0.12f, 0.74f)) box(Point3(x, bottom + height * band, -0.5f), width + 0.06f, 0.2f, 1.04f, WorldColors.crateBand)
 }
 
 internal fun rampShape(length: Float): MeshShape = meshShape {

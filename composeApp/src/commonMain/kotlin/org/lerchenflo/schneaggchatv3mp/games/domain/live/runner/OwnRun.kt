@@ -87,7 +87,7 @@ class OwnRun(
     }
 
     fun duck(now: Long) {
-        if (isTooHasty(now)) return
+        if (body.isFlying() || isTooHasty(now)) return
         earlyJumpAt = null
         rememberMove(now)
         body.duck(now)
@@ -111,7 +111,7 @@ class OwnRun(
         send(RunnerMove.Step(epoch, RunnerStep(++stepNumber, startsAt + now, kind, body.lane)))
     }
 
-    fun canPush(now: Long): Boolean = isRunning && now >= pushReadyAt
+    fun canPush(now: Long): Boolean = isRunning && !body.isFlying() && now >= pushReadyAt
 
     fun push(side: PushSide, targetId: String?, now: Long) {
         if (!canPush(now)) return
@@ -258,6 +258,7 @@ class OwnRun(
         epoch = newEpoch
         outAt = status.outAt?.minus(startsAt)
         ownCoins.restart(status.coins)
+        if (!body.isFlying()) startFlight(at = now, now)
         val serverStepNumber = status.lastStep?.number ?: 0
         val hasLostSteps = serverStepNumber < stepNumber
         // Somebody else may have steered this runner in the meantime

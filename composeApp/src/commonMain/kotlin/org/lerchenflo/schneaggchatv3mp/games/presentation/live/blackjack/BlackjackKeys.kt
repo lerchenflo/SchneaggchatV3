@@ -14,7 +14,7 @@ import androidx.compose.ui.input.key.type
 import androidx.compose.ui.Modifier
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.BlackjackMoveKind
 
-/** H, S, D and P for the moves. While betting 1 to 4 for the chips, 0 clears them and Enter bets. */
+/** H, S, D and P for the moves. While betting 1 to 4 for the chips, 0 clears them and Enter bets. After a round Enter goes on. */
 @Composable
 internal fun Modifier.playBlackjackWithKeys(state: BlackjackState, onAction: (BlackjackAction) -> Unit): Modifier {
     val focusRequester = remember { FocusRequester() }
@@ -42,7 +42,8 @@ internal val BlackjackMoveKind.letter: String
 
 private fun actionOf(key: Key, state: BlackjackState): BlackjackAction? = when {
     state.ownTurn != null -> moveOf(key)?.let { BlackjackAction.OnMoveClick(it) }
-    state.canBet -> betActionOf(key)
+    state.canBet -> betActionOf(key, state.table?.chipValues.orEmpty())
+    state.canGoOn -> BlackjackAction.OnGoOnClick.takeIf { key == Key.Enter || key == Key.NumPadEnter }
     else -> null
 }
 
@@ -54,14 +55,14 @@ private fun moveOf(key: Key): BlackjackMoveKind? = when (key) {
     else -> null
 }
 
-private fun betActionOf(key: Key): BlackjackAction? = when (key) {
-    Key.One, Key.NumPad1 -> chipAction(0)
-    Key.Two, Key.NumPad2 -> chipAction(1)
-    Key.Three, Key.NumPad3 -> chipAction(2)
-    Key.Four, Key.NumPad4 -> chipAction(3)
+private fun betActionOf(key: Key, chipValues: List<Int>): BlackjackAction? = when (key) {
+    Key.One, Key.NumPad1 -> chipValues.action(0)
+    Key.Two, Key.NumPad2 -> chipValues.action(1)
+    Key.Three, Key.NumPad3 -> chipValues.action(2)
+    Key.Four, Key.NumPad4 -> chipValues.action(3)
     Key.Zero, Key.NumPad0, Key.Backspace -> BlackjackAction.OnClearBetClick
     Key.Enter, Key.NumPadEnter -> BlackjackAction.OnBetClick
     else -> null
 }
 
-private fun chipAction(index: Int) = BlackjackAction.OnChipClick(blackjackChips[index])
+private fun List<Int>.action(index: Int) = getOrNull(index)?.let(BlackjackAction::OnChipClick)

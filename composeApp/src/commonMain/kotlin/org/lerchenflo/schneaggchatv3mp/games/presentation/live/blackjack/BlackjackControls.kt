@@ -44,12 +44,14 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.live.BlackjackPhase
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.BlackjackSeat
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.BlackjackTable
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.cards.CardHandNote
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveTurnHint
 import schneaggchatv3mp.composeapp.generated.resources.live_blackjack_all_in
 import schneaggchatv3mp.composeapp.generated.resources.live_blackjack_bank_draws
 import schneaggchatv3mp.composeapp.generated.resources.live_blackjack_bet
 import schneaggchatv3mp.composeapp.generated.resources.live_blackjack_bet_placed
 import schneaggchatv3mp.composeapp.generated.resources.live_blackjack_clear_bet
 import schneaggchatv3mp.composeapp.generated.resources.live_blackjack_double
+import schneaggchatv3mp.composeapp.generated.resources.live_blackjack_go_on
 import schneaggchatv3mp.composeapp.generated.resources.live_blackjack_hit
 import schneaggchatv3mp.composeapp.generated.resources.live_blackjack_insurance
 import schneaggchatv3mp.composeapp.generated.resources.live_blackjack_insurance_no
@@ -79,7 +81,7 @@ private const val BLOCKED_ALPHA = 0.45f
 private const val MOVES_PER_ROW = 2
 private val LATE_TAP_TIME = 600.milliseconds
 
-/** Bets, insurance or moves, whatever is to do now. [hasKeyboard]: the buttons show their keys. */
+/** Bets, insurance, moves or going on, whatever is to do now. [hasKeyboard]: the buttons show their keys. */
 @Composable
 internal fun BlackjackControls(state: BlackjackState, table: BlackjackTable, seat: BlackjackSeat, hasKeyboard: Boolean, onAction: (BlackjackAction) -> Unit, modifier: Modifier = Modifier) {
     val panel = when {
@@ -87,21 +89,23 @@ internal fun BlackjackControls(state: BlackjackState, table: BlackjackTable, sea
         state.canBet -> ControlsPanel.BET
         state.isAskedForInsurance -> ControlsPanel.INSURANCE
         state.ownTurn != null -> ControlsPanel.MOVE
+        state.canGoOn -> ControlsPanel.RESULT
         else -> ControlsPanel.WAIT
     }
     val onTap = rememberWithoutLateTaps(panel, onAction)
     Box(contentAlignment = Alignment.Center, modifier = modifier.fillMaxWidth().heightIn(min = CONTROLS_HEIGHT)) {
         when (panel) {
             ControlsPanel.AWAY -> CardHandNote(isAway = true, hint = "", onComeBackClick = { onAction(BlackjackAction.OnComeBackClick) })
-            ControlsPanel.BET -> BettingPanel(state = state, seat = seat, onAction = onTap)
+            ControlsPanel.BET -> BettingPanel(state = state, table = table, seat = seat, onAction = onTap)
             ControlsPanel.INSURANCE -> InsurancePanel(price = seat.insurancePrice, onAction = onTap)
             ControlsPanel.MOVE -> MovePanel(state = state, hasKeyboard = hasKeyboard, onAction = onTap)
+            ControlsPanel.RESULT -> ResultPanel(state = state, note = waitingNote(table, seat), onAction = onTap)
             ControlsPanel.WAIT -> CardHandNote(isAway = false, hint = waitingNote(table, seat), onComeBackClick = {})
         }
     }
 }
 
-private enum class ControlsPanel { AWAY, BET, INSURANCE, MOVE, WAIT }
+private enum class ControlsPanel { AWAY, BET, INSURANCE, MOVE, RESULT, WAIT }
 
 /** When the buttons change under a finger that is already on its way, "Bet" must not become "Double". */
 @Composable
@@ -119,10 +123,10 @@ private fun waitingNote(table: BlackjackTable, seat: BlackjackSeat): String = wh
 }
 
 @Composable
-private fun BettingPanel(state: BlackjackState, seat: BlackjackSeat, onAction: (BlackjackAction) -> Unit) {
+private fun BettingPanel(state: BlackjackState, table: BlackjackTable, seat: BlackjackSeat, onAction: (BlackjackAction) -> Unit) {
     Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(GAP)) {
         Row(horizontalArrangement = Arrangement.spacedBy(GAP), verticalAlignment = Alignment.CenterVertically) {
-            blackjackChips.forEach { value -> ChipButton(value = value, isEnabled = state.canAddChip(value), onClick = { onAction(BlackjackAction.OnChipClick(value)) }) }
+            table.chipValues.forEach { value -> ChipButton(value = value, betStep = table.betStep, isEnabled = state.canAddChip(value), onClick = { onAction(BlackjackAction.OnChipClick(value)) }) }
             IconButton(onClick = { onAction(BlackjackAction.OnClearBetClick) }) {
                 Icon(
                     imageVector = Icons.AutoMirrored.Filled.Backspace,
@@ -174,9 +178,10 @@ private fun BetButton(state: BlackjackState, seat: BlackjackSeat, onClick: () ->
 }
 
 @Composable
-private fun ChipButton(value: Int, isEnabled: Boolean, onClick: () -> Unit) {
+private fun ChipButton(value: Int, betStep: Int, isEnabled: Boolean, onClick: () -> Unit) {
     BlackjackChip(
         value = value,
+        betStep = betStep,
         size = CHIP_BUTTON_SIZE,
         hasValue = true,
         modifier = Modifier.clip(CircleShape).clickable(enabled = isEnabled, role = Role.Button, onClick = onClick).alpha(if (isEnabled) 1f else BLOCKED_ALPHA),
@@ -205,6 +210,20 @@ private fun InsurancePanel(price: Int, onAction: (BlackjackAction) -> Unit) {
                 modifier = Modifier.weight(1f),
             )
         }
+    }
+}
+
+/** The next round begins as soon as everybody has tapped, or when the time is up. */
+@Composable
+private fun ResultPanel(state: BlackjackState, note: String, onAction: (BlackjackAction) -> Unit) {
+    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(GAP)) {
+        LiveTurnHint(text = if (state.hasGoneOn) stringResource(Res.string.live_blackjack_waiting) else note)
+        TableButton(
+            text = stringResource(Res.string.live_blackjack_go_on),
+            onClick = { onAction(BlackjackAction.OnGoOnClick) },
+            isDown = state.hasGoneOn,
+            modifier = Modifier.fillMaxWidth(),
+        )
     }
 }
 

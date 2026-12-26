@@ -38,6 +38,14 @@ sealed class Run(status: RunnerStatus, protected val startsAt: Long) {
 
     fun jumpsHigh(now: Long): Boolean = now < status.highJumpUntil - startsAt
 
+    fun hasDoublePoints(now: Long): Boolean = now < status.doubleUntil - startsAt
+
+    /** Goes up into the air if the server says so, [at] is when it began. */
+    internal fun startFlight(at: Long, now: Long) {
+        val until = status.flyUntil - startsAt
+        if (now < until) body.fly(at, until)
+    }
+
     fun isSlow(now: Long): Boolean = now < slowUntil
 }
 
@@ -49,5 +57,7 @@ internal fun RunnerStatus.toBody(pace: RunnerPace, startsAt: Long, now: Long, gr
     val distance = body.distanceAt(now)
     val isInsidePlatform = grounds.any { it.kind == ObjectKind.PLATFORM && it.lane == lane && distance - it.placeAt(now, pace) in 0.0..(it.length ?: 0.0) }
     if (isInsidePlatform) body.putOnPlatform()
+    val landsAt = flyUntil - startsAt
+    if (now < landsAt) body.fly(landsAt - FLY_MS, landsAt)
     return body
 }

@@ -181,6 +181,8 @@ private fun FollowedNumbers(mode: RunnerMode, numbers: RunnerNumbers, modifier: 
                 onDisc = MaterialTheme.colorScheme.onPrimary,
                 description = stringResource(Res.string.live_option_points),
                 count = numbers.points,
+                // It grows with every metre, that is nothing to jump for
+                jumpsWith = numbers.earned,
                 style = MaterialTheme.typography.displaySmall,
             )
         }
@@ -195,9 +197,9 @@ private fun FollowedNumbers(mode: RunnerMode, numbers: RunnerNumbers, modifier: 
     }
 }
 
-/** On a round disc, as coins look on the road. The number jumps when it grows. */
+/** On a round disc, as coins look on the road. The number jumps when [jumpsWith] grows. */
 @Composable
-private fun CountedValue(icon: ImageVector, disc: Color, onDisc: Color, description: String, count: Int, style: TextStyle) {
+private fun CountedValue(icon: ImageVector, disc: Color, onDisc: Color, description: String, count: Int, style: TextStyle, jumpsWith: Int = count) {
     Row(
         horizontalArrangement = Arrangement.spacedBy(6.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -206,7 +208,7 @@ private fun CountedValue(icon: ImageVector, disc: Color, onDisc: Color, descript
         Box(contentAlignment = Alignment.Center, modifier = Modifier.size(COUNT_DISC_SIZE).background(disc, CircleShape).border(2.dp, HudColors.numberEdge, CircleShape)) {
             Icon(imageVector = icon, contentDescription = description, tint = onDisc, modifier = Modifier.size(COUNT_DISC_SIZE - 10.dp))
         }
-        val scale by rememberJump(count)
+        val scale by rememberJump(jumpsWith)
         ArcadeText(
             text = count.toString(),
             style = style,

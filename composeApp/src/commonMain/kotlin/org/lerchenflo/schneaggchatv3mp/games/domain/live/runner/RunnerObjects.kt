@@ -6,8 +6,8 @@ package org.lerchenflo.schneaggchatv3mp.games.domain.live.runner
  */
 enum class ObjectKind { BLOCK, LOW, HIGH, RAMP, PLATFORM, COIN, ITEM, SLIME }
 
-/** SLIME and STRONG_PUSH are held until they are used, the others work at once. */
-enum class RunnerItem { MAGNET, SHIELD, HIGH_JUMP, SLIME, STRONG_PUSH }
+/** SLIME and STRONG_PUSH are held until they are used, the others work at once. DOUBLE_POINTS only lies on the track where points decide. */
+enum class RunnerItem { MAGNET, SHIELD, HIGH_JUMP, SLIME, STRONG_PUSH, PROPELLER, DOUBLE_POINTS }
 
 enum class RunnerScene { MEADOW, VILLAGE, TUNNEL, FOREST, SNOW }
 

@@ -119,7 +119,7 @@ internal class RunnerShow(private val stage: RunnerStage, private val input: Run
         }
         if (finale != null) things.sinkAll(seconds)
         things.findRushingVehicles(distance, toWorldX(followed.xAt(now)), now, ::rushPast)
-        things.show(race.match.objects, distance, toWorldX(followed.xAt(now)), exactNow)
+        things.show(race.match.objects, distance, toWorldX(followed.xAt(now)), cameraX = camera.eye.x, exactNow)
         finale?.show(toWorldZ(distance), seconds, camera.eye)
         snails.show(race, followed, finale?.podium, exactNow, seconds)
         val speedShare = shareOfTopSpeed(distance)
@@ -215,9 +215,9 @@ internal class RunnerShow(private val stage: RunnerStage, private val input: Run
 
     /** An oncoming truck tears at the camera and at the dust. */
     private fun rushPast(aside: Float) {
-        if (abs(aside) > LANE * TRAIN_FELT_WITHIN_LANES) return
-        camera.shake(TRAIN_SHAKE)
         val snail = snails.find(input.followedId()) ?: return
+        if (snail.isFlying || abs(aside) > LANE * TRAIN_FELT_WITHIN_LANES) return
+        camera.shake(TRAIN_SHAKE)
         dust.burst(TRAIN_PUFFS, snail.x + aside / 2, snail.y + TOUCH_HEIGHT, snail.z, forwardSpeed = 0f)
     }
 

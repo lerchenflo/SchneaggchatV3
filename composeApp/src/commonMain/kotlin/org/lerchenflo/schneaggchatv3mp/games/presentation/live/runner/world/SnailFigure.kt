@@ -70,6 +70,8 @@ private const val FLASH_SECONDS = 0.07f
 private const val ROUGHNESS = 0.6f
 private const val AWAY_SECONDS = 0.035f
 private const val SMALLEST_SIZE = 0.35f
+/** In radians. Faster it would seem to stand still from picture to picture. */
+private const val PROPELLER_TURN_PER_SECOND = 19f
 private val FlashLight = LightColor(1f, 1f, 1f)
 
 /** What all snails look like, apart from the color of the shell. */
@@ -79,6 +81,7 @@ internal class SnailMeshes(stage: RunnerStage) {
     val foot = stage.mesh(footShape())
     val head = stage.mesh(headShape())
     val feelers = stage.mesh(feelersShape())
+    val propeller = stage.mesh(propellerShape())
     val disc = pictureDisc().let { stage.pictureMesh(it.shape, it.pictureCorners) }
 }
 
@@ -95,6 +98,7 @@ internal class SnailFigure(private val stage: RunnerStage, private val meshes: S
     private val shell = part(shellMesh, body)
     private val head = part(meshes.head, body)
     private val feelers = part(meshes.feelers, head, castsShadow = false)
+    private val propeller = part(meshes.propeller, shell)
     private val boardParts = axles + board
     private val snailParts = listOf(foot, shell, head, feelers)
     private var disc: StageThing? = null
@@ -132,6 +136,10 @@ internal class SnailFigure(private val stage: RunnerStage, private val meshes: S
         private set
 
     var isInAir = false
+        private set
+
+    /** With the propeller on its shell. */
+    var isFlying = false
         private set
 
     /** In its shell: it ducks, or dives down to do so. */
@@ -245,6 +253,7 @@ internal class SnailFigure(private val stage: RunnerStage, private val meshes: S
         val wasInAir = isInAir
         val upwardsBefore = upwards
         isInAir = run.body.isInAir()
+        isFlying = run.body.isFlying()
         landingSpeed = if (wasInAir && !isInAir) (-upwards).coerceIn(0f, HARDEST_LANDING) else 0f
         upwards = if (isInAir && seconds > 0f) (y - lastY) / seconds else 0f
         groundY = if (isInAir) minOf(groundY, y) else y
@@ -284,7 +293,7 @@ internal class SnailFigure(private val stage: RunnerStage, private val meshes: S
 
     private fun shine(run: Run, now: Long, seconds: Float) {
         flashShare *= exp(-seconds / FLASH_SECONDS)
-        val pulse = if (run.isRunning && run.isProtected(now)) PROTECTED_FLASH * (0.5f + 0.5f * sin(now / PROTECTED_PULSE_MILLIS * 2 * PI.toFloat())) else 0f
+        val pulse = if (run.isRunning && !isFlying && run.isProtected(now)) PROTECTED_FLASH * (0.5f + 0.5f * sin(now / PROTECTED_PULSE_MILLIS * 2 * PI.toFloat())) else 0f
         val share = maxOf(flashShare, pulse)
         paint.flash(FlashLight, share)
         picturePaint?.flash(FlashLight, share)
@@ -298,6 +307,7 @@ internal class SnailFigure(private val stage: RunnerStage, private val meshes: S
         root.moveTo(x, y, z, pitch = slope, scaleX = size)
         poseBoard(now, rising = climb.follow(upwards, seconds), seconds)
         poseSnail()
+        propeller.moveTo(0f, ShellHalf.y - 0.04f, 0f, turn = (now % 100_000L) / 1000f * PROPELLER_TURN_PER_SECOND)
         setShown(size > 0f)
     }
 
@@ -383,6 +393,7 @@ internal class SnailFigure(private val stage: RunnerStage, private val meshes: S
     private fun setShown(isShown: Boolean) {
         boardParts.forEach { it.isShown = isShown }
         snailParts.forEach { it.isShown = isShown }
+        propeller.isShown = isShown && isFlying
         disc?.isShown = isShown
     }
 }

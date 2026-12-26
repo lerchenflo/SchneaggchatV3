@@ -89,7 +89,6 @@ How it works (user, 2026-12-26, app repo): the user tests on the phone, the "Tes
 - `game-90` · L · Vollgas: traffic jams with an emergency lane (Rettungsgasse) to race through, app and server together (games.md)
 - `game-76` · L · Vollgas: every car drives differently, balanced (table with values per car, sports car 260 km/h, all a bit slower), app and server together (games.md)
 - `game-77` · M · Vollgas (server): computer drivers faster, and they ram more (games.md)
-- `game-78` · M · Blackjack: choose the chips to start with, more time for bets and moves, app and server together (games.md)
 - `game-79` · M · Vollgas: diagram of the speed after the race, shared with the one of Blackjack (games.md)
 - `game-83` · M · Vollgas: see the lights of the cars behind, above all their light horn (light on the road, small mirror); together with `game-74` (games.md)
 - `game-85` · M · Vollgas: players blink by themselves when changing lanes, plus buttons for left, right and hazard lights, app and server together (games.md)
@@ -97,8 +96,7 @@ How it works (user, 2026-12-26, app repo): the user tests on the phone, the "Tes
 - `game-88` · L · Vollgas: destroyed cars stay on the road as an obstacle, app and server together (games.md)
 - `game-89` · M · Vollgas: traffic with trailers and motorcycles on them, some with bicycles, app and server together (games.md)
 - `game-66` · M · Vollgas: stutters from about 230 km/h on, and a bit when changing lanes (games.md)
-- `game-69` · M · Snail Rush: jump higher, app and server together (games.md)
-- `game-70` · L · Snail Rush: closer to the feeling of Subway Surfers, suggestions (games.md)
+- `game-70` · M · Sound for the live games, Snail Rush first: ask the user before (games.md)
 - `game-71` · S · Small things in the lobby of the new games: player numbers twice, 0 computer players (games.md)
 
 **Failing server tests of the night branch** (from the server session, 2026-12-26):

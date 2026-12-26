@@ -4,6 +4,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.KeyboardDoubleArrowUp
 import androidx.compose.material.icons.filled.Shield
 import androidx.compose.material.icons.filled.SportsMma
+import androidx.compose.material.icons.filled.Toys
 import androidx.compose.material.icons.filled.WaterDrop
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
@@ -15,8 +16,10 @@ import androidx.compose.ui.unit.dp
 import org.jetbrains.compose.resources.StringResource
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.runner.RunnerItem
 import schneaggchatv3mp.composeapp.generated.resources.Res
+import schneaggchatv3mp.composeapp.generated.resources.live_runner_double_points
 import schneaggchatv3mp.composeapp.generated.resources.live_runner_high_jump
 import schneaggchatv3mp.composeapp.generated.resources.live_runner_magnet
+import schneaggchatv3mp.composeapp.generated.resources.live_runner_propeller
 import schneaggchatv3mp.composeapp.generated.resources.live_runner_shield
 import schneaggchatv3mp.composeapp.generated.resources.live_runner_slime
 import schneaggchatv3mp.composeapp.generated.resources.live_runner_strong_push
@@ -31,6 +34,8 @@ internal val RunnerItem.icon: ImageVector
         RunnerItem.HIGH_JUMP -> Icons.Default.KeyboardDoubleArrowUp
         RunnerItem.SLIME -> Icons.Default.WaterDrop
         RunnerItem.STRONG_PUSH -> Icons.Default.SportsMma
+        RunnerItem.PROPELLER -> Icons.Default.Toys
+        RunnerItem.DOUBLE_POINTS -> TimesTwoIcon
     }
 
 internal val RunnerItem.title: StringResource
@@ -40,6 +45,8 @@ internal val RunnerItem.title: StringResource
         RunnerItem.HIGH_JUMP -> Res.string.live_runner_high_jump
         RunnerItem.SLIME -> Res.string.live_runner_slime
         RunnerItem.STRONG_PUSH -> Res.string.live_runner_strong_push
+        RunnerItem.PROPELLER -> Res.string.live_runner_propeller
+        RunnerItem.DOUBLE_POINTS -> Res.string.live_runner_double_points
     }
 
 /** A horseshoe with its two tips, the icon set of the app has none. */
@@ -65,6 +72,22 @@ private val MagnetIcon: ImageVector by lazy {
             verticalLineTo(7f)
             horizontalLineTo(15f)
             close()
+        }
+        .build()
+}
+
+/** The icon set of the app has none either. */
+private val TimesTwoIcon: ImageVector by lazy {
+    ImageVector.Builder(name = "TimesTwo", defaultWidth = 24.dp, defaultHeight = 24.dp, viewportWidth = 24f, viewportHeight = 24f)
+        .path(stroke = SolidColor(Color.Black), strokeLineWidth = 3f, strokeLineCap = StrokeCap.Round, strokeLineJoin = StrokeJoin.Round) {
+            moveTo(2.5f, 11.5f)
+            lineTo(8.5f, 18.5f)
+            moveTo(8.5f, 11.5f)
+            lineTo(2.5f, 18.5f)
+            moveTo(13f, 8.5f)
+            curveTo(13.5f, 3f, 21.5f, 3.5f, 21f, 8.5f)
+            curveTo(20.7f, 11.5f, 16f, 14.5f, 13f, 18.5f)
+            horizontalLineTo(21.5f)
         }
         .build()
 }

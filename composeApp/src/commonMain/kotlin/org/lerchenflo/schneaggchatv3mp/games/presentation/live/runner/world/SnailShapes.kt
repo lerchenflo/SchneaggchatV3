@@ -1,6 +1,7 @@
 package org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.world
 
 import androidx.compose.ui.graphics.Color
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.runner.RunnerItem
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.MeshBuilder
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.MeshShape
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.Point3
@@ -33,6 +34,7 @@ internal const val PICTURE_PITCH = -0.3f
 internal val ShellHalf = Point3(0.44f, 0.52f, 0.5f)
 private const val SWIRL_STEPS = 26
 private const val SWIRL_TURNS = 2.1f
+private const val BLADES = 3
 
 internal fun boardShape(): MeshShape = meshShape {
     val thickness = BOARD_TOP - 0.18f
@@ -97,6 +99,24 @@ private fun MeshBuilder.swirl(side: Float, color: Color) {
 }
 
 private fun Color.darker() = Color(red * 0.62f, green * 0.62f, blue * 0.62f)
+
+/** Turns around its mast. Stands on zero. */
+internal fun propellerShape(): MeshShape = meshShape { propeller() }
+
+internal fun MeshBuilder.propeller() {
+    tube(Point3.Zero, Point3(0f, 0.34f, 0f), 0.045f, 0.035f, WorldColors.steel, sides = 8)
+    ellipsoid(Point3(0f, 0.36f, 0f), Point3(0.1f, 0.08f, 0.1f), WorldColors.barWhite, rings = 6, sides = 10)
+    repeat(BLADES) { number -> standing(Point3(0f, 0.33f, 0f), turn = number * 2 * PI.toFloat() / BLADES) { blade() } }
+}
+
+/** Along x, leaning a bit into its way. */
+private fun MeshBuilder.blade() {
+    val color = RunnerItem.PROPELLER.color
+    val inner = listOf(Point3(0.07f, 0.02f, 0.06f), Point3(0.07f, -0.02f, -0.06f))
+    val outer = listOf(Point3(0.82f, 0.04f, 0.13f), Point3(0.82f, -0.04f, -0.13f))
+    quad(inner[0], outer[0], outer[1], inner[1], color, glow = 0.15f)
+    quad(inner[1], outer[1], outer[0], inner[0], color, glow = 0.15f)
+}
 
 /** Flies away from a crash. */
 internal fun starShape(): MeshShape = meshShape {

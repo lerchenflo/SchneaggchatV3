@@ -3464,6 +3464,7 @@
     <string name="live_setting_first_round_trump">First round with trump</string>
     <string name="live_setting_first_round_trump_description">Bock, Geiss and Slalom only from round 2 on</string>
     <string name="live_setting_move_seconds">Time per move</string>
+    <string name="live_setting_start_chips">Start chips</string>
     <string name="live_setting_jass_variant">Kind of Jass</string>
     <string name="live_option_kreuzjass">Kreuzjass (two against two)</string>
     <string name="live_option_steigern">Steigern (one against the others)</string>
@@ -3749,6 +3750,7 @@
     <string name="live_blackjack_stand">Stand</string>
     <string name="live_blackjack_double">Double</string>
     <string name="live_blackjack_split">Split</string>
+    <string name="live_blackjack_go_on">Next round</string>
     <string name="live_blackjack_waiting">Waiting for the others</string>
     <string name="live_blackjack_bank_draws">The bank draws</string>
     <string name="live_blackjack_place">You are in place %1$d of %2$d</string>
@@ -3763,9 +3765,9 @@
     <string name="live_blackjack_scene_bank_blackjack">The bank has a blackjack</string>
     <string name="live_blackjack_scene_bank_bust">The bank is bust!</string>
     <string name="live_blackjack_curve">Chips after each round</string>
-    <string name="live_blackjack_end_detail">Most: %1$d · Blackjacks: %2$d</string>
+    <string name="live_blackjack_end_detail">%1$s · Blackjacks: %2$d</string>
     <string name="live_error_bad_bet">This bet is not possible</string>
-    <string name="live_rules_blackjack">Everybody plays against the bank: whoever is closer to 21 wins as much as they bet. More than 21 is bust and loses at once. Everybody starts with 1000 play chips, and whoever has the most after the last round wins.</string>
+    <string name="live_rules_blackjack">Everybody plays against the bank: whoever is closer to 21 wins as much as they bet. More than 21 is bust and loses at once. Everybody starts with the same number of play chips, and whoever has the most after the last round wins.</string>
     <string name="live_rules_blackjack_values">Card values</string>
     <string name="live_rules_blackjack_values_text">Jack, queen and king count 10, an ace 1 or 11, whatever is better</string>
     <string name="live_rules_blackjack_blackjack_text">21 with the first two cards pays one and a half times the bet</string>
@@ -3972,7 +3974,9 @@
     <string name="live_runner_high_jump">High jump</string>
     <string name="live_runner_slime">Slime</string>
     <string name="live_runner_strong_push">Strong push</string>
-    <string name="live_rules_runner">Everybody races along the same track, faster and faster. Swipe left or right to change lanes, up to jump and down to duck. Whoever crashes loses a life or points. Depending on the mode the last one running wins, or whoever has the most points when the time is up.</string>
+    <string name="live_runner_propeller">Propeller</string>
+    <string name="live_runner_double_points">Double points</string>
+    <string name="live_rules_runner">Everybody races along the same track, faster and faster. Swipe left or right to change lanes, up to jump and down to duck. Whoever crashes loses a life or points. Depending on the mode the last one running wins, or whoever has the most points when the time is up. Then every metre counts one point too.</string>
     <string name="live_rules_runner_push_text">With a tap or the button. Whoever is right beside you lands one lane further. Over the edge or into an obstacle is a crash for them</string>
     <string name="live_rules_runner_platform">Trucks</string>
     <string name="live_rules_runner_platform_text">Over the ramp you get on top, there are coins up there</string>
@@ -3981,6 +3985,8 @@
     <string name="live_rules_runner_high_jump_text">You jump over everything</string>
     <string name="live_rules_runner_slime_text">A puddle in front of the next one ahead, whoever drives through it slips</string>
     <string name="live_rules_runner_strong_push_text">The next push throws two lanes far</string>
+    <string name="live_rules_runner_propeller_text">You fly over everything for a few seconds, there are coins up there too</string>
+    <string name="live_rules_runner_double_points_text">Coins and hits count twice for a while</string>
     <string name="live_game_elements_title">Fire &amp; Water</string>
     <string name="live_game_elements_description">Through the temple together: everybody is an element, and only yours lets you pass. For 2 to 4 players, or two teams in a race</string>
     <string name="live_elements_fire">Fire</string>

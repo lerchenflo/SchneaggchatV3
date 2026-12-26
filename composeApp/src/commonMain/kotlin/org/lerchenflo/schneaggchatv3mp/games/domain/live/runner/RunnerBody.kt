@@ -11,8 +11,18 @@ class Contact(val at: Long, val what: RunnerObject, val kind: ContactKind)
 /** Where one runner is: lane, height and distance from the inputs, and what they run into. */
 class RunnerBody(startLane: Int, private val pace: RunnerPace) {
 
-    private class Flight(val startedAt: Long, val from: Double, val climb: Double, val gravity: Double) {
-        fun heightAt(millis: Long): Double = ((millis - startedAt) / 1000.0).let { from + climb * it - gravity * it * it / 2 }
+    private sealed interface Flight {
+        fun heightAt(millis: Long): Double
+    }
+
+    /** A jump or a fall. */
+    private class Leap(val startedAt: Long, val from: Double, val climb: Double, val gravity: Double) : Flight {
+        override fun heightAt(millis: Long): Double = ((millis - startedAt) / 1000.0).let { from + climb * it - gravity * it * it / 2 }
+    }
+
+    /** With the propeller. */
+    private class Soaring(val startedAt: Long, val from: Double, val until: Long) : Flight {
+        override fun heightAt(millis: Long): Double = from + (FLY_HEIGHT - from) * smooth((millis - startedAt).toDouble() / FLY_RISE_MS)
     }
 
     private class Lag(val startedAt: Long, val from: Double, val peak: Double) {
@@ -65,6 +75,8 @@ class RunnerBody(startLane: Int, private val pace: RunnerPace) {
 
     fun isInAir(): Boolean = flight != null
 
+    fun isFlying(): Boolean = flight is Soaring
+
     fun isDucking(millis: Long): Boolean = flight == null && millis < duckUntil
 
     // ── Inputs ──
@@ -88,17 +100,26 @@ class RunnerBody(startLane: Int, private val pace: RunnerPace) {
         val height = if (isHigh) HIGH_JUMP_HEIGHT else JUMP_HEIGHT
         val seconds = (if (isHigh) HIGH_JUMP_MS else JUMP_MS) / 1000.0
         duckUntil = at
-        flight = Flight(at, ground, climb = 4 * height / seconds, gravity = 8 * height / (seconds * seconds))
+        flight = Leap(at, ground, climb = 4 * height / seconds, gravity = 8 * height / (seconds * seconds))
     }
 
-    /** In the air: down fast, then duck. */
+    /** In the air: down fast, then duck. Does nothing with the propeller. */
     fun duck(at: Long) {
-        if (flight == null) {
-            duckUntil = at + DUCK_MS
-        } else {
-            flight = Flight(at, heightAt(at), climb = -DIVE_SPEED, gravity = FALL_GRAVITY)
-            ducksOnLanding = true
+        when (flight) {
+            null -> duckUntil = at + DUCK_MS
+            is Soaring -> return
+            is Leap -> {
+                flight = Leap(at, heightAt(at), climb = -DIVE_SPEED, gravity = FALL_GRAVITY)
+                ducksOnLanding = true
+            }
         }
+    }
+
+    /** Also out of a jump. Until then nothing on the ground is in the way. */
+    fun fly(at: Long, until: Long) {
+        flight = Soaring(at, heightAt(at).coerceAtLeast(0.0), until)
+        duckUntil = at
+        ducksOnLanding = false
     }
 
     fun stumble(at: Long) {
@@ -165,6 +186,8 @@ class RunnerBody(startLane: Int, private val pace: RunnerPace) {
     /** Null: the runner gets past it. */
     private fun contactWith(thing: RunnerObject, before: Long, now: Long): ContactKind? {
         val feet = heightAt(now)
+        val isPickup = thing.kind == ObjectKind.COIN || thing.kind == ObjectKind.ITEM
+        if (isFlying() && !isPickup) return null
         return when (thing.kind) {
             ObjectKind.BLOCK -> ContactKind.CRASH.takeIf { feet < BLOCK_HEIGHT }
             ObjectKind.LOW -> ContactKind.CRASH.takeIf { feet < LOW_HEIGHT }
@@ -199,8 +222,9 @@ class RunnerBody(startLane: Int, private val pace: RunnerPace) {
     private fun settle(now: Long, support: Double) {
         val flying = flight
         when {
+            flying is Soaring -> if (now >= flying.until) flight = Leap(flying.until, FLY_HEIGHT, climb = 0.0, gravity = FALL_GRAVITY)
             flying != null -> if (flying.heightAt(now) <= support) land(now, support)
-            support < ground - EDGE_HELP -> flight = Flight(now, ground, climb = 0.0, gravity = FALL_GRAVITY)
+            support < ground - EDGE_HELP -> flight = Leap(now, ground, climb = 0.0, gravity = FALL_GRAVITY)
             else -> ground = support
         }
     }

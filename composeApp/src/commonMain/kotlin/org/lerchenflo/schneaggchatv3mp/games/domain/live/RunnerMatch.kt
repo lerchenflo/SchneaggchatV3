@@ -20,6 +20,7 @@ data class RunnerStatus(
     val userId: String,
     val lane: Int,
     val lives: Int = 0,
+    /** Earned, without the metres. */
     val points: Int = 0,
     val coins: Int = 0,
     /** Those that still slow the runner down. */
@@ -28,6 +29,9 @@ data class RunnerStatus(
     val shieldUntil: Long = 0,
     val magnetUntil: Long = 0,
     val highJumpUntil: Long = 0,
+    /** With the propeller. */
+    val flyUntil: Long = 0,
+    val doubleUntil: Long = 0,
     /** SLIME or STRONG_PUSH, until it is used. */
     val held: RunnerItem? = null,
     val outAt: Long? = null,

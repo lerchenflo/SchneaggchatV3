@@ -4,6 +4,7 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.live.HappeningLog
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.PushSide
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.RunnerEvent
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.RunnerMatch
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.RunnerMode
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.RunnerMove
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.RunnerStatus
 import kotlin.math.abs
@@ -59,6 +60,12 @@ class RunnerRace(match: RunnerMatch, private val ownUserId: String, serverNow: L
         }
     }
 
+    /** How far somebody has come. */
+    fun metresOf(run: Run): Int = run.distanceAt(now).toInt().coerceAtLeast(0)
+
+    /** What decides in the end: in a match for points every metre counts one. */
+    fun pointsOf(run: Run): Int = run.status.points + if (match.mode == RunnerMode.POINTS) metresOf(run) else 0
+
     // ── From the server ──
 
     fun follow(next: RunnerMatch) {
@@ -75,7 +82,7 @@ class RunnerRace(match: RunnerMatch, private val ownUserId: String, serverNow: L
             is RunnerEvent.Crashed -> showCrash(event)
             is RunnerEvent.Slipped -> showSlip(event)
             is RunnerEvent.Pushed -> showPush(event)
-            is RunnerEvent.Took -> happenings.add(RunnerHappening.ItemTaken(event.userId, event.item))
+            is RunnerEvent.Took -> showTaken(event)
             is RunnerEvent.Threw -> happenings.add(RunnerHappening.SlimeThrown(event.userId, event.slime))
             is RunnerEvent.StepRefused -> own?.onRefused(event, now)
             RunnerEvent.Renewed -> renew()
@@ -83,6 +90,15 @@ class RunnerRace(match: RunnerMatch, private val ownUserId: String, serverNow: L
     }
 
     private fun other(userId: String): OtherRun? = runsById[userId] as? OtherRun
+
+    private fun showTaken(event: RunnerEvent.Took) {
+        if (event.item == RunnerItem.PROPELLER) when (val run = runsById[event.userId]) {
+            is OwnRun -> run.startFlight(at = now, now)
+            is OtherRun -> run.fly()
+            null -> Unit
+        }
+        happenings.add(RunnerHappening.ItemTaken(event.userId, event.item))
+    }
 
     private fun showCrash(event: RunnerEvent.Crashed) {
         val thing = event.thingId?.let(window::find)
@@ -190,7 +206,7 @@ class RunnerRace(match: RunnerMatch, private val ownUserId: String, serverNow: L
 
     /** The one before stays until somebody else is clearly nearer, so it doesn't jump between two who run side by side. */
     private fun findPushTarget(): PushTarget? {
-        val own = steerable ?: return null
+        val own = steerable?.takeUnless { it.body.isFlying() } ?: return null
         val reach = if (own.status.held == RunnerItem.STRONG_PUSH) STRONG_PUSH_REACH else PUSH_REACH
         val nearest = runs.filter { it !== own && canBePushed(own, it, reach) }
             .minByOrNull { abs(aheadOf(own, it)) - if (it.userId == pushTarget?.userId) TARGET_STAYS_METERS else 0.0 } ?: return null

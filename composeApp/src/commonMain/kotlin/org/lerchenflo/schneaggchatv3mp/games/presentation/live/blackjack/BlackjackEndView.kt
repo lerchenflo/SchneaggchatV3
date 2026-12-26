@@ -46,10 +46,11 @@ private const val CURVE_MILLIS = 1_200
 /** Two values at least make a line. */
 private const val MIN_ROUNDS = 2
 
-/** Who won, everybody's chips and how they went up and down. */
+/** Who won, how many chips everybody is up or down, and how that went. */
 @Composable
 internal fun BlackjackEndView(state: BlackjackState, end: BlackjackEnd, onAction: (BlackjackAction) -> Unit) {
     val curves = chipCurves(state, end)
+    val startChips = state.table?.startChips
     LiveMatchEnd(
         gameId = LiveGameId.BLACKJACK_LIVE,
         lines = end.standings.map { standing ->
@@ -59,8 +60,13 @@ internal fun BlackjackEndView(state: BlackjackState, end: BlackjackEnd, onAction
                 user = user,
                 name = user?.name.text(),
                 isOwn = standing.userId == state.ownUserId,
-                score = pluralStringResource(Res.plurals.live_blackjack_chips, standing.chips, standing.chips),
-                detail = stringResource(Res.string.live_blackjack_end_detail, standing.best, standing.blackjacks),
+                // Without the table, right after a new connection, the start is not known
+                score = if (startChips == null) standing.chips.toString() else signed(standing.chips - startChips),
+                detail = stringResource(
+                    Res.string.live_blackjack_end_detail,
+                    pluralStringResource(Res.plurals.live_blackjack_chips, standing.chips, standing.chips),
+                    standing.blackjacks,
+                ),
             )
         },
         winnerNames = end.winnerIds.map { state.users[it]?.name.text() },
@@ -73,6 +79,9 @@ internal fun BlackjackEndView(state: BlackjackState, end: BlackjackEnd, onAction
         extra = if (curves.isEmpty()) null else { { ChipCurves(state = state, curves = curves) } },
     )
 }
+
+/** What everybody owes each other at the end, if they want to settle it. */
+private fun signed(chips: Int): String = if (chips > 0) "+$chips" else chips.toString()
 
 /** Somebody's chips after the finished rounds, by round. */
 private class ChipCurve(val userId: String, val chipsByRound: Map<Int, Int>)

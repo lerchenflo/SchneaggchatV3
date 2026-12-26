@@ -3459,6 +3459,7 @@
     <string name="live_setting_first_round_trump">Erste Runde mit Trumpf</string>
     <string name="live_setting_first_round_trump_description">Bock, Geiß und Slalom erst ab Runde 2</string>
     <string name="live_setting_move_seconds">Zeit pro Zug</string>
+    <string name="live_setting_start_chips">Chips zum Start</string>
     <string name="live_setting_jass_variant">Jassart</string>
     <string name="live_option_kreuzjass">Kreuzjass (zwei gegen zwei)</string>
     <string name="live_option_steigern">Steigern (einer gegen die anderen)</string>
@@ -3744,6 +3745,7 @@
     <string name="live_blackjack_stand">Halten</string>
     <string name="live_blackjack_double">Verdoppeln</string>
     <string name="live_blackjack_split">Teilen</string>
+    <string name="live_blackjack_go_on">Nächste Runde</string>
     <string name="live_blackjack_waiting">Warten auf die anderen</string>
     <string name="live_blackjack_bank_draws">Die Bank zieht</string>
     <string name="live_blackjack_place">Du bist auf Platz %1$d von %2$d</string>
@@ -3758,9 +3760,9 @@
     <string name="live_blackjack_scene_bank_blackjack">Die Bank hat einen Blackjack</string>
     <string name="live_blackjack_scene_bank_bust">Die Bank hat sich überkauft!</string>
     <string name="live_blackjack_curve">Chips nach jeder Runde</string>
-    <string name="live_blackjack_end_detail">Höchststand: %1$d · Blackjacks: %2$d</string>
+    <string name="live_blackjack_end_detail">%1$s · Blackjacks: %2$d</string>
     <string name="live_error_bad_bet">Dieser Einsatz ist nicht möglich</string>
-    <string name="live_rules_blackjack">Alle spielen gegen die Bank: Wer näher an 21 ist, gewinnt so viel, wie er gesetzt hat. Mehr als 21 ist überkauft und verliert sofort. Alle starten mit 1000 Spielchips, und wer nach der letzten Runde am meisten hat, gewinnt.</string>
+    <string name="live_rules_blackjack">Alle spielen gegen die Bank: Wer näher an 21 ist, gewinnt so viel, wie er gesetzt hat. Mehr als 21 ist überkauft und verliert sofort. Alle starten mit gleich vielen Spielchips, und wer nach der letzten Runde am meisten hat, gewinnt.</string>
     <string name="live_rules_blackjack_values">Kartenwerte</string>
     <string name="live_rules_blackjack_values_text">Bube, Dame und König zählen 10, ein Ass 1 oder 11, je nachdem, was besser ist</string>
     <string name="live_rules_blackjack_blackjack_text">21 mit den ersten zwei Karten bringt das Eineinhalbfache des Einsatzes</string>
@@ -3967,7 +3969,9 @@
     <string name="live_runner_high_jump">Hochsprung</string>
     <string name="live_runner_slime">Schleim</string>
     <string name="live_runner_strong_push">Starker Schubser</string>
-    <string name="live_rules_runner">Alle rennen auf derselben Strecke, immer schneller. Wische nach links oder rechts zum Spurwechseln, nach oben zum Springen und nach unten zum Ducken. Wer irgendwo dagegenrennt, verliert ein Leben oder Punkte. Je nach Modus gewinnt, wer als Letzter noch rennt, oder wer am Ende die meisten Punkte hat.</string>
+    <string name="live_runner_propeller">Propeller</string>
+    <string name="live_runner_double_points">Doppelte Punkte</string>
+    <string name="live_rules_runner">Alle rennen auf derselben Strecke, immer schneller. Wische nach links oder rechts zum Spurwechseln, nach oben zum Springen und nach unten zum Ducken. Wer irgendwo dagegenrennt, verliert ein Leben oder Punkte. Je nach Modus gewinnt, wer als Letzter noch rennt, oder wer am Ende die meisten Punkte hat. Dann zählt auch jeder Meter einen Punkt.</string>
     <string name="live_rules_runner_push_text">Mit einem Tipp oder dem Knopf. Wer direkt neben dir ist, landet eine Spur weiter. Über den Rand oder in ein Hindernis ist für ihn ein Unfall</string>
     <string name="live_rules_runner_platform">Lastwagen</string>
     <string name="live_rules_runner_platform_text">Über die Rampe kommst du hinauf, oben gibt es Münzen</string>
@@ -3976,6 +3980,8 @@
     <string name="live_rules_runner_high_jump_text">Du springst über alles drüber</string>
     <string name="live_rules_runner_slime_text">Eine Pfütze vor den Nächsten vor dir, wer hineinfährt, rutscht aus</string>
     <string name="live_rules_runner_strong_push_text">Der nächste Schubser geht zwei Spuren weit</string>
+    <string name="live_rules_runner_propeller_text">Du fliegst ein paar Sekunden über alles drüber, auch oben gibt es Münzen</string>
+    <string name="live_rules_runner_double_points_text">Münzen und Treffer zählen eine Zeit lang doppelt</string>
     <string name="live_game_elements_title">Feuer &amp; Wasser</string>
     <string name="live_game_elements_description">Gemeinsam durch den Tempel: jeder ist ein Element, und nur das eigene lässt dich durch. Für 2 bis 4 Spieler, oder zwei Teams im Rennen</string>
     <string name="live_elements_fire">Feuer</string>

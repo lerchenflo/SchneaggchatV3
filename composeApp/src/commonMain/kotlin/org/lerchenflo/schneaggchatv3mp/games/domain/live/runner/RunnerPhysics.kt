@@ -15,24 +15,33 @@ const val LANE_CHANGE_MS = 170L
 const val SLOW_LANE_CHANGE_MS = 340L
 const val SLOW_MS = 2_000L
 
-const val JUMP_MS = 700L
-const val JUMP_HEIGHT = 1.9
-const val HIGH_JUMP_MS = 1_000L
-const val HIGH_JUMP_HEIGHT = 3.6
+const val JUMP_MS = 750L
+const val JUMP_HEIGHT = 2.8
+const val HIGH_JUMP_MS = 1_050L
+const val HIGH_JUMP_HEIGHT = 5.0
 const val DUCK_MS = 650L
 
 /** Whoever ducks in the air goes down this fast, in meters per second. */
 const val DIVE_SPEED = 20.0
+
+/** With the propeller: up within [FLY_RISE_MS], over everything on the track, and down again at the end. */
+const val FLY_MS = 6_000L
+const val FLY_RISE_MS = 700L
+const val FLY_HEIGHT = 6.5
+
+/** Nobody can choose where they come down, so nothing harms them for this long after a flight. */
+const val LANDING_SAFE_MS = 1_500L
 
 const val STUMBLE_LAG = 5.0
 const val MAX_LAG = 9.0
 const val STUMBLE_MS = 500L
 const val CATCH_UP_MS = 4_000L
 
-const val PLATFORM_HEIGHT = 2.4
-const val BLOCK_HEIGHT = 2.2
-const val LOW_HEIGHT = 0.9
-const val HIGH_BAR_TOP = 2.6
+// A normal jump gets over a LOW only. From PLATFORM_HEIGHT minus EDGE_HELP on it would land on the roofs without a ramp.
+const val PLATFORM_HEIGHT = 3.4
+const val BLOCK_HEIGHT = 3.1
+const val LOW_HEIGHT = 1.2
+const val HIGH_BAR_TOP = 3.5
 
 /** Up to this far below an edge somebody still gets onto it. */
 const val EDGE_HELP = 0.4

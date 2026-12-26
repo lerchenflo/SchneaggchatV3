@@ -104,6 +104,9 @@ internal fun previewBlackjackState(phase: BlackjackPhase = BlackjackPhase.PLAYIN
             rounds = 10,
             phase = phase,
             phaseEndsAt = 12_000,
+            phaseMillis = 15_000,
+            startChips = 1_000,
+            betStep = 10,
             bank = previewBank(phase),
             seats = previewPlayers.keys.take(seatCount).mapIndexed { index, userId -> previewSeat(index, userId, phase) },
             shoeShare = 0.7f,
@@ -118,6 +121,7 @@ internal fun previewBlackjackEndState(): BlackjackState {
     val rounds = 5
     return previewBlackjackState().copy(
         match = BlackjackMatch(
+            table = previewBlackjackState(BlackjackPhase.ROUND_DONE).table,
             chipsByRound = (0..rounds).associateWith { round -> standings.associate { it.userId to 1_000 + (it.chips - 1_000) * round / rounds } },
             end = BlackjackEnd(winnerIds = setOf(standings.first().userId), standings = standings),
         ),

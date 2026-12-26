@@ -41,7 +41,7 @@ private const val WON_CHIPS_SHIFT = 0.8f
  * [isNew] false: it was already there when the table was first shown.
  */
 @Composable
-internal fun BlackjackBetChips(bet: Int, gained: Int?, isNew: Boolean, bank: Rect?, chipSize: Dp, textStyle: TextStyle, modifier: Modifier = Modifier) {
+internal fun BlackjackBetChips(bet: Int, betStep: Int, gained: Int?, isNew: Boolean, bank: Rect?, chipSize: Dp, textStyle: TextStyle, modifier: Modifier = Modifier) {
     val laid = remember { Animatable(if (isNew) 0f else 1f) }
     val paid = remember { Animatable(if (isNew || gained == null) 0f else 1f) }
     var place by remember { mutableStateOf<Rect?>(null) }
@@ -61,12 +61,13 @@ internal fun BlackjackBetChips(bet: Int, gained: Int?, isNew: Boolean, bank: Rec
                 if (gained != null && gained < 0) moveTo(wayToBank(), paid.value) else moveTo(wayToPlayer(), maxOf(1f - laid.value, wayBack(paid.value, gained)))
             },
         ) {
-            BlackjackChipStack(amount = bet, chipSize = chipSize)
+            BlackjackChipStack(amount = bet, betStep = betStep, chipSize = chipSize)
             Text(text = bet.toString(), style = textStyle, fontWeight = FontWeight.Bold, color = onCardTableColor, maxLines = 1, softWrap = false)
         }
         if (gained != null && gained > 0) {
             BlackjackChipStack(
                 amount = gained,
+                betStep = betStep,
                 chipSize = chipSize,
                 modifier = Modifier.graphicsLayer {
                     val back = wayBack(paid.value, gained)
