@@ -8,7 +8,7 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.live.CAR_PAINTS
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.CarLook
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.Vehicle
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.VehicleKind
-import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.carLength
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.CARS
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.LastingMeshes
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.LightColor
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.RunnerStage
@@ -26,7 +26,7 @@ import org.lerchenflo.schneaggchatv3mp.games.presentation.live.vehicles.VehicleF
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.vehicles.VehicleModel
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.vehicles.VehicleShape
 
-/** What the drivers can choose, [CarLook.model] counts from here. Their lengths for the hits are in [carLength], in the same order. */
+/** What the drivers can choose, [CarLook.model] counts from here. How they drive is in [CARS], in the same order. */
 internal val DriverCars: List<DriverCar> = listOf(
     car(SportsCar), car(OldConvertible, paint = RED), car(Estate), car(OffRoader), car(Pickup), car(BigVan, paint = GRAY),
     DriverCar(BLACK) { detail -> VehicleShape.tractor(Asphalt, detail) },
@@ -65,8 +65,9 @@ internal object RacerMeshes {
     val traffic: Map<VehicleKind, LastingMeshes<VehicleShape, VehicleModel>> = VehicleKind.entries.associateWith { kind ->
         lastingVehicle {
             when (kind) {
-                VehicleKind.SMALL_CAR -> VehicleShape.car(SmallCar, Asphalt, Detail.SIMPLE)
-                VehicleKind.VAN -> VehicleShape.car(Van, Asphalt, Detail.SIMPLE)
+                VehicleKind.SMALL_CAR, VehicleKind.WRECK -> VehicleShape.car(SmallCar, Asphalt, Detail.SIMPLE)
+                // The trailer has no picture of its own yet
+                VehicleKind.VAN, VehicleKind.CAR_WITH_TRAILER -> VehicleShape.car(Van, Asphalt, Detail.SIMPLE)
                 VehicleKind.TRUCK -> VehicleShape.truck(Asphalt, Detail.SIMPLE)
                 VehicleKind.COACH -> VehicleShape.coach(Asphalt, Detail.SIMPLE)
             }

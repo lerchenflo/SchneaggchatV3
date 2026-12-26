@@ -3714,7 +3714,7 @@
         <item quantity="other">%1$s ha dimenticato Schneaggo! e pesca %2$d carte</item>
     </plurals>
     <string name="live_game_blackjack_title">Blackjack</string>
-    <string name="live_game_blackjack_description">Più vicino a 21 del banco, senza superarlo. Da 1 a 7 giocatori con fiches di gioco, gioca anche il computer</string>
+    <string name="live_game_blackjack_description">Più vicino a 21 del banco, senza superarlo. Con fiches di gioco, gioca anche il computer</string>
     <string name="live_blackjack_bank">Banco</string>
     <string name="live_blackjack_hidden_card">Carta coperta</string>
     <string name="live_blackjack_shoe">Carte ancora da dare</string>
@@ -3847,7 +3847,7 @@
 
     <!-- Draw and Guess -->
     <string name="live_game_draw_title">Disegna e indovina</string>
-    <string name="live_game_draw_description">Uno disegna, tutti gli altri indovinano. Da 2 a 12 giocatori</string>
+    <string name="live_game_draw_description">Uno disegna, tutti gli altri indovinano</string>
     <string name="live_draw_first">Inizia a disegnare %1$s</string>
     <string name="live_draw_choose">Cosa vuoi disegnare?</string>
     <string name="live_draw_choosing">%1$s sta scegliendo una parola</string>
@@ -3896,7 +3896,7 @@
     <string name="drawing_clear">Cancella il disegno</string>
 
     <!-- Rodeo online -->
-    <string name="live_game_rodeo_description">Si cavalca tutti insieme e si mandano corvi agli altri. Da 2 a 8 giocatori, gioca anche il computer</string>
+    <string name="live_game_rodeo_description">Si cavalca tutti insieme e si mandano corvi agli altri. Gioca anche il computer</string>
     <string name="live_option_last_rider">L’ultimo in sella</string>
     <string name="live_rodeo_send">Manda i corvi</string>
     <string name="live_rodeo_ravens_text">Ogni terza lumaca presa al lazo è uno stormo di corvi per un altro, puoi tenerne 3. Tocca qualcuno in classifica, o il pulsante per il migliore.</string>
@@ -3912,7 +3912,7 @@
     <string name="live_rules_rodeo_win_last">Chi resta in sella per ultimo</string>
     <string name="live_rules_rodeo_win_points">Chi ha più punti quando sono tutti fuori o il tempo è scaduto</string>
     <string name="live_game_runner_title">Corsa lumaca</string>
-    <string name="live_game_runner_description">In skateboard attraverso il Vorarlberg: schiva gli ostacoli e spingi gli altri fuori pista. Da 1 a 8 giocatori</string>
+    <string name="live_game_runner_description">In skateboard attraverso il Vorarlberg: schiva gli ostacoli e spingi gli altri fuori pista</string>
     <string name="live_game_party_title">Party</string>
     <string name="live_game_party_description">5 giochi a caso di fila, vince chi ne vince di più</string>
     <string name="live_party_game_number">Gioco %1$d di %2$d</string>
@@ -3977,7 +3977,7 @@
     <string name="live_rules_runner_propeller_text">Voli sopra a tutto per qualche secondo, anche lassù ci sono monete</string>
     <string name="live_rules_runner_double_points_text">Monete e colpi contano doppio per un po’</string>
     <string name="live_game_elements_title">Fuoco e acqua</string>
-    <string name="live_game_elements_description">Insieme attraverso il tempio: ognuno è un elemento, e solo il proprio lascia passare. Da 2 a 4 giocatori, o due squadre in gara</string>
+    <string name="live_game_elements_description">Insieme attraverso il tempio: ognuno è un elemento, e solo il proprio lascia passare. O due squadre in gara</string>
     <string name="live_elements_fire">Fuoco</string>
     <string name="live_elements_water">Acqua</string>
     <string name="live_elements_earth">Terra</string>
@@ -4037,7 +4037,7 @@
 
     <!-- Vollgas, the street race -->
     <string name="live_game_racer_title">Vollgas</string>
-    <string name="live_game_racer_description">Nel traffico tra le montagne: sorpassa per un pelo e sperona gli altri. Da 1 a 8 piloti</string>
+    <string name="live_game_racer_description">Nel traffico tra le montagne: sorpassa per un pelo e sperona gli altri</string>
     <string name="live_option_finish">Fino al traguardo</string>
     <string name="live_option_last_driver">Ultimo in strada</string>
     <string name="live_setting_kilometers">Distanza</string>
@@ -4045,9 +4045,14 @@
     <string name="live_option_kilometers">%1$s km</string>
     <string name="live_option_light">Scarso</string>
     <string name="live_option_dense">Intenso</string>
+    <string name="live_option_rush_hour">Ora di punta</string>
+    <string name="live_racer_health">Stato dell’auto: %1$d%</string>
     <string name="live_racer_kmh">km/h</string>
     <string name="live_racer_gas">Gas</string>
     <string name="live_racer_brake">Freno</string>
+    <string name="live_racer_blink_left">Freccia a sinistra</string>
+    <string name="live_racer_blink_right">Freccia a destra</string>
+    <string name="live_racer_hazard_lights">Quattro frecce</string>
     <string name="live_racer_light_horn">Lampeggia</string>
     <string name="live_racer_boost">Turbo</string>
     <string name="live_racer_boost_ready">Turbo pronto!</string>
@@ -4062,7 +4067,7 @@
     <string name="live_racer_rammed_you">Ti hanno speronato!</string>
     <string name="live_racer_how_to_tilt">Inclina il telefono per sterzare, pedale destro per il gas, sinistro per frenare</string>
     <string name="live_racer_how_to_touch">Trascina a sinistra per sterzare, i pedali sono a destra</string>
-    <string name="live_racer_how_to_keys">Frecce per guidare, L per lampeggiare, barra spaziatrice per il turbo</string>
+    <string name="live_racer_how_to_keys">Frecce per guidare, L per lampeggiare, barra spaziatrice per il turbo, Q ed E per gli indicatori, H per le quattro frecce</string>
     <string name="live_racer_result_detail">%1$d speronate, %2$d sorpassi al pelo</string>
     <string name="live_racer_car_sports">Sportiva</string>
     <string name="live_racer_car_convertible">Cabrio</string>
@@ -4071,6 +4076,18 @@
     <string name="live_racer_car_pickup">Pick-up</string>
     <string name="live_racer_car_big_van">Furgone</string>
     <string name="live_racer_car_tractor">Trattorino tagliaerba</string>
+    <string name="live_racer_jam_ahead">Coda! Passa nel corridoio al centro</string>
+    <string name="live_racer_speed">Velocità</string>
+    <string name="live_racer_acceleration">Accelerazione</string>
+    <string name="live_racer_steering">Sterzo</string>
+    <string name="live_racer_toughness">Robustezza</string>
+    <string name="live_racer_strength_sports">La più veloce, ma si rompe per prima</string>
+    <string name="live_racer_strength_convertible">Agile nel traffico intenso</string>
+    <string name="live_racer_strength_estate">Nessun punto debole, ideale per iniziare</string>
+    <string name="live_racer_strength_off_roader">Perdona gli errori</string>
+    <string name="live_racer_strength_pickup">Fatto per speronare</string>
+    <string name="live_racer_strength_big_van">Difficile da rompere e da spostare</string>
+    <string name="live_racer_strength_tractor">Il più rapido a ripartire dopo un incidente</string>
     <string name="live_racer_previous_car">Auto precedente</string>
     <string name="live_racer_next_car">Auto successiva</string>
     <string name="live_racer_paint">Colore %1$d</string>
@@ -4079,5 +4096,6 @@
     <string name="live_rules_racer_ram_text">Colpisci un altro di lato e scivola via, contro il guardrail o nel traffico</string>
     <string name="live_rules_racer_light_horn_text">Chi ti sta davanti di solito si sposta</string>
     <string name="live_rules_racer_boost_text">Si carica con i sorpassi al pelo e sulle corsie opposte. Per qualche secondo vai più veloce di tutti</string>
-    <string name="live_rules_racer_lives_text">Tamponare qualcuno costa una delle tre vite</string>
+    <string name="live_rules_racer_health">Barra della vita</string>
+    <string name="live_rules_racer_health_text">Ogni incidente toglie qualcosa alla barra della vita, uno forte molto. Quando è vuota, la tua gara è finita</string>
 </resources>

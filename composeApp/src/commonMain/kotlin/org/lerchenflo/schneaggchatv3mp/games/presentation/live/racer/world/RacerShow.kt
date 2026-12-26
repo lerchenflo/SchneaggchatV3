@@ -7,7 +7,7 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.Drive
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.HitKind
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.RAIL_X
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.RacerHappening
-import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.impactOn
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.REAR_HARDEST
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.ConfettiRain
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.ParticlesView
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.Point3
@@ -51,6 +51,9 @@ private const val ENGINE_SMOKE = 0.55f
 /** Almost as fast as the car, so that it stays around it. */
 private const val SMOKE_DRIVES_ALONG = 0.93f
 
+/** As a crash from behind that is this much faster, in meters per second. */
+private const val HEAD_ON_DENT = 40f
+
 /** How deep a car is dented, in meters. */
 private const val SCRAPE_DENT = 0.05f
 private const val RAIL_DENT = 0.03f
@@ -60,6 +63,9 @@ private const val RAM_DENT = 0.012f
 
 /** A ram from behind passes on this much of the difference of the speeds, see ram in RacerHits.kt. */
 private const val RAM_PASSED_ON = 0.7f
+
+/** Of the health. */
+private const val SMOKES_BELOW = 0.4f
 
 /** The whole picture of the race: moves on the race itself and everything that is seen of it. */
 internal class RacerShow(private val stage: RunnerStage, private val input: RacerWorldInput, workshop: CoroutineScope) : StageShow {
@@ -79,6 +85,7 @@ internal class RacerShow(private val stage: RunnerStage, private val input: Race
     private val confetti = ConfettiRain(stage)
     private val streaks = WindView(stage, RoadWind, streakShape())
     private val signs = DriverSigns(stage, input.pictureOf)
+    private val healthBars = CarHealthSigns(stage)
     private val camera = RacerCamera()
 
     private var lastNanos: Long? = null
@@ -106,7 +113,7 @@ internal class RacerShow(private val stage: RunnerStage, private val input: Race
         race.drives.forEach { drive ->
             val figure = figureOf(drive)
             figure.detailFor(distance = abs(drive.shown.place - place).toFloat())
-            figure.show(drive, race.now, seconds)
+            figure.show(drive, race.now, seconds, chosen = drive.blinker.toSignal())
             if (race.isOver && drive !== followed) figure.hide()
         }
         happenings.readNew(::react)
@@ -133,7 +140,9 @@ internal class RacerShow(private val stage: RunnerStage, private val input: Race
 
     private fun showSigns(followed: Drive, from: Float) = race.drives.forEach { drive ->
         val isShown = drive !== followed && drive.outAt == null && !race.isOver
-        if (isShown) signs.show(drive.userId, figureOf(drive), from) else signs.hide(drive.userId)
+        val size = signSize(distance = from - figureOf(drive).z)
+        if (isShown) signs.show(drive.userId, figureOf(drive), size) else signs.hide(drive.userId)
+        if (isShown && drive.healthShare < 1f) healthBars.show(drive.userId, figureOf(drive), size, drive.healthShare) else healthBars.hide(drive.userId)
     }
 
     /** Before the start the camera goes from the front of the car to its place, at the end around the winner. */
@@ -170,8 +179,9 @@ internal class RacerShow(private val stage: RunnerStage, private val input: Race
         val figure = findFigure(hit.userId) ?: return
         val side = sideOfHit(hit, figure)
         when (hit.kind) {
-            HitKind.HEAD_ON -> return
-            HitKind.REAR -> {
+            HitKind.HEAD_ON, HitKind.REAR -> {
+                // Its end has a picture of its own
+                if (race.find(hit.userId)?.outAt != null) return
                 dentFront(figure, hit)
                 sparks.burst(16, figure.x, DOOR_HEIGHT, figure.z - figure.length / 2, speedOf(hit.userId))
                 smoke.burst(8, figure.x, DOOR_HEIGHT, figure.z - figure.length / 2, speedOf(hit.userId))
@@ -183,14 +193,14 @@ internal class RacerShow(private val stage: RunnerStage, private val input: Race
                 figure.motion.kick(-side, strength = 0.7f)
             }
         }
-        if (hit.userId == input.followedId()) camera.hit(strength = if (hit.kind == HitKind.REAR) 1f else 0.35f)
+        if (hit.userId == input.followedId()) camera.hit(strength = if (hit.kind == HitKind.REAR || hit.kind == HitKind.HEAD_ON) 1f else 0.35f)
     }
 
-    /** The faster it was than the vehicle in front of it, the deeper. */
+    /** The harder the hit, the deeper. A HEAD_ON that is not the end is always fast, but only hits an edge. */
     private fun dentFront(figure: DriverFigure, hit: RacerHappening.Hit) {
         val vehicle = hit.vehicleId?.let(race.traffic::find) ?: return
-        val impact = impactOn(vehicle, figure.speedBefore.toDouble()).toFloat()
-        figure.hurt { hitFront(impact, aside = asideOf(figure.x, vehicle.xAt(race.now).toFloat(), CAR_WIDTH.toFloat())) }
+        val speed = if (hit.kind == HitKind.HEAD_ON) HEAD_ON_DENT else (hit.strength * REAR_HARDEST).toFloat()
+        figure.hurt { hitFront(speed, aside = asideOf(figure.x, vehicle.xAt(race.now).toFloat(), CAR_WIDTH.toFloat())) }
     }
 
     private fun sideOfHit(hit: RacerHappening.Hit, figure: DriverFigure): Int {
@@ -242,7 +252,7 @@ internal class RacerShow(private val stage: RunnerStage, private val input: Race
             val speed = drive.state.speed.toFloat()
             if (leansOnRail(drive)) sparkAtSide(drive.userId, side = if (figure.x < 0) -1 else 1, count = 2)
             if (drive.isSpinning(race.now)) smoke.burst(1, figure.x, 0.1f, figure.z + figure.length / 4, speed * 0.4f)
-            if (Random.nextFloat() < figure.smoke * ENGINE_SMOKE) {
+            if (Random.nextFloat() < smokeOf(drive, figure) * ENGINE_SMOKE) {
                 engineSmoke.burst(1, figure.x, BONNET_HEIGHT, figure.z - figure.length * ENGINE_AHEAD, speed * SMOKE_DRIVES_ALONG)
             }
             if (drive.isBoosting(race.now)) for (side in listOf(-1, 1)) {
@@ -250,6 +260,9 @@ internal class RacerShow(private val stage: RunnerStage, private val input: Race
             }
         }
     }
+
+    /** From 0 to 1. It comes from a bent front, and from whatever else has used up the health. */
+    private fun smokeOf(drive: Drive, figure: DriverFigure): Float = maxOf(figure.smoke, 1f - drive.healthShare / SMOKES_BELOW)
 
     private fun leansOnRail(drive: Drive): Boolean =
         abs(drive.state.x) + CAR_WIDTH / 2 >= RAIL_X - 0.02 && drive.controls.steer * drive.state.x > 0

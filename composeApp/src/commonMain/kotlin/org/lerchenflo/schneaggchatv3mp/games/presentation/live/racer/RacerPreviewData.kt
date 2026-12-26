@@ -25,7 +25,7 @@ internal fun previewRacerState(): RacerLiveState {
         overview = RacerOverview(
             startsAt = 0,
             finish = 5_000.0,
-            drivers = listOf(DriverStatus("anna", CarLook(0, 0)), DriverStatus("ben", CarLook(1, 1)), DriverStatus("clara", CarLook(2, 2), outAt = 21_000)),
+            drivers = listOf(DriverStatus("anna", CarLook(0, 0), health = 52), DriverStatus("ben", CarLook(1, 1)), DriverStatus("clara", CarLook(2, 2), outAt = 21_000)),
         ),
         reports = mapOf("anna" to previewReport(1_310.0), "ben" to previewReport(1_620.0), "clara" to previewReport(700.0)),
     )

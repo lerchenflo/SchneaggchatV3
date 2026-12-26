@@ -6,6 +6,7 @@ import androidx.compose.runtime.State
 import androidx.compose.runtime.produceState
 import androidx.compose.ui.graphics.Color
 import kotlinx.coroutines.delay
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.BlinkerSide
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.RacerMode
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.Drive
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.KMH
@@ -24,6 +25,10 @@ private const val SHORTEST_ROUTE = 300.0
 @Immutable
 internal data class RacerNumbers(
     val kmh: Int = 0,
+    /** Without the boost. */
+    val topKmh: Int = 0,
+    /** What is left of the car, from 0 to 1. */
+    val health: Float = 1f,
     val rank: Int = 1,
     val drivers: Int = 1,
     /** To the finish, without one those that are done. */
@@ -31,6 +36,9 @@ internal data class RacerNumbers(
     /** From 0 to 1. */
     val boostFill: Float = 0f,
     val isBoosting: Boolean = false,
+    /** Switched on by hand. */
+    val blinker: BlinkerSide = BlinkerSide.OFF,
+    val isJamAhead: Boolean = false,
     val route: List<RouteDot> = emptyList(),
 )
 
@@ -54,11 +62,15 @@ private fun RacerRace.numbersOf(userId: String?): RacerNumbers {
     val place = drive.state.place
     return RacerNumbers(
         kmh = if (drive.outAt == null) (drive.state.speed / KMH).roundToInt() else 0,
+        topKmh = (drive.values.topSpeed / KMH).roundToInt(),
+        health = drive.healthShare,
         rank = ranked.indexOf(drive) + 1,
         drivers = ranked.size,
         metres = (finish?.let { it - place } ?: place).toInt().coerceAtLeast(0),
         boostFill = own?.boostFill?.toFloat() ?: 0f,
         isBoosting = drive.isBoosting(now),
+        blinker = drive.blinker,
+        isJamAhead = isJamAheadOf(drive),
         route = routeOf(ranked),
     )
 }

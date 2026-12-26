@@ -8,6 +8,10 @@ import kotlin.time.TimeSource
 
 /** [strength] from 0 to 1. A phone that knows only one strength tells them apart by their length. */
 internal data class Vibration(val strength: Float, val length: Duration) {
+    /** [share] of the way to [stronger]. */
+    fun towards(stronger: Vibration, share: Float) =
+        Vibration(strength = strength + (stronger.strength - strength) * share, length = length + (stronger.length - length) * share.toDouble())
+
     companion object {
         /** Something passed closely, a step was taken. */
         val TICK = Vibration(strength = 0.4f, length = 20.milliseconds)

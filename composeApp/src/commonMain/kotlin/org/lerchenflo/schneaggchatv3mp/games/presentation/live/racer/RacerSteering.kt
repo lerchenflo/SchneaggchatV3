@@ -24,6 +24,7 @@ import androidx.compose.ui.input.pointer.PointerId
 import androidx.compose.ui.input.pointer.PointerInputChange
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.dp
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.BlinkerSide
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.Controls
 import kotlin.math.abs
 import kotlin.math.pow
@@ -93,6 +94,13 @@ internal class RacerSteering(private val tilt: Tilt?) {
         return true
     }
 
+    /** Whether [key] was only now pressed: a held one is told again and again. */
+    fun isNewlyPressed(key: Key, isDown: Boolean): Boolean {
+        if (isDown) return heldKeys.add(key)
+        heldKeys -= key
+        return false
+    }
+
     fun releaseAll() {
         hasGas = false
         hasBrake = false
@@ -150,7 +158,9 @@ private suspend fun AwaitPointerEventScope.followUntilUp(finger: PointerId, onMo
     } while (change.pressed)
 }
 
-/** Arrow keys or WASD, L for the light horn, space for the boost. */
+private val BlinkerKeys = mapOf(Key.Q to BlinkerSide.LEFT, Key.E to BlinkerSide.RIGHT, Key.H to BlinkerSide.HAZARD)
+
+/** Arrow keys or WASD, L for the light horn, space for the boost, Q and E for the blinkers, H for the hazard lights. */
 @Composable
 internal fun Modifier.driveWithKeys(steering: RacerSteering, onAction: (RacerLiveAction) -> Unit): Modifier {
     val focusRequester = remember { FocusRequester() }
@@ -158,6 +168,10 @@ internal fun Modifier.driveWithKeys(steering: RacerSteering, onAction: (RacerLiv
     return focusRequester(focusRequester)
         .onPreviewKeyEvent { event ->
             val isDown = event.type == KeyEventType.KeyDown
+            BlinkerKeys[event.key]?.let { button ->
+                if (steering.isNewlyPressed(event.key, isDown)) onAction(RacerLiveAction.OnBlinkerPress(button))
+                return@onPreviewKeyEvent true
+            }
             val action = when (event.key) {
                 Key.L -> RacerLiveAction.OnLightHorn
                 Key.Spacebar -> RacerLiveAction.OnBoost

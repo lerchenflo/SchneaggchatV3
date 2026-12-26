@@ -9,7 +9,7 @@ class CarBehind(val driver: Drive?, val vehicle: Vehicle?, val gap: Double, val 
 /** Whoever comes from behind [car] as it is drawn now, the farthest first. */
 fun RacerRace.carsBehind(car: Drive): List<CarBehind> {
     // Closer than that it is no longer behind but beside
-    val beside = car.length / 2
+    val beside = car.values.length / 2
     val place = car.state.place
     val x = car.state.x
     val drivers = drives.filter { it !== car && it.outAt == null }

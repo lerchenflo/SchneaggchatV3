@@ -1,5 +1,6 @@
 package org.lerchenflo.schneaggchatv3mp.games.presentation.live.racer.world
 
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.BlinkerSide
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.Drive
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.Follower
 import kotlin.math.abs
@@ -18,20 +19,27 @@ internal enum class Signal(val isLeft: Boolean = false, val isRight: Boolean = f
     HAZARDS(isLeft = true, isRight = true),
 }
 
-private const val BLINK_MILLIS = 340L
+internal const val SIGNAL_BLINK_MILLIS = 340L
+
+internal fun BlinkerSide.toSignal(): Signal = when (this) {
+    BlinkerSide.OFF -> Signal.NONE
+    BlinkerSide.LEFT -> Signal.LEFT
+    BlinkerSide.RIGHT -> Signal.RIGHT
+    BlinkerSide.HAZARD -> Signal.HAZARDS
+}
 
 /** While somebody brakes as hard as possible. */
-private const val QUICK_BLINK_MILLIS = BLINK_MILLIS / 3
+private const val QUICK_BLINK_MILLIS = SIGNAL_BLINK_MILLIS / 3
 
 /** The rhythm of a signal. It counts from when this phone hears of it, so it always begins with light. */
 internal class Blinker {
     private var signal = Signal.NONE
-    private var blinkMillis = BLINK_MILLIS
+    private var blinkMillis = SIGNAL_BLINK_MILLIS
     private var since = 0L
 
     /** Which lamps are lit at this moment. */
     fun lit(wanted: Signal, now: Long, isQuick: Boolean = false): Signal {
-        val wantedMillis = if (isQuick) QUICK_BLINK_MILLIS else BLINK_MILLIS
+        val wantedMillis = if (isQuick) QUICK_BLINK_MILLIS else SIGNAL_BLINK_MILLIS
         if (wanted != signal || wantedMillis != blinkMillis) {
             signal = wanted
             blinkMillis = wantedMillis
@@ -44,7 +52,7 @@ internal class Blinker {
 /** In meters per second, slower or shorter is only keeping the lane. */
 private const val MOVES_ASIDE_FROM = 2.0
 private const val MOVES_ASIDE_AFTER_MILLIS = 120L
-private const val KEPT_ON_MILLIS = BLINK_MILLIS * 2
+private const val KEPT_ON_MILLIS = SIGNAL_BLINK_MILLIS * 2
 
 /** Blinks by itself towards the side the car moves to, and a moment longer. */
 internal class LaneChangeSignal {

@@ -21,9 +21,6 @@ private const val BLINK_MILLIS = 110L
 private const val NEAR_FROM = 25f
 private const val NEAR_UNTIL = 29f
 
-/** In meters per second, each second. News of a crash often come after the car got slow, so its speed is remembered for a moment. */
-private const val SPEED_FADES = 40f
-
 /** In meters per second, for a car that is out. */
 private const val WRECKED_AT = 70f
 
@@ -53,10 +50,6 @@ internal class DriverFigure(stage: RunnerStage, private val car: VehicleFigure, 
     private var place: Double? = null
     private val damage = CarDamage(CAR_WIDTH.toFloat(), car.length)
 
-    /** Before a crash that is just being shown. */
-    var speedBefore = 0f
-        private set
-
     /** From 0 to 1. */
     val smoke: Float get() = damage.smoke
 
@@ -83,7 +76,6 @@ internal class DriverFigure(stage: RunnerStage, private val car: VehicleFigure, 
         place = state.place
         drive.outAt?.let { outAt -> return showWreck(wreck ?: wreckAt(state, isOver = now - outAt > FLIGHT_SECONDS * 1000), seconds) }
         motion.follow(state, seconds)
-        speedBefore = maxOf(state.speed.toFloat(), speedBefore - SPEED_FADES * seconds)
         x = state.x.toFloat()
         z = toWorldZ(state.place)
         val turn = state.turn + spinAngle(drive.isSpinning(now), seconds)

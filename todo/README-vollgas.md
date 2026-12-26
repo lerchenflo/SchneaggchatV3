@@ -1,0 +1,50 @@
+# Vollgas: hand-over (2026-12-26)
+
+For the agent on the other device. It continues here, the night run takes over again later. Delete this file when everything in it is on `main` and `beta`.
+
+## Where it is
+
+| | Branch `night-games-2026-12-26` | State |
+|---|---|---|
+| App | `main` up to 4d388df7 plus the race rules | compiles for Android, never used in a real race |
+| Server | `beta` up to 47069c5 plus the race rules | race tests red (7 of 208 on the state before the merge), see below |
+
+**Don't merge the app part into `main` before the server part is on `beta`**: they only work together. The Blackjack of the night run is dropped, the one on `main` and `beta` counts.
+
+## What is built in it
+
+- `game-73` health bar: `health` in the frames, own bar in the display, small bar above damaged cars, smoke below 40 %. Damage by the strength of the hit, a head-on ends the race, with little of the car hit it costs 50 and more. 0 = out.
+- `game-76` cars: one shared table in `RacerCars.kt` (top speed, length, gas, steering, health, weight). `carLength()` is gone, the length is `CarValues.length`. Four bars and one line of text in the lobby, also for van and tractor.
+- `game-85` buttons for left, right and hazard lights, sent to the others.
+- `game-75`, `game-90` more traffic in waves, "rush hour" as a setting, jams with an emergency lane, warning in the app about 6 s before.
+- `game-88`, `game-89` rules only: `WRECK` and `CAR_WITH_TRAILER` in `VehicleKind`.
+- `game-72` light horn clears the lane, `game-77` faster computer drivers, `game-71` lobby texts and three computer players by default.
+- **Dents (user, 2026-12-26):** players' cars get dents, scratches, dark lamps, broken glass and engine smoke from hits (`CarDamage.kt`, drawn by the material `runner_lacquer.mat`). How deep: from `strength`. Engine smoke comes from a bent front or below 40 % health. Only while the app is in the race, whoever comes back has a new looking car. App only, no traffic, no flying parts.
+- **Slower after hard hits (user, 2026-12-26):** a REAR from strength 0.5 on costs 4 to 10 % of the top speed for the rest of the race, a survived head-on 10 %, never below 70 % (`powerLost` in `RacerHits.kt`, `power` in `RacerCar.kt`). A boost stays as fast as in a new car. Shared files.
+- The slow lane changes of `main` (4 s, 2.4 s for the light horn) were kept.
+
+## What is missing, in this order
+
+1. **Server: make the race tests green**, see below. Then `beta`, right after it the app part into `main`. Take these out of the list then: `game-71`, `game-72`, `game-73`, `game-75`, `game-76`, `game-77`, `game-85`.
+2. **One real race with app and server together** (emulator or phone): health bar, blinkers, jam, a car that breaks down, who leaves and comes back.
+3. **Pictures** (app only): a wreck looks like a small traffic car now, a trailer like a van (`RacerMeshes` in `Garage.kt`); motorcycles and bicycles on the trailers; the cars already move aside for the emergency lane (`Vehicle.aside`), but nobody has looked at it yet (`game-88`, `game-89`, `game-90`).
+4. **`game-64` crashes by strength is half done.** It is commit 6f4753ca: in the history of this branch, but its content is not in the files yet. `git cherry-pick 6f4753ca` brings it back, with conflicts only in `RacerShow.kt` and `VehicleModel.kt`. It still uses `CAR_LENGTH`, take the length of the car instead. Done in it: skids and spins by strength, flight after a head-on, breakdown at 0 health, the hit vehicle is shoved. Never compiled on this state and never seen.
+5. `game-83` light of the cars behind on the road, then `game-87` crash film (after `game-64`), then the rest of `game-66` (stutter).
+
+Also wanted (user, 2026-12-26), not started: **a setting for the number of lanes**, down to one in each direction. `LANES_PER_SIDE` is fixed in `RacerPhysics.kt`; road picture, traffic, start grid, computer drivers and "always a way through" depend on it. Interview the user first (which numbers, how one overtakes with a single lane).
+
+## Server: what is known
+
+Test run of 14:51, before the merge with the new `beta`. Look at the last commits of the server branch first, some of it may be fixed there.
+
+- **Two real faults (3 tests):** the way through closes for up to 9 s (`DENSE` with seed 57, `LIGHT` with seed 6 and wrecks); in `NORMAL` something stands 1.8 m into the emergency lane. The cause is not found. Guess: a vehicle that changes lanes slowly is in two lanes for longer, and the check for the way through has to count both.
+- **Old expected values (3 tests):** a middling driver needs 106 s in `LIGHT`, 121 in `NORMAL`, 133 in `DENSE`, 122 in `RUSH_HOUR` (no range for that one yet); in `DENSE` the light horn clears about half in time, that is fine; about 20 % of the computer drivers go out in 5 km `NORMAL`, a range of 10 to 60 % is fine for now.
+- **Not adapted (1 test):** the one for the chosen car doesn't expect the three computer players by default.
+- **Balance**, only from 12 races: van and pickup never won in `LIGHT` and `NORMAL`. `RACER_RACES=100` runs more. The lengths of the cars are new for the server (`CarValues.length`).
+- Good: a tick takes 0.26 ms on average in `NORMAL` and 0.50 in `RUSH_HOUR`, at most 3.6.
+
+## Rules to keep
+
+- `RacerPhysics.kt`, `RacerCars.kt`, `RacerTraffic.kt`, `RacerCar.kt`, `RacerHits.kt` are the same in the app and on the server, only the package differs. A checksum test on the server compares them, so change both together.
+- New cars and paints at the end of their list, their number goes over the wire. Kinds of vehicles go as text.
+- Every push has to compile before. Texts in en, de and it, never in Vori.
