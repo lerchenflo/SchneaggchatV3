@@ -226,9 +226,6 @@ class LiveGameSocket(
         }
     }
 
-    private val LiveConnectionState.wasConnected: Boolean
-        get() = this == LiveConnectionState.CONNECTED || this == LiveConnectionState.RECONNECTING
-
     private fun retryDelay(failedAttempts: Int): Duration =
         FIRST_RETRY_DELAY * (1 shl (failedAttempts - 1).coerceIn(0, MAX_RETRY_DOUBLINGS))
 

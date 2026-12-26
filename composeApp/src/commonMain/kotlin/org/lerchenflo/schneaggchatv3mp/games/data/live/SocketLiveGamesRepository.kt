@@ -87,6 +87,7 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.live.YatziLiveMove
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.YatziMatch
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.lastNumber
 import org.lerchenflo.schneaggchatv3mp.schneaggmap.domain.LatLong
+import kotlin.concurrent.Volatile
 
 private const val MAX_CHAT_MESSAGES = 100
 private const val REASON_KICKED = "KICKED"
@@ -149,6 +150,10 @@ class SocketLiveGamesRepository(
     /** The first lobby after a (re)connect counts whatever its version is. */
     private var isLobbyOutdated = false
 
+    /** Until the server confirms it, what it still sends about this lobby must not bring the user back in. */
+    @Volatile
+    private var leftLobbyId: String? = null
+
     override suspend fun loadOverview(): LiveOverview? = when (val response = remote.getLiveOverview()) {
         is DataResult.Success -> LiveOverview(playersOnline = response.data.playersOnline, openLobbies = response.data.openLobbies)
         is DataResult.Error -> null
@@ -210,12 +215,14 @@ class SocketLiveGamesRepository(
         }
     }
 
-    private fun onWelcome(frame: LiveServerFrame.Welcome) {
+    private suspend fun onWelcome(frame: LiveServerFrame.Welcome) {
         serverFeatures = frame.features
         _catalog.value = frame.games.map { it.toGameInfo() }
         // The server sends the ones still open again
         _invites.value = emptyList()
         isLobbyOutdated = true
+        leftLobbyId = leftLobbyId.takeIf { it == frame.lobbyId }
+        if (leftLobbyId != null) socket.send(LiveClientFrame.LeaveLobby)
         val lobbyBefore = _lobby.value ?: return
         if (frame.lobbyId != lobbyBefore.lobbyId) {
             closeLobby(lobbyBefore.lobbyId)
@@ -224,6 +231,7 @@ class SocketLiveGamesRepository(
     }
 
     private suspend fun onLobby(frame: LiveServerFrame.Lobby) {
+        if (frame.lobbyId == leftLobbyId) return
         val known = _lobby.value
         if (!isLobbyOutdated && known?.lobbyId == frame.lobbyId && frame.version <= known.version) return
         isLobbyOutdated = false
@@ -239,6 +247,10 @@ class SocketLiveGamesRepository(
 
     private fun onLobbyLeft(frame: LiveServerFrame.LobbyLeft) {
         closeLobby(frame.lobbyId)
+        if (frame.lobbyId == leftLobbyId) {
+            leftLobbyId = null
+            return
+        }
         when (frame.reason) {
             REASON_KICKED -> _notices.trySend(LiveNotice.Kicked)
             REASON_CLOSED -> _notices.trySend(LiveNotice.LobbyClosed)
@@ -391,7 +403,12 @@ class SocketLiveGamesRepository(
     override suspend fun joinLobby(lobbyId: String, asSpectator: Boolean) =
         send(LiveClientFrame.JoinLobby(lobbyId = lobbyId, asSpectator = asSpectator))
 
-    override suspend fun leaveLobby() = send(LiveClientFrame.LeaveLobby)
+    override suspend fun leaveLobby() {
+        val left = _lobby.value ?: return
+        leftLobbyId = left.lobbyId
+        closeLobby(left.lobbyId)
+        socket.send(LiveClientFrame.LeaveLobby)
+    }
 
     override suspend fun setVisibility(visibility: LiveVisibility) = send(LiveClientFrame.SetVisibility(visibility.name))
 
