@@ -3067,6 +3067,7 @@
     <string name="live_unavailable_hint">Controlla la connessione a internet o riprova più tardi.</string>
     <string name="live_replaced">Stai giocando su un altro dispositivo</string>
     <string name="live_play_here">Gioca qui</string>
+    <string name="live_connecting">Connessione in corso…</string>
     <string name="live_reconnecting">Riconnessione…</string>
     <string name="live_leave">Esci</string>
     <string name="live_leave_match_title">Uscire dalla partita in corso?</string>

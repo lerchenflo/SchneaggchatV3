@@ -3078,6 +3078,7 @@
     <string name="live_unavailable_hint">Check your internet connection or try again later.</string>
     <string name="live_replaced">You are playing on another device</string>
     <string name="live_play_here">Play here</string>
+    <string name="live_connecting">Connecting…</string>
     <string name="live_reconnecting">Reconnecting…</string>
     <string name="live_leave">Leave</string>
     <string name="live_leave_match_title">Leave the running game?</string>
