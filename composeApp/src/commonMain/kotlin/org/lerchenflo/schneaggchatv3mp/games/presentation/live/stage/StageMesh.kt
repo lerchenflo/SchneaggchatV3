@@ -54,8 +54,11 @@ private fun MeshShape.uploadIndices(engine: Engine): IndexBuffer = IndexBuffer.B
     .build(engine)
     .also { it.setBuffer(engine, if (hasSmallIndices) ShortArray(indices.size) { index -> indices[index].toShort() }.toBytes() else indices.toBytes()) }
 
+/** On iPhones this number does not stand for a corner, it begins a new strip of triangles. */
+private const val RESTART_INDEX = 0xFFFF
+
 /** Half the memory on the graphics chip. */
-private val MeshShape.hasSmallIndices get() = cornerCount <= 1 shl Short.SIZE_BITS
+private val MeshShape.hasSmallIndices get() = cornerCount < RESTART_INDEX
 
 /** Lit materials want the normals as packed rotations. */
 private fun MeshShape.normalFrames(): ShortArray {
