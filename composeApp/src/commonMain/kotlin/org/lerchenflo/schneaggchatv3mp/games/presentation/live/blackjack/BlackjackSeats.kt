@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Shield
 import androidx.compose.material.icons.Icons
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
@@ -51,6 +52,7 @@ import schneaggchatv3mp.composeapp.generated.resources.live_blackjack_no_chips
 import schneaggchatv3mp.composeapp.generated.resources.live_blackjack_out
 import schneaggchatv3mp.composeapp.generated.resources.live_blackjack_sits_out
 import schneaggchatv3mp.composeapp.generated.resources.live_blackjack_you_sit_out
+import schneaggchatv3mp.composeapp.generated.resources.live_rules_blackjack_insurance
 import schneaggchatv3mp.composeapp.generated.resources.Res
 
 private val AVATAR_SIZE = 28.dp
@@ -193,7 +195,7 @@ private fun TableText(text: String, style: TextStyle = MaterialTheme.typography.
 @Composable
 private fun BetOnTable(table: BlackjackTable, seat: BlackjackSeat, dealing: BlackjackDealing, spots: BlackjackSpots, isOwn: Boolean) {
     val chipSize = if (isOwn) OWN_CHIP_SIZE else SMALL_CHIP_SIZE
-    Box(contentAlignment = Alignment.Center, modifier = Modifier.heightIn(min = chipSize * 1.8f)) {
+    Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically, modifier = Modifier.heightIn(min = chipSize * 1.8f)) {
         if (seat.chipsOnTable > 0) {
             key(table.round) {
                 BlackjackBetChips(
@@ -206,7 +208,19 @@ private fun BetOnTable(table: BlackjackTable, seat: BlackjackSeat, dealing: Blac
                 )
             }
         }
+        if ((seat.insurance ?: 0) > 0) InsuranceSign(isOwn = isOwn)
     }
+}
+
+/** Stays until the next round, so it is clear where the chips went. */
+@Composable
+private fun InsuranceSign(isOwn: Boolean) {
+    Icon(
+        imageVector = Icons.Default.Shield,
+        contentDescription = stringResource(Res.string.live_rules_blackjack_insurance),
+        tint = onCardTableColor,
+        modifier = Modifier.size(if (isOwn) 18.dp else 14.dp),
+    )
 }
 
 /** The own cards as large as they go, and the own chips below them. While everybody bets the bet lies where the cards come. */
