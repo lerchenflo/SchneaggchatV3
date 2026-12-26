@@ -8,13 +8,19 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.flow.updateAndGet
 import kotlinx.coroutines.launch
 import org.lerchenflo.schneaggchatv3mp.app.SessionCache
 import org.lerchenflo.schneaggchatv3mp.chat.domain.UserIdentityRepository
+import org.lerchenflo.schneaggchatv3mp.games.domain.GameDifficulty
+import org.lerchenflo.schneaggchatv3mp.games.domain.GameSaveRepository
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveConnectionState
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveGamesRepository
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.RunnerMatch
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.RunnerMove
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.runner.BUTTON_SIDE_VERSION
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.runner.ButtonSide
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.runner.ButtonSideSlot
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.runner.RunnerRace
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.observePlayers
 import org.lerchenflo.schneaggchatv3mp.utilities.device.AppVersion
@@ -29,6 +35,7 @@ class RunnerLiveViewModel(
     private val repository: LiveGamesRepository,
     userIdentityRepository: UserIdentityRepository,
     appVersion: AppVersion,
+    private val gameSaves: GameSaveRepository,
 ) : ViewModel() {
 
     val isDesktop: Boolean = appVersion.isDesktop()
@@ -49,6 +56,7 @@ class RunnerLiveViewModel(
             for (move in moves) if (!repository.play(move)) _state.value.race?.onLost(move)
         }
         viewModelScope.launch { keepRacing() }
+        viewModelScope.launch { fetchButtonSide() }
     }
 
     fun serverNow(): Long = repository.serverNow()
@@ -60,7 +68,9 @@ class RunnerLiveViewModel(
             RunnerLiveAction.OnJump -> race?.jump()
             RunnerLiveAction.OnDuck -> race?.duck()
             RunnerLiveAction.OnPush -> race?.push()
+            RunnerLiveAction.OnRoadTap -> race?.pushWhoIsNear()
             RunnerLiveAction.OnThrowSlime -> race?.throwSlime()
+            RunnerLiveAction.OnSwapSidesClick -> swapSides()
             RunnerLiveAction.OnWatchNextClick -> _state.update { it.copy(chosenWatchedId = it.nextWatchedId) }
             RunnerLiveAction.OnPlayAgainClick -> viewModelScope.launch { repository.rematch() }
             RunnerLiveAction.OnBackToLobbyClick -> viewModelScope.launch { repository.backToLobby() }
@@ -78,6 +88,16 @@ class RunnerLiveViewModel(
         match == null || match.runners.isEmpty() -> null
         known?.startsAt == match.startsAt -> known.also { it.follow(match) }
         else -> RunnerRace(match, _state.value.ownUserId, serverNow(), send = moves::trySend)
+    }
+
+    private suspend fun fetchButtonSide() {
+        val last = gameSaves.load(ButtonSideSlot, ButtonSide.serializer(), BUTTON_SIDE_VERSION) ?: return
+        _state.update { it.copy(buttonSide = last.data) }
+    }
+
+    private fun swapSides() {
+        val side = _state.updateAndGet { it.copy(buttonSide = it.buttonSide.opposite) }.buttonSide
+        gameSaves.saveAsync(ButtonSideSlot, ButtonSide.serializer(), BUTTON_SIDE_VERSION, GameDifficulty.MEDIUM, side)
     }
 
     private suspend fun keepRacing() {
