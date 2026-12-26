@@ -81,6 +81,11 @@ The "Test game session" now only builds the app side of what the server session 
 
 - `game-58` · S · Online games: order of the game list, playable ones first, the big games at the top (games.md)
 
+**Failing server tests of the night branch** (from the server session, 2026-12-26):
+
+- `game-59` · M · Vollgas (server): an honest player is told "This is not possible" after a short lost connection (games.md)
+- `game-60` · S · Server test fails now and then: "a slow tick is in the log, once a minute" (games.md)
+
 After that:
 
 1. `game-47` · S · Vori texts of the live games (Schneaggo, "Messy pile", vents in Salt!)
