@@ -20,6 +20,8 @@ data class ElementsState(
 ) {
     val isWatching: Boolean get() = play != null && play.own == null
     val wantsAgain: Boolean get() = ownUserId in match?.wantAgainIds.orEmpty()
+    /** Without everybody a level may be impossible: then giving up only skips it. */
+    val isTeamIncomplete: Boolean get() = match?.stoneIds.orEmpty().isNotEmpty()
     val wantsToGiveUp: Boolean get() = ownUserId in match?.giveUpIds.orEmpty()
 }
 

@@ -46,6 +46,7 @@ import org.lerchenflo.schneaggchatv3mp.sharedUi.text.text
 import schneaggchatv3mp.composeapp.generated.resources.Res
 import schneaggchatv3mp.composeapp.generated.resources.live_elements_wants_again
 import schneaggchatv3mp.composeapp.generated.resources.live_elements_wants_to_give_up
+import schneaggchatv3mp.composeapp.generated.resources.live_elements_wants_to_skip
 import schneaggchatv3mp.composeapp.generated.resources.live_game_elements_title
 import schneaggchatv3mp.composeapp.generated.resources.live_reconnecting
 import schneaggchatv3mp.composeapp.generated.resources.live_watching
@@ -174,7 +175,7 @@ private fun wishOfOthers(state: ElementsState, match: ElementsMatch): String? {
     val wantsToGiveUp = match.giveUpIds.firstOrNull().takeUnless { state.wantsToGiveUp }
     return when {
         wantsAgain != null -> stringResource(Res.string.live_elements_wants_again, state.users[wantsAgain]?.name.text())
-        wantsToGiveUp != null -> stringResource(Res.string.live_elements_wants_to_give_up, state.users[wantsToGiveUp]?.name.text())
+        wantsToGiveUp != null -> stringResource(if (state.isTeamIncomplete) Res.string.live_elements_wants_to_skip else Res.string.live_elements_wants_to_give_up, state.users[wantsToGiveUp]?.name.text())
         else -> null
     }
 }

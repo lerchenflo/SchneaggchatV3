@@ -39,6 +39,7 @@ import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 import org.lerchenflo.schneaggchatv3mp.app.theme.SchneaggchatTheme
 import org.lerchenflo.schneaggchatv3mp.chat.domain.UserIdentity
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.ElementsMode
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.ElementsStage
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.ElementsStageEnd
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.elements.ElementsElement
@@ -52,6 +53,8 @@ import schneaggchatv3mp.composeapp.generated.resources.live_elements_again
 import schneaggchatv3mp.composeapp.generated.resources.live_elements_continue
 import schneaggchatv3mp.composeapp.generated.resources.live_elements_earth
 import schneaggchatv3mp.composeapp.generated.resources.live_elements_everybody
+import schneaggchatv3mp.composeapp.generated.resources.live_elements_everybody_race
+import schneaggchatv3mp.composeapp.generated.resources.live_elements_skip
 import schneaggchatv3mp.composeapp.generated.resources.live_elements_fire
 import schneaggchatv3mp.composeapp.generated.resources.live_elements_gems
 import schneaggchatv3mp.composeapp.generated.resources.live_elements_give_up
@@ -160,6 +163,7 @@ private fun LevelStar(isReached: Boolean, fallsAfterMillis: Long?, size: Dp) {
 @Composable
 internal fun ElementsPauseMenu(state: ElementsState, onAction: (ElementsAction) -> Unit, onLeaveClick: () -> Unit, onDismiss: () -> Unit) {
     val match = state.match ?: return
+    val isSkipLate = state.isTeamIncomplete && match.mode == ElementsMode.RACE
     Dialog(onDismissRequest = onDismiss) {
         Surface(shape = MaterialTheme.shapes.extraLarge, color = MaterialTheme.colorScheme.surface, contentColor = MaterialTheme.colorScheme.onSurface, modifier = Modifier.widthIn(max = CARD_MAX_WIDTH)) {
             Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.verticalScroll(rememberScrollState()).padding(20.dp)) {
@@ -167,8 +171,8 @@ internal fun ElementsPauseMenu(state: ElementsState, onAction: (ElementsAction) 
                 NormalButton(text = stringResource(Res.string.live_elements_continue), onClick = onDismiss, modifier = Modifier.fillMaxWidth())
                 if (!state.isWatching) {
                     TeamWish(Res.string.live_elements_again, state.wantsAgain, match.wantAgainIds.map { state.users[it] }) { onAction(ElementsAction.OnAgainClick(it)) }
-                    TeamWish(Res.string.live_elements_give_up, state.wantsToGiveUp, match.giveUpIds.map { state.users[it] }) { onAction(ElementsAction.OnGiveUpClick(it)) }
-                    Text(text = stringResource(Res.string.live_elements_everybody), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
+                    TeamWish(if (state.isTeamIncomplete) Res.string.live_elements_skip else Res.string.live_elements_give_up, state.wantsToGiveUp, match.giveUpIds.map { state.users[it] }) { onAction(ElementsAction.OnGiveUpClick(it)) }
+                    Text(text = stringResource(if (isSkipLate) Res.string.live_elements_everybody_race else Res.string.live_elements_everybody), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
                 }
                 NormalButton(text = stringResource(Res.string.live_leave), onClick = onLeaveClick, primary = false, modifier = Modifier.fillMaxWidth())
             }
