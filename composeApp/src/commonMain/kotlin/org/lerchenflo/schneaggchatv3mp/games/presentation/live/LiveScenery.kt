@@ -38,8 +38,13 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.live.ChessPieceKind
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveGameId
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.chess.drawChessPiece
 
+private val SCENERY_CORNER = 24.dp
+
 /** The scenery ends in the page below, so only its upper corners are round. */
-internal val SCENERY_SHAPE = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)
+internal val SCENERY_SHAPE = RoundedCornerShape(topStart = SCENERY_CORNER, topEnd = SCENERY_CORNER)
+
+/** For a picture that doesn't end in the color of the ground below it. */
+internal val ROUND_SCENERY_SHAPE = RoundedCornerShape(SCENERY_CORNER)
 
 /** The things in a scenery grow with its height, but not beyond this share of its width. */
 private const val MAX_UNIT_TO_WIDTH = 0.55f

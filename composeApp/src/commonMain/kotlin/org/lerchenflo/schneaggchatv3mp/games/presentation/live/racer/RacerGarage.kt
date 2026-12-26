@@ -56,6 +56,7 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveGameId
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.HudSurface
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.HudText
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveScenery
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.ROUND_SCENERY_SHAPE
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.racer.world.DriverCars
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.racer.world.DriverPaints
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.racer.world.color
@@ -97,7 +98,7 @@ private fun GarageContent(state: RacerLiveState, onChoose: (CarLook) -> Unit, mo
     val car = state.ownCar
     fun otherModel(by: Int) = car.copy(model = (car.model + by).mod(DriverCars.size))
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Box(contentAlignment = Alignment.Center, modifier = modifier) {
+        Box(contentAlignment = Alignment.Center, modifier = modifier.clip(ROUND_SCENERY_SHAPE)) {
             CarPicture(car)
             Row(horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth().padding(8.dp)) {
                 ModelButton(Icons.AutoMirrored.Filled.KeyboardArrowLeft, stringResource(Res.string.live_racer_previous_car), onClick = { onChoose(otherModel(by = -1)) })
