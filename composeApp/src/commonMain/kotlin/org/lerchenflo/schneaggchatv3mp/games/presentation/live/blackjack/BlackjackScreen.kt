@@ -58,7 +58,7 @@ internal fun BlackjackScreen(state: BlackjackState, hasKeyboard: Boolean, server
     ) {
         LiveGameTitle(title = blackjackTitle(table.takeUnless { isEndDue }), onBackClick = onBackClick)
         when {
-            isEndDue -> BlackjackEndView(state = state, end = end, onAction = onAction)
+            end != null && isEndDue -> BlackjackEndView(state = state, end = end, onAction = onAction)
             table != null -> LiveBoardLayout(
                 header = { BlackjackClock(state = state, serverNow = serverNow, modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp)) },
                 controls = { OwnControls(state = state, table = table, hasKeyboard = hasKeyboard, onAction = onAction) },

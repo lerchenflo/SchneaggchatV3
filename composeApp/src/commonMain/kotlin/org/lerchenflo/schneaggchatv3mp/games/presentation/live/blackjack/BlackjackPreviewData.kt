@@ -19,7 +19,9 @@ import org.lerchenflo.schneaggchatv3mp.games.presentation.live.previewUsers
 
 // Sample data for the previews of Blackjack only
 
-private const val PREVIEW_BET = 100
+private const val PREVIEW_START_CHIPS = 10_000
+private const val PREVIEW_BET_STEP = PREVIEW_START_CHIPS / 100
+private const val PREVIEW_BET = 1_000
 
 /** Seven of them, one with a name that fits nowhere. */
 private val previewPlayers = previewUsers + listOf(previewUser("maximiliane", "Maximiliane von Hohenems-Altach"), previewUser("fritz", "Fritz")).associateBy { it.userId }
@@ -69,7 +71,7 @@ private fun previewSeat(index: Int, userId: String, phase: BlackjackPhase): Blac
     return BlackjackSeat(
         seat = index,
         userId = userId,
-        chips = 1_250 - index * 150,
+        chips = 12_500 - index * 1_500,
         hasBet = phase != BlackjackPhase.BETTING || index % 2 == 1,
         bet = PREVIEW_BET.takeIf { phase != BlackjackPhase.BETTING },
         isSittingOut = isSittingOut && phase != BlackjackPhase.BETTING,
@@ -82,6 +84,7 @@ private fun previewSeat(index: Int, userId: String, phase: BlackjackPhase): Blac
         isOut = false,
         isConnected = index != 2,
         isAway = index == 4,
+        hasSeenResult = phase == BlackjackPhase.ROUND_DONE && index == 1,
     )
 }
 
@@ -104,6 +107,9 @@ internal fun previewBlackjackState(phase: BlackjackPhase = BlackjackPhase.PLAYIN
             rounds = 10,
             phase = phase,
             phaseEndsAt = 12_000,
+            phaseMillis = 30_000,
+            startChips = PREVIEW_START_CHIPS,
+            betStep = PREVIEW_BET_STEP,
             bank = previewBank(phase),
             seats = previewPlayers.keys.take(seatCount).mapIndexed { index, userId -> previewSeat(index, userId, phase) },
             shoeShare = 0.7f,
@@ -114,11 +120,14 @@ internal fun previewBlackjackState(phase: BlackjackPhase = BlackjackPhase.PLAYIN
 )
 
 internal fun previewBlackjackEndState(): BlackjackState {
-    val standings = previewPlayers.keys.mapIndexed { index, userId -> BlackjackStanding(userId, place = index + 1, chips = (1_800 - index * 300).coerceAtLeast(0), best = 1_900, blackjacks = index % 3) }
+    val standings = previewPlayers.keys.mapIndexed { index, userId ->
+        val chips = (18_000 - index * 3_000).coerceAtLeast(0)
+        BlackjackStanding(userId, place = index + 1, chips = chips, balance = chips - PREVIEW_START_CHIPS, best = 19_000, blackjacks = index % 3)
+    }
     val rounds = 5
     return previewBlackjackState().copy(
         match = BlackjackMatch(
-            chipsByRound = (0..rounds).associateWith { round -> standings.associate { it.userId to 1_000 + (it.chips - 1_000) * round / rounds } },
+            chipsByRound = (0..rounds).associateWith { round -> standings.associate { it.userId to PREVIEW_START_CHIPS + (it.chips - PREVIEW_START_CHIPS) * round / rounds } },
             end = BlackjackEnd(winnerIds = setOf(standings.first().userId), standings = standings),
         ),
     )

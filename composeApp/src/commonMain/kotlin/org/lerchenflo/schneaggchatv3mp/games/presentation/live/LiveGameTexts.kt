@@ -78,6 +78,7 @@ import schneaggchatv3mp.composeapp.generated.resources.live_setting_on_death
 import schneaggchatv3mp.composeapp.generated.resources.live_setting_must_move
 import schneaggchatv3mp.composeapp.generated.resources.live_setting_must_move_description
 import schneaggchatv3mp.composeapp.generated.resources.live_setting_runners
+import schneaggchatv3mp.composeapp.generated.resources.live_setting_start_chips
 import schneaggchatv3mp.composeapp.generated.resources.live_setting_tasks
 import schneaggchatv3mp.composeapp.generated.resources.live_setting_towers
 import schneaggchatv3mp.composeapp.generated.resources.live_setting_traffic
@@ -161,6 +162,7 @@ internal fun settingTitle(key: String): String = when (key) {
     BOT_COUNT_SETTING -> stringResource(Res.string.live_setting_bot_count)
     "botLevel" -> stringResource(Res.string.live_setting_bot_level)
     "rounds" -> stringResource(Res.string.live_setting_rounds)
+    "startChips" -> stringResource(Res.string.live_setting_start_chips)
     "extras" -> stringResource(Res.string.live_setting_extras)
     "joinRunning" -> stringResource(Res.string.live_setting_drop_in)
     "target" -> stringResource(Res.string.jasscounter_target_title)

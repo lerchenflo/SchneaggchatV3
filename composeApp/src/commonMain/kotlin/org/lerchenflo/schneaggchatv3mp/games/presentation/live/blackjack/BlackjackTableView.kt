@@ -57,7 +57,7 @@ import schneaggchatv3mp.composeapp.generated.resources.live_blackjack_shuffled
 import schneaggchatv3mp.composeapp.generated.resources.Res
 import kotlin.math.abs
 
-/** The seats of the others have no room for more: there the text grows only this far with the device's setting. */
+/** Some seats have no room for more: there the text grows only this far with the device's setting. */
 private const val MAX_SEAT_FONT_SCALE = 1.2f
 
 private val SHOE_WIDTH = 28.dp
@@ -84,7 +84,7 @@ internal fun BlackjackTableView(state: BlackjackState, table: BlackjackTable, se
             BankView(table = table, cardWidth = sizes.bankCardWidth, dealing = dealing, spots = spots)
             CardTableNote(tableNote(state, table))
         }
-        OtherSeats {
+        WithLimitedText(isLimited = true) {
             Box(modifier = Modifier.fillMaxWidth().height(sizes.othersHeight)) {
                 others.forEachIndexed { index, seat ->
                     key(seat.seat) {
@@ -104,15 +104,17 @@ internal fun BlackjackTableView(state: BlackjackState, table: BlackjackTable, se
             }
         }
         if (ownSeat != null) {
-            BlackjackOwnSeat(
-                state = state,
-                table = table,
-                seat = ownSeat,
-                sizes = sizes,
-                dealing = dealing,
-                spots = spots,
-                modifier = Modifier.align(Alignment.BottomCenter).width(sizes.ownWidth),
-            )
+            WithLimitedText(isLimited = sizes.isOwnBetweenOthers) {
+                BlackjackOwnSeat(
+                    state = state,
+                    table = table,
+                    seat = ownSeat,
+                    sizes = sizes,
+                    dealing = dealing,
+                    spots = spots,
+                    modifier = Modifier.align(Alignment.BottomCenter).width(sizes.ownWidth),
+                )
+            }
         }
         BlackjackScenes(state = state, table = table, dealing = dealing, modifier = Modifier.matchParentSize())
     }
@@ -123,9 +125,10 @@ private fun BlackjackTable.othersClockwise(ownSeat: Int?) =
     if (ownSeat == null) seats else seats.filter { it.seat > ownSeat } + seats.filter { it.seat < ownSeat }
 
 @Composable
-private fun OtherSeats(content: @Composable () -> Unit) {
+private fun WithLimitedText(isLimited: Boolean, content: @Composable () -> Unit) {
     val density = LocalDensity.current
-    CompositionLocalProvider(LocalDensity provides Density(density.density, density.fontScale.coerceAtMost(MAX_SEAT_FONT_SCALE)), content = content)
+    val fontScale = if (isLimited) density.fontScale.coerceAtMost(MAX_SEAT_FONT_SCALE) else density.fontScale
+    CompositionLocalProvider(LocalDensity provides Density(density.density, fontScale), content = content)
 }
 
 /** The half circle on the felt. */

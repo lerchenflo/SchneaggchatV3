@@ -67,8 +67,8 @@ internal class BlackjackSizes(private val width: Dp, height: Dp, private val oth
     val seatHeight: Dp = if (hasFlatSeats) (heightPerSeat - SEAT_GAP).coerceAtMost(MAX_FLAT_SEAT_HEIGHT) else smallCardWidth / BLACKJACK_CARD_RATIO + SEAT_LINES_HEIGHT
     private val ownHeight = if (hasOwnSeat) ownCardsHeight + OWN_LINE_HEIGHT else 0.dp
 
-    /** On a low table the own seat has to share its height with the others. */
-    private val isOwnBetweenOthers = seatHeight * seatsPerSide + ownHeight > height
+    /** On a low table the own seat has to share its height with the others, and there is little room between them. */
+    val isOwnBetweenOthers: Boolean = seatHeight * seatsPerSide + ownHeight > height
     private val middleWidth = if (otherCount == 0) width else width - seatWidth * 2
 
     val othersHeight: Dp = if (isOwnBetweenOthers) height else height - ownHeight

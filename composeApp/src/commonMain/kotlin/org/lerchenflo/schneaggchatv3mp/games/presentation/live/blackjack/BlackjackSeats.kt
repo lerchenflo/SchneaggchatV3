@@ -36,6 +36,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.Dp
 import org.jetbrains.compose.resources.stringResource
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.BlackjackPhase
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.BlackjackSeat
@@ -44,7 +45,6 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.live.computerNumberOf
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.cards.CardPlayer
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.cards.onCardTableColor
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.cards.SeatPicture
-import org.lerchenflo.schneaggchatv3mp.games.presentation.live.moveMillis
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.rememberShareOfTimeLeft
 import org.lerchenflo.schneaggchatv3mp.sharedUi.text.text
 import schneaggchatv3mp.composeapp.generated.resources.live_blackjack_has_bet
@@ -58,11 +58,16 @@ import schneaggchatv3mp.composeapp.generated.resources.Res
 private val AVATAR_SIZE = 28.dp
 private val RING_SIZE = 34.dp
 private val SMALL_CHIP_SIZE = 12.dp
+private val MIN_SHIELD_SIZE = 14.dp
 private val OWN_CHIP_SIZE = 18.dp
 private val DRAFT_CHIP_SIZE = 44.dp
+
+/** Between two other seats. */
+private val NARROW_OWN_CHIP_SIZE = 14.dp
+private val NARROW_DRAFT_CHIP_SIZE = 28.dp
 private const val OUT_ALPHA = 0.45f
 
-/** Beside cards with the weight 1: a name and four digits have to fit. */
+/** Beside cards with the weight 1: a name and five digits have to fit. */
 private const val FLAT_HEADER_WEIGHT = 1.4f
 
 /** Another player, small: who it is, the cards and the bet. On a low table the cards lie beside the rest, towards the middle. */
@@ -79,7 +84,7 @@ internal fun BlackjackSeatView(
     modifier: Modifier = Modifier,
 ) {
     val header = @Composable { SeatHeader(state = state, table = table, seat = seat, serverNow = serverNow) }
-    val bet = @Composable { BetOnTable(table = table, seat = seat, dealing = dealing, spots = spots, isOwn = false) }
+    val bet = @Composable { BetOnTable(table = table, seat = seat, dealing = dealing, spots = spots, chipSize = SMALL_CHIP_SIZE, textStyle = MaterialTheme.typography.labelMedium) }
     val cards = @Composable { cardsModifier: Modifier -> SeatCards(table = table, seat = seat, sizes = sizes, dealing = dealing, spots = spots, modifier = cardsModifier) }
     val seatModifier = modifier.alpha(if (seat.isOut) OUT_ALPHA else 1f)
     if (sizes.hasFlatSeats) {
@@ -130,7 +135,7 @@ private fun SeatHeader(state: BlackjackState, table: BlackjackTable, seat: Black
     Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
         Box(contentAlignment = Alignment.Center, modifier = Modifier.size(RING_SIZE)) {
             if (player.turnEndsAt != null) {
-                val timeLeft = rememberShareOfTimeLeft(player.turnEndsAt, state.lobby.moveMillis, serverNow)
+                val timeLeft = rememberShareOfTimeLeft(player.turnEndsAt, state.clockMillis, serverNow)
                 CircularProgressIndicator(progress = { timeLeft.value }, strokeWidth = 3.dp, modifier = Modifier.size(RING_SIZE))
             }
             SeatPicture(player = player, size = AVATAR_SIZE)
@@ -169,7 +174,7 @@ private fun PlaceBadge(place: Int, modifier: Modifier = Modifier) {
 @Composable
 private fun ChipCount(chips: Int, style: TextStyle) {
     val shownChips by animateIntAsState(chips)
-    Text(text = shownChips.toString(), style = style, fontWeight = FontWeight.Bold, color = onCardTableColor, maxLines = 1, softWrap = false)
+    BlackjackChipCount(chips = shownChips, style = style)
 }
 
 /** Where the cards will lie: who has already bet, how much stays secret. */
@@ -193,33 +198,33 @@ private fun TableText(text: String, style: TextStyle = MaterialTheme.typography.
 
 /** Keeps its height without a bet, so nothing moves. */
 @Composable
-private fun BetOnTable(table: BlackjackTable, seat: BlackjackSeat, dealing: BlackjackDealing, spots: BlackjackSpots, isOwn: Boolean) {
-    val chipSize = if (isOwn) OWN_CHIP_SIZE else SMALL_CHIP_SIZE
+private fun BetOnTable(table: BlackjackTable, seat: BlackjackSeat, dealing: BlackjackDealing, spots: BlackjackSpots, chipSize: Dp, textStyle: TextStyle) {
     Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically, modifier = Modifier.heightIn(min = chipSize * 1.8f)) {
         if (seat.chipsOnTable > 0) {
             key(table.round) {
                 BlackjackBetChips(
                     bet = seat.chipsOnTable,
                     gained = seat.gained,
+                    betStep = table.betStep,
                     isNew = remember { dealing.isUnderWay },
                     bank = spots.bank,
                     chipSize = chipSize,
-                    textStyle = if (isOwn) MaterialTheme.typography.titleMedium else MaterialTheme.typography.labelMedium,
+                    textStyle = textStyle,
                 )
             }
         }
-        if ((seat.insurance ?: 0) > 0) InsuranceSign(isOwn = isOwn)
+        if ((seat.insurance ?: 0) > 0) InsuranceSign(size = maxOf(chipSize, MIN_SHIELD_SIZE))
     }
 }
 
 /** Stays until the next round, so it is clear where the chips went. */
 @Composable
-private fun InsuranceSign(isOwn: Boolean) {
+private fun InsuranceSign(size: Dp) {
     Icon(
         imageVector = Icons.Default.Shield,
         contentDescription = stringResource(Res.string.live_rules_blackjack_insurance),
         tint = onCardTableColor,
-        modifier = Modifier.size(if (isOwn) 18.dp else 14.dp),
+        modifier = Modifier.size(size),
     )
 }
 
@@ -228,7 +233,7 @@ private fun InsuranceSign(isOwn: Boolean) {
 internal fun BlackjackOwnSeat(state: BlackjackState, table: BlackjackTable, seat: BlackjackSeat, sizes: BlackjackSizes, dealing: BlackjackDealing, spots: BlackjackSpots, modifier: Modifier = Modifier) {
     Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(2.dp), modifier = modifier) {
         Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxWidth().height(sizes.ownCardsHeight)) {
-            if (seat.hands.isEmpty()) OwnBetOrNote(state = state, table = table, seat = seat)
+            if (seat.hands.isEmpty()) OwnBetOrNote(state = state, table = table, seat = seat, isNarrow = sizes.isOwnBetweenOthers)
             BlackjackHands(
                 seat = seat,
                 dealing = dealing,
@@ -238,36 +243,50 @@ internal fun BlackjackOwnSeat(state: BlackjackState, table: BlackjackTable, seat
                 modifier = Modifier.fillMaxSize(),
             )
         }
-        // Between two flat seats large numbers may reach a little further than the own cards
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically, modifier = Modifier.wrapContentWidth(unbounded = true)) {
-            Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
-                if (table.hasPlaces) PlaceBadge(place = seat.place)
-                BlackjackChip(value = 100, size = OWN_CHIP_SIZE)
-                ChipCount(chips = seat.chips, style = MaterialTheme.typography.titleMedium)
-            }
-            BetOnTable(table = table, seat = seat, dealing = dealing, spots = spots, isOwn = true)
+        OwnChipsLine(table = table, seat = seat, isNarrow = sizes.isOwnBetweenOthers, dealing = dealing, spots = spots)
+    }
+}
+
+/** The own chips and the bet. Between two flat seats large numbers may reach a little further than the own cards. */
+@Composable
+private fun OwnChipsLine(table: BlackjackTable, seat: BlackjackSeat, isNarrow: Boolean, dealing: BlackjackDealing, spots: BlackjackSpots) {
+    val chipSize = if (isNarrow) NARROW_OWN_CHIP_SIZE else OWN_CHIP_SIZE
+    val textStyle = if (isNarrow) MaterialTheme.typography.labelLarge else MaterialTheme.typography.titleMedium
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(if (isNarrow) 6.dp else 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier.wrapContentWidth(unbounded = true),
+    ) {
+        Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
+            if (table.hasPlaces) PlaceBadge(place = seat.place)
+            BlackjackChip(kind = BlackjackChipKind.TEN, size = chipSize)
+            ChipCount(chips = seat.chips, style = textStyle)
         }
+        BetOnTable(table = table, seat = seat, dealing = dealing, spots = spots, chipSize = chipSize, textStyle = textStyle)
     }
 }
 
 @Composable
-private fun OwnBetOrNote(state: BlackjackState, table: BlackjackTable, seat: BlackjackSeat) {
+private fun OwnBetOrNote(state: BlackjackState, table: BlackjackTable, seat: BlackjackSeat, isNarrow: Boolean) {
     val isBetting = table.phase == BlackjackPhase.BETTING
     when {
         seat.isOut -> TableText(stringResource(Res.string.live_blackjack_no_chips), MaterialTheme.typography.titleMedium)
-        isBetting && seat.placedBet != 0 -> OwnBet(state = state, seat = seat)
+        isBetting && seat.placedBet != 0 -> OwnBet(amount = state.shownBet, isPlaced = seat.placedBet == state.shownBet, betStep = table.betStep, isNarrow = isNarrow)
         else -> TableText(stringResource(Res.string.live_blackjack_you_sit_out), MaterialTheme.typography.titleMedium)
     }
 }
 
 /** Grows with every chip; the check stands for a bet the server knows. */
 @Composable
-private fun OwnBet(state: BlackjackState, seat: BlackjackSeat) {
-    val amount = state.shownBet
+private fun OwnBet(amount: Int, isPlaced: Boolean, betStep: Int, isNarrow: Boolean) {
     if (amount == 0) return
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-        BlackjackChipStack(amount = amount, chipSize = DRAFT_CHIP_SIZE)
-        Text(text = amount.toString(), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, color = onCardTableColor, maxLines = 1)
-        if (seat.placedBet == amount) Icon(imageVector = Icons.Default.Check, contentDescription = stringResource(Res.string.live_blackjack_has_bet), tint = onCardTableColor)
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(if (isNarrow) 4.dp else 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier.wrapContentWidth(unbounded = true),
+    ) {
+        BlackjackChipStack(amount = amount, betStep = betStep, chipSize = if (isNarrow) NARROW_DRAFT_CHIP_SIZE else DRAFT_CHIP_SIZE)
+        BlackjackChipCount(chips = amount, style = if (isNarrow) MaterialTheme.typography.titleMedium else MaterialTheme.typography.headlineSmall)
+        if (isPlaced) Icon(imageVector = Icons.Default.Check, contentDescription = stringResource(Res.string.live_blackjack_has_bet), tint = onCardTableColor)
     }
 }

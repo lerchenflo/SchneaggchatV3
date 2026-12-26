@@ -54,13 +54,16 @@ internal fun BlackjackEndView(state: BlackjackState, end: BlackjackEnd, onAction
         gameId = LiveGameId.BLACKJACK_LIVE,
         lines = end.standings.map { standing ->
             val user = state.users[standing.userId]
+            val chips = pluralStringResource(Res.plurals.live_blackjack_chips, standing.chips, standing.chips)
+            val detail = stringResource(Res.string.live_blackjack_end_detail, standing.best, standing.blackjacks)
+            val balance = standing.balance
             LiveEndLine(
                 place = standing.place,
                 user = user,
                 name = user?.name.text(),
                 isOwn = standing.userId == state.ownUserId,
-                score = pluralStringResource(Res.plurals.live_blackjack_chips, standing.chips, standing.chips),
-                detail = stringResource(Res.string.live_blackjack_end_detail, standing.best, standing.blackjacks),
+                score = if (balance == null) chips else signedChips(balance),
+                detail = if (balance == null) detail else "$chips · $detail",
             )
         },
         winnerNames = end.winnerIds.map { state.users[it]?.name.text() },

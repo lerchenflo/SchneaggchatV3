@@ -49,12 +49,16 @@ private val ROW_GAP = 4.dp
 private const val BADGE_APPEARS_MILLIS = 150
 private const val BADGE_JUMP_SCALE = 1.35f
 
+/** Enough for a sign and five digits in the smallest text. */
+private val MIN_BADGE_WIDTH = 40.dp
+
 /** The upper left corner of a hand and its width. */
 internal class HandSpot(val x: Dp, val y: Dp, val width: Dp)
 
 internal class HandsLayout(val cardWidth: Dp, val spots: List<HandSpot>) {
     val cardHeight: Dp get() = cardWidth / BLACKJACK_CARD_RATIO
     val fanStep: Dp get() = cardWidth * FAN_STEP
+    val handGap: Dp get() = cardWidth * HAND_GAP_SHARE
 }
 
 /** Hands with so many cards beside each other, or in two rows when that leaves the cards bigger. */
@@ -105,10 +109,12 @@ internal fun BlackjackHands(
                 PlayerCard(card = card, x = spot.x + layout.fanStep * index, y = spot.y, width = layout.cardWidth, dealing = dealing, spots = spots)
             }
         }
+        // One hand alone has room at its sides, several would cover each other's badges
+        val badgeMaxWidth = layout.spots.takeIf { it.size > 1 }?.let { spots -> maxOf(spots.first().width + layout.handGap, MIN_BADGE_WIDTH) } ?: Dp.Unspecified
         seat.hands.zip(layout.spots).forEachIndexed { index, (hand, spot) ->
             key(index) {
                 Box(contentAlignment = Alignment.BottomCenter, modifier = Modifier.offset(x = spot.x, y = spot.y).size(spot.width, layout.cardHeight)) {
-                    HandBadge(hand = hand, start = hand.cards.lastOrNull()?.let { dealing.startOf(CardKey.OfPlayer(it.id)) }, style = badgeStyle)
+                    HandBadge(hand = hand, start = hand.cards.lastOrNull()?.let { dealing.startOf(CardKey.OfPlayer(it.id)) }, style = badgeStyle, maxWidth = badgeMaxWidth)
                 }
             }
         }
@@ -142,7 +148,7 @@ private fun PlayerCard(card: BlackjackCard, x: Dp, y: Dp, width: Dp, dealing: Bl
 
 /** The value of the hand, and once the round is over what it brought. Waits for the last card of a deal, see [BlackjackDealing.startOf]. */
 @Composable
-private fun HandBadge(hand: BlackjackHand, start: Int?, style: TextStyle) {
+private fun HandBadge(hand: BlackjackHand, start: Int?, style: TextStyle, maxWidth: Dp) {
     val shown = remember { Animatable(if (start == null) 1f else 0f) }
     LaunchedEffect(Unit) { shown.animateTo(1f, tween(BADGE_APPEARS_MILLIS, delayMillis = start ?: 0)) }
     val gained = hand.gained
@@ -158,7 +164,7 @@ private fun HandBadge(hand: BlackjackHand, start: Int?, style: TextStyle) {
         style = style,
         hasStar = hand.state == BlackjackHandState.BLACKJACK,
         // A long number may be wider than two small cards
-        modifier = Modifier.wrapContentWidth(unbounded = true).graphicsLayer { alpha = shown.value },
+        modifier = Modifier.wrapContentWidth(unbounded = true).widthIn(max = maxWidth).graphicsLayer { alpha = shown.value },
     )
 }
 
@@ -195,7 +201,7 @@ internal fun ValueBadge(text: String, look: BadgeLook, style: TextStyle, modifie
                 val size = with(LocalDensity.current) { style.fontSize.toDp() }
                 Icon(imageVector = Icons.Default.Star, contentDescription = stringResource(Res.string.live_game_blackjack_title), modifier = Modifier.size(size))
             }
-            Text(text = text, style = style, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
+            Text(text = text, style = style, fontWeight = FontWeight.Bold, maxLines = 1, autoSize = shrinkToFit(style.fontSize))
         }
     }
 }

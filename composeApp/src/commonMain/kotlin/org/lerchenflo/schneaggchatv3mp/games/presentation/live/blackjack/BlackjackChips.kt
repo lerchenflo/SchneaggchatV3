@@ -130,10 +130,10 @@ internal fun BlackjackChipCount(chips: Int, style: TextStyle, modifier: Modifier
     Text(text = chips.toString(), style = style, fontWeight = FontWeight.Bold, color = onCardTableColor, maxLines = 1, autoSize = shrinkToFit(style.fontSize), modifier = modifier)
 }
 
-/** For text of one line that has to be seen as a whole. It only gets smaller than [MIN_TEXT_SIZE] for who has set all texts that small. */
+/** For a text of one line that has to be seen as a whole. */
 @Composable
 internal fun shrinkToFit(maxFontSize: TextUnit, minSize: Dp = MIN_TEXT_SIZE): TextAutoSize {
-    // As a length: with the largest text of the device it may shrink further
+    // As a length, so a device with large texts lets it shrink just as far
     val minFontSize = with(LocalDensity.current) { minSize.toSp() }
     return TextAutoSize.StepBased(minFontSize = if (minFontSize < maxFontSize) minFontSize else maxFontSize, maxFontSize = maxFontSize)
 }

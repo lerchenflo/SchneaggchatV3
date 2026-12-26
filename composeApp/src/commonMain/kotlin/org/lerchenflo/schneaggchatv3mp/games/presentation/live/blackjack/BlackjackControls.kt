@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material.icons.automirrored.filled.Backspace
 import androidx.compose.material.icons.Icons
 import androidx.compose.material3.Icon
@@ -55,6 +54,8 @@ import schneaggchatv3mp.composeapp.generated.resources.live_blackjack_insurance
 import schneaggchatv3mp.composeapp.generated.resources.live_blackjack_insurance_no
 import schneaggchatv3mp.composeapp.generated.resources.live_blackjack_insurance_yes
 import schneaggchatv3mp.composeapp.generated.resources.live_blackjack_last_bet
+import schneaggchatv3mp.composeapp.generated.resources.live_blackjack_next
+import schneaggchatv3mp.composeapp.generated.resources.live_blackjack_next_count
 import schneaggchatv3mp.composeapp.generated.resources.live_blackjack_no_chips_watch
 import schneaggchatv3mp.composeapp.generated.resources.live_blackjack_place
 import schneaggchatv3mp.composeapp.generated.resources.live_blackjack_sit_out
@@ -70,6 +71,7 @@ private val CONTROLS_HEIGHT = 168.dp
 private val CHIP_BUTTON_SIZE = 48.dp
 private val SMALL_BUTTON_HEIGHT = 44.dp
 private val BUTTON_HEIGHT = 56.dp
+private val MIN_BUTTON_TEXT_SIZE = 10.dp
 private val GAP = 8.dp
 
 /** How far a button goes down. */
@@ -87,21 +89,23 @@ internal fun BlackjackControls(state: BlackjackState, table: BlackjackTable, sea
         state.canBet -> ControlsPanel.BET
         state.isAskedForInsurance -> ControlsPanel.INSURANCE
         state.ownTurn != null -> ControlsPanel.MOVE
+        state.canGoOn -> ControlsPanel.RESULT
         else -> ControlsPanel.WAIT
     }
     val onTap = rememberWithoutLateTaps(panel, onAction)
     Box(contentAlignment = Alignment.Center, modifier = modifier.fillMaxWidth().heightIn(min = CONTROLS_HEIGHT)) {
         when (panel) {
             ControlsPanel.AWAY -> CardHandNote(isAway = true, hint = "", onComeBackClick = { onAction(BlackjackAction.OnComeBackClick) })
-            ControlsPanel.BET -> BettingPanel(state = state, seat = seat, onAction = onTap)
+            ControlsPanel.BET -> BettingPanel(state = state, seat = seat, betStep = table.betStep, onAction = onTap)
             ControlsPanel.INSURANCE -> InsurancePanel(price = seat.insurancePrice, onAction = onTap)
             ControlsPanel.MOVE -> MovePanel(state = state, hasKeyboard = hasKeyboard, onAction = onTap)
+            ControlsPanel.RESULT -> ResultPanel(state = state, table = table, seat = seat, hasKeyboard = hasKeyboard, onAction = onTap)
             ControlsPanel.WAIT -> CardHandNote(isAway = false, hint = waitingNote(table, seat), onComeBackClick = {})
         }
     }
 }
 
-private enum class ControlsPanel { AWAY, BET, INSURANCE, MOVE, WAIT }
+private enum class ControlsPanel { AWAY, BET, INSURANCE, MOVE, RESULT, WAIT }
 
 /** When the buttons change under a finger that is already on its way, "Bet" must not become "Double". */
 @Composable
@@ -113,16 +117,18 @@ private fun rememberWithoutLateTaps(panel: ControlsPanel, onAction: (BlackjackAc
 @Composable
 private fun waitingNote(table: BlackjackTable, seat: BlackjackSeat): String = when {
     seat.isOut -> stringResource(Res.string.live_blackjack_no_chips_watch)
-    table.phase == BlackjackPhase.ROUND_DONE -> stringResource(Res.string.live_blackjack_place, seat.place, table.seats.size)
     table.phase == BlackjackPhase.DEALER -> stringResource(Res.string.live_blackjack_bank_draws)
     else -> stringResource(Res.string.live_blackjack_waiting)
 }
 
 @Composable
-private fun BettingPanel(state: BlackjackState, seat: BlackjackSeat, onAction: (BlackjackAction) -> Unit) {
+private fun BettingPanel(state: BlackjackState, seat: BlackjackSeat, betStep: Int, onAction: (BlackjackAction) -> Unit) {
     Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(GAP)) {
         Row(horizontalArrangement = Arrangement.spacedBy(GAP), verticalAlignment = Alignment.CenterVertically) {
-            blackjackChips.forEach { value -> ChipButton(value = value, isEnabled = state.canAddChip(value), onClick = { onAction(BlackjackAction.OnChipClick(value)) }) }
+            BlackjackChipKind.entries.forEach { kind ->
+                val value = kind.value(betStep)
+                ChipButton(kind = kind, value = value, isEnabled = state.canAddChip(value), onClick = { onAction(BlackjackAction.OnChipClick(value)) })
+            }
             IconButton(onClick = { onAction(BlackjackAction.OnClearBetClick) }) {
                 Icon(
                     imageVector = Icons.AutoMirrored.Filled.Backspace,
@@ -174,11 +180,11 @@ private fun BetButton(state: BlackjackState, seat: BlackjackSeat, onClick: () ->
 }
 
 @Composable
-private fun ChipButton(value: Int, isEnabled: Boolean, onClick: () -> Unit) {
+private fun ChipButton(kind: BlackjackChipKind, value: Int, isEnabled: Boolean, onClick: () -> Unit) {
     BlackjackChip(
-        value = value,
+        kind = kind,
         size = CHIP_BUTTON_SIZE,
-        hasValue = true,
+        value = value,
         modifier = Modifier.clip(CircleShape).clickable(enabled = isEnabled, role = Role.Button, onClick = onClick).alpha(if (isEnabled) 1f else BLOCKED_ALPHA),
     )
 }
@@ -229,6 +235,26 @@ private fun MovePanel(state: BlackjackState, hasKeyboard: Boolean, onAction: (Bl
     }
 }
 
+/** The own place, and the way on: the next round begins once everybody has tapped, or by itself. */
+@Composable
+private fun ResultPanel(state: BlackjackState, table: BlackjackTable, seat: BlackjackSeat, hasKeyboard: Boolean, onAction: (BlackjackAction) -> Unit) {
+    val awaited = table.awaitedSeats
+    val title = if (awaited.size > 1) {
+        stringResource(Res.string.live_blackjack_next_count, awaited.count { it.hasSeenResult }, awaited.size)
+    } else {
+        stringResource(Res.string.live_blackjack_next)
+    }
+    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(GAP)) {
+        CardHandNote(isAway = false, hint = stringResource(Res.string.live_blackjack_place, seat.place, table.seats.size), onComeBackClick = {})
+        TableButton(
+            text = if (hasKeyboard) "$title ($GO_ON_LETTER)" else title,
+            onClick = { onAction(BlackjackAction.OnGoOnClick) },
+            isDown = state.hasGoneOn,
+            modifier = Modifier.fillMaxWidth(),
+        )
+    }
+}
+
 private val BlackjackMoveKind.title: StringResource
     get() = when (this) {
         BlackjackMoveKind.HIT -> Res.string.live_blackjack_hit
@@ -272,7 +298,7 @@ private fun TableButton(
                 fontWeight = FontWeight.Bold,
                 textAlign = TextAlign.Center,
                 maxLines = 1,
-                autoSize = TextAutoSize.StepBased(minFontSize = 10.sp, maxFontSize = if (height == BUTTON_HEIGHT) 20.sp else 15.sp),
+                autoSize = shrinkToFit(maxFontSize = if (height == BUTTON_HEIGHT) 20.sp else 15.sp, minSize = MIN_BUTTON_TEXT_SIZE),
             )
         }
     }
