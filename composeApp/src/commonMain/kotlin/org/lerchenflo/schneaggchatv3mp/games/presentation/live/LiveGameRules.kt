@@ -26,6 +26,7 @@ import androidx.compose.material.icons.filled.OpenWith
 import androidx.compose.material.icons.filled.PanTool
 import androidx.compose.material.icons.filled.PersonAdd
 import androidx.compose.material.icons.filled.PersonOff
+import androidx.compose.material.icons.filled.Stairs
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.Style
 import androidx.compose.material.icons.filled.SwapHoriz
@@ -177,6 +178,8 @@ import schneaggchatv3mp.composeapp.generated.resources.live_schneaggo_jump
 import schneaggchatv3mp.composeapp.generated.resources.live_schneaggo_pass_on
 import schneaggchatv3mp.composeapp.generated.resources.live_setting_hints
 import schneaggchatv3mp.composeapp.generated.resources.live_setting_hints_description
+import schneaggchatv3mp.composeapp.generated.resources.live_setting_levels
+import schneaggchatv3mp.composeapp.generated.resources.live_setting_levels_description
 import schneaggchatv3mp.composeapp.generated.resources.live_setting_twists
 import schneaggchatv3mp.composeapp.generated.resources.live_setting_stacking
 import schneaggchatv3mp.composeapp.generated.resources.live_setting_throw_in
@@ -224,6 +227,7 @@ private fun elementsRules(settings: Map<String, String>) = LiveGameRules(
         point(Icons.Default.WaterDrop, Res.string.live_rules_elements_pools, Res.string.live_rules_elements_pools_text),
         point(Icons.Default.TouchApp, Res.string.live_rules_elements_machines, Res.string.live_rules_elements_machines_text),
         point(Icons.Default.Star, Res.string.live_rules_elements_stars, Res.string.live_rules_elements_stars_text),
+        point(Icons.Default.Stairs, Res.string.live_setting_levels, Res.string.live_setting_levels_description),
         point(Icons.Default.Groups, Res.string.live_rules_elements_race, Res.string.live_rules_elements_race_text).takeIf { settings["mode"] == "RACE" },
     ),
 )

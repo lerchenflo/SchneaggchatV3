@@ -63,6 +63,7 @@ import schneaggchatv3mp.composeapp.generated.resources.live_option_respawn
 import schneaggchatv3mp.composeapp.generated.resources.live_option_restart
 import schneaggchatv3mp.composeapp.generated.resources.live_option_together
 import schneaggchatv3mp.composeapp.generated.resources.live_setting_levels
+import schneaggchatv3mp.composeapp.generated.resources.live_setting_levels_description
 import schneaggchatv3mp.composeapp.generated.resources.live_setting_min_bid
 import schneaggchatv3mp.composeapp.generated.resources.live_setting_on_death
 import schneaggchatv3mp.composeapp.generated.resources.live_setting_must_move
@@ -216,6 +217,7 @@ internal fun settingDescription(key: String): String? = when (key) {
     "penaltyCards" -> stringResource(Res.string.live_setting_penalty_cards_description)
     "vents" -> stringResource(Res.string.live_setting_vents_description)
     "hints" -> stringResource(Res.string.live_setting_hints_description)
+    "levels" -> stringResource(Res.string.live_setting_levels_description)
     "twists" -> stringResource(Res.string.live_setting_twists_description)
     "attacks" -> stringResource(Res.string.live_rodeo_ravens_text)
     "items" -> stringResource(Res.string.live_setting_items_description)
