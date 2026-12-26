@@ -17,6 +17,8 @@ internal data class StageMood(
     val clouds: Float,
     val hazeStart: Float,
     val hazeDensity: Float,
+    /** What everything far away fades into. */
+    val haze: LightColor = horizon,
 )
 
 /** Light adds up only in linear numbers; [strength] can go far above the white of a screen. */
@@ -45,6 +47,7 @@ internal fun StageMood.mix(other: StageMood, share: Float) = StageMood(
     clouds = clouds.mix(other.clouds, share),
     hazeStart = hazeStart.mix(other.hazeStart, share),
     hazeDensity = hazeDensity.mix(other.hazeDensity, share),
+    haze = haze.mix(other.haze, share),
 )
 
 private fun Float.mix(other: Float, share: Float) = this + (other - this) * share

@@ -1,6 +1,7 @@
 package org.lerchenflo.schneaggchatv3mp.games.presentation.live.racer.world
 
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.LightColor
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.LitThings
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.MeshShape
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.RunnerStage
 import kotlin.random.Random
@@ -23,12 +24,12 @@ internal object RoadShapes {
 internal class RoadView(stage: RunnerStage, seed: Long, finish: Double?) {
     private val paint = stage.createLacquer(LightColor(1f, 1f, 1f))
     private val meshes = RoadShapes.pieces.map(stage::mesh)
-    private val pieces = List(PIECES) { stage.add(meshes[0], paint) }
+    private val pieces = List(PIECES) { stage.add(meshes[0], paint, litAs = LitThings.ROAD) }
     private val numbers = arrayOfNulls<Int>(PIECES)
     private val journeyFrom = seed.mod(Journey.size)
 
     init {
-        if (finish != null) stage.add(stage.mesh(RoadShapes.finish), paint).apply {
+        if (finish != null) stage.add(stage.mesh(RoadShapes.finish), paint, litAs = LitThings.ROAD).apply {
             moveTo(0f, 0f, toWorldZ(finish))
             isShown = true
         }

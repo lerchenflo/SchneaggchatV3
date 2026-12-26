@@ -1,7 +1,10 @@
 package org.lerchenflo.schneaggchatv3mp.games.presentation.live.racer.world
 
 import androidx.compose.ui.graphics.Color
+import io.github.erkko68.filament.compose.scene.PostProcessing
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.LightColor
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.NightLook
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.PhotoLook
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.StageMood
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.VehicleLights
 
@@ -19,22 +22,23 @@ private val Day = StageMood(
 )
 
 private val Evening = StageMood(
-    sun = LightColor(Color(0xFFFFBE94), 0.95f),
-    ambient = LightColor(Color(0xFF9DB4EA), 0.95f),
-    ground = LightColor(Color(0xFF70727E), 0.3f),
-    zenith = LightColor(Color(0xFF3A5FA8), 0.85f),
-    horizon = LightColor(Color(0xFFF7BE96), 0.68f),
-    mountains = LightColor(Color(0xFF3D5182), 0.8f),
+    sun = LightColor(Color(0xFFFFCBA2), 1.35f),
+    ambient = LightColor(Color(0xFFB0C4F0), 0.9f),
+    ground = LightColor(Color(0xFF70727E), 0.4f),
+    zenith = LightColor(Color(0xFF2F63B4), 1f),
+    horizon = LightColor(Color(0xFFFFCBA0), 0.95f),
+    mountains = LightColor(Color(0xFF46598E), 0.9f),
     mountainHeight = 1f,
-    clouds = 0.75f,
+    clouds = 0.9f,
     hazeStart = 55f,
     hazeDensity = 0.0045f,
+    haze = LightColor(Color(0xFFA9A3C0), 0.8f),
 )
 
 /** [front], [rear], [brake] and [signal]: how bright the lamps of a car are. */
-internal enum class Daytime(val mood: StageMood, val hasBeams: Boolean, val front: Float, val rear: Float, val brake: Float, val signal: Float) {
-    DAY(Day, hasBeams = false, front = 0.9f, rear = 0.45f, brake = 2.4f, signal = 3f),
-    EVENING(Evening, hasBeams = true, front = 6f, rear = 1.8f, brake = 5f, signal = 5f),
+internal enum class Daytime(val mood: StageMood, val look: PostProcessing, val hasBeams: Boolean, val front: Float, val rear: Float, val brake: Float, val signal: Float) {
+    DAY(Day, PhotoLook, hasBeams = false, front = 2.2f, rear = 0.45f, brake = 2.4f, signal = 3f),
+    EVENING(Evening, NightLook, hasBeams = true, front = 9f, rear = 2.2f, brake = 5f, signal = 5f),
     ;
 
     fun lights(isBraking: Boolean = false, isFlashing: Boolean = false, isLeftOn: Boolean = false, isRightOn: Boolean = false) = VehicleLights(

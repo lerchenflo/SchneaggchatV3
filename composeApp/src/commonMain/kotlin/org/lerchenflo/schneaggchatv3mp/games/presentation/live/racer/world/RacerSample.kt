@@ -1,6 +1,7 @@
 package org.lerchenflo.schneaggchatv3mp.games.presentation.live.racer.world
 
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.LightColor
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.LitThings
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.RunnerStage
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.StageCamera
 
@@ -14,5 +15,10 @@ internal fun fillWithRacerSample(stage: RunnerStage, camera: StageCamera) {
         commit()
         thing.isShown = true
     }
-    stage.addBeam(LightColor(1f, 1f, 1f), reach = 10f).isShown = true
+    stage.addCrowd(stage.mesh(smokeShape()), size = 1, stage.glass, castsShadow = false).apply {
+        place(0, x = 0f, y = 1f, z = 0f)
+        commit()
+        thing.isShown = true
+    }
+    stage.addBeam(LightColor(1f, 1f, 1f), reach = 10f, LitThings.ROAD).isShown = true
 }
