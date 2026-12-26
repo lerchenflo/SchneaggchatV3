@@ -81,7 +81,6 @@ The "Test game session" now only builds the app side of what the server session 
 
 How it works (user, 2026-12-26, app repo): the user tests on the phone, the "Test game session" looks into it and pushes the points to `main` as items here. The other session pulls `main` often, builds the fixes and pushes them to `main` right away (this replaces "no push to `main`" of the night run for these items). The user builds straight from `main` onto the phone, so it must compile before every push. Finished items out of the list in the same push.
 
-- `game-81` · M · Online games: endless spinner on bad internet, Retry without effect, own phone taken for another device (games.md)
 - `game-91` · M · Online games: the app remembers the lobby settings of every game, card games start with hard bots, app only (games.md)
 - `game-62` · M · Vollgas: a lawn mower tractor and a big van as cars (games.md)
 - `game-64` · L · Vollgas: crashes look bad and always the same, no matter how hard (games.md)
@@ -93,16 +92,12 @@ How it works (user, 2026-12-26, app repo): the user tests on the phone, the "Tes
 - `game-77` · M · Vollgas (server): computer drivers faster, and they ram more (games.md)
 - `game-78` · M · Blackjack: choose the chips to start with, more time for bets and moves, app and server together (games.md)
 - `game-79` · M · Vollgas: diagram of the speed after the race, shared with the one of Blackjack (games.md)
-- `game-74` · S · Vollgas: the lower part of the screen lights up when somebody behind flashes the light horn, on the side they come past (games.md)
 - `game-83` · M · Vollgas: see the lights of the cars behind, above all their light horn (light on the road, small mirror); together with `game-74` (games.md)
-- `game-84` · S · Vollgas: brighter and bigger blinkers (games.md)
 - `game-85` · M · Vollgas: players blink by themselves when changing lanes, plus buttons for left, right and hazard lights, app and server together (games.md)
-- `game-86` · S · Vollgas: brake lights one sees, flicker and hazard lights at full braking (games.md)
 - `game-87` · L · Vollgas: the own crash as a short film in slow motion with airbag, then on to the next player (games.md)
 - `game-88` · L · Vollgas: destroyed cars stay on the road as an obstacle, app and server together (games.md)
 - `game-89` · M · Vollgas: traffic with trailers and motorcycles on them, some with bicycles, app and server together (games.md)
 - `game-66` · M · Vollgas: stutters from about 230 km/h on, and a bit when changing lanes (games.md)
-- `game-67` · M · Games: the phone doesn't vibrate, needs a real vibration (games.md)
 - `game-69` · M · Snail Rush: jump higher, app and server together (games.md)
 - `game-80` · M · Snail Rush: push and throw buttons on the left (or right), and a tap anywhere pushes (games.md)
 - `game-70` · L · Snail Rush: closer to the feeling of Subway Surfers, suggestions (games.md)
