@@ -93,6 +93,7 @@ internal fun BlackjackTableView(state: BlackjackState, table: BlackjackTable, se
                             table = table,
                             seat = seat,
                             sizes = sizes,
+                            isLeft = sizes.isLeft(index),
                             dealing = dealing,
                             spots = spots,
                             serverNow = serverNow,

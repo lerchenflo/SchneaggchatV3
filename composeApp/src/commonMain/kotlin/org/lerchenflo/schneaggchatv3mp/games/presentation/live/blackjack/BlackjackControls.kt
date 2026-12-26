@@ -62,6 +62,8 @@ import schneaggchatv3mp.composeapp.generated.resources.live_blackjack_split
 import schneaggchatv3mp.composeapp.generated.resources.live_blackjack_stand
 import schneaggchatv3mp.composeapp.generated.resources.live_blackjack_waiting
 import schneaggchatv3mp.composeapp.generated.resources.Res
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.TimeSource
 
 /** Of the bets, the highest of all controls: so the table keeps its size through the round. */
 private val CONTROLS_HEIGHT = 168.dp
@@ -75,19 +77,37 @@ private val BUTTON_DEPTH = 4.dp
 private const val EDGE_SHADE = 0.35f
 private const val BLOCKED_ALPHA = 0.45f
 private const val MOVES_PER_ROW = 2
+private val LATE_TAP_TIME = 600.milliseconds
 
 /** Bets, insurance or moves, whatever is to do now. [hasKeyboard]: the buttons show their keys. */
 @Composable
 internal fun BlackjackControls(state: BlackjackState, table: BlackjackTable, seat: BlackjackSeat, hasKeyboard: Boolean, onAction: (BlackjackAction) -> Unit, modifier: Modifier = Modifier) {
+    val panel = when {
+        seat.isAway && !seat.isOut -> ControlsPanel.AWAY
+        state.canBet -> ControlsPanel.BET
+        state.isAskedForInsurance -> ControlsPanel.INSURANCE
+        state.ownTurn != null -> ControlsPanel.MOVE
+        else -> ControlsPanel.WAIT
+    }
+    val onTap = rememberWithoutLateTaps(panel, onAction)
     Box(contentAlignment = Alignment.Center, modifier = modifier.fillMaxWidth().heightIn(min = CONTROLS_HEIGHT)) {
-        when {
-            seat.isAway && !seat.isOut -> CardHandNote(isAway = true, hint = "", onComeBackClick = { onAction(BlackjackAction.OnComeBackClick) })
-            state.canBet -> BettingPanel(state = state, seat = seat, onAction = onAction)
-            state.isAskedForInsurance -> InsurancePanel(price = seat.insurancePrice, onAction = onAction)
-            state.ownTurn != null -> MovePanel(state = state, hasKeyboard = hasKeyboard, onAction = onAction)
-            else -> CardHandNote(isAway = false, hint = waitingNote(table, seat), onComeBackClick = {})
+        when (panel) {
+            ControlsPanel.AWAY -> CardHandNote(isAway = true, hint = "", onComeBackClick = { onAction(BlackjackAction.OnComeBackClick) })
+            ControlsPanel.BET -> BettingPanel(state = state, seat = seat, onAction = onTap)
+            ControlsPanel.INSURANCE -> InsurancePanel(price = seat.insurancePrice, onAction = onTap)
+            ControlsPanel.MOVE -> MovePanel(state = state, hasKeyboard = hasKeyboard, onAction = onTap)
+            ControlsPanel.WAIT -> CardHandNote(isAway = false, hint = waitingNote(table, seat), onComeBackClick = {})
         }
     }
+}
+
+private enum class ControlsPanel { AWAY, BET, INSURANCE, MOVE, WAIT }
+
+/** When the buttons change under a finger that is already on its way, "Bet" must not become "Double". */
+@Composable
+private fun rememberWithoutLateTaps(panel: ControlsPanel, onAction: (BlackjackAction) -> Unit): (BlackjackAction) -> Unit {
+    val shownSince = remember(panel) { TimeSource.Monotonic.markNow() }
+    return { action -> if (shownSince.elapsedNow() >= LATE_TAP_TIME) onAction(action) }
 }
 
 @Composable
