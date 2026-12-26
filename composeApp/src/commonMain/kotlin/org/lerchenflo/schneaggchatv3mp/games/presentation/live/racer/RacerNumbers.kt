@@ -24,6 +24,10 @@ private const val SHORTEST_ROUTE = 300.0
 @Immutable
 internal data class RacerNumbers(
     val kmh: Int = 0,
+    /** Without the boost. */
+    val topKmh: Int = 0,
+    /** What is left of the car, from 0 to 1. */
+    val health: Float = 1f,
     val rank: Int = 1,
     val drivers: Int = 1,
     /** To the finish, without one those that are done. */
@@ -54,6 +58,8 @@ private fun RacerRace.numbersOf(userId: String?): RacerNumbers {
     val place = drive.state.place
     return RacerNumbers(
         kmh = if (drive.outAt == null) (drive.state.speed / KMH).roundToInt() else 0,
+        topKmh = (drive.values.topSpeed / KMH).roundToInt(),
+        health = drive.healthShare,
         rank = ranked.indexOf(drive) + 1,
         drivers = ranked.size,
         metres = (finish?.let { it - place } ?: place).toInt().coerceAtLeast(0),
@@ -62,6 +68,8 @@ private fun RacerRace.numbersOf(userId: String?): RacerNumbers {
         route = routeOf(ranked),
     )
 }
+
+private val Drive.healthShare: Float get() = if (outAt != null) 0f else (status.health / values.health.toFloat()).coerceIn(0f, 1f)
 
 private fun RacerRace.routeOf(ranked: List<Drive>): List<RouteDot> {
     val places = ranked.map { it.state.place }

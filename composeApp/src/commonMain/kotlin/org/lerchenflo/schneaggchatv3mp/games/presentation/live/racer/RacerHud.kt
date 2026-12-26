@@ -51,6 +51,7 @@ import schneaggchatv3mp.composeapp.generated.resources.live_racer_steer_here
 import schneaggchatv3mp.composeapp.generated.resources.live_runner_metres
 
 private val DIAL_SIZE = 132.dp
+private val HEALTH_BAR_HEIGHT = 26.dp
 private val BUTTON_SIZE = 68.dp
 private val ROUTE_HEIGHT = 22.dp
 private val PAD_HEIGHT = 120.dp
@@ -136,9 +137,12 @@ internal fun BoxScope.DrivingControls(
 @Composable
 internal fun BoxScope.DialOnly(numbers: RacerNumbers, needle: State<Float>) = Box(modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp)) { Dial(numbers, needle) }
 
+/** What the car can still take, above how fast it is. */
 @Composable
-private fun Dial(numbers: RacerNumbers, needle: State<Float>) =
-    SpeedDial(kmh = numbers.kmh, needleKmh = needle, boostFill = numbers.boostFill, isBoosting = numbers.isBoosting, size = DIAL_SIZE)
+private fun Dial(numbers: RacerNumbers, needle: State<Float>) = Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    CarHealthBar(health = numbers.health, modifier = Modifier.size(DIAL_SIZE, HEALTH_BAR_HEIGHT))
+    SpeedDial(kmh = numbers.kmh, topKmh = numbers.topKmh, needleKmh = needle, boostFill = numbers.boostFill, isBoosting = numbers.isBoosting, size = DIAL_SIZE)
+}
 
 @Composable
 private fun SteeringSwitch(steering: RacerSteering) {

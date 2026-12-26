@@ -3,9 +3,11 @@ package org.lerchenflo.schneaggchatv3mp.games.domain.live
 import kotlinx.serialization.Serializable
 import org.lerchenflo.schneaggchatv3mp.games.domain.GameSaveSlot
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.CarState
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.CarValues
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.Controls
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.HitKind
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.Vehicle
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.carOf
 
 /** FINISH: the first over the line wins. LAST_DRIVER: whoever drives the longest. */
 enum class RacerMode { FINISH, LAST_DRIVER }
@@ -30,15 +32,24 @@ const val LAST_CAR_VERSION = 1
 /** As many as there can be drivers. */
 const val CAR_PAINTS = 8
 
+/** Which lamps blink. */
+enum class BlinkerSide { OFF, LEFT, RIGHT, HAZARD }
+
+/** A traffic jam ahead, meters from the start. */
+data class TrafficJam(val from: Double, val to: Double, val isOncoming: Boolean)
+
 /** What the server knows of one driver. All times are the server's, 0: not now. */
 data class DriverStatus(
     val userId: String,
     val look: CarLook = CarLook(),
-    /** Null in a race to the finish. */
-    val lives: Int? = null,
+    /** In the points of the own car, full is [CarValues.health]. At 0 the race is over. */
+    val health: Int = carOf(look.model).health,
+    val blinker: BlinkerSide = BlinkerSide.OFF,
     val boostUntil: Long = 0,
     val protectedUntil: Long = 0,
     val outAt: Long? = null,
+    /** The vehicle of the traffic the destroyed car has become. */
+    val wreckId: Int? = null,
     val finishedAt: Long? = null,
     /** Among those who are over the line. */
     val finishPlace: Int? = null,
@@ -51,16 +62,18 @@ data class CarReport(val at: Long, val state: CarState, val controls: Controls =
 
 /** What the server told about the race. All times are the server's. */
 sealed interface RacerEvent {
-    data class Hit(val userId: String, val at: Long, val kind: HitKind, val vehicleId: Int?, val isOut: Boolean) : RacerEvent
+    data class Hit(val userId: String, val at: Long, val kind: HitKind, val vehicleId: Int?, val strength: Double, val isOut: Boolean) : RacerEvent
 
-    /** Meters per second to add to both cars. */
+    /** Meters per second to add to both cars. [isOut]: the end for the one who was rammed. */
     data class Ram(
         val fromId: String,
         val toId: String,
+        val at: Long,
         val sideways: Double,
         val forward: Double,
         val ownSideways: Double,
         val ownForward: Double,
+        val isOut: Boolean,
     ) : RacerEvent
 
     data class LightHorn(val userId: String) : RacerEvent
@@ -107,6 +120,8 @@ data class RacerMatch(
     val reports: Map<String, CarReport> = emptyMap(),
     /** By their ids, also those everybody has passed. */
     val vehicles: Map<Int, Vehicle> = emptyMap(),
+    /** The last one the server told of. */
+    val jam: TrafficJam? = null,
     /** Goes up with everything the server changed about the own car. */
     val epoch: Int = 0,
     /** By user id, of the last report the server took. */

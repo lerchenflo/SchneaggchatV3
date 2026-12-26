@@ -90,8 +90,8 @@ internal class RearView(private val race: RacerRace, private val followedId: Str
 private val VehicleKind.height: Double
     get() = when (this) {
         VehicleKind.TRUCK, VehicleKind.COACH -> 3.4
-        VehicleKind.VAN -> 2.3
-        else -> CAR_HEIGHT
+        VehicleKind.VAN, VehicleKind.CAR_WITH_TRAILER -> 2.3
+        VehicleKind.SMALL_CAR, VehicleKind.WRECK -> CAR_HEIGHT
     }
 
 /** The phone vibrates shortly when somebody flashes at the own car. */
