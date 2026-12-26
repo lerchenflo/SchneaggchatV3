@@ -22,23 +22,42 @@ data class RacerLiveState(
     val race: RacerRace? = null,
     /** For the next race, and in the running one if it was chosen before. */
     val ownCar: CarLook = CarLook(),
+    /** The user picked [ownCar] and the lobby doesn't show it yet. */
+    val isOwnCarNew: Boolean = false,
     val users: Map<String, UserIdentity> = emptyMap(),
     /** Whom somebody without an own car looks at, until that one is done; null: the first one. */
     val chosenWatchedId: String? = null,
 ) {
     private val ownMember: LiveMember? get() = lobby?.members?.find { it.userId == ownUserId }
 
-    /** The own car while the lobby takes one and the server knows none or another one. */
+    private val toldCar: CarLook? get() = ownMember?.look?.toCarLook()
+
+    /** The own car while the lobby takes one and doesn't have it yet. */
     val untoldCar: CarLook? get() = ownCar.takeIf {
         val isLobbyOfRace = lobby?.gameId == LiveGameId.RACER_LIVE && !lobby.isBusy && ownMember != null
-        isLobbyOfRace && !isReconnecting && ownMember?.look?.toCarLook() != ownCar
+        isLobbyOfRace && !isReconnecting && (toldCar == null || isOwnCarNew && toldCar != ownCar)
     }
 
-    /** What the others in the lobby drive in the next race, as far as they chose something. */
-    val otherCars: Map<String, CarLook> get() = lobby?.players.orEmpty()
+    /**
+     * Whatever car the lobby has for the user counts, unless they just picked another one. Two of these screens
+     * of one user that both insist on their own car would change it back and forth for ever.
+     */
+    fun follow(lobby: LiveLobby?): RacerLiveState = copy(lobby = lobby).run {
+        val told = toldCar
+        when {
+            told == null -> this
+            told == ownCar -> copy(isOwnCarNew = false)
+            isOwnCarNew -> this
+            else -> copy(ownCar = told)
+        }
+    }
+
+    fun choose(car: CarLook): RacerLiveState = copy(ownCar = car, isOwnCarNew = car != toldCar)
+
+    /** What the others in the lobby drive in the next race, null as long as they chose nothing. */
+    val otherCars: Map<String, CarLook?> get() = lobby?.players.orEmpty()
         .filter { it.userId != ownUserId }
-        .mapNotNull { player -> player.look?.let { player.userId to it.toCarLook() } }
-        .toMap()
+        .associate { it.userId to it.look?.toCarLook() }
 
     /** Null for who only watches. */
     val own: DriverStatus? get() = overview?.statusOf(ownUserId)

@@ -56,15 +56,17 @@ class RacerLiveViewModel(
     private val moves = Channel<RacerMove>(Channel.UNLIMITED)
 
     init {
-        repository.lobby.collectInto { copy(lobby = it) }
+        repository.lobby.collectInto { follow(it) }
         repository.connection.collectInto { copy(isReconnecting = it == LiveConnectionState.RECONNECTING) }
         viewModelScope.launch { repository.match.collect { onMatch(it as? RacerMatch) } }
         repository.observePlayers(userIdentityRepository) { match -> (match as? RacerMatch).playerIds() }
             .collectInto { copy(users = it) }
         viewModelScope.launch { for (move in moves) repository.play(move) }
         viewModelScope.launch { keepRacing() }
-        viewModelScope.launch { fetchLastCar() }
-        viewModelScope.launch { tellOwnCar() }
+        viewModelScope.launch {
+            fetchLastCar()
+            tellOwnCar()
+        }
     }
 
     fun serverNow(): Long = repository.serverNow()
@@ -114,11 +116,11 @@ class RacerLiveViewModel(
     /** Whoever never chose one gets any. */
     private suspend fun fetchLastCar() {
         val last = gameSaves.load(LastCarSlot, CarLook.serializer(), LAST_CAR_VERSION) ?: return
-        _state.update { it.copy(ownCar = last.data) }
+        _state.update { it.copy(ownCar = last.data).follow(it.lobby) }
     }
 
     private fun chooseForNextRace(car: CarLook) {
-        _state.update { it.copy(ownCar = car) }
+        _state.update { it.choose(car) }
         gameSaves.saveAsync(LastCarSlot, CarLook.serializer(), LAST_CAR_VERSION, GameDifficulty.MEDIUM, car)
     }
 
