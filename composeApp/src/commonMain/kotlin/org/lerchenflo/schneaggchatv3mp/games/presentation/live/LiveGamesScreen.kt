@@ -104,6 +104,7 @@ private val GAMES_WITH_CHAT = setOf(
     LiveGameId.BLACKJACK_LIVE,
     LiveGameId.DRAW_GUESS_LIVE,
     LiveGameId.SCHNEAGG_RODEO_LIVE,
+    LiveGameId.ELEMENTS_LIVE,
 )
 
 /** Their picture has the whole display. */

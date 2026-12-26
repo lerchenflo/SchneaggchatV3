@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -33,6 +34,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -62,7 +64,7 @@ private const val MISSING_ALPHA = 0.3f
 private val GEM_SIZE = 18.dp
 private val StoneShape = RoundedCornerShape(10.dp)
 
-/** Pause to the left, the time in the middle, chat to the right, the gems below it. In a race both teams too, in a wide picture where they cover nothing. */
+/** Pause to the left, the time in the middle, chat to the right. The gems and in a race both teams stand below it, in a wide picture beside it: there the level begins right below. */
 @Composable
 internal fun ElementsTopBar(match: ElementsMatch, stage: ElementsStage, isWide: Boolean, serverNow: () -> Long, onPauseClick: () -> Unit, modifier: Modifier = Modifier) {
     val isRace = match.mode == ElementsMode.RACE
@@ -75,11 +77,13 @@ internal fun ElementsTopBar(match: ElementsMatch, stage: ElementsStage, isWide: 
                 if (isRace && isWide) RaceLine(match = match, stage = stage)
             }
             LevelTime(match = match, stage = stage, serverNow = serverNow)
-            Box(contentAlignment = Alignment.TopEnd, modifier = Modifier.weight(1f)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
+                if (isWide) GemRow(gems = stage.level.gems, takenGems = match.takenGems.keys, modifier = Modifier.padding(start = 8.dp))
+                Spacer(modifier = Modifier.weight(1f))
                 LocalLiveChat.current?.let { chat -> HudSurface(shape = CircleShape) { OpenChatButton(chat) } }
             }
         }
-        GemRow(gems = stage.level.gems, takenGems = match.takenGems.keys)
+        if (!isWide) GemRow(gems = stage.level.gems, takenGems = match.takenGems.keys)
         if (isRace && !isWide) RaceLine(match = match, stage = stage)
     }
 }
@@ -117,7 +121,7 @@ private fun levelMillis(match: ElementsMatch, stage: ElementsStage, serverNow: (
     return match.stageEnd?.millis ?: ((now - stage.startsAt).coerceAtLeast(0) + match.penaltyMillis)
 }
 
-/** What a death has just added, falls away from the time. */
+/** What a death has just added, falls away from the time. It takes no room, so nothing below it moves. */
 @Composable
 private fun PenaltyNote(penaltyMillis: Long, epoch: Int) {
     var shownMillis by remember(epoch) { mutableStateOf(penaltyMillis) }
@@ -132,7 +136,7 @@ private fun PenaltyNote(penaltyMillis: Long, epoch: Int) {
     }
     if (addedSeconds == 0L || way.value >= 1f) return
     HudSurface(
-        modifier = Modifier.graphicsLayer {
+        modifier = Modifier.withoutHeight().graphicsLayer {
             alpha = 1f - way.value * way.value
             translationY = way.value * 18.dp.toPx()
         },
@@ -147,12 +151,17 @@ private fun PenaltyNote(penaltyMillis: Long, epoch: Int) {
     }
 }
 
+private fun Modifier.withoutHeight(): Modifier = layout { measurable, constraints ->
+    val note = measurable.measure(constraints)
+    layout(note.width, height = 0) { note.place(0, 0) }
+}
+
 @Composable
-private fun GemRow(gems: List<ElementsSpot>, takenGems: Set<Int>) {
+private fun GemRow(gems: List<ElementsSpot>, takenGems: Set<Int>, modifier: Modifier = Modifier) {
     if (gems.isEmpty()) return
     val description = stringResource(Res.string.live_elements_gems, takenGems.size, gems.size)
     val painter = remember { ElementsGemPainter() }
-    Surface(shape = CircleShape, color = ElementsColors.shadow.copy(alpha = 0.55f), modifier = Modifier.semantics { contentDescription = description }) {
+    Surface(shape = CircleShape, color = ElementsColors.shadow.copy(alpha = 0.55f), modifier = modifier.semantics { contentDescription = description }) {
         Row(modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)) {
             // One color beside the other, whoever still misses one sees it
             gems.withIndex().sortedBy { (_, gem) -> gem.element?.ordinal ?: Int.MAX_VALUE }.forEach { (index, gem) ->

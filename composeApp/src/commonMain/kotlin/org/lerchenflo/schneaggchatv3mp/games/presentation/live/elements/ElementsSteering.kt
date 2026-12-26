@@ -56,6 +56,8 @@ private val JUMP_BUTTON_SIZE = 88.dp
 
 /** Fingers land beside the buttons too. */
 private val TOUCH_MARGIN = 16.dp
+private val TOUCH_MARGIN_OVER_PICTURE = 8.dp
+private val WALK_BUTTON_GAP = 10.dp
 private const val RESTING_ALPHA = 0.55f
 
 /** Over the picture a figure behind a button has to stay visible. */
@@ -91,16 +93,18 @@ internal fun rememberElementsSteering(onAction: (ElementsAction) -> Unit): Eleme
     return steering
 }
 
+private fun touchMargin(isOverPicture: Boolean): Dp = if (isOverPicture) TOUCH_MARGIN_OVER_PICTURE else TOUCH_MARGIN
+
 /** Left and right for one thumb, which can slide from one to the other. */
 @Composable
 internal fun WalkButtons(steering: ElementsSteering, isOverPicture: Boolean, modifier: Modifier = Modifier) {
     val description = stringResource(Res.string.live_elements_walk)
     Row(
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        horizontalArrangement = Arrangement.spacedBy(WALK_BUTTON_GAP),
         modifier = modifier
             .semantics { contentDescription = description }
             .holdToWalk(steering)
-            .padding(TOUCH_MARGIN),
+            .padding(touchMargin(isOverPicture)),
     ) {
         HoldButton(icon = Icons.Default.ChevronLeft, isPressed = steering.direction < 0, isOverPicture = isOverPicture, size = WALK_BUTTON_SIZE)
         HoldButton(icon = Icons.Default.ChevronRight, isPressed = steering.direction > 0, isOverPicture = isOverPicture, size = WALK_BUTTON_SIZE)
@@ -114,7 +118,7 @@ internal fun JumpButton(steering: ElementsSteering, isOverPicture: Boolean, modi
         modifier = modifier
             .semantics { contentDescription = description }
             .holdToJump(steering)
-            .padding(TOUCH_MARGIN),
+            .padding(touchMargin(isOverPicture)),
     ) { HoldButton(icon = Icons.Default.KeyboardDoubleArrowUp, isPressed = steering.isJumpPressed, isOverPicture = isOverPicture, size = JUMP_BUTTON_SIZE) }
 }
 

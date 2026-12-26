@@ -99,23 +99,23 @@ private fun RunningLevel(
     onBackClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    var isPauseOpen by remember { mutableStateOf(false) }
+    // A level that starts again closes it, so nobody stands there without seeing it
+    var isPauseOpen by remember(stage.epoch) { mutableStateOf(false) }
     val steering = rememberElementsSteering(onAction)
     val canSteer = play.own != null && !hasKeyboard
     HideSystemBars()
-    Box(modifier = modifier.fillMaxSize().keepScreenOn().keepSwipesFromBackGesture().steerElementsWithKeys(steering, isActive = !isPauseOpen)) {
+    BoxWithConstraints(modifier = modifier.fillMaxSize().keepScreenOn().keepSwipesFromBackGesture().steerElementsWithKeys(steering, isActive = !isPauseOpen)) {
         Box(modifier = Modifier.overWholeWindow().background(ElementsColors.shadow))
-        BoxWithConstraints(modifier = Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.displayCutout.exclude(WindowInsets.systemBars))) {
-            val isWide = maxWidth > maxHeight
+        val isWide = maxWidth > maxHeight
+        val buttons = @Composable { buttonsModifier: Modifier -> if (canSteer) SteeringButtons(steering, isOverPicture = isWide, buttonsModifier) }
+        Box(modifier = Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.displayCutout.exclude(WindowInsets.systemBars))) {
             val topBar = @Composable { ElementsTopBar(match = match, stage = stage, isWide = isWide, serverNow = serverNow, onPauseClick = { isPauseOpen = true }) }
             val board = @Composable { boardModifier: Modifier ->
                 ElementsBoard(play = play, players = stage.players, users = state.users, ownUserId = state.ownUserId, serverNow = serverNow, modifier = boardModifier)
             }
-            val buttons = @Composable { buttonsModifier: Modifier -> if (canSteer) SteeringButtons(steering, isOverPicture = isWide, buttonsModifier) }
             if (isWide) {
                 board(Modifier.fillMaxSize())
                 topBar()
-                buttons(Modifier.align(Alignment.BottomCenter))
             } else {
                 Column(modifier = Modifier.fillMaxSize()) {
                     topBar()
@@ -125,6 +125,8 @@ private fun RunningLevel(
             }
             LevelNotes(state, match, stage, play, hasKeyboard, serverNow, modifier = Modifier.align(Alignment.Center))
         }
+        // In the corners there is no camera, and the further out they are the less of the level they cover
+        if (isWide) buttons(Modifier.align(Alignment.BottomCenter))
     }
     if (isPauseOpen) {
         ElementsPauseMenu(
@@ -141,7 +143,7 @@ private fun RunningLevel(
 
 @Composable
 private fun SteeringButtons(steering: ElementsSteering, isOverPicture: Boolean, modifier: Modifier = Modifier) {
-    Row(verticalAlignment = Alignment.Bottom, modifier = modifier.fillMaxWidth().padding(horizontal = 4.dp)) {
+    Row(verticalAlignment = Alignment.Bottom, modifier = modifier.fillMaxWidth()) {
         WalkButtons(steering, isOverPicture)
         Spacer(modifier = Modifier.weight(1f))
         JumpButton(steering, isOverPicture)
