@@ -14,13 +14,14 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.CAR_WIDTH
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.LANE_WIDTH
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.hud.HudColors
 
-private val MIRROR_WIDTH = 190.dp
-private val MIRROR_HEIGHT = 46.dp
+private val MirrorSize = DpSize(190.dp, 46.dp)
+private val SmallMirrorSize = DpSize(130.dp, 32.dp)
 
 /** Where the road ends, as a part of the height. */
 private const val HORIZON = 0.24f
@@ -38,10 +39,10 @@ private const val TRAFFIC_LIGHT_ALPHA = 0.55f
 private val FLARE_FAR = 26.dp
 private val FLARE_NEAR = 64.dp
 
-/** Nothing but the lights of whoever is behind, on the side where they drive. No second picture of the world. */
+/** Nothing but the lights of whoever is behind, on the side where they drive. No second picture of the world. [isSmall]: where the screen is low. */
 @Composable
-internal fun RearMirror(rearView: RearView, modifier: Modifier = Modifier) {
-    Canvas(modifier = modifier.size(MIRROR_WIDTH, MIRROR_HEIGHT)) {
+internal fun RearMirror(rearView: RearView, modifier: Modifier = Modifier, isSmall: Boolean = false) {
+    Canvas(modifier = modifier.size(if (isSmall) SmallMirrorSize else MirrorSize)) {
         val cars = rearView.mirrored
         val glass = Path().apply { addRoundRect(RoundRect(0f, 0f, size.width, size.height, CornerRadius(size.height * 0.4f))) }
         clipPath(glass) {

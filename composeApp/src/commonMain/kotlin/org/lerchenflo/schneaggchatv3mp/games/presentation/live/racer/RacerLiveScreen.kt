@@ -10,6 +10,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.exclude
@@ -17,6 +19,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -84,12 +87,19 @@ private const val HOLDS_STRAIGHT_BEFORE_START_MILLIS = 300L
 /** Right below the bar with the way to the finish. */
 private val HEALTH_TOP = 64.dp
 private val HEALTH_BAR_SIZE = DpSize(180.dp, 26.dp)
+private val HEALTH_BAR_SIZE_WIDE = DpSize(130.dp, 26.dp)
+
+/** A phone held sideways. */
+private val LOW_SCREEN = 500.dp
 
 /** Above the own car. */
 private val CountdownPlace = BiasAlignment(horizontalBias = 0f, verticalBias = -0.35f)
 
 /** In the sky, the road below it stays free. */
 private val CallPlace = BiasAlignment(horizontalBias = 0f, verticalBias = -0.5f)
+
+/** On a low screen the mirror is there. */
+private val CallPlaceLow = BiasAlignment(horizontalBias = 0f, verticalBias = -0.3f)
 
 /** [onBackClick] asks before it leaves a running match. */
 @Composable
@@ -247,6 +257,7 @@ private fun RaceControls(
     val needle = rememberNeedle(race, followedId)
     BoxWithConstraints(modifier = modifier) {
         val isWide = maxWidth > maxHeight
+        val isLow = maxHeight < LOW_SCREEN
         Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(8.dp)) {
             RacerTopBar(numbers = numbers, followedId = followedId, mode = overview.mode, onBackClick = onBackClick)
             if (state.isReconnecting) HudText(text = stringResource(Res.string.live_reconnecting), style = MaterialTheme.typography.titleMedium)
@@ -256,8 +267,7 @@ private fun RaceControls(
             verticalArrangement = Arrangement.spacedBy(8.dp),
             modifier = Modifier.align(Alignment.TopCenter).padding(top = HEALTH_TOP),
         ) {
-            CarHealthBar(health = numbers.health, modifier = Modifier.size(HEALTH_BAR_SIZE))
-            if (rearView.hasMirror) RearMirror(rearView)
+            HealthAndMirror(health = numbers.health, rearView = rearView, isWide = isWide, isLow = isLow)
             AnimatedVisibility(visible = numbers.isJamAhead) { JamWarning() }
         }
         when {
@@ -274,7 +284,24 @@ private fun RaceControls(
             else -> DrivingControls(steering = steering, numbers = numbers, needle = needle, isWide = isWide, onAction = onAction)
         }
         StartCountdown(startsAt = overview.startsAt, howTo = howTo.takeUnless { state.isWatching }, serverNow = serverNow, modifier = Modifier.align(CountdownPlace))
-        if (call != null) RaceCallText(call = call, modifier = Modifier.align(CallPlace))
+        if (call != null) RaceCallText(call = call, modifier = Modifier.align(if (isLow) CallPlaceLow else CallPlace))
+    }
+}
+
+/** Below each other, or side by side with the mirror in the middle. */
+@Composable
+private fun HealthAndMirror(health: Float, rearView: RearView, isWide: Boolean, isLow: Boolean) {
+    if (!isWide) {
+        CarHealthBar(health = health, modifier = Modifier.size(HEALTH_BAR_SIZE))
+        if (rearView.hasMirror) RearMirror(rearView)
+        return
+    }
+    Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+        CarHealthBar(health = health, modifier = Modifier.size(HEALTH_BAR_SIZE_WIDE))
+        if (rearView.hasMirror) {
+            RearMirror(rearView, isSmall = isLow)
+            Spacer(modifier = Modifier.width(HEALTH_BAR_SIZE_WIDE.width))
+        }
     }
 }
 
