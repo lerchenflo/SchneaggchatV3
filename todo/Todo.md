@@ -88,7 +88,7 @@ How it works (user, 2026-12-26, app repo): the user tests on the phone, the "Tes
 - `game-73` · L · Vollgas: every car has a health bar, empty means out of the race, app and server together (games.md)
 - `game-65` · S · Vollgas: light horn without a waiting time, app and server together (games.md)
 - `game-72` · M · Vollgas: with the light horn some cars make room so that one sees it, together with `game-65` (games.md)
-- `game-74` · S · Vollgas: notice when somebody behind flashes the light horn (games.md)
+- `game-74` · S · Vollgas: the lower part of the screen lights up when somebody behind flashes the light horn (games.md)
 - `game-66` · M · Vollgas: stutters from about 230 km/h on, and a bit when changing lanes (games.md)
 - `game-67` · M · Games: the phone doesn't vibrate, needs a real vibration (games.md)
 - `game-68` · S · Snail Rush: the picture must not tilt when changing lanes (games.md)
