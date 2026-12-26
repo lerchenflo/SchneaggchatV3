@@ -63,7 +63,6 @@ const val CLOSE_ONCOMING_FILL = 0.25
 /** For every second on the wrong side with at least [CLOSE_PASS_SPEED]. */
 const val WRONG_SIDE_FILL = 0.08
 
-const val HORN_PAUSE_MS = 4_000L
 const val HORN_REACH = 90.0
 
 /** The middle of a lane, 0 is the one next to the middle of the road. */

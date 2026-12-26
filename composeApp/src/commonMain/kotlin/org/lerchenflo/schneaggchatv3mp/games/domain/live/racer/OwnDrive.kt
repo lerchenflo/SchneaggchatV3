@@ -8,8 +8,8 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.live.RacerMove
 /** The server and the others hear of the own car this often. */
 private const val REPORT_INTERVAL_MILLIS = 80L
 
-/** The server measures the pause where the messages arrive, and the second one may be faster than the first. */
-const val OWN_HORN_PAUSE_MS = HORN_PAUSE_MS + 250
+/** Hammering the button flashes no faster than this, the server drops more than five in a second. */
+private const val FLASH_PAUSE_MILLIS = 200L
 
 /** A shaky hand touches the rail again and again. Without a pause this long it is still the same touch. */
 private const val RAIL_LEFT_AFTER_MILLIS = 300L
@@ -39,8 +39,7 @@ class OwnDrive(
 
     private var reportedAt = 0L
     private var railTouchedAt: Long? = null
-    var hornReadyAt = 0L
-        private set
+    private var flashedAt: Long? = null
 
     /** From 0 to 1. */
     val boostFill: Double get() = car.boostFill
@@ -58,11 +57,10 @@ class OwnDrive(
         car.controls = controls
     }
 
-    fun canFlash(now: Long): Boolean = isDriving && now >= hornReadyAt
-
     fun flashLights(now: Long) {
-        if (!canFlash(now)) return
-        hornReadyAt = now + OWN_HORN_PAUSE_MS
+        val before = flashedAt
+        if (!isDriving || before != null && now - before < FLASH_PAUSE_MILLIS) return
+        flashedAt = now
         tell(RacerHappening.LightHorn(userId))
         send(RacerMove.LightHorn(startsAt + now))
     }

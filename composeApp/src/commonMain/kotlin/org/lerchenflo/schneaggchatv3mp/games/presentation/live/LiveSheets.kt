@@ -21,10 +21,12 @@ import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SheetValue
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
@@ -33,6 +35,8 @@ import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
@@ -143,12 +147,37 @@ private fun GamePickerSheet(title: StringResource, games: List<LiveGameInfo>, pl
     }
 }
 
-/** [playerCount]: how many are in the lobby, null before there is one. */
+/** The party above the single games. [playerCount]: how many are in the lobby, null before there is one. */
 @Composable
 private fun GameOptions(games: List<LiveGameInfo>, playerCount: Int?, onPick: (gameWireId: String) -> Unit) {
+    val (parties, singleGames) = games.partition { it.gameId == LiveGameId.PARTY_LIVE }
     Column(modifier = Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        games.forEach { game ->
+        parties.forEach { party ->
+            PartyOption(party = party, playerCount = playerCount, onClick = { onPick(party.wireId) }, modifier = Modifier.padding(bottom = 8.dp))
+        }
+        singleGames.forEach { game ->
             key(game.wireId) { GameOption(game = game, playerCount = playerCount, onClick = { onPick(game.wireId) }) }
+        }
+    }
+}
+
+/** No game of its own but several in a row, so it doesn't look like one of the list. */
+@Composable
+private fun PartyOption(party: LiveGameInfo, playerCount: Int?, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    Surface(
+        onClick = onClick,
+        shape = MaterialTheme.shapes.large,
+        color = MaterialTheme.colorScheme.primaryContainer,
+        contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+        modifier = modifier.fillMaxWidth(),
+    ) {
+        Row(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(16.dp)) {
+            Icon(imageVector = party.gameId.icon, contentDescription = null, modifier = Modifier.size(64.dp))
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(text = stringResource(party.gameId.title), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+                Text(text = stringResource(party.gameId.description), style = MaterialTheme.typography.bodyLarge)
+                PlayerNumbers(game = party, playerCount = playerCount, color = LocalContentColor.current)
+            }
         }
     }
 }
@@ -181,9 +210,9 @@ private fun GameOption(game: LiveGameInfo, playerCount: Int?, onClick: () -> Uni
     }
 }
 
-/** How many can play, and why that doesn't fit the lobby right now. */
+/** How many can play, and why that doesn't fit the lobby right now. [color] null: it says whether that is a problem. */
 @Composable
-private fun PlayerNumbers(game: LiveGameInfo, playerCount: Int?) {
+private fun PlayerNumbers(game: LiveGameInfo, playerCount: Int?, color: Color? = null) {
     val range = when (game.minPlayers) {
         1 -> pluralStringResource(Res.plurals.live_players_up_to, game.maxPlayers, game.maxPlayers)
         game.maxPlayers -> stringResource(Res.string.live_players_exactly, game.maxPlayers)
@@ -198,13 +227,13 @@ private fun PlayerNumbers(game: LiveGameInfo, playerCount: Int?) {
         else -> null
     }
     val needsOnlyBots = missing > 0 && game.hasBots
-    val color = if (problem == null || needsOnlyBots) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error
+    val shownColor = color ?: if (problem == null || needsOnlyBots) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error
     Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
         if (problem != null) {
             // The text beside it says the same
-            Icon(imageVector = if (needsOnlyBots) Icons.Default.Info else Icons.Default.Warning, contentDescription = null, tint = color, modifier = Modifier.size(16.dp))
+            Icon(imageVector = if (needsOnlyBots) Icons.Default.Info else Icons.Default.Warning, contentDescription = null, tint = shownColor, modifier = Modifier.size(16.dp))
         }
-        Text(text = listOfNotNull(range, problem).joinToString(" · "), style = MaterialTheme.typography.labelLarge, color = color)
+        Text(text = listOfNotNull(range, problem).joinToString(" · "), style = MaterialTheme.typography.labelLarge, color = shownColor)
     }
 }
 

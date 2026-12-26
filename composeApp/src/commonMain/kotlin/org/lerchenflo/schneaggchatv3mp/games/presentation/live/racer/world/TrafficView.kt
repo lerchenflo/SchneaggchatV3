@@ -16,6 +16,10 @@ private const val LONGEST_STEP = 5f
 /** An oncoming driver needs a moment to flash back. */
 private const val FLASHES_BACK_AFTER_MILLIS = 380L
 private const val FLASHES_BACK_WITHIN = 140.0
+
+/** However often somebody flashes: as with those who make room, once in a while is enough. */
+private const val ANSWERS_AGAIN_AFTER_MILLIS = 4_000L
+
 private const val SHOWN_TURN = 1.6f
 
 /** The other cars on both sides of the road. */
@@ -57,7 +61,9 @@ internal class TrafficView(private val garage: Garage, private val daytime: Dayt
     fun answer(race: RacerRace, flasherPlace: Double) {
         race.traffic.vehicles
             .filter { it.isOncoming && it.placeAt(race.now) - flasherPlace in 0.0..FLASHES_BACK_WITHIN }
-            .forEach { shown[it.id]?.flashedAt = race.now + FLASHES_BACK_AFTER_MILLIS }
+            .mapNotNull { shown[it.id] }
+            .filter { figure -> figure.flashedAt.let { it == null || race.now - it > ANSWERS_AGAIN_AFTER_MILLIS } }
+            .forEach { it.flashedAt = race.now + FLASHES_BACK_AFTER_MILLIS }
     }
 
     private fun Shown.move(vehicle: Vehicle, at: Double, now: Long, seconds: Float) {

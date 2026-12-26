@@ -9,7 +9,6 @@ import kotlinx.coroutines.delay
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.RacerMode
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.Drive
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.KMH
-import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.OWN_HORN_PAUSE_MS
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.RacerRace
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.racer.world.color
 import kotlin.math.roundToInt
@@ -32,8 +31,6 @@ internal data class RacerNumbers(
     /** From 0 to 1. */
     val boostFill: Float = 0f,
     val isBoosting: Boolean = false,
-    /** 1 right after the light horn, 0 when it can be used again. */
-    val hornPauseLeft: Float = 0f,
     val route: List<RouteDot> = emptyList(),
 )
 
@@ -62,7 +59,6 @@ private fun RacerRace.numbersOf(userId: String?): RacerNumbers {
         metres = (finish?.let { it - place } ?: place).toInt().coerceAtLeast(0),
         boostFill = own?.boostFill?.toFloat() ?: 0f,
         isBoosting = drive.isBoosting(now),
-        hornPauseLeft = own?.let { (it.hornReadyAt - now).toFloat() / OWN_HORN_PAUSE_MS }?.coerceIn(0f, 1f) ?: 0f,
         route = routeOf(ranked),
     )
 }
