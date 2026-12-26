@@ -1,5 +1,6 @@
 package org.lerchenflo.schneaggchatv3mp.games.presentation.live.racer.world
 
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.BlinkerSide
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.Drive
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.Follower
 import kotlin.math.abs
@@ -22,7 +23,14 @@ internal enum class Signal(val isLeft: Boolean = false, val isRight: Boolean = f
     HAZARDS(isLeft = true, isRight = true),
 }
 
-private const val BLINK_MILLIS = 340L
+internal const val SIGNAL_BLINK_MILLIS = 340L
+
+internal fun BlinkerSide.toSignal(): Signal = when (this) {
+    BlinkerSide.OFF -> Signal.NONE
+    BlinkerSide.LEFT -> Signal.LEFT
+    BlinkerSide.RIGHT -> Signal.RIGHT
+    BlinkerSide.HAZARD -> Signal.HAZARDS
+}
 
 /** The rhythm of a signal. It counts from when this phone hears of it, so it always begins with light. */
 internal class Blinker {
@@ -35,14 +43,14 @@ internal class Blinker {
             signal = wanted
             since = now
         }
-        return if ((now - since) / BLINK_MILLIS % 2 == 0L) signal else Signal.NONE
+        return if ((now - since) / SIGNAL_BLINK_MILLIS % 2 == 0L) signal else Signal.NONE
     }
 }
 
 /** In meters per second, slower or shorter is only keeping the lane. */
 private const val MOVES_ASIDE_FROM = 2.0
 private const val MOVES_ASIDE_AFTER_MILLIS = 120L
-private const val KEPT_ON_MILLIS = BLINK_MILLIS * 2
+private const val KEPT_ON_MILLIS = SIGNAL_BLINK_MILLIS * 2
 
 /** Blinks by itself towards the side the car moves to, and a moment longer. */
 internal class LaneChangeSignal {

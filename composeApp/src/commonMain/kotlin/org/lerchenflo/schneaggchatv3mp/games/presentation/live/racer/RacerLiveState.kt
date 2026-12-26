@@ -2,6 +2,7 @@ package org.lerchenflo.schneaggchatv3mp.games.presentation.live.racer
 
 import androidx.compose.runtime.Stable
 import org.lerchenflo.schneaggchatv3mp.chat.domain.UserIdentity
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.BlinkerSide
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.CarLook
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.DriverStatus
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveGameId
@@ -78,6 +79,9 @@ sealed interface RacerLiveAction {
     data class OnCarChoose(val car: CarLook) : RacerLiveAction
     data object OnLightHorn : RacerLiveAction
     data object OnBoost : RacerLiveAction
+
+    /** [button]: LEFT, RIGHT or HAZARD. */
+    data class OnBlinkerPress(val button: BlinkerSide) : RacerLiveAction
     data object OnWatchNextClick : RacerLiveAction
     data object OnPlayAgainClick : RacerLiveAction
     data object OnBackToLobbyClick : RacerLiveAction

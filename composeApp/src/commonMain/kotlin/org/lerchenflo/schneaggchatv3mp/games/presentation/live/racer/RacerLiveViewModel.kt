@@ -76,6 +76,7 @@ class RacerLiveViewModel(
             is RacerLiveAction.OnCarChoose -> chooseForNextRace(action.car)
             RacerLiveAction.OnLightHorn -> _state.value.race?.flashLights()
             RacerLiveAction.OnBoost -> _state.value.race?.boost()
+            is RacerLiveAction.OnBlinkerPress -> _state.value.race?.blink(action.button)
             RacerLiveAction.OnWatchNextClick -> _state.update { it.copy(chosenWatchedId = it.nextWatchedId) }
             RacerLiveAction.OnPlayAgainClick -> viewModelScope.launch { repository.rematch() }
             RacerLiveAction.OnBackToLobbyClick -> viewModelScope.launch { repository.backToLobby() }

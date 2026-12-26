@@ -84,7 +84,7 @@ internal class RacerShow(private val stage: RunnerStage, private val input: Race
         race.drives.forEach { drive ->
             val figure = figureOf(drive)
             figure.detailFor(distance = abs(drive.shown.place - place).toFloat())
-            figure.show(drive, race.now, seconds)
+            figure.show(drive, race.now, seconds, chosen = drive.blinker.toSignal())
             if (race.isOver && drive !== followed) figure.hide()
         }
         happenings.readNew(::react)

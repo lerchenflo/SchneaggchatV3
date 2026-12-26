@@ -6,6 +6,7 @@ import androidx.compose.runtime.State
 import androidx.compose.runtime.produceState
 import androidx.compose.ui.graphics.Color
 import kotlinx.coroutines.delay
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.BlinkerSide
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.RacerMode
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.Drive
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.KMH
@@ -35,6 +36,8 @@ internal data class RacerNumbers(
     /** From 0 to 1. */
     val boostFill: Float = 0f,
     val isBoosting: Boolean = false,
+    /** Switched on by hand. */
+    val blinker: BlinkerSide = BlinkerSide.OFF,
     val route: List<RouteDot> = emptyList(),
 )
 
@@ -65,6 +68,7 @@ private fun RacerRace.numbersOf(userId: String?): RacerNumbers {
         metres = (finish?.let { it - place } ?: place).toInt().coerceAtLeast(0),
         boostFill = own?.boostFill?.toFloat() ?: 0f,
         isBoosting = drive.isBoosting(now),
+        blinker = drive.blinker,
         route = routeOf(ranked),
     )
 }

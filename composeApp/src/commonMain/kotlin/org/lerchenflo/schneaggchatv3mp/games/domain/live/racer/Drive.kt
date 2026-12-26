@@ -1,5 +1,6 @@
 package org.lerchenflo.schneaggchatv3mp.games.domain.live.racer
 
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.BlinkerSide
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.CarReport
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.DriverStatus
 
@@ -46,6 +47,11 @@ sealed class Drive(status: DriverStatus, protected val startsAt: Long) {
         val seconds = if (outAt == null) millis / 1000 else 0.0
         shown = state.copy(x = state.x + state.sideways * seconds, place = state.place + state.speed * seconds)
     }
+
+    /** Switched on by hand. */
+    protected abstract val chosenBlinker: BlinkerSide
+
+    val blinker: BlinkerSide get() = if (isDriving) chosenBlinker else BlinkerSide.OFF
 
     protected fun CarReport.millis(): Long = at - startsAt
 }

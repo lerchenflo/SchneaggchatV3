@@ -1,5 +1,6 @@
 package org.lerchenflo.schneaggchatv3mp.games.domain.live.racer
 
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.BlinkerSide
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.CarReport
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.DriverStatus
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.FadingOffset
@@ -16,6 +17,7 @@ private const val LONGEST_GUESS_MILLIS = 2_000L
 class OtherDrive(status: DriverStatus, private var report: CarReport, startsAt: Long, private val isPaceRising: Boolean) : Drive(status, startsAt) {
     override var state: CarState = report.state
         private set
+    override val chosenBlinker: BlinkerSide get() = status.blinker
     override val controls: Controls get() = report.controls
 
     private var sidewaysOffset = FadingOffset(0.0, since = 0, CATCH_UP_SIDEWAYS_MILLIS)

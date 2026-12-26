@@ -1,5 +1,6 @@
 package org.lerchenflo.schneaggchatv3mp.games.domain.live.racer
 
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.BlinkerSide
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.CarLook
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.DriverStatus
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.HappeningLog
@@ -172,6 +173,11 @@ class RacerRace(private var match: RacerMatch, private val ownUserId: String, se
 
     fun boost() {
         drivable?.boost(now)
+    }
+
+    /** [button]: the one for left, for right or for the hazard lights. */
+    fun blink(button: BlinkerSide) {
+        own?.blink(button, now)
     }
 
     private companion object {
