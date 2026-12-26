@@ -94,7 +94,7 @@ How it works (user, 2026-12-26, app repo): the user tests on the phone, the "Tes
 - `game-77` · M · Vollgas (server): computer drivers faster, and they ram more (games.md)
 - `game-78` · M · Blackjack: choose the chips to start with, more time for bets and moves, app and server together (games.md)
 - `game-79` · M · Vollgas: diagram of the speed after the race, shared with the one of Blackjack (games.md)
-- `game-74` · S · Vollgas: the lower part of the screen lights up when somebody behind flashes the light horn (games.md)
+- `game-74` · S · Vollgas: the lower part of the screen lights up when somebody behind flashes the light horn, on the side they come past (games.md)
 - `game-66` · M · Vollgas: stutters from about 230 km/h on, and a bit when changing lanes (games.md)
 - `game-67` · M · Games: the phone doesn't vibrate, needs a real vibration (games.md)
 - `game-68` · S · Snail Rush: the picture must not tilt when changing lanes (games.md)
