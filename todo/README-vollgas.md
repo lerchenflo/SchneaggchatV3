@@ -6,10 +6,10 @@ For the agent on the other device. It continues here, the night run takes over a
 
 | | Where | State |
 |---|---|---|
-| App | `night-games-2026-12-26` | finished, the finished items are out of the to-do list |
-| Server | `beta` from 23b70b23 on | race tests green; still missing there: `impact`, held light horn, faster lane changes, `lanes`, `slide` with pile-ups (the server session builds them now) |
+| App | `main` | everything is in it, the branch `night-games-2026-12-26` is gone (user, 2026-12-26) |
+| Server | `beta` | look at its last commits: `impact`, held light horn and lane changes in 3 s, then `lanes`, then `slide` with pile-ups were being built one after the other. 23b70b23 has none of them |
 
-**Don't merge the app part into `main` before the rest of the server part is on `beta`.** Then: app into `main`, delete the branch and this file, the user starts the beta release. After that `game-94` (curves, shortcuts), not before.
+The user gives this out as a beta. **Next, for the other session:** first check which of the three server parts are on `beta` and compare the five shared files, then `game-95` (smooth pushing), then `game-94` (curves, shortcuts). These two on an own branch, not into `main` before the beta release is out.
 
 ## What is built in it
 
@@ -24,7 +24,7 @@ For the agent on the other device. It continues here, the night run takes over a
 
 ## What is missing, in this order
 
-1. **Server: the rest named above**, then `beta`, then the app part into `main`.
+1. **Server: the rest named above**, on `beta`.
 2. **One real race with app and server together** (emulator or phone): health bar, blinkers, jam, a car that breaks down, who leaves and comes back.
 3. **Pictures** (app only): built are the trailer with two motorcycles (`TrailerShape.kt`) and the hazard lights of vehicles in a jam, both never seen on a device. Open in `game-89`: bicycles on a rack of some cars, and a trailer that follows a bit late when changing lanes. Look at how the cars move aside for the emergency lane (`game-90`).
 4. **`game-64` crashes by strength: built, never seen on a device.** Skids and spins by strength, parts and glass fly, the hit vehicle is shoved, slow motion of the picture after a hard one (`Crash.kt`, `CrashMotion.kt`, `CarEnding.kt`, `RacerEffects.kt`). Whoever is out flies or rolls to the place of their `WRECK` (`wreckId`) and stays there as their own dented car with hazard lights and smoke, so the wreck of `game-88` has its picture. Look at: height of a car on its roof, the way to that place, stutter with many parts.
@@ -40,7 +40,7 @@ Built in the app on 2026-12-26, never seen on a device, **the server part is han
 
 App only, built on 2026-12-26, never seen on a device: `game-83` light of the cars behind on the road (`HeadBeams.kt`, `showLightFromBehind` in `RacerShow.kt`), `game-87` crash film with airbag (`CrashFilm.kt`, 2.6 s, a tap skips it, open cars and the tractor only from outside), a button to look back (held, B on a computer), road signs "BRENNER / BRENNERO" in both directions (`SignText.kt`). The stutter of `game-66` is gone (user, on the phone).
 
-When everything is finished: all of it into `main`, then delete the branch `night-games-2026-12-26` (user, 2026-12-26). In the same push goes the magnet of Snail Rush (`RunnerBody.kt`, shared file, the server session has it): it doesn't reach up to the coins for whoever flies any more.
+The magnet of Snail Rush (`RunnerBody.kt`, shared file) is on both sides.
 
 ## Rules to keep
 
