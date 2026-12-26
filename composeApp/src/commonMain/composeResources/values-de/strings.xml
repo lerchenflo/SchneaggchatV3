@@ -267,6 +267,9 @@
     <string name="event_everyone_can_invite_label">Alle dürfen einladen</string>
     <string name="event_everyone_can_invite_info">Mitglieder der Eventgruppe können ihre Freunde zum Event einladen.</string>
     <string name="event_friends_invited">Zum Event eingeladen</string>
+    <string name="event_group_add_info_member">Sie bekommen eine Einladung zum Event und kommen in die Gruppe, sobald sie zusagen.</string>
+    <string name="event_group_add_info_creator">Sie werden sofort hinzugefügt und gelten als dabei, ohne gefragt zu werden. Willst du sie nur einladen, öffne das Event, tippe auf den Stift und dann auf "Freunde einladen".</string>
+    <string name="event_group_add_info_admin">Sie werden sofort hinzugefügt und gelten als dabei, ohne gefragt zu werden.</string>
     <string name="event_and_group_created">Event und Gruppe erstellt!</string>
     <string name="event_created">Event erstellt!</string>
     <string name="event_create_group_label">Gruppenchat erstellen</string>

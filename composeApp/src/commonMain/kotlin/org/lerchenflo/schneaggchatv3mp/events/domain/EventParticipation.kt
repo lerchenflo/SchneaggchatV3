@@ -95,6 +95,13 @@ fun Event.userIdsWithStatus(status: EventParticipationStatus): List<String> =
 fun Event.shownUserIds(): Set<String> =
     (listOf(creatorId) + invitedUsers + participations.map { it.userId }).toSet()
 
+/**
+ * Who gets an invite when [creatorId] picks this whole group: every member, friend or not (user,
+ * 2026-12-26). Never the creator, and nobody they blocked.
+ */
+fun Chat.invitableMemberIds(creatorId: String, blockedUserIds: Set<String>): Set<String> =
+    members.mapTo(mutableSetOf()) { it.userId } - creatorId - blockedUserIds
+
 /** Invited users who have not responded at all yet - not even opened the event. Never the creator. */
 fun Event.unansweredUserIds(): List<String> =
     invitedUsers.filter { it != creatorId && participationOf(it) == null }.distinct()

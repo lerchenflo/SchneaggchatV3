@@ -267,6 +267,9 @@
     <string name="event_everyone_can_invite_label">Everyone can invite</string>
     <string name="event_everyone_can_invite_info">Members of the event group can invite their friends to the event.</string>
     <string name="event_friends_invited">Invited to the event</string>
+    <string name="event_group_add_info_member">They get an invitation to the event and join the group once they accept.</string>
+    <string name="event_group_add_info_creator">They are added right away and count as going, without being asked. To only invite them, open the event, tap the pencil and then "Invite friends".</string>
+    <string name="event_group_add_info_admin">They are added right away and count as going, without being asked.</string>
     <string name="event_and_group_created">Event and group created!</string>
     <string name="event_created">Event created!</string>
     <string name="event_create_group_label">Create group chat</string>

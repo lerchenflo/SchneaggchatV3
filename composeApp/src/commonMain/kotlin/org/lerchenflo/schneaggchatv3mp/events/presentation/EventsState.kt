@@ -25,9 +25,12 @@ data class EventsState(
     val eventsByDate: Map<LocalDate, List<Event>> = emptyMap(),
     val selectedEvent: Event? = null,
     val ownUserId: String? = null,
-    // Only ACCEPTED friendships - this is who may be invited to an event.
+    // Only ACCEPTED friendships - who can be invited to an event one by one.
     val friendsById: Map<String, User> = emptyMap(),
-    // The friends plus the logged-in user, for looking up an avatar or a name to display. The own
+    /** Left out when a whole group is invited. */
+    val blockedUserIds: Set<String> = emptySet(),
+    // Everyone the events name, the friends, the logged-in user and, while the edit popup is open,
+    // the group members, for looking up an avatar or a name to display. The own
     // user has to be in here or their own picture and name fall back to the generic placeholder
     // wherever they show up as a creator or a participant.
     val usersById: Map<String, UserIdentity> = emptyMap(),

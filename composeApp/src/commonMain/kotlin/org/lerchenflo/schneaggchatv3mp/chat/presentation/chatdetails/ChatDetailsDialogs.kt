@@ -121,6 +121,7 @@ fun ChatDetailsDialogs(
             onUserSelected = { onAction(ChatDetailsAction.OnNewMemberSelected(it)) },
             onUserDeselected = { onAction(ChatDetailsAction.OnNewMemberDeselected(it)) },
             isSelected = state::isNewMemberSelected,
+            info = state.addMembersInfo?.let { stringResource(it) },
         )
 
         is ChatDetailsDialog.AddExtension -> AddExtensionDialog(
