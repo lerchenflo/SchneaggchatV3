@@ -3947,10 +3947,11 @@
     <string name="live_option_normal">Normal</string>
     <string name="live_runner_push">Schubsen</string>
     <string name="live_runner_throw_slime">Schleim werfen</string>
+    <string name="live_runner_swap_sides">Seite wechseln</string>
     <string name="live_runner_lives">Leben</string>
     <string name="live_runner_coins">Münzen</string>
     <string name="live_runner_metres">%1$d m</string>
-    <string name="live_runner_how_to">Wische nach links oder rechts zum Spurwechseln, nach oben zum Springen, nach unten zum Ducken</string>
+    <string name="live_runner_how_to">Wische nach links oder rechts zum Spurwechseln, nach oben zum Springen, nach unten zum Ducken. Tippe zum Schubsen</string>
     <string name="live_runner_how_to_keys">Pfeiltasten zum Lenken, Leertaste zum Schubsen, E zum Schleimwerfen</string>
     <string name="live_runner_pushed_you">%1$s hat dich geschubst!</string>
     <string name="live_runner_your_place">Du bist raus: Platz %1$d</string>
@@ -3967,7 +3968,7 @@
     <string name="live_runner_slime">Schleim</string>
     <string name="live_runner_strong_push">Starker Schubser</string>
     <string name="live_rules_runner">Alle rennen auf derselben Strecke, immer schneller. Wische nach links oder rechts zum Spurwechseln, nach oben zum Springen und nach unten zum Ducken. Wer irgendwo dagegenrennt, verliert ein Leben oder Punkte. Je nach Modus gewinnt, wer als Letzter noch rennt, oder wer am Ende die meisten Punkte hat.</string>
-    <string name="live_rules_runner_push_text">Wer direkt neben dir ist, landet eine Spur weiter. Über den Rand oder in ein Hindernis ist für ihn ein Unfall</string>
+    <string name="live_rules_runner_push_text">Mit einem Tipp oder dem Knopf. Wer direkt neben dir ist, landet eine Spur weiter. Über den Rand oder in ein Hindernis ist für ihn ein Unfall</string>
     <string name="live_rules_runner_platform">Lastwagen</string>
     <string name="live_rules_runner_platform_text">Über die Rampe kommst du hinauf, oben gibt es Münzen</string>
     <string name="live_rules_runner_magnet_text">Zieht die Münzen aller Spuren zu dir</string>
