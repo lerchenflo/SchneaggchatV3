@@ -124,6 +124,9 @@ data class BlackjackTable(
     val isShuffled: Boolean,
 ) {
     fun seatOf(userId: String): BlackjackSeat? = seats.find { it.userId == userId }
+
+    /** Nobody when rounds are missing in between: who sat out then is not known. */
+    fun satOutIds(nextRound: Int): Set<String> = if (nextRound == round + 1) seats.filter { it.isSittingOut }.map { it.userId }.toSet() else emptySet()
 }
 
 /** [best]: the most chips in the match. */
@@ -164,7 +167,7 @@ data class BlackjackMatch(
             table = newTable,
             chipsByRound = if (finishedRound == null) chipsByRound else chipsByRound + (finishedRound to newTable.seats.associate { it.userId to it.chips }),
             lastBets = lastBets + roundBefore?.seats.orEmpty().filter { (it.bet ?: 0) > 0 }.associate { it.userId to (it.bet ?: 0) },
-            satOutIds = if (roundBefore == null) satOutIds else roundBefore.seats.filter { it.isSittingOut }.map { it.userId }.toSet(),
+            satOutIds = if (roundBefore == null) satOutIds else roundBefore.satOutIds(nextRound = newTable.round),
             end = null,
         )
     }
