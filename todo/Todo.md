@@ -83,6 +83,7 @@ How it works (user, 2026-12-26, app repo): the user tests on the phone, the "Tes
 
 - `game-81` · M · Online games: endless spinner on bad internet, Retry without effect, own phone taken for another device (games.md)
 - `game-61` · S · Game picker: Party as its own, highlighted option (games.md)
+- `game-91` · M · Online games: the app remembers the lobby settings of every game, card games start with hard bots, app only (games.md)
 - `game-62` · M · Vollgas: a lawn mower tractor and a big van as cars (games.md)
 - `game-63` · S · Vollgas lobby: the cars of the other players flicker (games.md)
 - `game-64` · L · Vollgas: crashes look bad and always the same, no matter how hard (games.md)
