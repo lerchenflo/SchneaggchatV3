@@ -55,7 +55,15 @@ class LiveGamesViewModel(
 
     init {
         repository.enter()
-        repository.connection.collectInto { copy(connection = it) }
+        repository.connection.collectInto { connection ->
+            // Over a note that another device plays on, nothing of the match may stay open
+            copy(
+                connection = connection,
+                openSheet = openSheet.takeIf { connection.wasConnected },
+                isLeaveDialogShown = isLeaveDialogShown && connection.wasConnected,
+                isEndPartyDialogShown = isEndPartyDialogShown && connection.wasConnected,
+            )
+        }
         repository.catalog.collectInto { games -> copy(games = games.filter { it.gameId != null }) }
         repository.online.collectInto { copy(online = it) }
         repository.lobbies.collectInto { copy(lobbies = it) }
@@ -224,11 +232,11 @@ class LiveGamesViewModel(
         it.copy(openSheet = if (it.openSheet == LiveSheet.REGION) LiveSheet.SETTINGS else null)
     }
 
-    // A waiting lobby can be joined again, so only a running match asks first
+    // A waiting lobby can be joined again, so only a running match asks first. Without a match in sight there is nothing to ask
     private fun onBackClick() {
         val lobby = _state.value.lobby
         when {
-            lobby == null -> viewModelScope.launch { navigator.navigateBack() }
+            lobby == null || !_state.value.connection.wasConnected -> viewModelScope.launch { navigator.navigateBack() }
             lobby.phase == LiveLobbyPhase.RUNNING -> _state.update { it.copy(isLeaveDialogShown = true) }
             lobby.endsPartyWhenLeftBy(_state.value.ownUserId) -> _state.update { it.copy(isEndPartyDialogShown = true) }
             lobby.shownResultGameId != null -> request { backToLobby() }
