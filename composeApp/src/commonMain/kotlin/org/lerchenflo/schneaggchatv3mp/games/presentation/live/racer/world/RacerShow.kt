@@ -102,8 +102,8 @@ internal class RacerShow(private val stage: RunnerStage, private val input: Race
         val speed = followed.state.speed
         val figure = figureOf(followed)
         this.camera.follow(figure, speed, followed.isBoosting(race.now), around(seconds), seconds, camera)
-        traffic.hideBetween(camera.eye, figure.z)
-        race.drives.forEach { if (it !== followed) figureOf(it).hideBetween(camera.eye, figure.z) }
+        traffic.showTo(camera.eye, figure.z)
+        race.drives.forEach { if (it !== followed) figureOf(it).showTo(camera.eye, figure.z) }
         streaks.show(if (followed.isBoosting(race.now)) 1f else 0f, seconds, from = Point3(figure.x, 0f, camera.eye.z))
         showSigns(followed, from = camera.eye.z)
     }

@@ -16,6 +16,11 @@ internal class MeshShape(
     val indices: IntArray,
 ) {
     val cornerCount get() = positions.size / 3
+
+    fun cornersWith(finish: Finish): List<Point3> {
+        val mark = finish.mark.toColorByte()
+        return (0 until cornerCount).filter { colors[it * 4 + 3] == mark }.map { Point3(positions[it * 3], positions[it * 3 + 1], positions[it * 3 + 2]) }
+    }
 }
 
 /** Puts a figure together out of simple solids. */

@@ -11,4 +11,5 @@ internal fun isFlashing(now: Long, since: Long?): Boolean {
     return passed in 0 until FLASHES * FLASH_EVERY_MILLIS && passed % FLASH_EVERY_MILLIS < FLASH_MILLIS
 }
 
-internal fun isBlinkOn(now: Long): Boolean = now / BLINK_MILLIS % 2 == 0L
+/** [passed]: since the indicator was switched on, it begins with light. */
+internal fun isBlinkOn(passed: Long): Boolean = passed / BLINK_MILLIS % 2 == 0L
