@@ -26,6 +26,9 @@ private const val SWING = 1.05f
 
 private const val DISTANCE = 7.6f
 
+/** Longer cars are seen from further away. */
+private const val NORMAL_LENGTH = 4.5f
+
 /** In a narrower picture it stands further away. */
 private const val WIDE_ASPECT = 2.1f
 private const val EYE_HEIGHT = 1.45f
@@ -55,6 +58,7 @@ internal class GarageShow(stage: RunnerStage, workshop: CoroutineScope, private 
     private var leaving: Parked? = null
     private var sinceChange = CHANGE_SECONDS
     private val middle = Follower(MIDDLE_SECONDS)
+    private val size = Follower(MIDDLE_SECONDS)
     private var swung = 0f
     private var lastNanos: Long? = null
 
@@ -81,9 +85,15 @@ internal class GarageShow(stage: RunnerStage, workshop: CoroutineScope, private 
         leaving = coming
         coming = to
         // The first one stands there already
-        if (leaving != null) sinceChange = 0f else middle.jumpTo(to.figure.height * MIDDLE_SHARE)
+        if (leaving != null) sinceChange = 0f else {
+            middle.jumpTo(to.figure.height * MIDDLE_SHARE)
+            size.jumpTo(sizeOf(to))
+        }
         to.z = COMES_FROM
     }
+
+    /** 1 for a normal car. */
+    private fun sizeOf(car: Parked): Float = maxOf(1f, car.figure.length / NORMAL_LENGTH)
 
     private fun moveCars() {
         val share = sinceChange / CHANGE_SECONDS
@@ -102,8 +112,11 @@ internal class GarageShow(stage: RunnerStage, workshop: CoroutineScope, private 
     private fun showFromBeside(seconds: Float, camera: StageCamera) {
         swung += seconds / SWING_SECONDS * 2 * PI.toFloat()
         val angle = BESIDE - SWING * cos(swung)
-        val distance = DISTANCE * maxOf(1f, WIDE_ASPECT / camera.aspect)
-        coming?.let { middle.follow(it.figure.height * MIDDLE_SHARE, seconds) }
+        coming?.let {
+            middle.follow(it.figure.height * MIDDLE_SHARE, seconds)
+            size.follow(sizeOf(it), seconds)
+        }
+        val distance = DISTANCE * size.value * maxOf(1f, WIDE_ASPECT / camera.aspect)
         camera.haze(mood)
         camera.lookFrom(
             eye = Point3(STANDS_AT_X + sin(angle) * distance, EYE_HEIGHT, cos(angle) * distance),

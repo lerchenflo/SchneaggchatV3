@@ -16,7 +16,12 @@ const val RAIL_X = LANES_PER_SIDE * LANE_WIDTH + SHOULDER_WIDTH
 
 /** The same for every car somebody drives, however it looks. */
 const val CAR_WIDTH = 1.85
-const val CAR_LENGTH = 4.4
+
+/** In the order the cars can be chosen: sports car, convertible, estate, off-roader, pickup, big van, tractor. */
+private val CAR_LENGTHS = listOf(4.45, 4.01, 4.48, 4.55, 4.95, 6.0, 3.5)
+
+/** Of the car with the number [model]. Higher numbers start again with the first car, as they are drawn too. */
+fun carLength(model: Int): Double = CAR_LENGTHS[model.mod(CAR_LENGTHS.size)]
 
 const val KMH = 1 / 3.6
 const val MIN_SPEED = 80 * KMH

@@ -2,7 +2,6 @@ package org.lerchenflo.schneaggchatv3mp.games.presentation.live.racer.world
 
 import kotlinx.coroutines.CoroutineScope
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.CarLook
-import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.CAR_LENGTH
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.CAR_WIDTH
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.Drive
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.HitKind
@@ -38,7 +37,6 @@ private const val DOOR_HEIGHT = 0.55f
 private const val EXHAUST_HEIGHT = 0.32f
 private const val EXHAUST_ASIDE = 0.55f
 private const val HALF_WIDTH = (CAR_WIDTH / 2).toFloat()
-private const val HALF_LENGTH = (CAR_LENGTH / 2).toFloat()
 
 /** The whole picture of the race: moves on the race itself and everything that is seen of it. */
 internal class RacerShow(private val stage: RunnerStage, private val input: RacerWorldInput, workshop: CoroutineScope) : StageShow {
@@ -149,8 +147,8 @@ internal class RacerShow(private val stage: RunnerStage, private val input: Race
         when (hit.kind) {
             HitKind.HEAD_ON -> return
             HitKind.REAR -> {
-                sparks.burst(16, figure.x, DOOR_HEIGHT, figure.z - HALF_LENGTH, speedOf(hit.userId))
-                smoke.burst(8, figure.x, DOOR_HEIGHT, figure.z - HALF_LENGTH, speedOf(hit.userId))
+                sparks.burst(16, figure.x, DOOR_HEIGHT, figure.z - figure.length / 2, speedOf(hit.userId))
+                smoke.burst(8, figure.x, DOOR_HEIGHT, figure.z - figure.length / 2, speedOf(hit.userId))
                 figure.motion.dive(strength = 1.4f)
             }
             HitKind.SCRAPE, HitKind.RAIL -> {
@@ -168,7 +166,7 @@ internal class RacerShow(private val stage: RunnerStage, private val input: Race
 
     private fun showOut(userId: String) {
         val figure = findFigure(userId) ?: return
-        sparks.burst(30, figure.x, DOOR_HEIGHT, figure.z - HALF_LENGTH, forwardSpeed = 0f)
+        sparks.burst(30, figure.x, DOOR_HEIGHT, figure.z - figure.length / 2, forwardSpeed = 0f)
         smoke.burst(20, figure.x, DOOR_HEIGHT, figure.z, forwardSpeed = 0f)
         if (userId == input.followedId()) camera.hit(strength = 1.6f)
     }
@@ -200,9 +198,9 @@ internal class RacerShow(private val stage: RunnerStage, private val input: Race
             val figure = figureOf(drive)
             val speed = drive.state.speed.toFloat()
             if (leansOnRail(drive)) sparkAtSide(drive.userId, side = if (figure.x < 0) -1 else 1, count = 2)
-            if (drive.isSpinning(race.now)) smoke.burst(1, figure.x, 0.1f, figure.z + HALF_LENGTH / 2, speed * 0.4f)
+            if (drive.isSpinning(race.now)) smoke.burst(1, figure.x, 0.1f, figure.z + figure.length / 4, speed * 0.4f)
             if (drive.isBoosting(race.now)) for (side in listOf(-1, 1)) {
-                flames.burst(1, figure.x + side * EXHAUST_ASIDE, EXHAUST_HEIGHT, figure.z + HALF_LENGTH, speed)
+                flames.burst(1, figure.x + side * EXHAUST_ASIDE, EXHAUST_HEIGHT, figure.z + figure.length / 2, speed)
             }
         }
     }

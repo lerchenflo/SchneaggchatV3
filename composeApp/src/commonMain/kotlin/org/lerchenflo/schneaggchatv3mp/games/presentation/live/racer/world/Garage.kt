@@ -8,6 +8,7 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.live.CAR_PAINTS
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.CarLook
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.Vehicle
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.VehicleKind
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.carLength
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.LastingMeshes
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.LightColor
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.RunnerStage
@@ -25,7 +26,7 @@ import org.lerchenflo.schneaggchatv3mp.games.presentation.live.vehicles.VehicleF
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.vehicles.VehicleModel
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.vehicles.VehicleShape
 
-/** What the drivers can choose, [CarLook.model] counts from here. */
+/** What the drivers can choose, [CarLook.model] counts from here. Their lengths for the hits are in [carLength], in the same order. */
 internal val DriverCars: List<DriverCar> = listOf(
     car(SportsCar), car(OldConvertible, paint = RED), car(Estate), car(OffRoader), car(Pickup), car(BigVan, paint = GRAY),
     DriverCar(BLACK) { detail -> VehicleShape.tractor(Asphalt, detail) },

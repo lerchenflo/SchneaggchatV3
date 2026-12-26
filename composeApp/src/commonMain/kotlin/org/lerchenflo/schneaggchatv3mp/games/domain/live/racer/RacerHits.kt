@@ -15,9 +15,10 @@ class ClosePass(val at: Long, val vehicle: Vehicle, val gap: Double)
 /** With less than this of the own width in the way, an oncoming vehicle is only scraped. */
 const val HEAD_ON_OVERLAP = 0.35
 
-fun isTouching(x: Double, place: Double, vehicle: Vehicle, millis: Long): Boolean =
+/** [length] is that of the own car. */
+fun isTouching(x: Double, place: Double, length: Double, vehicle: Vehicle, millis: Long): Boolean =
     overlap(x - vehicle.xAt(millis), CAR_WIDTH, vehicle.kind.width) > 0 &&
-        overlap(place - vehicle.placeAt(millis), CAR_LENGTH, vehicle.kind.length) > 0
+        overlap(place - vehicle.placeAt(millis), length, vehicle.kind.length) > 0
 
 /**
  * What touching [vehicle] at [millis] means. [wasBeside]: they were level a moment before, so the car came from the side. That
@@ -33,8 +34,8 @@ fun hitKind(x: Double, vehicle: Vehicle, millis: Long, wasBeside: Boolean): HitK
     }
 }
 
-fun isLevel(place: Double, vehicle: Vehicle, millis: Long): Boolean =
-    overlap(place - vehicle.placeAt(millis), CAR_LENGTH, vehicle.kind.length) > 0
+fun isLevel(place: Double, length: Double, vehicle: Vehicle, millis: Long): Boolean =
+    overlap(place - vehicle.placeAt(millis), length, vehicle.kind.length) > 0
 
 fun gapTo(x: Double, vehicle: Vehicle, millis: Long): Double = -overlap(x - vehicle.xAt(millis), CAR_WIDTH, vehicle.kind.width)
 
@@ -49,9 +50,9 @@ const val RAM_MOST = 9.0
  * Side by side the one who steers harder into the other pushes it away; from behind the front car gets faster and the other one slower.
  * Seen from the car that pushes. Null: they don't touch, or it is the other one that pushes.
  */
-fun ram(own: CarState, other: CarState): Ram? {
+fun ram(own: CarState, ownLength: Double, other: CarState, otherLength: Double): Ram? {
     val sideways = overlap(own.x - other.x, CAR_WIDTH, CAR_WIDTH)
-    val along = overlap(own.place - other.place, CAR_LENGTH, CAR_LENGTH)
+    val along = overlap(own.place - other.place, ownLength, otherLength)
     if (sideways <= 0 || along <= 0) return null
     if (sideways > along) {
         val faster = own.speed - other.speed

@@ -33,7 +33,7 @@ class OwnDrive(
     private val tell: (RacerHappening) -> Unit,
 ) : Drive(status, startsAt) {
 
-    private val car = RacerCar(report.state, report.millis(), isPaceRising)
+    private val car = RacerCar(report.state, length, report.millis(), isPaceRising)
     override val state: CarState get() = car.state
     override val controls: Controls get() = car.controls
 
@@ -76,6 +76,7 @@ class OwnDrive(
     fun advance(now: Long, traffic: Collection<Vehicle>) {
         val wasBoostReady = car.boostFill >= 1
         val near = traffic.filter { it.placeAt(now) - state.place in -NEAR_METERS..NEAR_METERS }
+        car.length = length
         val events = car.advance(now, near)
         events.closePasses.forEach { tell(RacerHappening.CloseCall(it.vehicle, it.gap)) }
         if (!wasBoostReady && car.boostFill >= 1) tell(RacerHappening.BoostReady)

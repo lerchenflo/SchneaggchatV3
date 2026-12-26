@@ -14,6 +14,9 @@ sealed class Drive(status: DriverStatus, protected val startsAt: Long) {
     var status: DriverStatus = status
         internal set
 
+    /** Of the chosen car, which may still change before the start. */
+    val length: Double get() = carLength(status.look.model)
+
     /** Where the car is at the last whole millisecond. Whoever is out stays where it happened. */
     abstract val state: CarState
 
