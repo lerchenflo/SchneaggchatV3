@@ -98,6 +98,7 @@ private const val VOTE_EXPIRED = "EXPIRED"
 
 private const val ERROR_BAD_GUESS = "BAD_GUESS"
 private const val ERROR_BAD_LOCK = "BAD_LOCK"
+private const val ERROR_NOT_MEMBER = "NOT_MEMBER"
 
 /** [LiveGamesRepository] on top of the [LiveGameSocket]; nothing of it is stored on the device. */
 class SocketLiveGamesRepository(
@@ -282,6 +283,7 @@ class SocketLiveGamesRepository(
 
     private fun onError(frame: LiveServerFrame.Error) {
         when (frame.code) {
+            ERROR_NOT_MEMBER -> leftLobbyId = null
             ERROR_BAD_GUESS -> _match.update { (it as? GuessMatch)?.withoutMyGuess() ?: it }
             ERROR_BAD_LOCK -> _match.update { (it as? BlockfallBattle)?.withRefusedLanding() ?: it }
         }
