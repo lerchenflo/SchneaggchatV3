@@ -81,7 +81,6 @@ The "Test game session" now only builds the app side of what the server session 
 
 How it works (user, 2026-12-26, app repo): the user tests on the phone, the "Test game session" looks into it and pushes the points to `main` as items here. The other session pulls `main` often, builds the fixes and pushes them to `main` right away (this replaces "no push to `main`" of the night run for these items). The user builds straight from `main` onto the phone, so it must compile before every push. Finished items out of the list in the same push.
 
-- `game-58` · S · Online games: order of the game list, playable ones first, the big games at the top (games.md)
 
 **Failing server tests of the night branch** (from the server session, 2026-12-26):
 
