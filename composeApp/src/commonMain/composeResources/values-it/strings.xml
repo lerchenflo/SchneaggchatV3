@@ -3998,6 +3998,7 @@
     <string name="live_elements_not_finished">Questa volta vince il tempio</string>
     <string name="live_elements_team_detail">Livelli completati: %1$d</string>
     <string name="live_setting_levels">Livelli</string>
+    <string name="live_setting_levels_description">Le squadre di tre o quattro giocano livelli propri: ce ne sono 5 per ciascuna, per due ce ne sono 10</string>
     <string name="live_setting_on_death">Dopo una morte</string>
     <string name="live_option_together">Tutti insieme</string>
     <string name="live_option_race">Gara tra due squadre</string>

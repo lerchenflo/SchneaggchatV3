@@ -154,6 +154,7 @@ private fun HostSetting(
         // One option is no choice
         spec.options.size > 1 -> ChoiceRow(
             title = title,
+            description = settingDescription(spec.key),
             options = spec.options,
             selected = value,
             label = { settingOptionLabel(spec.key, it, regions) },
@@ -175,9 +176,13 @@ private fun <T> ChoiceRow(
     selected: T,
     label: @Composable (T) -> String,
     onSelect: (T) -> Unit,
+    description: String? = null,
 ) {
     Column {
         Text(text = title, style = MaterialTheme.typography.bodyLarge)
+        if (description != null) {
+            Text(text = description, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             options.forEach { option ->
                 FilterChip(
