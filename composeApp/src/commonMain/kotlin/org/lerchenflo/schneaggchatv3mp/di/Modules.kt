@@ -171,11 +171,13 @@ import org.lerchenflo.schneaggchatv3mp.games.presentation.live.chess.ChessLiveVi
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.jass.JassLiveViewModel
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.maze.MazeLiveViewModel
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.oddoneout.OddOneOutLiveViewModel
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.elements.ElementsViewModel
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.racer.RacerLiveViewModel
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.RunnerLiveViewModel
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.salt.SaltViewModel
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.schneaggguess.GuessLiveViewModel
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.schneaggio.IoLiveViewModel
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.blackjack.BlackjackViewModel
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.schneaggo.SchneaggoViewModel
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.swipe.SwipeViewModel
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.tarock.TarockViewModel
@@ -915,12 +917,14 @@ val sharedmodule = module{
     viewModelOf(::OddOneOutLiveViewModel)
     viewModelOf(::TarockViewModel)
     viewModelOf(::SchneaggoViewModel)
+    viewModelOf(::BlackjackViewModel)
     viewModelOf(::SwipeViewModel)
     viewModelOf(::BoomGridViewModel)
     viewModelOf(::TowerLiveViewModel)
     viewModelOf(::SaltViewModel)
     viewModelOf(::MazeLiveViewModel)
     viewModelOf(::RunnerLiveViewModel)
+    viewModelOf(::ElementsViewModel)
     viewModelOf(::RacerLiveViewModel)
     viewModelOf(::WhoWroteItViewModel)
     viewModelOf(::DrawGuessViewModel)

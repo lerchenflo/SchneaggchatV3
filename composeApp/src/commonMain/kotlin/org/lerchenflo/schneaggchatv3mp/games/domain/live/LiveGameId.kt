@@ -2,6 +2,8 @@ package org.lerchenflo.schneaggchatv3mp.games.domain.live
 
 import org.jetbrains.compose.resources.StringResource
 import schneaggchatv3mp.composeapp.generated.resources.Res
+import schneaggchatv3mp.composeapp.generated.resources.live_game_elements_description
+import schneaggchatv3mp.composeapp.generated.resources.live_game_elements_title
 import schneaggchatv3mp.composeapp.generated.resources.games_fourinarow_title
 import schneaggchatv3mp.composeapp.generated.resources.games_oddoneout_title
 import schneaggchatv3mp.composeapp.generated.resources.games_schneaggguess_title
@@ -12,6 +14,8 @@ import schneaggchatv3mp.composeapp.generated.resources.games_undercover_descript
 import schneaggchatv3mp.composeapp.generated.resources.games_undercover_title
 import schneaggchatv3mp.composeapp.generated.resources.games_wordle_title
 import schneaggchatv3mp.composeapp.generated.resources.games_yahtzee_title
+import schneaggchatv3mp.composeapp.generated.resources.live_game_blackjack_description
+import schneaggchatv3mp.composeapp.generated.resources.live_game_blackjack_title
 import schneaggchatv3mp.composeapp.generated.resources.live_game_blockfall_description
 import schneaggchatv3mp.composeapp.generated.resources.live_game_boom_description
 import schneaggchatv3mp.composeapp.generated.resources.live_game_boom_title
@@ -74,9 +78,11 @@ enum class LiveGameId {
     SWIPE_LIVE,
     TAROCK_LIVE,
     SCHNEAGGO_LIVE,
+    BLACKJACK_LIVE,
     DRAW_GUESS_LIVE,
     SCHNEAGG_RODEO_LIVE,
     RUNNER_LIVE,
+    ELEMENTS_LIVE,
     RACER_LIVE,
 
     /** Several of the others in a row: only a lobby has it, its matches have the game that was drawn. */
@@ -109,9 +115,11 @@ val LiveGameId?.title: StringResource
         LiveGameId.SWIPE_LIVE -> Res.string.live_game_swipe_title
         LiveGameId.TAROCK_LIVE -> Res.string.live_game_tarock_title
         LiveGameId.SCHNEAGGO_LIVE -> Res.string.live_game_schneaggo_title
+        LiveGameId.BLACKJACK_LIVE -> Res.string.live_game_blackjack_title
         LiveGameId.DRAW_GUESS_LIVE -> Res.string.live_game_draw_title
         LiveGameId.SCHNEAGG_RODEO_LIVE -> Res.string.games_schneaggrodeo_title
         LiveGameId.RUNNER_LIVE -> Res.string.live_game_runner_title
+        LiveGameId.ELEMENTS_LIVE -> Res.string.live_game_elements_title
         LiveGameId.RACER_LIVE -> Res.string.live_game_racer_title
         LiveGameId.PARTY_LIVE -> Res.string.live_game_party_title
         null -> Res.string.live_game_unknown
@@ -138,9 +146,11 @@ val LiveGameId?.description: StringResource
         LiveGameId.SWIPE_LIVE -> Res.string.live_game_swipe_description
         LiveGameId.TAROCK_LIVE -> Res.string.live_game_tarock_description
         LiveGameId.SCHNEAGGO_LIVE -> Res.string.live_game_schneaggo_description
+        LiveGameId.BLACKJACK_LIVE -> Res.string.live_game_blackjack_description
         LiveGameId.DRAW_GUESS_LIVE -> Res.string.live_game_draw_description
         LiveGameId.SCHNEAGG_RODEO_LIVE -> Res.string.live_game_rodeo_description
         LiveGameId.RUNNER_LIVE -> Res.string.live_game_runner_description
+        LiveGameId.ELEMENTS_LIVE -> Res.string.live_game_elements_description
         LiveGameId.RACER_LIVE -> Res.string.live_game_racer_description
         LiveGameId.PARTY_LIVE -> Res.string.live_game_party_description
         null -> Res.string.live_update_required

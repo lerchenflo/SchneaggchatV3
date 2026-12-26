@@ -20,7 +20,12 @@ enum class LiveConnectionState {
     UPDATE_REQUIRED,
 
     /** Another device of the user took over. Doesn't try again until [LiveGamesRepository.retry]. */
-    REPLACED,
+    REPLACED;
+
+    /** The lobby and the match on the screen are still the user's own. Otherwise there is only a note or a wait to leave. */
+    val wasConnected: Boolean get() = this == CONNECTED || this == RECONNECTING
+
+    val waitsForUser: Boolean get() = this == UPDATE_REQUIRED || this == REPLACED
 }
 
 /** How much is going on, also for who is not in the live games area. [playersOnline] counts everyone in it. */
@@ -32,6 +37,8 @@ sealed interface LiveNotice {
     data class Refused(val code: String) : LiveNotice
     data object Kicked : LiveNotice
     data object LobbyClosed : LiveNotice
+    /** The server restarts and forgets every lobby and match. */
+    data object ServerRestarts : LiveNotice
     /** The connection is dead, the last request never arrived. */
     data object NoAnswer : LiveNotice
     data class VotedOut(val userId: String) : LiveNotice
@@ -94,6 +101,8 @@ interface LiveGamesRepository {
 
     suspend fun createLobby(gameWireId: String, visibility: LiveVisibility)
     suspend fun joinLobby(lobbyId: String, asSpectator: Boolean = false)
+
+    /** Out at once, also without a connection: the server then hears of it as soon as it is there again. */
     suspend fun leaveLobby()
     suspend fun setVisibility(visibility: LiveVisibility)
     suspend fun setGame(gameWireId: String)

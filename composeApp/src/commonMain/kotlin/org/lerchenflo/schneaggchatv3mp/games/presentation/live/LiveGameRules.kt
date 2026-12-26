@@ -7,6 +7,8 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.TouchApp
+import androidx.compose.material.icons.filled.Groups
 import androidx.compose.material.icons.filled.CarCrash
 import androidx.compose.material.icons.filled.Casino
 import androidx.compose.material.icons.filled.Abc
@@ -26,6 +28,7 @@ import androidx.compose.material.icons.filled.OpenWith
 import androidx.compose.material.icons.filled.PanTool
 import androidx.compose.material.icons.filled.PersonAdd
 import androidx.compose.material.icons.filled.PersonOff
+import androidx.compose.material.icons.filled.Stairs
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.Style
 import androidx.compose.material.icons.filled.SwapHoriz
@@ -61,6 +64,16 @@ import org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.title
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.schneaggio.icon
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.schneaggo.icon
 import schneaggchatv3mp.composeapp.generated.resources.Res
+import schneaggchatv3mp.composeapp.generated.resources.live_rules_elements
+import schneaggchatv3mp.composeapp.generated.resources.live_rules_elements_respawn
+import schneaggchatv3mp.composeapp.generated.resources.live_rules_elements_pools
+import schneaggchatv3mp.composeapp.generated.resources.live_rules_elements_pools_text
+import schneaggchatv3mp.composeapp.generated.resources.live_rules_elements_machines
+import schneaggchatv3mp.composeapp.generated.resources.live_rules_elements_machines_text
+import schneaggchatv3mp.composeapp.generated.resources.live_rules_elements_stars
+import schneaggchatv3mp.composeapp.generated.resources.live_rules_elements_stars_text
+import schneaggchatv3mp.composeapp.generated.resources.live_rules_elements_race
+import schneaggchatv3mp.composeapp.generated.resources.live_rules_elements_race_text
 import schneaggchatv3mp.composeapp.generated.resources.jasscounter_stoeck
 import schneaggchatv3mp.composeapp.generated.resources.jasscounter_weis
 import schneaggchatv3mp.composeapp.generated.resources.live_boom_bomb
@@ -70,6 +83,19 @@ import schneaggchatv3mp.composeapp.generated.resources.live_io_extra_life
 import schneaggchatv3mp.composeapp.generated.resources.live_io_lantern
 import schneaggchatv3mp.composeapp.generated.resources.live_jass_call_bock
 import schneaggchatv3mp.composeapp.generated.resources.live_jass_call_geiss
+import schneaggchatv3mp.composeapp.generated.resources.live_blackjack_bank
+import schneaggchatv3mp.composeapp.generated.resources.live_blackjack_double
+import schneaggchatv3mp.composeapp.generated.resources.live_blackjack_split
+import schneaggchatv3mp.composeapp.generated.resources.live_game_blackjack_title
+import schneaggchatv3mp.composeapp.generated.resources.live_rules_blackjack
+import schneaggchatv3mp.composeapp.generated.resources.live_rules_blackjack_bank_text
+import schneaggchatv3mp.composeapp.generated.resources.live_rules_blackjack_blackjack_text
+import schneaggchatv3mp.composeapp.generated.resources.live_rules_blackjack_double_text
+import schneaggchatv3mp.composeapp.generated.resources.live_rules_blackjack_insurance
+import schneaggchatv3mp.composeapp.generated.resources.live_rules_blackjack_insurance_text
+import schneaggchatv3mp.composeapp.generated.resources.live_rules_blackjack_split_text
+import schneaggchatv3mp.composeapp.generated.resources.live_rules_blackjack_values
+import schneaggchatv3mp.composeapp.generated.resources.live_rules_blackjack_values_text
 import schneaggchatv3mp.composeapp.generated.resources.live_racer_boost
 import schneaggchatv3mp.composeapp.generated.resources.live_racer_light_horn
 import schneaggchatv3mp.composeapp.generated.resources.live_rules_boom
@@ -177,6 +203,8 @@ import schneaggchatv3mp.composeapp.generated.resources.live_schneaggo_jump
 import schneaggchatv3mp.composeapp.generated.resources.live_schneaggo_pass_on
 import schneaggchatv3mp.composeapp.generated.resources.live_setting_hints
 import schneaggchatv3mp.composeapp.generated.resources.live_setting_hints_description
+import schneaggchatv3mp.composeapp.generated.resources.live_setting_levels
+import schneaggchatv3mp.composeapp.generated.resources.live_setting_levels_description
 import schneaggchatv3mp.composeapp.generated.resources.live_setting_twists
 import schneaggchatv3mp.composeapp.generated.resources.live_setting_stacking
 import schneaggchatv3mp.composeapp.generated.resources.live_setting_throw_in
@@ -208,15 +236,28 @@ internal val LiveLobby.rules: LiveGameRules?
         LiveGameId.JASS_LIVE -> jassRules(settings)
         LiveGameId.TAROCK_LIVE -> tarockRules
         LiveGameId.SCHNEAGGO_LIVE -> schneaggoRules(settings)
+        LiveGameId.BLACKJACK_LIVE -> blackjackRules
         LiveGameId.SALT_LIVE -> saltRules
         LiveGameId.DRAW_GUESS_LIVE -> drawGuessRules(settings)
         LiveGameId.SCHNEAGG_RODEO_LIVE -> rodeoRules(settings)
         LiveGameId.BOOM_GRID_LIVE -> boomGridRules
         LiveGameId.RUNNER_LIVE -> runnerRules(settings)
+        LiveGameId.ELEMENTS_LIVE -> elementsRules(settings)
         LiveGameId.RACER_LIVE -> racerRules(settings)
         LiveGameId.PARTY_LIVE -> partyRules
         else -> null
     }
+
+private fun elementsRules(settings: Map<String, String>) = LiveGameRules(
+    intro = if (settings["onDeath"] == "RESPAWN") Res.string.live_rules_elements_respawn else Res.string.live_rules_elements,
+    points = listOfNotNull(
+        point(Icons.Default.WaterDrop, Res.string.live_rules_elements_pools, Res.string.live_rules_elements_pools_text),
+        point(Icons.Default.TouchApp, Res.string.live_rules_elements_machines, Res.string.live_rules_elements_machines_text),
+        point(Icons.Default.Star, Res.string.live_rules_elements_stars, Res.string.live_rules_elements_stars_text),
+        point(Icons.Default.Stairs, Res.string.live_setting_levels, Res.string.live_setting_levels_description),
+        point(Icons.Default.Groups, Res.string.live_rules_elements_race, Res.string.live_rules_elements_race_text).takeIf { settings["mode"] == "RACE" },
+    ),
+)
 
 private val partyRules = LiveGameRules(
     intro = Res.string.live_rules_party,
@@ -270,6 +311,18 @@ private val tarockRules = LiveGameRules(
         point(Icons.Default.Layers, Res.string.live_rules_tarock_talon, Res.string.live_rules_tarock_talon_text),
         point(Icons.Default.Style, Res.string.live_rules_tarock_games, Res.string.live_rules_tarock_games_text),
         point(Icons.Default.Campaign, Res.string.live_rules_tarock_bonus, Res.string.live_rules_tarock_bonus_text),
+    ),
+)
+
+private val blackjackRules = LiveGameRules(
+    intro = Res.string.live_rules_blackjack,
+    points = listOf(
+        point(Icons.Default.Style, Res.string.live_rules_blackjack_values, Res.string.live_rules_blackjack_values_text),
+        point(Icons.Default.Star, Res.string.live_game_blackjack_title, Res.string.live_rules_blackjack_blackjack_text),
+        point(Icons.Default.Layers, Res.string.live_blackjack_double, Res.string.live_rules_blackjack_double_text),
+        point(Icons.Default.SwapHoriz, Res.string.live_blackjack_split, Res.string.live_rules_blackjack_split_text),
+        point(Icons.Default.PanTool, Res.string.live_rules_blackjack_insurance, Res.string.live_rules_blackjack_insurance_text),
+        point(Icons.Default.Casino, Res.string.live_blackjack_bank, Res.string.live_rules_blackjack_bank_text),
     ),
 )
 

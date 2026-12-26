@@ -6,6 +6,7 @@ import androidx.compose.material.icons.filled.Abc
 import androidx.compose.material.icons.filled.AutoStories
 import androidx.compose.material.icons.filled.BedroomBaby
 import androidx.compose.material.icons.filled.Brush
+import androidx.compose.material.icons.filled.Casino
 import androidx.compose.material.icons.filled.Castle
 import androidx.compose.material.icons.filled.Celebration
 import androidx.compose.material.icons.filled.Filter4
@@ -15,6 +16,7 @@ import androidx.compose.material.icons.filled.HistoryEdu
 import androidx.compose.material.icons.filled.Layers
 import androidx.compose.material.icons.filled.PersonSearch
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.LocalFireDepartment
 import androidx.compose.material.icons.filled.Skateboarding
 import androidx.compose.material.icons.filled.Speed
 import androidx.compose.material.icons.filled.SportsEsports
@@ -64,7 +66,14 @@ import schneaggchatv3mp.composeapp.generated.resources.live_setting_kilometers
 import schneaggchatv3mp.composeapp.generated.resources.live_setting_live_pins
 import schneaggchatv3mp.composeapp.generated.resources.live_setting_live_pins_description
 import schneaggchatv3mp.composeapp.generated.resources.live_setting_meeting_seconds
+import schneaggchatv3mp.composeapp.generated.resources.live_option_race
+import schneaggchatv3mp.composeapp.generated.resources.live_option_respawn
+import schneaggchatv3mp.composeapp.generated.resources.live_option_restart
+import schneaggchatv3mp.composeapp.generated.resources.live_option_together
+import schneaggchatv3mp.composeapp.generated.resources.live_setting_levels
+import schneaggchatv3mp.composeapp.generated.resources.live_setting_levels_description
 import schneaggchatv3mp.composeapp.generated.resources.live_setting_min_bid
+import schneaggchatv3mp.composeapp.generated.resources.live_setting_on_death
 import schneaggchatv3mp.composeapp.generated.resources.live_setting_must_move
 import schneaggchatv3mp.composeapp.generated.resources.live_setting_must_move_description
 import schneaggchatv3mp.composeapp.generated.resources.live_setting_runners
@@ -115,9 +124,11 @@ internal val LiveGameId?.icon: ImageVector
         LiveGameId.SWIPE_LIVE -> Icons.Default.Swipe
         LiveGameId.TAROCK_LIVE -> Icons.Default.AutoStories
         LiveGameId.SCHNEAGGO_LIVE -> Icons.Default.Filter4
+        LiveGameId.BLACKJACK_LIVE -> Icons.Default.Casino
         LiveGameId.DRAW_GUESS_LIVE -> Icons.Default.Brush
         LiveGameId.SCHNEAGG_RODEO_LIVE -> Icons.Default.BedroomBaby
         LiveGameId.RUNNER_LIVE -> Icons.Default.Skateboarding
+        LiveGameId.ELEMENTS_LIVE -> Icons.Default.LocalFireDepartment
         LiveGameId.RACER_LIVE -> Icons.Default.Speed
         LiveGameId.PARTY_LIVE -> Icons.Default.Celebration
         null -> Icons.Default.SportsEsports
@@ -168,6 +179,8 @@ internal fun settingTitle(key: String): String = when (key) {
     "tasks" -> stringResource(Res.string.live_setting_tasks)
     "vents" -> stringResource(Res.string.live_setting_vents)
     "seconds" -> stringResource(Res.string.live_setting_match_seconds)
+    "levels" -> stringResource(Res.string.live_setting_levels)
+    "onDeath" -> stringResource(Res.string.live_setting_on_death)
     "speed" -> stringResource(Res.string.live_setting_speed)
     KILOMETERS_SETTING -> stringResource(Res.string.live_setting_kilometers)
     "traffic" -> stringResource(Res.string.live_setting_traffic)
@@ -220,6 +233,7 @@ internal fun settingDescription(key: String): String? = when (key) {
     "penaltyCards" -> stringResource(Res.string.live_setting_penalty_cards_description)
     "vents" -> stringResource(Res.string.live_setting_vents_description)
     "hints" -> stringResource(Res.string.live_setting_hints_description)
+    "levels" -> stringResource(Res.string.live_setting_levels_description)
     "twists" -> stringResource(Res.string.live_setting_twists_description)
     "attacks" -> stringResource(Res.string.live_rodeo_ravens_text)
     "items" -> stringResource(Res.string.live_setting_items_description)
@@ -272,6 +286,10 @@ private fun optionLabelResource(key: String, option: String): StringResource? = 
     "LIGHT" -> Res.string.live_option_light
     "DENSE" -> Res.string.live_option_dense
     "TEAMS" -> Res.string.live_option_teams
+    "TOGETHER" -> Res.string.live_option_together
+    "RACE" -> Res.string.live_option_race
+    "RESTART" -> Res.string.live_option_restart
+    "RESPAWN" -> Res.string.live_option_respawn
     "SOLO" -> Res.string.live_option_solo
     "AUTO" -> Res.string.live_option_auto
     "RANDOM" -> Res.string.live_option_random
@@ -310,6 +328,7 @@ internal suspend fun LiveNotice.toUiText(): UiText? {
     val resource = when (this) {
         LiveNotice.Kicked -> Res.string.live_notice_kicked
         LiveNotice.LobbyClosed -> Res.string.live_notice_lobby_closed
+        LiveNotice.ServerRestarts -> Res.string.live_notice_server_restarts
         LiveNotice.NoAnswer -> Res.string.live_notice_no_answer
         is LiveNotice.Refused -> refusalText(code)
         is LiveNotice.VotedOut, is LiveNotice.KickVoteExpired -> null
@@ -332,6 +351,7 @@ private fun refusalText(code: String): StringResource? = when (code) {
     "MATCH_ABORTED" -> Res.string.live_error_match_aborted
     "BAD_GUESS" -> Res.string.live_error_bad_guess
     "BAD_CLUE" -> Res.string.live_error_bad_clue
+    "BAD_BET" -> Res.string.live_error_bad_bet
     "BAD_DRAWING" -> Res.string.live_draw_full
     "BUSY" -> Res.string.live_rodeo_busy
     "BAD_SETTINGS", "UNKNOWN_GAME" -> Res.string.live_error_settings

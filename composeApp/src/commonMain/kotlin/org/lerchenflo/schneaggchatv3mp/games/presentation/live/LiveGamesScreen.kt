@@ -52,12 +52,14 @@ import org.lerchenflo.schneaggchatv3mp.games.presentation.live.rodeo.RodeoLiveRo
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.jass.JassLiveRoot
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.maze.MazeLiveRoot
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.oddoneout.OddOneOutLiveRoot
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.elements.ElementsRoot
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.RunnerLiveRoot
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.RunnerWarmUp
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.salt.SaltRoot
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.schneaggguess.GuessLiveRoot
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.schneaggio.IoLiveRoot
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.schneaggo.SchneaggoRoot
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.blackjack.BlackjackRoot
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.swipe.SwipeRoot
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.tarock.TarockRoot
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.tower.TowerLiveRoot
@@ -99,12 +101,14 @@ private val GAMES_WITH_CHAT = setOf(
     LiveGameId.TAROCK_LIVE,
     LiveGameId.TOWER_LIVE,
     LiveGameId.SCHNEAGGO_LIVE,
+    LiveGameId.BLACKJACK_LIVE,
     LiveGameId.DRAW_GUESS_LIVE,
     LiveGameId.SCHNEAGG_RODEO_LIVE,
+    LiveGameId.ELEMENTS_LIVE,
 )
 
-/** Their 3D picture has the whole display. */
-private val GAMES_WITHOUT_SYSTEM_BARS = setOf(LiveGameId.RUNNER_LIVE, LiveGameId.RACER_LIVE)
+/** Their picture has the whole display. */
+private val GAMES_WITHOUT_SYSTEM_BARS = setOf(LiveGameId.RUNNER_LIVE, LiveGameId.RACER_LIVE, LiveGameId.ELEMENTS_LIVE)
 
 /** Lists and forms stay readable on tablets and desktop. */
 internal val LIVE_CONTENT_MAX_WIDTH = 640.dp
@@ -131,7 +135,7 @@ fun LiveGamesRoot(
         else -> Unit
     }
     // From the countdown on: Android explains it over the picture the first time, that has to be read before the race
-    if (state.lobby?.gameId in GAMES_WITHOUT_SYSTEM_BARS && state.lobby?.isBusy == true) HideSystemBars()
+    if (state.lobby?.gameId in GAMES_WITHOUT_SYSTEM_BARS && state.lobby?.isBusy == true && state.connection.wasConnected) HideSystemBars()
 
     LiveGamesScreen(
         state = state,
@@ -157,9 +161,11 @@ fun LiveGamesRoot(
                 LiveGameId.UNDERCOVER_LIVE -> UndercoverLiveRoot(onBackClick = { viewModel.onAction(LiveGamesAction.OnBackClick) })
                 LiveGameId.TAROCK_LIVE -> TarockRoot(onBackClick = { viewModel.onAction(LiveGamesAction.OnBackClick) })
                 LiveGameId.SCHNEAGGO_LIVE -> SchneaggoRoot(onBackClick = { viewModel.onAction(LiveGamesAction.OnBackClick) })
+                LiveGameId.BLACKJACK_LIVE -> BlackjackRoot(onBackClick = { viewModel.onAction(LiveGamesAction.OnBackClick) })
                 LiveGameId.DRAW_GUESS_LIVE -> DrawGuessRoot(onBackClick = { viewModel.onAction(LiveGamesAction.OnBackClick) })
                 LiveGameId.SCHNEAGG_RODEO_LIVE -> RodeoLiveRoot(onBackClick = { viewModel.onAction(LiveGamesAction.OnBackClick) })
                 LiveGameId.RUNNER_LIVE -> RunnerLiveRoot(onBackClick = { viewModel.onAction(LiveGamesAction.OnBackClick) })
+                LiveGameId.ELEMENTS_LIVE -> ElementsRoot(onBackClick = { viewModel.onAction(LiveGamesAction.OnBackClick) })
                 LiveGameId.RACER_LIVE -> RacerLiveRoot(onBackClick = { viewModel.onAction(LiveGamesAction.OnBackClick) })
                 LiveGameId.SWIPE_LIVE -> SwipeRoot(onBackClick = { viewModel.onAction(LiveGamesAction.OnBackClick) })
                 LiveGameId.PARTY_LIVE -> Unit
@@ -208,6 +214,7 @@ fun LiveGamesScreen(
                         onButtonClick = { onAction(LiveGamesAction.OnRetryClick) },
                     )
                 }
+                !state.connection.wasConnected -> WithTitle(onAction) { CenteredProgress() }
                 partyWithWinner != null -> LivePartyEnd(state = state, party = partyWithWinner, onAction = onAction)
                 state.lobby != null && playedGame != null -> {
                     val chat = chatAccess(state, onAction)
@@ -217,12 +224,10 @@ fun LiveGamesScreen(
                     ) { match(playedGame) }
                 }
                 state.lobby != null -> LiveLobbyContent(state = state, lobby = state.lobby, serverNow = serverNow, onAction = onAction, scenery = scenery)
-                state.connection == LiveConnectionState.CONNECTED ||
-                    state.connection == LiveConnectionState.RECONNECTING -> LiveLobbyList(state = state, onAction = onAction)
-                else -> WithTitle(onAction) { CenteredProgress() }
+                else -> LiveLobbyList(state = state, onAction = onAction)
             }
         }
-        if (state.canJoinMatch || state.isWaitingToJoin) {
+        if (state.connection.wasConnected && (state.canJoinMatch || state.isWaitingToJoin)) {
             JoinMatchBar(
                 isMatchRunning = state.lobby?.phase == LiveLobbyPhase.RUNNING,
                 isWaiting = state.isWaitingToJoin,

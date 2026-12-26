@@ -18,6 +18,8 @@ import org.lerchenflo.schneaggchatv3mp.app.SessionCache
 import org.lerchenflo.schneaggchatv3mp.app.domain.DataResult
 import org.lerchenflo.schneaggchatv3mp.app.domain.Logger
 import org.lerchenflo.schneaggchatv3mp.games.data.remote.GameRemoteDataSource
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.BlackjackMatch
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.BlackjackMove
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.BlockfallBattle
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.BlockfallMove
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.BoardMatch
@@ -26,6 +28,8 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.live.BoomChoice
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.BoomGridMatch
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.ChessMatch
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.ChessMove
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.ElementsMatch
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.ElementsMove
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.GuessMatch
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.GuessPin
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.IoMatch
@@ -83,6 +87,7 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.live.YatziLiveMove
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.YatziMatch
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.lastNumber
 import org.lerchenflo.schneaggchatv3mp.schneaggmap.domain.LatLong
+import kotlin.concurrent.Volatile
 
 private const val MAX_CHAT_MESSAGES = 100
 private const val REASON_KICKED = "KICKED"
@@ -145,6 +150,10 @@ class SocketLiveGamesRepository(
     /** The first lobby after a (re)connect counts whatever its version is. */
     private var isLobbyOutdated = false
 
+    /** Until the server confirms it, what it still sends about this lobby must not bring the user back in. */
+    @Volatile
+    private var leftLobbyId: String? = null
+
     override suspend fun loadOverview(): LiveOverview? = when (val response = remote.getLiveOverview()) {
         is DataResult.Success -> LiveOverview(playersOnline = response.data.playersOnline, openLobbies = response.data.openLobbies)
         is DataResult.Error -> null
@@ -152,7 +161,7 @@ class SocketLiveGamesRepository(
 
     override fun enter() {
         openScreens++
-        if (openScreens == 1) socket.open(isInLobby = _lobby.map { it != null }, onFrame = ::onFrame)
+        if (openScreens == 1) socket.open(isInLobby = _lobby.map { it != null }, onServerRestart = ::onServerRestart, onFrame = ::onFrame)
     }
 
     override fun leave() {
@@ -206,12 +215,14 @@ class SocketLiveGamesRepository(
         }
     }
 
-    private fun onWelcome(frame: LiveServerFrame.Welcome) {
+    private suspend fun onWelcome(frame: LiveServerFrame.Welcome) {
         serverFeatures = frame.features
         _catalog.value = frame.games.map { it.toGameInfo() }
         // The server sends the ones still open again
         _invites.value = emptyList()
         isLobbyOutdated = true
+        leftLobbyId = leftLobbyId.takeIf { it == frame.lobbyId }
+        if (leftLobbyId != null) socket.send(LiveClientFrame.LeaveLobby)
         val lobbyBefore = _lobby.value ?: return
         if (frame.lobbyId != lobbyBefore.lobbyId) {
             closeLobby(lobbyBefore.lobbyId)
@@ -219,7 +230,17 @@ class SocketLiveGamesRepository(
         }
     }
 
+    private fun onServerRestart() {
+        _online.value = LiveOnline()
+        _lobbies.value = emptyList()
+        _invites.value = emptyList()
+        val lobbyBefore = _lobby.value ?: return
+        closeLobby(lobbyBefore.lobbyId)
+        _notices.trySend(LiveNotice.ServerRestarts)
+    }
+
     private suspend fun onLobby(frame: LiveServerFrame.Lobby) {
+        if (frame.lobbyId == leftLobbyId) return
         val known = _lobby.value
         if (!isLobbyOutdated && known?.lobbyId == frame.lobbyId && frame.version <= known.version) return
         isLobbyOutdated = false
@@ -235,6 +256,10 @@ class SocketLiveGamesRepository(
 
     private fun onLobbyLeft(frame: LiveServerFrame.LobbyLeft) {
         closeLobby(frame.lobbyId)
+        if (frame.lobbyId == leftLobbyId) {
+            leftLobbyId = null
+            return
+        }
         when (frame.reason) {
             REASON_KICKED -> _notices.trySend(LiveNotice.Kicked)
             REASON_CLOSED -> _notices.trySend(LiveNotice.LobbyClosed)
@@ -340,6 +365,10 @@ class SocketLiveGamesRepository(
                     val frame = LiveJson.decodeFromJsonElement(SchneaggoFrame.serializer(), payload)
                     _match.update { (it as? SchneaggoMatch).after(frame) }
                 }
+                LiveGameId.BLACKJACK_LIVE -> {
+                    val frame = LiveJson.decodeFromJsonElement(BlackjackFrame.serializer(), payload)
+                    _match.update { (it as? BlackjackMatch).after(frame) }
+                }
                 LiveGameId.DRAW_GUESS_LIVE -> {
                     val frame = LiveJson.decodeFromJsonElement(DrawGuessFrame.serializer(), payload)
                     val ownUserId = SessionCache.requireLoggedIn()?.userId.orEmpty()
@@ -353,6 +382,10 @@ class SocketLiveGamesRepository(
                 LiveGameId.RUNNER_LIVE -> {
                     val frame = LiveJson.decodeFromJsonElement(RunnerFrame.serializer(), payload)
                     _match.update { (it as? RunnerMatch).after(frame) }
+                }
+                LiveGameId.ELEMENTS_LIVE -> {
+                    val frame = LiveJson.decodeFromJsonElement(ElementsFrame.serializer(), payload)
+                    _match.update { (it as? ElementsMatch).after(frame) }
                 }
                 LiveGameId.RACER_LIVE -> {
                     val frame = LiveJson.decodeFromJsonElement(RacerFrame.serializer(), payload)
@@ -379,7 +412,12 @@ class SocketLiveGamesRepository(
     override suspend fun joinLobby(lobbyId: String, asSpectator: Boolean) =
         send(LiveClientFrame.JoinLobby(lobbyId = lobbyId, asSpectator = asSpectator))
 
-    override suspend fun leaveLobby() = send(LiveClientFrame.LeaveLobby)
+    override suspend fun leaveLobby() {
+        val left = _lobby.value ?: return
+        leftLobbyId = left.lobbyId
+        closeLobby(left.lobbyId)
+        socket.send(LiveClientFrame.LeaveLobby)
+    }
 
     override suspend fun setVisibility(visibility: LiveVisibility) = send(LiveClientFrame.SetVisibility(visibility.name))
 
@@ -457,6 +495,7 @@ class SocketLiveGamesRepository(
             // So many that asking for an answer each time would be too much
             is SnailMove -> return socket.send(liveGameInput(move.toInput()))
             is RunnerMove -> return socket.send(liveGameInput(move.toInput()))
+            is ElementsMove -> return socket.send(liveGameInput(move.toInput()))
             is RacerMove -> return socket.send(liveGameInput(move.toInput()))
             is WhoMove -> liveGameInput(move.toInput())
             is OddOneOutTap -> liveGameInput(move.toInput())
@@ -464,6 +503,7 @@ class SocketLiveGamesRepository(
             is SwipeAnswer -> liveGameInput(move.toInput())
             is TarockMove -> liveGameInput(move.toInput())
             is SchneaggoMove -> liveGameInput(move.toInput())
+            is BlackjackMove -> liveGameInput(move.toInput())
             is DrawGuessMove -> {
                 _match.update { (it as? DrawGuessMatch)?.withOwnMove(move) ?: it }
                 // Too many pieces to ask for an answer each time

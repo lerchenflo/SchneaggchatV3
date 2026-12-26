@@ -1,10 +1,12 @@
 package org.lerchenflo.schneaggchatv3mp.games.presentation.live
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -13,8 +15,11 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.People
@@ -65,6 +70,7 @@ import schneaggchatv3mp.composeapp.generated.resources.live_watch
 private val CARD_SCENERY_HEIGHT = 104.dp
 private val EMPTY_SCENERY_HEIGHT = 220.dp
 private val FRIEND_WIDTH = 72.dp
+private val HOSTING_SIDE_WIDTH = 260.dp
 
 /** The first screen of the live games: who is here, invites, open lobbies and the way to host one. */
 @Composable
@@ -79,34 +85,79 @@ fun LiveLobbyList(
             title = stringResource(Res.string.live_games_title),
             onBackClick = { onAction(LiveGamesAction.OnBackClick) },
         )
-        LazyColumn(
+        BoxWithConstraints(modifier = Modifier.weight(1f)) {
+            if (isLowAndWide) LobbiesBesideHosting(state = state, onAction = onAction) else LobbiesAboveHosting(state = state, onAction = onAction)
+        }
+    }
+}
+
+@Composable
+private fun LobbiesAboveHosting(state: LiveGamesState, onAction: (LiveGamesAction) -> Unit) {
+    Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxSize()) {
+        LobbyCards(
+            state = state,
+            onAction = onAction,
             contentPadding = PaddingValues(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
             modifier = Modifier.weight(1f).widthIn(max = LIVE_CONTENT_MAX_WIDTH),
         ) {
             item(key = "online") { OnlineLine(friendCount = state.online.friendIds.size, total = state.online.total) }
             if (state.online.friendIds.isNotEmpty()) {
                 item(key = "friends") { FriendsHere(friends = state.online.friendIds.map { it to state.users[it] }) }
             }
-            items(state.invites, key = { "invite_${it.lobbyId}" }) { invite ->
-                InviteCard(invite = invite, sender = state.users[invite.fromUserId], onAction = onAction)
-            }
-            if (state.lobbies.isEmpty()) {
-                item(key = "empty") { EmptyLobbies(ownUser = state.users[state.ownUserId]) }
-            } else {
-                item(key = "header") { ListSectionHeader(stringResource(Res.string.live_lobbies_open)) }
-                items(state.lobbies, key = { it.lobbyId }) { lobby ->
-                    LobbyCard(lobby = lobby, host = state.users[lobby.hostId], onAction = onAction)
-                }
+        }
+        HostButton(state = state, onAction = onAction, modifier = Modifier.widthIn(max = LIVE_CONTENT_MAX_WIDTH).fillMaxWidth().padding(16.dp))
+    }
+}
+
+/** On a phone held sideways nothing may push the open games out of the picture. */
+@Composable
+private fun LobbiesBesideHosting(state: LiveGamesState, onAction: (LiveGamesAction) -> Unit) {
+    Row(horizontalArrangement = Arrangement.spacedBy(16.dp), modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
+        LobbyCards(state = state, onAction = onAction, contentPadding = PaddingValues(bottom = 16.dp), modifier = Modifier.weight(1f))
+        Column(
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+            modifier = Modifier.width(HOSTING_SIDE_WIDTH).fillMaxHeight().verticalScroll(rememberScrollState()).padding(bottom = 16.dp),
+        ) {
+            HostButton(state = state, onAction = onAction, modifier = Modifier.fillMaxWidth())
+            OnlineLine(friendCount = state.online.friendIds.size, total = state.online.total)
+            if (state.online.friendIds.isNotEmpty()) FriendsHere(friends = state.online.friendIds.map { it to state.users[it] })
+        }
+    }
+}
+
+/** Invites and open lobbies, below what [above] adds. */
+@Composable
+private fun LobbyCards(
+    state: LiveGamesState,
+    onAction: (LiveGamesAction) -> Unit,
+    contentPadding: PaddingValues,
+    modifier: Modifier = Modifier,
+    above: LazyListScope.() -> Unit = {},
+) {
+    LazyColumn(contentPadding = contentPadding, verticalArrangement = Arrangement.spacedBy(12.dp), modifier = modifier) {
+        above()
+        items(state.invites, key = { "invite_${it.lobbyId}" }) { invite ->
+            InviteCard(invite = invite, sender = state.users[invite.fromUserId], onAction = onAction)
+        }
+        if (state.lobbies.isEmpty()) {
+            item(key = "empty") { EmptyLobbies(ownUser = state.users[state.ownUserId]) }
+        } else {
+            item(key = "header") { ListSectionHeader(stringResource(Res.string.live_lobbies_open)) }
+            items(state.lobbies, key = { it.lobbyId }) { lobby ->
+                LobbyCard(lobby = lobby, host = state.users[lobby.hostId], onAction = onAction)
             }
         }
-        ProminentButton(
-            text = stringResource(Res.string.live_host_game),
-            onClick = { onAction(LiveGamesAction.OnSheetOpen(LiveSheet.HOST_GAME)) },
-            enabled = state.games.isNotEmpty(),
-            modifier = Modifier.widthIn(max = LIVE_CONTENT_MAX_WIDTH).fillMaxWidth().padding(16.dp),
-        )
     }
+}
+
+@Composable
+private fun HostButton(state: LiveGamesState, onAction: (LiveGamesAction) -> Unit, modifier: Modifier = Modifier) {
+    ProminentButton(
+        text = stringResource(Res.string.live_host_game),
+        onClick = { onAction(LiveGamesAction.OnSheetOpen(LiveSheet.HOST_GAME)) },
+        enabled = state.games.isNotEmpty(),
+        modifier = modifier,
+    )
 }
 
 @Composable

@@ -105,14 +105,7 @@ fun BoomGridMatch?.after(frame: BoomGridFrame): BoomGridMatch {
             round = BoomRound(frame.round, frame.rounds, frame.turn, frame.gridSize, frame.rings, frame.fallsAfter, frame.startsAt, frame.endsAt),
             players = frame.players.map { it.toPlayer() },
         )
-        is BoomGridFrame.Snapshot -> BoomGridMatch(
-            round = BoomRound(frame.round, frame.rounds, frame.turn, frame.gridSize, frame.rings, frame.fallsAfter, frame.startsAt, frame.endsAt),
-            players = frame.players.map { it.toPlayer() },
-            chosenUserIds = frame.chosenIds,
-            ownChoice = BoomChoice(frame.round, frame.turn, frame.myMove, frame.myBomb),
-            // An older turn's reveal is over, its follower is already running
-            reveal = frame.lastReveal?.takeIf { it.round == frame.round && it.turn == frame.turn }?.toReveal(),
-        )
+        is BoomGridFrame.Snapshot -> frame.toMatch()
         is BoomGridFrame.Chosen ->
             if (before.round?.isTurn(frame.round, frame.turn) == true) before.copy(chosenUserIds = before.chosenUserIds + frame.userId) else before
         is BoomGridFrame.Reveal -> before.copy(reveal = frame.toReveal())
@@ -123,6 +116,27 @@ fun BoomGridMatch?.after(frame: BoomGridFrame): BoomGridMatch {
 }
 
 fun BoomChoice.toInput(): BoomGridInput = BoomGridInput.Choose(round = round, turn = turn, move = move, bomb = bomb)
+
+private fun BoomGridFrame.Snapshot.toMatch(): BoomGridMatch {
+    // An older turn's reveal is over, its follower is already running
+    val reveal = lastReveal?.takeIf { it.round == round && it.turn == turn }?.toReveal()
+    // While a turn is shown the server already sends the grid after it, the screen needs the one before
+    val ringsBefore = if (reveal?.isRingFalling == true) rings - 1 else rings
+    val playersNow = players.map { it.toPlayer() }
+    return BoomGridMatch(
+        round = BoomRound(round, rounds, turn, gridSize, ringsBefore, fallsAfter, startsAt, endsAt),
+        players = if (reveal == null) playersNow else playersNow.map { it.before(reveal) },
+        chosenUserIds = chosenIds,
+        ownChoice = BoomChoice(round, turn, myMove, myBomb),
+        reveal = reveal,
+    )
+}
+
+/** Only who was still in made a step. */
+private fun BoomPlayer.before(reveal: BoomReveal): BoomPlayer {
+    val step = reveal.steps.find { it.userId == userId } ?: return this
+    return copy(tile = step.from, isAlive = true)
+}
 
 private fun BoomPlayerDto.toPlayer() = BoomPlayer(userId, tile, isAlive)
 

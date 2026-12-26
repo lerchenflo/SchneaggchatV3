@@ -272,9 +272,11 @@ private struct LiveGameTexts {
         case "TAROCK_LIVE": return LiveGameTexts(name: .liveGameTarockName, line: .liveGameTarockBody)
         case "SWIPE_LIVE": return LiveGameTexts(name: .liveGameSwipeName, line: .liveGameSwipeBody)
         case "SCHNEAGGO_LIVE": return LiveGameTexts(name: .liveGameSchneaggoName, line: .liveGameSchneaggoBody)
+        case "BLACKJACK_LIVE": return LiveGameTexts(name: .liveGameBlackjackName, line: .liveGameBlackjackBody)
         case "DRAW_GUESS_LIVE": return LiveGameTexts(name: .liveGameDrawGuessName, line: .liveGameDrawGuessBody)
         case "SCHNEAGG_RODEO_LIVE": return LiveGameTexts(name: .liveGameRodeoName, line: .liveGameRodeoBody)
         case "RUNNER_LIVE": return LiveGameTexts(name: .liveGameRunnerName, line: .liveGameRunnerBody)
+        case "ELEMENTS_LIVE": return LiveGameTexts(name: .liveGameElementsName, line: .liveGameElementsBody)
         case "RACER_LIVE": return LiveGameTexts(name: .liveGameRacerName, line: .liveGameRacerBody)
         case "PARTY_LIVE": return LiveGameTexts(name: .liveGamePartyName, line: .liveGamePartyBody)
         default: return nil
