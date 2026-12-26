@@ -4,6 +4,12 @@ Index and rules: `todo/Todo.md`. Ids (`game-N`) are stable: grep the id. Paths: 
 
 ## Next up
 
+- [ ] `game-92` **S** **Vollgas: one tap on the light horn is one flash** (user, 2026-12-26, from playing: "the lights should only be once"). App only.
+  - Today every tap flashes twice: `FLASHES = 2` in `C/games/presentation/live/racer/world/LightSignals.kt` (two flashes of 130 ms, 230 ms apart). Make it one, and change the comment "Twice shortly after each other".
+  - `isFlashing` is shared: the light on the road and the lamps (`DriverFigure.kt`), the mirror (`RearView.kt`) and the traffic that flashes back (`TrafficView.kt`) all become one flash with it, that is wanted.
+  - One flash of 130 ms could be missed: suggestion about 200 ms. It must stay shorter than or equal to the pause between two taps (`FLASH_PAUSE_MILLIS` = 200 in `OwnDrive.kt`), so that somebody who taps quickly still sees single flashes and no steady light.
+  - The glow at the lower edge (`HornGlow.kt`) comes once per flash as well, it already does.
+  - Done when: one tap = one flash, on the own road, in the mirror and for the others; tapping quickly gives as many flashes as taps.
 - [ ] `game-62` **M** **Vollgas: a lawn mower tractor and a big van as cars** (user, 2026-12-26). Two more models to choose in the lobby.
   - Models: `DriverCars` in `C/games/presentation/live/racer/world/Garage.kt`, names in `CarNames` in `C/games/presentation/live/racer/RacerGarage.kt` (same order; en/de/it). **Add it at the end**, the number goes over the wire. The others are all a `CarForm`; a tractor (open seat, big wheels behind, small ones in front, mower deck) most likely needs a shape of its own like `VehicleShape.truck`. The driver has to be seen.
   - Big van: the traffic already has one (`Van`, used in `RacerMeshes` in `Garage.kt`), so take that form with all details for a near car. It should look clearly big, but the hits count with 1.85 x 4.4 m for every driver: a van drawn at its real size (2.0 x 5.6 m in the traffic) would touch things without a hit. Draw it only a bit bigger than the others and mostly higher, and check that it doesn't hide too much of the road from the camera.
