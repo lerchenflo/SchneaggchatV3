@@ -24,7 +24,6 @@ private const val RAIL_POST_EVERY = 4f
 private const val LAND_END = 190f
 
 internal val Asphalt = Color(0xFF5A5C60)
-private val WornAsphalt = Color(0xFF56585C)
 private val Line = Color(0xFFDCDCD6)
 private val Gravel = Color(0xFF7D776B)
 private val Meadow = Color(0xFF667650)
@@ -70,16 +69,7 @@ private fun MeshBuilder.flat(x: ClosedFloatingPointRange<Float>, from: Float, to
 
 private fun MeshBuilder.asphalt() {
     val steps = 6
-    repeat(steps) { step ->
-        val from = PIECE_LENGTH * step / steps
-        val to = PIECE_LENGTH * (step + 1) / steps
-        flat(-PAVED_HALF..PAVED_HALF, from, to, 0f, Asphalt, Finish.ASPHALT)
-        // Where the tires roll
-        for (lane in -LANES until LANES) for (track in listOf(-0.8f, 0.8f)) {
-            val x = (lane + 0.5f) * LANE + track
-            flat(x - 0.3f..x + 0.3f, from, to, 0.004f, WornAsphalt, Finish.ASPHALT)
-        }
-    }
+    repeat(steps) { step -> flat(-PAVED_HALF..PAVED_HALF, PIECE_LENGTH * step / steps, PIECE_LENGTH * (step + 1) / steps, 0f, Asphalt, Finish.ASPHALT) }
 }
 
 private fun MeshBuilder.lines() {
