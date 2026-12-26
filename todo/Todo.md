@@ -83,7 +83,6 @@ How it works (user, 2026-12-26, app repo): the user tests on the phone, the "Tes
 
 - `game-81` · M · Online games: endless spinner on bad internet, Retry without effect, own phone taken for another device (games.md)
 - `game-62` · M · Vollgas: a lawn mower tractor and a big van as cars (games.md)
-- `game-63` · S · Vollgas lobby: the cars of the other players flicker (games.md)
 - `game-64` · L · Vollgas: crashes look bad and always the same, no matter how hard (games.md)
 - `game-73` · L · Vollgas: every car has a health bar, empty means out of the race, app and server together (games.md)
 - `game-72` · M · Vollgas: with the light horn most cars clear the own lane, only a few grumpy ones cut in; together with `game-65` (games.md)
