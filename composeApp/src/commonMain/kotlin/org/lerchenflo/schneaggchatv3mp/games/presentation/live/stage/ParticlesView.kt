@@ -60,7 +60,8 @@ internal class ParticlesView(stage: RunnerStage, mesh: StageMesh, private val lo
         particle.speedZ = speedZ
     }
 
-    fun show(seconds: Float) {
+    /** [carriedAlong]: how far those they belong to moved on. */
+    fun show(seconds: Float, carriedAlong: Float = 0f) {
         var isAnyShown = false
         particles.forEachIndexed { index, particle ->
             particle.age += seconds
@@ -69,7 +70,7 @@ internal class ParticlesView(stage: RunnerStage, mesh: StageMesh, private val lo
             particle.speedY -= look.gravity * seconds
             particle.x += particle.speedX * seconds
             particle.y += particle.speedY * seconds
-            particle.z += particle.speedZ * seconds
+            particle.z += particle.speedZ * seconds + carriedAlong
             crowd.place(index, particle.x, particle.y, particle.z, turn = particle.age * look.spin + index, scale = look.sizeAt(particle.age / look.life))
         }
         if (isAnyShown) crowd.commit()

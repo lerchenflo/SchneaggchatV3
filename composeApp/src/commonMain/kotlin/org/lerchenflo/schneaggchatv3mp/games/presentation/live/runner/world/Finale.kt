@@ -8,14 +8,12 @@ import kotlin.math.exp
 
 private const val BRAKE_MILLIS = 450f
 private const val CAMERA_SECONDS = 0.4f
-private const val CONFETTI_HEIGHT = 2.6f
-private const val CONFETTI_ASIDE = 2.8f
 
 /** The end of a race: everybody rolls to a stop, the podium comes up, the camera flies around it and confetti rains. */
 internal class Finale(stage: RunnerStage, end: RunnerEnd, private val endedAt: Long) {
     val podium = Podium(stage, end.standings)
     val winnerId: String? = end.standings.firstOrNull()?.userId
-    private val confetti = ConfettiRain(stage, CONFETTI_HEIGHT, CONFETTI_ASIDE)
+    private val confetti = ConfettiRain(stage)
     private val front = Follower(CAMERA_SECONDS)
     private var seconds = 0f
 
@@ -31,7 +29,6 @@ internal class Finale(stage: RunnerStage, end: RunnerEnd, private val endedAt: L
     fun show(z: Float, passedSeconds: Float) {
         front.follow(1f, passedSeconds)
         podium.show(z, passedSeconds)
-        if (podium.share == 1f) confetti.throwOver(x = 0f, z, passedSeconds)
-        confetti.show(passedSeconds)
+        if (podium.share == 1f) confetti.rainOver(x = 0f, z, passedSeconds)
     }
 }

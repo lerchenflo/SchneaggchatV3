@@ -36,10 +36,17 @@ internal class TrafficView(private val garage: Garage, private val daytime: Dayt
             car.isSeen = true
             car.move(vehicle, at, race.now, seconds)
         }
-        shown.values.removeAll { car ->
-            if (!car.isSeen) garage.park(car.look, car.figure)
-            !car.isSeen
-        }
+        parkUnseen()
+    }
+
+    fun clear() {
+        shown.values.forEach { it.isSeen = false }
+        parkUnseen()
+    }
+
+    private fun parkUnseen() = shown.values.removeAll { car ->
+        if (!car.isSeen) garage.park(car.look, car.figure)
+        !car.isSeen
     }
 
     fun hideBetween(eye: Point3, watchedZ: Float) = shown.values.forEach { it.figure.hideBetween(eye, watchedZ) }
