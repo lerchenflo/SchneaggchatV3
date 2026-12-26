@@ -78,6 +78,9 @@ private const val OWN_END_MILLIS = 1_900L
 /** The hands are where they will stay by then. */
 private const val HOLDS_STRAIGHT_BEFORE_START_MILLIS = 300L
 
+/** Right below the bar with the way to the finish. */
+private val MIRROR_TOP = 64.dp
+
 /** Above the own car. */
 private val CountdownPlace = BiasAlignment(horizontalBias = 0f, verticalBias = -0.35f)
 
@@ -143,6 +146,7 @@ private fun RunningRace(
         Modifier.keepSwipesFromBackGesture().driveWithKeys(steering, onAction)
     }
     val howTo = howToDrive(isDesktop, steering.way)
+    val rearView = rememberRearView(race, followedId, state.ownUserId)
     if (!isShown) GiveUpAfterLongStart(race, onFailed)
     HideSystemBars()
     KeepOrientation()
@@ -160,6 +164,7 @@ private fun RunningRace(
             onFailed = onFailed,
             modifier = Modifier.overWholeWindow(),
         )
+        HornGlowPicture(glow = rearView.glow, users = state.users, modifier = Modifier.overWholeWindow())
         AnimatedVisibility(visible = !isShown, enter = EnterTransition.None, exit = fadeOut(), modifier = Modifier.overWholeWindow()) { RaceCover(LiveGameId.RACER_LIVE, howTo) }
         AnimatedVisibility(visible = isShown, enter = fadeIn(), exit = ExitTransition.None) {
             RaceControls(
@@ -167,6 +172,7 @@ private fun RunningRace(
                 overview = overview,
                 race = race,
                 steering = steering,
+                rearView = rearView,
                 followedId = followedId,
                 howTo = howTo,
                 isDesktop = isDesktop,
@@ -205,6 +211,7 @@ private fun RaceControls(
     overview: RacerOverview,
     race: RacerRace,
     steering: RacerSteering,
+    rearView: RearView,
     followedId: String?,
     howTo: String,
     isDesktop: Boolean,
@@ -233,6 +240,7 @@ private fun RaceControls(
             followedId?.let(overview::statusOf)?.lives?.let { Hearts(lives = it) }
             if (state.isReconnecting) HudText(text = stringResource(Res.string.live_reconnecting), style = MaterialTheme.typography.titleMedium)
         }
+        if (rearView.hasMirror) RearMirror(rearView, modifier = Modifier.align(Alignment.TopCenter).padding(top = MIRROR_TOP))
         when {
             state.isWatching -> {
                 DialOnly(numbers, needle)
