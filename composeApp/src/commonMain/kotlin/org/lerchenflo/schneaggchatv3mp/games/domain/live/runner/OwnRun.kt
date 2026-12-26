@@ -12,6 +12,10 @@ import kotlin.math.abs
 private const val EARLY_JUMP_MILLIS = 260L
 private const val COINS_EVERY_MILLIS = 250L
 
+/** More is no steering any more, and the server hangs up on somebody who sends too much. */
+private const val MOST_STEPS = 10
+private const val MOST_STEPS_WITHIN_MILLIS = 500L
+
 /** Who moves only this shortly before an obstacle hardly made it. */
 private const val CLOSE_CALL_MILLIS = 200L
 private const val OWN_MOVE_MILLIS = 250L
@@ -42,6 +46,7 @@ class OwnRun(
         private set
 
     private var stepNumber = status.lastStep?.number ?: 0
+    private val lastStepsAt = ArrayDeque<Long>()
     private var earlyJumpAt: Long? = null
 
     /** The last move, and out of which lane or over what in it. */
@@ -65,6 +70,7 @@ class OwnRun(
     fun changeLane(side: Int, now: Long) {
         val lane = body.lane + side
         if (lane !in 0 until LANES) return tell(RunnerHappening.EdgeTouched(side))
+        if (isTooHasty(now)) return
         rememberMove(now)
         body.changeLane(now, lane, isSlow = isSlow(now))
         step(RunnerStepKind.LANE, now)
@@ -81,6 +87,7 @@ class OwnRun(
     }
 
     fun duck(now: Long) {
+        if (isTooHasty(now)) return
         earlyJumpAt = null
         rememberMove(now)
         body.duck(now)
@@ -95,7 +102,11 @@ class OwnRun(
         movedInLane = body.laneAt(now)
     }
 
+    private fun isTooHasty(now: Long): Boolean = lastStepsAt.size == MOST_STEPS && now - lastStepsAt.first() < MOST_STEPS_WITHIN_MILLIS
+
     private fun step(kind: RunnerStepKind, now: Long) {
+        if (lastStepsAt.size == MOST_STEPS) lastStepsAt.removeFirst()
+        lastStepsAt += now
         tell(RunnerHappening.OwnMove)
         send(RunnerMove.Step(epoch, RunnerStep(++stepNumber, startsAt + now, kind, body.lane)))
     }
