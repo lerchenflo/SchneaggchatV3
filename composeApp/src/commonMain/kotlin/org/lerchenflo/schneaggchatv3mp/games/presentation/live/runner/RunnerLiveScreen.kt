@@ -29,9 +29,7 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.BiasAlignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.keepScreenOn
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -59,8 +57,10 @@ import org.lerchenflo.schneaggchatv3mp.games.presentation.live.hud.No3dMessage
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.hud.RaceCallText
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.hud.RaceCover
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.hud.StartCountdown
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.hud.Vibration
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.hud.keepSwipesFromBackGesture
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.hud.rememberCountUp
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.hud.rememberVibrator
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.liveWinnerText
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.overWholeWindow
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.rememberIsEndDue
@@ -252,12 +252,12 @@ private fun RunnerEnd.winnerNames(state: RunnerLiveState): List<String> = winner
 /** Who pushed the own runner a moment ago. The phone vibrates with everything that happens to that runner. */
 @Composable
 private fun rememberPusherId(race: RunnerRace, ownUserId: String): String? {
-    val haptic = LocalHapticFeedback.current
+    val vibrator = rememberVibrator()
     var lastPush by remember(race) { mutableStateOf<RunnerHappening.Push?>(null) }
-    LaunchedEffect(race, haptic) {
+    LaunchedEffect(race, vibrator) {
         val happenings = race.happenings.reader()
         val feel = { happening: RunnerHappening ->
-            vibrationOf(happening, ownUserId)?.let(haptic::performHapticFeedback)
+            vibrationOf(happening, ownUserId)?.let(vibrator::play)
             if (happening is RunnerHappening.Push && happening.toId == ownUserId) lastPush = happening
         }
         while (true) withFrameNanos { happenings.readNew(feel) }
@@ -269,13 +269,13 @@ private fun rememberPusherId(race: RunnerRace, ownUserId: String): String? {
     return lastPush?.fromId
 }
 
-private fun vibrationOf(happening: RunnerHappening, ownUserId: String): HapticFeedbackType? = when (happening) {
-    is RunnerHappening.Crash -> HapticFeedbackType.LongPress.takeIf { happening.userId == ownUserId }
-    is RunnerHappening.Slip -> HapticFeedbackType.LongPress.takeIf { happening.userId == ownUserId }
-    is RunnerHappening.Push -> HapticFeedbackType.LongPress.takeIf { ownUserId == happening.toId || ownUserId == happening.fromId && happening.toId != null }
-    is RunnerHappening.Pickup -> HapticFeedbackType.Confirm.takeIf { happening.thing.kind != ObjectKind.COIN }
-    is RunnerHappening.EdgeTouched, is RunnerHappening.DuckedUnder, is RunnerHappening.CloseCall -> HapticFeedbackType.SegmentTick
-    is RunnerHappening.Swing -> HapticFeedbackType.SegmentTick.takeIf { happening.userId == ownUserId }
+private fun vibrationOf(happening: RunnerHappening, ownUserId: String): Vibration? = when (happening) {
+    is RunnerHappening.Crash -> Vibration.CRASH.takeIf { happening.userId == ownUserId }
+    is RunnerHappening.Slip -> Vibration.PUSH.takeIf { happening.userId == ownUserId }
+    is RunnerHappening.Push -> Vibration.PUSH.takeIf { ownUserId == happening.toId || ownUserId == happening.fromId && happening.toId != null }
+    is RunnerHappening.Pickup -> Vibration.CONFIRM.takeIf { happening.thing.kind != ObjectKind.COIN }
+    is RunnerHappening.EdgeTouched, is RunnerHappening.DuckedUnder, is RunnerHappening.CloseCall -> Vibration.TICK
+    is RunnerHappening.Swing -> Vibration.TICK.takeIf { happening.userId == ownUserId }
     is RunnerHappening.ItemTaken, is RunnerHappening.Out, is RunnerHappening.SlimeThrown, RunnerHappening.OwnMove -> null
 }
 

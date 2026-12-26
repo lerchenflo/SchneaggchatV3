@@ -102,7 +102,6 @@ How it works (user, 2026-12-26, app repo): the user tests on the phone, the "Tes
 - `game-88` · L · Vollgas: destroyed cars stay on the road as an obstacle, app and server together (games.md)
 - `game-89` · M · Vollgas: traffic with trailers and motorcycles on them, some with bicycles, app and server together (games.md)
 - `game-66` · M · Vollgas: stutters from about 230 km/h on, and a bit when changing lanes (games.md)
-- `game-67` · M · Games: the phone doesn't vibrate, needs a real vibration (games.md)
 - `game-69` · M · Snail Rush: jump higher, app and server together (games.md)
 - `game-80` · M · Snail Rush: push and throw buttons on the left (or right), and a tap anywhere pushes (games.md)
 - `game-70` · L · Snail Rush: closer to the feeling of Subway Surfers, suggestions (games.md)

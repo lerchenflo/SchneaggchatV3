@@ -31,9 +31,7 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.withTransform
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.TextStyle
@@ -52,6 +50,8 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.live.elements.ElementsHappen
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.elements.ElementsLevel
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.elements.ElementsPlay
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.FrameClock
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.hud.Vibration
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.hud.rememberVibrator
 import org.lerchenflo.schneaggchatv3mp.sharedUi.text.text
 
 /** Of the width, on a phone held upright. */
@@ -88,12 +88,12 @@ internal fun ElementsBoard(play: ElementsPlay, players: List<ElementsPlayer>, us
 
 @Composable
 private fun RunFrames(show: ElementsShow, camera: ElementsCamera, serverNow: () -> Long, onFrame: (Long) -> Unit) {
-    val haptic = LocalHapticFeedback.current
+    val vibrator = rememberVibrator()
     val clock = remember { FrameClock(serverNow) }
     val currentOnFrame by rememberUpdatedState(onFrame)
     val ownUserId = show.followed?.takeIf { it.isOwn }?.player?.userId
-    LaunchedEffect(show, camera, haptic) {
-        val feel = { happening: ElementsHappening -> vibrationOf(happening, ownUserId)?.let(haptic::performHapticFeedback) ?: Unit }
+    LaunchedEffect(show, camera, vibrator) {
+        val feel = { happening: ElementsHappening -> vibrationOf(happening, ownUserId)?.let(vibrator::play) ?: Unit }
         while (true) withFrameMillis { millis ->
             show.advance(clock.timeAt(millis), feel)
             show.followed?.pose?.let { camera.follow(it.x, it.y, show.stepSeconds.toDouble()) }
@@ -103,9 +103,9 @@ private fun RunFrames(show: ElementsShow, camera: ElementsCamera, serverNow: () 
 }
 
 /** A death is one of the whole team, everybody feels it. */
-private fun vibrationOf(happening: ElementsHappening, ownUserId: String?): HapticFeedbackType? = when (happening) {
-    is ElementsHappening.GemTaken -> HapticFeedbackType.Confirm.takeIf { happening.userId == ownUserId }
-    is ElementsHappening.Died -> HapticFeedbackType.LongPress.takeIf { ownUserId != null }
+private fun vibrationOf(happening: ElementsHappening, ownUserId: String?): Vibration? = when (happening) {
+    is ElementsHappening.GemTaken -> Vibration.CONFIRM.takeIf { happening.userId == ownUserId }
+    is ElementsHappening.Died -> Vibration.CRASH.takeIf { ownUserId != null }
 }
 
 /** What is drawn of a [level] and how: the temple once into a picture, the rest above it. */

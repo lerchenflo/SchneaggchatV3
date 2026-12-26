@@ -19,9 +19,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
@@ -37,6 +35,8 @@ import org.jetbrains.compose.resources.stringResource
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.BlackjackHandState
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.BlackjackPhase
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.BlackjackTable
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.hud.Vibration
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.hud.rememberVibrator
 import org.lerchenflo.schneaggchatv3mp.sharedUi.core.ConfettiBurst
 import org.lerchenflo.schneaggchatv3mp.sharedUi.text.text
 import schneaggchatv3mp.composeapp.generated.resources.live_blackjack_scene_all_in
@@ -141,11 +141,11 @@ private fun sceneText(scene: BlackjackScene, state: BlackjackState): String {
 private fun SceneBanner(scene: BlackjackScene, isOwn: Boolean, text: String) {
     val scale = remember { Animatable(START_SCALE) }
     val shake = remember { Animatable(0f) }
-    val haptic = LocalHapticFeedback.current
+    val vibrator = rememberVibrator()
     val isBad = scene.kind == SceneKind.BUST || scene.kind == SceneKind.BANK_BLACKJACK
     LaunchedEffect(Unit) { scale.animateTo(1f, spring(dampingRatio = Spring.DampingRatioMediumBouncy)) }
     LaunchedEffect(Unit) {
-        if (isOwn) haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+        if (isOwn) vibrator.play(Vibration.PUSH)
         if (scene.kind == SceneKind.BUST) shake.animateTo(1f, tween(SHAKE_MILLIS))
     }
     if (scene.kind == SceneKind.BLACKJACK) ConfettiBurst(key = scene)
