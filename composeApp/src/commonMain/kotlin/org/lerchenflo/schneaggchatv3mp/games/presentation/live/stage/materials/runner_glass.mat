@@ -1,0 +1,43 @@
+material {
+    name : RunnerGlass,
+    shadingModel : lit,
+    blending : transparent,
+    requires : [ color ],
+    variantFilter : [ skinning, vsm, ssr, stereo ],
+    parameters : [
+        { type : float2, name : bend },
+        { type : float4, name : flash },
+        { type : float3, name : zenith },
+        { type : float3, name : horizon },
+        { type : float3, name : land },
+        { type : float3, name : road }
+    ]
+}
+
+vertex {
+    void materialVertex(inout MaterialVertexInputs material) {
+        float ahead = max(-material.worldPosition.z, 0.0);
+        material.worldPosition.xy += materialParams.bend * ahead * ahead;
+    }
+}
+
+fragment {
+#include "surroundings.glsl"
+
+    void material(inout MaterialInputs material) {
+        prepareMaterial(material);
+        vec4 color = getColor();
+        // The vertex alpha is the number of the finish, see Finish.kt: windows are tinted, covers of lamps are clear
+        float opacity = int(color.a * 10.0 + 0.5) == 2 ? 0.62 : 0.06;
+        vec3 view = getWorldViewVector();
+        vec3 normal = getWorldNormalVector();
+        float edge = pow(1.0 - clamp(dot(normal, view), 0.0, 1.0), 5.0);
+        vec3 shine = surroundings(reflect(-view, normal)) * (0.055 + 0.8 * edge);
+        vec4 flash = materialParams.flash;
+        // The color has to be multiplied with the opacity already
+        material.baseColor = vec4(mix(color.rgb * 0.3, flash.rgb, flash.a) * opacity, opacity);
+        material.roughness = 0.15;
+        material.metallic = 0.0;
+        material.emissive = vec4(shine * (1.0 - flash.a), 0.0);
+    }
+}

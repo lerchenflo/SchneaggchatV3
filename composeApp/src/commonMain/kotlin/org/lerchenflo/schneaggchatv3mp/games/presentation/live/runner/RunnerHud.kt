@@ -2,9 +2,6 @@ package org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -40,7 +37,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
@@ -50,7 +46,6 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
@@ -58,7 +53,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -72,9 +66,12 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.live.RunnerStatus
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.runner.PUSH_PAUSE_MS
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.runner.RunnerItem
 import org.lerchenflo.schneaggchatv3mp.games.presentation.formatGameTime
-import org.lerchenflo.schneaggchatv3mp.games.presentation.live.HUD_ALPHA
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.HudSurface
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveAvatar
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.hud.ArcadeText
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.hud.Hearts
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.hud.HudColors
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.hud.RoundButton
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.rememberSecondsUntil
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.rememberShareOfTimeLeft
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.world.COIN_FLIGHT_SECONDS
@@ -84,13 +81,11 @@ import org.lerchenflo.schneaggchatv3mp.sharedUi.text.text
 import schneaggchatv3mp.composeapp.generated.resources.Res
 import schneaggchatv3mp.composeapp.generated.resources.live_option_points
 import schneaggchatv3mp.composeapp.generated.resources.live_runner_coins
-import schneaggchatv3mp.composeapp.generated.resources.live_runner_lives
 import schneaggchatv3mp.composeapp.generated.resources.live_runner_metres
 import schneaggchatv3mp.composeapp.generated.resources.live_runner_push
 import schneaggchatv3mp.composeapp.generated.resources.live_runner_throw_slime
 import schneaggchatv3mp.composeapp.generated.resources.live_runner_your_place
 
-private const val START_LIVES = 3
 private const val MAX_SHOWN_STANDINGS = 3
 private const val JUMP_SCALE = 1.35f
 private const val LOW_TIME_SECONDS = 10
@@ -103,14 +98,10 @@ private val STANDING_LIVES_WIDTH = 10.dp
 /** Of the way out and a gap. */
 private val NUMBERS_BELOW = 56.dp
 private val COUNT_DISC_SIZE = 34.dp
-private val HEART_SIZE = 38.dp
-private const val LOST_HEART_SCALE = 0.7f
 
 /** Of its height. */
 private const val SIGNPOST_TIP_SHARE = 0.36f
 private val PUSH_BUTTON_SIZE = 96.dp
-private val BUTTON_THICKNESS = 7.dp
-private const val BUTTON_EDGE_DARKNESS = 0.35f
 private val ITEM_BUTTON_SIZE = 72.dp
 private val EFFECT_SIZE = 44.dp
 private val EFFECT_BAR_LENGTH = 112.dp
@@ -209,7 +200,7 @@ private fun CountedValue(icon: ImageVector, disc: Color, onDisc: Color, descript
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier.semantics(mergeDescendants = true) {},
     ) {
-        Box(contentAlignment = Alignment.Center, modifier = Modifier.size(COUNT_DISC_SIZE).background(disc, CircleShape).border(2.dp, WorldColors.numberEdge, CircleShape)) {
+        Box(contentAlignment = Alignment.Center, modifier = Modifier.size(COUNT_DISC_SIZE).background(disc, CircleShape).border(2.dp, HudColors.numberEdge, CircleShape)) {
             Icon(imageVector = icon, contentDescription = description, tint = onDisc, modifier = Modifier.size(COUNT_DISC_SIZE - 10.dp))
         }
         val scale by rememberJump(count)
@@ -252,31 +243,6 @@ private fun rememberJump(count: Int): State<Float> {
         scale.animateTo(1f)
     }
     return scale.asState()
-}
-
-@Composable
-private fun Hearts(lives: Int) {
-    val description = stringResource(Res.string.live_runner_lives)
-    Row {
-        repeat(maxOf(START_LIVES, lives)) { index ->
-            Heart(isLeft = index < lives, contentDescription = if (index == 0) "$description: $lives" else null)
-        }
-    }
-}
-
-@Composable
-private fun Heart(isLeft: Boolean, contentDescription: String?) {
-    val size by animateFloatAsState(if (isLeft) 1f else LOST_HEART_SCALE, spring(dampingRatio = Spring.DampingRatioHighBouncy, stiffness = Spring.StiffnessMediumLow))
-    ArcadeIcon(
-        icon = Icons.Default.Favorite,
-        contentDescription = contentDescription,
-        tint = if (isLeft) WorldColors.life else WorldColors.lostLife,
-        size = HEART_SIZE,
-        modifier = Modifier.graphicsLayer {
-            scaleX = size
-            scaleY = size
-        },
-    )
 }
 
 /** The clock waits for the start, the countdown is no part of the time. */
@@ -448,32 +414,6 @@ private fun PushButton(side: PushSide?, isStrong: Boolean, readyAt: Long, server
 @Composable
 private fun SideArrow(icon: ImageVector, isShown: Boolean) {
     Icon(imageVector = icon, contentDescription = null, modifier = Modifier.size(20.dp).alpha(if (isShown) 1f else 0f))
-}
-
-/** Thick like those of an arcade machine, and it goes down when it is pressed. */
-@Composable
-private fun RoundButton(label: String, color: Color, size: Dp, onPress: () -> Unit, content: @Composable () -> Unit) {
-    val scope = rememberCoroutineScope()
-    val pressedShare = remember { Animatable(0f) }
-    val press = {
-        onPress()
-        scope.launch {
-            pressedShare.snapTo(1f)
-            pressedShare.animateTo(0f)
-        }
-        Unit
-    }
-    Box(modifier = Modifier.size(width = size, height = size + BUTTON_THICKNESS).pressAtOnce(label, press)) {
-        Surface(shape = CircleShape, color = lerp(color, MaterialTheme.colorScheme.scrim, BUTTON_EDGE_DARKNESS), modifier = Modifier.padding(top = BUTTON_THICKNESS).size(size)) {}
-        Surface(
-            shape = CircleShape,
-            color = color,
-            contentColor = contentColorFor(color),
-            modifier = Modifier.size(size).graphicsLayer { translationY = BUTTON_THICKNESS.toPx() * pressedShare.value },
-        ) {
-            Box(contentAlignment = Alignment.Center) { content() }
-        }
-    }
 }
 
 /** What works at the moment, each with a bar that runs down. */

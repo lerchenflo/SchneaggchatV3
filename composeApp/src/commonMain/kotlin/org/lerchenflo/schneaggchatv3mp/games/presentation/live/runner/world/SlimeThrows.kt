@@ -1,7 +1,9 @@
 package org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.world
 
-import org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.stage.Point3
-import org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.stage.RunnerStage
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.ParticleLook
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.ParticlesView
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.Point3
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.RunnerStage
 
 private const val MOST_AT_ONCE = 8
 private const val BOW_HEIGHT = 1.6f

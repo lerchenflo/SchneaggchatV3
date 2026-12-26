@@ -1,0 +1,157 @@
+package org.lerchenflo.schneaggchatv3mp.games.domain.live.racer
+
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.CarLook
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.DriverStatus
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.HappeningLog
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.RacerEvent
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.RacerMatch
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.RacerMode
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.RacerMove
+
+/** Everything that moves in one race. The pictures move it on with [advance]. */
+class RacerRace(private var match: RacerMatch, private val ownUserId: String, serverNow: Long, private val send: (RacerMove) -> Unit) {
+    val startsAt: Long = match.overview.startsAt
+    val mode: RacerMode = match.overview.mode
+    val finish: Double? = match.overview.finish
+
+    /** Since the start of the race, before it negative. */
+    var now = serverNow - startsAt
+        private set
+
+    val happenings = HappeningLog<RacerHappening> { now }
+    val traffic = Traffic()
+
+    private val drivesById = LinkedHashMap<String, Drive>()
+    val drives: Collection<Drive> get() = drivesById.values
+
+    /** Null for who only watches. */
+    val own: OwnDrive? get() = drivesById[ownUserId] as? OwnDrive
+
+    val isOver: Boolean get() = match.overview.end != null
+    private var seenEvents = match.events.count
+    private val isPaceRising = mode == RacerMode.LAST_DRIVER
+
+    init {
+        traffic.follow(match.vehicles, now)
+        match.overview.drivers.forEach(::enter)
+    }
+
+    fun find(userId: String): Drive? = drivesById[userId]
+
+    fun lookOf(drive: Drive): CarLook = match.overview.looks[drive.userId] ?: drive.status.look
+
+    private fun enter(status: DriverStatus) {
+        val report = match.reports[status.userId] ?: return
+        drivesById[status.userId] = if (status.userId == ownUserId) {
+            OwnDrive(status, report, startsAt, isPaceRising, finish, match.epoch, ownLastNumber, send, happenings::add)
+        } else {
+            OtherDrive(status, report, startsAt, isPaceRising)
+        }
+    }
+
+    private val ownLastNumber: Int get() = match.lastNumbers[ownUserId] ?: 0
+
+    // ── From the server ──
+
+    fun follow(next: RacerMatch) {
+        match = next
+        traffic.follow(next.vehicles, now)
+        next.overview.drivers.forEach { status -> drivesById[status.userId]?.status = status }
+        drives.forEach { drive -> if (drive is OtherDrive) next.reports[drive.userId]?.let { drive.follow(it, now) } }
+        next.events.after(seenEvents).forEach(::show)
+        seenEvents = next.events.count
+    }
+
+    private fun show(event: RacerEvent) {
+        when (event) {
+            is RacerEvent.Hit -> showHit(event)
+            is RacerEvent.Ram -> showRam(event)
+            is RacerEvent.LightHorn -> if (event.userId != ownUserId) happenings.add(RacerHappening.LightHorn(event.userId))
+            is RacerEvent.Boost -> if (event.userId != ownUserId) happenings.add(RacerHappening.Boost(event.userId))
+            is RacerEvent.Finished -> showFinish(event)
+            is RacerEvent.Corrected -> own?.putTo(event.report, event.epoch, ownLastNumber, now)
+            RacerEvent.Renewed -> renew()
+        }
+    }
+
+    private fun showHit(event: RacerEvent.Hit) {
+        when (val drive = drivesById[event.userId]) {
+            is OwnDrive -> drive.onHit(event)
+            is OtherDrive -> {
+                happenings.add(RacerHappening.Hit(event.userId, event.kind, event.vehicleId))
+                if (event.kind == HitKind.REAR) drive.spin(event.at - startsAt)
+                if (event.isOut && drive.outAt == null) {
+                    drive.outAt = event.at - startsAt
+                    happenings.add(RacerHappening.Out(event.userId))
+                }
+            }
+            null -> Unit
+        }
+    }
+
+    private fun showRam(event: RacerEvent.Ram) {
+        if (event.toId == ownUserId) own?.getPushed(event.sideways, event.forward)
+        if (event.fromId == ownUserId) own?.getPushed(event.ownSideways, event.ownForward)
+        happenings.add(RacerHappening.Ram(event.fromId, event.toId, event.sideways, event.forward))
+    }
+
+    private fun showFinish(event: RacerEvent.Finished) {
+        val drive = drivesById[event.userId] ?: return
+        if (drive.finishedAt == null) happenings.add(RacerHappening.Finished(event.userId))
+        drive.finishedAt = event.at - startsAt
+    }
+
+    private fun renew() {
+        match.overview.drivers.forEach { status ->
+            val drive = drivesById[status.userId] ?: return@forEach enter(status)
+            drive.outAt = status.outAt?.minus(startsAt)
+            drive.finishedAt = status.finishedAt?.minus(startsAt)
+            if (drive is OwnDrive) match.reports[status.userId]?.let { drive.putTo(it, match.epoch, ownLastNumber, now) }
+        }
+    }
+
+    // ── Driving ──
+
+    fun advance(serverNow: Long) {
+        now = maxOf(now, serverNow - startsAt)
+        if (now < 0) return
+        drives.forEach { drive ->
+            when (drive) {
+                is OwnDrive -> driveOwn(drive)
+                is OtherDrive -> drive.advance(now)
+            }
+        }
+        lastDriver?.let { traffic.forgetBehind(it.state.place, now) }
+    }
+
+    private fun driveOwn(drive: OwnDrive) {
+        if (drive.isDriving && !isOver) drive.advance(now, traffic.vehicles) else if (drive.outAt == null) drive.coast(now)
+    }
+
+    private val lastDriver: Drive? get() = drives.filter { it.isDriving }.minByOrNull { it.state.place }
+
+    /** Best first: over the line, still driving, out. */
+    fun ranked(): List<Drive> = drives.sortedWith(if (mode == RacerMode.FINISH) firstOverLine else lastOneDriving)
+
+    // ── Inputs of the own driver ──
+
+    private val drivable: OwnDrive? get() = own?.takeIf { it.isDriving && now >= 0 && !isOver }
+
+    /** Counts from the first moment on when a pedal is held before the start. */
+    fun control(controls: Controls) {
+        own?.takeIf { it.isDriving }?.control(controls)
+    }
+
+    fun flashLights() {
+        drivable?.flashLights(now)
+    }
+
+    fun boost() {
+        drivable?.boost(now)
+    }
+
+    private companion object {
+        val firstOverLine = compareBy<Drive>({ it.finishedAt ?: Long.MAX_VALUE }, { it.outAt != null }).thenByDescending { it.state.place }
+        val lastOneDriving = compareByDescending<Drive> { it.outAt ?: Long.MAX_VALUE }.thenByDescending { it.state.place }
+    }
+}

@@ -1,7 +1,7 @@
 package org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.world
 
-import org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.stage.RunnerStage
-import org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.stage.StageThing
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.RunnerStage
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.StageThing
 import kotlin.math.sin
 
 /** Of the race: everybody still stands or runs close together. */

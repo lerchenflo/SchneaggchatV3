@@ -1,11 +1,13 @@
 package org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.world
 
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.RunnerStanding
-import org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.stage.MeshShape
-import org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.stage.Point3
-import org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.stage.RunnerStage
-import org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.stage.StageThing
-import org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.stage.meshShape
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.MeshShape
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.Point3
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.RunnerStage
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.StageThing
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.meshShape
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.shareBetween
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.smooth
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.sin

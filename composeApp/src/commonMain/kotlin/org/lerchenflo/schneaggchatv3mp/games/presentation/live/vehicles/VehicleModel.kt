@@ -1,35 +1,28 @@
 package org.lerchenflo.schneaggchatv3mp.games.presentation.live.vehicles
 
-import org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.stage.LightColor
-import org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.stage.MeshShape
-import org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.stage.RunnerStage
-import org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.stage.StageMesh
-import org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.stage.VehicleLights
-import org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.stage.switchLights
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.LightColor
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.RunnerStage
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.StageMesh
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.VehicleLights
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.switchLights
 
-/** Everything that has to be uploaded once for all vehicles of a kind. */
-internal class VehicleModel(stage: RunnerStage, body: MeshShape, axle: MeshShape, val axles: List<Float>, val wheelRadius: Float) {
-    val body: StageMesh = stage.mesh(body)
-    val axle: StageMesh = stage.mesh(axle)
-
-    companion object {
-        fun car(stage: RunnerStage, form: CarForm) =
-            VehicleModel(stage, carShape(form), axleShape(form.wheel, form.track()), listOf(form.frontAxle, form.rearAxle), form.wheel.radius)
-
-        fun truck(stage: RunnerStage) = heavy(stage, truckShape(), TruckAxles)
-
-        fun coach(stage: RunnerStage) = heavy(stage, coachShape(), CoachAxles)
-
-        private fun heavy(stage: RunnerStage, body: MeshShape, axles: List<Float>) =
-            VehicleModel(stage, body, axleShape(HeavyWheel, HEAVY_WIDTH - HeavyWheel.width), axles, HeavyWheel.radius)
-    }
+/** Everything of one kind of vehicle that is uploaded once for all of them. */
+internal class VehicleModel(stage: RunnerStage, shape: VehicleShape) {
+    val body: StageMesh = stage.mesh(shape.body)
+    val axle: StageMesh = stage.mesh(shape.axle)
+    val shadow: StageMesh = stage.mesh(shape.shadow)
+    val glass: StageMesh? = shape.glass?.let(stage::mesh)
+    val axles: List<Float> = shape.axles
+    val wheelRadius: Float = shape.wheelRadius
 }
 
-/** One vehicle on the road. */
-internal class VehicleFigure(stage: RunnerStage, private val model: VehicleModel, paint: LightColor) {
+/** One vehicle on the road. [far]: the same with fewer details, if there is one. */
+internal class VehicleFigure(stage: RunnerStage, private val model: VehicleModel, paint: LightColor, private val far: VehicleModel = model) {
     private val lacquer = stage.createLacquer(paint)
     private val body = stage.add(model.body, lacquer)
     private val axles = model.axles.map { stage.add(model.axle, lacquer).also { axle -> axle.attachTo(body) } }
+    private val shadow = stage.add(model.shadow, lacquer, castsShadow = false)
+    private val glass = model.glass?.let { mesh -> stage.add(mesh, stage.glass, castsShadow = false).also { it.attachTo(body) } }
     private var rolled = 0f
 
     var isShown = false
@@ -37,11 +30,24 @@ internal class VehicleFigure(stage: RunnerStage, private val model: VehicleModel
             field = value
             body.isShown = value
             axles.forEach { it.isShown = value }
+            shadow.isShown = value
+            glass?.isShown = value
+        }
+
+    var isNear = true
+        set(value) {
+            if (field == value) return
+            field = value
+            val meshes = if (value) model else far
+            body.changeMesh(meshes.body)
+            axles.forEach { it.changeMesh(meshes.axle) }
+            meshes.glass?.let { glass?.changeMesh(it) }
         }
 
     /** [turn] 0 drives towards -z. [driven]: meters since the last picture. */
-    fun moveTo(x: Float, z: Float, turn: Float = 0f, pitch: Float = 0f, roll: Float = 0f, driven: Float = 0f) {
-        body.moveTo(x, 0f, z, turn = turn, pitch = pitch, roll = roll)
+    fun moveTo(x: Float, z: Float, y: Float = 0f, turn: Float = 0f, pitch: Float = 0f, roll: Float = 0f, driven: Float = 0f) {
+        body.moveTo(x, y, z, turn = turn, pitch = pitch, roll = roll)
+        shadow.moveTo(x, CONTACT_SHADOW_LIFT, z, turn = turn)
         rolled = (rolled + driven / model.wheelRadius) % FULL_TURN
         axles.forEachIndexed { index, axle -> axle.moveTo(0f, model.wheelRadius, model.axles[index], pitch = -rolled) }
     }

@@ -32,6 +32,8 @@ import schneaggchatv3mp.composeapp.generated.resources.live_game_maze_title
 import schneaggchatv3mp.composeapp.generated.resources.live_game_oddoneout_description
 import schneaggchatv3mp.composeapp.generated.resources.live_game_party_description
 import schneaggchatv3mp.composeapp.generated.resources.live_game_party_title
+import schneaggchatv3mp.composeapp.generated.resources.live_game_racer_description
+import schneaggchatv3mp.composeapp.generated.resources.live_game_racer_title
 import schneaggchatv3mp.composeapp.generated.resources.live_game_runner_description
 import schneaggchatv3mp.composeapp.generated.resources.live_game_runner_title
 import schneaggchatv3mp.composeapp.generated.resources.live_game_salt_description
@@ -81,6 +83,7 @@ enum class LiveGameId {
     SCHNEAGG_RODEO_LIVE,
     RUNNER_LIVE,
     ELEMENTS_LIVE,
+    RACER_LIVE,
 
     /** Several of the others in a row: only a lobby has it, its matches have the game that was drawn. */
     PARTY_LIVE;
@@ -117,6 +120,7 @@ val LiveGameId?.title: StringResource
         LiveGameId.SCHNEAGG_RODEO_LIVE -> Res.string.games_schneaggrodeo_title
         LiveGameId.RUNNER_LIVE -> Res.string.live_game_runner_title
         LiveGameId.ELEMENTS_LIVE -> Res.string.live_game_elements_title
+        LiveGameId.RACER_LIVE -> Res.string.live_game_racer_title
         LiveGameId.PARTY_LIVE -> Res.string.live_game_party_title
         null -> Res.string.live_game_unknown
     }
@@ -147,6 +151,7 @@ val LiveGameId?.description: StringResource
         LiveGameId.SCHNEAGG_RODEO_LIVE -> Res.string.live_game_rodeo_description
         LiveGameId.RUNNER_LIVE -> Res.string.live_game_runner_description
         LiveGameId.ELEMENTS_LIVE -> Res.string.live_game_elements_description
+        LiveGameId.RACER_LIVE -> Res.string.live_game_racer_description
         LiveGameId.PARTY_LIVE -> Res.string.live_game_party_description
         null -> Res.string.live_update_required
     }

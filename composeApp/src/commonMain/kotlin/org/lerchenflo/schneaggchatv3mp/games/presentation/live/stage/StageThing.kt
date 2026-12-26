@@ -1,0 +1,61 @@
+package org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage
+
+import io.github.erkko68.filament.Engine
+import io.github.erkko68.filament.Entity
+import io.github.erkko68.filament.InstanceBuffer
+import io.github.erkko68.filament.RenderableManager
+import io.github.erkko68.filament.Scene
+
+/** One thing in the world. It is made once and then only moved, shown and hidden. */
+internal class StageThing(private val engine: Engine, private val scene: Scene, private val entity: Entity) {
+    private val matrix = FloatArray(MATRIX_SIZE)
+
+    var isShown = false
+        set(value) {
+            if (field == value) return
+            field = value
+            if (value) scene.addEntity(entity) else scene.remove(entity)
+        }
+
+    /** Angles in radians, see [writePose]. */
+    fun moveTo(
+        x: Float,
+        y: Float,
+        z: Float,
+        turn: Float = 0f,
+        pitch: Float = 0f,
+        roll: Float = 0f,
+        scaleX: Float = 1f,
+        scaleY: Float = scaleX,
+        scaleZ: Float = scaleX,
+    ) {
+        writePose(matrix, x, y, z, turn, pitch, roll, scaleX, scaleY, scaleZ)
+        val transforms = engine.transformManager
+        transforms.setTransform(transforms.getInstance(entity), matrix)
+    }
+
+    fun changeMesh(mesh: StageMesh) {
+        val renderables = engine.renderableManager
+        val instance = renderables.getInstance(entity)
+        renderables.setGeometryAt(instance, 0, RenderableManager.PrimitiveType.TRIANGLES, mesh.vertices, mesh.indices)
+        renderables.setAxisAlignedBoundingBox(instance, mesh.bounds)
+    }
+
+    /** From now on [moveTo] is meant from [parent] on, and moves together with it. */
+    fun attachTo(parent: StageThing) {
+        val transforms = engine.transformManager
+        transforms.setParent(transforms.getInstance(entity), transforms.getInstance(parent.entity))
+    }
+}
+
+/** Many times the same shape. Write all places with [place], then [commit] once per picture. */
+internal class StageCrowd(private val places: InstanceBuffer, val size: Int, val thing: StageThing) {
+    private val matrices = FloatArray(size * MATRIX_SIZE)
+
+    fun place(index: Int, x: Float, y: Float, z: Float, turn: Float = 0f, scale: Float = 1f) =
+        writePose(matrices, x, y, z, turn = turn, scaleX = scale, offset = index * MATRIX_SIZE)
+
+    fun hide(index: Int) = matrices.fill(0f, index * MATRIX_SIZE, (index + 1) * MATRIX_SIZE)
+
+    fun commit() = places.setLocalTransforms(matrices)
+}

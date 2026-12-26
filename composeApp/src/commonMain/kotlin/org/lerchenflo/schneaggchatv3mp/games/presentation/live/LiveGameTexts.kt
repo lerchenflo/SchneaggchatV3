@@ -18,6 +18,7 @@ import androidx.compose.material.icons.filled.PersonSearch
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.LocalFireDepartment
 import androidx.compose.material.icons.filled.Skateboarding
+import androidx.compose.material.icons.filled.Speed
 import androidx.compose.material.icons.filled.SportsEsports
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.Style
@@ -41,10 +42,15 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.tictactoe.TicTacToeConfig
 import org.lerchenflo.schneaggchatv3mp.sharedUi.text.currentAppLanguage
 import org.lerchenflo.schneaggchatv3mp.utilities.ui.UiText
 import schneaggchatv3mp.composeapp.generated.resources.*
+import schneaggchatv3mp.composeapp.generated.resources.live_option_dense
 import schneaggchatv3mp.composeapp.generated.resources.live_option_easy
 import schneaggchatv3mp.composeapp.generated.resources.live_option_everyone
+import schneaggchatv3mp.composeapp.generated.resources.live_option_finish
 import schneaggchatv3mp.composeapp.generated.resources.live_option_hard
+import schneaggchatv3mp.composeapp.generated.resources.live_option_kilometers
 import schneaggchatv3mp.composeapp.generated.resources.live_option_kreuzjass
+import schneaggchatv3mp.composeapp.generated.resources.live_option_last_driver
+import schneaggchatv3mp.composeapp.generated.resources.live_option_light
 import schneaggchatv3mp.composeapp.generated.resources.live_option_new_viewers
 import schneaggchatv3mp.composeapp.generated.resources.live_option_nobody
 import schneaggchatv3mp.composeapp.generated.resources.live_option_steigern
@@ -56,6 +62,7 @@ import schneaggchatv3mp.composeapp.generated.resources.live_setting_drop_in_desc
 import schneaggchatv3mp.composeapp.generated.resources.live_setting_guess_seconds
 import schneaggchatv3mp.composeapp.generated.resources.live_setting_impostors
 import schneaggchatv3mp.composeapp.generated.resources.live_setting_jass_variant
+import schneaggchatv3mp.composeapp.generated.resources.live_setting_kilometers
 import schneaggchatv3mp.composeapp.generated.resources.live_setting_live_pins
 import schneaggchatv3mp.composeapp.generated.resources.live_setting_live_pins_description
 import schneaggchatv3mp.composeapp.generated.resources.live_setting_meeting_seconds
@@ -71,6 +78,7 @@ import schneaggchatv3mp.composeapp.generated.resources.live_setting_must_move_de
 import schneaggchatv3mp.composeapp.generated.resources.live_setting_runners
 import schneaggchatv3mp.composeapp.generated.resources.live_setting_tasks
 import schneaggchatv3mp.composeapp.generated.resources.live_setting_towers
+import schneaggchatv3mp.composeapp.generated.resources.live_setting_traffic
 import schneaggchatv3mp.composeapp.generated.resources.live_setting_vents
 import schneaggchatv3mp.composeapp.generated.resources.live_setting_vents_description
 import schneaggchatv3mp.composeapp.generated.resources.live_setting_write_seconds
@@ -87,6 +95,9 @@ internal const val LIVE_PINS_SETTING = "livePins"
 
 /** Boom Grid: nobody can stay on their tile. */
 internal const val MUST_MOVE_SETTING = "mustMove"
+
+/** Vollgas: how far it is to the finish. */
+internal const val KILOMETERS_SETTING = "kilometers"
 
 /** Settings in seconds, their options are plain numbers. */
 private val SECONDS_SETTINGS = setOf("roundSeconds", "roundLength", "moveSeconds", "clueSeconds", "voteSeconds", "writeSeconds", "guessSeconds", "meetingSeconds", "turnSeconds", "seconds", "drawSeconds")
@@ -117,6 +128,7 @@ internal val LiveGameId?.icon: ImageVector
         LiveGameId.SCHNEAGG_RODEO_LIVE -> Icons.Default.BedroomBaby
         LiveGameId.RUNNER_LIVE -> Icons.Default.Skateboarding
         LiveGameId.ELEMENTS_LIVE -> Icons.Default.LocalFireDepartment
+        LiveGameId.RACER_LIVE -> Icons.Default.Speed
         LiveGameId.PARTY_LIVE -> Icons.Default.Celebration
         null -> Icons.Default.SportsEsports
     }
@@ -169,6 +181,8 @@ internal fun settingTitle(key: String): String = when (key) {
     "levels" -> stringResource(Res.string.live_setting_levels)
     "onDeath" -> stringResource(Res.string.live_setting_on_death)
     "speed" -> stringResource(Res.string.live_setting_speed)
+    KILOMETERS_SETTING -> stringResource(Res.string.live_setting_kilometers)
+    "traffic" -> stringResource(Res.string.live_setting_traffic)
     "items" -> stringResource(Res.string.live_setting_items)
     "meetingSeconds" -> stringResource(Res.string.live_setting_meeting_seconds)
     "writeSeconds" -> stringResource(Res.string.live_setting_write_seconds)
@@ -238,6 +252,7 @@ internal fun settingOptionLabel(key: String, option: String, regions: List<Schne
     key in SECONDS_SETTINGS -> secondsLabel(option)
     key == "minutes" || key == "clock" -> stringResource(Res.string.live_minutes, option)
     key == BEST_OF_SETTING -> bestOfLabel(option)
+    key == KILOMETERS_SETTING -> stringResource(Res.string.live_option_kilometers, option)
     else -> optionLabelResource(key, option)?.let { stringResource(it) } ?: option
 }
 
@@ -264,6 +279,10 @@ private fun optionLabelResource(key: String, option: String): StringResource? = 
     "DUEL" -> Res.string.live_option_duel
     "LAST_RIDER" -> Res.string.live_option_last_rider
     "LAST_RUNNER" -> Res.string.live_option_last_runner
+    "FINISH" -> Res.string.live_option_finish
+    "LAST_DRIVER" -> Res.string.live_option_last_driver
+    "LIGHT" -> Res.string.live_option_light
+    "DENSE" -> Res.string.live_option_dense
     "TEAMS" -> Res.string.live_option_teams
     "TOGETHER" -> Res.string.live_option_together
     "RACE" -> Res.string.live_option_race

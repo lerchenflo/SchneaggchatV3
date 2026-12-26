@@ -1,8 +1,6 @@
 package org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner
 
 import androidx.compose.foundation.focusable
-import androidx.compose.foundation.gestures.awaitEachGesture
-import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
@@ -19,10 +17,6 @@ import androidx.compose.ui.input.pointer.PointerId
 import androidx.compose.ui.input.pointer.PointerInputChange
 import androidx.compose.ui.input.pointer.changedToDown
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.onClick
-import androidx.compose.ui.semantics.role
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import kotlin.math.abs
 
@@ -54,22 +48,6 @@ internal fun Modifier.steerWithSwipes(onAction: (RunnerLiveAction) -> Unit): Mod
         }
     }
 }
-
-/** A button that acts when the finger comes down, in a race nobody waits until it lifts. */
-internal fun Modifier.pressAtOnce(label: String, onPress: () -> Unit): Modifier = this
-    .pointerInput(onPress) {
-        awaitEachGesture {
-            awaitFirstDown().consume()
-            onPress()
-        }
-    }
-    .semantics {
-        role = Role.Button
-        onClick(label) {
-            onPress()
-            true
-        }
-    }
 
 /** In pixels. */
 private class SwipeLengths(private val swipe: Float, private val flick: Float, private val flickPerMilli: Float) {

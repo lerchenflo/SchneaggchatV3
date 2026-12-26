@@ -1,0 +1,36 @@
+package org.lerchenflo.schneaggchatv3mp.games.presentation.live.racer.world
+
+import androidx.compose.ui.graphics.Color
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.MeshShape
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.ParticleLook
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.Point3
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.WindZone
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.meshShape
+import kotlin.math.PI
+import kotlin.math.sin
+
+/** From metal on metal. */
+internal val MetalSparks = ParticleLook(life = 0.55f, gravity = 13f, spin = 14f, aside = 5f, slowestUp = 0.8f, fastestUp = 5f, sizeAt = { 1f - it })
+
+/** From tires that slide and from a wreck. */
+internal val Smoke = ParticleLook(life = 1.1f, gravity = -0.8f, spin = 1.2f, aside = 1.6f, slowestUp = 0.4f, fastestUp = 1.6f, sizeAt = { 3.4f * sin(PI.toFloat() * (0.2f + 0.8f * it)) })
+
+/** Behind the exhaust during a boost. */
+internal val Flames = ParticleLook(life = 0.16f, gravity = 0f, spin = 20f, aside = 0.4f, slowestUp = -0.2f, fastestUp = 0.4f, sizeAt = { 1.6f * (1f - it) })
+
+/** During a boost the grain of the asphalt runs together into lines, only on the road and beside the followed car. */
+internal val RoadWind = WindZone(lines = 34, metersPerSecond = 58f, farthestAhead = 75f, nearestAside = 1.3f, farthestAside = 7f, lowest = 0.014f, highest = 0.02f)
+
+private val SparkColor = Color(0xFFFFC46A)
+private val SmokeColor = Color(0xFFB9BCC0)
+private val FlameColor = Color(0xFF7FC4FF)
+private val StreakColor = Color(0xFF8B8E94)
+private const val STREAK_LENGTH = 9f
+
+internal fun sparkShape(): MeshShape = meshShape { box(Point3.Zero, 0.035f, 0.035f, 0.26f, SparkColor, glow = 1f) }
+
+internal fun smokeShape(): MeshShape = meshShape { ellipsoid(Point3.Zero, Point3(0.16f, 0.12f, 0.16f), SmokeColor, rings = 6, sides = 10) }
+
+internal fun flameShape(): MeshShape = meshShape { ellipsoid(Point3.Zero, Point3(0.07f, 0.07f, 0.2f), FlameColor, rings = 5, sides = 8, glow = 1f) }
+
+internal fun streakShape(): MeshShape = meshShape { box(Point3(0f, 0f, -STREAK_LENGTH / 2), 0.035f, 0.004f, STREAK_LENGTH, StreakColor) }

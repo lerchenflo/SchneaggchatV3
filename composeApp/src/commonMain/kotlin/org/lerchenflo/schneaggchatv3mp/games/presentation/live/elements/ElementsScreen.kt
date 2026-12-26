@@ -40,8 +40,8 @@ import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveGameTitle
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.overWholeWindow
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.rememberIsEndDue
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.rememberSecondsUntil
-import org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.HideSystemBars
-import org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.keepSwipesFromBackGesture
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.hud.HideSystemBars
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.hud.keepSwipesFromBackGesture
 import org.lerchenflo.schneaggchatv3mp.sharedUi.text.text
 import schneaggchatv3mp.composeapp.generated.resources.Res
 import schneaggchatv3mp.composeapp.generated.resources.live_elements_wants_again

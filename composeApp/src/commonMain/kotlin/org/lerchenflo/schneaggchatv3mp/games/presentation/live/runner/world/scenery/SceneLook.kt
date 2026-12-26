@@ -2,8 +2,8 @@ package org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.world.sce
 
 import androidx.compose.ui.graphics.Color
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.runner.RunnerScene
-import org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.stage.MeshBuilder
-import org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.stage.StageMood
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.MeshBuilder
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.StageMood
 
 /** What a part of the world looks like. Everything that is different from one to the next is in here. */
 internal class SceneLook(

@@ -1,0 +1,198 @@
+package org.lerchenflo.schneaggchatv3mp.games.presentation.live.racer
+
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Bolt
+import androidx.compose.material.icons.filled.ScreenRotation
+import androidx.compose.material.icons.filled.SwapHoriz
+import androidx.compose.material.icons.filled.Swipe
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.contentColorFor
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.State
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import org.jetbrains.compose.resources.stringResource
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.RacerMode
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.HudSurface
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.hud.ArcadeText
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.hud.RoundButton
+import org.lerchenflo.schneaggchatv3mp.sharedUi.core.BackButton
+import schneaggchatv3mp.composeapp.generated.resources.Res
+import schneaggchatv3mp.composeapp.generated.resources.live_racer_boost
+import schneaggchatv3mp.composeapp.generated.resources.live_racer_light_horn
+import schneaggchatv3mp.composeapp.generated.resources.live_racer_metres_left
+import schneaggchatv3mp.composeapp.generated.resources.live_racer_rank
+import schneaggchatv3mp.composeapp.generated.resources.live_racer_steer_by_tilt
+import schneaggchatv3mp.composeapp.generated.resources.live_racer_steer_by_touch
+import schneaggchatv3mp.composeapp.generated.resources.live_racer_steer_here
+import schneaggchatv3mp.composeapp.generated.resources.live_runner_metres
+
+private val DIAL_SIZE = 132.dp
+private val BUTTON_SIZE = 68.dp
+private val ROUTE_HEIGHT = 22.dp
+private val PAD_HEIGHT = 120.dp
+
+/** Upright there is room for this much beside the pedals. */
+private val PAD_WIDTH = 164.dp
+private const val DONE_ALPHA = 0.4f
+
+/** The way out and the own rank to the left, in the middle where everybody is on the way, how far it still is to the right. */
+@Composable
+internal fun RacerTopBar(numbers: RacerNumbers, followedId: String?, mode: RacerMode, onBackClick: () -> Unit, modifier: Modifier = Modifier) {
+    Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically, modifier = modifier.fillMaxWidth()) {
+        HudSurface(shape = CircleShape) { BackButton(onBackClick = onBackClick, contentPadding = PaddingValues(0.dp)) }
+        ArcadeText(text = stringResource(Res.string.live_racer_rank, numbers.rank, numbers.drivers), style = MaterialTheme.typography.headlineMedium)
+        HudSurface(shape = CircleShape, modifier = Modifier.weight(1f)) {
+            Route(dots = numbers.route, followedId = followedId, modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp).height(ROUTE_HEIGHT))
+        }
+        HudSurface {
+            Text(
+                text = stringResource(if (mode == RacerMode.FINISH) Res.string.live_racer_metres_left else Res.string.live_runner_metres, numbers.metres),
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Black,
+                maxLines = 1,
+                modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
+            )
+        }
+    }
+}
+
+/** A dot in the color of its car for everybody. */
+@Composable
+private fun Route(dots: List<RouteDot>, followedId: String?, modifier: Modifier = Modifier) {
+    val line = MaterialTheme.colorScheme.outline
+    val rim = MaterialTheme.colorScheme.onSurface
+    Canvas(modifier = modifier) {
+        val thickness = size.height * 0.16f
+        drawLine(line, Offset(0f, center.y), Offset(size.width, center.y), strokeWidth = thickness, cap = StrokeCap.Round)
+        drawLine(rim, Offset(size.width, size.height * 0.15f), Offset(size.width, size.height * 0.85f), strokeWidth = thickness, cap = StrokeCap.Round)
+        dots.sortedBy { it.userId == followedId }.forEach { drawDot(it, isFollowed = it.userId == followedId, rim) }
+    }
+}
+
+private fun DrawScope.drawDot(dot: RouteDot, isFollowed: Boolean, rim: Color) {
+    val radius = size.height * if (isFollowed) 0.4f else 0.27f
+    val place = Offset(size.width * dot.share, center.y)
+    val alpha = if (dot.isOut) DONE_ALPHA else 1f
+    drawCircle(rim, radius, place, alpha = alpha)
+    drawCircle(dot.color, radius * 0.74f, place, alpha = alpha)
+}
+
+/** Everything for the thumbs. Whoever steers with a finger has both pedals to the right. */
+@Composable
+internal fun BoxScope.DrivingControls(
+    steering: RacerSteering,
+    numbers: RacerNumbers,
+    needle: State<Float>,
+    isWide: Boolean,
+    onAction: (RacerLiveAction) -> Unit,
+) {
+    val hasPad = steering.way == SteeringWay.TOUCH
+    val brake = @Composable { BrakePedal(isPressed = steering.hasBrake, onChange = { steering.hasBrake = it }) }
+    Column(horizontalAlignment = Alignment.Start, verticalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.align(Alignment.BottomStart).padding(16.dp)) {
+        if (steering.canTilt) SteeringSwitch(steering)
+        LightHornButton(pauseLeft = numbers.hornPauseLeft, onClick = { onAction(RacerLiveAction.OnLightHorn) })
+        if (hasPad) SteeringPad(steering, modifier = Modifier.size(PAD_WIDTH, PAD_HEIGHT)) else brake()
+    }
+    Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp)) {
+        if (!isWide) Dial(numbers, needle)
+        BoostButton(fill = numbers.boostFill, isBoosting = numbers.isBoosting, onClick = { onAction(RacerLiveAction.OnBoost) })
+        Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.Bottom) {
+            if (isWide) Dial(numbers, needle)
+            if (hasPad) brake()
+            GasPedal(isPressed = steering.hasGas, onChange = { steering.hasGas = it })
+        }
+    }
+}
+
+/** For the keyboard and for who only watches: nothing to press. */
+@Composable
+internal fun BoxScope.DialOnly(numbers: RacerNumbers, needle: State<Float>) = Box(modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp)) { Dial(numbers, needle) }
+
+@Composable
+private fun Dial(numbers: RacerNumbers, needle: State<Float>) =
+    SpeedDial(kmh = numbers.kmh, needleKmh = needle, boostFill = numbers.boostFill, isBoosting = numbers.isBoosting, size = DIAL_SIZE)
+
+@Composable
+private fun SteeringSwitch(steering: RacerSteering) {
+    val isTilting = steering.way == SteeringWay.TILT
+    HudSurface(shape = CircleShape) {
+        IconButton(onClick = { steering.change(if (isTilting) SteeringWay.TOUCH else SteeringWay.TILT) }) {
+            Icon(
+                imageVector = if (isTilting) Icons.Default.Swipe else Icons.Default.ScreenRotation,
+                contentDescription = stringResource(if (isTilting) Res.string.live_racer_steer_by_touch else Res.string.live_racer_steer_by_tilt),
+            )
+        }
+    }
+}
+
+@Composable
+private fun SteeringPad(steering: RacerSteering, modifier: Modifier = Modifier) {
+    HudSurface(shape = MaterialTheme.shapes.extraLarge, modifier = modifier.steerWithFinger(steering)) {
+        Box(contentAlignment = Alignment.Center) {
+            val knob = MaterialTheme.colorScheme.primary
+            Canvas(modifier = Modifier.fillMaxSize()) { drawCircle(knob, radius = size.height * 0.2f, center = center + Offset(steering.finger * size.width * 0.3f, 0f)) }
+            Icon(
+                imageVector = Icons.Default.SwapHoriz,
+                contentDescription = stringResource(Res.string.live_racer_steer_here),
+                modifier = Modifier.align(Alignment.TopCenter).padding(8.dp).size(24.dp),
+            )
+        }
+    }
+}
+
+@Composable
+private fun LightHornButton(pauseLeft: Float, onClick: () -> Unit) {
+    val isReady = pauseLeft <= 0f
+    val color = if (isReady) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surface
+    ProgressButton(stringResource(Res.string.live_racer_light_horn), color, progress = pauseLeft, onClick) {
+        Icon(imageVector = HighBeamIcon, contentDescription = null, modifier = Modifier.size(34.dp))
+    }
+}
+
+@Composable
+private fun BoostButton(fill: Float, isBoosting: Boolean, onClick: () -> Unit) {
+    val isReady = fill >= 1f || isBoosting
+    val color = if (isReady) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surface
+    ProgressButton(stringResource(Res.string.live_racer_boost), color, progress = if (isReady) 0f else fill, onClick) {
+        Icon(imageVector = Icons.Default.Bolt, contentDescription = null, modifier = Modifier.size(36.dp))
+    }
+}
+
+/** [progress]: a ring from 0 to 1 along its edge. */
+@Composable
+private fun ProgressButton(label: String, color: Color, progress: Float, onClick: () -> Unit, icon: @Composable () -> Unit) {
+    RoundButton(label = label, color = color, size = BUTTON_SIZE, onPress = onClick) {
+        CircularProgressIndicator(
+            progress = { progress },
+            color = contentColorFor(color),
+            trackColor = Color.Transparent,
+            strokeWidth = 5.dp,
+            modifier = Modifier.fillMaxSize(),
+        )
+        icon()
+    }
+}

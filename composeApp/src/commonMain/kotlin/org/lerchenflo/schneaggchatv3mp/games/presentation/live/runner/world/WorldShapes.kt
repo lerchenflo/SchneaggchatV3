@@ -7,10 +7,10 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.live.runner.LANES
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.runner.LANE_WIDTH
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.runner.LOW_HEIGHT
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.runner.PLATFORM_HEIGHT
-import org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.stage.MeshBuilder
-import org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.stage.MeshShape
-import org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.stage.Point3
-import org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.stage.meshShape
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.MeshBuilder
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.MeshShape
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.Point3
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.meshShape
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
@@ -63,11 +63,15 @@ internal fun rampShape(length: Float): MeshShape = meshShape {
     val nearRight = Point3(half, 0f, 0f)
     val topLeft = Point3(-half, top, -length)
     val topRight = Point3(half, top, -length)
-    val farLeft = Point3(-half, 0f, -length)
-    val farRight = Point3(half, 0f, -length)
     quad(nearLeft, nearRight, topRight, topLeft, WorldColors.ramp)
-    quad(nearRight, farRight, topRight, topRight, WorldColors.crateBand)
-    quad(farLeft, nearLeft, topLeft, topLeft, WorldColors.crateBand)
+    for (side in listOf(-1f, 1f)) {
+        // A beam along the slope, higher towards the top, and the posts that carry it
+        val out = side * (half + 0.02f)
+        val beam = listOf(Point3(out, 0f, 0f), Point3(out, top - 0.4f, -length), Point3(out, top + 0.04f, -length), Point3(out, 0.06f, 0f))
+        (if (side > 0) beam else beam.reversed()).let { (a, b, c, d) -> quad(a, b, c, d, WorldColors.steel) }
+        for (share in listOf(0.4f, 0.7f, 0.98f)) box(Point3(side * (half - 0.06f), 0f, -length * share), 0.14f, top * share - 0.05f, 0.14f, WorldColors.steel)
+    }
+    for (share in listOf(0.7f, 0.98f)) box(Point3(0f, top * share * 0.45f, -length * share), 2 * half, 0.1f, 0.1f, WorldColors.steel)
     repeat(3) { arrow ->
         val share = 0.2f + arrow * 0.25f
         fun onRamp(x: Float, at: Float) = Point3(x, top * at + 0.02f, -length * at)

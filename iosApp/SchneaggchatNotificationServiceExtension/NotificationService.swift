@@ -277,6 +277,7 @@ private struct LiveGameTexts {
         case "SCHNEAGG_RODEO_LIVE": return LiveGameTexts(name: .liveGameRodeoName, line: .liveGameRodeoBody)
         case "RUNNER_LIVE": return LiveGameTexts(name: .liveGameRunnerName, line: .liveGameRunnerBody)
         case "ELEMENTS_LIVE": return LiveGameTexts(name: .liveGameElementsName, line: .liveGameElementsBody)
+        case "RACER_LIVE": return LiveGameTexts(name: .liveGameRacerName, line: .liveGameRacerBody)
         case "PARTY_LIVE": return LiveGameTexts(name: .liveGamePartyName, line: .liveGamePartyBody)
         default: return nil
         }

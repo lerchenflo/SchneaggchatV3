@@ -6,9 +6,10 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.live.runner.RunnerItem
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.runner.RunnerObject
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.runner.RunnerPace
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.runner.laneX
-import org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.stage.RunnerStage
-import org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.stage.StageMesh
-import org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.stage.StageThing
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.RunnerStage
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.StageThing
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.mix
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.shareBetween
 import kotlin.math.abs
 import kotlin.math.sin
 
@@ -18,7 +19,6 @@ private const val SHOWN_AHEAD = 170.0
 /** What comes into view is only looked for after this many meters. */
 private const val STRIDE = 4.0
 private const val RAMP_LENGTH = 8f
-private const val RAMP_TOUCHES_WITHIN = 0.5
 
 /** Meters that the followed snail is past something. */
 private const val STARTS_TO_SINK_BEHIND = 0.4f
@@ -68,7 +68,7 @@ internal class ThingsView(private val stage: RunnerStage, private val pace: Runn
         ObjectKind.RAMP to FigurePool(stage, stage.mesh(rampShape(RAMP_LENGTH))),
         ObjectKind.SLIME to FigurePool(stage, stage.mesh(slimeShape())),
     )
-    private val trains = HashMap<Train, FigurePool>()
+    private val vehicles = TrackVehicles(stage)
     private val items = RunnerItem.entries.associateWith { FigurePool(stage, stage.mesh(itemShape(it))) }
     private val itemGlows = RunnerItem.entries.associateWith { FigurePool(stage, stage.mesh(itemGlowShape(it)), castsShadow = false) }
     private val shown = LinkedHashMap<Int, ShownThing>()
@@ -109,8 +109,8 @@ internal class ThingsView(private val stage: RunnerStage, private val pace: Runn
     /** For the picture of the winner: everything that could be in front of the camera goes into the ground. */
     fun sinkAll(seconds: Float) = shown.values.forEach { it.sunkShare = minOf(1f, it.sunkShare + seconds / SINK_SECONDS) }
 
-    /** Calls [onRush] once for each oncoming train whose front has just passed [distance], with how far beside it that is. */
-    fun findRushingTrains(distance: Double, followedX: Float, now: Long, onRush: (aside: Float) -> Unit) = shown.values.forEach {
+    /** Calls [onRush] once for each oncoming vehicle whose front has just passed [distance], with how far beside it that is. */
+    fun findRushingVehicles(distance: Double, followedX: Float, now: Long, onRush: (aside: Float) -> Unit) = shown.values.forEach {
         if (it.thing.speed == null || it.hasRushedPast || it.thing.placeAt(now, pace) > distance) return@forEach
         it.hasRushedPast = true
         onRush(toWorldX(laneX(it.thing.lane)) - followedX)
@@ -173,27 +173,17 @@ internal class ThingsView(private val stage: RunnerStage, private val pace: Runn
 
     private fun poolOf(thing: RunnerObject): FigurePool? = when (thing.kind) {
         ObjectKind.ITEM -> items[thing.item]
-        ObjectKind.PLATFORM -> trainOf(thing).let { trains.getOrPut(it) { FigurePool(stage, stage.mesh(trainShape(it.wagons, it.front), bendRoom = 6f)) } }
+        ObjectKind.PLATFORM -> vehicles.convoy(thing, hasRamp = objects.any { it.kind == ObjectKind.RAMP && it.leadsTo(thing) })
+        ObjectKind.BLOCK if thing.isVan -> vehicles.van(thing)
         else -> pools[thing.kind]
     }
-
-    private data class Train(val wagons: Int, val front: TrainFront)
-
-    private fun trainOf(thing: RunnerObject) = Train(
-        wagons = wagonsFor(thing.length ?: 0.0),
-        front = when {
-            thing.speed != null -> TrainFront.ONCOMING
-            objects.any { it.kind == ObjectKind.RAMP && it.lane == thing.lane && abs(it.at + (it.length ?: 0.0) - thing.at) < RAMP_TOUCHES_WITHIN } -> TrainFront.RAMP
-            else -> TrainFront.WALL
-        },
-    )
 
     /** [spread]: from 0 to 1, slime that has just landed. */
     private fun stand(shown: ShownThing, place: Double, spread: Float = 1f) {
         val thing = shown.thing
         val stretch = when (thing.kind) {
-            ObjectKind.BLOCK -> thing.length ?: 1.0
-            ObjectKind.PLATFORM -> (thing.length ?: 0.0).let { it / (wagonsFor(it) * WAGON_LENGTH) }
+            ObjectKind.BLOCK -> if (thing.isVan) thing.vanStretch() else thing.length ?: 1.0
+            ObjectKind.PLATFORM -> thing.convoyStretch()
             else -> 1.0
         }
         shown.figure.moveTo(
@@ -245,17 +235,5 @@ internal class ThingsView(private val stage: RunnerStage, private val pace: Runn
             roll = aside * seconds,
             scaleX = 1f - 0.4f * seconds,
         )
-    }
-}
-
-/** Figures of one shape, as many as are seen at once. */
-private class FigurePool(private val stage: RunnerStage, private val mesh: StageMesh, private val castsShadow: Boolean = true) {
-    private val free = ArrayDeque<StageThing>()
-
-    fun take(): StageThing = (free.removeLastOrNull() ?: stage.add(mesh, castsShadow = castsShadow)).also { it.isShown = true }
-
-    fun giveBack(figure: StageThing) {
-        figure.isShown = false
-        free.addLast(figure)
     }
 }

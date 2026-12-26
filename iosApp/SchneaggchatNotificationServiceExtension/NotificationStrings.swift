@@ -73,6 +73,8 @@ enum NotificationStringKey: String {
     case liveGameRunnerBody
     case liveGameElementsName
     case liveGameElementsBody
+    case liveGameRacerName
+    case liveGameRacerBody
     case liveGamePartyName
     case liveGamePartyBody
     case mapSightingPoliceTitle
@@ -190,6 +192,8 @@ enum NotificationStrings {
         .liveGameRunnerBody: "Race on skateboards through Vorarlberg, dodge what is in your way and push the others off the track. 1 to 8 players",
         .liveGameElementsName: "Fire & Water",
         .liveGameElementsBody: "Through the temple together: everybody is an element, and only yours lets you pass. For 2 to 4 players, or two teams in a race",
+        .liveGameRacerName: "Vollgas",
+        .liveGameRacerBody: "Race through dense traffic in the mountains, slip past the others and ram them aside. 1 to 8 drivers",
         .liveGamePartyName: "Party",
         .liveGamePartyBody: "5 random games in a row, the most wins win",
         .mapSightingPoliceTitle: "Police seen",
@@ -286,6 +290,8 @@ enum NotificationStrings {
         .liveGameRunnerBody: "Mit Skateboards durch Vorarlberg: weich allem aus und schubs die anderen von der Strecke. 1 bis 8 Spieler",
         .liveGameElementsName: "Feuer & Wasser",
         .liveGameElementsBody: "Gemeinsam durch den Tempel: jeder ist ein Element, und nur das eigene lässt dich durch. Für 2 bis 4 Spieler, oder zwei Teams im Rennen",
+        .liveGameRacerName: "Vollgas",
+        .liveGameRacerBody: "Durch dichten Verkehr in den Bergen: überhole knapp und ramm die anderen zur Seite. 1 bis 8 Fahrer",
         .liveGamePartyName: "Party",
         .liveGamePartyBody: "5 zufällige Spiele hintereinander, wer am häufigsten gewinnt, gewinnt die Party",
         .mapSightingPoliceTitle: "Polizei gesichtet",
@@ -464,6 +470,8 @@ enum NotificationStrings {
         .liveGameRunnerBody: "In skateboard attraverso il Vorarlberg: schiva gli ostacoli e spingi gli altri fuori pista. Da 1 a 8 giocatori",
         .liveGameElementsName: "Fuoco e acqua",
         .liveGameElementsBody: "Insieme attraverso il tempio: ognuno è un elemento, e solo il proprio lascia passare. Da 2 a 4 giocatori, o due squadre in gara",
+        .liveGameRacerName: "Vollgas",
+        .liveGameRacerBody: "Nel traffico tra le montagne: sorpassa per un pelo e sperona gli altri. Da 1 a 8 piloti",
         .liveGamePartyName: "Party",
         .liveGamePartyBody: "5 giochi a caso di fila, vince chi ne vince di più",
         .mapSightingPoliceTitle: "Polizia avvistata",

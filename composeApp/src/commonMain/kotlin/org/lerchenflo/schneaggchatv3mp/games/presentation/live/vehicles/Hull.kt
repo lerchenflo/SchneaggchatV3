@@ -1,6 +1,6 @@
 package org.lerchenflo.schneaggchatv3mp.games.presentation.live.vehicles
 
-import org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.stage.Point3
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.Point3
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
@@ -28,6 +28,7 @@ internal class Hull(
     val rear: (share: Float) -> Float,
     private val lower: (z: Float) -> Float,
     private val upper: (z: Float) -> Float,
+    val detail: Detail = Detail.FULL,
 ) {
     private val ways = measureWays()
 

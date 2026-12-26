@@ -1,47 +1,83 @@
 package org.lerchenflo.schneaggchatv3mp.games.presentation.live.vehicles
 
 /** What a car is built from, in meters. z = 0 is its middle, the front is at -[length] / 2. */
-internal data class CarForm(
+internal class CarForm(
     val length: Float,
     val width: Float,
-    /** Lower edge of the doors. */
+    /** Lower edge of the doors above the road. */
     val sill: Float,
     val wheel: WheelForm,
     val frontAxle: Float,
     val rearAxle: Float,
-    /** Height of the bonnet, the lower edge of the windows and the boot, from the front to the rear. */
+    /** Between the tire and the body. */
+    val archGap: Float = 0.035f,
+    /** Upper edge of the flanks, from the front to the rear. */
     val shoulder: Profile,
+    /** Bonnet and boot along the middle. */
+    val deck: Profile,
+    /** How wide the flanks are along the car, as a share of the whole width. */
+    val plan: Profile,
+    /** The gaps in front of and behind the front doors. */
+    val doorGaps: Pair<Float, Float>,
+    val hasRearDoors: Boolean = true,
     val cabin: CabinForm,
-    /** How far the front lies back at each share of its height. */
-    val nose: Profile,
-    val tail: Profile,
-    val frontCorners: Float = 4f,
-    val rearCorners: Float = 4.4f,
-    /** Where the gaps beside the doors are. */
-    val doorGaps: List<Float>,
-    val headlights: LampForm,
-    val rearLights: LampForm,
+    val front: EndForm,
+    val rear: EndForm,
+    val grille: GrilleForm,
     val hasLightBar: Boolean = false,
     val hasRails: Boolean = false,
-    val hasSpoiler: Boolean = false,
+    /** Behind the front wheels. */
+    val hasSideVents: Boolean = false,
     /** Dark plastic around the lower edge, as on cars for bad roads. */
     val hasCladding: Boolean = false,
-    val exhausts: Int = 1,
+    val exhausts: Int = 2,
 )
 
-/** The upper part with the windows. */
-internal data class CabinForm(
+/** The gap behind the rear doors, it meets the arch of the wheel. */
+internal val CarForm.rearDoorEnd: Float get() = rearAxle - ARCH_TO_DOOR * (wheel.radius + archGap)
+
+/** As a share of the arch. */
+internal const val ARCH_TO_DOOR = 0.52f
+
+/** How much further back the posts behind the doors are at the roof. */
+internal const val POST_LEAN = 0.05f
+
+/**
+ * The upper part with the windows. The stations count the cross sections of the cage from the front to the rear, see [CarCage].
+ */
+internal class CabinForm(
     val frontBase: Float,
     val frontTop: Float,
     val rearTop: Float,
     val rearBase: Float,
+    /** Its height along the middle. */
     val roof: Profile,
     /** Half of the width, as a share of the car's. */
-    val baseShare: Float = 0.92f,
-    val topShare: Float = 0.7f,
-    /** The side windows from front to rear, as places on the lower edge of the cabin. */
-    val windows: List<ClosedFloatingPointRange<Float>>,
+    val baseShare: Float = 0.9f,
+    val topShare: Float = 0.68f,
+    /** How much lower the roof is above the windows than in the middle. */
+    val roofDrop: Float = 0.05f,
+    val stations: CabinStations = CabinStations(),
+    /** Two closed doors at the rear, as on a van. */
+    val isClosedBehind: Boolean = false,
 )
 
-/** [across]: how near to the middle it begins, as a share of the half width. [along]: how far it reaches around the corner. */
-internal data class LampForm(val across: Float, val along: Float, val shares: ClosedFloatingPointRange<Float>)
+internal class CabinStations(val frontBase: Int = 5, val frontTop: Int = 7, val rearTop: Int = 12, val rearBase: Int = 14, val lastWindow: Int = 12)
+
+/** The front or the rear as lines above each other: the lowest edge, two around the air intake, two around the lamps, the upper edge. */
+internal class EndForm(
+    val heights: List<Float>,
+    /** How far each line lies back from the foremost or rearmost point. */
+    val backs: List<Float>,
+    /** How much further back the corner is than the middle. */
+    val cornerBack: Float,
+    /** Where the corner is, as a share of the half width. */
+    val cornerShare: Float,
+    /** How much the lamps and the edge above them rise towards the sides. */
+    val rise: Float = 0f,
+    /** The number of the column where the lamps begin, counted from the middle. */
+    val lampsFrom: Int = 3,
+)
+
+/** SLIM lies between the lamps, TALL reaches down from there, WIDE_MOUTH is one large opening below them. */
+internal enum class GrilleForm { SLIM, TALL, WIDE_MOUTH }

@@ -1,0 +1,306 @@
+package org.lerchenflo.schneaggchatv3mp.games.presentation.live.racer
+
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.displayCutout
+import androidx.compose.foundation.layout.exclude
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.BiasAlignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.keepScreenOn
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.LifecycleResumeEffect
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import kotlinx.coroutines.delay
+import org.jetbrains.compose.resources.stringResource
+import org.koin.compose.viewmodel.koinViewModel
+import org.lerchenflo.schneaggchatv3mp.app.theme.SchneaggchatTheme
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveGameId
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.RacerEnd
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.RacerOverview
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.RacerStanding
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.RacerRace
+import org.lerchenflo.schneaggchatv3mp.games.presentation.formatGameTime
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.CenteredProgress
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.HudText
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.HudWatchingBar
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveEndLine
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveGameTitle
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveMatchEnd
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.hud.GiveUpAfterLongStart
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.hud.Hearts
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.hud.HideSystemBars
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.hud.No3dMessage
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.hud.RaceCallText
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.hud.RaceCover
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.hud.StartCountdown
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.hud.keepSwipesFromBackGesture
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.liveWinnerText
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.overWholeWindow
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.rememberIsEndDue
+import org.lerchenflo.schneaggchatv3mp.sharedUi.text.text
+import schneaggchatv3mp.composeapp.generated.resources.Res
+import schneaggchatv3mp.composeapp.generated.resources.live_game_racer_title
+import schneaggchatv3mp.composeapp.generated.resources.live_racer_how_to_keys
+import schneaggchatv3mp.composeapp.generated.resources.live_racer_how_to_tilt
+import schneaggchatv3mp.composeapp.generated.resources.live_racer_how_to_touch
+import schneaggchatv3mp.composeapp.generated.resources.live_racer_result_detail
+import schneaggchatv3mp.composeapp.generated.resources.live_reconnecting
+import schneaggchatv3mp.composeapp.generated.resources.live_runner_metres
+
+/** The last moment of a race before its result. */
+private const val RACE_END_MILLIS = 4_500L
+
+/** The own crash or the way over the line is seen before the picture goes to somebody else. */
+private const val OWN_END_MILLIS = 1_900L
+
+/** The hands are where they will stay by then. */
+private const val HOLDS_STRAIGHT_BEFORE_START_MILLIS = 300L
+
+/** Above the own car. */
+private val CountdownPlace = BiasAlignment(horizontalBias = 0f, verticalBias = -0.35f)
+
+/** In the sky, the road below it stays free. */
+private val CallPlace = BiasAlignment(horizontalBias = 0f, verticalBias = -0.5f)
+
+/** [onBackClick] asks before it leaves a running match. */
+@Composable
+fun RacerLiveRoot(onBackClick: () -> Unit, viewModel: RacerLiveViewModel = koinViewModel()) {
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    RacerLiveScreen(state = state, isDesktop = viewModel.isDesktop, serverNow = viewModel::serverNow, onAction = viewModel::onAction, onBackClick = onBackClick)
+}
+
+/** The race over the whole screen, and the winners at the end. */
+@Composable
+internal fun RacerLiveScreen(
+    state: RacerLiveState,
+    isDesktop: Boolean,
+    serverNow: () -> Long,
+    onAction: (RacerLiveAction) -> Unit,
+    onBackClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val overview = state.overview
+    val end = overview?.end
+    // The next race gets a new chance, the device may only have been too busy
+    var canShow3d by remember(state.race) { mutableStateOf(true) }
+    val isResultDue = rememberIsEndDue(isOver = end != null, lastMoment = end.takeIf { state.race != null }, millis = RACE_END_MILLIS)
+    if (overview != null && state.race != null && !isResultDue && canShow3d) {
+        RunningRace(state, overview, state.race, isDesktop, serverNow, onAction, onBackClick, onFailed = { canShow3d = false }, modifier)
+        return
+    }
+    Column(modifier = modifier.fillMaxSize()) {
+        LiveGameTitle(title = stringResource(Res.string.live_game_racer_title), onBackClick = onBackClick)
+        when {
+            isResultDue && end != null -> RaceEndView(state = state, end = end, onAction = onAction)
+            !canShow3d -> No3dMessage(onBackClick)
+            else -> CenteredProgress()
+        }
+    }
+}
+
+/** The 3D picture fills the whole screen, also behind the bars of the system; everything else lies on it. */
+@Composable
+private fun RunningRace(
+    state: RacerLiveState,
+    overview: RacerOverview,
+    race: RacerRace,
+    isDesktop: Boolean,
+    serverNow: () -> Long,
+    onAction: (RacerLiveAction) -> Unit,
+    onBackClick: () -> Unit,
+    onFailed: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    var isShown by remember(race) { mutableStateOf(false) }
+    val steering = rememberRacerSteering(race)
+    val followedId = rememberFollowedId(state)
+    val input = if (state.isWatching) {
+        // The button below does the same, for everyone who doesn't find the tap
+        Modifier.clickable(interactionSource = null, indication = null) { onAction(RacerLiveAction.OnWatchNextClick) }
+    } else {
+        Modifier.keepSwipesFromBackGesture().driveWithKeys(steering, onAction)
+    }
+    val howTo = howToDrive(isDesktop, steering.way)
+    if (!isShown) GiveUpAfterLongStart(race, onFailed)
+    HideSystemBars()
+    KeepOrientation()
+    HoldStraightAtStart(steering, startsAt = overview.startsAt, serverNow = serverNow)
+    LifecycleResumeEffect(steering) { onPauseOrDispose { steering.releaseAll() } }
+    Box(modifier = modifier.fillMaxSize().keepScreenOn().then(input)) {
+        RacerScene(
+            race = race,
+            steering = steering,
+            followedId = followedId,
+            users = state.users,
+            serverNow = serverNow,
+            onShown = { isShown = true },
+            onFailed = onFailed,
+            modifier = Modifier.overWholeWindow(),
+        )
+        AnimatedVisibility(visible = !isShown, enter = EnterTransition.None, exit = fadeOut(), modifier = Modifier.overWholeWindow()) { RaceCover(LiveGameId.RACER_LIVE, howTo) }
+        AnimatedVisibility(visible = isShown, enter = fadeIn(), exit = ExitTransition.None) {
+            RaceControls(
+                state = state,
+                overview = overview,
+                race = race,
+                steering = steering,
+                followedId = followedId,
+                howTo = howTo,
+                isDesktop = isDesktop,
+                serverNow = serverNow,
+                onAction = onAction,
+                onBackClick = onBackClick,
+                // With hidden bars the app's content begins at the very edge
+                modifier = Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.displayCutout.exclude(WindowInsets.systemBars)),
+            )
+        }
+    }
+}
+
+@Composable
+private fun howToDrive(isDesktop: Boolean, way: SteeringWay): String = stringResource(
+    when {
+        isDesktop -> Res.string.live_racer_how_to_keys
+        way == SteeringWay.TILT -> Res.string.live_racer_how_to_tilt
+        else -> Res.string.live_racer_how_to_touch
+    },
+)
+
+/** However the phone is held when it begins, that is straight on. */
+@Composable
+private fun HoldStraightAtStart(steering: RacerSteering, startsAt: Long, serverNow: () -> Long) {
+    LaunchedEffect(steering) {
+        delay(startsAt - HOLDS_STRAIGHT_BEFORE_START_MILLIS - serverNow())
+        steering.holdStraight()
+    }
+}
+
+/** Everything that lies on the 3D picture. */
+@Composable
+private fun RaceControls(
+    state: RacerLiveState,
+    overview: RacerOverview,
+    race: RacerRace,
+    steering: RacerSteering,
+    followedId: String?,
+    howTo: String,
+    isDesktop: Boolean,
+    serverNow: () -> Long,
+    onAction: (RacerLiveAction) -> Unit,
+    onBackClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val call = rememberRacerCall(race, state.ownUserId)
+    if (overview.end != null) {
+        Box(contentAlignment = Alignment.TopCenter, modifier = modifier) {
+            HudText(
+                text = liveWinnerText(winnerNames = overview.end.winnerNames(state), isOwnWin = state.ownUserId in overview.end.winnerIds),
+                style = MaterialTheme.typography.headlineMedium,
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 48.dp),
+            )
+        }
+        return
+    }
+    val numbers by rememberRacerNumbers(race, followedId)
+    val needle = rememberNeedle(race, followedId)
+    BoxWithConstraints(modifier = modifier) {
+        val isWide = maxWidth > maxHeight
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(8.dp)) {
+            RacerTopBar(numbers = numbers, followedId = followedId, mode = overview.mode, onBackClick = onBackClick)
+            followedId?.let(overview::statusOf)?.lives?.let { Hearts(lives = it) }
+            if (state.isReconnecting) HudText(text = stringResource(Res.string.live_reconnecting), style = MaterialTheme.typography.titleMedium)
+        }
+        when {
+            state.isWatching -> {
+                DialOnly(numbers, needle)
+                HudWatchingBar(
+                    watchedName = state.watchedId?.let { state.users[it] }?.name.text(),
+                    onNextClick = { onAction(RacerLiveAction.OnWatchNextClick) },
+                    isWide = isWide,
+                    modifier = Modifier.align(Alignment.BottomStart).padding(16.dp),
+                )
+            }
+            isDesktop -> DialOnly(numbers, needle)
+            else -> DrivingControls(steering = steering, numbers = numbers, needle = needle, isWide = isWide, onAction = onAction)
+        }
+        StartCountdown(startsAt = overview.startsAt, howTo = howTo.takeUnless { state.isWatching }, serverNow = serverNow, modifier = Modifier.align(CountdownPlace))
+        if (call != null) RaceCallText(call = call, modifier = Modifier.align(CallPlace))
+    }
+}
+
+@Composable
+private fun RacerEnd.winnerNames(state: RacerLiveState): List<String> = winnerIds.map { state.users[it]?.name.text() }
+
+/** The own car, and a while after its end whom one watches. */
+@Composable
+private fun rememberFollowedId(state: RacerLiveState): String? {
+    var isOwnEndSeen by remember(state.race) { mutableStateOf(state.isWatching) }
+    LaunchedEffect(state.race, state.isWatching) {
+        if (state.isWatching) delay(OWN_END_MILLIS)
+        isOwnEndSeen = state.isWatching
+    }
+    return if (state.isWatching && isOwnEndSeen) state.watchedId else state.ownUserId
+}
+
+@Composable
+private fun RaceEndView(state: RacerLiveState, end: RacerEnd, onAction: (RacerLiveAction) -> Unit) {
+    LiveMatchEnd(
+        gameId = LiveGameId.RACER_LIVE,
+        lines = end.standings.map { standing ->
+            val user = state.users[standing.userId]
+            LiveEndLine(
+                place = standing.place,
+                user = user,
+                name = user?.name.text(),
+                isOwn = standing.userId == state.ownUserId,
+                score = standing.score(),
+                detail = stringResource(Res.string.live_racer_result_detail, standing.rams, standing.closePasses),
+            )
+        },
+        winnerNames = end.winnerNames(state),
+        isOwnWin = state.ownUserId in end.winnerIds,
+        lobby = state.lobby,
+        ownUserId = state.ownUserId,
+        users = state.users,
+        onPlayAgainClick = { onAction(RacerLiveAction.OnPlayAgainClick) },
+        onBackToLobbyClick = { onAction(RacerLiveAction.OnBackToLobbyClick) },
+    )
+}
+
+/** The time for whoever is over the line, for the others how far they came. */
+@Composable
+private fun RacerStanding.score(): String = millis?.let(::formatGameTime) ?: stringResource(Res.string.live_runner_metres, metres)
+
+@Preview(widthDp = 800, heightDp = 360)
+@Composable
+private fun RacerLiveScreenPreview() {
+    SchneaggchatTheme { RacerLiveScreen(state = previewRacerState(), isDesktop = false, serverNow = { PREVIEW_RACER_NOW }, onAction = {}, onBackClick = {}) }
+}
+
+@Preview
+@Composable
+private fun RacerEndPreview() {
+    SchneaggchatTheme { RaceEndView(state = previewRacerState(), end = previewRacerEnd, onAction = {}) }
+}

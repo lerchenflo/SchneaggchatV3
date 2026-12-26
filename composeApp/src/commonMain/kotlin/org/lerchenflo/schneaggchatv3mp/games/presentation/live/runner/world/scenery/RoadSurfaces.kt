@@ -3,11 +3,11 @@ package org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.world.sce
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.runner.LANES
-import org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.stage.MeshBuilder
-import org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.stage.Point3
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.world.LANE
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.world.STRIP
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.world.TRACK_HALF
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.MeshBuilder
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.Point3
 import kotlin.random.Random
 
 /** Draws one strip of road that begins at a z and goes over all lanes. */

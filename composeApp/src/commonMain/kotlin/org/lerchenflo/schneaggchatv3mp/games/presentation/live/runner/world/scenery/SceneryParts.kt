@@ -1,12 +1,12 @@
 package org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.world.scenery
 
 import androidx.compose.ui.graphics.Color
-import org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.stage.MeshBuilder
-import org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.stage.Point3
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.world.GROUND_LENGTH
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.world.STRIP
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.world.STRIPS
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.world.TRACK_HALF
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.MeshBuilder
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.Point3
 
 // Used by more than one scene
 

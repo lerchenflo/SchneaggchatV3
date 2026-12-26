@@ -15,18 +15,15 @@ internal object WorldColors {
     val crateTop = Color(0xFFE8B566)
     val crateBand = Color(0xFF8C5A2B)
 
-    val wagon = Color(0xFFC62828)
-    val wagonStripe = Color(0xFFF5E6C8)
-    val darkWagon = Color(0xFF8E1F24)
-    val engine = Color(0xFF1F7A8C)
-    val darkEngine = Color(0xFF165B69)
-    val engineFace = Color(0xFFBFD8DC)
-    val wagonRoof = Color(0xFFB9BEC4)
-    val darkWagonRoof = Color(0xFF9CA3AB)
-    val wagonSeam = Color(0xFF6B737C)
-    val wagonEnd = Color(0xFFF2B632)
-    val wagonWindow = Color(0xFF2C3A4A)
+    // Vehicles: warm colors stand, cold ones come towards the runners
+    val parked = listOf(Color(0xFFC62828), Color(0xFFD9772B), Color(0xFFEDE3CF), Color(0xFF9C2F55))
+    val oncoming = listOf(Color(0xFF1F7A8C), Color(0xFF2F4F9E), Color(0xFFDDE6EA))
+    val roof = Color(0xFFC3C8CD)
+    val roofRim = Color(0xFFF5E6C8)
+    val roofSeam = Color(0xFF6B737C)
+    val roofEnd = Color(0xFFF2B632)
     val wagonBase = Color(0xFF333A44)
+    val steel = Color(0xFF7C858F)
     val ramp = Color(0xFFFFA726)
     val rampArrow = Color(0xFFFFF3E0)
 
@@ -51,15 +48,6 @@ internal object WorldColors {
     val podium = listOf(Color(0xFFFFC928), Color(0xFFB9C4D0), Color(0xFFD08A4E))
     val podiumEdge = Color(0xFFFFFFFF)
     val confetti = listOf(Color(0xFFFF4D5E), Color(0xFF2FA8FF), Color(0xFF38C95C), Color(0xFFFFD740))
-
-    /** What is written onto the world. */
-    val number = Color(0xFFFFFFFF)
-    val numberEdge = Color(0xFF17212E)
-    val life = Color(0xFFFF4D5E)
-    val lostLife = Color(0xFF6B737C)
-
-    /** Behind profile pictures that are not filled everywhere. */
-    val pictureBackground = Color(0xFFF7EFE0)
 
     /** One per runner. */
     val shells = listOf(
