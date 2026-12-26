@@ -165,17 +165,28 @@ private fun PaintDot(color: Color, label: String, isChosen: Boolean, onClick: ()
 
 /** What the others are going to drive. */
 @Composable
-private fun OtherCars(cars: Map<String, CarLook>, users: Map<String, UserIdentity>) = FlowRow(
-    horizontalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterHorizontally),
-    verticalArrangement = Arrangement.spacedBy(4.dp),
-    modifier = Modifier.fillMaxWidth(),
-) {
-    cars.forEach { (userId, car) ->
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            Box(modifier = Modifier.size(OTHER_PAINT_SIZE).paintDot(car.color))
-            Text(text = users[userId]?.name.text(), style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = OTHER_NAME_MAX_WIDTH))
-            Text(text = car.name(), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
+private fun OtherCars(cars: Map<String, CarLook>, users: Map<String, UserIdentity>) {
+    FlowRow(
+        horizontalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterHorizontally),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        cars.forEach { (userId, car) -> OtherCar(car = car, driverName = users[userId]?.name.text()) }
+    }
+}
+
+@Composable
+private fun OtherCar(car: CarLook, driverName: String) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        Box(modifier = Modifier.size(OTHER_PAINT_SIZE).paintDot(car.color))
+        Text(
+            text = driverName,
+            style = MaterialTheme.typography.labelLarge,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.widthIn(max = OTHER_NAME_MAX_WIDTH),
+        )
+        Text(text = car.name(), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 
