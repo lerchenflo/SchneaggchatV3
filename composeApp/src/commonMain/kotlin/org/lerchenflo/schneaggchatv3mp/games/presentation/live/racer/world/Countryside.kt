@@ -12,6 +12,8 @@ private val Straw = Color(0xFFB9A062)
 private val Walls = listOf(Color(0xFFE4DDCF), Color(0xFFD9C9A8), Color(0xFF8A6A4C), Color(0xFFC9CDC9), Color(0xFFB98F6E))
 private val Roofs = listOf(Color(0xFF7A4334), Color(0xFF5B4A44), Color(0xFF8A5140), Color(0xFF4E5358))
 private val Pane = Color(0xFF14191F)
+private val LitPane = Color(0xFF6B4A22)
+private const val AT_HOME = 0.4f
 private val Frame = Color(0xFFE8E6E0)
 private val Stone = Color(0xFFD8D3C6)
 private const val FIELD_LIFT = 0.12f
@@ -71,15 +73,16 @@ private fun MeshBuilder.house(random: Random, width: Float, depth: Float, height
     repeat(floors) { floor ->
         repeat(across) { number ->
             val x = (number + 0.5f - across / 2f) * width / across
-            for (end in listOf(-1f, 1f)) window(Point3(x, 1f + floor * 2.6f, end * depth / 2), wide = 1.1f, deep = 0.08f)
+            for (end in listOf(-1f, 1f)) window(Point3(x, 1f + floor * 2.6f, end * depth / 2), wide = 1.1f, deep = 0.08f, isLit = random.nextFloat() < AT_HOME)
         }
-        for (end in listOf(-1f, 1f)) for (z in listOf(-0.24f, 0.24f)) window(Point3(end * width / 2, 1f + floor * 2.6f, z * depth), wide = 0.08f, deep = 1.1f)
+        for (end in listOf(-1f, 1f)) for (z in listOf(-0.24f, 0.24f)) window(Point3(end * width / 2, 1f + floor * 2.6f, z * depth), wide = 0.08f, deep = 1.1f, isLit = random.nextFloat() < AT_HOME)
     }
 }
 
-private fun MeshBuilder.window(at: Point3, wide: Float, deep: Float) {
+/** [isLit]: in the evening. */
+private fun MeshBuilder.window(at: Point3, wide: Float, deep: Float, isLit: Boolean) {
     box(at + Point3(0f, -0.08f, 0f), wide + 0.12f, 1.46f, deep + 0.12f, Frame)
-    box(at, wide * 0.98f + 0.04f, 1.3f, deep + 0.16f, Pane, glow = Finish.GLASS.mark)
+    box(at, wide * 0.98f + 0.04f, 1.3f, deep + 0.16f, if (isLit) LitPane else Pane, glow = (if (isLit) Finish.HEADLIGHT else Finish.GLASS).mark)
 }
 
 /** A roof whose ridge runs along x. */

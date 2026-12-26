@@ -24,7 +24,6 @@ private const val RAIL_POST_EVERY = 4f
 private const val LAND_END = 190f
 
 internal val Asphalt = Color(0xFF5A5C60)
-private val WornAsphalt = Color(0xFF56585C)
 private val Line = Color(0xFFDCDCD6)
 private val Gravel = Color(0xFF7D776B)
 private val Meadow = Color(0xFF667650)
@@ -70,16 +69,7 @@ private fun MeshBuilder.flat(x: ClosedFloatingPointRange<Float>, from: Float, to
 
 private fun MeshBuilder.asphalt() {
     val steps = 6
-    repeat(steps) { step ->
-        val from = PIECE_LENGTH * step / steps
-        val to = PIECE_LENGTH * (step + 1) / steps
-        flat(-PAVED_HALF..PAVED_HALF, from, to, 0f, Asphalt, Finish.ASPHALT)
-        // Where the tires roll
-        for (lane in -LANES until LANES) for (track in listOf(-0.8f, 0.8f)) {
-            val x = (lane + 0.5f) * LANE + track
-            flat(x - 0.3f..x + 0.3f, from, to, 0.004f, WornAsphalt, Finish.ASPHALT)
-        }
-    }
+    repeat(steps) { step -> flat(-PAVED_HALF..PAVED_HALF, PIECE_LENGTH * step / steps, PIECE_LENGTH * (step + 1) / steps, 0f, Asphalt, Finish.ASPHALT) }
 }
 
 private fun MeshBuilder.lines() {
@@ -137,7 +127,8 @@ internal fun landHeight(side: Float, outwards: Float, z: Float): Float {
 
 /** Single trees near the road, a wood further away. */
 private fun MeshBuilder.trees(side: Float, random: Random, near: Int, wood: Int) {
-    repeat(near) { plant(side, random.between(4f, 16f), random, isNear = true) }
+    // Every second one so close that its shadow falls onto the road
+    repeat(near) { number -> plant(side, if (number % 2 == 0) random.between(3f, 6f) else random.between(6f, 16f), random, isNear = true) }
     repeat(wood) { plant(side, 26f + 90f * random.nextFloat() * random.nextFloat(), random, isNear = false) }
 }
 

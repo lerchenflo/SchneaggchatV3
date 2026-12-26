@@ -34,6 +34,50 @@ fragment {
         return mix(materialParams.road * 0.8, sky, smoothstep(-0.5, 0.6, ray.y));
     }
 
+    // As in RacerPhysics.kt
+    const float LANE_WIDTH = 3.5;
+    const float LANES_END = 10.5;
+
+    float chance(highp vec2 cell) {
+        highp vec2 small = mod(cell, 289.0);
+        return fract(sin(small.x * 12.9898 + small.y * 78.233) * 43758.5453);
+    }
+
+    // Everything from 0 to 1
+    struct Wear {
+        float polished;
+        float rubber;
+        float repaired;
+        float seam;
+    };
+
+    // What many cars leave behind: polished wheel tracks, tyre marks of those who braked, repaired pieces with a seam around
+    Wear wearAt(highp vec2 place) {
+        Wear wear = Wear(0.0, 0.0, 0.0, 0.0);
+        if (abs(place.x) > LANES_END) return wear;
+        highp float lane = floor(place.x / LANE_WIDTH);
+        float aside = (fract(place.x / LANE_WIDTH) - 0.5) * LANE_WIDTH;
+        // Not everywhere the same, or the road looks folded
+        float used = 0.25 + 0.75 * grain(vec2(lane * 5.0 + 3.0, place.y * 0.022));
+        wear.polished = used * (1.0 - smoothstep(0.05, 0.6, abs(abs(aside) - 0.8)));
+
+        highp float braked = place.y / 45.0 + lane * 0.37;
+        float along = fract(braked);
+        highp vec2 where = vec2(lane + 7.0, floor(braked));
+        float drift = (chance(where + 3.0) - 0.5) * 1.6 * along;
+        float strip = 1.0 - smoothstep(0.09, 0.15, abs(abs(aside + drift) - 0.76));
+        wear.rubber = step(0.62, chance(where)) * strip * smoothstep(0.05, 0.3, along) * (1.0 - smoothstep(0.55, 0.95, along));
+
+        highp float mended = place.y / 38.0 + lane * 0.61;
+        float within = fract(mended) * 38.0;
+        float size = 4.0 + 9.0 * chance(vec2(floor(mended), lane + 31.0));
+        float inside = min(min(within - 2.0, 2.0 + size - within), 1.62 - abs(aside));
+        float isMended = step(0.7, chance(vec2(lane + 19.0, floor(mended))));
+        wear.repaired = isMended * smoothstep(0.0, 0.03, inside);
+        wear.seam = isMended * (1.0 - smoothstep(0.02, 0.07, abs(inside)));
+        return wear;
+    }
+
     void material(inout MaterialInputs material) {
         prepareMaterial(material);
         vec4 color = getColor();
@@ -76,13 +120,24 @@ fragment {
             float clumps = grain(leaf * 2.2) * 0.55 + mix(0.5, grain(leaf * 7.0), near) * 0.45;
             base *= 0.5 + 0.95 * smoothstep(0.2, 0.8, clumps);
             roughness = 1.0;
+        } else if (finish == 8) {
+            highp vec2 place = getUserWorldPosition().xz;
+            float near = clamp(1.0 - length(getWorldPosition() - getWorldCameraPosition()) / 60.0, 0.0, 1.0);
+            Wear wear = wearAt(place);
+            float wide = grain(place * vec2(0.9, 0.12)) * 0.6 + grain(place * 0.35) * 0.4;
+            float fine = mix(0.5, grain(place * vec2(34.0, 7.0)), near * (1.0 - 0.5 * wear.polished));
+            // No light gets under a car, there the corners are darker than the road
+            float lit = min(base.g * 9.5, 1.0);
+            base *= 0.76 + 0.32 * wide + 0.36 * (fine - 0.5);
+            base *= (1.0 - 0.13 * wear.polished) * (1.0 - 0.55 * wear.rubber) * (1.0 - 0.2 * wear.repaired) * (1.0 - 0.45 * wear.seam);
+            shine = softSurroundings(reflect(-view, normal)) * edge * lit * (0.24 + 0.26 * wear.polished + 0.1 * wear.rubber);
+            roughness = 0.88 - 0.46 * wear.polished;
         } else if (finish >= 8) {
             highp vec2 place = getUserWorldPosition().xz;
             float near = clamp(1.0 - length(getWorldPosition() - getWorldCameraPosition()) / 60.0, 0.0, 1.0);
             float wide = grain(place * vec2(0.9, 0.12)) * 0.6 + grain(place * 0.35) * 0.4;
-            float fine = grain(place * (finish == 8 ? vec2(34.0, 7.0) : vec2(38.0))) * near + 0.5 * (1.0 - near);
-            base *= finish == 8 ? 0.72 + 0.32 * wide + 0.36 * (fine - 0.5) : 0.55 + 0.6 * wide + 0.5 * (fine - 0.5);
-            shine = finish == 8 ? mirrored * edge * 0.35 : vec3(0.0);
+            float fine = mix(0.5, grain(place * 38.0), near);
+            base *= 0.55 + 0.6 * wide + 0.5 * (fine - 0.5);
             roughness = 0.9;
         } else if (finish >= 4) {
             vec4 lights = materialParams.lights;

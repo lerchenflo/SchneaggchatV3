@@ -126,6 +126,9 @@ internal class RunnerStage(private val stageEngine: StageEngine, private val sce
         val strength = maxOf(mood.sun.red, mood.sun.green, mood.sun.blue).coerceAtLeast(MIN_LIGHT)
         lights.setColor(lights.getInstance(sun), mood.sun.red / strength, mood.sun.green / strength, mood.sun.blue / strength)
         lights.setIntensity(lights.getInstance(sun), strength)
+        val direction = mood.sunDirection
+        lights.setDirection(lights.getInstance(sun), direction.x, direction.y, direction.z)
+        sky.paint.setParameter("sunDirection", direction.x, direction.y, direction.z)
         replaceAmbient(mood)
         sky.paint.setParameter("zenith", mood.zenith.red, mood.zenith.green, mood.zenith.blue)
         sky.paint.setParameter("horizon", mood.horizon.red, mood.horizon.green, mood.horizon.blue)
@@ -177,7 +180,6 @@ internal class RunnerStage(private val stageEngine: StageEngine, private val sce
     private fun createSun(): Entity {
         val entity = engine.entityManager.create()
         LightManager.Builder(LightManager.Type.DIRECTIONAL)
-            .direction(SunDirection.x, SunDirection.y, SunDirection.z)
             .castShadows(true)
             .onlyOn(LitThings.entries)
             .shadowOptions(
@@ -224,7 +226,6 @@ internal class RunnerStage(private val stageEngine: StageEngine, private val sce
         val indices = IndexBuffer.Builder().indexCount(3).bufferType(IndexBuffer.IndexType.USHORT).build(engine)
         indices.setBuffer(engine, shortArrayOf(0, 1, 2).toBytes())
         val paint = stageEngine.skyMaterial.createInstance()
-        paint.setParameter("sunDirection", SunDirection.x, SunDirection.y, SunDirection.z)
         val entity = engine.entityManager.create().also(entities::add)
         RenderableManager.Builder(1)
             .geometry(0, RenderableManager.PrimitiveType.TRIANGLES, vertices, indices)
@@ -277,7 +278,6 @@ private const val BEAM_INSIDE = 0.1f
 private const val BEAM_OUTSIDE = 0.6f
 private const val LAND_IN_MIRROR = 0.5f
 private const val ROAD_IN_MIRROR = 0.12f
-private val SunDirection = Point3(-0.45f, -0.8f, -0.4f).normalized()
 
 private val PictureSampler = TextureSampler(
     TextureSampler.MinFilter.LINEAR_MIPMAP_LINEAR,
