@@ -48,7 +48,7 @@ internal class RacerShow(private val stage: RunnerStage, private val input: Race
     private val happenings = race.happenings.reader()
     private val daytime = Daytime.of(race.startsAt)
     private val garage = Garage(stage, workshop)
-    private val road = RoadView(stage, seed = race.startsAt, race.finish)
+    private val road = RoadView(stage, seed = race.startsAt, race.finish, daytime)
     private val traffic = TrafficView(garage, daytime)
     private val drivers = HashMap<String, Driver>()
     private val sparks = ParticlesView(stage, stage.mesh(sparkShape()), MetalSparks)

@@ -6,6 +6,8 @@ import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.LitThings
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.MeshShape
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.RunnerStage
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.StageMesh
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.VehicleLights
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.switchLights
 import kotlin.random.Random
 
 private const val PIECES = 5
@@ -26,8 +28,9 @@ internal class RoadMeshes(val pieces: List<StageMesh>, val finish: StageMesh)
 internal val LastingRoad = LastingMeshes(build = ::RoadShapes, upload = { shapes, uploadOne -> RoadMeshes(shapes.pieces.map(uploadOne), uploadOne(shapes.finish)) })
 
 /** A few pieces of the road that are always put down again further ahead. */
-internal class RoadView(stage: RunnerStage, seed: Long, finish: Double?) {
-    private val paint = stage.createLacquer(LightColor(1f, 1f, 1f))
+internal class RoadView(stage: RunnerStage, seed: Long, finish: Double?, daytime: Daytime) {
+    // The windows of the houses shine like headlights
+    private val paint = stage.createLacquer(LightColor(1f, 1f, 1f)).apply { switchLights(VehicleLights.Off.copy(front = daytime.windows)) }
     private val meshes = stage.meshes(LastingRoad)
     private val pieces = List(PIECES) { stage.add(meshes.pieces[0], paint, litAs = LitThings.ROAD) }
     private val numbers = arrayOfNulls<Int>(PIECES)

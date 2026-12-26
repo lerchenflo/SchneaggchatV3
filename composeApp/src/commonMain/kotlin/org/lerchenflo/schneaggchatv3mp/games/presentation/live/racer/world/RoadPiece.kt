@@ -137,7 +137,8 @@ internal fun landHeight(side: Float, outwards: Float, z: Float): Float {
 
 /** Single trees near the road, a wood further away. */
 private fun MeshBuilder.trees(side: Float, random: Random, near: Int, wood: Int) {
-    repeat(near) { plant(side, random.between(4f, 16f), random, isNear = true) }
+    // Every second one so close that its shadow falls onto the road
+    repeat(near) { number -> plant(side, if (number % 2 == 0) random.between(3f, 6f) else random.between(6f, 16f), random, isNear = true) }
     repeat(wood) { plant(side, 26f + 90f * random.nextFloat() * random.nextFloat(), random, isNear = false) }
 }
 

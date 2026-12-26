@@ -19,7 +19,13 @@ internal data class StageMood(
     val hazeDensity: Float,
     /** What everything far away fades into. */
     val haze: LightColor = horizon,
+    /** Where the light of the sun goes to. */
+    val sunDirection: Point3 = HighSun,
+    /** How narrow the haze is lit around the sun, 0: not at all. */
+    val sunInHaze: Float = 0f,
 )
+
+private val HighSun = Point3(-0.45f, -0.8f, -0.4f).normalized()
 
 /** Light adds up only in linear numbers; [strength] can go far above the white of a screen. */
 internal data class LightColor(val red: Float, val green: Float, val blue: Float) {
@@ -48,6 +54,8 @@ internal fun StageMood.mix(other: StageMood, share: Float) = StageMood(
     hazeStart = hazeStart.mix(other.hazeStart, share),
     hazeDensity = hazeDensity.mix(other.hazeDensity, share),
     haze = haze.mix(other.haze, share),
+    sunDirection = (sunDirection * (1f - share) + other.sunDirection * share).normalized(),
+    sunInHaze = sunInHaze.mix(other.sunInHaze, share),
 )
 
 private fun Float.mix(other: Float, share: Float) = this + (other - this) * share

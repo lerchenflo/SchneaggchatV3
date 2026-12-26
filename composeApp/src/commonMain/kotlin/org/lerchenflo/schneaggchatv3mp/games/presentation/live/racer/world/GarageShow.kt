@@ -55,7 +55,7 @@ internal class GarageShow(stage: RunnerStage, workshop: CoroutineScope, private 
     init {
         stage.light(mood)
         stage.bend(0f, 0f, heading = 0f)
-        RoadView(stage, seed = 0, finish = null).show(place = 0.0)
+        RoadView(stage, seed = 0, finish = null, Daytime.DAY).show(place = 0.0)
     }
 
     override fun play(nanos: Long, camera: StageCamera) {
