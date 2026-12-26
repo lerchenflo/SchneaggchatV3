@@ -3949,6 +3949,7 @@
     <string name="live_elements_not_finished">Diesmal gewinnt der Tempel</string>
     <string name="live_elements_team_detail">Geschaffte Level: %1$d</string>
     <string name="live_setting_levels">Level</string>
+    <string name="live_setting_levels_description">Zu dritt oder zu viert spielt ein Team eigene Level: davon gibt es je 5, für zwei gibt es 10</string>
     <string name="live_setting_on_death">Nach einem Tod</string>
     <string name="live_option_together">Alle zusammen</string>
     <string name="live_option_race">Rennen von zwei Teams</string>

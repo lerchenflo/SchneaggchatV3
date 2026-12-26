@@ -3954,6 +3954,7 @@
     <string name="live_elements_not_finished">This time the temple wins</string>
     <string name="live_elements_team_detail">Levels finished: %1$d</string>
     <string name="live_setting_levels">Levels</string>
+    <string name="live_setting_levels_description">Teams of three or four play their own levels: there are 5 for each, for two there are 10</string>
     <string name="live_setting_on_death">After a death</string>
     <string name="live_option_together">All together</string>
     <string name="live_option_race">Race of two teams</string>
