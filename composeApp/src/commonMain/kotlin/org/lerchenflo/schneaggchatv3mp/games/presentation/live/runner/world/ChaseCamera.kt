@@ -44,13 +44,8 @@ private const val WIDTH_OPENING = 43f
 private const val HEIGHT_OPENING = 50f
 private const val MOST_OPENING = 80f
 
-private const val TILT_PER_SPEED = 0.015f
-
-/** It looks a bit to where the snail goes. */
-private const val LOOKS_ASIDE_PER_SPEED = 0.1f
-
 /** A hit throws the camera to the side and towards the snail. */
-private const val KICK_TILT = 0.9f
+private const val KICK_TILT = 0.25f
 private const val KICK_SPEED = 3.2f
 private const val PUNCH_SPEED = 14f
 private const val SHAKE_SECONDS = 0.16f
@@ -69,7 +64,6 @@ private const val DIP_PER_LANDING_SPEED = 0.32f
 internal class ChaseCamera {
     private val x = Follower(seconds = 0.06f)
     private val groundHeight = Follower(seconds = 0.12f)
-    private val sideSpeed = Follower(seconds = 0.08f)
     private val dip = Spring(swings = 3f, damping = 0.55f)
     private val speed = Follower(seconds = 0.8f)
     private val rush = Follower(seconds = 0.1f)
@@ -98,9 +92,7 @@ internal class ChaseCamera {
         if (!isPlaced) x.jumpTo(snail.x * SIDE_SHARE)
         isPlaced = true
         seconds += passedSeconds
-        val before = x.value
         x.follow(snail.x * SIDE_SHARE, passedSeconds)
-        sideSpeed.follow(if (passedSeconds > 0f) (x.value - before) / passedSeconds else 0f, passedSeconds)
         if (!snail.isInAir) groundHeight.follow(snail.y, passedSeconds)
         // Goes along with the knees: down with a duck and deep at a hard landing
         dip.push(-snail.landingSpeed * DIP_PER_LANDING_SPEED)
@@ -121,7 +113,8 @@ internal class ChaseCamera {
         val around = frontShare * PI.toFloat()
         val away = mix(behind, IN_FRONT, frontShare)
         val eye = Point3(x.value + kick.value + sin(around) * away, rise + mix(above, ABOVE_IN_FRONT, frontShare), snail.z + cos(around) * away)
-        val ahead = Point3(mix(x.value, snail.x, 0.4f) + sideSpeed.value * LOOKS_ASIDE_PER_SPEED, rise + above - lookDown, snail.z - LOOKS_AHEAD)
+        // Straight ahead: with a lane change the picture only slides along, it neither turns nor tilts
+        val ahead = Point3(x.value, rise + above - lookDown, snail.z - LOOKS_AHEAD)
         // Looks at the snail right from the beginning, otherwise it flies out of the picture on the way
         val faceShare = (frontShare * FACES_WITHIN).coerceAtMost(1f)
         val face = Point3(snail.x, rise + FACE_HEIGHT, snail.z)
@@ -129,7 +122,7 @@ internal class ChaseCamera {
             eye = eye + shake,
             target = ahead * (1f - faceShare) + face * faceShare + shake,
             opening = opening + OPENING_AT_TOP_SPEED * speed.value + RUSH_OPENING * rush.value * (1f - frontShare),
-            tilt = sideSpeed.value * TILT_PER_SPEED + kick.value * KICK_TILT,
+            tilt = kick.value * KICK_TILT,
         )
     }
 
