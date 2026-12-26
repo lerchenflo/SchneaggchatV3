@@ -135,7 +135,7 @@ fun LiveGamesRoot(
         else -> Unit
     }
     // From the countdown on: Android explains it over the picture the first time, that has to be read before the race
-    if (state.lobby?.gameId in GAMES_WITHOUT_SYSTEM_BARS && state.lobby?.isBusy == true) HideSystemBars()
+    if (state.lobby?.gameId in GAMES_WITHOUT_SYSTEM_BARS && state.lobby?.isBusy == true && state.connection.wasConnected) HideSystemBars()
 
     LiveGamesScreen(
         state = state,
@@ -214,6 +214,7 @@ fun LiveGamesScreen(
                         onButtonClick = { onAction(LiveGamesAction.OnRetryClick) },
                     )
                 }
+                !state.connection.wasConnected -> WithTitle(onAction) { CenteredProgress() }
                 partyWithWinner != null -> LivePartyEnd(state = state, party = partyWithWinner, onAction = onAction)
                 state.lobby != null && playedGame != null -> {
                     val chat = chatAccess(state, onAction)
@@ -223,12 +224,10 @@ fun LiveGamesScreen(
                     ) { match(playedGame) }
                 }
                 state.lobby != null -> LiveLobbyContent(state = state, lobby = state.lobby, serverNow = serverNow, onAction = onAction, scenery = scenery)
-                state.connection == LiveConnectionState.CONNECTED ||
-                    state.connection == LiveConnectionState.RECONNECTING -> LiveLobbyList(state = state, onAction = onAction)
-                else -> WithTitle(onAction) { CenteredProgress() }
+                else -> LiveLobbyList(state = state, onAction = onAction)
             }
         }
-        if (state.canJoinMatch || state.isWaitingToJoin) {
+        if (state.connection.wasConnected && (state.canJoinMatch || state.isWaitingToJoin)) {
             JoinMatchBar(
                 isMatchRunning = state.lobby?.phase == LiveLobbyPhase.RUNNING,
                 isWaiting = state.isWaitingToJoin,

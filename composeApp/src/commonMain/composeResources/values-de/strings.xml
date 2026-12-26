@@ -3168,6 +3168,7 @@
     <string name="live_notice_kicked">Du wurdest aus dem Spiel entfernt</string>
     <string name="live_notice_lobby_closed">Dieses Spiel ist nicht mehr offen</string>
     <string name="live_notice_no_answer">Keine Antwort vom Spiel, bitte versuche es noch einmal</string>
+    <string name="live_notice_server_restarts">Der Spieleserver startet neu, dieses Spiel ist deshalb vorbei</string>
     <string name="live_error_not_allowed">Du kannst bei diesem Spiel nicht mitmachen</string>
     <string name="live_error_full">Gerade ist kein Platz mehr frei</string>
     <string name="live_error_too_few_players">Zu wenige Spieler für diese Einstellungen</string>

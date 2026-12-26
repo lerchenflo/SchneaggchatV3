@@ -328,6 +328,7 @@ internal suspend fun LiveNotice.toUiText(): UiText? {
     val resource = when (this) {
         LiveNotice.Kicked -> Res.string.live_notice_kicked
         LiveNotice.LobbyClosed -> Res.string.live_notice_lobby_closed
+        LiveNotice.ServerRestarts -> Res.string.live_notice_server_restarts
         LiveNotice.NoAnswer -> Res.string.live_notice_no_answer
         is LiveNotice.Refused -> refusalText(code)
         is LiveNotice.VotedOut, is LiveNotice.KickVoteExpired -> null

@@ -3162,6 +3162,7 @@
     <string name="live_notice_kicked">Sei stato rimosso dalla partita</string>
     <string name="live_notice_lobby_closed">Questa partita non è più aperta</string>
     <string name="live_notice_no_answer">Nessuna risposta dal gioco, riprova</string>
+    <string name="live_notice_server_restarts">Il server dei giochi si riavvia, quindi questa partita è finita</string>
     <string name="live_error_not_allowed">Non puoi partecipare a questa partita</string>
     <string name="live_error_full">Al momento non c'è più posto</string>
     <string name="live_error_too_few_players">Troppo pochi giocatori per queste impostazioni</string>

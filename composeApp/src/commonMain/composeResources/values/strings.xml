@@ -3173,6 +3173,7 @@
     <string name="live_notice_kicked">You were removed from the game</string>
     <string name="live_notice_lobby_closed">This game is not open anymore</string>
     <string name="live_notice_no_answer">No answer from the game, please try again</string>
+    <string name="live_notice_server_restarts">The game server is restarting, so this game is over</string>
     <string name="live_error_not_allowed">You cannot join this game</string>
     <string name="live_error_full">No room left right now</string>
     <string name="live_error_too_few_players">Not enough players for these settings</string>

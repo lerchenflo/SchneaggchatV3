@@ -91,7 +91,7 @@ internal fun CardSeat(
     val seated = @Composable { SeatedPlayer(player = player, moveMillis = moveMillis, serverNow = serverNow, badge = badge, hasCards = !hasCardsBeside) }
     val beside = @Composable { besideModifier: Modifier ->
         Column(verticalArrangement = Arrangement.spacedBy(2.dp), modifier = besideModifier) {
-            if (hasCardsBeside) CardBacks(count = player.hiddenCards ?: 0)
+            if (hasCardsBeside && player.hiddenCards != null) CardBacks(count = player.hiddenCards)
             bubbles()
         }
     }
