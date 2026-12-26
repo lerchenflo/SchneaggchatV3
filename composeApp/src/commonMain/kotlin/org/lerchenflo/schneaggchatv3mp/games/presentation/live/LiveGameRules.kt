@@ -54,7 +54,6 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.live.IoExtra
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.JassCall
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveGameId
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveLobby
-import org.lerchenflo.schneaggchatv3mp.games.domain.live.RacerMode
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.SchneaggoKind
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.runner.RunnerItem
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.jass.JassCallSign
@@ -122,7 +121,8 @@ import schneaggchatv3mp.composeapp.generated.resources.live_rules_party_wins_tex
 import schneaggchatv3mp.composeapp.generated.resources.live_rules_racer
 import schneaggchatv3mp.composeapp.generated.resources.live_rules_racer_boost_text
 import schneaggchatv3mp.composeapp.generated.resources.live_rules_racer_light_horn_text
-import schneaggchatv3mp.composeapp.generated.resources.live_rules_racer_lives_text
+import schneaggchatv3mp.composeapp.generated.resources.live_rules_racer_health
+import schneaggchatv3mp.composeapp.generated.resources.live_rules_racer_health_text
 import schneaggchatv3mp.composeapp.generated.resources.live_rules_racer_ram
 import schneaggchatv3mp.composeapp.generated.resources.live_rules_racer_ram_text
 import schneaggchatv3mp.composeapp.generated.resources.live_rules_rodeo
@@ -243,7 +243,7 @@ internal val LiveLobby.rules: LiveGameRules?
         LiveGameId.BOOM_GRID_LIVE -> boomGridRules
         LiveGameId.RUNNER_LIVE -> runnerRules(settings)
         LiveGameId.ELEMENTS_LIVE -> elementsRules(settings)
-        LiveGameId.RACER_LIVE -> racerRules(settings)
+        LiveGameId.RACER_LIVE -> racerRules
         LiveGameId.PARTY_LIVE -> partyRules
         else -> null
     }
@@ -405,13 +405,13 @@ private val runnerItemRules = listOf(
     point(RunnerItem.STRONG_PUSH.icon, RunnerItem.STRONG_PUSH.title, Res.string.live_rules_runner_strong_push_text),
 )
 
-private fun racerRules(settings: Map<String, String>) = LiveGameRules(
+private val racerRules = LiveGameRules(
     intro = Res.string.live_rules_racer,
-    points = listOfNotNull(
+    points = listOf(
         point(Icons.Default.CarCrash, Res.string.live_rules_racer_ram, Res.string.live_rules_racer_ram_text),
         point(HighBeamIcon, Res.string.live_racer_light_horn, Res.string.live_rules_racer_light_horn_text),
         point(Icons.Default.Bolt, Res.string.live_racer_boost, Res.string.live_rules_racer_boost_text),
-        point(Icons.Default.Favorite, Res.string.live_runner_lives, Res.string.live_rules_racer_lives_text).takeIf { settings["mode"] == RacerMode.LAST_DRIVER.name },
+        point(Icons.Default.Favorite, Res.string.live_rules_racer_health, Res.string.live_rules_racer_health_text),
     ),
 )
 

@@ -14,7 +14,7 @@ class DriveEvents {
 }
 
 /** One car: the own one on a phone, or one of a computer driver on the server. [isPaceRising] in a race without a line. */
-class RacerCar(start: CarState, startAt: Long = 0, private val isPaceRising: Boolean = false) {
+class RacerCar(start: CarState, private val values: CarValues, startAt: Long = 0, private val isPaceRising: Boolean = false) {
     var state = start
         private set
 
@@ -46,7 +46,11 @@ class RacerCar(start: CarState, startAt: Long = 0, private val isPaceRising: Boo
 
     /** The smallest gap to every vehicle that is level with the car. */
     private val passing = HashMap<Int, Double>()
+
+    /** Oncoming ones that were hit without being the end: the way out of them is no new hit. */
+    private val grazed = HashSet<Int>()
     private var isAtRail = false
+    private var railHitAgainAt = 0L
 
     fun isBoosting(millis: Long): Boolean = millis < boostUntil
     fun isSpinning(millis: Long): Boolean = millis < spinUntil
@@ -62,7 +66,7 @@ class RacerCar(start: CarState, startAt: Long = 0, private val isPaceRising: Boo
 
     fun pushed(sideways: Double, forward: Double) {
         push += sideways
-        state = state.copy(speed = (state.speed + forward).coerceIn(lowest, BOOST_SPEED))
+        state = state.copy(speed = (state.speed + forward).coerceIn(lowest, values.boostSpeed))
     }
 
     /** To where the server says the car is. Boost, spin and protection go on. */
@@ -75,10 +79,10 @@ class RacerCar(start: CarState, startAt: Long = 0, private val isPaceRising: Boo
         isAtRail = false
     }
 
-    /** Drives on to [until] through the [vehicles]. A HEAD_ON ends it at once. */
+    /** Drives on to [until] through the [vehicles]. A deadly HEAD_ON ends it at once. */
     fun advance(until: Long, vehicles: Collection<Vehicle>): DriveEvents {
         val events = DriveEvents()
-        while (time < until && events.hits.none { it.kind == HitKind.HEAD_ON }) {
+        while (time < until && events.hits.none { isDeadly(it.kind, it.strength) }) {
             val millis = minOf(STEP_MS, until - time)
             val before = state
             move(millis / 1000.0)
@@ -92,8 +96,8 @@ class RacerCar(start: CarState, startAt: Long = 0, private val isPaceRising: Boo
     private fun move(seconds: Double) {
         val isSpinning = isSpinning(time)
         val hasGas = controls.hasGas && !isSpinning
-        val speed = speedAfter(state.speed, seconds, hasGas, controls.hasBrake, isBoosting(time), lowest)
-        val wanted = sidewaysFor(controls.steer, speed) * if (isSpinning) SPIN_CONTROL else 1.0
+        val speed = speedAfter(state.speed, seconds, hasGas, controls.hasBrake, isBoosting(time), values, lowest)
+        val wanted = sidewaysFor(controls.steer, speed, values) * if (isSpinning) SPIN_CONTROL else 1.0
         steered = wanted + (steered - wanted) * exp(-seconds / STEER_DELAY)
         push *= exp(-seconds / PUSH_FADE)
         val sideways = steered + push
@@ -105,7 +109,10 @@ class RacerCar(start: CarState, startAt: Long = 0, private val isPaceRising: Boo
         val limit = RAIL_X - CAR_WIDTH / 2
         val isOver = state.x > limit || state.x < -limit
         if (isOver) {
-            if (!isAtRail) events.hits += Hit(time, HitKind.RAIL, vehicle = null)
+            if (!isAtRail && time >= railHitAgainAt) {
+                events.hits += Hit(time, HitKind.RAIL, vehicle = null, hitStrength(HitKind.RAIL, state, vehicle = null, time))
+                railHitAgainAt = time + RAIL_PAUSE_MS
+            }
             stopSideways()
             val speed = (state.speed - RAIL_BRAKE * STEP_MS / 1000.0).coerceAtLeast(lowest)
             state = state.copy(x = state.x.coerceIn(-limit, limit), speed = speed)
@@ -125,7 +132,7 @@ class RacerCar(start: CarState, startAt: Long = 0, private val isPaceRising: Boo
             val gap = passing.remove(vehicle.id) ?: return
             if (gap !in 0.0..CLOSE_PASS_GAP || state.speed < CLOSE_PASS_SPEED) return
             events.closePasses += ClosePass(time, vehicle, gap)
-            fill(if (vehicle.isOncoming) CLOSE_ONCOMING_FILL else CLOSE_PASS_FILL)
+            fill(closePassFill(vehicle))
             return
         }
         val gap = gapTo(state.x, vehicle, time)
@@ -135,16 +142,18 @@ class RacerCar(start: CarState, startAt: Long = 0, private val isPaceRising: Boo
         if (isProtected(time) && !vehicle.isOncoming) touching[vehicle.id] = protectedUntil + PROTECTED_INSIDE_MS
         val kind = hitKind(state.x, vehicle, time, wasBeside = isLevel(before.place, vehicle, beforeAt))
         val isKnown = time < (touching[vehicle.id] ?: 0)
-        if (isKnown && kind != HitKind.HEAD_ON) {
+        if (isKnown && (kind != HitKind.HEAD_ON || vehicle.id in grazed)) {
             if (!vehicle.isOncoming && -gap < HELD_BESIDE) holdBeside(vehicle)
             return
         }
-        events.hits += Hit(time, kind, vehicle)
-        touching[vehicle.id] = if (kind == HitKind.REAR) time + PROTECTED_MS + PROTECTED_INSIDE_MS else Long.MAX_VALUE
+        val strength = hitStrength(kind, state, vehicle, time)
+        events.hits += Hit(time, kind, vehicle, strength)
+        touching[vehicle.id] = if (kind == HitKind.REAR) time + protectedMillis(strength) + PROTECTED_INSIDE_MS else Long.MAX_VALUE
         when (kind) {
-            HitKind.REAR -> crash()
+            HitKind.REAR -> crash(vehicle, strength)
             HitKind.SCRAPE -> scrape(vehicle)
-            HitKind.HEAD_ON, HitKind.RAIL -> Unit
+            HitKind.HEAD_ON -> if (!isDeadly(kind, strength)) graze(vehicle)
+            HitKind.RAIL -> Unit
         }
     }
 
@@ -155,11 +164,19 @@ class RacerCar(start: CarState, startAt: Long = 0, private val isPaceRising: Boo
         state = state.copy(x = x + sideOf(state.x, x) * (CAR_WIDTH + vehicle.kind.width) / 2)
     }
 
-    private fun crash() {
-        state = state.copy(speed = lowest)
+    private fun crash(vehicle: Vehicle, strength: Double) {
+        state = state.copy(speed = speedAfterRear(state.speed, vehicle, strength, lowest))
+        boostUntil = time
+        spinUntil = time + spinMillis(strength)
+        protectedUntil = time + protectedMillis(strength)
+    }
+
+    private fun graze(vehicle: Vehicle) {
+        grazed += vehicle.id
+        push += sideOf(state.x, vehicle.xAt(time)) * GRAZED_PUSH
+        state = state.copy(speed = maxOf(lowest, state.speed * GRAZED_SPEED))
         boostUntil = time
         spinUntil = time + SPIN_MS
-        protectedUntil = time + PROTECTED_MS
     }
 
     private fun scrape(vehicle: Vehicle) {
@@ -183,5 +200,6 @@ class RacerCar(start: CarState, startAt: Long = 0, private val isPaceRising: Boo
         /** Deeper inside, after a crash, the car drives on through it. */
         const val HELD_BESIDE = 0.5
         const val SCRAPE_SPEED = 0.85
+        const val RAIL_PAUSE_MS = 500L
     }
 }

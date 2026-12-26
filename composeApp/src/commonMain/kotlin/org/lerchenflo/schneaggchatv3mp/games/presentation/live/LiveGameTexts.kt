@@ -69,6 +69,7 @@ import schneaggchatv3mp.composeapp.generated.resources.live_setting_meeting_seco
 import schneaggchatv3mp.composeapp.generated.resources.live_option_race
 import schneaggchatv3mp.composeapp.generated.resources.live_option_respawn
 import schneaggchatv3mp.composeapp.generated.resources.live_option_restart
+import schneaggchatv3mp.composeapp.generated.resources.live_option_rush_hour
 import schneaggchatv3mp.composeapp.generated.resources.live_option_together
 import schneaggchatv3mp.composeapp.generated.resources.live_setting_levels
 import schneaggchatv3mp.composeapp.generated.resources.live_setting_levels_description
@@ -285,6 +286,7 @@ private fun optionLabelResource(key: String, option: String): StringResource? = 
     "LAST_DRIVER" -> Res.string.live_option_last_driver
     "LIGHT" -> Res.string.live_option_light
     "DENSE" -> Res.string.live_option_dense
+    "RUSH_HOUR" -> Res.string.live_option_rush_hour
     "TEAMS" -> Res.string.live_option_teams
     "TOGETHER" -> Res.string.live_option_together
     "RACE" -> Res.string.live_option_race

@@ -3067,6 +3067,7 @@
     <string name="live_unavailable_hint">Controlla la connessione a internet o riprova più tardi.</string>
     <string name="live_replaced">Stai giocando su un altro dispositivo</string>
     <string name="live_play_here">Gioca qui</string>
+    <string name="live_connecting">Connessione in corso…</string>
     <string name="live_reconnecting">Riconnessione…</string>
     <string name="live_leave">Esci</string>
     <string name="live_leave_match_title">Uscire dalla partita in corso?</string>
@@ -4037,6 +4038,8 @@
     <string name="live_option_kilometers">%1$s km</string>
     <string name="live_option_light">Scarso</string>
     <string name="live_option_dense">Intenso</string>
+    <string name="live_option_rush_hour">Ora di punta</string>
+    <string name="live_racer_health">Stato dell’auto: %1$d%</string>
     <string name="live_racer_kmh">km/h</string>
     <string name="live_racer_gas">Gas</string>
     <string name="live_racer_brake">Freno</string>
@@ -4069,5 +4072,6 @@
     <string name="live_rules_racer_ram_text">Colpisci un altro di lato e scivola via, contro il guardrail o nel traffico</string>
     <string name="live_rules_racer_light_horn_text">Chi ti sta davanti di solito si sposta</string>
     <string name="live_rules_racer_boost_text">Si carica con i sorpassi al pelo e sulle corsie opposte. Per qualche secondo vai più veloce di tutti</string>
-    <string name="live_rules_racer_lives_text">Tamponare qualcuno costa una delle tre vite</string>
+    <string name="live_rules_racer_health">Barra della vita</string>
+    <string name="live_rules_racer_health_text">Ogni incidente toglie qualcosa alla barra della vita, uno forte molto. Quando è vuota, la tua gara è finita</string>
 </resources>

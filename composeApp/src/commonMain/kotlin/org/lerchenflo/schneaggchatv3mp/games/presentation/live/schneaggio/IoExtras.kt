@@ -24,8 +24,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -35,6 +33,8 @@ import org.jetbrains.compose.resources.stringResource
 import org.lerchenflo.schneaggchatv3mp.app.theme.SchneaggchatTheme
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.IoExtra
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.IoHeldExtra
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.hud.Vibration
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.hud.rememberVibrator
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.rememberShareOfTimeLeft
 import schneaggchatv3mp.composeapp.generated.resources.Res
 import schneaggchatv3mp.composeapp.generated.resources.live_io_boost
@@ -91,12 +91,12 @@ internal fun IoExtraButton(held: IoHeldExtra, serverNow: () -> Long, onClick: ()
 /** Nobody looks at the button while steering: one buzz for a new extra, another one before it is gone. */
 @Composable
 private fun ExtraBuzz(held: IoHeldExtra, serverNow: () -> Long) {
-    val haptic = LocalHapticFeedback.current
+    val vibrator = rememberVibrator()
     LaunchedEffect(held) {
-        haptic.performHapticFeedback(HapticFeedbackType.Confirm)
+        vibrator.play(Vibration.CONFIRM)
         if (!held.extra.isUsedByTap) return@LaunchedEffect
         delay(held.expiresAt - REMIND_MILLIS - serverNow())
-        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+        vibrator.play(Vibration.PUSH)
     }
 }
 

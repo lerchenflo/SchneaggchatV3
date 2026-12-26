@@ -12,7 +12,10 @@ sealed class Drive(status: DriverStatus, protected val startsAt: Long) {
 
     /** The newest from the server. */
     var status: DriverStatus = status
-        internal set
+        private set
+
+    /** How this car drives. */
+    val values: CarValues get() = carOf(status.look.model)
 
     /** Where the car is at the last whole millisecond. Whoever is out stays where it happened. */
     abstract val state: CarState
@@ -34,6 +37,10 @@ sealed class Drive(status: DriverStatus, protected val startsAt: Long) {
     open fun isBoosting(now: Long): Boolean = now < status.boostUntil - startsAt
 
     open fun isProtected(now: Long): Boolean = now < status.protectedUntil - startsAt
+
+    internal open fun follow(status: DriverStatus) {
+        this.status = status
+    }
 
     internal fun showAfter(millis: Double) {
         val seconds = if (outAt == null) millis / 1000 else 0.0

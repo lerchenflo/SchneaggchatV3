@@ -1,7 +1,7 @@
 package org.lerchenflo.schneaggchatv3mp.games.presentation.live.racer.world
 
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.KMH
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.MIN_SPEED
-import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.TOP_SPEED
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.Follower
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.Point3
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.Spring
@@ -25,6 +25,8 @@ private const val UPRIGHT_BELOW_ASPECT = 0.7f
 private const val SIDEWAYS_FROM_ASPECT = 1.4f
 
 /** With the speed the view gets wider, so everything beside the road rushes past. A bit closer the car stays big. */
+/** The same for every car, however fast it can go. */
+private const val FULL_EFFECT_SPEED = 240 * KMH
 private const val CLOSER_AT_TOP_SPEED = 1.3f
 private const val LOWER_AT_TOP_SPEED = 0.45f
 private const val OPENING_AT_TOP_SPEED = 24f
@@ -74,7 +76,7 @@ internal class RacerCamera {
         val before = x.value
         x.follow(car.x, seconds)
         sideSpeed.follow(if (seconds > 0f) (x.value - before) / seconds else 0f, seconds)
-        speedShare.follow(shareBetween(speed.toFloat(), MIN_SPEED.toFloat(), TOP_SPEED.toFloat()), seconds)
+        speedShare.follow(shareBetween(speed.toFloat(), MIN_SPEED.toFloat(), FULL_EFFECT_SPEED.toFloat()), seconds)
         boost.follow(if (isBoosting) 1f else 0f, seconds)
         punch.follow(0f, seconds)
         shakeStrength *= exp(-seconds / SHAKE_SECONDS)

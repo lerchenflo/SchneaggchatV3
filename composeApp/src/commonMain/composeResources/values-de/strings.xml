@@ -3073,6 +3073,7 @@
     <string name="live_unavailable_hint">Prüfe deine Internetverbindung oder versuche es später nochmal.</string>
     <string name="live_replaced">Du spielst auf einem anderen Gerät</string>
     <string name="live_play_here">Hier spielen</string>
+    <string name="live_connecting">Verbindung wird aufgebaut…</string>
     <string name="live_reconnecting">Verbindung wird wiederhergestellt…</string>
     <string name="live_leave">Verlassen</string>
     <string name="live_leave_match_title">Laufendes Spiel verlassen?</string>
@@ -4043,6 +4044,8 @@
     <string name="live_option_kilometers">%1$s km</string>
     <string name="live_option_light">Wenig</string>
     <string name="live_option_dense">Dicht</string>
+    <string name="live_option_rush_hour">Stoßzeit</string>
+    <string name="live_racer_health">Zustand des Autos: %1$d %</string>
     <string name="live_racer_kmh">km/h</string>
     <string name="live_racer_gas">Gas</string>
     <string name="live_racer_brake">Bremse</string>
@@ -4075,5 +4078,6 @@
     <string name="live_rules_racer_ram_text">Triff einen anderen von der Seite und er rutscht weg, in die Leitplanke oder in den Verkehr</string>
     <string name="live_rules_racer_light_horn_text">Wer vor dir fährt, macht meistens Platz</string>
     <string name="live_rules_racer_boost_text">Knappes Überholen und die Gegenfahrbahn füllen ihn. Ein paar Sekunden bist du schneller als alle</string>
-    <string name="live_rules_racer_lives_text">Wer von hinten auffährt, verliert eines von drei Leben</string>
+    <string name="live_rules_racer_health">Lebensbalken</string>
+    <string name="live_rules_racer_health_text">Jeder Unfall nimmt etwas vom Lebensbalken weg, ein harter viel. Ist er leer, ist dein Rennen vorbei</string>
 </resources>

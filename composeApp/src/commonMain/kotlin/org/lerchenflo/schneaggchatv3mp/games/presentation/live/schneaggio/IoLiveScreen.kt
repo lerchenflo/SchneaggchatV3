@@ -25,8 +25,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -43,6 +41,8 @@ import org.lerchenflo.schneaggchatv3mp.games.presentation.live.HudWatchingBar
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveGameTitle
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveGetReady
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.behindSystemBars
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.hud.Vibration
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.hud.rememberVibrator
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.rememberSecondsUntil
 import org.lerchenflo.schneaggchatv3mp.sharedUi.core.BackButton
 import org.lerchenflo.schneaggchatv3mp.sharedUi.text.text
@@ -209,9 +209,9 @@ private fun RunningRound(
 
 @Composable
 private fun VibrateOnRockHit(effects: IoEffects) {
-    val haptic = LocalHapticFeedback.current
+    val vibrator = rememberVibrator()
     LaunchedEffect(effects.rockHits) {
-        if (effects.rockHits > 0) haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+        if (effects.rockHits > 0) vibrator.play(Vibration.PUSH)
     }
 }
 

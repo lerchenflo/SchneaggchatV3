@@ -9,9 +9,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -35,6 +33,8 @@ import org.lerchenflo.schneaggchatv3mp.games.presentation.live.CenteredProgress
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveEndLine
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveGameTitle
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveMatchEnd
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.hud.Vibration
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.hud.rememberVibrator
 import org.lerchenflo.schneaggchatv3mp.sharedUi.text.text
 import schneaggchatv3mp.composeapp.generated.resources.live_game_schneaggo_title
 import schneaggchatv3mp.composeapp.generated.resources.live_jass_tap_again
@@ -90,11 +90,11 @@ private fun schneaggoTitle(table: SchneaggoTable?): String = listOfNotNull(
 
 @Composable
 private fun VibrateWhenCaught(state: SchneaggoState, table: SchneaggoTable) {
-    val haptic = LocalHapticFeedback.current
+    val vibrator = rememberVibrator()
     val event = table.lastEvent
     val isCaught = event?.kind == SchneaggoEventKind.CAUGHT && event.targetSeat == state.ownSeat?.seat
     LaunchedEffect(table.step, event) {
-        if (isCaught) haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+        if (isCaught) vibrator.play(Vibration.PUSH)
     }
 }
 

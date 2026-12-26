@@ -13,6 +13,8 @@ sealed interface RacerMove : LiveMove {
 
     data class Boost(val at: Long) : RacerMove
 
+    data class Blink(val side: BlinkerSide) : RacerMove
+
     /** Only before the start. */
     data class ChooseCar(val look: CarLook) : RacerMove
 }

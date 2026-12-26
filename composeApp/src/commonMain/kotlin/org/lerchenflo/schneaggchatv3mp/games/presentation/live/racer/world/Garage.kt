@@ -51,8 +51,9 @@ internal object RacerMeshes {
     val traffic: Map<VehicleKind, LastingMeshes<VehicleShape, VehicleModel>> = VehicleKind.entries.associateWith { kind ->
         lastingVehicle {
             when (kind) {
-                VehicleKind.SMALL_CAR -> VehicleShape.car(SmallCar, Asphalt, Detail.SIMPLE)
-                VehicleKind.VAN -> VehicleShape.car(Van, Asphalt, Detail.SIMPLE)
+                VehicleKind.SMALL_CAR, VehicleKind.WRECK -> VehicleShape.car(SmallCar, Asphalt, Detail.SIMPLE)
+                // The trailer has no picture of its own yet
+                VehicleKind.VAN, VehicleKind.CAR_WITH_TRAILER -> VehicleShape.car(Van, Asphalt, Detail.SIMPLE)
                 VehicleKind.TRUCK -> VehicleShape.truck(Asphalt, Detail.SIMPLE)
                 VehicleKind.COACH -> VehicleShape.coach(Asphalt, Detail.SIMPLE)
             }

@@ -3078,6 +3078,7 @@
     <string name="live_unavailable_hint">Check your internet connection or try again later.</string>
     <string name="live_replaced">You are playing on another device</string>
     <string name="live_play_here">Play here</string>
+    <string name="live_connecting">Connecting…</string>
     <string name="live_reconnecting">Reconnecting…</string>
     <string name="live_leave">Leave</string>
     <string name="live_leave_match_title">Leave the running game?</string>
@@ -4048,6 +4049,8 @@
     <string name="live_option_kilometers">%1$s km</string>
     <string name="live_option_light">Light</string>
     <string name="live_option_dense">Dense</string>
+    <string name="live_option_rush_hour">Rush hour</string>
+    <string name="live_racer_health">Car health: %1$d%</string>
     <string name="live_racer_kmh">km/h</string>
     <string name="live_racer_gas">Gas</string>
     <string name="live_racer_brake">Brake</string>
@@ -4080,5 +4083,6 @@
     <string name="live_rules_racer_ram_text">Hit another driver from the side and they slide away, into the rail or into the traffic</string>
     <string name="live_rules_racer_light_horn_text">Whoever drives in front of you moves over, most of the time</string>
     <string name="live_rules_racer_boost_text">Close passes and the oncoming lanes fill it. For a few seconds you are faster than everybody</string>
-    <string name="live_rules_racer_lives_text">Driving into somebody from behind costs one of three lives</string>
+    <string name="live_rules_racer_health">Health</string>
+    <string name="live_rules_racer_health_text">Every crash takes something off the health bar, a hard one a lot. Once it is empty, your race is over</string>
 </resources>
