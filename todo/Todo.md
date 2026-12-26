@@ -82,7 +82,6 @@ The "Test game session" now only builds the app side of what the server session 
 How it works (user, 2026-12-26, app repo): the user tests on the phone, the "Test game session" looks into it and pushes the points to `main` as items here. The other session pulls `main` often, builds the fixes and pushes them to `main` right away (this replaces "no push to `main`" of the night run for these items). The user builds straight from `main` onto the phone, so it must compile before every push. Finished items out of the list in the same push.
 
 - `game-62` · M · Vollgas: a lawn mower tractor as a car (games.md)
-- `game-63` · S · Vollgas lobby: the cars of the other players flicker (games.md)
 - `game-64` · L · Vollgas: crashes look bad and always the same, no matter how hard (games.md)
 - `game-73` · L · Vollgas: every car has a health bar, empty means out of the race, app and server together (games.md)
 - `game-72` · M · Vollgas: with the light horn some cars make room so that one sees it, together with `game-65` (games.md)
