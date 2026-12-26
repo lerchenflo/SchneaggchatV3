@@ -347,7 +347,8 @@ class OwnElementsFigure(
 
     private fun tellPlace(at: Long) {
         val last = lastSent
-        val isDue = last == null || at - last.at >= IDLE_INTERVAL_MILLIS || hasTurned(last) || at - last.at >= MOVE_INTERVAL_MILLIS && hasMoved(last)
+        val sinceLast = if (last == null) IDLE_INTERVAL_MILLIS else at - last.at
+        val isDue = last == null || sinceLast >= IDLE_INTERVAL_MILLIS || sinceLast >= MOVE_INTERVAL_MILLIS && hasMoved(last) || sinceLast >= TURN_INTERVAL_MILLIS && hasTurned(last)
         if (!isDue) return
         val sample = sampleAt(at)
         lastSent = sample
@@ -357,9 +358,9 @@ class OwnElementsFigure(
     private fun hasTurned(last: ElementsSample): Boolean = last.isGrounded != body.isGrounded || directionOf(last.speedX) != directionOf(body.speedX)
 
     private fun hasMoved(last: ElementsSample): Boolean =
-        abs(last.x - body.x) > STILL || abs(last.y - body.y) > STILL || last.speedX != body.speedX || boxToTell() != last.box
+        abs(last.x - body.x) > STILL || abs(last.y - body.y) > STILL || abs(last.speedX - body.speedX) > STILL_SPEED || boxToTell() != last.box
 
-    private fun directionOf(speed: Double): Int = if (speed > STILL) 1 else if (speed < -STILL) -1 else 0
+    private fun directionOf(speed: Double): Int = if (speed > STILL_SPEED) 1 else if (speed < -STILL_SPEED) -1 else 0
 
     private fun boxToTell(): ElementsBoxPlace? =
         pushedBox?.takeIf(::isPushing)?.let { ElementsBoxPlace(it.start.id, it.body.x, it.body.y) }
@@ -378,7 +379,13 @@ class OwnElementsFigure(
     private companion object {
         const val MOVE_INTERVAL_MILLIS = 66L
         const val IDLE_INTERVAL_MILLIS = 1_000L
+
+        /** The server hangs up on who sends more than 30 a second for a while. */
+        const val TURN_INTERVAL_MILLIS = 45L
         const val STILL = 0.02
+
+        /** Who walks against a wall gets a little speed and loses it again with every step. */
+        const val STILL_SPEED = 1.0
 
         /** Else a refused gem would be asked for again with every step. */
         const val GEM_PAUSE_MILLIS = 700L
