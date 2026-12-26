@@ -92,8 +92,8 @@ internal class RacerShow(private val stage: RunnerStage, private val input: Race
         sparks.show(seconds)
         smoke.show(seconds)
         flames.show(seconds)
-        if (race.isOver) figureOf(followed).let { confetti.rainOver(it.x, it.z, seconds) }
         showFrom(followed, seconds, camera)
+        if (race.isOver) figureOf(followed).let { confetti.rainOver(it.x, it.z, seconds, camera.eye) }
     }
 
     private fun showFrom(followed: Drive, seconds: Float, camera: StageCamera) {

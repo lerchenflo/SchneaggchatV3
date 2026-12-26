@@ -118,7 +118,7 @@ internal class RunnerShow(private val stage: RunnerStage, private val input: Run
         if (finale != null) things.sinkAll(seconds)
         things.findRushingVehicles(distance, toWorldX(followed.xAt(now)), now, ::rushPast)
         things.show(race.match.objects, distance, toWorldX(followed.xAt(now)), now)
-        finale?.show(toWorldZ(distance), seconds)
+        finale?.show(toWorldZ(distance), seconds, camera.eye)
         snails.show(race, followed, finale?.podium, now, seconds)
         val speedShare = shareOfTopSpeed(distance)
         snails.find(followed.userId)?.let {
