@@ -42,6 +42,7 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveGameId
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.RunnerEnd
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.RunnerMatch
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.RunnerMode
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.runner.ButtonSide
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.runner.ObjectKind
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.runner.RunnerHappening
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.runner.RunnerRace
@@ -145,7 +146,7 @@ private fun RunningRace(
         // The button below does the same, for everyone who doesn't find the tap
         Modifier.clickable(interactionSource = null, indication = null) { onAction(RunnerLiveAction.OnWatchNextClick) }
     } else {
-        Modifier.keepSwipesFromBackGesture().steerWithSwipes(onAction).steerRunnerWithKeys(onAction)
+        Modifier.keepSwipesFromBackGesture().steerWithFingers(onAction).steerRunnerWithKeys(onAction)
     }
     if (!isShown) GiveUpAfterLongStart(race, onFailed)
     HideSystemBars()
@@ -212,7 +213,10 @@ private fun RaceControls(
                 HudText(text = stringResource(Res.string.live_runner_pushed_you, state.users[pusherId]?.name.text()), style = MaterialTheme.typography.titleMedium)
             }
         }
-        RunnerEffects(effects = numbers.effects, serverNow = serverNow, modifier = Modifier.align(Alignment.BottomStart).padding(16.dp))
+        val areButtonsLeft = !state.isWatching && state.buttonSide == ButtonSide.LEFT
+        val buttonCorner = if (areButtonsLeft) Alignment.BottomStart else Alignment.BottomEnd
+        val freeCorner = if (areButtonsLeft) Alignment.BottomEnd else Alignment.BottomStart
+        RunnerEffects(effects = numbers.effects, serverNow = serverNow, modifier = Modifier.align(freeCorner).padding(16.dp))
         if (state.isWatching) {
             HudWatchingBar(
                 watchedName = state.watchedId?.let { state.users[it] }?.name.text(),
@@ -222,7 +226,13 @@ private fun RaceControls(
                 modifier = Modifier.align(if (isWide) Alignment.BottomEnd else Alignment.BottomCenter).padding(16.dp),
             )
         } else {
-            RunnerButtons(numbers = numbers, serverNow = serverNow, onAction = onAction, modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp))
+            RunnerButtons(numbers = numbers, serverNow = serverNow, onAction = onAction, modifier = Modifier.align(buttonCorner).padding(16.dp))
+            SwapSidesButton(
+                startsAt = match.startsAt,
+                serverNow = serverNow,
+                onClick = { onAction(RunnerLiveAction.OnSwapSidesClick) },
+                modifier = Modifier.align(freeCorner).padding(16.dp),
+            )
         }
         StartCountdown(
             startsAt = match.startsAt,

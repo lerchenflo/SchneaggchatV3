@@ -180,6 +180,10 @@ class RunnerRace(match: RunnerMatch, private val ownUserId: String, serverNow: L
         steerable?.push(pushTarget?.side ?: PushSide.LEFT, pushTarget?.userId, now)
     }
 
+    fun pushWhoIsNear() {
+        pushTarget?.let { steerable?.push(it.side, it.userId, now) }
+    }
+
     fun throwSlime() {
         steerable?.throwSlime(now)
     }
