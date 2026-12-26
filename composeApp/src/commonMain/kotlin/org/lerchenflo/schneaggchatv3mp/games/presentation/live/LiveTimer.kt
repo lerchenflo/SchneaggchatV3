@@ -38,8 +38,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -49,6 +47,8 @@ import org.jetbrains.compose.resources.stringResource
 import org.lerchenflo.schneaggchatv3mp.app.theme.SchneaggchatTheme
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveLobby
 import org.lerchenflo.schneaggchatv3mp.games.presentation.formatGameTime
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.hud.Vibration
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.hud.rememberVibrator
 import schneaggchatv3mp.composeapp.generated.resources.Res
 import schneaggchatv3mp.composeapp.generated.resources.live_guess_time_left
 import schneaggchatv3mp.composeapp.generated.resources.live_seconds
@@ -200,11 +200,11 @@ private fun AlarmClock(cut: TimeCut, serverNow: () -> Long, onGone: () -> Unit) 
     val seconds by rememberSecondsUntil(cut.newEndsAt, serverNow)
     val scale = remember(cut) { Animatable(0f) }
     val flight = remember(cut) { Animatable(0f) }
-    val haptic = LocalHapticFeedback.current
+    val vibrator = rememberVibrator()
     LaunchedEffect(cut) {
-        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+        vibrator.play(Vibration.PUSH)
         scale.animateTo(ALARM_PULSE_SCALE, spring(dampingRatio = Spring.DampingRatioMediumBouncy))
-        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+        vibrator.play(Vibration.PUSH)
         scale.animateTo(1f)
         delay(ALARM_SHOWN_MILLIS)
         flight.animateTo(1f, tween(ALARM_FLIES_MILLIS, easing = FastOutLinearInEasing))

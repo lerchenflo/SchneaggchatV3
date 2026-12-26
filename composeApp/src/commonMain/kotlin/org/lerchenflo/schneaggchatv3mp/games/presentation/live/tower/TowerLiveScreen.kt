@@ -18,8 +18,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -40,6 +38,8 @@ import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LivePlayerStrip
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveStatusText
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveTimer
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveWatchingNote
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.hud.Vibration
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.hud.rememberVibrator
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.rememberIsEndDue
 import org.lerchenflo.schneaggchatv3mp.sharedUi.text.text
 import schneaggchatv3mp.composeapp.generated.resources.Res
@@ -113,8 +113,8 @@ internal fun TowerLiveScreen(
 /** Around the board while it is the own turn, with a buzz at its start: nobody has to read whose turn it is. */
 @Composable
 private fun Modifier.ownTurnFrame(isOwnTurn: Boolean): Modifier {
-    val haptic = LocalHapticFeedback.current
-    LaunchedEffect(isOwnTurn) { if (isOwnTurn) haptic.performHapticFeedback(HapticFeedbackType.Confirm) }
+    val vibrator = rememberVibrator()
+    LaunchedEffect(isOwnTurn) { if (isOwnTurn) vibrator.play(Vibration.CONFIRM) }
     val color by animateColorAsState(MaterialTheme.colorScheme.primary.copy(alpha = if (isOwnTurn) 1f else 0f))
     return border(width = 3.dp, color = color, shape = MaterialTheme.shapes.large)
 }
