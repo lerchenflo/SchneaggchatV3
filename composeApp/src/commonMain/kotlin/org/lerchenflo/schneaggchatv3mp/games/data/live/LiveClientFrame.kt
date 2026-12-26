@@ -71,6 +71,10 @@ sealed interface LiveClientFrame {
     data class SetRole(val role: String) : LiveClientFrame
 
     @Serializable
+    @SerialName("setLook")
+    data class SetLook(val model: Int, val paint: Int) : LiveClientFrame
+
+    @Serializable
     @SerialName("invite")
     data class Invite(val userId: String, val message: String) : LiveClientFrame
 

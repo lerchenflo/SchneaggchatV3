@@ -7,6 +7,9 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import org.lerchenflo.schneaggchatv3mp.app.SessionCache
@@ -22,6 +25,7 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.live.RacerMatch
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.RacerMove
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.Controls
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.RacerRace
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.toLiveLook
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.observePlayers
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.racer.world.DriverCars
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.racer.world.DriverPaints
@@ -32,6 +36,8 @@ import kotlin.time.Duration.Companion.milliseconds
 /** The pictures move the race on. Without any, in the background, the car still rolls on: nobody escapes a crash by putting the phone away. */
 private const val LONGEST_WITHOUT_PICTURE_MILLIS = 300L
 private val WATCHDOG_INTERVAL = 100.milliseconds
+
+private const val STAYS_ON_CAR_MILLIS = 600L
 
 /** Vollgas with everyone in the lobby. What happens in a race is decided in [RacerRace], the server hears of it. */
 class RacerLiveViewModel(
@@ -58,6 +64,7 @@ class RacerLiveViewModel(
         viewModelScope.launch { for (move in moves) repository.play(move) }
         viewModelScope.launch { keepRacing() }
         viewModelScope.launch { fetchLastCar() }
+        viewModelScope.launch { tellOwnCar() }
     }
 
     fun serverNow(): Long = repository.serverNow()
@@ -90,8 +97,18 @@ class RacerLiveViewModel(
         else -> RacerRace(match, _state.value.ownUserId, serverNow(), send = moves::trySend).also(::chooseCar)
     }
 
+    /** Only if the race doesn't begin with the car that was told in the lobby, as with an older server. */
     private fun chooseCar(race: RacerRace) {
-        if (race.own != null && race.now < 0) moves.trySend(RacerMove.ChooseCar(_state.value.ownCar))
+        val own = race.own ?: return
+        val car = _state.value.ownCar
+        if (race.now < 0 && race.lookOf(own) != car) moves.trySend(RacerMove.ChooseCar(car))
+    }
+
+    /** Waits until somebody stays on a car, most are only tapped past. */
+    private suspend fun tellOwnCar() = _state.map { it.untoldCar }.distinctUntilChanged().collectLatest { car ->
+        if (car == null || !repository.takesLooks) return@collectLatest
+        delay(STAYS_ON_CAR_MILLIS)
+        repository.setLook(car.toLiveLook())
     }
 
     /** Whoever never chose one gets any. */

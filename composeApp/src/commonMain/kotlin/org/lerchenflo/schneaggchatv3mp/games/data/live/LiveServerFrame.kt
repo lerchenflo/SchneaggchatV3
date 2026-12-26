@@ -25,6 +25,9 @@ const val FEATURE_PARTY = "party"
 /** The server takes [LiveClientFrame.VoteKick]. */
 const val FEATURE_VOTE_KICK = "voteKick"
 
+/** The server takes [LiveClientFrame.SetLook] and tells [MemberDto.look]. */
+const val FEATURE_LOOK = "look"
+
 /** Everything the server sends over the game socket. A frame of an unknown type is skipped. */
 @OptIn(ExperimentalSerializationApi::class)
 @Serializable
@@ -170,7 +173,11 @@ data class MemberDto(
     val team: Int? = null,
     val connected: Boolean = true,
     val joinedAt: Long = 0,
+    val look: LookDto? = null,
 )
+
+@Serializable
+data class LookDto(val model: Int, val paint: Int)
 
 @Serializable
 data class LobbyInviteDto(val userId: String, val invitedBy: String, val declined: Boolean = false)

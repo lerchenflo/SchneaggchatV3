@@ -14,6 +14,10 @@ enum class RacerMode { FINISH, LAST_DRIVER }
 @Serializable
 data class CarLook(val model: Int = 0, val paint: Int = 0)
 
+fun CarLook.toLiveLook() = LiveLook(model = model, paint = paint)
+
+fun LiveLook.toCarLook() = CarLook(model = model, paint = paint)
+
 /** Where the car somebody drove last is kept. */
 object LastCarSlot : GameSaveSlot {
     // Part of the stored key: never change it once shipped

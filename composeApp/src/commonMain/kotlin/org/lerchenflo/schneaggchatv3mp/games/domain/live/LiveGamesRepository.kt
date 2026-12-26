@@ -105,6 +105,12 @@ interface LiveGamesRepository {
     suspend fun setReady(ready: Boolean)
     suspend fun setRole(role: LiveRole)
 
+    /** An older server knows no looks. */
+    val takesLooks: Boolean
+
+    /** Not during a match. The server forgets it when the lobby changes its game. */
+    suspend fun setLook(look: LiveLook)
+
     /** Friends who are not in the live games area get a notification. [message]: own words, "" for none. */
     suspend fun invite(userId: String, message: String)
     suspend fun answerInvite(lobbyId: String, accept: Boolean)
