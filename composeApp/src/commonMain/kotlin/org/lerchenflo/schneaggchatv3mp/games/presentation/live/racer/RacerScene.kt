@@ -22,7 +22,6 @@ import org.lerchenflo.schneaggchatv3mp.games.presentation.live.racer.world.Racer
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.racer.world.fillWithRacerSample
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.LobbyWarmUp
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.StageView
-import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.rememberIsPrepared
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.rememberMaterialFiles
 
 private const val NANOS_PER_MILLI = 1_000_000L
@@ -49,17 +48,16 @@ internal fun RacerScene(
         return
     }
     val workshop = rememberCoroutineScope()
-    // The other cars get their details during the race
-    val areShapesReady by rememberIsPrepared(race) {
-        RacerMeshes.prepare()
-        RacerMeshes.of(ownCar).detailed.prepare()
-    }
-    if (!areShapesReady) return
     val files by rememberMaterialFiles(onFailed)
     val pictures by rememberUpdatedState(rememberStagePictures(users))
     val currentFollowedId by rememberUpdatedState(followedId)
     val currentSteering by rememberUpdatedState(steering)
-    StageView(files = files ?: return, key = race, onShown = onShown, onFailed = onFailed, modifier = modifier, look = Daytime.of(race.startsAt).look) { stage ->
+    // The other cars get their details during the race
+    val prepare = suspend {
+        RacerMeshes.prepare()
+        RacerMeshes.of(ownCar).detailed.prepare()
+    }
+    StageView(files = files ?: return, key = race, onShown = onShown, onFailed = onFailed, modifier = modifier, look = Daytime.of(race.startsAt).look, prepare = prepare) { stage ->
         val clock = FrameClock(serverNow)
         RacerShow(
             stage = stage,
@@ -81,10 +79,8 @@ internal fun GarageScene(car: CarLook, onShown: () -> Unit, onFailed: () -> Unit
     if (LocalInspectionMode.current) return
     val workshop = rememberCoroutineScope()
     val currentCar by rememberUpdatedState(car)
-    val areShapesReady by rememberIsPrepared(Unit) { RacerMeshes.prepare() }
-    if (!areShapesReady) return
     val files by rememberMaterialFiles(onFailed)
-    StageView(files = files ?: return, key = Unit, onShown = onShown, onFailed = onFailed, modifier = modifier, look = Daytime.DAY.look) { stage ->
+    StageView(files = files ?: return, key = Unit, onShown = onShown, onFailed = onFailed, modifier = modifier, look = Daytime.DAY.look, prepare = RacerMeshes::prepare) { stage ->
         GarageShow(stage, workshop, chosen = { currentCar })
     }
 }

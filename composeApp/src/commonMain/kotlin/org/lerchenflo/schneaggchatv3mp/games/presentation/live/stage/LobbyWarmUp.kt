@@ -40,17 +40,6 @@ internal fun LobbyWarmUp(isRaceOpen: Boolean, prepare: suspend () -> Unit, fill:
     StageWarmUp(files = files ?: return, isPaused = isRaceOpen, fill = fill)
 }
 
-/** For a picture that is wanted before [LobbyWarmUp] is done. On the main thread a slow phone would stand still for seconds. */
-@Composable
-internal fun rememberIsPrepared(key: Any, prepare: suspend () -> Unit): State<Boolean> {
-    val isPrepared = remember(key) { mutableStateOf(false) }
-    LaunchedEffect(key) {
-        withContext(Dispatchers.Default) { prepare() }
-        isPrepared.value = true
-    }
-    return isPrepared
-}
-
 @Composable
 internal fun rememberMaterialFiles(onFailed: () -> Unit): State<StageMaterialFiles?> = produceState<StageMaterialFiles?>(initialValue = null) {
     try {

@@ -2,7 +2,10 @@ package org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.State
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
@@ -12,6 +15,8 @@ import io.github.erkko68.filament.compose.FilamentView
 import io.github.erkko68.filament.compose.rememberFilamentScene
 import io.github.erkko68.filament.compose.rememberFilamentViewState
 import io.github.erkko68.filament.compose.scene.PostProcessing
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 /** Fills the stage once and then moves everything for each picture. */
 internal fun interface StageShow {
@@ -22,6 +27,7 @@ internal fun interface StageShow {
  * The 3D picture. It is redrawn all the time without composing anything again.
  *
  * @param key a new one opens a new show.
+ * @param prepare builds shapes before the show opens, away from the main thread: a slow phone would stand still for seconds.
  * @param onShown the picture is there, whatever covered it can go.
  * @param onFailed this device can't show it, nothing will ever be seen here.
  */
@@ -33,14 +39,27 @@ internal fun StageView(
     onFailed: () -> Unit,
     modifier: Modifier = Modifier,
     look: PostProcessing = StageLook,
+    prepare: suspend () -> Unit = {},
     open: (RunnerStage) -> StageShow,
 ) {
     val engine = rememberStageEngine(files)
     if (engine == null) {
         LaunchedEffect(Unit) { onFailed() }
-    } else {
-        StagePictures(engine, key, onShown, modifier, look, open)
+        return
     }
+    val isPrepared by rememberIsPrepared(engine, key, prepare)
+    if (isPrepared) StagePictures(engine, key, onShown, modifier, look, open)
+}
+
+/** [LastingMeshes] go with their engine, so it has to be held already and every new one asks again. */
+@Composable
+private fun rememberIsPrepared(engine: StageEngine, key: Any, prepare: suspend () -> Unit): State<Boolean> {
+    val isPrepared = remember(engine, key) { mutableStateOf(false) }
+    LaunchedEffect(engine, key) {
+        withContext(Dispatchers.Default) { prepare() }
+        isPrepared.value = true
+    }
+    return isPrepared
 }
 
 @Composable
