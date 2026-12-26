@@ -161,7 +161,7 @@ private fun DrawScope.drawTouchOf(gameId: LiveGameId?, colors: SceneryColors) {
         LiveGameId.MAZE_LIVE -> drawDotTrail(colors)
         LiveGameId.SWIPE_LIVE -> drawArrows(colors)
         LiveGameId.RUNNER_LIVE -> drawSkatingSnail(colors)
-        LiveGameId.TAROCK_LIVE, LiveGameId.SCHNEAGGO_LIVE -> drawCards(colors)
+        LiveGameId.TAROCK_LIVE, LiveGameId.SCHNEAGGO_LIVE, LiveGameId.BLACKJACK_LIVE -> drawCards(colors)
         LiveGameId.DRAW_GUESS_LIVE -> drawScribble(colors)
         LiveGameId.SCHNEAGG_RODEO_LIVE -> drawJumpingFence(colors)
         LiveGameId.PARTY_LIVE -> drawPennants(colors)

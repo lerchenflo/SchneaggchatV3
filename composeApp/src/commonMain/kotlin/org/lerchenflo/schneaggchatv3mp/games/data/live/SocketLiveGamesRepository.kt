@@ -18,6 +18,8 @@ import org.lerchenflo.schneaggchatv3mp.app.SessionCache
 import org.lerchenflo.schneaggchatv3mp.app.domain.DataResult
 import org.lerchenflo.schneaggchatv3mp.app.domain.Logger
 import org.lerchenflo.schneaggchatv3mp.games.data.remote.GameRemoteDataSource
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.BlackjackMatch
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.BlackjackMove
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.BlockfallBattle
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.BlockfallMove
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.BoardMatch
@@ -336,6 +338,10 @@ class SocketLiveGamesRepository(
                     val frame = LiveJson.decodeFromJsonElement(SchneaggoFrame.serializer(), payload)
                     _match.update { (it as? SchneaggoMatch).after(frame) }
                 }
+                LiveGameId.BLACKJACK_LIVE -> {
+                    val frame = LiveJson.decodeFromJsonElement(BlackjackFrame.serializer(), payload)
+                    _match.update { (it as? BlackjackMatch).after(frame) }
+                }
                 LiveGameId.DRAW_GUESS_LIVE -> {
                     val frame = LiveJson.decodeFromJsonElement(DrawGuessFrame.serializer(), payload)
                     val ownUserId = SessionCache.requireLoggedIn()?.userId.orEmpty()
@@ -453,6 +459,7 @@ class SocketLiveGamesRepository(
             is SwipeAnswer -> liveGameInput(move.toInput())
             is TarockMove -> liveGameInput(move.toInput())
             is SchneaggoMove -> liveGameInput(move.toInput())
+            is BlackjackMove -> liveGameInput(move.toInput())
             is DrawGuessMove -> {
                 _match.update { (it as? DrawGuessMatch)?.withOwnMove(move) ?: it }
                 // Too many pieces to ask for an answer each time
