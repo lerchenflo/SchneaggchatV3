@@ -2,7 +2,6 @@ package org.lerchenflo.schneaggchatv3mp.games.presentation.live.racer.world
 
 import kotlinx.coroutines.CoroutineScope
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.CarLook
-import org.lerchenflo.schneaggchatv3mp.games.domain.live.computerNumberOf
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.CAR_LENGTH
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.CAR_WIDTH
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.Drive
@@ -125,7 +124,7 @@ internal class RacerShow(private val stage: RunnerStage, private val input: Race
     private fun figureOf(drive: Drive): DriverFigure {
         val look = race.lookOf(drive)
         drivers[drive.userId]?.let { if (it.look == look) return it.figure else it.figure.hide() }
-        return DriverFigure(stage, garage.driverCar(look), daytime, hasBeam = drive === race.own, isComputer = computerNumberOf(drive.userId) != null).also { drivers[drive.userId] = Driver(look, it) }
+        return DriverFigure(stage, garage.driverCar(look), daytime, hasBeam = drive === race.own).also { drivers[drive.userId] = Driver(look, it) }
     }
 
     private fun findFigure(userId: String): DriverFigure? = drivers[userId]?.figure

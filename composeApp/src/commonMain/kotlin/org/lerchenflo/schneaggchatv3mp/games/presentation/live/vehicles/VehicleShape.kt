@@ -1,12 +1,7 @@
 package org.lerchenflo.schneaggchatv3mp.games.presentation.live.vehicles
 
 import androidx.compose.ui.graphics.Color
-import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.Finish
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.MeshShape
-import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.Point3
-
-/** Of an indicator on the right side, the left one is opposite. */
-internal class IndicatorPlaces(val front: Point3, val rear: Point3)
 
 /** One kind of vehicle. Building it takes a moment, but needs no graphics chip. [axles]: where they are along it. */
 internal class VehicleShape(
@@ -17,7 +12,7 @@ internal class VehicleShape(
     val wheelRadius: Float,
     val glass: MeshShape? = null,
 ) {
-    val indicators: IndicatorPlaces = body.cornersWith(Finish.RIGHT_INDICATOR).let { corners -> IndicatorPlaces(front = corners.minBy { it.z }, rear = corners.maxBy { it.z }) }
+    val lamps = LampPlaces(body)
 
     companion object {
         /** [road]: the color of what they stand on. */
