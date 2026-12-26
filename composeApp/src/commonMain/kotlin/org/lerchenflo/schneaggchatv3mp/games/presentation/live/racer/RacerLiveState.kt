@@ -10,6 +10,7 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveMember
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.RacerOverview
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.RacerRace
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.toCarLook
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.racer.world.DriverCars
 
 @Stable
 data class RacerLiveState(
@@ -24,6 +25,8 @@ data class RacerLiveState(
     val ownCar: CarLook = CarLook(),
     /** The user picked [ownCar] and the lobby doesn't show it yet. */
     val isOwnCarNew: Boolean = false,
+    /** What the user picked for each model, the others have the paint they come with. */
+    val pickedPaints: Map<Int, Int> = emptyMap(),
     val users: Map<String, UserIdentity> = emptyMap(),
     /** Whom somebody without an own car looks at, until that one is done; null: the first one. */
     val chosenWatchedId: String? = null,
@@ -52,7 +55,17 @@ data class RacerLiveState(
         }
     }
 
-    fun choose(car: CarLook): RacerLiveState = copy(ownCar = car, isOwnCarNew = car != toldCar)
+    fun choose(car: CarLook): RacerLiveState = copy(
+        ownCar = car,
+        isOwnCarNew = car != toldCar,
+        pickedPaints = if (car.model == ownCar.model) pickedPaints + (car.model to car.paint) else pickedPaints,
+    )
+
+    /** The car that many places further in the garage. */
+    fun carAfter(steps: Int): CarLook {
+        val model = (ownCar.model + steps).mod(DriverCars.size)
+        return CarLook(model, paint = pickedPaints[model] ?: DriverCars[model].paint)
+    }
 
     /** What the others in the lobby drive in the next race, null as long as they chose nothing. */
     val otherCars: Map<String, CarLook?> get() = lobby?.players.orEmpty()

@@ -31,6 +31,10 @@ internal class CarForm(
     /** Dark plastic around the lower edge, as on cars for bad roads. */
     val hasCladding: Boolean = false,
     val exhausts: Int = 2,
+    /** One big round light in front of a mirror, as cars had them before the light lines. */
+    val hasOldLamps: Boolean = false,
+    /** Black ones that are not painted, and a strip of the same along the doors. */
+    val hasPlasticBumpers: Boolean = false,
 )
 
 /** The gap behind the rear doors, it meets the arch of the wheel. */
@@ -60,6 +64,8 @@ internal class CabinForm(
     val stations: CabinStations = CabinStations(),
     /** Two closed doors at the rear, as on a van. */
     val isClosedBehind: Boolean = false,
+    /** Black and not painted, as on a convertible. */
+    val hasFabricRoof: Boolean = false,
 )
 
 internal class CabinStations(val frontBase: Int = 5, val frontTop: Int = 7, val rearTop: Int = 12, val rearBase: Int = 14, val lastWindow: Int = 12)

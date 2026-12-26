@@ -64,7 +64,7 @@ private fun MeshBuilder.lining(form: CarForm) {
     val along = form.cabin.frontBase + 0.1f..form.cabin.rearBase - 0.05f
     cageSkin(
         shell.lining(LINING_THICKNESS, CarSkins.Lining) { face ->
-            (face.skin === CarSkins.Lacquer || face.skin === CarSkins.Trim) && face.corners.all { shell.points[it].z in along && shell.points[it].y > form.sill }
+            (face.skin === CarSkins.Lacquer || face.skin === CarSkins.Trim || face.skin === CarSkins.Fabric) && face.corners.all { shell.points[it].z in along && shell.points[it].y > form.sill }
         },
     )
 }

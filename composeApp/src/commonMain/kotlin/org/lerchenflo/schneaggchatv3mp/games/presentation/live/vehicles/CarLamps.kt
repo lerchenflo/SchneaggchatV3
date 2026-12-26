@@ -27,6 +27,8 @@ private class LampRoom(private val surface: CageSurface, private val skin: Skin,
     private val low = places.minOf { it.y }
     private val high = places.maxOf { it.y }
 
+    val isUpright: Boolean get() = high - low > outer - inner
+
     fun acrossAt(share: Float): Float = inner + (outer - inner) * share
 
     fun spot(x: Float, y: Float): Spot? = if (isFront) surface.fromFront(x, y, skin) else surface.fromBehind(x, y, skin)
@@ -47,9 +49,13 @@ private class LampRoom(private val surface: CageSurface, private val skin: Skin,
     }
 }
 
-/** Behind the clear cover: a light line under the upper edge and two small lenses that look ahead. */
-internal fun MeshBuilder.frontLamps(surface: CageSurface, detail: Detail) {
-    val room = LampRoom(surface, CarSkins.LampHousing, isFront = true)
+/** What is seen behind the lights in a front lamp. */
+internal val CarForm.lampFloor: Skin get() = if (hasOldLamps) CarSkins.LampMirror else CarSkins.LampHousing
+
+/** Behind the clear cover: a light line under the upper edge and two small lenses that look ahead, or one big light. */
+internal fun MeshBuilder.frontLamps(surface: CageSurface, form: CarForm, detail: Detail) {
+    val room = LampRoom(surface, form.lampFloor, isFront = true)
+    if (form.hasOldLamps) return oldLamps(room, detail)
     bothSides(room.line(0.05f..0.95f, height = 0.95f).calmed()) { line, _ -> band(line, width = 0.012f, lift = LINE_LIFT, skin = CarSkins.LampRing) }
     indicators(room, from = 0.68f, lift = LINE_LIFT)
     for (share in LensPlaces) {
@@ -58,6 +64,22 @@ internal fun MeshBuilder.frontLamps(surface: CageSurface, detail: Detail) {
         val spot = room.spot(x, heights.start + (heights.endInclusive - heights.start) * 0.45f) ?: continue
         val radius = (heights.endInclusive - heights.start) * LENS_SHARE
         for (side in Sides) projector(spot.lifted(LENS_LIFT).copy(x = side * x), radius, detail.sides / 2)
+    }
+}
+
+private const val OLD_LIGHT_AT = 0.36f
+private const val OLD_LIGHT_SHARE = 0.42f
+
+private fun MeshBuilder.oldLamps(room: LampRoom, detail: Detail) {
+    indicators(room, from = 0.72f, lift = LINE_LIFT, until = 0.9f)
+    val x = room.acrossAt(OLD_LIGHT_AT)
+    val heights = room.heightsAt(x) ?: return
+    val spot = room.spot(x, (heights.start + heights.endInclusive) / 2) ?: return
+    val radius = (heights.endInclusive - heights.start) * OLD_LIGHT_SHARE
+    for (side in Sides) {
+        val behind = spot.lifted(LENS_LIFT).copy(x = side * x)
+        tube(behind + Point3(0f, 0f, 0.06f), behind, radius * 0.7f, radius, CarSkins.Chrome.color, sides = detail.sides / 2, glow = CarSkins.Chrome.finish.mark)
+        ellipsoid(behind, Point3(radius * 0.94f, radius * 0.94f, 0.02f), CarSkins.Lens.color, rings = detail.sides / 4, sides = detail.sides / 2, glow = CarSkins.Lens.finish.mark)
     }
 }
 
@@ -77,6 +99,7 @@ private fun MeshBuilder.projector(behind: Point3, radius: Float, sides: Int) {
 
 internal fun MeshBuilder.rearLamps(surface: CageSurface, form: CarForm) {
     val room = LampRoom(surface, CarSkins.RearLampDark, isFront = false)
+    if (room.isUpright) return uprightRearLamps(room)
     for (height in listOf(0.36f, 0.66f)) {
         bothSides(room.line(0.08f..0.68f, height)) { line, _ -> band(line.asReversed(), width = 0.014f, lift = 0.004f, skin = CarSkins.RearLampBright) }
     }
@@ -88,10 +111,20 @@ internal fun MeshBuilder.rearLamps(surface: CageSurface, form: CarForm) {
     }
 }
 
+/** On a van: the brake light below, the indicator above it. */
+private fun MeshBuilder.uprightRearLamps(room: LampRoom) {
+    val height = room.heightAt(room.acrossAt(0.5f))
+    fun part(at: Float, share: Float, skinOn: (side: Float) -> Skin) = bothSides(room.line(0.14f..0.86f, at)) { line, side ->
+        band(line.asReversed(), width = height * share, lift = 0.004f, skin = skinOn(side))
+    }
+    part(at = 0.3f, share = 0.4f) { CarSkins.RearLampBright }
+    part(at = 0.74f, share = 0.28f) { side -> if (side < 0f) CarSkins.LeftIndicator else CarSkins.RightIndicator }
+}
+
 /** The outer end of the lamp from its lower to its upper edge, so that it is seen from far away. */
-private fun MeshBuilder.indicators(room: LampRoom, from: Float, lift: Float) {
+private fun MeshBuilder.indicators(room: LampRoom, from: Float, lift: Float, until: Float = INDICATOR_UNTIL) {
     val height = room.heightAt(room.acrossAt((from + 1f) / 2)) * INDICATOR_SHARE
-    bothSides(room.line(from..INDICATOR_UNTIL, height = 0.5f)) { line, side ->
+    bothSides(room.line(from..until, height = 0.5f)) { line, side ->
         band(line, width = height, lift = lift, skin = if (side < 0f) CarSkins.LeftIndicator else CarSkins.RightIndicator)
     }
 }

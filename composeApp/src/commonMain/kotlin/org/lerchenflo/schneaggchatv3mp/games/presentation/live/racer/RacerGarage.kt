@@ -61,8 +61,8 @@ import org.lerchenflo.schneaggchatv3mp.games.presentation.live.racer.world.color
 import org.lerchenflo.schneaggchatv3mp.sharedUi.text.text
 import schneaggchatv3mp.composeapp.generated.resources.Res
 import schneaggchatv3mp.composeapp.generated.resources.live_racer_car_big_van
+import schneaggchatv3mp.composeapp.generated.resources.live_racer_car_convertible
 import schneaggchatv3mp.composeapp.generated.resources.live_racer_car_estate
-import schneaggchatv3mp.composeapp.generated.resources.live_racer_car_hatchback
 import schneaggchatv3mp.composeapp.generated.resources.live_racer_car_off_roader
 import schneaggchatv3mp.composeapp.generated.resources.live_racer_car_pickup
 import schneaggchatv3mp.composeapp.generated.resources.live_racer_car_sports
@@ -80,7 +80,7 @@ private const val OTHER_CARS_IN_ROW = 2
 /** In the order of [DriverCars]. */
 private val CarNames = listOf(
     Res.string.live_racer_car_sports,
-    Res.string.live_racer_car_hatchback,
+    Res.string.live_racer_car_convertible,
     Res.string.live_racer_car_estate,
     Res.string.live_racer_car_off_roader,
     Res.string.live_racer_car_pickup,
@@ -98,13 +98,12 @@ internal fun RacerGarage(modifier: Modifier = Modifier, viewModel: RacerLiveView
 @Composable
 private fun GarageContent(state: RacerLiveState, onChoose: (CarLook) -> Unit, modifier: Modifier = Modifier) {
     val car = state.ownCar
-    fun otherModel(by: Int) = car.copy(model = (car.model + by).mod(DriverCars.size))
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Box(contentAlignment = Alignment.Center, modifier = modifier.clip(ROUND_SCENERY_SHAPE)) {
             CarPicture(car)
             Row(horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth().padding(8.dp)) {
-                ModelButton(Icons.AutoMirrored.Filled.KeyboardArrowLeft, stringResource(Res.string.live_racer_previous_car), onClick = { onChoose(otherModel(by = -1)) })
-                ModelButton(Icons.AutoMirrored.Filled.KeyboardArrowRight, stringResource(Res.string.live_racer_next_car), onClick = { onChoose(otherModel(by = 1)) })
+                ModelButton(Icons.AutoMirrored.Filled.KeyboardArrowLeft, stringResource(Res.string.live_racer_previous_car), onClick = { onChoose(state.carAfter(steps = -1)) })
+                ModelButton(Icons.AutoMirrored.Filled.KeyboardArrowRight, stringResource(Res.string.live_racer_next_car), onClick = { onChoose(state.carAfter(steps = 1)) })
             }
             HudText(
                 text = car.name(),

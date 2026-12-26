@@ -29,6 +29,7 @@ internal fun MeshBuilder.carParts(form: CarForm, surface: CageSurface, detail: D
     exhausts(form, surface, detail)
     for (side in Sides) mirror(form, side, detail)
     if (form.hasRails) for (side in Sides) rail(form, side)
+    if (form.hasPlasticBumpers) sideStrip(form, surface)
     if (detail == Detail.SIMPLE) return
     calipers(form)
     handles(form, surface)
@@ -65,14 +66,17 @@ private fun MeshBuilder.exhausts(form: CarForm, surface: CageSurface, detail: De
 private fun MeshBuilder.mirror(form: CarForm, side: Float, detail: Detail) {
     val z = form.cabin.frontBase + MIRROR_BEHIND_SCREEN
     val x = form.width / 2 * form.plan.at(z)
-    val y = form.shoulder.at(z) + 0.105f
+    // Without a rear window one needs bigger ones
+    val height = if (form.cabin.isClosedBehind) 0.26f else 0.12f
+    val y = form.shoulder.at(z) + 0.045f + height / 2
     val middle = Point3(side * (x + 0.07f), y, z)
+    val skin = if (form.hasPlasticBumpers) CarSkins.Plastic else CarSkins.Lacquer
     // Narrower in front, where the air comes from
-    val corners = boxCorners(middle, 0.18f, 0.12f, 0.12f).mapIndexed { index, corner ->
+    val corners = boxCorners(middle, 0.18f, height, 0.12f).mapIndexed { index, corner ->
         if (index % 4 < 2) corner else Point3(middle.x + (corner.x - middle.x) * 0.72f, middle.y + (corner.y - middle.y) * 0.62f, corner.z)
     }
-    cageSkin(roundedBlock(corners, CarSkins.Lacquer, rear = CarSkins.Mirror).divided(detail.divisions))
-    mirrorFoot(from = Point3(side * form.width / 2 * form.plan.at(z) * form.cabin.baseShare, form.shoulder.at(z) + 0.02f, z), to = middle + Point3(-side * 0.03f, -0.045f, 0f), detail.divisions)
+    cageSkin(roundedBlock(corners, skin, rear = CarSkins.Mirror).divided(detail.divisions))
+    mirrorFoot(from = Point3(side * form.width / 2 * form.plan.at(z) * form.cabin.baseShare, form.shoulder.at(z) + 0.02f, z), to = middle + Point3(-side * 0.03f, 0.015f - height / 2, 0f), detail.divisions)
 }
 
 /** From the lower corner of the side window up to the mirror. */
@@ -97,6 +101,21 @@ private fun MeshBuilder.handles(form: CarForm, surface: CageSurface) {
         for (side in Sides) block(middle.lifted(0.012f).let { it.copy(x = it.x * side) }, 0.022f, 0.024f, 0.17f, CarSkins.Lacquer)
     }
 }
+
+/** Against scratches, from one wheel to the other. */
+private fun MeshBuilder.sideStrip(form: CarForm, surface: CageSurface) {
+    val arch = form.wheel.radius + form.archGap + 0.05f
+    val from = form.frontAxle + arch
+    val to = form.rearAxle - arch
+    val line = (0..STRIP_STEPS).mapNotNull { step ->
+        val z = from + (to - from) * step / STRIP_STEPS
+        surface.fromRight(z, form.sill + (form.shoulder.at(z) - form.sill) * STRIP_HEIGHT)
+    }
+    bothSides(line) { spots, _ -> band(spots, width = 0.085f, lift = 0.008f, skin = CarSkins.Plastic) }
+}
+
+private const val STRIP_STEPS = 16
+private const val STRIP_HEIGHT = 0.4f
 
 private fun MeshBuilder.grille(form: CarForm, surface: CageSurface) {
     val front = form.front.heights

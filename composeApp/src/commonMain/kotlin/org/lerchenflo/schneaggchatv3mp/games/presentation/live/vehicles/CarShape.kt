@@ -51,7 +51,7 @@ internal fun MeshBuilder.car(form: CarForm, detail: Detail, body: Cage = shellOf
     wheelRooms(form)
     val surface = CageSurface(body)
     if (detail != Detail.SIMPLE) body.seams.forEach { band(surface.spotsOn(it), SEAM_WIDTH, SEAM_LIFT, CarSkins.Dark) }
-    frontLamps(surface, detail)
+    frontLamps(surface, form, detail)
     rearLamps(surface, form)
     carParts(form, surface, detail)
 }
@@ -65,7 +65,7 @@ internal fun carBody(form: CarForm): Cage = CarCage(form).cage.mirrored().apply 
     window(CarAreas.RearWindow, frame = 0.03f)
     window(CarAreas.SideWindow, frame = 0.02f)
     sink(CarAreas.Headlight, width = LAMP_FRAME, depth = 0.004f, rim = CarSkins.Trim, corners = 1)
-    sink(CarAreas.Headlight, width = 0.012f, depth = 0.075f, rim = CarSkins.LampWall, floor = CarSkins.LampHousing, corners = 1)
+    sink(CarAreas.Headlight, width = 0.012f, depth = 0.075f, rim = CarSkins.LampWall, floor = form.lampFloor, corners = 1)
     sink(CarAreas.RearLamp, width = 0.012f, depth = 0.014f, rim = CarSkins.Trim, corners = 1)
     sink(CarAreas.RearLamp, width = 0.02f, depth = -0.008f, rim = CarSkins.RearLampBright, floor = CarSkins.RearLampDark, corners = 1)
     sink(CarAreas.LampPanel, width = 0.012f, depth = 0.014f, rim = CarSkins.Trim, floor = CarSkins.Trim)

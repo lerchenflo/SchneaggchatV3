@@ -18,6 +18,10 @@ fun CarLook.toLiveLook() = LiveLook(model = model, paint = paint)
 
 fun LiveLook.toCarLook() = CarLook(model = model, paint = paint)
 
+/** What is kept until the next race: the last car, and for each model the paint that somebody picked for it. */
+@Serializable
+data class ChosenCars(val model: Int = 0, val paint: Int = 0, val paints: Map<Int, Int> = emptyMap())
+
 /** Where the car somebody drove last is kept. */
 object LastCarSlot : GameSaveSlot {
     // Part of the stored key: never change it once shipped

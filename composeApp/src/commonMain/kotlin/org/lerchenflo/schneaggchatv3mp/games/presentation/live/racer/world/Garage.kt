@@ -15,8 +15,8 @@ import org.lerchenflo.schneaggchatv3mp.games.presentation.live.vehicles.BigVan
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.vehicles.CarForm
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.vehicles.Detail
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.vehicles.Estate
-import org.lerchenflo.schneaggchatv3mp.games.presentation.live.vehicles.Hatchback
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.vehicles.OffRoader
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.vehicles.OldConvertible
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.vehicles.Pickup
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.vehicles.SmallCar
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.vehicles.SportsCar
@@ -26,12 +26,18 @@ import org.lerchenflo.schneaggchatv3mp.games.presentation.live.vehicles.VehicleM
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.vehicles.VehicleShape
 
 /** What the drivers can choose, [CarLook.model] counts from here. */
-internal val DriverCars: List<(Detail) -> VehicleShape> = listOf(
-    car(SportsCar), car(Hatchback), car(Estate), car(OffRoader), car(Pickup), car(BigVan),
-    { detail -> VehicleShape.tractor(Asphalt, detail) },
+internal val DriverCars: List<DriverCar> = listOf(
+    car(SportsCar), car(OldConvertible, paint = RED), car(Estate), car(OffRoader), car(Pickup), car(BigVan),
+    DriverCar(BLACK) { detail -> VehicleShape.tractor(Asphalt, detail) },
 )
 
-private fun car(form: CarForm) = { detail: Detail -> VehicleShape.car(form, Asphalt, detail) }
+/** [paint]: as long as nobody picks another one, a number of [DriverPaints]. */
+internal class DriverCar(val paint: Int, val shapeWith: (Detail) -> VehicleShape)
+
+private fun car(form: CarForm, paint: Int = BLACK) = DriverCar(paint) { detail -> VehicleShape.car(form, Asphalt, detail) }
+
+private const val RED = 0
+private const val BLACK = 6
 
 /** [CarLook.paint] counts from here, there are [CAR_PAINTS]. */
 internal val DriverPaints = listOf(
@@ -53,7 +59,7 @@ private fun lastingVehicle(build: () -> VehicleShape) = LastingMeshes(build, upl
 
 /** Working them out takes seconds on a slow phone, so the main thread may only ask for what is finished already. */
 internal object RacerMeshes {
-    private val drivers = DriverCars.map(::DriverMeshes)
+    private val drivers = DriverCars.map { DriverMeshes(it.shapeWith) }
     val traffic: Map<VehicleKind, LastingMeshes<VehicleShape, VehicleModel>> = VehicleKind.entries.associateWith { kind ->
         lastingVehicle {
             when (kind) {

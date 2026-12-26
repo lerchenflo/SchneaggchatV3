@@ -9,6 +9,7 @@ internal object CarSkins {
     val Lacquer = Skin(Finish.PAINT, Color.White)
     val Trim = Skin(Finish.GLASS, Color(0xFF060708))
     val Plastic = Skin(Finish.DULL, Color(0xFF15171A))
+    val Fabric = Skin(Finish.DULL, Color(0xFF1A1A1C))
     val Dark = Skin(Finish.DULL, Color(0xFF050506))
     val Chrome = Skin(Finish.CHROME, Color(0xFFDDE1E6))
     val WindowFrame = Skin(Finish.DULL, Color(0xFF08090A))
@@ -25,6 +26,9 @@ internal object CarSkins {
     val Helmet = Skin(Finish.GLASS, Color(0xFFE9ECEF))
 
     val LampHousing = Skin(Finish.DULL, Color(0xFF0B0C0E))
+
+    /** Instead of the [LampHousing] in old lamps. */
+    val LampMirror = Skin(Finish.CHROME, Color(0xFFC9CED4))
 
     /** Around the [LampHousing]. */
     val LampWall = Skin(Finish.DULL, Color(0xFF0B0C0E))

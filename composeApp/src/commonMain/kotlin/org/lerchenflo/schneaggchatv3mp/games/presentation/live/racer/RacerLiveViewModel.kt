@@ -17,6 +17,7 @@ import org.lerchenflo.schneaggchatv3mp.chat.domain.UserIdentityRepository
 import org.lerchenflo.schneaggchatv3mp.games.domain.GameDifficulty
 import org.lerchenflo.schneaggchatv3mp.games.domain.GameSaveRepository
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.CarLook
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.ChosenCars
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.LAST_CAR_VERSION
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.LastCarSlot
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveConnectionState
@@ -28,7 +29,6 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.RacerRace
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.toLiveLook
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.observePlayers
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.racer.world.DriverCars
-import org.lerchenflo.schneaggchatv3mp.games.presentation.live.racer.world.DriverPaints
 import org.lerchenflo.schneaggchatv3mp.utilities.device.AppVersion
 import kotlin.random.Random
 import kotlin.time.Duration.Companion.milliseconds
@@ -115,13 +115,15 @@ class RacerLiveViewModel(
 
     /** Whoever never chose one gets any. */
     private suspend fun fetchLastCar() {
-        val last = gameSaves.load(LastCarSlot, CarLook.serializer(), LAST_CAR_VERSION) ?: return
-        _state.update { it.copy(ownCar = last.data).follow(it.lobby) }
+        val last = gameSaves.load(LastCarSlot, ChosenCars.serializer(), LAST_CAR_VERSION)?.data ?: return
+        val car = CarLook(last.model, last.paint)
+        _state.update { it.copy(ownCar = car, pickedPaints = last.paints + (car.model to car.paint)).follow(it.lobby) }
     }
 
     private fun chooseForNextRace(car: CarLook) {
         _state.update { it.choose(car) }
-        gameSaves.saveAsync(LastCarSlot, CarLook.serializer(), LAST_CAR_VERSION, GameDifficulty.MEDIUM, car)
+        val chosen = ChosenCars(car.model, car.paint, _state.value.pickedPaints)
+        gameSaves.saveAsync(LastCarSlot, ChosenCars.serializer(), LAST_CAR_VERSION, GameDifficulty.MEDIUM, chosen)
     }
 
     private suspend fun keepRacing() {
@@ -135,7 +137,7 @@ class RacerLiveViewModel(
         }
     }
 
-    private fun anyCar() = CarLook(model = Random.nextInt(DriverCars.size), paint = Random.nextInt(DriverPaints.size))
+    private fun anyCar() = Random.nextInt(DriverCars.size).let { model -> CarLook(model, DriverCars[model].paint) }
 
     private fun RacerMatch?.playerIds(): List<String> =
         (this?.overview?.drivers.orEmpty().map { it.userId } + this?.overview?.end?.standings.orEmpty().map { it.userId }).distinct()

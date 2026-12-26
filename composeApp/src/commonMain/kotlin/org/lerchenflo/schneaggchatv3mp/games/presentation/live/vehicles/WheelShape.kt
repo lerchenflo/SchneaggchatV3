@@ -34,6 +34,8 @@ internal class WheelForm(
     val rimShare: Float = 0.72f,
     val rim: Color = Color(0xFFB4B9BF),
     val caliper: Color = Color(0xFF3B3E42),
+    /** Of pressed steel with holes around the hub, then [spokes] is their number. */
+    val isSteel: Boolean = false,
 )
 
 /** Two wheels [track] apart, around the middle between them, so that they can turn as one thing. */
@@ -68,7 +70,7 @@ private fun MeshBuilder.wheel(form: WheelForm, x: Float, side: Float, detail: De
     // Hub with its cap
     ring(metal, half * 0.2f to rim * HUB * 1.25f, half * 0.52f to rim * HUB * 1.2f, half * 0.6f to rim * HUB, half * 0.6f to rim * 0.1f)
     ring(Skin(Finish.GLASS, Color(0xFF0B0C0E)), half * 0.6f to rim * 0.1f, half * 0.68f to rim * 0.085f, half * 0.7f to 0.001f)
-    repeat(form.spokes) { number ->
+    if (form.isSteel) steel(form, x, side, metal, detail) else repeat(form.spokes) { number ->
         val angle = number * TURN / form.spokes
         if (form.isDoubleSpoke) Sides.forEach { twin -> spoke(form, x, side, metal, angle, lean = twin * TURN / form.spokes * 0.17f, wide = 0.6f, detail.divisions - 1) } else spoke(form, x, side, metal, angle, lean = 0f, wide = 1f, detail.divisions - 1)
     }
@@ -76,6 +78,18 @@ private fun MeshBuilder.wheel(form: WheelForm, x: Float, side: Float, detail: De
         val angle = (number + 0.5f) * TURN / BOLTS
         val at = Point3(x + side * half * 0.56f, cos(angle) * rim * 0.15f, sin(angle) * rim * 0.15f)
         tube(at, at + Point3(side * 0.012f, 0f, 0f), 0.009f, 0.008f, Barrel.color, sides = 6, glow = Finish.CHROME.mark)
+    }
+}
+
+/** A closed dish. Its holes are only dark spots on it. */
+private fun MeshBuilder.steel(form: WheelForm, x: Float, side: Float, metal: Skin, detail: Detail) {
+    val half = form.width / 2
+    val rim = form.radius * form.rimShare
+    turned(x, side, detail.sides, metal, listOf(half * 0.7f to rim * 0.95f, half * 0.5f to rim * 0.82f, half * 0.66f to rim * 0.62f, half * 0.62f to rim * 0.45f, half * 0.45f to rim * 0.3f, half * 0.5f to 0.001f))
+    repeat(form.spokes) { number ->
+        val angle = number * TURN / form.spokes
+        val at = Point3(x + side * half * 0.6f, cos(angle) * rim * 0.72f, sin(angle) * rim * 0.72f)
+        ellipsoid(at, Point3(0.012f, rim * 0.085f, rim * 0.085f), Groove.color, rings = 6, sides = 10, glow = Groove.finish.mark)
     }
 }
 

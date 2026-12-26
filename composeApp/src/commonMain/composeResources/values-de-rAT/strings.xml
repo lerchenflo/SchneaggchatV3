@@ -3369,4 +3369,6 @@ Mealds, egal wie klenn.</string>
     <string name="chess_knight">Springer</string>
     <string name="chess_pawn">Bur</string>
     <string name="app_name">Schneaggchat</string>
+    <string name="live_racer_car_convertible">Ford Escort MK3</string>
+    <string name="live_racer_car_big_van">Ghettobus</string>
 </resources>

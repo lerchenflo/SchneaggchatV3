@@ -4076,11 +4076,11 @@
     <string name="live_racer_how_to_keys">Arrow keys to drive, L to flash the lights, space for the boost</string>
     <string name="live_racer_result_detail">%1$d rams, %2$d close passes</string>
     <string name="live_racer_car_sports">Sports car</string>
-    <string name="live_racer_car_hatchback">Hatchback</string>
+    <string name="live_racer_car_convertible">Convertible</string>
     <string name="live_racer_car_estate">Estate</string>
     <string name="live_racer_car_off_roader">Off-roader</string>
     <string name="live_racer_car_pickup">Pickup</string>
-    <string name="live_racer_car_big_van">Big van</string>
+    <string name="live_racer_car_big_van">Delivery van</string>
     <string name="live_racer_car_tractor">Lawn mower tractor</string>
     <string name="live_racer_previous_car">Previous car</string>
     <string name="live_racer_next_car">Next car</string>
