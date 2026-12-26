@@ -3073,6 +3073,7 @@
     <string name="live_unavailable_hint">Prüfe deine Internetverbindung oder versuche es später nochmal.</string>
     <string name="live_replaced">Du spielst auf einem anderen Gerät</string>
     <string name="live_play_here">Hier spielen</string>
+    <string name="live_connecting">Verbindung wird aufgebaut…</string>
     <string name="live_reconnecting">Verbindung wird wiederhergestellt…</string>
     <string name="live_leave">Verlassen</string>
     <string name="live_leave_match_title">Laufendes Spiel verlassen?</string>

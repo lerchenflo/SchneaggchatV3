@@ -21,7 +21,11 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -32,6 +36,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
+import kotlinx.coroutines.delay
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
@@ -71,6 +76,7 @@ import org.lerchenflo.schneaggchatv3mp.sharedUi.buttons.NormalButton
 import org.lerchenflo.schneaggchatv3mp.sharedUi.core.ActivityTitle
 import schneaggchatv3mp.composeapp.generated.resources.Res
 import schneaggchatv3mp.composeapp.generated.resources.cancel
+import schneaggchatv3mp.composeapp.generated.resources.live_connecting
 import schneaggchatv3mp.composeapp.generated.resources.live_games_title
 import schneaggchatv3mp.composeapp.generated.resources.live_join
 import schneaggchatv3mp.composeapp.generated.resources.live_join_bot_hint
@@ -88,6 +94,9 @@ import schneaggchatv3mp.composeapp.generated.resources.live_unavailable
 import schneaggchatv3mp.composeapp.generated.resources.live_unavailable_hint
 import schneaggchatv3mp.composeapp.generated.resources.live_update_required
 import schneaggchatv3mp.composeapp.generated.resources.schneaggguess_retry
+
+/** Until then a spinner says enough. */
+private const val SLOW_CONNECTION_MILLIS = 2_000L
 
 /** Games with time to type. */
 private val GAMES_WITH_CHAT = setOf(
@@ -214,7 +223,7 @@ fun LiveGamesScreen(
                         onButtonClick = { onAction(LiveGamesAction.OnRetryClick) },
                     )
                 }
-                !state.connection.wasConnected -> WithTitle(onAction) { CenteredProgress() }
+                !state.connection.wasConnected -> WithTitle(onAction) { ConnectingProgress() }
                 partyWithWinner != null -> LivePartyEnd(state = state, party = partyWithWinner, onAction = onAction)
                 state.lobby != null && playedGame != null -> {
                     val chat = chatAccess(state, onAction)
@@ -287,6 +296,17 @@ internal fun LiveMessage(
         }
         if (buttonText != null) NormalButton(text = buttonText, onClick = onButtonClick)
     }
+}
+
+/** Mostly over at once. Only a slow connection needs an explanation. */
+@Composable
+private fun ConnectingProgress() {
+    var isSlow by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        delay(SLOW_CONNECTION_MILLIS)
+        isSlow = true
+    }
+    CenteredProgress(text = if (isSlow) stringResource(Res.string.live_connecting) else null)
 }
 
 @Composable
