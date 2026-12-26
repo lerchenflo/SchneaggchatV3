@@ -3955,10 +3955,11 @@
     <string name="live_option_normal">Normal</string>
     <string name="live_runner_push">Push</string>
     <string name="live_runner_throw_slime">Throw slime</string>
+    <string name="live_runner_swap_sides">Swap sides</string>
     <string name="live_runner_lives">Lives</string>
     <string name="live_runner_coins">Coins</string>
     <string name="live_runner_metres">%1$d m</string>
-    <string name="live_runner_how_to">Swipe left or right to change lanes, up to jump, down to duck</string>
+    <string name="live_runner_how_to">Swipe left or right to change lanes, up to jump, down to duck. Tap to push</string>
     <string name="live_runner_how_to_keys">Arrow keys to steer, space to push, E to throw slime</string>
     <string name="live_runner_pushed_you">%1$s pushed you!</string>
     <string name="live_runner_your_place">You are out: place %1$d</string>
@@ -3975,7 +3976,7 @@
     <string name="live_runner_slime">Slime</string>
     <string name="live_runner_strong_push">Strong push</string>
     <string name="live_rules_runner">Everybody races along the same track, faster and faster. Swipe left or right to change lanes, up to jump and down to duck. Whoever crashes loses a life or points. Depending on the mode the last one running wins, or whoever has the most points when the time is up.</string>
-    <string name="live_rules_runner_push_text">Whoever is right beside you lands one lane further. Over the edge or into an obstacle is a crash for them</string>
+    <string name="live_rules_runner_push_text">With a tap or the button. Whoever is right beside you lands one lane further. Over the edge or into an obstacle is a crash for them</string>
     <string name="live_rules_runner_platform">Trucks</string>
     <string name="live_rules_runner_platform_text">Over the ramp you get on top, there are coins up there</string>
     <string name="live_rules_runner_magnet_text">Pulls the coins of all lanes to you</string>

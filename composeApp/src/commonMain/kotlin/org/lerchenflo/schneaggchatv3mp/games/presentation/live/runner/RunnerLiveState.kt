@@ -6,6 +6,7 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveLobby
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.RunnerMatch
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.RunnerMode
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.RunnerStatus
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.runner.ButtonSide
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.runner.RunnerRace
 
 @Stable
@@ -20,6 +21,7 @@ data class RunnerLiveState(
     val users: Map<String, UserIdentity> = emptyMap(),
     /** Whom somebody without an own runner looks at, until that one is out; null: the best one. */
     val chosenWatchedId: String? = null,
+    val buttonSide: ButtonSide = ButtonSide.LEFT,
 ) {
     /** Null for who only watches. */
     val own: RunnerStatus? get() = match?.statusOf(ownUserId)
@@ -65,7 +67,11 @@ sealed interface RunnerLiveAction {
     data object OnJump : RunnerLiveAction
     data object OnDuck : RunnerLiveAction
     data object OnPush : RunnerLiveAction
+
+    /** Pushes too, but only when somebody can be hit. */
+    data object OnRoadTap : RunnerLiveAction
     data object OnThrowSlime : RunnerLiveAction
+    data object OnSwapSidesClick : RunnerLiveAction
     data object OnWatchNextClick : RunnerLiveAction
     data object OnPlayAgainClick : RunnerLiveAction
     data object OnBackToLobbyClick : RunnerLiveAction

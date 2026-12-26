@@ -24,6 +24,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.filled.BackHand
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.filled.SwapHoriz
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -76,6 +77,7 @@ import org.lerchenflo.schneaggchatv3mp.games.presentation.live.rememberSecondsUn
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.rememberShareOfTimeLeft
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.world.COIN_FLIGHT_SECONDS
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.world.WorldColors
+import org.lerchenflo.schneaggchatv3mp.sharedUi.buttons.NormalButton
 import org.lerchenflo.schneaggchatv3mp.sharedUi.core.BackButton
 import org.lerchenflo.schneaggchatv3mp.sharedUi.text.text
 import schneaggchatv3mp.composeapp.generated.resources.Res
@@ -83,6 +85,7 @@ import schneaggchatv3mp.composeapp.generated.resources.live_option_points
 import schneaggchatv3mp.composeapp.generated.resources.live_runner_coins
 import schneaggchatv3mp.composeapp.generated.resources.live_runner_metres
 import schneaggchatv3mp.composeapp.generated.resources.live_runner_push
+import schneaggchatv3mp.composeapp.generated.resources.live_runner_swap_sides
 import schneaggchatv3mp.composeapp.generated.resources.live_runner_throw_slime
 import schneaggchatv3mp.composeapp.generated.resources.live_runner_your_place
 
@@ -358,7 +361,7 @@ private fun StandingLine(place: Int, runner: RunnerStatus, mode: RunnerMode, use
     }
 }
 
-/** For the thumb that steers: pushing, and above it what is thrown. */
+/** For the thumb that doesn't swipe: pushing, and above it what is thrown. */
 @Composable
 internal fun RunnerButtons(numbers: RunnerNumbers, serverNow: () -> Long, onAction: (RunnerLiveAction) -> Unit, modifier: Modifier = Modifier) {
     Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp), modifier = modifier) {
@@ -376,7 +379,7 @@ internal fun RunnerButtons(numbers: RunnerNumbers, serverNow: () -> Long, onActi
 @Composable
 private fun SlimeButton(onClick: () -> Unit) {
     val label = stringResource(Res.string.live_runner_throw_slime)
-    RoundButton(label = label, color = MaterialTheme.colorScheme.tertiary, size = ITEM_BUTTON_SIZE, onPress = onClick) {
+    RoundButton(label = label, color = MaterialTheme.colorScheme.tertiary, size = ITEM_BUTTON_SIZE, onPress = onClick, isSwipedOver = true) {
         Icon(imageVector = RunnerItem.SLIME.icon, contentDescription = null, modifier = Modifier.size(36.dp))
     }
 }
@@ -387,7 +390,7 @@ private fun PushButton(side: PushSide?, isStrong: Boolean, readyAt: Long, server
     val pauseLeft by rememberShareOfTimeLeft(endsAt = readyAt, wholeMillis = PUSH_PAUSE_MS, serverNow = serverNow)
     val color = if (side == null) MaterialTheme.colorScheme.surface else MaterialTheme.colorScheme.primary
     val label = stringResource(Res.string.live_runner_push)
-    RoundButton(label = label, color = color, size = PUSH_BUTTON_SIZE, onPress = onClick) {
+    RoundButton(label = label, color = color, size = PUSH_BUTTON_SIZE, onPress = onClick, isSwipedOver = true) {
         CircularProgressIndicator(
             progress = { pauseLeft },
             color = contentColorFor(color),
@@ -414,6 +417,20 @@ private fun PushButton(side: PushSide?, isStrong: Boolean, readyAt: Long, server
 @Composable
 private fun SideArrow(icon: ImageVector, isShown: Boolean) {
     Icon(imageVector = icon, contentDescription = null, modifier = Modifier.size(20.dp).alpha(if (isShown) 1f else 0f))
+}
+
+/** For left-handers, in the corner the buttons go to. Only before the start, so it is never in the way. */
+@Composable
+internal fun SwapSidesButton(startsAt: Long, serverNow: () -> Long, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val secondsToStart by rememberSecondsUntil(startsAt, serverNow)
+    if (secondsToStart <= 0) return
+    NormalButton(
+        text = stringResource(Res.string.live_runner_swap_sides),
+        onClick = onClick,
+        primary = false,
+        leadingIcon = { Icon(imageVector = Icons.Default.SwapHoriz, contentDescription = null, modifier = Modifier.padding(end = 8.dp)) },
+        modifier = modifier,
+    )
 }
 
 /** What works at the moment, each with a bar that runs down. */

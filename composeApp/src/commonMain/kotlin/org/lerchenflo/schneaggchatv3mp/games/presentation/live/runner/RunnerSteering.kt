@@ -13,8 +13,8 @@ import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.PointerId
-import androidx.compose.ui.input.pointer.PointerInputChange
 import androidx.compose.ui.input.pointer.changedToDown
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.dp
@@ -31,53 +31,75 @@ private const val FLICK_CLEARNESS = 1.7f
 /** After a rest this long the same finger can swipe in the same direction again. */
 private const val REST_MILLIS = 90L
 
+/** Whoever stays longer only rests the finger. */
+private const val LONGEST_TAP_MILLIS = 200L
+
 private val LANE_LEFT = RunnerLiveAction.OnChangeLane(-1)
 private val LANE_RIGHT = RunnerLiveAction.OnChangeLane(1)
 
-/** Swipes anywhere outside of buttons, with every finger on its own. Without lifting it, a finger can go on in another direction. */
-internal fun Modifier.steerWithSwipes(onAction: (RunnerLiveAction) -> Unit): Modifier = pointerInput(onAction) {
+/**
+ * Swipes everywhere, with every finger on its own. Without lifting it, a finger can go on in another direction.
+ * Also swipes that begin on a button: they are taken before the button hears of them. A tap is what no button took.
+ */
+internal fun Modifier.steerWithFingers(onAction: (RunnerLiveAction) -> Unit): Modifier = pointerInput(onAction) {
     val fingers = HashMap<PointerId, Finger>()
     val lengths = SwipeLengths(swipe = SWIPE_LENGTH.toPx(), flick = FLICK_LENGTH.toPx(), flickPerMilli = FLICK_LENGTH_PER_MILLI.toPx())
     awaitPointerEventScope {
         while (true) {
-            awaitPointerEvent().changes.forEach { change ->
-                if (change.changedToDown()) fingers[change.id] = Finger(change)
-                fingers[change.id]?.move(change, lengths)?.let(onAction)
-                if (!change.pressed) fingers -= change.id
+            awaitPointerEvent(PointerEventPass.Initial).changes.forEach { change ->
+                if (change.changedToDown()) fingers[change.id] = Finger(change.position, change.uptimeMillis, lengths)
+                fingers[change.id]?.move(change.position, change.uptimeMillis)?.let { swipe ->
+                    change.consume()
+                    onAction(swipe)
+                }
+            }
+            awaitPointerEvent(PointerEventPass.Main).changes.forEach { change ->
+                val finger = fingers[change.id] ?: return@forEach
+                if (change.isConsumed) finger.isTaken = true
+                if (change.pressed) return@forEach
+                fingers -= change.id
+                if (finger.isTap(liftedAt = change.uptimeMillis)) onAction(RunnerLiveAction.OnRoadTap)
             }
         }
     }
 }
 
 /** In pixels. */
-private class SwipeLengths(private val swipe: Float, private val flick: Float, private val flickPerMilli: Float) {
+internal class SwipeLengths(private val swipe: Float, private val flick: Float, private val flickPerMilli: Float) {
     fun areReachedBy(way: Offset, lengthPerMilli: Float): Boolean {
         val along = maxOf(abs(way.x), abs(way.y))
         val across = minOf(abs(way.x), abs(way.y))
         val isFlick = along >= flick && lengthPerMilli >= flickPerMilli && along >= across * FLICK_CLEARNESS
         return isFlick || along >= swipe
     }
+
+    fun isStill(way: Offset): Boolean = way.getDistance() < flick
 }
 
-private class Finger(down: PointerInputChange) {
+/** From the moment on in which it comes down. */
+internal class Finger(private val downPosition: Offset, private val downAt: Long, private val lengths: SwipeLengths) {
     /** Where the next swipe is measured from. */
-    private var start = down.position
-    private var last = down.position
-    private var movedAt = down.uptimeMillis
+    private var start = downPosition
+    private var last = downPosition
+    private var movedAt = downAt
 
     /** What the finger already did, a long swipe is still only one. */
     private var done: RunnerLiveAction? = null
 
+    /** By a button or for a swipe, then it is no tap any more. */
+    var isTaken = false
+
     /** The action of a swipe that has just become long enough. */
-    fun move(change: PointerInputChange, lengths: SwipeLengths): RunnerLiveAction? {
-        val passedMillis = change.uptimeMillis - movedAt
+    fun move(position: Offset, now: Long): RunnerLiveAction? {
+        if (!lengths.isStill(position - downPosition)) isTaken = true
+        val passedMillis = now - movedAt
         if (passedMillis > REST_MILLIS) {
             done = null
             start = last
         }
-        val lengthPerMilli = if (passedMillis > 0) (change.position - last).getDistance() / passedMillis else 0f
-        if (change.position != last) movedAt = change.uptimeMillis
-        last = change.position
+        val lengthPerMilli = if (passedMillis > 0) (position - last).getDistance() / passedMillis else 0f
+        if (position != last) movedAt = now
+        last = position
         val way = last - start
         val action = directionOf(way)
         // The start comes along, so turning back is as short as the first swipe
@@ -87,6 +109,8 @@ private class Finger(down: PointerInputChange) {
         start = last
         return action
     }
+
+    fun isTap(liftedAt: Long): Boolean = !isTaken && liftedAt - downAt <= LONGEST_TAP_MILLIS
 }
 
 private fun directionOf(way: Offset): RunnerLiveAction = when {

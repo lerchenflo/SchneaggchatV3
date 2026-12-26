@@ -3944,10 +3944,11 @@
     <string name="live_option_normal">Normale</string>
     <string name="live_runner_push">Spingi</string>
     <string name="live_runner_throw_slime">Lancia bava</string>
+    <string name="live_runner_swap_sides">Cambia lato</string>
     <string name="live_runner_lives">Vite</string>
     <string name="live_runner_coins">Monete</string>
     <string name="live_runner_metres">%1$d m</string>
-    <string name="live_runner_how_to">Scorri a sinistra o destra per cambiare corsia, in su per saltare, in giù per abbassarti</string>
+    <string name="live_runner_how_to">Scorri a sinistra o destra per cambiare corsia, in su per saltare, in giù per abbassarti. Tocca per spingere</string>
     <string name="live_runner_how_to_keys">Frecce per guidare, barra spaziatrice per spingere, E per lanciare la bava</string>
     <string name="live_runner_pushed_you">%1$s ti ha dato una spinta!</string>
     <string name="live_runner_your_place">Sei fuori: posto %1$d</string>
@@ -3964,7 +3965,7 @@
     <string name="live_runner_slime">Bava</string>
     <string name="live_runner_strong_push">Spinta forte</string>
     <string name="live_rules_runner">Tutti corrono sulla stessa pista, sempre più veloci. Scorri a sinistra o destra per cambiare corsia, in su per saltare e in giù per abbassarti. Chi si schianta perde una vita o punti. A seconda della modalità vince l’ultimo in corsa oppure chi ha più punti alla fine del tempo.</string>
-    <string name="live_rules_runner_push_text">Chi è accanto a te finisce una corsia più in là. Oltre il bordo o contro un ostacolo per lui è uno schianto</string>
+    <string name="live_rules_runner_push_text">Con un tocco o con il pulsante. Chi è accanto a te finisce una corsia più in là. Oltre il bordo o contro un ostacolo per lui è uno schianto</string>
     <string name="live_rules_runner_platform">Camion</string>
     <string name="live_rules_runner_platform_text">Con la rampa sali sopra, lassù ci sono monete</string>
     <string name="live_rules_runner_magnet_text">Attira a te le monete di tutte le corsie</string>
