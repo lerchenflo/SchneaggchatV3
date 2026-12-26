@@ -697,7 +697,8 @@ class Preferencemanager(
         if (this[PrefsKeys.PRIVACY_SETUP_RETAKEN] != true) {
             merged.privacySetupVersion?.let { this[PrefsKeys.PRIVACY_SETUP_SEEN_VERSION] = it }
         }
-        merged.changelogVersion?.let { this[PrefsKeys.LAST_STARTED_VERSION] = it }
+        // A beta changelog is only known here, the server takes plain versions: its older one must not win
+        higherVersion(this[PrefsKeys.LAST_STARTED_VERSION], merged.changelogVersion)?.let { this[PrefsKeys.LAST_STARTED_VERSION] = it }
         merged.feedbackTabs.forEach { (tab, serverTime) -> this[feedbackTabLastSeenKey(tab)] = serverTime }
         // The only time from the device clock. The server lowers one that lies in its future, so once
         // this device's time was sent, the server's counts; else it would be sent again on every sync
