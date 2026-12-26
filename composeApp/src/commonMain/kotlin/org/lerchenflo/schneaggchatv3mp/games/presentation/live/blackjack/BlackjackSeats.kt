@@ -4,6 +4,7 @@ import androidx.compose.animation.core.animateIntAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -13,6 +14,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.Icons
@@ -58,32 +60,56 @@ private val OWN_CHIP_SIZE = 18.dp
 private val DRAFT_CHIP_SIZE = 44.dp
 private const val OUT_ALPHA = 0.45f
 
-/** Another player, small: who it is, the cards and the bet. */
+/** Beside cards with the weight 1: a name and four digits have to fit. */
+private const val FLAT_HEADER_WEIGHT = 1.4f
+
+/** Another player, small: who it is, the cards and the bet. On a low table the cards lie beside the rest, towards the middle. */
 @Composable
 internal fun BlackjackSeatView(
     state: BlackjackState,
     table: BlackjackTable,
     seat: BlackjackSeat,
     sizes: BlackjackSizes,
+    isLeft: Boolean,
     dealing: BlackjackDealing,
     spots: BlackjackSpots,
     serverNow: () -> Long,
     modifier: Modifier = Modifier,
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(2.dp), horizontalAlignment = Alignment.CenterHorizontally, modifier = modifier.alpha(if (seat.isOut) OUT_ALPHA else 1f)) {
-        SeatHeader(state = state, table = table, seat = seat, serverNow = serverNow)
-        Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxWidth().height(sizes.smallCardWidth / BLACKJACK_CARD_RATIO)) {
-            if (seat.hands.isEmpty()) SeatNote(table = table, seat = seat)
-            BlackjackHands(
-                seat = seat,
-                dealing = dealing,
-                spots = spots,
-                maxCardWidth = sizes.smallCardWidth,
-                badgeStyle = MaterialTheme.typography.labelMedium,
-                modifier = Modifier.fillMaxSize(),
-            )
+    val header = @Composable { SeatHeader(state = state, table = table, seat = seat, serverNow = serverNow) }
+    val bet = @Composable { BetOnTable(table = table, seat = seat, dealing = dealing, spots = spots, isOwn = false) }
+    val cards = @Composable { cardsModifier: Modifier -> SeatCards(table = table, seat = seat, sizes = sizes, dealing = dealing, spots = spots, modifier = cardsModifier) }
+    val seatModifier = modifier.alpha(if (seat.isOut) OUT_ALPHA else 1f)
+    if (sizes.hasFlatSeats) {
+        Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically, modifier = seatModifier.height(sizes.seatHeight)) {
+            if (!isLeft) cards(Modifier.weight(1f).fillMaxHeight())
+            Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.weight(FLAT_HEADER_WEIGHT)) {
+                header()
+                bet()
+            }
+            if (isLeft) cards(Modifier.weight(1f).fillMaxHeight())
         }
-        BetOnTable(table = table, seat = seat, dealing = dealing, spots = spots, isOwn = false)
+    } else {
+        Column(verticalArrangement = Arrangement.spacedBy(2.dp), horizontalAlignment = Alignment.CenterHorizontally, modifier = seatModifier) {
+            header()
+            cards(Modifier.fillMaxWidth().height(sizes.smallCardWidth / BLACKJACK_CARD_RATIO))
+            bet()
+        }
+    }
+}
+
+@Composable
+private fun SeatCards(table: BlackjackTable, seat: BlackjackSeat, sizes: BlackjackSizes, dealing: BlackjackDealing, spots: BlackjackSpots, modifier: Modifier = Modifier) {
+    Box(contentAlignment = Alignment.Center, modifier = modifier) {
+        if (seat.hands.isEmpty()) SeatNote(table = table, seat = seat)
+        BlackjackHands(
+            seat = seat,
+            dealing = dealing,
+            spots = spots,
+            maxCardWidth = sizes.smallCardWidth,
+            badgeStyle = MaterialTheme.typography.labelMedium,
+            modifier = Modifier.fillMaxSize(),
+        )
     }
 }
 
@@ -198,7 +224,8 @@ internal fun BlackjackOwnSeat(state: BlackjackState, table: BlackjackTable, seat
                 modifier = Modifier.fillMaxSize(),
             )
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+        // Between two flat seats large numbers may reach a little further than the own cards
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically, modifier = Modifier.wrapContentWidth(unbounded = true)) {
             Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
                 if (table.hasPlaces) PlaceBadge(place = seat.place)
                 BlackjackChip(value = 100, size = OWN_CHIP_SIZE)
