@@ -49,11 +49,7 @@ After the 3.1.1 release (shipped 2026-12-10):
 
 **Night run** (user, 2026-12-23): work an agent can do alone, top to bottom. Starts only when the user says "start the night run" (that is the OK for all items here, no interview per item).
 
-**Next night, for the other session** (user, 2026-12-24), in this order; the user gives the start and more instructions:
-
-1. `game-55` · L · New online game: runner in 3D style with pushing, plan `docs/runner-game-plan.md`; keep building, testing and improving the look for the rest of the night (games.md)
-
-After that, only with time left:
+**Next night, for the other session** (user, 2026-12-24), the user gives the start and more instructions:
 
 - `game-24` · M · Online games: look at what is still unseen on an emulator (games.md)
 - `tool-15` · S · Clean up after the night of 2026-12-23 (tooling.md)
@@ -81,36 +77,13 @@ The "Test game session" now only builds the app side of what the server session 
 
 How it works (user, 2026-12-26, app repo): the user tests on the phone, the "Test game session" looks into it and pushes the points to `main` as items here. The other session pulls `main` often, builds the fixes and pushes them to `main` right away (this replaces "no push to `main`" of the night run for these items). The user builds straight from `main` onto the phone, so it must compile before every push. Finished items out of the list in the same push.
 
-- `game-64` · L · Vollgas: crashes look bad and always the same, no matter how hard (games.md)
-- `game-73` · L · Vollgas: every car has a health bar, empty means out of the race, app and server together (games.md)
-- `game-72` · M · Vollgas: with the light horn most cars clear the own lane, only a few grumpy ones cut in; together with `game-65` (games.md)
-- `game-75` · L · Vollgas: much more traffic with jams, and "rush hour" as a new setting, after the stutter of `game-66`; it changes along the way, no long empty straights (games.md)
-- `game-90` · L · Vollgas: traffic jams with an emergency lane (Rettungsgasse) to race through, app and server together (games.md)
-- `game-76` · L · Vollgas: every car drives differently, balanced (table with values per car, sports car 260 km/h, all a bit slower), app and server together (games.md)
-- `game-77` · M · Vollgas (server): computer drivers faster, and they ram more (games.md)
-- `game-83` · M · Vollgas: see the lights of the cars behind, above all their light horn (light on the road, small mirror); together with `game-74` (games.md)
-- `game-85` · M · Vollgas: players blink by themselves when changing lanes, plus buttons for left, right and hazard lights, app and server together (games.md)
-- `game-87` · L · Vollgas: the own crash as a short film in slow motion with airbag, then on to the next player (games.md)
-- `game-88` · L · Vollgas: destroyed cars stay on the road as an obstacle, app and server together (games.md)
-- `game-89` · M · Vollgas: traffic with trailers and motorcycles on them, some with bicycles, app and server together (games.md)
+- `game-94` · L · Next update: Vollgas: curved mountain road with shortcuts through the woods, not into `main` before the beta release is out (games.md)
+- `game-89` · S · Vollgas: bicycles on some cars, the trailer follows a bit late (games.md)
 - `game-70` · M · Sound for the live games, Snail Rush first: ask the user before (games.md)
-- `game-71` · S · Small things in the lobby of the new games: player numbers twice, 0 computer players (games.md)
-
-**Who does what in Vollgas** (user, 2026-12-26: the other device takes over what the night run hasn't started). Fetch `main` before each item, push as soon as it compiles.
-
-- **Built already, please not again:** `game-71`, `game-72`, `game-73`, `game-75`, `game-76`, `game-77`, `game-85` and the rules of `game-88`, `game-89`, `game-90`. The app side is on the branch `night-games-2026-12-26` (it compiles, no real race yet). The night run merges it with `main` and brings the server side to `beta` at the same time; the Blackjack on that branch is dropped, the one on `main` counts.
-- **Night run:** this merge, then `game-64`, then `game-66`.
-- **Free for the other device now:** `game-87`, the part inside the car with the airbag (the part outside waits for `game-64`), and in `game-83` the light of the cars behind on the road.
-- **Free for the other device as soon as the merge is on `main`:** the pictures of `game-88` (wrecks), `game-89` (trailers, motorcycles, bicycles) and `game-90` (cars that pull aside).
-
-**Failing server tests of the night branch** (from the server session, 2026-12-26):
-
 
 After that:
 
 1. `game-47` · S · Vori texts of the live games (Schneaggo, "Messy pile", vents in Salt!)
-
-Planned for the night run (see above), not by day: `game-55` runner.
 
 Not now (user, 2026-12-24): `game-20` highscores, `game-21` start from a chat.
 
@@ -306,7 +279,6 @@ Not now (user, 2026-12-24): `game-20` highscores, `game-21` start from a chat.
 - `game-47` · S · Vori texts of the live games (Schneaggo, "Messy pile", vents in Salt!)
 - `game-56` · S · Schneaggman: two of the four ghosts look the same (user decides on a color) (games.md)
 - `game-93` · L · Optional, not now: Vollgas: roadblocks that close one lane, app and server together (games.md)
-- `game-94` · L · Optional, not now: Vollgas: curved mountain road, first only to look at, then to feel (games.md)
 
 ### Login, profile, tags, settings → `profile.md`
 - `prof-6` · S · no code · Hobby filter in the chat selector: decide how group chats behave (hide them, event groups by their …

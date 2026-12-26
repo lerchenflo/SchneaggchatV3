@@ -4,12 +4,12 @@ For the agent on the other device. It continues here, the night run takes over a
 
 ## Where it is
 
-| | Branch `night-games-2026-12-26` | State |
+| | Where | State |
 |---|---|---|
-| App | `main` up to 4d388df7 plus the race rules | compiles for Android, never used in a real race |
-| Server | `beta` up to 47069c5 plus the race rules | race tests red (7 of 208 on the state before the merge), see below |
+| App | `night-games-2026-12-26` | finished, the finished items are out of the to-do list |
+| Server | `beta` from 23b70b23 on | race tests green; still missing there: `impact`, held light horn, faster lane changes, `lanes`, `slide` with pile-ups (the server session builds them now) |
 
-**Don't merge the app part into `main` before the server part is on `beta`**: they only work together. The Blackjack of the night run is dropped, the one on `main` and `beta` counts.
+**Don't merge the app part into `main` before the rest of the server part is on `beta`.** Then: app into `main`, delete the branch and this file, the user starts the beta release. After that `game-94` (curves, shortcuts), not before.
 
 ## What is built in it
 
@@ -24,7 +24,7 @@ For the agent on the other device. It continues here, the night run takes over a
 
 ## What is missing, in this order
 
-1. **Server: make the race tests green**, see below. Then `beta`, right after it the app part into `main`. Take these out of the list then: `game-71`, `game-72`, `game-73`, `game-75`, `game-76`, `game-77`, `game-85`.
+1. **Server: the rest named above**, then `beta`, then the app part into `main`.
 2. **One real race with app and server together** (emulator or phone): health bar, blinkers, jam, a car that breaks down, who leaves and comes back.
 3. **Pictures** (app only): built are the trailer with two motorcycles (`TrailerShape.kt`) and the hazard lights of vehicles in a jam, both never seen on a device. Open in `game-89`: bicycles on a rack of some cars, and a trailer that follows a bit late when changing lanes. Look at how the cars move aside for the emergency lane (`game-90`).
 4. **`game-64` crashes by strength: built, never seen on a device.** Skids and spins by strength, parts and glass fly, the hit vehicle is shoved, slow motion of the picture after a hard one (`Crash.kt`, `CrashMotion.kt`, `CarEnding.kt`, `RacerEffects.kt`). Whoever is out flies or rolls to the place of their `WRECK` (`wreckId`) and stays there as their own dented car with hazard lights and smoke, so the wreck of `game-88` has its picture. Look at: height of a car on its roof, the way to that place, stutter with many parts.
@@ -41,16 +41,6 @@ Built in the app on 2026-12-26, never seen on a device, **the server part is han
 App only, built on 2026-12-26, never seen on a device: `game-83` light of the cars behind on the road (`HeadBeams.kt`, `showLightFromBehind` in `RacerShow.kt`), `game-87` crash film with airbag (`CrashFilm.kt`, 2.6 s, a tap skips it, open cars and the tractor only from outside), a button to look back (held, B on a computer), road signs "EXIT BRENNER" in both directions (`SignText.kt`). The stutter of `game-66` is gone (user, on the phone).
 
 When everything is finished: all of it into `main`, then delete the branch `night-games-2026-12-26` (user, 2026-12-26). In the same push goes the magnet of Snail Rush (`RunnerBody.kt`, shared file, the server session has it): it doesn't reach up to the coins for whoever flies any more.
-
-## Server: what is known
-
-Test run of 14:51, before the merge with the new `beta`. Look at the last commits of the server branch first, some of it may be fixed there.
-
-- **Two real faults (3 tests):** the way through closes for up to 9 s (`DENSE` with seed 57, `LIGHT` with seed 6 and wrecks); in `NORMAL` something stands 1.8 m into the emergency lane. The cause is not found. Guess: a vehicle that changes lanes slowly is in two lanes for longer, and the check for the way through has to count both.
-- **Old expected values (3 tests):** a middling driver needs 106 s in `LIGHT`, 121 in `NORMAL`, 133 in `DENSE`, 122 in `RUSH_HOUR` (no range for that one yet); in `DENSE` the light horn clears about half in time, that is fine; about 20 % of the computer drivers go out in 5 km `NORMAL`, a range of 10 to 60 % is fine for now.
-- **Not adapted (1 test):** the one for the chosen car doesn't expect the three computer players by default.
-- **Balance**, only from 12 races: van and pickup never won in `LIGHT` and `NORMAL`. `RACER_RACES=100` runs more. The lengths of the cars are new for the server (`CarValues.length`).
-- Good: a tick takes 0.26 ms on average in `NORMAL` and 0.50 in `RUSH_HOUR`, at most 3.6.
 
 ## Rules to keep
 

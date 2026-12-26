@@ -1,5 +1,5 @@
 # Runner (new online game) - Plan
-Status: ready to build · Date: 2026-12-24 · To-do: `game-55` · For the other session, in a night run
+Status: done (Snail Rush) · Date: 2026-12-24
 
 Paths: `C/` = `composeApp/src/commonMain/kotlin/org/lerchenflo/schneaggchatv3mp/`, `L/` = `C/games/presentation/live/`.
 
