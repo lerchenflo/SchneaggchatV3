@@ -25,6 +25,11 @@ data class LiveSettingSpec(
     /** Empty for [LiveSettingKind.BOOL]. */
     val options: List<String>,
 ) {
+    fun offers(value: String): Boolean = when (kind) {
+        LiveSettingKind.BOOL -> value.toBooleanStrictOrNull() != null
+        LiveSettingKind.CHOICE -> value in options
+    }
+
     /** Too many numbers to show them side by side: they are stepped through. */
     val isNumberRange: Boolean get() = options.size > MAX_NUMBERS_SIDE_BY_SIDE && options.all { it.toIntOrNull() != null }
 
@@ -164,6 +169,10 @@ data class LiveLobby(
         }
         return copy(shownResultGameId = shownGameId, party = party ?: before?.party.takeIf { shownGameId != null })
     }
+
+    /** Whether the party that was going on in [known] is over, so this is the lobby for a new one. */
+    fun isOpenAgainAfterPartyOf(known: LiveLobby?): Boolean =
+        known?.lobbyId == lobbyId && known.party != null && known.phase != LiveLobbyPhase.LOBBY && phase == LiveLobbyPhase.LOBBY
 
     /** Between two games of a party the host's way back to the lobby is the end of it for everybody. */
     fun endsPartyWhenLeftBy(userId: String): Boolean = isMatchOver && hostId == userId && party?.isOver == false

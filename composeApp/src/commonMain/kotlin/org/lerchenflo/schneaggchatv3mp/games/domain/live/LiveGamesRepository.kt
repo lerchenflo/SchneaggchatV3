@@ -107,7 +107,7 @@ interface LiveGamesRepository {
     suspend fun setVisibility(visibility: LiveVisibility)
     suspend fun setGame(gameWireId: String)
 
-    /** [value] as in [LiveLobby.settings]. */
+    /** [value] as in [LiveLobby.settings]. The next own lobby with this game starts with it too. */
     suspend fun setSetting(spec: LiveSettingSpec, value: String)
     suspend fun setTeam(team: Int?)
     suspend fun shuffleTeams()
