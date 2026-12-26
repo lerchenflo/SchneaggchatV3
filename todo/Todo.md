@@ -160,6 +160,7 @@ Not now (user, 2026-12-24): `game-20` highscores, `game-21` start from a chat.
 - `event-7` · S · no code · Old event categories `games-tech` and `meetup` still in the tag catalog
 - `event-8` · S · Answer wall: the three buttons of an invite break into two lines in Vori
 - `event-9` · S · A group chat added to an existing event gets no picture
+- `event-10` · S · Inviting a whole group to an event silently skips members who are not friends (on this device, not the other session)
 
 ### Schneaggmap → `map.md`
 - `map-4` · M · Map: quick "seen now" reaction for police and radar
