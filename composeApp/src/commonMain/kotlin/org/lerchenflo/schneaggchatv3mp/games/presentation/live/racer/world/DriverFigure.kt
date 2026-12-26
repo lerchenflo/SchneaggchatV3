@@ -55,7 +55,7 @@ internal class DriverFigure(stage: RunnerStage, private val car: VehicleFigure, 
     }
 
     fun show(drive: Drive, now: Long, seconds: Float) {
-        val state = drive.state
+        val state = drive.shown
         val driven = (state.place - (place ?: state.place)).toFloat()
         place = state.place
         drive.outAt?.let { outAt -> return showWreck(wreck ?: Wreck(state, isOver = now - outAt > FLIGHT_SECONDS * 1000).also { wreck = it }, seconds) }

@@ -205,14 +205,15 @@ internal class SnailFigure(private val stage: RunnerStage, private val meshes: S
     // ── Every picture ──
 
     /** [ramp]: the one it is on. [lanePlace]: how many others already stand at the same place. */
-    fun show(run: Run, now: Long, seconds: Float, ramp: RunnerObject?, lanePlace: Int, isInTheWay: Boolean, podium: PodiumStep?) {
+    fun show(run: Run, exactNow: Double, seconds: Float, ramp: RunnerObject?, lanePlace: Int, isInTheWay: Boolean, podium: PodiumStep?) {
+        val now = exactNow.toLong()
         this.isInTheWay = isInTheWay
         val size = presence.follow(if (isInTheWay) 0f else 1f, seconds).takeIf { it > SMALLEST_SIZE } ?: 0f
         val side = if (lanePlace % 2 == 1) 1 else -1
         val row = (lanePlace + 1) / 2
-        x = toWorldX(run.xAt(now)) + aside.follow(side * row * SHARED_LANE_ASIDE, seconds)
-        y = heightOf(run, now, ramp)
-        z = toWorldZ(run.distanceAt(now)) - ahead.follow(row * SHARED_LANE_AHEAD, seconds)
+        x = toWorldX(exactlyAt(exactNow, run::xAt)) + aside.follow(side * row * SHARED_LANE_ASIDE, seconds)
+        y = heightOf(run, exactNow, ramp)
+        z = toWorldZ(exactlyAt(exactNow, run::distanceAt)) - ahead.follow(row * SHARED_LANE_AHEAD, seconds)
         podium?.let(::climbOn)
         followHeight(run, now, seconds)
         if (now >= 0) tuckIn(podium == null && (isDiving || run.body.isDucking(now)), now, seconds)
@@ -274,9 +275,9 @@ internal class SnailFigure(private val stage: RunnerStage, private val meshes: S
     }
 
     /** The body only knows its height in steps, on a [ramp] one would see them. */
-    private fun heightOf(run: Run, now: Long, ramp: RunnerObject?): Float {
-        if (ramp == null) return run.heightAt(now).toFloat().coerceAtLeast(0f)
-        return (PLATFORM_HEIGHT * (run.distanceAt(now) - ramp.at) / (ramp.length ?: 1.0)).toFloat()
+    private fun heightOf(run: Run, exactNow: Double, ramp: RunnerObject?): Float {
+        if (ramp == null) return exactlyAt(exactNow, run::heightAt).toFloat().coerceAtLeast(0f)
+        return (PLATFORM_HEIGHT * (exactlyAt(exactNow, run::distanceAt) - ramp.at) / (ramp.length ?: 1.0)).toFloat()
     }
 
     private fun slopeOf(ramp: RunnerObject?): Float = if (ramp == null) 0f else atan(PLATFORM_HEIGHT / (ramp.length ?: 1.0)).toFloat()

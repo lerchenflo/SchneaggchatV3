@@ -22,7 +22,6 @@ import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.LobbyWarmUp
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.StageView
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.rememberMaterialFiles
 
-private const val NANOS_PER_MILLI = 1_000_000L
 
 /**
  * The race in 3D from behind the runner [followedId].
@@ -53,7 +52,7 @@ internal fun RunnerScene(
             stage = stage,
             input = RunnerWorldInput(
                 race = race,
-                serverTimeAt = { nanos -> clock.timeAt(nanos / NANOS_PER_MILLI) },
+                serverTimeAt = clock::exactTimeAt,
                 followedId = { currentFollowedId },
                 pictureOf = { userId -> pictures[userId] },
                 workshop = SceneWorkshop(scope),

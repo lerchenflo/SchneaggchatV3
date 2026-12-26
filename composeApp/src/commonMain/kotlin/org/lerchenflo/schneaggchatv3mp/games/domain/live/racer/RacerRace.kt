@@ -7,6 +7,7 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.live.RacerEvent
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.RacerMatch
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.RacerMode
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.RacerMove
+import kotlin.math.floor
 
 /** Everything that moves in one race. The pictures move it on with [advance]. */
 class RacerRace(private var match: RacerMatch, private val ownUserId: String, serverNow: Long, private val send: (RacerMove) -> Unit) {
@@ -14,9 +15,12 @@ class RacerRace(private var match: RacerMatch, private val ownUserId: String, se
     val mode: RacerMode = match.overview.mode
     val finish: Double? = match.overview.finish
 
-    /** Since the start of the race, before it negative. */
+    /** Since the start of the race, before it negative. In whole milliseconds, that is how hits are counted on both sides. */
     var now = serverNow - startsAt
         private set
+
+    /** The part of a millisecond after [now]: at 240 km/h it is up to 7 cm, enough to see it. */
+    private var sinceNow = 0.0
 
     val happenings = HappeningLog<RacerHappening> { now }
     val traffic = Traffic()
@@ -122,9 +126,16 @@ class RacerRace(private var match: RacerMatch, private val ownUserId: String, se
 
     // ── Driving ──
 
-    fun advance(serverNow: Long) {
-        now = maxOf(now, serverNow - startsAt)
-        if (now < 0) return
+    fun advance(serverNow: Double) {
+        val time = maxOf(now + sinceNow, serverNow - startsAt)
+        now = floor(time).toLong()
+        sinceNow = time - now
+        if (now >= 0) drive()
+        // Before the start everybody stands still
+        drives.forEach { it.showAfter(if (now >= 0) sinceNow else 0.0) }
+    }
+
+    private fun drive() {
         drives.forEach { drive ->
             when (drive) {
                 is OwnDrive -> driveOwn(drive)
@@ -133,6 +144,9 @@ class RacerRace(private var match: RacerMatch, private val ownUserId: String, se
         }
         lastDriver?.let { traffic.forgetBehind(it.state.place, now) }
     }
+
+    /** Where a vehicle is drawn at this moment. */
+    fun shownPlaceOf(vehicle: Vehicle): Double = traffic.shownPlace(vehicle, now) + vehicle.velocity * sinceNow / 1000
 
     private fun driveOwn(drive: OwnDrive) {
         if (drive.isDriving && !isOver) drive.advance(now, traffic.vehicles) else if (drive.outAt == null) drive.coast(now)

@@ -42,8 +42,9 @@ internal class SnailsView(private val stage: RunnerStage, private val input: Run
 
     val all: Collection<SnailFigure> get() = snails.values
 
-    /** At [now] of the race. The camera runs behind [followed]. With a [podium] only the best are left. */
-    fun show(race: RunnerRace, followed: Run, podium: Podium?, now: Long, seconds: Float) {
+    /** At [exactNow] of the race. The camera runs behind [followed]. With a [podium] only the best are left. */
+    fun show(race: RunnerRace, followed: Run, podium: Podium?, exactNow: Double, seconds: Float) {
+        val now = exactNow.toLong()
         freeWhoeverIsGone(race)
         race.runs.forEach { run ->
             val snail = snails.getOrPut(run.userId) { freeSnails.removeFirstOrNull() ?: newSnail(number = snails.size) }
@@ -51,7 +52,7 @@ internal class SnailsView(private val stage: RunnerStage, private val input: Run
             val step = podium?.stepOf(run.userId)
             val ramp = if (podium == null) race.rampUnder(run, now) else null
             val isInTheWay = if (podium == null) isInTheWay(run, snail, followed, now) else step == null
-            snail.show(run, now, seconds, ramp, shareLane(run, race, now), isInTheWay, step)
+            snail.show(run, exactNow, seconds, ramp, shareLane(run, race, now), isInTheWay, step)
         }
         val leading = find(followed.userId) ?: return
         followedMark.show(leading, followed.isRunning && podium == null, now)
