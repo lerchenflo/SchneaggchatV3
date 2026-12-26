@@ -20,7 +20,7 @@ CMP Multiplatform Chat - App für Android, iOS und Desktop
 
 # Changelog
 
-### 3.1.3_beta1
+### 3.1.3_beta2
 
 ##### Highlights
 - Online-Spiele: Live gegen Freunde spielen, mit Lobby und Chat
@@ -33,7 +33,7 @@ CMP Multiplatform Chat - App für Android, iOS und Desktop
 - Chat: Rechtsklick-Menüs am Desktop, Bilder und Sprachnachrichten bleiben dauerhaft gespeichert
 - Schneaggmap: Neue Event-Pins mit Farben und Zeitangabe
 - Events: Details als Kurzinfo von unten
-- Spiele: Mehrsp ieler und Verbesserungen, Kreuzworträtsel wie in der Zeitung
+- Spiele: Mehrspieler und Verbesserungen, Kreuzworträtsel wie in der Zeitung
 - Extensions: Zitate sammeln, Geburtstagsgeschenke planen
 
 #### Bugfixes

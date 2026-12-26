@@ -4082,7 +4082,7 @@
     <string name="live_racer_how_to_tilt">Neige das Handy zum Lenken, rechtes Pedal ist Gas, linkes Bremse</string>
     <string name="live_racer_how_to_touch">Links ziehen zum Lenken, rechts sind die Pedale</string>
     <string name="live_racer_how_to_keys">Pfeiltasten zum Fahren, L für die Lichthupe, Leertaste für den Boost, Q und E zum Blinken, H für den Warnblinker, B zum Zurückschauen</string>
-    <string name="live_racer_result_detail">%1$d Rempler, %2$d knapp überholt</string>
+    <string name="live_racer_result_detail">%1$d Rammer, %2$d knapp überholt</string>
     <string name="live_racer_car_sports">Sportwagen</string>
     <string name="live_racer_car_convertible">Cabrio</string>
     <string name="live_racer_car_estate">Kombi</string>
