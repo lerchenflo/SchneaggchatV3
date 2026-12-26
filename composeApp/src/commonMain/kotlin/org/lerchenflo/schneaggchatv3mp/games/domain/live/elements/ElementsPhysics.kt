@@ -142,14 +142,19 @@ class ElementsBody(
         val carrier = support ?: return
         moveSideways(surroundings, carrier.shiftX)
         stoppedBy = null
-        val isLifted = carrier.top < y
-        if (!isLifted || isFree(surroundings, x, carrier.top, carrier)) y = carrier.top else slipFromCeiling(surroundings, carrier)
+        when {
+            carrier.top == y -> return
+            isFree(surroundings, x, carrier.top, carrier) -> y = carrier.top
+            carrier.top < y -> slipFromCeiling(surroundings, carrier)
+            // With one foot already on the floor beside a lift that goes down
+            else -> leaveGround()
+        }
     }
 
     /** A lift takes the body up to a ceiling: past its edge when that is near, else the lift goes on alone. */
     private fun slipFromCeiling(surroundings: ElementsSurroundings, carrier: ElementsSolid) {
         var way = SLIP_STEP
-        while (way <= width) {
+        while (way <= width + SLIP_STEP) {
             val side = if (isFree(surroundings, x - way, carrier.top, carrier)) -way else way
             if (side < 0 || isFree(surroundings, x + way, carrier.top, carrier)) {
                 x += side
@@ -179,7 +184,7 @@ class ElementsBody(
     }
 
     private fun giveWayTo(solid: ElementsSolid, surroundings: ElementsSurroundings) {
-        if (y <= solid.lastTop + NEAR) {
+        if (y <= solid.lastTop + NEAR && isFree(surroundings, x, solid.top, solid)) {
             standOn(solid.top, solid)
             return
         }
