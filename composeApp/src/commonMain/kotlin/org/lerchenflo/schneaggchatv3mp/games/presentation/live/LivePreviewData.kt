@@ -25,6 +25,7 @@ internal fun previewUser(id: String, name: String) = UserIdentity(userId = id, n
 internal val previewUsers = listOf("Anna", "Ben", "Clara", "David", "Emma").associate { it.lowercase() to previewUser(it.lowercase(), it) }
 
 internal val previewGames = listOf(
+    LiveGameInfo(LiveGameId.PARTY_LIVE.name, minPlayers = 2, maxPlayers = 8, supportsTeams = false, settings = emptyList()),
     LiveGameInfo(
         wireId = LiveGameId.SCHNEAGGGUESS_LIVE.name,
         minPlayers = 1,
