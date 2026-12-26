@@ -36,7 +36,7 @@ internal class TrafficView(private val garage: Garage, private val daytime: Dayt
     fun show(race: RacerRace, place: Double, seconds: Float) {
         shown.values.forEach { it.isSeen = false }
         for (vehicle in race.traffic.vehicles) {
-            val at = race.traffic.shownPlace(vehicle, race.now)
+            val at = race.shownPlaceOf(vehicle)
             if (at - place !in -SHOWN_BEHIND..SHOWN_AHEAD) continue
             val car = shown.getOrPut(vehicle.id) { garage.lookOf(vehicle).let { Shown(it, garage.fetch(it)) } }
             car.isSeen = true

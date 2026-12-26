@@ -24,8 +24,6 @@ import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.LobbyWarmUp
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.StageView
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.rememberMaterialFiles
 
-private const val NANOS_PER_MILLI = 1_000_000L
-
 /**
  * The race in 3D from behind the car of [followedId].
  *
@@ -63,7 +61,7 @@ internal fun RacerScene(
             stage = stage,
             input = RacerWorldInput(
                 race = race,
-                serverTimeAt = { nanos -> clock.timeAt(nanos / NANOS_PER_MILLI) },
+                serverTimeAt = clock::exactTimeAt,
                 controls = { currentSteering.controls() },
                 followedId = { currentFollowedId },
                 pictureOf = { userId -> pictures[userId] },

@@ -131,7 +131,7 @@ class RacerLiveViewModel(
             val passed = serverNow() - race.startsAt - race.now
             if (passed <= LONGEST_WITHOUT_PICTURE_MILLIS) continue
             race.control(Controls())
-            race.advance(serverNow())
+            race.advance(serverNow().toDouble())
         }
     }
 

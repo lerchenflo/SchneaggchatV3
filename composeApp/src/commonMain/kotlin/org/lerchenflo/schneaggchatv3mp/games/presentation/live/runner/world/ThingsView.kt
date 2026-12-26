@@ -117,7 +117,8 @@ internal class ThingsView(private val stage: RunnerStage, private val pace: Runn
     }
 
     /** [distance] and [followedX]: where the snail is that the camera runs behind. */
-    fun show(all: List<RunnerObject>, distance: Double, followedX: Float, now: Long) {
+    fun show(all: List<RunnerObject>, distance: Double, followedX: Float, exactNow: Double) {
+        val now = exactNow.toLong()
         if (all !== objects || distance - middle >= STRIDE) {
             objects = all
             middle = distance
@@ -132,7 +133,7 @@ internal class ThingsView(private val stage: RunnerStage, private val pace: Runn
                 giveBack(next)
             } else {
                 makeRoomBehind(next, distance, followedX, now)
-                animate(next, now)
+                animate(next, exactNow)
             }
         }
     }
@@ -196,13 +197,14 @@ internal class ThingsView(private val stage: RunnerStage, private val pace: Runn
         )
     }
 
-    private fun animate(shown: ShownThing, now: Long) {
+    private fun animate(shown: ShownThing, exactNow: Double) {
+        val now = exactNow.toLong()
         val thing = shown.thing
         val knockedAt = shown.knockedAt
         when {
             knockedAt != null -> fly(shown, (now - knockedAt) / 1000f)
             thing.kind == ObjectKind.ITEM -> hover(shown, now / 1000f)
-            thing.speed != null || shown.isGate || shown.sunkShare > 0f -> stand(shown, thing.placeAt(now, pace))
+            thing.speed != null || shown.isGate || shown.sunkShare > 0f -> stand(shown, exactlyAt(exactNow) { thing.placeAt(it, pace) })
             thing.id in landings -> stand(shown, thing.at, spread = spreadOf(thing, now))
         }
     }
