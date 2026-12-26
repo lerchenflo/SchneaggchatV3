@@ -1,11 +1,7 @@
 package org.lerchenflo.schneaggchatv3mp.games.presentation.live.vehicles
 
-import androidx.compose.ui.graphics.Color
-import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.Finish
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.MeshBuilder
-import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.MeshShape
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.Point3
-import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.meshShape
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.vehicles.cage.CageSurface
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.vehicles.cage.Skin
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.vehicles.cage.Spot
@@ -20,9 +16,7 @@ private const val LENS_LIFT = 0.04f
 private const val LENS_SHARE = 0.26f
 private val LensPlaces = listOf(0.3f, 0.56f)
 
-/** Redder than the lens: bright light turns yellow in the picture. */
-private val IndicatorGlow = Color(0xFFFF5A00)
-private const val INDICATOR_SHARE = 0.72f
+private const val INDICATOR_SHARE = 0.86f
 private const val INDICATOR_UNTIL = 0.97f
 
 /** The room of one lamp on the right side, seen against [look]. */
@@ -57,7 +51,7 @@ private class LampRoom(private val surface: CageSurface, private val skin: Skin,
 internal fun MeshBuilder.frontLamps(surface: CageSurface, detail: Detail) {
     val room = LampRoom(surface, CarSkins.LampHousing, isFront = true)
     bothSides(room.line(0.05f..0.95f, height = 0.95f).calmed()) { line, _ -> band(line, width = 0.012f, lift = LINE_LIFT, skin = CarSkins.LampRing) }
-    indicators(room, from = 0.74f, lift = LINE_LIFT)
+    indicators(room, from = 0.68f, lift = LINE_LIFT)
     for (share in LensPlaces) {
         val x = room.acrossAt(share)
         val heights = room.heightsAt(x) ?: continue
@@ -84,9 +78,9 @@ private fun MeshBuilder.projector(behind: Point3, radius: Float, sides: Int) {
 internal fun MeshBuilder.rearLamps(surface: CageSurface, form: CarForm) {
     val room = LampRoom(surface, CarSkins.RearLampDark, isFront = false)
     for (height in listOf(0.36f, 0.66f)) {
-        bothSides(room.line(0.08f..0.78f, height)) { line, _ -> band(line.asReversed(), width = 0.014f, lift = 0.004f, skin = CarSkins.RearLampBright) }
+        bothSides(room.line(0.08f..0.68f, height)) { line, _ -> band(line.asReversed(), width = 0.014f, lift = 0.004f, skin = CarSkins.RearLampBright) }
     }
-    indicators(room, from = 0.8f, lift = 0.004f)
+    indicators(room, from = 0.7f, lift = 0.004f)
     if (form.hasLightBar) {
         val y = (form.rear.heights[3] + form.rear.heights[4]) / 2
         val line = (-BAND_STEPS..BAND_STEPS).mapNotNull { surface.fromBehind(it * room.inner * 1.02f / BAND_STEPS, y) }
@@ -100,11 +94,6 @@ private fun MeshBuilder.indicators(room: LampRoom, from: Float, lift: Float) {
     bothSides(room.line(from..INDICATOR_UNTIL, height = 0.5f)) { line, side ->
         band(line, width = height, lift = lift, skin = if (side < 0f) CarSkins.LeftIndicator else CarSkins.RightIndicator)
     }
-}
-
-/** A ball of light, thick in the middle and nothing at its edge. */
-internal fun indicatorGlowShape(): MeshShape = meshShape {
-    ellipsoid(Point3.Zero, Point3(1f, 1f, 1f), IndicatorGlow, rings = 8, sides = 14, glow = Finish.LEFT_INDICATOR.mark)
 }
 
 internal val Sides = listOf(-1f, 1f)
