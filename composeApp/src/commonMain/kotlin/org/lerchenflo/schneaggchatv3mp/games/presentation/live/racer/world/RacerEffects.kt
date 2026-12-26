@@ -1,0 +1,53 @@
+package org.lerchenflo.schneaggchatv3mp.games.presentation.live.racer.world
+
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.CAR_LENGTH
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.CAR_WIDTH
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.ParticlesView
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.RunnerStage
+import kotlin.math.sign
+
+private const val DOOR_HEIGHT = 0.55f
+private const val EXHAUST_HEIGHT = 0.32f
+private const val EXHAUST_ASIDE = 0.55f
+private const val HALF_WIDTH = (CAR_WIDTH / 2).toFloat()
+private const val HALF_LENGTH = (CAR_LENGTH / 2).toFloat()
+
+/** Of the speed of the car: whatever flies off is slowed down by the air at once. */
+private const val PARTS_KEEP_SPEED = 0.45f
+
+/** Everything that flies around the cars. */
+internal class RacerEffects(stage: RunnerStage) {
+    private val sparks = ParticlesView(stage, stage.mesh(sparkShape()), MetalSparks)
+    private val smoke = ParticlesView(stage, stage.mesh(smokeShape()), Smoke, stage.glass)
+    private val flames = ParticlesView(stage, stage.mesh(flameShape()), Flames)
+    private val parts = ParticlesView(stage, stage.mesh(partShape()), BrokenParts)
+    private val splinters = ParticlesView(stage, stage.mesh(splinterShape()), Splinters)
+
+    /** [seconds]: with slow motion. */
+    fun show(seconds: Float) = listOf(sparks, smoke, flames, parts, splinters).forEach { it.show(seconds) }
+
+    /** [speed]: of the car right after it. */
+    fun crash(crash: Crash, car: DriverFigure, speed: Float) {
+        if (crash.isAlongSide) return scrape(car, side = -sign(crash.turns), count = 4 + (14 * crash.strength).toInt(), speed)
+        val x = car.x - crash.turns * HALF_WIDTH
+        val z = car.z - HALF_LENGTH
+        sparks.burst(4 + (30 * crash.strength).toInt(), x, DOOR_HEIGHT, z, speed)
+        smoke.burst((14 * crash.strength).toInt(), x, DOOR_HEIGHT, z, speed)
+        if (crash.strength < MIDDLE_FROM) return
+        parts.burst((14 * crash.strength).toInt(), x, DOOR_HEIGHT, z, speed * PARTS_KEEP_SPEED)
+        splinters.burst((26 * crash.strength).toInt(), x, DOOR_HEIGHT, z, speed * PARTS_KEEP_SPEED)
+    }
+
+    /** [side]: 1 along its right one. */
+    fun scrape(car: DriverFigure, side: Float, count: Int, speed: Float) =
+        sparks.burst(count, car.x + side * HALF_WIDTH, DOOR_HEIGHT, car.z, speed)
+
+    fun ram(from: DriverFigure, to: DriverFigure, strength: Float, speed: Float) =
+        sparks.burst(6 + (18 * strength).toInt(), (from.x + to.x) / 2, DOOR_HEIGHT, (from.z + to.z) / 2, speed)
+
+    fun smokeFromTires(car: DriverFigure, speed: Float) = smoke.burst(1, car.x, 0.1f, car.z + HALF_LENGTH / 2, speed * 0.4f)
+
+    fun boost(car: DriverFigure, speed: Float) {
+        for (side in listOf(-1, 1)) flames.burst(1, car.x + side * EXHAUST_ASIDE, EXHAUST_HEIGHT, car.z + HALF_LENGTH, speed)
+    }
+}

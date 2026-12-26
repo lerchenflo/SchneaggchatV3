@@ -16,6 +16,10 @@ private const val LONGEST_STEP = 5f
 private const val SLOWER_BY = 0.5
 private const val BRAKE_LIGHT_MILLIS = 1_000L
 
+/** In meters. Longer ones hardly move when somebody runs into them. */
+private const val HEAVY_FROM_LENGTH = 7.0
+private const val HEAVY = 5f
+
 /** An oncoming driver needs a moment to flash back. */
 private const val FLASHES_BACK_AFTER_MILLIS = 380L
 private const val FLASHES_BACK_WITHIN = 140.0
@@ -34,19 +38,21 @@ internal class TrafficView(private val garage: Garage, private val daytime: Dayt
         var brakedAt: Long? = null
         var flashedAt: Long? = null
         val blinker = Blinker()
+        var shove: Shove? = null
         var isSeen = true
     }
 
     private val shown = HashMap<Int, Shown>()
 
-    fun show(race: RacerRace, place: Double, seconds: Float) {
+    /** [pictureSeconds]: with slow motion. */
+    fun show(race: RacerRace, place: Double, seconds: Float, pictureSeconds: Float) {
         shown.values.forEach { it.isSeen = false }
         for (vehicle in race.traffic.vehicles) {
             val at = race.shownPlaceOf(vehicle)
             if (at - place !in -SHOWN_BEHIND..SHOWN_AHEAD) continue
             val car = shown.getOrPut(vehicle.id) { garage.lookOf(vehicle).let { Shown(it, garage.fetch(it)) } }
             car.isSeen = true
-            car.move(vehicle, at, race.now, seconds)
+            car.move(vehicle, at, race.now, seconds, pictureSeconds)
         }
         parkUnseen()
     }
@@ -72,7 +78,14 @@ internal class TrafficView(private val garage: Garage, private val daytime: Dayt
             .forEach { it.flashedAt = race.now + FLASHES_BACK_AFTER_MILLIS }
     }
 
-    private fun Shown.move(vehicle: Vehicle, at: Double, now: Long, seconds: Float) {
+    /** Somebody ran into it. */
+    fun shove(vehicle: Vehicle, crash: Crash) {
+        val car = shown[vehicle.id] ?: return
+        val shove = car.shove ?: Shove(weight = if (vehicle.kind.length > HEAVY_FROM_LENGTH) HEAVY else 1f).also { car.shove = it }
+        shove.start(crash)
+    }
+
+    private fun Shown.move(vehicle: Vehicle, at: Double, now: Long, seconds: Float, pictureSeconds: Float) {
         val nextX = vehicle.xAt(now).toFloat()
         val sideSpeed = if (seconds > 0f) (nextX - (x ?: nextX)) / seconds else 0f
         val driven = (at - (place ?: at)).toFloat().let { if (vehicle.isOncoming) -it else it }
@@ -80,7 +93,14 @@ internal class TrafficView(private val garage: Garage, private val daytime: Dayt
         place = at
         if (vehicle.speed < (speed ?: 0.0) - SLOWER_BY) brakedAt = now
         speed = vehicle.speed
-        figure.moveTo(nextX, toWorldZ(at), turn = headingOf(vehicle, sideSpeed), driven = driven.coerceIn(0f, LONGEST_STEP))
+        shove?.follow(pictureSeconds)
+        figure.moveTo(
+            nextX,
+            toWorldZ(at) - (shove?.along ?: 0f),
+            turn = headingOf(vehicle, sideSpeed) + (shove?.turn ?: 0f),
+            pitch = shove?.pitch ?: 0f,
+            driven = driven.coerceIn(0f, LONGEST_STEP),
+        )
         figure.switch(lightsOf(vehicle, now))
         figure.isShown = true
     }

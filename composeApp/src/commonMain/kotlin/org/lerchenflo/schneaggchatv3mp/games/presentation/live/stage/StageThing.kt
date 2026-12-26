@@ -52,8 +52,8 @@ internal class StageThing(private val engine: Engine, private val scene: Scene, 
 internal class StageCrowd(private val places: InstanceBuffer, val size: Int, val thing: StageThing) {
     private val matrices = FloatArray(size * MATRIX_SIZE)
 
-    fun place(index: Int, x: Float, y: Float, z: Float, turn: Float = 0f, scale: Float = 1f) =
-        writePose(matrices, x, y, z, turn = turn, scaleX = scale, offset = index * MATRIX_SIZE)
+    fun place(index: Int, x: Float, y: Float, z: Float, turn: Float = 0f, pitch: Float = 0f, scale: Float = 1f) =
+        writePose(matrices, x, y, z, turn = turn, pitch = pitch, scaleX = scale, offset = index * MATRIX_SIZE)
 
     fun hide(index: Int) = matrices.fill(0f, index * MATRIX_SIZE, (index + 1) * MATRIX_SIZE)
 

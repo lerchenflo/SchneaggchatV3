@@ -31,7 +31,7 @@ internal class CarMotion {
     }
 
     /** Hit from one side: 1 throws the car to the right. */
-    fun kick(side: Int, strength: Float) = rollSpring.push(side * KICK * strength)
+    fun kick(side: Float, strength: Float) = rollSpring.push(side * KICK * strength)
 
     fun dive(strength: Float) = pitchSpring.push(-KICK * strength)
 }

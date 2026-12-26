@@ -1,0 +1,125 @@
+package org.lerchenflo.schneaggchatv3mp.games.presentation.live.racer.world
+
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.CAR_LENGTH
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.CAR_WIDTH
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.CarState
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.RAIL_X
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.mix
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.shareBetween
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.smooth
+import kotlin.math.PI
+import kotlin.math.abs
+import kotlin.math.cos
+import kotlin.math.sign
+import kotlin.math.sin
+import kotlin.random.Random
+
+private const val HALF_TURN = PI.toFloat()
+private const val ROOF_HEIGHT = 1.35f
+
+/** What is seen of a car after its driver is out. */
+internal sealed class CarEnding(private val lasts: Float, isOver: Boolean) {
+    private var passed = if (isOver) lasts else 0f
+    val isOver: Boolean get() = passed >= lasts
+
+    abstract val x: Float
+    abstract val z: Float
+    open val y: Float get() = 0f
+    open val pitch: Float get() = 0f
+    open val roll: Float get() = 0f
+    abstract val turn: Float
+
+    fun follow(seconds: Float) {
+        passed = minOf(passed + seconds, lasts)
+        moveTo(passed / lasts)
+    }
+
+    protected abstract fun moveTo(share: Float)
+}
+
+private const val FLIGHT_SECONDS = 1.5f
+private const val LIES_BESIDE = 1.9f
+
+/** The first time it comes down, and the second time after it bounced. */
+private const val DOWN_AT = 0.62f
+private const val DOWN_AGAIN_AT = 0.86f
+private const val BOUNCES = 0.28f
+
+/** Hit less far from the middle, the car goes over its front, else around its side. */
+private const val OVER_FRONT_WITHIN = 0.3f
+
+/** After a head-on crash: how high, how often around and how it comes to rest depends on how it was hit and on luck. */
+internal class CrashFlight(private val from: CarState, crash: Crash, isOver: Boolean) : CarEnding(FLIGHT_SECONDS, isOver) {
+    // Over the rail beside the own way, so nobody has to drive through it
+    private val lands = (if (from.x < 0) -1 else 1) * (RAIL_X + CAR_WIDTH / 2 + LIES_BESIDE).toFloat()
+    private val side = sideOf(crash.turns)
+    private val wildness = shareBetween(crash.strength, 0f, 1f) * between(0.75f, 1.1f)
+    private val height = mix(0.9f, 3f, wildness)
+    private val slides = between(4f, 11f)
+    private val turns = side * mix(0.4f, 1.6f, abs(crash.turns)) * 2 * HALF_TURN * between(0.8f, 1.2f)
+    private val isOverFront = abs(crash.turns) < OVER_FRONT_WITHIN
+    private val rolls = if (isOverFront) 0f else side * restingRoll(rounds = if (wildness > 0.7f) 2 else 1)
+    private val flips = if (isOverFront) -2 * HALF_TURN else 0f
+
+    override var x = from.x.toFloat()
+        private set
+    override var y = 0f
+        private set
+    override var z = toWorldZ(from.place)
+        private set
+    override var turn = 0f
+        private set
+    override var pitch = 0f
+        private set
+    override var roll = 0f
+        private set
+
+    override fun moveTo(share: Float) {
+        val slowing = share * (2 - share)
+        val turned = smooth(shareBetween(share, 0f, DOWN_AGAIN_AT))
+        x = mix(from.x.toFloat(), lands, slowing)
+        z = toWorldZ(from.place) + slides * slowing
+        turn = turns * slowing
+        pitch = flips * turned
+        roll = rolls * turned
+        y = liftOf(pitch, roll) + height * (arc(share, 0f, DOWN_AT) + BOUNCES * arc(share, DOWN_AT, DOWN_AGAIN_AT))
+    }
+
+    private fun arc(share: Float, from: Float, to: Float): Float = shareBetween(share, from, to).let { 4 * it * (1 - it) }
+
+    private companion object {
+        /** On its wheels, or sometimes on the roof. */
+        fun restingRoll(rounds: Int): Float = (2 * rounds - if (Random.nextInt(3) == 0) 1 else 0) * HALF_TURN
+    }
+}
+
+private const val ROLL_OUT_SECONDS = 2.6f
+private const val SHOULDER_X = (RAIL_X - CAR_WIDTH / 2 - 0.2).toFloat()
+
+/** It has had enough: it rolls out to the edge of the road. */
+internal class Breakdown(private val from: CarState, isOver: Boolean) : CarEnding(ROLL_OUT_SECONDS, isOver) {
+    private val side = if (from.x < 0) -1f else 1f
+    private val stopsAskew = -side * between(0.05f, 0.3f)
+
+    override var x = from.x.toFloat()
+        private set
+    override var z = toWorldZ(from.place)
+        private set
+    override var turn = 0f
+        private set
+
+    override fun moveTo(share: Float) {
+        val slowing = share * (2 - share)
+        x = mix(from.x.toFloat(), side * SHOULDER_X, smooth(share))
+        z = toWorldZ(from.place + from.speed * ROLL_OUT_SECONDS / 2 * slowing)
+        turn = stopsAskew * share
+    }
+}
+
+/** So high a car has to be that turns around the middle of its floor, or its corners would be in the road. */
+internal fun liftOf(pitch: Float, roll: Float): Float {
+    val low = minOf(0f, ROOF_HEIGHT * cos(roll)) - (CAR_WIDTH / 2).toFloat() * abs(sin(roll))
+    val high = maxOf(0f, ROOF_HEIGHT * cos(roll)) + (CAR_WIDTH / 2).toFloat() * abs(sin(roll))
+    val lowest = minOf(low * cos(pitch), high * cos(pitch)) - (CAR_LENGTH / 2).toFloat() * abs(sin(pitch))
+    return -lowest
+}
