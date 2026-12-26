@@ -28,23 +28,27 @@ private class HapticMotor : VibrationMotor {
     // Null on an iPad and in the simulator, they can't vibrate
     private val engine = if (CHHapticEngine.capabilitiesForHardware().supportsHaptics) newEngine() else null
 
-    private fun newEngine() = CHHapticEngine(andReturnError = null).apply {
-        playsHapticsOnly = true
-        autoShutdownEnabled = true
+    init {
+        // Starting takes a moment, too long for the first crash
+        engine?.startAndReturnError(null)
     }
+
+    /** Kotlin throws where iOS gives no engine back. */
+    private fun newEngine(): CHHapticEngine? = runCatching { CHHapticEngine(andReturnError = null) }.getOrNull()?.apply { playsHapticsOnly = true }
 
     override fun play(vibration: Vibration) {
         val engine = engine ?: return
-        // It also stops with every trip to another app
+        // Does nothing while it runs. It stops with every trip to another app
         if (!engine.startAndReturnError(null)) return
-        engine.createPlayerWithPattern(vibration.toPattern(), error = null)?.startAtTime(0.0, error = null)
+        val pattern = vibration.toPattern() ?: return
+        engine.createPlayerWithPattern(pattern, error = null)?.startAtTime(0.0, error = null)
     }
 
     fun stop() {
         engine?.stopWithCompletionHandler(null)
     }
 
-    private fun Vibration.toPattern(): CHHapticPattern {
+    private fun Vibration.toPattern(): CHHapticPattern? {
         val event = CHHapticEvent(
             eventType = CHHapticEventTypeHapticContinuous,
             parameters = listOf(
@@ -54,6 +58,6 @@ private class HapticMotor : VibrationMotor {
             relativeTime = 0.0,
             duration = length.toDouble(DurationUnit.SECONDS),
         )
-        return CHHapticPattern(events = listOf(event), parameters = emptyList<Any>(), error = null)
+        return runCatching { CHHapticPattern(events = listOf(event), parameters = emptyList<Any>(), error = null) }.getOrNull()
     }
 }
