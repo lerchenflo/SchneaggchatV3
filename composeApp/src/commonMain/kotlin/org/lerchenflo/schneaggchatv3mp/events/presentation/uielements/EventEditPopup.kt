@@ -55,9 +55,11 @@ import kotlinx.datetime.toInstant
 import kotlinx.datetime.toLocalDateTime
 import org.jetbrains.compose.resources.stringResource
 import org.lerchenflo.schneaggchatv3mp.chat.domain.Chat
+import org.lerchenflo.schneaggchatv3mp.chat.domain.ChatListItem
 import org.lerchenflo.schneaggchatv3mp.chat.domain.ChatType
 import org.lerchenflo.schneaggchatv3mp.chat.domain.User
 import org.lerchenflo.schneaggchatv3mp.chat.domain.UserIdentity
+import org.lerchenflo.schneaggchatv3mp.chat.domain.UserIdentityName
 import org.lerchenflo.schneaggchatv3mp.chat.domain.toChatListItem
 import org.lerchenflo.schneaggchatv3mp.events.domain.EVENT_TITLE_MAX_LENGTH
 import org.lerchenflo.schneaggchatv3mp.events.domain.Event
@@ -68,6 +70,7 @@ import org.lerchenflo.schneaggchatv3mp.events.domain.EventVisibility
 import org.lerchenflo.schneaggchatv3mp.events.domain.GroupDeleteDelay
 import org.lerchenflo.schneaggchatv3mp.events.domain.defaultMembersCanAdd
 import org.lerchenflo.schneaggchatv3mp.events.domain.icon
+import org.lerchenflo.schneaggchatv3mp.events.domain.invitableMemberIds
 import org.lerchenflo.schneaggchatv3mp.events.domain.isFree
 import org.lerchenflo.schneaggchatv3mp.events.domain.isGroupDeleteTimeOver
 import org.lerchenflo.schneaggchatv3mp.events.domain.isValidEntryFee
@@ -83,6 +86,7 @@ import org.lerchenflo.schneaggchatv3mp.sharedUi.map.toPosition
 import org.lerchenflo.schneaggchatv3mp.sharedUi.pickers.DateTimePickerPopup
 import org.lerchenflo.schneaggchatv3mp.sharedUi.popups.MemberSelector
 import org.lerchenflo.schneaggchatv3mp.sharedUi.text.currentAppLanguage
+import org.lerchenflo.schneaggchatv3mp.sharedUi.text.rememberUserIdentityNameText
 import org.lerchenflo.schneaggchatv3mp.tags.domain.Tag
 import org.lerchenflo.schneaggchatv3mp.utilities.format.formatAmountNumber
 import org.lerchenflo.schneaggchatv3mp.utilities.format.isValidAmountInput
@@ -134,7 +138,8 @@ fun EventEditPopup(
     event: Event,
     onSave: (Event, ImageBitmap?, createGroup: Boolean, membersCanAdd: Boolean) -> Unit,
     onDismiss: () -> Unit,
-    friendsById: Map<String, User> = emptyMap(), // invitable users
+    friendsById: Map<String, User> = emptyMap(), // invitable one by one
+    blockedUserIds: Set<String> = emptySet(), // left out when a whole group is invited
     usersById: Map<String, UserIdentity> = emptyMap(),   // avatar/name lookup, includes the own user
     groups: List<Chat> = emptyList(),
     eventGroupIds: Set<String> = emptySet(), // groups connected to an event, marked in the invite list
@@ -904,27 +909,23 @@ fun EventEditPopup(
 
     // Invite friends dialog
     if (showInviteFriendsDialog) {
-        val currentUserId = event.creatorId
-
-        // Filter out groups that contain only the current user as a member
-        val filteredGroups = remember(groups, currentUserId) {
-            groups.filter { group ->
-                val memberIds = group.members.map { it.userId }
-                !(memberIds.size == 1 && memberIds.first() == currentUserId)
-            }
+        // Only groups with somebody to invite
+        val invitableIdsByGroup = remember(groups, event.creatorId, blockedUserIds) {
+            groups.associate { it.id to it.invitableMemberIds(event.creatorId, blockedUserIds) }
+                .filterValues { it.isNotEmpty() }
         }
 
-        val availableUsers = remember(filteredGroups, eventGroupIds, friendsById, inviteSearchTerm) {
-            (filteredGroups.map { it.toChatListItem(hasEvent = it.id in eventGroupIds) } + friendsById.values.map { it.toChatListItem() })
+        val availableUsers = remember(groups, invitableIdsByGroup, eventGroupIds, friendsById, inviteSearchTerm) {
+            (groups.filter { it.id in invitableIdsByGroup }.map { it.toChatListItem(hasEvent = it.id in eventGroupIds) } +
+                friendsById.values.map { it.toChatListItem() })
                 .filter { it.displayName.contains(inviteSearchTerm, ignoreCase = true) }
         }
-        val selectedUsers = remember(currentEvent.invitedUsers, friendsById) {
-            currentEvent.invitedUsers.mapNotNull { userId -> friendsById[userId]?.toChatListItem() }
+        val nameText = rememberUserIdentityNameText()
+        val selectedUsers = remember(currentEvent.invitedUsers, friendsById, usersById, nameText) {
+            currentEvent.invitedUsers.map { userId ->
+                friendsById[userId]?.toChatListItem() ?: usersById[userId].toInviteRow(userId, nameText)
+            }
         }
-
-        // Members of a group that are actually invitable (i.e. also a friend)
-        fun groupMemberIds(groupId: String): Set<String> =
-            groups.find { it.id == groupId }?.members?.map { it.userId }?.toSet() ?: emptySet()
 
         Dialog(
             onDismissRequest = { showInviteFriendsDialog = false }
@@ -954,10 +955,8 @@ fun EventEditPopup(
                         onSearchTermChange = { inviteSearchTerm = it },
                         onUserSelected = { user ->
                             if (user.type == ChatType.GROUP) {
-                                val memberIds = groupMemberIds(user.id)
-                                val friendIds = friendsById.keys.filter { it in memberIds }
                                 currentEvent = currentEvent.copy(
-                                    invitedUsers = (currentEvent.invitedUsers + friendIds).toSet().toList()
+                                    invitedUsers = (currentEvent.invitedUsers + invitableIdsByGroup[user.id].orEmpty()).distinct()
                                 )
                             } else {
                                 currentEvent = currentEvent.copy(
@@ -967,9 +966,8 @@ fun EventEditPopup(
                         },
                         onUserDeselected = { user ->
                             if (user.type == ChatType.GROUP) {
-                                val memberIds = groupMemberIds(user.id)
                                 currentEvent = currentEvent.copy(
-                                    invitedUsers = currentEvent.invitedUsers.filterNot { it in memberIds }
+                                    invitedUsers = currentEvent.invitedUsers - invitableIdsByGroup[user.id].orEmpty()
                                 )
                             } else {
                                 currentEvent = currentEvent.copy(
@@ -979,9 +977,7 @@ fun EventEditPopup(
                         },
                         isSelected = { user ->
                             if (user.type == ChatType.GROUP) {
-                                val memberIds = groupMemberIds(user.id)
-                                val relevantIds = friendsById.keys.filter { it in memberIds }
-                                relevantIds.isNotEmpty() && relevantIds.all { it in currentEvent.invitedUsers }
+                                currentEvent.invitedUsers.containsAll(invitableIdsByGroup[user.id].orEmpty())
                             } else {
                                 selectedUsers.contains(user)
                             }
@@ -1006,6 +1002,15 @@ fun EventEditPopup(
         }
     }
 }
+
+/** The invite list's row of somebody who is not a friend, invited through a group. */
+private fun UserIdentity?.toInviteRow(userId: String, nameText: (UserIdentityName?) -> String) = ChatListItem(
+    id = userId,
+    type = ChatType.DIRECT,
+    partnerUserId = userId,
+    name = nameText(this?.name),
+    profilePictureUrl = this?.profilePictureUrl.orEmpty(),
+)
 
 /** A switch for an optional date and time of the event ([millis] null = off) and the button that changes it. */
 @Composable

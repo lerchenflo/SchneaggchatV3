@@ -284,6 +284,7 @@ fun EventsScreen(
                     },
                     onDismiss = { onAction(EventsAction.OnEventPopupDismiss) },
                     friendsById = state.friendsById,
+                    blockedUserIds = state.blockedUserIds,
                     usersById = state.usersById,
                     groups = state.groups,
                     eventGroupIds = state.eventGroupIds,

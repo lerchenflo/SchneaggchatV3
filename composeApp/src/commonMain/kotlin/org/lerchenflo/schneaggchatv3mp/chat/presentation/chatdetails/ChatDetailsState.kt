@@ -2,6 +2,7 @@ package org.lerchenflo.schneaggchatv3mp.chat.presentation.chatdetails
 
 import androidx.compose.ui.text.input.TextFieldValue
 import io.github.ismoy.imagepickerkmp.picker.GalleryPhotoResult
+import org.jetbrains.compose.resources.StringResource
 import org.lerchenflo.schneaggchatv3mp.chat.domain.Chat
 import org.lerchenflo.schneaggchatv3mp.chat.domain.ChatListItem
 import org.lerchenflo.schneaggchatv3mp.chat.domain.ChatMember
@@ -20,6 +21,10 @@ import org.lerchenflo.schneaggchatv3mp.chatextensions.presentation.ExtensionList
 import org.lerchenflo.schneaggchatv3mp.events.domain.Event
 import org.lerchenflo.schneaggchatv3mp.tags.domain.ProfileTags
 import org.lerchenflo.schneaggchatv3mp.utilities.ui.UiText
+import schneaggchatv3mp.composeapp.generated.resources.Res
+import schneaggchatv3mp.composeapp.generated.resources.event_group_add_info_admin
+import schneaggchatv3mp.composeapp.generated.resources.event_group_add_info_creator
+import schneaggchatv3mp.composeapp.generated.resources.event_group_add_info_member
 
 data class GroupMemberWithUser(
     val groupMember: ChatMember,
@@ -145,6 +150,15 @@ data class ChatDetailsState(
     val addInvitesToEvent: Boolean get() = !iAmAdmin && connectedEvent != null
 
     val isEventCreator: Boolean get() = ownId != null && connectedEvent?.creatorId == ownId
+
+    /** In an event group: whether adding somebody invites them or puts them in at once. Null in any other group. */
+    val addMembersInfo: StringResource?
+        get() = when {
+            connectedEvent == null -> null
+            addInvitesToEvent -> Res.string.event_group_add_info_member
+            isEventCreator -> Res.string.event_group_add_info_creator
+            else -> Res.string.event_group_add_info_admin
+        }
 
     /** True for a picked friend, or a group whose member friends are all picked. */
     fun isNewMemberSelected(item: ChatListItem): Boolean {

@@ -316,19 +316,16 @@ fun App() {
             }
         }
 
-        // When pager settles on a new page from user swiping, update topLevelRoute
+        // When the pager comes to rest after the user swiped, update topLevelRoute. The end of every scroll
+        // counts, not only a new page: touching a page that still slides starts another scroll that ends on
+        // the same page, and missing that left topLevelRoute on the old tab, where new screens opened unseen.
         LaunchedEffect(pagerState) {
-            snapshotFlow { pagerState.settledPage }
-                .collect { settledPage ->
-                    // isScrollInProgress guards against a settle emission caused by the visible
-                    // list reshuffling under the current page (not an actual user swipe) being
-                    // misread as a tab change.
-                    if (!isProgrammaticScroll && !pagerState.isScrollInProgress) {
-                        val targetRoute = currentVisibleRoutes.getOrNull(settledPage)
-                        if (targetRoute != null && targetRoute != navigationState.topLevelRoute && targetRoute::class != navigationState.topLevelRoute::class) {
-                            pendingSwipeReindex = true
-                            navigationState.topLevelRoute = targetRoute
-                        }
+            snapshotFlow { pagerState.settledPage.takeUnless { pagerState.isScrollInProgress || isProgrammaticScroll } }
+                .collect { restingPage ->
+                    val targetRoute = restingPage?.let { currentVisibleRoutes.getOrNull(it) }
+                    if (targetRoute != null && targetRoute != navigationState.topLevelRoute && targetRoute::class != navigationState.topLevelRoute::class) {
+                        pendingSwipeReindex = true
+                        navigationState.topLevelRoute = targetRoute
                     }
                 }
         }

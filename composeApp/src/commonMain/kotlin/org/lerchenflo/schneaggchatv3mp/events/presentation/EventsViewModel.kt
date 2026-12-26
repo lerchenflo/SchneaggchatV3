@@ -30,6 +30,7 @@ import org.lerchenflo.schneaggchatv3mp.app.domain.reportErrorTo
 import org.lerchenflo.schneaggchatv3mp.app.navigation.Navigator
 import org.lerchenflo.schneaggchatv3mp.app.navigation.Route
 import org.lerchenflo.schneaggchatv3mp.app.navigation.directChatRoute
+import org.lerchenflo.schneaggchatv3mp.chat.domain.Chat
 import org.lerchenflo.schneaggchatv3mp.chat.domain.ChatRepository
 import org.lerchenflo.schneaggchatv3mp.chat.domain.ChatType
 import org.lerchenflo.schneaggchatv3mp.chat.domain.FriendshipStatus
@@ -104,22 +105,32 @@ class EventsViewModel(
         (it as? SessionCache.AuthState.LoggedIn)?.userId
     }
 
+    private val _state = MutableStateFlow(EventsState(selectedEvent = initialEntry))
+
+    /** Everyone in the own groups while the edit popup is open: a whole group can be invited there. */
+    private val groupMemberIdsFlow = _state
+        .map { it.selectedEvent != null }
+        .distinctUntilChanged()
+        .flatMapLatest { isPopupOpen -> if (isPopupOpen) chatRepository.getAllChatsFlow() else flowOf(emptyList()) }
+        .map { chats -> chats.activeGroups().flatMapTo(mutableSetOf()) { group -> group.members.map { it.userId } } }
+        .distinctUntilChanged()
+
     /**
-     * Names and pictures of everyone the events name, plus the friends (invitable in the edit
-     * popup) and the own user. Subscribes again only when that set of ids changes.
+     * Names and pictures of everyone the events name, plus the friends and group members (invitable
+     * in the edit popup) and the own user. Subscribes again only when that set of ids changes.
      */
     private val shownUsersFlow = combine(
         eventRepository.getAllEventsFlow(),
         userRepository.getAllUsersFlow(),
+        groupMemberIdsFlow,
         ownUserIdFlow,
-    ) { events, users, ownId ->
+    ) { events, users, groupMemberIds, ownId ->
         val friendIds = users.filter { it.friendshipStatus == FriendshipStatus.ACCEPTED }.map { it.id }
-        events.flatMapTo(mutableSetOf()) { it.shownUserIds() } + friendIds + listOfNotNull(ownId)
+        events.flatMapTo(mutableSetOf()) { it.shownUserIds() } + friendIds + groupMemberIds + listOfNotNull(ownId)
     }
         .distinctUntilChanged()
         .flatMapLatest { userIds -> userIdentityRepository.observeUsers(userIds) }
 
-    private val _state = MutableStateFlow(EventsState(selectedEvent = initialEntry))
     val state = combine(
         _state,
         eventRepository.getAllEventsFlow(),
@@ -134,7 +145,8 @@ class EventsViewModel(
         currentState.copy(
             events = events,
             friendsById = friendsMap,
-            groups = chats.filter { it.type == ChatType.GROUP && it.membershipState == MembershipState.ACTIVE },
+            blockedUserIds = users.filter { it.friendshipStatus == FriendshipStatus.BLOCKED }.mapTo(mutableSetOf()) { it.id },
+            groups = chats.activeGroups(),
             eventGroupIds = events.chatIds(),
             mapStyle = mapStyle
         )
@@ -369,6 +381,10 @@ class EventsViewModel(
 
     }
 }
+
+/** The groups the own user is still in. */
+private fun List<Chat>.activeGroups(): List<Chat> =
+    filter { it.type == ChatType.GROUP && it.membershipState == MembershipState.ACTIVE }
 
 /**
  * The event tags of this state's events against the catalog and the own tags: what each event

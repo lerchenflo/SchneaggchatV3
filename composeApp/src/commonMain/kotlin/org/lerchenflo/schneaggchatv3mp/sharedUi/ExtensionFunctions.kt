@@ -22,6 +22,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.isSecondaryPressed
 import androidx.compose.ui.input.pointer.pointerInput
@@ -44,6 +45,22 @@ fun Modifier.clearFocusOnTap() : Modifier {
         detectTapGestures {
             keyboardController?.hide() // IOSKEYBOARDFIX
             focusManager.clearFocus()
+        }
+    }
+}
+
+/** Nothing inside reacts to touches while [isEnabled] is false. It is asked at every touch, not only when the screen is drawn again. */
+@Composable
+fun Modifier.touchableWhile(isEnabled: () -> Boolean): Modifier {
+    val currentIsEnabled by rememberUpdatedState(isEnabled)
+
+    return this.pointerInput(Unit) {
+        awaitPointerEventScope {
+            while (true) {
+                // Initial: before anything inside gets the touch
+                val event = awaitPointerEvent(PointerEventPass.Initial)
+                if (!currentIsEnabled()) event.changes.forEach { it.consume() }
+            }
         }
     }
 }

@@ -19,6 +19,7 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.AddModerator
 import androidx.compose.material.icons.filled.PersonRemove
 import androidx.compose.material.icons.filled.RemoveModerator
+import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
@@ -50,6 +51,7 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import org.jetbrains.compose.resources.stringResource
@@ -479,11 +481,9 @@ fun AddUserToGroupPopup(
     onUserSelected: (ChatListItem) -> Unit,
     onUserDeselected: (ChatListItem) -> Unit,
     isSelected: (ChatListItem) -> Boolean = { selectedUsers.contains(it) },
+    /** What adding does in this group, shown above the list. Null: nothing special. */
+    info: String? = null,
 ) {
-
-
-
-
     AlertDialog(
         onDismissRequest = onDismiss,
         confirmButton = {
@@ -501,20 +501,37 @@ fun AddUserToGroupPopup(
             }
         },
         text = {
-
-
-            MemberSelector(
-                availableUsers = availableUsers,
-                selectedUsers = selectedUsers,
-                searchTerm = searchterm,
-                onSearchTermChange = onSearchTermChange,
-                onUserSelected = onUserSelected,
-                onUserDeselected = onUserDeselected,
-                isSelected = isSelected,
-                minUsers = 1
-            )
+            Column {
+                info?.let { AddUserInfo(text = it, modifier = Modifier.padding(bottom = 12.dp)) }
+                MemberSelector(
+                    availableUsers = availableUsers,
+                    selectedUsers = selectedUsers,
+                    searchTerm = searchterm,
+                    onSearchTermChange = onSearchTermChange,
+                    onUserSelected = onUserSelected,
+                    onUserDeselected = onUserDeselected,
+                    isSelected = isSelected,
+                    minUsers = 1,
+                    modifier = Modifier.weight(1f)
+                )
+            }
         }
     )
+}
+
+@Composable
+private fun AddUserInfo(text: String, modifier: Modifier = Modifier) {
+    Surface(
+        color = MaterialTheme.colorScheme.secondaryContainer,
+        contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+        shape = MaterialTheme.shapes.medium,
+        modifier = modifier.fillMaxWidth()
+    ) {
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(12.dp)) {
+            Icon(imageVector = Icons.Outlined.Info, contentDescription = null, modifier = Modifier.size(20.dp))
+            Text(text = text, style = MaterialTheme.typography.bodyMedium)
+        }
+    }
 }
 
 /**
@@ -535,4 +552,10 @@ fun AddMemberButton(onClick: () -> Unit) {
             Text(text = stringResource(Res.string.group_add_member_short), style = MaterialTheme.typography.labelMedium)
         }
     }
+}
+
+@Preview
+@Composable
+private fun AddUserInfoPreview() {
+    AddUserInfo(text = "They are added right away and count as going.")
 }
