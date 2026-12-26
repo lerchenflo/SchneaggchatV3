@@ -13,6 +13,7 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.live.RacerStanding
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.CarState
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.Controls
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.HitKind
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.LANE_CHANGE_MS
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.LaneChange
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.Vehicle
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.VehicleKind
@@ -156,7 +157,7 @@ data class RacerVehicleDto(
 )
 
 @Serializable
-data class RacerLaneChangeDto(val at: Long, val to: Int)
+data class RacerLaneChangeDto(val at: Long, val to: Int, val lasts: Long = LANE_CHANGE_MS)
 
 /** [place] is the rank. */
 @Serializable
@@ -289,6 +290,6 @@ private fun RacerDriverDto.toStatus() = DriverStatus(
     finishedAt = finishedAt,
 )
 
-private fun RacerVehicleDto.toVehicle() = Vehicle(id, kind, isOncoming, lane, at, place, speed, change?.let { LaneChange(it.at, it.to) }, look)
+private fun RacerVehicleDto.toVehicle() = Vehicle(id, kind, isOncoming, lane, at, place, speed, change?.let { LaneChange(it.at, it.to, it.lasts) }, look)
 
 private fun RacerStandingDto.toStanding() = RacerStanding(userId, place, metres, millis, rams, closePasses, isOut)

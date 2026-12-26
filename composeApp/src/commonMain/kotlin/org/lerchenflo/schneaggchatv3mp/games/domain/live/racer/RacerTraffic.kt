@@ -1,7 +1,10 @@
 package org.lerchenflo.schneaggchatv3mp.games.domain.live.racer
 
 const val INDICATOR_MS = 1_500L
-const val LANE_CHANGE_MS = 1_800L
+const val LANE_CHANGE_MS = 4_000L
+
+/** For somebody who makes room for the light horn. */
+const val QUICK_LANE_CHANGE_MS = 2_400L
 
 enum class VehicleKind(val width: Double, val length: Double) {
     SMALL_CAR(1.75, 4.0),
@@ -10,9 +13,9 @@ enum class VehicleKind(val width: Double, val length: Double) {
     COACH(2.5, 12.5),
 }
 
-/** Changes to lane [to] at [at], the indicator is on [INDICATOR_MS] before that until it is over. */
-data class LaneChange(val at: Long, val to: Int) {
-    val endsAt: Long get() = at + LANE_CHANGE_MS
+/** Changes to lane [to] at [at] and takes [lasts] for it, the indicator is on [INDICATOR_MS] before that until it is over. */
+data class LaneChange(val at: Long, val to: Int, val lasts: Long = LANE_CHANGE_MS) {
+    val endsAt: Long get() = at + lasts
 }
 
 /**
@@ -39,7 +42,7 @@ data class Vehicle(
     fun xAt(millis: Long): Double {
         val from = laneX(lane, isOncoming)
         val turn = change ?: return from
-        return from + (laneX(turn.to, isOncoming) - from) * smooth((millis - turn.at).toDouble() / LANE_CHANGE_MS)
+        return from + (laneX(turn.to, isOncoming) - from) * smooth((millis - turn.at).toDouble() / turn.lasts)
     }
 
     fun isIndicating(millis: Long): Boolean = change?.let { millis >= it.at - INDICATOR_MS && millis < it.endsAt } == true

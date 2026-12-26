@@ -23,8 +23,6 @@ private const val FLASHES_BACK_WITHIN = 140.0
 /** However often somebody flashes: as with those who make room, once in a while is enough. */
 private const val ANSWERS_AGAIN_AFTER_MILLIS = 4_000L
 
-private const val SHOWN_TURN = 1.6f
-
 /** The other cars on both sides of the road. */
 internal class TrafficView(private val garage: Garage, private val daytime: Daytime) {
     private class Shown(val look: Garage.TrafficLook, val figure: VehicleFigure) {
@@ -86,7 +84,7 @@ internal class TrafficView(private val garage: Garage, private val daytime: Dayt
     }
 
     private fun headingOf(vehicle: Vehicle, sideSpeed: Float): Float {
-        val aside = atan2(sideSpeed, vehicle.speed.toFloat()) * SHOWN_TURN
+        val aside = atan2(sideSpeed, vehicle.speed.toFloat())
         return if (vehicle.isOncoming) PI.toFloat() + aside else -aside
     }
 
