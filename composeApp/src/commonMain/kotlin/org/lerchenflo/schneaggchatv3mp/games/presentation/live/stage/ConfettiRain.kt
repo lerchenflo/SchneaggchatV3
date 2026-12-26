@@ -1,30 +1,49 @@
 package org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage
 
 import androidx.compose.ui.graphics.Color
+import kotlin.random.Random
 
-private val Confetti = ParticleLook(life = 1.6f, gravity = 7f, spin = 7f, aside = 3.2f, slowestUp = 3f, fastestUp = 7.5f, sizeAt = { minOf(1f, 3f * (1f - it)) })
+private val Confetti = ParticleLook(life = 2.8f, gravity = 1.1f, spin = 6f, aside = 0.7f, slowestUp = -1.1f, fastestUp = 0.3f, sizeAt = { minOf(1f, 12f * it, 6f * (1f - it)) })
 private val ConfettiColors = listOf(Color(0xFFFF4D5E), Color(0xFF2FA8FF), Color(0xFF38C95C), Color(0xFFFFD740))
-private const val PER_BURST = 8
-private const val PAUSE = 0.1f
 
-/** For the winner: colorful paper that is thrown up on both sides, again and again. */
-internal class ConfettiRain(stage: RunnerStage, private val height: Float, private val aside: Float) {
+/** So many are in the air at once as the crowds of all colors hold. */
+private const val PAUSE = 1f / 64
+
+/** Reaches further than the camera stands away, so some fall right in front of it. */
+private const val RAINS_WITHIN = 6f
+private const val LOWEST = 0.8f
+private const val HIGHEST = 5f
+
+/** For the winner: colorful paper falls all around them and stays with them when they move on. */
+internal class ConfettiRain(stage: RunnerStage) {
     private val colors = ConfettiColors.map { ParticlesView(stage, stage.mesh(confettiShape(it)), Confetti) }
-    private var sinceBurst = 0f
-    private var burstCount = 0
+    private val random = Random(0)
+    private var sinceLast = 0f
+    private var count = 0
+    private var winnerZ: Float? = null
 
-    fun throwOver(x: Float, z: Float, seconds: Float) {
-        sinceBurst += seconds
-        if (sinceBurst < PAUSE) return
-        sinceBurst = 0f
-        burstCount++
-        val side = if (burstCount % 2 == 0) aside else -aside
-        colors[burstCount / 2 % colors.size].burst(PER_BURST, x + side, height, z, forwardSpeed = 0f)
+    fun rainOver(x: Float, z: Float, seconds: Float) {
+        val moved = z - (winnerZ ?: z)
+        winnerZ = z
+        colors.forEach { it.show(seconds, carriedAlong = moved) }
+        sinceLast += seconds
+        while (sinceLast >= PAUSE) {
+            sinceLast -= PAUSE
+            drop(x, z)
+        }
     }
 
-    fun show(seconds: Float) = colors.forEach { it.show(seconds) }
+    private fun drop(x: Float, z: Float) = colors[count++ % colors.size].burst(
+        count = 1,
+        x = x + random.between(-RAINS_WITHIN, RAINS_WITHIN),
+        y = random.between(LOWEST, HIGHEST),
+        z = z + random.between(-RAINS_WITHIN, RAINS_WITHIN),
+        forwardSpeed = 0f,
+    )
 }
 
+private fun Random.between(from: Float, to: Float) = from + nextFloat() * (to - from)
+
 private fun confettiShape(color: Color): MeshShape = meshShape {
-    box(Point3.Zero, 0.24f, 0.15f, 0.03f, color, glow = 0.35f)
+    box(Point3.Zero, 0.13f, 0.085f, 0.015f, color, glow = 0.35f)
 }

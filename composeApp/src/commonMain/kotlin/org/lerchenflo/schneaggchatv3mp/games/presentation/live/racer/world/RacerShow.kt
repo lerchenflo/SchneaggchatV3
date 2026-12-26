@@ -33,10 +33,6 @@ private const val FLIGHT_FROM = 0.5f
 private const val WINNER_ROUND_SECONDS = 11f
 private const val WINNER_FROM = 0.42f
 
-/** Thrown up from the road on both sides of the car. */
-private const val CONFETTI_HEIGHT = 0.4f
-private const val CONFETTI_ASIDE = 2.6f
-
 private const val EFFECT_PAUSE = 0.035f
 private const val DOOR_HEIGHT = 0.55f
 private const val EXHAUST_HEIGHT = 0.32f
@@ -58,7 +54,7 @@ internal class RacerShow(private val stage: RunnerStage, private val input: Race
     private val sparks = ParticlesView(stage, stage.mesh(sparkShape()), MetalSparks)
     private val smoke = ParticlesView(stage, stage.mesh(smokeShape()), Smoke, stage.glass)
     private val flames = ParticlesView(stage, stage.mesh(flameShape()), Flames)
-    private val confetti = ConfettiRain(stage, CONFETTI_HEIGHT, CONFETTI_ASIDE)
+    private val confetti = ConfettiRain(stage)
     private val streaks = WindView(stage, RoadWind, streakShape())
     private val signs = DriverSigns(stage, input.pictureOf)
     private val camera = RacerCamera()
@@ -73,6 +69,7 @@ internal class RacerShow(private val stage: RunnerStage, private val input: Race
         stage.bend(0f, 0f, heading = 0f)
     }
 
+    /** At the end the road belongs to the winner, so nobody drives through the picture while the camera goes around them. */
     override fun play(nanos: Long, camera: StageCamera) {
         val seconds = lastNanos?.let { ((nanos - it) / 1e9f).coerceIn(0f, LONGEST_PICTURE_SECONDS) } ?: 0f
         lastNanos = nanos
@@ -83,19 +80,19 @@ internal class RacerShow(private val stage: RunnerStage, private val input: Race
         val followed = (if (race.isOver) race.ranked().firstOrNull() else input.followedId()?.let(race::find) ?: race.ranked().firstOrNull()) ?: return
         val place = followed.state.place
         road.show(place)
-        traffic.show(race, place, seconds)
+        if (race.isOver) traffic.clear() else traffic.show(race, place, seconds)
         race.drives.forEach { drive ->
             val figure = figureOf(drive)
             figure.detailFor(distance = abs(drive.state.place - place).toFloat())
             figure.show(drive, race.now, seconds)
+            if (race.isOver && drive !== followed) figure.hide()
         }
         happenings.readNew(::react)
-        showLastingEffects(seconds)
+        if (!race.isOver) showLastingEffects(seconds)
         sparks.show(seconds)
         smoke.show(seconds)
         flames.show(seconds)
-        if (race.isOver) figureOf(followed).let { confetti.throwOver(it.x, it.z, seconds) }
-        confetti.show(seconds)
+        if (race.isOver) figureOf(followed).let { confetti.rainOver(it.x, it.z, seconds) }
         showFrom(followed, seconds, camera)
     }
 

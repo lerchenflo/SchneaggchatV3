@@ -18,17 +18,21 @@ private const val COMES_FROM = 26f
 private const val LEAVES_TO = -60f
 private const val CHANGE_SECONDS = 0.8f
 
-private const val ROUND_SECONDS = 32f
+/** The camera swings on one side of the car from its front corner to its rear corner and back, the way is free for the next one. */
+private const val SWING_SECONDS = 26f
+private const val BESIDE = 1.5f * PI.toFloat()
+private const val SWING = 1.05f
 
-/** Begins with a look at its front. */
-private const val FIRST_ANGLE = PI.toFloat() + 0.6f
-private const val DISTANCE = 6.4f
+private const val DISTANCE = 7.6f
+
+/** In a narrower picture it stands further away. */
+private const val WIDE_ASPECT = 2.1f
 private const val EYE_HEIGHT = 1.45f
 private const val CAR_MIDDLE = 0.62f
 private const val OPENING = 29f
 private const val LONGEST_PICTURE_SECONDS = 0.1f
 
-/** The [chosen] car on the road, seen from all sides. When another one is chosen, that one drives up and the first one leaves. */
+/** The [chosen] car on the road, seen from the front to the rear. When another one is chosen, that one drives up and the first one leaves. */
 internal class GarageShow(stage: RunnerStage, workshop: CoroutineScope, private val chosen: () -> CarLook) : StageShow {
     private class Parked(val figure: VehicleFigure) {
         var z = COMES_FROM
@@ -45,7 +49,7 @@ internal class GarageShow(stage: RunnerStage, workshop: CoroutineScope, private 
     private var coming: Parked? = null
     private var leaving: Parked? = null
     private var sinceChange = CHANGE_SECONDS
-    private var angle = FIRST_ANGLE
+    private var swung = 0f
     private var lastNanos: Long? = null
 
     init {
@@ -63,7 +67,7 @@ internal class GarageShow(stage: RunnerStage, workshop: CoroutineScope, private 
         if (car !== coming) change(to = car)
         car.figure.paint(LightColor(look.color))
         moveCars()
-        showFromAround(seconds, camera)
+        showFromBeside(seconds, camera)
     }
 
     private fun change(to: Parked) {
@@ -89,11 +93,13 @@ internal class GarageShow(stage: RunnerStage, workshop: CoroutineScope, private 
         }
     }
 
-    private fun showFromAround(seconds: Float, camera: StageCamera) {
-        angle += seconds / ROUND_SECONDS * 2 * PI.toFloat()
+    private fun showFromBeside(seconds: Float, camera: StageCamera) {
+        swung += seconds / SWING_SECONDS * 2 * PI.toFloat()
+        val angle = BESIDE - SWING * cos(swung)
+        val distance = DISTANCE * maxOf(1f, WIDE_ASPECT / camera.aspect)
         camera.haze(mood)
         camera.lookFrom(
-            eye = Point3(STANDS_AT_X + sin(angle) * DISTANCE, EYE_HEIGHT, cos(angle) * DISTANCE),
+            eye = Point3(STANDS_AT_X + sin(angle) * distance, EYE_HEIGHT, cos(angle) * distance),
             target = Point3(STANDS_AT_X, CAR_MIDDLE, 0f),
             opening = OPENING,
         )
