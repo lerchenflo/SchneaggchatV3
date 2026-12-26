@@ -14,7 +14,10 @@ import androidx.compose.ui.input.key.type
 import androidx.compose.ui.Modifier
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.BlackjackMoveKind
 
-/** H, S, D and P for the moves. While betting 1 to 4 for the chips, 0 clears them and Enter bets. */
+/** Not Enter: a second tap on it would already bet in the next round. */
+internal const val GO_ON_LETTER = "N"
+
+/** H, S, D and P for the moves, N after the result. While betting 1 to 4 for the chips, 0 clears them and Enter bets. */
 @Composable
 internal fun Modifier.playBlackjackWithKeys(state: BlackjackState, onAction: (BlackjackAction) -> Unit): Modifier {
     val focusRequester = remember { FocusRequester() }
@@ -42,7 +45,8 @@ internal val BlackjackMoveKind.letter: String
 
 private fun actionOf(key: Key, state: BlackjackState): BlackjackAction? = when {
     state.ownTurn != null -> moveOf(key)?.let { BlackjackAction.OnMoveClick(it) }
-    state.canBet -> betActionOf(key)
+    state.canBet -> state.table?.let { betActionOf(key, it.betStep) }
+    state.canGoOn && key == Key.N -> BlackjackAction.OnGoOnClick
     else -> null
 }
 
@@ -54,14 +58,12 @@ private fun moveOf(key: Key): BlackjackMoveKind? = when (key) {
     else -> null
 }
 
-private fun betActionOf(key: Key): BlackjackAction? = when (key) {
-    Key.One, Key.NumPad1 -> chipAction(0)
-    Key.Two, Key.NumPad2 -> chipAction(1)
-    Key.Three, Key.NumPad3 -> chipAction(2)
-    Key.Four, Key.NumPad4 -> chipAction(3)
+private fun betActionOf(key: Key, betStep: Int): BlackjackAction? = when (key) {
+    Key.One, Key.NumPad1 -> BlackjackAction.OnChipClick(BlackjackChipKind.ONE.value(betStep))
+    Key.Two, Key.NumPad2 -> BlackjackAction.OnChipClick(BlackjackChipKind.FIVE.value(betStep))
+    Key.Three, Key.NumPad3 -> BlackjackAction.OnChipClick(BlackjackChipKind.TEN.value(betStep))
+    Key.Four, Key.NumPad4 -> BlackjackAction.OnChipClick(BlackjackChipKind.FIFTY.value(betStep))
     Key.Zero, Key.NumPad0, Key.Backspace -> BlackjackAction.OnClearBetClick
     Key.Enter, Key.NumPadEnter -> BlackjackAction.OnBetClick
     else -> null
 }
-
-private fun chipAction(index: Int) = BlackjackAction.OnChipClick(blackjackChips[index])

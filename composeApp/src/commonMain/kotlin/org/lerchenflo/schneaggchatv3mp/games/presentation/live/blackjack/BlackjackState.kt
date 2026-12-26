@@ -8,6 +8,7 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.live.BlackjackPhase
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.BlackjackSeat
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.BlackjackTable
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveLobby
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.moveMillis
 
 /** An amount that belongs to one [round]. */
 data class BlackjackBet(val round: Int, val amount: Int)
@@ -31,6 +32,8 @@ data class BlackjackState(
     /** Round of the last answer about the insurance. */
     val insuranceSentRound: Int? = null,
     val sentMove: BlackjackSentMove? = null,
+    /** Round of the last result that was tapped away. */
+    val goOnSentRound: Int? = null,
 ) {
     val table: BlackjackTable? get() = match?.table
 
@@ -79,6 +82,15 @@ data class BlackjackState(
     /** The move that waits for the server's answer: until then its button stays down and nothing else can be tapped. */
     val pendingMove: BlackjackMoveKind? get() = sentMove?.takeIf { it.turn == ownTurn }?.kind
 
+    /** Whoever has no chips left is not asked. */
+    val canGoOn: Boolean get() = table?.phase == BlackjackPhase.ROUND_DONE && playingSeat != null
+
+    /** Has seen the result, also while the server doesn't know it yet. */
+    val hasGoneOn: Boolean get() = ownSeat?.hasSeenResult == true || goOnSentRound != null && goOnSentRound == table?.round
+
+    /** The whole time of the phase, or of one move. */
+    val clockMillis: Long get() = table?.phaseMillis ?: lobby.moveMillis
+
     /** When the own time is up, or for who has nothing to do the time of everybody else. */
     val clockEndsAt: Long?
         get() = when (table?.phase) {
@@ -102,6 +114,7 @@ sealed interface BlackjackAction {
     data object OnSitOutClick : BlackjackAction
     data class OnInsuranceClick(val isWanted: Boolean) : BlackjackAction
     data class OnMoveClick(val kind: BlackjackMoveKind) : BlackjackAction
+    data object OnGoOnClick : BlackjackAction
     data object OnComeBackClick : BlackjackAction
     data object OnPlayAgainClick : BlackjackAction
     data object OnBackToLobbyClick : BlackjackAction

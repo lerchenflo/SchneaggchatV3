@@ -19,6 +19,10 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.live.BlackjackStanding
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.BlackjackSuit
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.BlackjackTable
 
+/** What a match began with before it could be chosen. */
+private const val USUAL_START_CHIPS = 1_000
+private const val USUAL_BET_STEP = 10
+
 /** Blackjack, server to app. Phases, states and cards are texts, so one the app doesn't know costs no whole frame. */
 @OptIn(ExperimentalSerializationApi::class)
 @Serializable
@@ -32,6 +36,9 @@ sealed interface BlackjackFrame {
         val rounds: Int = 1,
         val phase: String = "",
         val phaseEndsAt: Long? = null,
+        val lasts: Long? = null,
+        val startChips: Int = USUAL_START_CHIPS,
+        val betStep: Int = USUAL_BET_STEP,
         val dealer: BlackjackDealerDto? = null,
         val seats: List<BlackjackSeatDto> = emptyList(),
         val shoeShare: Double = 1.0,
@@ -59,6 +66,10 @@ sealed interface BlackjackInput {
     @Serializable
     @SerialName("move")
     data class Move(val round: Int, val hand: Int, val number: Int, val kind: BlackjackMoveKind) : BlackjackInput
+
+    @Serializable
+    @SerialName("next")
+    data class Next(val round: Int) : BlackjackInput
 
     @Serializable
     @SerialName("back")
@@ -90,6 +101,7 @@ data class BlackjackSeatDto(
     val isOut: Boolean = false,
     val goneSince: Long? = null,
     val isAway: Boolean = false,
+    val hasSeenResult: Boolean = false,
 )
 
 @Serializable
@@ -107,7 +119,7 @@ data class BlackjackHandDto(
 data class BlackjackCardDto(val id: Int = 0, val suit: String = "", val rank: String = "")
 
 @Serializable
-data class BlackjackPlaceDto(val userId: String = "", val place: Int = 1, val chips: Int = 0, val best: Int = 0, val blackjacks: Int = 0)
+data class BlackjackPlaceDto(val userId: String = "", val place: Int = 1, val chips: Int = 0, val balance: Int? = null, val best: Int = 0, val blackjacks: Int = 0)
 
 fun BlackjackMatch?.after(frame: BlackjackFrame): BlackjackMatch {
     val before = this ?: BlackjackMatch()
@@ -116,7 +128,7 @@ fun BlackjackMatch?.after(frame: BlackjackFrame): BlackjackMatch {
         is BlackjackFrame.MatchEnd -> before.copy(
             end = BlackjackEnd(
                 winnerIds = frame.winnerIds,
-                standings = frame.places.map { BlackjackStanding(it.userId, it.place, it.chips, it.best, it.blackjacks) }.sortedBy { it.place },
+                standings = frame.places.map { BlackjackStanding(it.userId, it.place, it.chips, it.balance, it.best, it.blackjacks) }.sortedBy { it.place },
             ),
         )
     }
@@ -126,6 +138,7 @@ fun BlackjackMove.toInput(): BlackjackInput = when (this) {
     is BlackjackMove.Bet -> BlackjackInput.Bet(round, amount)
     is BlackjackMove.Insure -> BlackjackInput.Insure(round, isWanted)
     is BlackjackMove.Play -> BlackjackInput.Move(round, hand, number = cardCount, kind)
+    is BlackjackMove.GoOn -> BlackjackInput.Next(round)
     BlackjackMove.ComeBack -> BlackjackInput.Back
 }
 
@@ -136,6 +149,9 @@ private fun BlackjackFrame.State.toTable() = BlackjackTable(
     // Then there is nothing to do but to watch
     phase = BlackjackPhase.entries.find { it.name == phase } ?: BlackjackPhase.DEALER,
     phaseEndsAt = phaseEndsAt,
+    phaseMillis = lasts,
+    startChips = startChips,
+    betStep = betStep.coerceAtLeast(1),
     bank = dealer?.toBank() ?: BlackjackBank(),
     seats = seats.map { it.toSeat() }.sortedBy { it.seat },
     shoeShare = shoeShare.toFloat().coerceIn(0f, 1f),
@@ -160,6 +176,7 @@ private fun BlackjackSeatDto.toSeat() = BlackjackSeat(
     isOut = isOut,
     isConnected = goneSince == null,
     isAway = isAway,
+    hasSeenResult = hasSeenResult,
 )
 
 private fun BlackjackHandDto.toHand(): BlackjackHand {

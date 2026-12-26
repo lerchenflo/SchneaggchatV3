@@ -25,7 +25,6 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.Dp
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.cards.boundsBeforeClip
-import org.lerchenflo.schneaggchatv3mp.games.presentation.live.cards.onCardTableColor
 
 private const val LAY_MILLIS = 350
 private const val PAY_MILLIS = 1_100
@@ -41,7 +40,7 @@ private const val WON_CHIPS_SHIFT = 0.8f
  * [isNew] false: it was already there when the table was first shown.
  */
 @Composable
-internal fun BlackjackBetChips(bet: Int, gained: Int?, isNew: Boolean, bank: Rect?, chipSize: Dp, textStyle: TextStyle, modifier: Modifier = Modifier) {
+internal fun BlackjackBetChips(bet: Int, gained: Int?, betStep: Int, isNew: Boolean, bank: Rect?, chipSize: Dp, textStyle: TextStyle, modifier: Modifier = Modifier) {
     val laid = remember { Animatable(if (isNew) 0f else 1f) }
     val paid = remember { Animatable(if (isNew || gained == null) 0f else 1f) }
     var place by remember { mutableStateOf<Rect?>(null) }
@@ -61,12 +60,13 @@ internal fun BlackjackBetChips(bet: Int, gained: Int?, isNew: Boolean, bank: Rec
                 if (gained != null && gained < 0) moveTo(wayToBank(), paid.value) else moveTo(wayToPlayer(), maxOf(1f - laid.value, wayBack(paid.value, gained)))
             },
         ) {
-            BlackjackChipStack(amount = bet, chipSize = chipSize)
-            Text(text = bet.toString(), style = textStyle, fontWeight = FontWeight.Bold, color = onCardTableColor, maxLines = 1, softWrap = false)
+            BlackjackChipStack(amount = bet, betStep = betStep, chipSize = chipSize)
+            BlackjackChipCount(chips = bet, style = textStyle)
         }
         if (gained != null && gained > 0) {
             BlackjackChipStack(
                 amount = gained,
+                betStep = betStep,
                 chipSize = chipSize,
                 modifier = Modifier.graphicsLayer {
                     val back = wayBack(paid.value, gained)

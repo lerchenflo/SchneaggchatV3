@@ -54,6 +54,7 @@ class BlackjackViewModel(
             BlackjackAction.OnSitOutClick -> if (state.canSitOut) bet(0)
             is BlackjackAction.OnInsuranceClick -> onInsuranceClick(action.isWanted)
             is BlackjackAction.OnMoveClick -> onMoveClick(action.kind)
+            BlackjackAction.OnGoOnClick -> onGoOnClick()
             BlackjackAction.OnComeBackClick -> send(BlackjackMove.ComeBack)
             BlackjackAction.OnPlayAgainClick -> viewModelScope.launch { repository.rematch() }
             BlackjackAction.OnBackToLobbyClick -> viewModelScope.launch { repository.backToLobby() }
@@ -71,7 +72,7 @@ class BlackjackViewModel(
         return if (isNextMatch) updated.copy(draftBet = null).withNothingSent() else updated
     }
 
-    private fun BlackjackState.withNothingSent() = copy(sentBet = null, sentMove = null, insuranceSentRound = null)
+    private fun BlackjackState.withNothingSent() = copy(sentBet = null, sentMove = null, insuranceSentRound = null, goOnSentRound = null)
 
     private fun draftBet(amount: Int) {
         val round = _state.value.takeIf { it.canBet }?.table?.round ?: return
@@ -80,7 +81,8 @@ class BlackjackViewModel(
 
     private fun onBetClick(state: BlackjackState) {
         val seat = state.ownSeat ?: return
-        if (state.shownBet > 0) bet(seat.allowedBet(state.shownBet))
+        val table = state.table ?: return
+        if (state.shownBet > 0) bet(table.allowedBet(seat, state.shownBet))
     }
 
     private fun bet(amount: Int) {
@@ -95,6 +97,12 @@ class BlackjackViewModel(
         val round = _state.value.takeIf { it.isAskedForInsurance }?.table?.round ?: return
         _state.update { it.copy(insuranceSentRound = round) }
         send(BlackjackMove.Insure(round, isWanted))
+    }
+
+    private fun onGoOnClick() {
+        val round = _state.value.takeIf { it.canGoOn && !it.hasGoneOn }?.table?.round ?: return
+        _state.update { it.copy(goOnSentRound = round) }
+        send(BlackjackMove.GoOn(round))
     }
 
     private fun onMoveClick(kind: BlackjackMoveKind) {

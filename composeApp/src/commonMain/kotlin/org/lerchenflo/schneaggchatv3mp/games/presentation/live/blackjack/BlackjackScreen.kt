@@ -25,17 +25,12 @@ import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveBoardLayout
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveGameTitle
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveTimer
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveWatchingNote
-import org.lerchenflo.schneaggchatv3mp.games.presentation.live.moveMillis
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.rememberIsEndDue
 import schneaggchatv3mp.composeapp.generated.resources.live_game_blackjack_title
 import schneaggchatv3mp.composeapp.generated.resources.live_round_of
 import schneaggchatv3mp.composeapp.generated.resources.Res
 
-private const val BETTING_MILLIS = 15_000L
-private const val INSURANCE_MILLIS = 8_000L
-private const val RESULT_MILLIS = 5_000L
-
-/** The last result is seen for this long before the end covers it, whatever the server does. */
+/** The last result is seen for this long before the end covers it, whatever the server does. Whoever has tapped it away waits no longer. */
 private const val LAST_RESULT_MILLIS = 4_000L
 
 private val TABLE_MAX_WIDTH = 720.dp
@@ -55,16 +50,17 @@ fun BlackjackRoot(onBackClick: () -> Unit, viewModel: BlackjackViewModel = koinV
 internal fun BlackjackScreen(state: BlackjackState, hasKeyboard: Boolean, serverNow: () -> Long, onAction: (BlackjackAction) -> Unit, onBackClick: () -> Unit, modifier: Modifier = Modifier) {
     val table = state.table
     val end = state.match?.end
-    val isEndDue = rememberIsEndDue(isOver = end != null, lastMoment = table?.takeIf { it.phase == BlackjackPhase.ROUND_DONE }?.round, millis = LAST_RESULT_MILLIS)
+    val isLastResultSeen = rememberIsEndDue(isOver = end != null, lastMoment = table?.takeIf { it.phase == BlackjackPhase.ROUND_DONE }?.round, millis = LAST_RESULT_MILLIS)
+    val isEndDue = end != null && (isLastResultSeen || state.hasGoneOn)
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         modifier = modifier.fillMaxSize().then(if (hasKeyboard) Modifier.playBlackjackWithKeys(state, onAction) else Modifier),
     ) {
         LiveGameTitle(title = blackjackTitle(table.takeUnless { isEndDue }), onBackClick = onBackClick)
         when {
-            end != null && isEndDue -> BlackjackEndView(state = state, end = end, onAction = onAction)
+            isEndDue -> BlackjackEndView(state = state, end = end, onAction = onAction)
             table != null -> LiveBoardLayout(
-                header = { BlackjackClock(state = state, table = table, serverNow = serverNow, modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp)) },
+                header = { BlackjackClock(state = state, serverNow = serverNow, modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp)) },
                 controls = { OwnControls(state = state, table = table, hasKeyboard = hasKeyboard, onAction = onAction) },
                 columnMaxWidth = TABLE_MAX_WIDTH,
                 contentPadding = PaddingValues(),
@@ -86,18 +82,12 @@ private fun blackjackTitle(table: BlackjackTable?): String = listOfNotNull(
 
 /** Keeps its space while there is nothing to wait for. */
 @Composable
-private fun BlackjackClock(state: BlackjackState, table: BlackjackTable, serverNow: () -> Long, modifier: Modifier = Modifier) {
+private fun BlackjackClock(state: BlackjackState, serverNow: () -> Long, modifier: Modifier = Modifier) {
     val endsAt = state.clockEndsAt
-    val wholeMillis = when (table.phase) {
-        BlackjackPhase.BETTING -> BETTING_MILLIS
-        BlackjackPhase.INSURANCE -> INSURANCE_MILLIS
-        BlackjackPhase.PLAYING, BlackjackPhase.DEALER -> state.lobby.moveMillis
-        BlackjackPhase.ROUND_DONE -> RESULT_MILLIS
-    }
     LiveTimer(
         endsAt = endsAt ?: 0L,
         serverNow = serverNow,
-        startsAt = endsAt?.minus(wholeMillis),
+        startsAt = endsAt?.minus(state.clockMillis),
         canWarn = endsAt != null && state.hasToAct,
         modifier = modifier.alpha(if (endsAt == null) 0f else 1f),
     )

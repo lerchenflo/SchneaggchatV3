@@ -1,9 +1,6 @@
 package org.lerchenflo.schneaggchatv3mp.games.domain.live
 
-/** Bets go up in steps of the smallest chip, only the last chips of a player may be fewer. */
-const val BLACKJACK_SMALLEST_BET = 10
-
-private const val BLACKJACK_FIRST_BET = 50
+private const val FIRST_BET_STEPS = 5
 private const val HIGHEST_POINTS = 21
 private const val MORE_FOR_AN_ACE = 10
 
@@ -93,6 +90,8 @@ data class BlackjackSeat(
     val isConnected: Boolean,
     /** The computer plays for this person until they are back. */
     val isAway: Boolean,
+    /** Has looked at the result and wants to go on. */
+    val hasSeenResult: Boolean,
 ) {
     val handToPlay: BlackjackHand? get() = currentHand?.let(hands::getOrNull)
 
@@ -102,10 +101,6 @@ data class BlackjackSeat(
     val chipsOnTable: Int get() = hands.sumOf { it.bet }
 
     val insurancePrice: Int get() = (hands.firstOrNull()?.bet ?: 0) / 2
-
-    /** The bet closest to [wanted] that is allowed: whole steps, or all chips whatever is left. */
-    fun allowedBet(wanted: Int): Int =
-        if (wanted >= chips) chips else (wanted / BLACKJACK_SMALLEST_BET * BLACKJACK_SMALLEST_BET).coerceAtLeast(BLACKJACK_SMALLEST_BET).coerceAtMost(chips)
 }
 
 /** What everybody sees. [step] grows with every change of the game. */
@@ -115,6 +110,12 @@ data class BlackjackTable(
     val rounds: Int,
     val phase: BlackjackPhase,
     val phaseEndsAt: Long?,
+    /** The whole length of the phase, while everybody plays that of one move. Null when the server doesn't tell. */
+    val phaseMillis: Long?,
+    /** What everybody began the match with. */
+    val startChips: Int,
+    /** The smallest bet and the smallest chip. */
+    val betStep: Int,
     val bank: BlackjackBank,
     /** In the order of the table. */
     val seats: List<BlackjackSeat>,
@@ -123,14 +124,21 @@ data class BlackjackTable(
     /** Before this round. */
     val isShuffled: Boolean,
 ) {
+    /** The next round begins as soon as all of them have seen the result. */
+    val awaitedSeats: List<BlackjackSeat> get() = seats.filter { !it.isOut && it.isConnected && !it.isAway && computerNumberOf(it.userId) == null }
+
     fun seatOf(userId: String): BlackjackSeat? = seats.find { it.userId == userId }
+
+    /** The bet closest to [wanted] that is allowed: whole steps, or all chips whatever is left. */
+    fun allowedBet(seat: BlackjackSeat, wanted: Int): Int =
+        if (wanted >= seat.chips) seat.chips else (wanted / betStep * betStep).coerceAtLeast(betStep).coerceAtMost(seat.chips)
 
     /** Nobody when rounds are missing in between: who sat out then is not known. */
     fun satOutIds(nextRound: Int): Set<String> = if (nextRound == round + 1) seats.filter { it.isSittingOut }.map { it.userId }.toSet() else emptySet()
 }
 
-/** [best]: the most chips in the match. */
-data class BlackjackStanding(val userId: String, val place: Int, val chips: Int, val best: Int, val blackjacks: Int)
+/** [balance]: chips more or less than at the start, null when the server doesn't tell. [best]: the most chips in the match. */
+data class BlackjackStanding(val userId: String, val place: Int, val chips: Int, val balance: Int?, val best: Int, val blackjacks: Int)
 
 data class BlackjackEnd(val winnerIds: Set<String>, val standings: List<BlackjackStanding>)
 
@@ -151,7 +159,7 @@ data class BlackjackMatch(
     val playerIds: List<String>
         get() = (table?.seats.orEmpty().map { it.userId } + end?.standings.orEmpty().map { it.userId } + chipsByRound.values.flatMap { it.keys }).distinct()
 
-    fun usualBet(seat: BlackjackSeat): Int = seat.allowedBet(lastBets[seat.userId] ?: BLACKJACK_FIRST_BET)
+    fun usualBet(seat: BlackjackSeat): Int = table?.run { allowedBet(seat, wanted = lastBets[seat.userId] ?: (FIRST_BET_STEPS * betStep)) } ?: 0
 
     fun withTable(newTable: BlackjackTable): BlackjackMatch {
         val isAfterEnd = end != null && newTable.phase == BlackjackPhase.BETTING
@@ -181,6 +189,9 @@ sealed interface BlackjackMove : LiveMove {
 
     /** [cardCount]: how many cards the hand had, so a double tap counts once. */
     data class Play(val round: Int, val hand: Int, val cardCount: Int, val kind: BlackjackMoveKind) : BlackjackMove
+
+    /** Has seen the result of the [round]. */
+    data class GoOn(val round: Int) : BlackjackMove
 
     /** Takes the seat back from the computer. */
     data object ComeBack : BlackjackMove
