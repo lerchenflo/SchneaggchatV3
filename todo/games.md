@@ -69,15 +69,39 @@ Index and rules: `todo/Todo.md`. Ids (`game-N`) are stable: grep the id. Paths: 
   - More vehicles cost drawing time: fix the stutter first (`game-66`) and measure again with the full number on a real phone. Far away ones simpler or as a group.
   - Crashes happen more often then: balance it together with the health bar (`game-73`). The computer drivers have to get through as well.
   - Test on the server with many seeds: a way through exists everywhere, and a middling driver still reaches the finish often enough.
-- [ ] `game-76` **M** **Vollgas: small differences between the cars** (user, 2026-12-26: yes to "every car has a strength and a weakness, so no car is simply the best"). Today all drive the same, the model is only a look. After `game-62` (new cars) and `game-73` (health bar).
-  - Four values per car: top speed, acceleration, steering, how much it can take (health). Named to the user as examples: sports car faster but breaks sooner, big van slower but tougher, lawn mower tractor slow but accelerates like crazy. The rest is free.
-  - **Sports car: 280 km/h top speed** (user, 2026-12-26). The boost only goes to 290 today (`BOOST_SPEED`), so it would be worth nothing for this car: suggestion, the boost gives every car about 50 km/h on top of its own top speed. The server's checks (`top` in `isPossible`, `BOOST_SPEED` as the limit in `RacerCar.kt`) have to follow, and the speed dial and the camera, which count from 80 to 240 (`TOP_SPEED`).
-  - 40 km/h more than today is a lot, so it needs a real price: clearly the least health, and it gets up to the last 40 km/h only slowly, so that every crash costs it much.
-  - Suggestion for the others: small differences, top speed within about 225 to 250 km/h, the other values within about 15 %. The tractor may stick out more. Whoever is slower at the top has to win it back by accelerating after a crash and between the traffic.
-  - In the lobby show the values below the car's name, four short bars, no numbers. Everybody sees them for the others' cars too, or at least their name as today.
-  - **App and server together:** the server only passes `model` on today and has to know the values, because it checks speed and distance (`isPossible` in `RacerMatch.kt`), drives for those who are offline and decides about the health. `TOP_SPEED`, `GAS_FORCE` and the steering are constants in the shared `RacerPhysics.kt`: the table of cars belongs into a shared file with the checksum test. `OtherDrive` also needs the values of the other's car, else it is guessed wrong between two reports.
-  - The car may not change any more once the race has started (already so). An unknown model gets the middle values. Computer drivers take different cars. The size for hits stays the same for all.
-  - Test: the same computer driver with every car over many races, no car wins clearly more often than the others.
+- [ ] `game-76` **L** **Vollgas: every car drives differently, balanced** (user, 2026-12-26: every car has a strength and a weakness, no car is simply the best; the sports car goes up to **280 km/h**). Today all drive the same, the model is only a look. After `game-62` (van and tractor), `game-73` (health bar) and `game-66` (stutter).
+
+  | Car | Top speed | Acceleration | Steering | Health | Weight at rams | Good at | Bad at |
+  |---|---|---|---|---|---|---|---|
+  | Sports car | **280** | 0.85 | 1.10 | 75 | 0.90 | free road, the fastest without crashes | breaks first, slow to get going again after a crash |
+  | Hatchback | 235 | 1.10 | 1.10 | 90 | 0.90 | quick in dense traffic, back up to speed soon | low top speed, gets shoved around |
+  | Estate | 245 | 1.00 | 1.00 | 100 | 1.00 | no weak side, good to begin with | nothing it does best |
+  | Off-roader | 236 | 1.05 | 0.95 | 115 | 1.10 | forgives mistakes | low top speed, a bit slow to steer |
+  | Pickup | 240 | 1.02 | 0.92 | 105 | 1.20 | ramming | slow to steer |
+  | Big van | 232 | 1.03 | 0.85 | 140 | 1.35 | hardly to break or to push away | slowest to steer, slow on a free road |
+  | Lawn mower tractor | 205 | 1.35 | 1.15 | 85 | 0.70 | shoots off after every crash, slips through gaps | slowest by far on a free road, flies away when rammed |
+
+  Acceleration, steering and weight are factors on today's values (1.00 = today), health out of 100 for the estate. Top speed in km/h.
+  - **Where the numbers come from:** only 280 for the sports car is from the user, the rest is a suggestion of the test session, worked out with the gas formula of `RacerPhysics.kt` over 5 km. Difference in seconds to a car of today (less is better), "slowed" = stuck behind somebody for a moment:
+
+    | | 3x slowed, no crash | 8x, 1 crash | 14x, 2 crashes | 18x, 4 crashes |
+    |---|---|---|---|---|
+    | Sports car | -5.5 | -1.1 | +0.5 | +1.2 |
+    | Hatchback | +0.4 | -0.9 | -1.5 | -1.7 |
+    | Estate | -1.1 | -0.7 | -0.5 | -0.4 |
+    | Off-roader | +0.6 | -0.3 | -0.6 | -0.7 |
+    | Pickup | -0.2 | -0.4 | -0.4 | -0.5 |
+    | Big van | +1.7 | +0.7 | +0.3 | +0.1 |
+    | Tractor | +8.3 | +2.2 | -0.8 | -2.2 |
+
+    So the sports car only wins for somebody who hardly makes a mistake, and in a normal race all are within about 2 seconds of 117. Steering, health, rams and the boost are **not** in this calculation: they have to be measured.
+  - **Boost:** 50 km/h on top of the own top speed for every car (today a fixed 290, `BOOST_SPEED`, which would be worth nothing for the sports car). So the sports car reaches 330. If that turns out too much, cap the boost at 310.
+  - **Weight:** factor for how much one pushes others and how little one is pushed (`ram` in `RacerHits.kt`). It must not decide a race alone: even the van needs something on the other side to throw somebody out.
+  - **In the lobby:** below the car's name four short bars (speed, acceleration, steering, toughness), no numbers, and one short line with what it is good at (en/de/it). The others' cars as today with their name.
+  - **App and server together:** the server only passes `model` on today and has to know the values: it checks speed and distance (`isPossible` in `RacerMatch.kt`), works out rams, drives for those who are offline and will decide about the health. Put the table of cars into **one shared file** with the checksum test, so a number is changed in one place. `TOP_SPEED`, `BOOST_SPEED`, `GAS_FORCE` in `RacerPhysics.kt` become values of the car. `OtherDrive` needs those of the other's car, else it is guessed wrong between two reports.
+  - Watch out: the steering, the camera and the speed dial count from 80 to `TOP_SPEED`; the lowest speed in "Who drives the longest" rises to 200 km/h, that leaves the tractor (205) hardly any room: end the rise at 170 or lower it per car.
+  - The size for hits stays the same for all. An unknown model gets the values of the estate. The car can't change once the race has started (already so). Computer drivers take different cars and use what theirs is good at (van and pickup ram, hatchback weaves).
+  - **Test for the balance (server, many seeds):** the same computer driver with each car, at least 200 races per car, for every amount of traffic and both modes. Done when each car wins between 10 and 19 % of the races with all seven in it (14 % would be even), none is out clearly more often than its health explains, and the average times lie within 3 %. If not, turn acceleration and health first, and leave the 280 alone. Write the final numbers into the server's `docs/live-racer-frames.md`.
 - [ ] `game-77` **M** **Vollgas: computer drivers faster, and they ram more** (user, 2026-12-26). Server only: `RacerBot.kt`, `RacerHunts.kt`, `play` in `RacerMatch.kt`.
   - **Faster:** today the careful ones never go above 160 to 200 km/h and the others not above 190 to 235 (`RacerSkill.random`), while people reach 240 and win on every free stretch. Suggestion: careful 190 to 220, the others 225 to 240 (later the top speed of their car, `game-76`). They also brake late enough and use gaps better, else a higher number only means more crashes. Their light horn is pure chance today (`BOT_HORNS_PER_TICK`): let them flash when somebody is in their way, once `game-72` clears the lane.
   - **Ram more:** only one of the three characters rams (`RAMMER`), it needs to be level with somebody, mostly waits until something is in the way on the other side (`DANGER_SECONDS`), otherwise pushes by a chance of 4 % per tick, never in the first 5 s, and leaves that driver alone for 7 to 14 s afterwards. Suggestion: `RACER`s ram too when they are beside somebody anyway, about 5 to 9 s of calm, and a harmless push more often. The careful ones stay careful, so that not all of them are the same.
