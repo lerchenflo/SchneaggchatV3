@@ -30,10 +30,6 @@ private const val LOWER_AT_TOP_SPEED = 0.45f
 private const val OPENING_AT_TOP_SPEED = 24f
 private const val OPENING_IN_BOOST = 12f
 
-/** From 200 km/h on, as a share of the way from the lowest to the highest speed. */
-private const val SHAKES_FROM = 0.75f
-private const val SHAKE_AT_TOP_SPEED = 0.045f
-
 private const val LOOKS_AHEAD = 11f
 private const val LOOKS_AT_HEIGHT = 0.95f
 private const val TILT_PER_SPEED = 0.0045f
@@ -101,8 +97,6 @@ internal class RacerCamera {
         )
     }
 
-    private fun shake(): Point3 {
-        val fromSpeed = shareBetween(speedShare.value, SHAKES_FROM, 1f) * SHAKE_AT_TOP_SPEED * sin(passed * 23f)
-        return Point3(sin(passed * 61f), sin(passed * 79f + 1f), 0f) * (shakeStrength * SHAKE_METERS + fromSpeed)
-    }
+    /** Only from hits. A picture that trembles all the time looks like one that stutters. */
+    private fun shake() = Point3(sin(passed * 61f), sin(passed * 79f + 1f), 0f) * (shakeStrength * SHAKE_METERS)
 }
