@@ -17,7 +17,13 @@ private const val LONGEST_GUESS_MILLIS = 2_000L
 private const val HORN_GOES_OUT_AFTER_MILLIS = 900L
 
 /** Follows what the server tells about somebody else. Between the reports the car goes on as its driver steered last. */
-class OtherDrive(status: DriverStatus, private var report: CarReport, startsAt: Long, private val isPaceRising: Boolean) : Drive(status, startsAt) {
+class OtherDrive(
+    status: DriverStatus,
+    private var report: CarReport,
+    startsAt: Long,
+    private val isPaceRising: Boolean,
+    private val lanes: Int,
+) : Drive(status, startsAt) {
     override var state: CarState = report.state
         private set
     override val chosenBlinker: BlinkerSide get() = status.blinker
@@ -58,7 +64,7 @@ class OtherDrive(status: DriverStatus, private var report: CarReport, startsAt: 
         val wanted = sidewaysFor(controls.steer, speed, values)
         val delayed = exp(-seconds / STEER_DELAY)
         val x = from.x + wanted * seconds + (from.sideways - wanted) * STEER_DELAY * (1 - delayed)
-        val limit = RAIL_X - CAR_WIDTH / 2
+        val limit = railX(lanes) - CAR_WIDTH / 2
         return CarState(
             x = x.coerceIn(-limit, limit),
             place = from.place + (from.speed + speed) / 2 * seconds,

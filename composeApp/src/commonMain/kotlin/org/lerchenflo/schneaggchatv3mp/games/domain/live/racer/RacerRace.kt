@@ -19,6 +19,9 @@ class RacerRace(private var match: RacerMatch, private val ownUserId: String, se
     val mode: RacerMode = match.overview.mode
     val finish: Double? = match.overview.finish
 
+    /** For each direction. */
+    val lanes: Int = match.overview.lanes
+
     /** Since the start of the race, before it negative. In whole milliseconds, that is how hits are counted on both sides. */
     var now = serverNow - startsAt
         private set
@@ -51,9 +54,9 @@ class RacerRace(private var match: RacerMatch, private val ownUserId: String, se
     private fun enter(status: DriverStatus) {
         val report = match.reports[status.userId] ?: return
         drivesById[status.userId] = if (status.userId == ownUserId) {
-            OwnDrive(status, report, startsAt, isPaceRising, finish, match.epoch, ownLastNumber, send, happenings::add)
+            OwnDrive(status, report, startsAt, isPaceRising, lanes, finish, match.epoch, ownLastNumber, send, happenings::add)
         } else {
-            OtherDrive(status, report, startsAt, isPaceRising)
+            OtherDrive(status, report, startsAt, isPaceRising, lanes)
         }
     }
 
@@ -161,7 +164,7 @@ class RacerRace(private var match: RacerMatch, private val ownUserId: String, se
     }
 
     /** Where a vehicle is drawn at this moment. */
-    fun shownPlaceOf(vehicle: Vehicle): Double = traffic.shownPlace(vehicle, now) + vehicle.velocity * sinceNow / 1000
+    fun shownPlaceOf(vehicle: Vehicle): Double = traffic.shownPlace(vehicle, now) + vehicle.velocityAt(now) * sinceNow / 1000
 
     private fun driveOwn(drive: OwnDrive) {
         if (drive.isDriving && !isOver) drive.advance(now, traffic.vehicles) else if (drive.outAt == null) drive.coast(now)

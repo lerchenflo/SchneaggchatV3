@@ -5,9 +5,9 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.live.CarLook
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.CAR_WIDTH
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.Drive
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.HitKind
-import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.RAIL_X
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.RAM_MOST
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.RacerHappening
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.railX
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.ConfettiRain
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.Point3
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.RunnerStage
@@ -53,7 +53,7 @@ internal class RacerShow(private val stage: RunnerStage, private val input: Race
     private val happenings = race.happenings.reader()
     private val daytime = Daytime.of(race.startsAt)
     private val garage = Garage(stage, workshop)
-    private val road = RoadView(stage, seed = race.startsAt, race.finish, daytime)
+    private val road = RoadView(stage, seed = race.startsAt, race.finish, daytime, race.lanes)
     private val traffic = TrafficView(garage, daytime)
     private val drivers = HashMap<String, Driver>()
     private val effects = RacerEffects(stage)
@@ -130,7 +130,7 @@ internal class RacerShow(private val stage: RunnerStage, private val input: Race
     private fun figureOf(drive: Drive): DriverFigure {
         val look = race.lookOf(drive)
         drivers[drive.userId]?.let { if (it.look == look) return it.figure else it.figure.hide() }
-        return DriverFigure(stage, garage.driverCar(look), daytime, hasBeam = drive === race.own).also { drivers[drive.userId] = Driver(look, it) }
+        return DriverFigure(stage, garage.driverCar(look), daytime, race.lanes, hasBeam = drive === race.own).also { drivers[drive.userId] = Driver(look, it) }
     }
 
     private fun findFigure(userId: String): DriverFigure? = drivers[userId]?.figure
@@ -193,11 +193,12 @@ internal class RacerShow(private val stage: RunnerStage, private val input: Race
             if (figure.isSliding) effects.smokeFromTires(figure, speed)
             if (drive.isBoosting(race.now)) effects.boost(figure, speed)
         }
+        traffic.forEachSliding(race, effects::smokeFromTires)
     }
 
     /** From 0 to 1. It comes from a bent front, and from whatever else has used up the health. */
     private fun smokeOf(drive: Drive, figure: DriverFigure): Float = maxOf(figure.smoke, 1f - drive.healthShare / SMOKES_BELOW)
 
     private fun leansOnRail(drive: Drive): Boolean =
-        abs(drive.state.x) + CAR_WIDTH / 2 >= RAIL_X - 0.02 && drive.controls.steer * drive.state.x > 0
+        abs(drive.state.x) + CAR_WIDTH / 2 >= railX(race.lanes) - 0.02 && drive.controls.steer * drive.state.x > 0
 }

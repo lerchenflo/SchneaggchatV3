@@ -41,7 +41,7 @@ private const val BEAM_ON_VEHICLES = 0.025f
 private val BeamColor = Color(0xFFFFF0D0)
 
 /** The car of somebody in the race. */
-internal class DriverFigure(stage: RunnerStage, private val car: VehicleFigure, private val daytime: Daytime, hasBeam: Boolean) {
+internal class DriverFigure(stage: RunnerStage, private val car: VehicleFigure, private val daytime: Daytime, private val lanes: Int, hasBeam: Boolean) {
     val motion = CarMotion()
     private val beams = if (hasBeam && daytime.hasBeams) stage.beams(BEAM_ON_ROAD, BEAM_REACH) else emptyList()
     private val flashBeams = if (hasBeam) stage.beams(FLASH_ON_ROAD, FLASH_REACH) else emptyList()
@@ -61,7 +61,6 @@ internal class DriverFigure(stage: RunnerStage, private val car: VehicleFigure, 
     var lastState: CarState? = null
         private set
     val isSliding: Boolean get() = skid.isSliding && ending == null
-
 
     /** Of its roof above the road. */
     val height: Float get() = car.height
@@ -139,12 +138,12 @@ internal class DriverFigure(stage: RunnerStage, private val car: VehicleFigure, 
 
     private fun endingFrom(state: CarState, isOver: Boolean): CarEnding {
         val crash = lastCrash ?: Crash(HitKind.HEAD_ON, strength = 1f, turns = 0.5f)
-        if (crash.kind != HitKind.HEAD_ON) return Breakdown(state, isOver)
+        if (crash.kind != HitKind.HEAD_ON) return Breakdown(state, lanes, isOver)
         hurt {
             hitFront(WRECKED_AT, aside = -crash.turns)
             crushRoof(car.height)
         }
-        return CrashFlight(state, crash, length = car.length, height = car.height, isOver)
+        return CrashFlight(state, crash, lanes, length = car.length, height = car.height, isOver)
     }
 
     private fun showEnding(ending: CarEnding, wreck: Vehicle?, now: Long, seconds: Float) {

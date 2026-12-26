@@ -55,7 +55,9 @@ internal class RacerEffects(stage: RunnerStage) {
     fun ram(from: DriverFigure, to: DriverFigure, strength: Float, speed: Float) =
         sparks.burst(6 + (18 * strength).toInt(), (from.x + to.x) / 2, DOOR_HEIGHT, (from.z + to.z) / 2, speed)
 
-    fun smokeFromTires(car: DriverFigure, speed: Float) = smoke.burst(1, car.x, 0.1f, car.z + car.length / 4, speed * 0.4f)
+    fun smokeFromTires(car: DriverFigure, speed: Float) = smokeFromTires(car.x, car.z + car.length / 4, speed)
+
+    fun smokeFromTires(x: Float, z: Float, speed: Float) = smoke.burst(1, x, 0.1f, z, speed * 0.4f)
 
     fun smokeFromEngine(car: DriverFigure, speed: Float) =
         engineSmoke.burst(1, car.x, car.y + BONNET_HEIGHT, car.z - car.length * ENGINE_AHEAD, speed * SMOKE_DRIVES_ALONG)

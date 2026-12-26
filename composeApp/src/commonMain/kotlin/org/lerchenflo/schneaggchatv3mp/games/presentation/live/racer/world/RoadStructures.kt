@@ -14,10 +14,14 @@ private val SignWhite = Color(0xFFEDEFF0)
 private const val BRIDGE_REACH = 46f
 private const val BRIDGE_CLEARANCE = 6.2f
 private const val GANTRY_CLEARANCE = 6f
-private const val POLE_AT = PAVED_HALF + 1.2f
+private const val POLE_BESIDE = 1.2f
+
+/** On one board, more would not fit. */
+private const val LANES_PER_BOARD = 2
 
 /** Another road leads over this one. */
-internal fun MeshBuilder.bridge(z: Float) {
+internal fun MeshBuilder.bridge(z: Float, lanes: Int) {
+    val pillarAt = pavedHalf(lanes) + 2.4f
     box(Point3(0f, BRIDGE_CLEARANCE, z), BRIDGE_REACH * 2, 1.1f, 9f, Concrete)
     for (end in listOf(-1f, 1f)) {
         val edge = z + end * 4.6f
@@ -26,7 +30,7 @@ internal fun MeshBuilder.bridge(z: Float) {
         for (post in -15..15) box(Point3(post * 3f, BRIDGE_CLEARANCE + 1.3f, edge), 0.07f, 0.95f, 0.07f, Metal)
     }
     for (side in listOf(-1f, 1f)) {
-        for (end in listOf(-1f, 1f)) tube(Point3(side * (PAVED_HALF + 2.4f), -0.5f, z + end * 2.6f), Point3(side * (PAVED_HALF + 2.4f), BRIDGE_CLEARANCE, z + end * 2.6f), 0.55f, 0.55f, Concrete, sides = 14)
+        for (end in listOf(-1f, 1f)) tube(Point3(side * pillarAt, -0.5f, z + end * 2.6f), Point3(side * pillarAt, BRIDGE_CLEARANCE, z + end * 2.6f), 0.55f, 0.55f, Concrete, sides = 14)
         // The bank that carries its end
         val bank = Point3(side * (BRIDGE_REACH - 4f), -2f, z)
         box(bank, 34f, BRIDGE_CLEARANCE + 2f, 26f, Bank, topShare = 0.45f, glow = Finish.GRASS.mark)
@@ -34,19 +38,25 @@ internal fun MeshBuilder.bridge(z: Float) {
 }
 
 /** Blue boards over the lanes of the own side. They carry arrows and bars instead of words. */
-internal fun MeshBuilder.signGantry(z: Float) {
-    for (x in listOf(-POLE_AT, POLE_AT)) tube(Point3(x, 0f, z), Point3(x, GANTRY_CLEARANCE + 2.6f, z), 0.14f, 0.12f, Metal, sides = 10)
-    for (height in listOf(GANTRY_CLEARANCE + 0.5f, GANTRY_CLEARANCE + 2.1f)) box(Point3(0f, height, z), 2 * POLE_AT, 0.14f, 0.14f, Metal)
-    for (board in 0..1) board(Point3(3.2f + board * 5.4f, GANTRY_CLEARANCE, z + 0.2f), width = 4.8f, height = 2.9f, arrows = board + 1)
+internal fun MeshBuilder.signGantry(z: Float, lanes: Int) {
+    val poleAt = pavedHalf(lanes) + POLE_BESIDE
+    for (x in listOf(-poleAt, poleAt)) tube(Point3(x, 0f, z), Point3(x, GANTRY_CLEARANCE + 2.6f, z), 0.14f, 0.12f, Metal, sides = 10)
+    for (height in listOf(GANTRY_CLEARANCE + 0.5f, GANTRY_CLEARANCE + 2.1f)) box(Point3(0f, height, z), 2 * poleAt, 0.14f, 0.14f, Metal)
+    var from = 0
+    for (carried in (0 until lanes).chunked(LANES_PER_BOARD)) {
+        val middle = (from + carried.size / 2f) * LANE
+        board(Point3(middle, GANTRY_CLEARANCE, z + 0.2f), width = if (carried.size == 1) 3.2f else 6f, height = 2.9f, arrows = carried.size)
+        from += carried.size
+    }
     // From behind: what the others read
-    box(Point3(-5.8f, GANTRY_CLEARANCE, z - 0.2f), 6.4f, 2.5f, 0.1f, Metal)
+    box(Point3(-lanes * LANE / 2, GANTRY_CLEARANCE, z - 0.2f), lanes * LANE * 0.7f, 2.5f, 0.1f, Metal)
 }
 
 private fun MeshBuilder.board(at: Point3, width: Float, height: Float, arrows: Int) {
     box(at, width, height, 0.1f, SignWhite)
     box(at + Point3(0f, 0.08f, 0.03f), width - 0.16f, height - 0.16f, 0.1f, SignBlue)
     for ((line, long) in listOf(0.62f, 0.44f).withIndex()) box(at + Point3(-width * (0.42f - long / 2), height * (0.72f - line * 0.2f), 0.06f), width * long, 0.26f, 0.06f, SignWhite)
-    repeat(arrows) { number -> arrowDown(at + Point3((number + 0.5f - arrows / 2f) * 2f, 0.25f, 0.1f)) }
+    repeat(arrows) { number -> arrowDown(at + Point3((number + 0.5f - arrows / 2f) * LANE, 0.25f, 0.1f)) }
 }
 
 private fun MeshBuilder.arrowDown(tip: Point3) {

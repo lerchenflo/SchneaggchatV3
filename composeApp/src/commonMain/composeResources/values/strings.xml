@@ -4053,6 +4053,8 @@
     <string name="live_option_last_driver">Last one driving</string>
     <string name="live_setting_kilometers">Distance</string>
     <string name="live_setting_traffic">Traffic</string>
+    <string name="live_setting_lanes">Lanes per direction</string>
+    <string name="live_setting_lanes_description">With only one you overtake on the oncoming lane</string>
     <string name="live_option_kilometers">%1$s km</string>
     <string name="live_option_light">Light</string>
     <string name="live_option_dense">Dense</string>
@@ -4102,7 +4104,7 @@
     <string name="live_racer_previous_car">Previous car</string>
     <string name="live_racer_next_car">Next car</string>
     <string name="live_racer_paint">Color %1$d</string>
-    <string name="live_rules_racer">Three lanes are yours, the other three come towards you. Traffic drives on both sides, a head-on crash ends your race. Depending on the mode the first one at the finish wins, or whoever drives the longest</string>
+    <string name="live_rules_racer">The right side of the road is yours, on the left one everything comes towards you. Traffic drives on both sides, a head-on crash ends your race. Depending on the mode the first one at the finish wins, or whoever drives the longest</string>
     <string name="live_rules_racer_ram">Ram</string>
     <string name="live_rules_racer_ram_text">Hit another driver from the side and they slide away, into the rail or into the traffic</string>
     <string name="live_rules_racer_light_horn_text">Whoever drives in front of you moves over, most of the time</string>

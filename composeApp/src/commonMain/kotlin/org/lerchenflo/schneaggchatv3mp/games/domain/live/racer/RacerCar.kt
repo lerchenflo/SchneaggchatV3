@@ -1,5 +1,6 @@
 package org.lerchenflo.schneaggchatv3mp.games.domain.live.racer
 
+import kotlin.math.abs
 import kotlin.math.exp
 
 data class CarState(val x: Double, val place: Double, val speed: Double, val sideways: Double)
@@ -13,8 +14,14 @@ class DriveEvents {
     val closePasses = mutableListOf<ClosePass>()
 }
 
-/** One car: the own one on a phone, or one of a computer driver on the server. [isPaceRising] in a race without a line. */
-class RacerCar(start: CarState, private val values: CarValues, startAt: Long = 0, private val isPaceRising: Boolean = false) {
+/** One car: the own one on a phone, or one of a computer driver on the server. [isPaceRising] in a race without a line, [lanes] for each direction. */
+class RacerCar(
+    start: CarState,
+    private val values: CarValues,
+    startAt: Long = 0,
+    private val isPaceRising: Boolean = false,
+    private val lanes: Int = NORMAL_LANES,
+) {
     var state = start
         private set
 
@@ -68,8 +75,10 @@ class RacerCar(start: CarState, private val values: CarValues, startAt: Long = 0
         return true
     }
 
+    /** By another car. A hard push from the side takes away the control for a moment. */
     fun pushed(sideways: Double, forward: Double) {
         push += sideways
+        spinUntil = maxOf(spinUntil, time + spinMillis(minOf(1.0, abs(sideways) / RAM_MOST)))
         state = state.copy(speed = (state.speed + forward).coerceIn(lowest, values.boostSpeed))
     }
 
@@ -110,7 +119,7 @@ class RacerCar(start: CarState, private val values: CarValues, startAt: Long = 0
     }
 
     private fun meetRail(events: DriveEvents) {
-        val limit = RAIL_X - CAR_WIDTH / 2
+        val limit = railX(lanes) - CAR_WIDTH / 2
         val isOver = state.x > limit || state.x < -limit
         if (isOver) {
             if (!isAtRail && time >= railHitAgainAt) {
@@ -143,11 +152,11 @@ class RacerCar(start: CarState, private val values: CarValues, startAt: Long = 0
         passing[vehicle.id] = minOf(gap, passing[vehicle.id] ?: gap)
         if (gap >= FREE_GAP) touching -= vehicle.id
         if (gap >= 0) return
-        if (isProtected(time) && !vehicle.isOncoming) touching[vehicle.id] = protectedUntil + PROTECTED_INSIDE_MS
+        if (isProtected(time) && !vehicle.isHeadOn) touching[vehicle.id] = protectedUntil + PROTECTED_INSIDE_MS
         val kind = hitKind(state.x, vehicle, time, wasBeside = isLevel(before.place, values.length, vehicle, beforeAt))
         val isKnown = time < (touching[vehicle.id] ?: 0)
         if (isKnown && (kind != HitKind.HEAD_ON || vehicle.id in grazed)) {
-            if (!vehicle.isOncoming && -gap < HELD_BESIDE) holdBeside(vehicle)
+            if (!vehicle.isHeadOn && -gap < HELD_BESIDE) holdBeside(vehicle)
             return
         }
         val strength = hitStrength(kind, state, vehicle, time)
@@ -165,12 +174,12 @@ class RacerCar(start: CarState, private val values: CarValues, startAt: Long = 0
     private fun holdBeside(vehicle: Vehicle) {
         val x = vehicle.xAt(time)
         stopSideways()
-        state = state.copy(x = x + sideOf(state.x, x) * (CAR_WIDTH + vehicle.kind.width) / 2)
+        state = state.copy(x = x + sideOf(state.x, x) * (CAR_WIDTH + vehicle.widthAt(time)) / 2)
     }
 
     private fun crash(vehicle: Vehicle, strength: Double) {
         losePower(powerLost(strength))
-        state = state.copy(speed = speedAfterRear(state.speed, vehicle, strength, lowest))
+        state = state.copy(speed = speedAfterRear(state.speed, vehicle, strength, lowest, time))
         boostUntil = time
         spinUntil = time + spinMillis(strength)
         protectedUntil = time + protectedMillis(strength)

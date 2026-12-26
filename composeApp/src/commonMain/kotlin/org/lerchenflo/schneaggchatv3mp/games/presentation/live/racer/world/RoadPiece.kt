@@ -1,6 +1,9 @@
 package org.lerchenflo.schneaggchatv3mp.games.presentation.live.racer.world
 
 import androidx.compose.ui.graphics.Color
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.LANE_WIDTH
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.NORMAL_LANES
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.SHOULDER_WIDTH
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.Finish
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.MeshBuilder
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.MeshShape
@@ -9,10 +12,11 @@ import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.meshShape
 import kotlin.random.Random
 
 internal const val PIECE_LENGTH = 120f
-private const val LANE = 3.5f
-private const val LANES = 3
-private const val ROAD_HALF = LANE * LANES
-internal const val PAVED_HALF = ROAD_HALF + 1.4f
+internal const val LANE = LANE_WIDTH.toFloat()
+private const val SHOULDER = SHOULDER_WIDTH.toFloat()
+
+/** From the middle of the road to its edge, with the usual number of lanes. Everything beside it is built for that and moved, see [besideRoad]. */
+internal const val PAVED_HALF = LANE * NORMAL_LANES + SHOULDER
 private const val RAIL_AT = PAVED_HALF + 0.15f
 private const val DASH = 6f
 private const val DASH_EVERY = 15f
@@ -31,11 +35,18 @@ private val Reflector = Color(0xFFFF8A2B)
 /** What there is to see beside the road. */
 internal enum class Countryside { WOODS, FIELDS, VILLAGE, BRIDGE }
 
-/** [PIECE_LENGTH] of the road with everything beside it, from z = 0 towards -z. Any one fits behind any other. */
-internal fun roadPiece(countryside: Countryside, random: Random): MeshShape = meshShape {
-    asphalt()
-    lines()
-    for (side in listOf(-1f, 1f)) {
+/** As [PAVED_HALF], with this many lanes for each direction. */
+internal fun pavedHalf(lanes: Int): Float = LANE * lanes + SHOULDER
+
+/** [draw] what stands on one side of a road with the usual number of lanes, here it may have more or fewer. */
+private fun MeshBuilder.besideRoad(side: Float, lanes: Int, draw: MeshBuilder.() -> Unit) =
+    standing(Point3(side * (pavedHalf(lanes) - PAVED_HALF), 0f, 0f), draw = draw)
+
+/** [PIECE_LENGTH] of the road with everything beside it, from z = 0 towards -z. Any one fits behind any other with as many [lanes]. */
+internal fun roadPiece(countryside: Countryside, lanes: Int, random: Random): MeshShape = meshShape {
+    asphalt(lanes)
+    lines(lanes)
+    for (side in listOf(-1f, 1f)) besideRoad(side, lanes) {
         guardRail(side)
         delineators(side)
         gravel(side)
@@ -54,8 +65,8 @@ internal fun roadPiece(countryside: Countryside, random: Random): MeshShape = me
         }
     }
     when (countryside) {
-        Countryside.BRIDGE -> bridge(z = -PIECE_LENGTH * 0.5f)
-        Countryside.FIELDS -> signGantry(z = -PIECE_LENGTH * 0.4f)
+        Countryside.BRIDGE -> bridge(z = -PIECE_LENGTH * 0.5f, lanes)
+        Countryside.FIELDS -> signGantry(z = -PIECE_LENGTH * 0.4f, lanes)
         else -> Unit
     }
 }
@@ -63,19 +74,21 @@ internal fun roadPiece(countryside: Countryside, random: Random): MeshShape = me
 private fun MeshBuilder.flat(x: ClosedFloatingPointRange<Float>, from: Float, to: Float, y: Float, color: Color, finish: Finish = Finish.DULL) =
     quad(Point3(x.start, y, -from), Point3(x.endInclusive, y, -from), Point3(x.endInclusive, y, -to), Point3(x.start, y, -to), color, finish.mark)
 
-private fun MeshBuilder.asphalt() {
+private fun MeshBuilder.asphalt(lanes: Int) {
     val steps = 6
-    repeat(steps) { step -> flat(-PAVED_HALF..PAVED_HALF, PIECE_LENGTH * step / steps, PIECE_LENGTH * (step + 1) / steps, 0f, Asphalt, Finish.ASPHALT) }
+    val half = pavedHalf(lanes)
+    repeat(steps) { step -> flat(-half..half, PIECE_LENGTH * step / steps, PIECE_LENGTH * (step + 1) / steps, 0f, Asphalt, Finish.ASPHALT) }
 }
 
 private fun MeshBuilder.gravel(side: Float) =
     flat(if (side > 0) PAVED_HALF..PAVED_HALF + 1.6f else -PAVED_HALF - 1.6f..-PAVED_HALF, 0f, PIECE_LENGTH, -0.01f, Gravel, Finish.ASPHALT)
 
-private fun MeshBuilder.lines() {
+private fun MeshBuilder.lines(lanes: Int) {
+    val edge = LANE * lanes
     for (x in listOf(-0.17f, 0.17f)) flat(x - 0.07f..x + 0.07f, 0f, PIECE_LENGTH, 0.012f, Line)
     for (side in listOf(-1f, 1f)) {
-        flat(side * ROAD_HALF - 0.08f..side * ROAD_HALF + 0.08f, 0f, PIECE_LENGTH, 0.012f, Line)
-        for (lane in 1 until LANES) repeat((PIECE_LENGTH / DASH_EVERY).toInt()) { number ->
+        flat(side * edge - 0.08f..side * edge + 0.08f, 0f, PIECE_LENGTH, 0.012f, Line)
+        for (lane in 1 until lanes) repeat((PIECE_LENGTH / DASH_EVERY).toInt()) { number ->
             val from = number * DASH_EVERY + 2f
             flat(side * lane * LANE - 0.07f..side * lane * LANE + 0.07f, from, from + DASH, 0.012f, Line)
         }

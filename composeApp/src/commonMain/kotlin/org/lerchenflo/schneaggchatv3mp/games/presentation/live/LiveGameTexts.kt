@@ -101,6 +101,7 @@ internal const val MUST_MOVE_SETTING = "mustMove"
 
 /** Vollgas: how far it is to the finish. */
 internal const val KILOMETERS_SETTING = "kilometers"
+internal const val LANES_SETTING = "lanes"
 
 /** Settings in seconds, their options are plain numbers. */
 private val SECONDS_SETTINGS = setOf("roundSeconds", "roundLength", "moveSeconds", "clueSeconds", "voteSeconds", "writeSeconds", "guessSeconds", "meetingSeconds", "turnSeconds", "seconds", "drawSeconds")
@@ -186,6 +187,7 @@ internal fun settingTitle(key: String): String = when (key) {
     "speed" -> stringResource(Res.string.live_setting_speed)
     KILOMETERS_SETTING -> stringResource(Res.string.live_setting_kilometers)
     "traffic" -> stringResource(Res.string.live_setting_traffic)
+    LANES_SETTING -> stringResource(Res.string.live_setting_lanes)
     "items" -> stringResource(Res.string.live_setting_items)
     "startChips" -> stringResource(Res.string.live_setting_start_chips)
     "meetingSeconds" -> stringResource(Res.string.live_setting_meeting_seconds)
@@ -221,6 +223,7 @@ internal fun settingTitle(key: String): String = when (key) {
 @Composable
 internal fun settingDescription(key: String): String? = when (key) {
     "rush" -> stringResource(Res.string.live_setting_rush_description)
+    LANES_SETTING -> stringResource(Res.string.live_setting_lanes_description)
     LIVE_PINS_SETTING -> stringResource(Res.string.live_setting_live_pins_description)
     MUST_MOVE_SETTING -> stringResource(Res.string.live_setting_must_move_description)
     "fillWithBots", "bots" -> stringResource(Res.string.live_setting_bots_description)

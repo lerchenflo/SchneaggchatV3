@@ -78,6 +78,13 @@ internal class TrafficView(private val garage: Garage, private val daytime: Dayt
             .forEach { it.flashedAt = race.now + FLASHES_BACK_AFTER_MILLIS }
     }
 
+    /** [draw]: with the middle of every car that slides over the road right now. */
+    fun forEachSliding(race: RacerRace, draw: (x: Float, z: Float, speed: Float) -> Unit) = race.traffic.vehicles.forEach { vehicle ->
+        val slide = vehicle.slide?.takeIf { race.now < it.endsAt } ?: return@forEach
+        val car = shown[vehicle.id] ?: return@forEach
+        draw(car.x ?: return@forEach, toWorldZ(car.place ?: return@forEach), (vehicle.speed * slide.speedLeftAt(race.now)).toFloat())
+    }
+
     /** Somebody ran into it. */
     fun shove(vehicle: Vehicle, crash: Crash) {
         val car = shown[vehicle.id] ?: return
@@ -97,7 +104,7 @@ internal class TrafficView(private val garage: Garage, private val daytime: Dayt
         figure.moveTo(
             nextX,
             toWorldZ(at) - (shove?.along ?: 0f),
-            turn = headingOf(vehicle, sideSpeed) + (shove?.turn ?: 0f),
+            turn = headingOf(vehicle, sideSpeed, now) + (shove?.turn ?: 0f),
             pitch = shove?.pitch ?: 0f,
             driven = driven.coerceIn(0f, LONGEST_STEP),
         )
@@ -105,13 +112,16 @@ internal class TrafficView(private val garage: Garage, private val daytime: Dayt
         figure.isShown = true
     }
 
-    private fun headingOf(vehicle: Vehicle, sideSpeed: Float): Float {
+    /** Below 0 is clockwise, seen from above. */
+    private fun headingOf(vehicle: Vehicle, sideSpeed: Float, now: Long): Float {
+        val ahead = if (vehicle.isOncoming) PI.toFloat() else 0f
+        vehicle.slide?.let { return ahead - (it.roundsAt(now) * 2 * PI).toFloat() }
         val aside = atan2(sideSpeed, vehicle.speed.toFloat())
-        return if (vehicle.isOncoming) PI.toFloat() + aside else -aside
+        return if (vehicle.isOncoming) ahead + aside else -aside
     }
 
     private fun Shown.lightsOf(vehicle: Vehicle, now: Long): VehicleLights = daytime.lights(
-        isBraking = brakedAt.let { it != null && now - it < BRAKE_LIGHT_MILLIS },
+        isBraking = vehicle.slide != null || brakedAt.let { it != null && now - it < BRAKE_LIGHT_MILLIS },
         isFlashing = isFlashing(now, flashedAt),
         signal = blinker.lit(signalOf(vehicle, now), now),
     )

@@ -2,7 +2,7 @@ package org.lerchenflo.schneaggchatv3mp.games.presentation.live.racer.world
 
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.CAR_WIDTH
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.CarState
-import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.RAIL_X
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.railX
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.mix
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.shareBetween
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.smooth
@@ -70,9 +70,16 @@ private const val BOUNCES = 0.28f
 private const val OVER_FRONT_WITHIN = 0.3f
 
 /** After a head-on crash: how high, how often around and how it comes to rest depends on how it was hit and on luck. */
-internal class CrashFlight(from: CarState, crash: Crash, private val length: Float, private val height: Float, isOver: Boolean) : CarEnding(from, FLIGHT_SECONDS, isOver) {
+internal class CrashFlight(
+    from: CarState,
+    crash: Crash,
+    lanes: Int,
+    private val length: Float,
+    private val height: Float,
+    isOver: Boolean,
+) : CarEnding(from, FLIGHT_SECONDS, isOver) {
     // Over the rail beside the own way
-    override val ownGoal = RestingPlace(x = (if (from.x < 0) -1 else 1) * (RAIL_X + CAR_WIDTH / 2 + LIES_BESIDE).toFloat(), z = toWorldZ(from.place) + between(4f, 11f))
+    override val ownGoal = RestingPlace(x = (if (from.x < 0) -1 else 1) * (railX(lanes) + CAR_WIDTH / 2 + LIES_BESIDE).toFloat(), z = toWorldZ(from.place) + between(4f, 11f))
     private val side = sideOf(crash.turns)
     private val wildness = shareBetween(crash.strength, 0f, 1f) * between(0.75f, 1.1f)
     private val flies = mix(0.9f, 3f, wildness)
@@ -108,13 +115,13 @@ internal class CrashFlight(from: CarState, crash: Crash, private val length: Flo
 }
 
 private const val ROLL_OUT_SECONDS = 2.6f
-private const val SHOULDER_X = (RAIL_X - CAR_WIDTH / 2 - 0.2).toFloat()
+private const val FROM_RAIL = 0.2
 
 /** It has had enough: it rolls out. */
-internal class Breakdown(from: CarState, isOver: Boolean) : CarEnding(from, ROLL_OUT_SECONDS, isOver) {
+internal class Breakdown(from: CarState, lanes: Int, isOver: Boolean) : CarEnding(from, ROLL_OUT_SECONDS, isOver) {
     private val side = if (from.x < 0) -1f else 1f
     private val stopsAskew = -side * between(0.05f, 0.3f)
-    override val ownGoal = RestingPlace(x = side * SHOULDER_X, z = toWorldZ(from.place + from.speed * ROLL_OUT_SECONDS / 2))
+    override val ownGoal = RestingPlace(x = side * (railX(lanes) - CAR_WIDTH / 2 - FROM_RAIL).toFloat(), z = toWorldZ(from.place + from.speed * ROLL_OUT_SECONDS / 2))
 
     override var turn = 0f
         private set

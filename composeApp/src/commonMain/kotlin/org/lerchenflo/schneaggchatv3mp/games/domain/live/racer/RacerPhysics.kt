@@ -7,12 +7,14 @@ import kotlin.math.sign
 // so that a phone and the server see the same race. Meters, meters per second, and milliseconds since the start of the race.
 // Sideways 0 is the line in the middle of the road: positive is the own side, negative the side of the oncoming traffic.
 
-const val LANES_PER_SIDE = 3
+/** Lanes for each direction: chosen in the lobby, from one to [MOST_LANES]. */
+const val NORMAL_LANES = 3
+const val MOST_LANES = 4
 const val LANE_WIDTH = 3.5
 const val SHOULDER_WIDTH = 1.4
 
 /** The rails are this far from the middle. */
-const val RAIL_X = LANES_PER_SIDE * LANE_WIDTH + SHOULDER_WIDTH
+fun railX(lanes: Int): Double = lanes * LANE_WIDTH + SHOULDER_WIDTH
 
 /** The same for every car somebody drives, however it looks. The lengths are in [CarValues]. */
 const val CAR_WIDTH = 1.85

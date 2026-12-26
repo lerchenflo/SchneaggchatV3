@@ -74,11 +74,11 @@ internal object RacerMeshes {
         }
     }
 
-    /** Enough for a race to begin. */
-    suspend fun prepare() {
+    /** Enough for a race to begin on a road with this many [lanes] for each direction. */
+    suspend fun prepare(lanes: Int) {
         drivers.forEach { it.simple.prepare() }
         traffic.values.forEach { it.prepare() }
-        LastingRoad.prepare()
+        lastingRoad(lanes).prepare()
     }
 
     fun of(look: CarLook): DriverMeshes = drivers[look.model.mod(drivers.size)]

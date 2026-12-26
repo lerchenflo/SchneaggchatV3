@@ -15,16 +15,17 @@ private const val ROWS = 3
 private const val LINE_LIFT = 0.016f
 
 /** A chequered line across the road and a banner of the same pattern over it. */
-internal fun finishGate(): MeshShape = meshShape {
-    val columns = (PAVED_HALF * 2 / FIELD).toInt()
+internal fun finishGate(lanes: Int): MeshShape = meshShape {
+    val half = pavedHalf(lanes)
+    val columns = (half * 2 / FIELD).toInt()
     for (row in 0 until ROWS) for (column in 0 until columns) {
         val color = if ((row + column) % 2 == 0) Light else Dark
-        val left = -PAVED_HALF + column * FIELD
+        val left = -half + column * FIELD
         onRoad(left, row * FIELD, color)
         box(Point3(left + FIELD / 2, CLEARANCE + row * FIELD, 0f), FIELD, FIELD, 0.12f, color)
     }
     for (side in listOf(-1f, 1f)) {
-        val x = side * (PAVED_HALF + 0.7f)
+        val x = side * (half + 0.7f)
         tube(Point3(x, 0f, 0f), Point3(x, CLEARANCE + ROWS * FIELD, 0f), 0.2f, 0.16f, Post, sides = 12)
     }
 }

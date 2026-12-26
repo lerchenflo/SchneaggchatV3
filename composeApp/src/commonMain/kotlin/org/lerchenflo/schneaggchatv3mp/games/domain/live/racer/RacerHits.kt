@@ -1,10 +1,11 @@
 package org.lerchenflo.schneaggchatv3mp.games.domain.live.racer
 
 import kotlin.math.abs
+import kotlin.math.hypot
 import kotlin.math.roundToLong
 
 /**
- * HEAD_ON: an oncoming vehicle, see [isDeadly]. REAR: into a slower one of the own side, or a wreck. SCRAPE: along the side of a vehicle.
+ * HEAD_ON: an oncoming vehicle, see [isDeadly]. REAR: into a slower one of the own side, a wreck, or one out of control. SCRAPE: along the side of a vehicle.
  * RAIL: along the edge of the road.
  */
 enum class HitKind { HEAD_ON, REAR, SCRAPE, RAIL }
@@ -20,27 +21,27 @@ const val HEAD_ON_OVERLAP = 0.35
 
 /** [length] is that of the own car. */
 fun isTouching(x: Double, place: Double, length: Double, vehicle: Vehicle, millis: Long): Boolean =
-    overlap(x - vehicle.xAt(millis), CAR_WIDTH, vehicle.kind.width) > 0 &&
-        overlap(place - vehicle.placeAt(millis), length, vehicle.kind.length) > 0
+    overlap(x - vehicle.xAt(millis), CAR_WIDTH, vehicle.widthAt(millis)) > 0 &&
+        overlap(place - vehicle.placeAt(millis), length, vehicle.lengthAt(millis)) > 0
 
 /**
  * What touching [vehicle] at [millis] means. [wasBeside]: they were level a moment before, so the car came from the side. That
  * makes no difference for an oncoming one: whoever gets shoved into it is out.
  */
 fun hitKind(x: Double, vehicle: Vehicle, millis: Long, wasBeside: Boolean): HitKind {
-    val sideways = overlap(x - vehicle.xAt(millis), CAR_WIDTH, vehicle.kind.width)
+    val sideways = overlap(x - vehicle.xAt(millis), CAR_WIDTH, vehicle.widthAt(millis))
     return when {
         sideways < HEAD_ON_OVERLAP -> HitKind.SCRAPE
-        vehicle.isOncoming && vehicle.kind != VehicleKind.WRECK -> HitKind.HEAD_ON
+        vehicle.isHeadOn -> HitKind.HEAD_ON
         wasBeside -> HitKind.SCRAPE
         else -> HitKind.REAR
     }
 }
 
 fun isLevel(place: Double, length: Double, vehicle: Vehicle, millis: Long): Boolean =
-    overlap(place - vehicle.placeAt(millis), length, vehicle.kind.length) > 0
+    overlap(place - vehicle.placeAt(millis), length, vehicle.lengthAt(millis)) > 0
 
-fun gapTo(x: Double, vehicle: Vehicle, millis: Long): Double = -overlap(x - vehicle.xAt(millis), CAR_WIDTH, vehicle.kind.width)
+fun gapTo(x: Double, vehicle: Vehicle, millis: Long): Double = -overlap(x - vehicle.xAt(millis), CAR_WIDTH, vehicle.widthAt(millis))
 
 const val REAR_HARDEST = 150 * KMH
 const val SIDEWAYS_HARDEST = 10.0
@@ -57,14 +58,14 @@ fun hitStrength(kind: HitKind, state: CarState, vehicle: Vehicle?, millis: Long)
         vehicle == null -> abs(state.sideways) / SIDEWAYS_HARDEST
         kind == HitKind.SCRAPE -> abs(state.sideways - sidewaysOf(vehicle, millis)) / SIDEWAYS_HARDEST
         kind == HitKind.HEAD_ON -> coveredAt(state.x, vehicle, millis)
-        else -> (state.speed - vehicle.velocity) / REAR_HARDEST * (EDGE_STRENGTH + (1 - EDGE_STRENGTH) * coveredAt(state.x, vehicle, millis))
+        else -> (state.speed - vehicle.velocityAt(millis)) / REAR_HARDEST * (EDGE_STRENGTH + (1 - EDGE_STRENGTH) * coveredAt(state.x, vehicle, millis))
     }
     return strength.coerceIn(0.0, 1.0)
 }
 
 /** The share of the own width that is in the way of [vehicle]. */
 private fun coveredAt(x: Double, vehicle: Vehicle, millis: Long): Double =
-    (overlap(x - vehicle.xAt(millis), CAR_WIDTH, vehicle.kind.width) / CAR_WIDTH).coerceIn(0.0, 1.0)
+    (overlap(x - vehicle.xAt(millis), CAR_WIDTH, vehicle.widthAt(millis)) / CAR_WIDTH).coerceIn(0.0, 1.0)
 
 /** From this strength on a HEAD_ON is the end, below it only costs much. */
 const val DEADLY_FROM = 0.5
@@ -77,9 +78,9 @@ private fun sidewaysOf(vehicle: Vehicle, millis: Long): Double = (vehicle.xAt(mi
 const val REAR_JOLT = 5 * KMH
 
 /** Not faster than the vehicle in front, or the car would glide through it. */
-fun speedAfterRear(speed: Double, vehicle: Vehicle, strength: Double, lowest: Double): Double {
+fun speedAfterRear(speed: Double, vehicle: Vehicle, strength: Double, lowest: Double, millis: Long): Double {
     val kept = (1 - strength) * (1 - strength)
-    return minOf(lowest + (speed - REAR_JOLT - lowest) * kept, vehicle.speed - REAR_JOLT).coerceAtLeast(lowest)
+    return minOf(lowest + (speed - REAR_JOLT - lowest) * kept, vehicle.velocityAt(millis) - REAR_JOLT).coerceAtLeast(lowest)
 }
 
 const val SPIN_FROM = 0.45
@@ -134,4 +135,87 @@ fun ram(own: CarState, other: CarState, ownCar: CarValues, otherCar: CarValues):
     if (into <= 0 || own.sideways * direction < -other.sideways * direction) return null
     val push = (into * RAM_SHARE).coerceIn(RAM_LEAST, RAM_MOST)
     return Ram(pushedSideways = direction * push * heavier, pushedForward = 0.0, ownSideways = -direction * push * 0.3 / heavier, ownForward = 0.0)
+}
+
+/** Something that runs into a vehicle. [velocity]: along the road, below 0 for the oncoming ones, [sideways]: to the right. */
+class Striker(val x: Double, val place: Double, val velocity: Double, val sideways: Double, val weight: Double, val width: Double, val length: Double)
+
+/** [state]: the car just before it hit. */
+fun strikerOf(state: CarState, values: CarValues) = Striker(state.x, state.place, state.speed, state.sideways, values.weight, CAR_WIDTH, values.length)
+
+fun strikerOf(vehicle: Vehicle, millis: Long) = Striker(
+    vehicle.xAt(millis), vehicle.placeAt(millis), vehicle.velocityAt(millis), sidewaysOf(vehicle, millis), vehicle.kind.weight, vehicle.widthAt(millis), vehicle.lengthAt(millis),
+)
+
+/** Weaker than this, in meters per second, a driver keeps control. A push from the side counts more than one along the road. */
+const val CONTROL_LOST_FROM = 6.5
+const val SIDEWAYS_COUNTS = 3.0
+
+/** How much of a hit along the road pushes aside, when it is at a corner. */
+const val CORNER_PUSH = 0.35
+
+/** Rounds for each meter per second at the very end or corner of the vehicle. */
+const val ROUNDS_PER_PUSH = 0.14
+const val MOST_ROUNDS = 1.75
+
+/** Meters per second that the tires take off in a second, and how long a slide lasts at least and at most. */
+const val SLIDE_BRAKE = 7.0
+const val SHORTEST_SLIDE_MS = 1_200L
+const val LONGEST_SLIDE_MS = 5_000L
+
+/**
+ * What [vehicle] does after [striker] ran into it at [millis]: it is pushed away from it. Hit from the right it slides to the left, and
+ * it turns around the end or the corner that was hit. Null: its driver keeps control, or the two don't come closer.
+ * The same for a car of a driver and for another vehicle that slides into this one, so one crash can lead to the next.
+ */
+fun slideAfter(vehicle: Vehicle, striker: Striker, millis: Long, lanes: Int): Vehicle? {
+    if (vehicle.kind == VehicleKind.WRECK) return null
+    val passedOn = striker.weight / (striker.weight + vehicle.kind.weight)
+    val x = vehicle.xAt(millis)
+    val place = vehicle.placeAt(millis)
+    val velocity = vehicle.velocityAt(millis)
+    // From -1 to 1: where it is hit, seen from its middle
+    val hitAside = ((striker.x - x) / ((striker.width + vehicle.widthAt(millis)) / 2)).coerceIn(-1.0, 1.0)
+    val hitAlong = ((striker.place - place) / ((striker.length + vehicle.lengthAt(millis)) / 2)).coerceIn(-1.0, 1.0)
+    val pushedAside: Double
+    val pushedAlong: Double
+    val rounds: Double
+    if (abs(hitAside) > abs(hitAlong)) {
+        val away = -sideOf(striker.x, x)
+        val push = (striker.sideways - sidewaysOf(vehicle, millis)) * away * passedOn
+        if (push <= 0) return null
+        pushedAside = away * push
+        pushedAlong = 0.0
+        rounds = pushedAside * hitAlong * ROUNDS_PER_PUSH
+    } else {
+        val away = -sideOf(striker.place, place)
+        val push = (striker.velocity - velocity) * away * passedOn
+        if (push <= 0) return null
+        pushedAside = -hitAside * push * CORNER_PUSH
+        pushedAlong = away * push
+        rounds = -hitAside * pushedAlong * ROUNDS_PER_PUSH
+    }
+    if (hypot(pushedAside * SIDEWAYS_COUNTS, pushedAlong) < CONTROL_LOST_FROM) return null
+    val direction = if (vehicle.isOncoming) -1 else 1
+    val speed = ((velocity + pushedAlong) * direction).coerceAtLeast(0.0)
+    val sideways = sidewaysOf(vehicle, millis) + pushedAside
+    val lasts = (hypot(speed, sideways) / SLIDE_BRAKE * 1000).roundToLong().coerceIn(SHORTEST_SLIDE_MS, LONGEST_SLIDE_MS)
+    val edge = railX(lanes) - vehicle.kind.width / 2
+    val fromTurns = vehicle.slide?.roundsAt(millis) ?: 0.0
+    return vehicle.copy(
+        at = millis,
+        place = place,
+        speed = speed,
+        change = null,
+        aside = null,
+        hasHazards = true,
+        slide = Slide(
+            at = millis,
+            fromX = x,
+            toX = (x + sideways * lasts / 2000).coerceIn(-edge, edge),
+            fromTurns = fromTurns,
+            toTurns = fromTurns + rounds.coerceIn(-MOST_ROUNDS, MOST_ROUNDS),
+            lasts = lasts,
+        ),
+    )
 }

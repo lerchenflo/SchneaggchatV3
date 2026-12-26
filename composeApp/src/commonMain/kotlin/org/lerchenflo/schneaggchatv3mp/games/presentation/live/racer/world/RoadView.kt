@@ -1,5 +1,7 @@
 package org.lerchenflo.schneaggchatv3mp.games.presentation.live.racer.world
 
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.MOST_LANES
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.NORMAL_LANES
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.LastingMeshes
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.LightColor
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.LitThings
@@ -16,22 +18,25 @@ private const val PIECES_BEHIND = 1
 /** What comes one after the other, places in [RoadMeshes.pieces]. After the last one it begins again. */
 private val Journey = listOf(0, 1, 2, 4, 3, 5, 5, 2, 0, 1, 0, 3, 2, 1)
 
-internal class RoadShapes {
+internal class RoadShapes(lanes: Int) {
     val pieces: List<MeshShape> =
         listOf(Countryside.WOODS, Countryside.WOODS, Countryside.FIELDS, Countryside.FIELDS, Countryside.BRIDGE, Countryside.VILLAGE)
-            .mapIndexed { number, countryside -> roadPiece(countryside, Random(number + 3)) }
-    val finish: MeshShape = finishGate()
+            .mapIndexed { number, countryside -> roadPiece(countryside, lanes, Random(number + 3)) }
+    val finish: MeshShape = finishGate(lanes)
 }
 
 internal class RoadMeshes(val pieces: List<StageMesh>, val finish: StageMesh)
 
-internal val LastingRoad = LastingMeshes(build = ::RoadShapes, upload = { shapes, uploadOne -> RoadMeshes(shapes.pieces.map(uploadOne), uploadOne(shapes.finish)) })
+private val LastingRoads = (1..MOST_LANES).map { lanes -> LastingMeshes(build = { RoadShapes(lanes) }, upload = { shapes, uploadOne -> RoadMeshes(shapes.pieces.map(uploadOne), uploadOne(shapes.finish)) }) }
+
+/** With this many lanes for each direction. */
+internal fun lastingRoad(lanes: Int) = LastingRoads[lanes - 1]
 
 /** A few pieces of the road that are always put down again further ahead. */
-internal class RoadView(stage: RunnerStage, seed: Long, finish: Double?, daytime: Daytime) {
+internal class RoadView(stage: RunnerStage, seed: Long, finish: Double?, daytime: Daytime, lanes: Int = NORMAL_LANES) {
     // The windows of the houses shine like headlights
     private val paint = stage.createLacquer(LightColor(1f, 1f, 1f)).apply { switchLights(VehicleLights.Off.copy(front = daytime.windows)) }
-    private val meshes = stage.meshes(LastingRoad)
+    private val meshes = stage.meshes(lastingRoad(lanes))
     private val pieces = List(PIECES) { stage.add(meshes.pieces[0], paint, litAs = LitThings.ROAD) }
     private val numbers = arrayOfNulls<Int>(PIECES)
     private val journeyFrom = seed.mod(Journey.size)

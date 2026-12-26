@@ -32,6 +32,7 @@ class OwnDrive(
     report: CarReport,
     startsAt: Long,
     private val isPaceRising: Boolean,
+    private val lanes: Int,
     private val finish: Double?,
     private var epoch: Int,
     private var number: Int,
@@ -39,7 +40,7 @@ class OwnDrive(
     private val tell: (RacerHappening) -> Unit,
 ) : Drive(status, startsAt) {
 
-    private var car = RacerCar(report.state, values, report.millis(), isPaceRising)
+    private var car = RacerCar(report.state, values, report.millis(), isPaceRising, lanes)
     override val state: CarState get() = car.state
     override val controls: Controls get() = car.controls
 
@@ -172,7 +173,7 @@ class OwnDrive(
         super.follow(status)
         if (values === before || car.time > 0) return
         val controls = car.controls
-        car = RacerCar(car.state, values, car.time, isPaceRising).also { it.controls = controls }
+        car = RacerCar(car.state, values, car.time, isPaceRising, lanes).also { it.controls = controls }
     }
 
     fun getPushed(sideways: Double, forward: Double) = car.pushed(sideways, forward)

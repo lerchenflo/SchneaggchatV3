@@ -4,13 +4,17 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalInspectionMode
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import org.lerchenflo.schneaggchatv3mp.chat.domain.UserIdentity
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.CarLook
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.NORMAL_LANES
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.RacerRace
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.FrameClock
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.hud.rememberStagePictures
@@ -20,6 +24,7 @@ import org.lerchenflo.schneaggchatv3mp.games.presentation.live.racer.world.Racer
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.racer.world.RacerShow
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.racer.world.RacerWorldInput
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.racer.world.fillWithRacerSample
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.racer.world.lastingRoad
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.LobbyWarmUp
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.StageView
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.rememberMaterialFiles
@@ -52,7 +57,7 @@ internal fun RacerScene(
     val currentSteering by rememberUpdatedState(steering)
     // The other cars get their details during the race
     val prepare = suspend {
-        RacerMeshes.prepare()
+        RacerMeshes.prepare(race.lanes)
         RacerMeshes.of(ownCar).detailed.prepare()
     }
     StageView(files = files ?: return, key = race, onShown = onShown, onFailed = onFailed, modifier = modifier, look = Daytime.of(race.startsAt).look, prepare = prepare) { stage ->
@@ -78,11 +83,15 @@ internal fun GarageScene(car: CarLook, onShown: () -> Unit, onFailed: () -> Unit
     val workshop = rememberCoroutineScope()
     val currentCar by rememberUpdatedState(car)
     val files by rememberMaterialFiles(onFailed)
-    StageView(files = files ?: return, key = Unit, onShown = onShown, onFailed = onFailed, modifier = modifier, look = Daytime.DAY.look, prepare = RacerMeshes::prepare) { stage ->
+    StageView(files = files ?: return, key = Unit, onShown = onShown, onFailed = onFailed, modifier = modifier, look = Daytime.DAY.look, prepare = { RacerMeshes.prepare(NORMAL_LANES) }) { stage ->
         GarageShow(stage, workshop, chosen = { currentCar })
     }
 }
 
-/** For the lobby, see [LobbyWarmUp]. */
+/** For the lobby, see [LobbyWarmUp]. [lanes]: as chosen for the next race. */
 @Composable
-internal fun RacerWarmUp(isRaceOpen: Boolean) = LobbyWarmUp(isRaceOpen, prepare = RacerMeshes::prepare, fill = ::fillWithRacerSample)
+internal fun RacerWarmUp(isRaceOpen: Boolean, lanes: Int) {
+    LobbyWarmUp(isRaceOpen, prepare = { RacerMeshes.prepare(lanes) }, fill = ::fillWithRacerSample)
+    // Somebody may change it while everybody is waiting
+    LaunchedEffect(lanes) { withContext(Dispatchers.Default) { lastingRoad(lanes).prepare() } }
+}

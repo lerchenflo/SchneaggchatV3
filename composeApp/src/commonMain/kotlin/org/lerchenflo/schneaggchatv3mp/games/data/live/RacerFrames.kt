@@ -18,6 +18,9 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.Controls
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.HitKind
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.LANE_CHANGE_MS
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.LaneChange
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.MOST_LANES
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.NORMAL_LANES
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.Slide
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.Vehicle
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.VehicleKind
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.carOf
@@ -37,6 +40,7 @@ sealed interface RacerFrame {
         val startsAt: Long,
         val mode: RacerMode,
         val finish: Double? = null,
+        val lanes: Int = NORMAL_LANES,
         val drivers: List<RacerDriverDto> = emptyList(),
         val vehicles: List<RacerVehicleDto> = emptyList(),
     ) : RacerFrame
@@ -137,6 +141,7 @@ sealed interface RacerFrame {
         val startsAt: Long,
         val mode: RacerMode,
         val finish: Double? = null,
+        val lanes: Int = NORMAL_LANES,
         val drivers: List<RacerDriverDto> = emptyList(),
         val vehicles: List<RacerVehicleDto> = emptyList(),
         val epoch: Int = 0,
@@ -185,6 +190,7 @@ data class RacerVehicleDto(
     /** Only for a wreck: whose car it was. */
     val driverId: String? = null,
     val aside: RacerAsideDto? = null,
+    val slide: RacerSlideDto? = null,
 )
 
 @Serializable
@@ -192,6 +198,9 @@ data class RacerLaneChangeDto(val at: Long, val to: Int, val lasts: Long = LANE_
 
 @Serializable
 data class RacerAsideDto(val at: Long, val from: Double, val to: Double)
+
+@Serializable
+data class RacerSlideDto(val at: Long, val fromX: Double, val toX: Double, val fromTurns: Double = 0.0, val toTurns: Double, val lasts: Long)
 
 /** [place] is the rank. */
 @Serializable
@@ -272,8 +281,8 @@ private fun CarReport.toInput(number: Int, epoch: Int) = RacerInput.Drive(
 fun RacerMatch?.after(frame: RacerFrame, now: Long): RacerMatch {
     val before = this ?: RacerMatch()
     return when (frame) {
-        is RacerFrame.Start -> matchOf(frame.startsAt, frame.mode, frame.finish, frame.drivers, frame.vehicles, reportedAt = frame.startsAt)
-        is RacerFrame.Snapshot -> matchOf(frame.startsAt, frame.mode, frame.finish, frame.drivers, frame.vehicles, reportedAt = maxOf(frame.startsAt, now))
+        is RacerFrame.Start -> matchOf(frame.startsAt, frame.mode, frame.finish, frame.lanes, frame.drivers, frame.vehicles, reportedAt = frame.startsAt)
+        is RacerFrame.Snapshot -> matchOf(frame.startsAt, frame.mode, frame.finish, frame.lanes, frame.drivers, frame.vehicles, reportedAt = maxOf(frame.startsAt, now))
             .copy(epoch = frame.epoch, events = before.events + RacerEvent.Renewed)
         is RacerFrame.Traffic -> before.withVehicles(frame.vehicles)
         is RacerFrame.Changed -> before.withVehicles(frame.vehicles)
@@ -302,11 +311,12 @@ private fun matchOf(
     startsAt: Long,
     mode: RacerMode,
     finish: Double?,
+    lanes: Int,
     drivers: List<RacerDriverDto>,
     vehicles: List<RacerVehicleDto>,
     reportedAt: Long,
 ) = RacerMatch(
-    overview = RacerOverview(startsAt, mode, finish, drivers.map { it.toStatus() }),
+    overview = RacerOverview(startsAt, mode, finish, lanes.coerceIn(1, MOST_LANES), drivers.map { it.toStatus() }),
     reports = drivers.associate { it.userId to CarReport(reportedAt, CarState(it.x, it.place, it.speed, it.sideways)) },
     vehicles = vehicles.associate { it.id to it.toVehicle() },
     lastNumbers = drivers.associate { it.userId to it.lastNumber },
@@ -351,6 +361,7 @@ private fun RacerVehicleDto.toVehicle() = Vehicle(
     hasHazards = hasHazards,
     driverId = driverId,
     aside = aside?.let { Aside(it.at, it.from, it.to) },
+    slide = slide?.let { Slide(it.at, it.fromX, it.toX, it.fromTurns, it.toTurns, it.lasts.coerceAtLeast(1)) },
 )
 
 private fun RacerStandingDto.toStanding() = RacerStanding(userId, place, metres, millis, rams, closePasses, isOut)
