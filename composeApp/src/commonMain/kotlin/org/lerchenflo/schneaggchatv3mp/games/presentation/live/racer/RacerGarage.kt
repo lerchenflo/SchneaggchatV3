@@ -53,6 +53,7 @@ import org.lerchenflo.schneaggchatv3mp.games.presentation.live.HudText
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveScenery
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.racer.world.DriverCars
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.racer.world.DriverPaints
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.racer.world.color
 import schneaggchatv3mp.composeapp.generated.resources.Res
 import schneaggchatv3mp.composeapp.generated.resources.live_racer_car_estate
 import schneaggchatv3mp.composeapp.generated.resources.live_racer_car_hatchback
@@ -99,7 +100,7 @@ private fun GarageContent(car: CarLook, onChoose: (CarLook) -> Unit, modifier: M
                 modifier = Modifier.align(Alignment.BottomCenter).padding(8.dp),
             )
         }
-        Paints(chosen = car.paint, onChoose = { onChoose(car.copy(paint = it)) })
+        Paints(chosen = car.color, onChoose = { onChoose(car.copy(paint = it)) })
     }
 }
 
@@ -124,10 +125,10 @@ private fun ModelButton(icon: ImageVector, label: String, onClick: () -> Unit) =
 }
 
 @Composable
-private fun Paints(chosen: Int, onChoose: (Int) -> Unit) {
+private fun Paints(chosen: Color, onChoose: (Int) -> Unit) {
     Row(horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth().selectableGroup()) {
         DriverPaints.forEachIndexed { number, color ->
-            PaintDot(color = color, label = stringResource(Res.string.live_racer_paint, number + 1), isChosen = number == chosen, onClick = { onChoose(number) }, modifier = Modifier.weight(1f))
+            PaintDot(color = color, label = stringResource(Res.string.live_racer_paint, number + 1), isChosen = color == chosen, onClick = { onChoose(number) }, modifier = Modifier.weight(1f))
         }
     }
 }
