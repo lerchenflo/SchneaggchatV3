@@ -21,8 +21,7 @@ class OtherDrive(
     status: DriverStatus,
     private var report: CarReport,
     startsAt: Long,
-    private val isPaceRising: Boolean,
-    private val lanes: Int,
+    private val rules: RaceRules,
 ) : Drive(status, startsAt) {
     override var state: CarState = report.state
         private set
@@ -50,7 +49,7 @@ class OtherDrive(
     }
 
     fun spin(at: Long, strength: Double) {
-        spinUntil = at + spinMillis(strength)
+        spinUntil = at + spinMillis(strength, rules.impact)
     }
 
     private fun shownAt(now: Long): CarState = guessAt(now).let {
@@ -60,11 +59,11 @@ class OtherDrive(
     private fun guessAt(now: Long): CarState {
         val seconds = (now - report.millis()).coerceIn(0, LONGEST_GUESS_MILLIS) / 1000.0
         val from = report.state
-        val speed = speedAfter(from.speed, seconds, controls.hasGas, controls.hasBrake, isBoosting(now), values, lowestSpeed(now, isPaceRising))
+        val speed = speedAfter(from.speed, seconds, controls.hasGas, controls.hasBrake, isBoosting(now), values, lowestSpeed(now, rules.isPaceRising))
         val wanted = sidewaysFor(controls.steer, speed, values)
         val delayed = exp(-seconds / STEER_DELAY)
         val x = from.x + wanted * seconds + (from.sideways - wanted) * STEER_DELAY * (1 - delayed)
-        val limit = railX(lanes) - CAR_WIDTH / 2
+        val limit = railX(rules.lanes) - CAR_WIDTH / 2
         return CarState(
             x = x.coerceIn(-limit, limit),
             place = from.place + (from.speed + speed) / 2 * seconds,

@@ -10,6 +10,17 @@ import kotlin.math.roundToLong
  */
 enum class HitKind { HEAD_ON, REAR, SCRAPE, RAIL }
 
+/**
+ * How much a crash costs, chosen in the lobby: [share] of the speed, control, health and boost that a HARD one takes away.
+ * With NONE everybody just drives on. [deadlyFrom]: the strength from which on a HEAD_ON is the end, null for never.
+ */
+enum class CrashImpact(val share: Double, val deadlyFrom: Double?) {
+    NONE(share = 0.0, deadlyFrom = null),
+    SOFT(share = 0.35, deadlyFrom = null),
+    NORMAL(share = 0.65, deadlyFrom = 0.75),
+    HARD(share = 1.0, deadlyFrom = 0.5),
+}
+
 /** [vehicle] is null at the rail, [strength] as in [hitStrength]. */
 class Hit(val at: Long, val kind: HitKind, val vehicle: Vehicle?, val strength: Double)
 
@@ -67,25 +78,26 @@ fun hitStrength(kind: HitKind, state: CarState, vehicle: Vehicle?, millis: Long)
 private fun coveredAt(x: Double, vehicle: Vehicle, millis: Long): Double =
     (overlap(x - vehicle.xAt(millis), CAR_WIDTH, vehicle.widthAt(millis)) / CAR_WIDTH).coerceIn(0.0, 1.0)
 
-/** From this strength on a HEAD_ON is the end, below it only costs much. */
-const val DEADLY_FROM = 0.5
-
-fun isDeadly(kind: HitKind, strength: Double): Boolean = kind == HitKind.HEAD_ON && strength >= DEADLY_FROM
+/** The end at once, a weaker HEAD_ON only costs much. */
+fun isDeadly(kind: HitKind, strength: Double, impact: CrashImpact): Boolean =
+    kind == HitKind.HEAD_ON && impact.deadlyFrom != null && strength >= impact.deadlyFrom
 
 private fun sidewaysOf(vehicle: Vehicle, millis: Long): Double = (vehicle.xAt(millis + 10) - vehicle.xAt(millis - 10)) / 0.02
 
 /** Even the softest REAR costs this much speed. */
 const val REAR_JOLT = 5 * KMH
 
-/** Not faster than the vehicle in front, or the car would glide through it. */
-fun speedAfterRear(speed: Double, vehicle: Vehicle, strength: Double, lowest: Double, millis: Long): Double {
+/** After a HARD one not faster than the vehicle in front, or the car would glide through it. */
+fun speedAfterRear(speed: Double, vehicle: Vehicle, strength: Double, lowest: Double, millis: Long, impact: CrashImpact): Double {
     val kept = (1 - strength) * (1 - strength)
-    return minOf(lowest + (speed - REAR_JOLT - lowest) * kept, vehicle.velocityAt(millis) - REAR_JOLT).coerceAtLeast(lowest)
+    val braked = minOf(lowest + (speed - REAR_JOLT - lowest) * kept, vehicle.velocityAt(millis) - REAR_JOLT).coerceAtLeast(lowest)
+    return speed + (braked - speed) * impact.share
 }
 
 const val SPIN_FROM = 0.45
 
-fun spinMillis(strength: Double): Long = (SPIN_MS * ((strength - SPIN_FROM) / (1 - SPIN_FROM)).coerceAtLeast(0.0)).roundToLong()
+fun spinMillis(strength: Double, impact: CrashImpact): Long =
+    (SPIN_MS * ((strength - SPIN_FROM) / (1 - SPIN_FROM)).coerceAtLeast(0.0) * impact.share).roundToLong()
 
 const val PROTECTED_LEAST_MS = 600L
 
@@ -100,7 +112,7 @@ const val LEAST_POWER = 0.7
 fun powerLost(strength: Double): Double =
     if (strength < HARD_FROM) 0.0 else LEAST_POWER_LOST + (MOST_POWER_LOST - LEAST_POWER_LOST) * (strength - HARD_FROM) / (1 - HARD_FROM)
 
-/** Speed and sideways push after a HEAD_ON that is not the end. */
+/** Speed and sideways push after a HARD HEAD_ON that is not the end. */
 const val GRAZED_SPEED = 0.6
 const val GRAZED_PUSH = 8.0
 

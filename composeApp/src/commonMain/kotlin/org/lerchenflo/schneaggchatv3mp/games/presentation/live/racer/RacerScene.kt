@@ -57,7 +57,7 @@ internal fun RacerScene(
     val currentSteering by rememberUpdatedState(steering)
     // The other cars get their details during the race
     val prepare = suspend {
-        RacerMeshes.prepare(race.lanes)
+        RacerMeshes.prepare(race.rules.lanes)
         RacerMeshes.of(ownCar).detailed.prepare()
     }
     StageView(files = files ?: return, key = race, onShown = onShown, onFailed = onFailed, modifier = modifier, look = Daytime.of(race.startsAt).look, prepare = prepare) { stage ->

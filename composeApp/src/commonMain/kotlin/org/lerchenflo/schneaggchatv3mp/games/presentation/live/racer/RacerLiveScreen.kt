@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -59,6 +60,7 @@ import org.lerchenflo.schneaggchatv3mp.games.presentation.live.hud.StartCountdow
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.hud.keepSwipesFromBackGesture
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.liveWinnerText
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.overWholeWindow
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.racer.world.CRASH_FILM_MILLIS
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.rememberIsEndDue
 import org.lerchenflo.schneaggchatv3mp.sharedUi.text.text
 import schneaggchatv3mp.composeapp.generated.resources.Res
@@ -74,7 +76,7 @@ import schneaggchatv3mp.composeapp.generated.resources.live_runner_metres
 private const val RACE_END_MILLIS = 4_500L
 
 /** The own crash or the way over the line is seen before the picture goes to somebody else. */
-private const val OWN_END_MILLIS = 1_900L
+private const val OWN_FINISH_MILLIS = 1_900L
 
 /** The hands are where they will stay by then. */
 private const val HOLDS_STRAIGHT_BEFORE_START_MILLIS = 300L
@@ -140,10 +142,13 @@ private fun RunningRace(
 ) {
     var isShown by remember(race) { mutableStateOf(false) }
     val steering = rememberRacerSteering(race)
-    val followedId = rememberFollowedId(state)
+    var isOwnEndSeen by rememberOwnEndSeen(state)
+    val followedId = if (state.isWatching && isOwnEndSeen) state.watchedId else state.ownUserId
     val input = if (state.isWatching) {
         // The button below does the same, for everyone who doesn't find the tap
-        Modifier.clickable(interactionSource = null, indication = null) { onAction(RacerLiveAction.OnWatchNextClick) }
+        Modifier.clickable(interactionSource = null, indication = null) {
+            if (isOwnEndSeen) onAction(RacerLiveAction.OnWatchNextClick) else isOwnEndSeen = true
+        }
     } else {
         Modifier.keepSwipesFromBackGesture().driveWithKeys(steering, onAction)
     }
@@ -276,15 +281,15 @@ private fun RaceControls(
 @Composable
 private fun RacerEnd.winnerNames(state: RacerLiveState): List<String> = winnerIds.map { state.users[it]?.name.text() }
 
-/** The own car, and a while after its end whom one watches. */
+/** After the own finish or the film of the own crash one watches somebody else. A tap may set it earlier. */
 @Composable
-private fun rememberFollowedId(state: RacerLiveState): String? {
-    var isOwnEndSeen by remember(state.race) { mutableStateOf(state.isWatching) }
+private fun rememberOwnEndSeen(state: RacerLiveState): MutableState<Boolean> {
+    val isOwnEndSeen = remember(state.race) { mutableStateOf(state.isWatching) }
     LaunchedEffect(state.race, state.isWatching) {
-        if (state.isWatching) delay(OWN_END_MILLIS)
-        isOwnEndSeen = state.isWatching
+        if (state.isWatching) delay(if (state.own?.outAt != null) CRASH_FILM_MILLIS else OWN_FINISH_MILLIS)
+        isOwnEndSeen.value = state.isWatching
     }
-    return if (state.isWatching && isOwnEndSeen) state.watchedId else state.ownUserId
+    return isOwnEndSeen
 }
 
 @Composable

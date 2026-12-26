@@ -4055,6 +4055,11 @@
     <string name="live_setting_traffic">Traffic</string>
     <string name="live_setting_lanes">Lanes per direction</string>
     <string name="live_setting_lanes_description">With only one you overtake on the oncoming lane</string>
+    <string name="live_setting_impact">Crashes</string>
+    <string name="live_setting_impact_description">How much a crash costs. With "None" you just drive on</string>
+    <string name="live_option_impact_none">None</string>
+    <string name="live_option_impact_soft">Soft</string>
+    <string name="live_option_impact_hard">Hard</string>
     <string name="live_option_kilometers">%1$s km</string>
     <string name="live_option_light">Light</string>
     <string name="live_option_dense">Dense</string>

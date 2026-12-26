@@ -12,6 +12,7 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.live.RacerMove
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.RacerOverview
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.RacerStanding
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.TrafficJam
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.CrashImpact
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.Aside
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.CarState
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.Controls
@@ -41,6 +42,7 @@ sealed interface RacerFrame {
         val mode: RacerMode,
         val finish: Double? = null,
         val lanes: Int = NORMAL_LANES,
+        val impact: CrashImpact = CrashImpact.HARD,
         val drivers: List<RacerDriverDto> = emptyList(),
         val vehicles: List<RacerVehicleDto> = emptyList(),
     ) : RacerFrame
@@ -142,6 +144,7 @@ sealed interface RacerFrame {
         val mode: RacerMode,
         val finish: Double? = null,
         val lanes: Int = NORMAL_LANES,
+        val impact: CrashImpact = CrashImpact.HARD,
         val drivers: List<RacerDriverDto> = emptyList(),
         val vehicles: List<RacerVehicleDto> = emptyList(),
         val epoch: Int = 0,
@@ -281,8 +284,8 @@ private fun CarReport.toInput(number: Int, epoch: Int) = RacerInput.Drive(
 fun RacerMatch?.after(frame: RacerFrame, now: Long): RacerMatch {
     val before = this ?: RacerMatch()
     return when (frame) {
-        is RacerFrame.Start -> matchOf(frame.startsAt, frame.mode, frame.finish, frame.lanes, frame.drivers, frame.vehicles, reportedAt = frame.startsAt)
-        is RacerFrame.Snapshot -> matchOf(frame.startsAt, frame.mode, frame.finish, frame.lanes, frame.drivers, frame.vehicles, reportedAt = maxOf(frame.startsAt, now))
+        is RacerFrame.Start -> matchOf(frame.startsAt, frame.mode, frame.finish, frame.lanes, frame.impact, frame.drivers, frame.vehicles, reportedAt = frame.startsAt)
+        is RacerFrame.Snapshot -> matchOf(frame.startsAt, frame.mode, frame.finish, frame.lanes, frame.impact, frame.drivers, frame.vehicles, reportedAt = maxOf(frame.startsAt, now))
             .copy(epoch = frame.epoch, events = before.events + RacerEvent.Renewed)
         is RacerFrame.Traffic -> before.withVehicles(frame.vehicles)
         is RacerFrame.Changed -> before.withVehicles(frame.vehicles)
@@ -312,11 +315,12 @@ private fun matchOf(
     mode: RacerMode,
     finish: Double?,
     lanes: Int,
+    impact: CrashImpact,
     drivers: List<RacerDriverDto>,
     vehicles: List<RacerVehicleDto>,
     reportedAt: Long,
 ) = RacerMatch(
-    overview = RacerOverview(startsAt, mode, finish, lanes.coerceIn(1, MOST_LANES), drivers.map { it.toStatus() }),
+    overview = RacerOverview(startsAt, mode, finish, lanes.coerceIn(1, MOST_LANES), impact, drivers.map { it.toStatus() }),
     reports = drivers.associate { it.userId to CarReport(reportedAt, CarState(it.x, it.place, it.speed, it.sideways)) },
     vehicles = vehicles.associate { it.id to it.toVehicle() },
     lastNumbers = drivers.associate { it.userId to it.lastNumber },

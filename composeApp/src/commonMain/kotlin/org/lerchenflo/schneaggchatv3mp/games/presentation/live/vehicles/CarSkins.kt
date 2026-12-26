@@ -23,6 +23,7 @@ internal object CarSkins {
     val Dashboard = Skin(Finish.DULL, Color(0xFF1E2024))
     val Screen = Skin(Finish.GLASS, Color(0xFF1C5C8C))
     val Overall = Skin(Finish.DULL, Color(0xFF2F4F7E))
+    val Airbag = Skin(Finish.DULL, Color(0xFFE6E3DC))
     val Helmet = Skin(Finish.GLASS, Color(0xFFE9ECEF))
 
     val LampHousing = Skin(Finish.DULL, Color(0xFF0B0C0E))

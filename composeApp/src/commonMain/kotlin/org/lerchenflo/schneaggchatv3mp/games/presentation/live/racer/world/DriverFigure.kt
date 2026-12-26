@@ -1,16 +1,12 @@
 package org.lerchenflo.schneaggchatv3mp.games.presentation.live.racer.world
 
-import androidx.compose.ui.graphics.Color
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.CAR_WIDTH
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.CarState
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.Drive
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.HitKind
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.Vehicle
-import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.LightColor
-import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.LitThings
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.Point3
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.RunnerStage
-import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.StageThing
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.vehicles.CarDamage
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.vehicles.VehicleFigure
 import kotlin.math.abs
@@ -28,23 +24,13 @@ private const val NEAR_UNTIL = 29f
 /** In meters per second, for a car that is out. */
 private const val WRECKED_AT = 70f
 
-/** Higher than the lamps are, so that more light falls on the road than on the cars ahead. */
-private const val BEAM_HEIGHT = 2.4f
-private const val BEAM_AHEAD = 1.4f
-private const val BEAM_REACH = 80f
-private const val FLASH_REACH = 130f
-private const val BEAM_ON_ROAD = 7000f
-private const val FLASH_ON_ROAD = 16000f
-
-/** As a share of the light on the road. */
+/** Of the light on the road. */
 private const val BEAM_ON_VEHICLES = 0.025f
-private val BeamColor = Color(0xFFFFF0D0)
 
 /** The car of somebody in the race. */
 internal class DriverFigure(stage: RunnerStage, private val car: VehicleFigure, private val daytime: Daytime, private val lanes: Int, hasBeam: Boolean) {
     val motion = CarMotion()
-    private val beams = if (hasBeam && daytime.hasBeams) stage.beams(BEAM_ON_ROAD, BEAM_REACH) else emptyList()
-    private val flashBeams = if (hasBeam) stage.beams(FLASH_ON_ROAD, FLASH_REACH) else emptyList()
+    private val beams = if (hasBeam) HeadBeams(stage, daytime, BEAM_ON_VEHICLES) else null
     private val laneChange = LaneChangeSignal()
     private val brakeLights = BrakeLights()
     private val blinker = Blinker()
@@ -108,8 +94,8 @@ internal class DriverFigure(stage: RunnerStage, private val car: VehicleFigure, 
         car.switch(daytime.lights(brakeLights.isLit, isFlashing, signal))
         // Blinks as long as a second crash is not counted
         car.isShown = !drive.isProtected(now) || now / BLINK_MILLIS % 2 == 0L
-        (beams + flashBeams).forEach { it.moveTo(x, BEAM_HEIGHT, z - BEAM_AHEAD, turn = turn) }
-        switchBeams(isOn = true, isFlashing)
+        beams?.moveTo(x, z, turn)
+        beams?.switch(isOn = true, isFlashing)
     }
 
     /** The hazard lights go over everything, and what the driver chose over what goes on by itself. */
@@ -120,11 +106,6 @@ internal class DriverFigure(stage: RunnerStage, private val car: VehicleFigure, 
             chosen != Signal.NONE -> chosen
             else -> aside
         }
-    }
-
-    private fun switchBeams(isOn: Boolean, isFlashing: Boolean = false) {
-        beams.forEach { it.isShown = isOn }
-        flashBeams.forEach { it.isShown = isFlashing }
     }
 
     fun hurt(hit: CarDamage.() -> Unit) {
@@ -154,16 +135,11 @@ internal class DriverFigure(stage: RunnerStage, private val car: VehicleFigure, 
         car.moveTo(x, z, y = y, turn = ending.turn, pitch = ending.pitch, roll = ending.roll)
         car.switch(daytime.lights(isBraking = false, isFlashing = false, signal = blinker.lit(Signal.HAZARDS, now)))
         car.isShown = true
-        switchBeams(isOn = false)
+        beams?.switch(isOn = false)
     }
 
     fun hide() {
         car.isShown = false
-        switchBeams(isOn = false)
+        beams?.switch(isOn = false)
     }
 }
-
-private fun RunnerStage.beams(strength: Float, reach: Float): List<StageThing> = listOf(
-    addBeam(LightColor(BeamColor, strength), reach, LitThings.ROAD),
-    addBeam(LightColor(BeamColor, strength * BEAM_ON_VEHICLES), reach, LitThings.VEHICLES),
-)

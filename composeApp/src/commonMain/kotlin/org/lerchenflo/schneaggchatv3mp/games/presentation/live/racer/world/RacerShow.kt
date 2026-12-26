@@ -7,6 +7,7 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.Drive
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.HitKind
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.RAM_MOST
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.RacerHappening
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.carsBehind
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.railX
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.ConfettiRain
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.Point3
@@ -45,6 +46,9 @@ private const val SMOKES_BELOW = 0.4f
 /** In meters, farther away nobody sees the smoke of a wreck. */
 private const val WRECK_SMOKES_WITHIN = 200.0
 
+/** Of the light on the road, so that the rear of the followed car lights up. */
+private const val ON_CAR_AHEAD = 0.06f
+
 /** The whole picture of the race: moves on the race itself and everything that is seen of it. */
 internal class RacerShow(private val stage: RunnerStage, private val input: RacerWorldInput, workshop: CoroutineScope) : StageShow {
     private class Driver(val look: CarLook, val figure: DriverFigure)
@@ -53,12 +57,14 @@ internal class RacerShow(private val stage: RunnerStage, private val input: Race
     private val happenings = race.happenings.reader()
     private val daytime = Daytime.of(race.startsAt)
     private val garage = Garage(stage, workshop)
-    private val road = RoadView(stage, seed = race.startsAt, race.finish, daytime, race.lanes)
+    private val road = RoadView(stage, seed = race.startsAt, race.finish, daytime, race.rules.lanes)
     private val traffic = TrafficView(garage, daytime)
     private val drivers = HashMap<String, Driver>()
     private val effects = RacerEffects(stage)
     private val slowMotion = SlowMotion()
     private val confetti = ConfettiRain(stage)
+    private val film = CrashFilm(stage, hasAirbag = race.own?.let(race::lookOf)?.hasAirbag == true)
+    private val lightFromBehind = HeadBeams(stage, daytime, ON_CAR_AHEAD)
     private val streaks = WindView(stage, RoadWind, streakShape())
     private val signs = DriverSigns(stage, input.pictureOf)
     private val healthBars = CarHealthSigns(stage)
@@ -68,6 +74,9 @@ internal class RacerShow(private val stage: RunnerStage, private val input: Race
     private var lastFollowed: String? = null
     private var sinceEffect = 0f
     private var aroundWinner = WINNER_FROM
+
+    /** The own crash is shown to its end first. */
+    private val isOver: Boolean get() = race.isOver && !film.isRunning
 
     init {
         stage.light(daytime.mood)
@@ -84,20 +93,34 @@ internal class RacerShow(private val stage: RunnerStage, private val input: Race
         race.advance(input.serverTimeAt(nanos))
         happenings.readNew(::react)
         val pictureSeconds = slowMotion.slowed(seconds)
-        val followed = (if (race.isOver) race.ranked().firstOrNull() else input.followedId()?.let(race::find) ?: race.ranked().firstOrNull()) ?: return
+        if (input.followedId() == race.own?.userId) film.advance(seconds) else film.stop()
+        val followed = (if (isOver) race.ranked().firstOrNull() else input.followedId()?.let(race::find) ?: race.ranked().firstOrNull()) ?: return
         val place = followed.shown.place
         road.show(place)
-        if (race.isOver) traffic.clear() else traffic.show(race, place, seconds, pictureSeconds)
+        // The film shows only the cabin, nothing may drive through it
+        val isAlone = isOver || film.isInside
+        if (isAlone) traffic.clear() else traffic.show(race, place, seconds, pictureSeconds)
         race.drives.forEach { drive ->
             val figure = figureOf(drive)
             figure.detailFor(distance = abs(drive.shown.place - place).toFloat())
             figure.show(drive, race.now, seconds, pictureSeconds, chosen = drive.blinker.toSignal(), wreck = drive.status.wreckId?.let(race.traffic::find))
-            if (race.isOver && drive !== followed) figure.hide()
+            if (isAlone && drive !== followed || film.isInside) figure.hide()
         }
-        if (!race.isOver) showLastingEffects(pictureSeconds, place)
+        if (!isAlone) showLastingEffects(pictureSeconds, place)
+        showLightFromBehind(followed)
         effects.show(pictureSeconds, camera.eye)
         showFrom(followed, seconds, camera)
-        if (race.isOver) figureOf(followed).let { confetti.rainOver(it.x, it.z, seconds, camera.eye) }
+        if (isOver) figureOf(followed).let { confetti.rainOver(it.x, it.z, seconds, camera.eye) }
+    }
+
+    /** Who drives behind is never in the picture, but the light falls past the followed car onto the road. Whoever flashes goes before the nearest one. */
+    private fun showLightFromBehind(followed: Drive) {
+        val behind = if (isOver || film.isRunning) emptyList() else race.carsBehind(followed).filter { it.gap < FLASH_REACH }
+        val flasher = behind.lastOrNull { it.driver?.isFlashing(race.now) == true }
+        val car = (flasher ?: behind.lastOrNull())?.takeIf { it.driver == null || it.driver !== race.own } ?: return lightFromBehind.switch(isOn = false)
+        val figure = figureOf(followed)
+        lightFromBehind.moveTo(figure.x + car.sideways.toFloat(), figure.z + car.gap.toFloat())
+        lightFromBehind.switch(isOn = true, isFlashing = flasher != null)
     }
 
     private fun showFrom(followed: Drive, seconds: Float, camera: StageCamera) {
@@ -105,7 +128,8 @@ internal class RacerShow(private val stage: RunnerStage, private val input: Race
         lastFollowed = followed.userId
         val speed = followed.state.speed
         val figure = figureOf(followed)
-        this.camera.follow(figure, speed, followed.isBoosting(race.now), around(seconds), seconds, camera)
+        this.camera.follow(figure, speed, followed.isBoosting(race.now), around(followed, seconds), seconds, camera)
+        if (film.isInside) film.showInside(figure, camera)
         traffic.showTo(camera.eye, figure.z)
         race.drives.forEach { figureOf(it).showTo(camera.eye, figure.z) }
         streaks.show(if (followed.isBoosting(race.now)) 1f else 0f, seconds, from = Point3(figure.x, 0f, camera.eye.z))
@@ -113,15 +137,16 @@ internal class RacerShow(private val stage: RunnerStage, private val input: Race
     }
 
     private fun showSigns(followed: Drive, from: Float) = race.drives.forEach { drive ->
-        val isShown = drive !== followed && drive.outAt == null && !race.isOver
+        val isShown = drive !== followed && drive.outAt == null && !isOver && !film.isInside
         val size = signSize(distance = from - figureOf(drive).z)
         if (isShown) signs.show(drive.userId, figureOf(drive), size) else signs.hide(drive.userId)
         if (isShown && drive.healthShare < 1f) healthBars.show(drive.userId, figureOf(drive), size, drive.healthShare) else healthBars.hide(drive.userId)
     }
 
     /** Before the start the camera goes from the front of the car to its place, at the end around the winner. */
-    private fun around(seconds: Float): Float {
-        if (!race.isOver) return FLIGHT_FROM * smooth(1f - shareBetween(race.now.toFloat(), FLIGHT_BEGINS_AT, FLIGHT_ENDS_AT))
+    private fun around(followed: Drive, seconds: Float): Float {
+        if (film.isRunning) return film.aroundFor(figureOf(followed))
+        if (!isOver) return FLIGHT_FROM * smooth(1f - shareBetween(race.now.toFloat(), FLIGHT_BEGINS_AT, FLIGHT_ENDS_AT))
         aroundWinner = (aroundWinner + seconds / WINNER_ROUND_SECONDS) % 1f
         return aroundWinner
     }
@@ -130,7 +155,7 @@ internal class RacerShow(private val stage: RunnerStage, private val input: Race
     private fun figureOf(drive: Drive): DriverFigure {
         val look = race.lookOf(drive)
         drivers[drive.userId]?.let { if (it.look == look) return it.figure else it.figure.hide() }
-        return DriverFigure(stage, garage.driverCar(look), daytime, race.lanes, hasBeam = drive === race.own).also { drivers[drive.userId] = Driver(look, it) }
+        return DriverFigure(stage, garage.driverCar(look), daytime, race.rules.lanes, hasBeam = drive === race.own).also { drivers[drive.userId] = Driver(look, it) }
     }
 
     private fun findFigure(userId: String): DriverFigure? = drivers[userId]?.figure
@@ -140,7 +165,10 @@ internal class RacerShow(private val stage: RunnerStage, private val input: Race
     private fun react(happening: RacerHappening) {
         when (happening) {
             is RacerHappening.Hit -> showHit(happening)
-            is RacerHappening.Out -> if (happening.userId == input.followedId()) camera.hit(strength = 1.6f)
+            is RacerHappening.Out -> {
+                if (happening.userId == input.followedId()) camera.hit(strength = 1.6f)
+                if (happening.userId == race.own?.userId) film.start()
+            }
             is RacerHappening.Ram -> showRam(happening)
             is RacerHappening.CloseCall -> camera.hit(strength = 0.12f)
             is RacerHappening.LightHorn -> race.find(happening.userId)?.let { traffic.answer(race, it.state.place) }
@@ -153,13 +181,14 @@ internal class RacerShow(private val stage: RunnerStage, private val input: Race
         val figure = findFigure(hit.userId) ?: return
         val vehicle = hit.vehicleId?.let(race.traffic::find)
         val crash = crashOf(hit, before = figure.lastState ?: return, vehicle, race.now)
-        figure.crash(crash)
-        figure.hurt { take(crash) }
+        val felt = Crash(crash.kind, crash.strength * race.rules.impact.share.toFloat(), crash.turns)
+        figure.crash(felt)
+        figure.hurt { take(felt) }
         effects.crash(crash, figure, speedOf(hit.userId))
         vehicle?.let { traffic.shove(it, crash) }
         if (hit.userId != input.followedId()) return
-        camera.hit(strength = if (crash.isAlongSide) 0.2f + 0.4f * crash.strength else 0.3f + 1.1f * crash.strength)
-        if (crash.isHard) slowMotion.begin()
+        camera.hit(strength = if (felt.isAlongSide) 0.2f + 0.4f * felt.strength else 0.3f + 1.1f * felt.strength)
+        if (felt.isHard) slowMotion.begin()
     }
 
     private fun showRam(ram: RacerHappening.Ram) {
@@ -200,5 +229,5 @@ internal class RacerShow(private val stage: RunnerStage, private val input: Race
     private fun smokeOf(drive: Drive, figure: DriverFigure): Float = maxOf(figure.smoke, 1f - drive.healthShare / SMOKES_BELOW)
 
     private fun leansOnRail(drive: Drive): Boolean =
-        abs(drive.state.x) + CAR_WIDTH / 2 >= railX(race.lanes) - 0.02 && drive.controls.steer * drive.state.x > 0
+        abs(drive.state.x) + CAR_WIDTH / 2 >= railX(race.rules.lanes) - 0.02 && drive.controls.steer * drive.state.x > 0
 }

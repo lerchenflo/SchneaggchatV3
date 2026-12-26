@@ -19,8 +19,7 @@ class RacerRace(private var match: RacerMatch, private val ownUserId: String, se
     val mode: RacerMode = match.overview.mode
     val finish: Double? = match.overview.finish
 
-    /** For each direction. */
-    val lanes: Int = match.overview.lanes
+    val rules = RaceRules(isPaceRising = match.overview.mode == RacerMode.LAST_DRIVER, match.overview.lanes, match.overview.impact)
 
     /** Since the start of the race, before it negative. In whole milliseconds, that is how hits are counted on both sides. */
     var now = serverNow - startsAt
@@ -40,7 +39,6 @@ class RacerRace(private var match: RacerMatch, private val ownUserId: String, se
 
     val isOver: Boolean get() = match.overview.end != null
     private var seenEvents = match.events.count
-    private val isPaceRising = mode == RacerMode.LAST_DRIVER
 
     init {
         traffic.follow(match.vehicles, now)
@@ -54,9 +52,9 @@ class RacerRace(private var match: RacerMatch, private val ownUserId: String, se
     private fun enter(status: DriverStatus) {
         val report = match.reports[status.userId] ?: return
         drivesById[status.userId] = if (status.userId == ownUserId) {
-            OwnDrive(status, report, startsAt, isPaceRising, lanes, finish, match.epoch, ownLastNumber, send, happenings::add)
+            OwnDrive(status, report, startsAt, rules, finish, match.epoch, ownLastNumber, send, happenings::add)
         } else {
-            OtherDrive(status, report, startsAt, isPaceRising, lanes)
+            OtherDrive(status, report, startsAt, rules)
         }
     }
 

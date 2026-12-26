@@ -3,6 +3,7 @@ package org.lerchenflo.schneaggchatv3mp.games.domain.live
 import kotlinx.serialization.Serializable
 import org.lerchenflo.schneaggchatv3mp.games.domain.GameSaveSlot
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.CarState
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.CrashImpact
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.NORMAL_LANES
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.CarValues
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.Controls
@@ -103,6 +104,7 @@ data class RacerOverview(
     val finish: Double? = null,
     /** For each direction. */
     val lanes: Int = NORMAL_LANES,
+    val impact: CrashImpact = CrashImpact.HARD,
     /** Empty only when the user came back into a lobby whose match is already over. */
     val drivers: List<DriverStatus> = emptyList(),
     /** Set when the match is over. */

@@ -25,17 +25,18 @@ import org.lerchenflo.schneaggchatv3mp.games.presentation.live.vehicles.Van
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.vehicles.VehicleFigure
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.vehicles.VehicleModel
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.vehicles.VehicleShape
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.vehicles.crashCabinShapes
 
 /** What the drivers can choose, [CarLook.model] counts from here. How they drive is in [CARS], in the same order. */
 internal val DriverCars: List<DriverCar> = listOf(
     car(SportsCar), car(OldConvertible, paint = RED), car(Estate), car(OffRoader), car(Pickup), car(BigVan, paint = GRAY),
-    DriverCar(BLACK) { detail -> VehicleShape.tractor(Asphalt, detail) },
+    DriverCar(BLACK, hasAirbag = false) { detail -> VehicleShape.tractor(Asphalt, detail) },
 )
 
 /** [paint]: as long as nobody picks another one, a number of [DriverPaints]. */
-internal class DriverCar(val paint: Int, val shapeWith: (Detail) -> VehicleShape)
+internal class DriverCar(val paint: Int, val hasAirbag: Boolean, val shapeWith: (Detail) -> VehicleShape)
 
-private fun car(form: CarForm, paint: Int = BLACK) = DriverCar(paint) { detail -> VehicleShape.car(form, Asphalt, detail) }
+private fun car(form: CarForm, paint: Int = BLACK) = DriverCar(paint, hasAirbag = !form.cabin.isOpen) { detail -> VehicleShape.car(form, Asphalt, detail) }
 
 private const val RED = 0
 private const val BLACK = 6
@@ -45,6 +46,9 @@ private const val GRAY = 8
 internal val DriverPaints = listOf(
     Color(0xFFA0131A), Color(0xFF14509E), Color(0xFFD9870E), Color(0xFF1E7D4B), Color(0xFFDDE2E6), Color(0xFF5B2A86), Color(0xFF23262B), Color(0xFF1C8A9A), Color(0xFF7C8288),
 )
+
+/** Also for a number that only a later version of the app knows. */
+internal val CarLook.hasAirbag: Boolean get() = DriverCars[model.mod(DriverCars.size)].hasAirbag
 
 /** Also for a number that only a later version of the app knows. */
 internal val CarLook.color: Color get() = DriverPaints[paint.mod(DriverPaints.size)]
@@ -74,11 +78,14 @@ internal object RacerMeshes {
         }
     }
 
+    val crashCabin = LastingMeshes(build = { crashCabinShapes() }, upload = { shapes, uploadOne -> shapes.map(uploadOne) })
+
     /** Enough for a race to begin on a road with this many [lanes] for each direction. */
     suspend fun prepare(lanes: Int) {
         drivers.forEach { it.simple.prepare() }
         traffic.values.forEach { it.prepare() }
         lastingRoad(lanes).prepare()
+        crashCabin.prepare()
     }
 
     fun of(look: CarLook): DriverMeshes = drivers[look.model.mod(drivers.size)]
