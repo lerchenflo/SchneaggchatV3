@@ -4059,6 +4059,14 @@
     <string name="live_racer_how_to_touch">Drag on the left to steer, the pedals are on the right</string>
     <string name="live_racer_how_to_keys">Arrow keys to drive, L to flash the lights, space for the boost</string>
     <string name="live_racer_result_detail">%1$d rams, %2$d close passes</string>
+    <string name="live_racer_car_sports">Sports car</string>
+    <string name="live_racer_car_hatchback">Hatchback</string>
+    <string name="live_racer_car_estate">Estate</string>
+    <string name="live_racer_car_off_roader">Off-roader</string>
+    <string name="live_racer_car_pickup">Pickup</string>
+    <string name="live_racer_previous_car">Previous car</string>
+    <string name="live_racer_next_car">Next car</string>
+    <string name="live_racer_paint">Color %1$d</string>
     <string name="live_rules_racer">Three lanes are yours, the other three come towards you. Traffic drives on both sides, a head-on crash ends your race. Depending on the mode the first one at the finish wins, or whoever drives the longest</string>
     <string name="live_rules_racer_ram">Ram</string>
     <string name="live_rules_racer_ram_text">Hit another driver from the side and they slide away, into the rail or into the traffic</string>

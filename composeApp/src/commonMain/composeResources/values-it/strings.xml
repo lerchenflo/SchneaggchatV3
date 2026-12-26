@@ -4048,6 +4048,14 @@
     <string name="live_racer_how_to_touch">Trascina a sinistra per sterzare, i pedali sono a destra</string>
     <string name="live_racer_how_to_keys">Frecce per guidare, L per lampeggiare, barra spaziatrice per il turbo</string>
     <string name="live_racer_result_detail">%1$d speronate, %2$d sorpassi al pelo</string>
+    <string name="live_racer_car_sports">Sportiva</string>
+    <string name="live_racer_car_hatchback">Compatta</string>
+    <string name="live_racer_car_estate">Station wagon</string>
+    <string name="live_racer_car_off_roader">Fuoristrada</string>
+    <string name="live_racer_car_pickup">Pick-up</string>
+    <string name="live_racer_previous_car">Auto precedente</string>
+    <string name="live_racer_next_car">Auto successiva</string>
+    <string name="live_racer_paint">Colore %1$d</string>
     <string name="live_rules_racer">Tre corsie sono tue, sulle altre tre arrivano tutti di fronte. Il traffico viaggia in entrambi i sensi, uno scontro frontale chiude la tua gara. A seconda della modalità vince chi arriva primo al traguardo o chi resta in strada più a lungo</string>
     <string name="live_rules_racer_ram">Speronare</string>
     <string name="live_rules_racer_ram_text">Colpisci un altro di lato e scivola via, contro il guardrail o nel traffico</string>

@@ -11,7 +11,11 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import org.lerchenflo.schneaggchatv3mp.app.SessionCache
 import org.lerchenflo.schneaggchatv3mp.chat.domain.UserIdentityRepository
+import org.lerchenflo.schneaggchatv3mp.games.domain.GameDifficulty
+import org.lerchenflo.schneaggchatv3mp.games.domain.GameSaveRepository
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.CarLook
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.LAST_CAR_VERSION
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.LastCarSlot
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveConnectionState
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveGamesRepository
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.RacerMatch
@@ -34,18 +38,16 @@ class RacerLiveViewModel(
     private val repository: LiveGamesRepository,
     userIdentityRepository: UserIdentityRepository,
     appVersion: AppVersion,
+    private val gameSaves: GameSaveRepository,
 ) : ViewModel() {
 
     val isDesktop: Boolean = appVersion.isDesktop()
 
-    private val _state = MutableStateFlow(RacerLiveState(ownUserId = SessionCache.requireLoggedIn()?.userId.orEmpty()))
+    private val _state = MutableStateFlow(RacerLiveState(ownUserId = SessionCache.requireLoggedIn()?.userId.orEmpty(), ownCar = anyCar()))
     val state = _state.asStateFlow()
 
     /** They have to reach the server in their order. */
     private val moves = Channel<RacerMove>(Channel.UNLIMITED)
-
-    /** Another car in every race. */
-    private val random = Random.Default
 
     init {
         repository.lobby.collectInto { copy(lobby = it) }
@@ -55,12 +57,14 @@ class RacerLiveViewModel(
             .collectInto { copy(users = it) }
         viewModelScope.launch { for (move in moves) repository.play(move) }
         viewModelScope.launch { keepRacing() }
+        viewModelScope.launch { fetchLastCar() }
     }
 
     fun serverNow(): Long = repository.serverNow()
 
     fun onAction(action: RacerLiveAction) {
         when (action) {
+            is RacerLiveAction.OnCarChoose -> chooseForNextRace(action.car)
             RacerLiveAction.OnLightHorn -> _state.value.race?.flashLights()
             RacerLiveAction.OnBoost -> _state.value.race?.boost()
             RacerLiveAction.OnWatchNextClick -> _state.update { it.copy(chosenWatchedId = it.nextWatchedId) }
@@ -87,10 +91,18 @@ class RacerLiveViewModel(
     }
 
     private fun chooseCar(race: RacerRace) {
-        if (race.own == null || race.now >= 0) return
-        val car = CarLook(random.nextInt(DriverCars.size), random.nextInt(DriverPaints.size))
+        if (race.own != null && race.now < 0) moves.trySend(RacerMove.ChooseCar(_state.value.ownCar))
+    }
+
+    /** Whoever never chose one gets any. */
+    private suspend fun fetchLastCar() {
+        val last = gameSaves.load(LastCarSlot, CarLook.serializer(), LAST_CAR_VERSION) ?: return
+        _state.update { it.copy(ownCar = last.data) }
+    }
+
+    private fun chooseForNextRace(car: CarLook) {
         _state.update { it.copy(ownCar = car) }
-        moves.trySend(RacerMove.ChooseCar(car))
+        gameSaves.saveAsync(LastCarSlot, CarLook.serializer(), LAST_CAR_VERSION, GameDifficulty.MEDIUM, car)
     }
 
     private suspend fun keepRacing() {
@@ -103,6 +115,8 @@ class RacerLiveViewModel(
             race.advance(serverNow())
         }
     }
+
+    private fun anyCar() = CarLook(model = Random.nextInt(DriverCars.size), paint = Random.nextInt(DriverPaints.size))
 
     private fun RacerMatch?.playerIds(): List<String> =
         (this?.overview?.drivers.orEmpty().map { it.userId } + this?.overview?.end?.standings.orEmpty().map { it.userId }).distinct()

@@ -1,0 +1,161 @@
+package org.lerchenflo.schneaggchatv3mp.games.presentation.live.racer
+
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.compose.currentStateAsState
+import org.jetbrains.compose.resources.stringResource
+import org.koin.compose.viewmodel.koinViewModel
+import org.lerchenflo.schneaggchatv3mp.app.theme.SchneaggchatTheme
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.CarLook
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveGameId
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.HudSurface
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.HudText
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveScenery
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.racer.world.DriverCars
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.racer.world.DriverPaints
+import schneaggchatv3mp.composeapp.generated.resources.Res
+import schneaggchatv3mp.composeapp.generated.resources.live_racer_car_estate
+import schneaggchatv3mp.composeapp.generated.resources.live_racer_car_hatchback
+import schneaggchatv3mp.composeapp.generated.resources.live_racer_car_off_roader
+import schneaggchatv3mp.composeapp.generated.resources.live_racer_car_pickup
+import schneaggchatv3mp.composeapp.generated.resources.live_racer_car_sports
+import schneaggchatv3mp.composeapp.generated.resources.live_racer_next_car
+import schneaggchatv3mp.composeapp.generated.resources.live_racer_paint
+import schneaggchatv3mp.composeapp.generated.resources.live_racer_previous_car
+
+private val PAINT_SIZE = 32.dp
+private val PAINT_TOUCH_SIZE = 48.dp
+private val CHOSEN_RING = 3.dp
+
+/** In the order of [DriverCars]. */
+private val CarNames = listOf(
+    Res.string.live_racer_car_sports,
+    Res.string.live_racer_car_hatchback,
+    Res.string.live_racer_car_estate,
+    Res.string.live_racer_car_off_roader,
+    Res.string.live_racer_car_pickup,
+)
+
+/** In the lobby instead of the scenery of the game: the own car for the next race. [modifier] is for its picture. */
+@Composable
+internal fun RacerGarage(modifier: Modifier = Modifier, viewModel: RacerLiveViewModel = koinViewModel()) {
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    GarageContent(car = state.ownCar, onChoose = { viewModel.onAction(RacerLiveAction.OnCarChoose(it)) }, modifier = modifier)
+}
+
+@Composable
+private fun GarageContent(car: CarLook, onChoose: (CarLook) -> Unit, modifier: Modifier = Modifier) {
+    fun otherModel(by: Int) = car.copy(model = (car.model + by).mod(DriverCars.size))
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Box(contentAlignment = Alignment.Center, modifier = modifier) {
+            CarPicture(car)
+            Row(horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth().padding(8.dp)) {
+                ModelButton(Icons.AutoMirrored.Filled.KeyboardArrowLeft, stringResource(Res.string.live_racer_previous_car), onClick = { onChoose(otherModel(by = -1)) })
+                ModelButton(Icons.AutoMirrored.Filled.KeyboardArrowRight, stringResource(Res.string.live_racer_next_car), onClick = { onChoose(otherModel(by = 1)) })
+            }
+            HudText(
+                text = stringResource(CarNames[car.model.mod(CarNames.size)]),
+                style = MaterialTheme.typography.titleSmall,
+                modifier = Modifier.align(Alignment.BottomCenter).padding(8.dp),
+            )
+        }
+        Paints(chosen = car.paint, onChoose = { onChoose(car.copy(paint = it)) })
+    }
+}
+
+/** The scenery stays until the 3D picture is there, and on devices that can't show it. In the background nothing is drawn. */
+@Composable
+private fun CarPicture(car: CarLook) {
+    var isShown by remember { mutableStateOf(false) }
+    var canShow3d by remember { mutableStateOf(true) }
+    val lifecycle by LocalLifecycleOwner.current.lifecycle.currentStateAsState()
+    if (canShow3d && lifecycle.isAtLeast(Lifecycle.State.STARTED)) {
+        GarageScene(car = car, onShown = { isShown = true }, onFailed = { canShow3d = false }, modifier = Modifier.fillMaxSize())
+        DisposableEffect(Unit) { onDispose { isShown = false } }
+    }
+    AnimatedVisibility(visible = !isShown, enter = EnterTransition.None, exit = fadeOut()) {
+        LiveScenery(gameId = LiveGameId.RACER_LIVE, modifier = Modifier.fillMaxSize())
+    }
+}
+
+@Composable
+private fun ModelButton(icon: ImageVector, label: String, onClick: () -> Unit) = HudSurface(shape = CircleShape) {
+    IconButton(onClick = onClick) { Icon(imageVector = icon, contentDescription = label) }
+}
+
+@Composable
+private fun Paints(chosen: Int, onChoose: (Int) -> Unit) {
+    Row(horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth().selectableGroup()) {
+        DriverPaints.forEachIndexed { number, color ->
+            PaintDot(color = color, label = stringResource(Res.string.live_racer_paint, number + 1), isChosen = number == chosen, onClick = { onChoose(number) }, modifier = Modifier.weight(1f))
+        }
+    }
+}
+
+@Composable
+private fun PaintDot(color: Color, label: String, isChosen: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val ring = if (isChosen) MaterialTheme.colorScheme.primary else Color.Transparent
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier = modifier
+            .height(PAINT_TOUCH_SIZE)
+            .selectable(selected = isChosen, role = Role.RadioButton, interactionSource = null, indication = null, onClick = onClick)
+            .semantics { contentDescription = label },
+    ) {
+        Box(
+            modifier = Modifier
+                .size(PAINT_SIZE + CHOSEN_RING * 4)
+                .border(CHOSEN_RING, ring, CircleShape)
+                .padding(CHOSEN_RING * 2)
+                .clip(CircleShape)
+                .background(color)
+                .border(1.dp, MaterialTheme.colorScheme.outline, CircleShape),
+        )
+    }
+}
+
+@Preview
+@Composable
+private fun RacerGaragePreview() {
+    SchneaggchatTheme { GarageContent(car = CarLook(model = 1, paint = 2), onChoose = {}, modifier = Modifier.fillMaxWidth().height(170.dp)) }
+}

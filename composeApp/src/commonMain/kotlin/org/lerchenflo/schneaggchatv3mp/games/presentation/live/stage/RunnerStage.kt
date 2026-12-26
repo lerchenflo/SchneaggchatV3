@@ -44,7 +44,7 @@ internal class RunnerStage(private val stageEngine: StageEngine, private val sce
 
     /** For cars: mirrors the sky and the land around. What shines how is told by the [Finish] of each surface. */
     fun createLacquer(color: LightColor): MaterialInstance = createBentPaint(stageEngine.lacquerMaterial).also {
-        it.setParameter("paint", color.red, color.green, color.blue)
+        it.paint(color)
         it.switchLights(VehicleLights.Off)
         startMirroring(it)
     }
@@ -290,6 +290,9 @@ private fun MaterialInstance.mirror(mood: StageMood) {
     setParameter("land", land.red * LAND_IN_MIRROR, land.green * LAND_IN_MIRROR, land.blue * LAND_IN_MIRROR)
     setParameter("road", mood.horizon.red * ROAD_IN_MIRROR, mood.horizon.green * ROAD_IN_MIRROR, mood.horizon.blue * ROAD_IN_MIRROR)
 }
+
+/** Of a lacquer, see [RunnerStage.createLacquer]. */
+internal fun MaterialInstance.paint(color: LightColor) = setParameter("paint", color.red, color.green, color.blue)
 
 /** Paints the thing over with [color], from 0 (not at all) to 1 (completely). */
 internal fun MaterialInstance.flash(color: LightColor, share: Float) =

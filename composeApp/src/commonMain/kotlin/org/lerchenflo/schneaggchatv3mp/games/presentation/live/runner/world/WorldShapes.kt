@@ -135,10 +135,6 @@ internal fun dustShape(): MeshShape = meshShape {
     ellipsoid(Point3.Zero, Point3(0.12f, 0.09f, 0.12f), WorldColors.dust, rings = 6, sides = 10)
 }
 
-internal fun confettiShape(color: Color): MeshShape = meshShape {
-    box(Point3.Zero, 0.24f, 0.15f, 0.03f, color, glow = 0.35f)
-}
-
 /** Begins at zero and goes on ahead. */
 internal fun windShape(): MeshShape = meshShape {
     box(Point3(0f, 0f, -WIND_LENGTH / 2), 0.05f, 0.05f, WIND_LENGTH, WorldColors.wind, glow = 0.2f)

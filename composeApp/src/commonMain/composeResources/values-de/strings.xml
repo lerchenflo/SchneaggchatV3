@@ -4054,6 +4054,14 @@
     <string name="live_racer_how_to_touch">Links ziehen zum Lenken, rechts sind die Pedale</string>
     <string name="live_racer_how_to_keys">Pfeiltasten zum Fahren, L für die Lichthupe, Leertaste für den Boost</string>
     <string name="live_racer_result_detail">%1$d Rempler, %2$d knapp überholt</string>
+    <string name="live_racer_car_sports">Sportwagen</string>
+    <string name="live_racer_car_hatchback">Kompaktwagen</string>
+    <string name="live_racer_car_estate">Kombi</string>
+    <string name="live_racer_car_off_roader">Geländewagen</string>
+    <string name="live_racer_car_pickup">Pick-up</string>
+    <string name="live_racer_previous_car">Voriges Auto</string>
+    <string name="live_racer_next_car">Nächstes Auto</string>
+    <string name="live_racer_paint">Farbe %1$d</string>
     <string name="live_rules_racer">Drei Spuren gehören dir, auf den anderen drei kommt dir alles entgegen. Verkehr gibt es auf beiden Seiten, ein Frontalunfall beendet dein Rennen. Je nach Modus gewinnt, wer zuerst im Ziel ist oder wer am längsten fährt</string>
     <string name="live_rules_racer_ram">Rammen</string>
     <string name="live_rules_racer_ram_text">Triff einen anderen von der Seite und er rutscht weg, in die Leitplanke oder in den Verkehr</string>

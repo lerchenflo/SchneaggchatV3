@@ -46,6 +46,7 @@ import org.lerchenflo.schneaggchatv3mp.games.presentation.live.chess.ChessLiveRo
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.drawguess.DrawGuessRoot
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.hud.HideSystemBars
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.racer.RacerLiveRoot
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.racer.RacerGarage
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.racer.RacerWarmUp
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.rodeo.RodeoLiveRoot
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.jass.JassLiveRoot
@@ -169,10 +170,14 @@ fun LiveGamesRoot(
                 LiveGameId.PARTY_LIVE -> Unit
             }
         },
+        scenery = { gameId, modifier ->
+            // The start covers it, and the race wants the graphics chip for itself
+            if (gameId == LiveGameId.RACER_LIVE && state.lobby?.isBusy != true) RacerGarage(modifier) else LiveScenery(gameId = gameId, modifier = modifier)
+        },
     )
 }
 
-/** [match] shows the running game over the whole screen. */
+/** [match] shows the running game over the whole screen. [scenery]: on top of the lobby, there a game can show something of its own. */
 @Composable
 fun LiveGamesScreen(
     state: LiveGamesState,
@@ -180,6 +185,7 @@ fun LiveGamesScreen(
     onAction: (LiveGamesAction) -> Unit,
     match: @Composable (LiveGameId) -> Unit,
     modifier: Modifier = Modifier,
+    scenery: @Composable (LiveGameId?, Modifier) -> Unit = { gameId, sceneryModifier -> LiveScenery(gameId = gameId, modifier = sceneryModifier) },
 ) {
     val playedGame = state.lobby?.playedGameId
     val partyWithWinner = state.partyWithWinnerShown
@@ -215,7 +221,7 @@ fun LiveGamesScreen(
                         LocalLiveParty provides partyAccess(state, serverNow, onAction),
                     ) { match(playedGame) }
                 }
-                state.lobby != null -> LiveLobbyContent(state = state, lobby = state.lobby, serverNow = serverNow, onAction = onAction)
+                state.lobby != null -> LiveLobbyContent(state = state, lobby = state.lobby, serverNow = serverNow, onAction = onAction, scenery = scenery)
                 state.connection == LiveConnectionState.CONNECTED ||
                     state.connection == LiveConnectionState.RECONNECTING -> LiveLobbyList(state = state, onAction = onAction)
                 else -> WithTitle(onAction) { CenteredProgress() }

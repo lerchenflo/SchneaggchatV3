@@ -17,8 +17,8 @@ data class RacerLiveState(
     val overview: RacerOverview? = null,
     /** The running match with everything that moves, null without one. */
     val race: RacerRace? = null,
-    /** What the own user drives in [race]. */
-    val ownCar: CarLook? = null,
+    /** For the next race, and in the running one if it was chosen before. */
+    val ownCar: CarLook = CarLook(),
     val users: Map<String, UserIdentity> = emptyMap(),
     /** Whom somebody without an own car looks at, until that one is done; null: the first one. */
     val chosenWatchedId: String? = null,
@@ -39,6 +39,7 @@ data class RacerLiveState(
 }
 
 sealed interface RacerLiveAction {
+    data class OnCarChoose(val car: CarLook) : RacerLiveAction
     data object OnLightHorn : RacerLiveAction
     data object OnBoost : RacerLiveAction
     data object OnWatchNextClick : RacerLiveAction
