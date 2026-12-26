@@ -1,5 +1,7 @@
 package org.lerchenflo.schneaggchatv3mp.games.domain.live
 
+import kotlinx.serialization.Serializable
+import org.lerchenflo.schneaggchatv3mp.games.domain.GameSaveSlot
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.CarState
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.Controls
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.HitKind
@@ -9,7 +11,17 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.Vehicle
 enum class RacerMode { FINISH, LAST_DRIVER }
 
 /** Which car somebody drives, numbers into the lists of the app. */
+@Serializable
 data class CarLook(val model: Int = 0, val paint: Int = 0)
+
+/** Where the car somebody drove last is kept. */
+object LastCarSlot : GameSaveSlot {
+    // Part of the stored key: never change it once shipped
+    override val saveKey: String = "racer_car"
+    override val daily: Boolean = false
+}
+
+const val LAST_CAR_VERSION = 1
 
 /** As many as there can be drivers. */
 const val CAR_PAINTS = 8

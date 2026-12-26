@@ -15,6 +15,7 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.RacerRace
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.FrameClock
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.hud.rememberStagePictures
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.racer.world.Daytime
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.racer.world.GarageShow
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.racer.world.RacerShapes
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.racer.world.RacerShow
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.racer.world.RacerWorldInput
@@ -36,7 +37,7 @@ internal fun RacerScene(
     race: RacerRace,
     steering: RacerSteering,
     followedId: String?,
-    ownCar: CarLook?,
+    ownCar: CarLook,
     users: Map<String, UserIdentity>,
     serverNow: () -> Long,
     onShown: () -> Unit,
@@ -51,7 +52,7 @@ internal fun RacerScene(
     // The other cars get their details during the race
     val areShapesReady by rememberIsPrepared(race) {
         RacerShapes.prepare()
-        ownCar?.let { RacerShapes.shapeOf(it).detailed }
+        RacerShapes.shapeOf(ownCar).detailed
     }
     if (!areShapesReady) return
     val files by rememberMaterialFiles(onFailed)
@@ -71,6 +72,20 @@ internal fun RacerScene(
             ),
             workshop = workshop,
         )
+    }
+}
+
+/** The chosen car for the next race, from all sides. */
+@Composable
+internal fun GarageScene(car: CarLook, onShown: () -> Unit, onFailed: () -> Unit, modifier: Modifier = Modifier) {
+    if (LocalInspectionMode.current) return
+    val workshop = rememberCoroutineScope()
+    val currentCar by rememberUpdatedState(car)
+    val areShapesReady by rememberIsPrepared(Unit) { RacerShapes.prepare() }
+    if (!areShapesReady) return
+    val files by rememberMaterialFiles(onFailed)
+    StageView(files = files ?: return, key = Unit, onShown = onShown, onFailed = onFailed, modifier = modifier, look = Daytime.DAY.look) { stage ->
+        GarageShow(stage, workshop, chosen = { currentCar })
     }
 }
 

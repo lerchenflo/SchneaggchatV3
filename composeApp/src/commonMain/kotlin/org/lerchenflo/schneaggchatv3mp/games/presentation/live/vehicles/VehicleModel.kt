@@ -5,6 +5,7 @@ import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.Point3
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.RunnerStage
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.StageMesh
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.VehicleLights
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.paint
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.switchLights
 import kotlin.math.abs
 
@@ -70,6 +71,8 @@ internal class VehicleFigure(stage: RunnerStage, private val model: VehicleModel
         rolled = (rolled + driven / model.wheelRadius) % FULL_TURN
         axles.forEachIndexed { index, axle -> axle.moveTo(0f, model.wheelRadius, model.axles[index], pitch = -rolled) }
     }
+
+    fun paint(color: LightColor) = lacquer.paint(color)
 
     fun switch(lights: VehicleLights) = lacquer.switchLights(lights)
 

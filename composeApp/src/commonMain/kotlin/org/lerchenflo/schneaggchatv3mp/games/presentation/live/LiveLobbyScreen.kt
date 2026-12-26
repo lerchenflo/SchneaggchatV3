@@ -99,6 +99,7 @@ fun LiveLobbyContent(
     lobby: LiveLobby,
     serverNow: () -> Long,
     onAction: (LiveGamesAction) -> Unit,
+    scenery: @Composable (LiveGameId?, Modifier) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val knownUserIds = remember(lobby.lobbyId) { lobby.members.map { it.userId }.toSet() }
@@ -115,12 +116,12 @@ fun LiveLobbyContent(
                 if (maxWidth >= SIDE_BY_SIDE_MIN_WIDTH) {
                     Row(modifier = Modifier.widthIn(max = WIDE_LOBBY_MAX_WIDTH), horizontalArrangement = Arrangement.spacedBy(24.dp)) {
                         Column(modifier = Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(start = 16.dp)) {
-                            LobbyGame(state = state, lobby = lobby, onAction = onAction)
+                            LobbyGame(state = state, lobby = lobby, scenery = scenery, onAction = onAction)
                         }
-                        Seats(state, lobby, knownUserIds, onAction, modifier = Modifier.weight(1f), isGameShown = false)
+                        Seats(state, lobby, knownUserIds, onAction, scenery, modifier = Modifier.weight(1f), isGameShown = false)
                     }
                 } else {
-                    Seats(state, lobby, knownUserIds, onAction, modifier = Modifier.widthIn(max = LIVE_CONTENT_MAX_WIDTH), isGameShown = true)
+                    Seats(state, lobby, knownUserIds, onAction, scenery, modifier = Modifier.widthIn(max = LIVE_CONTENT_MAX_WIDTH), isGameShown = true)
                 }
             }
             LobbyBottomBar(state = state, lobby = lobby, party = partyAccess(state, serverNow, onAction)?.takeUnless { it.party.isOver }, onAction = onAction)
@@ -146,6 +147,7 @@ private fun Seats(
     lobby: LiveLobby,
     knownUserIds: Set<String>,
     onAction: (LiveGamesAction) -> Unit,
+    scenery: @Composable (LiveGameId?, Modifier) -> Unit,
     modifier: Modifier,
     isGameShown: Boolean,
 ) {
@@ -154,7 +156,7 @@ private fun Seats(
         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
         modifier = modifier,
     ) {
-        if (isGameShown) fullWidthItem("game") { LobbyGame(state = state, lobby = lobby, onAction = onAction) }
+        if (isGameShown) fullWidthItem("game") { LobbyGame(state = state, lobby = lobby, scenery = scenery, onAction = onAction) }
         lobbySeats(state = state, lobby = lobby, knownUserIds = knownUserIds, onAction = onAction)
     }
 }
@@ -182,13 +184,15 @@ private fun lobbyMenu(state: LiveGamesState, onAction: (LiveGamesAction) -> Unit
 
 /** The game's scenery with its name, what is set, and what the others would rather play. */
 @Composable
-private fun LobbyGame(state: LiveGamesState, lobby: LiveLobby, onAction: (LiveGamesAction) -> Unit) {
+private fun LobbyGame(
+    state: LiveGamesState,
+    lobby: LiveLobby,
+    scenery: @Composable (LiveGameId?, Modifier) -> Unit,
+    onAction: (LiveGamesAction) -> Unit,
+) {
     val sceneryHeight by animateDpAsState(if (lobby.players.size < CROWD_SIZE) SCENERY_HEIGHT else CROWD_SCENERY_HEIGHT)
     Column(modifier = Modifier.padding(bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        LiveScenery(
-            gameId = lobby.chosenGameId,
-            modifier = Modifier.fillMaxWidth().height(sceneryHeight).clip(SCENERY_SHAPE),
-        )
+        scenery(lobby.chosenGameId, Modifier.fillMaxWidth().height(sceneryHeight).clip(SCENERY_SHAPE))
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
                 text = stringResource(lobby.chosenGameId.title),
