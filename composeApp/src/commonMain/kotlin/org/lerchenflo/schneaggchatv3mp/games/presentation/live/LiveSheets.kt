@@ -16,6 +16,9 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -26,6 +29,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -41,6 +45,7 @@ import org.lerchenflo.schneaggchatv3mp.chat.domain.UserIdentity
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveGameId
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveGameInfo
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.description
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.inPickingOrder
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.title
 import org.lerchenflo.schneaggchatv3mp.games.presentation.schneaggguess.selector.SchneaggguessRegionListSheet
 import org.lerchenflo.schneaggchatv3mp.sharedUi.buttons.NormalButton
@@ -134,7 +139,7 @@ private fun LiveSheetFrame(title: String?, onDismiss: () -> Unit, isHalfOpenFirs
 @Composable
 private fun GamePickerSheet(title: StringResource, games: List<LiveGameInfo>, playerCount: Int?, onAction: (LiveGamesAction) -> Unit) {
     LiveSheetFrame(title = stringResource(title), onDismiss = { onAction(LiveGamesAction.OnSheetDismiss) }) {
-        GameOptions(games = games, playerCount = playerCount, onPick = { onAction(LiveGamesAction.OnGamePick(it)) })
+        GameOptions(games = games.inPickingOrder(playerCount), playerCount = playerCount, onPick = { onAction(LiveGamesAction.OnGamePick(it)) })
     }
 }
 
@@ -143,35 +148,40 @@ private fun GamePickerSheet(title: StringResource, games: List<LiveGameInfo>, pl
 private fun GameOptions(games: List<LiveGameInfo>, playerCount: Int?, onPick: (gameWireId: String) -> Unit) {
     Column(modifier = Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         games.forEach { game ->
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(16.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(MaterialTheme.shapes.medium)
-                    .clickable { onPick(game.wireId) }
-                    .padding(8.dp),
-            ) {
-                LiveGameIcon(gameId = game.gameId)
-                Column {
-                    Text(
-                        text = stringResource(game.gameId.title),
-                        style = MaterialTheme.typography.titleMedium,
-                        color = MaterialTheme.colorScheme.onBackground,
-                    )
-                    Text(
-                        text = stringResource(game.gameId.description),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    PlayerNumbers(game = game, playerCount = playerCount)
-                }
-            }
+            key(game.wireId) { GameOption(game = game, playerCount = playerCount, onClick = { onPick(game.wireId) }) }
         }
     }
 }
 
-/** How many can play, and whether that fits the lobby. */
+@Composable
+private fun GameOption(game: LiveGameInfo, playerCount: Int?, onClick: () -> Unit) {
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(16.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(MaterialTheme.shapes.medium)
+            .clickable(onClick = onClick)
+            .padding(8.dp),
+    ) {
+        LiveGameIcon(gameId = game.gameId)
+        Column {
+            Text(
+                text = stringResource(game.gameId.title),
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onBackground,
+            )
+            Text(
+                text = stringResource(game.gameId.description),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            PlayerNumbers(game = game, playerCount = playerCount)
+        }
+    }
+}
+
+/** How many can play, and why that doesn't fit the lobby right now. */
 @Composable
 private fun PlayerNumbers(game: LiveGameInfo, playerCount: Int?) {
     val range = when (game.minPlayers) {
@@ -187,11 +197,15 @@ private fun PlayerNumbers(game: LiveGameInfo, playerCount: Int?) {
         withoutSeat > 0 -> pluralStringResource(Res.plurals.live_players_without_seat, withoutSeat, withoutSeat)
         else -> null
     }
-    Text(
-        text = listOfNotNull(range, problem).joinToString(" · "),
-        style = MaterialTheme.typography.labelLarge,
-        color = if (withoutSeat > 0 || missing > 0 && !game.hasBots) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
-    )
+    val needsOnlyBots = missing > 0 && game.hasBots
+    val color = if (problem == null || needsOnlyBots) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error
+    Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
+        if (problem != null) {
+            // The text beside it says the same
+            Icon(imageVector = if (needsOnlyBots) Icons.Default.Info else Icons.Default.Warning, contentDescription = null, tint = color, modifier = Modifier.size(16.dp))
+        }
+        Text(text = listOfNotNull(range, problem).joinToString(" · "), style = MaterialTheme.typography.labelLarge, color = color)
+    }
 }
 
 /** Friends who are here first: they see the invite at once, the others get a notification. An invited one leaves the list. */
@@ -297,7 +311,7 @@ internal fun LiveGameIcon(gameId: LiveGameId?, modifier: Modifier = Modifier) {
 @Preview
 @Composable
 private fun GameOptionsPreview() {
-    SchneaggchatTheme { GameOptions(games = previewGames, playerCount = 9, onPick = {}) }
+    SchneaggchatTheme { GameOptions(games = previewGames.inPickingOrder(9), playerCount = 9, onPick = {}) }
 }
 
 @Preview

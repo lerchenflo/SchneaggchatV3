@@ -15,6 +15,9 @@ private const val MIN_KICK_VOTERS = 2
 /** "AUTO" stands for the server's usual two teams. */
 private const val DEFAULT_TEAM_COUNT = 2
 
+/** The big games. All others come after them, in the order of the server. */
+private val FIRST_GAMES = listOf(LiveGameId.SCHNEAGGGUESS_LIVE, LiveGameId.JASS_LIVE, LiveGameId.SCHNEAGG_IO, LiveGameId.RACER_LIVE, LiveGameId.RUNNER_LIVE)
+
 /** One setting of a game as the server describes it; the lobby draws whatever the server offers. */
 data class LiveSettingSpec(
     val key: String,
@@ -47,6 +50,16 @@ data class LiveGameInfo(
 
     /** For how many there is no seat. */
     fun playersWithoutSeat(playerCount: Int): Int = (playerCount - maxPlayers).coerceAtLeast(0)
+
+    /** Without adding computer players first. */
+    fun isPlayableWith(playerCount: Int): Boolean = missingPlayers(playerCount) == 0 && playersWithoutSeat(playerCount) == 0
+}
+
+/** To pick one from: first what [playerCount] people can play right now. Null: there is no lobby yet. */
+fun List<LiveGameInfo>.inPickingOrder(playerCount: Int?): List<LiveGameInfo> {
+    val (first, others) = partition { it.gameId in FIRST_GAMES }
+    val fixedOrder = first.sortedBy { FIRST_GAMES.indexOf(it.gameId) } + others
+    return if (playerCount == null) fixedOrder else fixedOrder.sortedByDescending { it.isPlayableWith(playerCount) }
 }
 
 enum class LiveVisibility { PUBLIC, FRIENDS, PRIVATE }

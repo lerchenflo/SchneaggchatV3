@@ -66,10 +66,10 @@ private val LIST_BACKGROUND_GRACE = 1.seconds
 /** A dead network must not keep the closed connection around. */
 private val FAREWELL_TIMEOUT = 1.seconds
 
-/** A few questions at once find a quick answer soon, after that now and then is enough. */
+/** A few questions at once find a quick answer soon. After that they mostly tell whether anybody still answers. */
 private const val FIRST_TIME_QUESTIONS = 5
 private val FIRST_TIME_QUESTION_INTERVAL = 300.milliseconds
-private val TIME_QUESTION_INTERVAL = 20.seconds
+private val TIME_QUESTION_INTERVAL = 5.seconds
 
 /** A server that takes the connection but doesn't greet back is as good as gone. */
 private val WELCOME_TIMEOUT = 10.seconds
@@ -328,17 +328,23 @@ class LiveGameSocket(
 
     private suspend fun failOnSilence() {
         for (check in answerChecks) {
-            val questionId = clock.ask()
-            send(LiveClientFrame.Time(questionId))
-            val answer = withTimeoutOrNull(ANSWER_TIMEOUT) { lastAnsweredQuestion.first { it >= questionId } }
-            if (answer == null) {
-                // Hanging up can take a while on a dead connection
-                outbox = null
-                if (_state.value == LiveConnectionState.CONNECTED) _state.value = LiveConnectionState.RECONNECTING
-                _silences.trySend(Unit)
-                throw IOException("no answer")
-            }
+            if (isAnswering()) continue
+            _silences.trySend(Unit)
+            giveUpConnection()
         }
+    }
+
+    private suspend fun isAnswering(): Boolean {
+        val questionId = clock.ask()
+        send(LiveClientFrame.Time(questionId))
+        return withTimeoutOrNull(ANSWER_TIMEOUT) { lastAnsweredQuestion.first { it >= questionId } } != null
+    }
+
+    private fun giveUpConnection(): Nothing {
+        // Hanging up can take a while on a dead connection
+        outbox = null
+        if (_state.value == LiveConnectionState.CONNECTED) _state.value = LiveConnectionState.RECONNECTING
+        throw IOException("no answer")
     }
 
     private fun CoroutineScope.slowOutbox(outgoing: SendChannel<Frame>): SendChannel<Frame> {
@@ -354,7 +360,8 @@ class LiveGameSocket(
         }
         while (true) {
             delay(TIME_QUESTION_INTERVAL)
-            send(LiveClientFrame.Time(clock.ask()))
+            // Who only drives or watches asks for nothing else. The first silence can also be a pause of the app itself
+            if (!isAnswering() && !isAnswering()) giveUpConnection()
         }
     }
 
