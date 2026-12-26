@@ -3757,10 +3757,13 @@
     <string name="live_blackjack_scene_other_all_in">%1$s geht All-in!</string>
     <string name="live_blackjack_scene_bank_blackjack">Die Bank hat einen Blackjack</string>
     <string name="live_blackjack_scene_bank_bust">Die Bank hat sich überkauft!</string>
+    <string name="live_blackjack_next">Weiter</string>
+    <string name="live_blackjack_next_count">Weiter · %1$d/%2$d</string>
     <string name="live_blackjack_curve">Chips nach jeder Runde</string>
     <string name="live_blackjack_end_detail">Höchststand: %1$d · Blackjacks: %2$d</string>
+    <string name="live_setting_start_chips">Chips am Anfang</string>
     <string name="live_error_bad_bet">Dieser Einsatz ist nicht möglich</string>
-    <string name="live_rules_blackjack">Alle spielen gegen die Bank: Wer näher an 21 ist, gewinnt so viel, wie er gesetzt hat. Mehr als 21 ist überkauft und verliert sofort. Alle starten mit 1000 Spielchips, und wer nach der letzten Runde am meisten hat, gewinnt.</string>
+    <string name="live_rules_blackjack">Alle spielen gegen die Bank: Wer näher an 21 ist, gewinnt so viel, wie er gesetzt hat. Mehr als 21 ist überkauft und verliert sofort. Alle starten mit gleich vielen Spielchips, und wer nach der letzten Runde am meisten hat, gewinnt.</string>
     <string name="live_rules_blackjack_values">Kartenwerte</string>
     <string name="live_rules_blackjack_values_text">Bube, Dame und König zählen 10, ein Ass 1 oder 11, je nachdem, was besser ist</string>
     <string name="live_rules_blackjack_blackjack_text">21 mit den ersten zwei Karten bringt das Eineinhalbfache des Einsatzes</string>

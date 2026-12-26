@@ -3762,10 +3762,13 @@
     <string name="live_blackjack_scene_other_all_in">%1$s is all in!</string>
     <string name="live_blackjack_scene_bank_blackjack">The bank has a blackjack</string>
     <string name="live_blackjack_scene_bank_bust">The bank is bust!</string>
+    <string name="live_blackjack_next">Next</string>
+    <string name="live_blackjack_next_count">Next · %1$d/%2$d</string>
     <string name="live_blackjack_curve">Chips after each round</string>
     <string name="live_blackjack_end_detail">Most: %1$d · Blackjacks: %2$d</string>
+    <string name="live_setting_start_chips">Chips at the start</string>
     <string name="live_error_bad_bet">This bet is not possible</string>
-    <string name="live_rules_blackjack">Everybody plays against the bank: whoever is closer to 21 wins as much as they bet. More than 21 is bust and loses at once. Everybody starts with 1000 play chips, and whoever has the most after the last round wins.</string>
+    <string name="live_rules_blackjack">Everybody plays against the bank: whoever is closer to 21 wins as much as they bet. More than 21 is bust and loses at once. Everybody starts with the same number of play chips, and whoever has the most after the last round wins.</string>
     <string name="live_rules_blackjack_values">Card values</string>
     <string name="live_rules_blackjack_values_text">Jack, queen and king count 10, an ace 1 or 11, whatever is better</string>
     <string name="live_rules_blackjack_blackjack_text">21 with the first two cards pays one and a half times the bet</string>

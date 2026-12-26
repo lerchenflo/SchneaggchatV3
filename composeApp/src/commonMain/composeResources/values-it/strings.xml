@@ -3751,10 +3751,13 @@
     <string name="live_blackjack_scene_other_all_in">%1$s va all-in!</string>
     <string name="live_blackjack_scene_bank_blackjack">Il banco ha un blackjack</string>
     <string name="live_blackjack_scene_bank_bust">Il banco ha sballato!</string>
+    <string name="live_blackjack_next">Avanti</string>
+    <string name="live_blackjack_next_count">Avanti · %1$d/%2$d</string>
     <string name="live_blackjack_curve">Fiches dopo ogni turno</string>
     <string name="live_blackjack_end_detail">Massimo: %1$d · Blackjack: %2$d</string>
+    <string name="live_setting_start_chips">Fiches all’inizio</string>
     <string name="live_error_bad_bet">Questa puntata non è possibile</string>
-    <string name="live_rules_blackjack">Tutti giocano contro il banco: chi è più vicino a 21 vince quanto ha puntato. Più di 21 è sballato e perde subito. Tutti iniziano con 1000 fiches di gioco e chi ne ha di più dopo l’ultimo turno vince.</string>
+    <string name="live_rules_blackjack">Tutti giocano contro il banco: chi è più vicino a 21 vince quanto ha puntato. Più di 21 è sballato e perde subito. Tutti iniziano con lo stesso numero di fiches di gioco e chi ne ha di più dopo l’ultimo turno vince.</string>
     <string name="live_rules_blackjack_values">Valore delle carte</string>
     <string name="live_rules_blackjack_values_text">Fante, donna e re valgono 10, un asso 1 o 11, come conviene</string>
     <string name="live_rules_blackjack_blackjack_text">21 con le prime due carte porta una volta e mezza la puntata</string>
