@@ -50,9 +50,12 @@ private fun MeshShape.uploadCorners(engine: Engine, pictureCorners: FloatArray?)
 
 private fun MeshShape.uploadIndices(engine: Engine): IndexBuffer = IndexBuffer.Builder()
     .indexCount(indices.size)
-    .bufferType(IndexBuffer.IndexType.UINT)
+    .bufferType(if (hasSmallIndices) IndexBuffer.IndexType.USHORT else IndexBuffer.IndexType.UINT)
     .build(engine)
-    .also { it.setBuffer(engine, indices.toBytes()) }
+    .also { it.setBuffer(engine, if (hasSmallIndices) ShortArray(indices.size) { index -> indices[index].toShort() }.toBytes() else indices.toBytes()) }
+
+/** Half the memory on the graphics chip. */
+private val MeshShape.hasSmallIndices get() = cornerCount <= 1 shl Short.SIZE_BITS
 
 /** Lit materials want the normals as packed rotations. */
 private fun MeshShape.normalFrames(): ShortArray {
