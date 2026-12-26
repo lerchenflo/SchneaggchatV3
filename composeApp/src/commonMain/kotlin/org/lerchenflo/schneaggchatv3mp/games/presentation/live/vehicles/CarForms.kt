@@ -125,6 +125,31 @@ internal val Pickup = CarForm(
     grille = GrilleForm.TALL, hasCladding = true,
 )
 
+/** For the whole family, with windows all around. Not longer than the others need it to be: every car is hit with the same size. */
+internal val BigVan = CarForm(
+    length = 4.9f, width = 1.96f, sill = 0.27f,
+    wheel = WheelForm(radius = 0.36f, width = 0.25f, spokes = 7, rimShare = 0.68f, rim = Color(0xFFA9AFB6)),
+    frontAxle = -1.52f, rearAxle = 1.45f, archGap = 0.045f,
+    shoulder = Profile(-2.2f to 1f, -1.52f to 1.12f, -0.9f to 1.15f, 2.4f to 1.18f),
+    deck = Profile(-2.3f to 1.02f, -1.98f to 1.17f, 2.3f to 1.18f),
+    plan = Profile(-2.2f to 0.94f, -1.52f to 1f, 1.45f to 1f, 2.3f to 0.98f),
+    doorGaps = -0.98f to 0.02f,
+    cabin = CabinForm(
+        frontBase = -2f, frontTop = -1.18f, rearTop = 2.24f, rearBase = 2.38f,
+        roof = Profile(-1.2f to 2.12f, -0.6f to 2.24f, 1.4f to 2.24f, 2.3f to 2.17f),
+        baseShare = 0.95f, topShare = 0.84f, roofDrop = 0.07f, stations = CabinStations(rearTop = 13, lastWindow = 13),
+    ),
+    front = EndForm(
+        heights = listOf(0.26f, 0.37f, 0.55f, 0.75f, 0.93f, 1.02f), backs = listOf(0.04f, 0.01f, 0f, 0.03f, 0.08f, 0.14f),
+        cornerBack = 0.3f, cornerShare = 0.9f, rise = 0.03f,
+    ),
+    rear = EndForm(
+        heights = listOf(0.3f, 0.44f, 0.6f, 0.78f, 1.08f, 1.18f), backs = listOf(0.05f, 0f, 0.01f, 0.03f, 0.04f, 0.05f),
+        cornerBack = 0.1f, cornerShare = 0.95f, lampsFrom = 5,
+    ),
+    grille = GrilleForm.SLIM, hasRails = true, exhausts = 1,
+)
+
 internal val Van = CarForm(
     length = 5.6f, width = 2.02f, sill = 0.28f,
     wheel = WheelForm(radius = 0.35f, width = 0.23f, spokes = 8, rimShare = 0.62f),

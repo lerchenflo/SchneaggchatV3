@@ -4069,6 +4069,8 @@
     <string name="live_racer_car_estate">Station wagon</string>
     <string name="live_racer_car_off_roader">Fuoristrada</string>
     <string name="live_racer_car_pickup">Pick-up</string>
+    <string name="live_racer_car_big_van">Pulmino</string>
+    <string name="live_racer_car_tractor">Trattorino tagliaerba</string>
     <string name="live_racer_previous_car">Auto precedente</string>
     <string name="live_racer_next_car">Auto successiva</string>
     <string name="live_racer_paint">Colore %1$d</string>

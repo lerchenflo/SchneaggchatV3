@@ -2,6 +2,7 @@ package org.lerchenflo.schneaggchatv3mp.games.presentation.live.racer.world
 
 import kotlinx.coroutines.CoroutineScope
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.CarLook
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.Follower
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.LightColor
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.Point3
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.RunnerStage
@@ -28,7 +29,10 @@ private const val DISTANCE = 7.6f
 /** In a narrower picture it stands further away. */
 private const val WIDE_ASPECT = 2.1f
 private const val EYE_HEIGHT = 1.45f
-private const val CAR_MIDDLE = 0.62f
+
+/** Of the height of a car, there the camera looks. */
+private const val MIDDLE_SHARE = 0.43f
+private const val MIDDLE_SECONDS = 0.2f
 private const val OPENING = 29f
 private const val LONGEST_PICTURE_SECONDS = 0.1f
 
@@ -50,6 +54,7 @@ internal class GarageShow(stage: RunnerStage, workshop: CoroutineScope, private 
     private var coming: Parked? = null
     private var leaving: Parked? = null
     private var sinceChange = CHANGE_SECONDS
+    private val middle = Follower(MIDDLE_SECONDS)
     private var swung = 0f
     private var lastNanos: Long? = null
 
@@ -76,7 +81,7 @@ internal class GarageShow(stage: RunnerStage, workshop: CoroutineScope, private 
         leaving = coming
         coming = to
         // The first one stands there already
-        if (leaving != null) sinceChange = 0f
+        if (leaving != null) sinceChange = 0f else middle.jumpTo(to.figure.height * MIDDLE_SHARE)
         to.z = COMES_FROM
     }
 
@@ -98,10 +103,11 @@ internal class GarageShow(stage: RunnerStage, workshop: CoroutineScope, private 
         swung += seconds / SWING_SECONDS * 2 * PI.toFloat()
         val angle = BESIDE - SWING * cos(swung)
         val distance = DISTANCE * maxOf(1f, WIDE_ASPECT / camera.aspect)
+        coming?.let { middle.follow(it.figure.height * MIDDLE_SHARE, seconds) }
         camera.haze(mood)
         camera.lookFrom(
             eye = Point3(STANDS_AT_X + sin(angle) * distance, EYE_HEIGHT, cos(angle) * distance),
-            target = Point3(STANDS_AT_X, CAR_MIDDLE, 0f),
+            target = Point3(STANDS_AT_X, middle.value, 0f),
             opening = OPENING,
         )
     }

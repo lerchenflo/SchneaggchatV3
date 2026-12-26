@@ -60,11 +60,13 @@ import org.lerchenflo.schneaggchatv3mp.games.presentation.live.racer.world.Drive
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.racer.world.color
 import org.lerchenflo.schneaggchatv3mp.sharedUi.text.text
 import schneaggchatv3mp.composeapp.generated.resources.Res
+import schneaggchatv3mp.composeapp.generated.resources.live_racer_car_big_van
 import schneaggchatv3mp.composeapp.generated.resources.live_racer_car_estate
 import schneaggchatv3mp.composeapp.generated.resources.live_racer_car_hatchback
 import schneaggchatv3mp.composeapp.generated.resources.live_racer_car_off_roader
 import schneaggchatv3mp.composeapp.generated.resources.live_racer_car_pickup
 import schneaggchatv3mp.composeapp.generated.resources.live_racer_car_sports
+import schneaggchatv3mp.composeapp.generated.resources.live_racer_car_tractor
 import schneaggchatv3mp.composeapp.generated.resources.live_racer_next_car
 import schneaggchatv3mp.composeapp.generated.resources.live_racer_paint
 import schneaggchatv3mp.composeapp.generated.resources.live_racer_previous_car
@@ -82,6 +84,8 @@ private val CarNames = listOf(
     Res.string.live_racer_car_estate,
     Res.string.live_racer_car_off_roader,
     Res.string.live_racer_car_pickup,
+    Res.string.live_racer_car_big_van,
+    Res.string.live_racer_car_tractor,
 )
 
 /** In the lobby instead of the scenery of the game: the own car for the next race. [modifier] is for its picture. */

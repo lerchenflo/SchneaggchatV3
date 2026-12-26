@@ -9,6 +9,7 @@ import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.pictureDisc
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.shareBetween
 
 private const val ABOVE_ROAD = 2.15f
+private const val ABOVE_ROOF = 0.2f
 
 /** Whoever drives beside the followed car can be seen well enough. From there on it grows to its size. */
 private const val SHOWN_FROM = 9f
@@ -32,7 +33,7 @@ internal class DriverSigns(private val stage: RunnerStage, private val pictureOf
         val sign = signOf(userId) ?: return
         sign.thing.isShown = distance > SHOWN_FROM
         val size = (SMALLEST * distance / FULL_SIZE_UNTIL).coerceIn(SMALLEST, BIGGEST) * shareBetween(distance, SHOWN_FROM, GROWN_FROM)
-        sign.thing.moveTo(car.x, ABOVE_ROAD + PICTURE_RADIUS * size, car.z, scaleX = size)
+        sign.thing.moveTo(car.x, maxOf(ABOVE_ROAD, car.height + ABOVE_ROOF) + PICTURE_RADIUS * size, car.z, scaleX = size)
     }
 
     fun hide(userId: String) {

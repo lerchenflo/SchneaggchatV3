@@ -4075,6 +4075,8 @@
     <string name="live_racer_car_estate">Kombi</string>
     <string name="live_racer_car_off_roader">Geländewagen</string>
     <string name="live_racer_car_pickup">Pick-up</string>
+    <string name="live_racer_car_big_van">Kleinbus</string>
+    <string name="live_racer_car_tractor">Rasentraktor</string>
     <string name="live_racer_previous_car">Voriges Auto</string>
     <string name="live_racer_next_car">Nächstes Auto</string>
     <string name="live_racer_paint">Farbe %1$d</string>

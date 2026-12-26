@@ -4080,6 +4080,8 @@
     <string name="live_racer_car_estate">Estate</string>
     <string name="live_racer_car_off_roader">Off-roader</string>
     <string name="live_racer_car_pickup">Pickup</string>
+    <string name="live_racer_car_big_van">Big van</string>
+    <string name="live_racer_car_tractor">Lawn mower tractor</string>
     <string name="live_racer_previous_car">Previous car</string>
     <string name="live_racer_next_car">Next car</string>
     <string name="live_racer_paint">Color %1$d</string>

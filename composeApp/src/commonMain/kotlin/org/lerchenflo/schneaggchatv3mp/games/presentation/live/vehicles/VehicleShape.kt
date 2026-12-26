@@ -3,13 +3,14 @@ package org.lerchenflo.schneaggchatv3mp.games.presentation.live.vehicles
 import androidx.compose.ui.graphics.Color
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.MeshShape
 
-/** One kind of vehicle. Building it takes a moment, but needs no graphics chip. [axles]: where they are along it. */
+/** Both wheels of an axle, [at] is where they are along the vehicle. */
+internal class VehicleAxle<Mesh>(val mesh: Mesh, val at: Float, val radius: Float)
+
+/** One kind of vehicle. Building it takes a moment, but needs no graphics chip. */
 internal class VehicleShape(
     val body: MeshShape,
-    val axle: MeshShape,
     val shadow: MeshShape,
-    val axles: List<Float>,
-    val wheelRadius: Float,
+    val axles: List<VehicleAxle<MeshShape>>,
     val glass: MeshShape? = null,
 ) {
     val lamps = LampPlaces(body)
@@ -20,10 +21,8 @@ internal class VehicleShape(
             val meshes = carMeshes(form, detail)
             return VehicleShape(
                 body = meshes.body,
-                axle = axleShape(form.wheel, form.track(), detail),
                 shadow = contactShadow(form.width, form.length, road),
-                axles = listOf(form.frontAxle, form.rearAxle),
-                wheelRadius = form.wheel.radius,
+                axles = axles(form.wheel, form.track(), listOf(form.frontAxle, form.rearAxle), detail),
                 glass = meshes.glass,
             )
         }
@@ -32,12 +31,22 @@ internal class VehicleShape(
 
         fun coach(road: Color, detail: Detail = Detail.FULL) = heavy(coachShape(detail), CoachAxles, COACH_LENGTH, road, detail)
 
+        fun tractor(road: Color, detail: Detail = Detail.FULL) = VehicleShape(
+            body = tractorShape(detail),
+            shadow = contactShadow(TRACTOR_WIDTH, TRACTOR_LENGTH, road),
+            axles = tractorAxles(detail),
+        )
+
         private fun heavy(body: MeshShape, axles: List<Float>, length: Float, road: Color, detail: Detail) = VehicleShape(
             body = body,
-            axle = axleShape(HeavyWheel, HEAVY_WIDTH - HeavyWheel.width, detail),
             shadow = contactShadow(HEAVY_WIDTH, length, road),
-            axles = axles,
-            wheelRadius = HeavyWheel.radius,
+            axles = axles(HeavyWheel, HEAVY_WIDTH - HeavyWheel.width, axles, detail),
         )
+
+        /** All alike. */
+        private fun axles(wheel: WheelForm, track: Float, places: List<Float>, detail: Detail): List<VehicleAxle<MeshShape>> {
+            val mesh = axleShape(wheel, track, detail)
+            return places.map { VehicleAxle(mesh, at = it, wheel.radius) }
+        }
     }
 }

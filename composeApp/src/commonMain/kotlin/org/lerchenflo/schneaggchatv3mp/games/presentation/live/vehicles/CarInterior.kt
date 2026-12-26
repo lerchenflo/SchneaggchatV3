@@ -78,7 +78,7 @@ private fun MeshBuilder.dashboard(form: CarForm, cabin: Cabin, detail: Detail) {
     if (detail == Detail.FULL) steeringWheel(Point3(-cabin.seat, cabin.hip + 0.33f, cabin.frontBack - 0.56f))
 }
 
-private fun MeshBuilder.steeringWheel(middle: Point3) {
+internal fun MeshBuilder.steeringWheel(middle: Point3) {
     // It leans towards the driver
     fun at(step: Int): Point3 {
         val angle = step * 2 * PI.toFloat() / WHEEL_STEPS
@@ -116,7 +116,7 @@ private fun MeshBuilder.helmet(middle: Point3, sides: Int) {
     }
 }
 
-private fun MeshBuilder.driver(hip: Point3, detail: Detail) {
+internal fun MeshBuilder.driver(hip: Point3, detail: Detail) {
     leaning(hip + Point3(0f, 0.25f, -0.13f), 0.42f, height = 0.46f, thickness = 0.2f, by = 0.07f, CarSkins.Overall, detail.divisions)
     helmet(hip + Point3(0f, 0.55f, -0.11f), sides = detail.sides * 3 / 4)
     for (side in Sides) {

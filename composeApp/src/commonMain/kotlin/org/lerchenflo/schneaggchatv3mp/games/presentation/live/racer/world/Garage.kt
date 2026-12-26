@@ -11,6 +11,7 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.VehicleKind
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.LastingMeshes
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.LightColor
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.RunnerStage
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.vehicles.BigVan
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.vehicles.CarForm
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.vehicles.Detail
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.vehicles.Estate
@@ -25,7 +26,12 @@ import org.lerchenflo.schneaggchatv3mp.games.presentation.live.vehicles.VehicleM
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.vehicles.VehicleShape
 
 /** What the drivers can choose, [CarLook.model] counts from here. */
-internal val DriverCars = listOf(SportsCar, Hatchback, Estate, OffRoader, Pickup)
+internal val DriverCars: List<(Detail) -> VehicleShape> = listOf(
+    car(SportsCar), car(Hatchback), car(Estate), car(OffRoader), car(Pickup), car(BigVan),
+    { detail -> VehicleShape.tractor(Asphalt, detail) },
+)
+
+private fun car(form: CarForm) = { detail: Detail -> VehicleShape.car(form, Asphalt, detail) }
 
 /** [CarLook.paint] counts from here, there are [CAR_PAINTS]. */
 internal val DriverPaints = listOf(
@@ -38,9 +44,9 @@ internal val CarLook.color: Color get() = DriverPaints[paint.mod(DriverPaints.si
 private val TrafficPaints = listOf(Color(0xFFE9ECEE), Color(0xFF8F989F), Color(0xFF35507A), Color(0xFF3A3D42), Color(0xFF8C2B2B), Color(0xFF5F6B4E))
 
 /** The own car and whoever is close to it are drawn [detailed], the others [simple]. */
-internal class DriverMeshes(form: CarForm) {
-    val simple = lastingVehicle { VehicleShape.car(form, Asphalt, Detail.MEDIUM) }
-    val detailed = lastingVehicle { VehicleShape.car(form, Asphalt) }
+internal class DriverMeshes(shapeWith: (Detail) -> VehicleShape) {
+    val simple = lastingVehicle { shapeWith(Detail.MEDIUM) }
+    val detailed = lastingVehicle { shapeWith(Detail.FULL) }
 }
 
 private fun lastingVehicle(build: () -> VehicleShape) = LastingMeshes(build, upload = ::VehicleModel)

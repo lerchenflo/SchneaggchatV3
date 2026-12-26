@@ -6,6 +6,7 @@ import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.Point3
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.RunnerStage
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.StageMesh
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.VehicleLights
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.bounds
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.paint
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.switchLights
 import kotlin.math.abs
@@ -15,30 +16,36 @@ import kotlin.math.hypot
 /** Everything of one kind of vehicle that is uploaded once for all of them. */
 internal class VehicleModel(shape: VehicleShape, upload: (MeshShape) -> StageMesh) {
     val body: StageMesh = upload(shape.body)
-    val axle: StageMesh = upload(shape.axle)
     val shadow: StageMesh = upload(shape.shadow)
     val glass: StageMesh? = shape.glass?.let(upload)
     val indicatorGlow: StageMesh = upload(indicatorGlowShape())
     val brakeGlow: StageMesh = upload(brakeGlowShape())
     val lamps: LampPlaces = shape.lamps
-    val axles: List<Float> = shape.axles
-    val wheelRadius: Float = shape.wheelRadius
+    val axles: List<VehicleAxle<StageMesh>> = shape.axles.map { it.mesh }.distinct().associateWith(upload).let { meshes ->
+        shape.axles.map { VehicleAxle(meshes.getValue(it.mesh), it.at, it.radius) }
+    }
+
+    /** Of its roof above the road. */
+    val height: Float = shape.body.bounds().let { (middle, half) -> middle.y + half.y }
 }
 
 /** One vehicle on the road. [detailed]: the same with more details, if there is one and it is finished. */
 internal class VehicleFigure(stage: RunnerStage, private val model: VehicleModel, paint: LightColor, private val detailed: () -> VehicleModel? = { null }) {
     private val lacquer = stage.createLacquer(paint)
     private val body = stage.add(model.body, lacquer)
-    private val axles = model.axles.map { stage.add(model.axle, lacquer).also { axle -> axle.attachTo(body) } }
+    private val axles = model.axles.map { stage.add(it.mesh, lacquer).also { axle -> axle.attachTo(body) } }
     private val shadow = stage.add(model.shadow, lacquer, castsShadow = false)
     private val glass = model.glass?.let { mesh -> stage.add(mesh, stage.glass, castsShadow = false).also { it.attachTo(body) } }
     private val glows = LampGlows(stage, model, body)
     private var lights = VehicleLights.Off
     private var shown = model
+    /** In meters. */
     private var rolled = 0f
     private var x = 0f
     private var z = 0f
     private var turn = 0f
+
+    val height: Float get() = model.height
 
     var isShown = false
         set(value) {
@@ -73,7 +80,7 @@ internal class VehicleFigure(stage: RunnerStage, private val model: VehicleModel
         if (shown === meshes) return
         shown = meshes
         body.changeMesh(meshes.body)
-        axles.forEach { it.changeMesh(meshes.axle) }
+        axles.forEachIndexed { index, axle -> axle.changeMesh(meshes.axles[index].mesh) }
         meshes.glass?.let { glass?.changeMesh(it) }
     }
 
@@ -84,8 +91,8 @@ internal class VehicleFigure(stage: RunnerStage, private val model: VehicleModel
         this.turn = turn
         body.moveTo(x, y, z, turn = turn, pitch = pitch, roll = roll)
         shadow.moveTo(x, CONTACT_SHADOW_LIFT, z, turn = turn)
-        rolled = (rolled + driven / model.wheelRadius) % FULL_TURN
-        axles.forEachIndexed { index, axle -> axle.moveTo(0f, model.wheelRadius, model.axles[index], pitch = -rolled) }
+        rolled = (rolled + driven) % ROLLED_AT_MOST
+        model.axles.forEachIndexed { index, axle -> axles[index].moveTo(0f, axle.radius, axle.at, pitch = -(rolled / axle.radius) % FULL_TURN) }
     }
 
     fun paint(color: LightColor) = lacquer.paint(color)
@@ -97,6 +104,9 @@ internal class VehicleFigure(stage: RunnerStage, private val model: VehicleModel
 
     private companion object {
         const val FULL_TURN = 6.2831855f
+
+        /** With bigger numbers the wheels would not turn evenly any more. */
+        const val ROLLED_AT_MOST = 1_000f
 
         /** In meters, the camera has a bit of space to both sides. */
         const val ROOM_ASIDE = 0.4f

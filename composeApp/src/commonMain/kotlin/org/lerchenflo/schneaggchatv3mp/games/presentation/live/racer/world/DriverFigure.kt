@@ -44,6 +44,8 @@ internal class DriverFigure(stage: RunnerStage, private val car: VehicleFigure, 
     private var place: Double? = null
 
     var flashedAt: Long? = null
+    /** Of its roof above the road. */
+    val height: Float get() = car.height
     var x = 0f
         private set
     var y = 0f
