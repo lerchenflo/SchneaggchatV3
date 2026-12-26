@@ -77,7 +77,7 @@ class ElementsPlay(match: ElementsMatch, stage: ElementsStage, private val ownUs
     val stoneIds: Set<String> get() = match.stoneIds
 
     init {
-        match.boxes.forEach { place -> world.boxes.find { it.start.id == place.id }?.moveTo(place.x, place.y) }
+        putBoxes(match.boxes)
         match.samples[ownUserId]?.lastOrNull()?.let { own?.continueAt(it) }
         startRuns(match)
         turnFans(match)
@@ -96,6 +96,7 @@ class ElementsPlay(match: ElementsMatch, stage: ElementsStage, private val ownUs
         stage = next.stage ?: stage
         if (next.runs !== before.runs) startRuns(next, known = before)
         if (next.activeSwitchIds !== before.activeSwitchIds) turnFans(next)
+        if (next.boxes !== before.boxes) putBoxes(next.boxes)
         (next.takenGems - before.takenGems.keys).filterValues { it != ownUserId }.forEach { (gem, userId) -> happen(ElementsHappening.GemTaken(gem, userId)) }
         next.lastDeath?.takeIf { it != before.lastDeath && it.userId != ownUserId }?.let { happen(ElementsHappening.Died(it.userId, it.x, it.y)) }
     }
@@ -103,7 +104,9 @@ class ElementsPlay(match: ElementsMatch, stage: ElementsStage, private val ownUs
     fun isGemTaken(gem: Int): Boolean = gem in match.takenGems || own?.hasTaken(gem) == true
 
     /** Rivals are only somewhere in this level while they play it too. */
-    fun isSomewhere(player: ElementsPlayer): Boolean = player.team == stage.team || match.samples[player.userId] != null
+    fun isSomewhere(player: ElementsPlayer): Boolean = player.team == stage.team || match.samples[player.userId] != null && !isThroughLevel(player.team)
+
+    private fun isThroughLevel(team: Int): Boolean = match.progress.any { it.team == team && it.number >= stage.number }
 
     /** The server didn't agree with a gem. */
     fun giveGemsBack() = own?.giveGemsBack(isGemKnown = { it in match.takenGems })
@@ -178,6 +181,11 @@ class ElementsPlay(match: ElementsMatch, stage: ElementsStage, private val ownUs
 
     // ── Boxes ──
 
+    /** While the connection was gone, others may have pushed them. */
+    private fun putBoxes(places: List<ElementsBoxPlace>) = places.forEach { place ->
+        world.boxes.find { it.start.id == place.id }?.takeUnless { own?.isPushing(it) == true }?.moveTo(place.x, place.y)
+    }
+
     private fun moveBox(box: ElementsBox, at: Long) {
         val pushed = lastPushOfOthers(box.start.id, at)
         if (pushed?.box == null || pushed.at < (own?.touchedAt(box) ?: 0)) {
@@ -243,6 +251,9 @@ class OwnElementsFigure(
     fun hasTaken(gem: Int): Boolean = gem in takenGems
 
     fun touchedAt(box: ElementsBox): Long = if (box === pushedBox) pushedAt else 0
+
+    /** Or it is still falling from the last push. */
+    fun isPushing(box: ElementsBox): Boolean = box === pushedBox && now - pushedAt < BOX_TOLD_MILLIS
 
     internal fun continueAt(sample: ElementsSample) = placeAt(sample.x, sample.y)
 
@@ -336,7 +347,7 @@ class OwnElementsFigure(
 
     private fun tellPlace(at: Long) {
         val last = lastSent
-        val isDue = last == null || at - last.at >= IDLE_INTERVAL_MILLIS || hasTurned(last) || at - last.at >= MOVE_INTERVAL_MILLIS && hasMoved(last, at)
+        val isDue = last == null || at - last.at >= IDLE_INTERVAL_MILLIS || hasTurned(last) || at - last.at >= MOVE_INTERVAL_MILLIS && hasMoved(last)
         if (!isDue) return
         val sample = sampleAt(at)
         lastSent = sample
@@ -345,13 +356,13 @@ class OwnElementsFigure(
 
     private fun hasTurned(last: ElementsSample): Boolean = last.isGrounded != body.isGrounded || directionOf(last.speedX) != directionOf(body.speedX)
 
-    private fun hasMoved(last: ElementsSample, at: Long): Boolean =
-        abs(last.x - body.x) > STILL || abs(last.y - body.y) > STILL || last.speedX != body.speedX || boxToTell(at) != last.box
+    private fun hasMoved(last: ElementsSample): Boolean =
+        abs(last.x - body.x) > STILL || abs(last.y - body.y) > STILL || last.speedX != body.speedX || boxToTell() != last.box
 
     private fun directionOf(speed: Double): Int = if (speed > STILL) 1 else if (speed < -STILL) -1 else 0
 
-    private fun boxToTell(at: Long): ElementsBoxPlace? =
-        pushedBox?.takeIf { at - pushedAt < BOX_TOLD_MILLIS }?.let { ElementsBoxPlace(it.start.id, it.body.x, it.body.y) }
+    private fun boxToTell(): ElementsBoxPlace? =
+        pushedBox?.takeIf(::isPushing)?.let { ElementsBoxPlace(it.start.id, it.body.x, it.body.y) }
 
     private fun sampleAt(at: Long) = ElementsSample(
         at = at,
@@ -361,7 +372,7 @@ class OwnElementsFigure(
         speedY = body.speedY,
         isGrounded = body.isGrounded,
         liftId = body.support?.let { support -> level.movers.indices.find { world.solidOf(it) === support } }?.let { level.movers[it].id },
-        box = boxToTell(at),
+        box = boxToTell(),
     )
 
     private companion object {

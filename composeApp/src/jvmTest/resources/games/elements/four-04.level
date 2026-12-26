@@ -1,0 +1,40 @@
+name.en=The control room
+name.de=Das Stellwerk
+name.it=La sala comandi
+target=60
+grid
+########################################
+#...........#..........#...............#
+#...........#..........#...............#
+#...d.......#..........#...............#
+#......................................#
+#......................................#
+#.........4...2...b.........W...L......#
+################wwwwww#############....#
+#.............#.....#..................#
+#.............#.....#..................#
+#................*...................*.#
+#......................................#
+#.1.....a...................F...E......#
+#####fffffff#######################....#
+#.......#.............#................#
+#.......#.............#................#
+#......................................#
+#......................................#
+#.3............c.......................#
+############eeeeeee#####################
+machines
+button c1 x=2 y=7
+button c2 x=5 y=7
+button c3 x=8 y=7
+wall g1 x=14 y=10 width=1 height=3 wayY=-2.7 speed=6 by=c1 color=0
+wall g2 x=20 y=10 width=1 height=3 wayY=-2.7 speed=6 by=c2 color=1
+wall g3 x=8 y=16 width=1 height=3 wayY=-2.7 speed=6 by=c2 color=1
+wall g4 x=22 y=16 width=1 height=3 wayY=-2.7 speed=6 by=c3 color=2
+wall g5 x=23 y=4 width=1 height=3 wayY=-2.7 speed=6 by=c3,b3 color=2
+button b1 x=24 y=13
+button b2 x=25 y=7
+button b3 x=27 y=19
+wall g6 x=12 y=4 width=1 height=3 wayY=-2.7 speed=5 by=b1,b2,b3 needs=all color=3
+lift p1 x=16 y=1 width=6 height=0.25 wayY=6 speed=4 by=b1,b2,b3 needs=all color=3
+lift l1 x=35 y=18.75 width=4 height=0.25 wayY=-5.75 speed=3 color=5

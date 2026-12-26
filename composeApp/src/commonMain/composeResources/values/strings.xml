@@ -3992,11 +3992,14 @@
     <string name="live_elements_continue">Play on</string>
     <string name="live_elements_again">Start level again</string>
     <string name="live_elements_give_up">Give up</string>
+    <string name="live_elements_skip">Skip level</string>
     <string name="live_elements_take_back">%1$s: take it back</string>
     <string name="live_elements_wanted_by">Wanted by: %1$s</string>
     <string name="live_elements_everybody">Happens as soon as your whole team wants it</string>
+    <string name="live_elements_everybody_race">Happens as soon as your whole team wants it and the other team is ahead</string>
     <string name="live_elements_wants_again">%1$s wants to start the level again</string>
     <string name="live_elements_wants_to_give_up">%1$s wants to give up</string>
+    <string name="live_elements_wants_to_skip">%1$s wants to skip the level</string>
     <string name="live_elements_gems">Gems: %1$d of %2$d</string>
     <string name="live_elements_in_time">Star for less than %1$d seconds</string>
     <string name="live_elements_penalty">+%1$d s</string>

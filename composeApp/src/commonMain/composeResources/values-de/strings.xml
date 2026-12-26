@@ -3987,11 +3987,14 @@
     <string name="live_elements_continue">Weiterspielen</string>
     <string name="live_elements_again">Level neu starten</string>
     <string name="live_elements_give_up">Aufgeben</string>
+    <string name="live_elements_skip">Level überspringen</string>
     <string name="live_elements_take_back">%1$s: doch nicht</string>
     <string name="live_elements_wanted_by">Dafür: %1$s</string>
     <string name="live_elements_everybody">Passiert, sobald euer ganzes Team es will</string>
+    <string name="live_elements_everybody_race">Passiert, sobald euer ganzes Team es will und das andere Team vorne ist</string>
     <string name="live_elements_wants_again">%1$s möchte das Level neu starten</string>
     <string name="live_elements_wants_to_give_up">%1$s möchte aufgeben</string>
+    <string name="live_elements_wants_to_skip">%1$s möchte das Level überspringen</string>
     <string name="live_elements_gems">Edelsteine: %1$d von %2$d</string>
     <string name="live_elements_in_time">Stern für weniger als %1$d Sekunden</string>
     <string name="live_elements_penalty">+%1$d s</string>

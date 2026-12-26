@@ -3981,11 +3981,14 @@
     <string name="live_elements_continue">Continua a giocare</string>
     <string name="live_elements_again">Ricomincia il livello</string>
     <string name="live_elements_give_up">Arrendersi</string>
+    <string name="live_elements_skip">Salta il livello</string>
     <string name="live_elements_take_back">%1$s: annulla</string>
     <string name="live_elements_wanted_by">A favore: %1$s</string>
     <string name="live_elements_everybody">Succede appena tutta la squadra lo vuole</string>
+    <string name="live_elements_everybody_race">Succede appena tutta la squadra lo vuole e l’altra squadra è in vantaggio</string>
     <string name="live_elements_wants_again">%1$s vuole ricominciare il livello</string>
     <string name="live_elements_wants_to_give_up">%1$s vuole arrendersi</string>
+    <string name="live_elements_wants_to_skip">%1$s vuole saltare il livello</string>
     <string name="live_elements_gems">Gemme: %1$d di %2$d</string>
     <string name="live_elements_in_time">Stella per meno di %1$d secondi</string>
     <string name="live_elements_penalty">+%1$d s</string>

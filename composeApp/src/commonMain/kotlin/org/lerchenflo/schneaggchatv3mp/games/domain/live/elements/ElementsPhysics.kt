@@ -185,7 +185,9 @@ class ElementsBody(
 
     private fun giveWayTo(solid: ElementsSolid, surroundings: ElementsSurroundings) {
         if (y <= solid.lastTop + NEAR && isFree(surroundings, x, solid.top, solid)) {
-            standOn(solid.top, solid)
+            // Who has just jumped off a lift that goes up has to get away from it
+            val isLeaving = speedY * STEP < solid.top - solid.lastTop
+            if (isLeaving) y = solid.top else standOn(solid.top, solid)
             return
         }
         val isPressedDown = y - height >= solid.lastTop + solid.height - NEAR

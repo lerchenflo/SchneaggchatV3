@@ -243,7 +243,10 @@ private fun ElementsMatch.inEpoch(epoch: Int, change: ElementsMatch.() -> Elemen
 private fun ElementsMatch.withMoved(frame: ElementsFrame.Moved): ElementsMatch {
     val running = stage ?: return this
     val isInSight = if (frame.team == running.team) frame.epoch == running.epoch else frame.number == running.number
-    return if (isInSight) withSamples(frame.figures.associate { it.userId to it.toSample() }) else this
+    if (!isInSight) return this
+    val samples = frame.figures.associate { it.userId to it.toSample() }
+    // The lifts of the rivals are somewhere else than the own ones
+    return withSamples(if (frame.team == running.team) samples else samples.mapValues { (_, sample) -> sample.copy(liftId = null) })
 }
 
 private fun ElementsMatch.withDeath(frame: ElementsFrame.Died): ElementsMatch = copy(
