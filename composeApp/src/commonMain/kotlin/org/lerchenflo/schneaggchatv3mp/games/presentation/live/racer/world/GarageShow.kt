@@ -43,7 +43,8 @@ internal class GarageShow(stage: RunnerStage, workshop: CoroutineScope, private 
         }
     }
 
-    private val mood = Daytime.DAY.mood
+    // From the side that the camera sees
+    private val mood = Daytime.DAY.mood.copy(sunDirection = Point3(0.62f, -0.64f, -0.16f).normalized())
     private val garage = Garage(stage, workshop)
     private val cars = HashMap<Int, Parked>()
     private var coming: Parked? = null
