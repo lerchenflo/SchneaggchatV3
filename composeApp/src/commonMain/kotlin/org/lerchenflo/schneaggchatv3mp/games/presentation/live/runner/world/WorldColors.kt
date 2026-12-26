@@ -47,7 +47,6 @@ internal object WorldColors {
     val wind = Color(0xFFFFFFFF)
     val podium = listOf(Color(0xFFFFC928), Color(0xFFB9C4D0), Color(0xFFD08A4E))
     val podiumEdge = Color(0xFFFFFFFF)
-    val confetti = listOf(Color(0xFFFF4D5E), Color(0xFF2FA8FF), Color(0xFF38C95C), Color(0xFFFFD740))
 
     /** One per runner. */
     val shells = listOf(

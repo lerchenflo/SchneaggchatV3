@@ -11,5 +11,3 @@ internal val Sparks = ParticleLook(life = 0.3f, gravity = 12f, spin = 20f, aside
 
 /** Swells a bit and slowly becomes nothing. */
 internal val Dust = ParticleLook(life = 0.5f, gravity = -1f, spin = 2f, aside = 2.2f, slowestUp = 0.2f, fastestUp = 1.1f, sizeAt = { sin(PI.toFloat() * (0.25f + 0.75f * it)) })
-
-internal val Confetti = ParticleLook(life = 1.6f, gravity = 7f, spin = 7f, aside = 3.2f, slowestUp = 3f, fastestUp = 7.5f, sizeAt = { minOf(1f, 3f * (1f - it)) })

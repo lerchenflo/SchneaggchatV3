@@ -8,6 +8,7 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.Drive
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.HitKind
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.RAIL_X
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.RacerHappening
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.ConfettiRain
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.ParticlesView
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.Point3
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.RunnerStage
@@ -32,6 +33,10 @@ private const val FLIGHT_FROM = 0.5f
 private const val WINNER_ROUND_SECONDS = 11f
 private const val WINNER_FROM = 0.42f
 
+/** Thrown up from the road on both sides of the car. */
+private const val CONFETTI_HEIGHT = 0.4f
+private const val CONFETTI_ASIDE = 2.6f
+
 private const val EFFECT_PAUSE = 0.035f
 private const val DOOR_HEIGHT = 0.55f
 private const val EXHAUST_HEIGHT = 0.32f
@@ -53,6 +58,7 @@ internal class RacerShow(private val stage: RunnerStage, private val input: Race
     private val sparks = ParticlesView(stage, stage.mesh(sparkShape()), MetalSparks)
     private val smoke = ParticlesView(stage, stage.mesh(smokeShape()), Smoke, stage.glass)
     private val flames = ParticlesView(stage, stage.mesh(flameShape()), Flames)
+    private val confetti = ConfettiRain(stage, CONFETTI_HEIGHT, CONFETTI_ASIDE)
     private val streaks = WindView(stage, RoadWind, streakShape())
     private val signs = DriverSigns(stage, input.pictureOf)
     private val camera = RacerCamera()
@@ -88,6 +94,8 @@ internal class RacerShow(private val stage: RunnerStage, private val input: Race
         sparks.show(seconds)
         smoke.show(seconds)
         flames.show(seconds)
+        if (race.isOver) figureOf(followed).let { confetti.throwOver(it.x, it.z, seconds) }
+        confetti.show(seconds)
         showFrom(followed, seconds, camera)
     }
 
