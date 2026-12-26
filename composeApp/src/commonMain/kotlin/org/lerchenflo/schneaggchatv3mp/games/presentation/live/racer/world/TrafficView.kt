@@ -1,8 +1,10 @@
 package org.lerchenflo.schneaggchatv3mp.games.presentation.live.racer.world
 
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.INDICATOR_MS
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.RacerRace
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.Vehicle
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.Point3
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.VehicleLights
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.vehicles.VehicleFigure
 import kotlin.math.PI
 import kotlin.math.atan2
@@ -14,6 +16,10 @@ private const val LONGEST_STEP = 5f
 /** An oncoming driver needs a moment to flash back. */
 private const val FLASHES_BACK_AFTER_MILLIS = 380L
 private const val FLASHES_BACK_WITHIN = 140.0
+
+/** However often somebody flashes: as with those who make room, once in a while is enough. */
+private const val ANSWERS_AGAIN_AFTER_MILLIS = 4_000L
+
 private const val SHOWN_TURN = 1.6f
 
 /** The other cars on both sides of the road. */
@@ -49,13 +55,15 @@ internal class TrafficView(private val garage: Garage, private val daytime: Dayt
         !car.isSeen
     }
 
-    fun hideBetween(eye: Point3, watchedZ: Float) = shown.values.forEach { it.figure.hideBetween(eye, watchedZ) }
+    fun showTo(eye: Point3, watchedZ: Float) = shown.values.forEach { it.figure.showTo(eye, watchedZ) }
 
     /** Those who come towards somebody with flashing lights answer. */
     fun answer(race: RacerRace, flasherPlace: Double) {
         race.traffic.vehicles
             .filter { it.isOncoming && it.placeAt(race.now) - flasherPlace in 0.0..FLASHES_BACK_WITHIN }
-            .forEach { shown[it.id]?.flashedAt = race.now + FLASHES_BACK_AFTER_MILLIS }
+            .mapNotNull { shown[it.id] }
+            .filter { figure -> figure.flashedAt.let { it == null || race.now - it > ANSWERS_AGAIN_AFTER_MILLIS } }
+            .forEach { it.flashedAt = race.now + FLASHES_BACK_AFTER_MILLIS }
     }
 
     private fun Shown.move(vehicle: Vehicle, at: Double, now: Long, seconds: Float) {
@@ -74,9 +82,13 @@ internal class TrafficView(private val garage: Garage, private val daytime: Dayt
         return if (vehicle.isOncoming) PI.toFloat() + aside else -aside
     }
 
-    private fun Shown.lightsOf(vehicle: Vehicle, now: Long) = (vehicle.isIndicating(now) && isBlinkOn(now)).let { isOn ->
+    private fun Shown.lightsOf(vehicle: Vehicle, now: Long): VehicleLights {
+        val change = vehicle.change?.takeIf { vehicle.isIndicating(now) && isBlinkOn(now - (it.at - INDICATOR_MS)) }
         // Lanes are counted from the middle of the road, so a higher one is always to the right of the driver
-        val isToTheRight = (vehicle.change?.to ?: vehicle.lane) > vehicle.lane
-        daytime.lights(isFlashing = isFlashing(now, flashedAt), isLeftOn = isOn && !isToTheRight, isRightOn = isOn && isToTheRight)
+        return daytime.lights(
+            isFlashing = isFlashing(now, flashedAt),
+            isLeftOn = change != null && change.to < vehicle.lane,
+            isRightOn = change != null && change.to > vehicle.lane,
+        )
     }
 }

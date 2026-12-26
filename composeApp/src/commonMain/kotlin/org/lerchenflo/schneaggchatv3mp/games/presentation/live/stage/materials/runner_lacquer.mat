@@ -162,6 +162,8 @@ fragment {
             vec4 lights = materialParams.lights;
             float light = finish == 4 ? lights.x : finish == 5 ? lights.y : finish == 6 ? lights.z : lights.w;
             shine = base * light + mirrored * (0.05 + 0.6 * edge);
+            // In the sun the orange of an indicator would look as if it was on
+            if (finish >= 6) base *= 0.25;
             roughness = 0.25;
         }
         vec4 flash = materialParams.flash;

@@ -124,15 +124,16 @@ private fun MeshBuilder.faceOfHeavy(hull: Hull, lamps: ClosedFloatingPointRange<
     patches(hull, hull.wayAcross(0.6f)..hull.wayAcross(0.95f), lamps, Finish.GLASS, Gap, corners = 5f)
     val middle = (lamps.start + lamps.endInclusive) / 2
     val half = (lamps.endInclusive - lamps.start) * 0.3f
-    patches(hull, hull.wayAcross(0.64f)..hull.wayAcross(0.86f), middle - half..middle + half, Finish.HEADLIGHT, WarmWhite, lift = 0.018f, corners = 4f)
-    patches(hull, hull.wayAcross(0.88f)..hull.wayAcross(0.94f), middle - half..middle + half, Finish.LEFT_INDICATOR, Orange, lift = 0.018f)
+    patches(hull, hull.wayAcross(0.64f)..hull.wayAcross(0.84f), middle - half..middle + half, Finish.HEADLIGHT, WarmWhite, lift = 0.018f, corners = 4f)
+    // Around the corner, so somebody beside it sees it as well
+    patches(hull, hull.wayAcross(0.86f)..hull.wayAcross(0.995f), lamps, Finish.LEFT_INDICATOR, Orange, lift = 0.02f)
 }
 
 private fun MeshBuilder.rearOfHeavy(z: Float, height: Float) {
     box(Point3(0f, height - 0.18f, z - 0.1f), HEAVY_WIDTH * 0.94f, 0.34f, 0.16f, Steel)
     for (side in listOf(-1f, 1f)) {
-        box(Point3(side * 0.95f, height - 0.09f, z - 0.01f), 0.4f, 0.16f, 0.04f, LampRed, glow = Finish.REAR_LIGHT.mark)
-        box(Point3(side * 0.66f, height - 0.09f, z - 0.01f), 0.14f, 0.16f, 0.04f, Orange, glow = (if (side < 0) Finish.LEFT_INDICATOR else Finish.RIGHT_INDICATOR).mark)
+        box(Point3(side * 0.72f, height - 0.09f, z - 0.01f), 0.4f, 0.16f, 0.04f, LampRed, glow = Finish.REAR_LIGHT.mark)
+        box(Point3(side * 1.06f, height - 0.09f, z - 0.01f), 0.24f, 0.16f, 0.04f, Orange, glow = (if (side < 0) Finish.LEFT_INDICATOR else Finish.RIGHT_INDICATOR).mark)
     }
 }
 

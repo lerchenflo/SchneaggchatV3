@@ -82,13 +82,10 @@ The "Test game session" now only builds the app side of what the server session 
 How it works (user, 2026-12-26, app repo): the user tests on the phone, the "Test game session" looks into it and pushes the points to `main` as items here. The other session pulls `main` often, builds the fixes and pushes them to `main` right away (this replaces "no push to `main`" of the night run for these items). The user builds straight from `main` onto the phone, so it must compile before every push. Finished items out of the list in the same push.
 
 - `game-81` · M · Online games: endless spinner on bad internet, Retry without effect, own phone taken for another device (games.md)
-- `game-61` · S · Game picker: Party as its own, highlighted option (games.md)
 - `game-91` · M · Online games: the app remembers the lobby settings of every game, card games start with hard bots, app only (games.md)
 - `game-62` · M · Vollgas: a lawn mower tractor and a big van as cars (games.md)
-- `game-63` · S · Vollgas lobby: the cars of the other players flicker (games.md)
 - `game-64` · L · Vollgas: crashes look bad and always the same, no matter how hard (games.md)
 - `game-73` · L · Vollgas: every car has a health bar, empty means out of the race, app and server together (games.md)
-- `game-65` · S · Vollgas: light horn without a waiting time, app and server together (games.md)
 - `game-72` · M · Vollgas: with the light horn most cars clear the own lane, only a few grumpy ones cut in; together with `game-65` (games.md)
 - `game-75` · L · Vollgas: much more traffic with jams, and "rush hour" as a new setting, after the stutter of `game-66`; it changes along the way, no long empty straights (games.md)
 - `game-90` · L · Vollgas: traffic jams with an emergency lane (Rettungsgasse) to race through, app and server together (games.md)
@@ -106,7 +103,6 @@ How it works (user, 2026-12-26, app repo): the user tests on the phone, the "Tes
 - `game-89` · M · Vollgas: traffic with trailers and motorcycles on them, some with bicycles, app and server together (games.md)
 - `game-66` · M · Vollgas: stutters from about 230 km/h on, and a bit when changing lanes (games.md)
 - `game-67` · M · Games: the phone doesn't vibrate, needs a real vibration (games.md)
-- `game-68` · S · Snail Rush: the picture must not tilt when changing lanes (games.md)
 - `game-69` · M · Snail Rush: jump higher, app and server together (games.md)
 - `game-80` · M · Snail Rush: push and throw buttons on the left (or right), and a tap anywhere pushes (games.md)
 - `game-70` · L · Snail Rush: closer to the feeling of Subway Surfers, suggestions (games.md)
@@ -114,8 +110,6 @@ How it works (user, 2026-12-26, app repo): the user tests on the phone, the "Tes
 
 **Failing server tests of the night branch** (from the server session, 2026-12-26):
 
-- `game-59` · M · Vollgas (server): an honest player is told "This is not possible" after a short lost connection (games.md)
-- `game-60` · S · Server test fails now and then: "a slow tick is in the log, once a minute" (games.md)
 
 After that:
 

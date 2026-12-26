@@ -114,7 +114,7 @@ internal fun BoxScope.DrivingControls(
     val brake = @Composable { BrakePedal(isPressed = steering.hasBrake, onChange = { steering.hasBrake = it }) }
     Column(horizontalAlignment = Alignment.Start, verticalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.align(Alignment.BottomStart).padding(16.dp)) {
         if (steering.canTilt) SteeringSwitch(steering)
-        LightHornButton(pauseLeft = numbers.hornPauseLeft, onClick = { onAction(RacerLiveAction.OnLightHorn) })
+        LightHornButton(onClick = { onAction(RacerLiveAction.OnLightHorn) })
         if (hasPad) SteeringPad(steering, modifier = Modifier.size(PAD_WIDTH, PAD_HEIGHT)) else brake()
     }
     Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp)) {
@@ -169,10 +169,9 @@ private fun SteeringPad(steering: RacerSteering, modifier: Modifier = Modifier) 
 }
 
 @Composable
-private fun LightHornButton(pauseLeft: Float, onClick: () -> Unit) {
-    val isReady = pauseLeft <= 0f
-    val color = if (isReady) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surface
-    ProgressButton(stringResource(Res.string.live_racer_light_horn), color, progress = pauseLeft, onClick) {
+private fun LightHornButton(onClick: () -> Unit) {
+    val label = stringResource(Res.string.live_racer_light_horn)
+    RoundButton(label = label, color = MaterialTheme.colorScheme.secondaryContainer, size = BUTTON_SIZE, onPress = onClick) {
         Icon(imageVector = HighBeamIcon, contentDescription = null, modifier = Modifier.size(34.dp))
     }
 }

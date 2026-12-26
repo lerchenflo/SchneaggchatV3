@@ -30,7 +30,7 @@ fragment {
     void material(inout MaterialInputs material) {
         prepareMaterial(material);
         vec4 color = getColor();
-        // The vertex alpha is the number of the finish, see Finish.kt: windows are tinted, covers of lamps are clear, dull is smoke
+        // The vertex alpha is the number of the finish, see Finish.kt: windows are tinted, covers of lamps are clear, dull is smoke, an indicator is the glow around it
         int finish = int(color.a * 10.0 + 0.5);
         vec3 view = getWorldViewVector();
         vec3 normal = getWorldNormalVector();
@@ -43,6 +43,13 @@ fragment {
             float opacity = clamp(0.62 * facing * facing * wisps, 0.0, 1.0) * clamp(1.0 - variable_spread.x / 2.4, 0.0, 1.0);
             material.baseColor = vec4(color.rgb * opacity, opacity);
             material.roughness = 1.0;
+        } else if (finish == 6) {
+            // A small bright core in a soft halo
+            float core = pow(facing, 14.0);
+            float opacity = 0.5 * facing * facing * facing + 0.5 * core;
+            material.baseColor = vec4(0.0, 0.0, 0.0, opacity);
+            material.roughness = 1.0;
+            material.emissive = vec4(color.rgb * (1.6 + 5.0 * core), 0.0);
         } else {
             float opacity = finish == 2 ? 0.45 : 0.06;
             vec3 shine = surroundings(reflect(-view, normal)) * (0.055 + 0.8 * pow(1.0 - facing, 5.0));

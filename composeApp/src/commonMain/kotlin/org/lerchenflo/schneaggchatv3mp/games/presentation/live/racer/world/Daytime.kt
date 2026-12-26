@@ -44,8 +44,8 @@ private val Evening = StageMood(
 
 /** [front], [rear], [brake] and [signal]: how bright the lamps of a car are, [windows]: those of the houses where somebody is at home. */
 internal enum class Daytime(val mood: StageMood, val look: PostProcessing, val hasBeams: Boolean, val windows: Float, val front: Float, val rear: Float, val brake: Float, val signal: Float) {
-    DAY(Day, PhotoLook, hasBeams = false, windows = 0f, front = 2.2f, rear = 0.45f, brake = 2.4f, signal = 3f),
-    EVENING(Evening, NightLook, hasBeams = true, windows = 5f, front = 9f, rear = 2.2f, brake = 5f, signal = 5f),
+    DAY(Day, PhotoLook, hasBeams = false, windows = 0f, front = 2.2f, rear = 0.45f, brake = 2.4f, signal = 6f),
+    EVENING(Evening, NightLook, hasBeams = true, windows = 5f, front = 9f, rear = 2.2f, brake = 5f, signal = 9f),
     ;
 
     fun lights(isBraking: Boolean = false, isFlashing: Boolean = false, isLeftOn: Boolean = false, isRightOn: Boolean = false) = VehicleLights(
@@ -57,7 +57,7 @@ internal enum class Daytime(val mood: StageMood, val look: PostProcessing, val h
 
     companion object {
         private const val FLASH = 16f
-        private const val SIGNAL_OFF = 0.25f
+        private const val SIGNAL_OFF = 0.05f
 
         /** The same for everybody in a race. */
         fun of(startsAt: Long): Daytime = entries[(startsAt / 1000 % entries.size).toInt()]

@@ -8,14 +8,12 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
@@ -75,7 +73,7 @@ private val PAINT_SIZE = 32.dp
 private val PAINT_TOUCH_SIZE = 48.dp
 private val CHOSEN_RING = 3.dp
 private val OTHER_PAINT_SIZE = 14.dp
-private val OTHER_NAME_MAX_WIDTH = 140.dp
+private const val OTHER_CARS_IN_ROW = 2
 
 /** In the order of [DriverCars]. */
 private val CarNames = listOf(
@@ -164,30 +162,32 @@ private fun PaintDot(color: Color, label: String, isChosen: Boolean, onClick: ()
     }
 }
 
-/** What the others are going to drive. */
+/** What the others are going to drive. As high whatever they choose, or the lobby below would jump. */
 @Composable
-private fun OtherCars(cars: Map<String, CarLook>, users: Map<String, UserIdentity>) {
-    FlowRow(
-        horizontalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterHorizontally),
-        verticalArrangement = Arrangement.spacedBy(4.dp),
-        modifier = Modifier.fillMaxWidth(),
-    ) {
-        cars.forEach { (userId, car) -> OtherCar(car = car, driverName = users[userId]?.name.text()) }
+private fun OtherCars(cars: Map<String, CarLook?>, users: Map<String, UserIdentity>) {
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        cars.entries.chunked(OTHER_CARS_IN_ROW).forEach { row ->
+            Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                row.forEach { (userId, car) -> OtherCar(car = car, driverName = users[userId]?.name.text(), modifier = Modifier.weight(1f)) }
+            }
+        }
     }
 }
 
 @Composable
-private fun OtherCar(car: CarLook, driverName: String) {
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        Box(modifier = Modifier.size(OTHER_PAINT_SIZE).paintDot(car.color))
-        Text(
-            text = driverName,
-            style = MaterialTheme.typography.labelLarge,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.widthIn(max = OTHER_NAME_MAX_WIDTH),
-        )
-        Text(text = car.name(), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+private fun OtherCar(car: CarLook?, driverName: String, modifier: Modifier = Modifier) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally), modifier = modifier) {
+        Box(modifier = Modifier.size(OTHER_PAINT_SIZE).paintDot(car?.color ?: Color.Transparent))
+        Column(modifier = Modifier.weight(1f, fill = false)) {
+            Text(text = driverName, style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(
+                text = car?.name().orEmpty(),
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
     }
 }
 
