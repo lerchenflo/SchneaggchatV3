@@ -29,7 +29,7 @@ import schneaggchatv3mp.composeapp.generated.resources.live_elements_team_detail
 
 private val RESULT_STAR_SIZE = 20.dp
 
-/** A team wins or loses together, so everybody in it has the same place. */
+/** A team wins or loses together, so everybody in it has the same place. Without a winner the temple is first. */
 @Composable
 internal fun ElementsEndView(state: ElementsState, end: ElementsEnd, onAction: (ElementsAction) -> Unit) {
     LiveMatchEnd(
@@ -38,7 +38,7 @@ internal fun ElementsEndView(state: ElementsState, end: ElementsEnd, onAction: (
             team.userIds.map { userId ->
                 val user = state.users[userId]
                 LiveEndLine(
-                    place = if (userId in end.winnerIds || end.winnerIds.isEmpty()) 1 else 2,
+                    place = if (userId in end.winnerIds) 1 else 2,
                     user = user,
                     name = user?.name.text(),
                     isOwn = userId == state.ownUserId,

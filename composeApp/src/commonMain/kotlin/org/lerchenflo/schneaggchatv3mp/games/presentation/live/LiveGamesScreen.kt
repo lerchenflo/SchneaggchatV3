@@ -99,6 +99,7 @@ private val GAMES_WITH_CHAT = setOf(
     LiveGameId.SCHNEAGGO_LIVE,
     LiveGameId.DRAW_GUESS_LIVE,
     LiveGameId.SCHNEAGG_RODEO_LIVE,
+    LiveGameId.ELEMENTS_LIVE,
 )
 
 /** Lists and forms stay readable on tablets and desktop. */
