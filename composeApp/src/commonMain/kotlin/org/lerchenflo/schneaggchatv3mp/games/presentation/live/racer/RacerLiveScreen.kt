@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.exclude
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.MaterialTheme
@@ -29,6 +30,7 @@ import androidx.compose.ui.BiasAlignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.keepScreenOn
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -78,7 +80,8 @@ private const val OWN_END_MILLIS = 1_900L
 private const val HOLDS_STRAIGHT_BEFORE_START_MILLIS = 300L
 
 /** Right below the bar with the way to the finish. */
-private val MIRROR_TOP = 64.dp
+private val HEALTH_TOP = 64.dp
+private val HEALTH_BAR_SIZE = DpSize(180.dp, 26.dp)
 
 /** Above the own car. */
 private val CountdownPlace = BiasAlignment(horizontalBias = 0f, verticalBias = -0.35f)
@@ -241,8 +244,9 @@ private fun RaceControls(
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(8.dp),
-            modifier = Modifier.align(Alignment.TopCenter).padding(top = MIRROR_TOP),
+            modifier = Modifier.align(Alignment.TopCenter).padding(top = HEALTH_TOP),
         ) {
+            CarHealthBar(health = numbers.health, modifier = Modifier.size(HEALTH_BAR_SIZE))
             if (rearView.hasMirror) RearMirror(rearView)
             AnimatedVisibility(visible = numbers.isJamAhead) { JamWarning() }
         }
@@ -312,6 +316,10 @@ private fun RacerStanding.score(): String = millis?.let(::formatGameTime) ?: str
 private fun RacerLiveScreenPreview() {
     SchneaggchatTheme { RacerLiveScreen(state = previewRacerState(), isDesktop = false, serverNow = { PREVIEW_RACER_NOW }, onAction = {}, onBackClick = {}) }
 }
+
+@Preview(widthDp = 360, heightDp = 760)
+@Composable
+private fun RacerLiveScreenUprightPreview() = RacerLiveScreenPreview()
 
 @Preview
 @Composable

@@ -5,6 +5,7 @@ import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -29,12 +30,14 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -79,12 +82,14 @@ import schneaggchatv3mp.composeapp.generated.resources.live_racer_strength_off_r
 import schneaggchatv3mp.composeapp.generated.resources.live_racer_strength_pickup
 import schneaggchatv3mp.composeapp.generated.resources.live_racer_strength_sports
 import schneaggchatv3mp.composeapp.generated.resources.live_racer_strength_tractor
+import kotlin.math.abs
 
 private val PAINT_SIZE = 24.dp
 private val PAINT_TOUCH_SIZE = 48.dp
 private val CHOSEN_RING = 3.dp
 private val OTHER_PAINT_SIZE = 14.dp
 private const val OTHER_CARS_IN_ROW = 2
+private val SWIPE_LENGTH = 40.dp
 
 private class CarText(val name: StringResource, val strength: StringResource)
 
@@ -110,7 +115,7 @@ internal fun RacerGarage(modifier: Modifier = Modifier, viewModel: RacerLiveView
 private fun GarageContent(state: RacerLiveState, onChoose: (CarLook) -> Unit, modifier: Modifier = Modifier) {
     val car = state.ownCar
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Box(contentAlignment = Alignment.Center, modifier = modifier.clip(ROUND_SCENERY_SHAPE)) {
+        Box(contentAlignment = Alignment.Center, modifier = modifier.clip(ROUND_SCENERY_SHAPE).swipeCars(onSwipe = { onChoose(state.carAfter(it)) })) {
             CarPicture(car)
             Row(horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth().padding(8.dp)) {
                 ModelButton(Icons.AutoMirrored.Filled.KeyboardArrowLeft, stringResource(Res.string.live_racer_previous_car), onClick = { onChoose(state.carAfter(steps = -1)) })
@@ -125,6 +130,30 @@ private fun GarageContent(state: RacerLiveState, onChoose: (CarLook) -> Unit, mo
         CarStrengths(values = carOf(car.model), summary = stringResource(car.text.strength))
         Paints(chosen = car.color, onChoose = { onChoose(car.copy(paint = it)) })
         OtherCars(cars = state.otherCars, users = state.users)
+    }
+}
+
+/** One car further with every swipe, however long it is. To the left comes the next one, as when turning a page. */
+@Composable
+private fun Modifier.swipeCars(onSwipe: (steps: Int) -> Unit): Modifier {
+    val currentOnSwipe by rememberUpdatedState(onSwipe)
+    return pointerInput(Unit) {
+        val length = SWIPE_LENGTH.toPx()
+        var swiped = 0f
+        var hasCounted = false
+        detectHorizontalDragGestures(
+            onDragStart = {
+                swiped = 0f
+                hasCounted = false
+            },
+        ) { change, amount ->
+            change.consume()
+            swiped += amount
+            if (!hasCounted && abs(swiped) >= length) {
+                hasCounted = true
+                currentOnSwipe(if (swiped < 0) 1 else -1)
+            }
+        }
     }
 }
 

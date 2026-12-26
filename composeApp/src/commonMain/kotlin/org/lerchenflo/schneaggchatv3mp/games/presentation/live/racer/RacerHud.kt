@@ -63,15 +63,12 @@ import schneaggchatv3mp.composeapp.generated.resources.live_racer_steer_here
 import schneaggchatv3mp.composeapp.generated.resources.live_runner_metres
 
 private val DIAL_SIZE = 132.dp
-private val HEALTH_BAR_HEIGHT = 26.dp
 private val BUTTON_SIZE = 68.dp
 private val ROUTE_HEIGHT = 22.dp
 private val PAD_HEIGHT = 120.dp
 
-/** So that three of them are as wide as the pad. */
 private val BLINKER_SIZE = 48.dp
 private val BLINKER_GAP = 10.dp
-private val BLINKER_ROW_HEIGHT = 55.dp
 
 /** Upright there is room for this much beside the pedals. */
 private val PAD_WIDTH = 164.dp
@@ -139,16 +136,25 @@ internal fun BoxScope.DrivingControls(
     val hasPad = steering.way == SteeringWay.TOUCH
     val brake = @Composable { BrakePedal(isPressed = steering.hasBrake, onChange = { steering.hasBrake = it }) }
     Column(horizontalAlignment = Alignment.Start, verticalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.align(Alignment.BottomStart).padding(16.dp)) {
-        if (steering.canTilt) SteeringSwitch(steering)
-        val blinkers = @Composable { BlinkerButtons(chosen = numbers.blinker, onPress = { onAction(RacerLiveAction.OnBlinkerPress(it)) }) }
+        val lightHorn = @Composable { LightHornButton(onClick = { onAction(RacerLiveAction.OnLightHorn) }) }
+        val blinker = rememberBlinkerButton(chosen = numbers.blinker, onPress = { onAction(RacerLiveAction.OnBlinkerPress(it)) })
         if (isWide) {
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.Bottom) {
-                LightHornButton(onClick = { onAction(RacerLiveAction.OnLightHorn) })
-                blinkers()
+            if (steering.canTilt) SteeringSwitch(steering)
+            Row(horizontalArrangement = Arrangement.spacedBy(BLINKER_GAP), verticalAlignment = Alignment.Bottom) {
+                lightHorn()
+                listOf(BlinkerSide.LEFT, BlinkerSide.HAZARD, BlinkerSide.RIGHT).forEach { blinker(it) }
             }
         } else {
-            LightHornButton(onClick = { onAction(RacerLiveAction.OnLightHorn) })
-            blinkers()
+            // No wider than two of them, the dial is beside it
+            Row(horizontalArrangement = Arrangement.spacedBy(BLINKER_GAP), verticalAlignment = Alignment.CenterVertically) {
+                blinker(BlinkerSide.HAZARD)
+                if (steering.canTilt) SteeringSwitch(steering)
+            }
+            lightHorn()
+            Row(horizontalArrangement = Arrangement.spacedBy(BLINKER_GAP)) {
+                blinker(BlinkerSide.LEFT)
+                blinker(BlinkerSide.RIGHT)
+            }
         }
         if (hasPad) SteeringPad(steering, modifier = Modifier.size(PAD_WIDTH, PAD_HEIGHT)) else brake()
     }
@@ -161,8 +167,8 @@ internal fun BoxScope.DrivingControls(
         }
     }
     if (!isWide) {
-        // Between the big round buttons, above everything that is wider
-        val above = PAD_HEIGHT + BLINKER_ROW_HEIGHT + 24.dp
+        // Between the round buttons, or between the pedals if there is nothing else
+        val above = if (hasPad) PAD_HEIGHT + 12.dp else 0.dp
         Box(modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 16.dp + above)) { Dial(numbers, needle) }
     }
 }
@@ -171,12 +177,9 @@ internal fun BoxScope.DrivingControls(
 @Composable
 internal fun BoxScope.DialOnly(numbers: RacerNumbers, needle: State<Float>) = Box(modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp)) { Dial(numbers, needle) }
 
-/** What the car can still take, above how fast it is. */
 @Composable
-private fun Dial(numbers: RacerNumbers, needle: State<Float>) = Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
-    CarHealthBar(health = numbers.health, modifier = Modifier.size(DIAL_SIZE, HEALTH_BAR_HEIGHT))
+private fun Dial(numbers: RacerNumbers, needle: State<Float>) =
     SpeedDial(kmh = numbers.kmh, topKmh = numbers.topKmh, needleKmh = needle, boostFill = numbers.boostFill, isBoosting = numbers.isBoosting, size = DIAL_SIZE)
-}
 
 @Composable
 private fun SteeringSwitch(steering: RacerSteering) {
@@ -206,14 +209,17 @@ private fun SteeringPad(steering: RacerSteering, modifier: Modifier = Modifier) 
     }
 }
 
-/** The one that is on pulses like the lamps of the car. */
+/** The one that is on pulses like the lamps of the car, wherever the buttons are. */
 @Composable
-private fun BlinkerButtons(chosen: BlinkerSide, onPress: (BlinkerSide) -> Unit) {
+private fun rememberBlinkerButton(chosen: BlinkerSide, onPress: (BlinkerSide) -> Unit): @Composable (BlinkerSide) -> Unit {
     val isLit by rememberBlinking(chosen)
-    Row(horizontalArrangement = Arrangement.spacedBy(BLINKER_GAP)) {
-        BlinkerButton(LeftBlinkerIcon, Res.string.live_racer_blink_left, BlinkerSide.LEFT, chosen, isLit, onPress)
-        BlinkerButton(HazardLightsIcon, Res.string.live_racer_hazard_lights, BlinkerSide.HAZARD, chosen, isLit, onPress)
-        BlinkerButton(RightBlinkerIcon, Res.string.live_racer_blink_right, BlinkerSide.RIGHT, chosen, isLit, onPress)
+    return { side ->
+        when (side) {
+            BlinkerSide.LEFT -> BlinkerButton(LeftBlinkerIcon, Res.string.live_racer_blink_left, side, chosen, isLit, onPress)
+            BlinkerSide.RIGHT -> BlinkerButton(RightBlinkerIcon, Res.string.live_racer_blink_right, side, chosen, isLit, onPress)
+            BlinkerSide.HAZARD -> BlinkerButton(HazardLightsIcon, Res.string.live_racer_hazard_lights, side, chosen, isLit, onPress)
+            BlinkerSide.OFF -> Unit
+        }
     }
 }
 
