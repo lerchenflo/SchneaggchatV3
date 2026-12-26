@@ -49,6 +49,7 @@ import org.lerchenflo.schneaggchatv3mp.games.presentation.live.jass.JassLiveRoot
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.maze.MazeLiveRoot
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.oddoneout.OddOneOutLiveRoot
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.HideSystemBars
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.elements.ElementsRoot
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.RunnerLiveRoot
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.RunnerWarmUp
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.salt.SaltRoot
@@ -105,6 +106,9 @@ private val GAMES_WITH_CHAT = setOf(
 /** Lists and forms stay readable on tablets and desktop. */
 internal val LIVE_CONTENT_MAX_WIDTH = 640.dp
 
+/** They cover the bars of the system. */
+private val FULL_SCREEN_GAMES = setOf(LiveGameId.RUNNER_LIVE, LiveGameId.ELEMENTS_LIVE)
+
 @Composable
 fun LiveGamesRoot(
     /** Set after a tap on an invite: its lobby is joined right away. */
@@ -123,7 +127,7 @@ fun LiveGamesRoot(
     // Stays for the whole lobby, so a rematch finds it ready as well
     if (state.lobby?.gameId == LiveGameId.RUNNER_LIVE) RunnerWarmUp(isRaceOpen = state.lobby?.playedGameId != null)
     // From the countdown on: Android explains it over the picture the first time, that has to be read before the race
-    if (state.lobby?.gameId == LiveGameId.RUNNER_LIVE && state.lobby?.isBusy == true) HideSystemBars()
+    if (state.lobby?.gameId in FULL_SCREEN_GAMES && state.lobby?.isBusy == true) HideSystemBars()
 
     LiveGamesScreen(
         state = state,
@@ -153,6 +157,7 @@ fun LiveGamesRoot(
                 LiveGameId.DRAW_GUESS_LIVE -> DrawGuessRoot(onBackClick = { viewModel.onAction(LiveGamesAction.OnBackClick) })
                 LiveGameId.SCHNEAGG_RODEO_LIVE -> RodeoLiveRoot(onBackClick = { viewModel.onAction(LiveGamesAction.OnBackClick) })
                 LiveGameId.RUNNER_LIVE -> RunnerLiveRoot(onBackClick = { viewModel.onAction(LiveGamesAction.OnBackClick) })
+                LiveGameId.ELEMENTS_LIVE -> ElementsRoot(onBackClick = { viewModel.onAction(LiveGamesAction.OnBackClick) })
                 LiveGameId.SWIPE_LIVE -> SwipeRoot(onBackClick = { viewModel.onAction(LiveGamesAction.OnBackClick) })
                 LiveGameId.PARTY_LIVE -> Unit
             }

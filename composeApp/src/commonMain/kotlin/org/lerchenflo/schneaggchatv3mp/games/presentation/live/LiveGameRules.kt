@@ -7,6 +7,8 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.TouchApp
+import androidx.compose.material.icons.filled.Groups
 import androidx.compose.material.icons.filled.Casino
 import androidx.compose.material.icons.filled.Abc
 import androidx.compose.material.icons.filled.Air
@@ -58,6 +60,16 @@ import org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.title
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.schneaggio.icon
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.schneaggo.icon
 import schneaggchatv3mp.composeapp.generated.resources.Res
+import schneaggchatv3mp.composeapp.generated.resources.live_rules_elements
+import schneaggchatv3mp.composeapp.generated.resources.live_rules_elements_respawn
+import schneaggchatv3mp.composeapp.generated.resources.live_rules_elements_pools
+import schneaggchatv3mp.composeapp.generated.resources.live_rules_elements_pools_text
+import schneaggchatv3mp.composeapp.generated.resources.live_rules_elements_machines
+import schneaggchatv3mp.composeapp.generated.resources.live_rules_elements_machines_text
+import schneaggchatv3mp.composeapp.generated.resources.live_rules_elements_stars
+import schneaggchatv3mp.composeapp.generated.resources.live_rules_elements_stars_text
+import schneaggchatv3mp.composeapp.generated.resources.live_rules_elements_race
+import schneaggchatv3mp.composeapp.generated.resources.live_rules_elements_race_text
 import schneaggchatv3mp.composeapp.generated.resources.jasscounter_stoeck
 import schneaggchatv3mp.composeapp.generated.resources.jasscounter_weis
 import schneaggchatv3mp.composeapp.generated.resources.live_boom_bomb
@@ -215,9 +227,20 @@ internal val LiveLobby.rules: LiveGameRules?
         LiveGameId.SCHNEAGG_RODEO_LIVE -> rodeoRules(settings)
         LiveGameId.BOOM_GRID_LIVE -> boomGridRules
         LiveGameId.RUNNER_LIVE -> runnerRules(settings)
+        LiveGameId.ELEMENTS_LIVE -> elementsRules(settings)
         LiveGameId.PARTY_LIVE -> partyRules
         else -> null
     }
+
+private fun elementsRules(settings: Map<String, String>) = LiveGameRules(
+    intro = if (settings["onDeath"] == "RESPAWN") Res.string.live_rules_elements_respawn else Res.string.live_rules_elements,
+    points = listOfNotNull(
+        point(Icons.Default.WaterDrop, Res.string.live_rules_elements_pools, Res.string.live_rules_elements_pools_text),
+        point(Icons.Default.TouchApp, Res.string.live_rules_elements_machines, Res.string.live_rules_elements_machines_text),
+        point(Icons.Default.Star, Res.string.live_rules_elements_stars, Res.string.live_rules_elements_stars_text),
+        point(Icons.Default.Groups, Res.string.live_rules_elements_race, Res.string.live_rules_elements_race_text).takeIf { settings["mode"] == "RACE" },
+    ),
+)
 
 private val partyRules = LiveGameRules(
     intro = Res.string.live_rules_party,

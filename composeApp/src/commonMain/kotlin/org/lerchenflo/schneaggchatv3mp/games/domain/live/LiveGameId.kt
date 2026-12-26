@@ -2,6 +2,8 @@ package org.lerchenflo.schneaggchatv3mp.games.domain.live
 
 import org.jetbrains.compose.resources.StringResource
 import schneaggchatv3mp.composeapp.generated.resources.Res
+import schneaggchatv3mp.composeapp.generated.resources.live_game_elements_description
+import schneaggchatv3mp.composeapp.generated.resources.live_game_elements_title
 import schneaggchatv3mp.composeapp.generated.resources.games_fourinarow_title
 import schneaggchatv3mp.composeapp.generated.resources.games_oddoneout_title
 import schneaggchatv3mp.composeapp.generated.resources.games_schneaggguess_title
@@ -78,6 +80,7 @@ enum class LiveGameId {
     DRAW_GUESS_LIVE,
     SCHNEAGG_RODEO_LIVE,
     RUNNER_LIVE,
+    ELEMENTS_LIVE,
 
     /** Several of the others in a row: only a lobby has it, its matches have the game that was drawn. */
     PARTY_LIVE;
@@ -113,6 +116,7 @@ val LiveGameId?.title: StringResource
         LiveGameId.DRAW_GUESS_LIVE -> Res.string.live_game_draw_title
         LiveGameId.SCHNEAGG_RODEO_LIVE -> Res.string.games_schneaggrodeo_title
         LiveGameId.RUNNER_LIVE -> Res.string.live_game_runner_title
+        LiveGameId.ELEMENTS_LIVE -> Res.string.live_game_elements_title
         LiveGameId.PARTY_LIVE -> Res.string.live_game_party_title
         null -> Res.string.live_game_unknown
     }
@@ -142,6 +146,7 @@ val LiveGameId?.description: StringResource
         LiveGameId.DRAW_GUESS_LIVE -> Res.string.live_game_draw_description
         LiveGameId.SCHNEAGG_RODEO_LIVE -> Res.string.live_game_rodeo_description
         LiveGameId.RUNNER_LIVE -> Res.string.live_game_runner_description
+        LiveGameId.ELEMENTS_LIVE -> Res.string.live_game_elements_description
         LiveGameId.PARTY_LIVE -> Res.string.live_game_party_description
         null -> Res.string.live_update_required
     }

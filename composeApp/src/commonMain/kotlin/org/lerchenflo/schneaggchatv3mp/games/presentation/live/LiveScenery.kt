@@ -161,6 +161,7 @@ private fun DrawScope.drawTouchOf(gameId: LiveGameId?, colors: SceneryColors) {
         LiveGameId.MAZE_LIVE -> drawDotTrail(colors)
         LiveGameId.SWIPE_LIVE -> drawArrows(colors)
         LiveGameId.RUNNER_LIVE -> drawSkatingSnail(colors)
+        LiveGameId.ELEMENTS_LIVE -> drawFlameAndDrop(colors)
         LiveGameId.TAROCK_LIVE, LiveGameId.SCHNEAGGO_LIVE, LiveGameId.BLACKJACK_LIVE -> drawCards(colors)
         LiveGameId.DRAW_GUESS_LIVE -> drawScribble(colors)
         LiveGameId.SCHNEAGG_RODEO_LIVE -> drawJumpingFence(colors)
@@ -329,6 +330,24 @@ private fun DrawScope.drawSkatingSnail(colors: SceneryColors) {
         for (wheel in listOf(-1f, 1f)) drawCircle(colors.accent, radius * 0.22f, board + Offset(wheel * radius * 1.1f, radius * 0.24f))
         drawLine(colors.onSun, board - Offset(radius * 1.7f, 0f), board + Offset(radius * 1.7f, 0f), strokeWidth = radius * 0.2f, cap = StrokeCap.Round)
         drawSnail(foot = board - Offset(0f, radius * 0.1f), radius, colors)
+    }
+}
+
+/** Two friends who must not touch each other's pool. */
+private fun DrawScope.drawFlameAndDrop(colors: SceneryColors) {
+    val radius = unit * 0.13f
+    val middle = Offset(size.width * 0.26f, size.height * 0.62f)
+    listOf(colors.accent to -1.4f, colors.secondAccent to 1.4f).forEach { (color, side) ->
+        val center = middle + Offset(side * radius, 0f)
+        val body = Path().apply {
+            moveTo(center.x, center.y - radius * 2.2f)
+            cubicTo(center.x + radius * 0.3f, center.y - radius * 1.2f, center.x + radius, center.y - radius * 0.7f, center.x + radius, center.y)
+            cubicTo(center.x + radius, center.y + radius * 1.3f, center.x - radius, center.y + radius * 1.3f, center.x - radius, center.y)
+            cubicTo(center.x - radius, center.y - radius * 0.7f, center.x - radius * 0.3f, center.y - radius * 1.2f, center.x, center.y - radius * 2.2f)
+            close()
+        }
+        drawPath(body, color)
+        for (eye in listOf(-0.35f, 0.35f)) drawCircle(colors.ground, radius * 0.17f, center + Offset(eye * radius, 0f))
     }
 }
 
