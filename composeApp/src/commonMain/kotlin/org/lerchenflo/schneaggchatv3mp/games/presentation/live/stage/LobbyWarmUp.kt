@@ -26,7 +26,7 @@ private val WARM_UP_DELAY = 250.milliseconds
  * @param prepare builds shapes, away from the main thread.
  */
 @Composable
-internal fun LobbyWarmUp(isRaceOpen: Boolean, prepare: () -> Unit, fill: (RunnerStage, StageCamera) -> Unit) {
+internal fun LobbyWarmUp(isRaceOpen: Boolean, prepare: suspend () -> Unit, fill: (RunnerStage, StageCamera) -> Unit) {
     if (LocalInspectionMode.current) return
     var isDue by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) {
@@ -42,7 +42,7 @@ internal fun LobbyWarmUp(isRaceOpen: Boolean, prepare: () -> Unit, fill: (Runner
 
 /** For a picture that is wanted before [LobbyWarmUp] is done. On the main thread a slow phone would stand still for seconds. */
 @Composable
-internal fun rememberIsPrepared(key: Any, prepare: () -> Unit): State<Boolean> {
+internal fun rememberIsPrepared(key: Any, prepare: suspend () -> Unit): State<Boolean> {
     val isPrepared = remember(key) { mutableStateOf(false) }
     LaunchedEffect(key) {
         withContext(Dispatchers.Default) { prepare() }

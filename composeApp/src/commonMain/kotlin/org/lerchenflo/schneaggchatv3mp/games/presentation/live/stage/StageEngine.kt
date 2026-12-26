@@ -30,7 +30,17 @@ internal class StageEngine private constructor(
     /** The graphics chip knows the materials, a new picture is there at once. */
     var isWarm = false
 
+    private val closing = mutableListOf<() -> Unit>()
+
+    fun whenClosing(action: () -> Unit) {
+        closing += action
+    }
+
+    /** Stays for all pictures until the engine closes, see [LastingMeshes]. */
+    fun uploadLasting(shape: MeshShape): StageMesh = shape.upload(filament).also { mesh -> whenClosing { mesh.destroy(filament) } }
+
     private fun close() {
+        closing.forEach { it() }
         listOf(worldMaterial, pictureMaterial, skyMaterial, lacquerMaterial, glassMaterial).forEach(filament::destroy)
         Engine.destroy(filament)
     }
@@ -39,12 +49,12 @@ internal class StageEngine private constructor(
         private val scope = MainScope()
         private var shared: StageEngine? = null
         private var borrowers = 0
-        private var closing: Job? = null
+        private var rest: Job? = null
 
         /** Null when this device can't show 3D. Otherwise it has to be given back. */
         fun borrowOrNull(files: StageMaterialFiles): StageEngine? {
             val engine = shared ?: openOrNull(files) ?: return null
-            closing?.cancel()
+            rest?.cancel()
             shared = engine
             borrowers++
             return engine
@@ -59,7 +69,7 @@ internal class StageEngine private constructor(
             borrowers--
             if (borrowers > 0) return
             if (engineRest == Duration.ZERO) return closeShared()
-            closing = scope.launch {
+            rest = scope.launch {
                 delay(engineRest)
                 closeShared()
             }
