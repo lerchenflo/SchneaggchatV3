@@ -20,6 +20,13 @@ private const val FULL_SIZE_UNTIL = 16f
 private const val SMALLEST = 0.8f
 private const val BIGGEST = 2.2f
 
+/** Where the signs above a car begin, over a high roof too. */
+internal val DriverFigure.signsFrom: Float get() = maxOf(ABOVE_ROAD, height + ABOVE_ROOF)
+
+/** 0: not shown at all. [distance]: from the camera to the car. */
+internal fun signSize(distance: Float): Float =
+    (SMALLEST * distance / FULL_SIZE_UNTIL).coerceIn(SMALLEST, BIGGEST) * shareBetween(distance, SHOWN_FROM, GROWN_FROM)
+
 /** The round picture of a driver above the car, so one knows whom one rams. */
 internal class DriverSigns(private val stage: RunnerStage, private val pictureOf: (userId: String) -> StagePicture?) {
     private class Sign(val thing: StageThing, val paint: MaterialInstance, var picture: StagePicture)
@@ -27,13 +34,11 @@ internal class DriverSigns(private val stage: RunnerStage, private val pictureOf
     private val mesh = pictureDisc().let { stage.pictureMesh(it.shape, it.pictureCorners) }
     private val signs = HashMap<String, Sign>()
 
-    /** [from]: where the camera is along the road. */
-    fun show(userId: String, car: DriverFigure, from: Float) {
-        val distance = from - car.z
+    /** [size]: as in [signSize]. */
+    fun show(userId: String, car: DriverFigure, size: Float) {
         val sign = signOf(userId) ?: return
-        sign.thing.isShown = distance > SHOWN_FROM
-        val size = (SMALLEST * distance / FULL_SIZE_UNTIL).coerceIn(SMALLEST, BIGGEST) * shareBetween(distance, SHOWN_FROM, GROWN_FROM)
-        sign.thing.moveTo(car.x, maxOf(ABOVE_ROAD, car.height + ABOVE_ROOF) + PICTURE_RADIUS * size, car.z, scaleX = size)
+        sign.thing.isShown = size > 0f
+        sign.thing.moveTo(car.x, car.signsFrom + PICTURE_RADIUS * size, car.z, scaleX = size)
     }
 
     fun hide(userId: String) {

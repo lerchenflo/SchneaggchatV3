@@ -1,8 +1,8 @@
 package org.lerchenflo.schneaggchatv3mp.games.domain.live.racer
 
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.BlinkerSide
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.CarReport
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.DriverStatus
-import org.lerchenflo.schneaggchatv3mp.games.domain.live.RacerEvent
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.RacerMove
 
 /** The server and the others hear of the own car this often. */
@@ -10,6 +10,9 @@ private const val REPORT_INTERVAL_MILLIS = 80L
 
 /** Hammering the button flashes no faster than this, the server drops more than five in a second. */
 private const val FLASH_PAUSE_MILLIS = 200L
+
+/** As with the light horn: whoever hammers the buttons is told a bit later. */
+private const val BLINKER_PAUSE_MILLIS = 200L
 
 /** A shaky hand touches the rail again and again. Without a pause this long it is still the same touch. */
 private const val RAIL_LEFT_AFTER_MILLIS = 300L
@@ -25,7 +28,7 @@ class OwnDrive(
     status: DriverStatus,
     report: CarReport,
     startsAt: Long,
-    isPaceRising: Boolean,
+    private val isPaceRising: Boolean,
     private val finish: Double?,
     private var epoch: Int,
     private var number: Int,
@@ -33,13 +36,18 @@ class OwnDrive(
     private val tell: (RacerHappening) -> Unit,
 ) : Drive(status, startsAt) {
 
-    private val car = RacerCar(report.state, length, report.millis(), isPaceRising)
+    private var car = RacerCar(report.state, values, report.millis(), isPaceRising)
     override val state: CarState get() = car.state
     override val controls: Controls get() = car.controls
 
     private var reportedAt = 0L
     private var railTouchedAt: Long? = null
     private var flashedAt: Long? = null
+
+    private val blinkerSwitch = BlinkerSwitch(status.blinker)
+    override val chosenBlinker: BlinkerSide get() = blinkerSwitch.chosen
+    private var toldBlinker = status.blinker
+    private var blinkerToldAt: Long? = null
 
     /** From 0 to 1. */
     val boostFill: Double get() = car.boostFill
@@ -71,13 +79,29 @@ class OwnDrive(
         send(RacerMove.Boost(startsAt + now))
     }
 
+    /** Also before the start. */
+    fun blink(button: BlinkerSide, now: Long) {
+        if (!isDriving) return
+        blinkerSwitch.press(button, state.x)
+        tellBlinker(now)
+    }
+
+    private fun tellBlinker(now: Long) {
+        val before = blinkerToldAt
+        if (blinker == toldBlinker || before != null && now - before < BLINKER_PAUSE_MILLIS) return
+        toldBlinker = blinker
+        blinkerToldAt = now
+        send(RacerMove.Blink(blinker))
+    }
+
     // ── Driving ──
 
     fun advance(now: Long, traffic: Collection<Vehicle>) {
         val wasBoostReady = car.boostFill >= 1
         val near = traffic.filter { it.placeAt(now) - state.place in -NEAR_METERS..NEAR_METERS }
-        car.length = length
         val events = car.advance(now, near)
+        blinkerSwitch.follow(state.x)
+        tellBlinker(now)
         events.closePasses.forEach { tell(RacerHappening.CloseCall(it.vehicle, it.gap)) }
         if (!wasBoostReady && car.boostFill >= 1) tell(RacerHappening.BoostReady)
         if (now - reportedAt >= REPORT_INTERVAL_MILLIS) report()
@@ -98,9 +122,9 @@ class OwnDrive(
 
     private fun meet(hit: Hit) {
         if (hit.kind == HitKind.RAIL && isStillAtRail(hit.at)) return
-        tell(RacerHappening.Hit(userId, hit.kind, hit.vehicle?.id))
+        tell(RacerHappening.Hit(userId, hit.kind, hit.vehicle?.id, hit.strength))
         send(RacerMove.Hit(epoch, startsAt + hit.at, hit.kind, hit.vehicle?.id))
-        if (hit.kind == HitKind.HEAD_ON) getOut(hit.at)
+        if (isDeadly(hit.kind, hit.strength)) getOut(hit.at)
     }
 
     private fun isStillAtRail(at: Long): Boolean {
@@ -123,11 +147,20 @@ class OwnDrive(
 
     // ── From the server ──
 
+    /** Until the start the driver may still take another car. */
+    override fun follow(status: DriverStatus) {
+        val before = values
+        super.follow(status)
+        if (values === before || car.time > 0) return
+        val controls = car.controls
+        car = RacerCar(car.state, values, car.time, isPaceRising).also { it.controls = controls }
+    }
+
     fun getPushed(sideways: Double, forward: Double) = car.pushed(sideways, forward)
 
-    /** This phone has shown it already, unless only the server saw that it was over. */
-    fun onHit(event: RacerEvent.Hit) {
-        if (event.isOut && outAt == null) getOut(event.at - startsAt)
+    /** The server counts the health, so only it knows when a hit or a ram was one too many. */
+    fun onDestroyed(at: Long) {
+        if (outAt == null) getOut(at)
     }
 
     fun putTo(report: CarReport, epoch: Int, lastNumber: Int, now: Long) {

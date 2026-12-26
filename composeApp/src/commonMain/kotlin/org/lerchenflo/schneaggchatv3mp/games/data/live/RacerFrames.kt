@@ -1,5 +1,6 @@
 package org.lerchenflo.schneaggchatv3mp.games.data.live
 
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.BlinkerSide
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.CarLook
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.CarReport
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.DriverStatus
@@ -10,6 +11,8 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.live.RacerMode
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.RacerMove
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.RacerOverview
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.RacerStanding
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.TrafficJam
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.Aside
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.CarState
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.Controls
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.HitKind
@@ -17,6 +20,7 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.LANE_CHANGE_MS
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.LaneChange
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.Vehicle
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.VehicleKind
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.carOf
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -69,8 +73,12 @@ sealed interface RacerFrame {
         val kind: HitKind,
         val id: Int? = null,
         val protectedUntil: Long? = null,
-        val lives: Int? = null,
+        /** After it. */
+        val health: Int? = null,
+        /** From 0 to 1. */
+        val strength: Double = 0.5,
         val isOut: Boolean = false,
+        val wreckId: Int? = null,
     ) : RacerFrame
 
     @Serializable
@@ -78,10 +86,17 @@ sealed interface RacerFrame {
     data class Ram(
         val fromId: String,
         val toId: String,
+        val at: Long,
         val sideways: Double = 0.0,
         val forward: Double = 0.0,
         val ownSideways: Double = 0.0,
         val ownForward: Double = 0.0,
+        /** After it. */
+        val fromHealth: Int? = null,
+        val toHealth: Int? = null,
+        /** The one who was rammed. */
+        val isOut: Boolean = false,
+        val wreckId: Int? = null,
     ) : RacerFrame
 
     @Serializable
@@ -91,6 +106,15 @@ sealed interface RacerFrame {
     @Serializable
     @SerialName("boost")
     data class Boost(val userId: String, val until: Long) : RacerFrame
+
+    @Serializable
+    @SerialName("blinker")
+    data class Blinker(val userId: String, val side: BlinkerSide) : RacerFrame
+
+    /** Ahead, meters from the start. */
+    @Serializable
+    @SerialName("jam")
+    data class Jam(val from: Double, val to: Double, val isOncoming: Boolean = false) : RacerFrame
 
     /** Only to who sent a report that can't be. */
     @Serializable
@@ -133,8 +157,9 @@ data class RacerDriverDto(
     val sideways: Double = 0.0,
     val model: Int = 0,
     val paint: Int = 0,
-    /** Null in FINISH. */
-    val lives: Int? = null,
+    /** Null: as at the start. */
+    val health: Int? = null,
+    val blinker: BlinkerSide = BlinkerSide.OFF,
     val boostUntil: Long? = null,
     val protectedUntil: Long? = null,
     val outAt: Long? = null,
@@ -146,7 +171,8 @@ data class RacerDriverDto(
 @Serializable
 data class RacerVehicleDto(
     val id: Int,
-    val kind: VehicleKind,
+    /** As text: a kind only a later version of the app knows must not lose all the others. */
+    val kind: String,
     val isOncoming: Boolean = false,
     val lane: Int,
     val at: Long,
@@ -154,10 +180,18 @@ data class RacerVehicleDto(
     val speed: Double,
     val change: RacerLaneChangeDto? = null,
     val look: Int = 0,
+    val grumpy: Boolean = false,
+    val hasHazards: Boolean = false,
+    /** Only for a wreck: whose car it was. */
+    val driverId: String? = null,
+    val aside: RacerAsideDto? = null,
 )
 
 @Serializable
 data class RacerLaneChangeDto(val at: Long, val to: Int, val lasts: Long = LANE_CHANGE_MS)
+
+@Serializable
+data class RacerAsideDto(val at: Long, val from: Double, val to: Double)
 
 /** [place] is the rank. */
 @Serializable
@@ -204,6 +238,10 @@ sealed interface RacerInput {
     data class Boost(val at: Long) : RacerInput
 
     @Serializable
+    @SerialName("blinker")
+    data class Blinker(val side: BlinkerSide) : RacerInput
+
+    @Serializable
     @SerialName("car")
     data class Car(val model: Int, val paint: Int) : RacerInput
 }
@@ -213,6 +251,7 @@ fun RacerMove.toInput(): RacerInput = when (this) {
     is RacerMove.Hit -> RacerInput.Hit(epoch, at, kind, vehicleId)
     is RacerMove.LightHorn -> RacerInput.Horn(at)
     is RacerMove.Boost -> RacerInput.Boost(at)
+    is RacerMove.Blink -> RacerInput.Blinker(side)
     is RacerMove.ChooseCar -> RacerInput.Car(look.model, look.paint)
 }
 
@@ -240,17 +279,21 @@ fun RacerMatch?.after(frame: RacerFrame, now: Long): RacerMatch {
         is RacerFrame.Changed -> before.withVehicles(frame.vehicles)
         is RacerFrame.Driven -> before.copy(reports = before.reports + (frame.userId to frame.toReport()))
         is RacerFrame.Hit -> before
-            .withStatus(frame.userId) { it.copy(lives = frame.lives, protectedUntil = frame.protectedUntil ?: 0, outAt = if (frame.isOut) frame.at else it.outAt) }
-            .afterEvent(RacerEvent.Hit(frame.userId, frame.at, frame.kind, frame.id, frame.isOut))
+            .withStatus(frame.userId) { it.copy(protectedUntil = frame.protectedUntil ?: 0).damaged(frame.health, frame.at.takeIf { frame.isOut }, frame.wreckId) }
+            .afterEvent(RacerEvent.Hit(frame.userId, frame.at, frame.kind, frame.id, frame.strength, frame.isOut))
         is RacerFrame.Ram -> before
-            .afterEvent(RacerEvent.Ram(frame.fromId, frame.toId, frame.sideways, frame.forward, frame.ownSideways, frame.ownForward))
+            .withStatus(frame.fromId) { it.damaged(frame.fromHealth) }
+            .withStatus(frame.toId) { it.damaged(frame.toHealth, frame.at.takeIf { frame.isOut }, frame.wreckId) }
+            .afterEvent(RacerEvent.Ram(frame.fromId, frame.toId, frame.at, frame.sideways, frame.forward, frame.ownSideways, frame.ownForward, frame.isOut))
         is RacerFrame.Horn -> before.afterEvent(RacerEvent.LightHorn(frame.userId))
         is RacerFrame.Boost -> before.withStatus(frame.userId) { it.copy(boostUntil = frame.until) }.afterEvent(RacerEvent.Boost(frame.userId))
+        is RacerFrame.Blinker -> before.withStatus(frame.userId) { it.copy(blinker = frame.side) }
+        is RacerFrame.Jam -> before.copy(jams = before.jams + TrafficJam(frame.from, frame.to, frame.isOncoming))
         is RacerFrame.Corrected -> before.copy(epoch = frame.epoch).afterEvent(RacerEvent.Corrected(frame.epoch, frame.toReport()))
         is RacerFrame.Finished -> before
             .withStatus(frame.userId) { it.copy(finishedAt = frame.at, finishPlace = frame.place) }
             .afterEvent(RacerEvent.Finished(frame.userId, frame.at, frame.place))
-        is RacerFrame.Car -> before.withStatus(frame.userId) { it.copy(look = CarLook(frame.model, frame.paint)) }
+        is RacerFrame.Car -> before.withStatus(frame.userId) { it.copy(look = CarLook(frame.model, frame.paint), health = carOf(frame.model).health) }
         is RacerFrame.MatchEnd -> before.copy(overview = before.overview.copy(end = RacerEnd(frame.winnerIds, frame.standings.map { it.toStanding() })))
     }
 }
@@ -276,6 +319,9 @@ private fun RacerMatch.withVehicles(vehicles: List<RacerVehicleDto>) = copy(vehi
 private fun RacerMatch.withStatus(userId: String, change: (DriverStatus) -> DriverStatus) =
     copy(overview = overview.copy(drivers = overview.drivers.map { if (it.userId == userId) change(it) else it }))
 
+private fun DriverStatus.damaged(health: Int?, outAt: Long? = null, wreckId: Int? = null) =
+    copy(health = health ?: this.health, outAt = outAt ?: this.outAt, wreckId = wreckId ?: this.wreckId)
+
 private fun RacerFrame.Driven.toReport() = CarReport(at, CarState(x, place, speed, sideways), Controls(steer, hasGas = gas, hasBrake = brake))
 
 private fun RacerFrame.Corrected.toReport() = CarReport(at, CarState(x, place, speed, sideways = 0.0))
@@ -283,13 +329,28 @@ private fun RacerFrame.Corrected.toReport() = CarReport(at, CarState(x, place, s
 private fun RacerDriverDto.toStatus() = DriverStatus(
     userId = userId,
     look = CarLook(model, paint),
-    lives = lives,
+    health = health ?: carOf(model).health,
+    blinker = blinker,
     boostUntil = boostUntil ?: 0,
     protectedUntil = protectedUntil ?: 0,
     outAt = outAt,
     finishedAt = finishedAt,
 )
 
-private fun RacerVehicleDto.toVehicle() = Vehicle(id, kind, isOncoming, lane, at, place, speed, change?.let { LaneChange(it.at, it.to, it.lasts) }, look)
+private fun RacerVehicleDto.toVehicle() = Vehicle(
+    id = id,
+    kind = VehicleKind.entries.find { it.name == kind } ?: VehicleKind.VAN,
+    isOncoming = isOncoming,
+    lane = lane,
+    at = at,
+    place = place,
+    speed = speed,
+    change = change?.let { LaneChange(it.at, it.to, it.lasts) },
+    look = look,
+    grumpy = grumpy,
+    hasHazards = hasHazards,
+    driverId = driverId,
+    aside = aside?.let { Aside(it.at, it.from, it.to) },
+)
 
 private fun RacerStandingDto.toStanding() = RacerStanding(userId, place, metres, millis, rams, closePasses, isOut)

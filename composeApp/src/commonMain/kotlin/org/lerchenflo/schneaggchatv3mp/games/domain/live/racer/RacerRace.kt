@@ -1,5 +1,6 @@
 package org.lerchenflo.schneaggchatv3mp.games.domain.live.racer
 
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.BlinkerSide
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.CarLook
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.DriverStatus
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.HappeningLog
@@ -8,6 +9,9 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.live.RacerMatch
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.RacerMode
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.RacerMove
 import kotlin.math.floor
+
+/** Whoever queues up brings the end of a jam closer, so a bit early. */
+private const val JAM_WARNING_SECONDS = 6.0
 
 /** Everything that moves in one race. The pictures move it on with [advance]. */
 class RacerRace(private var match: RacerMatch, private val ownUserId: String, serverNow: Long, private val send: (RacerMove) -> Unit) {
@@ -57,10 +61,15 @@ class RacerRace(private var match: RacerMatch, private val ownUserId: String, se
 
     // ── From the server ──
 
+    /** Whether [drive] gets to a jam on the own side within a few seconds. */
+    fun isJamAheadOf(drive: Drive): Boolean = drive.isDriving && match.jams.any { jam ->
+        !jam.isOncoming && jam.from - drive.state.place in 0.0..drive.state.speed * JAM_WARNING_SECONDS
+    }
+
     fun follow(next: RacerMatch) {
         match = next
         traffic.follow(next.vehicles, now)
-        next.overview.drivers.forEach { status -> drivesById[status.userId]?.status = status }
+        next.overview.drivers.forEach { status -> drivesById[status.userId]?.follow(status) }
         drives.forEach { drive -> if (drive is OtherDrive) next.reports[drive.userId]?.let { drive.follow(it, now) } }
         next.events.after(seenEvents).forEach(::show)
         seenEvents = next.events.count
@@ -80,14 +89,23 @@ class RacerRace(private var match: RacerMatch, private val ownUserId: String, se
 
     private fun showHit(event: RacerEvent.Hit) {
         when (val drive = drivesById[event.userId]) {
-            is OwnDrive -> drive.onHit(event)
+            // This phone has shown its own hits already
+            is OwnDrive -> Unit
             is OtherDrive -> {
-                happenings.add(RacerHappening.Hit(event.userId, event.kind, event.vehicleId))
-                if (event.kind == HitKind.REAR) drive.spin(event.at - startsAt)
-                if (event.isOut && drive.outAt == null) {
-                    drive.outAt = event.at - startsAt
-                    happenings.add(RacerHappening.Out(event.userId))
-                }
+                happenings.add(RacerHappening.Hit(event.userId, event.kind, event.vehicleId, event.strength))
+                if (event.kind == HitKind.REAR) drive.spin(event.at - startsAt, event.strength)
+            }
+            null -> Unit
+        }
+        if (event.isOut) destroy(event.userId, event.at - startsAt)
+    }
+
+    private fun destroy(userId: String, at: Long) {
+        when (val drive = drivesById[userId]) {
+            is OwnDrive -> drive.onDestroyed(at)
+            is OtherDrive -> if (drive.outAt == null) {
+                drive.outAt = at
+                happenings.add(RacerHappening.Out(userId))
             }
             null -> Unit
         }
@@ -97,6 +115,7 @@ class RacerRace(private var match: RacerMatch, private val ownUserId: String, se
         if (event.toId == ownUserId) own?.getPushed(event.sideways, event.forward)
         if (event.fromId == ownUserId) own?.getPushed(event.ownSideways, event.ownForward)
         happenings.add(RacerHappening.Ram(event.fromId, event.toId, event.sideways, event.forward))
+        if (event.isOut) destroy(event.toId, event.at - startsAt)
     }
 
     private fun showFinish(event: RacerEvent.Finished) {
@@ -162,6 +181,11 @@ class RacerRace(private var match: RacerMatch, private val ownUserId: String, se
 
     fun boost() {
         drivable?.boost(now)
+    }
+
+    /** [button]: the one for left, for right or for the hazard lights. */
+    fun blink(button: BlinkerSide) {
+        own?.blink(button, now)
     }
 
     private companion object {

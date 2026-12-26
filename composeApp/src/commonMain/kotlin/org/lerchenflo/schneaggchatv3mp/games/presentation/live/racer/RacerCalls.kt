@@ -53,15 +53,15 @@ private fun wordFor(happening: RacerHappening, ownUserId: String): StringResourc
 }
 
 private fun vibrationFor(happening: RacerHappening, ownUserId: String): Vibration? = when (happening) {
-    is RacerHappening.Hit -> happening.kind.vibration.takeIf { happening.userId == ownUserId }
+    is RacerHappening.Hit -> happening.vibration.takeIf { happening.userId == ownUserId }
     is RacerHappening.Ram -> Vibration.PUSH.takeIf { ownUserId == happening.fromId || ownUserId == happening.toId }
     is RacerHappening.CloseCall -> Vibration.TICK
     RacerHappening.BoostReady -> Vibration.CONFIRM
     is RacerHappening.Boost, is RacerHappening.Finished, is RacerHappening.LightHorn, is RacerHappening.Out -> null
 }
 
-private val HitKind.vibration: Vibration
-    get() = when (this) {
-        HitKind.HEAD_ON, HitKind.REAR -> Vibration.CRASH
+private val RacerHappening.Hit.vibration: Vibration
+    get() = when (kind) {
+        HitKind.HEAD_ON, HitKind.REAR -> Vibration.SCRAPE.towards(Vibration.CRASH, strength.toFloat())
         HitKind.SCRAPE, HitKind.RAIL -> Vibration.SCRAPE
     }
