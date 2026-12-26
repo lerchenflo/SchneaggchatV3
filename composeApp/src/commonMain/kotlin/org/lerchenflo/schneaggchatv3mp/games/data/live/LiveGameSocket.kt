@@ -49,6 +49,7 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
+private const val CLOSE_SERVER_RESTARTS = 1012
 private const val CLOSE_REPLACED = 4000
 private const val CLOSE_PROTOCOL_MISMATCH = 4001
 private const val CLOSE_SIGN_IN_AGAIN = 4004
@@ -121,15 +122,15 @@ class LiveGameSocket(
 
     /**
      * [onFrame] gets every frame in the order the server sent them. While [isInLobby], the connection
-     * outlives a short trip to another app.
+     * outlives a short trip to another app. [onServerRestart]: nothing the server knew is left.
      */
-    fun open(isInLobby: Flow<Boolean>, onFrame: suspend (LiveServerFrame) -> Unit) {
+    fun open(isInLobby: Flow<Boolean>, onServerRestart: () -> Unit, onFrame: suspend (LiveServerFrame) -> Unit) {
         val previousJob = connectionJob
         connectionJob = scope.launch {
             previousJob?.join()
             launch { AppLifecycleManager.appResumedEvent.collect { onAppResumed() } }
             isWanted(isInLobby).collectLatest { isWanted ->
-                if (isWanted) keepConnected(onFrame) else _state.value = LiveConnectionState.RECONNECTING
+                if (isWanted) keepConnected(onServerRestart, onFrame) else _state.value = LiveConnectionState.RECONNECTING
             }
         }
     }
@@ -198,7 +199,7 @@ class LiveGameSocket(
         else -> LIST_BACKGROUND_GRACE
     }
 
-    private suspend fun keepConnected(onFrame: suspend (LiveServerFrame) -> Unit) {
+    private suspend fun keepConnected(onServerRestart: () -> Unit, onFrame: suspend (LiveServerFrame) -> Unit) {
         var failedAttempts = 0
         while (true) {
             if (_state.value != LiveConnectionState.UNAVAILABLE) {
@@ -210,6 +211,7 @@ class LiveGameSocket(
             if (_state.value == LiveConnectionState.CLOSED) return
             failedAttempts = if (end.wasWelcomed) 0 else failedAttempts + 1
 
+            if (end.closeCode == CLOSE_SERVER_RESTARTS) onServerRestart()
             when (end.closeCode) {
                 CLOSE_REPLACED -> waitForUser(LiveConnectionState.REPLACED)
                 CLOSE_PROTOCOL_MISMATCH -> waitForUser(LiveConnectionState.UPDATE_REQUIRED)

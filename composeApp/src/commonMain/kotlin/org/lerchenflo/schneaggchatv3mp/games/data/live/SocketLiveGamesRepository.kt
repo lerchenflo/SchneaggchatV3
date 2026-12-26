@@ -161,7 +161,7 @@ class SocketLiveGamesRepository(
 
     override fun enter() {
         openScreens++
-        if (openScreens == 1) socket.open(isInLobby = _lobby.map { it != null }, onFrame = ::onFrame)
+        if (openScreens == 1) socket.open(isInLobby = _lobby.map { it != null }, onServerRestart = ::onServerRestart, onFrame = ::onFrame)
     }
 
     override fun leave() {
@@ -228,6 +228,15 @@ class SocketLiveGamesRepository(
             closeLobby(lobbyBefore.lobbyId)
             _notices.trySend(LiveNotice.LobbyClosed)
         }
+    }
+
+    private fun onServerRestart() {
+        _online.value = LiveOnline()
+        _lobbies.value = emptyList()
+        _invites.value = emptyList()
+        val lobbyBefore = _lobby.value ?: return
+        closeLobby(lobbyBefore.lobbyId)
+        _notices.trySend(LiveNotice.ServerRestarts)
     }
 
     private suspend fun onLobby(frame: LiveServerFrame.Lobby) {
