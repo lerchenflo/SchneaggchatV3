@@ -76,8 +76,8 @@ internal class DriverFigure(stage: RunnerStage, private val car: VehicleFigure, 
         flashBeams.forEach { it.isShown = isFlashing }
     }
 
-    fun hideBetween(eye: Point3, watchedZ: Float) {
-        if (wreck == null) car.hideBetween(eye, watchedZ)
+    fun showTo(eye: Point3, watchedZ: Float) {
+        if (wreck == null) car.showTo(eye, watchedZ)
     }
 
     private fun showWreck(wreck: Wreck, seconds: Float) {
