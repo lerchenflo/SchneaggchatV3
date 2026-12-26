@@ -14,6 +14,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.filled.StarBorder
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -137,18 +138,17 @@ internal fun LevelStars(stars: Int, size: Dp, modifier: Modifier = Modifier, isF
 
 @Composable
 private fun LevelStar(isReached: Boolean, fallsAfterMillis: Long?, size: Dp) {
-    val hasToFall = isReached && fallsAfterMillis != null
-    val scale = remember { Animatable(if (hasToFall) 0f else 1f) }
+    val wait = fallsAfterMillis?.takeIf { isReached }
+    val scale = remember { Animatable(if (wait != null) 0f else 1f) }
     LaunchedEffect(Unit) {
-        if (!hasToFall || fallsAfterMillis == null) return@LaunchedEffect
-        delay(fallsAfterMillis)
+        delay(wait ?: return@LaunchedEffect)
         scale.snapTo(STAR_FALLS_FROM)
         scale.animateTo(1f, spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMediumLow))
     }
     Icon(
-        imageVector = Icons.Default.Star,
+        imageVector = if (isReached) Icons.Default.Star else Icons.Default.StarBorder,
         contentDescription = null,
-        tint = if (isReached) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant,
+        tint = if (isReached) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
         modifier = Modifier.size(size).graphicsLayer {
             scaleX = scale.value
             scaleY = scale.value
