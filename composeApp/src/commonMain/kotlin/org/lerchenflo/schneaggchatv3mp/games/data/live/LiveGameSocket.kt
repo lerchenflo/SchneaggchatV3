@@ -13,6 +13,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.cancelChildren
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.channels.SendChannel
 import kotlinx.coroutines.coroutineScope
@@ -266,26 +267,28 @@ class LiveGameSocket(
                 }
             ) {
                 session = this
-                outbox = if (isSlow) slowOutbox() else outgoing
-                this@LiveGameSocket.send(LiveClientFrame.Hello())
-                val messages = incoming.consumeAsFlow().let { if (isSlow) it.deliveredLate() else it }
-                collectUntilSilence(messages) { message ->
-                    val frame = (message as? Frame.Text)?.let { parse(it.readText()) } ?: return@collectUntilSilence
-                    // The player has left, what still comes in would show up on the next visit
-                    if (_state.value == LiveConnectionState.CLOSED) return@collectUntilSilence
-                    if (frame is LiveServerFrame.Time) {
-                        clock.onAnswer(frame.id, frame.serverTime)
-                        lastAnsweredQuestion.value = frame.id
-                        return@collectUntilSilence
+                untilRead {
+                    outbox = if (isSlow) slowOutbox(outgoing) else outgoing
+                    this@LiveGameSocket.send(LiveClientFrame.Hello())
+                    val messages = incoming.consumeAsFlow().let { if (isSlow) it.deliveredLate() else it }
+                    collectUntilSilence(messages) { message ->
+                        val frame = (message as? Frame.Text)?.let { parse(it.readText()) } ?: return@collectUntilSilence
+                        // The player has left, what still comes in would show up on the next visit
+                        if (_state.value == LiveConnectionState.CLOSED) return@collectUntilSilence
+                        if (frame is LiveServerFrame.Time) {
+                            clock.onAnswer(frame.id, frame.serverTime)
+                            lastAnsweredQuestion.value = frame.id
+                            return@collectUntilSilence
+                        }
+                        if (frame is LiveServerFrame.Welcome) {
+                            wasWelcomed = true
+                            clock.restart(frame.serverTime)
+                            isServerTellingTime = FEATURE_TIME in frame.features
+                            if (isServerTellingTime) launch { keepAskingForTheTime() }
+                        }
+                        onFrame(frame)
+                        if (frame is LiveServerFrame.Welcome) _state.value = LiveConnectionState.CONNECTED
                     }
-                    if (frame is LiveServerFrame.Welcome) {
-                        wasWelcomed = true
-                        clock.restart(frame.serverTime)
-                        isServerTellingTime = FEATURE_TIME in frame.features
-                        if (isServerTellingTime) launch { keepAskingForTheTime() }
-                    }
-                    onFrame(frame)
-                    if (frame is LiveServerFrame.Welcome) _state.value = LiveConnectionState.CONNECTED
                 }
                 closeCode = closeCodeOrNull()
             }
@@ -297,6 +300,12 @@ class LiveGameSocket(
             outbox = null
         }
         return ConnectionEnd(wasWelcomed = wasWelcomed, closeCode = closeCode)
+    }
+
+    /** What [read] launches ends with it: the connection waits for everything launched in the session itself, and would never be over. */
+    private suspend fun untilRead(read: suspend CoroutineScope.() -> Unit) = coroutineScope {
+        read()
+        coroutineContext.cancelChildren()
     }
 
     private suspend fun collectUntilSilence(messages: Flow<Frame>, onMessage: suspend (Frame) -> Unit) = coroutineScope {
@@ -320,7 +329,7 @@ class LiveGameSocket(
         }
     }
 
-    private fun DefaultWebSocketSession.slowOutbox(): SendChannel<Frame> {
+    private fun CoroutineScope.slowOutbox(outgoing: SendChannel<Frame>): SendChannel<Frame> {
         val frames = Channel<Frame>(Channel.UNLIMITED)
         launch { frames.receiveAsFlow().deliveredLate().collect { outgoing.send(it) } }
         return frames
