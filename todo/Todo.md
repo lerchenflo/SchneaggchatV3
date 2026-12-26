@@ -89,6 +89,10 @@ How it works (user, 2026-12-26, app repo): the user tests on the phone, the "Tes
 - `game-65` · S · Vollgas: light horn without a waiting time, app and server together (games.md)
 - `game-66` · M · Vollgas: stutters from about 230 km/h on (games.md)
 - `game-67` · M · Games: the phone doesn't vibrate, needs a real vibration (games.md)
+- `game-68` · S · Snail Rush: the picture must not tilt when changing lanes (games.md)
+- `game-69` · M · Snail Rush: jump higher, app and server together (games.md)
+- `game-70` · L · Snail Rush: closer to the feeling of Subway Surfers, suggestions (games.md)
+- `game-71` · S · Small things in the lobby of the new games: player numbers twice, 0 computer players (games.md)
 
 **Failing server tests of the night branch** (from the server session, 2026-12-26):
 
