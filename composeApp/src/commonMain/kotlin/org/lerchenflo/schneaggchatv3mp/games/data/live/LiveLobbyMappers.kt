@@ -10,6 +10,7 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveLobby
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveLobbyInvite
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveLobbyListItem
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveLobbyPhase
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveLook
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveMember
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveParty
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveRole
@@ -84,6 +85,7 @@ private fun MemberDto.toMember() = LiveMember(
     team = team,
     connected = connected,
     joinedAt = joinedAt,
+    look = look?.let { LiveLook(it.model, it.paint) },
 )
 
 fun LiveServerFrame.Invite.toInvite() = LiveInvite(lobbyId, gameId, fromUserId, expiresAt, message)

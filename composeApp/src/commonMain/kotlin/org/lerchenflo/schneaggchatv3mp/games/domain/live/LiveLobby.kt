@@ -69,6 +69,9 @@ data class LiveLobbyListItem(
     val invited: Boolean,
 )
 
+/** What somebody chose for themselves in the lobby, such as a car. Each game gives the numbers its own meaning. */
+data class LiveLook(val model: Int, val paint: Int)
+
 data class LiveMember(
     val userId: String,
     val role: LiveRole,
@@ -76,6 +79,8 @@ data class LiveMember(
     val team: Int?,
     val connected: Boolean,
     val joinedAt: Long,
+    /** Null: nothing chosen for the game of the lobby. */
+    val look: LiveLook? = null,
 )
 
 /** Someone invited into the lobby who has not joined yet. */

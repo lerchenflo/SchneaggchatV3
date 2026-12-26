@@ -46,6 +46,7 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveInvite
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveLobby
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveLobbyListItem
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveLobbyPhase
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveLook
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveMatch
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveMove
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveNotice
@@ -142,6 +143,7 @@ class SocketLiveGamesRepository(
     private var serverFeatures: Set<String> = emptySet()
     override val takesSnailPosition: Boolean get() = FEATURE_STEER_POSITION in serverFeatures
     override val takesKickVotes: Boolean get() = FEATURE_VOTE_KICK in serverFeatures
+    override val takesLooks: Boolean get() = FEATURE_LOOK in serverFeatures
     override val separatesOutChat: Boolean get() = FEATURE_OUT_CHAT in serverFeatures
 
     /** The first lobby after a (re)connect counts whatever its version is. */
@@ -405,6 +407,8 @@ class SocketLiveGamesRepository(
     override suspend fun setReady(ready: Boolean) = send(LiveClientFrame.SetReady(ready))
 
     override suspend fun setRole(role: LiveRole) = send(LiveClientFrame.SetRole(role.name))
+
+    override suspend fun setLook(look: LiveLook) = send(LiveClientFrame.SetLook(model = look.model, paint = look.paint))
 
     override suspend fun invite(userId: String, message: String) = send(LiveClientFrame.Invite(userId = userId, message = message))
 

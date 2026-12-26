@@ -4,9 +4,12 @@ import androidx.compose.runtime.Stable
 import org.lerchenflo.schneaggchatv3mp.chat.domain.UserIdentity
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.CarLook
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.DriverStatus
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveGameId
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveLobby
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveMember
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.RacerOverview
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.RacerRace
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.toCarLook
 
 @Stable
 data class RacerLiveState(
@@ -23,6 +26,20 @@ data class RacerLiveState(
     /** Whom somebody without an own car looks at, until that one is done; null: the first one. */
     val chosenWatchedId: String? = null,
 ) {
+    private val ownMember: LiveMember? get() = lobby?.members?.find { it.userId == ownUserId }
+
+    /** The own car while the lobby takes one and the server knows none or another one. */
+    val untoldCar: CarLook? get() = ownCar.takeIf {
+        val isLobbyOfRace = lobby?.gameId == LiveGameId.RACER_LIVE && !lobby.isBusy && ownMember != null
+        isLobbyOfRace && !isReconnecting && ownMember?.look?.toCarLook() != ownCar
+    }
+
+    /** What the others in the lobby drive in the next race, as far as they chose something. */
+    val otherCars: Map<String, CarLook> get() = lobby?.players.orEmpty()
+        .filter { it.userId != ownUserId }
+        .mapNotNull { player -> player.look?.let { player.userId to it.toCarLook() } }
+        .toMap()
+
     /** Null for who only watches. */
     val own: DriverStatus? get() = overview?.statusOf(ownUserId)
 

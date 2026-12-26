@@ -8,12 +8,14 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
@@ -23,6 +25,7 @@ import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
@@ -37,6 +40,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
@@ -46,6 +50,7 @@ import androidx.lifecycle.compose.currentStateAsState
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import org.lerchenflo.schneaggchatv3mp.app.theme.SchneaggchatTheme
+import org.lerchenflo.schneaggchatv3mp.chat.domain.UserIdentity
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.CarLook
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveGameId
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.HudSurface
@@ -54,6 +59,7 @@ import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveScenery
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.racer.world.DriverCars
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.racer.world.DriverPaints
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.racer.world.color
+import org.lerchenflo.schneaggchatv3mp.sharedUi.text.text
 import schneaggchatv3mp.composeapp.generated.resources.Res
 import schneaggchatv3mp.composeapp.generated.resources.live_racer_car_estate
 import schneaggchatv3mp.composeapp.generated.resources.live_racer_car_hatchback
@@ -67,6 +73,8 @@ import schneaggchatv3mp.composeapp.generated.resources.live_racer_previous_car
 private val PAINT_SIZE = 32.dp
 private val PAINT_TOUCH_SIZE = 48.dp
 private val CHOSEN_RING = 3.dp
+private val OTHER_PAINT_SIZE = 14.dp
+private val OTHER_NAME_MAX_WIDTH = 140.dp
 
 /** In the order of [DriverCars]. */
 private val CarNames = listOf(
@@ -81,11 +89,12 @@ private val CarNames = listOf(
 @Composable
 internal fun RacerGarage(modifier: Modifier = Modifier, viewModel: RacerLiveViewModel = koinViewModel()) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    GarageContent(car = state.ownCar, onChoose = { viewModel.onAction(RacerLiveAction.OnCarChoose(it)) }, modifier = modifier)
+    GarageContent(state = state, onChoose = { viewModel.onAction(RacerLiveAction.OnCarChoose(it)) }, modifier = modifier)
 }
 
 @Composable
-private fun GarageContent(car: CarLook, onChoose: (CarLook) -> Unit, modifier: Modifier = Modifier) {
+private fun GarageContent(state: RacerLiveState, onChoose: (CarLook) -> Unit, modifier: Modifier = Modifier) {
+    val car = state.ownCar
     fun otherModel(by: Int) = car.copy(model = (car.model + by).mod(DriverCars.size))
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Box(contentAlignment = Alignment.Center, modifier = modifier) {
@@ -95,12 +104,13 @@ private fun GarageContent(car: CarLook, onChoose: (CarLook) -> Unit, modifier: M
                 ModelButton(Icons.AutoMirrored.Filled.KeyboardArrowRight, stringResource(Res.string.live_racer_next_car), onClick = { onChoose(otherModel(by = 1)) })
             }
             HudText(
-                text = stringResource(CarNames[car.model.mod(CarNames.size)]),
+                text = car.name(),
                 style = MaterialTheme.typography.titleSmall,
                 modifier = Modifier.align(Alignment.BottomCenter).padding(8.dp),
             )
         }
         Paints(chosen = car.color, onChoose = { onChoose(car.copy(paint = it)) })
+        OtherCars(cars = state.otherCars, users = state.users)
     }
 }
 
@@ -148,15 +158,46 @@ private fun PaintDot(color: Color, label: String, isChosen: Boolean, onClick: ()
                 .size(PAINT_SIZE + CHOSEN_RING * 4)
                 .border(CHOSEN_RING, ring, CircleShape)
                 .padding(CHOSEN_RING * 2)
-                .clip(CircleShape)
-                .background(color)
-                .border(1.dp, MaterialTheme.colorScheme.outline, CircleShape),
+                .paintDot(color),
         )
     }
 }
 
+/** What the others are going to drive. */
+@Composable
+private fun OtherCars(cars: Map<String, CarLook>, users: Map<String, UserIdentity>) {
+    FlowRow(
+        horizontalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterHorizontally),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        cars.forEach { (userId, car) -> OtherCar(car = car, driverName = users[userId]?.name.text()) }
+    }
+}
+
+@Composable
+private fun OtherCar(car: CarLook, driverName: String) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        Box(modifier = Modifier.size(OTHER_PAINT_SIZE).paintDot(car.color))
+        Text(
+            text = driverName,
+            style = MaterialTheme.typography.labelLarge,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.widthIn(max = OTHER_NAME_MAX_WIDTH),
+        )
+        Text(text = car.name(), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
+@Composable
+private fun CarLook.name(): String = stringResource(CarNames[model.mod(CarNames.size)])
+
+@Composable
+private fun Modifier.paintDot(color: Color): Modifier = clip(CircleShape).background(color).border(1.dp, MaterialTheme.colorScheme.outline, CircleShape)
+
 @Preview
 @Composable
 private fun RacerGaragePreview() {
-    SchneaggchatTheme { GarageContent(car = CarLook(model = 1, paint = 2), onChoose = {}, modifier = Modifier.fillMaxWidth().height(170.dp)) }
+    SchneaggchatTheme { GarageContent(state = previewGarageState(), onChoose = {}, modifier = Modifier.fillMaxWidth().height(170.dp)) }
 }

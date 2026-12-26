@@ -3,6 +3,7 @@ package org.lerchenflo.schneaggchatv3mp.games.presentation.live.racer
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.CarLook
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.CarReport
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.DriverStatus
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveLook
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.RacerEnd
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.RacerMatch
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.RacerOverview
@@ -35,6 +36,12 @@ internal fun previewRacerState(): RacerLiveState {
         race = RacerRace(match, ownUserId = "anna", serverNow = PREVIEW_RACER_NOW, send = {}),
         users = previewUsers,
     )
+}
+
+internal fun previewGarageState(): RacerLiveState {
+    val lobby = previewLobbyState().lobby
+    val members = lobby?.members.orEmpty().mapIndexed { index, member -> member.copy(look = LiveLook(model = index, paint = index)) }
+    return RacerLiveState(ownUserId = "anna", lobby = lobby?.copy(members = members), ownCar = CarLook(model = 1, paint = 2), users = previewUsers)
 }
 
 internal val previewRacerEnd = RacerEnd(
