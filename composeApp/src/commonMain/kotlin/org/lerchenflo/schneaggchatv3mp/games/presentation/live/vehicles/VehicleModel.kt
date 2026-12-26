@@ -36,11 +36,12 @@ internal class VehicleModel(shape: VehicleShape, upload: (MeshShape) -> StageMes
 internal class VehicleFigure(stage: RunnerStage, private val model: VehicleModel, paint: LightColor, private val detailed: () -> VehicleModel? = { null }) {
     private val lacquer = stage.createLacquer(paint)
     private val body = stage.add(model.body, lacquer)
-    private val axles = model.axles.map { stage.add(it.mesh, lacquer).also { axle -> axle.attachTo(body) } }
-    private val shadow = stage.add(model.shadow, lacquer, castsShadow = false)
+    private val axles = model.axles.map { stage.add(it.mesh, stage.plainLacquer).also { axle -> axle.attachTo(body) } }
+    private val shadow = stage.add(model.shadow, stage.plainLacquer, castsShadow = false)
     private val glass = model.glass?.let { mesh -> stage.add(mesh, stage.glass, castsShadow = false).also { it.attachTo(body) } }
     private val glows = LampGlows(stage, model, body)
     private var lights = VehicleLights.Off
+    private var isGlassBroken = false
     private var shown = model
     /** In meters. */
     private var rolled = 0f
@@ -57,7 +58,7 @@ internal class VehicleFigure(stage: RunnerStage, private val model: VehicleModel
             body.isShown = value
             axles.forEach { it.isShown = value }
             shadow.isShown = value
-            glass?.isShown = value
+            glass?.isShown = value && !isGlassBroken
             if (!value) glows.hide()
         }
 
@@ -100,6 +101,15 @@ internal class VehicleFigure(stage: RunnerStage, private val model: VehicleModel
     }
 
     fun paint(color: LightColor) = lacquer.paint(color)
+
+    /** As it looks after everything in [damage]. */
+    fun show(damage: CarDamage) {
+        val dents = damage.dents()
+        lacquer.dent(dents)
+        glows.breakLamps(dents)
+        isGlassBroken = damage.isGlassBroken
+        if (isGlassBroken) glass?.isShown = false
+    }
 
     fun switch(lights: VehicleLights) {
         lacquer.switchLights(lights)

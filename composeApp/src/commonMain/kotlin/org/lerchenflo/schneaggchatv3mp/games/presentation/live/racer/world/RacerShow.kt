@@ -7,6 +7,7 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.Drive
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.HitKind
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.RAIL_X
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.RacerHappening
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.impactOn
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.ConfettiRain
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.ParticlesView
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.Point3
@@ -16,7 +17,9 @@ import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.StageShow
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.WindView
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.shareBetween
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.smooth
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.vehicles.asideOf
 import kotlin.math.abs
+import kotlin.random.Random
 
 /** After a break, e.g. in the background, nothing should fly through the picture. */
 private const val LONGEST_PICTURE_SECONDS = 0.1f
@@ -37,6 +40,26 @@ private const val DOOR_HEIGHT = 0.55f
 private const val EXHAUST_HEIGHT = 0.32f
 private const val EXHAUST_ASIDE = 0.55f
 private const val HALF_WIDTH = (CAR_WIDTH / 2).toFloat()
+private const val BONNET_HEIGHT = 0.9f
+
+/** Of the length of a car, from its middle. */
+private const val ENGINE_AHEAD = 0.34f
+
+/** At the most, for every look at the lasting effects. */
+private const val ENGINE_SMOKE = 0.55f
+
+/** Almost as fast as the car, so that it stays around it. */
+private const val SMOKE_DRIVES_ALONG = 0.93f
+
+/** How deep a car is dented, in meters. */
+private const val SCRAPE_DENT = 0.05f
+private const val RAIL_DENT = 0.03f
+
+/** For each meter per second that a ram pushes aside. */
+private const val RAM_DENT = 0.012f
+
+/** A ram from behind passes on this much of the difference of the speeds, see ram in RacerHits.kt. */
+private const val RAM_PASSED_ON = 0.7f
 
 /** The whole picture of the race: moves on the race itself and everything that is seen of it. */
 internal class RacerShow(private val stage: RunnerStage, private val input: RacerWorldInput, workshop: CoroutineScope) : StageShow {
@@ -51,6 +74,7 @@ internal class RacerShow(private val stage: RunnerStage, private val input: Race
     private val drivers = HashMap<String, Driver>()
     private val sparks = ParticlesView(stage, stage.mesh(sparkShape()), MetalSparks)
     private val smoke = ParticlesView(stage, stage.mesh(smokeShape()), Smoke, stage.glass)
+    private val engineSmoke = ParticlesView(stage, stage.mesh(smokeShape(EngineSmokeColor)), Smoke, stage.glass)
     private val flames = ParticlesView(stage, stage.mesh(flameShape()), Flames)
     private val confetti = ConfettiRain(stage)
     private val streaks = WindView(stage, RoadWind, streakShape())
@@ -89,6 +113,7 @@ internal class RacerShow(private val stage: RunnerStage, private val input: Race
         if (!race.isOver) showLastingEffects(seconds)
         sparks.show(seconds)
         smoke.show(seconds)
+        engineSmoke.show(seconds, clearAround = camera.eye)
         flames.show(seconds)
         showFrom(followed, seconds, camera)
         if (race.isOver) figureOf(followed).let { confetti.rainOver(it.x, it.z, seconds, camera.eye) }
@@ -147,16 +172,25 @@ internal class RacerShow(private val stage: RunnerStage, private val input: Race
         when (hit.kind) {
             HitKind.HEAD_ON -> return
             HitKind.REAR -> {
+                dentFront(figure, hit)
                 sparks.burst(16, figure.x, DOOR_HEIGHT, figure.z - figure.length / 2, speedOf(hit.userId))
                 smoke.burst(8, figure.x, DOOR_HEIGHT, figure.z - figure.length / 2, speedOf(hit.userId))
                 figure.motion.dive(strength = 1.4f)
             }
             HitKind.SCRAPE, HitKind.RAIL -> {
+                figure.hurt { hitSide(side, if (hit.kind == HitKind.RAIL) RAIL_DENT else SCRAPE_DENT) }
                 sparkAtSide(hit.userId, side, count = 12)
                 figure.motion.kick(-side, strength = 0.7f)
             }
         }
         if (hit.userId == input.followedId()) camera.hit(strength = if (hit.kind == HitKind.REAR) 1f else 0.35f)
+    }
+
+    /** The faster it was than the vehicle in front of it, the deeper. */
+    private fun dentFront(figure: DriverFigure, hit: RacerHappening.Hit) {
+        val vehicle = hit.vehicleId?.let(race.traffic::find) ?: return
+        val impact = impactOn(vehicle, figure.speedBefore.toDouble()).toFloat()
+        figure.hurt { hitFront(impact, aside = asideOf(figure.x, vehicle.xAt(race.now).toFloat(), CAR_WIDTH.toFloat())) }
     }
 
     private fun sideOfHit(hit: RacerHappening.Hit, figure: DriverFigure): Int {
@@ -176,12 +210,21 @@ internal class RacerShow(private val stage: RunnerStage, private val input: Race
         val to = findFigure(ram.toId) ?: return
         sparks.burst(14, (from.x + to.x) / 2, DOOR_HEIGHT, (from.z + to.z) / 2, speedOf(ram.toId))
         val side = if (to.x < from.x) -1 else 1
+        dentBoth(ram, from, to, side)
         from.motion.kick(-side, strength = 0.5f)
         to.motion.kick(side, strength = 1f)
         when (input.followedId()) {
             ram.toId -> camera.hit(strength = 0.7f)
             ram.fromId -> camera.hit(strength = 0.4f)
         }
+    }
+
+    private fun dentBoth(ram: RacerHappening.Ram, from: DriverFigure, to: DriverFigure, side: Int) {
+        val faster = ram.forward.toFloat() / RAM_PASSED_ON
+        val sideways = abs(ram.sideways).toFloat() * RAM_DENT
+        val aside = asideOf(from.x, to.x, CAR_WIDTH.toFloat())
+        from.hurt { if (faster > 0f) hitFront(faster, aside) else hitSide(side, sideways) }
+        to.hurt { if (faster > 0f) hitRear(faster, -aside) else hitSide(-side, sideways) }
     }
 
     private fun showLightHorn(userId: String) {
@@ -199,6 +242,9 @@ internal class RacerShow(private val stage: RunnerStage, private val input: Race
             val speed = drive.state.speed.toFloat()
             if (leansOnRail(drive)) sparkAtSide(drive.userId, side = if (figure.x < 0) -1 else 1, count = 2)
             if (drive.isSpinning(race.now)) smoke.burst(1, figure.x, 0.1f, figure.z + figure.length / 4, speed * 0.4f)
+            if (Random.nextFloat() < figure.smoke * ENGINE_SMOKE) {
+                engineSmoke.burst(1, figure.x, BONNET_HEIGHT, figure.z - figure.length * ENGINE_AHEAD, speed * SMOKE_DRIVES_ALONG)
+            }
             if (drive.isBoosting(race.now)) for (side in listOf(-1, 1)) {
                 flames.burst(1, figure.x + side * EXHAUST_ASIDE, EXHAUST_HEIGHT, figure.z + figure.length / 2, speed)
             }

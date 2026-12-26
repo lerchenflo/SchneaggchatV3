@@ -1,6 +1,8 @@
 package org.lerchenflo.schneaggchatv3mp.games.presentation.live.racer.world
 
 import androidx.compose.ui.graphics.Color
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.CAR_WIDTH
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.CarState
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.Drive
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.SPIN_MS
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.LightColor
@@ -8,6 +10,7 @@ import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.LitThings
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.Point3
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.RunnerStage
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.StageThing
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.vehicles.CarDamage
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.vehicles.VehicleFigure
 import kotlin.math.PI
 
@@ -17,6 +20,12 @@ private const val BLINK_MILLIS = 110L
 /** In meters. Two of them, or a car that stays there would change all the time. */
 private const val NEAR_FROM = 25f
 private const val NEAR_UNTIL = 29f
+
+/** In meters per second, each second. News of a crash often come after the car got slow, so its speed is remembered for a moment. */
+private const val SPEED_FADES = 40f
+
+/** In meters per second, for a car that is out. */
+private const val WRECKED_AT = 70f
 
 /** Higher than the lamps are, so that more light falls on the road than on the cars ahead. */
 private const val BEAM_HEIGHT = 2.4f
@@ -42,6 +51,14 @@ internal class DriverFigure(stage: RunnerStage, private val car: VehicleFigure, 
     private var spun = SPIN_SECONDS
     private var wasSpinning = false
     private var place: Double? = null
+    private val damage = CarDamage(CAR_WIDTH.toFloat(), car.length)
+
+    /** Before a crash that is just being shown. */
+    var speedBefore = 0f
+        private set
+
+    /** From 0 to 1. */
+    val smoke: Float get() = damage.smoke
 
     var flashedAt: Long? = null
     /** Of its roof above the road. */
@@ -64,8 +81,9 @@ internal class DriverFigure(stage: RunnerStage, private val car: VehicleFigure, 
         val state = drive.shown
         val driven = (state.place - (place ?: state.place)).toFloat()
         place = state.place
-        drive.outAt?.let { outAt -> return showWreck(wreck ?: Wreck(state, isOver = now - outAt > FLIGHT_SECONDS * 1000).also { wreck = it }, seconds) }
+        drive.outAt?.let { outAt -> return showWreck(wreck ?: wreckAt(state, isOver = now - outAt > FLIGHT_SECONDS * 1000), seconds) }
         motion.follow(state, seconds)
+        speedBefore = maxOf(state.speed.toFloat(), speedBefore - SPEED_FADES * seconds)
         x = state.x.toFloat()
         z = toWorldZ(state.place)
         val turn = state.turn + spinAngle(drive.isSpinning(now), seconds)
@@ -95,8 +113,21 @@ internal class DriverFigure(stage: RunnerStage, private val car: VehicleFigure, 
         flashBeams.forEach { it.isShown = isFlashing }
     }
 
+    fun hurt(hit: CarDamage.() -> Unit) {
+        damage.hit()
+        car.show(damage)
+    }
+
     fun showTo(eye: Point3, watchedZ: Float) {
         if (wreck == null) car.showTo(eye, watchedZ)
+    }
+
+    private fun wreckAt(state: CarState, isOver: Boolean): Wreck {
+        hurt {
+            hitFront(WRECKED_AT, aside = 0f)
+            crushRoof(car.height)
+        }
+        return Wreck(state, isOver).also { wreck = it }
     }
 
     private fun showWreck(wreck: Wreck, seconds: Float) {

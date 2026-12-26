@@ -51,6 +51,9 @@ internal class RunnerStage(private val stageEngine: StageEngine, private val sce
         startMirroring(it)
     }
 
+    /** For what has no color of its own and never gets dents: wheels and shadows. */
+    val plainLacquer: MaterialInstance by lazy { createLacquer(LightColor(1f, 1f, 1f)) }
+
     /** See-through, for the windows of cars and the covers of their lamps. */
     val glass: MaterialInstance by lazy { createBentPaint(stageEngine.glassMaterial).also(::startMirroring) }
 

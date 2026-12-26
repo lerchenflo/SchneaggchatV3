@@ -42,8 +42,10 @@ private fun glowShape(color: Color): MeshShape = meshShape {
 
 /** The light around the lit indicators and brake lights of a vehicle, so that one sees them by day and from far away. */
 internal class LampGlows(private val stage: RunnerStage, private val model: VehicleModel, private val body: StageThing) {
-    private class Pair(val left: StageThing, val right: StageThing) {
-        fun show(isLeftOn: Boolean, isRightOn: Boolean, lamp: Point3, radius: Float) {
+    private inner class Pair(val left: StageThing, val right: StageThing) {
+        fun show(isLeftLit: Boolean, isRightLit: Boolean, lamp: Point3, radius: Float) {
+            val isLeftOn = isLeftLit && !dents.breakLampAt(lamp.copy(x = -lamp.x))
+            val isRightOn = isRightLit && !dents.breakLampAt(lamp)
             left.isShown = isLeftOn
             right.isShown = isRightOn
             if (isLeftOn) left.moveTo(-lamp.x, lamp.y, lamp.z, scaleX = radius)
@@ -51,12 +53,18 @@ internal class LampGlows(private val stage: RunnerStage, private val model: Vehi
         }
     }
 
+    private var dents = emptyList<Dent>()
     private val indicators = pairOf(model.indicatorGlow)
     private val brakeLights = pairOf(model.brakeGlow)
 
     private fun pairOf(mesh: StageMesh) = Pair(glow(mesh), glow(mesh))
 
     private fun glow(mesh: StageMesh) = stage.add(mesh, stage.glass, castsShadow = false).also { it.attachTo(body) }
+
+    /** Lamps inside of these [dents] stay dark. */
+    fun breakLamps(dents: List<Dent>) {
+        this.dents = dents
+    }
 
     /** As big in the picture from [distance] as from nearby, and at the end of the vehicle that is seen. */
     fun show(lights: VehicleLights, distance: Float, isSeenFromBehind: Boolean) {

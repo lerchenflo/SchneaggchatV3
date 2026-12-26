@@ -22,6 +22,9 @@ internal val RoadWind = WindZone(lines = 34, metersPerSecond = 58f, farthestAhea
 
 private val SparkColor = Color(0xFFFFC46A)
 private val SmokeColor = Color(0xFFD6D8DA)
+
+/** Of a broken engine. */
+internal val EngineSmokeColor = Color(0xFF3A3C3F)
 private val FlameColor = Color(0xFF7FC4FF)
 private val StreakColor = Color(0xFF8B8E94)
 private const val STREAK_LENGTH = 9f
@@ -31,7 +34,7 @@ private const val SMOKE_SPREADS = 2.4f
 
 internal fun sparkShape(): MeshShape = meshShape { box(Point3.Zero, 0.035f, 0.035f, 0.26f, SparkColor, glow = 1f) }
 
-internal fun smokeShape(): MeshShape = meshShape { ellipsoid(Point3.Zero, Point3(0.42f, 0.34f, 0.42f), SmokeColor, rings = 7, sides = 12) }
+internal fun smokeShape(color: Color = SmokeColor): MeshShape = meshShape { ellipsoid(Point3.Zero, Point3(0.42f, 0.34f, 0.42f), color, rings = 7, sides = 12) }
 
 internal fun flameShape(): MeshShape = meshShape { ellipsoid(Point3.Zero, Point3(0.07f, 0.07f, 0.2f), FlameColor, rings = 5, sides = 8, glow = 1f) }
 

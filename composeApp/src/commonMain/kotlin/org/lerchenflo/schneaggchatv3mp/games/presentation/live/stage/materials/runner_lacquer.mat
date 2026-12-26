@@ -2,12 +2,16 @@ material {
     name : RunnerLacquer,
     shadingModel : lit,
     requires : [ color ],
+    variables : [ hurt ],
     variantFilter : [ skinning, vsm, ssr, stereo ],
     parameters : [
         { type : float2, name : bend },
         { type : float4, name : flash },
         { type : float3, name : paint },
         { type : float4, name : lights },
+        { type : int, name : dents },
+        { type : float4[8], name : dentPlaces },
+        { type : float4[8], name : dentPushes },
         { type : float3, name : zenith },
         { type : float3, name : horizon },
         { type : float3, name : land },
@@ -16,7 +20,74 @@ material {
 }
 
 vertex {
+    float chance(highp vec3 cell) {
+        return fract(sin(dot(cell, vec3(12.9898, 78.233, 37.719))) * 43758.5453);
+    }
+
+    float unevenness(highp vec3 at) {
+        highp vec3 cell = floor(at);
+        vec3 inside = at - cell;
+        vec4 low = vec4(chance(cell), chance(cell + vec3(1.0, 0.0, 0.0)), chance(cell + vec3(0.0, 1.0, 0.0)), chance(cell + vec3(1.0, 1.0, 0.0)));
+        cell.z += 1.0;
+        vec4 high = vec4(chance(cell), chance(cell + vec3(1.0, 0.0, 0.0)), chance(cell + vec3(0.0, 1.0, 0.0)), chance(cell + vec3(1.0, 1.0, 0.0)));
+        vec4 plane = mix(low, high, inside.z);
+        vec2 row = mix(plane.xz, plane.yw, inside.x);
+        return mix(row.x, row.y, inside.y);
+    }
+
+    // The same as in CarDamage.kt: how deep inside of a dent, from 0 to 1
+    float insideDent(int index, vec3 at) {
+        vec4 place = materialParams.dentPlaces[index];
+        vec3 away = (at - place.xyz) / vec3(place.w, place.w * 0.68, materialParams.dentPushes[index].w);
+        float inside = max(1.0 - dot(away, away), 0.0);
+        return inside * inside * (3.0 - 2.0 * inside);
+    }
+
+    // Where the metal is after all dents. It does not move evenly, it folds
+    vec3 dented(vec3 at) {
+        vec3 push = vec3(0.0);
+        float folds = 0.0;
+        for (int index = 0; index < materialParams.dents; index++) {
+            float inside = insideDent(index, at);
+            vec3 whole = materialParams.dentPushes[index].xyz;
+            push += whole * inside;
+            folds += length(whole) * 0.5 * inside;
+        }
+        if (folds == 0.0) return at;
+        float ridge = abs(unevenness(at * 4.5 + vec3(3.0, 0.0, 0.0)) * 2.0 - 1.0) - 0.3;
+        float fine = unevenness(at * 7.0 + vec3(0.0, 9.0, 0.0)) - 0.5;
+        float wide = unevenness(at * 4.0 + vec3(20.0, 0.0, 0.0)) - 0.5;
+        return at + push + folds * vec3(fine, ridge * 0.9, wide + fine * 0.5);
+    }
+
+    float hurtAt(vec3 at) {
+        float most = 0.0;
+        for (int index = 0; index < materialParams.dents; index++)
+            most = max(most, insideDent(index, at) * min(length(materialParams.dentPushes[index].xyz) / 0.28, 1.0));
+        return most;
+    }
+
+    void dent(inout MaterialVertexInputs material) {
+        vec3 at = getPosition().xyz;
+        float hurt = hurtAt(at);
+        material.hurt = vec4(at, hurt);
+        if (hurt == 0.0) return;
+        mat3 toWorld = mat3(getWorldFromModelMatrix());
+        vec3 moved = dented(at);
+        material.worldPosition.xyz += toWorld * (moved - at);
+#if defined(HAS_ATTRIBUTE_TANGENTS)
+        // The surface between two places close by
+        vec3 normal = normalize(transpose(toWorld) * material.worldNormal);
+        vec3 along = normalize(cross(abs(normal.y) < 0.9 ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0), normal));
+        vec3 across = cross(normal, along);
+        vec3 bent = cross(dented(at + along * 0.01) - moved, dented(at + across * 0.01) - moved);
+        material.worldNormal = normalize(toWorld * bent);
+#endif
+    }
+
     void materialVertex(inout MaterialVertexInputs material) {
+        material.hurt = vec4(0.0);
+        if (materialParams.dents > 0) dent(material);
         // World positions are relative to the camera, the track runs towards -z
         float ahead = max(-material.worldPosition.z, 0.0);
         material.worldPosition.xy += materialParams.bend * ahead * ahead;
@@ -107,6 +178,10 @@ fragment {
         vec3 mirrored = surroundings(reflect(-view, normal));
         float edge = pow(1.0 - clamp(dot(normal, view), 0.0, 1.0), 5.0);
 
+        // Where on the car, and how damaged it is there
+        vec3 spot = variable_hurt.xyz;
+        float hurt = variable_hurt.w;
+
         vec3 base = color.rgb;
         vec3 shine = vec3(0.0);
         float roughness = 0.8;
@@ -124,6 +199,15 @@ fragment {
             roughness = 0.62;
             coat = 0.25;
             coatRoughness = 0.45;
+            if (hurt > 0.0) {
+                // Down to the metal in scratches along the car, and dirty
+                float scratches = grain(vec2(spot.x + spot.z, spot.y * 3.3) * 9.0) * 0.6 + grain(vec2(spot.z - spot.x, spot.y * 2.1) * 28.0) * 0.4;
+                float bare = clamp((scratches - 0.78 + hurt * 0.36) / 0.07, 0.0, 1.0) * min(hurt * 3.0, 1.0);
+                float clean = 1.0 - 0.35 * hurt * grain(spot.zy * 5.0 + spot.x);
+                base = mix(base, vec3(0.13), bare) * clean;
+                shine *= clean * (1.0 - 0.5 * bare);
+                coat *= 1.0 - bare;
+            }
         } else if (finish == 2) {
             shine = mirrored * (0.055 + 0.8 * edge);
             roughness = 0.2;
@@ -162,6 +246,10 @@ fragment {
         } else if (finish >= 4) {
             vec4 lights = materialParams.lights;
             float light = finish == 4 ? lights.x : finish == 5 ? lights.y : finish == 6 ? lights.z : lights.w;
+            if (hurt > 0.12) {
+                light = 0.0;
+                base *= 0.1;
+            }
             shine = base * light + mirrored * (0.05 + 0.6 * edge);
             // In the sun the orange of an indicator would look as if it was on
             if (finish >= 6) base *= 0.25;
