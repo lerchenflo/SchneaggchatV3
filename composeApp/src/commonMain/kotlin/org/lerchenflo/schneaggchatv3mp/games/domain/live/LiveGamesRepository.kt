@@ -24,6 +24,8 @@ enum class LiveConnectionState {
 
     /** The lobby and the match on the screen are still the user's own. Otherwise there is only a note or a wait to leave. */
     val wasConnected: Boolean get() = this == CONNECTED || this == RECONNECTING
+
+    val waitsForUser: Boolean get() = this == UPDATE_REQUIRED || this == REPLACED
 }
 
 /** How much is going on, also for who is not in the live games area. [playersOnline] counts everyone in it. */
