@@ -1,6 +1,7 @@
 package org.lerchenflo.schneaggchatv3mp.games.presentation.live.hud
 
 import androidx.compose.animation.core.Animatable
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Box
@@ -31,9 +32,12 @@ import kotlinx.coroutines.launch
 private val BUTTON_THICKNESS = 7.dp
 private const val BUTTON_EDGE_DARKNESS = 0.35f
 
-/** Thick like those of an arcade machine, and it goes down when it is pressed. */
+/**
+ * Thick like those of an arcade machine, and it goes down when it is pressed. [isSwipedOver]: swipes may begin on it,
+ * so it acts when the finger lifts, and not at all if whoever listens for swipes has taken that one.
+ */
 @Composable
-internal fun RoundButton(label: String, color: Color, size: Dp, onPress: () -> Unit, content: @Composable () -> Unit) {
+internal fun RoundButton(label: String, color: Color, size: Dp, onPress: () -> Unit, isSwipedOver: Boolean = false, content: @Composable () -> Unit) {
     val scope = rememberCoroutineScope()
     val pressedShare = remember { Animatable(0f) }
     val press = {
@@ -44,7 +48,12 @@ internal fun RoundButton(label: String, color: Color, size: Dp, onPress: () -> U
         }
         Unit
     }
-    Box(modifier = Modifier.size(width = size, height = size + BUTTON_THICKNESS).pressAtOnce(label, press)) {
+    val pressing = if (isSwipedOver) {
+        Modifier.clickable(interactionSource = null, indication = null, onClickLabel = label, role = Role.Button, onClick = press)
+    } else {
+        Modifier.pressAtOnce(label, press)
+    }
+    Box(modifier = Modifier.size(width = size, height = size + BUTTON_THICKNESS).then(pressing)) {
         Surface(shape = CircleShape, color = lerp(color, MaterialTheme.colorScheme.scrim, BUTTON_EDGE_DARKNESS), modifier = Modifier.padding(top = BUTTON_THICKNESS).size(size)) {}
         Surface(
             shape = CircleShape,
