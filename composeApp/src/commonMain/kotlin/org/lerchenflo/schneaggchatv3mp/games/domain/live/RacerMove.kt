@@ -9,7 +9,8 @@ sealed interface RacerMove : LiveMove {
     /** [vehicleId] null: the rail. */
     data class Hit(val epoch: Int, val at: Long, val kind: HitKind, val vehicleId: Int?) : RacerMove
 
-    data class LightHorn(val at: Long) : RacerMove
+    /** [isOn] comes again and again while the button is held, false once when it is let go. */
+    data class LightHorn(val at: Long, val isOn: Boolean) : RacerMove
 
     data class Boost(val at: Long) : RacerMove
 

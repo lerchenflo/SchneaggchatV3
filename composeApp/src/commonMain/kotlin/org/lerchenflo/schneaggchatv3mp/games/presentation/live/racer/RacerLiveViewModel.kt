@@ -74,7 +74,7 @@ class RacerLiveViewModel(
     fun onAction(action: RacerLiveAction) {
         when (action) {
             is RacerLiveAction.OnCarChoose -> chooseForNextRace(action.car)
-            RacerLiveAction.OnLightHorn -> _state.value.race?.flashLights()
+            is RacerLiveAction.OnLightHornHold -> _state.value.race?.holdLightHorn(action.isHeld)
             RacerLiveAction.OnBoost -> _state.value.race?.boost()
             is RacerLiveAction.OnBlinkerPress -> _state.value.race?.blink(action.button)
             RacerLiveAction.OnWatchNextClick -> _state.update { it.copy(chosenWatchedId = it.nextWatchedId) }

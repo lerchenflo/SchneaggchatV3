@@ -143,7 +143,7 @@ internal class RacerShow(private val stage: RunnerStage, private val input: Race
             is RacerHappening.Out -> if (happening.userId == input.followedId()) camera.hit(strength = 1.6f)
             is RacerHappening.Ram -> showRam(happening)
             is RacerHappening.CloseCall -> camera.hit(strength = 0.12f)
-            is RacerHappening.LightHorn -> showLightHorn(happening.userId)
+            is RacerHappening.LightHorn -> race.find(happening.userId)?.let { traffic.answer(race, it.state.place) }
             is RacerHappening.Boost -> if (happening.userId == input.followedId()) camera.hit(strength = 0.35f)
             is RacerHappening.Finished, RacerHappening.BoostReady -> Unit
         }
@@ -177,11 +177,6 @@ internal class RacerShow(private val stage: RunnerStage, private val input: Race
             ram.toId -> camera.hit(strength = 0.3f + 0.6f * strength)
             ram.fromId -> camera.hit(strength = 0.2f + 0.3f * strength)
         }
-    }
-
-    private fun showLightHorn(userId: String) {
-        findFigure(userId)?.flashedAt = race.now
-        race.find(userId)?.let { traffic.answer(race, it.state.place) }
     }
 
     /** As dense on every display, however many pictures there are in a second. */

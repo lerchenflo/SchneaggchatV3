@@ -80,7 +80,8 @@ sealed interface RacerEvent {
         val isOut: Boolean,
     ) : RacerEvent
 
-    data class LightHorn(val userId: String) : RacerEvent
+    /** [isOn] false: the button was let go. */
+    data class LightHorn(val userId: String, val isOn: Boolean) : RacerEvent
 
     data class Boost(val userId: String) : RacerEvent
 

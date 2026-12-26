@@ -12,6 +12,7 @@ sealed interface RacerHappening {
     /** The own car passed a vehicle with [gap] meters between them. */
     data class CloseCall(val vehicle: Vehicle, val gap: Double) : RacerHappening
 
+    /** It went on, how long it shines: [Drive.isFlashing]. */
     data class LightHorn(val userId: String) : RacerHappening
 
     data class Boost(val userId: String) : RacerHappening

@@ -101,7 +101,7 @@ sealed interface RacerFrame {
 
     @Serializable
     @SerialName("horn")
-    data class Horn(val userId: String) : RacerFrame
+    data class Horn(val userId: String, val isOn: Boolean = true) : RacerFrame
 
     @Serializable
     @SerialName("boost")
@@ -231,7 +231,7 @@ sealed interface RacerInput {
 
     @Serializable
     @SerialName("horn")
-    data class Horn(val at: Long) : RacerInput
+    data class Horn(val at: Long, val isOn: Boolean) : RacerInput
 
     @Serializable
     @SerialName("boost")
@@ -249,7 +249,7 @@ sealed interface RacerInput {
 fun RacerMove.toInput(): RacerInput = when (this) {
     is RacerMove.Drive -> report.toInput(number, epoch)
     is RacerMove.Hit -> RacerInput.Hit(epoch, at, kind, vehicleId)
-    is RacerMove.LightHorn -> RacerInput.Horn(at)
+    is RacerMove.LightHorn -> RacerInput.Horn(at, isOn)
     is RacerMove.Boost -> RacerInput.Boost(at)
     is RacerMove.Blink -> RacerInput.Blinker(side)
     is RacerMove.ChooseCar -> RacerInput.Car(look.model, look.paint)
@@ -285,7 +285,7 @@ fun RacerMatch?.after(frame: RacerFrame, now: Long): RacerMatch {
             .withStatus(frame.fromId) { it.damaged(frame.fromHealth) }
             .withStatus(frame.toId) { it.damaged(frame.toHealth, frame.at.takeIf { frame.isOut }, frame.wreckId) }
             .afterEvent(RacerEvent.Ram(frame.fromId, frame.toId, frame.at, frame.sideways, frame.forward, frame.ownSideways, frame.ownForward, frame.isOut))
-        is RacerFrame.Horn -> before.afterEvent(RacerEvent.LightHorn(frame.userId))
+        is RacerFrame.Horn -> before.afterEvent(RacerEvent.LightHorn(frame.userId, frame.isOn))
         is RacerFrame.Boost -> before.withStatus(frame.userId) { it.copy(boostUntil = frame.until) }.afterEvent(RacerEvent.Boost(frame.userId))
         is RacerFrame.Blinker -> before.withStatus(frame.userId) { it.copy(blinker = frame.side) }
         is RacerFrame.Jam -> before.copy(jams = before.jams + TrafficJam(frame.from, frame.to, frame.isOncoming))

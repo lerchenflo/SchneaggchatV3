@@ -90,7 +90,7 @@ data class RacerLiveState(
 
 sealed interface RacerLiveAction {
     data class OnCarChoose(val car: CarLook) : RacerLiveAction
-    data object OnLightHorn : RacerLiveAction
+    data class OnLightHornHold(val isHeld: Boolean) : RacerLiveAction
     data object OnBoost : RacerLiveAction
 
     /** [button]: LEFT, RIGHT or HAZARD. */

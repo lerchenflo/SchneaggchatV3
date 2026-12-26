@@ -13,6 +13,9 @@ private const val CATCH_UP_ALONG_MILLIS = 300.0
 /** Without news the car goes on as before for this long. */
 private const val LONGEST_GUESS_MILLIS = 2_000L
 
+/** While the button is held the news of it come every half a second. */
+private const val HORN_GOES_OUT_AFTER_MILLIS = 900L
+
 /** Follows what the server tells about somebody else. Between the reports the car goes on as its driver steered last. */
 class OtherDrive(status: DriverStatus, private var report: CarReport, startsAt: Long, private val isPaceRising: Boolean) : Drive(status, startsAt) {
     override var state: CarState = report.state
@@ -23,6 +26,7 @@ class OtherDrive(status: DriverStatus, private var report: CarReport, startsAt: 
     private var sidewaysOffset = FadingOffset(0.0, since = 0, CATCH_UP_SIDEWAYS_MILLIS)
     private var alongOffset = FadingOffset(0.0, since = 0, CATCH_UP_ALONG_MILLIS)
     private var spinUntil = 0L
+    override val hornLight = HornLight(HORN_GOES_OUT_AFTER_MILLIS)
 
     override fun isSpinning(now: Long): Boolean = now < spinUntil
 

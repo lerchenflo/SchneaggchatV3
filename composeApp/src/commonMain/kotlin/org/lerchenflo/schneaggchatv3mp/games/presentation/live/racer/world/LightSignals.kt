@@ -5,10 +5,9 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.Drive
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.Follower
 import kotlin.math.abs
 
-/** Shorter than the pause between two taps, so that quick ones are still seen one by one. */
 private const val FLASH_MILLIS = 160L
 
-/** One flash for each tap. [since]: when the driver flashed the lights, null: never. */
+/** One flash as an answer. [since]: when it begins, null: never. */
 internal fun isFlashing(now: Long, since: Long?): Boolean = since != null && now - since in 0 until FLASH_MILLIS
 
 /** What the orange lamps tell the others. */

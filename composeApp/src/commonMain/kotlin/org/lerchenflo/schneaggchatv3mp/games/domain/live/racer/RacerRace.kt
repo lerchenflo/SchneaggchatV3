@@ -79,12 +79,18 @@ class RacerRace(private var match: RacerMatch, private val ownUserId: String, se
         when (event) {
             is RacerEvent.Hit -> showHit(event)
             is RacerEvent.Ram -> showRam(event)
-            is RacerEvent.LightHorn -> if (event.userId != ownUserId) happenings.add(RacerHappening.LightHorn(event.userId))
+            is RacerEvent.LightHorn -> showLightHorn(event)
             is RacerEvent.Boost -> if (event.userId != ownUserId) happenings.add(RacerHappening.Boost(event.userId))
             is RacerEvent.Finished -> showFinish(event)
             is RacerEvent.Corrected -> own?.putTo(event.report, event.epoch, ownLastNumber, now)
             RacerEvent.Renewed -> renew()
         }
+    }
+
+    /** The own one shines already. */
+    private fun showLightHorn(event: RacerEvent.LightHorn) {
+        val drive = drivesById[event.userId] as? OtherDrive ?: return
+        if (drive.hornLight.switch(event.isOn, now)) happenings.add(RacerHappening.LightHorn(event.userId))
     }
 
     private fun showHit(event: RacerEvent.Hit) {
@@ -175,8 +181,8 @@ class RacerRace(private var match: RacerMatch, private val ownUserId: String, se
         own?.takeIf { it.isDriving }?.control(controls)
     }
 
-    fun flashLights() {
-        drivable?.flashLights(now)
+    fun holdLightHorn(isHeld: Boolean) {
+        own?.holdLightHorn(isHeld && drivable != null, now)
     }
 
     fun boost() {

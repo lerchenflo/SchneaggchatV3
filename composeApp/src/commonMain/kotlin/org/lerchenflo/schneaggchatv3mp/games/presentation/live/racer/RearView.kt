@@ -14,14 +14,12 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.CAR_WIDTH
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.CarBehind
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.Drive
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.LANE_WIDTH
-import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.RacerHappening
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.RacerRace
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.VehicleKind
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.carsBehind
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.hud.Vibration
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.hud.rememberVibrator
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.racer.world.color
-import org.lerchenflo.schneaggchatv3mp.games.presentation.live.racer.world.isFlashing
 import kotlin.math.abs
 
 /** Flashed at is only who is this close ahead, in the same lane or the next one. */
@@ -36,7 +34,7 @@ private const val CAR_HEIGHT = 1.45
 /** A car in the mirror, in meters. [color] is null for the traffic, [flare] is how bright its light horn shines right now, from 0 to 1. */
 internal class MirroredCar(val width: Double, val height: Double, val gap: Double, val sideways: Double, val color: Color?, val flare: Float)
 
-/** Who is behind the followed car, and how their light horn shines on it. Follows every picture: a flash is over after a moment. */
+/** Who is behind the followed car, and how their light horn shines on it. Follows every picture: a short flash is over after a moment. */
 @Stable
 internal class RearView(private val race: RacerRace, private val followedId: String?) {
     /** The farthest first. */
@@ -48,27 +46,21 @@ internal class RearView(private val race: RacerRace, private val followedId: Str
         private set
     val glow = HornGlow()
 
-    private val happenings = race.happenings.reader()
-    private val flashedAt = HashMap<String, Long>()
     private val flares = HashMap<String, Float>()
 
     /** [onFlashedAt]: somebody new flashes at the followed car. */
     fun advance(seconds: Float, onFlashedAt: () -> Unit) {
         val followed = followedId?.let(race::find)
         val cars = followed?.let(race::carsBehind).orEmpty()
-        happenings.readNew { happening -> if (happening is RacerHappening.LightHorn) onFlash(happening.userId, cars, onFlashedAt) }
+        cars.mapNotNull(::flasherIn).forEach { flasher -> if (glow.flash(flasher.userId, race.now)) onFlashedAt() }
         glow.advance(cars, race.now, seconds)
         hasMirror = followed?.isDriving == true && !race.isOver
         mirrored = cars.map { mirror(it, seconds) }
     }
 
-    private fun onFlash(userId: String, cars: List<CarBehind>, onFlashedAt: () -> Unit) {
-        flashedAt[userId] = race.now
-        val flasher = cars.find { it.driver?.userId == userId } ?: return
-        if (flasher.gap > FLASHED_AT_METERS || abs(flasher.sideways) > FLASHED_AT_SIDEWAYS) return
-        val isNew = glow.flash(userId, race.now)
-        if (isNew) onFlashedAt()
-    }
+    /** Null: this one doesn't flash at the followed car. */
+    private fun flasherIn(car: CarBehind): Drive? =
+        car.driver?.takeIf { it.isFlashing(race.now) && car.gap <= FLASHED_AT_METERS && abs(car.sideways) <= FLASHED_AT_SIDEWAYS }
 
     private fun mirror(car: CarBehind, seconds: Float) = MirroredCar(
         width = car.vehicle?.kind?.width ?: CAR_WIDTH,
@@ -81,7 +73,7 @@ internal class RearView(private val race: RacerRace, private val followedId: Str
 
     private fun flareOf(driver: Drive, seconds: Float): Float {
         val before = flares[driver.userId] ?: 0f
-        val flare = if (isFlashing(race.now, flashedAt[driver.userId])) 1f else (before - seconds / FLARE_FADES_SECONDS).coerceAtLeast(0f)
+        val flare = if (driver.isFlashing(race.now)) 1f else (before - seconds / FLARE_FADES_SECONDS).coerceAtLeast(0f)
         flares[driver.userId] = flare
         return flare
     }

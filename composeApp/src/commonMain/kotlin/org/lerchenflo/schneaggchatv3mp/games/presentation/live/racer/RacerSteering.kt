@@ -172,12 +172,11 @@ internal fun Modifier.driveWithKeys(steering: RacerSteering, onAction: (RacerLiv
                 if (steering.isNewlyPressed(event.key, isDown)) onAction(RacerLiveAction.OnBlinkerPress(button))
                 return@onPreviewKeyEvent true
             }
-            val action = when (event.key) {
-                Key.L -> RacerLiveAction.OnLightHorn
-                Key.Spacebar -> RacerLiveAction.OnBoost
+            when (event.key) {
+                Key.L -> if (steering.isNewlyPressed(event.key, isDown) || !isDown) onAction(RacerLiveAction.OnLightHornHold(isDown))
+                Key.Spacebar -> if (isDown) onAction(RacerLiveAction.OnBoost)
                 else -> return@onPreviewKeyEvent steering.onKey(event.key, isDown)
             }
-            if (isDown) onAction(action)
             true
         }
         .focusable()

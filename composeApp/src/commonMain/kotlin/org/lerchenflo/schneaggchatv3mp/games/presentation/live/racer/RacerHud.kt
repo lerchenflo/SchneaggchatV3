@@ -136,7 +136,7 @@ internal fun BoxScope.DrivingControls(
     val hasPad = steering.way == SteeringWay.TOUCH
     val brake = @Composable { BrakePedal(isPressed = steering.hasBrake, onChange = { steering.hasBrake = it }) }
     Column(horizontalAlignment = Alignment.Start, verticalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.align(Alignment.BottomStart).padding(16.dp)) {
-        val lightHorn = @Composable { LightHornButton(onClick = { onAction(RacerLiveAction.OnLightHorn) }) }
+        val lightHorn = @Composable { LightHornButton(onHold = { onAction(RacerLiveAction.OnLightHornHold(it)) }) }
         val blinker = rememberBlinkerButton(chosen = numbers.blinker, onPress = { onAction(RacerLiveAction.OnBlinkerPress(it)) })
         if (isWide) {
             if (steering.canTilt) SteeringSwitch(steering)
@@ -245,9 +245,9 @@ private fun rememberBlinking(chosen: BlinkerSide): State<Boolean> = produceState
 }
 
 @Composable
-private fun LightHornButton(onClick: () -> Unit) {
+private fun LightHornButton(onHold: (isHeld: Boolean) -> Unit) {
     val label = stringResource(Res.string.live_racer_light_horn)
-    RoundButton(label = label, color = MaterialTheme.colorScheme.secondaryContainer, size = BUTTON_SIZE, onPress = onClick) {
+    RoundButton(label = label, color = MaterialTheme.colorScheme.secondaryContainer, size = BUTTON_SIZE, onPress = { onHold(true) }, onRelease = { onHold(false) }) {
         Icon(imageVector = HighBeamIcon, contentDescription = null, modifier = Modifier.size(34.dp))
     }
 }

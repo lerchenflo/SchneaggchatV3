@@ -8,8 +8,11 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.live.RacerMove
 /** The server and the others hear of the own car this often. */
 private const val REPORT_INTERVAL_MILLIS = 80L
 
-/** Hammering the button flashes no faster than this, the server drops more than five in a second. */
-private const val FLASH_PAUSE_MILLIS = 200L
+/** Hammering the button is told no faster than this, the server drops more than five in a second. */
+private const val HORN_PAUSE_MILLIS = 200L
+
+/** A held light horn is told again, so that those who come into its reach hear of it. */
+private const val HORN_HELD_MILLIS = 500L
 
 /** As with the light horn: whoever hammers the buttons is told a bit later. */
 private const val BLINKER_PAUSE_MILLIS = 200L
@@ -42,7 +45,11 @@ class OwnDrive(
 
     private var reportedAt = 0L
     private var railTouchedAt: Long? = null
-    private var flashedAt: Long? = null
+
+    override val hornLight = HornLight()
+    private var isHornHeld = false
+    private var isHornTold = false
+    private var hornToldAt: Long? = null
 
     private val blinkerSwitch = BlinkerSwitch(status.blinker)
     override val chosenBlinker: BlinkerSide get() = blinkerSwitch.chosen
@@ -65,12 +72,23 @@ class OwnDrive(
         car.controls = controls
     }
 
-    fun flashLights(now: Long) {
-        val before = flashedAt
-        if (!isDriving || before != null && now - before < FLASH_PAUSE_MILLIS) return
-        flashedAt = now
-        tell(RacerHappening.LightHorn(userId))
-        send(RacerMove.LightHorn(startsAt + now))
+    fun holdLightHorn(isHeld: Boolean, now: Long) {
+        isHornHeld = isHeld
+        if (hornLight.switch(isHornHeld, now)) tell(RacerHappening.LightHorn(userId))
+        tellHorn(now)
+    }
+
+    private fun tellHorn(now: Long) {
+        if (!isHornHeld) {
+            if (isHornTold && isDriving) send(RacerMove.LightHorn(startsAt + now, isOn = false))
+            isHornTold = false
+            return
+        }
+        val pause = if (isHornTold) HORN_HELD_MILLIS else HORN_PAUSE_MILLIS
+        if (hornToldAt.let { it != null && now - it < pause }) return
+        isHornTold = true
+        hornToldAt = now
+        send(RacerMove.LightHorn(startsAt + now, isOn = true))
     }
 
     fun boost(now: Long) {
@@ -102,6 +120,7 @@ class OwnDrive(
         val events = car.advance(now, near)
         blinkerSwitch.follow(state.x)
         tellBlinker(now)
+        tellHorn(now)
         events.closePasses.forEach { tell(RacerHappening.CloseCall(it.vehicle, it.gap)) }
         if (!wasBoostReady && car.boostFill >= 1) tell(RacerHappening.BoostReady)
         if (now - reportedAt >= REPORT_INTERVAL_MILLIS) report()

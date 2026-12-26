@@ -62,7 +62,7 @@ internal class DriverFigure(stage: RunnerStage, private val car: VehicleFigure, 
         private set
     val isSliding: Boolean get() = skid.isSliding && ending == null
 
-    var flashedAt: Long? = null
+
     /** Of its roof above the road. */
     val height: Float get() = car.height
     val length: Float get() = car.length
@@ -103,7 +103,7 @@ internal class DriverFigure(stage: RunnerStage, private val car: VehicleFigure, 
         // On its nose the front wheels would be in the road
         y = abs(motion.pitch) * FRONT_WHEELS_AHEAD
         car.moveTo(x, z, y = y, turn = turn, pitch = motion.pitch, roll = motion.roll, driven = driven.coerceAtLeast(0f))
-        val isFlashing = isFlashing(now, flashedAt)
+        val isFlashing = drive.isFlashing(now)
         brakeLights.follow(drive, now, seconds)
         val signal = blinker.lit(signalOf(drive, chosen, now), now, isQuick = brakeLights.isBrakingHard)
         car.switch(daytime.lights(brakeLights.isLit, isFlashing, signal))

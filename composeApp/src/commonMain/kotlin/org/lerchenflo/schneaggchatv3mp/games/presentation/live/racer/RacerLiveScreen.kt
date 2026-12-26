@@ -153,7 +153,12 @@ private fun RunningRace(
     HideSystemBars()
     KeepOrientation()
     HoldStraightAtStart(steering, startsAt = overview.startsAt, serverNow = serverNow)
-    LifecycleResumeEffect(steering) { onPauseOrDispose { steering.releaseAll() } }
+    LifecycleResumeEffect(steering) {
+        onPauseOrDispose {
+            steering.releaseAll()
+            onAction(RacerLiveAction.OnLightHornHold(false))
+        }
+    }
     Box(modifier = modifier.fillMaxSize().keepScreenOn().then(input)) {
         RacerScene(
             race = race,

@@ -51,6 +51,10 @@ sealed class Drive(status: DriverStatus, protected val startsAt: Long) {
     /** What is left of the car, from 0 to 1. */
     val healthShare: Float get() = if (outAt != null) 0f else (status.health / values.health.toFloat()).coerceIn(0f, 1f)
 
+    internal abstract val hornLight: HornLight
+
+    fun isFlashing(now: Long): Boolean = isDriving && hornLight.isLit(now)
+
     /** Switched on by hand. */
     protected abstract val chosenBlinker: BlinkerSide
 
