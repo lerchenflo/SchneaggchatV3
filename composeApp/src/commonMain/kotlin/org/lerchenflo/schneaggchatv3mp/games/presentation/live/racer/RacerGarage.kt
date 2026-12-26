@@ -71,7 +71,7 @@ import schneaggchatv3mp.composeapp.generated.resources.live_racer_next_car
 import schneaggchatv3mp.composeapp.generated.resources.live_racer_paint
 import schneaggchatv3mp.composeapp.generated.resources.live_racer_previous_car
 
-private val PAINT_SIZE = 32.dp
+private val PAINT_SIZE = 24.dp
 private val PAINT_TOUCH_SIZE = 48.dp
 private val CHOSEN_RING = 3.dp
 private val OTHER_PAINT_SIZE = 14.dp

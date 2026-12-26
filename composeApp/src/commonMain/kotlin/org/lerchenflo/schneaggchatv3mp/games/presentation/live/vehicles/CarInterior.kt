@@ -20,6 +20,7 @@ private const val HIP_UNDER_SHOULDER = 0.28f
 private const val HEADROOM = 0.8f
 private const val LINING_THICKNESS = 0.025f
 private const val SEAT_WIDTH = 0.48f
+private const val FOLDED_LENGTH = 0.36f
 private const val WHEEL_RADIUS = 0.17f
 private const val WHEEL_STEPS = 16
 
@@ -42,6 +43,7 @@ internal fun MeshBuilder.interior(form: CarForm, detail: Detail) {
     for (side in Sides) seat(Point3(side * cabin.seat, cabin.hip, cabin.frontBack), SEAT_WIDTH, divisions)
     driver(Point3(-cabin.seat, cabin.hip, cabin.frontBack), detail)
     if (form.cabin.isClosedBehind) return partition(form, cabin)
+    if (form.cabin.isOpen) foldedRoof(form, cabin, divisions)
     if (cabin.hasBench) for (side in Sides) seat(Point3(side * cabin.seat, cabin.hip + 0.05f, cabin.rearBack), SEAT_WIDTH + 0.1f, divisions)
     val shelfFrom = (if (cabin.hasBench) cabin.rearBack else cabin.frontBack) + 0.1f
     val shelfTo = form.cabin.rearBase - 0.22f
@@ -51,11 +53,17 @@ internal fun MeshBuilder.interior(form: CarForm, detail: Detail) {
     }
 }
 
+/** A thick roll of fabric in front of the boot. */
+private fun MeshBuilder.foldedRoof(form: CarForm, cabin: Cabin, divisions: Int) {
+    val z = form.cabin.rearBase - FOLDED_LENGTH / 2
+    block(Point3(0f, form.shoulder.at(z) + 0.02f, z), cabin.inside + 0.06f, 0.17f, FOLDED_LENGTH, CarSkins.Fabric, divisions)
+}
+
 /** Between the seats and the load. */
 private fun MeshBuilder.partition(form: CarForm, cabin: Cabin) {
     val z = cabin.frontBack + 0.25f
     val top = form.cabin.roof.at(z) - form.cabin.roofDrop - 0.03f
-    block(Point3(0f, (form.sill + top) / 2, z), cabin.inside, top - form.sill, 0.04f, CarSkins.Lining, divisions = 1)
+    block(Point3(0f, (form.sill + top) / 2, z), minOf(cabin.inside, form.width * form.cabin.topShare - 0.1f), top - form.sill, 0.04f, CarSkins.Lining, divisions = 1)
 }
 
 /** Roof, pillars and doors from the inside. */
@@ -64,7 +72,7 @@ private fun MeshBuilder.lining(form: CarForm) {
     val along = form.cabin.frontBase + 0.1f..form.cabin.rearBase - 0.05f
     cageSkin(
         shell.lining(LINING_THICKNESS, CarSkins.Lining) { face ->
-            (face.skin === CarSkins.Lacquer || face.skin === CarSkins.Trim || face.skin === CarSkins.Fabric) && face.corners.all { shell.points[it].z in along && shell.points[it].y > form.sill }
+            (face.skin === CarSkins.Lacquer || face.skin === CarSkins.Trim) && face.corners.all { shell.points[it].z in along && shell.points[it].y > form.sill }
         },
     )
 }

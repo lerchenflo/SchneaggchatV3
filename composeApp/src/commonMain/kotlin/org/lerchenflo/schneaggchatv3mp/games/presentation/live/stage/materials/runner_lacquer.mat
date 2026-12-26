@@ -111,18 +111,19 @@ fragment {
         vec3 shine = vec3(0.0);
         float roughness = 0.8;
         float coat = 0.0;
+        float coatRoughness = 0.08;
         if (finish == 1) {
-            // Flakes under a clear coat: bright where they face the camera, darker towards the edges
+            // Old paint without flakes, washed out by the sun: hardly darker towards the edges
             vec3 paint = base * materialParams.paint;
             float facing = clamp(dot(normal, view), 0.0, 1.0);
             facing *= facing;
-            base = paint * (0.55 + 0.35 * facing);
-            // More than a real one would mirror, that is what makes it look freshly washed
-            // and not as blue as the sky, which would turn red into pink
+            base = paint * (0.78 + 0.18 * facing);
+            // Only a dull shimmer, and not as blue as the sky, which would turn red into pink
             vec3 gloss = mix(vec3(dot(mirrored, vec3(0.3, 0.6, 0.1))), mirrored, 0.35);
-            shine = gloss * (0.13 + 0.8 * edge) + softSurroundings(reflect(-view, normal)) * paint * (0.3 + 0.7 * facing);
-            roughness = 0.4;
-            coat = 1.0;
+            shine = gloss * (0.025 + 0.22 * edge) + softSurroundings(reflect(-view, normal)) * paint * (0.25 + 0.35 * facing);
+            roughness = 0.62;
+            coat = 0.25;
+            coatRoughness = 0.45;
         } else if (finish == 2) {
             shine = mirrored * (0.055 + 0.8 * edge);
             roughness = 0.2;
@@ -171,7 +172,7 @@ fragment {
         material.roughness = roughness;
         material.metallic = 0.0;
         material.clearCoat = coat;
-        material.clearCoatRoughness = 0.08;
+        material.clearCoatRoughness = coatRoughness;
         material.emissive = vec4(shine * (1.0 - flash.a), 0.0);
     }
 }

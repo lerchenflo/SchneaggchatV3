@@ -13,6 +13,7 @@ import org.lerchenflo.schneaggchatv3mp.games.presentation.live.vehicles.cage.cag
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.vehicles.cage.divided
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.vehicles.cage.roundedBlock
 import kotlin.math.PI
+import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.sin
 
@@ -31,6 +32,7 @@ internal fun MeshBuilder.carParts(form: CarForm, surface: CageSurface, detail: D
     if (form.hasRails) for (side in Sides) rail(form, side)
     if (form.hasPlasticBumpers) sideStrip(form, surface)
     if (detail == Detail.SIMPLE) return
+    if (form.cabin.isOpen) screenFrame(form)
     calipers(form)
     handles(form, surface)
     posts(form, surface)
@@ -177,11 +179,26 @@ private fun MeshBuilder.onTheGlass(form: CarForm, surface: CageSurface) {
         }
         band(line, width = 0.02f, lift = 0.012f, skin = CarSkins.Dark)
     }
-    if (cabin.isClosedBehind) return
+    if (cabin.isClosedBehind || cabin.isOpen) return
     val brake = (-4..4).mapNotNull { surface.fromAbove(it * 0.035f, cabin.rearTop + 0.05f) }
     band(brake.asReversed(), width = 0.018f, lift = 0.004f, skin = CarSkins.RearLampBright)
     surface.fromAbove(0f, cabin.rearTop - 0.14f)?.let { aerial(it) }
 }
+
+/** The windscreen of an open car, seen from behind it is only glass. */
+private fun MeshBuilder.screenFrame(form: CarForm) {
+    val cabin = form.cabin
+    val half = form.width / 2
+    fun pipe(from: Point3, to: Point3) = tube(from, to, 0.024f, 0.024f, CarSkins.Trim.color, sides = 8, glow = CarSkins.Trim.finish.mark)
+    fun onRoof(across: Float) = Point3(half * cabin.topShare * across, cabin.roof.at(cabin.frontTop) - cabin.roofDrop * abs(across * across * across) - 0.01f, cabin.frontTop + 0.03f * across * across)
+    for (step in -FRAME_STEPS until FRAME_STEPS) pipe(onRoof(step.toFloat() / FRAME_STEPS), onRoof((step + 1f) / FRAME_STEPS))
+    for (side in Sides) {
+        val foot = Point3(side * half * cabin.baseShare * 0.92f, form.shoulder.at(cabin.frontBase) + 0.02f, cabin.frontBase + 0.07f)
+        pipe(foot, onRoof(side) - Point3(0f, 0.01f, 0f))
+    }
+}
+
+private const val FRAME_STEPS = 6
 
 private fun MeshBuilder.aerial(spot: Spot) {
     val corners = boxCorners(spot.place + Point3(0f, 0.014f, 0f), 0.034f, 0.036f, 0.14f).mapIndexed { index, corner ->

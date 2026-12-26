@@ -25,8 +25,11 @@ internal class VehicleModel(shape: VehicleShape, upload: (MeshShape) -> StageMes
         shape.axles.map { VehicleAxle(meshes.getValue(it.mesh), it.at, it.radius) }
     }
 
+    private val room = shape.body.bounds()
+
     /** Of its roof above the road. */
-    val height: Float = shape.body.bounds().let { (middle, half) -> middle.y + half.y }
+    val height: Float = room.let { (middle, half) -> middle.y + half.y }
+    val length: Float = room.let { (_, half) -> half.z * 2 }
 }
 
 /** One vehicle on the road. [detailed]: the same with more details, if there is one and it is finished. */
@@ -46,6 +49,7 @@ internal class VehicleFigure(stage: RunnerStage, private val model: VehicleModel
     private var turn = 0f
 
     val height: Float get() = model.height
+    val length: Float get() = model.length
 
     var isShown = false
         set(value) {

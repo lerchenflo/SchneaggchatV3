@@ -32,7 +32,7 @@ object LastCarSlot : GameSaveSlot {
 const val LAST_CAR_VERSION = 1
 
 /** As many as there can be drivers. */
-const val CAR_PAINTS = 8
+const val CAR_PAINTS = 9
 
 /** What the server knows of one driver. All times are the server's, 0: not now. */
 data class DriverStatus(

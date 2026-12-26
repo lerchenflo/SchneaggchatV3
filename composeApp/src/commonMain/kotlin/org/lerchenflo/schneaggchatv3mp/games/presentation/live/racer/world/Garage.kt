@@ -27,7 +27,7 @@ import org.lerchenflo.schneaggchatv3mp.games.presentation.live.vehicles.VehicleS
 
 /** What the drivers can choose, [CarLook.model] counts from here. */
 internal val DriverCars: List<DriverCar> = listOf(
-    car(SportsCar), car(OldConvertible, paint = RED), car(Estate), car(OffRoader), car(Pickup), car(BigVan),
+    car(SportsCar), car(OldConvertible, paint = RED), car(Estate), car(OffRoader), car(Pickup), car(BigVan, paint = GRAY),
     DriverCar(BLACK) { detail -> VehicleShape.tractor(Asphalt, detail) },
 )
 
@@ -38,10 +38,11 @@ private fun car(form: CarForm, paint: Int = BLACK) = DriverCar(paint) { detail -
 
 private const val RED = 0
 private const val BLACK = 6
+private const val GRAY = 8
 
 /** [CarLook.paint] counts from here, there are [CAR_PAINTS]. */
 internal val DriverPaints = listOf(
-    Color(0xFFA0131A), Color(0xFF14509E), Color(0xFFD9870E), Color(0xFF1E7D4B), Color(0xFFDDE2E6), Color(0xFF5B2A86), Color(0xFF23262B), Color(0xFF1C8A9A),
+    Color(0xFFA0131A), Color(0xFF14509E), Color(0xFFD9870E), Color(0xFF1E7D4B), Color(0xFFDDE2E6), Color(0xFF5B2A86), Color(0xFF23262B), Color(0xFF1C8A9A), Color(0xFF7C8288),
 )
 
 /** Also for a number that only a later version of the app knows. */

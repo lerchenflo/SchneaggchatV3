@@ -35,10 +35,15 @@ internal class CarForm(
     val hasOldLamps: Boolean = false,
     /** Black ones that are not painted, and a strip of the same along the doors. */
     val hasPlasticBumpers: Boolean = false,
+    /** Folded sheet metal as in the eighties and nineties, not pressed into one round shape. */
+    val hasHardEdges: Boolean = false,
 )
 
 /** The gap behind the rear doors, it meets the arch of the wheel. */
 internal val CarForm.rearDoorEnd: Float get() = rearAxle - ARCH_TO_DOOR * (wheel.radius + archGap)
+
+/** With doors or a flap from the roof down to the lamps, and no boot. */
+internal val CarForm.hasUprightRear: Boolean get() = cabin.isClosedBehind || hasHardEdges && cabin.stations.rearBase == CabinStations().rearBase
 
 /** As a share of the arch. */
 internal const val ARCH_TO_DOOR = 0.52f
@@ -62,10 +67,12 @@ internal class CabinForm(
     /** How much lower the roof is above the windows than in the middle. */
     val roofDrop: Float = 0.05f,
     val stations: CabinStations = CabinStations(),
+    /** Of a high roof: where the windscreen ends along the car and above the road, from there on it is painted. The side windows end at that height too. */
+    val screenTop: Pair<Float, Float>? = null,
     /** Two closed doors at the rear, as on a van. */
     val isClosedBehind: Boolean = false,
-    /** Black and not painted, as on a convertible. */
-    val hasFabricRoof: Boolean = false,
+    /** Without a roof and side windows, that is folded behind the seats. */
+    val isOpen: Boolean = false,
 )
 
 internal class CabinStations(val frontBase: Int = 5, val frontTop: Int = 7, val rearTop: Int = 12, val rearBase: Int = 14, val lastWindow: Int = 12)

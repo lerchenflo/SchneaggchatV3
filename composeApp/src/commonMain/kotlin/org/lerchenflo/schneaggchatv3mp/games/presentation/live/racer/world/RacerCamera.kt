@@ -38,8 +38,11 @@ private const val SHAKE_METERS = 0.22f
 private const val PUNCH_SPEED = 9f
 
 /** Behind a high car one would see nothing of the road from the usual place. */
-private const val OVER_ROOF = 0.35f
+private const val OVER_ROOF = 0.7f
 private const val HIGH_ROOF = 1.95f
+
+/** Longer ones it follows from further away. */
+private const val NORMAL_LENGTH = 4.5f
 
 /** While it goes around the car before the start and after the end. */
 private const val AROUND_DISTANCE = 5.6f
@@ -85,7 +88,7 @@ internal class RacerCamera {
 
         val fast = speedShare.value * speedShare.value
         val upright = 1f - shareBetween(camera.aspect, UPRIGHT_BELOW_ASPECT, SIDEWAYS_FROM_ASPECT)
-        val behind = mix(BEHIND, BEHIND_UPRIGHT, upright) - CLOSER_AT_TOP_SPEED * fast - punch.value
+        val behind = mix(BEHIND, BEHIND_UPRIGHT, upright) - CLOSER_AT_TOP_SPEED * fast - punch.value + (car.length - NORMAL_LENGTH).coerceAtLeast(0f) / 2
         val overRoof = if (car.height > HIGH_ROOF) car.height + OVER_ROOF else 0f
         val above = maxOf(mix(ABOVE, ABOVE_UPRIGHT, upright) - LOWER_AT_TOP_SPEED * fast, overRoof)
         val chase = Point3(x.value, above, car.z + behind)

@@ -32,6 +32,9 @@ private const val SHOULDER = 5
 private val FlankHeights = listOf(0f, 0.15f, 0.36f, 0.6f, 0.8f, 1f)
 private val FlankWidths = listOf(0.945f, 0.985f, 0.938f, 0.966f, 1f, 0.948f)
 
+/** Nearly flat doors. */
+private val StraightWidths = listOf(0.955f, 0.985f, 0.98f, 0.988f, 1f, 0.965f)
+
 // Lines over the car, from the shoulder to the middle: shoulder, lower edge of the windows, their upper edge, edge of the
 // windscreen, two over the roof, the middle
 private const val BELT = 1
@@ -42,6 +45,7 @@ private val DeckWidths = listOf(1f, 0.87f, 0.72f, 0.58f, 0.4f, 0.2f, 0f)
 
 /** Between the height of the shoulder and that of the middle. */
 private val DeckRise = listOf(0f, 0.55f, 0.9f, 1f, 1f, 1f, 1f)
+private val FlatDeckRise = listOf(0f, 0.85f, 1f, 1f, 1f, 1f, 1f)
 
 /** What the creases of the bonnet add to that, they lead from the lamps to the windscreen. */
 private val BonnetFolds = listOf(0f, 0f, 0f, 0.008f, -0.004f, 0f, 0f)
@@ -49,7 +53,7 @@ private val BonnetFolds = listOf(0f, 0f, 0f, 0.008f, -0.004f, 0f, 0f)
 /** The lines of the front and the rear up from the road, and the columns from the middle to the corner. */
 private val EndColumns = DeckWidths.asReversed().map { it.coerceAtMost(1f) }
 
-/** Closed doors at the rear stand upright, so their lower edge is as wide as the roof. */
+/** Under doors that stand upright, their lower edge is as wide as the roof. */
 private val DoorColumns = listOf(0f, 0.28f, 0.56f, 0.78f, 0.92f, 0.98f, 1f)
 private const val INTAKE = 1
 private const val BUMPER = 2
@@ -67,6 +71,11 @@ private const val LAMP_TO_ARCH = 0.1f
 private const val LIP = 0.022f
 private const val ARCH_DEPTH = 0.26f
 private const val FLARE = 0.012f
+private const val HARD = SOFT + 2
+
+/** Around the cabin of an open car. */
+private const val CAP = 0.05f
+private const val CAP_DEPTH = 0.14f
 
 /** Areas of the cage that get a frame and sink in, see [CarBody]. They become something else then. */
 internal object CarAreas {
@@ -92,6 +101,11 @@ internal class CarCage(private val form: CarForm) {
     private val arch = form.wheel.radius + form.archGap
     private val cabin = form.cabin
     private val stations = cabin.stations
+    private val flankWidths = if (form.hasHardEdges) StraightWidths else FlankWidths
+    private val deckRise = if (form.hasHardEdges) FlatDeckRise else DeckRise
+
+    /** How much the windows and the roof are bent around the driver, as a share. */
+    private val bend = if (form.hasHardEdges) 0.45f else 1f
 
     /** Along the car, for everything above the arches. */
     private val along = FloatArray(LAST_STATION + 1) { station ->
@@ -130,6 +144,7 @@ internal class CarCage(private val form: CarForm) {
     init {
         coverFlank()
         coverTop()
+        if (cabin.isOpen) capOpening()
         coverFront()
         coverRear()
         for (first in listOf(FRONT_ARCH, REAR_ARCH)) lineArch(first)
@@ -151,18 +166,18 @@ internal class CarCage(private val form: CarForm) {
     private fun cornerOf(end: EndForm, side: Float, line: Int): Point3 = endPoint(end, side, CORNER, line)
 
     private fun endPoint(end: EndForm, side: Float, column: Int, line: Int): Point3 {
-        val isUnderDoors = side == REAR_END && line == EDGE && form.cabin.isClosedBehind
+        val isUnderDoors = side == REAR_END && line == EDGE && form.hasUprightRear
         val across = (if (isUnderDoors) DoorColumns else EndColumns)[column] * if (side == FRONT_END && column == MOUTH && form.grille == GrilleForm.WIDE_MOUTH) MouthWidths[line] else 1f
         val rise = if (line >= LAMPS) end.rise * across * across else 0f
         val back = end.backs[line] + cornerBack(end, side, line) * across.pow(CORNER_CURVE)
-        return Point3(across * half * end.cornerShare * FlankWidths[line], end.heights[line] + rise, side * (form.length / 2 - back))
+        return Point3(across * half * end.cornerShare * flankWidths[line], end.heights[line] + rise, side * (form.length / 2 - back))
     }
 
     private fun flankPoint(station: Int, line: Int): Point3 {
         val axle = axleAt(station)
         val z = along[station]
         val shoulder = form.shoulder.at(z)
-        val width = half * form.plan.at(z) * FlankWidths[line] + if (axle != null && line in SKIRT..CREASE) FLARE else 0f
+        val width = half * form.plan.at(z) * flankWidths[line] + if (axle != null && line in SKIRT..CREASE) FLARE else 0f
         if (axle != null && line <= ARCH_LINE) return archPoint(axle, station, line, width)
         val height = if (line == CREASE) creaseHeight(shoulder) else form.sill + (shoulder - form.sill) * FlankHeights[line]
         return Point3(width, height, z)
@@ -198,11 +213,20 @@ internal class CarCage(private val form: CarForm) {
     }
 
     private fun topPoint(station: Int, line: Int): Point3 = when {
+        cabin.screenTop != null && station in stations.frontBase until stations.frontTop && line != BELT -> lowScreenPoint(cabin.screenTop, station, line)
         station < stations.frontBase || station > stations.rearBase -> deckPoint(station, line)
         line == BELT -> beltPoint(station)
         station <= stations.frontTop -> between(basePoint(FRONT_END, line), roofPoint(stations.frontTop, line), share(station, stations.frontBase, stations.frontTop), SCREEN_BULGE)
         station < stations.rearTop -> roofPoint(station, line)
         else -> between(roofPoint(stations.rearTop, line), basePoint(REAR_END, line), share(station, stations.rearTop, stations.rearBase), SCREEN_BULGE)
+    }
+
+    /** The windscreen under a high roof, narrower than the car. It ends one station before the roof begins. */
+    private fun lowScreenPoint(end: Pair<Float, Float>, station: Int, line: Int): Point3 {
+        val across = LowScreenWidths[line]
+        val low = basePoint(FRONT_END, line).copy(x = half * cabin.baseShare * across)
+        val high = Point3(half * cabin.topShare * across, end.second, end.first + bow(FRONT_END, ROOF_BOW) * across * across)
+        return between(low, high, share(station, stations.frontBase, stations.frontTop - 1), SCREEN_BULGE)
     }
 
     private fun share(station: Int, from: Int, to: Int): Float = (station - from).toFloat() / (to - from)
@@ -217,8 +241,8 @@ internal class CarCage(private val form: CarForm) {
             cabin.rearBase + (edge - cabin.rearBase) * share(station, stations.rearBase, LAST_STATION)
         }
         val side = form.shoulder.at(z)
-        val x = half * form.plan.at(z) * FlankWidths[SHOULDER] * DeckWidths[line]
-        return Point3(x, side + (form.deck.at(z) - side) * DeckRise[line] + if (station < stations.frontBase) BonnetFolds[line] else 0f, z)
+        val x = half * form.plan.at(z) * flankWidths[SHOULDER] * DeckWidths[line]
+        return Point3(x, side + (form.deck.at(z) - side) * deckRise[line] + if (station < stations.frontBase) BonnetFolds[line] else 0f, z)
     }
 
     private fun beltPoint(station: Int): Point3 {
@@ -232,7 +256,7 @@ internal class CarCage(private val form: CarForm) {
 
     /** The lower edge of the side windows is a straight line. */
     private fun beltHeight(z: Float): Float {
-        val from = cabin.frontBase + BASE_BOW
+        val from = cabin.frontBase + bow(FRONT_END, BASE_BOW)
         val to = cabin.rearBase - bow(REAR_END, BASE_BOW)
         val line = form.shoulder.at(from) + (form.shoulder.at(to) - form.shoulder.at(from)) * ((z - from) / (to - from)).coerceIn(0f, 1f)
         return maxOf(line, form.shoulder.at(z)) + BELT_LIFT
@@ -246,7 +270,7 @@ internal class CarCage(private val form: CarForm) {
     }
 
     /** A steep rear is hardly bent, or its corners would stand out like fins. */
-    private fun bow(side: Float, most: Float) = if (side == REAR_END) most.coerceAtMost((cabin.rearBase - cabin.rearTop) / 2) else most
+    private fun bow(side: Float, most: Float) = if (side == REAR_END) (most * bend).coerceAtMost((cabin.rearBase - cabin.rearTop) / 2) else most * bend
 
     private fun roofPoint(station: Int, line: Int): Point3 {
         val across = RoofWidths[line]
@@ -257,7 +281,8 @@ internal class CarCage(private val form: CarForm) {
             else -> 0f
         }
         val drop = cabin.roofDrop * across.pow(3) + if (line == WINDOW_TOP) WINDOW_DROP else 0f
-        return Point3(half * cabin.topShare * across, cabin.roof.at(z) - drop, z + bow * across * across)
+        val roof = Point3(half * cabin.topShare * across, cabin.roof.at(z) - drop, z + bow * across * across)
+        return if (line == WINDOW_TOP && cabin.screenTop != null) roof.copy(y = cabin.screenTop.second) else roof
     }
 
     /** The post behind the front door stands upright, the other stations are spread evenly. */
@@ -290,23 +315,39 @@ internal class CarCage(private val form: CarForm) {
 
     private fun coverTop() {
         for (station in 0 until LAST_STATION) for (line in 0 until MIDDLE) {
+            if (cabin.isOpen && isOverSeats(station, line)) continue
             cage.face(top[station][line + 1], top[station + 1][line + 1], top[station + 1][line], top[station][line], skinOnTop(station, line))
         }
     }
 
     private fun skinOnTop(station: Int, line: Int): Skin = when {
-        line >= SCREEN_EDGE && station in stations.frontBase until stations.frontTop -> CarAreas.Windscreen
+        line >= SCREEN_EDGE && station in stations.frontBase until stations.screenEnd -> CarAreas.Windscreen
         line >= SCREEN_EDGE && station in stations.rearTop until stations.rearBase && !cabin.isClosedBehind -> CarAreas.RearWindow
-        cabin.hasFabricRoof && isOnRoof(station, line) -> CarSkins.Fabric
         line != BELT -> CarSkins.Lacquer
         station == stations.frontBase -> CarSkins.Trim
         station in stations.frontBase until stations.lastWindow -> CarAreas.SideWindow
         else -> CarSkins.Lacquer
     }
 
-    /** With the posts behind the last window. */
-    private fun isOnRoof(station: Int, line: Int): Boolean =
-        line >= BELT && station in (if (line == BELT) stations.lastWindow else stations.frontTop) until stations.rearBase
+    /** Only the windscreen and its posts stay when the roof is open. */
+    private fun isOverSeats(station: Int, line: Int): Boolean =
+        line >= BELT && station in (if (line == BELT) stations.frontBase + 1 else stations.frontTop) until stations.rearBase
+
+    /** The edge around the open cabin: a narrow frame, and from there down to the inside of the doors. */
+    private fun capOpening() {
+        val sides = (stations.frontBase + 1..stations.rearBase).map { top[it][BELT] }
+        val behind = (BELT + 1..MIDDLE).map { top[stations.rearBase][it] }
+        val edge = sides + behind
+        val inside = edge.mapIndexed { index, point -> cage.point(cage.points[point] + Point3(if (index < sides.size) -CAP else 0f, 0f, if (index >= sides.lastIndex) -CAP else 0f)) }
+        val low = inside.map { cage.point(cage.points[it] - Point3(0f, CAP_DEPTH, 0f)) }
+        for (index in 0 until edge.lastIndex) {
+            cage.face(inside[index], inside[index + 1], edge[index + 1], edge[index], CarSkins.Plastic)
+            cage.face(low[index], low[index + 1], inside[index + 1], inside[index], CarSkins.Plastic)
+        }
+        for (line in listOf(edge, inside)) cage.crease(line.toIntArray(), SHARP)
+    }
+
+    private val CabinStations.screenEnd: Int get() = if (cabin.screenTop == null) frontTop else frontTop - 1
 
     private fun coverFront() = forEndFaces { column, line ->
         val skin = when {
@@ -397,6 +438,7 @@ internal class CarCage(private val form: CarForm) {
         }
         cage.crease(topLine(BELT, stations.frontBase..stations.rearBase), SOFT)
         cage.crease(topLine(SCREEN_EDGE, 0..stations.frontBase), SOFT + 1)
+        if (form.hasHardEdges) hardEdges()
         if (cabin.isClosedBehind) {
             // A box, not a loaf
             cage.crease(topLine(SCREEN_EDGE, stations.frontTop..stations.rearTop), SOFT + 1)
@@ -408,6 +450,13 @@ internal class CarCage(private val form: CarForm) {
             cage.crease(end.map { it[BUMPER] }.toIntArray(), SOFT)
             cage.crease(end.map { it[EDGE] }.toIntArray(), SOFT + 1)
         }
+    }
+
+    /** Along the shoulder and the roof, around its ends, and down the four corners of the car. */
+    private fun hardEdges() {
+        val lines = listOf(flank.map { it[SHOULDER] }, top.map { it[SCREEN_EDGE] }, front.last(), rear.last(), front.map { it[EDGE] }, rear.map { it[EDGE] }) +
+            listOf(stations.frontTop, stations.rearTop).map { top[it].drop(BELT + 1) }
+        for (line in lines) cage.crease(line.toIntArray(), HARD)
     }
 
     private fun seams() {
@@ -437,6 +486,7 @@ internal class CarCage(private val form: CarForm) {
         const val CREASE_UNDER_SHOULDER = 0.1f
         const val CREASE_OVER_ARCH = 0.022f
         val ScreenWidths = listOf(0f, 0f, 0.93f, 0.86f, 0.58f, 0.29f, 0f)
+        val LowScreenWidths = listOf(0f, 0f, 0.96f, 0.76f, 0.5f, 0.25f, 0f)
         val RoofWidths = listOf(0f, 0f, 1.06f, 1f, 0.68f, 0.34f, 0f)
         const val SCREEN_BULGE = 0.015f
         const val BASE_BOW = 0.16f
