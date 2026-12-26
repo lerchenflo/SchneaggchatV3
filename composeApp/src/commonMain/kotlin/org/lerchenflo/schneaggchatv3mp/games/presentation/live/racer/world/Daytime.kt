@@ -44,15 +44,16 @@ private val Evening = StageMood(
 
 /** [front], [rear], [brake] and [signal]: how bright the lamps of a car are, [windows]: those of the houses where somebody is at home. */
 internal enum class Daytime(val mood: StageMood, val look: PostProcessing, val hasBeams: Boolean, val windows: Float, val front: Float, val rear: Float, val brake: Float, val signal: Float) {
-    DAY(Day, PhotoLook, hasBeams = false, windows = 0f, front = 2.2f, rear = 0.45f, brake = 2.4f, signal = 6f),
-    EVENING(Evening, NightLook, hasBeams = true, windows = 5f, front = 9f, rear = 2.2f, brake = 5f, signal = 9f),
+    DAY(Day, PhotoLook, hasBeams = false, windows = 0f, front = 2.2f, rear = 0.45f, brake = 7f, signal = 7f),
+    EVENING(Evening, NightLook, hasBeams = true, windows = 5f, front = 9f, rear = 2.2f, brake = 9f, signal = 12f),
     ;
 
-    fun lights(isBraking: Boolean = false, isFlashing: Boolean = false, isLeftOn: Boolean = false, isRightOn: Boolean = false) = VehicleLights(
+    fun lights(isBraking: Boolean = false, isFlashing: Boolean = false, signal: Signal = Signal.NONE) = VehicleLights(
         front = if (isFlashing) FLASH else front,
         rear = if (isBraking) brake else rear,
-        left = if (isLeftOn) signal else SIGNAL_OFF,
-        right = if (isRightOn) signal else SIGNAL_OFF,
+        left = if (signal.isLeft) this.signal else SIGNAL_OFF,
+        right = if (signal.isRight) this.signal else SIGNAL_OFF,
+        isBraking = isBraking,
     )
 
     companion object {
