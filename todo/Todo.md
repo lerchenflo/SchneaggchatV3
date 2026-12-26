@@ -77,6 +77,19 @@ Not for the night, needs the user: `game-19` (server release, proxy, real push, 
 
 The "Test game session" now only builds the app side of what the server session sends it. Everything else about the games is for the other session, top to bottom; interview the user before each item, except where it says otherwise.
 
+**From playing the new games** (user, 2026-12-26): the user plays them and says what to improve. These come first, no interview needed, start right away; ask only when something in an item is unclear.
+
+How it works (user, 2026-12-26, app repo): the user tests on the phone, the "Test game session" looks into it and pushes the points to `main` as items here. The other session pulls `main` often, builds the fixes and pushes them to `main` right away (this replaces "no push to `main`" of the night run for these items). The user builds straight from `main` onto the phone, so it must compile before every push. Finished items out of the list in the same push.
+
+- `game-58` · S · Online games: order of the game list, playable ones first, the big games at the top (games.md)
+
+**Failing server tests of the night branch** (from the server session, 2026-12-26):
+
+- `game-59` · M · Vollgas (server): an honest player is told "This is not possible" after a short lost connection (games.md)
+- `game-60` · S · Server test fails now and then: "a slow tick is in the log, once a minute" (games.md)
+
+After that:
+
 1. `game-47` · S · Vori texts of the live games (Schneaggo, "Messy pile", vents in Salt!)
 
 Planned for the night run (see above), not by day: `game-55` runner.
