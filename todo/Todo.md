@@ -82,6 +82,13 @@ The "Test game session" now only builds the app side of what the server session 
 How it works (user, 2026-12-26, app repo): the user tests on the phone, the "Test game session" looks into it and pushes the points to `main` as items here. The other session pulls `main` often, builds the fixes and pushes them to `main` right away (this replaces "no push to `main`" of the night run for these items). The user builds straight from `main` onto the phone, so it must compile before every push. Finished items out of the list in the same push.
 
 - `game-58` · S · Online games: order of the game list, playable ones first, the big games at the top (games.md)
+- `game-61` · S · Game picker: Party as its own, highlighted option (games.md)
+- `game-62` · M · Vollgas: a lawn mower tractor as a car (games.md)
+- `game-63` · S · Vollgas lobby: the cars of the other players flicker (games.md)
+- `game-64` · L · Vollgas: crashes look bad and always the same, no matter how hard (games.md)
+- `game-65` · S · Vollgas: light horn without a waiting time, app and server together (games.md)
+- `game-66` · M · Vollgas: stutters from about 230 km/h on (games.md)
+- `game-67` · M · Games: the phone doesn't vibrate, needs a real vibration (games.md)
 
 **Failing server tests of the night branch** (from the server session, 2026-12-26):
 
@@ -287,7 +294,6 @@ Not now (user, 2026-12-24): `game-20` highscores, `game-21` start from a chat.
 - `game-22` · M · Salt!, the online game with an impostor: test with friends, look of the rooms
 - `game-47` · S · Vori texts of the live games (Schneaggo, "Messy pile", vents in Salt!)
 - `game-56` · S · Schneaggman: two of the four ghosts look the same (user decides on a color) (games.md)
-- `game-57` · S · Tarock sideways: open cards at the top hide the player on the right
 
 ### Login, profile, tags, settings → `profile.md`
 - `prof-6` · S · no code · Hobby filter in the chat selector: decide how group chats behave (hide them, event groups by their …
