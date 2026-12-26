@@ -10,6 +10,9 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.live.RacerMode
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.RacerMove
 import kotlin.math.floor
 
+/** Whoever queues up brings the end of a jam closer, so a bit early. */
+private const val JAM_WARNING_SECONDS = 6.0
+
 /** Everything that moves in one race. The pictures move it on with [advance]. */
 class RacerRace(private var match: RacerMatch, private val ownUserId: String, serverNow: Long, private val send: (RacerMove) -> Unit) {
     val startsAt: Long = match.overview.startsAt
@@ -57,6 +60,11 @@ class RacerRace(private var match: RacerMatch, private val ownUserId: String, se
     private val ownLastNumber: Int get() = match.lastNumbers[ownUserId] ?: 0
 
     // ── From the server ──
+
+    /** Whether [drive] gets to a jam on the own side within a few seconds. */
+    fun isJamAheadOf(drive: Drive): Boolean = drive.isDriving && match.jams.any { jam ->
+        !jam.isOncoming && jam.from - drive.state.place in 0.0..drive.state.speed * JAM_WARNING_SECONDS
+    }
 
     fun follow(next: RacerMatch) {
         match = next

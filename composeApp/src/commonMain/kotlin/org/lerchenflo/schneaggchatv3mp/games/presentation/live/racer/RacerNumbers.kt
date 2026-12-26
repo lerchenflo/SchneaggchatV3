@@ -38,6 +38,7 @@ internal data class RacerNumbers(
     val isBoosting: Boolean = false,
     /** Switched on by hand. */
     val blinker: BlinkerSide = BlinkerSide.OFF,
+    val isJamAhead: Boolean = false,
     val route: List<RouteDot> = emptyList(),
 )
 
@@ -69,6 +70,7 @@ private fun RacerRace.numbersOf(userId: String?): RacerNumbers {
         boostFill = own?.boostFill?.toFloat() ?: 0f,
         isBoosting = drive.isBoosting(now),
         blinker = drive.blinker,
+        isJamAhead = isJamAheadOf(drive),
         route = routeOf(ranked),
     )
 }

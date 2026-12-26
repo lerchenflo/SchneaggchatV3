@@ -3724,7 +3724,7 @@
         <item quantity="other">%1$s forgot Schneaggo! and draws %2$d cards</item>
     </plurals>
     <string name="live_game_blackjack_title">Blackjack</string>
-    <string name="live_game_blackjack_description">Closer to 21 than the bank, without going over. For 1 to 7 players with play chips, the computer plays too</string>
+    <string name="live_game_blackjack_description">Closer to 21 than the bank, without going over. With play chips, the computer plays too</string>
     <string name="live_blackjack_bank">Bank</string>
     <string name="live_blackjack_hidden_card">Hidden card</string>
     <string name="live_blackjack_shoe">Cards left to deal</string>
@@ -3856,7 +3856,7 @@
 
     <!-- Draw and Guess -->
     <string name="live_game_draw_title">Draw &amp; Guess</string>
-    <string name="live_game_draw_description">One draws, all the others guess what it is. For 2 to 12 players</string>
+    <string name="live_game_draw_description">One draws, all the others guess what it is</string>
     <string name="live_draw_first">%1$s draws first</string>
     <string name="live_draw_choose">What do you want to draw?</string>
     <string name="live_draw_choosing">%1$s is choosing a word</string>
@@ -3905,7 +3905,7 @@
     <string name="drawing_clear">Clear drawing</string>
 
     <!-- Rodeo online -->
-    <string name="live_game_rodeo_description">Everybody rides at the same time and sends ravens to the others. For 2 to 8 players, the computer plays too</string>
+    <string name="live_game_rodeo_description">Everybody rides at the same time and sends ravens to the others. The computer plays too</string>
     <string name="live_option_last_rider">Last one riding</string>
     <string name="live_rodeo_send">Send ravens</string>
     <string name="live_rodeo_ravens_text">Every third lassoed snail is a flock of ravens for somebody else, you can keep 3. Tap a rider in the ranking, or the button for the best one.</string>
@@ -3921,7 +3921,7 @@
     <string name="live_rules_rodeo_win_last">The last one in the saddle</string>
     <string name="live_rules_rodeo_win_points">Whoever has the most points once all are out or the time is up</string>
     <string name="live_game_runner_title">Snail Rush</string>
-    <string name="live_game_runner_description">Race on skateboards through Vorarlberg, dodge what is in your way and push the others off the track. 1 to 8 players</string>
+    <string name="live_game_runner_description">Race on skateboards through Vorarlberg, dodge what is in your way and push the others off the track</string>
     <string name="live_game_party_title">Party</string>
     <string name="live_game_party_description">5 random games in a row, the most wins win</string>
     <string name="live_party_game_number">Game %1$d of %2$d</string>
@@ -3981,7 +3981,7 @@
     <string name="live_rules_runner_slime_text">A puddle in front of the next one ahead, whoever drives through it slips</string>
     <string name="live_rules_runner_strong_push_text">The next push throws two lanes far</string>
     <string name="live_game_elements_title">Fire &amp; Water</string>
-    <string name="live_game_elements_description">Through the temple together: everybody is an element, and only yours lets you pass. For 2 to 4 players, or two teams in a race</string>
+    <string name="live_game_elements_description">Through the temple together: everybody is an element, and only yours lets you pass. Or two teams in a race</string>
     <string name="live_elements_fire">Fire</string>
     <string name="live_elements_water">Water</string>
     <string name="live_elements_earth">Earth</string>
@@ -4041,7 +4041,7 @@
 
     <!-- Vollgas, the street race -->
     <string name="live_game_racer_title">Vollgas</string>
-    <string name="live_game_racer_description">Race through dense traffic in the mountains, slip past the others and ram them aside. 1 to 8 drivers</string>
+    <string name="live_game_racer_description">Race through dense traffic in the mountains, slip past the others and ram them aside</string>
     <string name="live_option_finish">To the finish</string>
     <string name="live_option_last_driver">Last one driving</string>
     <string name="live_setting_kilometers">Distance</string>
@@ -4078,6 +4078,16 @@
     <string name="live_racer_car_estate">Estate</string>
     <string name="live_racer_car_off_roader">Off-roader</string>
     <string name="live_racer_car_pickup">Pickup</string>
+    <string name="live_racer_jam_ahead">Traffic jam! Drive through the gap</string>
+    <string name="live_racer_speed">Speed</string>
+    <string name="live_racer_acceleration">Acceleration</string>
+    <string name="live_racer_steering">Steering</string>
+    <string name="live_racer_toughness">Toughness</string>
+    <string name="live_racer_strength_sports">The fastest, but it breaks first</string>
+    <string name="live_racer_strength_hatchback">Quick in dense traffic</string>
+    <string name="live_racer_strength_estate">No weak side, good to begin with</string>
+    <string name="live_racer_strength_off_roader">Forgives mistakes</string>
+    <string name="live_racer_strength_pickup">Made for ramming</string>
     <string name="live_racer_previous_car">Previous car</string>
     <string name="live_racer_next_car">Next car</string>
     <string name="live_racer_paint">Color %1$d</string>

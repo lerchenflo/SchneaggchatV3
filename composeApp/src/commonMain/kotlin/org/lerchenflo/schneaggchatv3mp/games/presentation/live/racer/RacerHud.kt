@@ -18,6 +18,7 @@ import androidx.compose.material.icons.filled.Bolt
 import androidx.compose.material.icons.filled.ScreenRotation
 import androidx.compose.material.icons.filled.SwapHoriz
 import androidx.compose.material.icons.filled.Swipe
+import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -52,6 +53,7 @@ import schneaggchatv3mp.composeapp.generated.resources.live_racer_blink_left
 import schneaggchatv3mp.composeapp.generated.resources.live_racer_blink_right
 import schneaggchatv3mp.composeapp.generated.resources.live_racer_boost
 import schneaggchatv3mp.composeapp.generated.resources.live_racer_hazard_lights
+import schneaggchatv3mp.composeapp.generated.resources.live_racer_jam_ahead
 import schneaggchatv3mp.composeapp.generated.resources.live_racer_light_horn
 import schneaggchatv3mp.composeapp.generated.resources.live_racer_metres_left
 import schneaggchatv3mp.composeapp.generated.resources.live_racer_rank
@@ -93,6 +95,14 @@ internal fun RacerTopBar(numbers: RacerNumbers, followedId: String?, mode: Racer
                 modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
             )
         }
+    }
+}
+
+@Composable
+internal fun JamWarning(modifier: Modifier = Modifier) = HudSurface(modifier = modifier) {
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)) {
+        Icon(imageVector = Icons.Default.Warning, contentDescription = null, tint = MaterialTheme.colorScheme.error, modifier = Modifier.size(24.dp))
+        Text(text = stringResource(Res.string.live_racer_jam_ahead), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Black)
     }
 }
 

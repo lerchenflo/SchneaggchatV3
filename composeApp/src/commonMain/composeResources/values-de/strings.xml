@@ -3719,7 +3719,7 @@
         <item quantity="other">%1$s hat Schneaggo! vergessen und zieht %2$d Karten</item>
     </plurals>
     <string name="live_game_blackjack_title">Blackjack</string>
-    <string name="live_game_blackjack_description">Näher an 21 als die Bank, aber nicht drüber. Für 1 bis 7 Spieler mit Spielchips, der Computer spielt auch mit</string>
+    <string name="live_game_blackjack_description">Näher an 21 als die Bank, aber nicht drüber. Mit Spielchips, der Computer spielt auch mit</string>
     <string name="live_blackjack_bank">Bank</string>
     <string name="live_blackjack_hidden_card">Verdeckte Karte</string>
     <string name="live_blackjack_shoe">Karten, die noch kommen</string>
@@ -3851,7 +3851,7 @@
 
     <!-- Draw and Guess -->
     <string name="live_game_draw_title">Malen &amp; Raten</string>
-    <string name="live_game_draw_description">Einer malt, alle anderen raten, was es ist. Für 2 bis 12 Spieler</string>
+    <string name="live_game_draw_description">Einer malt, alle anderen raten, was es ist</string>
     <string name="live_draw_first">%1$s malt zuerst</string>
     <string name="live_draw_choose">Was willst du malen?</string>
     <string name="live_draw_choosing">%1$s sucht ein Wort aus</string>
@@ -3900,7 +3900,7 @@
     <string name="drawing_clear">Bild löschen</string>
 
     <!-- Rodeo online -->
-    <string name="live_game_rodeo_description">Alle reiten gleichzeitig und schicken den anderen Raben. Für 2 bis 8 Spieler, der Computer spielt auch mit</string>
+    <string name="live_game_rodeo_description">Alle reiten gleichzeitig und schicken den anderen Raben. Der Computer spielt auch mit</string>
     <string name="live_option_last_rider">Wer zuletzt reitet</string>
     <string name="live_rodeo_send">Raben schicken</string>
     <string name="live_rodeo_ravens_text">Jede dritte gefangene Schnecke ist ein Schwarm Raben für jemand anderen, 3 kannst du aufheben. Tipp in der Rangliste auf einen Reiter oder auf den Knopf für den Besten.</string>
@@ -3916,7 +3916,7 @@
     <string name="live_rules_rodeo_win_last">Wer sich am längsten im Sattel hält</string>
     <string name="live_rules_rodeo_win_points">Wer die meisten Punkte hat, wenn alle raus sind oder die Zeit um ist</string>
     <string name="live_game_runner_title">Schneagga-Rennen</string>
-    <string name="live_game_runner_description">Mit Skateboards durch Vorarlberg: weich allem aus und schubs die anderen von der Strecke. 1 bis 8 Spieler</string>
+    <string name="live_game_runner_description">Mit Skateboards durch Vorarlberg: weich allem aus und schubs die anderen von der Strecke</string>
     <string name="live_game_party_title">Party</string>
     <string name="live_game_party_description">5 zufällige Spiele hintereinander, wer am häufigsten gewinnt, gewinnt die Party</string>
     <string name="live_party_game_number">Spiel %1$d von %2$d</string>
@@ -3976,7 +3976,7 @@
     <string name="live_rules_runner_slime_text">Eine Pfütze vor den Nächsten vor dir, wer hineinfährt, rutscht aus</string>
     <string name="live_rules_runner_strong_push_text">Der nächste Schubser geht zwei Spuren weit</string>
     <string name="live_game_elements_title">Feuer &amp; Wasser</string>
-    <string name="live_game_elements_description">Gemeinsam durch den Tempel: jeder ist ein Element, und nur das eigene lässt dich durch. Für 2 bis 4 Spieler, oder zwei Teams im Rennen</string>
+    <string name="live_game_elements_description">Gemeinsam durch den Tempel: jeder ist ein Element, und nur das eigene lässt dich durch. Oder zwei Teams im Rennen</string>
     <string name="live_elements_fire">Feuer</string>
     <string name="live_elements_water">Wasser</string>
     <string name="live_elements_earth">Erde</string>
@@ -4036,7 +4036,7 @@
 
     <!-- Vollgas, the street race -->
     <string name="live_game_racer_title">Vollgas</string>
-    <string name="live_game_racer_description">Durch dichten Verkehr in den Bergen: überhole knapp und ramm die anderen zur Seite. 1 bis 8 Fahrer</string>
+    <string name="live_game_racer_description">Durch dichten Verkehr in den Bergen: überhole knapp und ramm die anderen zur Seite</string>
     <string name="live_option_finish">Bis ins Ziel</string>
     <string name="live_option_last_driver">Wer am längsten fährt</string>
     <string name="live_setting_kilometers">Strecke</string>
@@ -4073,6 +4073,16 @@
     <string name="live_racer_car_estate">Kombi</string>
     <string name="live_racer_car_off_roader">Geländewagen</string>
     <string name="live_racer_car_pickup">Pick-up</string>
+    <string name="live_racer_jam_ahead">Stau! Fahr durch die Rettungsgasse</string>
+    <string name="live_racer_speed">Tempo</string>
+    <string name="live_racer_acceleration">Beschleunigung</string>
+    <string name="live_racer_steering">Lenkung</string>
+    <string name="live_racer_toughness">Robustheit</string>
+    <string name="live_racer_strength_sports">Der Schnellste, geht aber als Erster kaputt</string>
+    <string name="live_racer_strength_hatchback">Flink im dichten Verkehr</string>
+    <string name="live_racer_strength_estate">Keine Schwäche, gut für den Anfang</string>
+    <string name="live_racer_strength_off_roader">Verzeiht Fehler</string>
+    <string name="live_racer_strength_pickup">Gebaut zum Rammen</string>
     <string name="live_racer_previous_car">Voriges Auto</string>
     <string name="live_racer_next_car">Nächstes Auto</string>
     <string name="live_racer_paint">Farbe %1$d</string>
