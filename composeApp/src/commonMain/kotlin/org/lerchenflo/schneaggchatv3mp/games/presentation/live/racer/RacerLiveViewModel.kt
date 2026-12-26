@@ -87,7 +87,10 @@ class RacerLiveViewModel(
     }
 
     private fun chooseCar(race: RacerRace) {
-        if (race.own != null && race.now < 0) moves.trySend(RacerMove.ChooseCar(CarLook(random.nextInt(DriverCars.size), random.nextInt(DriverPaints.size))))
+        if (race.own == null || race.now >= 0) return
+        val car = CarLook(random.nextInt(DriverCars.size), random.nextInt(DriverPaints.size))
+        _state.update { it.copy(ownCar = car) }
+        moves.trySend(RacerMove.ChooseCar(car))
     }
 
     private suspend fun keepRacing() {

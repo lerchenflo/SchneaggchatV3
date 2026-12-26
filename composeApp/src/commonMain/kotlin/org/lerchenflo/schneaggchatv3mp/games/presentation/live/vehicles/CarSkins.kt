@@ -14,7 +14,7 @@ internal object CarSkins {
     val WindowFrame = Skin(Finish.DULL, Color(0xFF08090A))
     val Pane = Skin(Finish.GLASS, Color(0xFF0B0F14))
     val Mirror = Skin(Finish.CHROME, Color(0xFF9AA6B2))
-    val NumberPlate = Skin(Finish.DULL, Color(0xFFC9CDD1))
+    val NumberPlate = Skin(Finish.DULL, Color(0xFFF3EDDD))
 
     val Lining = Skin(Finish.DULL, Color(0xFF4A4D52))
     val Seat = Skin(Finish.DULL, Color(0xFF33363B))

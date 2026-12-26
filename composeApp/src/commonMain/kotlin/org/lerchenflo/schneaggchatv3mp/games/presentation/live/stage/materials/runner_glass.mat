@@ -3,6 +3,7 @@ material {
     shadingModel : lit,
     blending : transparent,
     requires : [ color ],
+    variables : [ spread ],
     variantFilter : [ skinning, vsm, ssr, stereo ],
     parameters : [
         { type : float2, name : bend },
@@ -18,6 +19,8 @@ vertex {
     void materialVertex(inout MaterialVertexInputs material) {
         float ahead = max(-material.worldPosition.z, 0.0);
         material.worldPosition.xy += materialParams.bend * ahead * ahead;
+        // How much bigger than its shape it is drawn
+        material.spread = vec4(length(getWorldFromModelMatrix()[0].xyz));
     }
 }
 
@@ -27,17 +30,27 @@ fragment {
     void material(inout MaterialInputs material) {
         prepareMaterial(material);
         vec4 color = getColor();
-        // The vertex alpha is the number of the finish, see Finish.kt: windows are tinted, covers of lamps are clear
-        float opacity = int(color.a * 10.0 + 0.5) == 2 ? 0.62 : 0.06;
+        // The vertex alpha is the number of the finish, see Finish.kt: windows are tinted, covers of lamps are clear, dull is smoke
+        int finish = int(color.a * 10.0 + 0.5);
         vec3 view = getWorldViewVector();
         vec3 normal = getWorldNormalVector();
-        float edge = pow(1.0 - clamp(dot(normal, view), 0.0, 1.0), 5.0);
-        vec3 shine = surroundings(reflect(-view, normal)) * (0.055 + 0.8 * edge);
+        float facing = clamp(dot(normal, view), 0.0, 1.0);
         vec4 flash = materialParams.flash;
-        // The color has to be multiplied with the opacity already
-        material.baseColor = vec4(mix(color.rgb * 0.3, flash.rgb, flash.a) * opacity, opacity);
-        material.roughness = 0.15;
+        if (finish == 0) {
+            // Thick in the middle and nothing at its edge, thinner the more it has spread
+            highp vec3 place = getUserWorldPosition();
+            float wisps = 0.55 + 0.9 * grain(place.xy * 2.3 + place.z * 1.7);
+            float opacity = clamp(0.62 * facing * facing * wisps, 0.0, 1.0) * clamp(1.0 - variable_spread.x / 2.4, 0.0, 1.0);
+            material.baseColor = vec4(color.rgb * opacity, opacity);
+            material.roughness = 1.0;
+        } else {
+            float opacity = finish == 2 ? 0.45 : 0.06;
+            vec3 shine = surroundings(reflect(-view, normal)) * (0.055 + 0.8 * pow(1.0 - facing, 5.0));
+            // The color has to be multiplied with the opacity already, what it mirrors is multiplied later
+            material.baseColor = vec4(mix(color.rgb * 0.3, flash.rgb, flash.a) * opacity, opacity);
+            material.roughness = 0.15;
+            material.emissive = vec4(shine / opacity * 0.62 * (1.0 - flash.a), 0.0);
+        }
         material.metallic = 0.0;
-        material.emissive = vec4(shine * (1.0 - flash.a), 0.0);
     }
 }

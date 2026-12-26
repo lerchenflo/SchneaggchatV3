@@ -11,7 +11,7 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.Drive
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.KMH
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.OWN_HORN_PAUSE_MS
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.RacerRace
-import org.lerchenflo.schneaggchatv3mp.games.presentation.live.racer.world.DriverPaints
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.racer.world.color
 import kotlin.math.roundToInt
 import kotlin.time.Duration.Companion.milliseconds
 
@@ -76,7 +76,7 @@ private fun RacerRace.routeOf(ranked: List<Drive>): List<RouteDot> {
         RouteDot(
             userId = drive.userId,
             share = ((drive.state.place - begin) / (end - begin)).toFloat().coerceIn(0f, 1f),
-            color = DriverPaints[lookOf(drive).paint],
+            color = lookOf(drive).color,
             isOut = drive.outAt != null,
         )
     }

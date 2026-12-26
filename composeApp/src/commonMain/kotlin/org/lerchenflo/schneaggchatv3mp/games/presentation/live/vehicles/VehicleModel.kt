@@ -1,10 +1,12 @@
 package org.lerchenflo.schneaggchatv3mp.games.presentation.live.vehicles
 
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.LightColor
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.Point3
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.RunnerStage
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.StageMesh
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.VehicleLights
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.switchLights
+import kotlin.math.abs
 
 /** Everything of one kind of vehicle that is uploaded once for all of them. */
 internal class VehicleModel(stage: RunnerStage, shape: VehicleShape) {
@@ -16,14 +18,17 @@ internal class VehicleModel(stage: RunnerStage, shape: VehicleShape) {
     val wheelRadius: Float = shape.wheelRadius
 }
 
-/** One vehicle on the road. [far]: the same with fewer details, if there is one. */
-internal class VehicleFigure(stage: RunnerStage, private val model: VehicleModel, paint: LightColor, private val far: VehicleModel = model) {
+/** One vehicle on the road. [detailed]: the same with more details, if there is one and it is finished. */
+internal class VehicleFigure(stage: RunnerStage, private val model: VehicleModel, paint: LightColor, private val detailed: () -> VehicleModel? = { null }) {
     private val lacquer = stage.createLacquer(paint)
     private val body = stage.add(model.body, lacquer)
     private val axles = model.axles.map { stage.add(model.axle, lacquer).also { axle -> axle.attachTo(body) } }
     private val shadow = stage.add(model.shadow, lacquer, castsShadow = false)
     private val glass = model.glass?.let { mesh -> stage.add(mesh, stage.glass, castsShadow = false).also { it.attachTo(body) } }
+    private var shown = model
     private var rolled = 0f
+    private var x = 0f
+    private var z = 0f
 
     var isShown = false
         set(value) {
@@ -34,18 +39,32 @@ internal class VehicleFigure(stage: RunnerStage, private val model: VehicleModel
             glass?.isShown = value
         }
 
-    var isNear = true
+    /** For who drives so close behind that somebody at [eye] would see nothing else of the car at [watchedZ]. */
+    fun hideBetween(eye: Point3, watchedZ: Float) {
+        val (halfWidth, _, halfLength) = model.body.bounds.halfExtent
+        val isInTheWay = abs(x - eye.x) < halfWidth + ROOM_ASIDE && z > watchedZ && z - halfLength < eye.z
+        if (isInTheWay) isShown = false
+    }
+
+    /** Then it has all details, as soon as they are there. */
+    var isNear = false
         set(value) {
-            if (field == value) return
             field = value
-            val meshes = if (value) model else far
-            body.changeMesh(meshes.body)
-            axles.forEach { it.changeMesh(meshes.axle) }
-            meshes.glass?.let { glass?.changeMesh(it) }
+            show(if (value) detailed() ?: model else model)
         }
+
+    private fun show(meshes: VehicleModel) {
+        if (shown === meshes) return
+        shown = meshes
+        body.changeMesh(meshes.body)
+        axles.forEach { it.changeMesh(meshes.axle) }
+        meshes.glass?.let { glass?.changeMesh(it) }
+    }
 
     /** [turn] 0 drives towards -z. [driven]: meters since the last picture. */
     fun moveTo(x: Float, z: Float, y: Float = 0f, turn: Float = 0f, pitch: Float = 0f, roll: Float = 0f, driven: Float = 0f) {
+        this.x = x
+        this.z = z
         body.moveTo(x, y, z, turn = turn, pitch = pitch, roll = roll)
         shadow.moveTo(x, CONTACT_SHADOW_LIFT, z, turn = turn)
         rolled = (rolled + driven / model.wheelRadius) % FULL_TURN
@@ -56,5 +75,8 @@ internal class VehicleFigure(stage: RunnerStage, private val model: VehicleModel
 
     private companion object {
         const val FULL_TURN = 6.2831855f
+
+        /** In meters, the camera has a bit of space to both sides. */
+        const val ROOM_ASIDE = 0.4f
     }
 }

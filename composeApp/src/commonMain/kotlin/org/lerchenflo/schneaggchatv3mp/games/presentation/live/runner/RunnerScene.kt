@@ -20,6 +20,7 @@ import org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.world.scen
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.world.scenery.SceneWorkshop
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.LobbyWarmUp
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.StageView
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.rememberIsPrepared
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.rememberMaterialFiles
 
 private const val NANOS_PER_MILLI = 1_000_000L
@@ -43,6 +44,8 @@ internal fun RunnerScene(
         Box(modifier = modifier.background(MaterialTheme.colorScheme.surfaceContainerHighest))
         return
     }
+    val areShapesReady by rememberIsPrepared(race) { FirstSceneShapes }
+    if (!areShapesReady) return
     val files by rememberMaterialFiles(onFailed)
     val pictures by rememberUpdatedState(rememberStagePictures(users))
     val currentFollowedId by rememberUpdatedState(followedId)

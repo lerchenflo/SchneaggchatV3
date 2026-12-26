@@ -2,6 +2,7 @@ package org.lerchenflo.schneaggchatv3mp.games.presentation.live.racer
 
 import androidx.compose.runtime.Stable
 import org.lerchenflo.schneaggchatv3mp.chat.domain.UserIdentity
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.CarLook
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.DriverStatus
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveLobby
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.RacerOverview
@@ -16,6 +17,8 @@ data class RacerLiveState(
     val overview: RacerOverview? = null,
     /** The running match with everything that moves, null without one. */
     val race: RacerRace? = null,
+    /** What the own user drives in [race]. */
+    val ownCar: CarLook? = null,
     val users: Map<String, UserIdentity> = emptyMap(),
     /** Whom somebody without an own car looks at, until that one is done; null: the first one. */
     val chosenWatchedId: String? = null,

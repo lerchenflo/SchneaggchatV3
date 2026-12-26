@@ -4,7 +4,10 @@ import androidx.compose.ui.graphics.Color
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.Drive
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.SPIN_MS
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.LightColor
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.LitThings
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.Point3
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.RunnerStage
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.StageThing
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.vehicles.VehicleFigure
 import kotlin.math.PI
 
@@ -20,13 +23,18 @@ private const val BEAM_HEIGHT = 2.4f
 private const val BEAM_AHEAD = 1.4f
 private const val BEAM_REACH = 80f
 private const val FLASH_REACH = 130f
+private const val BEAM_ON_ROAD = 7000f
+private const val FLASH_ON_ROAD = 16000f
+
+/** As a share of the light on the road. */
+private const val BEAM_ON_VEHICLES = 0.025f
 private val BeamColor = Color(0xFFFFF0D0)
 
 /** The car of somebody in the race. */
 internal class DriverFigure(stage: RunnerStage, private val car: VehicleFigure, private val daytime: Daytime, hasBeam: Boolean) {
     val motion = CarMotion()
-    private val beam = if (hasBeam && daytime.hasBeams) stage.addBeam(LightColor(BeamColor, 7000f), BEAM_REACH) else null
-    private val flashBeam = if (hasBeam) stage.addBeam(LightColor(BeamColor, 16000f), FLASH_REACH) else null
+    private val beams = if (hasBeam && daytime.hasBeams) stage.beams(BEAM_ON_ROAD, BEAM_REACH) else emptyList()
+    private val flashBeams = if (hasBeam) stage.beams(FLASH_ON_ROAD, FLASH_REACH) else emptyList()
     private var wreck: Wreck? = null
     private var spun = SPIN_SECONDS
     private var wasSpinning = false
@@ -49,7 +57,7 @@ internal class DriverFigure(stage: RunnerStage, private val car: VehicleFigure, 
         val state = drive.state
         val driven = (state.place - (place ?: state.place)).toFloat()
         place = state.place
-        if (drive.outAt != null) return showWreck(wreck ?: Wreck(state).also { wreck = it }, seconds)
+        drive.outAt?.let { outAt -> return showWreck(wreck ?: Wreck(state, isOver = now - outAt > FLIGHT_SECONDS * 1000).also { wreck = it }, seconds) }
         motion.follow(state, seconds)
         x = state.x.toFloat()
         z = toWorldZ(state.place)
@@ -59,14 +67,17 @@ internal class DriverFigure(stage: RunnerStage, private val car: VehicleFigure, 
         car.switch(daytime.lights(isBraking = drive.controls.hasBrake, isFlashing = isFlashing))
         // Blinks as long as a second crash is not counted
         car.isShown = !drive.isProtected(now) || now / BLINK_MILLIS % 2 == 0L
-        beam?.apply {
-            moveTo(x, BEAM_HEIGHT, z - BEAM_AHEAD, turn = turn)
-            isShown = true
-        }
-        flashBeam?.apply {
-            moveTo(x, BEAM_HEIGHT, z - BEAM_AHEAD, turn = turn)
-            isShown = isFlashing
-        }
+        (beams + flashBeams).forEach { it.moveTo(x, BEAM_HEIGHT, z - BEAM_AHEAD, turn = turn) }
+        switchBeams(isOn = true, isFlashing)
+    }
+
+    private fun switchBeams(isOn: Boolean, isFlashing: Boolean = false) {
+        beams.forEach { it.isShown = isOn }
+        flashBeams.forEach { it.isShown = isFlashing }
+    }
+
+    fun hideBetween(eye: Point3, watchedZ: Float) {
+        if (wreck == null) car.hideBetween(eye, watchedZ)
     }
 
     private fun showWreck(wreck: Wreck, seconds: Float) {
@@ -76,8 +87,7 @@ internal class DriverFigure(stage: RunnerStage, private val car: VehicleFigure, 
         z = wreck.z
         car.moveTo(x, z, y = y, turn = wreck.turn, roll = wreck.roll)
         car.isShown = true
-        beam?.isShown = false
-        flashBeam?.isShown = false
+        switchBeams(isOn = false)
     }
 
     /** Once around, first fast and then slower. */
@@ -91,7 +101,11 @@ internal class DriverFigure(stage: RunnerStage, private val car: VehicleFigure, 
 
     fun hide() {
         car.isShown = false
-        beam?.isShown = false
-        flashBeam?.isShown = false
+        switchBeams(isOn = false)
     }
 }
+
+private fun RunnerStage.beams(strength: Float, reach: Float): List<StageThing> = listOf(
+    addBeam(LightColor(BeamColor, strength), reach, LitThings.ROAD),
+    addBeam(LightColor(BeamColor, strength * BEAM_ON_VEHICLES), reach, LitThings.VEHICLES),
+)

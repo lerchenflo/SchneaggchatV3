@@ -53,8 +53,11 @@ fragment {
             vec3 paint = base * materialParams.paint;
             float facing = clamp(dot(normal, view), 0.0, 1.0);
             facing *= facing;
-            base = paint * (0.3 + 0.45 * facing);
-            shine = mirrored * (0.05 + 0.75 * edge) + softSurroundings(reflect(-view, normal)) * paint * (0.25 + 0.75 * facing);
+            base = paint * (0.55 + 0.35 * facing);
+            // More than a real one would mirror, that is what makes it look freshly washed
+            // and not as blue as the sky, which would turn red into pink
+            vec3 gloss = mix(vec3(dot(mirrored, vec3(0.3, 0.6, 0.1))), mirrored, 0.35);
+            shine = gloss * (0.13 + 0.8 * edge) + softSurroundings(reflect(-view, normal)) * paint * (0.3 + 0.7 * facing);
             roughness = 0.4;
             coat = 1.0;
         } else if (finish == 2) {

@@ -5,20 +5,23 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalInspectionMode
 import org.lerchenflo.schneaggchatv3mp.chat.domain.UserIdentity
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.CarLook
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.RacerRace
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.FrameClock
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.hud.rememberStagePictures
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.racer.world.Daytime
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.racer.world.RacerShapes
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.racer.world.RacerShow
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.racer.world.RacerWorldInput
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.racer.world.fillWithRacerSample
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.LobbyWarmUp
-import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.PhotoLook
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.StageView
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.rememberIsPrepared
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.rememberMaterialFiles
 
 private const val NANOS_PER_MILLI = 1_000_000L
@@ -33,6 +36,7 @@ internal fun RacerScene(
     race: RacerRace,
     steering: RacerSteering,
     followedId: String?,
+    ownCar: CarLook?,
     users: Map<String, UserIdentity>,
     serverNow: () -> Long,
     onShown: () -> Unit,
@@ -43,11 +47,18 @@ internal fun RacerScene(
         Box(modifier = modifier.background(MaterialTheme.colorScheme.surfaceContainerHighest))
         return
     }
+    val workshop = rememberCoroutineScope()
+    // The other cars get their details during the race
+    val areShapesReady by rememberIsPrepared(race) {
+        RacerShapes.prepare()
+        ownCar?.let { RacerShapes.shapeOf(it).detailed }
+    }
+    if (!areShapesReady) return
     val files by rememberMaterialFiles(onFailed)
     val pictures by rememberUpdatedState(rememberStagePictures(users))
     val currentFollowedId by rememberUpdatedState(followedId)
     val currentSteering by rememberUpdatedState(steering)
-    StageView(files = files ?: return, key = race, onShown = onShown, onFailed = onFailed, modifier = modifier, look = PhotoLook) { stage ->
+    StageView(files = files ?: return, key = race, onShown = onShown, onFailed = onFailed, modifier = modifier, look = Daytime.of(race.startsAt).look) { stage ->
         val clock = FrameClock(serverNow)
         RacerShow(
             stage = stage,
@@ -58,6 +69,7 @@ internal fun RacerScene(
                 followedId = { currentFollowedId },
                 pictureOf = { userId -> pictures[userId] },
             ),
+            workshop = workshop,
         )
     }
 }

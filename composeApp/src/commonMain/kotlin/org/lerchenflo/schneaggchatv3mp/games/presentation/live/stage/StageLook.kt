@@ -7,6 +7,7 @@ import io.github.erkko68.filament.ShadowType
 import io.github.erkko68.filament.ToneMapper
 import io.github.erkko68.filament.View
 import io.github.erkko68.filament.compose.scene.AntiAliasing
+import io.github.erkko68.filament.compose.scene.Bloom
 import io.github.erkko68.filament.compose.scene.ColorGrade
 import io.github.erkko68.filament.compose.scene.PostProcessing
 import io.github.erkko68.filament.compose.scene.Shadows
@@ -14,15 +15,20 @@ import io.github.erkko68.filament.compose.scene.ToneMapping
 
 private const val SATURATION = 1.2f
 private const val EDGE_SAMPLES = 4
+private val PhotoGrade = ColorGrade(toneMapping = ToneMapping.PBRNeutral, contrast = 1.06f, saturation = 0.94f)
 
 /** Clear, strong colors like in a toy world, instead of the usual film look. */
 internal val StageLook = lookWith(ColorGrade(toneMapping = ToneMapping.PBRNeutral, saturation = SATURATION))
 
 /** As a camera sees it. */
-internal val PhotoLook = lookWith(ColorGrade(toneMapping = ToneMapping.PBRNeutral, contrast = 1.06f, saturation = 0.94f))
+internal val PhotoLook = lookWith(PhotoGrade)
 
-private fun lookWith(grade: ColorGrade) = PostProcessing(
+/** As a camera sees it in the dark: lamps glow. */
+internal val NightLook = lookWith(PhotoGrade, glow = Bloom(strength = 0.12f, thresholdEnabled = true))
+
+private fun lookWith(grade: ColorGrade, glow: Bloom? = null) = PostProcessing(
     colorGrade = grade,
+    bloom = glow,
     antiAliasing = AntiAliasing(msaaEnabled = true, msaaSampleCount = EDGE_SAMPLES, fxaaEnabled = false),
 )
 

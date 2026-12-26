@@ -73,8 +73,8 @@ internal class RunnerStage(private val stageEngine: StageEngine, private val sce
     fun pictureMesh(shape: MeshShape, pictureCorners: FloatArray): StageMesh =
         shape.upload(engine, pictureCorners = pictureCorners).also(meshes::add)
 
-    fun add(mesh: StageMesh, paint: MaterialInstance = matte, castsShadow: Boolean = true): StageThing =
-        StageThing(engine, scene, entity = buildRenderable(mesh, paint, castsShadow))
+    fun add(mesh: StageMesh, paint: MaterialInstance = matte, castsShadow: Boolean = true, litAs: LitThings = LitThings.VEHICLES): StageThing =
+        StageThing(engine, scene, entity = buildRenderable(mesh, paint, castsShadow) { LitThings.entries.forEach { lightChannel(it.ordinal, it == litAs) } })
 
     /** Nothing to see: a place that other things can be attached to. */
     fun addJoint(): StageThing {
@@ -90,8 +90,8 @@ internal class RunnerStage(private val stageEngine: StageEngine, private val sce
         return StageCrowd(places, size, thing = StageThing(engine, scene, entity))
     }
 
-    /** Light that falls forwards (-z) and a bit down from where it stands. */
-    fun addBeam(color: LightColor, reach: Float): StageThing {
+    /** Light that falls forwards (-z) and a bit down from where it stands, only on [on]. */
+    fun addBeam(color: LightColor, reach: Float, on: LitThings): StageThing {
         val entity = engine.entityManager.create().also(entities::add)
         val strength = maxOf(color.red, color.green, color.blue)
         LightManager.Builder(LightManager.Type.SPOT)
@@ -100,6 +100,7 @@ internal class RunnerStage(private val stageEngine: StageEngine, private val sce
             .intensityCandela(strength)
             .falloff(reach)
             .spotLightCone(BEAM_INSIDE, BEAM_OUTSIDE)
+            .onlyOn(listOf(on))
             .build(engine, entity)
         engine.transformManager.create(entity)
         return StageThing(engine, scene, entity)
@@ -127,6 +128,7 @@ internal class RunnerStage(private val stageEngine: StageEngine, private val sce
         sky.paint.setParameter("zenith", mood.zenith.red, mood.zenith.green, mood.zenith.blue)
         sky.paint.setParameter("horizon", mood.horizon.red, mood.horizon.green, mood.horizon.blue)
         sky.paint.setParameter("sunGlow", mood.sun.red, mood.sun.green, mood.sun.blue)
+        sky.paint.setParameter("haze", mood.haze.red, mood.haze.green, mood.haze.blue)
         sky.paint.setParameter("mountains", mood.mountains.red, mood.mountains.green, mood.mountains.blue)
         sky.paint.setParameter("mountainHeight", mood.mountainHeight)
         sky.paint.setParameter("clouds", mood.clouds)
@@ -175,6 +177,7 @@ internal class RunnerStage(private val stageEngine: StageEngine, private val sce
         LightManager.Builder(LightManager.Type.DIRECTIONAL)
             .direction(SunDirection.x, SunDirection.y, SunDirection.z)
             .castShadows(true)
+            .onlyOn(LitThings.entries)
             .shadowOptions(
                 LightManager.ShadowOptions().apply {
                     mapSize = SHADOW_MAP_SIZE
@@ -254,6 +257,11 @@ internal class RunnerStage(private val stageEngine: StageEngine, private val sce
 
     private class StageSky(val vertices: VertexBuffer, val indices: IndexBuffer, val paint: MaterialInstance)
 }
+
+/** A beam that is right for the road far ahead would turn a car close ahead white, so both get their own ones. */
+internal enum class LitThings { VEHICLES, ROAD }
+
+private fun LightManager.Builder.onlyOn(things: List<LitThings>) = apply { LitThings.entries.forEach { lightChannel(it.ordinal, it in things) } }
 
 private const val SHADOW_MAP_SIZE = 2048
 private const val SHADOW_DISTANCE = 70f

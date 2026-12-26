@@ -153,6 +153,7 @@ private fun RunningRace(
             race = race,
             steering = steering,
             followedId = followedId,
+            ownCar = state.ownCar,
             users = state.users,
             serverNow = serverNow,
             onShown = { isShown = true },

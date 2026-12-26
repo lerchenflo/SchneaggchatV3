@@ -68,7 +68,7 @@ internal class StageCamera(private val engine: Engine, val view: View) {
             distance = mood.hazeStart
             density = mood.hazeDensity
             heightFalloff = 0f
-            color = floatArrayOf(mood.horizon.red, mood.horizon.green, mood.horizon.blue)
+            color = floatArrayOf(mood.haze.red, mood.haze.green, mood.haze.blue)
         }
     }
 }
