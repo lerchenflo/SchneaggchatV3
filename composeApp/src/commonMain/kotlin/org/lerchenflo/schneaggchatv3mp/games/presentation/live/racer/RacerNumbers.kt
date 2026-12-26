@@ -75,8 +75,6 @@ private fun RacerRace.numbersOf(userId: String?): RacerNumbers {
     )
 }
 
-private val Drive.healthShare: Float get() = if (outAt != null) 0f else (status.health / values.health.toFloat()).coerceIn(0f, 1f)
-
 private fun RacerRace.routeOf(ranked: List<Drive>): List<RouteDot> {
     val places = ranked.map { it.state.place }
     val end = finish ?: places.max()

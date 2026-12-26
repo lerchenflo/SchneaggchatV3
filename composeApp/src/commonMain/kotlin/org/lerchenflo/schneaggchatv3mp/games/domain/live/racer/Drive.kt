@@ -48,6 +48,9 @@ sealed class Drive(status: DriverStatus, protected val startsAt: Long) {
         shown = state.copy(x = state.x + state.sideways * seconds, place = state.place + state.speed * seconds)
     }
 
+    /** What is left of the car, from 0 to 1. */
+    val healthShare: Float get() = if (outAt != null) 0f else (status.health / values.health.toFloat()).coerceIn(0f, 1f)
+
     /** Switched on by hand. */
     protected abstract val chosenBlinker: BlinkerSide
 

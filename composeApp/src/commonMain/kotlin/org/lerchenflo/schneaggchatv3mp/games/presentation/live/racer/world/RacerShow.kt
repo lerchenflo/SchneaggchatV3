@@ -40,6 +40,10 @@ private const val EXHAUST_ASIDE = 0.55f
 private const val HALF_WIDTH = (CAR_WIDTH / 2).toFloat()
 private const val HALF_LENGTH = (CAR_LENGTH / 2).toFloat()
 
+private const val SMOKES_BELOW = 0.4f
+private const val SMOKES_MORE_BELOW = 0.2f
+private const val HOOD_HEIGHT = 0.95f
+
 /** The whole picture of the race: moves on the race itself and everything that is seen of it. */
 internal class RacerShow(private val stage: RunnerStage, private val input: RacerWorldInput, workshop: CoroutineScope) : StageShow {
     private class Driver(val look: CarLook, val figure: DriverFigure)
@@ -57,6 +61,7 @@ internal class RacerShow(private val stage: RunnerStage, private val input: Race
     private val confetti = ConfettiRain(stage)
     private val streaks = WindView(stage, RoadWind, streakShape())
     private val signs = DriverSigns(stage, input.pictureOf)
+    private val healthBars = CarHealthSigns(stage)
     private val camera = RacerCamera()
 
     private var lastNanos: Long? = null
@@ -110,7 +115,9 @@ internal class RacerShow(private val stage: RunnerStage, private val input: Race
 
     private fun showSigns(followed: Drive, from: Float) = race.drives.forEach { drive ->
         val isShown = drive !== followed && drive.outAt == null && !race.isOver
-        if (isShown) signs.show(drive.userId, figureOf(drive), from) else signs.hide(drive.userId)
+        val size = signSize(distance = from - figureOf(drive).z)
+        if (isShown) signs.show(drive.userId, figureOf(drive), size) else signs.hide(drive.userId)
+        if (isShown && drive.healthShare < 1f) healthBars.show(drive.userId, figureOf(drive), size, drive.healthShare) else healthBars.hide(drive.userId)
     }
 
     /** Before the start the camera goes from the front of the car to its place, at the end around the winner. */
@@ -147,8 +154,9 @@ internal class RacerShow(private val stage: RunnerStage, private val input: Race
         val figure = findFigure(hit.userId) ?: return
         val side = sideOfHit(hit, figure)
         when (hit.kind) {
-            HitKind.HEAD_ON -> return
-            HitKind.REAR -> {
+            HitKind.HEAD_ON, HitKind.REAR -> {
+                // Its end has a picture of its own
+                if (race.find(hit.userId)?.outAt != null) return
                 sparks.burst(16, figure.x, DOOR_HEIGHT, figure.z - HALF_LENGTH, speedOf(hit.userId))
                 smoke.burst(8, figure.x, DOOR_HEIGHT, figure.z - HALF_LENGTH, speedOf(hit.userId))
                 figure.motion.dive(strength = 1.4f)
@@ -158,7 +166,7 @@ internal class RacerShow(private val stage: RunnerStage, private val input: Race
                 figure.motion.kick(-side, strength = 0.7f)
             }
         }
-        if (hit.userId == input.followedId()) camera.hit(strength = if (hit.kind == HitKind.REAR) 1f else 0.35f)
+        if (hit.userId == input.followedId()) camera.hit(strength = if (hit.kind == HitKind.REAR || hit.kind == HitKind.HEAD_ON) 1f else 0.35f)
     }
 
     private fun sideOfHit(hit: RacerHappening.Hit, figure: DriverFigure): Int {
@@ -200,11 +208,19 @@ internal class RacerShow(private val stage: RunnerStage, private val input: Race
             val figure = figureOf(drive)
             val speed = drive.state.speed.toFloat()
             if (leansOnRail(drive)) sparkAtSide(drive.userId, side = if (figure.x < 0) -1 else 1, count = 2)
+            smokeOf(drive).let { if (it > 0) smoke.burst(it, figure.x, HOOD_HEIGHT, figure.z - HALF_LENGTH * 0.7f, speed * 0.6f) }
             if (drive.isSpinning(race.now)) smoke.burst(1, figure.x, 0.1f, figure.z + HALF_LENGTH / 2, speed * 0.4f)
             if (drive.isBoosting(race.now)) for (side in listOf(-1, 1)) {
                 flames.burst(1, figure.x + side * EXHAUST_ASIDE, EXHAUST_HEIGHT, figure.z + HALF_LENGTH, speed)
             }
         }
+    }
+
+    /** How many puffs come out of a damaged car each time. */
+    private fun smokeOf(drive: Drive): Int = when {
+        drive.healthShare < SMOKES_MORE_BELOW -> 2
+        drive.healthShare < SMOKES_BELOW -> 1
+        else -> 0
     }
 
     private fun leansOnRail(drive: Drive): Boolean =
