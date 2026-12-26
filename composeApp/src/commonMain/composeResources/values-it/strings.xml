@@ -4061,6 +4061,7 @@
     <string name="live_racer_blink_right">Freccia a destra</string>
     <string name="live_racer_hazard_lights">Quattro frecce</string>
     <string name="live_racer_light_horn">Lampeggia</string>
+    <string name="live_racer_look_back">Guarda indietro</string>
     <string name="live_racer_boost">Turbo</string>
     <string name="live_racer_boost_ready">Turbo pronto!</string>
     <string name="live_racer_rank">%1$d/%2$d</string>
@@ -4074,7 +4075,7 @@
     <string name="live_racer_rammed_you">Ti hanno speronato!</string>
     <string name="live_racer_how_to_tilt">Inclina il telefono per sterzare, pedale destro per il gas, sinistro per frenare</string>
     <string name="live_racer_how_to_touch">Trascina a sinistra per sterzare, i pedali sono a destra</string>
-    <string name="live_racer_how_to_keys">Frecce per guidare, L per lampeggiare, barra spaziatrice per il turbo, Q ed E per gli indicatori, H per le quattro frecce</string>
+    <string name="live_racer_how_to_keys">Frecce per guidare, L per lampeggiare, barra spaziatrice per il turbo, Q ed E per gli indicatori, H per le quattro frecce, B per guardare indietro</string>
     <string name="live_racer_result_detail">%1$d speronate, %2$d sorpassi al pelo</string>
     <string name="live_racer_car_sports">Sportiva</string>
     <string name="live_racer_car_convertible">Cabrio</string>

@@ -18,6 +18,7 @@ import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.WindView
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.shareBetween
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.smooth
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.vehicles.asideOf
+import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.random.Random
 
@@ -96,10 +97,11 @@ internal class RacerShow(private val stage: RunnerStage, private val input: Race
         if (input.followedId() == race.own?.userId) film.advance(seconds) else film.stop()
         val followed = (if (isOver) race.ranked().firstOrNull() else input.followedId()?.let(race::find) ?: race.ranked().firstOrNull()) ?: return
         val place = followed.shown.place
-        road.show(place)
+        val looksBack = input.looksBack() && followed === race.own && followed.isDriving && !isOver
+        road.show(place, looksBack)
         // The film shows only the cabin, nothing may drive through it
         val isAlone = isOver || film.isInside
-        if (isAlone) traffic.clear() else traffic.show(race, place, seconds, pictureSeconds)
+        if (isAlone) traffic.clear() else traffic.show(race, place, pictureSeconds, looksBack)
         race.drives.forEach { drive ->
             val figure = figureOf(drive)
             figure.detailFor(distance = abs(drive.shown.place - place).toFloat())
@@ -109,7 +111,7 @@ internal class RacerShow(private val stage: RunnerStage, private val input: Race
         if (!isAlone) showLastingEffects(pictureSeconds, place)
         showLightFromBehind(followed)
         effects.show(pictureSeconds, camera.eye)
-        showFrom(followed, seconds, camera)
+        showFrom(followed, looksBack, seconds, camera)
         if (isOver) figureOf(followed).let { confetti.rainOver(it.x, it.z, seconds, camera.eye) }
     }
 
@@ -123,24 +125,24 @@ internal class RacerShow(private val stage: RunnerStage, private val input: Race
         lightFromBehind.switch(isOn = true, isFlashing = flasher != null)
     }
 
-    private fun showFrom(followed: Drive, seconds: Float, camera: StageCamera) {
+    private fun showFrom(followed: Drive, looksBack: Boolean, seconds: Float, camera: StageCamera) {
         if (lastFollowed != followed.userId) this.camera.jump()
         lastFollowed = followed.userId
         val speed = followed.state.speed
         val figure = figureOf(followed)
-        this.camera.follow(figure, speed, followed.isBoosting(race.now), around(followed, seconds), seconds, camera)
+        this.camera.follow(figure, speed, followed.isBoosting(race.now), around(followed, seconds), looksBack, seconds, camera)
         if (film.isInside) film.showInside(figure, camera)
         traffic.showTo(camera.eye, figure.z)
         race.drives.forEach { figureOf(it).showTo(camera.eye, figure.z) }
-        streaks.show(if (followed.isBoosting(race.now)) 1f else 0f, seconds, from = Point3(figure.x, 0f, camera.eye.z))
-        showSigns(followed, from = camera.eye.z)
+        streaks.show(if (followed.isBoosting(race.now) && !looksBack) 1f else 0f, seconds, from = Point3(figure.x, 0f, camera.eye.z))
+        showSigns(followed, from = camera.eye.z, looksBack)
     }
 
-    private fun showSigns(followed: Drive, from: Float) = race.drives.forEach { drive ->
+    private fun showSigns(followed: Drive, from: Float, looksBack: Boolean) = race.drives.forEach { drive ->
         val isShown = drive !== followed && drive.outAt == null && !isOver && !film.isInside
-        val size = signSize(distance = from - figureOf(drive).z)
-        if (isShown) signs.show(drive.userId, figureOf(drive), size) else signs.hide(drive.userId)
-        if (isShown && drive.healthShare < 1f) healthBars.show(drive.userId, figureOf(drive), size, drive.healthShare) else healthBars.hide(drive.userId)
+        val size = signSize(distance = (from - figureOf(drive).z) * if (looksBack) -1 else 1)
+        if (isShown) signs.show(drive.userId, figureOf(drive), size, turn = if (looksBack) PI.toFloat() else 0f) else signs.hide(drive.userId)
+        if (isShown && drive.healthShare < 1f) healthBars.show(drive.userId, figureOf(drive), size, drive.healthShare, looksBack) else healthBars.hide(drive.userId)
     }
 
     /** Before the start the camera goes from the front of the car to its place, at the end around the winner. */
@@ -155,7 +157,7 @@ internal class RacerShow(private val stage: RunnerStage, private val input: Race
     private fun figureOf(drive: Drive): DriverFigure {
         val look = race.lookOf(drive)
         drivers[drive.userId]?.let { if (it.look == look) return it.figure else it.figure.hide() }
-        return DriverFigure(stage, garage.driverCar(look), daytime, race.rules.lanes, hasBeam = drive === race.own).also { drivers[drive.userId] = Driver(look, it) }
+        return DriverFigure(stage, garage.driverCar(look), daytime, race.rules.lanes, isOwn = drive === race.own).also { drivers[drive.userId] = Driver(look, it) }
     }
 
     private fun findFigure(userId: String): DriverFigure? = drivers[userId]?.figure

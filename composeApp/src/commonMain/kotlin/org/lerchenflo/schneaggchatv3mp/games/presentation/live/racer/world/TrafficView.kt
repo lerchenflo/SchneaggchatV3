@@ -8,9 +8,14 @@ import org.lerchenflo.schneaggchatv3mp.games.presentation.live.vehicles.VehicleF
 import kotlin.math.PI
 import kotlin.math.atan2
 
-private const val SHOWN_BEHIND = 40.0
+/** In meters, in the direction one looks and the other way. */
 private const val SHOWN_AHEAD = 340.0
+private const val SHOWN_BEHIND = 40.0
 private const val LONGEST_STEP = 5f
+
+/** In radians, about 3 degrees: when changing lanes a car only turns a little, also a slow one. */
+private const val MOST_TURN = 0.055
+private const val MEASURED_MILLIS = 50L
 
 /** In meters per second, less is not braking. */
 private const val SLOWER_BY = 0.5
@@ -43,16 +48,17 @@ internal class TrafficView(private val garage: Garage, private val daytime: Dayt
     private val shown = HashMap<Int, Shown>()
 
     /** [pictureSeconds]: with slow motion. */
-    fun show(race: RacerRace, place: Double, seconds: Float, pictureSeconds: Float) {
+    fun show(race: RacerRace, place: Double, pictureSeconds: Float, looksBack: Boolean = false) {
+        val seen = if (looksBack) -SHOWN_AHEAD..SHOWN_BEHIND else -SHOWN_BEHIND..SHOWN_AHEAD
         shown.values.forEach { it.isSeen = false }
         for (vehicle in race.traffic.vehicles) {
             // The wreck of a driver is still their own car, see DriverFigure
             if (vehicle.driverId?.let(race::find) != null) continue
             val at = race.shownPlaceOf(vehicle)
-            if (at - place !in -SHOWN_BEHIND..SHOWN_AHEAD) continue
+            if (at - place !in seen) continue
             val car = shown.getOrPut(vehicle.id) { garage.lookOf(vehicle).let { Shown(it, garage.fetch(it)) } }
             car.isSeen = true
-            car.move(vehicle, at, race.now, seconds, pictureSeconds)
+            car.move(vehicle, at, race.now, pictureSeconds)
         }
         parkUnseen()
     }
@@ -92,9 +98,8 @@ internal class TrafficView(private val garage: Garage, private val daytime: Dayt
         shove.start(crash)
     }
 
-    private fun Shown.move(vehicle: Vehicle, at: Double, now: Long, seconds: Float, pictureSeconds: Float) {
+    private fun Shown.move(vehicle: Vehicle, at: Double, now: Long, pictureSeconds: Float) {
         val nextX = vehicle.xAt(now).toFloat()
-        val sideSpeed = if (seconds > 0f) (nextX - (x ?: nextX)) / seconds else 0f
         val driven = (at - (place ?: at)).toFloat().let { if (vehicle.isOncoming) -it else it }
         x = nextX
         place = at
@@ -104,7 +109,7 @@ internal class TrafficView(private val garage: Garage, private val daytime: Dayt
         figure.moveTo(
             nextX,
             toWorldZ(at) - (shove?.along ?: 0f),
-            turn = headingOf(vehicle, sideSpeed, now) + (shove?.turn ?: 0f),
+            turn = headingOf(vehicle, now) + (shove?.turn ?: 0f),
             pitch = shove?.pitch ?: 0f,
             driven = driven.coerceIn(0f, LONGEST_STEP),
         )
@@ -113,10 +118,11 @@ internal class TrafficView(private val garage: Garage, private val daytime: Dayt
     }
 
     /** Below 0 is clockwise, seen from above. */
-    private fun headingOf(vehicle: Vehicle, sideSpeed: Float, now: Long): Float {
+    private fun headingOf(vehicle: Vehicle, now: Long): Float {
         val ahead = if (vehicle.isOncoming) PI.toFloat() else 0f
         vehicle.slide?.let { return ahead - (it.roundsAt(now) * 2 * PI).toFloat() }
-        val aside = atan2(sideSpeed, vehicle.speed.toFloat())
+        val sideSpeed = (vehicle.xAt(now + MEASURED_MILLIS) - vehicle.xAt(now - MEASURED_MILLIS)) * 1000 / (2 * MEASURED_MILLIS)
+        val aside = atan2(sideSpeed, vehicle.speed).coerceIn(-MOST_TURN, MOST_TURN).toFloat()
         return if (vehicle.isOncoming) ahead + aside else -aside
     }
 

@@ -93,7 +93,6 @@ How it works (user, 2026-12-26, app repo): the user tests on the phone, the "Tes
 - `game-87` · L · Vollgas: the own crash as a short film in slow motion with airbag, then on to the next player (games.md)
 - `game-88` · L · Vollgas: destroyed cars stay on the road as an obstacle, app and server together (games.md)
 - `game-89` · M · Vollgas: traffic with trailers and motorcycles on them, some with bicycles, app and server together (games.md)
-- `game-66` · M · Vollgas: stutters from about 230 km/h on, and a bit when changing lanes (games.md)
 - `game-70` · M · Sound for the live games, Snail Rush first: ask the user before (games.md)
 - `game-71` · S · Small things in the lobby of the new games: player numbers twice, 0 computer players (games.md)
 

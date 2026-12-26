@@ -6,10 +6,10 @@ import kotlin.math.hypot
 import kotlin.math.sin
 
 const val INDICATOR_MS = 1_500L
-const val LANE_CHANGE_MS = 4_000L
+const val LANE_CHANGE_MS = 3_000L
 
 /** For somebody who makes room for the light horn. */
-const val QUICK_LANE_CHANGE_MS = 2_400L
+const val QUICK_LANE_CHANGE_MS = 1_800L
 
 /** How long a vehicle takes to move within its lane, see [Aside]. */
 const val ASIDE_MS = 2_000L

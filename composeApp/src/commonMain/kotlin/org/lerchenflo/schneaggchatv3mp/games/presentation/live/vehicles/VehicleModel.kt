@@ -68,10 +68,11 @@ internal class VehicleFigure(stage: RunnerStage, private val model: VehicleModel
         if (isShown) glows.show(lights, distance = hypot(eye.x - x, eye.z - z), isSeenFromBehind = (eye.z - z) * cos(turn) > 0f)
     }
 
-    /** It drives so close behind that nothing else could be seen. */
+    /** It drives so close to the camera, between it and the watched car, that nothing else could be seen. */
     private fun isInTheWay(eye: Point3, watchedZ: Float): Boolean {
         val (halfWidth, _, halfLength) = model.body.bounds.halfExtent
-        return abs(x - eye.x) < halfWidth + ROOM_ASIDE && z > watchedZ && z - halfLength < eye.z
+        if (abs(x - eye.x) >= halfWidth + ROOM_ASIDE) return false
+        return if (eye.z > watchedZ) z > watchedZ && z - halfLength < eye.z else z < watchedZ && z + halfLength > eye.z
     }
 
     /** Then it has all details, as soon as they are there. */

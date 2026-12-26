@@ -31,8 +31,9 @@ internal class CarHealthSigns(private val stage: RunnerStage) {
 
     private fun barMesh(width: Float, height: Float, color: Color) = stage.mesh(meshShape { box(Point3.Zero, width, height, BAR_DEPTH, color, glow = 1f) })
 
-    /** [size]: as in [signSize], [health]: from 0 to 1. */
-    fun show(userId: String, car: DriverFigure, size: Float, health: Float) {
+    /** [size]: as in [signSize], [health]: from 0 to 1, [looksBack]: whoever sees it. */
+    fun show(userId: String, car: DriverFigure, size: Float, health: Float, looksBack: Boolean) {
+        val side = if (looksBack) -1 else 1
         val bar = bars.getOrPut(userId) {
             Bar(stage.add(emptyMesh, castsShadow = false), stage.add(healthyMesh, castsShadow = false), stage.add(lowMesh, castsShadow = false))
         }
@@ -44,7 +45,7 @@ internal class CarHealthSigns(private val stage: RunnerStage) {
         bar.empty.moveTo(car.x, y, car.z, scaleX = size)
         val left = if (isLow) bar.low else bar.healthy
         // A bit in front, it empties to the left
-        left.moveTo(car.x - BAR_WIDTH * size * (1 - health) / 2, y + BAR_RIM * size, car.z + BAR_DEPTH * size, scaleX = size * health, scaleY = size, scaleZ = size)
+        left.moveTo(car.x - side * BAR_WIDTH * size * (1 - health) / 2, y + BAR_RIM * size, car.z + side * BAR_DEPTH * size, scaleX = size * health, scaleY = size, scaleZ = size)
     }
 
     fun hide(userId: String) {

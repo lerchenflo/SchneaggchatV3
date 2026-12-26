@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Bolt
+import androidx.compose.material.icons.filled.Cameraswitch
 import androidx.compose.material.icons.filled.ScreenRotation
 import androidx.compose.material.icons.filled.SwapHoriz
 import androidx.compose.material.icons.filled.Swipe
@@ -143,12 +144,13 @@ internal fun BoxScope.DrivingControls(
             Row(horizontalArrangement = Arrangement.spacedBy(BLINKER_GAP), verticalAlignment = Alignment.Bottom) {
                 lightHorn()
                 listOf(BlinkerSide.LEFT, BlinkerSide.HAZARD, BlinkerSide.RIGHT).forEach { blinker(it) }
+                LookBackButton(steering)
             }
         } else {
             // No wider than two of them, the dial is beside it
             Row(horizontalArrangement = Arrangement.spacedBy(BLINKER_GAP), verticalAlignment = Alignment.CenterVertically) {
                 blinker(BlinkerSide.HAZARD)
-                if (steering.canTilt) SteeringSwitch(steering)
+                LookBackButton(steering)
             }
             lightHorn()
             Row(horizontalArrangement = Arrangement.spacedBy(BLINKER_GAP)) {
@@ -159,6 +161,7 @@ internal fun BoxScope.DrivingControls(
         if (hasPad) SteeringPad(steering, modifier = Modifier.size(PAD_WIDTH, PAD_HEIGHT)) else brake()
     }
     Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp)) {
+        if (!isWide && steering.canTilt) SteeringSwitch(steering)
         BoostButton(fill = numbers.boostFill, isBoosting = numbers.isBoosting, onClick = { onAction(RacerLiveAction.OnBoost) })
         Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.Bottom) {
             if (isWide) Dial(numbers, needle)
@@ -250,6 +253,18 @@ private fun LightHornButton(onHold: (isHeld: Boolean) -> Unit) {
     RoundButton(label = label, color = MaterialTheme.colorScheme.secondaryContainer, size = BUTTON_SIZE, onPress = { onHold(true) }, onRelease = { onHold(false) }) {
         Icon(imageVector = HighBeamIcon, contentDescription = null, modifier = Modifier.size(34.dp))
     }
+}
+
+/** As long as it is held one sees the road behind and the own car from the front. */
+@Composable
+private fun LookBackButton(steering: RacerSteering) = RoundButton(
+    label = stringResource(Res.string.live_racer_look_back),
+    color = MaterialTheme.colorScheme.surface,
+    size = BLINKER_SIZE,
+    onPress = { steering.looksBack = true },
+    onRelease = { steering.looksBack = false },
+) {
+    Icon(imageVector = Icons.Default.Cameraswitch, contentDescription = null, modifier = Modifier.size(26.dp))
 }
 
 @Composable

@@ -24,13 +24,18 @@ private const val NEAR_UNTIL = 29f
 /** In meters per second, for a car that is out. */
 private const val WRECKED_AT = 70f
 
+/** In radians, when they steer. The own car shows it clearly, the others only slightly. */
+private const val MOST_TURN_OWN = 0.6f
+private const val MOST_TURN_OTHERS = 0.12f
+
 /** Of the light on the road. */
 private const val BEAM_ON_VEHICLES = 0.025f
 
 /** The car of somebody in the race. */
-internal class DriverFigure(stage: RunnerStage, private val car: VehicleFigure, private val daytime: Daytime, private val lanes: Int, hasBeam: Boolean) {
+internal class DriverFigure(stage: RunnerStage, private val car: VehicleFigure, private val daytime: Daytime, private val lanes: Int, isOwn: Boolean) {
     val motion = CarMotion()
-    private val beams = if (hasBeam) HeadBeams(stage, daytime, BEAM_ON_VEHICLES) else null
+    private val beams = if (isOwn) HeadBeams(stage, daytime, BEAM_ON_VEHICLES) else null
+    private val mostTurn = if (isOwn) MOST_TURN_OWN else MOST_TURN_OTHERS
     private val laneChange = LaneChangeSignal()
     private val brakeLights = BrakeLights()
     private val blinker = Blinker()
@@ -84,7 +89,7 @@ internal class DriverFigure(stage: RunnerStage, private val car: VehicleFigure, 
         skid.follow(pictureSeconds)
         x = state.x.toFloat()
         z = toWorldZ(state.place) + skid.back
-        val turn = state.turn + skid.angle
+        val turn = state.turn.coerceIn(-mostTurn, mostTurn) + skid.angle
         // On its nose the front wheels would be in the road
         y = abs(motion.pitch) * FRONT_WHEELS_AHEAD
         car.moveTo(x, z, y = y, turn = turn, pitch = motion.pitch, roll = motion.roll, driven = driven.coerceAtLeast(0f))

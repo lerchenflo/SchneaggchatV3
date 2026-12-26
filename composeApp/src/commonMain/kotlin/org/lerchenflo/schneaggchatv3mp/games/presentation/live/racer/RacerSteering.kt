@@ -51,6 +51,9 @@ internal class RacerSteering(private val tilt: Tilt?) {
     var hasGas by mutableStateOf(false)
     var hasBrake by mutableStateOf(false)
 
+    /** As long as the button is held. Only the picture, the server knows nothing of it. */
+    var looksBack by mutableStateOf(false)
+
     /** From -1 to 1, how far the finger is dragged to one side. */
     var finger by mutableFloatStateOf(0f)
 
@@ -104,6 +107,7 @@ internal class RacerSteering(private val tilt: Tilt?) {
     fun releaseAll() {
         hasGas = false
         hasBrake = false
+        looksBack = false
         finger = 0f
         heldKeys.clear()
     }
@@ -160,7 +164,7 @@ private suspend fun AwaitPointerEventScope.followUntilUp(finger: PointerId, onMo
 
 private val BlinkerKeys = mapOf(Key.Q to BlinkerSide.LEFT, Key.E to BlinkerSide.RIGHT, Key.H to BlinkerSide.HAZARD)
 
-/** Arrow keys or WASD, L for the light horn, space for the boost, Q and E for the blinkers, H for the hazard lights. */
+/** Arrow keys or WASD, L for the light horn, space for the boost, Q and E for the blinkers, H for the hazard lights, B to look back. */
 @Composable
 internal fun Modifier.driveWithKeys(steering: RacerSteering, onAction: (RacerLiveAction) -> Unit): Modifier {
     val focusRequester = remember { FocusRequester() }
@@ -174,6 +178,7 @@ internal fun Modifier.driveWithKeys(steering: RacerSteering, onAction: (RacerLiv
             }
             when (event.key) {
                 Key.L -> if (steering.isNewlyPressed(event.key, isDown) || !isDown) onAction(RacerLiveAction.OnLightHornHold(isDown))
+                Key.B -> steering.looksBack = isDown
                 Key.Spacebar -> if (isDown) onAction(RacerLiveAction.OnBoost)
                 else -> return@onPreviewKeyEvent steering.onKey(event.key, isDown)
             }

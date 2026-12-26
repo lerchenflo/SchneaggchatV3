@@ -68,6 +68,7 @@ internal fun RacerScene(
                 race = race,
                 serverTimeAt = clock::exactTimeAt,
                 controls = { currentSteering.controls() },
+                looksBack = { currentSteering.looksBack },
                 followedId = { currentFollowedId },
                 pictureOf = { userId -> pictures[userId] },
             ),

@@ -34,11 +34,11 @@ internal class DriverSigns(private val stage: RunnerStage, private val pictureOf
     private val mesh = pictureDisc().let { stage.pictureMesh(it.shape, it.pictureCorners) }
     private val signs = HashMap<String, Sign>()
 
-    /** [size]: as in [signSize]. */
-    fun show(userId: String, car: DriverFigure, size: Float) {
+    /** [size]: as in [signSize], [turn]: 0 for somebody who looks ahead. */
+    fun show(userId: String, car: DriverFigure, size: Float, turn: Float) {
         val sign = signOf(userId) ?: return
         sign.thing.isShown = size > 0f
-        sign.thing.moveTo(car.x, car.signsFrom + PICTURE_RADIUS * size, car.z, scaleX = size)
+        sign.thing.moveTo(car.x, car.signsFrom + PICTURE_RADIUS * size, car.z, turn = turn, scaleX = size)
     }
 
     fun hide(userId: String) {

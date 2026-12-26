@@ -78,8 +78,8 @@ internal class RacerCamera {
         isPlaced = false
     }
 
-    /** [around]: 0 behind the car, 1 once around it; in between it looks at the car from there. */
-    fun follow(car: DriverFigure, speed: Double, isBoosting: Boolean, around: Float, seconds: Float, camera: StageCamera) {
+    /** [around]: 0 behind the car, 1 once around it; in between it looks at the car from there. [looksBack]: from as far in front of it. */
+    fun follow(car: DriverFigure, speed: Double, isBoosting: Boolean, around: Float, looksBack: Boolean, seconds: Float, camera: StageCamera) {
         if (!isPlaced) x.jumpTo(car.x)
         isPlaced = true
         passed += seconds
@@ -96,8 +96,9 @@ internal class RacerCamera {
         val behind = mix(BEHIND, BEHIND_UPRIGHT, upright) - CLOSER_AT_TOP_SPEED * fast - punch.value + (car.length - NORMAL_LENGTH).coerceAtLeast(0f) / 2
         val overRoof = if (car.height > HIGH_ROOF) car.height + OVER_ROOF else 0f
         val above = maxOf(mix(ABOVE, ABOVE_UPRIGHT, upright) - LOWER_AT_TOP_SPEED * fast, overRoof)
-        val chase = Point3(x.value, above, car.z + behind)
-        val ahead = Point3(mix(x.value, car.x, 0.35f), LOOKS_AT_HEIGHT + car.y * LOOKS_AFTER_FLIGHT, car.z - LOOKS_AHEAD)
+        val direction = if (looksBack) -1 else 1
+        val chase = Point3(x.value, above, car.z + behind * direction)
+        val ahead = Point3(mix(x.value, car.x, 0.35f), LOOKS_AT_HEIGHT + car.y * LOOKS_AFTER_FLIGHT, car.z - LOOKS_AHEAD * direction)
         val angle = around * 2 * PI.toFloat()
         val beside = Point3(car.x + sin(angle) * AROUND_DISTANCE, AROUND_HEIGHT + AROUND_LIFT * sin(angle) * sin(angle), car.z + cos(angle) * AROUND_DISTANCE)
         // Fully beside the car except right at both ends of the way around it
@@ -106,7 +107,7 @@ internal class RacerCamera {
             eye = chase * (1f - share) + beside * share + shake(),
             target = ahead * (1f - share) + Point3(car.x, CAR_MIDDLE, car.z) * share,
             opening = mix(OPENING, OPENING_UPRIGHT, upright) + (OPENING_AT_TOP_SPEED * fast + OPENING_IN_BOOST * boost.value) * (1f - share),
-            tilt = sideSpeed.value * TILT_PER_SPEED,
+            tilt = sideSpeed.value * TILT_PER_SPEED * direction,
         )
     }
 

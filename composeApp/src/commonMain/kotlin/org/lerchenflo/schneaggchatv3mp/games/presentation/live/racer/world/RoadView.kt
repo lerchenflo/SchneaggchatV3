@@ -14,6 +14,7 @@ import kotlin.random.Random
 
 private const val PIECES = 5
 private const val PIECES_BEHIND = 1
+private const val PIECES_LOOKING_BACK = 3
 
 /** What comes one after the other, places in [RoadMeshes.pieces]. After the last one it begins again. */
 private val Journey = listOf(0, 1, 2, 4, 3, 5, 5, 2, 0, 1, 0, 3, 2, 1)
@@ -48,8 +49,8 @@ internal class RoadView(stage: RunnerStage, seed: Long, finish: Double?, daytime
         }
     }
 
-    fun show(place: Double) {
-        val first = (place / PIECE_LENGTH).toInt() - PIECES_BEHIND
+    fun show(place: Double, looksBack: Boolean = false) {
+        val first = (place / PIECE_LENGTH).toInt() - if (looksBack) PIECES_LOOKING_BACK else PIECES_BEHIND
         for (number in first until first + PIECES) {
             val index = number.mod(PIECES)
             if (numbers[index] == number) continue

@@ -4067,6 +4067,7 @@
     <string name="live_racer_blink_right">Rechts blinken</string>
     <string name="live_racer_hazard_lights">Warnblinker</string>
     <string name="live_racer_light_horn">Lichthupe</string>
+    <string name="live_racer_look_back">Zurückschauen</string>
     <string name="live_racer_boost">Boost</string>
     <string name="live_racer_boost_ready">Boost bereit!</string>
     <string name="live_racer_rank">%1$d/%2$d</string>
@@ -4080,7 +4081,7 @@
     <string name="live_racer_rammed_you">Du wurdest gerammt!</string>
     <string name="live_racer_how_to_tilt">Neige das Handy zum Lenken, rechtes Pedal ist Gas, linkes Bremse</string>
     <string name="live_racer_how_to_touch">Links ziehen zum Lenken, rechts sind die Pedale</string>
-    <string name="live_racer_how_to_keys">Pfeiltasten zum Fahren, L für die Lichthupe, Leertaste für den Boost, Q und E zum Blinken, H für den Warnblinker</string>
+    <string name="live_racer_how_to_keys">Pfeiltasten zum Fahren, L für die Lichthupe, Leertaste für den Boost, Q und E zum Blinken, H für den Warnblinker, B zum Zurückschauen</string>
     <string name="live_racer_result_detail">%1$d Rempler, %2$d knapp überholt</string>
     <string name="live_racer_car_sports">Sportwagen</string>
     <string name="live_racer_car_convertible">Cabrio</string>

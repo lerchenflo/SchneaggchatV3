@@ -4,6 +4,7 @@ import androidx.compose.ui.graphics.Color
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.Finish
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.MeshBuilder
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.Point3
+import kotlin.math.PI
 
 private val Concrete = Color(0xFF9C9A93)
 private val DarkConcrete = Color(0xFF7C7A74)
@@ -37,25 +38,34 @@ internal fun MeshBuilder.bridge(z: Float, lanes: Int) {
     }
 }
 
-/** Blue boards over the lanes of the own side. They carry arrows and bars instead of words. */
+/** Everybody drives to Italy, in both directions. */
+private const val WAY = "EXIT"
+private const val GOAL = "BRENNER"
+
+/** Blue boards over the lanes, for both directions. */
 internal fun MeshBuilder.signGantry(z: Float, lanes: Int) {
     val poleAt = pavedHalf(lanes) + POLE_BESIDE
     for (x in listOf(-poleAt, poleAt)) tube(Point3(x, 0f, z), Point3(x, GANTRY_CLEARANCE + 2.6f, z), 0.14f, 0.12f, Metal, sides = 10)
     for (height in listOf(GANTRY_CLEARANCE + 0.5f, GANTRY_CLEARANCE + 2.1f)) box(Point3(0f, height, z), 2 * poleAt, 0.14f, 0.14f, Metal)
+    for (turn in listOf(0f, PI.toFloat())) standing(Point3(0f, GANTRY_CLEARANCE, z), turn = turn) { boards(lanes) }
+}
+
+/** Over the lanes to the right, for somebody who comes from +z. */
+private fun MeshBuilder.boards(lanes: Int) {
     var from = 0
     for (carried in (0 until lanes).chunked(LANES_PER_BOARD)) {
         val middle = (from + carried.size / 2f) * LANE
-        board(Point3(middle, GANTRY_CLEARANCE, z + 0.2f), width = if (carried.size == 1) 3.2f else 6f, height = 2.9f, arrows = carried.size)
+        board(Point3(middle, 0f, 0.2f), width = if (carried.size == 1) 3.2f else 6f, height = 2.9f, arrows = carried.size)
         from += carried.size
     }
-    // From behind: what the others read
-    box(Point3(-lanes * LANE / 2, GANTRY_CLEARANCE, z - 0.2f), lanes * LANE * 0.7f, 2.5f, 0.1f, Metal)
 }
 
 private fun MeshBuilder.board(at: Point3, width: Float, height: Float, arrows: Int) {
     box(at, width, height, 0.1f, SignWhite)
     box(at + Point3(0f, 0.08f, 0.03f), width - 0.16f, height - 0.16f, 0.1f, SignBlue)
-    for ((line, long) in listOf(0.62f, 0.44f).withIndex()) box(at + Point3(-width * (0.42f - long / 2), height * (0.72f - line * 0.2f), 0.06f), width * long, 0.26f, 0.06f, SignWhite)
+    val room = width - 0.5f
+    signText(WAY, at + Point3(0f, height * 0.77f, 0.1f), room, height = 0.42f, SignWhite)
+    signText(GOAL, at + Point3(0f, height * 0.41f, 0.1f), room, height = 0.8f, SignWhite)
     repeat(arrows) { number -> arrowDown(at + Point3((number + 0.5f - arrows / 2f) * LANE, 0.25f, 0.1f)) }
 }
 
