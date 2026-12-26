@@ -7,9 +7,9 @@ For the agent on the other device. It continues here, the night run takes over a
 | | Where | State |
 |---|---|---|
 | App | `main` | everything is in it, the branch `night-games-2026-12-26` is gone (user, 2026-12-26) |
-| Server | `beta` | look at its last commits: `impact`, held light horn and lane changes in 3 s, then `lanes`, then `slide` with pile-ups were being built one after the other. 23b70b23 has none of them |
+| Server | `beta` 9f50965d | everything is in it: `impact`, held light horn, lane changes in 3 s, `lanes`, `slide` with pile-ups. Live tests 671 of 671. Messages, settings and shared files compared with the app on 2026-12-26: no difference. Not deployed yet |
 
-The user gives this out as a beta. **Next, for the other session:** first check which of the three server parts are on `beta` and compare the five shared files, then `game-95` (smooth pushing), then `game-94` (curves, shortcuts). These two on an own branch, not into `main` before the beta release is out.
+The user gives this out as a beta. **Next, for the other session:** `game-95` (smooth pushing), then `game-94` (curves, shortcuts). These two on an own branch, not into `main` before the beta release is out.
 
 ## What is built in it
 
@@ -24,7 +24,7 @@ The user gives this out as a beta. **Next, for the other session:** first check 
 
 ## What is missing, in this order
 
-1. **Server: the rest named above**, on `beta`.
+1. Server: done, on `beta`.
 2. **One real race with app and server together** (emulator or phone): health bar, blinkers, jam, a car that breaks down, who leaves and comes back.
 3. **Pictures** (app only): built are the trailer with two motorcycles (`TrailerShape.kt`) and the hazard lights of vehicles in a jam, both never seen on a device. Open in `game-89`: bicycles on a rack of some cars, and a trailer that follows a bit late when changing lanes. Look at how the cars move aside for the emergency lane (`game-90`).
 4. **`game-64` crashes by strength: built, never seen on a device.** Skids and spins by strength, parts and glass fly, the hit vehicle is shoved, slow motion of the picture after a hard one (`Crash.kt`, `CrashMotion.kt`, `CarEnding.kt`, `RacerEffects.kt`). Whoever is out flies or rolls to the place of their `WRECK` (`wreckId`) and stays there as their own dented car with hazard lights and smoke, so the wreck of `game-88` has its picture. Look at: height of a car on its roof, the way to that place, stutter with many parts.
