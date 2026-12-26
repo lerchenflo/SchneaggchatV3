@@ -88,7 +88,6 @@ How it works (user, 2026-12-26, app repo): the user tests on the phone, the "Tes
 - `game-90` · L · Vollgas: traffic jams with an emergency lane (Rettungsgasse) to race through, app and server together (games.md)
 - `game-76` · L · Vollgas: every car drives differently, balanced (table with values per car, sports car 260 km/h, all a bit slower), app and server together (games.md)
 - `game-77` · M · Vollgas (server): computer drivers faster, and they ram more (games.md)
-- `game-79` · M · Vollgas: diagram of the speed after the race, shared with the one of Blackjack (games.md)
 - `game-83` · M · Vollgas: see the lights of the cars behind, above all their light horn (light on the road, small mirror); together with `game-74` (games.md)
 - `game-85` · M · Vollgas: players blink by themselves when changing lanes, plus buttons for left, right and hazard lights, app and server together (games.md)
 - `game-87` · L · Vollgas: the own crash as a short film in slow motion with airbag, then on to the next player (games.md)
@@ -97,6 +96,13 @@ How it works (user, 2026-12-26, app repo): the user tests on the phone, the "Tes
 - `game-66` · M · Vollgas: stutters from about 230 km/h on, and a bit when changing lanes (games.md)
 - `game-70` · M · Sound for the live games, Snail Rush first: ask the user before (games.md)
 - `game-71` · S · Small things in the lobby of the new games: player numbers twice, 0 computer players (games.md)
+
+**Who does what in Vollgas** (user, 2026-12-26: the other device takes over what the night run hasn't started). Fetch `main` before each item, push as soon as it compiles.
+
+- **Built already, please not again:** `game-71`, `game-72`, `game-73`, `game-75`, `game-76`, `game-77`, `game-85` and the rules of `game-88`, `game-89`, `game-90`. The app side is on the branch `night-games-2026-12-26` (it compiles, no real race yet). The night run merges it with `main` and brings the server side to `beta` at the same time; the Blackjack on that branch is dropped, the one on `main` counts.
+- **Night run:** this merge, then `game-64`, then `game-66`.
+- **Free for the other device now:** `game-87`, the part inside the car with the airbag (the part outside waits for `game-64`), and in `game-83` the light of the cars behind on the road.
+- **Free for the other device as soon as the merge is on `main`:** the pictures of `game-88` (wrecks), `game-89` (trailers, motorcycles, bicycles) and `game-90` (cars that pull aside).
 
 **Failing server tests of the night branch** (from the server session, 2026-12-26):
 
