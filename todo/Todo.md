@@ -303,6 +303,7 @@ Not now (user, 2026-12-24): `game-20` highscores, `game-21` start from a chat.
 - `game-22` · M · Salt!, the online game with an impostor: test with friends, look of the rooms
 - `game-47` · S · Vori texts of the live games (Schneaggo, "Messy pile", vents in Salt!)
 - `game-56` · S · Schneaggman: two of the four ghosts look the same (user decides on a color) (games.md)
+- `game-93` · L · Optional, not now: Vollgas: roadblocks that close one lane, app and server together (games.md)
 
 ### Login, profile, tags, settings → `profile.md`
 - `prof-6` · S · no code · Hobby filter in the chat selector: decide how group chats behave (hide them, event groups by their …
