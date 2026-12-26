@@ -38,9 +38,8 @@ internal fun MeshBuilder.bridge(z: Float, lanes: Int) {
     }
 }
 
-/** Everybody drives to Italy, in both directions. */
-private const val WAY = "EXIT"
-private const val GOAL = "BRENNER"
+/** Everybody drives to Italy, in both directions: in German and in Italian. */
+private val Goal = listOf("BRENNER", "BRENNERO")
 
 /** Blue boards over the lanes, for both directions. */
 internal fun MeshBuilder.signGantry(z: Float, lanes: Int) {
@@ -63,9 +62,7 @@ private fun MeshBuilder.boards(lanes: Int) {
 private fun MeshBuilder.board(at: Point3, width: Float, height: Float, arrows: Int) {
     box(at, width, height, 0.1f, SignWhite)
     box(at + Point3(0f, 0.08f, 0.03f), width - 0.16f, height - 0.16f, 0.1f, SignBlue)
-    val room = width - 0.5f
-    signText(WAY, at + Point3(0f, height * 0.77f, 0.1f), room, height = 0.42f, SignWhite)
-    signText(GOAL, at + Point3(0f, height * 0.41f, 0.1f), room, height = 0.8f, SignWhite)
+    signText(Goal, at + Point3(0f, height * 0.66f, 0.1f), width - 0.5f, height = 0.54f, SignWhite)
     repeat(arrows) { number -> arrowDown(at + Point3((number + 0.5f - arrows / 2f) * LANE, 0.25f, 0.1f)) }
 }
 

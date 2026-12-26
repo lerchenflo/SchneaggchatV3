@@ -38,7 +38,7 @@ Built in the app on 2026-12-26, never seen on a device, **the server part is han
 - Estate nearly as fast as the sports car, cars in the lobby can be swiped.
 - **How hard crashes hit** (lobby setting `impact`: `NONE`, `SOFT`, `NORMAL`, `HARD`, default `NORMAL`; field `impact` in `start` and `snapshot`, missing = `HARD`). `CrashImpact` in `RacerHits.kt`. Hard is what it was before; with none everybody just drives on.
 
-App only, built on 2026-12-26, never seen on a device: `game-83` light of the cars behind on the road (`HeadBeams.kt`, `showLightFromBehind` in `RacerShow.kt`), `game-87` crash film with airbag (`CrashFilm.kt`, 2.6 s, a tap skips it, open cars and the tractor only from outside), a button to look back (held, B on a computer), road signs "EXIT BRENNER" in both directions (`SignText.kt`). The stutter of `game-66` is gone (user, on the phone).
+App only, built on 2026-12-26, never seen on a device: `game-83` light of the cars behind on the road (`HeadBeams.kt`, `showLightFromBehind` in `RacerShow.kt`), `game-87` crash film with airbag (`CrashFilm.kt`, 2.6 s, a tap skips it, open cars and the tractor only from outside), a button to look back (held, B on a computer), road signs "BRENNER / BRENNERO" in both directions (`SignText.kt`). The stutter of `game-66` is gone (user, on the phone).
 
 When everything is finished: all of it into `main`, then delete the branch `night-games-2026-12-26` (user, 2026-12-26). In the same push goes the magnet of Snail Rush (`RunnerBody.kt`, shared file, the server session has it): it doesn't reach up to the coins for whoever flies any more.
 
