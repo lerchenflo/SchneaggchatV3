@@ -38,17 +38,16 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import kotlin.math.abs
 import kotlinx.coroutines.delay
 import org.jetbrains.compose.resources.stringResource
 import org.lerchenflo.schneaggchatv3mp.app.theme.SchneaggchatTheme
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveLobby
 import org.lerchenflo.schneaggchatv3mp.games.presentation.formatGameTime
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.hud.Vibration
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.hud.rememberVibrator
 import schneaggchatv3mp.composeapp.generated.resources.Res
 import schneaggchatv3mp.composeapp.generated.resources.live_guess_time_left
 import schneaggchatv3mp.composeapp.generated.resources.live_seconds
@@ -66,10 +65,6 @@ private const val MIN_CUT_MILLIS = 3_000L
 private const val ALARM_SHOWN_MILLIS = 1_600L
 private const val ALARM_FLIES_MILLIS = 350
 private const val ALARM_PULSE_SCALE = 1.15f
-
-/** Further away than this the shown time jumps to the true one, e.g. after the app was in the background. */
-private const val MAX_DRIFT_MILLIS = 150
-private const val DRIFT_PER_FRAME = 0.05
 
 /**
  * The time of a round or a move, the same in every live game: at the top, the seconds and a bar that runs
@@ -135,24 +130,6 @@ internal fun rememberServerFrames(serverNow: () -> Long): State<Long> = produceS
     while (true) withFrameMillis { value = clock.timeAt(it) }
 }
 
-/**
- * The server's time of a frame. It goes on by the time between two frames, so whatever moves by it moves
- * evenly, and drifts to the true time instead of jumping there.
- */
-internal class FrameClock(private val serverNow: () -> Long) {
-    private var lastFrame: Long? = null
-    private var shown = 0.0
-
-    fun timeAt(frameMillis: Long): Long {
-        val trueTime = serverNow()
-        val expected = lastFrame?.let { shown + (frameMillis - it) } ?: trueTime.toDouble()
-        val error = trueTime - expected
-        lastFrame = frameMillis
-        shown = if (abs(error) > MAX_DRIFT_MILLIS) trueTime.toDouble() else expected + error * DRIFT_PER_FRAME
-        return shown.toLong()
-    }
-}
-
 /** One beat for every new value of [seconds], none at 0. */
 @Composable
 private fun Modifier.beating(seconds: Int): Modifier {
@@ -200,11 +177,11 @@ private fun AlarmClock(cut: TimeCut, serverNow: () -> Long, onGone: () -> Unit) 
     val seconds by rememberSecondsUntil(cut.newEndsAt, serverNow)
     val scale = remember(cut) { Animatable(0f) }
     val flight = remember(cut) { Animatable(0f) }
-    val haptic = LocalHapticFeedback.current
+    val vibrator = rememberVibrator()
     LaunchedEffect(cut) {
-        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+        vibrator.play(Vibration.PUSH)
         scale.animateTo(ALARM_PULSE_SCALE, spring(dampingRatio = Spring.DampingRatioMediumBouncy))
-        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+        vibrator.play(Vibration.PUSH)
         scale.animateTo(1f)
         delay(ALARM_SHOWN_MILLIS)
         flight.animateTo(1f, tween(ALARM_FLIES_MILLIS, easing = FastOutLinearInEasing))

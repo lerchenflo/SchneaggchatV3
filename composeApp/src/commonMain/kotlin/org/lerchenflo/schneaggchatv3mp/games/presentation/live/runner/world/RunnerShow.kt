@@ -94,18 +94,20 @@ internal class RunnerShow(private val stage: RunnerStage, private val input: Run
     private var isTrailDue = false
 
     /** Of the race, as it is shown. */
-    private var now = race.now
+    private var exactNow = race.now.toDouble()
+    private val now: Long get() = exactNow.toLong()
 
     override fun play(nanos: Long, camera: StageCamera) {
         val seconds = lastNanos?.let { ((nanos - it) / 1e9f).coerceIn(0f, LONGEST_PICTURE_SECONDS) } ?: 0f
         lastNanos = nanos
 
-        race.advance(input.serverTimeAt(nanos))
+        val serverTime = input.serverTimeAt(nanos)
+        race.advance(serverTime.toLong())
         happenings.readNew(::react)
         val finale = finale ?: race.match.end?.let { Finale(stage, it, endedAt = now) }?.also { finale = it }
-        now = finale?.slowedDown(seconds) ?: clock.shownAt(race.now, seconds)
+        exactNow = finale?.slowedDown(seconds) ?: clock.shownAt(maxOf(serverTime - race.startsAt, race.now.toDouble()), seconds)
         val followed = (finale?.winnerId ?: input.followedId())?.let(race::find) ?: race.runs.firstOrNull() ?: return
-        val distance = followed.distanceAt(now)
+        val distance = exactlyAt(exactNow, followed::distanceAt)
         landscape.show(race.match.sections, distance)
         val scene = race.match.sections.sceneAt(distance)
         sky.show(scene, seconds, camera)
@@ -117,9 +119,9 @@ internal class RunnerShow(private val stage: RunnerStage, private val input: Run
         }
         if (finale != null) things.sinkAll(seconds)
         things.findRushingVehicles(distance, toWorldX(followed.xAt(now)), now, ::rushPast)
-        things.show(race.match.objects, distance, toWorldX(followed.xAt(now)), now)
+        things.show(race.match.objects, distance, toWorldX(followed.xAt(now)), exactNow)
         finale?.show(toWorldZ(distance), seconds, camera.eye)
-        snails.show(race, followed, finale?.podium, now, seconds)
+        snails.show(race, followed, finale?.podium, exactNow, seconds)
         val speedShare = shareOfTopSpeed(distance)
         snails.find(followed.userId)?.let {
             this.camera.follow(it, speedShare, finale?.frontShare ?: startFlight(), seconds, camera)

@@ -7,8 +7,8 @@ import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.StagePictur
 /** What the screen tells the world, asked anew with every picture. */
 internal class RacerWorldInput(
     val race: RacerRace,
-    /** Time of the server for the picture that is shown at these nanoseconds. */
-    val serverTimeAt: (nanos: Long) -> Long,
+    /** Time of the server in milliseconds for the picture that is shown at these nanoseconds. */
+    val serverTimeAt: (nanos: Long) -> Double,
     /** What the own driver does. */
     val controls: () -> Controls,
     /** Whom the camera drives after. */

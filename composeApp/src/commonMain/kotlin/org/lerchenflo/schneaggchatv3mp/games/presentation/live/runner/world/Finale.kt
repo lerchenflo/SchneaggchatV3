@@ -22,9 +22,9 @@ internal class Finale(stage: RunnerStage, end: RunnerEnd, private val endedAt: L
     val frontShare: Float get() = front.value
 
     /** The time of the race to show: it runs out within a moment. */
-    fun slowedDown(passedSeconds: Float): Long {
+    fun slowedDown(passedSeconds: Float): Double {
         seconds += passedSeconds
-        return endedAt + (BRAKE_MILLIS * (1f - exp(-seconds * 1000 / BRAKE_MILLIS))).toLong()
+        return endedAt + BRAKE_MILLIS * (1.0 - exp(-seconds * 1000 / BRAKE_MILLIS))
     }
 
     fun show(z: Float, passedSeconds: Float, eye: Point3) {

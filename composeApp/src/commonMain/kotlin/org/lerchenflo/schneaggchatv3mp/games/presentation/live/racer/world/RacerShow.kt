@@ -79,12 +79,12 @@ internal class RacerShow(private val stage: RunnerStage, private val input: Race
         race.control(input.controls())
         race.advance(input.serverTimeAt(nanos))
         val followed = (if (race.isOver) race.ranked().firstOrNull() else input.followedId()?.let(race::find) ?: race.ranked().firstOrNull()) ?: return
-        val place = followed.state.place
+        val place = followed.shown.place
         road.show(place)
         if (race.isOver) traffic.clear() else traffic.show(race, place, seconds)
         race.drives.forEach { drive ->
             val figure = figureOf(drive)
-            figure.detailFor(distance = abs(drive.state.place - place).toFloat())
+            figure.detailFor(distance = abs(drive.shown.place - place).toFloat())
             figure.show(drive, race.now, seconds)
             if (race.isOver && drive !== followed) figure.hide()
         }

@@ -1,6 +1,7 @@
 package org.lerchenflo.schneaggchatv3mp.games.data.live
 
 import io.ktor.client.HttpClient
+import io.ktor.client.plugins.websocket.WebSocketException
 import io.ktor.client.plugins.websocket.webSocket
 import io.ktor.client.request.bearerAuth
 import io.ktor.client.request.url
@@ -28,11 +29,14 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.consumeAsFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.dropWhile
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.transformLatest
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.selects.select
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.io.IOException
 import kotlinx.serialization.SerializationException
@@ -48,11 +52,14 @@ import kotlin.concurrent.Volatile
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
+import kotlin.time.TimeSource
 
 private const val CLOSE_SERVER_RESTARTS = 1012
 private const val CLOSE_REPLACED = 4000
 private const val CLOSE_PROTOCOL_MISMATCH = 4001
 private const val CLOSE_SIGN_IN_AGAIN = 4004
+/** A newer connection of the same user came in before this one was greeted, mostly a late one of this phone. */
+private const val CLOSE_REPLACED_BEFORE_WELCOME = 4005
 
 private val FIRST_RETRY_DELAY = 1.seconds
 private const val MAX_RETRY_DOUBLINGS = 5
@@ -71,8 +78,8 @@ private const val FIRST_TIME_QUESTIONS = 5
 private val FIRST_TIME_QUESTION_INTERVAL = 300.milliseconds
 private val TIME_QUESTION_INTERVAL = 5.seconds
 
-/** A server that takes the connection but doesn't greet back is as good as gone. */
-private val WELCOME_TIMEOUT = 10.seconds
+/** From the login to the server's greeting. Whoever waits longer for the games is told that something is wrong. */
+private val ATTEMPT_TIMEOUT = 10.seconds
 
 /** Far below the ping timeout, so a tap into a dead connection doesn't go unnoticed. */
 private val ANSWER_TIMEOUT = 5.seconds
@@ -102,7 +109,11 @@ class LiveGameSocket(
 
     val clock = ServerClock()
 
-    private val retryRequests = Channel<Unit>(Channel.CONFLATED)
+    /** The user doesn't want to wait any longer, not even for the attempt that runs. */
+    private val retryTaps = Channel<Unit>(Channel.CONFLATED)
+
+    /** The user is back in the app: a good moment for the next attempt, but none that runs is given up for it. */
+    private val appReturns = Channel<Unit>(Channel.CONFLATED)
 
     private val _silences = Channel<Unit>(Channel.CONFLATED)
     /** The server didn't answer after a request, which is lost with the connection. */
@@ -155,13 +166,13 @@ class LiveGameSocket(
     }
 
     fun retry() {
-        retryRequests.trySend(Unit)
+        retryTaps.trySend(Unit)
     }
 
     /** Not after another device took over: only the user may take the match back, not a mere app switch. */
     private fun onAppResumed() {
         val state = _state.value
-        if (state == LiveConnectionState.RECONNECTING || state == LiveConnectionState.UNAVAILABLE) retry()
+        if (state == LiveConnectionState.RECONNECTING || state == LiveConnectionState.UNAVAILABLE) appReturns.trySend(Unit)
     }
 
     /** False when there is no connection to send it on. */
@@ -187,7 +198,9 @@ class LiveGameSocket(
     @OptIn(ExperimentalCoroutinesApi::class)
     private fun isWanted(isInLobby: Flow<Boolean>): Flow<Boolean> {
         if (keepAliveInBackground) return flowOf(true)
-        return combine(AppLifecycleManager.isAppInForegroundFlow, isInLobby) { isInForeground, inLobby -> backgroundGrace(isInForeground, inLobby) }
+        // The user has just opened the area, so the app is in front, even if it was not reported yet
+        val isInFront = AppLifecycleManager.isAppInForegroundFlow.dropWhile { !it }.onStart { emit(true) }
+        return combine(isInFront, isInLobby) { isInForeground, inLobby -> backgroundGrace(isInForeground, inLobby) }
             .distinctUntilChanged()
             .transformLatest { grace ->
                 if (grace != null) delay(grace)
@@ -206,46 +219,66 @@ class LiveGameSocket(
     private suspend fun keepConnected(onServerRestart: () -> Unit, onFrame: suspend (LiveServerFrame) -> Unit) {
         // Back from another app: that is no reason to take the match away from the other device
         if (_state.value.waitsForUser) waitForUser(_state.value)
+        retryTaps.tryReceive()
         var failedAttempts = 0
+        var lastEnd: ConnectionEnd? = null
         while (true) {
             if (_state.value != LiveConnectionState.UNAVAILABLE) {
                 _state.value = if (_state.value.wasConnected) LiveConnectionState.RECONNECTING else LiveConnectionState.CONNECTING
             }
-            // The second failure in a row can be a token only the server knows to be dead
-            refreshTokenIfNeeded(isRejectedToken = failedAttempts == 2)
-            val end = connectOnce(onFrame)
+            // Where the refused login can't be told from other failures, the second one in a row can be a token only the server knows to be dead
+            val end = connectOnce(isRejectedToken = lastEnd?.isLoginRefused == true && failedAttempts == 1 || failedAttempts == 2, onFrame = onFrame)
             if (_state.value == LiveConnectionState.CLOSED) return
-            failedAttempts = if (end.wasWelcomed) 0 else failedAttempts + 1
+            failedAttempts = if (end.wasWelcomed || end.isGivenUpByUser) 0 else failedAttempts + 1
+            val isWorthAnotherAttemptNow = end.isWorthAnotherAttemptNow(previous = lastEnd)
+            lastEnd = end
 
             if (end.closeCode == CLOSE_SERVER_RESTARTS) onServerRestart()
-            when (end.closeCode) {
-                CLOSE_REPLACED -> waitForUser(LiveConnectionState.REPLACED)
-                CLOSE_PROTOCOL_MISMATCH -> waitForUser(LiveConnectionState.UPDATE_REQUIRED)
-                CLOSE_SIGN_IN_AGAIN -> _state.value = LiveConnectionState.RECONNECTING
+            when {
+                end.isGivenUpByUser -> showNewAttempt()
+                isWorthAnotherAttemptNow -> Unit
+                end.closeCode == CLOSE_REPLACED -> waitForUser(LiveConnectionState.REPLACED)
+                end.closeCode == CLOSE_PROTOCOL_MISMATCH -> waitForUser(LiveConnectionState.UPDATE_REQUIRED)
+                end.closeCode == CLOSE_SIGN_IN_AGAIN -> _state.value = LiveConnectionState.RECONNECTING
                 else -> {
                     _state.value = if (end.wasWelcomed || _state.value == LiveConnectionState.RECONNECTING) {
                         LiveConnectionState.RECONNECTING
                     } else {
                         LiveConnectionState.UNAVAILABLE
                     }
-                    waitForRetry(retryDelay(failedAttempts))
+                    val isTapped = waitForRetry(retryDelay(failedAttempts))
+                    if (isTapped) {
+                        failedAttempts = 0
+                        showNewAttempt()
+                    }
                 }
             }
         }
     }
 
+    /** Only after a tap: what the app tries by itself doesn't take the note away. */
+    private fun showNewAttempt() {
+        if (_state.value == LiveConnectionState.UNAVAILABLE) _state.value = LiveConnectionState.CONNECTING
+    }
+
     private fun retryDelay(failedAttempts: Int): Duration =
         FIRST_RETRY_DELAY * (1 shl (failedAttempts - 1).coerceIn(0, MAX_RETRY_DOUBLINGS))
 
-    private suspend fun waitForRetry(maxWait: Duration) {
-        retryRequests.tryReceive()
-        withTimeoutOrNull(maxWait) { retryRequests.receive() }
+    /** True when the user didn't want to wait. */
+    private suspend fun waitForRetry(maxWait: Duration): Boolean {
+        appReturns.tryReceive()
+        return withTimeoutOrNull(maxWait) {
+            select {
+                retryTaps.onReceive { true }
+                appReturns.onReceive { false }
+            }
+        } ?: false
     }
 
     private suspend fun waitForUser(state: LiveConnectionState) {
         _state.value = state
-        retryRequests.tryReceive()
-        retryRequests.receive()
+        retryTaps.tryReceive()
+        retryTaps.receive()
         _state.value = LiveConnectionState.CONNECTING
     }
 
@@ -257,61 +290,83 @@ class LiveGameSocket(
     }
 
     /** Returns when the connection is over, whatever ended it. */
-    private suspend fun connectOnce(onFrame: suspend (LiveServerFrame) -> Unit): ConnectionEnd {
-        var wasWelcomed = false
+    private suspend fun connectOnce(isRejectedToken: Boolean, onFrame: suspend (LiveServerFrame) -> Unit): ConnectionEnd {
+        val steps = AttemptSteps()
         var closeCode: Int? = null
         isServerTellingTime = false
+        var failure: Exception? = null
         try {
-            val socketUrl = liveSocketUrl(settingsRepository.getServerUrl())
-            val accessToken = authSession.currentTokens()?.accessToken
-            val isSlow = settingsRepository.getSlowGameConnectionFlow().first()
-            httpClient.webSocket(
-                request = {
-                    url(socketUrl)
-                    accessToken?.let { bearerAuth(it) }
-                }
-            ) {
-                session = this
-                untilRead {
-                    outbox = if (isSlow) slowOutbox(outgoing) else outgoing
-                    this@LiveGameSocket.send(LiveClientFrame.Hello())
-                    val welcomeWatch = launch { failWithoutWelcome() }
-                    val messages = incoming.consumeAsFlow().let { if (isSlow) it.deliveredLate() else it }
-                    collectUntilSilence(messages) { message ->
-                        val frame = (message as? Frame.Text)?.let { parse(it.readText()) } ?: return@collectUntilSilence
-                        // The player has left, what still comes in would show up on the next visit
-                        if (_state.value == LiveConnectionState.CLOSED) return@collectUntilSilence
-                        if (frame is LiveServerFrame.Time) {
-                            clock.onAnswer(frame.id, frame.serverTime)
-                            lastAnsweredQuestion.value = frame.id
-                            return@collectUntilSilence
-                        }
-                        if (frame is LiveServerFrame.Welcome) {
-                            wasWelcomed = true
-                            welcomeWatch.cancel()
-                            clock.restart(frame.serverTime)
-                            isServerTellingTime = FEATURE_TIME in frame.features
-                            if (isServerTellingTime) launch { keepAskingForTheTime() }
-                        }
-                        onFrame(frame)
-                        if (frame is LiveServerFrame.Welcome) _state.value = LiveConnectionState.CONNECTED
+            withHelpers {
+                val attemptWatch = launch { giveUpWithoutWelcome() }
+                refreshTokenIfNeeded(isRejectedToken)
+                steps.hasToken()
+                val socketUrl = liveSocketUrl(settingsRepository.getServerUrl())
+                val accessToken = authSession.currentTokens()?.accessToken
+                val isSlow = settingsRepository.getSlowGameConnectionFlow().first()
+                httpClient.webSocket(
+                    request = {
+                        url(socketUrl)
+                        accessToken?.let { bearerAuth(it) }
                     }
+                ) {
+                    steps.hasSocket()
+                    session = this
+                    readFrames(isSlow = isSlow, onFrame = onFrame) {
+                        attemptWatch.cancel()
+                        steps.isWelcomed()
+                        logger.logInfo("Live games: connected after $steps")
+                    }
+                    closeCode = closeCodeOrNull()
                 }
-                closeCode = closeCodeOrNull()
             }
         } catch (e: Exception) {
             currentCoroutineContext().ensureActive()
-            logger.logWarning("Live games: connection ended (${e.message})")
+            failure = e
         } finally {
             session = null
             outbox = null
         }
-        return ConnectionEnd(wasWelcomed = wasWelcomed, closeCode = closeCode)
+        logger.logInfo("Live games: connection ended after $steps, close code $closeCode, ${failure?.message ?: "no error"}")
+        return ConnectionEnd(
+            wasWelcomed = steps.wasWelcomed,
+            closeCode = closeCode,
+            isLoginRefused = failure is WebSocketException,
+            isGivenUpByUser = failure is RetryTapped,
+        )
     }
 
-    /** What [read] launches ends with it: the connection waits for everything launched in the session itself, and would never be over. */
-    private suspend fun untilRead(read: suspend CoroutineScope.() -> Unit) = coroutineScope {
-        read()
+    /** Says hello and reads until the connection is over. */
+    private suspend fun DefaultWebSocketSession.readFrames(
+        isSlow: Boolean,
+        onFrame: suspend (LiveServerFrame) -> Unit,
+        onWelcome: suspend () -> Unit,
+    ) = withHelpers {
+        outbox = if (isSlow) slowOutbox(outgoing) else outgoing
+        this@LiveGameSocket.send(LiveClientFrame.Hello())
+        val messages = incoming.consumeAsFlow().let { if (isSlow) it.deliveredLate() else it }
+        collectUntilSilence(messages) { message ->
+            val frame = (message as? Frame.Text)?.let { parse(it.readText()) } ?: return@collectUntilSilence
+            // The player has left, what still comes in would show up on the next visit
+            if (_state.value == LiveConnectionState.CLOSED) return@collectUntilSilence
+            if (frame is LiveServerFrame.Time) {
+                clock.onAnswer(frame.id, frame.serverTime)
+                lastAnsweredQuestion.value = frame.id
+                return@collectUntilSilence
+            }
+            if (frame is LiveServerFrame.Welcome) {
+                onWelcome()
+                clock.restart(frame.serverTime)
+                isServerTellingTime = FEATURE_TIME in frame.features
+                if (isServerTellingTime) launch { keepAskingForTheTime() }
+            }
+            onFrame(frame)
+            if (frame is LiveServerFrame.Welcome) _state.value = LiveConnectionState.CONNECTED
+        }
+    }
+
+    /** What [block] launches ends with it: launched in the session itself, the connection would wait for it and never be over. */
+    private suspend fun withHelpers(block: suspend CoroutineScope.() -> Unit) = coroutineScope {
+        block()
         coroutineContext.cancelChildren()
     }
 
@@ -321,9 +376,9 @@ class LiveGameSocket(
         silenceWatch.cancel()
     }
 
-    private suspend fun failWithoutWelcome() {
-        delay(WELCOME_TIMEOUT)
-        throw IOException("no welcome")
+    private suspend fun giveUpWithoutWelcome() {
+        val isTapped = withTimeoutOrNull(ATTEMPT_TIMEOUT) { retryTaps.receive() } != null
+        throw if (isTapped) RetryTapped() else IOException("no welcome")
     }
 
     private suspend fun failOnSilence() {
@@ -379,7 +434,43 @@ class LiveGameSocket(
         null
     }
 
-    private class ConnectionEnd(val wasWelcomed: Boolean, val closeCode: Int?)
+    private class RetryTapped : Exception("the user tapped retry")
+
+    private class ConnectionEnd(
+        val wasWelcomed: Boolean,
+        val closeCode: Int?,
+        val isLoginRefused: Boolean,
+        val isGivenUpByUser: Boolean,
+    ) {
+        /** Older servers close with the same code when another device takes over, but never before the greeting. */
+        private val wasReplacedBeforeWelcome = !wasWelcomed && (closeCode == CLOSE_REPLACED_BEFORE_WELCOME || closeCode == CLOSE_REPLACED)
+
+        /** Once each, a second time in a row it is no coincidence. */
+        fun isWorthAnotherAttemptNow(previous: ConnectionEnd?): Boolean =
+            (isLoginRefused && previous?.isLoginRefused != true) ||
+                (wasReplacedBeforeWelcome && previous?.wasReplacedBeforeWelcome != true)
+    }
+
+    /** How far an attempt came and how long each step took, for the log. */
+    private class AttemptSteps {
+        private val start = TimeSource.Monotonic.markNow()
+        private val steps = mutableListOf<String>()
+        var wasWelcomed = false
+            private set
+
+        fun hasToken() = add("token")
+        fun hasSocket() = add("handshake")
+        fun isWelcomed() {
+            wasWelcomed = true
+            add("welcome")
+        }
+
+        private fun add(step: String) {
+            steps += "$step at ${start.elapsedNow().inWholeMilliseconds} ms"
+        }
+
+        override fun toString() = "${start.elapsedNow().inWholeMilliseconds} ms (${steps.joinToString()})"
+    }
 }
 
 private fun liveSocketUrl(serverUrl: String): String =
