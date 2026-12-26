@@ -22,7 +22,7 @@ internal class LastingMeshes<Shapes : Any, Meshes : Any>(
 
     val isPrepared: Boolean get() = shapes != null || meshes != null
 
-    /** Takes long, so away from the main thread. */
+    /** Takes long, so away from the main thread. Counts only as long as somebody holds the engine. */
     suspend fun prepare() = building.withLock { if (!isPrepared) shapes = build() }
 
     /** On the main thread. Without [prepare] it has to wait for the shapes. */
