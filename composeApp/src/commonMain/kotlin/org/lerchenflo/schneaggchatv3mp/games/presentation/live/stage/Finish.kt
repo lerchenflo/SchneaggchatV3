@@ -16,7 +16,7 @@ internal enum class Finish {
     LEFT_INDICATOR,
     RIGHT_INDICATOR,
 
-    /** With grain and worn places, mirrors a bit far away. */
+    /** With grain, on the lanes of the race also with what many cars leave behind. */
     ASPHALT,
     GRASS,
     LEAVES,

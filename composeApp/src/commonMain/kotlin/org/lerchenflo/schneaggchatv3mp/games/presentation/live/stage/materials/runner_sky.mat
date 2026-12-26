@@ -72,8 +72,8 @@ fragment {
         float height = clamp(ray.y * 2.2, 0.0, 1.0);
         vec3 sky = mix(materialParams.horizon, materialParams.zenith, sqrt(height));
         float towardsSun = max(dot(ray, -materialParams.sunDirection), 0.0);
-        float disc = smoothstep(0.9990, 0.9994, towardsSun);
-        sky += materialParams.sunGlow * (0.35 * pow(towardsSun, 24.0) + 6.0 * disc);
+        float disc = smoothstep(0.99955, 0.9997, towardsSun);
+        sky += materialParams.sunGlow * (0.22 * pow(towardsSun, 24.0) + 0.5 * pow(towardsSun, 400.0) + 6.0 * disc);
 
         // Snow and clouds are only as white as the day is bright
         float brightest = max(materialParams.horizon.r, max(materialParams.horizon.g, materialParams.horizon.b));

@@ -13,8 +13,8 @@ import kotlin.random.Random
 private val Bark = Color(0xFF4A3A2C)
 private val FirShade = Color(0xFF1B2F24)
 private val FirLight = Color(0xFF4A6545)
-private val LeafShade = Color(0xFF2E4127)
-private val LeafLight = Color(0xFF7C8C52)
+private val LeafShade = Color(0xFF22331F)
+private val LeafLight = Color(0xFF8E9C58)
 private const val BRANCHES = 11
 
 /** A spruce around zero with uneven branches, about [height] high. */
@@ -31,7 +31,7 @@ internal fun MeshBuilder.spruce(random: Random, height: Float) {
         val start = random.nextFloat()
         skin(columns = BRANCHES, rows = 3, isClosed = true, glow = Finish.LEAVES.mark, color = { point ->
             val out = ((point.x * point.x + point.z * point.z) / (radius * radius)).coerceIn(0f, 1f)
-            lerp(FirShade, FirLight, out * lightness)
+            lerp(FirShade, FirLight, out * lightness * (0.55f + 0.6f * share))
         }) { column, row ->
             // To the left, seen from outside
             val angle = -(column + start) * 2 * PI.toFloat() / BRANCHES
@@ -52,7 +52,7 @@ internal fun MeshBuilder.leafTree(random: Random, height: Float, isNear: Boolean
         val out = height * 0.2f * sin(PI.toFloat() * (0.16f + 0.76f * share)) * random.between(0.75f, 1.1f)
         val size = height * if (isNear) random.between(0.1f, 0.15f) else random.between(0.17f, 0.21f)
         val center = Point3(cos(angle) * out, height * (0.36f + 0.5f * share), sin(angle) * out)
-        lump(center, size, random, lightness = random.between(0.45f, 1f) * (0.6f + 0.4f * share), columns = if (isNear) 9 else 7, rows = if (isNear) 6 else 5)
+        lump(center, size, random, lightness = random.between(0.6f, 1f) * (0.3f + 0.7f * share), columns = if (isNear) 9 else 7, rows = if (isNear) 6 else 5)
     }
 }
 
