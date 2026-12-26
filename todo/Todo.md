@@ -95,8 +95,6 @@ How it works (user, 2026-12-26, app repo): the user tests on the phone, the "Tes
 
 **Failing server tests of the night branch** (from the server session, 2026-12-26):
 
-- `game-59` · M · Vollgas (server): an honest player is told "This is not possible" after a short lost connection (games.md)
-- `game-60` · S · Server test fails now and then: "a slow tick is in the log, once a minute" (games.md)
 
 After that:
 
