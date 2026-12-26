@@ -20,18 +20,24 @@ internal enum class Signal(val isLeft: Boolean = false, val isRight: Boolean = f
 
 private const val BLINK_MILLIS = 340L
 
+/** While somebody brakes as hard as possible. */
+private const val QUICK_BLINK_MILLIS = BLINK_MILLIS / 3
+
 /** The rhythm of a signal. It counts from when this phone hears of it, so it always begins with light. */
 internal class Blinker {
     private var signal = Signal.NONE
+    private var blinkMillis = BLINK_MILLIS
     private var since = 0L
 
     /** Which lamps are lit at this moment. */
-    fun lit(wanted: Signal, now: Long): Signal {
-        if (wanted != signal) {
+    fun lit(wanted: Signal, now: Long, isQuick: Boolean = false): Signal {
+        val wantedMillis = if (isQuick) QUICK_BLINK_MILLIS else BLINK_MILLIS
+        if (wanted != signal || wantedMillis != blinkMillis) {
             signal = wanted
+            blinkMillis = wantedMillis
             since = now
         }
-        return if ((now - since) / BLINK_MILLIS % 2 == 0L) signal else Signal.NONE
+        return if ((now - since) / blinkMillis % 2 == 0L) signal else Signal.NONE
     }
 }
 
@@ -72,7 +78,7 @@ private const val SLOWNESS_SECONDS = 0.12f
 private const val FLICKER_MILLIS = 110L
 private const val WARNS_AT_LEAST_MILLIS = 2_000L
 
-/** Whoever brakes hard flickers at the rear, and the hazard lights go on until there is gas again. */
+/** Whoever brakes hard flickers at the rear, and the hazard lights go on until there is gas again, quicker as long as the car brakes hard. */
 internal class BrakeLights {
     private val slowing = Follower(SLOWNESS_SECONDS)
     private var speedBefore: Double? = null
@@ -83,6 +89,7 @@ internal class BrakeLights {
     var isLit = false
         private set
     val isWarning: Boolean get() = warnsSince != null
+    val isBrakingHard: Boolean get() = hardSince != null
 
     fun follow(drive: Drive, now: Long, seconds: Float) {
         val speed = drive.shown.speed

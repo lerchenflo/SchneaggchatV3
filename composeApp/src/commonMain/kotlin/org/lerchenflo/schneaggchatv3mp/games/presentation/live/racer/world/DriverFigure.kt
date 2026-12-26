@@ -72,7 +72,8 @@ internal class DriverFigure(stage: RunnerStage, private val car: VehicleFigure, 
         car.moveTo(x, z, turn = turn, pitch = motion.pitch, roll = motion.roll, driven = driven.coerceAtLeast(0f))
         val isFlashing = isFlashing(now, flashedAt)
         brakeLights.follow(drive, now, seconds)
-        car.switch(daytime.lights(brakeLights.isLit, isFlashing, signal = blinker.lit(signalOf(drive, chosen, now), now)))
+        val signal = blinker.lit(signalOf(drive, chosen, now), now, isQuick = brakeLights.isBrakingHard)
+        car.switch(daytime.lights(brakeLights.isLit, isFlashing, signal))
         // Blinks as long as a second crash is not counted
         car.isShown = !drive.isProtected(now) || now / BLINK_MILLIS % 2 == 0L
         (beams + flashBeams).forEach { it.moveTo(x, BEAM_HEIGHT, z - BEAM_AHEAD, turn = turn) }
