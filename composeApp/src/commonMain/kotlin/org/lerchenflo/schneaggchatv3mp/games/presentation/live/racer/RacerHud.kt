@@ -56,6 +56,7 @@ import schneaggchatv3mp.composeapp.generated.resources.live_racer_boost
 import schneaggchatv3mp.composeapp.generated.resources.live_racer_hazard_lights
 import schneaggchatv3mp.composeapp.generated.resources.live_racer_jam_ahead
 import schneaggchatv3mp.composeapp.generated.resources.live_racer_light_horn
+import schneaggchatv3mp.composeapp.generated.resources.live_racer_look_back
 import schneaggchatv3mp.composeapp.generated.resources.live_racer_metres_left
 import schneaggchatv3mp.composeapp.generated.resources.live_racer_rank
 import schneaggchatv3mp.composeapp.generated.resources.live_racer_steer_by_tilt
