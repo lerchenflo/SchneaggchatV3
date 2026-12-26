@@ -2,6 +2,7 @@ package org.lerchenflo.schneaggchatv3mp.games.presentation.live.racer.world
 
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.RacerRace
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.Vehicle
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.Point3
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.vehicles.VehicleFigure
 import kotlin.math.PI
 import kotlin.math.atan2
@@ -40,6 +41,8 @@ internal class TrafficView(private val garage: Garage, private val daytime: Dayt
             !car.isSeen
         }
     }
+
+    fun hideBetween(eye: Point3, watchedZ: Float) = shown.values.forEach { it.figure.hideBetween(eye, watchedZ) }
 
     /** Those who come towards somebody with flashing lights answer. */
     fun answer(race: RacerRace, flasherPlace: Double) {

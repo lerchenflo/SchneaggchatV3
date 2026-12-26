@@ -1,5 +1,6 @@
 package org.lerchenflo.schneaggchatv3mp.games.presentation.live.racer.world
 
+import kotlinx.coroutines.CoroutineScope
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.CarLook
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.CAR_LENGTH
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.CAR_WIDTH
@@ -39,18 +40,18 @@ private const val HALF_WIDTH = (CAR_WIDTH / 2).toFloat()
 private const val HALF_LENGTH = (CAR_LENGTH / 2).toFloat()
 
 /** The whole picture of the race: moves on the race itself and everything that is seen of it. */
-internal class RacerShow(private val stage: RunnerStage, private val input: RacerWorldInput) : StageShow {
+internal class RacerShow(private val stage: RunnerStage, private val input: RacerWorldInput, workshop: CoroutineScope) : StageShow {
     private class Driver(val look: CarLook, val figure: DriverFigure)
 
     private val race = input.race
     private val happenings = race.happenings.reader()
     private val daytime = Daytime.of(race.startsAt)
-    private val garage = Garage(stage)
+    private val garage = Garage(stage, workshop)
     private val road = RoadView(stage, seed = race.startsAt, race.finish)
     private val traffic = TrafficView(garage, daytime)
     private val drivers = HashMap<String, Driver>()
     private val sparks = ParticlesView(stage, stage.mesh(sparkShape()), MetalSparks)
-    private val smoke = ParticlesView(stage, stage.mesh(smokeShape()), Smoke)
+    private val smoke = ParticlesView(stage, stage.mesh(smokeShape()), Smoke, stage.glass)
     private val flames = ParticlesView(stage, stage.mesh(flameShape()), Flames)
     private val streaks = WindView(stage, RoadWind, streakShape())
     private val signs = DriverSigns(stage, input.pictureOf)
@@ -96,6 +97,8 @@ internal class RacerShow(private val stage: RunnerStage, private val input: Race
         val speed = followed.state.speed
         val figure = figureOf(followed)
         this.camera.follow(figure, speed, followed.isBoosting(race.now), around(seconds), seconds, camera)
+        traffic.hideBetween(camera.eye, figure.z)
+        race.drives.forEach { if (it !== followed) figureOf(it).hideBetween(camera.eye, figure.z) }
         streaks.show(if (followed.isBoosting(race.now)) 1f else 0f, seconds, from = Point3(figure.x, 0f, camera.eye.z))
         showSigns(followed, from = camera.eye.z)
     }

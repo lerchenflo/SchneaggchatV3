@@ -118,13 +118,17 @@ internal fun BoxScope.DrivingControls(
         if (hasPad) SteeringPad(steering, modifier = Modifier.size(PAD_WIDTH, PAD_HEIGHT)) else brake()
     }
     Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp)) {
-        if (!isWide) Dial(numbers, needle)
         BoostButton(fill = numbers.boostFill, isBoosting = numbers.isBoosting, onClick = { onAction(RacerLiveAction.OnBoost) })
         Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.Bottom) {
             if (isWide) Dial(numbers, needle)
             if (hasPad) brake()
             GasPedal(isPressed = steering.hasGas, onChange = { steering.hasGas = it })
         }
+    }
+    if (!isWide) {
+        // Between the round buttons, or between the pedals if there is nothing else
+        val above = if (hasPad) PAD_HEIGHT + 12.dp else 0.dp
+        Box(modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 16.dp + above)) { Dial(numbers, needle) }
     }
 }
 

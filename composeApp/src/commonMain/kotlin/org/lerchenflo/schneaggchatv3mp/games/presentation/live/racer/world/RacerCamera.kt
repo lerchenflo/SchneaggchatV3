@@ -18,9 +18,9 @@ private const val ABOVE = 1.75f
 private const val OPENING = 48f
 
 /** Upright the width decides how much of the road is seen, so it stands higher and further back. */
-private const val BEHIND_UPRIGHT = 6.6f
-private const val ABOVE_UPRIGHT = 2.7f
-private const val OPENING_UPRIGHT = 64f
+private const val BEHIND_UPRIGHT = 7.6f
+private const val ABOVE_UPRIGHT = 3.1f
+private const val OPENING_UPRIGHT = 76f
 private const val UPRIGHT_BELOW_ASPECT = 0.7f
 private const val SIDEWAYS_FROM_ASPECT = 1.4f
 
