@@ -41,6 +41,7 @@ CMP Multiplatform Chat - App für Android, iOS und Desktop
 - Events: Events ohne Ende verschwinden nicht mehr schon beim Start
 - Profilbild: Neues Bild ohne Neustart sichtbar
 - Spiele: Spielstände und Tagesergebnisse gehen nicht mehr verloren
+- Navigation: Tippen öffnet immer den richtigen Bildschirm
 
 ### 3.1.2
 

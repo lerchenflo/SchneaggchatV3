@@ -1,5 +1,6 @@
 package org.lerchenflo.schneaggchatv3mp.app.navigation
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
@@ -7,6 +8,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSerializable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
 import androidx.navigation3.runtime.NavBackStack
 import androidx.navigation3.runtime.NavEntry
@@ -19,6 +21,7 @@ import androidx.savedstate.serialization.SavedStateConfiguration
 import kotlinx.serialization.PolymorphicSerializer
 import kotlinx.serialization.modules.SerializersModule
 import kotlinx.serialization.modules.polymorphic
+import org.lerchenflo.schneaggchatv3mp.sharedUi.touchableWhile
 import kotlin.reflect.KClass
 
 class NavigationState(
@@ -185,8 +188,22 @@ fun NavigationState.decoratedEntriesMap(
         rememberDecoratedNavEntries(
             backStack = stack,
             entryDecorators = listOf(rememberViewModelStoreNavEntryDecorator()),
-            entryProvider = entryProvider
+            entryProvider = { key -> entryProvider(key).touchableWhileOnTopOf(stack) }
         )
+    }
+}
+
+/**
+ * Two screens overlap while one opens or closes. Only the one on top of the [stack] takes touches,
+ * so a quick second tap doesn't open something on the screen that was just left.
+ */
+private fun NavEntry<NavKey>.touchableWhileOnTopOf(stack: List<NavKey>): NavEntry<NavKey> {
+    val entry = this
+    return NavEntry(navEntry = entry) { key ->
+        Box(
+            propagateMinConstraints = true,
+            modifier = Modifier.touchableWhile { stack.lastOrNull() == key },
+        ) { entry.Content() }
     }
 }
 
