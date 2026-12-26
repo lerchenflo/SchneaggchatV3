@@ -34,16 +34,49 @@ fragment {
         return mix(materialParams.road * 0.8, sky, smoothstep(-0.5, 0.6, ray.y));
     }
 
-    // As in RacerPhysics.kt
+    // In meters, as in RacerPhysics.kt
     const float LANE_WIDTH = 3.5;
     const float LANES_END = 10.5;
 
+    // From the middle of a lane to the wheels of a car, and how much of the road is looked at for one mark or repair
+    const float WHEEL_ASIDE = 0.78;
+    const float MARK_EVERY = 45.0;
+    const float REPAIR_EVERY = 38.0;
+
+    // The same number from 0 to 1 for the same cell
     float chance(highp vec2 cell) {
         highp vec2 small = mod(cell, 289.0);
         return fract(sin(small.x * 12.9898 + small.y * 78.233) * 43758.5453);
     }
 
-    // Everything from 0 to 1
+    // Where everybody's wheels roll. Not everywhere the same, or the road looks folded
+    float polishedAt(highp float along, highp float lane, float aside) {
+        float used = 0.25 + 0.75 * grain(vec2(lane * 5.0 + 3.0, along * 0.022));
+        return used * (1.0 - smoothstep(0.05, 0.6, abs(abs(aside) - WHEEL_ASIDE)));
+    }
+
+    // Two strips of somebody who braked: they begin and end softly and drift a bit to one side
+    float rubberAt(highp float along, highp float lane, float aside) {
+        highp float marks = along / MARK_EVERY + lane * 0.37;
+        highp vec2 cell = vec2(lane + 7.0, floor(marks));
+        float share = fract(marks);
+        float drift = (chance(cell + 3.0) - 0.5) * 1.6 * share;
+        float strip = 1.0 - smoothstep(0.09, 0.15, abs(abs(aside + drift) - WHEEL_ASIDE));
+        return step(0.62, chance(cell)) * strip * smoothstep(0.05, 0.3, share) * (1.0 - smoothstep(0.55, 0.95, share));
+    }
+
+    // Meters from here to the edge of a repaired piece, negative outside of it
+    float insideRepair(highp float along, highp float lane, float aside) {
+        highp float repairs = along / REPAIR_EVERY + lane * 0.61;
+        highp vec2 cell = vec2(lane + 19.0, floor(repairs));
+        if (chance(cell) < 0.7) return -1.0;
+        float from = 2.0;
+        float to = from + 4.0 + 9.0 * chance(cell + 12.0);
+        float at = fract(repairs) * REPAIR_EVERY;
+        return min(min(at - from, to - at), LANE_WIDTH / 2.0 - 0.13 - abs(aside));
+    }
+
+    // What many cars leave behind on the road, everything from 0 to 1
     struct Wear {
         float polished;
         float rubber;
@@ -51,31 +84,17 @@ fragment {
         float seam;
     };
 
-    // What many cars leave behind: polished wheel tracks, tyre marks of those who braked, repaired pieces with a seam around
     Wear wearAt(highp vec2 place) {
-        Wear wear = Wear(0.0, 0.0, 0.0, 0.0);
-        if (abs(place.x) > LANES_END) return wear;
+        if (abs(place.x) > LANES_END) return Wear(0.0, 0.0, 0.0, 0.0);
         highp float lane = floor(place.x / LANE_WIDTH);
         float aside = (fract(place.x / LANE_WIDTH) - 0.5) * LANE_WIDTH;
-        // Not everywhere the same, or the road looks folded
-        float used = 0.25 + 0.75 * grain(vec2(lane * 5.0 + 3.0, place.y * 0.022));
-        wear.polished = used * (1.0 - smoothstep(0.05, 0.6, abs(abs(aside) - 0.8)));
-
-        highp float braked = place.y / 45.0 + lane * 0.37;
-        float along = fract(braked);
-        highp vec2 where = vec2(lane + 7.0, floor(braked));
-        float drift = (chance(where + 3.0) - 0.5) * 1.6 * along;
-        float strip = 1.0 - smoothstep(0.09, 0.15, abs(abs(aside + drift) - 0.76));
-        wear.rubber = step(0.62, chance(where)) * strip * smoothstep(0.05, 0.3, along) * (1.0 - smoothstep(0.55, 0.95, along));
-
-        highp float mended = place.y / 38.0 + lane * 0.61;
-        float within = fract(mended) * 38.0;
-        float size = 4.0 + 9.0 * chance(vec2(floor(mended), lane + 31.0));
-        float inside = min(min(within - 2.0, 2.0 + size - within), 1.62 - abs(aside));
-        float isMended = step(0.7, chance(vec2(lane + 19.0, floor(mended))));
-        wear.repaired = isMended * smoothstep(0.0, 0.03, inside);
-        wear.seam = isMended * (1.0 - smoothstep(0.02, 0.07, abs(inside)));
-        return wear;
+        float inside = insideRepair(place.y, lane, aside);
+        return Wear(
+            polishedAt(place.y, lane, aside),
+            rubberAt(place.y, lane, aside),
+            smoothstep(0.0, 0.03, inside),
+            1.0 - smoothstep(0.02, 0.07, abs(inside))
+        );
     }
 
     void material(inout MaterialInputs material) {
