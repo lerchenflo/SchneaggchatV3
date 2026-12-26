@@ -81,6 +81,8 @@ The "Test game session" now only builds the app side of what the server session 
 
 How it works (user, 2026-12-26, app repo): the user tests on the phone, the "Test game session" looks into it and pushes the points to `main` as items here. The other session pulls `main` often, builds the fixes and pushes them to `main` right away (this replaces "no push to `main`" of the night run for these items). The user builds straight from `main` onto the phone, so it must compile before every push. Finished items out of the list in the same push.
 
+- `game-81` · M · Online games: endless spinner on bad internet, Retry without effect, own phone taken for another device (games.md)
+- `game-91` · M · Online games: the app remembers the lobby settings of every game, card games start with hard bots, app only (games.md)
 - `game-62` · M · Vollgas: a lawn mower tractor and a big van as cars (games.md)
 - `game-64` · L · Vollgas: crashes look bad and always the same, no matter how hard (games.md)
 - `game-73` · L · Vollgas: every car has a health bar, empty means out of the race, app and server together (games.md)
