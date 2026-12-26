@@ -29,7 +29,7 @@ internal class CageSurface(private val cage: Cage) {
                 val b = cage.points[face.corners[corner]]
                 val c = cage.points[face.corners[corner + 1]]
                 val place = placeIn(a, b, c, across, up, at) ?: continue
-                if (nearest == null || place.dot(out) > nearest!!.place.dot(out)) nearest = Spot(place, (b - a).cross(c - a).normalized())
+                if ((nearest == null) || (place.dot(out) > nearest.place.dot(out))) nearest = Spot(place, (b - a).cross(c - a).normalized())
             }
         }
         return nearest

@@ -198,7 +198,11 @@ class RunnerBody(startLane: Int, private val pace: RunnerPace) {
                 laneAt(before) != thing.lane -> ContactKind.BUMP
                 else -> ContactKind.CRASH
             }
-            ObjectKind.COIN, ObjectKind.ITEM -> ContactKind.PICKUP.takeIf { thing.lane != laneAt(now) || abs((thing.height ?: 0.0) - feet) <= PICKUP_HEIGHT }
+            ObjectKind.COIN, ObjectKind.ITEM -> ContactKind.PICKUP.takeIf {
+                val height = thing.height ?: 0.0
+                // The magnet doesn't reach up to the coins for whoever flies
+                abs(height - feet) <= PICKUP_HEIGHT || thing.lane != laneAt(now) && height < FLY_HEIGHT
+            }
             ObjectKind.SLIME -> ContactKind.SLIP.takeIf { flight == null && ground < EDGE_HELP }
         }
     }

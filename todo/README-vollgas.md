@@ -27,11 +27,13 @@ For the agent on the other device. It continues here, the night run takes over a
 
 1. **Server: make the race tests green**, see below. Then `beta`, right after it the app part into `main`. Take these out of the list then: `game-71`, `game-72`, `game-73`, `game-75`, `game-76`, `game-77`, `game-85`.
 2. **One real race with app and server together** (emulator or phone): health bar, blinkers, jam, a car that breaks down, who leaves and comes back.
-3. **Pictures** (app only): a trailer looks like a van (`RacerMeshes` in `Garage.kt`); motorcycles and bicycles on the trailers; the cars already move aside for the emergency lane (`Vehicle.aside`), but nobody has looked at it yet (`game-88`, `game-89`, `game-90`).
+3. **Pictures** (app only): built are the trailer with two motorcycles (`TrailerShape.kt`) and the hazard lights of vehicles in a jam, both never seen on a device. Open in `game-89`: bicycles on a rack of some cars, and a trailer that follows a bit late when changing lanes. Look at how the cars move aside for the emergency lane (`game-90`).
 4. **`game-64` crashes by strength: built, never seen on a device.** Skids and spins by strength, parts and glass fly, the hit vehicle is shoved, slow motion of the picture after a hard one (`Crash.kt`, `CrashMotion.kt`, `CarEnding.kt`, `RacerEffects.kt`). Whoever is out flies or rolls to the place of their `WRECK` (`wreckId`) and stays there as their own dented car with hazard lights and smoke, so the wreck of `game-88` has its picture. Look at: height of a car on its roof, the way to that place, stutter with many parts.
 5. `game-83` light of the cars behind on the road, then `game-87` crash film (after `game-64`), then the rest of `game-66` (stutter).
 
 Also wanted (user, 2026-12-26), not started: **a setting for the number of lanes**, down to one in each direction. `LANES_PER_SIDE` is fixed in `RacerPhysics.kt`; road picture, traffic, start grid, computer drivers and "always a way through" depend on it. Interview the user first (which numbers, how one overtakes with a single lane).
+
+When everything is finished: all of it into `main`, then delete the branch `night-games-2026-12-26` (user, 2026-12-26). In the same push goes the magnet of Snail Rush (`RunnerBody.kt`, shared file, the server session has it): it doesn't reach up to the coins for whoever flies any more.
 
 ## Server: what is known
 

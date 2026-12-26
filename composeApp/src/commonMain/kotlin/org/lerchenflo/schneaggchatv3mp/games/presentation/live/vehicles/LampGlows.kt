@@ -27,7 +27,9 @@ internal class LampPlaces(body: MeshShape) {
     private val indicators = body.cornersWith(Finish.RIGHT_INDICATOR)
     val frontIndicator: Point3 = indicators.minBy { it.z }
     val rearIndicator: Point3 = indicators.maxBy { it.z }
-    val brakeLight: Point3 = body.cornersWith(Finish.REAR_LIGHT).filter { it.x > rearIndicator.x / 2 }.middle()
+
+    /** Those at the very end: a car that pulls a trailer has its own ones in front of it. */
+    val brakeLight: Point3 = body.cornersWith(Finish.REAR_LIGHT).filter { it.x > rearIndicator.x / 2 && it.z > rearIndicator.z - 1f }.middle()
 
     private fun List<Point3>.middle(): Point3 = fold(Point3.Zero, Point3::plus) * (1f / size)
 }

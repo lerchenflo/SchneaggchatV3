@@ -37,6 +37,12 @@ internal class VehicleShape(
             axles = tractorAxles(detail),
         )
 
+        fun carWithTrailer(road: Color, detail: Detail = Detail.FULL) = VehicleShape(
+            body = carWithTrailerShape(detail),
+            shadow = contactShadow(WITH_TRAILER_WIDTH, WITH_TRAILER_LENGTH, road),
+            axles = carWithTrailerAxles(detail),
+        )
+
         private fun heavy(body: MeshShape, axles: List<Float>, length: Float, road: Color, detail: Detail) = VehicleShape(
             body = body,
             shadow = contactShadow(HEAVY_WIDTH, length, road),

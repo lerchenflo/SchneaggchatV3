@@ -117,6 +117,7 @@ internal class TrafficView(private val garage: Garage, private val daytime: Dayt
     )
 
     private fun signalOf(vehicle: Vehicle, now: Long): Signal {
+        if (vehicle.hasHazards) return Signal.HAZARDS
         val change = vehicle.change?.takeIf { vehicle.isIndicating(now) } ?: return Signal.NONE
         // Lanes are counted from the middle of the road, so a higher one is always to the right of the driver
         return if (change.to < vehicle.lane) Signal.LEFT else Signal.RIGHT
