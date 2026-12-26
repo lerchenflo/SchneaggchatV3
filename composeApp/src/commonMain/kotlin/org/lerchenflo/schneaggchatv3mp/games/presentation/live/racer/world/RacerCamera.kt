@@ -24,9 +24,10 @@ private const val OPENING_UPRIGHT = 76f
 private const val UPRIGHT_BELOW_ASPECT = 0.7f
 private const val SIDEWAYS_FROM_ASPECT = 1.4f
 
-/** With the speed the view gets wider, so everything beside the road rushes past. A bit closer the car stays big. */
 /** The same for every car, however fast it can go. */
 private const val FULL_EFFECT_SPEED = 240 * KMH
+
+/** With the speed the view gets wider, so everything beside the road rushes past. A bit closer the car stays big. */
 private const val CLOSER_AT_TOP_SPEED = 1.3f
 private const val LOWER_AT_TOP_SPEED = 0.45f
 private const val OPENING_AT_TOP_SPEED = 24f

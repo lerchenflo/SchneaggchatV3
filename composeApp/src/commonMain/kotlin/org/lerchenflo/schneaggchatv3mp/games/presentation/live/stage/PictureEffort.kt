@@ -4,13 +4,13 @@ import io.github.erkko68.filament.AntiAliasing
 import io.github.erkko68.filament.QualityLevel
 import io.github.erkko68.filament.View
 
-private const val WATCHED_PICTURES = 90
+private const val WATCHED_PICTURES = 45
 
 /** So often in a row, for a moment every device can be busy with something else. */
 private const val SLOW_TIMES = 2
 
-/** Longer than that on average is below 50 pictures a second. */
-private const val SLOW_PICTURE_SECONDS = 0.0205f
+/** With 60 pictures a second that is every tenth one missing, which already looks like stuttering. */
+private const val SLOW_PICTURE_SECONDS = 0.0183f
 
 /** A single long one is something else, e.g. the app coming back from the background. */
 private const val HICCUP_SECONDS = 0.12f

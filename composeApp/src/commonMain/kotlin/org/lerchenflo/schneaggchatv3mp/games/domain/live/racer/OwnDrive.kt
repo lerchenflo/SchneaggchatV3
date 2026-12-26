@@ -1,5 +1,6 @@
 package org.lerchenflo.schneaggchatv3mp.games.domain.live.racer
 
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.BlinkerSide
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.CarReport
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.DriverStatus
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.RacerMove
@@ -9,6 +10,9 @@ private const val REPORT_INTERVAL_MILLIS = 80L
 
 /** Hammering the button flashes no faster than this, the server drops more than five in a second. */
 private const val FLASH_PAUSE_MILLIS = 200L
+
+/** As with the light horn: whoever hammers the buttons is told a bit later. */
+private const val BLINKER_PAUSE_MILLIS = 200L
 
 /** A shaky hand touches the rail again and again. Without a pause this long it is still the same touch. */
 private const val RAIL_LEFT_AFTER_MILLIS = 300L
@@ -40,6 +44,11 @@ class OwnDrive(
     private var railTouchedAt: Long? = null
     private var flashedAt: Long? = null
 
+    private val blinkerSwitch = BlinkerSwitch(status.blinker)
+    override val chosenBlinker: BlinkerSide get() = blinkerSwitch.chosen
+    private var toldBlinker = status.blinker
+    private var blinkerToldAt: Long? = null
+
     /** From 0 to 1. */
     val boostFill: Double get() = car.boostFill
 
@@ -70,12 +79,29 @@ class OwnDrive(
         send(RacerMove.Boost(startsAt + now))
     }
 
+    /** Also before the start. */
+    fun blink(button: BlinkerSide, now: Long) {
+        if (!isDriving) return
+        blinkerSwitch.press(button, state.x)
+        tellBlinker(now)
+    }
+
+    private fun tellBlinker(now: Long) {
+        val before = blinkerToldAt
+        if (blinker == toldBlinker || before != null && now - before < BLINKER_PAUSE_MILLIS) return
+        toldBlinker = blinker
+        blinkerToldAt = now
+        send(RacerMove.Blink(blinker))
+    }
+
     // ── Driving ──
 
     fun advance(now: Long, traffic: Collection<Vehicle>) {
         val wasBoostReady = car.boostFill >= 1
         val near = traffic.filter { it.placeAt(now) - state.place in -NEAR_METERS..NEAR_METERS }
         val events = car.advance(now, near)
+        blinkerSwitch.follow(state.x)
+        tellBlinker(now)
         events.closePasses.forEach { tell(RacerHappening.CloseCall(it.vehicle, it.gap)) }
         if (!wasBoostReady && car.boostFill >= 1) tell(RacerHappening.BoostReady)
         if (now - reportedAt >= REPORT_INTERVAL_MILLIS) report()

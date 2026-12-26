@@ -18,6 +18,7 @@ import androidx.compose.material.icons.filled.Bolt
 import androidx.compose.material.icons.filled.ScreenRotation
 import androidx.compose.material.icons.filled.SwapHoriz
 import androidx.compose.material.icons.filled.Swipe
+import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -26,22 +27,33 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.contentColorFor
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.delay
+import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.BlinkerSide
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.RacerMode
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.HudSurface
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.hud.ArcadeText
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.hud.RoundButton
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.racer.world.SIGNAL_BLINK_MILLIS
 import org.lerchenflo.schneaggchatv3mp.sharedUi.core.BackButton
 import schneaggchatv3mp.composeapp.generated.resources.Res
+import schneaggchatv3mp.composeapp.generated.resources.live_racer_blink_left
+import schneaggchatv3mp.composeapp.generated.resources.live_racer_blink_right
 import schneaggchatv3mp.composeapp.generated.resources.live_racer_boost
+import schneaggchatv3mp.composeapp.generated.resources.live_racer_hazard_lights
+import schneaggchatv3mp.composeapp.generated.resources.live_racer_jam_ahead
 import schneaggchatv3mp.composeapp.generated.resources.live_racer_light_horn
 import schneaggchatv3mp.composeapp.generated.resources.live_racer_metres_left
 import schneaggchatv3mp.composeapp.generated.resources.live_racer_rank
@@ -55,6 +67,11 @@ private val HEALTH_BAR_HEIGHT = 26.dp
 private val BUTTON_SIZE = 68.dp
 private val ROUTE_HEIGHT = 22.dp
 private val PAD_HEIGHT = 120.dp
+
+/** So that three of them are as wide as the pad. */
+private val BLINKER_SIZE = 48.dp
+private val BLINKER_GAP = 10.dp
+private val BLINKER_ROW_HEIGHT = 55.dp
 
 /** Upright there is room for this much beside the pedals. */
 private val PAD_WIDTH = 164.dp
@@ -78,6 +95,14 @@ internal fun RacerTopBar(numbers: RacerNumbers, followedId: String?, mode: Racer
                 modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
             )
         }
+    }
+}
+
+@Composable
+internal fun JamWarning(modifier: Modifier = Modifier) = HudSurface(modifier = modifier) {
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)) {
+        Icon(imageVector = Icons.Default.Warning, contentDescription = null, tint = MaterialTheme.colorScheme.error, modifier = Modifier.size(24.dp))
+        Text(text = stringResource(Res.string.live_racer_jam_ahead), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Black)
     }
 }
 
@@ -115,7 +140,16 @@ internal fun BoxScope.DrivingControls(
     val brake = @Composable { BrakePedal(isPressed = steering.hasBrake, onChange = { steering.hasBrake = it }) }
     Column(horizontalAlignment = Alignment.Start, verticalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.align(Alignment.BottomStart).padding(16.dp)) {
         if (steering.canTilt) SteeringSwitch(steering)
-        LightHornButton(onClick = { onAction(RacerLiveAction.OnLightHorn) })
+        val blinkers = @Composable { BlinkerButtons(chosen = numbers.blinker, onPress = { onAction(RacerLiveAction.OnBlinkerPress(it)) }) }
+        if (isWide) {
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.Bottom) {
+                LightHornButton(onClick = { onAction(RacerLiveAction.OnLightHorn) })
+                blinkers()
+            }
+        } else {
+            LightHornButton(onClick = { onAction(RacerLiveAction.OnLightHorn) })
+            blinkers()
+        }
         if (hasPad) SteeringPad(steering, modifier = Modifier.size(PAD_WIDTH, PAD_HEIGHT)) else brake()
     }
     Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp)) {
@@ -127,8 +161,8 @@ internal fun BoxScope.DrivingControls(
         }
     }
     if (!isWide) {
-        // Between the round buttons, or between the pedals if there is nothing else
-        val above = if (hasPad) PAD_HEIGHT + 12.dp else 0.dp
+        // Between the big round buttons, above everything that is wider
+        val above = PAD_HEIGHT + BLINKER_ROW_HEIGHT + 24.dp
         Box(modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 16.dp + above)) { Dial(numbers, needle) }
     }
 }
@@ -169,6 +203,38 @@ private fun SteeringPad(steering: RacerSteering, modifier: Modifier = Modifier) 
                 modifier = Modifier.align(Alignment.TopCenter).padding(8.dp).size(24.dp),
             )
         }
+    }
+}
+
+/** The one that is on pulses like the lamps of the car. */
+@Composable
+private fun BlinkerButtons(chosen: BlinkerSide, onPress: (BlinkerSide) -> Unit) {
+    val isLit by rememberBlinking(chosen)
+    Row(horizontalArrangement = Arrangement.spacedBy(BLINKER_GAP)) {
+        BlinkerButton(LeftBlinkerIcon, Res.string.live_racer_blink_left, BlinkerSide.LEFT, chosen, isLit, onPress)
+        BlinkerButton(HazardLightsIcon, Res.string.live_racer_hazard_lights, BlinkerSide.HAZARD, chosen, isLit, onPress)
+        BlinkerButton(RightBlinkerIcon, Res.string.live_racer_blink_right, BlinkerSide.RIGHT, chosen, isLit, onPress)
+    }
+}
+
+@Composable
+private fun BlinkerButton(icon: ImageVector, label: StringResource, button: BlinkerSide, chosen: BlinkerSide, isLit: Boolean, onPress: (BlinkerSide) -> Unit) {
+    val color = when {
+        button != chosen -> MaterialTheme.colorScheme.surface
+        isLit -> MaterialTheme.colorScheme.primary
+        else -> MaterialTheme.colorScheme.primaryContainer
+    }
+    RoundButton(label = stringResource(label), color = color, size = BLINKER_SIZE, onPress = { onPress(button) }) {
+        Icon(imageVector = icon, contentDescription = null, modifier = Modifier.size(26.dp))
+    }
+}
+
+@Composable
+private fun rememberBlinking(chosen: BlinkerSide): State<Boolean> = produceState(initialValue = true, chosen) {
+    value = true
+    while (chosen != BlinkerSide.OFF) {
+        delay(SIGNAL_BLINK_MILLIS)
+        value = !value
     }
 }
 

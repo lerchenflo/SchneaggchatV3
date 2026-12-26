@@ -238,7 +238,14 @@ private fun RaceControls(
             RacerTopBar(numbers = numbers, followedId = followedId, mode = overview.mode, onBackClick = onBackClick)
             if (state.isReconnecting) HudText(text = stringResource(Res.string.live_reconnecting), style = MaterialTheme.typography.titleMedium)
         }
-        if (rearView.hasMirror) RearMirror(rearView, modifier = Modifier.align(Alignment.TopCenter).padding(top = MIRROR_TOP))
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+            modifier = Modifier.align(Alignment.TopCenter).padding(top = MIRROR_TOP),
+        ) {
+            if (rearView.hasMirror) RearMirror(rearView)
+            AnimatedVisibility(visible = numbers.isJamAhead) { JamWarning() }
+        }
         when {
             state.isWatching -> {
                 DialOnly(numbers, needle)

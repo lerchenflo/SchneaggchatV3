@@ -1,12 +1,13 @@
 package org.lerchenflo.schneaggchatv3mp.games.presentation.live.racer.world
 
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.BlinkerSide
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.Drive
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.Follower
 import kotlin.math.abs
-import kotlin.math.sign
 
 private const val FLASH_MILLIS = 130L
 private const val FLASH_EVERY_MILLIS = 230L
 private const val FLASHES = 2
-private const val BLINK_MILLIS = 340L
 
 /** Twice shortly after each other. [since]: when the driver flashed the lights, null: never. */
 internal fun isFlashing(now: Long, since: Long?): Boolean {
@@ -14,28 +15,99 @@ internal fun isFlashing(now: Long, since: Long?): Boolean {
     return passed in 0 until FLASHES * FLASH_EVERY_MILLIS && passed % FLASH_EVERY_MILLIS < FLASH_MILLIS
 }
 
-/** [passed]: since the indicator was switched on, it begins with light. */
-internal fun isBlinkOn(passed: Long): Boolean = passed / BLINK_MILLIS % 2 == 0L
+/** What the orange lamps tell the others. */
+internal enum class Signal(val isLeft: Boolean = false, val isRight: Boolean = false) {
+    NONE,
+    LEFT(isLeft = true),
+    RIGHT(isRight = true),
+    HAZARDS(isLeft = true, isRight = true),
+}
 
-/** In meters per second, slower is only keeping the lane. */
+internal const val SIGNAL_BLINK_MILLIS = 340L
+
+internal fun BlinkerSide.toSignal(): Signal = when (this) {
+    BlinkerSide.OFF -> Signal.NONE
+    BlinkerSide.LEFT -> Signal.LEFT
+    BlinkerSide.RIGHT -> Signal.RIGHT
+    BlinkerSide.HAZARD -> Signal.HAZARDS
+}
+
+/** The rhythm of a signal. It counts from when this phone hears of it, so it always begins with light. */
+internal class Blinker {
+    private var signal = Signal.NONE
+    private var since = 0L
+
+    /** Which lamps are lit at this moment. */
+    fun lit(wanted: Signal, now: Long): Signal {
+        if (wanted != signal) {
+            signal = wanted
+            since = now
+        }
+        return if ((now - since) / SIGNAL_BLINK_MILLIS % 2 == 0L) signal else Signal.NONE
+    }
+}
+
+/** In meters per second, slower or shorter is only keeping the lane. */
 private const val MOVES_ASIDE_FROM = 2.0
-private const val KEPT_ON_MILLIS = BLINK_MILLIS * 2
+private const val MOVES_ASIDE_AFTER_MILLIS = 120L
+private const val KEPT_ON_MILLIS = SIGNAL_BLINK_MILLIS * 2
 
-/** The indicators of a computer driver: on towards the side it moves to, and a moment longer. */
+/** Blinks by itself towards the side the car moves to, and a moment longer. */
 internal class LaneChangeSignal {
-    private var side = 0
-    private var onSince = 0L
+    private var signal = Signal.NONE
+    private var side = Signal.NONE
+    private var movesSince = 0L
     private var lastMovedAt = 0L
 
-    /** [sideways]: its speed to the right. Returns -1 for left, 1 for right, 0 when no lamp is lit. */
-    fun litSide(sideways: Double, now: Long): Int {
-        val movesTo = if (abs(sideways) > MOVES_ASIDE_FROM) sign(sideways).toInt() else 0
-        if (movesTo != 0) lastMovedAt = now
-        if (movesTo != 0 && movesTo != side) {
-            side = movesTo
-            onSince = now
+    /** [sideways]: the speed of the car to the right. */
+    fun follow(sideways: Double, now: Long): Signal {
+        val movesTo = if (abs(sideways) < MOVES_ASIDE_FROM) Signal.NONE else if (sideways < 0) Signal.LEFT else Signal.RIGHT
+        if (movesTo != side) movesSince = now
+        side = movesTo
+        if (side != Signal.NONE && now - movesSince >= MOVES_ASIDE_AFTER_MILLIS) {
+            signal = side
+            lastMovedAt = now
         }
-        if (now - lastMovedAt > KEPT_ON_MILLIS) side = 0
-        return if (isBlinkOn(now - onSince)) side else 0
+        if (now - lastMovedAt > KEPT_ON_MILLIS) signal = Signal.NONE
+        return signal
+    }
+}
+
+private const val FULL_BRAKE_AFTER_MILLIS = 400L
+
+/** In meters per second, 130 km/h. */
+private const val FULL_BRAKE_FROM = 36.0
+
+/** In meters per second, each second. At the lowest speed the pedal does nothing any more. */
+private const val REALLY_SLOWER = 5f
+private const val SLOWNESS_SECONDS = 0.12f
+private const val FLICKER_MILLIS = 110L
+private const val WARNS_AT_LEAST_MILLIS = 2_000L
+
+/** Whoever brakes hard flickers at the rear, and the hazard lights go on until there is gas again. */
+internal class BrakeLights {
+    private val slowing = Follower(SLOWNESS_SECONDS)
+    private var speedBefore: Double? = null
+    private var brakesSince: Long? = null
+    private var hardSince: Long? = null
+    private var warnsSince: Long? = null
+
+    var isLit = false
+        private set
+    val isWarning: Boolean get() = warnsSince != null
+
+    fun follow(drive: Drive, now: Long, seconds: Float) {
+        val speed = drive.shown.speed
+        if (seconds > 0f) slowing.follow((((speedBefore ?: speed) - speed) / seconds).toFloat(), seconds)
+        speedBefore = speed
+        brakesSince = if (drive.controls.hasBrake) brakesSince ?: now else null
+        hardSince = if (isHard(speed, now)) hardSince ?: now else null
+        warnsSince = if (hardSince != null) warnsSince ?: now else warnsSince?.takeUnless { drive.controls.hasGas && now - it > WARNS_AT_LEAST_MILLIS }
+        isLit = brakesSince != null && hardSince.let { it == null || (now - it) / FLICKER_MILLIS % 2 == 1L }
+    }
+
+    private fun isHard(speed: Double, now: Long): Boolean {
+        val isLongEnough = now - (brakesSince ?: return false) >= FULL_BRAKE_AFTER_MILLIS
+        return isLongEnough && slowing.value > REALLY_SLOWER && (hardSince != null || speed > FULL_BRAKE_FROM)
     }
 }

@@ -45,12 +45,14 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.compose.currentStateAsState
+import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import org.lerchenflo.schneaggchatv3mp.app.theme.SchneaggchatTheme
 import org.lerchenflo.schneaggchatv3mp.chat.domain.UserIdentity
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.CarLook
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveGameId
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.carOf
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.HudSurface
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.HudText
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveScenery
@@ -68,6 +70,11 @@ import schneaggchatv3mp.composeapp.generated.resources.live_racer_car_sports
 import schneaggchatv3mp.composeapp.generated.resources.live_racer_next_car
 import schneaggchatv3mp.composeapp.generated.resources.live_racer_paint
 import schneaggchatv3mp.composeapp.generated.resources.live_racer_previous_car
+import schneaggchatv3mp.composeapp.generated.resources.live_racer_strength_estate
+import schneaggchatv3mp.composeapp.generated.resources.live_racer_strength_hatchback
+import schneaggchatv3mp.composeapp.generated.resources.live_racer_strength_off_roader
+import schneaggchatv3mp.composeapp.generated.resources.live_racer_strength_pickup
+import schneaggchatv3mp.composeapp.generated.resources.live_racer_strength_sports
 
 private val PAINT_SIZE = 32.dp
 private val PAINT_TOUCH_SIZE = 48.dp
@@ -75,13 +82,15 @@ private val CHOSEN_RING = 3.dp
 private val OTHER_PAINT_SIZE = 14.dp
 private const val OTHER_CARS_IN_ROW = 2
 
+private class CarText(val name: StringResource, val strength: StringResource)
+
 /** In the order of [DriverCars]. */
-private val CarNames = listOf(
-    Res.string.live_racer_car_sports,
-    Res.string.live_racer_car_hatchback,
-    Res.string.live_racer_car_estate,
-    Res.string.live_racer_car_off_roader,
-    Res.string.live_racer_car_pickup,
+private val CarTexts = listOf(
+    CarText(Res.string.live_racer_car_sports, Res.string.live_racer_strength_sports),
+    CarText(Res.string.live_racer_car_hatchback, Res.string.live_racer_strength_hatchback),
+    CarText(Res.string.live_racer_car_estate, Res.string.live_racer_strength_estate),
+    CarText(Res.string.live_racer_car_off_roader, Res.string.live_racer_strength_off_roader),
+    CarText(Res.string.live_racer_car_pickup, Res.string.live_racer_strength_pickup),
 )
 
 /** In the lobby instead of the scenery of the game: the own car for the next race. [modifier] is for its picture. */
@@ -108,6 +117,7 @@ private fun GarageContent(state: RacerLiveState, onChoose: (CarLook) -> Unit, mo
                 modifier = Modifier.align(Alignment.BottomCenter).padding(8.dp),
             )
         }
+        CarStrengths(values = carOf(car.model), summary = stringResource(car.text.strength))
         Paints(chosen = car.color, onChoose = { onChoose(car.copy(paint = it)) })
         OtherCars(cars = state.otherCars, users = state.users)
     }
@@ -192,7 +202,9 @@ private fun OtherCar(car: CarLook?, driverName: String, modifier: Modifier = Mod
 }
 
 @Composable
-private fun CarLook.name(): String = stringResource(CarNames[model.mod(CarNames.size)])
+private fun CarLook.name(): String = stringResource(text.name)
+
+private val CarLook.text: CarText get() = CarTexts[model.mod(CarTexts.size)]
 
 @Composable
 private fun Modifier.paintDot(color: Color): Modifier = clip(CircleShape).background(color).border(1.dp, MaterialTheme.colorScheme.outline, CircleShape)

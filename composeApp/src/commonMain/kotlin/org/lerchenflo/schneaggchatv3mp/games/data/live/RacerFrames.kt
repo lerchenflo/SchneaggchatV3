@@ -288,7 +288,7 @@ fun RacerMatch?.after(frame: RacerFrame, now: Long): RacerMatch {
         is RacerFrame.Horn -> before.afterEvent(RacerEvent.LightHorn(frame.userId))
         is RacerFrame.Boost -> before.withStatus(frame.userId) { it.copy(boostUntil = frame.until) }.afterEvent(RacerEvent.Boost(frame.userId))
         is RacerFrame.Blinker -> before.withStatus(frame.userId) { it.copy(blinker = frame.side) }
-        is RacerFrame.Jam -> before.copy(jam = TrafficJam(frame.from, frame.to, frame.isOncoming))
+        is RacerFrame.Jam -> before.copy(jams = before.jams + TrafficJam(frame.from, frame.to, frame.isOncoming))
         is RacerFrame.Corrected -> before.copy(epoch = frame.epoch).afterEvent(RacerEvent.Corrected(frame.epoch, frame.toReport()))
         is RacerFrame.Finished -> before
             .withStatus(frame.userId) { it.copy(finishedAt = frame.at, finishPlace = frame.place) }

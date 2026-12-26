@@ -30,12 +30,14 @@ private const val FLASH_ON_ROAD = 16000f
 private const val BEAM_ON_VEHICLES = 0.025f
 private val BeamColor = Color(0xFFFFF0D0)
 
-/** The car of somebody in the race. [isComputer]: it blinks when it changes the lane, nobody presses a button for that. */
-internal class DriverFigure(stage: RunnerStage, private val car: VehicleFigure, private val daytime: Daytime, hasBeam: Boolean, isComputer: Boolean) {
+/** The car of somebody in the race. */
+internal class DriverFigure(stage: RunnerStage, private val car: VehicleFigure, private val daytime: Daytime, hasBeam: Boolean) {
     val motion = CarMotion()
     private val beams = if (hasBeam && daytime.hasBeams) stage.beams(BEAM_ON_ROAD, BEAM_REACH) else emptyList()
     private val flashBeams = if (hasBeam) stage.beams(FLASH_ON_ROAD, FLASH_REACH) else emptyList()
-    private val laneChange = if (isComputer) LaneChangeSignal() else null
+    private val laneChange = LaneChangeSignal()
+    private val brakeLights = BrakeLights()
+    private val blinker = Blinker()
     private var wreck: Wreck? = null
     private var spun = SPIN_SECONDS
     private var wasSpinning = false
@@ -54,8 +56,9 @@ internal class DriverFigure(stage: RunnerStage, private val car: VehicleFigure, 
         car.isNear = distance < if (car.isNear) NEAR_UNTIL else NEAR_FROM
     }
 
-    fun show(drive: Drive, now: Long, seconds: Float) {
-        val state = drive.state
+    /** [chosen]: what the driver has switched on. */
+    fun show(drive: Drive, now: Long, seconds: Float, chosen: Signal = Signal.NONE) {
+        val state = drive.shown
         val driven = (state.place - (place ?: state.place)).toFloat()
         place = state.place
         drive.outAt?.let { outAt -> return showWreck(wreck ?: Wreck(state, isOver = now - outAt > FLIGHT_SECONDS * 1000).also { wreck = it }, seconds) }
@@ -65,12 +68,22 @@ internal class DriverFigure(stage: RunnerStage, private val car: VehicleFigure, 
         val turn = state.turn + spinAngle(drive.isSpinning(now), seconds)
         car.moveTo(x, z, turn = turn, pitch = motion.pitch, roll = motion.roll, driven = driven.coerceAtLeast(0f))
         val isFlashing = isFlashing(now, flashedAt)
-        val litSide = laneChange?.litSide(state.sideways, now) ?: 0
-        car.switch(daytime.lights(isBraking = drive.controls.hasBrake, isFlashing = isFlashing, isLeftOn = litSide < 0, isRightOn = litSide > 0))
+        brakeLights.follow(drive, now, seconds)
+        car.switch(daytime.lights(brakeLights.isLit, isFlashing, signal = blinker.lit(signalOf(drive, chosen, now), now)))
         // Blinks as long as a second crash is not counted
         car.isShown = !drive.isProtected(now) || now / BLINK_MILLIS % 2 == 0L
         (beams + flashBeams).forEach { it.moveTo(x, BEAM_HEIGHT, z - BEAM_AHEAD, turn = turn) }
         switchBeams(isOn = true, isFlashing)
+    }
+
+    /** The hazard lights go over everything, and what the driver chose over what goes on by itself. */
+    private fun signalOf(drive: Drive, chosen: Signal, now: Long): Signal {
+        val aside = laneChange.follow(drive.shown.sideways, now)
+        return when {
+            brakeLights.isWarning -> Signal.HAZARDS
+            chosen != Signal.NONE -> chosen
+            else -> aside
+        }
     }
 
     private fun switchBeams(isOn: Boolean, isFlashing: Boolean = false) {

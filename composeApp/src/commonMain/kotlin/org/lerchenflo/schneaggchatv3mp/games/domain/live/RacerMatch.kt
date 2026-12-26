@@ -120,8 +120,8 @@ data class RacerMatch(
     val reports: Map<String, CarReport> = emptyMap(),
     /** By their ids, also those everybody has passed. */
     val vehicles: Map<Int, Vehicle> = emptyMap(),
-    /** The last one the server told of. */
-    val jam: TrafficJam? = null,
+    /** All the server told of, on both sides. */
+    val jams: List<TrafficJam> = emptyList(),
     /** Goes up with everything the server changed about the own car. */
     val epoch: Int = 0,
     /** By user id, of the last report the server took. */

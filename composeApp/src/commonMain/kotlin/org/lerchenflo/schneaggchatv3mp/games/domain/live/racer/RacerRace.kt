@@ -1,5 +1,6 @@
 package org.lerchenflo.schneaggchatv3mp.games.domain.live.racer
 
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.BlinkerSide
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.CarLook
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.DriverStatus
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.HappeningLog
@@ -7,6 +8,10 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.live.RacerEvent
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.RacerMatch
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.RacerMode
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.RacerMove
+import kotlin.math.floor
+
+/** Whoever queues up brings the end of a jam closer, so a bit early. */
+private const val JAM_WARNING_SECONDS = 6.0
 
 /** Everything that moves in one race. The pictures move it on with [advance]. */
 class RacerRace(private var match: RacerMatch, private val ownUserId: String, serverNow: Long, private val send: (RacerMove) -> Unit) {
@@ -14,9 +19,12 @@ class RacerRace(private var match: RacerMatch, private val ownUserId: String, se
     val mode: RacerMode = match.overview.mode
     val finish: Double? = match.overview.finish
 
-    /** Since the start of the race, before it negative. */
+    /** Since the start of the race, before it negative. In whole milliseconds, that is how hits are counted on both sides. */
     var now = serverNow - startsAt
         private set
+
+    /** The part of a millisecond after [now]: at 240 km/h it is up to 7 cm, enough to see it. */
+    private var sinceNow = 0.0
 
     val happenings = HappeningLog<RacerHappening> { now }
     val traffic = Traffic()
@@ -52,6 +60,11 @@ class RacerRace(private var match: RacerMatch, private val ownUserId: String, se
     private val ownLastNumber: Int get() = match.lastNumbers[ownUserId] ?: 0
 
     // ── From the server ──
+
+    /** Whether [drive] gets to a jam on the own side within a few seconds. */
+    fun isJamAheadOf(drive: Drive): Boolean = drive.isDriving && match.jams.any { jam ->
+        !jam.isOncoming && jam.from - drive.state.place in 0.0..drive.state.speed * JAM_WARNING_SECONDS
+    }
 
     fun follow(next: RacerMatch) {
         match = next
@@ -122,9 +135,16 @@ class RacerRace(private var match: RacerMatch, private val ownUserId: String, se
 
     // ── Driving ──
 
-    fun advance(serverNow: Long) {
-        now = maxOf(now, serverNow - startsAt)
-        if (now < 0) return
+    fun advance(serverNow: Double) {
+        val time = maxOf(now + sinceNow, serverNow - startsAt)
+        now = floor(time).toLong()
+        sinceNow = time - now
+        if (now >= 0) drive()
+        // Before the start everybody stands still
+        drives.forEach { it.showAfter(if (now >= 0) sinceNow else 0.0) }
+    }
+
+    private fun drive() {
         drives.forEach { drive ->
             when (drive) {
                 is OwnDrive -> driveOwn(drive)
@@ -133,6 +153,9 @@ class RacerRace(private var match: RacerMatch, private val ownUserId: String, se
         }
         lastDriver?.let { traffic.forgetBehind(it.state.place, now) }
     }
+
+    /** Where a vehicle is drawn at this moment. */
+    fun shownPlaceOf(vehicle: Vehicle): Double = traffic.shownPlace(vehicle, now) + vehicle.velocity * sinceNow / 1000
 
     private fun driveOwn(drive: OwnDrive) {
         if (drive.isDriving && !isOver) drive.advance(now, traffic.vehicles) else if (drive.outAt == null) drive.coast(now)
@@ -158,6 +181,11 @@ class RacerRace(private var match: RacerMatch, private val ownUserId: String, se
 
     fun boost() {
         drivable?.boost(now)
+    }
+
+    /** [button]: the one for left, for right or for the hazard lights. */
+    fun blink(button: BlinkerSide) {
+        own?.blink(button, now)
     }
 
     private companion object {

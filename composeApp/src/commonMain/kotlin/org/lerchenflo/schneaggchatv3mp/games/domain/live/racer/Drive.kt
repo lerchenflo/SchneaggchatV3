@@ -1,5 +1,6 @@
 package org.lerchenflo.schneaggchatv3mp.games.domain.live.racer
 
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.BlinkerSide
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.CarReport
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.DriverStatus
 
@@ -17,8 +18,12 @@ sealed class Drive(status: DriverStatus, protected val startsAt: Long) {
     /** How this car drives. */
     val values: CarValues get() = carOf(status.look.model)
 
-    /** Where the car is seen. Whoever is out stays where it happened. */
+    /** Where the car is at the last whole millisecond. Whoever is out stays where it happened. */
     abstract val state: CarState
+
+    /** Where it is drawn. */
+    var shown: CarState = CarState(x = 0.0, place = 0.0, speed = 0.0, sideways = 0.0)
+        private set
     abstract val controls: Controls
 
     var outAt: Long? = status.outAt?.minus(startsAt)
@@ -37,6 +42,19 @@ sealed class Drive(status: DriverStatus, protected val startsAt: Long) {
     internal open fun follow(status: DriverStatus) {
         this.status = status
     }
+
+    internal fun showAfter(millis: Double) {
+        val seconds = if (outAt == null) millis / 1000 else 0.0
+        shown = state.copy(x = state.x + state.sideways * seconds, place = state.place + state.speed * seconds)
+    }
+
+    /** What is left of the car, from 0 to 1. */
+    val healthShare: Float get() = if (outAt != null) 0f else (status.health / values.health.toFloat()).coerceIn(0f, 1f)
+
+    /** Switched on by hand. */
+    protected abstract val chosenBlinker: BlinkerSide
+
+    val blinker: BlinkerSide get() = if (isDriving) chosenBlinker else BlinkerSide.OFF
 
     protected fun CarReport.millis(): Long = at - startsAt
 }

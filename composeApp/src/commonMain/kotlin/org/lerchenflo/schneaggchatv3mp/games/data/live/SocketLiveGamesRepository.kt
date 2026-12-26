@@ -18,6 +18,7 @@ import org.lerchenflo.schneaggchatv3mp.app.SessionCache
 import org.lerchenflo.schneaggchatv3mp.app.domain.DataResult
 import org.lerchenflo.schneaggchatv3mp.app.domain.Logger
 import org.lerchenflo.schneaggchatv3mp.games.data.remote.GameRemoteDataSource
+import org.lerchenflo.schneaggchatv3mp.games.domain.GameSaveRepository
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.BlackjackMatch
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.BlackjackMove
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.BlockfallBattle
@@ -100,12 +101,21 @@ private const val ERROR_BAD_GUESS = "BAD_GUESS"
 private const val ERROR_BAD_LOCK = "BAD_LOCK"
 private const val ERROR_NOT_MEMBER = "NOT_MEMBER"
 
-/** [LiveGamesRepository] on top of the [LiveGameSocket]; nothing of it is stored on the device. */
+/** The user asked for a lobby with [gameWireId] while they were in [lobbyBefore]. */
+private class GameRequest(private val gameWireId: String, private val lobbyBefore: LiveLobby?) {
+    fun isAnsweredBy(lobby: LiveLobby): Boolean =
+        lobby.gameWireId == gameWireId && (lobby.lobbyId != lobbyBefore?.lobbyId || lobby.version > lobbyBefore.version)
+}
+
+/** [LiveGamesRepository] on top of the [LiveGameSocket]; only the settings the user chose are stored on the device. */
 class SocketLiveGamesRepository(
     private val socket: LiveGameSocket,
     private val remote: GameRemoteDataSource,
     private val logger: Logger,
+    gameSaves: GameSaveRepository,
 ) : LiveGamesRepository {
+
+    private val chosenSettings = ChosenSettingsStore(gameSaves)
 
     override val connection: StateFlow<LiveConnectionState> = socket.state
 
@@ -155,6 +165,10 @@ class SocketLiveGamesRepository(
     @Volatile
     private var leftLobbyId: String? = null
 
+    /** Not answered yet. */
+    @Volatile
+    private var gameRequest: GameRequest? = null
+
     override suspend fun loadOverview(): LiveOverview? = when (val response = remote.getLiveOverview()) {
         is DataResult.Success -> LiveOverview(playersOnline = response.data.playersOnline, openLobbies = response.data.openLobbies)
         is DataResult.Error -> null
@@ -174,6 +188,7 @@ class SocketLiveGamesRepository(
         _lobbies.value = emptyList()
         _invites.value = emptyList()
         _askedInviteLobbyId.value = null
+        gameRequest = null
         _lobby.value = null
         _match.value = null
     }
@@ -253,6 +268,20 @@ class SocketLiveGamesRepository(
         _lobby.value = lobby
         removeInvite(lobby.lobbyId)
         if (lobby.isMatchOver && lobby.shownResultGameId != null) frame.results?.let { onGameFrame(it) }
+
+        val isNewGame = gameRequest?.isAnsweredBy(lobby) == true
+        if (isNewGame) gameRequest = null
+        if (isNewGame || lobby.isOpenAgainAfterPartyOf(known)) applyChosenSettings(lobby)
+    }
+
+    /** The server starts every game with its own defaults. At once, because some settings take back who is ready. */
+    private suspend fun applyChosenSettings(lobby: LiveLobby) {
+        if (lobby.phase != LiveLobbyPhase.LOBBY || lobby.hostId != SessionCache.requireLoggedIn()?.userId) return
+        val game = _catalog.value.find { it.wireId == lobby.gameWireId } ?: return
+        val chosen = chosenSettings.load().offeredBy(game)
+        if (chosen.all { (spec, value) -> lobby.settings[spec.key] == value }) return
+        // Also those that are right already: the server changes some of them along with others, unless they are named
+        send(LiveClientFrame.SetSettings(chosen.entries.associate { (spec, value) -> spec.key to spec.toWireValue(value) }))
     }
 
     private fun onLobbyLeft(frame: LiveServerFrame.LobbyLeft) {
@@ -287,6 +316,7 @@ class SocketLiveGamesRepository(
             ERROR_BAD_GUESS -> _match.update { (it as? GuessMatch)?.withoutMyGuess() ?: it }
             ERROR_BAD_LOCK -> _match.update { (it as? BlockfallBattle)?.withRefusedLanding() ?: it }
         }
+        gameRequest = null
         _refusals.tryEmit(Unit)
         _notices.trySend(LiveNotice.Refused(frame.code))
     }
@@ -405,11 +435,23 @@ class SocketLiveGamesRepository(
     // ─── Requests ─────────────────────────────────────────────────────────────
 
     private suspend fun send(frame: LiveClientFrame) {
-        if (!socket.sendRequest(frame)) _notices.trySend(LiveNotice.NoAnswer)
+        isSent(frame)
+    }
+
+    /** [send], false without a connection to send it on. */
+    private suspend fun isSent(frame: LiveClientFrame): Boolean {
+        val isSent = socket.sendRequest(frame)
+        if (!isSent) _notices.trySend(LiveNotice.NoAnswer)
+        return isSent
+    }
+
+    private suspend fun requestGame(gameWireId: String, frame: LiveClientFrame) {
+        gameRequest = GameRequest(gameWireId, lobbyBefore = _lobby.value)
+        if (!isSent(frame)) gameRequest = null
     }
 
     override suspend fun createLobby(gameWireId: String, visibility: LiveVisibility) =
-        send(LiveClientFrame.CreateLobby(gameId = gameWireId, visibility = visibility.name))
+        requestGame(gameWireId, LiveClientFrame.CreateLobby(gameId = gameWireId, visibility = visibility.name))
 
     override suspend fun joinLobby(lobbyId: String, asSpectator: Boolean) =
         send(LiveClientFrame.JoinLobby(lobbyId = lobbyId, asSpectator = asSpectator))
@@ -423,10 +465,13 @@ class SocketLiveGamesRepository(
 
     override suspend fun setVisibility(visibility: LiveVisibility) = send(LiveClientFrame.SetVisibility(visibility.name))
 
-    override suspend fun setGame(gameWireId: String) = send(LiveClientFrame.SetGame(gameWireId))
+    override suspend fun setGame(gameWireId: String) = requestGame(gameWireId, LiveClientFrame.SetGame(gameWireId))
 
-    override suspend fun setSetting(spec: LiveSettingSpec, value: String) =
-        send(LiveClientFrame.SetSettings(mapOf(spec.key to spec.toWireValue(value))))
+    override suspend fun setSetting(spec: LiveSettingSpec, value: String) {
+        val gameWireId = _lobby.value?.gameWireId ?: return
+        val frame = LiveClientFrame.SetSettings(mapOf(spec.key to spec.toWireValue(value)))
+        if (isSent(frame)) chosenSettings.remember(gameWireId, spec.key, value)
+    }
 
     override suspend fun setTeam(team: Int?) = send(LiveClientFrame.SetTeam(team))
 

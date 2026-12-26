@@ -34,7 +34,7 @@ import schneaggchatv3mp.composeapp.generated.resources.live_racer_health
 import kotlin.math.roundToInt
 
 /** Below this the next hard hit can be the last. */
-private const val LOW_HEALTH = 0.3f
+internal const val LOW_HEALTH = 0.3f
 
 private const val SINKS_MILLIS = 250
 
