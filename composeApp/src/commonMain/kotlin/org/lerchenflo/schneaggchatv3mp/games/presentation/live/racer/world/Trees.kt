@@ -41,6 +41,13 @@ internal fun MeshBuilder.spruce(random: Random, height: Float) {
     }
 }
 
+/** For far away: two cones have to do. */
+internal fun MeshBuilder.farSpruce(random: Random, height: Float) {
+    val color = lerp(FirShade, FirLight, random.between(0.1f, 0.55f))
+    tube(Point3(0f, 0f, 0f), Point3(0f, height * 0.7f, 0f), height * 0.2f, height * 0.05f, color, sides = 5, glow = Finish.LEAVES.mark)
+    tube(Point3(0f, height * 0.42f, 0f), Point3(0f, height, 0f), height * 0.15f, 0f, lerp(color, FirLight, 0.25f), sides = 5, glow = Finish.LEAVES.mark)
+}
+
 /** A tree with leaves, about [height] high. [isNear]: somebody drives past it, otherwise a few lumps have to do. */
 internal fun MeshBuilder.leafTree(random: Random, height: Float, isNear: Boolean) {
     tube(Point3(0f, -0.4f, 0f), Point3(0f, height * 0.5f, 0f), height * 0.026f, height * 0.016f, Bark, sides = 7)
