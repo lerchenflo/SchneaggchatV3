@@ -17,6 +17,14 @@ private const val WALL_SHADE = 0.35f
 private const val TRAIL_STRENGTH = 0.5f
 private const val GLOW_STRENGTH = 0.7f
 private const val SHADOW_ALPHA = 0.18f
+private const val SNOW_SHADE = 0.35f
+
+/** Always blue, so everybody knows at once that it is water. Darker or paler than any team. */
+private const val WATER_HUE = 205f
+private const val WATER_SATURATION = 0.6f
+private const val WATER_LIGHTNESS_ON_DARK = 0.36f
+private const val WATER_LIGHTNESS_ON_LIGHT = 0.68f
+private const val SHORE_BRIGHTNESS = 0.6f
 
 /** How much a name is mixed with the color of normal text, so it can be read. */
 private const val NAME_INK = 0.4f
@@ -44,12 +52,18 @@ class IoColors(
     val hill: Color,
     val forest: Color,
     val mountain: Color,
+    val snow: Color,
+    val water: Color,
+    /** The edge of the [water], bright on every land. */
+    val shore: Color,
     private val fallback: Color,
     private val snails: Map<Int, Color>,
     private val teams: Map<Int, Color>,
 ) {
     val groundWall = ground.asWall()
     val mountainWall = mountain.asWall()
+    val mountainFoot = lerp(mountain, mountainWall, 0.5f)
+    val snowShade = lerp(snow, mountainWall, SNOW_SHADE)
     val extraWall = extra.asWall()
     val blockedWall = blocked.asWall()
     private val landWalls = snails.mapValues { it.value.asWall() }
@@ -104,6 +118,8 @@ fun rememberIoColors(slots: List<IoSlot>, ownTeam: Int?): IoColors {
         fun hueOf(team: Int) = ownHue + FULL_CIRCLE * placeOf(team) / teamCount
         val teams = teamBySlot.values.distinct().associateWith { teamColor(hueOf(it), isDark) }
         val ground = if (isDark) lerp(scheme.surfaceContainerHigh, scheme.secondary, 0.1f) else lerp(scheme.surface, scheme.secondaryContainer, 0.2f)
+        val brightest = listOf(scheme.surface, scheme.onSurface).maxBy { it.luminance() }
+        val water = Color.hsl(WATER_HUE, WATER_SATURATION, if (isDark) WATER_LIGHTNESS_ON_DARK else WATER_LIGHTNESS_ON_LIGHT)
         IoColors(
             background = lerp(scheme.surface, scheme.secondary, if (isDark) 0.15f else 0.35f),
             zone = scheme.error,
@@ -117,7 +133,10 @@ fun rememberIoColors(slots: List<IoSlot>, ownTeam: Int?): IoColors {
             ground = ground,
             hill = lerp(ground, scheme.onSurface, 0.03f),
             forest = lerp(ground, scheme.onSurface, 0.07f),
-            mountain = lerp(scheme.surface, scheme.onSurface, 0.35f),
+            mountain = lerp(scheme.surface, scheme.onSurface, 0.5f),
+            snow = brightest,
+            water = water,
+            shore = lerp(water, brightest, SHORE_BRIGHTNESS),
             fallback = scheme.onSurfaceVariant,
             snails = teamBySlot.mapValues { (_, team) -> teams.getValue(team) },
             teams = teams,

@@ -25,20 +25,25 @@ private const val UNOWNED_BADGE_ALPHA = 0.4f
 /** The others only show what they pay when a team gets it. */
 private const val MIN_SHOWN_POINTS = 3
 
-/** The board as one calm island. Water looks like what is around it: no way through. */
+/** Width of the pale line around a lake, in tiles. */
+private const val SHORE_WIDTH = 0.28f
+
+/** The board as one calm island. */
 internal fun DrawScope.drawGround(ground: IoGroundOutlines, view: BoardView, colors: IoColors) {
     drawRect(colors.background)
     inTiles(view) {
         drawSlab(ground.island, view, colors.ground, colors.groundWall)
         drawOutline(ground.hills, view, colors.hill)
         drawOutline(ground.forests, view, colors.forest)
-        drawOutline(ground.water, view, colors.background)
     }
 }
 
-/** They block the way, so they stand up from the ground. */
-internal fun DrawScope.drawMountains(ground: IoGroundOutlines, view: BoardView, colors: IoColors) = inTiles(view) {
-    drawSlab(ground.mountains, view, colors.mountain, colors.mountainWall)
+/** What blocks the way: lakes with a pale shore, and mountains that stand up from the ground. Above all land, so nobody overlooks them. */
+internal fun DrawScope.drawObstacles(ground: IoGroundOutlines, view: BoardView, colors: IoColors) = inTiles(view) {
+    drawOutline(ground.water, view, colors.water)
+    drawPath(ground.water.path, colors.shore, style = Stroke(SHORE_WIDTH))
+    drawSlab(ground.mountains, view, colors.mountainFoot, colors.mountainWall)
+    ground.peaks.forEach { if (it.bounds.overlaps(view.visible)) it.drawOn(this, colors) }
 }
 
 private fun DrawScope.drawSlab(outline: IoOutline, view: BoardView, color: Color, wallColor: Color) {

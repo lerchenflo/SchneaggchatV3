@@ -230,7 +230,7 @@ private fun MinimapLand(boardSize: Int, ground: IoGroundOutlines, land: Map<Int,
     Canvas(modifier = Modifier.fillMaxSize()) {
         scale(size.minDimension / boardSize, pivot = Offset.Zero) {
             drawPath(ground.island.path, colors.ground)
-            drawPath(ground.water.path, colors.background)
+            drawPath(ground.water.path, colors.water)
             land.forEach { (team, outline) -> drawPath(outline.path, colors.team(team)) }
             drawPath(ground.mountains.path, colors.mountain)
         }

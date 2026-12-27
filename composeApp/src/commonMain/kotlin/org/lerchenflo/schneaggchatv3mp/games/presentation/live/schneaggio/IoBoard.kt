@@ -101,7 +101,7 @@ private fun BoardCanvas(
         drawGround(ground, view, colors)
         drawLand(land, view, colors)
         scene.effects.fills.forEach { drawFill(it, view, colors) }
-        drawMountains(ground, view, colors)
+        drawObstacles(ground, view, colors)
         drawRegionBadges(match, round.map, view, colors, textMeasurer, badgeStyle)
         drawTrails(scene, view, colors)
         scene.effects.rockHit?.let { drawRockHit(it, view, colors) }
