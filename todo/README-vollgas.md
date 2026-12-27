@@ -9,7 +9,7 @@ For the agent on the other device. It continues here, the night run takes over a
 | App | `main` | everything is in it, the branch `night-games-2026-12-26` is gone (user, 2026-12-26) |
 | Server | `beta` 9f50965d | everything is in it: `impact`, held light horn, lane changes in 3 s, `lanes`, `slide` with pile-ups. Live tests 671 of 671. Messages, settings and shared files compared with the app on 2026-12-26: no difference. Not deployed yet |
 
-**The beta waits for two items** (user, 2026-12-27): `game-95` (smooth pushing) and `game-97` (Stadt-Land-Fluss, `todo/games.md`). Each goes straight into `main` when it is finished and checked, its server part into `beta`. Then tell the user that the beta can go out.
+**The two items the beta waited for are done** (2026-12-27): `game-95` (smooth pushing) and `game-97` (Stadt-Land-Fluss) are on `main`, their server parts on `beta`. Checked on the emulator with the new server, not yet with two real phones. The server has to be released before the app.
 
 `game-94` (curves, shortcuts) comes after the beta: on an own branch, not into `main` before the release is out. `game-98` (new game like Splatoon) is only an idea for later: do not start it before the user says so.
 
