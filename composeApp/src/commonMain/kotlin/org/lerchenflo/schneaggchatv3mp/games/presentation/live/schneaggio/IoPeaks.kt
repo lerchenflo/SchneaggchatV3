@@ -35,10 +35,10 @@ internal class IoPeak(middle: Offset, halfWidth: Float) {
     private val ridge = Offset(middle.x + halfWidth * RIDGE_FOOT, foot)
 
     val bounds = Rect(left.x, top.y, right.x, foot)
-    private val sunnySide = polygon(top, left, ridge)
-    private val shadedSide = polygon(top, ridge, right)
-    private val sunnySnow = polygon(top, down(left, SNOW_SHARE), down(middleOf(left, ridge), SNOW_SHARE * 0.7f), down(ridge, SNOW_SHARE * 1.15f))
-    private val shadedSnow = polygon(top, down(ridge, SNOW_SHARE * 1.15f), down(middleOf(ridge, right), SNOW_SHARE * 0.7f), down(right, SNOW_SHARE))
+    private val sunnySide = polygon(listOf(top, left, ridge))
+    private val shadedSide = polygon(listOf(top, ridge, right))
+    private val sunnySnow = polygon(listOf(top, down(left, SNOW_SHARE), down(middleOf(left, ridge), SNOW_SHARE * 0.7f), down(ridge, SNOW_SHARE * 1.15f)))
+    private val shadedSnow = polygon(listOf(top, down(ridge, SNOW_SHARE * 1.15f), down(middleOf(ridge, right), SNOW_SHARE * 0.7f), down(right, SNOW_SHARE)))
 
     fun drawOn(scope: DrawScope, colors: IoColors) = with(scope) {
         drawPath(sunnySide, colors.mountain)
@@ -51,7 +51,7 @@ internal class IoPeak(middle: Offset, halfWidth: Float) {
 
     private fun middleOf(one: Offset, other: Offset): Offset = (one + other) / 2f
 
-    private fun polygon(vararg corners: Offset) = Path().apply {
+    private fun polygon(corners: List<Offset>) = Path().apply {
         moveTo(corners.first().x, corners.first().y)
         corners.drop(1).forEach { lineTo(it.x, it.y) }
         close()
