@@ -200,6 +200,8 @@ internal class RacerShow(private val stage: RunnerStage, private val input: Race
         val turns = if (to.x < from.x) -1f else 1f
         val aside = asideOf(from.x, to.x, CAR_WIDTH.toFloat())
         effects.ram(from, to, strength, speedOf(ram.toId))
+        // Cars that only lean on each other stay calm
+        if (!ram.isReal) return
         from.motion.kick(-turns, strength = 0.2f + 0.4f * strength)
         from.hurt { takeRam(ram, aside, isRammed = false) }
         to.crash(Crash(HitKind.SCRAPE, strength, turns))
