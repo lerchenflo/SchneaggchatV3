@@ -22,14 +22,21 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
+import org.lerchenflo.schneaggchatv3mp.app.theme.SchneaggchatTheme
 import org.lerchenflo.schneaggchatv3mp.games.domain.GameId
+import org.lerchenflo.schneaggchatv3mp.games.domain.towerstack.BlockArea
+import org.lerchenflo.schneaggchatv3mp.games.domain.towerstack.CutPiece
+import org.lerchenflo.schneaggchatv3mp.games.domain.towerstack.SlideAxis
+import org.lerchenflo.schneaggchatv3mp.games.domain.towerstack.SlidingBlock
 import org.lerchenflo.schneaggchatv3mp.games.domain.towerstack.TowerstackGame
 import org.lerchenflo.schneaggchatv3mp.games.presentation.CommonGameAction
 import org.lerchenflo.schneaggchatv3mp.games.presentation.GameHud
@@ -201,6 +208,55 @@ private fun TowerCanvas(game: TowerstackGame, fallenSeconds: Float, climbed: Flo
         game.moving?.let { bar ->
             val level = game.blocks.size
             drawTumblingBlock(view, bar.area, level, if (game.isOver) colors.error else towerColor(level), fallenSeconds)
+        }
+    }
+}
+
+private fun DrawScope.drawCut(piece: CutPiece, game: TowerstackGame, view: TowerView) = drawCutPiece(
+    view = view,
+    piece = piece.area,
+    placed = game.blocks[piece.level],
+    axis = piece.axis,
+    level = piece.level,
+    color = towerColor(piece.level),
+    seconds = (game.elapsedMillis - piece.atElapsedMillis) / 1000f,
+)
+
+/** Mid-run state: four placed bars, the fifth coming back along z and a piece that was cut off. */
+private fun previewTowerStackState(): TowerstackState {
+    val elapsedMillis = 12_400L
+    val last = BlockArea(x = 118f, z = 118f, width = 72f, depth = 60f)
+    return TowerstackState(
+        game = TowerstackGame(
+            blocks = listOf(
+                BlockArea.GROUND,
+                BlockArea(x = 110f, z = 110f, width = 74f, depth = 80f),
+                BlockArea(x = 110f, z = 118f, width = 74f, depth = 72f),
+                last,
+            ),
+            moving = SlidingBlock(area = last.with(SlideAxis.Z, 200f), axis = SlideAxis.Z, direction = -1f),
+            cutPieces = listOf(CutPiece(area = last.with(SlideAxis.X, 190f, 14f), axis = SlideAxis.X, level = 3, atElapsedMillis = elapsedMillis - 300L)),
+            score = 3,
+            elapsedMillis = elapsedMillis,
+        ),
+        isStarted = true,
+    )
+}
+
+@Preview(showBackground = true, widthDp = 360, heightDp = 720)
+@Composable
+private fun TowerStackMidGamePreview() {
+    SchneaggchatTheme {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(MaterialTheme.colorScheme.background)
+        ) {
+            GameContent(
+                state = previewTowerStackState(),
+                run = GameRun(showStartOverlay = false, onAction = {}, endForExit = {}),
+                onExit = {},
+            )
         }
     }
 }
