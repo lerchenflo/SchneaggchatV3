@@ -10,6 +10,16 @@ private const val SAME_SPEED_SECONDS = 0.12
 /** In meters per second, each second, for every meter the cars are inside of each other by the server. */
 private const val PRESSED_APART = 20.0
 
+/**
+ * Side by side they stay this far inside of each other as long as one leans on the other. Without it they would touch and part again and again.
+ * For every meter more they part that much faster.
+ */
+private const val LEANS_INSIDE = 0.08
+private const val PARTS_FASTER = 2.0
+
+/** Side by side a car that has just touched the other one comes back to it gently, up to this gap. Farther away it is a new touch. */
+private const val STILL_BESIDE = 0.6
+
 /** How fast the other car gives way in the picture, and how it comes back to where the server has it. */
 private const val GIVES_WAY_SECONDS = 0.03
 private const val COMES_BACK_SECONDS = 0.2
@@ -73,32 +83,47 @@ class PlayerContacts {
     }
 
     private fun Contact.press(own: OwnDrive, other: OtherDrive, seconds: Double): Double {
-        val depth = depthOf(own, other)
+        val inside = insideOf(own, other)
+        val depth = inside.coerceAtLeast(0.0)
         aside += (minOf(depth, FARTHEST_ASIDE) - aside) * shareAfter(seconds, if (depth > aside) GIVES_WAY_SECONDS else COMES_BACK_SECONDS)
-        val shove = if (depth > 0) shoveOf(own, other, depth, seconds) else 0.0
+        val isLeaning = !isAlong && inside > -STILL_BESIDE
+        val shove = if (inside > 0 || isLeaning) shoveOf(own, other, inside, seconds) else 0.0
         given = given * exp(-seconds / PUSH_FADE) + shove
         if (isAlong) other.drawAside(sideways = 0.0, along = side * aside) else other.drawAside(sideways = side * aside, along = 0.0)
-        if (depth <= 0 && aside < OVER_BELOW) contacts -= other.userId
+        if (inside <= 0 && !isLeaning && aside < OVER_BELOW) contacts -= other.userId
         return shove
     }
 
-    /** How far they are inside of each other, 0 when they don't touch. */
-    private fun Contact.depthOf(own: OwnDrive, other: OtherDrive): Double {
+    /** How far they are inside of each other. Negative: the gap between them. */
+    private fun Contact.insideOf(own: OwnDrive, other: OtherDrive): Double {
         val sideways = other.state.x - own.state.x
         val along = other.state.place - own.state.place
         val length = (own.values.length + other.values.length) / 2
         val isBeside = if (isAlong) abs(sideways) < CAR_WIDTH else abs(along) < length
-        if (!isBeside) return 0.0
-        return (if (isAlong) length - side * along else CAR_WIDTH - side * sideways).coerceAtLeast(0.0)
+        if (!isBeside) return -FARTHEST_ASIDE
+        return if (isAlong) length - side * along else CAR_WIDTH - side * sideways
     }
 
     /** Away from the other car, the heavier one gets less of it. */
     private fun Contact.shoveOf(own: OwnDrive, other: OtherDrive, depth: Double, seconds: Double): Double {
         val share = other.values.weight / (own.values.weight + other.values.weight)
-        val closing = side * if (isAlong) own.state.speed - other.state.speed else own.state.sideways - other.state.sideways
-        val slower = closing.coerceAtLeast(0.0) * shareAfter(seconds, SAME_SPEED_SECONDS)
+        if (!isAlong) return leanOn(own, other, share, depth, seconds)
+        val slower = (side * (own.state.speed - other.state.speed)).coerceAtLeast(0.0) * shareAfter(seconds, SAME_SPEED_SECONDS)
         return -side * share * (slower + minOf(depth, FARTHEST_ASIDE) * PRESSED_APART * seconds)
     }
+
+    /** Both phones get the same speed for both cars from how the two drivers steer, so nobody has to wait for what the other car does. */
+    private fun Contact.leanOn(own: OwnDrive, other: OtherDrive, share: Double, depth: Double, seconds: Double): Double {
+        val wanted = own.steersTo()
+        val together = if (other.isAtRail(side)) 0.0 else wanted + (other.steersTo() - wanted) * share
+        val goal = together - side * (depth - LEANS_INSIDE) * PARTS_FASTER
+        val fading = (own.state.sideways - wanted) * (1 - exp(-seconds / PUSH_FADE))
+        val shove = (goal - own.state.sideways) * shareAfter(seconds, SAME_SPEED_SECONDS) + fading
+        return if (side * shove < 0) shove else 0.0
+    }
+
+    /** The sideways speed that the driver steers to. */
+    private fun Drive.steersTo(): Double = sidewaysFor(controls.steer, state.speed, values)
 
     private fun shareAfter(seconds: Double, lasts: Double): Double = 1 - exp(-seconds / lasts)
 }
