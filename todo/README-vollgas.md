@@ -9,7 +9,11 @@ For the agent on the other device. It continues here, the night run takes over a
 | App | `main` | everything is in it, the branch `night-games-2026-12-26` is gone (user, 2026-12-26) |
 | Server | `beta` 9f50965d | everything is in it: `impact`, held light horn, lane changes in 3 s, `lanes`, `slide` with pile-ups. Live tests 671 of 671. Messages, settings and shared files compared with the app on 2026-12-26: no difference. Not deployed yet |
 
-The user gives this out as a beta. **Next, for the other session:** `game-95` (smooth pushing), then `game-94` (curves, shortcuts). These two on an own branch, not into `main` before the beta release is out.
+**The beta waits for two items** (user, 2026-12-27): `game-95` (smooth pushing) and `game-97` (Stadt-Land-Fluss, `todo/games.md`). Each goes straight into `main` when it is finished and checked, its server part into `beta`. Then tell the user that the beta can go out.
+
+`game-94` (curves, shortcuts) comes after the beta: on an own branch, not into `main` before the release is out.
+
+The 3D library is Filament 0.11.1 now (0.10.1 crashed on iOS). Changed `.mat` files have to be compiled with the matc of Filament 1.81.0, see `compile.sh`.
 
 ## What is built in it
 

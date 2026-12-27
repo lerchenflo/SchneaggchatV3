@@ -4132,6 +4132,7 @@
     <string name="live_racer_how_to_touch">Drag on the left to steer, the pedals are on the right</string>
     <string name="live_racer_how_to_keys">Arrow keys to drive, L to flash the lights, space for the boost, Q and E to blink, H for the hazard lights, B to look back</string>
     <string name="live_racer_result_detail">%1$d rams, %2$d close passes</string>
+    <string name="live_racer_result_wrecked">Wrecked</string>
     <string name="live_racer_car_sports">Sports car</string>
     <string name="live_racer_car_convertible">Convertible</string>
     <string name="live_racer_car_estate">Estate</string>

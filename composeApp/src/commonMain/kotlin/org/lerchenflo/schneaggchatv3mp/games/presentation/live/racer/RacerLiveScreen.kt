@@ -72,6 +72,7 @@ import schneaggchatv3mp.composeapp.generated.resources.live_racer_how_to_keys
 import schneaggchatv3mp.composeapp.generated.resources.live_racer_how_to_tilt
 import schneaggchatv3mp.composeapp.generated.resources.live_racer_how_to_touch
 import schneaggchatv3mp.composeapp.generated.resources.live_racer_result_detail
+import schneaggchatv3mp.composeapp.generated.resources.live_racer_result_wrecked
 import schneaggchatv3mp.composeapp.generated.resources.live_reconnecting
 import schneaggchatv3mp.composeapp.generated.resources.live_runner_metres
 
@@ -331,7 +332,7 @@ private fun RaceEndView(state: RacerLiveState, end: RacerEnd, onAction: (RacerLi
                 name = user?.name.text(),
                 isOwn = standing.userId == state.ownUserId,
                 score = standing.score(),
-                detail = stringResource(Res.string.live_racer_result_detail, standing.rams, standing.closePasses),
+                detail = standing.detail(),
             )
         },
         winnerNames = end.winnerNames(state),
@@ -347,6 +348,13 @@ private fun RaceEndView(state: RacerLiveState, end: RacerEnd, onAction: (RacerLi
 /** The time for whoever is over the line, for the others how far they came. */
 @Composable
 private fun RacerStanding.score(): String = millis?.let(::formatGameTime) ?: stringResource(Res.string.live_runner_metres, metres)
+
+/** Says who was wrecked: they stand below everybody who lasted longer, also with more metres. */
+@Composable
+private fun RacerStanding.detail(): String {
+    val wrecked = if (isOut) stringResource(Res.string.live_racer_result_wrecked) else null
+    return listOfNotNull(wrecked, stringResource(Res.string.live_racer_result_detail, rams, closePasses)).joinToString(" · ")
+}
 
 @Preview(widthDp = 800, heightDp = 360)
 @Composable
