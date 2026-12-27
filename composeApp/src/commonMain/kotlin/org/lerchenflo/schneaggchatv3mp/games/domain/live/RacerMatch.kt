@@ -80,6 +80,8 @@ sealed interface RacerEvent {
         val forward: Double,
         val ownSideways: Double,
         val ownForward: Double,
+        /** How fast the rammed car starts to turn, positive to the right. 0: it is only pushed. */
+        val turning: Double,
         /** It counts in the result, else the cars only touch. */
         val isReal: Boolean,
         val isOut: Boolean,

@@ -1,5 +1,6 @@
 package org.lerchenflo.schneaggchatv3mp.games.domain.live.racer
 
+import kotlin.math.abs
 import kotlin.math.floor
 
 /**
@@ -15,12 +16,15 @@ enum class RoadCurves(val straight: Int, val tight: Int, val tightest: Int) {
 /** [side]: 1 to the right, -1 to the left. */
 class TightBend(val from: Double, val to: Double, val side: Int, val radius: Int)
 
+/** Farther than anybody gets in the longest race. Behind it the road is straight and flat. */
+private const val LONGEST_ROAD = 40_000
+
 /** Every piece of the road has room for one bend. */
 private const val PIECE = 400
 private const val BEFORE_BEND = 40
 
 /** So long it takes from straight to the full bend and back, for a soft start. */
-private const val BEND_STARTS = 70.0
+private const val BEND_STARTS = 70
 
 /** Any car holds a gentle one at full speed without a boost, so whatever needs the brake is a [TightBend]. */
 private const val GENTLE_FROM = 380
@@ -28,29 +32,39 @@ private const val GENTLE_TO = 900
 private const val TIGHT_RANGE = 80
 private const val STRAIGHT_BEFORE_FINISH = 200
 
-/** Between two heights of the road. The highest slope is 1.5 times the difference by this. */
-private const val HILL = 300
-private const val GENTLE_HEIGHT = 6
-private const val STEEP_HEIGHT = 18
+/** In thousandths of a radian, 100 degrees: never farther away from the direction at the start, or one part of the land would lie over another one. */
+private const val FARTHEST_TURNED = 1_745
+
+/** Between two heights of the road. The highest slope is 1.5 times the difference by this, and it changes by 6 times the difference by the square of it. */
+private const val HILL = 480
+private const val GENTLE_HEIGHT = 9
+private const val STEEP_HEIGHT = 29
 
 /** Of so many heights in a row at most one belongs to a steep hill or a deep valley. */
-private const val HILLS_TOGETHER = 4
+private const val HILLS_TOGETHER = 3
 private const val STEEP_CHANCE = 80
-private const val NO_BEND_AFTER_DOWNHILL = 150
+
+/** From the top of a steep hill: before this it is not steep yet, and at the other one it has been gentle again for 150 m. In between no tight bend starts. */
+private const val STEEP_FROM = 60
+private const val STEEP_TO = 570
 
 /**
- * The bends and hills of a race. A phone and the server get the same from the same [seed]: everything is chosen with whole numbers, and every piece only from
- * its own number, as a race without a [finish] has no end. All of it stays in the numbers of a straight road, `place` along it and `x` across it.
+ * The bends and hills of a race. A phone and the server get the same from the same [seed], so everything is chosen with whole numbers. All of it stays in the
+ * numbers of a straight road, `place` along it and `x` across it. [finish] is null in a race without a line.
  */
 class RacerRoad(private val seed: Long, private val curves: RoadCurves, private val finish: Double?) {
 
-    private class Bend(val from: Int, val length: Int, val radius: Int, val side: Int, val isTight: Boolean) {
-        val to: Int get() = from + length
+    private class Bend(val from: Int, val to: Int, val radius: Int, val side: Int, val isTight: Boolean)
+
+    private val bends: List<Bend?> = buildList {
+        var turned = 0
+        for (piece in 0 until LONGEST_ROAD / PIECE) add(bendIn(piece, turned)?.also { turned += it.side * turnOf(it.to - it.from, it.radius) })
     }
+    private val heights: List<Int> = List(LONGEST_ROAD / HILL, ::chooseHeight)
 
     /** One by the radius in meters, positive to the right. 0 where the road is straight. */
     fun bendAt(place: Double): Double {
-        val bend = bendOf(floor(place / PIECE).toInt()) ?: return 0.0
+        val bend = bends.getOrNull(floor(place / PIECE).toInt()) ?: return 0.0
         return bend.side * smooth(minOf(place - bend.from, bend.to - place) / BEND_STARTS) / bend.radius
     }
 
@@ -70,38 +84,40 @@ class RacerRoad(private val seed: Long, private val curves: RoadCurves, private 
 
     /** The first one that starts from [place] on, up to [within] meters ahead. */
     fun nextTightBend(place: Double, within: Double): TightBend? =
-        (floor(place / PIECE).toInt()..floor((place + within) / PIECE).toInt()).firstNotNullOfOrNull { piece ->
-            bendOf(piece)?.takeIf { it.isTight && it.from >= place && it.from <= place + within }
-        }?.let { TightBend(it.from.toDouble(), it.to.toDouble(), it.side, it.radius) }
+        bends.firstOrNull { it != null && it.isTight && it.from >= place && it.from <= place + within }?.let { TightBend(it.from.toDouble(), it.to.toDouble(), it.side, it.radius) }
 
-    private fun bendOf(piece: Int): Bend? {
-        if (curves == RoadCurves.NONE || piece < 1) return null
+    private fun heightOf(hill: Int): Int = heights.getOrElse(hill) { 0 }
+
+    /** [turned]: how far the road has turned before this [piece]. */
+    private fun bendIn(piece: Int, turned: Int): Bend? {
         val kind = draw(piece, Choice.BEND, 100)
-        if (kind < curves.straight) return null
+        if (piece == 0 || kind < curves.straight) return null
         val isTight = kind >= 100 - curves.tight
         val length = 200 + draw(piece, Choice.LENGTH, 13) * 10
         val from = piece * PIECE + BEFORE_BEND + draw(piece, Choice.FROM, PIECE - BEFORE_BEND - length + 1)
         if (finish != null && from + length > finish - STRAIGHT_BEFORE_FINISH) return null
         val radius = if (isTight) curves.tightest + draw(piece, Choice.RADIUS, TIGHT_RANGE + 1) else GENTLE_FROM + draw(piece, Choice.RADIUS, GENTLE_TO - GENTLE_FROM + 1)
-        return Bend(from, length, radius, side = if (draw(piece, Choice.SIDE, 2) == 0) -1 else 1, isTight)
+        val side = if (draw(piece, Choice.SIDE, 2) == 0) -1 else 1
+        val isTooFar = abs(turned + side * turnOf(length, radius)) > FARTHEST_TURNED
+        return Bend(from, from + length, radius, if (isTooFar) -side else side, isTight)
     }
 
-    private fun heightOf(hill: Int): Int {
+    private fun turnOf(length: Int, radius: Int): Int = (length - BEND_STARTS) * 1_000 / radius
+
+    private fun chooseHeight(hill: Int): Int {
         if (curves == RoadCurves.NONE || hill <= 1 || finish != null && hill * HILL > finish - HILL) return 0
-        return steepOf(hill / HILLS_TOGETHER)?.takeIf { (steep, _) -> steep == hill }?.second ?: (draw(hill, Choice.HEIGHT, 2 * GENTLE_HEIGHT + 1) - GENTLE_HEIGHT)
+        return steepIn(hill / HILLS_TOGETHER)?.takeIf { (steep, _) -> steep == hill }?.second ?: (draw(hill, Choice.HEIGHT, 2 * GENTLE_HEIGHT + 1) - GENTLE_HEIGHT)
     }
 
-    /** Which height is a steep one, and how high. The way down never ends in a tight bend. */
-    private fun steepOf(group: Int): Pair<Int, Int>? {
+    /** Which height is a steep one, and how high. The way down never leads into a tight bend. */
+    private fun steepIn(group: Int): Pair<Int, Int>? {
         if (draw(group, Choice.IS_STEEP, 100) >= STEEP_CHANCE) return null
         val first = draw(group, Choice.STEEP, 4)
         return (0..3).map { (first + it) % 4 }.map { group * HILLS_TOGETHER + 1 + it % 2 to if (it < 2) STEEP_HEIGHT else -STEEP_HEIGHT }.firstOrNull { (hill, height) ->
             val downFrom = (if (height > 0) hill else hill - 1) * HILL
-            !hasTightBend(downFrom, downFrom + HILL + NO_BEND_AFTER_DOWNHILL)
+            bends.none { it != null && it.isTight && it.from - downFrom in STEEP_FROM..STEEP_TO }
         }
     }
-
-    private fun hasTightBend(from: Int, to: Int): Boolean = (from / PIECE..to / PIECE).any { piece -> bendOf(piece)?.let { it.isTight && it.from < to && it.to > from } == true }
 
     private enum class Choice { BEND, LENGTH, FROM, RADIUS, SIDE, HEIGHT, IS_STEEP, STEEP }
 

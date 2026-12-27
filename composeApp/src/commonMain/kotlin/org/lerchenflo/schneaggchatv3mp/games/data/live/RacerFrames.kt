@@ -73,6 +73,9 @@ sealed interface RacerFrame {
         val steer: Double = 0.0,
         val gas: Boolean = false,
         val brake: Boolean = false,
+        /** Of a car that slides, see [CarState]. */
+        val turn: Double = 0.0,
+        val turnSpeed: Double = 0.0,
     ) : RacerFrame
 
     @Serializable
@@ -109,6 +112,8 @@ sealed interface RacerFrame {
         /** The one who was rammed. */
         val isOut: Boolean = false,
         val wreckId: Int? = null,
+        /** The one who was rammed starts to slide with it, 0: only a push. */
+        val turning: Double = 0.0,
     ) : RacerFrame
 
     @Serializable
@@ -131,7 +136,15 @@ sealed interface RacerFrame {
     /** Only to who sent a report that can't be. */
     @Serializable
     @SerialName("corrected")
-    data class Corrected(val epoch: Int, val at: Long, val x: Double, val place: Double, val speed: Double) : RacerFrame
+    data class Corrected(
+        val epoch: Int,
+        val at: Long,
+        val x: Double,
+        val place: Double,
+        val speed: Double,
+        val turn: Double = 0.0,
+        val turnSpeed: Double = 0.0,
+    ) : RacerFrame
 
     /** [place] is the rank. */
     @Serializable
@@ -182,6 +195,8 @@ data class RacerDriverDto(
     val outAt: Long? = null,
     val finishedAt: Long? = null,
     val lastNumber: Int = 0,
+    val turn: Double = 0.0,
+    val turnSpeed: Double = 0.0,
 )
 
 /** Its times count from the start of the race. */
@@ -244,6 +259,8 @@ sealed interface RacerInput {
         val steer: Double,
         val gas: Boolean,
         val brake: Boolean,
+        val turn: Double,
+        val turnSpeed: Double,
     ) : RacerInput
 
     @Serializable
@@ -287,6 +304,8 @@ private fun CarReport.toInput(number: Int, epoch: Int) = RacerInput.Drive(
     steer = controls.steer,
     gas = controls.hasGas,
     brake = controls.hasBrake,
+    turn = state.turn,
+    turnSpeed = state.turnSpeed,
 )
 
 /** [now]: the server's clock, a snapshot doesn't tell from when it is. */
@@ -305,7 +324,7 @@ fun RacerMatch?.after(frame: RacerFrame, now: Long): RacerMatch {
         is RacerFrame.Ram -> before
             .withStatus(frame.fromId) { it.damaged(frame.fromHealth) }
             .withStatus(frame.toId) { it.damaged(frame.toHealth, frame.at.takeIf { frame.isOut }, frame.wreckId) }
-            .afterEvent(RacerEvent.Ram(frame.fromId, frame.toId, frame.at, frame.sideways, frame.forward, frame.ownSideways, frame.ownForward, frame.counts, frame.isOut))
+            .afterEvent(RacerEvent.Ram(frame.fromId, frame.toId, frame.at, frame.sideways, frame.forward, frame.ownSideways, frame.ownForward, frame.turning, frame.counts, frame.isOut))
         is RacerFrame.Horn -> before.afterEvent(RacerEvent.LightHorn(frame.userId, frame.isOn))
         is RacerFrame.Boost -> before.withStatus(frame.userId) { it.copy(boostUntil = frame.until) }.afterEvent(RacerEvent.Boost(frame.userId))
         is RacerFrame.Blinker -> before.withStatus(frame.userId) { it.copy(blinker = frame.side) }
@@ -332,7 +351,7 @@ private fun matchOf(
     reportedAt: Long,
 ) = RacerMatch(
     overview = RacerOverview(startsAt, mode, finish, lanes.coerceIn(1, MOST_LANES), impact, road, curves, drivers.map { it.toStatus() }),
-    reports = drivers.associate { it.userId to CarReport(reportedAt, CarState(it.x, it.place, it.speed, it.sideways)) },
+    reports = drivers.associate { it.userId to CarReport(reportedAt, CarState(it.x, it.place, it.speed, it.sideways, it.turn, it.turnSpeed)) },
     vehicles = vehicles.associate { it.id to it.toVehicle() },
     lastNumbers = drivers.associate { it.userId to it.lastNumber },
 )
@@ -347,9 +366,9 @@ private fun RacerMatch.withStatus(userId: String, change: (DriverStatus) -> Driv
 private fun DriverStatus.damaged(health: Int?, outAt: Long? = null, wreckId: Int? = null) =
     copy(health = health ?: this.health, outAt = outAt ?: this.outAt, wreckId = wreckId ?: this.wreckId)
 
-private fun RacerFrame.Driven.toReport() = CarReport(at, CarState(x, place, speed, sideways), Controls(steer, hasGas = gas, hasBrake = brake))
+private fun RacerFrame.Driven.toReport() = CarReport(at, CarState(x, place, speed, sideways, turn, turnSpeed), Controls(steer, hasGas = gas, hasBrake = brake))
 
-private fun RacerFrame.Corrected.toReport() = CarReport(at, CarState(x, place, speed, sideways = 0.0))
+private fun RacerFrame.Corrected.toReport() = CarReport(at, CarState(x, place, speed, sideways = 0.0, turn, turnSpeed))
 
 private fun RacerDriverDto.toStatus() = DriverStatus(
     userId = userId,

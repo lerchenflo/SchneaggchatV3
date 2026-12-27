@@ -212,7 +212,8 @@ internal class RacerShow(private val stage: RunnerStage, private val input: Race
         if (!ram.isReal) return
         from.motion.kick(-turns, strength = 0.2f + 0.4f * strength)
         from.hurt { takeRam(ram, aside, isRammed = false) }
-        to.crash(Crash(HitKind.SCRAPE, strength, turns))
+        // Then the car itself turns
+        if (!ram.startsSlide) to.crash(Crash(HitKind.SCRAPE, strength, turns))
         to.hurt { takeRam(ram, -aside, isRammed = true) }
         when (input.followedId()) {
             ram.toId -> camera.hit(strength = 0.3f + 0.6f * strength)
@@ -241,5 +242,5 @@ internal class RacerShow(private val stage: RunnerStage, private val input: Race
     private fun smokeOf(drive: Drive, figure: DriverFigure): Float = maxOf(figure.smoke, 1f - drive.healthShare / SMOKES_BELOW)
 
     private fun leansOnRail(drive: Drive): Boolean =
-        abs(drive.state.x) + CAR_WIDTH / 2 >= railX(race.rules.lanes) - 0.02 && drive.controls.steer * drive.state.x > 0
+        abs(drive.state.x) + drive.state.widthOf(drive.values) / 2 >= railX(race.rules.lanes) - 0.02 && drive.controls.steer * drive.state.x > 0
 }

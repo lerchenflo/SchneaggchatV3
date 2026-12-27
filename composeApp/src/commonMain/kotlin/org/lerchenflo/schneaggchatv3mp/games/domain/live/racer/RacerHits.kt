@@ -40,8 +40,8 @@ fun isTouching(x: Double, place: Double, length: Double, vehicle: Vehicle, milli
  * What touching [vehicle] at [millis] means. [wasBeside]: they were level a moment before, so the car came from the side. That
  * makes no difference for an oncoming one: whoever gets shoved into it is out.
  */
-fun hitKind(x: Double, vehicle: Vehicle, millis: Long, wasBeside: Boolean): HitKind {
-    val sideways = overlap(x - vehicle.xAt(millis), CAR_WIDTH, vehicle.widthAt(millis))
+fun hitKind(x: Double, vehicle: Vehicle, millis: Long, wasBeside: Boolean, width: Double = CAR_WIDTH): HitKind {
+    val sideways = overlap(x - vehicle.xAt(millis), width, vehicle.widthAt(millis))
     return when {
         sideways < HEAD_ON_OVERLAP -> HitKind.SCRAPE
         vehicle.isHeadOn -> HitKind.HEAD_ON
@@ -53,7 +53,8 @@ fun hitKind(x: Double, vehicle: Vehicle, millis: Long, wasBeside: Boolean): HitK
 fun isLevel(place: Double, length: Double, vehicle: Vehicle, millis: Long): Boolean =
     overlap(place - vehicle.placeAt(millis), length, vehicle.lengthAt(millis)) > 0
 
-fun gapTo(x: Double, vehicle: Vehicle, millis: Long): Double = -overlap(x - vehicle.xAt(millis), CAR_WIDTH, vehicle.widthAt(millis))
+/** [width] is that of the own car, more while it slides. */
+fun gapTo(x: Double, vehicle: Vehicle, millis: Long, width: Double = CAR_WIDTH): Double = -overlap(x - vehicle.xAt(millis), width, vehicle.widthAt(millis))
 
 const val REAR_HARDEST = 150 * KMH
 const val SIDEWAYS_HARDEST = 10.0
@@ -135,8 +136,8 @@ const val WEIGHT_MOST = 1.4
  */
 fun ram(own: CarState, other: CarState, ownCar: CarValues, otherCar: CarValues): Ram? {
     val heavier = (ownCar.weight / otherCar.weight).coerceIn(1 / WEIGHT_MOST, WEIGHT_MOST)
-    val sideways = overlap(own.x - other.x, CAR_WIDTH, CAR_WIDTH)
-    val along = overlap(own.place - other.place, ownCar.length, otherCar.length)
+    val sideways = overlap(own.x - other.x, own.widthOf(ownCar), other.widthOf(otherCar))
+    val along = overlap(own.place - other.place, own.lengthOf(ownCar), other.lengthOf(otherCar))
     if (sideways <= 0 || along <= 0) return null
     if (sideways > along) {
         val faster = own.speed - other.speed
@@ -150,11 +151,47 @@ fun ram(own: CarState, other: CarState, ownCar: CarValues, otherCar: CarValues):
     return Ram(pushedSideways = direction * push * heavier, pushedForward = 0.0, ownSideways = -direction * push * 0.3 / heavier, ownForward = 0.0)
 }
 
+/** Behind the middle of the other car by this much of the way to the very end: there a push turns it. */
+const val REAR_CORNER_FROM = 0.35
+
+/** In meters per second: a firm push from the side, or clearly faster and not straight from behind. Softer ones only push. */
+const val TURNS_FROM_SIDEWAYS = 3.5
+const val TURNS_FROM_FASTER = 8.0
+const val TURNS_HARDEST = 9.0
+const val TURNS_FASTEST = 25.0
+
+/** From behind, at most so many meters of the width may meet. */
+const val CORNER_WIDTH = 0.9
+
+/** In radians per second that the car starts to turn with. */
+const val LEAST_TURNING = 2.5
+const val MOST_TURNING = 4.5
+
+/** The same car can't be turned again before. */
+const val TURNED_PAUSE_MS = 2_000L
+
+/**
+ * How fast [other] starts to turn when [own] rams it at a rear corner, positive to the right: its rear goes away from the one who hits. 0: it is only
+ * pushed. By [CrashImpact.damageShare], so with NONE nobody is turned.
+ */
+fun turningBy(own: CarState, other: CarState, ownCar: CarValues, otherCar: CarValues, impact: CrashImpact): Double {
+    val behind = (other.place - own.place) / ((ownCar.length + otherCar.length) / 2)
+    if (impact.damageShare == 0.0 || behind < REAR_CORNER_FROM || other.isSliding) return 0.0
+    val direction = sideOf(other.x, own.x)
+    val into = (own.sideways - other.sideways) * direction
+    val faster = own.speed - other.speed
+    val isAtCorner = overlap(own.x - other.x, CAR_WIDTH, CAR_WIDTH) < CORNER_WIDTH
+    if (!isAtCorner || into < TURNS_FROM_SIDEWAYS && faster < TURNS_FROM_FASTER) return 0.0
+    val strength = maxOf((into - TURNS_FROM_SIDEWAYS) / (TURNS_HARDEST - TURNS_FROM_SIDEWAYS), (faster - TURNS_FROM_FASTER) / (TURNS_FASTEST - TURNS_FROM_FASTER)).coerceIn(0.0, 1.0)
+    val heavier = (ownCar.weight / otherCar.weight).coerceIn(1 / WEIGHT_MOST, WEIGHT_MOST)
+    return -direction * minOf(MOST_TURNING, (LEAST_TURNING + (MOST_TURNING - LEAST_TURNING) * strength) * heavier) * impact.damageShare
+}
+
 /** Something that runs into a vehicle. [velocity]: along the road, below 0 for the oncoming ones, [sideways]: to the right. */
 class Striker(val x: Double, val place: Double, val velocity: Double, val sideways: Double, val weight: Double, val width: Double, val length: Double)
 
 /** [state]: the car just before it hit. */
-fun strikerOf(state: CarState, values: CarValues) = Striker(state.x, state.place, state.speed, state.sideways, values.weight, CAR_WIDTH, values.length)
+fun strikerOf(state: CarState, values: CarValues) = Striker(state.x, state.place, state.speed, state.sideways, values.weight, state.widthOf(values), state.lengthOf(values))
 
 fun strikerOf(vehicle: Vehicle, millis: Long) = Striker(
     vehicle.xAt(millis), vehicle.placeAt(millis), vehicle.velocityAt(millis), sidewaysOf(vehicle, millis), vehicle.kind.weight, vehicle.widthAt(millis), vehicle.lengthAt(millis),

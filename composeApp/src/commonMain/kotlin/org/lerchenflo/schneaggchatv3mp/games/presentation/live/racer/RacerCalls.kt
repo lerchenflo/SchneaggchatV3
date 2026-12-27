@@ -20,6 +20,7 @@ import schneaggchatv3mp.composeapp.generated.resources.live_racer_crash
 import schneaggchatv3mp.composeapp.generated.resources.live_racer_finished
 import schneaggchatv3mp.composeapp.generated.resources.live_racer_rammed
 import schneaggchatv3mp.composeapp.generated.resources.live_racer_rammed_you
+import schneaggchatv3mp.composeapp.generated.resources.live_racer_steer_against
 import schneaggchatv3mp.composeapp.generated.resources.live_runner_close
 
 /** The last word for what the own driver did or what was done to it. The phone vibrates with it. */
@@ -44,7 +45,7 @@ private fun wordFor(happening: RacerHappening, ownUserId: String): StringResourc
     is RacerHappening.Out -> Res.string.live_racer_crash.takeIf { happening.userId == ownUserId }
     is RacerHappening.Finished -> Res.string.live_racer_finished.takeIf { happening.userId == ownUserId }
     is RacerHappening.Ram -> if (!happening.isReal) null else when (ownUserId) {
-        happening.toId -> Res.string.live_racer_rammed_you
+        happening.toId -> if (happening.startsSlide) Res.string.live_racer_steer_against else Res.string.live_racer_rammed_you
         happening.fromId -> Res.string.live_racer_rammed
         else -> null
     }

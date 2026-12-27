@@ -175,7 +175,8 @@ class OwnDrive(
         car = RacerCar(car.state, values, car.time, rules).also { it.controls = controls }
     }
 
-    fun getPushed(sideways: Double, forward: Double) = car.pushed(sideways, forward)
+    /** [turning]: the car starts to slide with it, see [turningBy]. */
+    fun getPushed(sideways: Double, forward: Double, turning: Double = 0.0) = car.pushed(sideways, forward, turning)
 
     /** The server counts the health, so only it knows when a hit or a ram was one too many. */
     fun onDestroyed(at: Long) {

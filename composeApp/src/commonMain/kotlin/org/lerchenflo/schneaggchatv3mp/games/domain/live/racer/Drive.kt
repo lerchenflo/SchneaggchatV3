@@ -45,7 +45,7 @@ sealed class Drive(status: DriverStatus, protected val startsAt: Long) {
 
     internal fun showAfter(millis: Double) {
         val seconds = if (outAt == null) millis / 1000 else 0.0
-        shown = state.copy(x = state.x + state.sideways * seconds, place = state.place + state.speed * seconds)
+        shown = state.copy(x = state.x + state.sideways * seconds, place = state.place + state.speed * seconds, turn = state.turn + state.turnSpeed * seconds)
     }
 
     /** What is left of the car, from 0 to 1. */

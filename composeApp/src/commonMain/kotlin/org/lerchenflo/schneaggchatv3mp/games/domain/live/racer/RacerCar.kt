@@ -3,7 +3,15 @@ package org.lerchenflo.schneaggchatv3mp.games.domain.live.racer
 import kotlin.math.abs
 import kotlin.math.exp
 
-data class CarState(val x: Double, val place: Double, val speed: Double, val sideways: Double)
+/** [turn] and [turnSpeed] as in [Turning], both 0 as long as the tires hold. */
+data class CarState(val x: Double, val place: Double, val speed: Double, val sideways: Double, val turn: Double = 0.0, val turnSpeed: Double = 0.0) {
+    val isSliding: Boolean get() = turn != 0.0 || turnSpeed != 0.0
+
+    /** Across the road: a car that slides takes more room. */
+    fun widthOf(car: CarValues): Double = extentOf(CAR_WIDTH, car.length, turn)
+
+    fun lengthOf(car: CarValues): Double = extentOf(car.length, CAR_WIDTH, turn)
+}
 
 /** What the driver does. [steer] from -1 (left) to 1 (right). */
 data class Controls(val steer: Double = 0.0, val hasGas: Boolean = false, val hasBrake: Boolean = false)
@@ -72,11 +80,16 @@ class RacerCar(start: CarState, private val values: CarValues, startAt: Long = 0
         return true
     }
 
-    /** By another car. A hard push from the side takes away the control for a moment. */
-    fun pushed(sideways: Double, forward: Double) {
+    /** By another car. A hard push from the side takes away the control for a moment. With [turning] (see [turningBy]) the car starts to slide instead. */
+    fun pushed(sideways: Double, forward: Double, turning: Double = 0.0) {
         push += sideways
-        spinUntil = maxOf(spinUntil, time + spinMillis(minOf(1.0, abs(sideways) / RAM_MOST), rules.impact))
         state = state.copy(speed = (state.speed + forward).coerceIn(lowest, values.boostSpeed))
+        if (turning == 0.0) {
+            spinUntil = maxOf(spinUntil, time + spinMillis(minOf(1.0, abs(sideways) / RAM_MOST), rules.impact))
+        } else {
+            boostUntil = time
+            state = state.copy(turnSpeed = turning)
+        }
     }
 
     /** To where the server says the car is. Boost, spin and protection go on. */
@@ -104,19 +117,35 @@ class RacerCar(start: CarState, private val values: CarValues, startAt: Long = 0
     }
 
     private fun move(seconds: Double) {
+        if (state.isSliding) return slide(seconds)
         val isSpinning = isSpinning(time)
         val hasGas = controls.hasGas && !isSpinning
         val speed = speedAfter(state.speed, seconds, hasGas, controls.hasBrake, isBoosting(time), values, lowest, power)
         val wanted = sidewaysFor(controls.steer, speed, values) * if (isSpinning) SPIN_CONTROL else 1.0
         steered = wanted + (steered - wanted) * exp(-seconds / STEER_DELAY)
         push *= exp(-seconds / PUSH_FADE)
-        val sideways = steered + push
         if (state.x < 0 && speed >= CLOSE_PASS_SPEED) fill(WRONG_SIDE_FILL * seconds)
-        state = CarState(state.x + sideways * seconds, state.place + (state.speed + speed) / 2 * seconds, speed, sideways)
+        go(speed, seconds)
+    }
+
+    /** The gas only helps as far as the car points along the road. */
+    private fun slide(seconds: Double) {
+        val turning = turnAfter(state.turn, state.turnSpeed, controls.steer, state.speed, bend = 0.0, seconds)
+        val hasGas = controls.hasGas && abs(turning.turn) < SLIDE_HAS_GAS
+        val speed = speedInSlide(speedAfter(state.speed, seconds, hasGas, controls.hasBrake, isBoosting = false, values, lowest, power), turning.turn, seconds, lowest)
+        val wanted = sidewaysInSlide(controls.steer, speed, turning.turn, values)
+        steered = wanted + (steered - wanted) * exp(-seconds / STEER_DELAY)
+        push *= exp(-seconds / PUSH_FADE)
+        go(speed, seconds, turning)
+    }
+
+    private fun go(speed: Double, seconds: Double, turning: Turning = Turning(0.0, 0.0)) {
+        val sideways = steered + push
+        state = CarState(state.x + sideways * seconds, state.place + (state.speed + speed) / 2 * seconds, speed, sideways, turning.turn, turning.turnSpeed)
     }
 
     private fun meetRail(events: DriveEvents) {
-        val limit = railX(rules.lanes) - CAR_WIDTH / 2
+        val limit = railX(rules.lanes) - state.widthOf(values) / 2
         val isOver = state.x > limit || state.x < -limit
         if (isOver) {
             if (!isAtRail && time >= railHitAgainAt) {
@@ -137,7 +166,7 @@ class RacerCar(start: CarState, private val values: CarValues, startAt: Long = 0
     }
 
     private fun meet(vehicle: Vehicle, before: CarState, beforeAt: Long, events: DriveEvents) {
-        if (!isLevel(state.place, values.length, vehicle, time)) {
+        if (!isLevel(state.place, state.lengthOf(values), vehicle, time)) {
             touching -= vehicle.id
             val gap = passing.remove(vehicle.id) ?: return
             if (gap !in 0.0..CLOSE_PASS_GAP || state.speed < CLOSE_PASS_SPEED) return
@@ -145,12 +174,13 @@ class RacerCar(start: CarState, private val values: CarValues, startAt: Long = 0
             fill(closePassFill(vehicle))
             return
         }
-        val gap = gapTo(state.x, vehicle, time)
+        val width = state.widthOf(values)
+        val gap = gapTo(state.x, vehicle, time, width)
         passing[vehicle.id] = minOf(gap, passing[vehicle.id] ?: gap)
         if (gap >= FREE_GAP) touching -= vehicle.id
         if (gap >= 0) return
         if (isProtected(time) && !vehicle.isHeadOn) touching[vehicle.id] = protectedUntil + PROTECTED_INSIDE_MS
-        val kind = hitKind(state.x, vehicle, time, wasBeside = isLevel(before.place, values.length, vehicle, beforeAt))
+        val kind = hitKind(state.x, vehicle, time, wasBeside = isLevel(before.place, before.lengthOf(values), vehicle, beforeAt), width)
         val isKnown = time < (touching[vehicle.id] ?: 0)
         if (isKnown && (kind != HitKind.HEAD_ON || vehicle.id in grazed)) {
             if (!vehicle.isHeadOn && -gap < HELD_BESIDE) holdBeside(vehicle)
@@ -171,7 +201,7 @@ class RacerCar(start: CarState, private val values: CarValues, startAt: Long = 0
     private fun holdBeside(vehicle: Vehicle) {
         val x = vehicle.xAt(time)
         stopSideways()
-        state = state.copy(x = x + sideOf(state.x, x) * (CAR_WIDTH + vehicle.widthAt(time)) / 2)
+        state = state.copy(x = x + sideOf(state.x, x) * (state.widthOf(values) + vehicle.widthAt(time)) / 2)
     }
 
     private fun crash(vehicle: Vehicle, strength: Double) {
@@ -222,6 +252,9 @@ class RacerCar(start: CarState, private val values: CarValues, startAt: Long = 0
         /** Deeper inside, after a crash, the car drives on through it. */
         const val HELD_BESIDE = 0.5
         const val SCRAPE_SPEED = 0.85
+
+        /** Turned less than this, in radians, the gas still works in a slide. */
+        const val SLIDE_HAS_GAS = 0.2
         const val RAIL_PAUSE_MS = 500L
     }
 }

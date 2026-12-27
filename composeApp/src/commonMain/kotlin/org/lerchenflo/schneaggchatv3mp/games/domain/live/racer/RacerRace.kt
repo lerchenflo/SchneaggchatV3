@@ -122,15 +122,15 @@ class RacerRace(private var match: RacerMatch, private val ownUserId: String, se
     }
 
     private fun showRam(event: RacerEvent.Ram) {
-        if (event.toId == ownUserId) pushOwn(Shove(event.sideways, event.forward), event.fromId, event.isReal)
+        if (event.toId == ownUserId) pushOwn(Shove(event.sideways, event.forward), event.fromId, event.isReal, event.turning)
         if (event.fromId == ownUserId) pushOwn(Shove(event.ownSideways, event.ownForward), event.toId, event.isReal)
-        happenings.add(RacerHappening.Ram(event.fromId, event.toId, event.sideways, event.forward, event.isReal))
+        happenings.add(RacerHappening.Ram(event.fromId, event.toId, event.sideways, event.forward, event.isReal, startsSlide = event.turning != 0.0))
         if (event.isOut) destroy(event.toId, event.at - startsAt)
     }
 
-    private fun pushOwn(ram: Shove, otherId: String, isReal: Boolean) {
+    private fun pushOwn(ram: Shove, otherId: String, isReal: Boolean, turning: Double = 0.0) {
         val rest = contacts.restOf(ram, otherId, isReal)
-        own?.getPushed(rest.sideways, rest.forward)
+        own?.getPushed(rest.sideways, rest.forward, turning)
     }
 
     private fun showFinish(event: RacerEvent.Finished) {

@@ -17,6 +17,13 @@ private const val FARTHEST_ASIDE = 1.5
 private const val OVER_BELOW = 0.01
 private const val LONGEST_STEP_SECONDS = 0.05
 
+private val Drive.width: Double get() = state.widthOf(values)
+private val Drive.length: Double get() = state.lengthOf(values)
+
+private fun sidewaysOverlap(one: Drive, other: Drive): Double = overlap(one.state.x - other.state.x, one.width, other.width)
+
+private fun alongOverlap(one: Drive, other: Drive): Double = overlap(one.state.place - other.state.place, one.length, other.length)
+
 /** What the own car gets from touching others. */
 class Shove(val sideways: Double, val forward: Double)
 
@@ -30,6 +37,9 @@ class PlayerContacts(private val lanes: Int) {
     private class Contact(val isAlong: Boolean, val side: Int) {
         /** In meters, how far the other car is drawn away from where the server has it. */
         var aside = 0.0
+
+        /** One of the two slides. Then nobody leans on the other, and the server moves both apart. */
+        var isSliding = false
 
         /** The speed the own car got from it and still has, see [PUSH_FADE]. */
         var given = 0.0
@@ -73,8 +83,8 @@ class PlayerContacts(private val lanes: Int) {
         others.forEachIndexed { index, one ->
             for (other in others.drop(index + 1)) {
                 val pair = setOf(one.userId, other.userId)
-                val sideways = overlap(one.state.x - other.state.x, CAR_WIDTH, CAR_WIDTH)
-                val along = overlap(one.state.place - other.state.place, one.values.length, other.values.length)
+                val sideways = sidewaysOverlap(one, other)
+                val along = alongOverlap(one, other)
                 if (along > 0 && sideways <= along && sideways > if (pair in touching) -STILL_BESIDE else 0.0) othersTouching += pair
             }
         }
@@ -82,7 +92,7 @@ class PlayerContacts(private val lanes: Int) {
 
     /** What is left to do for the own car after a [ram] with [otherId] that the server reports: the phone has done a part of it already, and everything of a soft one. */
     fun restOf(ram: Shove, otherId: String, isReal: Boolean): Shove {
-        val contact = contacts[otherId] ?: return ram
+        val contact = contacts[otherId]?.takeIf { !it.isSliding } ?: return ram
         if (!isReal) return Shove(0.0, 0.0)
         return if (contact.isAlong) Shove(ram.sideways, ram.forward.without(contact.given)) else Shove(ram.sideways.without(contact.given), ram.forward)
     }
@@ -92,8 +102,8 @@ class PlayerContacts(private val lanes: Int) {
 
     private fun contactOf(own: OwnDrive, other: OtherDrive): Contact? {
         contacts[other.userId]?.let { return it }
-        val sideways = overlap(own.state.x - other.state.x, CAR_WIDTH, CAR_WIDTH)
-        val along = overlap(own.state.place - other.state.place, own.values.length, other.values.length)
+        val sideways = sidewaysOverlap(own, other)
+        val along = alongOverlap(own, other)
         if (sideways <= 0 || along <= 0) return null
         val isAlong = sideways > along
         val distance = if (isAlong) other.state.place - own.state.place else other.state.x - own.state.x
@@ -102,6 +112,7 @@ class PlayerContacts(private val lanes: Int) {
 
     /** Draws the other car aside. [sideways]: what the own car gets from all who are beside it. The result is what it gets forward. */
     private fun Contact.press(own: OwnDrive, other: OtherDrive, sideways: Double, seconds: Double): Double {
+        isSliding = own.state.isSliding || other.state.isSliding
         val inside = insideOf(own, other)
         val depth = inside.coerceAtLeast(0.0)
         aside = asideAfter(aside, depth, seconds)
@@ -118,8 +129,8 @@ class PlayerContacts(private val lanes: Int) {
         val row = others.filter { contacts[it.userId]?.isAlong == false }.toMutableList()
         for (other in others.filter { it.userId !in contacts }.sortedBy { abs(it.state.x - own.state.x) }) {
             val side = sideOf(other.state.x, own.state.x)
-            val inside = row.filter { overlap(it.state.place - other.state.place, it.values.length, other.values.length) > 0 && side * (it.state.x - own.state.x) > 0 }
-                .maxOfOrNull { overlap(it.state.x - other.state.x, CAR_WIDTH, CAR_WIDTH) } ?: 0.0
+            val inside = row.filter { alongOverlap(it, other) > 0 && side * (it.state.x - own.state.x) > 0 }
+                .maxOfOrNull { sidewaysOverlap(it, other) } ?: 0.0
             val aside = asideAfter(passedOn[other.userId] ?: 0.0, inside.coerceAtLeast(0.0), seconds)
             if (aside < OVER_BELOW) passedOn -= other.userId else passedOn[other.userId] = aside
             other.drawAside(sideways = side * aside, along = 0.0)
@@ -134,10 +145,11 @@ class PlayerContacts(private val lanes: Int) {
     private fun Contact.insideOf(own: OwnDrive, other: OtherDrive): Double {
         val sideways = other.state.x - own.state.x
         val along = other.state.place - own.state.place
-        val length = (own.values.length + other.values.length) / 2
-        val isBeside = if (isAlong) abs(sideways) < CAR_WIDTH else abs(along) < length
+        val width = (own.width + other.width) / 2
+        val length = (own.length + other.length) / 2
+        val isBeside = if (isAlong) abs(sideways) < width else abs(along) < length
         if (!isBeside) return -FARTHEST_ASIDE
-        return if (isAlong) length - side * along else CAR_WIDTH - side * sideways
+        return if (isAlong) length - side * along else width - side * sideways
     }
 
     /** Away from the other car, the heavier one gets less of it. */

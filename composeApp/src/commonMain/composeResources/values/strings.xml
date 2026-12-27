@@ -4133,6 +4133,7 @@
     <string name="live_racer_finished">Finished!</string>
     <string name="live_racer_rammed">Rammed!</string>
     <string name="live_racer_rammed_you">You got rammed!</string>
+    <string name="live_racer_steer_against">Steer against it!</string>
     <string name="live_racer_how_to_tilt">Tilt the phone to steer, right pedal for gas, left pedal to brake</string>
     <string name="live_racer_how_to_touch">Drag on the left to steer, the pedals are on the right</string>
     <string name="live_racer_how_to_keys">Arrow keys to drive, Shift to flash the lights, space for the boost, Q and E to blink, H for the hazard lights, B to look back</string>

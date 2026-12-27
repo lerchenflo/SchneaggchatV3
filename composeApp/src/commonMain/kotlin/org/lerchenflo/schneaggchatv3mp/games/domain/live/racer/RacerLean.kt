@@ -49,10 +49,10 @@ private class Touch(val left: LeaningCar, val right: LeaningCar) {
  * to those of the heavy cars. Also three and more in a row. Pressed against a rail or a vehicle nobody goes sideways any more. Who steers away is free.
  *
  * [touching]: pairs that have touched and not parted since. The result is what each car gets sideways for the next [seconds], only ever away from
- * others. The phones do the same for their own car (PlayerContacts in the app), so the server only needs it for those it drives.
+ * others. A car that slides takes no part, whoever touches it rams it. The phones do the same for their own car (PlayerContacts in the app), so the server only needs it for those it drives.
  */
 fun leanOnEachOther(cars: List<LeaningCar>, touching: List<Pair<LeaningCar, LeaningCar>>, seconds: Double): Map<LeaningCar, Double> {
-    val touches = touching.map { (one, other) -> if (one.state.x <= other.state.x) Touch(one, other) else Touch(other, one) }.filter { it.isBeside }
+    val touches = touching.map { (one, other) -> if (one.state.x <= other.state.x) Touch(one, other) else Touch(other, one) }.filter { it.isBeside && !it.left.state.isSliding && !it.right.state.isSliding }
     val sideways = sharedSideways(cars, touches)
     return cars.associateWith { car ->
         val fromLeft = touches.filter { it.right === car }

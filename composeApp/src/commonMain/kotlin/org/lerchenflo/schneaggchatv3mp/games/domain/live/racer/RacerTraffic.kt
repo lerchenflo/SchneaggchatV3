@@ -1,9 +1,6 @@
 package org.lerchenflo.schneaggchatv3mp.games.domain.live.racer
 
 import kotlin.math.PI
-import kotlin.math.cos
-import kotlin.math.hypot
-import kotlin.math.sin
 
 const val INDICATOR_MS = 1_500L
 const val LANE_CHANGE_MS = 3_000L
@@ -99,10 +96,8 @@ data class Vehicle(
 
     fun lengthAt(millis: Long): Double = extentAt(millis, across = kind.length, along = kind.width)
 
-    private fun extentAt(millis: Long, across: Double, along: Double): Double {
-        val turn = (slide ?: return across).roundsAt(millis) * 2 * PI
-        return hypot(across * cos(turn), along * sin(turn))
-    }
+    private fun extentAt(millis: Long, across: Double, along: Double): Double =
+        extentOf(across, along, turn = (slide ?: return across).roundsAt(millis) * 2 * PI)
 
     private fun laneXAt(millis: Long): Double {
         val from = laneX(lane, isOncoming)

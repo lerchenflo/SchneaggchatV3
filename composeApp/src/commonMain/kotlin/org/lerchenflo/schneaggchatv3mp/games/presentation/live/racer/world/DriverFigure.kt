@@ -51,7 +51,7 @@ internal class DriverFigure(stage: RunnerStage, private val car: VehicleFigure, 
     /** As it was drawn last, so in a crash how it came. */
     var lastState: CarState? = null
         private set
-    val isSliding: Boolean get() = skid.isSliding && ending == null
+    val isSliding: Boolean get() = (skid.isSliding || lastState?.isSliding == true) && ending == null
 
     /** Of its roof above the road. */
     val height: Float get() = car.height
@@ -89,7 +89,7 @@ internal class DriverFigure(stage: RunnerStage, private val car: VehicleFigure, 
         skid.follow(pictureSeconds)
         x = state.x.toFloat()
         z = toWorldZ(state.place) + skid.back
-        val turn = state.turn.coerceIn(-mostTurn, mostTurn) + skid.angle
+        val turn = state.steeredAngle.coerceIn(-mostTurn, mostTurn) + state.slideAngle + skid.angle
         // On its nose the front wheels would be in the road
         y = abs(motion.pitch) * FRONT_WHEELS_AHEAD
         car.moveTo(x, z, y = y, turn = turn, pitch = motion.pitch, roll = motion.roll, driven = driven.coerceAtLeast(0f))
@@ -105,7 +105,7 @@ internal class DriverFigure(stage: RunnerStage, private val car: VehicleFigure, 
 
     /** The hazard lights go over everything, and what the driver chose over what goes on by itself. */
     private fun signalOf(drive: Drive, chosen: Signal, now: Long): Signal {
-        val aside = laneChange.follow(drive.shown.sideways, now)
+        val aside = laneChange.follow(drive.shown.sideways.takeIf { !drive.shown.isSliding } ?: 0.0, now)
         return when {
             brakeLights.isWarning -> Signal.HAZARDS
             chosen != Signal.NONE -> chosen

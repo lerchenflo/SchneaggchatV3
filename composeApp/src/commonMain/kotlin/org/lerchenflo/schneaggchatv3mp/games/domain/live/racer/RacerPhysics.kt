@@ -1,9 +1,12 @@
 package org.lerchenflo.schneaggchatv3mp.games.domain.live.racer
 
 import kotlin.math.abs
+import kotlin.math.cos
+import kotlin.math.hypot
 import kotlin.math.sign
+import kotlin.math.sin
 
-// This file, RacerCars.kt, RacerTraffic.kt, RacerCar.kt and RacerHits.kt are the same in the app and on the server (only the package differs),
+// This file, RacerCars.kt, RacerTraffic.kt, RacerCar.kt, RacerHits.kt, RacerLean.kt and RacerRoad.kt are the same in the app and on the server (only the package differs),
 // so that a phone and the server see the same race. Meters, meters per second, and milliseconds since the start of the race.
 // Sideways 0 is the line in the middle of the road: positive is the own side, negative the side of the oncoming traffic.
 
@@ -111,6 +114,59 @@ fun sidewaysFor(steer: Double, speed: Double, car: CarValues): Double {
     val most = if (speed < START_SPEED) SIDEWAYS_SLOW * speed / START_SPEED else SIDEWAYS_SLOW + (SIDEWAYS_FAST - SIDEWAYS_SLOW) * share.coerceAtMost(1.0)
     return car.steering * steer.coerceIn(-1.0, 1.0) * most
 }
+
+// ── A car that slides ──
+
+/** Nobody turns farther than this away from the direction of the road, in radians: 100 degrees. */
+const val MOST_TURN = 1.75
+
+/** In radians and seconds. The wheel turns the car while it slides, a wheel turned the wrong way much less. */
+const val SLIDE_STEERING = 6.0
+const val SLIDE_WRONG_WAY = 0.3
+
+/** The car comes back by itself, slowly. */
+const val SLIDE_ALIGNS = 3.0
+const val SLIDE_FADES = 2.0
+
+/** What the tires take off in a second when the car stands across. */
+const val SLIDE_BRAKES = 9.0
+
+/** Sideways: what the wheel still does, and how much of the speed goes to where the car points. */
+const val SLIDE_CONTROL = 0.3
+const val SLIDE_FOLLOWS_NOSE = 0.05
+
+/** As good as straight again. */
+private const val STRAIGHT = 0.03
+private const val HARDLY_TURNS = 0.3
+
+/** [turn]: from the direction of the road to where the car points, in radians and positive to the right. [turnSpeed]: how fast that changes, in a second. */
+class Turning(val turn: Double, val turnSpeed: Double)
+
+/**
+ * A sliding car [seconds] later, for short steps like [RacerCar.STEP_MS]. Whoever steers to the other side than the car points catches it: as soon as it
+ * is straight the tires hold again, and both numbers are 0. [bend] as in [RacerRoad.bendAt]: the road turns away under the car.
+ */
+fun turnAfter(turn: Double, turnSpeed: Double, steer: Double, speed: Double, bend: Double, seconds: Double): Turning {
+    val isWrongWay = steer * (if (turn == 0.0) turnSpeed else turn) > 0
+    val byWheel = SLIDE_STEERING * steer.coerceIn(-1.0, 1.0) * if (isWrongWay) SLIDE_WRONG_WAY else 1.0
+    val nextSpeed = turnSpeed + (byWheel - SLIDE_ALIGNS * sin(turn) - SLIDE_FADES * turnSpeed) * seconds
+    val next = turn + (nextSpeed - speed * bend) * seconds
+    val isCaught = turn * next < 0 || abs(next) < STRAIGHT && abs(nextSpeed) < HARDLY_TURNS
+    return when {
+        isCaught -> Turning(0.0, 0.0)
+        abs(next) > MOST_TURN -> Turning(MOST_TURN * sign(next), 0.0)
+        else -> Turning(next, nextSpeed)
+    }
+}
+
+/** What is left of the [speed] of a sliding car, on top of [speedAfter]. */
+fun speedInSlide(speed: Double, turn: Double, seconds: Double, lowest: Double): Double = (speed - SLIDE_BRAKES * abs(sin(turn)) * seconds).coerceAtLeast(lowest)
+
+/** Instead of [sidewaysFor] while the car slides. */
+fun sidewaysInSlide(steer: Double, speed: Double, turn: Double, car: CarValues): Double = sidewaysFor(steer, speed, car) * SLIDE_CONTROL + speed * SLIDE_FOLLOWS_NOSE * sin(turn)
+
+/** Of something that is turned: how much room it takes in one direction. Straight it is [across], and [along] when it stands crosswise. */
+fun extentOf(across: Double, along: Double, turn: Double): Double = if (turn == 0.0) across else hypot(across * cos(turn), along * sin(turn))
 
 /** How far two things overlap whose middles are [distance] apart. Negative: the gap between them. */
 fun overlap(distance: Double, sizeA: Double, sizeB: Double): Double = (sizeA + sizeB) / 2 - abs(distance)

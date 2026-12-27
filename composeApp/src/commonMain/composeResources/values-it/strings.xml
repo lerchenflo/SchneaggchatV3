@@ -4122,6 +4122,7 @@
     <string name="live_racer_finished">Traguardo!</string>
     <string name="live_racer_rammed">Speronato!</string>
     <string name="live_racer_rammed_you">Ti hanno speronato!</string>
+    <string name="live_racer_steer_against">Controsterza!</string>
     <string name="live_racer_how_to_tilt">Inclina il telefono per sterzare, pedale destro per il gas, sinistro per frenare</string>
     <string name="live_racer_how_to_touch">Trascina a sinistra per sterzare, i pedali sono a destra</string>
     <string name="live_racer_how_to_keys">Frecce per guidare, Maiusc per lampeggiare, barra spaziatrice per il turbo, Q ed E per gli indicatori, H per le quattro frecce, B per guardare indietro</string>
