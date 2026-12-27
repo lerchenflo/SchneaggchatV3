@@ -1,7 +1,6 @@
 package org.lerchenflo.schneaggchatv3mp.games.presentation.honeycomb
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -31,15 +30,12 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.contentColorFor
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
@@ -64,6 +60,7 @@ import org.lerchenflo.schneaggchatv3mp.games.presentation.GamePauseOverlay
 import org.lerchenflo.schneaggchatv3mp.games.presentation.GameStartOverlay
 import org.lerchenflo.schneaggchatv3mp.games.presentation.HighscoresDialog
 import org.lerchenflo.schneaggchatv3mp.games.presentation.formatGameTime
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.hud.keepGameKeys
 import org.lerchenflo.schneaggchatv3mp.games.presentation.rememberGameRun
 import org.lerchenflo.schneaggchatv3mp.games.presentation.stringRes
 import org.lerchenflo.schneaggchatv3mp.sharedUi.buttons.NormalButton
@@ -119,16 +116,10 @@ fun HoneycombScreen(
     onAction: (HoneycombAction) -> Unit,
     onBackClick: () -> Unit,
 ) {
-    val focusRequester = remember { FocusRequester() }
-    LaunchedEffect(state.isGameStarted) {
-        if (state.isGameStarted) runCatching { focusRequester.requestFocus() }
-    }
-
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .focusRequester(focusRequester)
-            .focusable()
+            .keepGameKeys(isActive = state.isGameStarted)
             .onKeyEvent { event -> event.type == KeyEventType.KeyDown && handleKey(event.key, onAction) }
     ) {
         ActivityTitle(

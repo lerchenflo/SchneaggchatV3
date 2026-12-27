@@ -36,6 +36,13 @@ internal class RodeoHeldInput {
         report(onAction)
     }
 
+    /** Nobody will say any more that a held key was released. */
+    fun releaseKeys(onAction: (SchneaggRodeoAction) -> Unit) {
+        keyJump = false
+        keyDive = false
+        report(onAction)
+    }
+
     /** The fingers down at [positions] on a play area [width] wide. */
     fun touches(positions: Collection<Offset>, width: Int, steers: Boolean, onAction: (SchneaggRodeoAction) -> Unit) {
         val half = width / 2f
