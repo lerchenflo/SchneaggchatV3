@@ -29,6 +29,7 @@ internal class IoGroundOutlines(map: IoMap) {
     val water = outlineOf(map, IoTile.WATER)
     val mountains = outlineOf(map, IoTile.MOUNTAIN)
     val peaks = peaksOf(map)
+    val lakes = lakesOf(map)
     val forests = outlineOf(map, IoTile.FOREST)
     val hills = outlineOf(map, IoTile.HILL)
 

@@ -54,6 +54,9 @@ private const val PICKUP_HEIGHT = 0.35f
 /** Of the block it is on. */
 private const val ICON_SHARE = 0.7f
 
+/** Keeps the time of the water small enough for exact steps. */
+private const val WATER_CYCLE_MILLIS = 3_600_000L
+
 /** The board around the camera of [scene], with [users]' pictures as shells. [land]: from [IoLandOutlines]. Draws anew with every frame, without recomposing. */
 @Composable
 internal fun IoBoard(
@@ -101,7 +104,7 @@ private fun BoardCanvas(
         drawGround(ground, view, colors)
         drawLand(land, view, colors)
         scene.effects.fills.forEach { drawFill(it, view, colors) }
-        drawObstacles(ground, view, colors)
+        drawObstacles(ground, view, colors, seconds = (serverNow() % WATER_CYCLE_MILLIS) / 1000f)
         drawRegionBadges(match, round.map, view, colors, textMeasurer, badgeStyle)
         drawTrails(scene, view, colors)
         scene.effects.rockHit?.let { drawRockHit(it, view, colors) }
