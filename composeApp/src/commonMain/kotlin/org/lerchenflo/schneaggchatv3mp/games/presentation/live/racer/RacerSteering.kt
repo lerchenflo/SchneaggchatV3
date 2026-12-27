@@ -1,10 +1,8 @@
 package org.lerchenflo.schneaggchatv3mp.games.presentation.live.racer
 
-import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -12,12 +10,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
-import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.AwaitPointerEventScope
 import androidx.compose.ui.input.pointer.PointerId
@@ -26,6 +21,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.dp
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.BlinkerSide
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.Controls
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.hud.takeGameKeys
 import kotlin.math.abs
 import kotlin.math.pow
 import kotlin.math.sign
@@ -166,23 +162,20 @@ private val BlinkerKeys = mapOf(Key.Q to BlinkerSide.LEFT, Key.E to BlinkerSide.
 
 /** Arrow keys or WASD, L for the light horn, space for the boost, Q and E for the blinkers, H for the hazard lights, B to look back. */
 @Composable
-internal fun Modifier.driveWithKeys(steering: RacerSteering, onAction: (RacerLiveAction) -> Unit): Modifier {
-    val focusRequester = remember { FocusRequester() }
-    LaunchedEffect(focusRequester) { focusRequester.requestFocus() }
-    return focusRequester(focusRequester)
-        .onPreviewKeyEvent { event ->
-            val isDown = event.type == KeyEventType.KeyDown
-            BlinkerKeys[event.key]?.let { button ->
-                if (steering.isNewlyPressed(event.key, isDown)) onAction(RacerLiveAction.OnBlinkerPress(button))
-                return@onPreviewKeyEvent true
-            }
-            when (event.key) {
-                Key.L -> if (steering.isNewlyPressed(event.key, isDown) || !isDown) onAction(RacerLiveAction.OnLightHornHold(isDown))
-                Key.B -> steering.looksBack = isDown
-                Key.Spacebar -> if (isDown) onAction(RacerLiveAction.OnBoost)
-                else -> return@onPreviewKeyEvent steering.onKey(event.key, isDown)
-            }
-            true
-        }
-        .focusable()
+internal fun Modifier.driveWithKeys(steering: RacerSteering, onAction: (RacerLiveAction) -> Unit): Modifier = takeGameKeys(
+    onLost = {
+        steering.releaseAll()
+        onAction(RacerLiveAction.OnLightHornHold(false))
+    },
+) { event ->
+    val isDown = event.type == KeyEventType.KeyDown
+    val blinker = BlinkerKeys[event.key]
+    when {
+        blinker != null -> if (steering.isNewlyPressed(event.key, isDown)) onAction(RacerLiveAction.OnBlinkerPress(blinker))
+        event.key == Key.L -> if (steering.isNewlyPressed(event.key, isDown) || !isDown) onAction(RacerLiveAction.OnLightHornHold(isDown))
+        event.key == Key.B -> steering.looksBack = isDown
+        event.key == Key.Spacebar -> if (isDown) onAction(RacerLiveAction.OnBoost)
+        else -> return@takeGameKeys steering.onKey(event.key, isDown)
+    }
+    true
 }

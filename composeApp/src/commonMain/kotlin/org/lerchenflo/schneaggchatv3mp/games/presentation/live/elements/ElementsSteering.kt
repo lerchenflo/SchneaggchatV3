@@ -2,7 +2,6 @@ package org.lerchenflo.schneaggchatv3mp.games.presentation.live.elements
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -16,7 +15,6 @@ import androidx.compose.material.icons.filled.KeyboardDoubleArrowUp
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -26,14 +24,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
-import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.PointerEvent
 import androidx.compose.ui.input.pointer.PointerId
@@ -47,6 +41,7 @@ import androidx.compose.ui.unit.dp
 import org.jetbrains.compose.resources.stringResource
 import org.lerchenflo.schneaggchatv3mp.app.theme.SchneaggchatTheme
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.elements.ElementsInput
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.hud.takeGameKeys
 import schneaggchatv3mp.composeapp.generated.resources.Res
 import schneaggchatv3mp.composeapp.generated.resources.live_elements_jump
 import schneaggchatv3mp.composeapp.generated.resources.live_elements_walk
@@ -166,29 +161,23 @@ private fun PointerEvent.takeAll() = changes.forEach { it.consume() }
 /** Arrow keys or WASD, space jumps too. [isActive] false while something else has the keys. */
 @Composable
 internal fun Modifier.steerElementsWithKeys(steering: ElementsSteering, isActive: Boolean): Modifier {
-    val focusRequester = remember { FocusRequester() }
     val held = remember { mutableListOf<Key>() }
-    LaunchedEffect(focusRequester, isActive) { if (isActive) focusRequester.requestFocus() }
     fun tell() {
         steering.walk(held.lastOrNull { it.direction != 0 }?.direction ?: 0)
         steering.jump(isPressed = held.any { it.isJump })
     }
-    return this
-        .onFocusChanged { focus ->
-            if (!focus.hasFocus && held.isNotEmpty()) {
-                held.clear()
-                tell()
-            }
-        }
-        .focusRequester(focusRequester)
-        .onPreviewKeyEvent { event ->
-            val key = event.key
-            if (!isActive || key.direction == 0 && !key.isJump) return@onPreviewKeyEvent false
-            if (event.type == KeyEventType.KeyUp) held -= key else if (key !in held) held += key
-            tell()
-            true
-        }
-        .focusable()
+    fun releaseAll() {
+        if (held.isEmpty()) return
+        held.clear()
+        tell()
+    }
+    return takeGameKeys(isActive, onLost = ::releaseAll) { event ->
+        val key = event.key
+        if (key.direction == 0 && !key.isJump) return@takeGameKeys false
+        if (event.type == KeyEventType.KeyUp) held -= key else if (key !in held) held += key
+        tell()
+        true
+    }
 }
 
 private val Key.direction: Int

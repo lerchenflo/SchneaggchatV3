@@ -138,27 +138,8 @@ internal fun BoxScope.DrivingControls(
     val hasPad = steering.way == SteeringWay.TOUCH
     val brake = @Composable { BrakePedal(isPressed = steering.hasBrake, onChange = { steering.hasBrake = it }) }
     Column(horizontalAlignment = Alignment.Start, verticalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.align(Alignment.BottomStart).padding(16.dp)) {
-        val lightHorn = @Composable { LightHornButton(onHold = { onAction(RacerLiveAction.OnLightHornHold(it)) }) }
-        val blinker = rememberBlinkerButton(chosen = numbers.blinker, onPress = { onAction(RacerLiveAction.OnBlinkerPress(it)) })
-        if (isWide) {
-            if (steering.canTilt) SteeringSwitch(steering)
-            Row(horizontalArrangement = Arrangement.spacedBy(BLINKER_GAP), verticalAlignment = Alignment.Bottom) {
-                lightHorn()
-                listOf(BlinkerSide.LEFT, BlinkerSide.HAZARD, BlinkerSide.RIGHT).forEach { blinker(it) }
-                LookBackButton(steering)
-            }
-        } else {
-            // No wider than two of them, the dial is beside it
-            Row(horizontalArrangement = Arrangement.spacedBy(BLINKER_GAP), verticalAlignment = Alignment.CenterVertically) {
-                blinker(BlinkerSide.HAZARD)
-                LookBackButton(steering)
-            }
-            lightHorn()
-            Row(horizontalArrangement = Arrangement.spacedBy(BLINKER_GAP)) {
-                blinker(BlinkerSide.LEFT)
-                blinker(BlinkerSide.RIGHT)
-            }
-        }
+        if (isWide && steering.canTilt) SteeringSwitch(steering)
+        SignalButtons(steering, numbers, isWide, onAction)
         if (hasPad) SteeringPad(steering, modifier = Modifier.size(PAD_WIDTH, PAD_HEIGHT)) else brake()
     }
     Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp)) {
@@ -177,7 +158,43 @@ internal fun BoxScope.DrivingControls(
     }
 }
 
-/** For the keyboard and for who only watches: nothing to press. */
+/** Everything that has a key too, but the pedals and the wheel. It also shows how full the boost is. */
+@Composable
+internal fun BoxScope.KeyboardControls(steering: RacerSteering, numbers: RacerNumbers, needle: State<Float>, isWide: Boolean, onAction: (RacerLiveAction) -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.align(Alignment.BottomStart).padding(16.dp)) {
+        SignalButtons(steering, numbers, isWide, onAction)
+    }
+    Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp)) {
+        BoostButton(fill = numbers.boostFill, isBoosting = numbers.isBoosting, onClick = { onAction(RacerLiveAction.OnBoost) })
+        Dial(numbers, needle)
+    }
+}
+
+/** Light horn, blinkers and the look back: in one row, or no wider than two of them, because the dial is beside it. */
+@Composable
+private fun SignalButtons(steering: RacerSteering, numbers: RacerNumbers, isWide: Boolean, onAction: (RacerLiveAction) -> Unit) {
+    val lightHorn = @Composable { LightHornButton(onHold = { onAction(RacerLiveAction.OnLightHornHold(it)) }) }
+    val blinker = rememberBlinkerButton(chosen = numbers.blinker, onPress = { onAction(RacerLiveAction.OnBlinkerPress(it)) })
+    if (isWide) {
+        Row(horizontalArrangement = Arrangement.spacedBy(BLINKER_GAP), verticalAlignment = Alignment.Bottom) {
+            lightHorn()
+            listOf(BlinkerSide.LEFT, BlinkerSide.HAZARD, BlinkerSide.RIGHT).forEach { blinker(it) }
+            LookBackButton(steering)
+        }
+        return
+    }
+    Row(horizontalArrangement = Arrangement.spacedBy(BLINKER_GAP), verticalAlignment = Alignment.CenterVertically) {
+        blinker(BlinkerSide.HAZARD)
+        LookBackButton(steering)
+    }
+    lightHorn()
+    Row(horizontalArrangement = Arrangement.spacedBy(BLINKER_GAP)) {
+        blinker(BlinkerSide.LEFT)
+        blinker(BlinkerSide.RIGHT)
+    }
+}
+
+/** For who only watches: nothing to press. */
 @Composable
 internal fun BoxScope.DialOnly(numbers: RacerNumbers, needle: State<Float>) = Box(modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp)) { Dial(numbers, needle) }
 
