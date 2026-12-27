@@ -1,9 +1,7 @@
 package org.lerchenflo.schneaggchatv3mp.games.presentation.towerstack
 
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
@@ -43,11 +41,6 @@ private const val SHADOW_ALPHA = 0.28f
 private const val SHADOW_REACH = 14f
 private const val PLATE_MARGIN = 26f
 private const val PLATE_HEIGHT = 10f
-
-private const val SNAIL_SIZE = 44f
-
-/** Brighter than the bar below it, which has the same color. */
-private const val SNAIL_LIGHT = 0.6f
 
 private const val GRAVITY = 620f
 
@@ -108,38 +101,6 @@ private fun DrawScope.drawFalling(view: TowerView, area: BlockArea, level: Int, 
     val bottom = heightOf(level) - GRAVITY * seconds * seconds / 2
     val pivot = view.point(area.centerX, bottom + TOWER_BLOCK_HEIGHT / 2, area.centerZ)
     rotate(degrees = FALL_SPIN_DEGREES * spin * seconds, pivot = pivot) { drawBox(view, area, bottom, TOWER_BLOCK_HEIGHT, color) }
-}
-
-/** On top of a bar of [level], looking where the bar goes: [isHeadingBack] to the start of its [axis]. */
-internal fun DrawScope.drawRidingSnail(
-    view: TowerView,
-    image: ImageBitmap,
-    area: BlockArea,
-    level: Int,
-    axis: SlideAxis,
-    isHeadingBack: Boolean,
-    color: Color,
-    outline: Color,
-    /** Of a jump: how far it has gone from there, and the tilt of the nose. */
-    along: Float = 0f,
-    up: Float = 0f,
-    tiltDeg: Float = 0f,
-) {
-    val foot = view.point(
-        x = area.centerX + if (axis == SlideAxis.X) along else 0f,
-        up = heightOf(level + 1) + up,
-        z = area.centerZ + if (axis == SlideAxis.Z) along else 0f,
-    )
-    drawSnail(
-        image = image,
-        centerX = foot.x,
-        footY = foot.y,
-        size = SNAIL_SIZE * view.scale,
-        facingLeft = (axis == SlideAxis.X) == isHeadingBack,
-        tiltDeg = tiltDeg,
-        color = lerp(color, Color.White, SNAIL_LIGHT).copy(alpha = color.alpha),
-        outline = outline,
-    )
 }
 
 /** The three sides one can see. */

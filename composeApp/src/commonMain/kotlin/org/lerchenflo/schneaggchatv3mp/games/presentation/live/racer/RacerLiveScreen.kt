@@ -264,7 +264,6 @@ private fun RaceControls(
         Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(8.dp)) {
             RacerTopBar(numbers = numbers, followedId = followedId, onBackClick = onBackClick)
             if (state.isReconnecting) HudText(text = stringResource(Res.string.live_reconnecting), style = MaterialTheme.typography.titleMedium)
-            if (rankChange != null) RankChangeText(change = rankChange, drivers = numbers.drivers, modifier = Modifier.padding(start = 56.dp))
         }
         Column(
             horizontalAlignment = if (isWide) Alignment.End else Alignment.CenterHorizontally,
@@ -274,6 +273,7 @@ private fun RaceControls(
             // Nobody behind: the picture stays free
             AnimatedVisibility(visible = rearView.hasMirror && rearView.mirrored.isNotEmpty(), enter = fadeIn(), exit = fadeOut()) { RearMirror(rearView, isSmall = isLow) }
             AnimatedVisibility(visible = numbers.isJamAhead) { JamWarning() }
+            if (rankChange != null) RankChangeText(change = rankChange, drivers = numbers.drivers)
         }
         when {
             state.isWatching -> {

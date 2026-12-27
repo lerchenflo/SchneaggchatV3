@@ -16,7 +16,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.input.pointer.pointerInput
-import org.jetbrains.compose.resources.imageResource
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.TowerBar
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.TowerDrop
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.TowerMatch
@@ -26,15 +25,12 @@ import org.lerchenflo.schneaggchatv3mp.games.presentation.live.rememberServerFra
 import org.lerchenflo.schneaggchatv3mp.games.presentation.towerstack.FALL_MILLIS
 import org.lerchenflo.schneaggchatv3mp.games.presentation.towerstack.TOWER_BLOCK_HEIGHT
 import org.lerchenflo.schneaggchatv3mp.games.presentation.towerstack.drawCutPiece
-import org.lerchenflo.schneaggchatv3mp.games.presentation.towerstack.drawRidingSnail
 import org.lerchenflo.schneaggchatv3mp.games.presentation.towerstack.drawTowerBlock
 import org.lerchenflo.schneaggchatv3mp.games.presentation.towerstack.drawTowerPlate
 import org.lerchenflo.schneaggchatv3mp.games.presentation.towerstack.drawTumblingBlock
 import org.lerchenflo.schneaggchatv3mp.games.presentation.towerstack.isBehind
 import org.lerchenflo.schneaggchatv3mp.games.presentation.towerstack.rememberFall
 import org.lerchenflo.schneaggchatv3mp.games.presentation.towerstack.towerView
-import schneaggchatv3mp.composeapp.generated.resources.Res
-import schneaggchatv3mp.composeapp.generated.resources.icon_schneagg_alternative
 
 /**
  * The tower with the bar over it, what is cut off falls down. A touch anywhere lets [ownBar] go, exactly
@@ -52,8 +48,6 @@ internal fun TowerBoard(
     onDrop: (TowerDrop) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val snail = imageResource(Res.drawable.icon_schneagg_alternative)
-    val snailOutline = MaterialTheme.colorScheme.background
     val plateColor = MaterialTheme.colorScheme.surfaceContainerHighest
     val now by rememberServerFrames(serverNow)
     // Stops the bar in the very next frame, the state with sentDrop can come one frame later
@@ -96,9 +90,7 @@ internal fun TowerBoard(
         match.bar?.let { bar ->
             val slideMillis = (touchedDrop ?: sentDrop)?.takeIf { it.turn == bar.turn }?.slideMillis ?: (minOf(now - barDelayMillis, bar.endsAt) - bar.startsAt)
             val area = match.blocks.last().area.with(bar.axis, bar.positionAt(slideMillis))
-            val color = colors.of(bar.userId)
-            drawTowerBlock(view, area, match.blocks.size, color)
-            drawRidingSnail(view, snail, area, match.blocks.size, bar.axis, bar.isHeadingBackAt(slideMillis), color, snailOutline)
+            drawTowerBlock(view, area, match.blocks.size, colors.of(bar.userId))
         }
     }
 }

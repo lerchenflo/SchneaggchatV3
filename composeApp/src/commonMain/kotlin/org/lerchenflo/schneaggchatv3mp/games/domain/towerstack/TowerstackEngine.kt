@@ -4,9 +4,6 @@ import kotlinx.serialization.Serializable
 import org.lerchenflo.schneaggchatv3mp.games.domain.GameDifficulty
 import org.lerchenflo.schneaggchatv3mp.games.domain.engine.RealtimeGameRules
 
-/** How long a schneagg that hopped off its placed bar stays visible while falling. */
-const val SNAIL_JUMP_MS = 1000L
-
 /** How long what was cut off stays visible while falling. */
 const val CUT_FALL_MS = 1200L
 
@@ -30,20 +27,15 @@ private const val SPEED_MILLIS = 16f
 data class SlidingBlock(val area: BlockArea, val axis: SlideAxis, val direction: Float = 1f)
 
 /**
- * A schneagg that rode the moving bar and jumped off when the bar was placed.
- * Purely visual like [CutPiece]: the screen animates it from [atElapsedMillis], the engine drops it
- * after [SNAIL_JUMP_MS], and it is not persisted.
+ * What hung over when the bar of [level] was placed, the ground is 0. Purely visual: the screen animates it from
+ * [atElapsedMillis], the engine drops it after [CUT_FALL_MS], and it is not persisted.
  */
-data class SnailJump(val from: SlidingBlock, /** How high in the tower, the ground is 0. */ val level: Int, val atElapsedMillis: Long)
-
-/** What hung over when the bar of [level] was placed. */
 data class CutPiece(val area: BlockArea, val axis: SlideAxis, val level: Int, val atElapsedMillis: Long)
 
 data class TowerstackGame(
     /** From the ground up. */
     val blocks: List<BlockArea> = emptyList(),
     val moving: SlidingBlock? = null,
-    val snailJumps: List<SnailJump> = emptyList(),
     val cutPieces: List<CutPiece> = emptyList(),
     val score: Int = 0,
     val gameSpeed: Float = 2f,
@@ -87,7 +79,6 @@ class TowerstackEngine : RealtimeGameRules<TowerstackGame, PlacePlatform> {
         return state.copy(
             blocks = state.blocks + placed,
             moving = nextBar(top = placed, height = score),
-            snailJumps = state.snailJumps + SnailJump(moving, level, state.elapsedMillis),
             cutPieces = state.cutPieces + listOfNotNull(cutPiece),
             score = score,
             gameSpeed = speedAfter(score, state.gameSpeed),
@@ -101,7 +92,6 @@ class TowerstackEngine : RealtimeGameRules<TowerstackGame, PlacePlatform> {
         return state.copy(
             moving = state.moving?.movedBy(state.gameSpeed * deltaMillis / SPEED_MILLIS),
             elapsedMillis = elapsedMillis,
-            snailJumps = state.snailJumps.filter { elapsedMillis - it.atElapsedMillis < SNAIL_JUMP_MS },
             cutPieces = state.cutPieces.filter { elapsedMillis - it.atElapsedMillis < CUT_FALL_MS },
         )
     }

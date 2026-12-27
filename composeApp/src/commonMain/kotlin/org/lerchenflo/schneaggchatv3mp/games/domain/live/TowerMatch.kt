@@ -30,8 +30,6 @@ data class TowerBar(
         return if (fromEnd) travel - way else way
     }
 
-    fun isHeadingBackAt(slideMillis: Long): Boolean = (wayAt(slideMillis) <= travel) == fromEnd
-
     /** When the bar was at [position] the last time before [slideMillis]. Null when it has not been there yet. */
     fun lastTimeAt(position: Float, slideMillis: Long): Long? {
         val wayAndBack = 2.0 * travel
