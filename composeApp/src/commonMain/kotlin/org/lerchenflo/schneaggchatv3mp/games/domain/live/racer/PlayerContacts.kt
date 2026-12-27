@@ -10,16 +10,6 @@ private const val SAME_SPEED_SECONDS = 0.12
 /** In meters per second, each second, for every meter the cars are inside of each other by the server. */
 private const val PRESSED_APART = 20.0
 
-/**
- * Side by side they stay this far inside of each other as long as one leans on the other. Without it they would touch and part again and again.
- * For every meter more they part that much faster.
- */
-private const val LEANS_INSIDE = 0.08
-private const val PARTS_FASTER = 2.0
-
-/** Side by side a car that has just touched the other one comes back to it gently, up to this gap. Farther away it is a new touch. */
-private const val STILL_BESIDE = 0.6
-
 /** How fast the other car gives way in the picture, and how it comes back to where the server has it. */
 private const val GIVES_WAY_SECONDS = 0.03
 private const val COMES_BACK_SECONDS = 0.2
@@ -32,9 +22,10 @@ class Shove(val sideways: Double, val forward: Double)
 
 /**
  * The own car and the others push each other on this phone at once, without waiting for the server. Everybody's phone does this for its
- * own car; the others are only drawn aside. The server still decides which rams count, and moves the computer drivers.
+ * own car; the others are only drawn aside. The server still decides which rams count, and moves the computer drivers. Side by side both go by
+ * [leanOnEachOther], so three cars in a row go the same way on every phone.
  */
-class PlayerContacts {
+class PlayerContacts(private val lanes: Int) {
     /** [side]: where the other car is, 1 to the right or in front. [isAlong]: one behind the other. */
     private class Contact(val isAlong: Boolean, val side: Int) {
         /** In meters, how far the other car is drawn away from where the server has it. */
@@ -45,21 +36,48 @@ class PlayerContacts {
     }
 
     private val contacts = HashMap<String, Contact>()
+
+    /** Others who are side by side and have touched: what is behind the neighbour counts for the own car too. */
+    private val othersTouching = HashSet<Set<String>>()
+
+    /** In meters, how far those are drawn aside whom the neighbour is pushed into. Their phone hears of it a moment later. */
+    private val passedOn = HashMap<String, Double>()
     private var lastAt = 0L
 
     /** Moves the [others] in the picture. The result is for the own car. */
-    fun follow(own: OwnDrive, others: List<OtherDrive>, now: Long): Shove {
+    fun follow(own: OwnDrive, others: List<OtherDrive>, vehicles: Collection<Vehicle>, now: Long): Shove {
         val seconds = ((now - lastAt) / 1000.0).coerceIn(0.0, LONGEST_STEP_SECONDS)
         lastAt = now
         contacts.keys.retainAll(others.map { it.userId }.toSet())
-        var sideways = 0.0
-        var forward = 0.0
-        for (other in others) {
-            val contact = contactOf(own, other) ?: continue
-            val shove = contact.press(own, other, seconds)
-            if (contact.isAlong) forward += shove else sideways += shove
-        }
+        val touched = others.mapNotNull { other -> contactOf(own, other)?.let { other to it } }
+        val sideways = leanSideways(own, others, touched.filter { (_, contact) -> !contact.isAlong }.map { (other, _) -> other }, vehicles, now, seconds)
+        val forward = touched.sumOf { (other, contact) -> contact.press(own, other, sideways, seconds) }
+        passOn(own, others, seconds)
         return Shove(sideways, forward)
+    }
+
+    private fun leanSideways(own: OwnDrive, others: List<OtherDrive>, beside: List<OtherDrive>, vehicles: Collection<Vehicle>, now: Long, seconds: Double): Double {
+        followOthers(others)
+        if (beside.isEmpty()) return 0.0
+        fun leaning(drive: Drive) = leaningCar(drive.state, drive.controls, drive.values, vehicles, lanes, now)
+        val ownCar = leaning(own)
+        val cars = others.associate { it.userId to leaning(it) }
+        val touching = beside.map { ownCar to cars.getValue(it.userId) } +
+            othersTouching.map { pair -> pair.map(cars::getValue).let { (one, other) -> one to other } }
+        return leanOnEachOther(cars.values + ownCar, touching, seconds).getValue(ownCar)
+    }
+
+    private fun followOthers(others: List<OtherDrive>) {
+        val touching = othersTouching.toSet()
+        othersTouching.clear()
+        others.forEachIndexed { index, one ->
+            for (other in others.drop(index + 1)) {
+                val pair = setOf(one.userId, other.userId)
+                val sideways = overlap(one.state.x - other.state.x, CAR_WIDTH, CAR_WIDTH)
+                val along = overlap(one.state.place - other.state.place, one.values.length, other.values.length)
+                if (along > 0 && sideways <= along && sideways > if (pair in touching) -STILL_BESIDE else 0.0) othersTouching += pair
+            }
+        }
     }
 
     /** What is left to do for the own car after a [ram] with [otherId] that the server reports: the phone has done a part of it already, and everything of a soft one. */
@@ -82,17 +100,35 @@ class PlayerContacts {
         return Contact(isAlong, side = if (distance < 0) -1 else 1).also { contacts[other.userId] = it }
     }
 
-    private fun Contact.press(own: OwnDrive, other: OtherDrive, seconds: Double): Double {
+    /** Draws the other car aside. [sideways]: what the own car gets from all who are beside it. The result is what it gets forward. */
+    private fun Contact.press(own: OwnDrive, other: OtherDrive, sideways: Double, seconds: Double): Double {
         val inside = insideOf(own, other)
         val depth = inside.coerceAtLeast(0.0)
-        aside += (minOf(depth, FARTHEST_ASIDE) - aside) * shareAfter(seconds, if (depth > aside) GIVES_WAY_SECONDS else COMES_BACK_SECONDS)
-        val isLeaning = !isAlong && inside > -STILL_BESIDE
-        val shove = if (inside > 0 || isLeaning) shoveOf(own, other, inside, seconds) else 0.0
-        given = given * exp(-seconds / PUSH_FADE) + shove
+        aside = asideAfter(aside, depth, seconds)
+        val forward = if (isAlong && inside > 0) pushAlong(own, other, inside, seconds) else 0.0
+        given = given * exp(-seconds / PUSH_FADE) + if (isAlong) forward else sideways.takeIf { side * it < 0 } ?: 0.0
         if (isAlong) other.drawAside(sideways = 0.0, along = side * aside) else other.drawAside(sideways = side * aside, along = 0.0)
+        val isLeaning = !isAlong && inside > -STILL_BESIDE
         if (inside <= 0 && !isLeaning && aside < OVER_BELOW) contacts -= other.userId
-        return shove
+        return forward
     }
+
+    /** From the own car to the outside, only in the picture. */
+    private fun passOn(own: OwnDrive, others: List<OtherDrive>, seconds: Double) {
+        val row = others.filter { contacts[it.userId]?.isAlong == false }.toMutableList()
+        for (other in others.filter { it.userId !in contacts }.sortedBy { abs(it.state.x - own.state.x) }) {
+            val side = sideOf(other.state.x, own.state.x)
+            val inside = row.filter { overlap(it.state.place - other.state.place, it.values.length, other.values.length) > 0 && side * (it.state.x - own.state.x) > 0 }
+                .maxOfOrNull { overlap(it.state.x - other.state.x, CAR_WIDTH, CAR_WIDTH) } ?: 0.0
+            val aside = asideAfter(passedOn[other.userId] ?: 0.0, inside.coerceAtLeast(0.0), seconds)
+            if (aside < OVER_BELOW) passedOn -= other.userId else passedOn[other.userId] = aside
+            other.drawAside(sideways = side * aside, along = 0.0)
+            if (inside > -STILL_BESIDE) row += other
+        }
+    }
+
+    private fun asideAfter(before: Double, depth: Double, seconds: Double): Double =
+        before + (minOf(depth, FARTHEST_ASIDE) - before) * shareAfter(seconds, if (depth > before) GIVES_WAY_SECONDS else COMES_BACK_SECONDS)
 
     /** How far they are inside of each other. Negative: the gap between them. */
     private fun Contact.insideOf(own: OwnDrive, other: OtherDrive): Double {
@@ -105,25 +141,11 @@ class PlayerContacts {
     }
 
     /** Away from the other car, the heavier one gets less of it. */
-    private fun Contact.shoveOf(own: OwnDrive, other: OtherDrive, depth: Double, seconds: Double): Double {
+    private fun Contact.pushAlong(own: OwnDrive, other: OtherDrive, depth: Double, seconds: Double): Double {
         val share = other.values.weight / (own.values.weight + other.values.weight)
-        if (!isAlong) return leanOn(own, other, share, depth, seconds)
         val slower = (side * (own.state.speed - other.state.speed)).coerceAtLeast(0.0) * shareAfter(seconds, SAME_SPEED_SECONDS)
         return -side * share * (slower + minOf(depth, FARTHEST_ASIDE) * PRESSED_APART * seconds)
     }
-
-    /** Both phones get the same speed for both cars from how the two drivers steer, so nobody has to wait for what the other car does. */
-    private fun Contact.leanOn(own: OwnDrive, other: OtherDrive, share: Double, depth: Double, seconds: Double): Double {
-        val wanted = own.steersTo()
-        val together = if (other.isAtRail(side)) 0.0 else wanted + (other.steersTo() - wanted) * share
-        val goal = together - side * (depth - LEANS_INSIDE) * PARTS_FASTER
-        val fading = (own.state.sideways - wanted) * (1 - exp(-seconds / PUSH_FADE))
-        val shove = (goal - own.state.sideways) * shareAfter(seconds, SAME_SPEED_SECONDS) + fading
-        return if (side * shove < 0) shove else 0.0
-    }
-
-    /** The sideways speed that the driver steers to. */
-    private fun Drive.steersTo(): Double = sidewaysFor(controls.steer, state.speed, values)
 
     private fun shareAfter(seconds: Double, lasts: Double): Double = 1 - exp(-seconds / lasts)
 }

@@ -16,8 +16,6 @@ private const val LONGEST_GUESS_MILLIS = 2_000L
 /** While the button is held the news of it come every half a second. */
 private const val HORN_GOES_OUT_AFTER_MILLIS = 900L
 
-private const val AT_RAIL = 0.05
-
 /** Follows what the server tells about somebody else. Between the reports the car goes on as its driver steered last. */
 class OtherDrive(
     status: DriverStatus,
@@ -76,9 +74,6 @@ class OtherDrive(
         val limit = railX(rules.lanes) - CAR_WIDTH / 2
         state = state.copy(x = (state.x + sideways).coerceIn(-limit, limit), place = state.place + along)
     }
-
-    /** Nobody can push it farther to this [side], 1 is the right one. */
-    fun isAtRail(side: Int): Boolean = side * state.x >= railX(rules.lanes) - CAR_WIDTH / 2 - AT_RAIL
 
     fun spin(at: Long, strength: Double) {
         spinUntil = at + spinMillis(strength, rules.impact)
