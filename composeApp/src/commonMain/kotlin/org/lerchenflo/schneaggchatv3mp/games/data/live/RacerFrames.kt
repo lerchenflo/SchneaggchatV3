@@ -97,6 +97,8 @@ sealed interface RacerFrame {
         val forward: Double = 0.0,
         val ownSideways: Double = 0.0,
         val ownForward: Double = 0.0,
+        /** In the result. False when they only touch. */
+        val counts: Boolean = false,
         /** After it. */
         val fromHealth: Int? = null,
         val toHealth: Int? = null,
@@ -296,7 +298,7 @@ fun RacerMatch?.after(frame: RacerFrame, now: Long): RacerMatch {
         is RacerFrame.Ram -> before
             .withStatus(frame.fromId) { it.damaged(frame.fromHealth) }
             .withStatus(frame.toId) { it.damaged(frame.toHealth, frame.at.takeIf { frame.isOut }, frame.wreckId) }
-            .afterEvent(RacerEvent.Ram(frame.fromId, frame.toId, frame.at, frame.sideways, frame.forward, frame.ownSideways, frame.ownForward, frame.isOut))
+            .afterEvent(RacerEvent.Ram(frame.fromId, frame.toId, frame.at, frame.sideways, frame.forward, frame.ownSideways, frame.ownForward, frame.counts, frame.isOut))
         is RacerFrame.Horn -> before.afterEvent(RacerEvent.LightHorn(frame.userId, frame.isOn))
         is RacerFrame.Boost -> before.withStatus(frame.userId) { it.copy(boostUntil = frame.until) }.afterEvent(RacerEvent.Boost(frame.userId))
         is RacerFrame.Blinker -> before.withStatus(frame.userId) { it.copy(blinker = frame.side) }

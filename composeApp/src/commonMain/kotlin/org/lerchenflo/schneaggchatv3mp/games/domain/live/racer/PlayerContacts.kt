@@ -17,9 +17,6 @@ private const val FARTHEST_ASIDE = 1.5
 private const val OVER_BELOW = 0.01
 private const val LONGEST_STEP_SECONDS = 0.05
 
-/** As the server counts it: softer ones are no ram, the cars only touch. */
-private const val REAL_RAM = 2.5
-
 /** What the own car gets from touching others. */
 class Shove(val sideways: Double, val forward: Double)
 
@@ -55,10 +52,10 @@ class PlayerContacts {
         return Shove(sideways, forward)
     }
 
-    /** What is left to do for the own car after a [ram] with [otherId] that the server reports: the phone has done a part of it already. */
-    fun restOf(ram: Shove, otherId: String, isOnlyApart: Boolean): Shove {
+    /** What is left to do for the own car after a [ram] with [otherId] that the server reports: the phone has done a part of it already, and everything of a soft one. */
+    fun restOf(ram: Shove, otherId: String, isReal: Boolean): Shove {
         val contact = contacts[otherId] ?: return ram
-        if (isOnlyApart) return Shove(0.0, 0.0)
+        if (!isReal) return Shove(0.0, 0.0)
         return if (contact.isAlong) Shove(ram.sideways, ram.forward.without(contact.given)) else Shove(ram.sideways.without(contact.given), ram.forward)
     }
 
@@ -105,6 +102,3 @@ class PlayerContacts {
 
     private fun shareAfter(seconds: Double, lasts: Double): Double = 1 - exp(-seconds / lasts)
 }
-
-/** Whether the result counts it, as on the server. [isOnlyApart]: it only got two cars out of each other. */
-fun isRealRam(sideways: Double, forward: Double, isOnlyApart: Boolean): Boolean = !isOnlyApart && abs(sideways) + forward >= REAL_RAM
