@@ -84,6 +84,9 @@ class UserPopupViewModel(
             UserPopupAction.OnCallClick -> state.value.phoneNumber?.let { shareUtils.openPhoneDialer(it) }
             UserPopupAction.OnDismissClick -> viewModelScope.launch { navigator.navigateBack() }
             UserPopupAction.OnShowAllTagsClick -> _state.update { it.copy(showAllTags = true) }
+            is UserPopupAction.OnPartnerClick -> viewModelScope.launch {
+                navigator.navigate(Route.UserPopup(userId = action.partner.userId, name = action.partner.name))
+            }
         }
     }
 
@@ -132,9 +135,11 @@ class UserPopupViewModel(
             flow { emit(tagRepository.fetchUserTags(route.userId).getOrNull().orEmpty()) }
         }
         profileTagsFlow(
+            ownerId = route.userId,
             userTags = userTags,
-            viewerTags = userRepository.getUserByIdFlow(ownId).map { it?.tags.orEmpty() },
+            viewer = userRepository.getUserByIdFlow(ownId),
             catalog = tagRepository.getAllTagsFlow(),
+            userById = userRepository::getUserByIdFlow,
         )
             .onEach { tags -> _state.update { it.copy(tags = tags) } }
             .launchIn(viewModelScope)

@@ -23,8 +23,6 @@ When the user says "pick next todo", never start on your own: interview the user
 - `chat-35` · L · Send documents (chat.md)
 - `chat-29` · L · View-once messages and media (chat.md)
 - `event-6` · S · An event stays until it is over, not only until it starts; server and app (events.md)
-- `ui-10` · M · iPhone: the keyboard can't be closed in a chat (ui.md)
-- `prof-8` · M · Relationship: show the linked partner to others (profile.md)
 - `arch-27` · M · Fix all compile warnings from the dependency bumps (architecture.md)
 - `game-12` · L · Schneaggguess (geo guesser), plan `docs/geoguesser-plan.md` (games.md)
 
@@ -101,6 +99,8 @@ Not now (user, 2026-12-24): `game-20` highscores, `game-21` start from a chat.
 
 ### Chat, messages, media → `chat.md`
 - `chat-31` · M · Share a group's old messages with new members, app part (waits for the user's go) (chat.md)
+- `chat-39` · M · Voice messages keep playing after leaving the chat, with a player bar at the top
+- `chat-40` · M · "Heard" mark for all voice messages (after `chat-39`)
 - `chat-4` · S · no code · Voice messages: error popup when recording or playback is refused?
 - `chat-6` · S · ImagePickerKMP: once a release contains the iOS camera metadata fix (PR from the fork …
 - `chat-7` · S · Poll edit: removing a sub poll and adding a new one on the same option in one edit is a 400 …
@@ -248,6 +248,8 @@ Not now (user, 2026-12-24): `game-20` highscores, `game-21` start from a chat.
 - `chat-28` · L · Idea: drunk mode
 - `chat-30` · L · Live activity in chats ("typing…", voice, poll) + setting to hide your online status
 - `chat-38` · M · Message bubbles of the games chat (small corner, picture and name on the first message) in the normal chat too
+- `chat-41` · S · Quick snap button (camera, sent at once as view once)
+- `chat-42` · M · Messages with an expiry date
 
 ### Notifications → `notifications.md`
 - `noti-9` · M · Optional from the conversation docs: publish the conversation shortcut also when the user opens or …
