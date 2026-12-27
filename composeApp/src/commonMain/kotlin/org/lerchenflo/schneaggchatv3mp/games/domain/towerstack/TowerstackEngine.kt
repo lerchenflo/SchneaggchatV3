@@ -4,25 +4,15 @@ import kotlinx.serialization.Serializable
 import org.lerchenflo.schneaggchatv3mp.games.domain.GameDifficulty
 import org.lerchenflo.schneaggchatv3mp.games.domain.engine.RealtimeGameRules
 
-/** Size of the play area in game units; the screen scales it to the space it has. */
-const val TOWERSTACK_WIDTH = 300f
-const val TOWERSTACK_HEIGHT = 500f
+/** How long what was cut off stays visible while falling. */
+const val CUT_FALL_MS = 1500L
 
-/** Top edge of the bottom bar. */
-const val TOWERSTACK_BASE_Y = 450f
-
-/** How long a schneagg that hopped off its placed bar stays visible while falling. */
-const val SNAIL_JUMP_MS = 1000L
-
-private const val PLATFORM_WIDTH = 80f
-private const val PLATFORM_HEIGHT = 15f
-
-/** Share of the bar below that must be covered for a placement to count as perfect. */
+/** Share of the block below that must be covered for a placement to count as perfect. */
 private const val PERFECT_ACCURACY = 0.99f
 
-/** This many perfect placements in a row widen the bar by [BONUS_WIDTH_FACTOR]. */
+/** This many perfect placements in a row widen the block by [BONUS_SIZE_FACTOR]. */
 private const val PERFECT_STREAK_FOR_BONUS = 3
-private const val BONUS_WIDTH_FACTOR = 0.05f
+private const val BONUS_SIZE_FACTOR = 0.05f
 
 /** The bar gets faster by [SPEED_UP_FACTOR] every this many placed bars. */
 private const val PLACEMENTS_PER_SPEED_UP = 5
@@ -32,37 +22,21 @@ private const val MAX_SPEED = 8f
 /** The bar moves by the game speed in this time, however often a frame comes. */
 private const val SPEED_MILLIS = 16f
 
+/** The bar over the tower. [direction]: 1 away from the start of its [axis], -1 back. */
 @Serializable
-data class Platform(
-    val x: Float,
-    val y: Float,
-    val width: Float,
-    val height: Float = 5f,
-    val isMoving: Boolean = false,
-    val direction: Float = 1f // 1f for right, -1f for left
-)
+data class SlidingBlock(val area: BlockArea, val axis: SlideAxis, val direction: Float = 1f)
 
 /**
- * A schneagg that rode the moving bar and jumped off when the bar was placed.
- * Purely visual: the screen animates it from [atElapsedMillis], the engine drops it
- * after [SNAIL_JUMP_MS], and it is not persisted.
+ * What hung over when the bar of [level] was placed, the ground is 0. Purely visual: the screen animates it from
+ * [atElapsedMillis], the engine drops it after [CUT_FALL_MS], and it is not persisted.
  */
-data class SnailJump(
-    /** Horizontal center of the bar at take-off (game units). */
-    val x: Float,
-    /** Top edge of the bar at take-off (game units). */
-    val y: Float,
-    /** 1 when the bar was heading right, -1 when heading left. */
-    val direction: Float,
-    /** Index of the bar it rode, so the screen can paint it in the same rainbow color. */
-    val colorIndex: Int,
-    val atElapsedMillis: Long,
-)
+data class CutPiece(val area: BlockArea, val axis: SlideAxis, val level: Int, val atElapsedMillis: Long)
 
 data class TowerstackGame(
-    val platforms: List<Platform> = emptyList(),
-    val currentPlatform: Platform? = null,
-    val snailJumps: List<SnailJump> = emptyList(),
+    /** From the ground up. */
+    val blocks: List<BlockArea> = emptyList(),
+    val moving: SlidingBlock? = null,
+    val cutPieces: List<CutPiece> = emptyList(),
     val score: Int = 0,
     val gameSpeed: Float = 2f,
     val perfectStreak: Int = 0,
@@ -74,40 +48,38 @@ data class TowerstackGame(
 /** The only move of the game: drop the moving bar onto the tower. */
 data object PlacePlatform
 
+/** Bars come from two directions in turn, what hangs over is cut off. */
 class TowerstackEngine : RealtimeGameRules<TowerstackGame, PlacePlatform> {
 
     fun newGame(difficulty: GameDifficulty) = TowerstackGame(
-        platforms = listOf(
-            Platform(
-                x = TOWERSTACK_WIDTH / 2 - PLATFORM_WIDTH / 2,
-                y = TOWERSTACK_BASE_Y,
-                width = PLATFORM_WIDTH,
-                height = PLATFORM_HEIGHT,
-            )
-        ),
-        currentPlatform = movingPlatform(y = TOWERSTACK_BASE_Y - PLATFORM_HEIGHT, width = PLATFORM_WIDTH),
+        blocks = listOf(BlockArea.GROUND),
+        moving = nextBar(top = BlockArea.GROUND, height = 0),
         gameSpeed = startSpeed(difficulty),
         difficulty = difficulty,
     )
 
     override fun apply(state: TowerstackGame, move: PlacePlatform): TowerstackGame {
         if (state.isOver) return state
-        val moving = state.currentPlatform ?: return state
-        val top = state.platforms.lastOrNull() ?: return state
+        val moving = state.moving ?: return state
+        val top = state.blocks.lastOrNull() ?: return state
+        val axis = moving.axis
 
-        val overlapStart = maxOf(moving.x, top.x)
-        val overlapWidth = minOf(moving.x + moving.width, top.x + top.width) - overlapStart
-        if (overlapWidth <= 0) return state.copy(isOver = true)
+        val start = maxOf(moving.area.startOn(axis), top.startOn(axis))
+        val size = minOf(moving.area.endOn(axis), top.endOn(axis)) - start
+        if (size <= 0) return state.copy(isOver = true)
 
-        val streak = if (isNearPerfect(overlapWidth, top)) state.perfectStreak + 1 else 0
+        val streak = if (size / top.sizeOn(axis) >= PERFECT_ACCURACY) state.perfectStreak + 1 else 0
         val hasBonus = streak >= PERFECT_STREAK_FOR_BONUS
-        val placed = placedPlatform(overlapStart, overlapWidth, y = top.y - PLATFORM_HEIGHT, hasBonus = hasBonus)
+        val covered = top.with(axis, start, size)
+        val placed = if (hasBonus) covered.widenedOn(axis) else covered
         val score = state.score + 1
+        val level = state.blocks.size
+        val cutPiece = moving.area.overhangBeside(covered, axis)?.let { CutPiece(it, axis, level, state.elapsedMillis) }
 
         return state.copy(
-            platforms = state.platforms + placed,
-            currentPlatform = movingPlatform(y = placed.y - PLATFORM_HEIGHT, width = placed.width),
-            snailJumps = state.snailJumps + jumpOff(state, moving),
+            blocks = state.blocks + placed,
+            moving = nextBar(top = placed, height = score),
+            cutPieces = state.cutPieces + listOfNotNull(cutPiece),
             score = score,
             gameSpeed = speedAfter(score, state.gameSpeed),
             perfectStreak = if (hasBonus) 0 else streak,
@@ -118,9 +90,9 @@ class TowerstackEngine : RealtimeGameRules<TowerstackGame, PlacePlatform> {
         if (state.isOver) return state
         val elapsedMillis = state.elapsedMillis + deltaMillis
         return state.copy(
-            currentPlatform = state.currentPlatform?.let { moved(it, distance = state.gameSpeed * deltaMillis / SPEED_MILLIS) },
+            moving = state.moving?.movedBy(state.gameSpeed * deltaMillis / SPEED_MILLIS),
             elapsedMillis = elapsedMillis,
-            snailJumps = state.snailJumps.filter { elapsedMillis - it.atElapsedMillis < SNAIL_JUMP_MS },
+            cutPieces = state.cutPieces.filter { elapsedMillis - it.atElapsedMillis < CUT_FALL_MS },
         )
     }
 
@@ -137,49 +109,27 @@ class TowerstackEngine : RealtimeGameRules<TowerstackGame, PlacePlatform> {
     private fun speedAfter(score: Int, speed: Float): Float =
         if (score % PLACEMENTS_PER_SPEED_UP == 0) (speed * SPEED_UP_FACTOR).coerceAtMost(MAX_SPEED) else speed
 
-    private fun movingPlatform(y: Float, width: Float) = Platform(
-        x = 0f,
-        y = y,
-        width = width,
-        height = PLATFORM_HEIGHT,
-        isMoving = true,
-        direction = 1f,
-    )
+    /** As big as the [top] and exactly over it on the axis it doesn't slide on. */
+    private fun nextBar(top: BlockArea, height: Int): SlidingBlock {
+        val axis = SlideAxis.atHeight(height)
+        return SlidingBlock(area = top.with(axis, start = 0f), axis = axis)
+    }
 
-    /** The bar [distance] further; at the edge of the play area it stops there and turns around. */
-    private fun moved(platform: Platform, distance: Float): Platform {
-        if (!platform.isMoving) return platform
-        val x = platform.x + platform.direction * distance
+    /** At the edge of the field it stops there and turns around. */
+    private fun SlidingBlock.movedBy(distance: Float): SlidingBlock {
+        val end = TOWER_FIELD_SIZE - area.sizeOn(axis)
+        val start = area.startOn(axis) + direction * distance
         return when {
-            x <= 0f -> platform.copy(x = 0f, direction = -platform.direction)
-            x + platform.width >= TOWERSTACK_WIDTH ->
-                platform.copy(x = TOWERSTACK_WIDTH - platform.width, direction = -platform.direction)
-            else -> platform.copy(x = x)
+            start <= 0f -> copy(area = area.with(axis, 0f), direction = 1f)
+            start >= end -> copy(area = area.with(axis, end), direction = -1f)
+            else -> copy(area = area.with(axis, start))
         }
     }
 
-    private fun isNearPerfect(overlapWidth: Float, top: Platform): Boolean =
-        top.width > 0f && overlapWidth / top.width >= PERFECT_ACCURACY
-
-    /** Only the overlapping part stays; [hasBonus] widens it a little to both sides. */
-    private fun placedPlatform(overlapStart: Float, overlapWidth: Float, y: Float, hasBonus: Boolean): Platform {
-        if (!hasBonus) return Platform(x = overlapStart, y = y, width = overlapWidth, height = PLATFORM_HEIGHT)
-        val bonusWidth = overlapWidth * BONUS_WIDTH_FACTOR
-        val width = minOf(overlapWidth + bonusWidth, TOWERSTACK_WIDTH)
-        return Platform(
-            x = (overlapStart - bonusWidth / 2f).coerceIn(0f, TOWERSTACK_WIDTH - width),
-            y = y,
-            width = width,
-            height = PLATFORM_HEIGHT,
-        )
+    /** A little to both sides. */
+    private fun BlockArea.widenedOn(axis: SlideAxis): BlockArea {
+        val bonus = sizeOn(axis) * BONUS_SIZE_FACTOR
+        val size = minOf(sizeOn(axis) + bonus, TOWER_FIELD_SIZE)
+        return with(axis, (startOn(axis) - bonus / 2).coerceIn(0f, TOWER_FIELD_SIZE - size), size)
     }
-
-    /** The schneagg riding the bar hops off where the bar was when it landed. */
-    private fun jumpOff(state: TowerstackGame, platform: Platform) = SnailJump(
-        x = platform.x + platform.width / 2f,
-        y = platform.y,
-        direction = platform.direction,
-        colorIndex = state.platforms.size,
-        atElapsedMillis = state.elapsedMillis,
-    )
 }

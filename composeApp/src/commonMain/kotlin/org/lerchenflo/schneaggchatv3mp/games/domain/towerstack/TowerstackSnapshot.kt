@@ -3,13 +3,13 @@ package org.lerchenflo.schneaggchatv3mp.games.domain.towerstack
 import kotlinx.serialization.Serializable
 import org.lerchenflo.schneaggchatv3mp.games.domain.GameDifficulty
 
-const val TOWERSTACK_SNAPSHOT_VERSION = 1
+const val TOWERSTACK_SNAPSHOT_VERSION = 2
 
 /** Persisted mid-run tower state; the timer is re-anchored from [elapsedMillis] on restore. */
 @Serializable
 data class TowerstackSnapshot(
-    val platforms: List<Platform>,
-    val currentPlatform: Platform?,
+    val blocks: List<BlockArea>,
+    val moving: SlidingBlock?,
     val score: Int,
     val gameSpeed: Float,
     val elapsedMillis: Long,
@@ -17,8 +17,8 @@ data class TowerstackSnapshot(
 )
 
 fun TowerstackGame.toSnapshot() = TowerstackSnapshot(
-    platforms = platforms,
-    currentPlatform = currentPlatform,
+    blocks = blocks,
+    moving = moving,
     score = score,
     gameSpeed = gameSpeed,
     elapsedMillis = elapsedMillis,
@@ -26,8 +26,8 @@ fun TowerstackGame.toSnapshot() = TowerstackSnapshot(
 )
 
 fun TowerstackSnapshot.toGame(difficulty: GameDifficulty) = TowerstackGame(
-    platforms = platforms,
-    currentPlatform = currentPlatform,
+    blocks = blocks,
+    moving = moving,
     score = score,
     gameSpeed = gameSpeed,
     perfectStreak = perfectStreak,

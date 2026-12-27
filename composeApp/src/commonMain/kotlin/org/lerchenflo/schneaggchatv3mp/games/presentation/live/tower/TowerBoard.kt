@@ -15,31 +15,24 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.drawscope.DrawScope
-import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.input.pointer.pointerInput
-import org.jetbrains.compose.resources.imageResource
-import org.lerchenflo.schneaggchatv3mp.games.domain.live.TOWER_FIELD_WIDTH
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.TowerBar
-import org.lerchenflo.schneaggchatv3mp.games.domain.live.TowerBlock
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.TowerDrop
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.TowerDropped
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.TowerMatch
-import org.lerchenflo.schneaggchatv3mp.games.domain.towerstack.Platform
+import org.lerchenflo.schneaggchatv3mp.games.domain.towerstack.BlockArea
+import org.lerchenflo.schneaggchatv3mp.games.domain.towerstack.SlideAxis
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.rememberServerFrames
-import org.lerchenflo.schneaggchatv3mp.games.presentation.towerstack.drawFallingPlatform
-import org.lerchenflo.schneaggchatv3mp.games.presentation.towerstack.drawSnail
+import org.lerchenflo.schneaggchatv3mp.games.presentation.towerstack.COLLAPSE_MILLIS
+import org.lerchenflo.schneaggchatv3mp.games.presentation.towerstack.CUT_FALL_MILLIS
+import org.lerchenflo.schneaggchatv3mp.games.presentation.towerstack.TOWER_BLOCK_HEIGHT
+import org.lerchenflo.schneaggchatv3mp.games.presentation.towerstack.drawCollapsingTower
+import org.lerchenflo.schneaggchatv3mp.games.presentation.towerstack.drawCutPiece
+import org.lerchenflo.schneaggchatv3mp.games.presentation.towerstack.drawTowerBlock
+import org.lerchenflo.schneaggchatv3mp.games.presentation.towerstack.drawTowerPlate
+import org.lerchenflo.schneaggchatv3mp.games.presentation.towerstack.isBehind
 import org.lerchenflo.schneaggchatv3mp.games.presentation.towerstack.rememberFall
-import schneaggchatv3mp.composeapp.generated.resources.Res
-import schneaggchatv3mp.composeapp.generated.resources.icon_schneagg_alternative
-
-// Everything here in units of the field, which is TOWER_FIELD_WIDTH wide
-private const val BLOCK_HEIGHT = 15f
-private const val SNAIL_SIZE = 40f
-
-/** The tower grows up to here from the top, then the picture moves with it. */
-private const val TOP_SPACE = 130f
+import org.lerchenflo.schneaggchatv3mp.games.presentation.towerstack.towerView
 
 /**
  * The tower with the bar over it, what is cut off falls down. A touch anywhere lets [ownBar] go, exactly
@@ -57,14 +50,13 @@ internal fun TowerBoard(
     onDrop: (TowerDrop) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val snail = imageResource(Res.drawable.icon_schneagg_alternative)
-    val snailOutline = MaterialTheme.colorScheme.background
+    val plateColor = MaterialTheme.colorScheme.surfaceContainerHighest
     val now by rememberServerFrames(serverNow)
     // Stops the bar in the very next frame, the state with sentDrop can come one frame later
     var touchedDrop by remember(ownBar, sentDrop) { mutableStateOf<TowerDrop?>(null) }
-    val climbed by animateFloatAsState(match.blocks.size * BLOCK_HEIGHT, tween(durationMillis = 300, easing = FastOutSlowInEasing))
-    val cutFall = rememberFall(match.lastDropped)
-    val towerFall = rememberFall(match.fall)
+    val climbed by animateFloatAsState(match.blocks.size * TOWER_BLOCK_HEIGHT, tween(durationMillis = 300, easing = FastOutSlowInEasing))
+    val cutFall = rememberFall(match.lastDropped, millis = CUT_FALL_MILLIS)
+    val towerFall = rememberFall(match.fall, millis = COLLAPSE_MILLIS)
     Canvas(
         modifier = modifier
             .fillMaxSize()
@@ -80,54 +72,41 @@ internal fun TowerBoard(
                 }
             },
     ) {
-        val scale = minOf(size.width / TOWER_FIELD_WIDTH, size.height / TOWER_FIELD_WIDTH)
-        val groundY = maxOf(size.height / scale - BLOCK_HEIGHT * 2, TOP_SPACE + climbed)
-        translate(left = (size.width - TOWER_FIELD_WIDTH * scale) / 2) {
-            match.blocks.forEachIndexed { index, block ->
-                val isFalling = match.fall != null && index > 0
-                drawBlock(block.x, block.width, topOf(index, groundY), index, colors.of(block.userId), scale, if (isFalling) towerFall.value else 0f)
-            }
-            match.lastDropped?.let { dropped ->
-                val index = if (match.fall == null) match.blocks.lastIndex else match.blocks.size
-                drawCutOff(dropped, match.blocks.lastOrNull()?.takeIf { match.fall == null }, topOf(index, groundY), index, colors.of(dropped.userId), scale, cutFall.value)
-            }
-            match.bar?.let { bar ->
-                val slideMillis = (touchedDrop ?: sentDrop)?.takeIf { it.turn == bar.turn }?.slideMillis ?: (minOf(now - barDelayMillis, bar.endsAt) - bar.startsAt)
-                val x = bar.xAt(slideMillis)
-                val top = topOf(match.blocks.size, groundY)
-                val color = colors.of(bar.userId)
-                drawBlock(x, bar.width, top, match.blocks.size, color, scale, fall = 0f)
-                drawSnail(
-                    image = snail,
-                    centerX = (x + bar.width / 2) * scale,
-                    footY = top * scale,
-                    size = SNAIL_SIZE * scale,
-                    facingLeft = bar.isHeadingLeftAt(slideMillis),
-                    tiltDeg = 0f,
-                    color = color,
-                    outline = snailOutline,
-                )
-            }
+        if (match.blocks.isEmpty()) return@Canvas
+        val view = towerView(climbed)
+        val fallenSeconds = if (match.fall == null) 0f else towerFall.value * COLLAPSE_MILLIS / 1000
+        val cut = match.cutPiece()?.takeIf { cutFall.value < 1f }
+        val cutSeconds = cutFall.value * CUT_FALL_MILLIS / 1000
+        val isCutBehind = cut != null && isBehind(cut.area, cut.placed, cut.axis)
+        fun drawCut(cut: CutOff) = drawCutPiece(view, cut.area, cut.placed, cut.axis, match.blocks.lastIndex, colors.of(cut.userId), cutSeconds)
+        val missed = match.lastDropped?.takeIf { match.fall != null }
+        val isMissedBehind = missed != null && isBehind(missed.area, match.blocks.last().area, missed.axis)
+        fun drawMissed(bar: TowerDropped) =
+            drawCutPiece(view, bar.area, match.blocks.last().area, bar.axis, match.blocks.size, colors.of(bar.userId), fallenSeconds)
+        if (missed != null && isMissedBehind) drawMissed(missed)
+        drawTowerPlate(view, plateColor)
+        if (cut != null && isCutBehind) drawCut(cut)
+        drawCollapsingTower(view, match.blocks.map { it.area }, fallenSeconds) { level -> colors.of(match.blocks[level].userId) }
+        if (cut != null && !isCutBehind) drawCut(cut)
+        if (missed != null && !isMissedBehind) drawMissed(missed)
+        match.bar?.let { bar ->
+            val slideMillis = (touchedDrop ?: sentDrop)?.takeIf { it.turn == bar.turn }?.slideMillis ?: (minOf(now - barDelayMillis, bar.endsAt) - bar.startsAt)
+            val area = match.blocks.last().area.with(bar.axis, bar.positionAt(slideMillis))
+            drawTowerBlock(view, area, match.blocks.size, colors.of(bar.userId))
         }
     }
+}
+
+/** What of the last bar did not stay on the tower. */
+private class CutOff(val area: BlockArea, val placed: BlockArea, val axis: SlideAxis, val userId: String)
+
+/** Null when nothing hung over, or when all of it missed. */
+private fun TowerMatch.cutPiece(): CutOff? {
+    val dropped = lastDropped?.takeIf { fall == null } ?: return null
+    val placed = blocks.last().takeUnless { it.isPerfect } ?: return null
+    return dropped.area.overhangBeside(placed.area, dropped.axis)?.let { CutOff(it, placed.area, dropped.axis, dropped.userId) }
 }
 
 /** Null before it starts to slide. */
 private fun TowerBar.dropAt(now: Long): TowerDrop? =
     if (now < startsAt) null else TowerDrop(turn = turn, slideMillis = minOf(now, endsAt) - startsAt)
-
-private fun topOf(index: Int, groundY: Float): Float = groundY - index * BLOCK_HEIGHT
-
-private fun DrawScope.drawBlock(x: Float, width: Float, top: Float, index: Int, color: Color, scale: Float, fall: Float) =
-    drawFallingPlatform(Platform(x = x, y = top, width = width, height = BLOCK_HEIGHT), index, fall, color, scaleX = scale, scaleY = scale)
-
-/** What of [dropped] did not stay on the tower; all of it without a [placed] block. */
-private fun DrawScope.drawCutOff(dropped: TowerDropped, placed: TowerBlock?, top: Float, index: Int, color: Color, scale: Float, fall: Float) {
-    if (fall >= 1f || placed?.isPerfect == true) return
-    val end = dropped.x + dropped.width
-    when {
-        placed == null -> drawBlock(dropped.x, dropped.width, top, index, color, scale, fall)
-        dropped.x < placed.x -> drawBlock(dropped.x, placed.x - dropped.x, top, index, color, scale, fall)
-        end > placed.x + placed.width -> drawBlock(placed.x + placed.width, end - placed.x - placed.width, top, index, color, scale, fall)
-    }
-}

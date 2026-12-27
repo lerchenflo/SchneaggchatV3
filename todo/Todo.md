@@ -76,7 +76,8 @@ The "Test game session" now only builds the app side of what the server session 
 How it works (user, 2026-12-26, app repo): the user tests on the phone, the "Test game session" looks into it and pushes the points to `main` as items here. The other session pulls `main` often, builds the fixes and pushes them to `main` right away (this replaces "no push to `main`" of the night run for these items). The user builds straight from `main` onto the phone, so it must compile before every push. Finished items out of the list in the same push.
 
 - `game-96` · S · Vollgas: a boost the server refuses after a lost connection, ask the user (games.md)
-- `game-94` · L · Next update: Vollgas: curved mountain road with shortcuts through the woods, not into `main` before the beta release is out (games.md)
+- `game-94` · L · Next update: Vollgas: curved mountain road with shortcuts through the woods, the user builds it on the other device, not into `main` before the beta release is out (games.md)
+- `game-99` · M · Vollgas: rest of the display list: sense of speed, finish screen, desktop layout, look of the damage (games.md)
 - `game-70` · M · Sound for the live games, Snail Rush first: ask the user before (games.md)
 
 After that:

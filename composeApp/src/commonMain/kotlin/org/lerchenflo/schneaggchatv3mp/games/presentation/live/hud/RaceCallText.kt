@@ -26,9 +26,9 @@ private const val CALL_FADES_MILLIS = 220
 private const val CALL_STARTS_AT_SCALE = 0.4f
 private const val CALL_RISES_BY = 0.6f
 
-/** A short word for what just happened. [number] tells two equal ones apart. */
+/** A short word for what just happened. [number] tells two equal ones apart. [isMinor]: happens so often that it is only said quietly. */
 @Immutable
-internal data class RaceCall(val number: Int, val text: StringResource, val points: Int? = null)
+internal data class RaceCall(val number: Int, val text: StringResource, val points: Int? = null, val isMinor: Boolean = false)
 
 /** Jumps up, and is gone before the next obstacle. */
 @Composable
@@ -42,7 +42,7 @@ internal fun RaceCallText(call: RaceCall, modifier: Modifier = Modifier) = key(c
     }
     if (gone.value < 1f) ArcadeText(
         text = listOfNotNull(stringResource(call.text), call.points?.let { "+$it" }).joinToString(" "),
-        style = MaterialTheme.typography.displaySmall,
+        style = if (call.isMinor) MaterialTheme.typography.titleLarge else MaterialTheme.typography.displaySmall,
         modifier = modifier.graphicsLayer {
             scaleX = scale.value
             scaleY = scale.value

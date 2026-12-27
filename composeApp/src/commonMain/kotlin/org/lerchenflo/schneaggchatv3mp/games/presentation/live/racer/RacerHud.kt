@@ -1,21 +1,21 @@
 package org.lerchenflo.schneaggchatv3mp.games.presentation.live.racer
 
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Bolt
 import androidx.compose.material.icons.filled.Cameraswitch
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.MoreHoriz
 import androidx.compose.material.icons.filled.ScreenRotation
 import androidx.compose.material.icons.filled.SwapHoriz
 import androidx.compose.material.icons.filled.Swipe
@@ -29,13 +29,14 @@ import androidx.compose.material3.contentColorFor
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -43,12 +44,9 @@ import kotlinx.coroutines.delay
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.BlinkerSide
-import org.lerchenflo.schneaggchatv3mp.games.domain.live.RacerMode
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.HudSurface
-import org.lerchenflo.schneaggchatv3mp.games.presentation.live.hud.ArcadeText
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.hud.RoundButton
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.racer.world.SIGNAL_BLINK_MILLIS
-import org.lerchenflo.schneaggchatv3mp.sharedUi.core.BackButton
 import schneaggchatv3mp.composeapp.generated.resources.Res
 import schneaggchatv3mp.composeapp.generated.resources.live_racer_blink_left
 import schneaggchatv3mp.composeapp.generated.resources.live_racer_blink_right
@@ -57,16 +55,13 @@ import schneaggchatv3mp.composeapp.generated.resources.live_racer_hazard_lights
 import schneaggchatv3mp.composeapp.generated.resources.live_racer_jam_ahead
 import schneaggchatv3mp.composeapp.generated.resources.live_racer_light_horn
 import schneaggchatv3mp.composeapp.generated.resources.live_racer_look_back
-import schneaggchatv3mp.composeapp.generated.resources.live_racer_metres_left
-import schneaggchatv3mp.composeapp.generated.resources.live_racer_rank
+import schneaggchatv3mp.composeapp.generated.resources.live_racer_more_controls
 import schneaggchatv3mp.composeapp.generated.resources.live_racer_steer_by_tilt
 import schneaggchatv3mp.composeapp.generated.resources.live_racer_steer_by_touch
 import schneaggchatv3mp.composeapp.generated.resources.live_racer_steer_here
-import schneaggchatv3mp.composeapp.generated.resources.live_runner_metres
 
 private val DIAL_SIZE = 132.dp
 private val BUTTON_SIZE = 68.dp
-private val ROUTE_HEIGHT = 22.dp
 private val PAD_HEIGHT = 120.dp
 
 private val BLINKER_SIZE = 48.dp
@@ -74,28 +69,6 @@ private val BLINKER_GAP = 10.dp
 
 /** Upright there is room for this much beside the pedals. */
 private val PAD_WIDTH = 164.dp
-private const val DONE_ALPHA = 0.4f
-
-/** The way out and the own rank to the left, in the middle where everybody is on the way, how far it still is to the right. */
-@Composable
-internal fun RacerTopBar(numbers: RacerNumbers, followedId: String?, mode: RacerMode, onBackClick: () -> Unit, modifier: Modifier = Modifier) {
-    Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically, modifier = modifier.fillMaxWidth()) {
-        HudSurface(shape = CircleShape) { BackButton(onBackClick = onBackClick, contentPadding = PaddingValues(0.dp)) }
-        ArcadeText(text = stringResource(Res.string.live_racer_rank, numbers.rank, numbers.drivers), style = MaterialTheme.typography.headlineMedium)
-        HudSurface(shape = CircleShape, modifier = Modifier.weight(1f)) {
-            Route(dots = numbers.route, followedId = followedId, modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp).height(ROUTE_HEIGHT))
-        }
-        HudSurface {
-            Text(
-                text = stringResource(if (mode == RacerMode.FINISH) Res.string.live_racer_metres_left else Res.string.live_runner_metres, numbers.metres),
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Black,
-                maxLines = 1,
-                modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
-            )
-        }
-    }
-}
 
 @Composable
 internal fun JamWarning(modifier: Modifier = Modifier) = HudSurface(modifier = modifier) {
@@ -103,27 +76,6 @@ internal fun JamWarning(modifier: Modifier = Modifier) = HudSurface(modifier = m
         Icon(imageVector = Icons.Default.Warning, contentDescription = null, tint = MaterialTheme.colorScheme.error, modifier = Modifier.size(24.dp))
         Text(text = stringResource(Res.string.live_racer_jam_ahead), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Black)
     }
-}
-
-/** A dot in the color of its car for everybody. */
-@Composable
-private fun Route(dots: List<RouteDot>, followedId: String?, modifier: Modifier = Modifier) {
-    val line = MaterialTheme.colorScheme.outline
-    val rim = MaterialTheme.colorScheme.onSurface
-    Canvas(modifier = modifier) {
-        val thickness = size.height * 0.16f
-        drawLine(line, Offset(0f, center.y), Offset(size.width, center.y), strokeWidth = thickness, cap = StrokeCap.Round)
-        drawLine(rim, Offset(size.width, size.height * 0.15f), Offset(size.width, size.height * 0.85f), strokeWidth = thickness, cap = StrokeCap.Round)
-        dots.sortedBy { it.userId == followedId }.forEach { drawDot(it, isFollowed = it.userId == followedId, rim) }
-    }
-}
-
-private fun DrawScope.drawDot(dot: RouteDot, isFollowed: Boolean, rim: Color) {
-    val radius = size.height * if (isFollowed) 0.4f else 0.27f
-    val place = Offset(size.width * dot.share, center.y)
-    val alpha = if (dot.isOut) DONE_ALPHA else 1f
-    drawCircle(rim, radius, place, alpha = alpha)
-    drawCircle(dot.color, radius * 0.74f, place, alpha = alpha)
 }
 
 /** Everything for the thumbs. Whoever steers with a finger has both pedals to the right. */
@@ -138,12 +90,10 @@ internal fun BoxScope.DrivingControls(
     val hasPad = steering.way == SteeringWay.TOUCH
     val brake = @Composable { BrakePedal(isPressed = steering.hasBrake, onChange = { steering.hasBrake = it }) }
     Column(horizontalAlignment = Alignment.Start, verticalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.align(Alignment.BottomStart).padding(16.dp)) {
-        if (isWide && steering.canTilt) SteeringSwitch(steering)
         SignalButtons(steering, numbers, isWide, onAction)
         if (hasPad) SteeringPad(steering, modifier = Modifier.size(PAD_WIDTH, PAD_HEIGHT)) else brake()
     }
     Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp)) {
-        if (!isWide && steering.canTilt) SteeringSwitch(steering)
         BoostButton(fill = numbers.boostFill, isBoosting = numbers.isBoosting, onClick = { onAction(RacerLiveAction.OnBoost) })
         Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.Bottom) {
             if (isWide) Dial(numbers, needle)
@@ -170,28 +120,47 @@ internal fun BoxScope.KeyboardControls(steering: RacerSteering, numbers: RacerNu
     }
 }
 
-/** Light horn, blinkers and the look back: in one row, or no wider than two of them, because the dial is beside it. */
+/** The light horn, and beside it a button that folds out everything one rarely needs: blinkers, look back and the way of steering. */
 @Composable
 private fun SignalButtons(steering: RacerSteering, numbers: RacerNumbers, isWide: Boolean, onAction: (RacerLiveAction) -> Unit) {
-    val lightHorn = @Composable { LightHornButton(onHold = { onAction(RacerLiveAction.OnLightHornHold(it)) }) }
-    val blinker = rememberBlinkerButton(chosen = numbers.blinker, onPress = { onAction(RacerLiveAction.OnBlinkerPress(it)) })
-    if (isWide) {
-        Row(horizontalArrangement = Arrangement.spacedBy(BLINKER_GAP), verticalAlignment = Alignment.Bottom) {
-            lightHorn()
-            listOf(BlinkerSide.LEFT, BlinkerSide.HAZARD, BlinkerSide.RIGHT).forEach { blinker(it) }
-            LookBackButton(steering)
+    var isOpen by rememberSaveable { mutableStateOf(false) }
+    val isLit by rememberBlinking(numbers.blinker)
+    val blinker = @Composable { side: BlinkerSide -> BlinkerButton(side, numbers.blinker, isLit, onPress = { onAction(RacerLiveAction.OnBlinkerPress(it)) }) }
+    val rarelyUsed = listOfNotNull<@Composable () -> Unit>(
+        { blinker(BlinkerSide.LEFT) },
+        { blinker(BlinkerSide.RIGHT) },
+        { blinker(BlinkerSide.HAZARD) },
+        { LookBackButton(steering) },
+        if (steering.canTilt) { { SteeringSwitch(steering) } } else null,
+    )
+    AnimatedVisibility(visible = isOpen) {
+        // The dial is beside them, so upright they are no wider than two
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            rarelyUsed.chunked(if (isWide) rarelyUsed.size else 2).forEach { row ->
+                Row(horizontalArrangement = Arrangement.spacedBy(BLINKER_GAP), verticalAlignment = Alignment.CenterVertically) { row.forEach { it() } }
+            }
         }
-        return
     }
     Row(horizontalArrangement = Arrangement.spacedBy(BLINKER_GAP), verticalAlignment = Alignment.CenterVertically) {
-        blinker(BlinkerSide.HAZARD)
-        LookBackButton(steering)
+        LightHornButton(onHold = { onAction(RacerLiveAction.OnLightHornHold(it)) })
+        MoreButton(isOpen, numbers.blinker, isLit, onPress = { isOpen = !isOpen })
     }
-    lightHorn()
-    Row(horizontalArrangement = Arrangement.spacedBy(BLINKER_GAP)) {
-        blinker(BlinkerSide.LEFT)
-        blinker(BlinkerSide.RIGHT)
+}
+
+/** While the others are folded in, it shows a blinker that was left on. */
+@Composable
+private fun MoreButton(isOpen: Boolean, blinker: BlinkerSide, isLit: Boolean, onPress: () -> Unit) {
+    val hiddenBlinker = blinker.takeIf { !isOpen }
+    val icon = when {
+        isOpen -> Icons.Default.KeyboardArrowDown
+        else -> hiddenBlinker?.icon ?: Icons.Default.MoreHoriz
     }
+    RoundButton(
+        label = stringResource(Res.string.live_racer_more_controls),
+        color = blinkerColor(isOn = hiddenBlinker?.icon != null, isLit = isLit),
+        size = BLINKER_SIZE,
+        onPress = onPress,
+    ) { Icon(imageVector = icon, contentDescription = null, modifier = Modifier.size(26.dp)) }
 }
 
 /** For who only watches: nothing to press. */
@@ -230,28 +199,33 @@ private fun SteeringPad(steering: RacerSteering, modifier: Modifier = Modifier) 
     }
 }
 
+private val BlinkerSide.icon: ImageVector?
+    get() = when (this) {
+        BlinkerSide.LEFT -> LeftBlinkerIcon
+        BlinkerSide.RIGHT -> RightBlinkerIcon
+        BlinkerSide.HAZARD -> HazardLightsIcon
+        BlinkerSide.OFF -> null
+    }
+
+private val BlinkerSide.label: StringResource
+    get() = when (this) {
+        BlinkerSide.LEFT -> Res.string.live_racer_blink_left
+        BlinkerSide.RIGHT -> Res.string.live_racer_blink_right
+        BlinkerSide.HAZARD, BlinkerSide.OFF -> Res.string.live_racer_hazard_lights
+    }
+
 /** The one that is on pulses like the lamps of the car, wherever the buttons are. */
 @Composable
-private fun rememberBlinkerButton(chosen: BlinkerSide, onPress: (BlinkerSide) -> Unit): @Composable (BlinkerSide) -> Unit {
-    val isLit by rememberBlinking(chosen)
-    return { side ->
-        when (side) {
-            BlinkerSide.LEFT -> BlinkerButton(LeftBlinkerIcon, Res.string.live_racer_blink_left, side, chosen, isLit, onPress)
-            BlinkerSide.RIGHT -> BlinkerButton(RightBlinkerIcon, Res.string.live_racer_blink_right, side, chosen, isLit, onPress)
-            BlinkerSide.HAZARD -> BlinkerButton(HazardLightsIcon, Res.string.live_racer_hazard_lights, side, chosen, isLit, onPress)
-            BlinkerSide.OFF -> Unit
-        }
-    }
+private fun blinkerColor(isOn: Boolean, isLit: Boolean): Color = when {
+    !isOn -> MaterialTheme.colorScheme.surface
+    isLit -> MaterialTheme.colorScheme.primary
+    else -> MaterialTheme.colorScheme.primaryContainer
 }
 
 @Composable
-private fun BlinkerButton(icon: ImageVector, label: StringResource, button: BlinkerSide, chosen: BlinkerSide, isLit: Boolean, onPress: (BlinkerSide) -> Unit) {
-    val color = when {
-        button != chosen -> MaterialTheme.colorScheme.surface
-        isLit -> MaterialTheme.colorScheme.primary
-        else -> MaterialTheme.colorScheme.primaryContainer
-    }
-    RoundButton(label = stringResource(label), color = color, size = BLINKER_SIZE, onPress = { onPress(button) }) {
+private fun BlinkerButton(side: BlinkerSide, chosen: BlinkerSide, isLit: Boolean, onPress: (BlinkerSide) -> Unit) {
+    val icon = side.icon ?: return
+    RoundButton(label = stringResource(side.label), color = blinkerColor(isOn = side == chosen, isLit = isLit), size = BLINKER_SIZE, onPress = { onPress(side) }) {
         Icon(imageVector = icon, contentDescription = null, modifier = Modifier.size(26.dp))
     }
 }

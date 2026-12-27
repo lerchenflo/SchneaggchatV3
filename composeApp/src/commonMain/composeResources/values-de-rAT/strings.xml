@@ -985,7 +985,6 @@
 
     <!-- Games: Tower Stack -->
     <string name="games_tower_stack_tap_to_start">Zum Starta tippa</string>
-    <string name="games_tower_stack_instructions">Stapl die Plattforma so hoch wie du kannsch!\n\nTippa um a Plattform zum platziera.\nWenns perfekt platziert hosch kriagsch Extrapunkte. \nAlle 5 Punkte wirds schnealla!</string>
     <string name="games_tower_stack_score">Punkte</string>
     <string name="games_tower_stack_tap_to_place">&#128070; Zum Platziera tippa!</string>
 

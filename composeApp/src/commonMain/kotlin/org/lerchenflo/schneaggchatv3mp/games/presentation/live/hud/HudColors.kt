@@ -8,6 +8,8 @@ internal object HudColors {
     val numberEdge = Color(0xFF17212E)
     val life = Color(0xFFFF4D5E)
     val lostLife = Color(0xFF6B737C)
+    val healthGood = Color(0xFF3DCB78)
+    val healthMiddle = Color(0xFFF5B324)
 
     /** The cold white of a light horn. */
     val headlight = Color(0xFFF1F6FF)

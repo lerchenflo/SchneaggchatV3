@@ -2,6 +2,16 @@
 
 For the agent on the other device. It continues here, the night run takes over again later. Delete this file when everything in it is on `main` and `beta`.
 
+## The night run is finished (user, 2026-12-27)
+
+That session starts nothing new and has no branch with open work, everything of it is on `main` (app) and `beta` (server). The other device can change any file. Last things it built:
+
+- **Display of Vollgas:** rank, way and health in one block at the top (`RacerTopBar.kt`), rarely used buttons fold away behind "...", the health bar changes its color and shakes, an arrow when the rank changes, "Close!" small at the edge.
+- **Stack Tower in 3D**, offline and online: bars from two directions, the server's part belongs to it (new frames), so the server first, then the app. An unfinished tower saved by an older version is lost once.
+- Tried on an emulator, not on a real phone and not on a desktop.
+
+Left of the display list of Vollgas: `game-99`. **`game-94` (curved roads) is built by the user on the other device since 2026-12-27.**
+
 ## Where it is
 
 | | Where | State |
