@@ -7,12 +7,14 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.Drive
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.HitKind
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.RAM_MOST
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.RacerHappening
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.RoadCurves
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.carsBehind
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.railX
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.ConfettiRain
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.Point3
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.RunnerStage
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.StageCamera
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.StageCourse
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.StageShow
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.WindView
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.shareBetween
@@ -57,6 +59,7 @@ internal class RacerShow(private val stage: RunnerStage, private val input: Race
     private val race = input.race
     private val happenings = race.happenings.reader()
     private val daytime = Daytime.of(race.startsAt)
+    private val course = race.road.takeIf { race.curves != RoadCurves.NONE }?.let { StageCourse(it::bendAt, it::heightAt, it::slopeAt) }.also { stage.course = it }
     private val garage = Garage(stage, workshop)
     private val road = RoadView(stage, seed = race.startsAt, race.finish, daytime, race.rules.lanes)
     private val traffic = TrafficView(garage, daytime)
@@ -69,7 +72,7 @@ internal class RacerShow(private val stage: RunnerStage, private val input: Race
     private val streaks = WindView(stage, RoadWind, streakShape())
     private val signs = DriverSigns(stage, input.pictureOf)
     private val healthBars = CarHealthSigns(stage)
-    private val camera = RacerCamera()
+    private val camera = RacerCamera(course)
 
     private var lastNanos: Long? = null
     private var lastFollowed: String? = null
@@ -89,6 +92,7 @@ internal class RacerShow(private val stage: RunnerStage, private val input: Race
         val seconds = lastNanos?.let { ((nanos - it) / 1e9f).coerceIn(0f, LONGEST_PICTURE_SECONDS) } ?: 0f
         lastNanos = nanos
         camera.haze(daytime.mood)
+        camera.course = course
 
         race.control(input.controls())
         race.advance(input.serverTimeAt(nanos))
@@ -132,6 +136,7 @@ internal class RacerShow(private val stage: RunnerStage, private val input: Race
         val figure = figureOf(followed)
         this.camera.follow(figure, speed, followed.isBoosting(race.now), around(followed, seconds), looksBack, seconds, camera)
         if (film.isInside) film.showInside(figure, camera)
+        stage.turnSky(camera.heading)
         traffic.showTo(camera.eye, figure.z)
         race.drives.forEach { figureOf(it).showTo(camera.eye, figure.z) }
         streaks.show(if (followed.isBoosting(race.now) && !looksBack) 1f else 0f, seconds, from = Point3(figure.x, 0f, camera.eye.z))

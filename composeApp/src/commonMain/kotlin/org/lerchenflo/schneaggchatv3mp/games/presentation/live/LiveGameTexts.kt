@@ -39,6 +39,7 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveGameId
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveNotice
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveVisibility
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.CrashImpact
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.RoadCurves
 import org.lerchenflo.schneaggchatv3mp.games.domain.schneaggguess.SchneaggguessRegion
 import org.lerchenflo.schneaggchatv3mp.games.domain.tictactoe.TicTacToeConfig
 import org.lerchenflo.schneaggchatv3mp.sharedUi.text.currentAppLanguage
@@ -108,6 +109,7 @@ internal const val MUST_MOVE_SETTING = "mustMove"
 internal const val KILOMETERS_SETTING = "kilometers"
 internal const val LANES_SETTING = "lanes"
 private const val CRASH_IMPACT_SETTING = "impact"
+private const val CURVES_SETTING = "curves"
 
 /** Settings in seconds, their options are plain numbers. */
 private val SECONDS_SETTINGS = setOf("roundSeconds", "roundLength", "moveSeconds", "clueSeconds", "voteSeconds", "writeSeconds", "guessSeconds", "meetingSeconds", "turnSeconds", "seconds", "drawSeconds")
@@ -196,6 +198,7 @@ internal fun settingTitle(key: String): String = when (key) {
     "traffic" -> stringResource(Res.string.live_setting_traffic)
     LANES_SETTING -> stringResource(Res.string.live_setting_lanes)
     CRASH_IMPACT_SETTING -> stringResource(Res.string.live_setting_impact)
+    CURVES_SETTING -> stringResource(Res.string.live_setting_curves)
     "items" -> stringResource(Res.string.live_setting_items)
     "startChips" -> stringResource(Res.string.live_setting_start_chips)
     "meetingSeconds" -> stringResource(Res.string.live_setting_meeting_seconds)
@@ -235,6 +238,7 @@ internal fun settingDescription(key: String): String? = when (key) {
     "rush" -> stringResource(Res.string.live_setting_rush_description)
     LANES_SETTING -> stringResource(Res.string.live_setting_lanes_description)
     CRASH_IMPACT_SETTING -> stringResource(Res.string.live_setting_impact_description)
+    CURVES_SETTING -> stringResource(Res.string.live_setting_curves_description)
     LIVE_PINS_SETTING -> stringResource(Res.string.live_setting_live_pins_description)
     MUST_MOVE_SETTING -> stringResource(Res.string.live_setting_must_move_description)
     "fillWithBots", "bots" -> stringResource(Res.string.live_setting_bots_description)
@@ -274,6 +278,7 @@ internal fun settingOptionLabel(key: String, option: String, regions: List<Schne
     key == BEST_OF_SETTING -> bestOfLabel(option)
     key == KILOMETERS_SETTING -> stringResource(Res.string.live_option_kilometers, option)
     key == CRASH_IMPACT_SETTING -> impactLabelResource(option)?.let { stringResource(it) } ?: option
+    key == CURVES_SETTING -> curvesLabelResource(option)?.let { stringResource(it) } ?: option
     else -> optionLabelResource(key, option)?.let { stringResource(it) } ?: option
 }
 
@@ -300,6 +305,13 @@ private fun impactLabelResource(option: String): StringResource? = when (option)
     CrashImpact.SOFT.name -> Res.string.live_option_impact_soft
     CrashImpact.NORMAL.name -> Res.string.live_option_normal
     CrashImpact.HARD.name -> Res.string.live_option_impact_hard
+    else -> null
+}
+
+private fun curvesLabelResource(option: String): StringResource? = when (option) {
+    RoadCurves.NONE.name -> Res.string.live_option_impact_none
+    RoadCurves.NORMAL.name -> Res.string.live_option_normal
+    RoadCurves.STRONG.name -> Res.string.live_option_curves_strong
     else -> null
 }
 

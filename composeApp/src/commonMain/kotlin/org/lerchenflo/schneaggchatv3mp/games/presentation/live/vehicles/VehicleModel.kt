@@ -40,7 +40,7 @@ internal class VehicleFigure(stage: RunnerStage, private val model: VehicleModel
     private val lacquer = stage.createLacquer(paint)
     private val body = stage.add(model.body, lacquer)
     private val axles = model.axles.map { stage.add(it.mesh, stage.plainLacquer).also { axle -> axle.attachTo(body) } }
-    private val shadow = stage.add(model.shadow, stage.plainLacquer, castsShadow = false)
+    private val shadow = stage.add(model.shadow, stage.glass, castsShadow = false)
     private val glass = model.glass?.let { mesh -> stage.add(mesh, stage.glass, castsShadow = false).also { it.attachTo(body) } }
     private val glows = LampGlows(stage, model, body)
     private val trailer = model.trailer?.let { Towed(VehicleFigure(stage, it.vehicle, paint), it.hitch) }

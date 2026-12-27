@@ -1,6 +1,5 @@
 package org.lerchenflo.schneaggchatv3mp.games.presentation.live.vehicles
 
-import androidx.compose.ui.graphics.Color
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.MeshShape
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.Point3
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.meshShape
@@ -22,53 +21,52 @@ internal class VehicleShape(
     val lamps = LampPlaces(body)
 
     companion object {
-        /** [road]: the color of what they stand on. */
-        fun car(form: CarForm, road: Color, detail: Detail = Detail.FULL): VehicleShape {
+        fun car(form: CarForm, detail: Detail = Detail.FULL): VehicleShape {
             val meshes = carMeshes(form, detail)
             return VehicleShape(
                 body = meshes.body,
-                shadow = contactShadow(form.width, form.length, road),
+                shadow = contactShadow(form.width, form.length),
                 axles = axles(form.wheel, form.track(), listOf(form.frontAxle, form.rearAxle), detail),
                 glass = meshes.glass,
             )
         }
 
         /** A simple one only, the others are never that close. */
-        fun carWithBicycles(form: CarForm, road: Color) = VehicleShape(
+        fun carWithBicycles(form: CarForm) = VehicleShape(
             body = meshShape {
                 car(form, Detail.SIMPLE)
                 standing(Point3(0f, 0f, form.length / 2)) { bicycleRack() }
             },
-            shadow = contactShadow(form.width, form.length, road),
+            shadow = contactShadow(form.width, form.length),
             axles = axles(form.wheel, form.track(), listOf(form.frontAxle, form.rearAxle), Detail.SIMPLE),
         )
 
-        fun truck(road: Color, detail: Detail = Detail.FULL) = heavy(truckShape(detail), TruckAxles, TRUCK_LENGTH, road, detail)
+        fun truck(detail: Detail = Detail.FULL) = heavy(truckShape(detail), TruckAxles, TRUCK_LENGTH, detail)
 
-        fun coach(road: Color, detail: Detail = Detail.FULL) = heavy(coachShape(detail), CoachAxles, COACH_LENGTH, road, detail)
+        fun coach(detail: Detail = Detail.FULL) = heavy(coachShape(detail), CoachAxles, COACH_LENGTH, detail)
 
-        fun tractor(road: Color, detail: Detail = Detail.FULL) = VehicleShape(
+        fun tractor(detail: Detail = Detail.FULL) = VehicleShape(
             body = tractorShape(detail),
-            shadow = contactShadow(TRACTOR_WIDTH, TRACTOR_LENGTH, road),
+            shadow = contactShadow(TRACTOR_WIDTH, TRACTOR_LENGTH),
             axles = tractorAxles(detail),
         )
 
-        fun carWithTrailer(road: Color, detail: Detail = Detail.FULL) = VehicleShape(
+        fun carWithTrailer(detail: Detail = Detail.FULL) = VehicleShape(
             body = pullingCarShape(detail),
-            shadow = contactShadow(SmallCar.width, SmallCar.length, road, middle = CAR_MIDDLE),
+            shadow = contactShadow(SmallCar.width, SmallCar.length, middle = CAR_MIDDLE),
             axles = pullingCarAxles(detail),
-            trailer = Towed(trailer(road, detail), HITCH),
+            trailer = Towed(trailer(detail), HITCH),
         )
 
-        private fun trailer(road: Color, detail: Detail) = VehicleShape(
+        private fun trailer(detail: Detail) = VehicleShape(
             body = trailerShape(),
-            shadow = contactShadow(WITH_TRAILER_WIDTH, TRAILER_LENGTH, road, middle = TRAILER_MIDDLE),
+            shadow = contactShadow(WITH_TRAILER_WIDTH, TRAILER_LENGTH, middle = TRAILER_MIDDLE),
             axles = listOf(trailerAxle(detail)),
         )
 
-        private fun heavy(body: MeshShape, axles: List<Float>, length: Float, road: Color, detail: Detail) = VehicleShape(
+        private fun heavy(body: MeshShape, axles: List<Float>, length: Float, detail: Detail) = VehicleShape(
             body = body,
-            shadow = contactShadow(HEAVY_WIDTH, length, road),
+            shadow = contactShadow(HEAVY_WIDTH, length),
             axles = axles(HeavyWheel, HEAVY_WIDTH - HeavyWheel.width, axles, detail),
         )
 

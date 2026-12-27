@@ -4,14 +4,16 @@ import androidx.compose.ui.graphics.Color
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.LANE_WIDTH
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.NORMAL_LANES
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.SHOULDER_WIDTH
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.COURSE_PIECE
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.Finish
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.MeshBuilder
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.MeshShape
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.Point3
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.meshShape
+import kotlin.math.floor
 import kotlin.random.Random
 
-internal const val PIECE_LENGTH = 120f
+internal const val PIECE_LENGTH = COURSE_PIECE.toFloat()
 internal const val LANE = LANE_WIDTH.toFloat()
 private const val SHOULDER = SHOULDER_WIDTH.toFloat()
 
@@ -19,11 +21,15 @@ private const val SHOULDER = SHOULDER_WIDTH.toFloat()
 internal const val PAVED_HALF = LANE * NORMAL_LANES + SHOULDER
 private const val RAIL_AT = PAVED_HALF + 0.15f
 private const val DASH = 6f
+
+/** So short that a bend looks round. */
+private const val STEP = 5f
+private const val STEPS = (PIECE_LENGTH / STEP).toInt()
 private const val DASH_EVERY = 15f
 private const val POST_EVERY = 15f
 private const val RAIL_POST_EVERY = 4f
 
-internal val Asphalt = Color(0xFF5A5C60)
+private val Asphalt = Color(0xFF5A5C60)
 private val Gravel = Color(0xFF7D776B)
 private val Line = Color(0xFFDCDCD6)
 private val Steel = Color(0xFFB4BAC0)
@@ -71,13 +77,19 @@ internal fun roadPiece(countryside: Countryside, lanes: Int, random: Random): Me
     }
 }
 
-private fun MeshBuilder.flat(x: ClosedFloatingPointRange<Float>, from: Float, to: Float, y: Float, color: Color, finish: Finish = Finish.DULL) =
-    quad(Point3(x.start, y, -from), Point3(x.endInclusive, y, -from), Point3(x.endInclusive, y, -to), Point3(x.start, y, -to), color, finish.mark)
+/** Everything flat is cut at the same places, or lines and asphalt would go through each other in a bend. */
+private fun MeshBuilder.flat(x: ClosedFloatingPointRange<Float>, from: Float, to: Float, y: Float, color: Color, finish: Finish = Finish.DULL) {
+    var near = from
+    while (near < to) {
+        val far = minOf((floor(near / STEP) + 1) * STEP, to)
+        quad(Point3(x.start, y, -near), Point3(x.endInclusive, y, -near), Point3(x.endInclusive, y, -far), Point3(x.start, y, -far), color, finish.mark)
+        near = far
+    }
+}
 
 private fun MeshBuilder.asphalt(lanes: Int) {
-    val steps = 6
     val half = pavedHalf(lanes)
-    repeat(steps) { step -> flat(-half..half, PIECE_LENGTH * step / steps, PIECE_LENGTH * (step + 1) / steps, 0f, Asphalt, Finish.ASPHALT) }
+    flat(-half..half, 0f, PIECE_LENGTH, 0f, Asphalt, Finish.ASPHALT)
 }
 
 private fun MeshBuilder.gravel(side: Float) =
@@ -98,11 +110,10 @@ private fun MeshBuilder.lines(lanes: Int) {
 /** With the folded profile of a real one, so it catches the light in stripes. */
 private fun MeshBuilder.guardRail(side: Float) {
     val profile = listOf(0f to 0.42f, 0.07f to 0.47f, 0.07f to 0.53f, 0.015f to 0.58f, 0.07f to 0.63f, 0.07f to 0.69f, 0f to 0.74f)
-    val steps = 6
-    skin(columns = steps + 1, rows = profile.size, glow = Finish.CHROME.mark, color = { Steel }) { column, row ->
+    skin(columns = STEPS + 1, rows = profile.size, glow = Finish.CHROME.mark, color = { Steel }) { column, row ->
         val (inwards, height) = profile[row]
         // From left to right for somebody on the road
-        val share = column / steps.toFloat()
+        val share = column / STEPS.toFloat()
         Point3(side * (RAIL_AT - inwards), height, -PIECE_LENGTH * if (side > 0) 1f - share else share)
     }
     repeat((PIECE_LENGTH / RAIL_POST_EVERY).toInt()) { number ->

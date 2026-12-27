@@ -15,7 +15,8 @@ material {
         { type : float3, name : mountains },
         { type : float, name : mountainHeight },
         { type : float, name : clouds },
-        { type : float, name : heading, precision : high }
+        { type : float, name : heading, precision : high },
+        { type : float, name : turned, precision : high }
     ]
 }
 
@@ -66,8 +67,12 @@ fragment {
     void material(inout MaterialInputs material) {
         prepareMaterial(material);
         highp vec3 ray = normalize(variable_viewRay.xyz);
+        // Seen from where the camera looks to
+        highp float turnedX = cos(materialParams.turned);
+        highp float turnedZ = sin(materialParams.turned);
+        highp vec2 seen = vec2(ray.x * turnedX + ray.z * turnedZ, ray.z * turnedX - ray.x * turnedZ);
         // Its two ends meet on the right, where the camera never looks
-        highp float around = atan(-ray.z, -ray.x) - 1.5707963 + materialParams.heading;
+        highp float around = atan(-seen.y, -seen.x) - 1.5707963 + materialParams.heading;
 
         float height = clamp(ray.y * 2.2, 0.0, 1.0);
         vec3 sky = mix(materialParams.horizon, materialParams.zenith, sqrt(height));

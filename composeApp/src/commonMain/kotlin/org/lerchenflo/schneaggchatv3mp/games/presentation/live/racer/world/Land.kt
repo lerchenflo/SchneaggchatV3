@@ -19,7 +19,7 @@ private val Rock = Color(0xFF8B8880)
 
 /** Meters from the edge of the road. */
 private val Rows = listOf(1.5f, 5f, 12f, 22f, 36f, 54f, 70f, 86f, 102f, 118f, 134f, 150f, 164f, 178f)
-private const val COLUMNS = 17
+private const val COLUMNS = 25
 
 private const val WOODS_PER_SIDE = 5
 private const val TREES_PER_WOOD = 16

@@ -30,13 +30,13 @@ import org.lerchenflo.schneaggchatv3mp.games.presentation.live.vehicles.crashCab
 /** What the drivers can choose, [CarLook.model] counts from here. How they drive is in [CARS], in the same order. */
 internal val DriverCars: List<DriverCar> = listOf(
     car(SportsCar), car(OldConvertible, paint = RED), car(Estate), car(OffRoader), car(Pickup), car(BigVan, paint = GRAY),
-    DriverCar(BLACK, hasAirbag = false) { detail -> VehicleShape.tractor(Asphalt, detail) },
+    DriverCar(BLACK, hasAirbag = false) { detail -> VehicleShape.tractor(detail) },
 )
 
 /** [paint]: as long as nobody picks another one, a number of [DriverPaints]. */
 internal class DriverCar(val paint: Int, val hasAirbag: Boolean, val shapeWith: (Detail) -> VehicleShape)
 
-private fun car(form: CarForm, paint: Int = BLACK) = DriverCar(paint, hasAirbag = !form.cabin.isOpen) { detail -> VehicleShape.car(form, Asphalt, detail) }
+private fun car(form: CarForm, paint: Int = BLACK) = DriverCar(paint, hasAirbag = !form.cabin.isOpen) { detail -> VehicleShape.car(form, detail) }
 
 private const val RED = 0
 private const val BLACK = 6
@@ -74,16 +74,16 @@ internal object RacerMeshes {
     val traffic: Map<VehicleKind, LastingMeshes<VehicleShape, VehicleModel>> = VehicleKind.entries.associateWith { kind ->
         lastingVehicle {
             when (kind) {
-                VehicleKind.SMALL_CAR, VehicleKind.WRECK -> VehicleShape.car(SmallCar, Asphalt, Detail.SIMPLE)
-                VehicleKind.VAN -> VehicleShape.car(Van, Asphalt, Detail.SIMPLE)
-                VehicleKind.CAR_WITH_TRAILER -> VehicleShape.carWithTrailer(Asphalt, Detail.SIMPLE)
-                VehicleKind.TRUCK -> VehicleShape.truck(Asphalt, Detail.SIMPLE)
-                VehicleKind.COACH -> VehicleShape.coach(Asphalt, Detail.SIMPLE)
+                VehicleKind.SMALL_CAR, VehicleKind.WRECK -> VehicleShape.car(SmallCar, Detail.SIMPLE)
+                VehicleKind.VAN -> VehicleShape.car(Van, Detail.SIMPLE)
+                VehicleKind.CAR_WITH_TRAILER -> VehicleShape.carWithTrailer(Detail.SIMPLE)
+                VehicleKind.TRUCK -> VehicleShape.truck(Detail.SIMPLE)
+                VehicleKind.COACH -> VehicleShape.coach(Detail.SIMPLE)
             }
         }
     }
 
-    val carWithBicycles = lastingVehicle { VehicleShape.carWithBicycles(SmallCar, Asphalt) }
+    val carWithBicycles = lastingVehicle { VehicleShape.carWithBicycles(SmallCar) }
 
     val crashCabin = LastingMeshes(build = { crashCabinShapes() }, upload = { shapes, uploadOne -> shapes.map(uploadOne) })
 

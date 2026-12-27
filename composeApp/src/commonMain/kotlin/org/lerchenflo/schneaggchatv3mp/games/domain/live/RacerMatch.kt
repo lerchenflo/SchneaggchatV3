@@ -8,6 +8,7 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.NORMAL_LANES
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.CarValues
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.Controls
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.HitKind
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.RoadCurves
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.Vehicle
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.carOf
 
@@ -107,6 +108,9 @@ data class RacerOverview(
     /** For each direction. */
     val lanes: Int = NORMAL_LANES,
     val impact: CrashImpact = CrashImpact.HARD,
+    /** The number that all bends and hills come from. */
+    val road: Long = 0,
+    val curves: RoadCurves = RoadCurves.NONE,
     /** Empty only when the user came back into a lobby whose match is already over. */
     val drivers: List<DriverStatus> = emptyList(),
     /** Set when the match is over. */

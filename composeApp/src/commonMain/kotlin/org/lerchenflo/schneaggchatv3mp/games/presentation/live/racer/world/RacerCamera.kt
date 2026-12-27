@@ -6,6 +6,7 @@ import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.Follower
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.Point3
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.Spring
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.StageCamera
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.StageCourse
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.mix
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.shareBetween
 import kotlin.math.PI
@@ -57,8 +58,13 @@ private const val AROUND_HEIGHT = 1.15f
 private const val AROUND_LIFT = 2.4f
 private const val CAR_MIDDLE = 0.6f
 
-/** Drives behind the followed car, low above the road. */
-internal class RacerCamera {
+/** In a bend and before a hill it looks to where the road is this many meters ahead, by such a share. */
+private const val LOOKS_INTO_BEND = 38.0
+private const val INTO_BEND_SHARE = 0.55f
+private const val OVER_HILL_SHARE = 0.5f
+
+/** Drives behind the followed car, low above the road. [course]: null on a straight road. */
+internal class RacerCamera(private val course: StageCourse?) {
     private val x = Follower(seconds = 0.09f)
     private val sideSpeed = Follower(seconds = 0.12f)
     private val speedShare = Follower(seconds = 0.35f)
@@ -98,7 +104,7 @@ internal class RacerCamera {
         val above = maxOf(mix(ABOVE, ABOVE_UPRIGHT, upright) - LOWER_AT_TOP_SPEED * fast, overRoof)
         val direction = if (looksBack) -1 else 1
         val chase = Point3(x.value, above, car.z + behind * direction)
-        val ahead = Point3(mix(x.value, car.x, 0.35f), LOOKS_AT_HEIGHT + car.y * LOOKS_AFTER_FLIGHT, car.z - LOOKS_AHEAD * direction)
+        val ahead = Point3(mix(x.value, car.x, 0.35f), LOOKS_AT_HEIGHT + car.y * LOOKS_AFTER_FLIGHT, car.z - LOOKS_AHEAD * direction) + intoBend(chase, direction)
         val angle = around * 2 * PI.toFloat()
         val beside = Point3(car.x + sin(angle) * AROUND_DISTANCE, AROUND_HEIGHT + AROUND_LIFT * sin(angle) * sin(angle), car.z + cos(angle) * AROUND_DISTANCE)
         // Fully beside the car except right at both ends of the way around it
@@ -109,6 +115,13 @@ internal class RacerCamera {
             opening = mix(OPENING, OPENING_UPRIGHT, upright) + (OPENING_AT_TOP_SPEED * fast + OPENING_IN_BOOST * boost.value) * (1f - share),
             tilt = sideSpeed.value * TILT_PER_SPEED * direction,
         )
+    }
+
+    /** How far it looks aside and up for that, where it looks at. */
+    private fun intoBend(eye: Point3, direction: Int): Point3 {
+        val far = course?.leadsTo(along = -eye.z.toDouble(), distance = LOOKS_INTO_BEND * direction) ?: return Point3.Zero
+        val share = (BEHIND + LOOKS_AHEAD) / LOOKS_INTO_BEND.toFloat()
+        return Point3(far.x * share * INTO_BEND_SHARE, far.y * share * OVER_HILL_SHARE, 0f)
     }
 
     /** Only from hits. A picture that trembles all the time looks like one that stutters. */

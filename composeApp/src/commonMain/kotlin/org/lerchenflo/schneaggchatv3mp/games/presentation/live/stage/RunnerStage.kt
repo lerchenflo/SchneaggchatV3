@@ -30,6 +30,9 @@ internal class RunnerStage(private val stageEngine: StageEngine, private val sce
     private val instanceBuffers = mutableListOf<InstanceBuffer>()
     private val entities = mutableListOf<Entity>()
 
+    /** Where the track leads, null for a straight one. To be set before anything is moved. */
+    var course: StageCourse? = null
+
     val matte: MaterialInstance = createPaint(roughness = 0.85f)
     private val sky = createSky()
     private val sun = createSun()
@@ -48,6 +51,7 @@ internal class RunnerStage(private val stageEngine: StageEngine, private val sce
     fun createLacquer(color: LightColor): MaterialInstance = createBentPaint(stageEngine.lacquerMaterial).also {
         it.paint(color)
         it.switchLights(VehicleLights.Off)
+        it.setParameter("courseRoom", 0f)
         startMirroring(it)
     }
 
@@ -79,20 +83,20 @@ internal class RunnerStage(private val stageEngine: StageEngine, private val sce
         shape.upload(engine, pictureCorners = pictureCorners).also(meshes::add)
 
     fun add(mesh: StageMesh, paint: MaterialInstance = matte, castsShadow: Boolean = true, litAs: LitThings = LitThings.VEHICLES): StageThing =
-        StageThing(engine, scene, entity = buildRenderable(mesh, paint, castsShadow) { LitThings.entries.forEach { lightChannel(it.ordinal, it == litAs) } })
+        StageThing(engine, scene, entity = buildRenderable(mesh, paint, castsShadow) { LitThings.entries.forEach { lightChannel(it.ordinal, it == litAs) } }, course = ::course)
 
     /** Nothing to see: a place that other things can be attached to. */
     fun addJoint(): StageThing {
         val entity = engine.entityManager.create().also(entities::add)
         engine.transformManager.create(entity)
-        return StageThing(engine, scene, entity)
+        return StageThing(engine, scene, entity, ::course)
     }
 
     /** Up to 64 times the same shape (more is not possible on every device), drawn in one go. */
     fun addCrowd(mesh: StageMesh, size: Int, paint: MaterialInstance = matte, castsShadow: Boolean = true): StageCrowd {
         val places = InstanceBuffer.Builder(size).build(engine).also(instanceBuffers::add)
         val entity = buildRenderable(mesh, paint, castsShadow) { instances(size, places).culling(false) }
-        return StageCrowd(places, size, thing = StageThing(engine, scene, entity))
+        return StageCrowd(places, size, thing = StageThing(engine, scene, entity, ::course), ::course)
     }
 
     /** Light that falls forwards (-z) and a bit down from where it stands, only on [on]. */
@@ -108,7 +112,7 @@ internal class RunnerStage(private val stageEngine: StageEngine, private val sce
             .onlyOn(listOf(on))
             .build(engine, entity)
         engine.transformManager.create(entity)
-        return StageThing(engine, scene, entity)
+        return StageThing(engine, scene, entity, ::course)
     }
 
     /**
@@ -120,6 +124,12 @@ internal class RunnerStage(private val stageEngine: StageEngine, private val sce
         bendY = y
         bentPaints.forEach { it.setParameter("bend", x, y) }
         sky.paint.setParameter("heading", heading)
+    }
+
+    /** Which way the camera looks, in radians to the right. The mountains stay where they are. */
+    fun turnSky(heading: Float) {
+        sky.paint.setParameter("heading", heading)
+        sky.paint.setParameter("turned", heading)
     }
 
     fun light(mood: StageMood) {
@@ -228,7 +238,7 @@ internal class RunnerStage(private val stageEngine: StageEngine, private val sce
         vertices.setBufferAt(engine, 0, floatArrayOf(-1f, -1f, 1f, 3f, -1f, 1f, -1f, 3f, 1f).toBytes())
         val indices = IndexBuffer.Builder().indexCount(3).bufferType(IndexBuffer.IndexType.USHORT).build(engine)
         indices.setBuffer(engine, shortArrayOf(0, 1, 2).toBytes())
-        val paint = stageEngine.skyMaterial.createInstance()
+        val paint = stageEngine.skyMaterial.createInstance().also { it.setParameter("turned", 0f) }
         val entity = engine.entityManager.create().also(entities::add)
         RenderableManager.Builder(1)
             .geometry(0, RenderableManager.PrimitiveType.TRIANGLES, vertices, indices)

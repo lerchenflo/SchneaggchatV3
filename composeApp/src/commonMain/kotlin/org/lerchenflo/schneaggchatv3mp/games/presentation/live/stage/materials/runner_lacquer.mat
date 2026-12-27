@@ -2,7 +2,7 @@ material {
     name : RunnerLacquer,
     shadingModel : lit,
     requires : [ color ],
-    variables : [ hurt ],
+    variables : [ hurt, { name : onRoad, precision : high } ],
     variantFilter : [ skinning, vsm, ssr, stereo ],
     parameters : [
         { type : float2, name : bend },
@@ -15,7 +15,11 @@ material {
         { type : float3, name : zenith },
         { type : float3, name : horizon },
         { type : float3, name : land },
-        { type : float3, name : road }
+        { type : float3, name : road },
+        { type : float4[13], name : coursePlaces },
+        { type : float4[13], name : courseWays },
+        { type : float, name : courseFrom, precision : high },
+        { type : float, name : courseRoom }
     ]
 }
 
@@ -85,8 +89,42 @@ vertex {
 #endif
     }
 
+    // Lays a piece of a straight track along its course, the same as in StageCourse.kt. The nodes are 10 meters apart
+    void followCourse(inout MaterialVertexInputs material) {
+        vec3 at = getPosition().xyz;
+        float along = clamp(-at.z / 10.0, 0.0, 12.0);
+        int number = min(int(along), 11);
+        float share = along - float(number);
+        float left = 1.0 - share;
+        vec4 from = materialParams.coursePlaces[number];
+        vec4 to = materialParams.coursePlaces[number + 1];
+        vec4 fromWay = materialParams.courseWays[number];
+        vec4 toWay = materialParams.courseWays[number + 1];
+        vec3 middle = from.xyz * ((1.0 + 2.0 * share) * left * left) + to.xyz * (share * share * (3.0 - 2.0 * share))
+            + vec3(fromWay.x, from.w, fromWay.y) * (share * left * left * 10.0) - vec3(toWay.x, to.w, toWay.y) * (share * share * left * 10.0);
+        vec4 way = mix(fromWay, toWay, share);
+        vec2 ahead = normalize(way.xy);
+        float slope = mix(from.w, to.w, share);
+        // Further inside of the bend than its middle there is no room, there the land moves together
+        float inside = max(at.x * way.z / materialParams.courseRoom, 0.0);
+        inside *= inside;
+        float aside = at.x / sqrt(sqrt(1.0 + inside * inside));
+        // Branches reach over the ends of a piece
+        middle += vec3(ahead.x, slope, ahead.y) * (-at.z - along * 10.0);
+        vec3 bent = middle + vec3(-ahead.y * aside, at.y, ahead.x * aside);
+        material.worldPosition = getWorldFromModelMatrix() * vec4(bent, 1.0);
+#if defined(HAS_ATTRIBUTE_TANGENTS)
+        vec3 normal = material.worldNormal;
+        float onwards = -normal.z - slope * normal.y;
+        material.worldNormal = normalize(vec3(-ahead.y * normal.x + ahead.x * onwards, normal.y, ahead.x * normal.x + ahead.y * onwards));
+#endif
+        material.onRoad = vec4(at.x, at.y, at.z - materialParams.courseFrom, 1.0);
+    }
+
     void materialVertex(inout MaterialVertexInputs material) {
         material.hurt = vec4(0.0);
+        material.onRoad = vec4(0.0);
+        if (materialParams.courseRoom > 0.0) followCourse(material);
         if (materialParams.dents > 0) dent(material);
         // World positions are relative to the camera, the track runs towards -z
         float ahead = max(-material.worldPosition.z, 0.0);
@@ -168,6 +206,11 @@ fragment {
         );
     }
 
+    // As if the track was straight
+    highp vec3 placeOnRoad() {
+        return variable_onRoad.w > 0.0 ? variable_onRoad.xyz : getUserWorldPosition();
+    }
+
     void material(inout MaterialInputs material) {
         prepareMaterial(material);
         vec4 color = getColor();
@@ -218,14 +261,14 @@ fragment {
             roughness = 0.3;
         } else if (finish == 10) {
             // Clumps of leaves with gaps between them, calm in the distance
-            highp vec3 place = getUserWorldPosition();
+            highp vec3 place = placeOnRoad();
             float near = clamp(1.3 - length(getWorldPosition() - getWorldCameraPosition()) / 90.0, 0.0, 1.0);
             highp vec2 leaf = vec2(place.x + place.z * 0.7, place.y * 1.3 - place.z * 0.6);
             float clumps = grain(leaf * 2.2) * 0.55 + mix(0.5, grain(leaf * 7.0), near) * 0.45;
             base *= 0.5 + 0.95 * smoothstep(0.2, 0.8, clumps);
             roughness = 1.0;
         } else if (finish == 8) {
-            highp vec2 place = getUserWorldPosition().xz;
+            highp vec2 place = placeOnRoad().xz;
             float near = clamp(1.0 - length(getWorldPosition() - getWorldCameraPosition()) / 60.0, 0.0, 1.0);
             Wear wear = wearAt(place);
             float wide = grain(place * vec2(0.9, 0.12)) * 0.6 + grain(place * 0.35) * 0.4;
@@ -235,9 +278,9 @@ fragment {
             base *= 0.76 + 0.32 * wide + 0.36 * (fine - 0.5);
             base *= (1.0 - 0.13 * wear.polished) * (1.0 - 0.55 * wear.rubber) * (1.0 - 0.2 * wear.repaired) * (1.0 - 0.45 * wear.seam);
             shine = softSurroundings(reflect(-view, normal)) * edge * lit * (0.24 + 0.26 * wear.polished + 0.1 * wear.rubber);
-            roughness = 0.88 - 0.46 * wear.polished;
+            roughness = 0.88 - 0.24 * wear.polished;
         } else if (finish >= 8) {
-            highp vec2 place = getUserWorldPosition().xz;
+            highp vec2 place = placeOnRoad().xz;
             float near = clamp(1.0 - length(getWorldPosition() - getWorldCameraPosition()) / 60.0, 0.0, 1.0);
             float wide = grain(place * vec2(0.9, 0.12)) * 0.6 + grain(place * 0.35) * 0.4;
             float fine = mix(0.5, grain(place * 38.0), near);

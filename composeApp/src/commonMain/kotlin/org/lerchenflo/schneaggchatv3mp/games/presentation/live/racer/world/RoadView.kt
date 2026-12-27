@@ -1,13 +1,16 @@
 package org.lerchenflo.schneaggchatv3mp.games.presentation.live.racer.world
 
+import io.github.erkko68.filament.MaterialInstance
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.MOST_LANES
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.NORMAL_LANES
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.COURSE_PIECE
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.LastingMeshes
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.LightColor
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.LitThings
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.MeshShape
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.RunnerStage
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.StageMesh
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.StageThing
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.VehicleLights
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.switchLights
 import kotlin.random.Random
@@ -34,20 +37,24 @@ private val LastingRoads = (1..MOST_LANES).map { lanes -> LastingMeshes(build = 
 internal fun lastingRoad(lanes: Int) = LastingRoads[lanes - 1]
 
 /** A few pieces of the road that are always put down again further ahead. */
-internal class RoadView(stage: RunnerStage, seed: Long, finish: Double?, daytime: Daytime, lanes: Int = NORMAL_LANES) {
-    // The windows of the houses shine like headlights
-    private val paint = stage.createLacquer(LightColor(1f, 1f, 1f)).apply { switchLights(VehicleLights.Off.copy(front = daytime.windows)) }
+internal class RoadView(private val stage: RunnerStage, seed: Long, finish: Double?, private val daytime: Daytime, lanes: Int = NORMAL_LANES) {
+    /** Every one has its own paint, that is what knows how it bends. */
+    private class Piece(val thing: StageThing, val paint: MaterialInstance)
+
     private val meshes = stage.meshes(lastingRoad(lanes))
-    private val pieces = List(PIECES) { stage.add(meshes.pieces[0], paint, litAs = LitThings.ROAD) }
+    private val pieces = List(PIECES) { createPaint().let { Piece(stage.add(meshes.pieces[0], it, litAs = LitThings.ROAD), it) } }
     private val numbers = arrayOfNulls<Int>(PIECES)
     private val journeyFrom = seed.mod(Journey.size)
 
     init {
-        if (finish != null) stage.add(meshes.finish, paint, litAs = LitThings.ROAD).apply {
+        if (finish != null) stage.add(meshes.finish, createPaint(), litAs = LitThings.ROAD).apply {
             moveTo(0f, 0f, toWorldZ(finish))
             isShown = true
         }
     }
+
+    /** The windows of the houses shine like headlights. */
+    private fun createPaint() = stage.createLacquer(LightColor(1f, 1f, 1f)).apply { switchLights(VehicleLights.Off.copy(front = daytime.windows)) }
 
     fun show(place: Double, looksBack: Boolean = false) {
         val first = (place / PIECE_LENGTH).toInt() - if (looksBack) PIECES_LOOKING_BACK else PIECES_BEHIND
@@ -55,9 +62,19 @@ internal class RoadView(stage: RunnerStage, seed: Long, finish: Double?, daytime
             val index = number.mod(PIECES)
             if (numbers[index] == number) continue
             numbers[index] = number
-            pieces[index].changeMesh(meshes.pieces[Journey[(journeyFrom + number).mod(Journey.size)]])
-            pieces[index].moveTo(0f, 0f, -number * PIECE_LENGTH)
-            pieces[index].isShown = true
+            pieces[index].layDown(number)
         }
+    }
+
+    private fun Piece.layDown(number: Int) {
+        val mesh = meshes.pieces[Journey[(journeyFrom + number).mod(Journey.size)]]
+        val course = stage.course
+        if (course != null) {
+            course.lay(thing, mesh, paint, from = number * COURSE_PIECE)
+        } else {
+            thing.changeMesh(mesh)
+            thing.moveTo(0f, 0f, -number * PIECE_LENGTH)
+        }
+        thing.isShown = true
     }
 }

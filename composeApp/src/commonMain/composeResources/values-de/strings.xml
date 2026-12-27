@@ -4096,6 +4096,9 @@
     <string name="live_setting_traffic">Verkehr</string>
     <string name="live_setting_lanes">Spuren pro Richtung</string>
     <string name="live_setting_lanes_description">Bei nur einer überholst du auf der Gegenfahrbahn</string>
+    <string name="live_setting_curves">Kurven</string>
+    <string name="live_setting_curves_description">Zu schnell in einer engen Kurve treibt es dich nach außen. Bei „Keine“ ist die Straße gerade und eben</string>
+    <string name="live_option_curves_strong">Stark</string>
     <string name="live_setting_impact">Unfälle</string>
     <string name="live_setting_impact_description">Wie viel ein Unfall kostet. Bei „Keine“ wirst du nur langsamer</string>
     <string name="live_option_impact_none">Keine</string>

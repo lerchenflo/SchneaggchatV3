@@ -4,7 +4,9 @@ import io.github.erkko68.filament.Camera
 import io.github.erkko68.filament.Engine
 import io.github.erkko68.filament.View
 import kotlin.math.PI
+import kotlin.math.atan2
 import kotlin.math.cos
+import kotlin.math.round
 import kotlin.math.sin
 import kotlin.math.tan
 
@@ -16,7 +18,15 @@ internal class StageCamera(private val engine: Engine, val view: View) {
     private val libraryCamera: Camera? = view.camera
     private val camera: Camera = engine.createCamera(engine.entityManager.create()).also { view.camera = it }
 
+    /** Where the track leads, null for a straight one. */
+    var course: StageCourse? = null
+
+    /** As if the track was straight. */
     var eye = Point3.Zero
+        private set
+
+    /** Where it looks to in the world, in radians to the right. Goes on beyond a whole round. */
+    var heading = 0f
         private set
     private var ahead = Point3.Zero
     private var right = Point3.Zero
@@ -31,9 +41,14 @@ internal class StageCamera(private val engine: Engine, val view: View) {
         val viewport = view.viewport
         if (viewport.width <= 0 || viewport.height <= 0) return
         this.eye = eye
-        ahead = (target - eye).normalized()
-        right = ahead.cross(Point3(sin(tilt), cos(tilt), 0f)).normalized()
+        val course = course
+        val from = course?.carry(eye, from = eye) ?: eye
+        val to = course?.carry(target, from = eye) ?: target
+        val upright = Point3(sin(tilt), cos(tilt), 0f).let { course?.carryDirection(it, from = eye) ?: it }
+        ahead = (to - from).normalized()
+        right = ahead.cross(upright).normalized()
         up = right.cross(ahead)
+        heading += (atan2(ahead.x, -ahead.z) - heading).let { it - round(it / WHOLE_ROUND) * WHOLE_ROUND }
         halfHeight = tan(opening * PI.toFloat() / 360)
         camera.setProjection(
             fovInDegrees = opening.toDouble(),
@@ -43,11 +58,11 @@ internal class StageCamera(private val engine: Engine, val view: View) {
         )
         camera.setExposure(1f)
         camera.lookAt(
-            eye.x.toDouble(), eye.y.toDouble(), eye.z.toDouble(),
-            target.x.toDouble(), target.y.toDouble(), target.z.toDouble(),
-            upX = sin(tilt).toDouble(),
-            upY = cos(tilt).toDouble(),
-            upZ = 0.0,
+            from.x.toDouble(), from.y.toDouble(), from.z.toDouble(),
+            to.x.toDouble(), to.y.toDouble(), to.z.toDouble(),
+            upX = upright.x.toDouble(),
+            upY = upright.y.toDouble(),
+            upZ = upright.z.toDouble(),
         )
     }
 
@@ -75,5 +90,6 @@ internal class StageCamera(private val engine: Engine, val view: View) {
     }
 }
 
+private const val WHOLE_ROUND = 2 * PI.toFloat()
 private const val NEAREST = 0.2
 private const val FARTHEST = 500.0
