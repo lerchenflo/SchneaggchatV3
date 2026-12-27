@@ -5,6 +5,7 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.CarState
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.Drive
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.HitKind
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.Vehicle
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.Follower
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.Point3
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.RunnerStage
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.vehicles.CarDamage
@@ -24,9 +25,9 @@ private const val NEAR_UNTIL = 29f
 /** In meters per second, for a car that is out. */
 private const val WRECKED_AT = 70f
 
-/** In radians, when they steer. The own car shows it clearly, the others only slightly. */
-private const val MOST_TURN_OWN = 0.6f
-private const val MOST_TURN_OTHERS = 0.12f
+/** In radians, by how much more than they really do when they steer. The own car shows it clearly, the others not. */
+private const val MOST_TURN_OWN = 0.2f
+private const val MOST_TURN_OTHERS = 0f
 
 /** Of the light on the road. */
 private const val BEAM_ON_VEHICLES = 0.025f
@@ -40,6 +41,9 @@ internal class DriverFigure(stage: RunnerStage, private val car: VehicleFigure, 
     private val brakeLights = BrakeLights()
     private val blinker = Blinker()
     private val skid = Skid()
+
+    /** Slowly: where the car leaves the road, it is suddenly measured from another direction. */
+    private val shownFurther = Follower(seconds = 0.1f)
     private var lastCrash: Crash? = null
     private var ending: CarEnding? = null
     private var place: Double? = null
@@ -89,7 +93,7 @@ internal class DriverFigure(stage: RunnerStage, private val car: VehicleFigure, 
         skid.follow(pictureSeconds)
         x = state.x.toFloat()
         z = toWorldZ(state.place) + skid.back
-        val turn = state.steeredAngle.coerceIn(-mostTurn, mostTurn) + state.slideAngle + skid.angle
+        val turn = state.steeredAngle + shownFurther.follow(shownFurther(state.steeredAngle, mostTurn), seconds) + state.slideAngle + skid.angle
         // On its nose the front wheels would be in the road
         y = abs(motion.pitch) * FRONT_WHEELS_AHEAD
         car.moveTo(x, z, y = y, turn = turn, pitch = motion.pitch, roll = motion.roll, driven = driven.coerceAtLeast(0f))

@@ -20,16 +20,17 @@ private const val AT_RAIL = 0.05
 private const val AT_VEHICLE = 0.02
 
 /** A car with what its driver does. [isBlockedLeft] and [isBlockedRight]: a rail or a vehicle of the traffic is right there, nobody can push it farther. */
-class LeaningCar(val state: CarState, val controls: Controls, val values: CarValues, val isBlockedLeft: Boolean = false, val isBlockedRight: Boolean = false) {
-    /** The sideways speed that the driver steers to. */
-    val steersTo: Double get() = sidewaysFor(controls.steer, state.speed, values)
+class LeaningCar(val state: CarState, val controls: Controls, val values: CarValues, val isBlockedLeft: Boolean = false, val isBlockedRight: Boolean = false, val bend: Double = 0.0) {
+    /** The sideways speed that the driver steers to, and what the bend does. */
+    val steersTo: Double get() = sidewaysFor(controls.steer, state.speed, values) + outwardsIn(bend, state.speed)
 }
 
 /** With the rail and the [vehicles] that are right beside the car. */
-fun leaningCar(state: CarState, controls: Controls, values: CarValues, vehicles: Collection<Vehicle>, lanes: Int, millis: Long): LeaningCar {
-    val rail = railX(lanes) - CAR_WIDTH / 2 - AT_RAIL
+fun leaningCar(state: CarState, controls: Controls, values: CarValues, vehicles: Collection<Vehicle>, rules: RaceRules, millis: Long): LeaningCar {
+    val room = rules.shortcuts.roomAt(state.place, state.x)
+    val edge = CAR_WIDTH / 2 + AT_RAIL
     val beside = vehicles.filter { isLevel(state.place, values.length, it, millis) && gapTo(state.x, it, millis) < AT_VEHICLE }.map { it.xAt(millis) }
-    return LeaningCar(state, controls, values, isBlockedLeft = state.x <= -rail || beside.any { it < state.x }, isBlockedRight = state.x >= rail || beside.any { it > state.x })
+    return LeaningCar(state, controls, values, isBlockedLeft = state.x <= room.left + edge || beside.any { it < state.x }, isBlockedRight = state.x >= room.right - edge || beside.any { it > state.x }, rules.shortcuts.bendAt(state.place, state.x))
 }
 
 /** Cars that go sideways as one. */

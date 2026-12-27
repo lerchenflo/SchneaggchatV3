@@ -37,6 +37,8 @@ internal class StageThing(private val engine: Engine, private val scene: Scene, 
     }
 
     /** At this place of the world itself, wherever the track leads. */
+    fun stand(at: Point3) = stand(at.x, at.y, at.z)
+
     fun stand(x: Float, y: Float, z: Float) {
         writePose(matrix, x, y, z)
         writeTransform()

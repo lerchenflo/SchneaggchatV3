@@ -19,9 +19,8 @@ class RacerRace(private var match: RacerMatch, private val ownUserId: String, se
     val mode: RacerMode = match.overview.mode
     val finish: Double? = match.overview.finish
 
-    val rules = RaceRules(isPaceRising = match.overview.mode == RacerMode.LAST_DRIVER, match.overview.lanes, match.overview.impact)
-    val curves: RoadCurves = match.overview.curves
-    val road = RacerRoad(match.overview.road, curves, finish)
+    val road = RacerRoad(match.overview.road, match.overview.curves, finish)
+    val rules = RaceRules(isPaceRising = match.overview.mode == RacerMode.LAST_DRIVER, match.overview.lanes, match.overview.impact, road)
 
     /** Since the start of the race, before it negative. In whole milliseconds, that is how hits are counted on both sides. */
     var now = serverNow - startsAt
@@ -32,7 +31,7 @@ class RacerRace(private var match: RacerMatch, private val ownUserId: String, se
 
     val happenings = HappeningLog<RacerHappening> { now }
     val traffic = Traffic()
-    private val contacts = PlayerContacts(rules.lanes)
+    private val contacts = PlayerContacts(rules)
 
     private val drivesById = LinkedHashMap<String, Drive>()
     val drives: Collection<Drive> get() = drivesById.values
@@ -102,8 +101,8 @@ class RacerRace(private var match: RacerMatch, private val ownUserId: String, se
             // This phone has shown its own hits already
             is OwnDrive -> Unit
             is OtherDrive -> {
-                happenings.add(RacerHappening.Hit(event.userId, event.kind, event.vehicleId, event.strength))
-                if (event.kind == HitKind.REAR) drive.spin(event.at - startsAt, event.strength)
+                happenings.add(RacerHappening.Hit(event.userId, event.kind, event.id, event.strength))
+                if (event.kind == HitKind.REAR || event.kind == HitKind.TREE) drive.spin(event.at - startsAt, event.strength)
             }
             null -> Unit
         }

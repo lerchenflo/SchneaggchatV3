@@ -20,10 +20,13 @@ internal enum class Finish {
     ASPHALT,
     GRASS,
     LEAVES,
+
+    /** In a tunnel: as bright as its color, whatever the sun does. */
+    INSIDE,
     ;
 
     /** Kept in the alpha of a corner. */
-    val mark: Float get() = ordinal / 10f
+    val mark: Float get() = ordinal / 15f
 }
 
 /** How strongly the lights of a vehicle shine, 1 is as bright as white paper in the sun. */

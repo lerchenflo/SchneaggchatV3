@@ -6,8 +6,8 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.HitKind
 sealed interface RacerMove : LiveMove {
     data class Drive(val number: Int, val epoch: Int, val report: CarReport) : RacerMove
 
-    /** [vehicleId] null: the rail. */
-    data class Hit(val epoch: Int, val at: Long, val kind: HitKind, val vehicleId: Int?) : RacerMove
+    /** [id] of the vehicle or of the obstacle, null at the rail. */
+    data class Hit(val epoch: Int, val at: Long, val kind: HitKind, val id: Int?) : RacerMove
 
     /** [isOn] comes again and again while the button is held, false once when it is let go. */
     data class LightHorn(val at: Long, val isOn: Boolean) : RacerMove

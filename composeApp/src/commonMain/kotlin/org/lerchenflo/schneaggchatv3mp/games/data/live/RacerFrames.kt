@@ -286,7 +286,7 @@ sealed interface RacerInput {
 
 fun RacerMove.toInput(): RacerInput = when (this) {
     is RacerMove.Drive -> report.toInput(number, epoch)
-    is RacerMove.Hit -> RacerInput.Hit(epoch, at, kind, vehicleId)
+    is RacerMove.Hit -> RacerInput.Hit(epoch, at, kind, id)
     is RacerMove.LightHorn -> RacerInput.Horn(at, isOn)
     is RacerMove.Boost -> RacerInput.Boost(at)
     is RacerMove.Blink -> RacerInput.Blinker(side)

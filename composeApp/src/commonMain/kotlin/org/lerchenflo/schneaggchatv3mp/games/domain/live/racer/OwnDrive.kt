@@ -141,8 +141,8 @@ class OwnDrive(
 
     private fun meet(hit: Hit) {
         if (hit.kind == HitKind.RAIL && isStillAtRail(hit.at)) return
-        tell(RacerHappening.Hit(userId, hit.kind, hit.vehicle?.id, hit.strength))
-        send(RacerMove.Hit(epoch, startsAt + hit.at, hit.kind, hit.vehicle?.id))
+        tell(RacerHappening.Hit(userId, hit.kind, hit.id, hit.strength))
+        send(RacerMove.Hit(epoch, startsAt + hit.at, hit.kind, hit.id))
         if (isDeadly(hit.kind, hit.strength, rules.impact)) getOut(hit.at)
     }
 

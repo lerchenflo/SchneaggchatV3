@@ -36,15 +36,18 @@ internal class StageCamera(private val engine: Engine, val view: View) {
     /** Width by height, upright less than 1. */
     val aspect: Float get() = view.viewport.run { if (height > 0) width.toFloat() / height else 1f }
 
-    /** [tilt] in radians leans the picture into a curve. [opening] in degrees from the bottom to the top. */
-    fun lookFrom(eye: Point3, target: Point3, opening: Float, tilt: Float = 0f) {
+    /**
+     * [tilt] in radians leans the picture into a curve. [opening] in degrees from the bottom to the top.
+     * [watched]: who is looked at, the [target] is seen as if the track went on straight from there.
+     */
+    fun lookFrom(eye: Point3, target: Point3, opening: Float, tilt: Float = 0f, watched: Point3 = eye) {
         val viewport = view.viewport
         if (viewport.width <= 0 || viewport.height <= 0) return
         this.eye = eye
         val course = course
-        val from = course?.carry(eye, from = eye) ?: eye
-        val to = course?.carry(target, from = eye) ?: target
-        val upright = Point3(sin(tilt), cos(tilt), 0f).let { course?.carryDirection(it, from = eye) ?: it }
+        val from = course?.carry(eye, aside = watched.x) ?: eye
+        val to = course?.carry(target, from = watched) ?: target
+        val upright = Point3(sin(tilt), cos(tilt), 0f).let { course?.carryDirection(it, from = watched) ?: it }
         ahead = (to - from).normalized()
         right = ahead.cross(upright).normalized()
         up = right.cross(ahead)
@@ -77,11 +80,12 @@ internal class StageCamera(private val engine: Engine, val view: View) {
         engine.entityManager.destroy(camera.entity)
     }
 
-    fun haze(mood: StageMood) {
+    /** [share]: less where the air is clear. */
+    fun haze(mood: StageMood, share: Float = 1f) {
         view.fogOptions = view.fogOptions.apply {
             enabled = true
             distance = mood.hazeStart
-            density = mood.hazeDensity
+            density = mood.hazeDensity * share
             heightFalloff = 0f
             color = floatArrayOf(mood.haze.red, mood.haze.green, mood.haze.blue)
             inScatteringStart = mood.hazeStart

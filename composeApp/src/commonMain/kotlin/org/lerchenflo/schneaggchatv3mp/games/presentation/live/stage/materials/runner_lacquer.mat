@@ -215,7 +215,7 @@ fragment {
         prepareMaterial(material);
         vec4 color = getColor();
         // The vertex alpha is the number of the finish, see Finish.kt
-        int finish = int(color.a * 10.0 + 0.5);
+        int finish = int(color.a * 15.0 + 0.5);
         vec3 view = getWorldViewVector();
         vec3 normal = getWorldNormalVector();
         vec3 mirrored = surroundings(reflect(-view, normal));
@@ -259,6 +259,11 @@ fragment {
             shine = mirrored * base * (0.7 + 0.3 * edge);
             base *= 0.25;
             roughness = 0.3;
+        } else if (finish == 11) {
+            // Only its own light: neither sky nor sun gets there. A bit of the lamps of a car does
+            shine = base;
+            base *= 0.3;
+            roughness = 0.9;
         } else if (finish == 10) {
             // Clumps of leaves with gaps between them, calm in the distance
             highp vec3 place = placeOnRoad();

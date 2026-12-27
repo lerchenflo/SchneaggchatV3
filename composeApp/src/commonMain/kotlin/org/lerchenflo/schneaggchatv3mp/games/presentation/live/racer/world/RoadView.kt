@@ -3,6 +3,8 @@ package org.lerchenflo.schneaggchatv3mp.games.presentation.live.racer.world
 import io.github.erkko68.filament.MaterialInstance
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.MOST_LANES
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.NORMAL_LANES
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.RacerShortcuts
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.STRAIGHT_ROAD
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.COURSE_PIECE
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.LastingMeshes
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.LightColor
@@ -26,18 +28,30 @@ internal class RoadShapes(lanes: Int) {
     val pieces: List<MeshShape> =
         listOf(Countryside.WOODS, Countryside.WOODS, Countryside.FIELDS, Countryside.FIELDS, Countryside.BRIDGE, Countryside.VILLAGE)
             .mapIndexed { number, countryside -> roadPiece(countryside, lanes, Random(number + 3)) }
+    val detours: Map<DetourLook, MeshShape> = DetourPiece.entries.flatMap { piece -> listOf(-1, 1).map { DetourLook(piece, it) } }
+        .associateWith { detourPiece(it.piece, it.side.toFloat(), lanes, Random(it.piece.ordinal + 20)) }
     val finish: MeshShape = finishGate(lanes)
 }
 
-internal class RoadMeshes(val pieces: List<StageMesh>, val finish: StageMesh)
+/** [side]: of the shortcut. */
+internal data class DetourLook(val piece: DetourPiece, val side: Int)
 
-private val LastingRoads = (1..MOST_LANES).map { lanes -> LastingMeshes(build = { RoadShapes(lanes) }, upload = { shapes, uploadOne -> RoadMeshes(shapes.pieces.map(uploadOne), uploadOne(shapes.finish)) }) }
+internal class RoadMeshes(val pieces: List<StageMesh>, val detours: Map<DetourLook, StageMesh>, val finish: StageMesh)
+
+private val LastingRoads = (1..MOST_LANES).map { lanes -> LastingMeshes(build = { RoadShapes(lanes) }, upload = { shapes, uploadOne -> RoadMeshes(shapes.pieces.map(uploadOne), shapes.detours.mapValues { uploadOne(it.value) }, uploadOne(shapes.finish)) }) }
 
 /** With this many lanes for each direction. */
 internal fun lastingRoad(lanes: Int) = LastingRoads[lanes - 1]
 
 /** A few pieces of the road that are always put down again further ahead. */
-internal class RoadView(private val stage: RunnerStage, seed: Long, finish: Double?, private val daytime: Daytime, lanes: Int = NORMAL_LANES) {
+internal class RoadView(
+    private val stage: RunnerStage,
+    seed: Long,
+    finish: Double?,
+    private val daytime: Daytime,
+    lanes: Int = NORMAL_LANES,
+    private val shortcuts: RacerShortcuts = RacerShortcuts(STRAIGHT_ROAD, lanes),
+) {
     /** Every one has its own paint, that is what knows how it bends. */
     private class Piece(val thing: StageThing, val paint: MaterialInstance)
 
@@ -66,8 +80,16 @@ internal class RoadView(private val stage: RunnerStage, seed: Long, finish: Doub
         }
     }
 
+    /** A detour begins with a piece of the road, and ends a few meters after one. */
+    private fun detourAt(number: Int): DetourLook? {
+        val shortcut = shortcuts.at((number + 0.5) * COURSE_PIECE) ?: return null
+        val first = (shortcut.from / COURSE_PIECE).toInt()
+        val last = (shortcut.to / COURSE_PIECE).toInt() - 1
+        return DetourLook(if (number == first) DetourPiece.BEGINS else if (number == last) DetourPiece.ENDS else DetourPiece.GOES_ON, shortcut.side)
+    }
+
     private fun Piece.layDown(number: Int) {
-        val mesh = meshes.pieces[Journey[(journeyFrom + number).mod(Journey.size)]]
+        val mesh = detourAt(number)?.let(meshes.detours::getValue) ?: meshes.pieces[Journey[(journeyFrom + number).mod(Journey.size)]]
         val course = stage.course
         if (course != null) {
             course.lay(thing, mesh, paint, from = number * COURSE_PIECE)

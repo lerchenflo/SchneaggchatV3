@@ -31,7 +31,7 @@ fragment {
         prepareMaterial(material);
         vec4 color = getColor();
         // The vertex alpha is the number of the finish, see Finish.kt: windows are tinted, covers of lamps are clear, dull is smoke, an indicator is the glow around it, asphalt is the shadow under a car
-        int finish = int(color.a * 10.0 + 0.5);
+        int finish = int(color.a * 15.0 + 0.5);
         vec3 view = getWorldViewVector();
         vec3 normal = getWorldNormalVector();
         float facing = clamp(dot(normal, view), 0.0, 1.0);

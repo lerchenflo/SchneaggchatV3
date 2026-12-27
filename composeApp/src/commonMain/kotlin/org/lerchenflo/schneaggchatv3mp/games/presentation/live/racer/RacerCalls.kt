@@ -63,6 +63,6 @@ private fun vibrationFor(happening: RacerHappening, ownUserId: String): Vibratio
 
 private val RacerHappening.Hit.vibration: Vibration
     get() = when (kind) {
-        HitKind.HEAD_ON, HitKind.REAR -> Vibration.SCRAPE.towards(Vibration.CRASH, strength.toFloat())
-        HitKind.SCRAPE, HitKind.RAIL -> Vibration.SCRAPE
+        HitKind.HEAD_ON, HitKind.REAR, HitKind.TREE -> Vibration.SCRAPE.towards(Vibration.CRASH, strength.toFloat())
+        HitKind.SCRAPE, HitKind.RAIL, HitKind.LOG -> Vibration.SCRAPE
     }

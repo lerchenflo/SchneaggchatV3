@@ -2,8 +2,8 @@ package org.lerchenflo.schneaggchatv3mp.games.domain.live.racer
 
 /** A moment worth showing: sparks, a shaking picture, a vibration. */
 sealed interface RacerHappening {
-    /** [vehicleId] null: the rail. [strength] as in [hitStrength]. */
-    data class Hit(val userId: String, val kind: HitKind, val vehicleId: Int?, val strength: Double) : RacerHappening
+    /** [id] of the vehicle or of the [Obstacle], null at the rail. [strength] as in [hitStrength]. */
+    data class Hit(val userId: String, val kind: HitKind, val id: Int?, val strength: Double) : RacerHappening
 
     data class Out(val userId: String) : RacerHappening
 

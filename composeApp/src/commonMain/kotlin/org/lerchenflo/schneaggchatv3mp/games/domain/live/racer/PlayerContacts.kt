@@ -32,7 +32,7 @@ class Shove(val sideways: Double, val forward: Double)
  * own car; the others are only drawn aside. The server still decides which rams count, and moves the computer drivers. Side by side both go by
  * [leanOnEachOther], so three cars in a row go the same way on every phone.
  */
-class PlayerContacts(private val lanes: Int) {
+class PlayerContacts(private val rules: RaceRules) {
     /** [side]: where the other car is, 1 to the right or in front. [isAlong]: one behind the other. */
     private class Contact(val isAlong: Boolean, val side: Int) {
         /** In meters, how far the other car is drawn away from where the server has it. */
@@ -69,7 +69,7 @@ class PlayerContacts(private val lanes: Int) {
     private fun leanSideways(own: OwnDrive, others: List<OtherDrive>, beside: List<OtherDrive>, vehicles: Collection<Vehicle>, now: Long, seconds: Double): Double {
         followOthers(others)
         if (beside.isEmpty()) return 0.0
-        fun leaning(drive: Drive) = leaningCar(drive.state, drive.controls, drive.values, vehicles, lanes, now)
+        fun leaning(drive: Drive) = leaningCar(drive.state, drive.controls, drive.values, vehicles, rules, now)
         val ownCar = leaning(own)
         val cars = others.associate { it.userId to leaning(it) }
         val touching = beside.map { ownCar to cars.getValue(it.userId) } +

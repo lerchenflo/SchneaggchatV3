@@ -9,12 +9,10 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.RAM_MOST
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.RacerHappening
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.RoadCurves
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.carsBehind
-import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.railX
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.ConfettiRain
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.Point3
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.RunnerStage
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.StageCamera
-import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.StageCourse
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.StageShow
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.WindView
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.shareBetween
@@ -22,6 +20,7 @@ import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.smooth
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.vehicles.asideOf
 import kotlin.math.PI
 import kotlin.math.abs
+import kotlin.math.sign
 import kotlin.random.Random
 
 /** After a break, e.g. in the background, nothing should fly through the picture. */
@@ -30,6 +29,10 @@ private const val LONGEST_PICTURE_SECONDS = 0.1f
 /** In milliseconds of the race, it starts at 0. */
 private const val FLIGHT_BEGINS_AT = -3_600f
 private const val FLIGHT_ENDS_AT = -700f
+
+/** Before that the camera comes down from high above, so that everybody sees the land. */
+private const val LANDS_FROM = -3_900f
+private const val LANDS_UNTIL = -1_900f
 
 /** From its front around to behind it. */
 private const val FLIGHT_FROM = 0.5f
@@ -59,9 +62,11 @@ internal class RacerShow(private val stage: RunnerStage, private val input: Race
     private val race = input.race
     private val happenings = race.happenings.reader()
     private val daytime = Daytime.of(race.startsAt)
-    private val course = race.road.takeIf { race.curves != RoadCurves.NONE }?.let { StageCourse(it::bendAt, it::heightAt, it::slopeAt) }.also { stage.course = it }
+    private val course = race.road.takeIf { it.curves != RoadCurves.NONE }?.toCourse(race.rules.shortcuts).also { stage.course = it }
     private val garage = Garage(stage, workshop)
-    private val road = RoadView(stage, seed = race.startsAt, race.finish, daytime, race.rules.lanes)
+    private val road = RoadView(stage, seed = race.startsAt, race.finish, daytime, race.rules.lanes, race.rules.shortcuts)
+    private val shortcuts = ShortcutView(stage, race, workshop, daytime)
+    private val bendSigns = BendSigns(stage, race.road, race.rules.shortcuts, race.rules.lanes)
     private val traffic = TrafficView(garage, daytime)
     private val drivers = HashMap<String, Driver>()
     private val effects = RacerEffects(stage)
@@ -91,7 +96,6 @@ internal class RacerShow(private val stage: RunnerStage, private val input: Race
     override fun play(nanos: Long, camera: StageCamera) {
         val seconds = lastNanos?.let { ((nanos - it) / 1e9f).coerceIn(0f, LONGEST_PICTURE_SECONDS) } ?: 0f
         lastNanos = nanos
-        camera.haze(daytime.mood)
         camera.course = course
 
         race.control(input.controls())
@@ -103,6 +107,9 @@ internal class RacerShow(private val stage: RunnerStage, private val input: Race
         val place = followed.shown.place
         val looksBack = input.looksBack() && followed === race.own && followed.isDriving && !isOver
         road.show(place, looksBack)
+        shortcuts.show(place, pictureSeconds)
+        bendSigns.show(place)
+        camera.haze(daytime.mood, shortcuts.hazeAt(place, followed.shown.x))
         // The film shows only the cabin, nothing may drive through it
         val isAlone = isOver || film.isInside
         if (isAlone) traffic.clear() else traffic.show(race, place, pictureSeconds, looksBack)
@@ -134,7 +141,8 @@ internal class RacerShow(private val stage: RunnerStage, private val input: Race
         lastFollowed = followed.userId
         val speed = followed.state.speed
         val figure = figureOf(followed)
-        this.camera.follow(figure, speed, followed.isBoosting(race.now), around(followed, seconds), looksBack, seconds, camera)
+        val freely = race.rules.shortcuts.at(followed.shown.place)?.freedomOf(followed.shown.place, followed.shown.x) ?: 0f
+        this.camera.follow(figure, speed, freely, followed.isBoosting(race.now), around(followed, seconds), looksBack, high = 1f - smooth(shareBetween(race.now.toFloat(), LANDS_FROM, LANDS_UNTIL)), seconds, camera)
         if (film.isInside) film.showInside(figure, camera)
         stage.turnSky(camera.heading)
         traffic.showTo(camera.eye, figure.z)
@@ -186,8 +194,10 @@ internal class RacerShow(private val stage: RunnerStage, private val input: Race
 
     private fun showHit(hit: RacerHappening.Hit) {
         val figure = findFigure(hit.userId) ?: return
-        val vehicle = hit.vehicleId?.let(race.traffic::find)
-        val crash = crashOf(hit, before = figure.lastState ?: return, vehicle, race.now)
+        val obstacle = hit.id?.takeIf { hit.kind == HitKind.TREE || hit.kind == HitKind.LOG }?.let(shortcuts::find)
+        val vehicle = hit.id?.takeIf { obstacle == null }?.let(race.traffic::find)
+        val crash = crashOf(hit, before = figure.lastState ?: return, vehicle, obstacle, race.now)
+        if (hit.kind == HitKind.TREE) obstacle?.let { shortcuts.fell(it, crash.turns) }
         val impact = race.rules.impact
         val felt = crash.weakenedTo(impact.share)
         figure.crash(felt)
@@ -231,7 +241,7 @@ internal class RacerShow(private val stage: RunnerStage, private val input: Race
             val speed = drive.state.speed.toFloat()
             if (Random.nextFloat() < smokeOf(drive, figure) * ENGINE_SMOKE) effects.smokeFromEngine(figure, if (drive.outAt == null) speed else 0f)
             if (drive.outAt != null) return@forEach
-            if (leansOnRail(drive)) effects.scrape(figure, side = if (figure.x < 0) -1f else 1f, count = 2, speed)
+            if (leansOnRail(drive)) effects.scrape(figure, side = sign(drive.controls.steer).toFloat(), count = 2, speed)
             if (figure.isSliding) effects.smokeFromTires(figure, speed)
             if (drive.isBoosting(race.now)) effects.boost(figure, speed)
         }
@@ -241,6 +251,10 @@ internal class RacerShow(private val stage: RunnerStage, private val input: Race
     /** From 0 to 1. It comes from a bent front, and from whatever else has used up the health. */
     private fun smokeOf(drive: Drive, figure: DriverFigure): Float = maxOf(figure.smoke, 1f - drive.healthShare / SMOKES_BELOW)
 
-    private fun leansOnRail(drive: Drive): Boolean =
-        abs(drive.state.x) + drive.state.widthOf(drive.values) / 2 >= railX(race.rules.lanes) - 0.02 && drive.controls.steer * drive.state.x > 0
+    private fun leansOnRail(drive: Drive): Boolean {
+        val state = drive.state
+        val room = race.rules.shortcuts.roomAt(state.place, state.x)
+        val half = state.widthOf(drive.values) / 2 + 0.02
+        return state.x - half <= room.left && drive.controls.steer < 0 || state.x + half >= room.right && drive.controls.steer > 0
+    }
 }

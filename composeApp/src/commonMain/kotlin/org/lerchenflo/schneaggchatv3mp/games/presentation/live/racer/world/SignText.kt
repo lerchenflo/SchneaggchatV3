@@ -43,7 +43,7 @@ private fun MeshBuilder.signLine(line: String, middle: Point3, size: Float, colo
 }
 
 /** A bit longer at both ends, so that the corners of a letter are closed. */
-private fun MeshBuilder.stroke(from: Point3, to: Point3, thickness: Float, color: Color) {
+internal fun MeshBuilder.stroke(from: Point3, to: Point3, thickness: Float, color: Color) {
     val way = to - from
     val half = thickness / 2 / hypot(way.x, way.y)
     val along = way * (half * 0.9f)

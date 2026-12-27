@@ -10,7 +10,7 @@ That session starts nothing new and has no branch with open work, everything of 
 - **Stack Tower in 3D**, offline and online: bars from two directions, the server's part belongs to it (new frames), so the server first, then the app. An unfinished tower saved by an older version is lost once.
 - Tried on an emulator, not on a real phone and not on a desktop.
 
-Left of the display list of Vollgas: `game-99`. **`game-94` (curved roads) is built by the user on the other device since 2026-12-27.**
+Left of the display list of Vollgas: `game-99`. Curved roads (`game-94`) are built, see "Curves, hills and shortcuts".
 
 ## Where it is
 
@@ -21,9 +21,18 @@ Left of the display list of Vollgas: `game-99`. **`game-94` (curved roads) is bu
 
 **The two items the beta waited for are done** (2026-12-27): `game-95` (smooth pushing) and `game-97` (Stadt-Land-Fluss) are on `main`, their server parts on `beta`. Checked on the emulator with the new server, not yet with two real phones. The server has to be released before the app.
 
-`game-94` (curves, shortcuts) comes after the beta: on an own branch, not into `main` before the release is out. `game-98` (new game like Splatoon) is only an idea for later: do not start it before the user says so.
+`game-94` (curves, hills, sliding, shortcuts) is part of 3.1.3 after all (user, 2026-12-27: the beta waits for it). App and server have to go out together. `game-98` (new game like Splatoon) is only an idea for later: do not start it before the user says so.
 
 The 3D library is Filament 0.11.1 now (0.10.1 crashed on iOS). Changed `.mat` files have to be compiled with the matc of Filament 1.81.0, see `compile.sh`.
+
+## Curves, hills and shortcuts (2026-12-27)
+
+- The race still calculates a straight road (`place`, `x`), only the picture is bent (`StageCourse.kt`). The road comes from `road` (seed) and `curves` of the match, `RacerRoad.kt` and `RacerShortcuts.kt` are shared files.
+- Nothing steers through a bend by itself, the driver has to (user). `BEND_SECONDS` in `RacerPhysics.kt` is the one number for how strong a bend pulls outwards. Numbers are made for normal people, not for the computer drivers (user).
+- Hills: slower uphill, faster downhill, never above the top speed.
+- Shortcuts leave the road at an angle: a wood with trees, logs and mud, or a tunnel. Some skip two bends. How often they come decides the user after playing.
+- Setting "none": straight, flat, no shortcuts.
+- Before the start the camera comes down from above the land.
 
 ## What is built in it
 

@@ -69,7 +69,8 @@ data class CarReport(val at: Long, val state: CarState, val controls: Controls =
 
 /** What the server told about the race. All times are the server's. */
 sealed interface RacerEvent {
-    data class Hit(val userId: String, val at: Long, val kind: HitKind, val vehicleId: Int?, val strength: Double, val isOut: Boolean) : RacerEvent
+    /** [id] of the vehicle or of the obstacle, null at the rail. */
+    data class Hit(val userId: String, val at: Long, val kind: HitKind, val id: Int?, val strength: Double, val isOut: Boolean) : RacerEvent
 
     /** Meters per second to add to both cars. [isOut]: the end for the one who was rammed. */
     data class Ram(

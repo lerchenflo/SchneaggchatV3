@@ -12,13 +12,13 @@ import kotlin.math.hypot
 import kotlin.math.sin
 import kotlin.random.Random
 
-private val Meadow = Color(0xFF667650)
+internal val Meadow = Color(0xFF667650)
 private val HighMeadow = Color(0xFF868A5E)
-private val WoodFloor = Color(0xFF33432C)
+internal val WoodFloor = Color(0xFF33432C)
 private val Rock = Color(0xFF8B8880)
 
 /** Meters from the edge of the road. */
-private val Rows = listOf(1.5f, 5f, 12f, 22f, 36f, 54f, 70f, 86f, 102f, 118f, 134f, 150f, 164f, 178f)
+internal val LandRows = listOf(1.5f, 5f, 12f, 22f, 36f, 54f, 70f, 86f, 102f, 118f, 134f, 150f, 164f, 178f)
 private const val COLUMNS = 25
 
 private const val WOODS_PER_SIDE = 5
@@ -28,9 +28,9 @@ private const val SIMPLE_TREES_FROM = 60f
 /** Meadows that rise to hills with woods on them, rock at the top. */
 internal fun MeshBuilder.land(side: Float, random: Random) {
     val woods = List(WOODS_PER_SIDE) { Wood(outwards = random.between(62f, 160f), z = -random.between(Wood.LENGTH, PIECE_LENGTH - Wood.LENGTH)) }
-    skin(COLUMNS, Rows.size, glow = Finish.GRASS.mark, color = { groundAt(it, woods) }) { column, row ->
+    skin(COLUMNS, LandRows.size, glow = Finish.GRASS.mark, color = { groundAt(it, woods) }) { column, row ->
         val along = PIECE_LENGTH * column / (COLUMNS - 1f)
-        onLand(side, Rows[row], if (side > 0) along - PIECE_LENGTH else -along)
+        onLand(side, LandRows[row], if (side > 0) along - PIECE_LENGTH else -along)
     }
     woods.forEach { wood -> repeat(TREES_PER_WOOD) { standing(wood.anyPlace(side, random)) { farSpruce(random, random.between(8f, 15f)) } } }
 }

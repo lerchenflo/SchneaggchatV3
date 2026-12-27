@@ -2,6 +2,7 @@ package org.lerchenflo.schneaggchatv3mp.games.domain.live.racer
 
 import kotlin.math.abs
 import kotlin.math.cos
+import kotlin.math.exp
 import kotlin.math.hypot
 import kotlin.math.sign
 import kotlin.math.sin
@@ -78,13 +79,19 @@ fun laneX(lane: Int, isOncoming: Boolean = false): Double = ((lane + 0.5) * LANE
 /** From 0 to 1 with a soft start and end. */
 fun smooth(share: Double): Double = share.coerceIn(0.0, 1.0).let { it * it * (3 - 2 * it) }
 
-/** What the pedals do in one second at this [speed], [topSpeed] is that of the gas. The brake wins over the gas. */
-fun accelerationAt(speed: Double, hasGas: Boolean, hasBrake: Boolean, isBoosting: Boolean, car: CarValues, topSpeed: Double = car.topSpeed): Double = when {
+/** What a slope adds in a second, for each meter it falls in a meter. */
+const val GRAVITY = 9.81
+
+/**
+ * What the pedals do in one second at this [speed], [topSpeed] is that of the gas. The brake wins over the gas. [slope] as in [RacerRoad.slopeAt], it
+ * counts neither for the brake nor for a boost.
+ */
+fun accelerationAt(speed: Double, hasGas: Boolean, hasBrake: Boolean, isBoosting: Boolean, car: CarValues, topSpeed: Double = car.topSpeed, slope: Double = 0.0): Double = when {
     hasBrake -> -BRAKE_FORCE
     isBoosting -> BOOST_FORCE
     speed > topSpeed -> -OVER_TOP_BRAKE
-    hasGas -> car.gas * (GAS_FORCE * (1 - (speed / topSpeed) * (speed / topSpeed)) + GAS_AT_TOP)
-    else -> -ROLL_OUT - AIR_DRAG * speed * speed
+    hasGas -> car.gas * (GAS_FORCE * (1 - (speed / topSpeed) * (speed / topSpeed)) + GAS_AT_TOP) - GRAVITY * slope
+    else -> -ROLL_OUT - AIR_DRAG * speed * speed - GRAVITY * slope
 }
 
 /** Nobody drives slower than this at [millis], the same for everybody. */
@@ -96,10 +103,10 @@ fun lowestSpeed(millis: Long, isPaceRising: Boolean): Double =
  * [power]: what hard hits have left of the top speed, from 0 to 1. A boost is always as fast as in a new car.
  */
 fun speedAfter(
-    speed: Double, seconds: Double, hasGas: Boolean, hasBrake: Boolean, isBoosting: Boolean, car: CarValues, lowest: Double = MIN_SPEED, power: Double = 1.0,
+    speed: Double, seconds: Double, hasGas: Boolean, hasBrake: Boolean, isBoosting: Boolean, car: CarValues, lowest: Double = MIN_SPEED, power: Double = 1.0, slope: Double = 0.0,
 ): Double {
     val topSpeed = maxOf(car.topSpeed * power, lowest)
-    val next = speed + accelerationAt(speed, hasGas, hasBrake, isBoosting, car, topSpeed) * seconds
+    val next = speed + accelerationAt(speed, hasGas, hasBrake, isBoosting, car, topSpeed, slope) * seconds
     return when {
         isBoosting -> minOf(next, car.boostSpeed)
         speed <= topSpeed -> minOf(next, topSpeed)
@@ -113,6 +120,37 @@ fun sidewaysFor(steer: Double, speed: Double, car: CarValues): Double {
     val share = (speed - START_SPEED) / (car.topSpeed - START_SPEED)
     val most = if (speed < START_SPEED) SIDEWAYS_SLOW * speed / START_SPEED else SIDEWAYS_SLOW + (SIDEWAYS_FAST - SIDEWAYS_SLOW) * share.coerceAtMost(1.0)
     return car.steering * steer.coerceIn(-1.0, 1.0) * most
+}
+
+/** No bend is driven by itself: the wheel has to hold this many seconds of the pull to the outside. More makes every bend harder. */
+const val BEND_SECONDS = 0.45
+
+/** From this pull on, in meters per second each second, a car whose wheel is straight goes straight on. Below that the bend is hardly there, and it fades in. */
+private const val LOOSE_FROM = 2.0
+
+/** Nobody gets faster than this to the outside. */
+private const val MOST_OUTWARDS = 24.0
+
+/** The sideways speed that the wheel has to make up for in a bend, to the outside. [bend] as in [RacerRoad.bendAt]. */
+fun outwardsIn(bend: Double, speed: Double): Double = -BEND_SECONDS * speed * speed * bend
+
+/**
+ * The sideways speed by the wheel [seconds] later, [steered] is that of now. On a straight road it follows the wheel. In a bend a car whose wheel is
+ * straight goes straight on, so faster and faster to the outside, and one whose wheel is turned enough stays in its lane. [control]: of the steering.
+ * [isFree]: there is no lane to follow, see [RacerShortcuts.isFree]. The car only goes where it points and where the wheel turns it.
+ */
+fun steeredAfter(steered: Double, steer: Double, speed: Double, bend: Double, car: CarValues, seconds: Double, control: Double = 1.0, isFree: Boolean = false): Double {
+    val wheel = sidewaysFor(steer, speed, car) * control
+    val outwards = outwardsIn(bend, speed)
+    if (isFree) return (steered + (wheel + outwards) / BEND_SECONDS * seconds).coerceIn(-MOST_OUTWARDS, MOST_OUTWARDS)
+    val held = if (outwards == 0.0) 1.0 else (-wheel / outwards).coerceIn(0.0, 1.0)
+    // Steering to the outside works at once, like on a straight road
+    val isStillTurning = wheel * outwards > 0 && (wheel - steered) * outwards > 0
+    val pull = outwards / BEND_SECONDS
+    val loose = if (isStillTurning) 0.0 else minOf(1.0, abs(pull) / LOOSE_FROM) * (1 - held * held)
+    val wanted = wheel + outwards
+    val next = wanted + (steered - wanted) * exp(-(1 - loose) * seconds / STEER_DELAY) + loose * (1 - held) * pull * seconds
+    return next.coerceIn(-MOST_OUTWARDS, MOST_OUTWARDS)
 }
 
 // ── A car that slides ──

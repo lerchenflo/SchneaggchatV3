@@ -4,12 +4,14 @@ import androidx.compose.ui.graphics.Color
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.LANE_WIDTH
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.NORMAL_LANES
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.SHOULDER_WIDTH
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.Shortcut
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.COURSE_PIECE
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.Finish
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.MeshBuilder
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.MeshShape
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.Point3
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.meshShape
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.mix
 import kotlin.math.floor
 import kotlin.random.Random
 
@@ -21,6 +23,10 @@ private const val SHOULDER = SHOULDER_WIDTH.toFloat()
 internal const val PAVED_HALF = LANE * NORMAL_LANES + SHOULDER
 private const val RAIL_AT = PAVED_HALF + 0.15f
 private const val DASH = 6f
+
+/** From the begin of a detour, see [Shortcut.leaves]. It ends this much after a piece of the road. */
+private const val LEAVES_AFTER = 96f
+private const val REACHES_FURTHER = 10f
 
 /** So short that a bend looks round. */
 private const val STEP = 5f
@@ -77,6 +83,30 @@ internal fun roadPiece(countryside: Countryside, lanes: Int, random: Random): Me
     }
 }
 
+/** What a piece of the road is like where it goes around a hill: on the side of the shortcut there is only the rail, with a gap where that begins and ends. */
+internal enum class DetourPiece(val rail: ClosedFloatingPointRange<Float>) {
+    BEGINS(LEAVES_AFTER..PIECE_LENGTH),
+    GOES_ON(0f..PIECE_LENGTH),
+    ENDS(0f..PIECE_LENGTH - LEAVES_AFTER + REACHES_FURTHER),
+}
+
+/** As [roadPiece], the shortcut is on the [side]. */
+internal fun detourPiece(piece: DetourPiece, side: Float, lanes: Int, random: Random): MeshShape = meshShape {
+    asphalt(lanes)
+    lines(lanes)
+    besideRoad(side, lanes) {
+        guardRail(side, piece.rail)
+        delineators(side, piece.rail)
+    }
+    besideRoad(-side, lanes) {
+        guardRail(-side)
+        delineators(-side)
+        gravel(-side)
+        land(-side, random)
+        trees(-side, random, near = 8, wood = 42)
+    }
+}
+
 /** Everything flat is cut at the same places, or lines and asphalt would go through each other in a bend. */
 private fun MeshBuilder.flat(x: ClosedFloatingPointRange<Float>, from: Float, to: Float, y: Float, color: Color, finish: Finish = Finish.DULL) {
     var near = from
@@ -108,20 +138,22 @@ private fun MeshBuilder.lines(lanes: Int) {
 }
 
 /** With the folded profile of a real one, so it catches the light in stripes. */
-private fun MeshBuilder.guardRail(side: Float) {
+private fun MeshBuilder.guardRail(side: Float, along: ClosedFloatingPointRange<Float> = 0f..PIECE_LENGTH) {
     val profile = listOf(0f to 0.42f, 0.07f to 0.47f, 0.07f to 0.53f, 0.015f to 0.58f, 0.07f to 0.63f, 0.07f to 0.69f, 0f to 0.74f)
     skin(columns = STEPS + 1, rows = profile.size, glow = Finish.CHROME.mark, color = { Steel }) { column, row ->
         val (inwards, height) = profile[row]
         // From left to right for somebody on the road
         val share = column / STEPS.toFloat()
-        Point3(side * (RAIL_AT - inwards), height, -PIECE_LENGTH * if (side > 0) 1f - share else share)
+        Point3(side * (RAIL_AT - inwards), height, -mix(along.start, along.endInclusive, if (side > 0) 1f - share else share))
     }
     repeat((PIECE_LENGTH / RAIL_POST_EVERY).toInt()) { number ->
-        box(Point3(side * (RAIL_AT + 0.08f), 0f, -(number + 0.5f) * RAIL_POST_EVERY), 0.1f, 0.7f, 0.08f, SteelPost)
+        val at = (number + 0.5f) * RAIL_POST_EVERY
+        if (at in along) box(Point3(side * (RAIL_AT + 0.08f), 0f, -at), 0.1f, 0.7f, 0.08f, SteelPost)
     }
 }
 
-private fun MeshBuilder.delineators(side: Float) = repeat((PIECE_LENGTH / POST_EVERY).toInt()) { number ->
+private fun MeshBuilder.delineators(side: Float, along: ClosedFloatingPointRange<Float> = 0f..PIECE_LENGTH) = repeat((PIECE_LENGTH / POST_EVERY).toInt()) { number ->
+    if ((number + 0.5f) * POST_EVERY !in along) return@repeat
     val at = Point3(side * (RAIL_AT + 0.5f), 0f, -(number + 0.5f) * POST_EVERY)
     box(at, 0.12f, 1f, 0.08f, PostWhite, topShare = 0.8f)
     box(at + Point3(0f, 0.72f, 0f), 0.13f, 0.2f, 0.09f, PostDark)
