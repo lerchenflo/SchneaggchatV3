@@ -11,7 +11,7 @@ For the agent on the other device. It continues here, the night run takes over a
 
 **The beta waits for two items** (user, 2026-12-27): `game-95` (smooth pushing) and `game-97` (Stadt-Land-Fluss, `todo/games.md`). Each goes straight into `main` when it is finished and checked, its server part into `beta`. Then tell the user that the beta can go out.
 
-`game-94` (curves, shortcuts) comes after the beta: on an own branch, not into `main` before the release is out.
+`game-94` (curves, shortcuts) comes after the beta: on an own branch, not into `main` before the release is out. `game-98` (new game like Splatoon) is only an idea for later: do not start it before the user says so.
 
 The 3D library is Filament 0.11.1 now (0.10.1 crashed on iOS). Changed `.mat` files have to be compiled with the matc of Filament 1.81.0, see `compile.sh`.
 

@@ -78,8 +78,9 @@ internal class VehicleFigure(stage: RunnerStage, private val model: VehicleModel
     private fun isInTheWay(eye: Point3, watchedZ: Float): Boolean {
         val (halfWidth, _, halfLength) = model.body.bounds.halfExtent
         if (abs(x - eye.x) >= halfWidth + ROOM_ASIDE) return false
+        // The watched car itself is exactly at watchedZ, wherever the middle of its shape is
         val middle = z + model.body.bounds.center[2] * cos(turn)
-        return if (eye.z > watchedZ) middle > watchedZ && middle - halfLength < eye.z else middle < watchedZ && middle + halfLength > eye.z
+        return if (eye.z > watchedZ) z > watchedZ && middle - halfLength < eye.z else z < watchedZ && middle + halfLength > eye.z
     }
 
     /** Then it has all details, as soon as they are there. */

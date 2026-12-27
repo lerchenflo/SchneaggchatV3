@@ -21,6 +21,19 @@ Index and rules: `todo/Todo.md`. Ids (`game-N`) are stable: grep the id. Paths: 
 
 ## P4
 
+- [ ] `game-98` **L** **Optional, not now: new online game like Splatoon, but the players pee the colour on the ground** (user, 2026-12-27: only for later). **Do not start it before the user says so.** App and server together, on an own branch. Write a plan first (`planning` skill). Fixed by the user:
+  - The team with the most coloured ground at the end wins. 2 to 4 teams (the host picks), 8 players at most, computer players fill the empty places.
+  - Seen from above, tilted: one thumb walks, the other aims the stream.
+  - Figures: animals and people mixed, everybody swipes through them in the lobby like the cars in Vollgas (`C/games/presentation/live/racer/RacerGarage.kt`), the app remembers the choice. The figure is only a look, all have the same stream.
+  - **People are always dressed, no private parts on anybody**, only a stream in the team's colour. No nude version, also not behind a developer switch (many users are teens, the app stores forbid hidden features).
+  - The bladder runs empty. It is filled up at fountains and drinks at fixed places on the map.
+  - Whoever is hit by another team a few times is out for 3 seconds, starts again at the own base and leaves a big splash in the colour of the team that hit.
+  - Faster on the own colour, slower on the colour of others.
+  - Bridges with two levels: one walks over and under them and can pee down onto players below.
+  - Special drinks now and then, e.g. a huge stream for a few seconds.
+  - Must feel different from Schneagg.io, which is about coloured ground too: here it is aiming, hits and bridges.
+  - Open, decide in the plan or ask the user: name, length of a round, number of maps, whether the top of a bridge counts as ground of its own, how to tell the colours apart for colour-blind players, age rating in the stores.
+  - To look at first: 3D stage (`C/games/presentation/live/stage`), two-thumb steering and joining in later (`C/games/presentation/live/schneaggio`), walking (`OwnWalker.kt`, server `games/live/walk`).
 - [ ] `game-93` **L** **Optional, not now: Vollgas: roadblocks that close one lane** (user, 2026-12-26: "roadblocks for one line of traffic", wait with this for later). App and server together.
   - One lane is closed for a stretch: signs and arrow lights early enough, then cones or barriers. The traffic of that lane merges into the next one, so it gets tight there.
   - Suggestion: signs from about 300 m on, never two lanes at once, "always a way through" (`wallAt`, `openWalls`) counts the closed lane as taken. Driving into it is a crash like into a vehicle, single cones only fly away.
