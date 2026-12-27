@@ -1,17 +1,12 @@
 package org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner
 
-import androidx.compose.foundation.focusable
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
-import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.PointerId
@@ -19,6 +14,7 @@ import androidx.compose.ui.input.pointer.changedToDown
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.dp
 import kotlin.math.abs
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.hud.takeGameKeys
 
 /** A swipe counts as soon as the finger has come this far, not only when it lifts. */
 private val SWIPE_LENGTH = 24.dp
@@ -122,16 +118,12 @@ private fun directionOf(way: Offset): RunnerLiveAction = when {
 /** Arrow keys or WASD, space to push and E for the slime. A key that is held counts once. */
 @Composable
 internal fun Modifier.steerRunnerWithKeys(onAction: (RunnerLiveAction) -> Unit): Modifier {
-    val focusRequester = remember { FocusRequester() }
     val held = remember { mutableSetOf<Key>() }
-    LaunchedEffect(focusRequester) { focusRequester.requestFocus() }
-    return focusRequester(focusRequester)
-        .onPreviewKeyEvent { event ->
-            val action = actionOf(event.key) ?: return@onPreviewKeyEvent false
-            if (event.type == KeyEventType.KeyUp) held -= event.key else if (held.add(event.key)) onAction(action)
-            true
-        }
-        .focusable()
+    return takeGameKeys(onLost = held::clear) { event ->
+        val action = actionOf(event.key) ?: return@takeGameKeys false
+        if (event.type == KeyEventType.KeyUp) held -= event.key else if (held.add(event.key)) onAction(action)
+        true
+    }
 }
 
 private fun actionOf(key: Key): RunnerLiveAction? = when (key) {

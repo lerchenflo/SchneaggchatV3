@@ -183,15 +183,18 @@ internal class RacerShow(private val stage: RunnerStage, private val input: Race
         val figure = findFigure(hit.userId) ?: return
         val vehicle = hit.vehicleId?.let(race.traffic::find)
         val crash = crashOf(hit, before = figure.lastState ?: return, vehicle, race.now)
-        val felt = Crash(crash.kind, crash.strength * race.rules.impact.share.toFloat(), crash.turns)
+        val impact = race.rules.impact
+        val felt = crash.weakenedTo(impact.share)
         figure.crash(felt)
-        figure.hurt { take(felt) }
+        figure.hurt { take(crash.weakenedTo(impact.damageShare)) }
         effects.crash(crash, figure, speedOf(hit.userId))
         vehicle?.let { traffic.shove(it, crash) }
         if (hit.userId != input.followedId()) return
         camera.hit(strength = if (felt.isAlongSide) 0.2f + 0.4f * felt.strength else 0.3f + 1.1f * felt.strength)
         if (felt.isHard) slowMotion.begin()
     }
+
+    private fun Crash.weakenedTo(share: Double) = Crash(kind, strength * share.toFloat(), turns)
 
     private fun showRam(ram: RacerHappening.Ram) {
         val from = findFigure(ram.fromId) ?: return
@@ -200,6 +203,8 @@ internal class RacerShow(private val stage: RunnerStage, private val input: Race
         val turns = if (to.x < from.x) -1f else 1f
         val aside = asideOf(from.x, to.x, CAR_WIDTH.toFloat())
         effects.ram(from, to, strength, speedOf(ram.toId))
+        // Cars that only lean on each other stay calm
+        if (!ram.isReal) return
         from.motion.kick(-turns, strength = 0.2f + 0.4f * strength)
         from.hurt { takeRam(ram, aside, isRammed = false) }
         to.crash(Crash(HitKind.SCRAPE, strength, turns))

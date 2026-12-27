@@ -281,7 +281,7 @@ private fun RaceControls(
                     modifier = Modifier.align(Alignment.BottomStart).padding(16.dp),
                 )
             }
-            isDesktop -> DialOnly(numbers, needle)
+            isDesktop -> KeyboardControls(steering = steering, numbers = numbers, needle = needle, isWide = isWide, onAction = onAction)
             else -> DrivingControls(steering = steering, numbers = numbers, needle = needle, isWide = isWide, onAction = onAction)
         }
         StartCountdown(startsAt = overview.startsAt, howTo = howTo.takeUnless { state.isWatching }, serverNow = serverNow, modifier = Modifier.align(CountdownPlace))

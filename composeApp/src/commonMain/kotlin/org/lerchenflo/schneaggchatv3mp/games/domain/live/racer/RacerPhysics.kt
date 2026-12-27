@@ -20,10 +20,13 @@ fun railX(lanes: Int): Double = lanes * LANE_WIDTH + SHOULDER_WIDTH
 const val CAR_WIDTH = 1.85
 
 const val KMH = 1 / 3.6
-const val MIN_SPEED = 80 * KMH
+const val START_SPEED = 80 * KMH
+
+/** Slow enough to stay behind a jam. */
+const val MIN_SPEED = 20 * KMH
 
 /** In a race without a line the lowest speed rises by this every minute, up to [HIGHEST_PACE], so that it comes to an end. */
-const val PACE_PER_MINUTE = 20 * KMH
+const val PACE_PER_MINUTE = 35 * KMH
 const val HIGHEST_PACE = 160 * KMH
 
 const val GAS_FORCE = 8.0
@@ -36,7 +39,7 @@ const val BOOST_FORCE = 14.0
 /** After a boost, back to the top speed. */
 const val OVER_TOP_BRAKE = 5.0
 
-/** Sideways at the lowest and at the top speed with the wheel turned fully. */
+/** Sideways at [START_SPEED] and at the top speed with the wheel turned fully. Slower than that the car turns by the same angle. */
 const val SIDEWAYS_SLOW = 6.0
 const val SIDEWAYS_FAST = 9.5
 /** How fast the car follows the wheel: after this many seconds about two thirds of the way. */
@@ -104,8 +107,9 @@ fun speedAfter(
 
 /** Sideways speed for a wheel turned by [steer], -1 to 1. */
 fun sidewaysFor(steer: Double, speed: Double, car: CarValues): Double {
-    val share = (speed - MIN_SPEED) / (car.topSpeed - MIN_SPEED)
-    return car.steering * steer.coerceIn(-1.0, 1.0) * (SIDEWAYS_SLOW + (SIDEWAYS_FAST - SIDEWAYS_SLOW) * share.coerceIn(0.0, 1.0))
+    val share = (speed - START_SPEED) / (car.topSpeed - START_SPEED)
+    val most = if (speed < START_SPEED) SIDEWAYS_SLOW * speed / START_SPEED else SIDEWAYS_SLOW + (SIDEWAYS_FAST - SIDEWAYS_SLOW) * share.coerceAtMost(1.0)
+    return car.steering * steer.coerceIn(-1.0, 1.0) * most
 }
 
 /** How far two things overlap whose middles are [distance] apart. Negative: the gap between them. */

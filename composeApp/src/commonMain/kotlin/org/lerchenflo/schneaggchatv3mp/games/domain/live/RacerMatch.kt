@@ -79,6 +79,8 @@ sealed interface RacerEvent {
         val forward: Double,
         val ownSideways: Double,
         val ownForward: Double,
+        /** It counts in the result, else the cars only touch. */
+        val isReal: Boolean,
         val isOut: Boolean,
     ) : RacerEvent
 

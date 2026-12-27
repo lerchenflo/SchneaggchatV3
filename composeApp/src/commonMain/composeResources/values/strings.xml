@@ -4047,6 +4047,50 @@
     </plurals>
 
     <!-- Vollgas, the street race -->
+    <string name="live_game_categories_title">Categories</string>
+    <string name="live_game_categories_description">One letter, many categories: find a word for each of them before the time is up</string>
+    <string name="live_setting_rare_letters">With Q, X and Y</string>
+    <string name="live_setting_stop_early">Hurry</string>
+    <string name="live_setting_stop_early_description">Once somebody has filled in everything, the others have 10 seconds left</string>
+    <string name="live_rules_categories">Everybody gets the same letter and looks for a word that begins with it in each category. Whoever has the most points after the last round wins</string>
+    <string name="live_rules_categories_list">Your categories</string>
+    <string name="live_rules_categories_list_text">Before the first round everybody can add own categories and remove others</string>
+    <string name="live_rules_categories_vote">Does it count?</string>
+    <string name="live_rules_categories_vote_text">A word several players wrote counts. If only one has it, the others vote, and a tie counts as a yes</string>
+    <string name="live_rules_categories_points">Points</string>
+    <string name="live_rules_categories_points_text">20 for the only answer in a category, 10 for a word nobody else has, 5 for a word others have too</string>
+    <string name="live_categories_pick">Which categories?</string>
+    <string name="live_categories_pick_hint">Everybody can add and remove some, %1$d to %2$d in all</string>
+    <string name="live_categories_own">Own category</string>
+    <string name="live_categories_suggestions">Suggestions</string>
+    <string name="live_categories_host_starts">The host starts as soon as you are ready</string>
+    <string name="live_categories_hurry">%1$s is done, hurry!</string>
+    <string name="live_categories_must_begin">Has to begin with %1$s</string>
+    <string name="live_categories_vote">Does it count?</string>
+    <string name="live_categories_vote_hint">Only one player had these words with %1$s</string>
+    <string name="live_categories_own_word">Your word, the others decide</string>
+    <string name="live_categories_accept">Counts</string>
+    <string name="live_categories_refuse">Does not count</string>
+    <string name="live_categories_votes">%1$d yes, %2$d no</string>
+    <string name="live_categories_wrong_letter">Wrong letter</string>
+    <string name="live_categories_refused">Voted out</string>
+    <string name="live_categories_shared">Others have it too</string>
+    <string name="live_categories_unique">Nobody else has it</string>
+    <string name="live_categories_only">The only answer</string>
+    <string name="live_category_city">City</string>
+    <string name="live_category_country">Country</string>
+    <string name="live_category_river">River</string>
+    <string name="live_category_name">Name</string>
+    <string name="live_category_animal">Animal</string>
+    <string name="live_category_job">Job</string>
+    <string name="live_category_plant">Plant</string>
+    <string name="live_category_food">Food</string>
+    <string name="live_category_brand">Brand</string>
+    <string name="live_category_sport">Sport</string>
+    <plurals name="live_categories_unique_words">
+        <item quantity="one">%1$d word nobody else had</item>
+        <item quantity="other">%1$d words nobody else had</item>
+    </plurals>
     <string name="live_game_racer_title">Vollgas</string>
     <string name="live_game_racer_description">Race through dense traffic in the mountains, slip past the others and ram them aside</string>
     <string name="live_option_finish">To the finish</string>
@@ -4056,7 +4100,7 @@
     <string name="live_setting_lanes">Lanes per direction</string>
     <string name="live_setting_lanes_description">With only one you overtake on the oncoming lane</string>
     <string name="live_setting_impact">Crashes</string>
-    <string name="live_setting_impact_description">How much a crash costs. With "None" you just drive on</string>
+    <string name="live_setting_impact_description">How much a crash costs. With "None" it only slows you down</string>
     <string name="live_option_impact_none">None</string>
     <string name="live_option_impact_soft">Soft</string>
     <string name="live_option_impact_hard">Hard</string>

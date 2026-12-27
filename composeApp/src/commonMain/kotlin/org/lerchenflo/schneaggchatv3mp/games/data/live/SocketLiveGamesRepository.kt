@@ -80,6 +80,8 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.live.TowerDrop
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.TowerMatch
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.UndercoverMatch
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.UndercoverMove
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.CategoriesMatch
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.CategoriesMove
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.WhoMove
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.WhoWroteItMatch
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.WordleRaceGuess
@@ -357,6 +359,10 @@ class SocketLiveGamesRepository(
                     val frame = LiveJson.decodeFromJsonElement(OddOneOutFrame.serializer(), payload)
                     _match.update { (it as? OddOneOutRace).after(frame) }
                 }
+                LiveGameId.CATEGORIES_LIVE -> {
+                    val frame = LiveJson.decodeFromJsonElement(CategoriesFrame.serializer(), payload)
+                    _match.update { (it as? CategoriesMatch).after(frame) }
+                }
                 LiveGameId.WHO_WROTE_IT_LIVE -> {
                     val frame = LiveJson.decodeFromJsonElement(WhoFrame.serializer(), payload)
                     _match.update { (it as? WhoWroteItMatch).after(frame) }
@@ -545,6 +551,7 @@ class SocketLiveGamesRepository(
             is ElementsMove -> return socket.send(liveGameInput(move.toInput()))
             is RacerMove -> return socket.send(liveGameInput(move.toInput()))
             is WhoMove -> liveGameInput(move.toInput())
+            is CategoriesMove -> liveGameInput(move.toInput())
             is OddOneOutTap -> liveGameInput(move.toInput())
             is UndercoverMove -> liveGameInput(move.toInput())
             is SwipeAnswer -> liveGameInput(move.toInput())

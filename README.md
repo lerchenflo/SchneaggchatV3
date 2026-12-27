@@ -33,7 +33,7 @@ CMP Multiplatform Chat - App für Android, iOS und Desktop
 - Chat: Rechtsklick-Menüs am Desktop, Bilder und Sprachnachrichten bleiben dauerhaft gespeichert
 - Schneaggmap: Neue Event-Pins mit Farben und Zeitangabe
 - Events: Details als Kurzinfo von unten
-- Spiele: Mehrspieler und Verbesserungen, Kreuzworträtsel wie in der Zeitung
+- Spiele: Mehrspieler und Verbesserungen, Kreuzworträtsel wie in der Zeitung, Stadt-Land-Fluss
 - Extensions: Zitate sammeln, Geburtstagsgeschenke planen
 
 #### Bugfixes

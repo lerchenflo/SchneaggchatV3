@@ -30,6 +30,7 @@ class RacerRace(private var match: RacerMatch, private val ownUserId: String, se
 
     val happenings = HappeningLog<RacerHappening> { now }
     val traffic = Traffic()
+    private val contacts = PlayerContacts()
 
     private val drivesById = LinkedHashMap<String, Drive>()
     val drives: Collection<Drive> get() = drivesById.values
@@ -119,10 +120,15 @@ class RacerRace(private var match: RacerMatch, private val ownUserId: String, se
     }
 
     private fun showRam(event: RacerEvent.Ram) {
-        if (event.toId == ownUserId) own?.getPushed(event.sideways, event.forward)
-        if (event.fromId == ownUserId) own?.getPushed(event.ownSideways, event.ownForward)
-        happenings.add(RacerHappening.Ram(event.fromId, event.toId, event.sideways, event.forward))
+        if (event.toId == ownUserId) pushOwn(Shove(event.sideways, event.forward), event.fromId, event.isReal)
+        if (event.fromId == ownUserId) pushOwn(Shove(event.ownSideways, event.ownForward), event.toId, event.isReal)
+        happenings.add(RacerHappening.Ram(event.fromId, event.toId, event.sideways, event.forward, event.isReal))
         if (event.isOut) destroy(event.toId, event.at - startsAt)
+    }
+
+    private fun pushOwn(ram: Shove, otherId: String, isReal: Boolean) {
+        val rest = contacts.restOf(ram, otherId, isReal)
+        own?.getPushed(rest.sideways, rest.forward)
     }
 
     private fun showFinish(event: RacerEvent.Finished) {
@@ -157,6 +163,10 @@ class RacerRace(private var match: RacerMatch, private val ownUserId: String, se
                 is OwnDrive -> driveOwn(drive)
                 is OtherDrive -> drive.advance(now)
             }
+        }
+        drivable?.let { own ->
+            val shove = contacts.follow(own, drives.filterIsInstance<OtherDrive>().filter { it.isDriving }, now)
+            if (shove.sideways != 0.0 || shove.forward != 0.0) own.getPushed(shove.sideways, shove.forward)
         }
         lastDriver?.let { traffic.forgetBehind(it.state.place, now) }
     }

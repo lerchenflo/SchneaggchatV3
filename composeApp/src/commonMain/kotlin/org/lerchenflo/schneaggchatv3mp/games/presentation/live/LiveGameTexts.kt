@@ -12,6 +12,7 @@ import androidx.compose.material.icons.filled.Celebration
 import androidx.compose.material.icons.filled.Filter4
 import androidx.compose.material.icons.filled.Gesture
 import androidx.compose.material.icons.filled.Grid3x3
+import androidx.compose.material.icons.filled.EditNote
 import androidx.compose.material.icons.filled.HistoryEdu
 import androidx.compose.material.icons.filled.Layers
 import androidx.compose.material.icons.filled.PersonSearch
@@ -85,6 +86,9 @@ import schneaggchatv3mp.composeapp.generated.resources.live_setting_towers
 import schneaggchatv3mp.composeapp.generated.resources.live_setting_traffic
 import schneaggchatv3mp.composeapp.generated.resources.live_setting_vents
 import schneaggchatv3mp.composeapp.generated.resources.live_setting_vents_description
+import schneaggchatv3mp.composeapp.generated.resources.live_setting_rare_letters
+import schneaggchatv3mp.composeapp.generated.resources.live_setting_stop_early
+import schneaggchatv3mp.composeapp.generated.resources.live_setting_stop_early_description
 import schneaggchatv3mp.composeapp.generated.resources.live_setting_write_seconds
 import org.lerchenflo.schneaggchatv3mp.datasource.network.socket.notificationNameOf
 
@@ -135,6 +139,7 @@ internal val LiveGameId?.icon: ImageVector
         LiveGameId.RUNNER_LIVE -> Icons.Default.Skateboarding
         LiveGameId.ELEMENTS_LIVE -> Icons.Default.LocalFireDepartment
         LiveGameId.RACER_LIVE -> Icons.Default.Speed
+        LiveGameId.CATEGORIES_LIVE -> Icons.Default.EditNote
         LiveGameId.PARTY_LIVE -> Icons.Default.Celebration
         null -> Icons.Default.SportsEsports
     }
@@ -196,6 +201,8 @@ internal fun settingTitle(key: String): String = when (key) {
     "meetingSeconds" -> stringResource(Res.string.live_setting_meeting_seconds)
     "writeSeconds" -> stringResource(Res.string.live_setting_write_seconds)
     "guessSeconds" -> stringResource(Res.string.live_setting_guess_seconds)
+    "rareLetters" -> stringResource(Res.string.live_setting_rare_letters)
+    "stopEarly" -> stringResource(Res.string.live_setting_stop_early)
     "moveSeconds", "turnSeconds" -> stringResource(Res.string.live_setting_move_seconds)
     "clock" -> stringResource(Res.string.live_setting_clock)
     "drawSeconds" -> stringResource(Res.string.live_setting_draw_seconds)
@@ -242,6 +249,7 @@ internal fun settingDescription(key: String): String? = when (key) {
     "messyPile" -> stringResource(Res.string.live_setting_messy_pile_description)
     "penaltyCards" -> stringResource(Res.string.live_setting_penalty_cards_description)
     "vents" -> stringResource(Res.string.live_setting_vents_description)
+    "stopEarly" -> stringResource(Res.string.live_setting_stop_early_description)
     "hints" -> stringResource(Res.string.live_setting_hints_description)
     "levels" -> stringResource(Res.string.live_setting_levels_description)
     "twists" -> stringResource(Res.string.live_setting_twists_description)

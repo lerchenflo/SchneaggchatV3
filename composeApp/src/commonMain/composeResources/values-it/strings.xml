@@ -4036,6 +4036,50 @@
     </plurals>
 
     <!-- Vollgas, the street race -->
+    <string name="live_game_categories_title">Nomi, cose, città</string>
+    <string name="live_game_categories_description">Una lettera, tante categorie: trova una parola per ognuna prima che scada il tempo</string>
+    <string name="live_setting_rare_letters">Con Q, X e Y</string>
+    <string name="live_setting_stop_early">Ultimi secondi</string>
+    <string name="live_setting_stop_early_description">Quando qualcuno ha compilato tutto, agli altri restano 10 secondi</string>
+    <string name="live_rules_categories">Tutti ricevono la stessa lettera e cercano per ogni categoria una parola che inizia così. Vince chi ha più punti dopo l’ultimo giro</string>
+    <string name="live_rules_categories_list">Le vostre categorie</string>
+    <string name="live_rules_categories_list_text">Prima del primo giro tutti possono aggiungere categorie proprie e toglierne altre</string>
+    <string name="live_rules_categories_vote">Vale?</string>
+    <string name="live_rules_categories_vote_text">Una parola scritta da più giocatori vale. Se ce l’ha uno solo, votano gli altri, e la parità vale come sì</string>
+    <string name="live_rules_categories_points">Punti</string>
+    <string name="live_rules_categories_points_text">20 per l’unica risposta in una categoria, 10 per una parola che nessun altro ha, 5 per una parola che hanno anche altri</string>
+    <string name="live_categories_pick">Quali categorie?</string>
+    <string name="live_categories_pick_hint">Tutti possono aggiungerne e toglierne, da %1$d a %2$d in tutto</string>
+    <string name="live_categories_own">Categoria propria</string>
+    <string name="live_categories_suggestions">Suggerimenti</string>
+    <string name="live_categories_host_starts">L’host inizia appena siete pronti</string>
+    <string name="live_categories_hurry">%1$s ha finito, sbrigati!</string>
+    <string name="live_categories_must_begin">Deve iniziare con %1$s</string>
+    <string name="live_categories_vote">Vale?</string>
+    <string name="live_categories_vote_hint">Queste parole con %1$s le ha avute una sola persona</string>
+    <string name="live_categories_own_word">La tua parola, decidono gli altri</string>
+    <string name="live_categories_accept">Vale</string>
+    <string name="live_categories_refuse">Non vale</string>
+    <string name="live_categories_votes">%1$d sì, %2$d no</string>
+    <string name="live_categories_wrong_letter">Lettera sbagliata</string>
+    <string name="live_categories_refused">Respinta</string>
+    <string name="live_categories_shared">L’hanno anche altri</string>
+    <string name="live_categories_unique">Non l’ha nessun altro</string>
+    <string name="live_categories_only">L’unica risposta</string>
+    <string name="live_category_city">Città</string>
+    <string name="live_category_country">Paese</string>
+    <string name="live_category_river">Fiume</string>
+    <string name="live_category_name">Nome</string>
+    <string name="live_category_animal">Animale</string>
+    <string name="live_category_job">Mestiere</string>
+    <string name="live_category_plant">Pianta</string>
+    <string name="live_category_food">Cibo</string>
+    <string name="live_category_brand">Marca</string>
+    <string name="live_category_sport">Sport</string>
+    <plurals name="live_categories_unique_words">
+        <item quantity="one">%1$d parola che nessun altro aveva</item>
+        <item quantity="other">%1$d parole che nessun altro aveva</item>
+    </plurals>
     <string name="live_game_racer_title">Vollgas</string>
     <string name="live_game_racer_description">Nel traffico tra le montagne: sorpassa per un pelo e sperona gli altri</string>
     <string name="live_option_finish">Fino al traguardo</string>
@@ -4045,7 +4089,7 @@
     <string name="live_setting_lanes">Corsie per direzione</string>
     <string name="live_setting_lanes_description">Con una sola sorpassi sulla corsia opposta</string>
     <string name="live_setting_impact">Incidenti</string>
-    <string name="live_setting_impact_description">Quanto costa un incidente. Con «Nessuno» continui a guidare</string>
+    <string name="live_setting_impact_description">Quanto costa un incidente. Con «Nessuno» rallenti soltanto</string>
     <string name="live_option_impact_none">Nessuno</string>
     <string name="live_option_impact_soft">Leggeri</string>
     <string name="live_option_impact_hard">Duri</string>

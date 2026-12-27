@@ -1,14 +1,10 @@
 package org.lerchenflo.schneaggchatv3mp.games.presentation.live.schneaggio
 
-import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
@@ -18,6 +14,7 @@ import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.dp
 import kotlin.math.atan2
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.hud.takeGameKeys
 
 /** Shorter moves are a resting finger, not a direction. */
 private val DEAD_ZONE = 8.dp
@@ -53,18 +50,19 @@ private fun Offset.angle(): Double = atan2(y.toDouble(), x.toDouble())
 /** Arrow keys or WASD, two at once steer between them. */
 @Composable
 fun Modifier.steerWithKeys(onSteer: (angle: Double) -> Unit, onRelease: () -> Unit = {}): Modifier {
-    val focusRequester = remember { FocusRequester() }
     val pressed = remember { mutableSetOf<Offset>() }
-    LaunchedEffect(focusRequester) { focusRequester.requestFocus() }
-    return focusRequester(focusRequester)
-        .onPreviewKeyEvent { event ->
-            val direction = directionOf(event.key) ?: return@onPreviewKeyEvent false
-            if (event.type == KeyEventType.KeyDown) pressed += direction else pressed -= direction
-            val sum = pressed.fold(Offset.Zero, Offset::plus)
-            if (sum != Offset.Zero) onSteer(sum.angle()) else onRelease()
-            true
-        }
-        .focusable()
+    fun releaseAll() {
+        if (pressed.isEmpty()) return
+        pressed.clear()
+        onRelease()
+    }
+    return takeGameKeys(onLost = ::releaseAll) { event ->
+        val direction = directionOf(event.key) ?: return@takeGameKeys false
+        if (event.type == KeyEventType.KeyDown) pressed += direction else pressed -= direction
+        val sum = pressed.fold(Offset.Zero, Offset::plus)
+        if (sum != Offset.Zero) onSteer(sum.angle()) else onRelease()
+        true
+    }
 }
 
 /** Space bar, for the hand that doesn't steer. */
