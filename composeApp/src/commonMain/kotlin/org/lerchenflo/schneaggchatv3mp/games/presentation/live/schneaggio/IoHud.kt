@@ -14,9 +14,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ContentCut
-import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -56,6 +53,7 @@ import schneaggchatv3mp.composeapp.generated.resources.live_io_feed_cut
 import schneaggchatv3mp.composeapp.generated.resources.live_io_feed_saved
 import schneaggchatv3mp.composeapp.generated.resources.live_io_feed_self
 import schneaggchatv3mp.composeapp.generated.resources.live_io_feed_zone
+import schneaggchatv3mp.composeapp.generated.resources.live_io_own_cuts
 import schneaggchatv3mp.composeapp.generated.resources.live_io_zone_warning
 import schneaggchatv3mp.composeapp.generated.resources.live_round
 
@@ -145,10 +143,7 @@ internal fun IoOwnLand(share: Float, kills: Int, color: Color, modifier: Modifie
                 drawStopIndicator = {},
                 modifier = Modifier.width(OWN_LAND_WIDTH).height(8.dp),
             )
-            Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Default.ContentCut, contentDescription = null, modifier = Modifier.size(14.dp))
-                Text(text = kills.toString(), style = MaterialTheme.typography.labelMedium)
-            }
+            Text(text = stringResource(Res.string.live_io_own_cuts, kills), style = MaterialTheme.typography.labelMedium)
         }
     }
 }
@@ -230,9 +225,9 @@ private fun MinimapLand(boardSize: Int, ground: IoGroundOutlines, land: Map<Int,
     Canvas(modifier = Modifier.fillMaxSize()) {
         scale(size.minDimension / boardSize, pivot = Offset.Zero) {
             drawPath(ground.island.path, colors.ground)
-            drawPath(ground.water.path, colors.background)
+            drawPath(ground.water.path, colors.water)
             land.forEach { (team, outline) -> drawPath(outline.path, colors.team(team)) }
-            drawPath(ground.mountains.path, colors.mountain)
+            drawPath(ground.mountains.path, colors.rock)
         }
     }
 }

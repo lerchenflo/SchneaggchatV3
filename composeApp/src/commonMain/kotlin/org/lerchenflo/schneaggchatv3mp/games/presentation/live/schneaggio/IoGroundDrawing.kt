@@ -25,20 +25,34 @@ private const val UNOWNED_BADGE_ALPHA = 0.4f
 /** The others only show what they pay when a team gets it. */
 private const val MIN_SHOWN_POINTS = 3
 
-/** The board as one calm island. Water looks like what is around it: no way through. */
+/** The board as one calm island. */
 internal fun DrawScope.drawGround(ground: IoGroundOutlines, view: BoardView, colors: IoColors) {
     drawRect(colors.background)
     inTiles(view) {
         drawSlab(ground.island, view, colors.ground, colors.groundWall)
         drawOutline(ground.hills, view, colors.hill)
         drawOutline(ground.forests, view, colors.forest)
-        drawOutline(ground.water, view, colors.background)
     }
 }
 
-/** They block the way, so they stand up from the ground. */
-internal fun DrawScope.drawMountains(ground: IoGroundOutlines, view: BoardView, colors: IoColors) = inTiles(view) {
-    drawSlab(ground.mountains, view, colors.mountain, colors.mountainWall)
+/** What blocks the way, as far as it lies on the ground: lakes and the feet of the mountains. Above all land, so nobody overlooks them. [seconds] moves the water. */
+internal fun DrawScope.drawObstacles(ground: IoGroundOutlines, view: BoardView, colors: IoColors, seconds: Float) = inTiles(view) {
+    ground.lakes.forEach { if (it.reach.overlaps(view.visible)) it.drawOn(this, colors, seconds) }
+    ground.peaks.forEach { if (it.reach.overlaps(view.visible)) it.drawShadowOn(this, colors) }
+    drawSlab(ground.mountains, view, colors.rockFoot, colors.rockShade)
+}
+
+/** High enough to hide what is behind them, but never one of the [snails]. Only those that stand in the [playable] circle. */
+internal fun DrawScope.drawPeaks(ground: IoGroundOutlines, view: BoardView, colors: IoColors, snails: List<Offset>, playable: IoCircle?) = inTiles(view) {
+    ground.peaks.forEach { peak ->
+        val isShown = peak.reach.overlaps(view.visible) && (playable == null || peak.middle in playable)
+        if (isShown) peak.drawOn(this, colors, eye = view.visible.center, snails = snails)
+    }
+}
+
+/** In tile units. */
+internal class IoCircle(private val center: Offset, private val radius: Float) {
+    operator fun contains(place: Offset): Boolean = (place - center).getDistance() < radius
 }
 
 private fun DrawScope.drawSlab(outline: IoOutline, view: BoardView, color: Color, wallColor: Color) {
