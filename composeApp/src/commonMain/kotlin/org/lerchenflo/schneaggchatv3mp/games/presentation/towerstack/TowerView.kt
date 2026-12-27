@@ -21,8 +21,9 @@ internal const val TOWER_BLOCK_HEIGHT = 22f
 private const val VIEW_WIDTH = 345f
 private const val VIEW_HEIGHT = 360f
 
-/** Between the ground and the lower edge of the picture. */
+/** Between the ground and the lower edge of the picture, at least and of its height. */
 private const val GROUND_SPACE = 95f
+private const val GROUND_SHARE = 0.28f
 
 /** The tower grows up to here from the top, then the picture moves with it. */
 private const val TOP_SPACE = 175f
@@ -44,6 +45,9 @@ private const val PLATE_MARGIN = 26f
 private const val PLATE_HEIGHT = 10f
 
 private const val SNAIL_SIZE = 44f
+
+/** Brighter than the bar below it, which has the same color. */
+private const val SNAIL_LIGHT = 0.6f
 
 private const val GRAVITY = 620f
 
@@ -67,7 +71,7 @@ internal fun heightOf(level: Int): Float = level * TOWER_BLOCK_HEIGHT
 /** [climbed]: how high the tower is, animated, so the picture follows it. */
 internal fun DrawScope.towerView(climbed: Float): TowerView {
     val scale = minOf(size.width / VIEW_WIDTH, size.height / VIEW_HEIGHT)
-    val groundY = maxOf(size.height / scale - GROUND_SPACE, TOP_SPACE + climbed)
+    val groundY = maxOf(size.height / scale - maxOf(GROUND_SPACE, size.height / scale * GROUND_SHARE), TOP_SPACE + climbed)
     return TowerView(scale, Offset(size.width / 2, groundY * scale))
 }
 
@@ -133,7 +137,7 @@ internal fun DrawScope.drawRidingSnail(
         size = SNAIL_SIZE * view.scale,
         facingLeft = (axis == SlideAxis.X) == isHeadingBack,
         tiltDeg = tiltDeg,
-        color = color,
+        color = lerp(color, Color.White, SNAIL_LIGHT).copy(alpha = color.alpha),
         outline = outline,
     )
 }
