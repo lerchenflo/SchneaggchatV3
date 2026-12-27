@@ -55,6 +55,11 @@ internal val CarLook.color: Color get() = DriverPaints[paint.mod(DriverPaints.si
 
 private val TrafficPaints = listOf(Color(0xFFE9ECEE), Color(0xFF8F989F), Color(0xFF35507A), Color(0xFF3A3D42), Color(0xFF8C2B2B), Color(0xFF5F6B4E))
 
+/** Every which small car has bicycles at the back. Not a divisor of the number of colors, else they would all have the same one. */
+private const val BICYCLES_EVERY = 5
+
+private val Vehicle.hasBicycles: Boolean get() = kind == VehicleKind.SMALL_CAR && look.mod(BICYCLES_EVERY) == 0
+
 /** The own car and whoever is close to it are drawn [detailed], the others [simple]. */
 internal class DriverMeshes(shapeWith: (Detail) -> VehicleShape) {
     val simple = lastingVehicle { shapeWith(Detail.MEDIUM) }
@@ -78,12 +83,15 @@ internal object RacerMeshes {
         }
     }
 
+    val carWithBicycles = lastingVehicle { VehicleShape.carWithBicycles(SmallCar, Asphalt) }
+
     val crashCabin = LastingMeshes(build = { crashCabinShapes() }, upload = { shapes, uploadOne -> shapes.map(uploadOne) })
 
     /** Enough for a race to begin on a road with this many [lanes] for each direction. */
     suspend fun prepare(lanes: Int) {
         drivers.forEach { it.simple.prepare() }
         traffic.values.forEach { it.prepare() }
+        carWithBicycles.prepare()
         lastingRoad(lanes).prepare()
         crashCabin.prepare()
     }
@@ -95,6 +103,7 @@ internal object RacerMeshes {
 internal class Garage(private val stage: RunnerStage, private val workshop: CoroutineScope) {
     private val driverModels = HashMap<DriverMeshes, DriverModel>()
     private val trafficModels = RacerMeshes.traffic.mapValues { (_, meshes) -> stage.meshes(meshes) }
+    private val carWithBicycles = stage.meshes(RacerMeshes.carWithBicycles)
     private val parked = HashMap<TrafficLook, ArrayDeque<VehicleFigure>>()
 
     private inner class DriverModel(private val meshes: DriverMeshes) {
@@ -111,17 +120,19 @@ internal class Garage(private val stage: RunnerStage, private val workshop: Coro
         }
     }
 
-    internal data class TrafficLook(val kind: VehicleKind, val paint: Color)
+    internal data class TrafficLook(val kind: VehicleKind, val paint: Color, val hasBicycles: Boolean)
 
     fun driverCar(look: CarLook): VehicleFigure {
         val model = RacerMeshes.of(look).let { meshes -> driverModels.getOrPut(meshes) { DriverModel(meshes) } }
         return VehicleFigure(stage, model.simple, LightColor(look.color), detailed = model::detailed)
     }
 
-    fun lookOf(vehicle: Vehicle) = TrafficLook(vehicle.kind, TrafficPaints[vehicle.look.mod(TrafficPaints.size)])
+    fun lookOf(vehicle: Vehicle) = TrafficLook(vehicle.kind, TrafficPaints[vehicle.look.mod(TrafficPaints.size)], vehicle.hasBicycles)
+
+    private fun modelOf(look: TrafficLook) = if (look.hasBicycles) carWithBicycles else trafficModels.getValue(look.kind)
 
     fun fetch(look: TrafficLook): VehicleFigure =
-        parked[look]?.removeLastOrNull() ?: VehicleFigure(stage, trafficModels.getValue(look.kind), LightColor(look.paint))
+        parked[look]?.removeLastOrNull() ?: VehicleFigure(stage, modelOf(look), LightColor(look.paint))
 
     fun park(look: TrafficLook, figure: VehicleFigure) {
         figure.isShown = false

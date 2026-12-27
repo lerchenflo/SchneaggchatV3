@@ -42,6 +42,7 @@ internal class TrafficView(private val garage: Garage, private val daytime: Dayt
         var flashedAt: Long? = null
         val blinker = Blinker()
         var shove: Shove? = null
+        var trailerSwing: TrailerSwing? = null
         var isSeen = true
     }
 
@@ -106,12 +107,15 @@ internal class TrafficView(private val garage: Garage, private val daytime: Dayt
         if (vehicle.speed < (speed ?: 0.0) - SLOWER_BY) brakedAt = now
         speed = vehicle.speed
         shove?.follow(pictureSeconds)
+        val turn = headingOf(vehicle, now) + (shove?.turn ?: 0f)
+        val swing = trailerSwing ?: TrailerSwing(turn).also { trailerSwing = it }
         figure.moveTo(
             nextX,
             toWorldZ(at) - (shove?.along ?: 0f),
-            turn = headingOf(vehicle, now) + (shove?.turn ?: 0f),
+            turn = turn,
             pitch = shove?.pitch ?: 0f,
             driven = driven.coerceIn(0f, LONGEST_STEP),
+            trailerTurn = swing.follow(turn, pictureSeconds),
         )
         figure.switch(lightsOf(vehicle, now))
         figure.isShown = true
