@@ -123,19 +123,31 @@ private fun ChosenCategory(category: AnswerCategory, canRemove: Boolean, onRemov
 
 @Composable
 private fun OwnCategoryField(state: CategoriesState, onAction: (CategoriesAction) -> Unit) {
+    val typedPreset = presetNamed(state.typedCategory.trim())
+    val canAdd = state.isTypedCategoryNew && (typedPreset == null || typedPreset in state.offeredPresets)
+    val add = {
+        when {
+            !canAdd -> Unit
+            typedPreset == null -> onAction(CategoriesAction.OnAddOwnClick)
+            else -> {
+                onAction(CategoriesAction.OnPresetClick(typedPreset))
+                onAction(CategoriesAction.OnCategoryTextChange(""))
+            }
+        }
+    }
     OutlinedTextField(
         value = state.typedCategory,
         onValueChange = { onAction(CategoriesAction.OnCategoryTextChange(it)) },
         label = { Text(stringResource(Res.string.live_categories_own)) },
         singleLine = true,
         trailingIcon = {
-            IconButton(onClick = { onAction(CategoriesAction.OnAddOwnClick) }, enabled = state.isTypedCategoryNew) {
+            IconButton(onClick = add, enabled = canAdd) {
                 Icon(imageVector = Icons.Default.Add, contentDescription = stringResource(Res.string.add))
             }
         },
         keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Done),
         // The keyboard stays for the next one
-        keyboardActions = KeyboardActions(onDone = { onAction(CategoriesAction.OnAddOwnClick) }),
+        keyboardActions = KeyboardActions(onDone = { add() }),
         shape = MaterialTheme.shapes.medium,
         modifier = Modifier.fillMaxWidth(),
     )
@@ -336,6 +348,10 @@ private val AnswerState.label: StringResource?
     }
 
 // ── Shared parts ──
+
+/** The server doesn't know what the predefined ones are called in the language of this phone. */
+@Composable
+private fun presetNamed(name: String): CategoryPreset? = CategoryPreset.entries.find { stringResource(it.title).equals(name, ignoreCase = true) }
 
 private val CategoryPreset.title: StringResource
     get() = when (this) {
