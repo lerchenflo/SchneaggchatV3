@@ -4112,11 +4112,11 @@
     <string name="live_racer_blink_right">Rechts blinken</string>
     <string name="live_racer_hazard_lights">Warnblinker</string>
     <string name="live_racer_light_horn">Lichthupe</string>
+    <string name="live_racer_more_controls">Weitere Tasten</string>
     <string name="live_racer_look_back">Zurückschauen</string>
     <string name="live_racer_boost">Boost</string>
     <string name="live_racer_boost_ready">Boost bereit!</string>
     <string name="live_racer_rank">%1$d/%2$d</string>
-    <string name="live_racer_metres_left">noch %1$d m</string>
     <string name="live_racer_steer_by_tilt">Durch Neigen lenken</string>
     <string name="live_racer_steer_by_touch">Mit dem Finger lenken</string>
     <string name="live_racer_steer_here">Hier ziehen zum Lenken</string>

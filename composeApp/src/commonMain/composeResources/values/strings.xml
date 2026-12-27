@@ -4117,11 +4117,11 @@
     <string name="live_racer_blink_right">Blink right</string>
     <string name="live_racer_hazard_lights">Hazard lights</string>
     <string name="live_racer_light_horn">Flash the lights</string>
+    <string name="live_racer_more_controls">More controls</string>
     <string name="live_racer_look_back">Look back</string>
     <string name="live_racer_boost">Boost</string>
     <string name="live_racer_boost_ready">Boost ready!</string>
     <string name="live_racer_rank">%1$d/%2$d</string>
-    <string name="live_racer_metres_left">%1$d m to go</string>
     <string name="live_racer_steer_by_tilt">Steer by tilting</string>
     <string name="live_racer_steer_by_touch">Steer with your finger</string>
     <string name="live_racer_steer_here">Drag here to steer</string>

@@ -30,7 +30,7 @@ internal fun rememberRacerCall(race: RacerRace, ownUserId: String): RaceCall? {
     LaunchedEffect(race, ownUserId, vibrator) {
         val happenings = race.happenings.reader()
         val react = { happening: RacerHappening ->
-            wordFor(happening, ownUserId)?.let { call = RaceCall(number = (call?.number ?: 0) + 1, text = it) }
+            wordFor(happening, ownUserId)?.let { call = RaceCall(number = (call?.number ?: 0) + 1, text = it, isMinor = happening is RacerHappening.CloseCall) }
             vibrationFor(happening, ownUserId)?.let(vibrator::play)
             Unit
         }
