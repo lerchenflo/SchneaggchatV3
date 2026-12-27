@@ -120,16 +120,14 @@ class RacerRace(private var match: RacerMatch, private val ownUserId: String, se
     }
 
     private fun showRam(event: RacerEvent.Ram) {
-        // The server pushes both the same way when it only gets two cars out of each other
-        val isOnlyApart = event.ownSideways == -event.sideways && event.ownForward == -event.forward
-        if (event.toId == ownUserId) pushOwn(Shove(event.sideways, event.forward), event.fromId, isOnlyApart)
-        if (event.fromId == ownUserId) pushOwn(Shove(event.ownSideways, event.ownForward), event.toId, isOnlyApart)
-        happenings.add(RacerHappening.Ram(event.fromId, event.toId, event.sideways, event.forward, isRealRam(event.sideways, event.forward, isOnlyApart)))
+        if (event.toId == ownUserId) pushOwn(Shove(event.sideways, event.forward), event.fromId, event.isReal)
+        if (event.fromId == ownUserId) pushOwn(Shove(event.ownSideways, event.ownForward), event.toId, event.isReal)
+        happenings.add(RacerHappening.Ram(event.fromId, event.toId, event.sideways, event.forward, event.isReal))
         if (event.isOut) destroy(event.toId, event.at - startsAt)
     }
 
-    private fun pushOwn(ram: Shove, otherId: String, isOnlyApart: Boolean) {
-        val rest = contacts.restOf(ram, otherId, isOnlyApart)
+    private fun pushOwn(ram: Shove, otherId: String, isReal: Boolean) {
+        val rest = contacts.restOf(ram, otherId, isReal)
         own?.getPushed(rest.sideways, rest.forward)
     }
 
