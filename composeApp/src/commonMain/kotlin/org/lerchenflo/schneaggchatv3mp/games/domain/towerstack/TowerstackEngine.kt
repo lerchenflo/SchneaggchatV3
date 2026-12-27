@@ -5,7 +5,7 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.GameDifficulty
 import org.lerchenflo.schneaggchatv3mp.games.domain.engine.RealtimeGameRules
 
 /** How long what was cut off stays visible while falling. */
-const val CUT_FALL_MS = 1200L
+const val CUT_FALL_MS = 1500L
 
 /** Share of the block below that must be covered for a placement to count as perfect. */
 private const val PERFECT_ACCURACY = 0.99f

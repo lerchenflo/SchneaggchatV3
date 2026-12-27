@@ -119,7 +119,7 @@ private fun GameContent(
 ) {
     val game = state.game
     val colors = MaterialTheme.colorScheme
-    val towerFall = rememberFall(cause = game.isOver.takeIf { it })
+    val towerFall = rememberFall(cause = game.isOver.takeIf { it }, millis = COLLAPSE_MILLIS)
     val climbed by animateFloatAsState(
         targetValue = game.blocks.size * TOWER_BLOCK_HEIGHT,
         animationSpec = tween(durationMillis = 300, easing = FastOutSlowInEasing),
@@ -129,7 +129,7 @@ private fun GameContent(
     Box(
         modifier = Modifier.fillMaxSize()
     ) {
-        TowerCanvas(game = game, fallenSeconds = towerFall.value * FALL_MILLIS / 1000, climbed = climbed)
+        TowerCanvas(game = game, fallenSeconds = towerFall.value * COLLAPSE_MILLIS / 1000, climbed = climbed)
 
         // Unified time/points counter with stop button
         if (state.isStarted) {
@@ -198,17 +198,16 @@ private fun TowerCanvas(game: TowerstackGame, fallenSeconds: Float, climbed: Flo
         // Their time stands still when the game is over
         val cutPieces = if (game.isOver) emptyList() else game.cutPieces
         val (cutBehind, cutInFront) = cutPieces.partition { isBehind(it.area, game.blocks[it.level], it.axis) }
+        val missed = game.moving?.takeIf { game.isOver }
+        val isMissedBehind = missed != null && isBehind(missed.area, game.blocks.last(), missed.axis)
+        fun drawMissed(bar: SlidingBlock) = drawCutPiece(view, bar.area, game.blocks.last(), bar.axis, game.blocks.size, colors.error, fallenSeconds)
+        if (missed != null && isMissedBehind) drawMissed(missed)
         drawTowerPlate(view, colors.surfaceContainerHighest)
         cutBehind.forEach { drawCut(it, game, view) }
-        game.blocks.forEachIndexed { level, area ->
-            // The lowest one stands on the ground
-            drawTumblingBlock(view, area, level, towerColor(level), seconds = if (level > 0) fallenSeconds else 0f)
-        }
+        drawCollapsingTower(view, game.blocks, fallenSeconds, colorOf = ::towerColor)
         cutInFront.forEach { drawCut(it, game, view) }
-        game.moving?.let { bar ->
-            val level = game.blocks.size
-            drawTumblingBlock(view, bar.area, level, if (game.isOver) colors.error else towerColor(level), fallenSeconds)
-        }
+        if (missed != null && !isMissedBehind) drawMissed(missed)
+        game.moving?.takeIf { !game.isOver }?.let { drawTowerBlock(view, it.area, game.blocks.size, towerColor(game.blocks.size)) }
     }
 }
 

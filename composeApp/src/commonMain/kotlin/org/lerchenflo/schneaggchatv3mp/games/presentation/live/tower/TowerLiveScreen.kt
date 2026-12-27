@@ -53,7 +53,7 @@ import schneaggchatv3mp.composeapp.generated.resources.live_tower_turn
 import schneaggchatv3mp.composeapp.generated.resources.live_tower_your_turn
 
 /** Room for two lines, so the tower stays where it is. */
-private const val LAST_FALL_MILLIS = 3_000L
+private const val LAST_FALL_MILLIS = 3_600L
 
 /** [onBackClick] asks before it leaves a running match. */
 @Composable

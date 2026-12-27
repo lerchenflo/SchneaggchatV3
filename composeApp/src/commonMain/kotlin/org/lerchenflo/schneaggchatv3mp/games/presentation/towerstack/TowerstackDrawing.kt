@@ -8,18 +8,19 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
 
-// Colors and falling of the tower, for the game alone and online. The blocks are in TowerView
+// Colors and times of the tower, for the game alone and online. The blocks are in TowerView and TowerCollapse
 
-internal const val FALL_MILLIS = 1_800
+/** Until a piece that was cut off is out of the picture. */
+internal const val CUT_FALL_MILLIS = 1_500
 
 private const val FIRST_HUE = 195f
 private const val HUE_STEP = 17f
 
-/** Runs from 0 to 1 once for every new [cause] in [FALL_MILLIS]. */
+/** Runs from 0 to 1 once for every new [cause] in [millis]. */
 @Composable
-internal fun rememberFall(cause: Any?): Animatable<Float, *> {
+internal fun rememberFall(cause: Any?, millis: Int): Animatable<Float, *> {
     val fall = remember(cause) { Animatable(0f) }
-    LaunchedEffect(cause) { if (cause != null) fall.animateTo(1f, tween(FALL_MILLIS, easing = LinearEasing)) }
+    LaunchedEffect(cause) { if (cause != null) fall.animateTo(1f, tween(millis, easing = LinearEasing)) }
     return fall
 }
 

@@ -42,12 +42,11 @@ private const val SHADOW_REACH = 14f
 private const val PLATE_MARGIN = 26f
 private const val PLATE_HEIGHT = 10f
 
-private const val GRAVITY = 620f
+internal const val FALL_GRAVITY = 480f
 
-/** How far falling blocks fly to the side in a second, the upper ones of a tower further. */
-private const val FALL_SPREAD = 26f
+/** How far a piece that was cut off flies to the side in a second. */
 private const val CUT_SPREAD = 45f
-private const val FALL_SPIN_DEGREES = 40f
+private const val CUT_SPIN_DEGREES = 40f
 
 /** [origin]: where the middle of the field's ground is in the picture. [scale]: pixels of one unit. */
 internal class TowerView(val scale: Float, private val origin: Offset) {
@@ -80,28 +79,25 @@ internal fun DrawScope.drawTowerPlate(view: TowerView, color: Color) {
 internal fun DrawScope.drawTowerBlock(view: TowerView, area: BlockArea, level: Int, color: Color) =
     drawBox(view, area, bottom = heightOf(level), height = TOWER_BLOCK_HEIGHT, color = color)
 
-/** Of a tower that was knocked over. [seconds] since then, 0: at its place. */
-internal fun DrawScope.drawTumblingBlock(view: TowerView, area: BlockArea, level: Int, color: Color, seconds: Float) {
-    val side = if (level % 4 < 2) 1 else -1
-    val spread = side * FALL_SPREAD * seconds * (1 + level % 5)
-    val axis = SlideAxis.atHeight(level)
-    drawFalling(view, area.with(axis, area.startOn(axis) + spread), level, color, seconds, spin = side * (1f + level % 3) / 2)
-}
-
-/** What hung over [placed] when it was cut off, [seconds] ago. */
+/** What hung over [placed] when it was cut off [seconds] ago, or a whole bar that missed it. */
 internal fun DrawScope.drawCutPiece(view: TowerView, piece: BlockArea, placed: BlockArea, axis: SlideAxis, level: Int, color: Color, seconds: Float) {
     val side = if (isBehind(piece, placed, axis)) -1 else 1
-    drawFalling(view, piece.with(axis, piece.startOn(axis) + side * CUT_SPREAD * seconds), level, color, seconds, spin = side.toFloat())
+    drawSpunBlock(view, piece.movedOn(axis, side * CUT_SPREAD * seconds), heightOf(level) - fallen(seconds), color, degrees = side * CUT_SPIN_DEGREES * seconds)
 }
 
 /** Pieces on this side have to be drawn before the tower. */
 internal fun isBehind(piece: BlockArea, placed: BlockArea, axis: SlideAxis): Boolean = piece.startOn(axis) < placed.startOn(axis)
 
-private fun DrawScope.drawFalling(view: TowerView, area: BlockArea, level: Int, color: Color, seconds: Float, spin: Float) {
-    val bottom = heightOf(level) - GRAVITY * seconds * seconds / 2
+/** How far something fell after [seconds]. */
+internal fun fallen(seconds: Float): Float = FALL_GRAVITY * seconds * seconds / 2
+
+/** [bottom]: how high its lower side is. */
+internal fun DrawScope.drawSpunBlock(view: TowerView, area: BlockArea, bottom: Float, color: Color, degrees: Float) {
     val pivot = view.point(area.centerX, bottom + TOWER_BLOCK_HEIGHT / 2, area.centerZ)
-    rotate(degrees = FALL_SPIN_DEGREES * spin * seconds, pivot = pivot) { drawBox(view, area, bottom, TOWER_BLOCK_HEIGHT, color) }
+    rotate(degrees = degrees, pivot = pivot) { drawBox(view, area, bottom, TOWER_BLOCK_HEIGHT, color) }
 }
+
+internal fun BlockArea.movedOn(axis: SlideAxis, distance: Float): BlockArea = with(axis, startOn(axis) + distance)
 
 /** The three sides one can see. */
 private fun DrawScope.drawBox(view: TowerView, area: BlockArea, bottom: Float, height: Float, color: Color) {

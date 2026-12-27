@@ -18,16 +18,18 @@ import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.input.pointer.pointerInput
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.TowerBar
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.TowerDrop
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.TowerDropped
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.TowerMatch
 import org.lerchenflo.schneaggchatv3mp.games.domain.towerstack.BlockArea
 import org.lerchenflo.schneaggchatv3mp.games.domain.towerstack.SlideAxis
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.rememberServerFrames
-import org.lerchenflo.schneaggchatv3mp.games.presentation.towerstack.FALL_MILLIS
+import org.lerchenflo.schneaggchatv3mp.games.presentation.towerstack.COLLAPSE_MILLIS
+import org.lerchenflo.schneaggchatv3mp.games.presentation.towerstack.CUT_FALL_MILLIS
 import org.lerchenflo.schneaggchatv3mp.games.presentation.towerstack.TOWER_BLOCK_HEIGHT
+import org.lerchenflo.schneaggchatv3mp.games.presentation.towerstack.drawCollapsingTower
 import org.lerchenflo.schneaggchatv3mp.games.presentation.towerstack.drawCutPiece
 import org.lerchenflo.schneaggchatv3mp.games.presentation.towerstack.drawTowerBlock
 import org.lerchenflo.schneaggchatv3mp.games.presentation.towerstack.drawTowerPlate
-import org.lerchenflo.schneaggchatv3mp.games.presentation.towerstack.drawTumblingBlock
 import org.lerchenflo.schneaggchatv3mp.games.presentation.towerstack.isBehind
 import org.lerchenflo.schneaggchatv3mp.games.presentation.towerstack.rememberFall
 import org.lerchenflo.schneaggchatv3mp.games.presentation.towerstack.towerView
@@ -53,8 +55,8 @@ internal fun TowerBoard(
     // Stops the bar in the very next frame, the state with sentDrop can come one frame later
     var touchedDrop by remember(ownBar, sentDrop) { mutableStateOf<TowerDrop?>(null) }
     val climbed by animateFloatAsState(match.blocks.size * TOWER_BLOCK_HEIGHT, tween(durationMillis = 300, easing = FastOutSlowInEasing))
-    val cutFall = rememberFall(match.lastDropped)
-    val towerFall = rememberFall(match.fall)
+    val cutFall = rememberFall(match.lastDropped, millis = CUT_FALL_MILLIS)
+    val towerFall = rememberFall(match.fall, millis = COLLAPSE_MILLIS)
     Canvas(
         modifier = modifier
             .fillMaxSize()
@@ -72,21 +74,21 @@ internal fun TowerBoard(
     ) {
         if (match.blocks.isEmpty()) return@Canvas
         val view = towerView(climbed)
-        val fallenSeconds = if (match.fall == null) 0f else towerFall.value * FALL_MILLIS / 1000
+        val fallenSeconds = if (match.fall == null) 0f else towerFall.value * COLLAPSE_MILLIS / 1000
         val cut = match.cutPiece()?.takeIf { cutFall.value < 1f }
-        val cutSeconds = cutFall.value * FALL_MILLIS / 1000
+        val cutSeconds = cutFall.value * CUT_FALL_MILLIS / 1000
         val isCutBehind = cut != null && isBehind(cut.area, cut.placed, cut.axis)
         fun drawCut(cut: CutOff) = drawCutPiece(view, cut.area, cut.placed, cut.axis, match.blocks.lastIndex, colors.of(cut.userId), cutSeconds)
+        val missed = match.lastDropped?.takeIf { match.fall != null }
+        val isMissedBehind = missed != null && isBehind(missed.area, match.blocks.last().area, missed.axis)
+        fun drawMissed(bar: TowerDropped) =
+            drawCutPiece(view, bar.area, match.blocks.last().area, bar.axis, match.blocks.size, colors.of(bar.userId), fallenSeconds)
+        if (missed != null && isMissedBehind) drawMissed(missed)
         drawTowerPlate(view, plateColor)
         if (cut != null && isCutBehind) drawCut(cut)
-        match.blocks.forEachIndexed { level, block ->
-            // The lowest one stands on the ground
-            drawTumblingBlock(view, block.area, level, colors.of(block.userId), seconds = if (level > 0) fallenSeconds else 0f)
-        }
+        drawCollapsingTower(view, match.blocks.map { it.area }, fallenSeconds) { level -> colors.of(match.blocks[level].userId) }
         if (cut != null && !isCutBehind) drawCut(cut)
-        match.lastDropped?.takeIf { match.fall != null }?.let { missed ->
-            drawTumblingBlock(view, missed.area, match.blocks.size, colors.of(missed.userId), fallenSeconds)
-        }
+        if (missed != null && !isMissedBehind) drawMissed(missed)
         match.bar?.let { bar ->
             val slideMillis = (touchedDrop ?: sentDrop)?.takeIf { it.turn == bar.turn }?.slideMillis ?: (minOf(now - barDelayMillis, bar.endsAt) - bar.startsAt)
             val area = match.blocks.last().area.with(bar.axis, bar.positionAt(slideMillis))
