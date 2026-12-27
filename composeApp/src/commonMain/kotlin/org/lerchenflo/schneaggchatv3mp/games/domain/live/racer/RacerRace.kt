@@ -30,7 +30,7 @@ class RacerRace(private var match: RacerMatch, private val ownUserId: String, se
 
     val happenings = HappeningLog<RacerHappening> { now }
     val traffic = Traffic()
-    private val contacts = PlayerContacts()
+    private val contacts = PlayerContacts(rules.lanes)
 
     private val drivesById = LinkedHashMap<String, Drive>()
     val drives: Collection<Drive> get() = drivesById.values
@@ -165,7 +165,7 @@ class RacerRace(private var match: RacerMatch, private val ownUserId: String, se
             }
         }
         drivable?.let { own ->
-            val shove = contacts.follow(own, drives.filterIsInstance<OtherDrive>().filter { it.isDriving }, now)
+            val shove = contacts.follow(own, drives.filterIsInstance<OtherDrive>().filter { it.isDriving }, traffic.vehicles, now)
             if (shove.sideways != 0.0 || shove.forward != 0.0) own.getPushed(shove.sideways, shove.forward)
         }
         lastDriver?.let { traffic.forgetBehind(it.state.place, now) }
