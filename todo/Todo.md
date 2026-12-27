@@ -80,6 +80,7 @@ How it works (user, 2026-12-26, app repo): the user tests on the phone, the "Tes
 - `game-95` · M · Next update: Vollgas: pushing another player feels smooth, the phone reacts at once (games.md)
 - `game-96` · S · Vollgas: a boost the server refuses after a lost connection, ask the user (games.md)
 - `game-94` · L · Next update: Vollgas: curved mountain road with shortcuts through the woods, not into `main` before the beta release is out (games.md)
+- `game-97` · L · New online game: Stadt-Land-Fluss with own categories and a vote on words only one player has, app and server together (games.md)
 - `game-89` · S · Vollgas: bicycles on some cars, the trailer follows a bit late (games.md)
 - `game-70` · M · Sound for the live games, Snail Rush first: ask the user before (games.md)
 

@@ -9,6 +9,12 @@ Index and rules: `todo/Todo.md`. Ids (`game-N`) are stable: grep the id. Paths: 
   - Some cars of the traffic carry bicycles on a rack at the back (by the number `look`, changes nothing for hits).
   - The trailer follows a bit late when changing lanes and sways slightly. Today car and trailer are one shape. Cars only turn about 3 degrees when changing lanes, so little of it would be seen.
 - [ ] `game-1` **L** **New game: Honeycomb puzzle / Wabenrätsel** (user, 2026-12-09; game + leaderboard built 2026-12-09, plan `plans/honeycomb-puzzle-plan.md`; open: server contract reply (handed over 2026-12-09, `HONEYCOMB`, score 0, time ranks), release with that server, play test). Hex grid split into areas; an area of n cells holds 1..n (n at most 5); touching cells never hold the same number; the player fills the empty cells. Endless random puzzles generated on the device with exactly one solution, 3 difficulty levels (board size, largest area, given numbers). Aids: conflicts marked live, hint button (reveals one correct cell, +30 s per hint), undo, two number rows: 1-5 enters the number, red 1-5 toggles a red "not here" note in the cell. Time leaderboard per difficulty (new `GameId`, server must accept it: hand over), unfinished puzzle saved and resumed (game save with board, notes, timer). Names: EN "Honeycomb puzzle", DE "Wabenrätsel", IT "Puzzle a nido d'ape". No tour step. Next: plan the steps (generator + solver in `C/games/domain/`, screen, wiring, server hand-over).
+- [ ] `game-97` **L** **New online game: Stadt-Land-Fluss** (user, 2026-12-27; for the other session). App and server together. Fixed by the user:
+  - Players can add their own categories and remove the predefined ones.
+  - Several players wrote the same word in a category: it is accepted automatically.
+  - Only one player wrote a word: the other players vote whether it is accepted.
+  - Everything else (letters, time, rounds, points, who may change the categories, ties in a vote, computer players) is **left to the session that builds it** (user).
+  - Closest existing online game with typed answers: "Who wrote that" (`C/games/domain/live/WhoWroteItMatch.kt`).
 
 ## P2
 
