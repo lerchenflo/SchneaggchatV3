@@ -15,8 +15,8 @@ import kotlin.math.sin
 
 /** In the right lane next to the middle. */
 private const val STANDS_AT_X = 1.75f
-private const val COMES_FROM = 26f
-private const val LEAVES_TO = -60f
+private const val BEHIND = 26f
+private const val AHEAD = -60f
 private const val CHANGE_SECONDS = 0.8f
 
 /** The camera swings on one side of the car from its front corner to its rear corner and back, the way is free for the next one. */
@@ -39,13 +39,30 @@ private const val MIDDLE_SECONDS = 0.2f
 private const val OPENING = 29f
 private const val LONGEST_PICTURE_SECONDS = 0.1f
 
-/** The [chosen] car on the road, seen from the front to the rear. When another one is chosen, that one drives up and the first one leaves. */
-internal class GarageShow(stage: RunnerStage, workshop: CoroutineScope, private val chosen: () -> CarLook) : StageShow {
-    private class Parked(val figure: VehicleFigure) {
-        var z = COMES_FROM
+/** Short: when another car is chosen the camera has to be out of its way. */
+private const val TURN_SECONDS = 0.1f
+
+/** How far somebody has turned the car by hand, in radians. */
+internal class HandTurn {
+    var angle = 0f
+        private set
+
+    fun turnBy(angle: Float) {
+        this.angle += angle
+    }
+
+    fun reset() {
+        angle = 0f
+    }
+}
+
+/** The [chosen] car on the road, seen from the front to the rear. The next one drives up from behind and the first one leaves ahead, back to the one before everything goes in reverse. */
+internal class GarageShow(stage: RunnerStage, workshop: CoroutineScope, private val hand: HandTurn, private val chosen: () -> CarLook) : StageShow {
+    private class Parked(val model: Int, val figure: VehicleFigure) {
+        var z = BEHIND
 
         fun moveTo(nextZ: Float) {
-            figure.moveTo(STANDS_AT_X, nextZ, driven = (z - nextZ).coerceAtLeast(0f))
+            figure.moveTo(STANDS_AT_X, nextZ, driven = z - nextZ)
             z = nextZ
         }
     }
@@ -56,9 +73,11 @@ internal class GarageShow(stage: RunnerStage, workshop: CoroutineScope, private 
     private val cars = HashMap<Int, Parked>()
     private var coming: Parked? = null
     private var leaving: Parked? = null
+    private var isReversing = false
     private var sinceChange = CHANGE_SECONDS
     private val middle = Follower(MIDDLE_SECONDS)
     private val size = Follower(MIDDLE_SECONDS)
+    private val turned = Follower(TURN_SECONDS)
     private var swung = 0f
     private var lastNanos: Long? = null
 
@@ -73,7 +92,7 @@ internal class GarageShow(stage: RunnerStage, workshop: CoroutineScope, private 
         lastNanos = nanos
         sinceChange = minOf(sinceChange + seconds, CHANGE_SECONDS)
         val look = chosen()
-        val car = cars.getOrPut(look.model) { Parked(garage.driverCar(look).apply { switch(Daytime.DAY.lights()) }) }
+        val car = cars.getOrPut(look.model) { Parked(look.model, garage.driverCar(look).apply { switch(Daytime.DAY.lights()) }) }
         if (car !== coming) change(to = car)
         car.figure.paint(LightColor(look.color))
         moveCars()
@@ -83,14 +102,25 @@ internal class GarageShow(stage: RunnerStage, workshop: CoroutineScope, private 
     private fun change(to: Parked) {
         leaving?.figure?.isShown = false
         leaving = coming
+        if (leaving != null) turnBack()
+        isReversing = leaving?.let { isBefore(to.model, it.model) } ?: false
         coming = to
         // The first one stands there already
         if (leaving != null) sinceChange = 0f else {
             middle.jumpTo(to.figure.height * MIDDLE_SHARE)
             size.jumpTo(sizeOf(to))
         }
-        to.z = COMES_FROM
+        to.z = if (isReversing) AHEAD else BEHIND
     }
+
+    /** The shorter way, also after several rounds. */
+    private fun turnBack() {
+        hand.reset()
+        turned.jumpTo((turned.value + PI.toFloat()).mod(2 * PI.toFloat()) - PI.toFloat())
+    }
+
+    /** By the shorter way round: after the last car comes the first one again. */
+    private fun isBefore(model: Int, other: Int): Boolean = (model - other).mod(DriverCars.size) > DriverCars.size / 2
 
     /** 1 for a normal car. */
     private fun sizeOf(car: Parked): Float = maxOf(1f, car.figure.length / NORMAL_LENGTH)
@@ -99,19 +129,20 @@ internal class GarageShow(stage: RunnerStage, workshop: CoroutineScope, private 
         val share = sinceChange / CHANGE_SECONDS
         val left = 1f - share
         coming?.run {
-            moveTo(COMES_FROM * left * left)
+            moveTo((if (isReversing) AHEAD else BEHIND) * left * left)
             figure.isNear = true
             figure.isShown = true
         }
         leaving?.run {
-            moveTo(LEAVES_TO * share * share)
+            moveTo((if (isReversing) BEHIND else AHEAD) * share * share)
             figure.isShown = share < 1f
         }
     }
 
     private fun showFromBeside(seconds: Float, camera: StageCamera) {
-        swung += seconds / SWING_SECONDS * 2 * PI.toFloat()
-        val angle = BESIDE - SWING * cos(swung)
+        // Turned by hand the car stays that way until another one is chosen
+        if (hand.angle == 0f) swung += seconds / SWING_SECONDS * 2 * PI.toFloat()
+        val angle = BESIDE - SWING * cos(swung) + turned.follow(hand.angle, seconds)
         coming?.let {
             middle.follow(it.figure.height * MIDDLE_SHARE, seconds)
             size.follow(sizeOf(it), seconds)
