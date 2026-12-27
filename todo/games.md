@@ -21,7 +21,7 @@ Index and rules: `todo/Todo.md`. Ids (`game-N`) are stable: grep the id. Paths: 
 
 ## P4
 
-- [ ] `game-98` **L** **After the beta: new online game like Splatoon, but the players pee the colour on the ground** (user, 2026-12-27; for the other session). Own branch, **not into `main` before the beta release is out**; app and server together. Order against `game-94`: free. Write a plan first (`planning` skill). Fixed by the user:
+- [ ] `game-98` **L** **Optional, not now: new online game like Splatoon, but the players pee the colour on the ground** (user, 2026-12-27: only for later). **Do not start it before the user says so.** App and server together, on an own branch. Write a plan first (`planning` skill). Fixed by the user:
   - The team with the most coloured ground at the end wins. 2 to 4 teams (the host picks), 8 players at most, computer players fill the empty places.
   - Seen from above, tilted: one thumb walks, the other aims the stream.
   - Figures: animals and people mixed, everybody swipes through them in the lobby like the cars in Vollgas (`C/games/presentation/live/racer/RacerGarage.kt`), the app remembers the choice. The figure is only a look, all have the same stream.
