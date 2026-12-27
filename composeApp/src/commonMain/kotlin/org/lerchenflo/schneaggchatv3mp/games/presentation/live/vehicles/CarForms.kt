@@ -2,30 +2,30 @@ package org.lerchenflo.schneaggchatv3mp.games.presentation.live.vehicles
 
 import androidx.compose.ui.graphics.Color
 
-/** A flat wedge from about 1990. */
+/** From the nineties: round, with a long bonnet and a big wing. */
 internal val SportsCar = CarForm(
-    length = 4.45f, width = 1.84f, sill = 0.19f,
-    wheel = WheelForm(radius = 0.315f, width = 0.24f, spokes = 5, rimShare = 0.64f, rim = Color(0xFFAEB4BA)),
-    frontAxle = -1.3f, rearAxle = 1.24f, archGap = 0.03f,
-    shoulder = Profile(-2.2f to 0.66f, -1.3f to 0.77f, -0.7f to 0.81f, 1.24f to 0.88f, 2.2f to 0.89f),
-    deck = Profile(-2.2f to 0.67f, -1.6f to 0.75f, -0.95f to 0.84f, 1.4f to 0.92f, 2.2f to 0.92f),
-    plan = Profile(-2.2f to 0.95f, -1.3f to 1f, 1.24f to 1f, 2.2f to 0.96f),
-    doorGaps = -0.76f to 0.5f, hasRearDoors = false,
+    length = 4.45f, width = 1.81f, sill = 0.17f,
+    wheel = WheelForm(radius = 0.33f, width = 0.25f, spokes = 5, rimShare = 0.7f, rim = Color(0xFFC3C8CD)),
+    frontAxle = -1.3f, rearAxle = 1.25f, archGap = 0.028f,
+    shoulder = Profile(-2.225f to 0.6f, -1.3f to 0.8f, -0.5f to 0.83f, 0.5f to 0.86f, 1.25f to 0.93f, 2.225f to 0.9f),
+    deck = Profile(-2.225f to 0.62f, -1.7f to 0.76f, -0.9f to 0.88f, 1.5f to 0.98f, 2.225f to 0.95f),
+    plan = Profile(-2.225f to 0.9f, -1.3f to 0.985f, -0.2f to 0.955f, 1.25f to 1f, 2.225f to 0.92f),
+    doorGaps = -0.6f to 0.6f, hasRearDoors = false,
     cabin = CabinForm(
-        frontBase = -0.98f, frontTop = -0.16f, rearTop = 0.78f, rearBase = 1.6f,
-        roof = Profile(-0.16f to 1.2f, 0.3f to 1.235f, 0.8f to 1.21f),
-        baseShare = 0.9f, topShare = 0.72f, roofDrop = 0.03f,
+        frontBase = -0.9f, frontTop = -0.02f, rearTop = 0.72f, rearBase = 1.72f,
+        roof = Profile(-0.02f to 1.225f, 0.33f to 1.262f, 0.75f to 1.235f),
+        baseShare = 0.88f, topShare = 0.64f, roofDrop = 0.05f,
         stations = CabinStations(rearTop = 9, rearBase = 12, lastWindow = 10),
     ),
     front = EndForm(
-        heights = listOf(0.19f, 0.27f, 0.4f, 0.5f, 0.62f, 0.67f), backs = listOf(0.03f, 0f, 0f, 0.04f, 0.09f, 0.13f),
-        cornerBack = 0.12f, cornerShare = 0.95f,
+        heights = listOf(0.16f, 0.24f, 0.4f, 0.49f, 0.61f, 0.65f), backs = listOf(0.04f, 0f, 0.01f, 0.07f, 0.17f, 0.25f),
+        cornerBack = 0.3f, cornerShare = 0.9f, rise = 0.05f,
     ),
     rear = EndForm(
-        heights = listOf(0.24f, 0.36f, 0.5f, 0.64f, 0.82f, 0.9f), backs = listOf(0.05f, 0f, 0f, 0.05f, 0.05f, 0.04f),
-        cornerBack = 0.08f, cornerShare = 0.96f,
+        heights = listOf(0.22f, 0.36f, 0.52f, 0.67f, 0.86f, 0.94f), backs = listOf(0.07f, 0.02f, 0f, 0.03f, 0.05f, 0.05f),
+        cornerBack = 0.16f, cornerShare = 0.92f,
     ),
-    grille = GrilleForm.SLIM, hasOldLamps = true, hasPlasticBumpers = true, hasHardEdges = true,
+    grille = GrilleForm.WIDE_MOUTH, spoiler = SpoilerForm.GT_WING, exhausts = 1, hasRoundLamps = true,
 )
 
 /** From the eighties, with an open roof and golden rims. */
@@ -51,7 +51,7 @@ internal val OldConvertible = CarForm(
         heights = listOf(0.24f, 0.34f, 0.5f, 0.64f, 0.84f, 0.91f), backs = listOf(0.04f, 0f, 0f, 0.05f, 0.05f, 0.06f),
         cornerBack = 0.06f, cornerShare = 0.97f, lampsFrom = 4,
     ),
-    grille = GrilleForm.SLIM, exhausts = 1, hasOldLamps = true, hasPlasticBumpers = true, hasHardEdges = true,
+    grille = GrilleForm.SLIM, spoiler = SpoilerForm.LIP, exhausts = 1, hasOldLamps = true, hasPlasticBumpers = true, hasHardEdges = true,
 )
 
 /** From about 2004. */

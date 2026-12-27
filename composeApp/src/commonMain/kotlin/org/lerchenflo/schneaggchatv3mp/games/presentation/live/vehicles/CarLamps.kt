@@ -15,6 +15,7 @@ private const val LENS_LIFT = 0.04f
 /** Of the height of a lamp. */
 private const val LENS_SHARE = 0.26f
 private val LensPlaces = listOf(0.3f, 0.56f)
+private val RoundLensPlaces = listOf(0.2f, 0.4f, 0.6f)
 
 private const val INDICATOR_SHARE = 0.86f
 private const val INDICATOR_UNTIL = 0.97f
@@ -56,9 +57,9 @@ internal val CarForm.lampFloor: Skin get() = if (hasOldLamps) CarSkins.LampMirro
 internal fun MeshBuilder.frontLamps(surface: CageSurface, form: CarForm, detail: Detail) {
     val room = LampRoom(surface, form.lampFloor, isFront = true)
     if (form.hasOldLamps) return oldLamps(room, detail)
-    bothSides(room.line(0.05f..0.95f, height = 0.95f).calmed()) { line, _ -> band(line, width = 0.012f, lift = LINE_LIFT, skin = CarSkins.LampRing) }
+    if (!form.hasRoundLamps) bothSides(room.line(0.05f..0.95f, height = 0.95f).calmed()) { line, _ -> band(line, width = 0.012f, lift = LINE_LIFT, skin = CarSkins.LampRing) }
     indicators(room, from = 0.68f, lift = LINE_LIFT)
-    for (share in LensPlaces) {
+    for (share in if (form.hasRoundLamps) RoundLensPlaces else LensPlaces) {
         val x = room.acrossAt(share)
         val heights = room.heightsAt(x) ?: continue
         val spot = room.spot(x, heights.start + (heights.endInclusive - heights.start) * 0.45f) ?: continue
@@ -97,9 +98,10 @@ private fun MeshBuilder.projector(behind: Point3, radius: Float, sides: Int) {
     ellipsoid(ahead(0.012f), Point3(radius * 0.8f, radius * 0.8f, 0.01f), CarSkins.Lens.color, rings = sides / 2, sides = sides, glow = CarSkins.Lens.finish.mark)
 }
 
-internal fun MeshBuilder.rearLamps(surface: CageSurface, form: CarForm) {
+internal fun MeshBuilder.rearLamps(surface: CageSurface, form: CarForm, detail: Detail) {
     val room = LampRoom(surface, CarSkins.RearLampDark, isFront = false)
     if (room.isUpright) return uprightRearLamps(room)
+    if (form.hasRoundLamps) return roundRearLamps(room, detail)
     for (height in listOf(0.36f, 0.66f)) {
         bothSides(room.line(0.08f..0.68f, height)) { line, _ -> band(line.asReversed(), width = 0.014f, lift = 0.004f, skin = CarSkins.RearLampBright) }
     }
@@ -110,6 +112,20 @@ internal fun MeshBuilder.rearLamps(surface: CageSurface, form: CarForm) {
         band(line, width = 0.018f, lift = 0.004f, skin = CarSkins.RearLampBright)
     }
 }
+
+private fun MeshBuilder.roundRearLamps(room: LampRoom, detail: Detail) {
+    for (share in RoundRearPlaces) {
+        val x = room.acrossAt(share)
+        val heights = room.heightsAt(x) ?: continue
+        val spot = room.spot(x, (heights.start + heights.endInclusive) / 2) ?: continue
+        val radius = (heights.endInclusive - heights.start) * ROUND_REAR_SHARE
+        for (side in Sides) ellipsoid(spot.lifted(0.002f).copy(x = side * x), Point3(radius, radius, 0.014f), CarSkins.RearLampBright.color, rings = detail.sides / 4, sides = detail.sides / 2, glow = CarSkins.RearLampBright.finish.mark)
+    }
+    indicators(room, from = 0.78f, lift = 0.004f)
+}
+
+private val RoundRearPlaces = listOf(0.15f, 0.39f, 0.63f)
+private const val ROUND_REAR_SHARE = 0.4f
 
 /** On a van: the brake light below, the indicator above it. */
 private fun MeshBuilder.uprightRearLamps(room: LampRoom) {

@@ -52,7 +52,7 @@ internal fun MeshBuilder.car(form: CarForm, detail: Detail, body: Cage = shellOf
     val surface = CageSurface(body)
     if (detail != Detail.SIMPLE) body.seams.forEach { band(surface.spotsOn(it), SEAM_WIDTH, SEAM_LIFT, CarSkins.Dark) }
     frontLamps(surface, form, detail)
-    rearLamps(surface, form)
+    rearLamps(surface, form, detail)
     carParts(form, surface, detail)
 }
 
