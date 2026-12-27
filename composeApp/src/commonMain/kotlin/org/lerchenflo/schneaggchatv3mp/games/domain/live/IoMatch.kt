@@ -205,9 +205,9 @@ data class IoRound(
     /** 1: the match is this one round. */
     val roundsToWin: Int = 1,
 ) {
-    /** Null without a zone, also before it shrinks for the first time. */
+    /** Null without a zone. Before it shrinks for the first time it already lies around the whole board, so nobody is surprised by it. */
     fun zoneRadiusAt(serverTime: Long): Double? {
-        val step = zone.lastOrNull { it.startAt <= serverTime } ?: return null
+        val step = zone.lastOrNull { it.startAt <= serverTime } ?: return zone.firstOrNull()?.fromRadius
         if (serverTime >= step.endAt) return step.toRadius
         val progress = (serverTime - step.startAt).toDouble() / (step.endAt - step.startAt)
         return step.fromRadius + (step.toRadius - step.fromRadius) * progress
