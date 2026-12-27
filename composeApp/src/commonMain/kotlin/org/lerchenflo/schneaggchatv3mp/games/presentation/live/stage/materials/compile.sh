@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Only needed after changing a .mat file here: writes the compiled materials into the app's resources.
 # matc has to be the one of the Filament release that filament-kmp is built on (its docs/guide/modules.md),
-# from https://github.com/google/filament/releases (1.80.1 for filament-kmp 0.10.1).
+# from https://github.com/google/filament/releases (1.81.0 for filament-kmp 0.11.1).
 # Usage: compile.sh <path to matc> [target folder]
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
