@@ -1,31 +1,42 @@
 package org.lerchenflo.schneaggchatv3mp.games.domain.live
 
+import org.lerchenflo.schneaggchatv3mp.games.domain.towerstack.BlockArea
+import org.lerchenflo.schneaggchatv3mp.games.domain.towerstack.SlideAxis
+import org.lerchenflo.schneaggchatv3mp.games.domain.towerstack.TOWER_FIELD_SIZE
 import kotlin.math.floor
 
-/** Width of the field; every x is the left edge in the same units. */
-const val TOWER_FIELD_WIDTH = 300f
-
 /** [userId] null: the ground. */
-data class TowerBlock(val userId: String?, val x: Float, val width: Float, val isPerfect: Boolean)
+data class TowerBlock(val userId: String?, val area: BlockArea, val isPerfect: Boolean)
 
-/** The bar over the tower that [userId] has to let go. [turn] counts over the whole match. */
-data class TowerBar(val turn: Int, val userId: String, val width: Float, val speed: Float, val fromRight: Boolean, val startsAt: Long, val endsAt: Long) {
+/**
+ * The bar over the tower that [userId] has to let go. [turn] counts over the whole match. [size]: on the [axis] it
+ * slides on, on the other one it is exactly over the block below. [fromEnd]: it starts at the end of the axis.
+ */
+data class TowerBar(
+    val turn: Int,
+    val userId: String,
+    val axis: SlideAxis,
+    val size: Float,
+    val speed: Float,
+    val fromEnd: Boolean,
+    val startsAt: Long,
+    val endsAt: Long,
+) {
+    private val travel: Float get() = TOWER_FIELD_SIZE - size
 
-    /** Where the bar is, [slideMillis] after it started. The server counts the same way. */
-    fun xAt(slideMillis: Long): Float {
-        val travel = TOWER_FIELD_WIDTH - width
+    /** Where the bar is on its axis, [slideMillis] after it started. The server counts the same way. */
+    fun positionAt(slideMillis: Long): Float {
         val way = wayAt(slideMillis).let { if (it <= travel) it else 2 * travel - it }
-        return if (fromRight) travel - way else way
+        return if (fromEnd) travel - way else way
     }
 
-    fun isHeadingLeftAt(slideMillis: Long): Boolean = (wayAt(slideMillis) <= TOWER_FIELD_WIDTH - width) == fromRight
+    fun isHeadingBackAt(slideMillis: Long): Boolean = (wayAt(slideMillis) <= travel) == fromEnd
 
-    /** When the bar was at [x] the last time before [slideMillis]. Null when it has not been there yet. */
-    fun lastTimeAt(x: Float, slideMillis: Long): Long? {
-        val travel = TOWER_FIELD_WIDTH - width
+    /** When the bar was at [position] the last time before [slideMillis]. Null when it has not been there yet. */
+    fun lastTimeAt(position: Float, slideMillis: Long): Long? {
         val wayAndBack = 2.0 * travel
         val driven = speed.toDouble() * slideMillis / 1000
-        val way = if (fromRight) travel - x else x
+        val way = if (fromEnd) travel - position else position
         return listOf(way.toDouble(), wayAndBack - way)
             .map { it + floor((driven - it) / wayAndBack) * wayAndBack }
             .filter { it >= 0 }
@@ -35,13 +46,13 @@ data class TowerBar(val turn: Int, val userId: String, val width: Float, val spe
 
     /** Of the way there and back. */
     private fun wayAt(slideMillis: Long): Float {
-        val wayAndBack = 2.0 * (TOWER_FIELD_WIDTH - width)
+        val wayAndBack = 2.0 * travel
         return (speed.toDouble() * slideMillis.coerceAtLeast(0) / 1000 % wayAndBack).toFloat()
     }
 }
 
-/** A bar that was let go at [x]; what of it hung over is not in the tower. */
-data class TowerDropped(val turn: Int, val userId: String, val x: Float, val width: Float)
+/** A bar that was let go over [area]; what of it hung over is not in the tower. */
+data class TowerDropped(val turn: Int, val userId: String, val axis: SlideAxis, val area: BlockArea)
 
 /** [userId] knocked the tower over, [isTooSlow] by not letting go in time. */
 data class TowerFall(val userId: String, val height: Int, val isTooSlow: Boolean, val nextAt: Long?)

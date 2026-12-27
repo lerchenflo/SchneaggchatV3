@@ -23,24 +23,25 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import kotlin.math.min
 import org.jetbrains.compose.resources.imageResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import org.lerchenflo.schneaggchatv3mp.app.theme.SchneaggchatTheme
 import org.lerchenflo.schneaggchatv3mp.games.domain.GameId
-import org.lerchenflo.schneaggchatv3mp.games.domain.towerstack.Platform
+import org.lerchenflo.schneaggchatv3mp.games.domain.towerstack.BlockArea
+import org.lerchenflo.schneaggchatv3mp.games.domain.towerstack.CutPiece
 import org.lerchenflo.schneaggchatv3mp.games.domain.towerstack.SNAIL_JUMP_MS
+import org.lerchenflo.schneaggchatv3mp.games.domain.towerstack.SlideAxis
+import org.lerchenflo.schneaggchatv3mp.games.domain.towerstack.SlidingBlock
 import org.lerchenflo.schneaggchatv3mp.games.domain.towerstack.SnailJump
-import org.lerchenflo.schneaggchatv3mp.games.domain.towerstack.TOWERSTACK_BASE_Y
-import org.lerchenflo.schneaggchatv3mp.games.domain.towerstack.TOWERSTACK_HEIGHT
-import org.lerchenflo.schneaggchatv3mp.games.domain.towerstack.TOWERSTACK_WIDTH
 import org.lerchenflo.schneaggchatv3mp.games.domain.towerstack.TowerstackGame
 import org.lerchenflo.schneaggchatv3mp.games.presentation.CommonGameAction
 import org.lerchenflo.schneaggchatv3mp.games.presentation.GameHud
@@ -54,11 +55,9 @@ import schneaggchatv3mp.composeapp.generated.resources.games_tower_stack_instruc
 import schneaggchatv3mp.composeapp.generated.resources.games_tower_stack_tap_to_place
 import schneaggchatv3mp.composeapp.generated.resources.icon_schneagg_alternative
 
-/** Side length of the schneagg sprite in game units (a bar is 15 units thick). */
-private const val SNAIL_SIZE_UNITS = 40f
 /** Jump-off trajectory in game units per second: forward in driving direction, up, then gravity. */
-private const val JUMP_SPEED_X = 90f
-private const val JUMP_SPEED_Y = 230f
+private const val JUMP_SPEED_ALONG = 90f
+private const val JUMP_SPEED_UP = 230f
 private const val JUMP_GRAVITY = 900f
 /** Nose tilt over the jump: slightly up at take-off, nose down while falling. */
 private const val JUMP_TILT_START_DEG = -15f
@@ -137,101 +136,17 @@ private fun GameContent(
     val game = state.game
     val colors = MaterialTheme.colorScheme
     val towerFall = rememberFall(cause = game.isOver.takeIf { it })
-    val snailImage = imageResource(Res.drawable.icon_schneagg_alternative)
-    val snailOutline = colors.background
-    val currentPlatformY = game.currentPlatform?.y ?: (game.platforms.lastOrNull()?.y ?: TOWERSTACK_BASE_Y)
-    val targetCameraOffsetY = (250f - currentPlatformY).coerceAtLeast(0f)
-    val cameraOffsetY by animateFloatAsState(
-        targetValue = targetCameraOffsetY,
+    val climbed by animateFloatAsState(
+        targetValue = game.blocks.size * TOWER_BLOCK_HEIGHT,
         animationSpec = tween(durationMillis = 300, easing = FastOutSlowInEasing),
-        label = "towerCameraOffset"
+        label = "towerClimbed",
     )
-    
+
     Box(
         modifier = Modifier.fillMaxSize()
     ) {
-        // Game canvas - now uses full available space
-        Canvas(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(horizontal = 16.dp, vertical = 80.dp)
-                // A schneagg that jumped off falls out of the play area, not over the HUD
-                .clipToBounds()
-        ) {
-            val canvasWidth = size.width
-            val canvasHeight = size.height
-            
-            // Scale game coordinates to canvas size
-            val scaleX = canvasWidth / TOWERSTACK_WIDTH
-            val scaleY = canvasHeight / TOWERSTACK_HEIGHT
-            // The sprite keeps its aspect ratio even though the play area is stretched
-            val snailSize = SNAIL_SIZE_UNITS * min(scaleX, scaleY)
+        TowerCanvas(game = game, fallenSeconds = towerFall.value * FALL_MILLIS / 1000, climbed = climbed)
 
-            // Schneaggs that hopped off a placed bar fall behind the tower
-            game.snailJumps.forEach { jump ->
-                val t = (game.elapsedMillis - jump.atElapsedMillis) / SNAIL_JUMP_MS.toFloat()
-                if (t < 0f || t >= 1f) return@forEach
-                val seconds = t * SNAIL_JUMP_MS / 1000f
-                val x = jump.x + jump.direction * JUMP_SPEED_X * seconds
-                val y = jump.y - JUMP_SPEED_Y * seconds + 0.5f * JUMP_GRAVITY * seconds * seconds
-                val alpha = ((1f - t) / (1f - JUMP_FADE_START)).coerceIn(0f, 1f)
-                drawSnail(
-                    image = snailImage,
-                    centerX = x * scaleX,
-                    footY = (y + cameraOffsetY) * scaleY,
-                    size = snailSize,
-                    facingLeft = jump.direction < 0f,
-                    tiltDeg = jump.direction * (JUMP_TILT_START_DEG + (JUMP_TILT_END_DEG - JUMP_TILT_START_DEG) * t),
-                    color = getRainbowColor(jump.colorIndex).copy(alpha = alpha),
-                    outline = snailOutline.copy(alpha = alpha),
-                )
-            }
-            
-            // Draw placed platforms with rainbow colors
-            game.platforms.forEachIndexed { index, platform ->
-                drawFallingPlatform(
-                    platform = platform,
-                    index = index,
-                    // The lowest one stands on the ground
-                    fall = if (index > 0) towerFall.value else 0f,
-                    color = getRainbowColor(index),
-                    scaleX = scaleX,
-                    scaleY = scaleY,
-                    cameraOffsetY = cameraOffsetY
-                )
-            }
-            
-            // Draw current moving platform with its schneagg riding on top
-            game.currentPlatform?.let { platform ->
-                val color = if (game.isOver) 
-                    Color.Red 
-                else 
-                    getRainbowColor(game.platforms.size)
-                drawFallingPlatform(
-                    platform = platform,
-                    index = game.platforms.size,
-                    fall = towerFall.value,
-                    color = color,
-                    scaleX = scaleX,
-                    scaleY = scaleY,
-                    cameraOffsetY = cameraOffsetY
-                )
-                // Without its bar it would hang in the air
-                if (game.isOver) return@let
-                // Sits in the middle of the bar and looks where the bar is heading
-                drawSnail(
-                    image = snailImage,
-                    centerX = (platform.x + platform.width / 2f) * scaleX,
-                    footY = (platform.y + cameraOffsetY) * scaleY,
-                    size = snailSize,
-                    facingLeft = platform.direction < 0f,
-                    tiltDeg = 0f,
-                    color = color,
-                    outline = snailOutline,
-                )
-            }
-        }
-        
         // Unified time/points counter with stop button
         if (state.isStarted) {
             GameHud(
@@ -284,23 +199,91 @@ private fun GameContent(
     }
 }
 
-/** Mid-run state: five placed bars, the sixth moving left with its schneagg, and one schneagg mid-jump. */
+@Composable
+private fun TowerCanvas(game: TowerstackGame, fallenSeconds: Float, climbed: Float) {
+    val snail = imageResource(Res.drawable.icon_schneagg_alternative)
+    val colors = MaterialTheme.colorScheme
+    Canvas(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(top = 64.dp)
+            // A schneagg that jumped off falls out of the play area, not over the HUD
+            .clipToBounds()
+    ) {
+        if (game.blocks.isEmpty()) return@Canvas
+        val view = towerView(climbed)
+        // Their time stands still when the game is over
+        val cutPieces = if (game.isOver) emptyList() else game.cutPieces
+        val (cutBehind, cutInFront) = cutPieces.partition { isBehind(it.area, game.blocks[it.level], it.axis) }
+        drawTowerPlate(view, colors.surfaceContainerHighest)
+        cutBehind.forEach { drawCut(it, game, view) }
+        game.blocks.forEachIndexed { level, area ->
+            // The lowest one stands on the ground
+            drawTumblingBlock(view, area, level, towerColor(level), seconds = if (level > 0) fallenSeconds else 0f)
+        }
+        cutInFront.forEach { drawCut(it, game, view) }
+        game.moving?.let { bar ->
+            val level = game.blocks.size
+            drawTumblingBlock(view, bar.area, level, if (game.isOver) colors.error else towerColor(level), fallenSeconds)
+            // Without its bar it would hang in the air
+            if (!game.isOver) {
+                drawRidingSnail(view, snail, bar.area, level, bar.axis, isHeadingBack = bar.direction < 0f, color = towerColor(level), outline = colors.background)
+            }
+        }
+        if (!game.isOver) game.snailJumps.forEach { drawJump(it, elapsedMillis = game.elapsedMillis, view = view, snail = snail, outline = colors.background) }
+    }
+}
+
+private fun DrawScope.drawCut(piece: CutPiece, game: TowerstackGame, view: TowerView) = drawCutPiece(
+    view = view,
+    piece = piece.area,
+    placed = game.blocks[piece.level],
+    axis = piece.axis,
+    level = piece.level,
+    color = towerColor(piece.level),
+    seconds = (game.elapsedMillis - piece.atElapsedMillis) / 1000f,
+)
+
+/** A schneagg that hopped off its placed bar flies on in the direction of the bar and falls. */
+private fun DrawScope.drawJump(jump: SnailJump, elapsedMillis: Long, view: TowerView, snail: ImageBitmap, outline: Color) {
+    val share = (elapsedMillis - jump.atElapsedMillis) / SNAIL_JUMP_MS.toFloat()
+    if (share < 0f || share >= 1f) return
+    val seconds = share * SNAIL_JUMP_MS / 1000f
+    val alpha = ((1f - share) / (1f - JUMP_FADE_START)).coerceIn(0f, 1f)
+    val direction = jump.from.direction
+    // The nose goes down toward the side it looks at in the picture
+    val screenDirection = if (jump.from.axis == SlideAxis.X) direction else -direction
+    drawRidingSnail(
+        view = view,
+        image = snail,
+        area = jump.from.area,
+        level = jump.level,
+        axis = jump.from.axis,
+        isHeadingBack = direction < 0f,
+        color = towerColor(jump.level).copy(alpha = alpha),
+        outline = outline.copy(alpha = alpha),
+        along = direction * JUMP_SPEED_ALONG * seconds,
+        up = JUMP_SPEED_UP * seconds - 0.5f * JUMP_GRAVITY * seconds * seconds,
+        tiltDeg = screenDirection * (JUMP_TILT_START_DEG + (JUMP_TILT_END_DEG - JUMP_TILT_START_DEG) * share),
+    )
+}
+
+/** Mid-run state: four placed bars, the fifth coming back along z with its schneagg, one schneagg mid-jump and a piece that was cut off. */
 private fun previewTowerStackState(): TowerstackState {
     val elapsedMillis = 12_400L
+    val last = BlockArea(x = 118f, z = 118f, width = 72f, depth = 60f)
     return TowerstackState(
         game = TowerstackGame(
-            platforms = listOf(
-                Platform(x = 110f, y = 450f, width = 80f, height = 15f),
-                Platform(x = 118f, y = 435f, width = 72f, height = 15f),
-                Platform(x = 118f, y = 420f, width = 66f, height = 15f),
-                Platform(x = 124f, y = 405f, width = 60f, height = 15f),
-                Platform(x = 124f, y = 390f, width = 55f, height = 15f),
+            blocks = listOf(
+                BlockArea.GROUND,
+                BlockArea(x = 110f, z = 110f, width = 74f, depth = 80f),
+                BlockArea(x = 110f, z = 118f, width = 74f, depth = 72f),
+                last,
             ),
-            currentPlatform = Platform(x = 60f, y = 375f, width = 55f, height = 15f, isMoving = true, direction = -1f),
-            snailJumps = listOf(
-                SnailJump(x = 151f, y = 390f, direction = 1f, colorIndex = 4, atElapsedMillis = elapsedMillis - 300L),
-            ),
-            score = 4,
+            moving = SlidingBlock(area = last.with(SlideAxis.Z, 200f), axis = SlideAxis.Z, direction = -1f),
+            snailJumps = listOf(SnailJump(from = SlidingBlock(last, SlideAxis.X), level = 3, atElapsedMillis = elapsedMillis - 300L)),
+            cutPieces = listOf(CutPiece(area = last.with(SlideAxis.X, 190f, 14f), axis = SlideAxis.X, level = 3, atElapsedMillis = elapsedMillis - 300L)),
+            score = 3,
             elapsedMillis = elapsedMillis,
         ),
         isStarted = true,

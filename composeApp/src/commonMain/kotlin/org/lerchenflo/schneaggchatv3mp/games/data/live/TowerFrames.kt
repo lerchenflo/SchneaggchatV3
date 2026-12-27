@@ -13,6 +13,8 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.live.TowerEnd
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.TowerFall
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.TowerMatch
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.TowerStanding
+import org.lerchenflo.schneaggchatv3mp.games.domain.towerstack.BlockArea
+import org.lerchenflo.schneaggchatv3mp.games.domain.towerstack.SlideAxis
 
 /** Stack Tower, server to app. */
 @OptIn(ExperimentalSerializationApi::class)
@@ -29,7 +31,7 @@ sealed interface TowerFrame {
 
     @Serializable
     @SerialName("placed")
-    data class Placed(val tower: Int, val turn: Int, val block: TowerBlockDto, val droppedX: Float) : TowerFrame
+    data class Placed(val tower: Int, val turn: Int, val block: TowerBlockDto, val droppedPosition: Float) : TowerFrame
 
     @Serializable
     @SerialName("fallen")
@@ -37,7 +39,7 @@ sealed interface TowerFrame {
         val tower: Int,
         val turn: Int,
         val userId: String,
-        val droppedX: Float,
+        val droppedPosition: Float,
         val height: Int = 0,
         val isTooSlow: Boolean = false,
         val standings: List<TowerStandingDto> = emptyList(),
@@ -77,10 +79,20 @@ sealed interface TowerInput {
 }
 
 @Serializable
-data class TowerBlockDto(val userId: String? = null, val x: Float, val width: Float, val isPerfect: Boolean = false)
+data class TowerBlockDto(val userId: String? = null, val x: Float, val z: Float, val width: Float, val depth: Float, val isPerfect: Boolean = false)
 
 @Serializable
-data class TowerBarDto(val turn: Int, val userId: String, val width: Float, val speed: Float, val fromRight: Boolean = false, val startsAt: Long, val endsAt: Long)
+data class TowerBarDto(
+    val turn: Int,
+    val userId: String,
+    val axis: SlideAxis,
+    val width: Float,
+    val depth: Float,
+    val speed: Float,
+    val fromEnd: Boolean = false,
+    val startsAt: Long,
+    val endsAt: Long,
+)
 
 @Serializable
 data class TowerStandingDto(val userId: String, val place: Int, val falls: Int = 0, val perfects: Int = 0, val blocks: Int = 0)
@@ -103,11 +115,11 @@ fun TowerMatch?.after(frame: TowerFrame): TowerMatch {
         is TowerFrame.Placed -> before.copy(
             blocks = before.blocks + frame.block.toBlock(),
             bar = null,
-            lastDropped = before.dropped(frame.turn, frame.droppedX),
+            lastDropped = before.dropped(frame.turn, frame.droppedPosition),
         )
         is TowerFrame.Fallen -> before.copy(
             bar = null,
-            lastDropped = before.dropped(frame.turn, frame.droppedX),
+            lastDropped = before.dropped(frame.turn, frame.droppedPosition),
             fall = frame.toFall(),
             standings = frame.standings.map { it.toStanding() },
         )
@@ -128,11 +140,24 @@ fun TowerMatch?.after(frame: TowerFrame): TowerMatch {
 
 fun TowerDrop.toInput(): TowerInput = TowerInput.Drop(turn = turn, slideMillis = slideMillis)
 
-private fun TowerMatch.dropped(turn: Int, x: Float): TowerDropped? = bar?.let { TowerDropped(turn, it.userId, x, it.width) }
+private fun TowerMatch.dropped(turn: Int, position: Float): TowerDropped? {
+    val dropped = bar ?: return null
+    val below = blocks.lastOrNull() ?: return null
+    return TowerDropped(turn, dropped.userId, dropped.axis, below.area.with(dropped.axis, position))
+}
 
-private fun TowerBlockDto.toBlock() = TowerBlock(userId, x, width, isPerfect)
+private fun TowerBlockDto.toBlock() = TowerBlock(userId, BlockArea(x = x, z = z, width = width, depth = depth), isPerfect)
 
-private fun TowerBarDto.toBar() = TowerBar(turn, userId, width, speed, fromRight, startsAt, endsAt)
+private fun TowerBarDto.toBar() = TowerBar(
+    turn = turn,
+    userId = userId,
+    axis = axis,
+    size = if (axis == SlideAxis.X) width else depth,
+    speed = speed,
+    fromEnd = fromEnd,
+    startsAt = startsAt,
+    endsAt = endsAt,
+)
 
 private fun TowerStandingDto.toStanding() = TowerStanding(userId, place, falls, perfects, blocks)
 

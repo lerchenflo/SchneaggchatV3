@@ -982,7 +982,7 @@
 
     <!-- Games: Tower Stack -->
     <string name="games_tower_stack_tap_to_start">Tocca per iniziare</string>
-    <string name="games_tower_stack_instructions">Impila le piattaforme più in alto che puoi!\n\nTocca per posizionare ogni piattaforma.\nL'allineamento perfetto aumenta il tuo punteggio.\nLa velocità aumenta ogni 5 punti!</string>
+    <string name="games_tower_stack_instructions">Impila le piattaforme più in alto che puoi!\n\nArrivano a turno da due direzioni. Tocca per posizionarle, ciò che sporge viene tagliato.\nTre colpi perfetti di fila ingrandiscono di nuovo la piattaforma.\nOgni 5 punti diventa più veloce!</string>
     <string name="games_tower_stack_score">Punteggio</string>
     <string name="games_tower_stack_tap_to_place">&#128070; Tocca per posizionare!</string>
 

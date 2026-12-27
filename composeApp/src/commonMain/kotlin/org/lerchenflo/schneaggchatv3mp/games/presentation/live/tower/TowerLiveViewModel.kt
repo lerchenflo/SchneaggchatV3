@@ -60,7 +60,7 @@ class TowerLiveViewModel(
         val bar = shown.match?.bar ?: return
         val dropped = next?.lastDropped?.takeIf { it.turn == bar.turn } ?: return
         val slideMillis = serverNow() - bar.startsAt
-        val droppedAt = bar.lastTimeAt(dropped.x, slideMillis) ?: return
+        val droppedAt = bar.lastTimeAt(dropped.area.startOn(bar.axis), slideMillis) ?: return
         delay(droppedAt - (slideMillis - shown.barDelayMillis))
     }
 

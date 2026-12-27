@@ -7,6 +7,8 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.live.TowerEnd
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.TowerFall
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.TowerMatch
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.TowerStanding
+import org.lerchenflo.schneaggchatv3mp.games.domain.towerstack.BlockArea
+import org.lerchenflo.schneaggchatv3mp.games.domain.towerstack.SlideAxis
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.previewLobbyState
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.previewUsers
 
@@ -26,13 +28,13 @@ internal fun previewTowerState() = TowerLiveState(
         towers = 3,
         order = listOf("anna", "ben", "clara"),
         blocks = listOf(
-            TowerBlock(null, x = 110f, width = 80f, isPerfect = false),
-            TowerBlock("anna", x = 118f, width = 72f, isPerfect = false),
-            TowerBlock("ben", x = 118f, width = 72f, isPerfect = true),
-            TowerBlock("clara", x = 124f, width = 60f, isPerfect = false),
-            TowerBlock("anna", x = 124f, width = 55f, isPerfect = false),
+            TowerBlock(null, BlockArea(x = 110f, z = 110f, width = 80f, depth = 80f), isPerfect = false),
+            TowerBlock("anna", BlockArea(x = 118f, z = 110f, width = 72f, depth = 80f), isPerfect = false),
+            TowerBlock("ben", BlockArea(x = 118f, z = 110f, width = 72f, depth = 72f), isPerfect = true),
+            TowerBlock("clara", BlockArea(x = 124f, z = 110f, width = 60f, depth = 72f), isPerfect = false),
+            TowerBlock("anna", BlockArea(x = 124f, z = 118f, width = 60f, depth = 58f), isPerfect = false),
         ),
-        bar = TowerBar(turn = 9, userId = "anna", width = 55f, speed = 130f, fromRight = true, startsAt = 0, endsAt = 10_000),
+        bar = TowerBar(turn = 9, userId = "anna", axis = SlideAxis.X, size = 60f, speed = 130f, fromEnd = false, startsAt = 0, endsAt = 10_000),
         standings = previewStandings,
     ),
     users = previewUsers,

@@ -989,7 +989,7 @@
 
     <!-- Games: Tower Stack -->
     <string name="games_tower_stack_tap_to_start">Tap to Start</string>
-    <string name="games_tower_stack_instructions">Stack the platforms as high as you can!\n\nTap to place each platform.\nPerfect alignment increases your score.\nSpeed increases every 5 points!</string>
+    <string name="games_tower_stack_instructions">Stack the platforms as high as you can!\n\nThey come from two directions in turn. Tap to place them, what hangs over is cut off.\nThree perfect hits in a row make the platform bigger again.\nEvery 5 points it gets faster!</string>
     <string name="games_tower_stack_score">Score</string>
     <string name="games_tower_stack_tap_to_place">&#128070; Tap to place!</string>
 
