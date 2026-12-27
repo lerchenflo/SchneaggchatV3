@@ -3,7 +3,9 @@ package org.lerchenflo.schneaggchatv3mp.games.presentation.live.vehicles
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.Finish
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.MeshBuilder
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.Point3
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.vehicles.cage.Cage
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.vehicles.cage.CageSurface
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.vehicles.cage.SOFT
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.vehicles.cage.Skin
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.vehicles.cage.Spot
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.vehicles.cage.band
@@ -31,6 +33,11 @@ internal fun MeshBuilder.carParts(form: CarForm, surface: CageSurface, detail: D
     for (side in Sides) mirror(form, side, detail)
     if (form.hasRails) for (side in Sides) rail(form, side)
     if (form.hasPlasticBumpers) sideStrip(form, surface)
+    when (form.spoiler) {
+        SpoilerForm.NONE -> Unit
+        SpoilerForm.LIP -> lipSpoiler(form, detail)
+        SpoilerForm.GT_WING -> gtWing(form, detail)
+    }
     if (detail == Detail.SIMPLE) return
     if (form.cabin.isOpen) screenFrame(form)
     calipers(form)
@@ -206,6 +213,61 @@ private fun MeshBuilder.aerial(spot: Spot) {
     }
     cageSkin(roundedBlock(corners, CarSkins.Lacquer).divided(1))
 }
+
+/** Black rubber on two feet, it rises towards the rear. */
+private fun MeshBuilder.lipSpoiler(form: CarForm, detail: Detail) {
+    val z = form.length / 2 - LIP_BEFORE_REAR
+    val boot = form.deck.at(z)
+    val width = form.width * form.plan.at(z) * 0.8f
+    val wing = boxCorners(Point3(0f, boot + LIP_HEIGHT, z), width, 0.045f, 0.22f).mapIndexed { index, corner ->
+        if (index % 4 < 2) corner + Point3(0f, 0.035f, 0f) else corner
+    }
+    cageSkin(roundedBlock(wing, CarSkins.Plastic).divided(detail.divisions))
+    for (side in Sides) block(Point3(side * (width / 2 - 0.1f), boot + LIP_HEIGHT / 2 - 0.01f, z), 0.07f, LIP_HEIGHT + 0.03f, 0.15f, CarSkins.Plastic, divisions = 1)
+}
+
+private const val LIP_HEIGHT = 0.08f
+private const val LIP_BEFORE_REAR = 0.17f
+
+/** A blade on two stands, with a plate at each end. */
+private fun MeshBuilder.gtWing(form: CarForm, detail: Detail) {
+    val skin = CarSkins.Trim
+    val end = form.length / 2
+    val z = end - 0.1f
+    wingBlade(z, skin, detail)
+    fun boot(at: Float) = form.deck.at(at) - 0.02f
+    for (side in Sides) {
+        plate(
+            side * WING_WIDTH / 2, width = 0.018f, skin,
+            z + 0.2f to WING_HEIGHT - 0.1f, z - 0.2f to WING_HEIGHT - 0.1f, z - 0.2f to WING_HEIGHT + 0.06f, z + 0.2f to WING_HEIGHT + 0.12f,
+        )
+        plate(
+            side * WING_STAND, width = 0.022f, skin,
+            end - 0.14f to boot(end - 0.14f), end - 0.36f to boot(end - 0.36f), z - 0.1f to WING_HEIGHT, z + 0.06f to WING_HEIGHT,
+        )
+    }
+}
+
+/** Thickest in its front half, the rear edge is the highest. */
+private fun MeshBuilder.wingBlade(z: Float, skin: Skin, detail: Detail) {
+    val cage = Cage()
+    val outline = listOf(-0.16f to -0.014f, -0.16f to 0.014f, -0.07f to 0.03f, 0.16f to 0.066f, 0.16f to 0.054f, -0.07f to -0.015f)
+    val (left, right) = Sides.map { side -> outline.map { (back, up) -> cage.point(Point3(side * WING_WIDTH / 2, WING_HEIGHT + up, z + back)) } }
+    for (edge in outline.indices) {
+        val next = (edge + 1) % outline.size
+        cage.face(left[edge], right[edge], right[next], left[next], skin)
+        cage.crease(left[edge], right[edge], SOFT)
+    }
+    cageSkin(cage.divided(detail.divisions))
+}
+
+private const val WING_WIDTH = 1.62f
+
+/** Above the road. */
+private const val WING_HEIGHT = 1.29f
+
+/** From the middle of the car. */
+private const val WING_STAND = 0.46f
 
 private fun MeshBuilder.rail(form: CarForm, side: Float) {
     val x = side * form.width / 2 * (form.cabin.topShare - 0.01f)

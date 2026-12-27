@@ -26,6 +26,7 @@ internal class CarForm(
     val grille: GrilleForm,
     val hasLightBar: Boolean = false,
     val hasRails: Boolean = false,
+    val spoiler: SpoilerForm = SpoilerForm.NONE,
     /** Behind the front wheels. */
     val hasSideVents: Boolean = false,
     /** Dark plastic around the lower edge, as on cars for bad roads. */
@@ -33,6 +34,8 @@ internal class CarForm(
     val exhausts: Int = 2,
     /** One big round light in front of a mirror, as cars had them before the light lines. */
     val hasOldLamps: Boolean = false,
+    /** Three round lights in front and at the rear, as the Japanese liked them in the nineties. */
+    val hasRoundLamps: Boolean = false,
     /** Black ones that are not painted, and a strip of the same along the doors. */
     val hasPlasticBumpers: Boolean = false,
     /** Folded sheet metal as in the eighties and nineties, not pressed into one round shape. */
@@ -91,6 +94,9 @@ internal class EndForm(
     /** The number of the column where the lamps begin, counted from the middle. */
     val lampsFrom: Int = 3,
 )
+
+/** On the boot, both are black: LIP is a small one, GT_WING a big one that stands high above it. */
+internal enum class SpoilerForm { NONE, LIP, GT_WING }
 
 /** SLIM lies between the lamps, TALL reaches down from there, WIDE_MOUTH is one large opening below them. */
 internal enum class GrilleForm { SLIM, TALL, WIDE_MOUTH }
