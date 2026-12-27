@@ -101,15 +101,15 @@ data class TowerStandingDto(val userId: String, val place: Int, val falls: Int =
 data class FallenTowerDto(val height: Int, val blamedId: String)
 
 fun TowerMatch?.after(frame: TowerFrame): TowerMatch {
-    // The first tower of a rematch comes right after the end of the last match
-    val before = this?.takeIf { it.end == null } ?: TowerMatch()
+    val before = this ?: TowerMatch()
     return when (frame) {
         is TowerFrame.TowerStart -> TowerMatch(
             tower = frame.tower,
             towers = frame.towers,
             order = frame.order,
             blocks = frame.blocks.map { it.toBlock() },
-            standings = before.standings,
+            // The first tower of a rematch comes right after the end of the last match
+            standings = if (before.end == null) before.standings else emptyList(),
         )
         is TowerFrame.Bar -> before.copy(bar = frame.bar.toBar())
         is TowerFrame.Placed -> before.copy(
