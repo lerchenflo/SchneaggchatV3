@@ -19,6 +19,8 @@ import schneaggchatv3mp.composeapp.generated.resources.live_game_blackjack_title
 import schneaggchatv3mp.composeapp.generated.resources.live_game_blockfall_description
 import schneaggchatv3mp.composeapp.generated.resources.live_game_boom_description
 import schneaggchatv3mp.composeapp.generated.resources.live_game_boom_title
+import schneaggchatv3mp.composeapp.generated.resources.live_game_categories_description
+import schneaggchatv3mp.composeapp.generated.resources.live_game_categories_title
 import schneaggchatv3mp.composeapp.generated.resources.live_game_chess_description
 import schneaggchatv3mp.composeapp.generated.resources.live_game_chess_title
 import schneaggchatv3mp.composeapp.generated.resources.live_game_fourinarow_description
@@ -84,6 +86,7 @@ enum class LiveGameId {
     RUNNER_LIVE,
     ELEMENTS_LIVE,
     RACER_LIVE,
+    CATEGORIES_LIVE,
 
     /** Several of the others in a row: only a lobby has it, its matches have the game that was drawn. */
     PARTY_LIVE;
@@ -121,6 +124,7 @@ val LiveGameId?.title: StringResource
         LiveGameId.RUNNER_LIVE -> Res.string.live_game_runner_title
         LiveGameId.ELEMENTS_LIVE -> Res.string.live_game_elements_title
         LiveGameId.RACER_LIVE -> Res.string.live_game_racer_title
+        LiveGameId.CATEGORIES_LIVE -> Res.string.live_game_categories_title
         LiveGameId.PARTY_LIVE -> Res.string.live_game_party_title
         null -> Res.string.live_game_unknown
     }
@@ -152,6 +156,7 @@ val LiveGameId?.description: StringResource
         LiveGameId.RUNNER_LIVE -> Res.string.live_game_runner_description
         LiveGameId.ELEMENTS_LIVE -> Res.string.live_game_elements_description
         LiveGameId.RACER_LIVE -> Res.string.live_game_racer_description
+        LiveGameId.CATEGORIES_LIVE -> Res.string.live_game_categories_description
         LiveGameId.PARTY_LIVE -> Res.string.live_game_party_description
         null -> Res.string.live_update_required
     }

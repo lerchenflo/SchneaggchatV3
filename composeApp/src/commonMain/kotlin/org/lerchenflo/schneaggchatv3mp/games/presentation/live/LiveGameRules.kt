@@ -204,6 +204,13 @@ import schneaggchatv3mp.composeapp.generated.resources.live_schneaggo_call
 import schneaggchatv3mp.composeapp.generated.resources.live_schneaggo_hunt
 import schneaggchatv3mp.composeapp.generated.resources.live_schneaggo_jump
 import schneaggchatv3mp.composeapp.generated.resources.live_schneaggo_pass_on
+import schneaggchatv3mp.composeapp.generated.resources.live_rules_categories
+import schneaggchatv3mp.composeapp.generated.resources.live_rules_categories_list
+import schneaggchatv3mp.composeapp.generated.resources.live_rules_categories_list_text
+import schneaggchatv3mp.composeapp.generated.resources.live_rules_categories_vote
+import schneaggchatv3mp.composeapp.generated.resources.live_rules_categories_vote_text
+import schneaggchatv3mp.composeapp.generated.resources.live_rules_categories_points
+import schneaggchatv3mp.composeapp.generated.resources.live_rules_categories_points_text
 import schneaggchatv3mp.composeapp.generated.resources.live_setting_hints
 import schneaggchatv3mp.composeapp.generated.resources.live_setting_hints_description
 import schneaggchatv3mp.composeapp.generated.resources.live_setting_levels
@@ -247,6 +254,7 @@ internal val LiveLobby.rules: LiveGameRules?
         LiveGameId.RUNNER_LIVE -> runnerRules(settings)
         LiveGameId.ELEMENTS_LIVE -> elementsRules(settings)
         LiveGameId.RACER_LIVE -> racerRules
+        LiveGameId.CATEGORIES_LIVE -> categoriesRules
         LiveGameId.PARTY_LIVE -> partyRules
         else -> null
     }
@@ -348,6 +356,15 @@ private val schneaggCardRules = listOfNotNull(
     point(SchneaggoKind.PASS_ON, Res.string.live_schneaggo_pass_on, Res.string.live_rules_schneaggo_pass_on_text),
     point(SchneaggoKind.JUMP, Res.string.live_schneaggo_jump, Res.string.live_rules_schneaggo_jump_text),
     point(SchneaggoKind.HUNT, Res.string.live_schneaggo_hunt, Res.string.live_rules_schneaggo_hunt_text),
+)
+
+private val categoriesRules = LiveGameRules(
+    intro = Res.string.live_rules_categories,
+    points = listOf(
+        point(Icons.Default.Abc, Res.string.live_rules_categories_list, Res.string.live_rules_categories_list_text),
+        point(Icons.Default.Groups, Res.string.live_rules_categories_vote, Res.string.live_rules_categories_vote_text),
+        point(Icons.Default.Star, Res.string.live_rules_categories_points, Res.string.live_rules_categories_points_text),
+    ),
 )
 
 private fun drawGuessRules(settings: Map<String, String>) = LiveGameRules(
