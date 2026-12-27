@@ -35,13 +35,24 @@ internal fun DrawScope.drawGround(ground: IoGroundOutlines, view: BoardView, col
     }
 }
 
-/** What blocks the way: lakes, and mountains that stand up from the ground. Above all land, so nobody overlooks them. [seconds] moves the water. */
+/** What blocks the way, as far as it lies on the ground: lakes and the feet of the mountains. Above all land, so nobody overlooks them. [seconds] moves the water. */
 internal fun DrawScope.drawObstacles(ground: IoGroundOutlines, view: BoardView, colors: IoColors, seconds: Float) = inTiles(view) {
     ground.lakes.forEach { if (it.reach.overlaps(view.visible)) it.drawOn(this, colors, seconds) }
-    val peaks = ground.peaks.filter { it.bounds.overlaps(view.visible) }
-    peaks.forEach { it.drawShadowOn(this, colors) }
+    ground.peaks.forEach { if (it.reach.overlaps(view.visible)) it.drawShadowOn(this, colors) }
     drawSlab(ground.mountains, view, colors.rockFoot, colors.rockShade)
-    peaks.forEach { it.drawOn(this, colors) }
+}
+
+/** High enough to hide what is behind them, but never one of the [snails]. Only those that stand in the [playable] circle. */
+internal fun DrawScope.drawPeaks(ground: IoGroundOutlines, view: BoardView, colors: IoColors, snails: List<Offset>, playable: IoCircle?) = inTiles(view) {
+    ground.peaks.forEach { peak ->
+        val isShown = peak.reach.overlaps(view.visible) && (playable == null || peak.middle in playable)
+        if (isShown) peak.drawOn(this, colors, eye = view.visible.center, snails = snails)
+    }
+}
+
+/** In tile units. */
+internal class IoCircle(private val center: Offset, private val radius: Float) {
+    operator fun contains(place: Offset): Boolean = (place - center).getDistance() < radius
 }
 
 private fun DrawScope.drawSlab(outline: IoOutline, view: BoardView, color: Color, wallColor: Color) {

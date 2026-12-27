@@ -3,8 +3,10 @@ package org.lerchenflo.schneaggchatv3mp.games.presentation.live.schneaggio
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Paint
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.IoMap
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.IoTile
 import kotlin.math.hypot
@@ -19,8 +21,21 @@ private const val HALF_WIDTH_PER_DEPTH = 0.7f
 private const val LEAST_SNOWY_HALF_WIDTH = 1.2f
 
 /** Of its width. */
-private const val PEAK_HEIGHT = 1f
-private const val BOULDER_HEIGHT = 0.62f
+private const val PEAK_HEIGHT = 1.75f
+private const val BOULDER_HEIGHT = 0.7f
+
+/** How high above the board the eye is, in tiles: lower makes the peaks lean away more. */
+private const val EYE_HEIGHT = 16f
+
+/** Of its height, so no peak lies down on the ground. */
+private const val MOST_LEAN = 0.45f
+private const val MOST_LEAN_TO_EYE = 0.25f
+
+/** See-through enough to find a snail behind it. */
+private const val COVERING_ALPHA = 0.35f
+
+/** In tiles: from here on a mountain gets see-through for a snail that comes closer. */
+private const val FADE_DISTANCE = 1.5f
 
 /** Neighbours cover each other a little. */
 private const val PEAK_DISTANCE = 0.62f
@@ -29,49 +44,69 @@ private const val PEAK_DISTANCE = 0.62f
  * One mountain or boulder that stands up from the board, in tile units. The light comes from the left.
  * [variety]: 0 to 1, no two neighbours look the same.
  */
-internal class IoPeak(private val middle: Offset, private val halfWidth: Float, private val variety: Float) {
+internal class IoPeak(val middle: Offset, private val halfWidth: Float, private val variety: Float) {
     private val isSnowy = halfWidth >= LEAST_SNOWY_HALF_WIDTH
     private val foot = middle.y + halfWidth * 0.45f
     private val height = 2 * halfWidth * (if (isSnowy) PEAK_HEIGHT else BOULDER_HEIGHT) * (0.88f + 0.24f * variety) / BOARD_TILT
 
-    private val top = at((variety - 0.5f) * 0.3f, 1f)
-    private val leftShoulder = at(-0.5f, 0.56f - 0.12f * variety)
-    private val left = at(-1f, 0.05f)
-    private val frontLeft = at(-0.45f, -0.03f)
-    private val ridgeMiddle = at(0.02f + 0.16f * variety, 0.5f)
-    private val ridgeFoot = at(0.22f, -0.05f)
-    private val right = at(1f, 0.05f)
-    private val rightShoulder = at(0.52f, 0.42f + 0.14f * variety)
+    private val covered = Rect(middle.x - halfWidth, foot - height, middle.x + halfWidth, foot - halfWidth * 0.5f)
 
-    val bounds = Rect(left.x, top.y, right.x + halfWidth * 0.4f, foot + halfWidth * 0.4f)
-
-    private val shape = polygon(listOf(top, leftShoulder, left, frontLeft, ridgeFoot, right, rightShoulder))
-    private val sunnySide = polygon(listOf(top, leftShoulder, left, frontLeft, ridgeFoot, ridgeMiddle))
-    private val lowerSide = polygon(listOf(ridgeMiddle, at(-0.36f, 0.3f), frontLeft, ridgeFoot))
-    private val sunnySnow = polygon(
-        listOf(top, down(leftShoulder, 0.85f), down(middleOf(leftShoulder, ridgeMiddle), 0.5f), down(middleOf(leftShoulder, ridgeMiddle), 0.82f), down(ridgeMiddle, 0.5f), down(ridgeMiddle, 0.92f)),
-    )
-    private val shadedSnow = polygon(listOf(top, down(ridgeMiddle, 0.92f), down(middleOf(ridgeMiddle, rightShoulder), 0.45f), down(rightShoulder, 0.72f)))
+    /** Wherever it leans to. */
+    val reach = covered.inflate(height * MOST_LEAN + halfWidth)
 
     fun drawShadowOn(scope: DrawScope, colors: IoColors) = scope.drawOval(
         color = colors.shadow,
         topLeft = Offset(middle.x - halfWidth * 0.8f, foot - halfWidth * 0.45f),
-        size = Size(halfWidth * 2.2f, halfWidth * 0.75f),
+        size = Size(halfWidth * 2.6f, halfWidth * 0.8f),
     )
 
-    fun drawOn(scope: DrawScope, colors: IoColors) = with(scope) {
-        drawPath(shape, colors.rockShade)
-        drawPath(sunnySide, colors.rock)
-        drawPath(lowerSide, colors.rockMiddle)
-        if (!isSnowy) return@with
-        drawPath(sunnySnow, colors.snow)
-        drawPath(shadedSnow, colors.snowShade)
+    /** [eye]: the place of the board in the middle of the screen, the top leans away from it. */
+    fun drawOn(scope: DrawScope, colors: IoColors, eye: Offset, snails: List<Offset>) {
+        val alpha = alphaFor(snails)
+        if (alpha == 1f) return scope.drawFaces(colors, eye)
+        scope.drawIntoCanvas { canvas ->
+            canvas.saveLayer(reach, Paint().apply { this.alpha = alpha })
+            scope.drawFaces(colors, eye)
+            canvas.restore()
+        }
     }
 
-    /** [x] in half widths from the middle, [up] in shares of the height. */
-    private fun at(x: Float, up: Float) = Offset(middle.x + x * halfWidth, foot - up * height)
+    private fun alphaFor(snails: List<Offset>): Float {
+        val nearest = snails.filter { it.y < foot }.minOfOrNull { snail ->
+            val inside = Offset(snail.x.coerceIn(covered.left, covered.right), snail.y.coerceIn(covered.top, covered.bottom))
+            (snail - inside).getDistance()
+        } ?: return 1f
+        return COVERING_ALPHA + (1 - COVERING_ALPHA) * (nearest / FADE_DISTANCE).coerceIn(0f, 1f)
+    }
 
-    private fun down(place: Offset, share: Float): Offset = top + (place - top) * share
+    private fun DrawScope.drawFaces(colors: IoColors, eye: Offset) {
+        val away = (middle - eye) / EYE_HEIGHT
+        val lean = Offset(away.x.coerceIn(-MOST_LEAN, MOST_LEAN), away.y.coerceIn(-MOST_LEAN, MOST_LEAN_TO_EYE)) * height
+
+        /** [x] in half widths from the middle, [up] in shares of the height. */
+        fun at(x: Float, up: Float) = Offset(middle.x + x * halfWidth, foot - up * height) + lean * up
+
+        val top = at((variety - 0.5f) * 0.3f, 1f)
+        val leftShoulder = at(-0.46f, 0.56f - 0.12f * variety)
+        val left = at(-1f, 0.03f)
+        val frontLeft = at(-0.45f, -0.02f)
+        val ridgeMiddle = at(0.02f + 0.16f * variety, 0.5f)
+        val ridgeFoot = at(0.22f, -0.03f)
+        val right = at(1f, 0.03f)
+        val rightShoulder = at(0.48f, 0.42f + 0.14f * variety)
+        drawPath(polygon(listOf(top, leftShoulder, left, frontLeft, ridgeFoot, right, rightShoulder)), colors.rockShade)
+        drawPath(polygon(listOf(top, leftShoulder, left, frontLeft, ridgeFoot, ridgeMiddle)), colors.rock)
+        drawPath(polygon(listOf(ridgeMiddle, at(-0.36f, 0.3f), frontLeft, ridgeFoot)), colors.rockMiddle)
+        drawPath(polygon(listOf(ridgeMiddle, at(0.55f, 0.24f), ridgeFoot)), colors.rockFoot)
+        if (!isSnowy) return
+
+        fun down(place: Offset, share: Float) = top + (place - top) * share
+        val sunnyMiddle = middleOf(leftShoulder, ridgeMiddle)
+        val sunnySnow = listOf(top, down(leftShoulder, 0.85f), down(sunnyMiddle, 0.5f), down(sunnyMiddle, 0.82f), down(ridgeMiddle, 0.5f), down(ridgeMiddle, 0.92f))
+        drawPath(polygon(sunnySnow), colors.snow)
+        val shadedSnow = listOf(top, down(ridgeMiddle, 0.92f), down(middleOf(ridgeMiddle, rightShoulder), 0.45f), down(rightShoulder, 0.72f))
+        drawPath(polygon(shadedSnow), colors.snowShade)
+    }
 
     private fun middleOf(one: Offset, other: Offset): Offset = (one + other) / 2f
 

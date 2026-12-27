@@ -109,11 +109,19 @@ private fun BoardCanvas(
         drawTrails(scene, view, colors)
         scene.effects.rockHit?.let { drawRockHit(it, view, colors) }
         drawPickups(match.pickups, round.map, view, extraIcons, colors)
-        round.zoneRadiusAt(serverNow())?.let { drawZone(view.circle(round.map.center, round.map.center, it), colors, edgeWidth = 3.dp) }
+        val zoneRadius = round.zoneRadiusAt(serverNow())
+        zoneRadius?.let { drawZone(view.circle(round.map.center, round.map.center, it), colors, edgeWidth = 3.dp) }
         round.nextZoneRadiusAt(serverNow())?.let { drawNextZone(view.circle(round.map.center, round.map.center, it), colors.zone) }
-        scene.snails.forEach { snail ->
-            val pose = scene.shownPose(snail)
-            drawSnail(pose, snail, view, colors)
+        val poses = scene.snails.associateWith(scene::shownPose)
+        poses.forEach { (snail, pose) -> drawSnail(pose, snail, view, colors) }
+        drawPeaks(
+            ground = ground,
+            view = view,
+            colors = colors,
+            snails = poses.values.map { Offset(it.x.toFloat(), it.y.toFloat()) },
+            playable = zoneRadius?.let { IoCircle(Offset(round.map.center.toFloat(), round.map.center.toFloat()), it.toFloat()) },
+        )
+        poses.forEach { (snail, pose) ->
             names[snail.slot]?.let { drawName(textMeasurer, it, labelStyle, pose, snail.slot, view, colors) }
         }
         scene.effects.bursts.forEach { drawBurst(it, view, colors) }
