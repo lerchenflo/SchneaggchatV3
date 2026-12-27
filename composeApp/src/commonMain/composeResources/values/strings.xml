@@ -3242,6 +3242,7 @@
     <string name="live_io_feed_bot_taken">%1$s took over a bot</string>
     <string name="live_io_zone_warning">The zone is getting smaller!</string>
     <string name="live_io_result_detail">Land %1$d · Cuts %2$d</string>
+    <string name="live_io_own_cuts">Cuts: %1$d</string>
     <string name="live_game_boom_title">Boom Grid</string>
     <string name="live_game_boom_description">Pick a step and a bomb in secret, then everything goes off at once. Last one standing wins</string>
     <string name="live_boom_move">Step</string>

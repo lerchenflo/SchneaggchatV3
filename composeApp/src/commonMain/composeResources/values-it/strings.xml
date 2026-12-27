@@ -3231,6 +3231,7 @@
     <string name="live_io_feed_bot_taken">%1$s ha preso il posto di un bot</string>
     <string name="live_io_zone_warning">La zona si restringe!</string>
     <string name="live_io_result_detail">Terreno %1$d · Tagli %2$d</string>
+    <string name="live_io_own_cuts">Tagli: %1$d</string>
     <string name="live_game_boom_title">Boom Grid</string>
     <string name="live_game_boom_description">Scegli in segreto un passo e una bomba, poi esplode tutto insieme. Vince chi resta</string>
     <string name="live_boom_move">Passo</string>
