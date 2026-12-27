@@ -20,6 +20,7 @@ import org.lerchenflo.schneaggchatv3mp.games.presentation.live.FrameClock
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.hud.rememberStagePictures
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.racer.world.Daytime
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.racer.world.GarageShow
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.racer.world.HandTurn
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.racer.world.RacerMeshes
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.racer.world.RacerShow
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.racer.world.RacerWorldInput
@@ -77,15 +78,15 @@ internal fun RacerScene(
     }
 }
 
-/** The chosen car for the next race, from all sides. */
+/** The chosen car for the next race. With [hand] one sees it from all sides. */
 @Composable
-internal fun GarageScene(car: CarLook, onShown: () -> Unit, onFailed: () -> Unit, modifier: Modifier = Modifier) {
+internal fun GarageScene(car: CarLook, hand: HandTurn, onShown: () -> Unit, onFailed: () -> Unit, modifier: Modifier = Modifier) {
     if (LocalInspectionMode.current) return
     val workshop = rememberCoroutineScope()
     val currentCar by rememberUpdatedState(car)
     val files by rememberMaterialFiles(onFailed)
     StageView(files = files ?: return, key = Unit, onShown = onShown, onFailed = onFailed, modifier = modifier, look = Daytime.DAY.look, prepare = { RacerMeshes.prepare(NORMAL_LANES) }) { stage ->
-        GarageShow(stage, workshop, chosen = { currentCar })
+        GarageShow(stage, workshop, hand, chosen = { currentCar })
     }
 }
 

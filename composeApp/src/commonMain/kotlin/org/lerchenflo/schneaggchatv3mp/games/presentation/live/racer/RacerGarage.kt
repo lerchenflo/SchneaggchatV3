@@ -30,7 +30,6 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -62,6 +61,7 @@ import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveScenery
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.ROUND_SCENERY_SHAPE
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.racer.world.DriverCars
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.racer.world.DriverPaints
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.racer.world.HandTurn
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.racer.world.color
 import org.lerchenflo.schneaggchatv3mp.sharedUi.text.text
 import schneaggchatv3mp.composeapp.generated.resources.Res
@@ -82,14 +82,16 @@ import schneaggchatv3mp.composeapp.generated.resources.live_racer_strength_off_r
 import schneaggchatv3mp.composeapp.generated.resources.live_racer_strength_pickup
 import schneaggchatv3mp.composeapp.generated.resources.live_racer_strength_sports
 import schneaggchatv3mp.composeapp.generated.resources.live_racer_strength_tractor
-import kotlin.math.abs
+import kotlin.math.PI
 
 private val PAINT_SIZE = 24.dp
 private val PAINT_TOUCH_SIZE = 48.dp
 private val CHOSEN_RING = 3.dp
 private val OTHER_PAINT_SIZE = 14.dp
 private const val OTHER_CARS_IN_ROW = 2
-private val SWIPE_LENGTH = 40.dp
+
+/** In radians, for a finger that goes over the whole picture. */
+private const val TURN_OVER_WIDTH = 1.2f * PI.toFloat()
 
 private class CarText(val name: StringResource, val strength: StringResource)
 
@@ -115,7 +117,7 @@ internal fun RacerGarage(modifier: Modifier = Modifier, viewModel: RacerLiveView
 private fun GarageContent(state: RacerLiveState, onChoose: (CarLook) -> Unit, modifier: Modifier = Modifier) {
     val car = state.ownCar
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Box(contentAlignment = Alignment.Center, modifier = modifier.clip(ROUND_SCENERY_SHAPE).swipeCars(onSwipe = { onChoose(state.carAfter(it)) })) {
+        Box(contentAlignment = Alignment.Center, modifier = modifier.clip(ROUND_SCENERY_SHAPE)) {
             CarPicture(car)
             Row(horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth().padding(8.dp)) {
                 ModelButton(Icons.AutoMirrored.Filled.KeyboardArrowLeft, stringResource(Res.string.live_racer_previous_car), onClick = { onChoose(state.carAfter(steps = -1)) })
@@ -133,27 +135,11 @@ private fun GarageContent(state: RacerLiveState, onChoose: (CarLook) -> Unit, mo
     }
 }
 
-/** One car further with every swipe, however long it is. To the left comes the next one, as when turning a page. */
-@Composable
-private fun Modifier.swipeCars(onSwipe: (steps: Int) -> Unit): Modifier {
-    val currentOnSwipe by rememberUpdatedState(onSwipe)
-    return pointerInput(Unit) {
-        val length = SWIPE_LENGTH.toPx()
-        var swiped = 0f
-        var hasCounted = false
-        detectHorizontalDragGestures(
-            onDragStart = {
-                swiped = 0f
-                hasCounted = false
-            },
-        ) { change, amount ->
-            change.consume()
-            swiped += amount
-            if (!hasCounted && abs(swiped) >= length) {
-                hasCounted = true
-                currentOnSwipe(if (swiped < 0) 1 else -1)
-            }
-        }
+/** Turns the car with the finger, only sideways: up and down scrolls the lobby. */
+private fun Modifier.turnByHand(hand: HandTurn): Modifier = pointerInput(hand) {
+    detectHorizontalDragGestures { change, amount ->
+        change.consume()
+        hand.turnBy(-amount / size.width * TURN_OVER_WIDTH)
     }
 }
 
@@ -162,9 +148,10 @@ private fun Modifier.swipeCars(onSwipe: (steps: Int) -> Unit): Modifier {
 private fun CarPicture(car: CarLook) {
     var isShown by remember { mutableStateOf(false) }
     var canShow3d by remember { mutableStateOf(true) }
+    val hand = remember { HandTurn() }
     val lifecycle by LocalLifecycleOwner.current.lifecycle.currentStateAsState()
     if (canShow3d && lifecycle.isAtLeast(Lifecycle.State.STARTED)) {
-        GarageScene(car = car, onShown = { isShown = true }, onFailed = { canShow3d = false }, modifier = Modifier.fillMaxSize())
+        GarageScene(car = car, hand = hand, onShown = { isShown = true }, onFailed = { canShow3d = false }, modifier = Modifier.fillMaxSize().turnByHand(hand))
         DisposableEffect(Unit) { onDispose { isShown = false } }
     }
     AnimatedVisibility(visible = !isShown, enter = EnterTransition.None, exit = fadeOut()) {

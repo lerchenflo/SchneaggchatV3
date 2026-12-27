@@ -39,8 +39,25 @@ private const val MIDDLE_SECONDS = 0.2f
 private const val OPENING = 29f
 private const val LONGEST_PICTURE_SECONDS = 0.1f
 
+/** Short: when another car is chosen the camera has to be out of its way. */
+private const val TURN_SECONDS = 0.1f
+
+/** How far somebody has turned the car by hand, in radians. */
+internal class HandTurn {
+    var angle = 0f
+        private set
+
+    fun turnBy(angle: Float) {
+        this.angle += angle
+    }
+
+    fun reset() {
+        angle = 0f
+    }
+}
+
 /** The [chosen] car on the road, seen from the front to the rear. The next one drives up from behind and the first one leaves ahead, back to the one before everything goes in reverse. */
-internal class GarageShow(stage: RunnerStage, workshop: CoroutineScope, private val chosen: () -> CarLook) : StageShow {
+internal class GarageShow(stage: RunnerStage, workshop: CoroutineScope, private val hand: HandTurn, private val chosen: () -> CarLook) : StageShow {
     private class Parked(val model: Int, val figure: VehicleFigure) {
         var z = BEHIND
 
@@ -60,6 +77,7 @@ internal class GarageShow(stage: RunnerStage, workshop: CoroutineScope, private 
     private var sinceChange = CHANGE_SECONDS
     private val middle = Follower(MIDDLE_SECONDS)
     private val size = Follower(MIDDLE_SECONDS)
+    private val turned = Follower(TURN_SECONDS)
     private var swung = 0f
     private var lastNanos: Long? = null
 
@@ -84,6 +102,7 @@ internal class GarageShow(stage: RunnerStage, workshop: CoroutineScope, private 
     private fun change(to: Parked) {
         leaving?.figure?.isShown = false
         leaving = coming
+        if (leaving != null) turnBack()
         isReversing = leaving?.let { isBefore(to.model, it.model) } ?: false
         coming = to
         // The first one stands there already
@@ -92,6 +111,12 @@ internal class GarageShow(stage: RunnerStage, workshop: CoroutineScope, private 
             size.jumpTo(sizeOf(to))
         }
         to.z = if (isReversing) AHEAD else BEHIND
+    }
+
+    /** The shorter way, also after several rounds. */
+    private fun turnBack() {
+        hand.reset()
+        turned.jumpTo((turned.value + PI.toFloat()).mod(2 * PI.toFloat()) - PI.toFloat())
     }
 
     /** By the shorter way round: after the last car comes the first one again. */
@@ -115,8 +140,9 @@ internal class GarageShow(stage: RunnerStage, workshop: CoroutineScope, private 
     }
 
     private fun showFromBeside(seconds: Float, camera: StageCamera) {
-        swung += seconds / SWING_SECONDS * 2 * PI.toFloat()
-        val angle = BESIDE - SWING * cos(swung)
+        // Turned by hand the car stays that way until another one is chosen
+        if (hand.angle == 0f) swung += seconds / SWING_SECONDS * 2 * PI.toFloat()
+        val angle = BESIDE - SWING * cos(swung) + turned.follow(hand.angle, seconds)
         coming?.let {
             middle.follow(it.figure.height * MIDDLE_SHARE, seconds)
             size.follow(sizeOf(it), seconds)
