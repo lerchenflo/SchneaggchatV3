@@ -14,7 +14,7 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.RacerRace
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.previewLobbyState
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.previewUsers
 
-// Sample data for the previews of Vollgas only
+// Sample data for the previews of Brennerautobahn only
 
 internal const val PREVIEW_RACER_NOW = 30_000L
 

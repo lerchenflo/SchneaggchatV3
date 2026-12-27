@@ -29,6 +29,6 @@ private const val FREE_FROM_RAIL = 4f
 internal fun Shortcut.freedomOf(place: Double, x: Double): Float {
     val aside = smooth(shareBetween((x * side).toFloat(), rail.toFloat() - FREE_FROM_RAIL, rail.toFloat()))
     val fromEnd = minOf(place - from, to - place).toFloat()
-    val parts = (leaves - from).toFloat()
+    val parts = (if (place < (from + to) / 2) leaves - from else to - joins).toFloat()
     return aside * smooth(shareBetween(fromEnd, 0f, 60f)) * (1f - smooth(shareBetween(fromEnd, parts + 20f, parts + 90f)))
 }

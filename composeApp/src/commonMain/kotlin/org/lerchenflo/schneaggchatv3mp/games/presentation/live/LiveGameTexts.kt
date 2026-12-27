@@ -105,7 +105,7 @@ internal const val LIVE_PINS_SETTING = "livePins"
 /** Boom Grid: nobody can stay on their tile. */
 internal const val MUST_MOVE_SETTING = "mustMove"
 
-/** Vollgas: how far it is to the finish. */
+/** Brennerautobahn: how far it is to the finish. */
 internal const val KILOMETERS_SETTING = "kilometers"
 internal const val LANES_SETTING = "lanes"
 private const val CRASH_IMPACT_SETTING = "impact"

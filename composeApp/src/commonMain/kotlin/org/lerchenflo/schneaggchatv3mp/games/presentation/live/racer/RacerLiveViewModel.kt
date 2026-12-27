@@ -39,7 +39,7 @@ private val WATCHDOG_INTERVAL = 100.milliseconds
 
 private const val STAYS_ON_CAR_MILLIS = 600L
 
-/** Vollgas with everyone in the lobby. What happens in a race is decided in [RacerRace], the server hears of it. */
+/** Brennerautobahn with everyone in the lobby. What happens in a race is decided in [RacerRace], the server hears of it. */
 class RacerLiveViewModel(
     private val repository: LiveGamesRepository,
     userIdentityRepository: UserIdentityRepository,

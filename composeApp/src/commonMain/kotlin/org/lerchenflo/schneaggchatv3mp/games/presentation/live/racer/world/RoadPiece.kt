@@ -24,8 +24,9 @@ internal const val PAVED_HALF = LANE * NORMAL_LANES + SHOULDER
 private const val RAIL_AT = PAVED_HALF + 0.15f
 private const val DASH = 6f
 
-/** From the begin of a detour, see [Shortcut.leaves]. It ends this much after a piece of the road. */
-private const val LEAVES_AFTER = 96f
+/** From the begin of a detour, see [Shortcut.leaves], and before its end, see [Shortcut.joins]. It ends this much after a piece of the road. */
+private const val LEAVES_AFTER = 68f
+private const val JOINS_BEFORE = 108f
 private const val REACHES_FURTHER = 10f
 
 /** So short that a bend looks round. */
@@ -87,7 +88,7 @@ internal fun roadPiece(countryside: Countryside, lanes: Int, random: Random): Me
 internal enum class DetourPiece(val rail: ClosedFloatingPointRange<Float>) {
     BEGINS(LEAVES_AFTER..PIECE_LENGTH),
     GOES_ON(0f..PIECE_LENGTH),
-    ENDS(0f..PIECE_LENGTH - LEAVES_AFTER + REACHES_FURTHER),
+    ENDS(0f..PIECE_LENGTH - JOINS_BEFORE + REACHES_FURTHER),
 }
 
 /** As [roadPiece], the shortcut is on the [side]. */

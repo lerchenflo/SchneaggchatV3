@@ -7,6 +7,10 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.railX
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.RunnerStage
 
 private const val SIGN_EVERY = 22.0
+
+/** A sharp one has bigger ones, closer together. */
+private const val SHARP_SIGN_EVERY = 12.0
+private const val SHARP_SIGN_SIZE = 1.9f
 private const val MOST_SIGNS = 48
 
 /** In meters, from the followed car. */
@@ -15,7 +19,7 @@ private const val SHOWN_AHEAD = 420.0
 
 /** Red arrows on the rail outside of every tight bend, so that everybody sees early where the road turns. */
 internal class BendSigns(stage: RunnerStage, private val road: RacerRoad, private val shortcuts: RacerShortcuts, lanes: Int) {
-    private class Sign(val place: Double, val side: Int)
+    private class Sign(val place: Double, val side: Int, val size: Float)
 
     private val aside = pavedHalf(lanes)
     private val rail = railX(lanes)
@@ -34,7 +38,7 @@ internal class BendSigns(stage: RunnerStage, private val road: RacerRoad, privat
             val those = signs.filter { it.side == side }.take(crowd.size)
             for (index in 0 until crowd.size) {
                 val sign = those.getOrNull(index)
-                if (sign == null) crowd.hide(index) else crowd.place(index, -side * aside, 0f, toWorldZ(sign.place))
+                if (sign == null) crowd.hide(index) else crowd.place(index, -side * aside, 0f, toWorldZ(sign.place), scale = sign.size)
             }
             crowd.commit()
             crowd.thing.isShown = those.isNotEmpty()
@@ -50,10 +54,11 @@ internal class BendSigns(stage: RunnerStage, private val road: RacerRoad, privat
 
     /** Not where the rail is open for a shortcut. */
     private fun signsOf(bend: TightBend): List<Sign> {
-        val count = ((bend.to - bend.from) / SIGN_EVERY).toInt()
-        return (1 until count).map { bend.from + it * SIGN_EVERY }
+        val every = if (bend.isSharp) SHARP_SIGN_EVERY else SIGN_EVERY
+        val count = ((bend.to - bend.from) / every).toInt()
+        return (1 until count).map { bend.from + it * every }
             .filter { place -> shortcuts.roomAt(place, x = 0.0).let { if (bend.side > 0) it.left >= -rail else it.right <= rail } }
-            .map { Sign(it, bend.side) }
+            .map { Sign(it, bend.side, if (bend.isSharp) SHARP_SIGN_SIZE else 1f) }
     }
 
     private companion object {

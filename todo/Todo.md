@@ -75,8 +75,8 @@ The "Test game session" now only builds the app side of what the server session 
 
 How it works (user, 2026-12-26, app repo): the user tests on the phone, the "Test game session" looks into it and pushes the points to `main` as items here. The other session pulls `main` often, builds the fixes and pushes them to `main` right away (this replaces "no push to `main`" of the night run for these items). The user builds straight from `main` onto the phone, so it must compile before every push. Finished items out of the list in the same push.
 
-- `game-96` · S · Vollgas: a boost the server refuses after a lost connection, ask the user (games.md)
-- `game-99` · M · Vollgas: rest of the display list: sense of speed, finish screen, desktop layout, look of the damage (games.md)
+- `game-96` · S · Brennerautobahn: a boost the server refuses after a lost connection, ask the user (games.md)
+- `game-99` · M · Brennerautobahn: rest of the display list: sense of speed, finish screen, desktop layout, look of the damage (games.md)
 - `game-70` · M · Sound for the live games, Snail Rush first: ask the user before (games.md)
 
 After that:
@@ -281,8 +281,10 @@ Not now (user, 2026-12-24): `game-20` highscores, `game-21` start from a chat.
 - `game-47` · S · Vori texts of the live games (Schneaggo, "Messy pile", vents in Salt!)
 - `game-56` · S · Schneaggman: two of the four ghosts look the same (user decides on a color) (games.md)
 - `game-98` · L · Optional, not now, only when the user says so: new online game like Splatoon, the players pee the colour on the ground, teams, bridges, app and server together (games.md)
-- `game-100` · L · Optional, not now: Vollgas: jumps, app and server together (games.md)
-- `game-93` · L · Optional, not now: Vollgas: roadblocks that close one lane, app and server together (games.md)
+- `game-100` · L · Optional, not now: Brennerautobahn: jumps, app and server together (games.md)
+- `game-101` · L · Not now, decide with the user first: Brennerautobahn: catch-up motorcycle and gadgets (games.md)
+- `game-102` · M · Not now: Brennerautobahn: other kinds of side roads (games.md)
+- `game-93` · L · Optional, not now: Brennerautobahn: roadblocks that close one lane, app and server together (games.md)
 
 ### Login, profile, tags, settings → `profile.md`
 - `prof-6` · S · no code · Hobby filter in the chat selector: decide how group chats behave (hide them, event groups by their …
@@ -296,6 +298,7 @@ Not now (user, 2026-12-24): `game-20` highscores, `game-21` start from a chat.
 - `plat-8` · S · Old V3 debug launcher pictures are dead files: …
 - `plat-9` · S · Desktop icon has almost no border: the logo fills 976 of 1024 px in …
 - `plat-10` · L · In-app updater for desktop
+- `plat-12` · M · Android: native crash right after opening the app, seen once, cause open (platforms.md)
 
 ### Texts and translations → `texts.md`
 - `text-4` · S · Screen reader texts: low priority, keep them cheap

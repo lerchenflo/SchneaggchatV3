@@ -39,10 +39,12 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
+import org.lerchenflo.schneaggchatv3mp.app.theme.SchneaggchatTheme
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.BlinkerSide
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.HudSurface
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.hud.RoundButton
@@ -56,9 +58,11 @@ import schneaggchatv3mp.composeapp.generated.resources.live_racer_jam_ahead
 import schneaggchatv3mp.composeapp.generated.resources.live_racer_light_horn
 import schneaggchatv3mp.composeapp.generated.resources.live_racer_look_back
 import schneaggchatv3mp.composeapp.generated.resources.live_racer_more_controls
+import schneaggchatv3mp.composeapp.generated.resources.live_racer_sharp_bend_ahead
 import schneaggchatv3mp.composeapp.generated.resources.live_racer_steer_by_tilt
 import schneaggchatv3mp.composeapp.generated.resources.live_racer_steer_by_touch
 import schneaggchatv3mp.composeapp.generated.resources.live_racer_steer_here
+import schneaggchatv3mp.composeapp.generated.resources.live_runner_metres
 
 private val DIAL_SIZE = 132.dp
 private val BUTTON_SIZE = 68.dp
@@ -75,6 +79,16 @@ internal fun JamWarning(modifier: Modifier = Modifier) = HudSurface(modifier = m
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)) {
         Icon(imageVector = Icons.Default.Warning, contentDescription = null, tint = MaterialTheme.colorScheme.error, modifier = Modifier.size(24.dp))
         Text(text = stringResource(Res.string.live_racer_jam_ahead), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Black)
+    }
+}
+
+/** Early enough to brake, on which side and how far away. */
+@Composable
+internal fun SharpBendWarning(bend: SharpBendAhead, modifier: Modifier = Modifier) = HudSurface(modifier = modifier) {
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)) {
+        Icon(imageVector = if (bend.isRight) RightBlinkerIcon else LeftBlinkerIcon, contentDescription = null, tint = MaterialTheme.colorScheme.error, modifier = Modifier.size(28.dp))
+        Text(text = stringResource(Res.string.live_racer_sharp_bend_ahead), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Black)
+        Text(text = stringResource(Res.string.live_runner_metres, bend.metres), style = MaterialTheme.typography.titleMedium)
     }
 }
 
@@ -281,4 +295,10 @@ private fun ProgressButton(label: String, color: Color, progress: Float, onClick
         )
         icon()
     }
+}
+
+@Preview
+@Composable
+private fun SharpBendWarningPreview() {
+    SchneaggchatTheme { SharpBendWarning(SharpBendAhead(isRight = true, metres = 120)) }
 }

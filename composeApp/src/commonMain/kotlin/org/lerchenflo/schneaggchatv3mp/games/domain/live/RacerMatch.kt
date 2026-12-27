@@ -132,7 +132,7 @@ data class RacerOverview(
     fun statusOf(userId: String): DriverStatus? = drivers.find { it.userId == userId }
 }
 
-/** Vollgas: everybody races on the same road through the traffic and rams the others out of the way. */
+/** Brennerautobahn: everybody races on the same road through the traffic and rams the others out of the way. */
 data class RacerMatch(
     val overview: RacerOverview = RacerOverview(),
     /** The last one of every driver by user id, only seldom for the own car. */

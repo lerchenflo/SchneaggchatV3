@@ -21,6 +21,9 @@ private val READ_INTERVAL = 100.milliseconds
 /** Without a finish the line shows the way between the last and the first car, at least this many meters. */
 private const val SHORTEST_ROUTE = 300.0
 
+/** In meters: early enough to brake. */
+private const val SHARP_BEND_TOLD_BEFORE = 320.0
+
 /** What the numbers and buttons over the picture show of the car the camera follows. */
 @Immutable
 internal data class RacerNumbers(
@@ -39,8 +42,13 @@ internal data class RacerNumbers(
     /** Switched on by hand. */
     val blinker: BlinkerSide = BlinkerSide.OFF,
     val isJamAhead: Boolean = false,
+    val sharpBend: SharpBendAhead? = null,
     val route: List<RouteDot> = emptyList(),
 )
+
+/** [metres]: until there, in steps of ten. */
+@Immutable
+internal data class SharpBendAhead(val isRight: Boolean, val metres: Int)
 
 /** Somebody on the way. [share]: from 0 at its begin to 1. */
 @Immutable
@@ -71,9 +79,13 @@ private fun RacerRace.numbersOf(userId: String?): RacerNumbers {
         isBoosting = drive.isBoosting(now),
         blinker = drive.blinker,
         isJamAhead = isJamAheadOf(drive),
+        sharpBend = if (drive.isDriving && drive.state.isOnRoad(rules.lanes)) sharpBendAfter(place) else null,
         route = routeOf(ranked),
     )
 }
+
+private fun RacerRace.sharpBendAfter(place: Double): SharpBendAhead? = road.nextTightBend(place, SHARP_BEND_TOLD_BEFORE)?.takeIf { it.isSharp }
+    ?.let { SharpBendAhead(isRight = it.side > 0, metres = ((it.from - place) / 10).toInt() * 10) }
 
 private fun RacerRace.routeOf(ranked: List<Drive>): List<RouteDot> {
     val places = ranked.map { it.state.place }

@@ -17,6 +17,9 @@ private const val STEP_SECONDS = 0.02
 /** Without news the car goes on as before for this long. */
 private const val LONGEST_GUESS_MILLIS = 2_000L
 
+/** In meters per second: less than this comes from the bend, not from others. */
+private const val HARDLY_PUSHED = 1.0
+
 /** While the button is held the news of it come every half a second. */
 private const val HORN_GOES_OUT_AFTER_MILLIS = 900L
 
@@ -32,8 +35,8 @@ class OtherDrive(
     override val chosenBlinker: BlinkerSide get() = status.blinker
     override val controls: Controls get() = report.controls
 
-    /** The sideways speed of the newest report: what comes from the wheel and the bend, and what others or the rail do to the car. */
-    private var steered = report.state.sideways
+    /** The sideways speed of the newest report: what comes from the wheel and the bend as in [RacerCar], and what others or the rail do to the car. */
+    private var steered = Steered(wheel = report.state.sideways - report.state.speed * rules.shortcuts.directionAt(report.state.place, report.state.x))
     private var push = 0.0
 
     /** The part of [push] that goes on, as long as the car leans on something. The rest fades. */
@@ -62,11 +65,17 @@ class OtherDrive(
     private fun findPush(next: CarReport) {
         val seconds = (next.at - report.at).coerceAtLeast(1) / 1000.0
         val shortcuts = rules.shortcuts
-        val turned = next.state.speed * shortcuts.turnBetween(report.state.place, next.state.place, next.state.x)
-        steered = byWheelAfter(steered + turned, next.state, next.controls, shortcuts.bendAt(next.state.place, next.state.x), seconds)
+        val direction = shortcuts.directionAt(next.state.place, next.state.x)
+        val directionBefore = shortcuts.directionAt(report.state.place, report.state.x) + shortcuts.turnBetween(report.state.place, next.state.place, next.state.x)
+        val bend = shortcuts.bendAt(next.state.place, next.state.x) + (direction - directionBefore) / (next.state.speed * seconds)
+        steered = byWheelAfter(steered, next.state, next.controls, bend, seconds)
         val left = exp(-seconds / PUSH_FADE)
         val before = push
-        push = next.state.sideways - steered
+        push = next.state.sideways - next.state.speed * direction - steered.sideways
+        if (before == 0.0 && abs(push) < HARDLY_PUSHED) {
+            steered = steered.copy(drift = steered.drift + push)
+            push = 0.0
+        }
         val goal = (push - before * left) / (1 - left)
         // A single ram is only in one of the two reports
         heldPush = if (push > 0) goal.coerceIn(0.0, minOf(push, maxOf(before, 0.0))) else goal.coerceIn(maxOf(push, minOf(before, 0.0)), 0.0)
@@ -96,31 +105,33 @@ class OtherDrive(
         val shortcuts = rules.shortcuts
         var car = report.state
         var byWheel = steered
+        var direction = shortcuts.directionAt(car.place, car.x)
         var byOthers = push
         var left = (now - report.millis()).coerceIn(0, LONGEST_GUESS_MILLIS) / 1000.0
         while (left > 0) {
             val seconds = minOf(left, STEP_SECONDS)
             left -= seconds
             val bend = shortcuts.bendAt(car.place, car.x)
+            val turned = shortcuts.directionAt(car.place, car.x)
             val turning = if (car.isSliding) turnAfter(car.turn, car.turnSpeed, controls.steer, car.speed, bend, seconds) else Turning(0.0, 0.0)
             val hasGas = controls.hasGas && abs(turning.turn) < RacerCar.SLIDE_HAS_GAS
             val rolling = speedAfter(car.speed, seconds, hasGas, controls.hasBrake, isBoosting(now), values, lowest, slope = rules.road.slopeAt(car.place))
             val speed = speedInSlide(rolling, turning.turn, seconds, lowest)
-            byWheel = byWheelAfter(byWheel, car.copy(speed = speed), controls, bend, seconds)
+            byWheel = byWheelAfter(byWheel, car.copy(speed = speed), controls, bend + (turned - direction) / (speed * seconds), seconds)
             byOthers = held + (byOthers - held) * exp(-seconds / PUSH_FADE)
             val place = car.place + (car.speed + speed) / 2 * seconds * shortcuts.gainAt(car.place, car.x)
-            byWheel += speed * shortcuts.turnBetween(car.place, place, car.x)
-            val sideways = byWheel + byOthers
+            direction = turned + shortcuts.turnBetween(car.place, place, car.x)
+            val sideways = byWheel.sideways + speed * direction + byOthers
             car = CarState(car.x + sideways * seconds, place, speed, sideways, turning.turn, turning.turnSpeed).heldAt(car)
         }
         return car
     }
 
     /** What the sideways speed [before] becomes, without what others do to the car. */
-    private fun byWheelAfter(before: Double, car: CarState, controls: Controls, bend: Double, seconds: Double): Double {
-        if (!car.isSliding) return steeredAfter(before, controls.steer, car.speed, bend, values, seconds, isFree = rules.shortcuts.isFree(car.place, car.x))
+    private fun byWheelAfter(before: Steered, car: CarState, controls: Controls, bend: Double, seconds: Double): Steered {
+        if (!car.isSliding) return steeredAfter(before, controls.steer, car.speed, bend, values, seconds)
         val wanted = sidewaysInSlide(controls.steer, car.speed, car.turn, values)
-        return wanted + (before - wanted) * exp(-seconds / STEER_DELAY)
+        return Steered(wheel = wanted + (before.sideways - wanted) * exp(-seconds / STEER_DELAY))
     }
 
     /** Between the edges of the road or of the shortcut where the car was [before]. */

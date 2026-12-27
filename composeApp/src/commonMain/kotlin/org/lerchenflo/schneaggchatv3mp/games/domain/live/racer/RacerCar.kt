@@ -59,11 +59,14 @@ class RacerCar(start: CarState, private val values: CarValues, startAt: Long = 0
     var protectedUntil = 0L
         private set
 
-    /** Sideways by the wheel and the bend, see [steeredAfter]. */
-    private var steered = start.sideways
+    /** By the wheel and the bend, from the [direction] on. */
+    private var steered = Steered(wheel = start.sideways)
 
     /** From rams and scrapes, on top of the steering. */
     private var push = 0.0
+
+    /** Of the lane that the car follows, see [RacerShortcuts.directionAt]: the way that leaves the road there or comes back. */
+    private var direction = rules.shortcuts.directionAt(start.place, start.x)
 
     /** The vehicles the car is inside of, and until when that is no new hit. */
     private val touching = HashMap<Int, Long>()
@@ -78,6 +81,7 @@ class RacerCar(start: CarState, private val values: CarValues, startAt: Long = 0
     private val struck = HashSet<Int>()
     private var isAtRail = false
     private var railHitAgainAt = 0L
+    private var pressedUntil = 0L
 
     fun isBoosting(millis: Long): Boolean = millis < boostUntil
     fun isSpinning(millis: Long): Boolean = millis < spinUntil
@@ -107,6 +111,7 @@ class RacerCar(start: CarState, private val values: CarValues, startAt: Long = 0
     fun putTo(next: CarState, at: Long) {
         state = next
         time = at
+        direction = rules.shortcuts.directionAt(next.place, next.x)
         stopSideways()
         touching.clear()
         passing.clear()
@@ -134,7 +139,11 @@ class RacerCar(start: CarState, private val values: CarValues, startAt: Long = 0
         val isSpinning = isSpinning(time)
         val hasGas = controls.hasGas && !isSpinning
         val speed = speedAfter(state.speed, seconds, hasGas, controls.hasBrake, isBoosting(time), values, lowest, power, rules.road.slopeAt(state.place))
-        steered = steeredAfter(steered, controls.steer, speed, bend, values, seconds, control = if (isSpinning) SPIN_CONTROL else 1.0, rules.shortcuts.isFree(state.place, state.x))
+        // The way into a shortcut is a bend like every other one, only from the direction of the road
+        val turned = rules.shortcuts.directionAt(state.place, state.x)
+        val wayBend = (turned - direction) / (speed * seconds)
+        steered = steeredAfter(steered, controls.steer, speed, bend + wayBend, values, seconds, control = if (isSpinning) SPIN_CONTROL else 1.0)
+        direction = turned
         push *= exp(-seconds / PUSH_FADE)
         if (state.isOnWrongSide(rules.lanes) && speed >= CLOSE_PASS_SPEED) fill(WRONG_SIDE_FILL * seconds)
         go(speed, seconds)
@@ -146,15 +155,15 @@ class RacerCar(start: CarState, private val values: CarValues, startAt: Long = 0
         val hasGas = controls.hasGas && abs(turning.turn) < SLIDE_HAS_GAS
         val speed = speedInSlide(speedAfter(state.speed, seconds, hasGas, controls.hasBrake, isBoosting = false, values, lowest, power, rules.road.slopeAt(state.place)), turning.turn, seconds, lowest)
         val wanted = sidewaysInSlide(controls.steer, speed, turning.turn, values)
-        steered = wanted + (steered - wanted) * exp(-seconds / STEER_DELAY)
+        steered = Steered(wheel = wanted + (steered.sideways - wanted) * exp(-seconds / STEER_DELAY))
         push *= exp(-seconds / PUSH_FADE)
         go(speed, seconds, turning)
     }
 
     private fun go(speed: Double, seconds: Double, turning: Turning = Turning(0.0, 0.0)) {
         val place = state.place + (state.speed + speed) / 2 * seconds * rules.shortcuts.gainAt(state.place, state.x)
-        steered += speed * rules.shortcuts.turnBetween(state.place, place, state.x)
-        val sideways = steered + push
+        direction += rules.shortcuts.turnBetween(state.place, place, state.x)
+        val sideways = steered.sideways + speed * direction + push
         state = CarState(state.x + sideways * seconds, place, speed, sideways, turning.turn, turning.turnSpeed)
     }
 
@@ -164,21 +173,35 @@ class RacerCar(start: CarState, private val values: CarValues, startAt: Long = 0
         val right = room.right - state.widthOf(values) / 2
         val isOver = state.x > right || state.x < left
         if (isOver) {
+            val strength = hitStrength(HitKind.RAIL, state, vehicle = null, time)
             if (!isAtRail && time >= railHitAgainAt) {
-                events.hits += Hit(time, HitKind.RAIL, vehicle = null, hitStrength(HitKind.RAIL, state, vehicle = null, time))
+                events.hits += Hit(time, HitKind.RAIL, vehicle = null, strength)
                 railHitAgainAt = time + RAIL_PAUSE_MS
+            }
+            val isAgainstTip = strength > TIP_HOLDS && rules.shortcuts.isAtTip(state.place, state.x)
+            if (isAgainstTip || pressedBy(isRight = state.x > right) > RAIL_PRESS) {
+                loseControl(RAIL_PRESS_MS)
+                pressedUntil = time + RAIL_PRESS_MS
             }
             stopSideways()
             val speed = (state.speed - RAIL_BRAKE * rules.impact.share * STEP_MS / 1000.0).coerceAtLeast(lowest)
             state = state.copy(x = if (state.x > right) right else left, speed = speed)
         }
         isAtRail = isOver
+        if (time < pressedUntil) state = state.copy(speed = (state.speed - RAIL_PRESS_BRAKE * STEP_MS / 1000.0).coerceAtLeast(lowest))
+    }
+
+    /** The bend against the rail on this side, or the wood beside a shortcut. Nobody may slide along it as fast as somebody who has braked. */
+    private fun pressedBy(isRight: Boolean): Double {
+        val bend = rules.shortcuts.bendAt(state.place, state.x)
+        val isOuter = if (isRight) bend < 0 else bend > 0
+        return if (isOuter) pressedOutwards(controls.steer, state.speed, bend, values) else 0.0
     }
 
     private fun stopSideways() {
-        steered = 0.0
+        steered = Steered()
         push = 0.0
-        state = state.copy(sideways = 0.0)
+        state = state.copy(sideways = state.speed * direction)
     }
 
     private fun meet(vehicle: Vehicle, before: CarState, beforeAt: Long, events: DriveEvents) {
@@ -259,7 +282,7 @@ class RacerCar(start: CarState, private val values: CarValues, startAt: Long = 0
 
     private fun loseControl(millis: Long) {
         boostUntil = time
-        spinUntil = time + millis
+        spinUntil = maxOf(spinUntil, time + millis)
     }
 
     /** [share] is what a HARD crash leaves. */
@@ -294,5 +317,8 @@ class RacerCar(start: CarState, private val values: CarValues, startAt: Long = 0
         /** Turned less than this, in radians, the gas still works in a slide. */
         const val SLIDE_HAS_GAS = 0.2
         const val RAIL_PAUSE_MS = 500L
+
+        /** Harder than this against the tip where a shortcut begins, and it is as bad as a sharp bend without a brake. */
+        const val TIP_HOLDS = 0.35
     }
 }

@@ -39,7 +39,7 @@ private const val HAZE_IN_TUNNEL = 0.3f
 
 internal fun RacerRoad.toCourse(shortcuts: RacerShortcuts) = StageCourse(::bendAt, ::heightAt, ::slopeAt, shortcuts.all.map { it.toSideWay() })
 
-private fun Shortcut.toSideWay() = SideWay(leaves, joins, side, rail.toFloat(), middle.toFloat(), length, angle, ::wayBendAt)
+private fun Shortcut.toSideWay() = SideWay(leaves, joins, side, rail.toFloat(), middle.toFloat(), length, angle, angleAtEnd, ::wayBendAt)
 
 /** The land around all shortcuts of a race, what stands in the way there, and the signs before them. */
 internal class ShortcutView(private val stage: RunnerStage, private val race: RacerRace, private val workshop: CoroutineScope, daytime: Daytime) {
@@ -58,7 +58,7 @@ internal class ShortcutView(private val stage: RunnerStage, private val race: Ra
     /** Of the usual one. */
     fun hazeAt(place: Double, x: Double): Float {
         val shortcut = shortcuts.at(place)?.takeIf { it.kind == ShortcutKind.TUNNEL && it.isOnWay(place, x) } ?: return 1f
-        return if (shortcut.alongAt(place) in TUNNEL_BEGINS..shortcut.length - TUNNEL_BEGINS) HAZE_IN_TUNNEL else 1f
+        return if (shortcut.alongAt(place) in shortcut.inTunnel) HAZE_IN_TUNNEL else 1f
     }
 
     private inner class Scene(private val shortcut: Shortcut) {

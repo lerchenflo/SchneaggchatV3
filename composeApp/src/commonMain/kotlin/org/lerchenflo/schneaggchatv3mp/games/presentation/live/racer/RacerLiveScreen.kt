@@ -273,6 +273,7 @@ private fun RaceControls(
             // Nobody behind: the picture stays free
             AnimatedVisibility(visible = rearView.hasMirror && rearView.mirrored.isNotEmpty(), enter = fadeIn(), exit = fadeOut()) { RearMirror(rearView, isSmall = isLow) }
             AnimatedVisibility(visible = numbers.isJamAhead) { JamWarning() }
+            numbers.sharpBend?.let { SharpBendWarning(it) }
             if (rankChange != null) RankChangeText(change = rankChange, drivers = numbers.drivers)
         }
         when {

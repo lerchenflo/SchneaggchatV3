@@ -15,8 +15,6 @@ import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.RunnerStage
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.StageCamera
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.StageShow
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.WindView
-import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.shareBetween
-import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.smooth
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.vehicles.asideOf
 import kotlin.math.PI
 import kotlin.math.abs
@@ -25,17 +23,6 @@ import kotlin.random.Random
 
 /** After a break, e.g. in the background, nothing should fly through the picture. */
 private const val LONGEST_PICTURE_SECONDS = 0.1f
-
-/** In milliseconds of the race, it starts at 0. */
-private const val FLIGHT_BEGINS_AT = -3_600f
-private const val FLIGHT_ENDS_AT = -700f
-
-/** Before that the camera comes down from high above, so that everybody sees the land. */
-private const val LANDS_FROM = -3_900f
-private const val LANDS_UNTIL = -1_900f
-
-/** From its front around to behind it. */
-private const val FLIGHT_FROM = 0.5f
 
 /** Once around the winner in this many seconds. */
 private const val WINNER_ROUND_SECONDS = 11f
@@ -142,7 +129,7 @@ internal class RacerShow(private val stage: RunnerStage, private val input: Race
         val speed = followed.state.speed
         val figure = figureOf(followed)
         val freely = race.rules.shortcuts.at(followed.shown.place)?.freedomOf(followed.shown.place, followed.shown.x) ?: 0f
-        this.camera.follow(figure, speed, freely, followed.isBoosting(race.now), around(followed, seconds), looksBack, high = 1f - smooth(shareBetween(race.now.toFloat(), LANDS_FROM, LANDS_UNTIL)), seconds, camera)
+        this.camera.follow(figure, speed, freely, followed.isBoosting(race.now), around(followed, seconds), looksBack, untilStart = -race.now / 1000f, seconds, camera)
         if (film.isInside) film.showInside(figure, camera)
         stage.turnSky(camera.heading)
         traffic.showTo(camera.eye, figure.z)
@@ -158,10 +145,10 @@ internal class RacerShow(private val stage: RunnerStage, private val input: Race
         if (isShown && drive.healthShare < 1f) healthBars.show(drive.userId, figureOf(drive), size, drive.healthShare, looksBack) else healthBars.hide(drive.userId)
     }
 
-    /** Before the start the camera goes from the front of the car to its place, at the end around the winner. */
+    /** At the end the camera goes around the winner. */
     private fun around(followed: Drive, seconds: Float): Float {
         if (film.isRunning) return film.aroundFor(figureOf(followed))
-        if (!isOver) return FLIGHT_FROM * smooth(1f - shareBetween(race.now.toFloat(), FLIGHT_BEGINS_AT, FLIGHT_ENDS_AT))
+        if (!isOver) return 0f
         aroundWinner = (aroundWinner + seconds / WINNER_ROUND_SECONDS) % 1f
         return aroundWinner
     }

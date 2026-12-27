@@ -1,4 +1,4 @@
-# Vollgas: hand-over (2026-12-26)
+# Brennerautobahn: hand-over (2026-12-26)
 
 For the agent on the other device. It continues here, the night run takes over again later. Delete this file when everything in it is on `main` and `beta`.
 
@@ -6,11 +6,11 @@ For the agent on the other device. It continues here, the night run takes over a
 
 That session starts nothing new and has no branch with open work, everything of it is on `main` (app) and `beta` (server). The other device can change any file. Last things it built:
 
-- **Display of Vollgas:** rank, way and health in one block at the top (`RacerTopBar.kt`), rarely used buttons fold away behind "...", the health bar changes its color and shakes, an arrow when the rank changes, "Close!" small at the edge.
+- **Display of Brennerautobahn:** rank, way and health in one block at the top (`RacerTopBar.kt`), rarely used buttons fold away behind "...", the health bar changes its color and shakes, an arrow when the rank changes, "Close!" small at the edge.
 - **Stack Tower in 3D**, offline and online: bars from two directions, the server's part belongs to it (new frames), so the server first, then the app. An unfinished tower saved by an older version is lost once.
 - Tried on an emulator, not on a real phone and not on a desktop.
 
-Left of the display list of Vollgas: `game-99`. Curved roads (`game-94`) are built, see "Curves, hills and shortcuts".
+Left of the display list of Brennerautobahn: `game-99`. Curved roads (`game-94`) are built, see "Curves, hills and shortcuts".
 
 ## Where it is
 
@@ -28,11 +28,14 @@ The 3D library is Filament 0.11.1 now (0.10.1 crashed on iOS). Changed `.mat` fi
 ## Curves, hills and shortcuts (2026-12-27)
 
 - The race still calculates a straight road (`place`, `x`), only the picture is bent (`StageCourse.kt`). The road comes from `road` (seed) and `curves` of the match, `RacerRoad.kt` and `RacerShortcuts.kt` are shared files.
-- Nothing steers through a bend by itself, the driver has to (user). `BEND_SECONDS` in `RacerPhysics.kt` is the one number for how strong a bend pulls outwards. Numbers are made for normal people, not for the computer drivers (user).
+- **The car never follows the road, not even in a small bend: a straight phone drives straight on, into the rail if nobody steers. Nothing may interfere with the steering (user, 2026-12-27, the most important rule).** `steeredAfter` in `RacerPhysics.kt`. `BEND_SECONDS` in `RacerPhysics.kt` is the one number for how strong a bend pulls outwards. Numbers are made for normal people, not for the computer drivers (user).
 - Hills: slower uphill, faster downhill, never above the top speed.
-- Shortcuts leave the road at an angle: a wood with trees, logs and mud, or a tunnel. Some skip two bends. How often they come decides the user after playing.
+- "Strong" also has sharp bends (55 to 80 m radius, about 95 to 135 km/h, `isSharp`), only in a race with a finish. The display warns before them.
+- Shortcuts leave a straight piece of the road in one single bend that the driver has to steer into, nobody gets there without steering (user). Their signs must not get bigger, they are side routes (user): a wood with trees, logs and mud, or a tunnel. Some skip two bends. How often they come decides the user after playing.
+- The way in is hard to hit, the gain is moderate, whoever tries and misses it loses time (user): a tight bend (`WayEnd.IN`), about 130 to 145 km/h, the tip beside it (`isAtTip`) takes the grip for about a second. The way out is easy.
 - Setting "none": straight, flat, no shortcuts.
-- Before the start the camera comes down from above the land.
+- Before the start the camera comes in one single way from far behind and a bit above (user).
+- Signs over the road: Austrian blue "BRENNER", next to it Italian brown "BRENNERO" (user).
 
 ## What is built in it
 

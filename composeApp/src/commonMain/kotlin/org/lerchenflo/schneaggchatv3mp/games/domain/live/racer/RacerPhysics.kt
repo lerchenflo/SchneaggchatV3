@@ -51,6 +51,14 @@ const val STEER_DELAY = 0.12
 
 const val RAIL_BRAKE = 6.0
 
+/**
+ * Pressed against the rail harder than [RAIL_PRESS] in a bend, in meters per second each second, the car loses its grip and slows down by
+ * [RAIL_PRESS_BRAKE] for [RAIL_PRESS_MS] from then on, however soft crashes are: whoever does not brake for a sharp bend must not be faster.
+ */
+const val RAIL_PRESS = 12.0
+const val RAIL_PRESS_BRAKE = 34.0
+const val RAIL_PRESS_MS = 1_100L
+
 const val SPIN_MS = 900L
 /** Of the steering during a spin. */
 const val SPIN_CONTROL = 0.4
@@ -125,32 +133,33 @@ fun sidewaysFor(steer: Double, speed: Double, car: CarValues): Double {
 /** No bend is driven by itself: the wheel has to hold this many seconds of the pull to the outside. More makes every bend harder. */
 const val BEND_SECONDS = 0.45
 
-/** From this pull on, in meters per second each second, a car whose wheel is straight goes straight on. Below that the bend is hardly there, and it fades in. */
-private const val LOOSE_FROM = 2.0
-
 /** Nobody gets faster than this to the outside. */
 private const val MOST_OUTWARDS = 24.0
 
 /** The sideways speed that the wheel has to make up for in a bend, to the outside. [bend] as in [RacerRoad.bendAt]. */
 fun outwardsIn(bend: Double, speed: Double): Double = -BEND_SECONDS * speed * speed * bend
 
+/** How much of the pull to the outside the wheel does not hold, in meters per second each second. 0: it is turned enough. */
+fun pressedOutwards(steer: Double, speed: Double, bend: Double, car: CarValues, control: Double = 1.0): Double =
+    ((abs(outwardsIn(bend, speed)) - sidewaysFor(steer, speed, car) * control * sign(bend)) / BEND_SECONDS).coerceAtLeast(0.0)
+
+/** Sideways speeds of a car whose tires hold. [wheel]: across its lane. [drift]: because the road has turned and the car has not. */
+data class Steered(val wheel: Double = 0.0, val drift: Double = 0.0) {
+    val sideways: Double get() = wheel + drift
+}
+
 /**
- * The sideways speed by the wheel [seconds] later, [steered] is that of now. On a straight road it follows the wheel. In a bend a car whose wheel is
- * straight goes straight on, so faster and faster to the outside, and one whose wheel is turned enough stays in its lane. [control]: of the steering.
- * [isFree]: there is no lane to follow, see [RacerShortcuts.isFree]. The car only goes where it points and where the wheel turns it.
+ * [before] is what it is [seconds] earlier. The car never follows a bend by itself, however gentle it is: with a straight wheel it goes straight on. The wheel
+ * first turns the car with the road, and what is left of it back from where it drifts. Only the rest gets it across the lane. [control]: of the steering.
  */
-fun steeredAfter(steered: Double, steer: Double, speed: Double, bend: Double, car: CarValues, seconds: Double, control: Double = 1.0, isFree: Boolean = false): Double {
+fun steeredAfter(before: Steered, steer: Double, speed: Double, bend: Double, car: CarValues, seconds: Double, control: Double = 1.0): Steered {
     val wheel = sidewaysFor(steer, speed, car) * control
     val outwards = outwardsIn(bend, speed)
-    if (isFree) return (steered + (wheel + outwards) / BEND_SECONDS * seconds).coerceIn(-MOST_OUTWARDS, MOST_OUTWARDS)
-    val held = if (outwards == 0.0) 1.0 else (-wheel / outwards).coerceIn(0.0, 1.0)
-    // Steering to the outside works at once, like on a straight road
-    val isStillTurning = wheel * outwards > 0 && (wheel - steered) * outwards > 0
-    val pull = outwards / BEND_SECONDS
-    val loose = if (isStillTurning) 0.0 else minOf(1.0, abs(pull) / LOOSE_FROM) * (1 - held * held)
-    val wanted = wheel + outwards
-    val next = wanted + (steered - wanted) * exp(-(1 - loose) * seconds / STEER_DELAY) + loose * (1 - held) * pull * seconds
-    return next.coerceIn(-MOST_OUTWARDS, MOST_OUTWARDS)
+    val across = if (wheel * outwards >= 0) wheel else if (abs(wheel) > abs(outwards)) wheel + outwards else 0.0
+    val notHeld = outwards + wheel - across
+    val drift = (before.drift + notHeld / BEND_SECONDS * seconds).coerceIn(-MOST_OUTWARDS, MOST_OUTWARDS)
+    val turnedBack = if (across * drift < 0) minOf(abs(drift), abs(across) / BEND_SECONDS * seconds) else 0.0
+    return Steered(across + (before.wheel - across) * exp(-seconds / STEER_DELAY), drift - sign(drift) * turnedBack)
 }
 
 // ── A car that slides ──

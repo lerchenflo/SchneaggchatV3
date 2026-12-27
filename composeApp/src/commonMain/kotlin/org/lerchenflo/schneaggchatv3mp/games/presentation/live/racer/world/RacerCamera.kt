@@ -9,6 +9,7 @@ import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.StageCamera
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.StageCourse
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.mix
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.shareBetween
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.smooth
 import kotlin.math.PI
 import kotlin.math.atan2
 import kotlin.math.cos
@@ -64,9 +65,20 @@ private const val LOOKS_INTO_BEND = 38.0
 private const val INTO_BEND_SHARE = 0.4f
 private const val OVER_HILL_SHARE = 0.5f
 
-/** So far up and back it begins before the start, and looks so much further ahead. */
-private val FromAbove = Point3(0f, 85f, 70f)
-private val LooksOverLand = Point3(0f, 20f, -190f)
+/** So far up and mostly back it begins before the start, and looks so much further ahead. The car is in the picture all the way down. */
+private val FromBehind = Point3(0f, 34f, 118f)
+private val LooksOverLand = Point3(0f, 5f, -110f)
+
+/** In seconds before the start it is down. */
+private const val DOWN_BEFORE_START = 0.6f
+
+/** With less time left it begins lower, and with nearly none at its usual place. */
+private const val WHOLE_WAY_DOWN_SECONDS = 2.8f
+private const val SHORTEST_WAY_DOWN_SECONDS = 0.7f
+
+/** The first pictures take long. It waits for them, and goes on by no more than this in a late one instead of jumping. */
+private const val WAITS_FOR_PICTURE_SECONDS = 0.09f
+private const val LONGEST_STEP_DOWN_SECONDS = 0.034f
 
 /** It turns by this share of the way the car goes across the road. All of it where the car leaves the road, or the picture would turn there at once. */
 private const val TURNS_ALONG = 0.35f
@@ -85,6 +97,10 @@ internal class RacerCamera(private val course: StageCourse?) {
     private var passed = 0f
     private var isPlaced = false
 
+    /** Of the way down before the start, and from how high it began. */
+    private var cameDown = 0f
+    private var beganAt = 0f
+
     fun hit(strength: Float) {
         shakeStrength = maxOf(shakeStrength, strength)
         punch.push(PUNCH_SPEED * strength)
@@ -97,9 +113,9 @@ internal class RacerCamera(private val course: StageCourse?) {
 
     /**
      * [around]: 0 behind the car, 1 once around it; in between it looks at the car from there. [looksBack]: from as far in front of it.
-     * [high]: from 0 at its usual place to 1 high above the land, before the start. [freely]: from 0 on the road to 1 where a car leaves it or comes back, see [freedomOf].
+     * [untilStart]: in seconds, before the start it comes down from high above the land. [freely]: from 0 on the road to 1 where a car leaves it or comes back, see [freedomOf].
      */
-    fun follow(car: DriverFigure, speed: Double, freely: Float, isBoosting: Boolean, around: Float, looksBack: Boolean, high: Float, seconds: Float, camera: StageCamera) {
+    fun follow(car: DriverFigure, speed: Double, freely: Float, isBoosting: Boolean, around: Float, looksBack: Boolean, untilStart: Float, seconds: Float, camera: StageCamera) {
         if (!isPlaced) {
             x.jumpTo(car.x)
             turned.jumpTo(0f)
@@ -130,13 +146,24 @@ internal class RacerCamera(private val course: StageCourse?) {
         val beside = Point3(car.x + sin(angle) * AROUND_DISTANCE, AROUND_HEIGHT + AROUND_LIFT * sin(angle) * sin(angle), car.z + cos(angle) * AROUND_DISTANCE)
         // Fully beside the car except right at both ends of the way around it
         val share = shareBetween(minOf(around, 1f - around), 0f, 0.12f)
+        val high = comeDown(untilStart, seconds)
         camera.lookFrom(
-            eye = chase * (1f - share) + beside * share + shake() + FromAbove * high,
+            eye = chase * (1f - share) + beside * share + shake() + FromBehind * high,
             target = ahead * (1f - share) + Point3(car.x, CAR_MIDDLE, car.z) * share + LooksOverLand * high,
             opening = mix(OPENING, OPENING_UPRIGHT, upright) + (OPENING_AT_TOP_SPEED * fast + OPENING_IN_BOOST * boost.value) * (1f - share),
             tilt = sideSpeed.value * TILT_PER_SPEED * direction * (1f - freely),
             watched = Point3(car.x, 0f, car.z),
         )
+    }
+
+    /** One single way from high above to its usual place, 1 to 0. What a late picture missed is spread over the rest of it. */
+    private fun comeDown(untilStart: Float, seconds: Float): Float {
+        val left = untilStart - DOWN_BEFORE_START
+        if (left <= 0f) return 0f
+        if (cameDown == 0f) beganAt = shareBetween(left, SHORTEST_WAY_DOWN_SECONDS, WHOLE_WAY_DOWN_SECONDS)
+        val isWaiting = cameDown == 0f && seconds > WAITS_FOR_PICTURE_SECONDS
+        if (!isWaiting) cameDown += (1f - cameDown) * minOf(seconds, LONGEST_STEP_DOWN_SECONDS) / (left + seconds)
+        return beganAt * (1f - smooth(cameDown))
     }
 
     /** Whoever gets onto a side way goes straight on, only the direction that everything is measured from is another one at once. */

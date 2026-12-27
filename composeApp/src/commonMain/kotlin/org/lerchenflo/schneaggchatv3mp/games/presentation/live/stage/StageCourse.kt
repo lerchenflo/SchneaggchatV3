@@ -34,10 +34,10 @@ private const val LAND_ABOVE = 75f
  *
  * @param middle where its own middle is beside that of the track.
  * @param length its own one in meters, it is shorter than the track.
- * @param angle in radians, between the directions of both at either end.
+ * @param angle in radians, between the directions of both where it leaves, and [angleAtEnd] where it comes back.
  * @param bendAt one by the radius at so many meters along it, positive to the right.
  */
-internal class SideWay(val from: Double, val to: Double, val side: Int, val beyond: Float, val middle: Float, val length: Double, val angle: Double, val bendAt: (Double) -> Double) {
+internal class SideWay(val from: Double, val to: Double, val side: Int, val beyond: Float, val middle: Float, val length: Double, val angle: Double, val angleAtEnd: Double, val bendAt: (Double) -> Double) {
     fun alongAt(place: Double): Double = (place - from) * length / (to - from)
 }
 
@@ -143,7 +143,7 @@ internal class StageCourse(
         val onWay = way.alongAt(along)
         goAlong(onWay) { nodes[it.coerceIn(nodes.indices)] }
         val evening = smooth(1f - (minOf(onWay, way.length - onWay).toFloat() / SIDE_WAY_EVENS_OUT).coerceIn(0f, 1f)) * if (onWay < way.length / 2) 1 else -1
-        val further = (aside - middle) * way.side * sin(way.angle).toFloat() * evening
+        val further = (aside - middle) * way.side * sin(if (onWay < way.length / 2) way.angle else way.angleAtEnd).toFloat() * evening
         x += aheadX * further
         z += aheadZ * further
     }
@@ -238,7 +238,7 @@ internal class StageCourse(
     /** How much further to the right somebody [aside] looks in the end who goes on straight [from] one place [to] another, only by getting onto a side way or off it. */
     fun turnsBetween(from: Double, to: Double, aside: Float): Float {
         if (from > to) return -turnsBetween(to, from, aside)
-        return sideWays.filter { aside * it.side > it.beyond }.sumOf { way -> way.side * way.angle * listOf(way.from, way.to).count { it > from && it <= to } }.toFloat()
+        return sideWays.filter { aside * it.side > it.beyond }.sumOf { way -> way.side * ((if (way.from > from && way.from <= to) way.angle else 0.0) + if (way.to > from && way.to <= to) way.angleAtEnd else 0.0) }.toFloat()
     }
 
     /**
@@ -255,7 +255,7 @@ internal class StageCourse(
         // As far as one end of the way that may lie in between
         val near = if (way == null || distance < 0) distance else minOf(distance, ((place - if (isOnWay) way.from else way.to) / ownGain / cos(turned)).toFloat())
         val far = distance - near
-        val turnedThere = turned + (way?.let { it.side * it.angle } ?: 0.0)
+        val turnedThere = turned + (way?.let { it.side * if (isOnWay) it.angle else it.angleAtEnd } ?: 0.0)
         return Pair(
             place - near * cos(turned) * ownGain - far * cos(turnedThere) * if (isOnWay) gainOnTrack else gainOnWay,
             -near * sin(turned) - far * sin(turnedThere).toFloat(),

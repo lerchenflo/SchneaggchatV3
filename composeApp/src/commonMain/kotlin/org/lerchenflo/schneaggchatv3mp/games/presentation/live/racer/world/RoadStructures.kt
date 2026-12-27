@@ -11,14 +11,14 @@ private val DarkConcrete = Color(0xFF7C7A74)
 private val Metal = Color(0xFF8D949B)
 private val Bank = Color(0xFF66764F)
 private val SignBlue = Color(0xFF1C4E9C)
+private val SignBrown = Color(0xFF6E3F1E)
 private val SignWhite = Color(0xFFEDEFF0)
 private const val BRIDGE_REACH = 46f
 private const val BRIDGE_CLEARANCE = 6.2f
 private const val GANTRY_CLEARANCE = 6f
 private const val POLE_BESIDE = 1.2f
 
-/** On one board, more would not fit. */
-private const val LANES_PER_BOARD = 2
+private const val BOARD_HEIGHT = 2.9f
 
 /** Another road leads over this one. */
 internal fun MeshBuilder.bridge(z: Float, lanes: Int) {
@@ -38,10 +38,13 @@ internal fun MeshBuilder.bridge(z: Float, lanes: Int) {
     }
 }
 
-/** Everybody drives to Italy, in both directions: in German and in Italian. */
-private val Goal = listOf("BRENNER", "BRENNERO")
+/** Everybody drives to Italy, in both directions. */
+private enum class Goal(val sign: String, val color: Color) {
+    AUSTRIAN("BRENNER", SignBlue),
+    ITALIAN("BRENNERO", SignBrown),
+}
 
-/** Blue boards over the lanes, for both directions. */
+/** An Austrian board and an Italian one next to each other over the lanes, for both directions. */
 internal fun MeshBuilder.signGantry(z: Float, lanes: Int) {
     val poleAt = pavedHalf(lanes) + POLE_BESIDE
     for (x in listOf(-poleAt, poleAt)) tube(Point3(x, 0f, z), Point3(x, GANTRY_CLEARANCE + 2.6f, z), 0.14f, 0.12f, Metal, sides = 10)
@@ -49,21 +52,21 @@ internal fun MeshBuilder.signGantry(z: Float, lanes: Int) {
     for (turn in listOf(0f, PI.toFloat())) standing(Point3(0f, GANTRY_CLEARANCE, z), turn = turn) { boards(lanes) }
 }
 
-/** Over the lanes to the right, for somebody who comes from +z. */
+/** Over the lanes to the right, for somebody who comes from +z. Over a single lane one hangs below the other. */
 private fun MeshBuilder.boards(lanes: Int) {
-    var from = 0
-    for (carried in (0 until lanes).chunked(LANES_PER_BOARD)) {
-        val middle = (from + carried.size / 2f) * LANE
-        board(Point3(middle, 0f, 0.2f), width = if (carried.size == 1) 3.2f else 6f, height = 2.9f, arrows = carried.size)
-        from += carried.size
-    }
+    if (lanes == 1) return Goal.entries.forEachIndexed { row, goal -> board(goal, Point3(LANE / 2, (1 - row) * BOARD_HEIGHT / 2, 0.2f), BOARD_HEIGHT / 2, lanes = 1, hasArrows = false) }
+    val austrian = (lanes + 1) / 2
+    board(Goal.AUSTRIAN, Point3(austrian * LANE / 2, 0f, 0.2f), BOARD_HEIGHT, austrian)
+    board(Goal.ITALIAN, Point3((austrian + lanes) * LANE / 2, 0f, 0.2f), BOARD_HEIGHT, lanes - austrian)
 }
 
-private fun MeshBuilder.board(at: Point3, width: Float, height: Float, arrows: Int) {
+/** As wide as the [lanes] below it. */
+private fun MeshBuilder.board(goal: Goal, at: Point3, height: Float, lanes: Int, hasArrows: Boolean = true) {
+    val width = lanes * LANE - 0.3f
     box(at, width, height, 0.1f, SignWhite)
-    box(at + Point3(0f, 0.08f, 0.03f), width - 0.16f, height - 0.16f, 0.1f, SignBlue)
-    signText(Goal, at + Point3(0f, height * 0.66f, 0.1f), width - 0.5f, height = 0.54f, SignWhite)
-    repeat(arrows) { number -> arrowDown(at + Point3((number + 0.5f - arrows / 2f) * LANE, 0.25f, 0.1f)) }
+    box(at + Point3(0f, 0.08f, 0.03f), width - 0.16f, height - 0.16f, 0.1f, goal.color)
+    signText(listOf(goal.sign), at + Point3(0f, height * if (hasArrows) 0.64f else 0.5f, 0.1f), width - 0.5f, height = 0.8f, SignWhite)
+    if (hasArrows) repeat(lanes) { number -> arrowDown(at + Point3((number + 0.5f - lanes / 2f) * LANE, 0.25f, 0.1f)) }
 }
 
 private fun MeshBuilder.arrowDown(tip: Point3) {

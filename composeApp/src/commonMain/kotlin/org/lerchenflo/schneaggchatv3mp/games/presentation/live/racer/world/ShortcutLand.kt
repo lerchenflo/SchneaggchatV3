@@ -32,8 +32,10 @@ private const val CUTS_TOGETHER = 12
 /** The piece of the road behind the last whole one of a detour has its own land. */
 private const val ENDS_BEFORE = 10.0
 
-/** Along the way, from either end. */
-internal const val TUNNEL_BEGINS = 50.0
+/** Along the way, where it goes straight on: after it has left the road, and before it comes back. */
+private const val TUNNEL_BEGINS = 125.0
+private const val TUNNEL_ENDS_BEFORE = 190.0
+internal val Shortcut.inTunnel: ClosedFloatingPointRange<Double> get() = TUNNEL_BEGINS..length - TUNNEL_ENDS_BEFORE
 private const val BANK_HEIGHT = 0.9f
 private const val HILL_HEIGHT = 24f
 private const val HILL_RISES_WITHIN = 75f
@@ -62,7 +64,7 @@ internal class ShortcutLand(private val shortcut: Shortcut, private val way: Sid
     private val end = shortcut.to - ENDS_BEFORE
 
     /** Its ends in meters along the way, null for a wood. */
-    val tunnel: ClosedFloatingPointRange<Double>? = if (shortcut.kind == ShortcutKind.TUNNEL) TUNNEL_BEGINS..shortcut.length - TUNNEL_BEGINS else null
+    val tunnel: ClosedFloatingPointRange<Double>? = if (shortcut.kind == ShortcutKind.TUNNEL) shortcut.inTunnel else null
 
     // ── Places ──
 
@@ -99,8 +101,7 @@ internal class ShortcutLand(private val shortcut: Shortcut, private val way: Sid
 
     /** At both ends of a tunnel there are two at the same place, below its hill and on top of it. */
     private val cuts: List<LandCut> = buildList {
-        val beside = (0..9).map { it * CUT_EVERY }
-        beside.forEach { add(cutAtRoad(shortcut.from + it)) }
+        generateSequence(shortcut.from) { it + CUT_EVERY }.takeWhile { it < shortcut.leaves }.forEach { add(cutAtRoad(it)) }
         val steps = (shortcut.length / CUT_EVERY).toInt()
         val ends = tunnel?.let { listOf(it.start, it.endInclusive) }.orEmpty()
         val onWay = (0..steps).map { it * shortcut.length / steps }.filter { along -> ends.none { abs(it - along) < CUT_EVERY / 3 } }
@@ -111,7 +112,7 @@ internal class ShortcutLand(private val shortcut: Shortcut, private val way: Sid
                 else -> add(cutOnWay(along))
             }
         }
-        beside.reversed().map { end - it }.filter { it > shortcut.joins }.forEach { add(cutAtRoad(it)) }
+        generateSequence(end) { it - CUT_EVERY }.takeWhile { it > shortcut.joins }.toList().reversed().forEach { add(cutAtRoad(it)) }
     }
 
     // ── How high it is ──

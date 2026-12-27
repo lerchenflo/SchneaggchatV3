@@ -4037,7 +4037,7 @@
         <item quantity="other">%1$d morti</item>
     </plurals>
 
-    <!-- Vollgas, the street race -->
+    <!-- Brennerautobahn, the street race -->
     <string name="live_game_categories_title">Nomi, cose, città</string>
     <string name="live_game_categories_description">Una lettera, tante categorie: trova una parola per ognuna prima che scada il tempo</string>
     <string name="live_setting_rare_letters">Con Q, X e Y</string>
@@ -4082,7 +4082,7 @@
         <item quantity="one">%1$d parola che nessun altro aveva</item>
         <item quantity="other">%1$d parole che nessun altro aveva</item>
     </plurals>
-    <string name="live_game_racer_title">Vollgas</string>
+    <string name="live_game_racer_title">Brennerautobahn</string>
     <string name="live_game_racer_description">Nel traffico tra le montagne: sorpassa per un pelo e sperona gli altri</string>
     <string name="live_option_finish">Fino al traguardo</string>
     <string name="live_option_last_driver">Ultimo in strada</string>
@@ -4136,6 +4136,7 @@
     <string name="live_racer_car_big_van">Furgone</string>
     <string name="live_racer_car_tractor">Trattorino tagliaerba</string>
     <string name="live_racer_jam_ahead">Coda! Passa nel corridoio al centro</string>
+    <string name="live_racer_sharp_bend_ahead">Frena! Curva stretta</string>
     <string name="live_racer_speed">Velocità</string>
     <string name="live_racer_acceleration">Accelerazione</string>
     <string name="live_racer_steering">Sterzo</string>

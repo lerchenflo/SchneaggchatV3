@@ -2,19 +2,21 @@ package org.lerchenflo.schneaggchatv3mp.games.domain.live.racer
 
 import kotlin.math.abs
 import kotlin.math.floor
+import kotlin.math.sign
 
 /**
  * How the road goes, chosen in the lobby. In percent: [straight] pieces and those with a [tight] bend, the others have a gentle one. NONE is flat too.
- * [tightest]: the smallest radius in meters. It must stay above 135, or a full wheel is not enough for every car at [HIGHEST_PACE].
+ * [tightest]: the smallest radius of those in meters. It must stay above 135, or a full wheel is not enough for every car at [HIGHEST_PACE].
+ * [sharp]: how many of the tight ones are sharp instead, only in a race with a finish: nobody can brake enough for them at that pace.
  */
-enum class RoadCurves(val straight: Int, val tight: Int, val tightest: Int) {
-    NONE(straight = 100, tight = 0, tightest = 0),
-    NORMAL(straight = 20, tight = 25, tightest = 200),
-    STRONG(straight = 10, tight = 50, tightest = 150),
+enum class RoadCurves(val straight: Int, val tight: Int, val tightest: Int, val sharp: Int) {
+    NONE(straight = 100, tight = 0, tightest = 0, sharp = 0),
+    NORMAL(straight = 20, tight = 25, tightest = 200, sharp = 0),
+    STRONG(straight = 10, tight = 50, tightest = 150, sharp = 30),
 }
 
-/** [side]: 1 to the right, -1 to the left. */
-class TightBend(val from: Double, val to: Double, val side: Int, val radius: Int)
+/** [side]: 1 to the right, -1 to the left. [isSharp]: only whoever brakes hard before it stays on the road. */
+class TightBend(val from: Double, val to: Double, val side: Int, val radius: Int, val isSharp: Boolean)
 
 /** Farther than anybody gets in the longest race. Behind it the road is straight and flat. */
 private const val LONGEST_ROAD = 40_000
@@ -31,6 +33,13 @@ private const val GENTLE_FROM = 380
 private const val GENTLE_TO = 900
 private const val TIGHT_RANGE = 80
 private const val STRAIGHT_BEFORE_FINISH = 200
+
+/** A sharp one: its radius in meters, how far it turns in thousandths of a radian (63 to 90 degrees), and room to brake before it. */
+private const val SHARP_FROM = 55
+private const val SHARP_RANGE = 25
+private const val SHARP_TURN_FROM = 1_100
+private const val SHARP_TURN_RANGE = 470
+private const val BEFORE_SHARP = 180
 
 /** In thousandths of a radian, 100 degrees: never farther away from the direction at the start, or one part of the land would lie over another one. */
 private const val FARTHEST_TURNED = 1_745
@@ -53,15 +62,15 @@ val STRAIGHT_ROAD = RacerRoad(seed = 0, RoadCurves.NONE, finish = null)
 
 /**
  * How the road goes around the hills of a detour: how long each of its bends is, every other one goes to the other side. In the end the road goes on as if
- * it had been straight. The same at the front and at the back. [hills] is also how often a way straight on can bend away from the road and back.
+ * it had been straight. The same at the front and at the back, with [DETOUR_STRAIGHT] meters at both ends: there a way leaves it. [hills] is also how often a way straight on can bend away from the road and back.
  */
 enum class DetourSize(val hills: Int, private vararg val bends: Int) {
-    ONE_HILL(hills = 1, 260, 450, 260),
+    ONE_HILL(hills = 1, 290, 510, 290),
     TWO_HILLS(hills = 2, 320, 435, 300, 435, 320);
 
     /** From where to where, from the start of the detour on. */
-    val turns: List<IntRange> = bends.runningFold(0, Int::plus).zipWithNext { from, to -> from..to }
-    val length: Int = bends.sum()
+    val turns: List<IntRange> = bends.runningFold(DETOUR_STRAIGHT, Int::plus).zipWithNext { from, to -> from..to }
+    val length: Int = bends.sum() + 2 * DETOUR_STRAIGHT
 
     /** One by the radius so many meters after the start, positive to the [Detour.side]. */
     fun bendAt(along: Double): Double = turns.withIndex().sumOf { (index, turn) ->
@@ -77,14 +86,20 @@ class Detour(val from: Int, val side: Int, val size: DetourSize) {
     val to: Int get() = from + size.length
 }
 
-private const val DETOUR_RADIUS = 220
+private const val DETOUR_RADIUS = 180
 
-/** One in so many pieces has one that starts there. */
+/** The road goes straight on where a shortcut leaves it, so only whoever steers gets there. */
+private const val DETOUR_STRAIGHT = 120
+
+/** Of so many pieces in a row at most one has one that starts there, in the first where it fits. */
 private const val DETOUR_EVERY = 4
 private const val DETOUR_AT = 3
 private const val DETOUR_CHANCE = 85
 private const val TWO_HILLS_CHANCE = 35
 private const val FREE_AFTER_DETOUR = 300
+
+/** As [FARTHEST_TURNED]: turned farther than this, the next bend leads back, so that there is room for a detour. */
+private const val TURNS_BACK_FROM = 400
 
 /** All begin at a multiple of this, then the pictures of one fit for all others. */
 private const val DETOUR_GRID = 120
@@ -98,7 +113,7 @@ class RacerRoad(val seed: Long, val curves: RoadCurves, val finish: Double?) {
     /** It is level where a detour is, that is on a mountain or in a valley. */
     private class Plateau(val hills: IntRange, val height: Int)
 
-    private class Bend(val from: Int, val to: Int, val radius: Int, val side: Int, val isTight: Boolean)
+    private class Bend(val from: Int, val to: Int, val radius: Int, val side: Int, val isTight: Boolean, val isSharp: Boolean = false)
 
     val detours: List<Detour>
 
@@ -110,7 +125,7 @@ class RacerRoad(val seed: Long, val curves: RoadCurves, val finish: Double?) {
         var turned = 0
         val found = (0 until LONGEST_ROAD / PIECE).flatMap { piece ->
             if (detours.isNotEmpty() && piece * PIECE < detours.last().to) return@flatMap emptyList()
-            detourIn(piece, turned)?.let { return@flatMap bendsOf(it.also(detours::add)) }
+            detourIn(piece, turned, detours.lastOrNull())?.let { return@flatMap bendsOf(it.also(detours::add)) }
             listOfNotNull(bendIn(piece, turned)?.also { turned += it.side * turnOf(it.to - it.from, it.radius) })
         }
         this.detours = detours
@@ -144,17 +159,22 @@ class RacerRoad(val seed: Long, val curves: RoadCurves, val finish: Double?) {
     fun nextTightBend(place: Double, within: Double): TightBend? =
         (floor(place / PIECE).toInt()..floor((place + within) / PIECE).toInt()).firstNotNullOfOrNull { piece ->
             bends.getOrNull(piece)?.firstOrNull { it.isTight && it.from >= place && it.from <= place + within }
-        }?.let { TightBend(it.from.toDouble(), it.to.toDouble(), it.side, it.radius) }
+        }?.let { TightBend(it.from.toDouble(), it.to.toDouble(), it.side, it.radius, it.isSharp) }
 
     private fun heightOf(hill: Int): Int = heights.getOrElse(hill) { 0 }
 
-    private fun detourIn(piece: Int, turned: Int): Detour? {
-        if (curves == RoadCurves.NONE || piece % DETOUR_EVERY != DETOUR_AT || draw(piece, Choice.IS_DETOUR, 100) >= DETOUR_CHANCE) return null
+    private fun detourIn(piece: Int, turned: Int, last: Detour?): Detour? {
+        val group = (piece - DETOUR_AT) / DETOUR_EVERY
+        val first = group * DETOUR_EVERY + DETOUR_AT
+        if (curves == RoadCurves.NONE || piece < DETOUR_AT || last != null && last.from >= first * PIECE) return null
+        if (draw(first, Choice.IS_DETOUR, 100) >= DETOUR_CHANCE) return null
         val from = (piece * PIECE + BEFORE_BEND + DETOUR_GRID - 1) / DETOUR_GRID * DETOUR_GRID
-        val size = if (draw(piece, Choice.DETOUR_SIZE, 100) < TWO_HILLS_CHANCE) DetourSize.TWO_HILLS else DetourSize.ONE_HILL
-        val detour = Detour(from, side = if (draw(piece, Choice.SIDE, 2) == 0) -1 else 1, size)
-        val isTooFar = abs(turned) + size.turns.first().run { turnOf(last - first, DETOUR_RADIUS) } > FARTHEST_TURNED
-        return detour.takeIf { !isTooFar && it.to <= (finish ?: (LONGEST_ROAD - PIECE).toDouble()) - FREE_AFTER_DETOUR }
+        val side = if (draw(piece, Choice.SIDE, 2) == 0) -1 else 1
+        val isBig = draw(first, Choice.DETOUR_SIZE, 100) < TWO_HILLS_CHANCE
+        return listOfNotNull(DetourSize.TWO_HILLS.takeIf { isBig }, DetourSize.ONE_HILL).map { Detour(from, side, it) }.firstOrNull { detour ->
+            val isTooFar = abs(turned) + detour.size.turns.first().run { turnOf(this.last - this.first, DETOUR_RADIUS) } > FARTHEST_TURNED
+            !isTooFar && detour.to <= (finish ?: (LONGEST_ROAD - PIECE).toDouble()) - FREE_AFTER_DETOUR
+        }
     }
 
     private fun bendsOf(detour: Detour): List<Bend> = detour.size.turns.mapIndexed { index, turn ->
@@ -166,13 +186,19 @@ class RacerRoad(val seed: Long, val curves: RoadCurves, val finish: Double?) {
         val kind = draw(piece, Choice.BEND, 100)
         if (piece == 0 || kind < curves.straight) return null
         val isTight = kind >= 100 - curves.tight
-        val length = 200 + draw(piece, Choice.LENGTH, 13) * 10
-        val from = piece * PIECE + BEFORE_BEND + draw(piece, Choice.FROM, PIECE - BEFORE_BEND - length + 1)
+        val isSharp = finish != null && kind >= 100 - curves.sharp
+        val radius = when {
+            isSharp -> SHARP_FROM + draw(piece, Choice.RADIUS, SHARP_RANGE + 1)
+            isTight -> curves.tightest + draw(piece, Choice.RADIUS, TIGHT_RANGE + 1)
+            else -> GENTLE_FROM + draw(piece, Choice.RADIUS, GENTLE_TO - GENTLE_FROM + 1)
+        }
+        val length = if (isSharp) BEND_STARTS + (SHARP_TURN_FROM + draw(piece, Choice.LENGTH, SHARP_TURN_RANGE + 1)) * radius / 1_000 else 200 + draw(piece, Choice.LENGTH, 13) * 10
+        val before = if (isSharp) BEFORE_SHARP else BEFORE_BEND
+        val from = piece * PIECE + before + draw(piece, Choice.FROM, PIECE - before - length + 1)
         if (finish != null && from + length > finish - STRAIGHT_BEFORE_FINISH) return null
-        val radius = if (isTight) curves.tightest + draw(piece, Choice.RADIUS, TIGHT_RANGE + 1) else GENTLE_FROM + draw(piece, Choice.RADIUS, GENTLE_TO - GENTLE_FROM + 1)
-        val side = if (draw(piece, Choice.SIDE, 2) == 0) -1 else 1
+        val side = if (abs(turned) > TURNS_BACK_FROM) -turned.sign else if (draw(piece, Choice.SIDE, 2) == 0) -1 else 1
         val isTooFar = abs(turned + side * turnOf(length, radius)) > FARTHEST_TURNED
-        return Bend(from, from + length, radius, if (isTooFar) -side else side, isTight)
+        return Bend(from, from + length, radius, if (isTooFar) -side else side, isTight, isSharp)
     }
 
     private fun turnOf(length: Int, radius: Int): Int = (length - BEND_STARTS) * 1_000 / radius
