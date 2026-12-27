@@ -21,7 +21,7 @@ private const val HALF_WIDTH_PER_DEPTH = 0.7f
 private const val LEAST_SNOWY_HALF_WIDTH = 1.2f
 
 /** Of its width. */
-private const val PEAK_HEIGHT = 1.75f
+private const val PEAK_HEIGHT = 1.4f
 private const val BOULDER_HEIGHT = 0.7f
 
 /** How high above the board the eye is, in tiles: lower makes the peaks lean away more. */
