@@ -2846,6 +2846,7 @@
     <string name="tag_partner_waiting">Visibile appena %1$s ti collega a sua volta</string>
     <string name="tag_partner_unlink">Scollega</string>
     <string name="tag_partner_with">con %1$s</string>
+    <string name="tag_partner_with_you">con te</string>
     <string name="tag_partner_no_friends">Ancora nessun amico da collegare.</string>
     <string name="tag_link_add">Collega tag, ad es. sci o femmina</string>
     <string name="tag_link_title">%1$s: collega tag</string>

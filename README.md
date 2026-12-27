@@ -35,6 +35,7 @@ CMP Multiplatform Chat - App für Android, iOS und Desktop
 - Events: Details als Kurzinfo von unten
 - Spiele: Mehrspieler und Verbesserungen, Kreuzworträtsel wie in der Zeitung, Stadt-Land-Fluss
 - Extensions: Zitate sammeln, Geburtstagsgeschenke planen
+- Profil: Verknüpfter Partner sichtbar
 
 #### Bugfixes
 - 2 Fehler behoben

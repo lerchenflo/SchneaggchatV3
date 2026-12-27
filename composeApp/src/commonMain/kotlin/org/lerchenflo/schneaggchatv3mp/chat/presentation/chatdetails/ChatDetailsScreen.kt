@@ -121,6 +121,7 @@ fun ChatDetailsScreen(
                 tags = state.tags,
                 onBirthdayClick = { onAction(ChatDetailsAction.OnBirthdayClick) },
                 onShowAllTagsClick = { onAction(ChatDetailsAction.OnShowAllTagsClick) },
+                onPartnerClick = { onAction(ChatDetailsAction.OnOpenUserPopup(it.userId, it.name)) },
                 modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
                 timerModifier = Modifier.tapTarget("chat_details_group_timer")
             )

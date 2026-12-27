@@ -2852,6 +2852,7 @@
     <string name="tag_partner_waiting">Sichtbar, sobald %1$s dich auch verknüpft</string>
     <string name="tag_partner_unlink">Lösen</string>
     <string name="tag_partner_with">mit %1$s</string>
+    <string name="tag_partner_with_you">mit dir</string>
     <string name="tag_partner_no_friends">Noch keine Freunde zum Verknüpfen.</string>
     <string name="tag_link_add">Tags verknüpfen, z. B. Skifahren oder Weiblich</string>
     <string name="tag_link_title">%1$s: Tags verknüpfen</string>

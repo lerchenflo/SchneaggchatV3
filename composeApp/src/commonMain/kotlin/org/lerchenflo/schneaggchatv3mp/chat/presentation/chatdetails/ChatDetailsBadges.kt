@@ -13,6 +13,7 @@ import org.lerchenflo.schneaggchatv3mp.sharedUi.badges.InfoBadge
 import org.lerchenflo.schneaggchatv3mp.sharedUi.badges.ProfileTagBadges
 import org.lerchenflo.schneaggchatv3mp.sharedUi.core.formatCountdown
 import org.lerchenflo.schneaggchatv3mp.sharedUi.core.rememberCountdownMillis
+import org.lerchenflo.schneaggchatv3mp.tags.domain.LinkedPartner
 import org.lerchenflo.schneaggchatv3mp.tags.domain.ProfileTags
 import org.lerchenflo.schneaggchatv3mp.utilities.format.isBirthdayToday
 import org.lerchenflo.schneaggchatv3mp.utilities.format.iso8601DateFormatter
@@ -38,6 +39,7 @@ fun ChatDetailsBadgeRow(
     tags: ProfileTags,
     onBirthdayClick: () -> Unit,
     onShowAllTagsClick: () -> Unit,
+    onPartnerClick: (LinkedPartner) -> Unit,
     modifier: Modifier = Modifier,
     timerModifier: Modifier = Modifier,
 ) {
@@ -46,6 +48,7 @@ fun ChatDetailsBadgeRow(
     ProfileTagBadges(
         tags = tags,
         onShowAllClick = onShowAllTagsClick,
+        onPartnerClick = onPartnerClick,
         modifier = modifier.fillMaxWidth(),
         facts = if (groupExpiresAt == null && birthDate == null) null else {
             {

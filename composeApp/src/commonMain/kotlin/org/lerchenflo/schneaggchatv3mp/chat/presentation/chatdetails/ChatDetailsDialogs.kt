@@ -168,7 +168,14 @@ fun ChatDetailsDialogs(
             onDismiss = dismiss
         )
 
-        ChatDetailsDialog.AllTags -> TagListSheet(tags = state.tags, onDismiss = dismiss)
+        ChatDetailsDialog.AllTags -> TagListSheet(
+            tags = state.tags,
+            onPartnerClick = { partner ->
+                dismiss()
+                onAction(ChatDetailsAction.OnOpenUserPopup(partner.userId, partner.name))
+            },
+            onDismiss = dismiss
+        )
     }
 }
 

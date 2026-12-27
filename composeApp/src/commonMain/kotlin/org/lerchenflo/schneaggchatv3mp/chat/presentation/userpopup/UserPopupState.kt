@@ -2,6 +2,7 @@ package org.lerchenflo.schneaggchatv3mp.chat.presentation.userpopup
 
 import org.lerchenflo.schneaggchatv3mp.chat.domain.FriendRequestState
 import org.lerchenflo.schneaggchatv3mp.chat.domain.UserIdentityName
+import org.lerchenflo.schneaggchatv3mp.tags.domain.LinkedPartner
 import org.lerchenflo.schneaggchatv3mp.tags.domain.ProfileTags
 
 data class UserPopupState(
@@ -39,4 +40,6 @@ sealed interface UserPopupAction {
     data object OnDismissClick : UserPopupAction
     /** The "+N" badge: shows every tag. */
     data object OnShowAllTagsClick : UserPopupAction
+    /** The name below the relationship: their popup takes this one's place. */
+    data class OnPartnerClick(val partner: LinkedPartner) : UserPopupAction
 }

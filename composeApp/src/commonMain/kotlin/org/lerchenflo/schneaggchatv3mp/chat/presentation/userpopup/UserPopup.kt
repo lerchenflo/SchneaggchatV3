@@ -55,6 +55,7 @@ import org.lerchenflo.schneaggchatv3mp.sharedUi.badges.ProfileTagSections
 import org.lerchenflo.schneaggchatv3mp.sharedUi.picture.ZoomableProfilePicture
 import org.lerchenflo.schneaggchatv3mp.sharedUi.picture.rememberInsetProfilePicturePlaceholder
 import org.lerchenflo.schneaggchatv3mp.sharedUi.text.text
+import org.lerchenflo.schneaggchatv3mp.tags.domain.LinkedPartner
 import schneaggchatv3mp.composeapp.generated.resources.Res
 import schneaggchatv3mp.composeapp.generated.resources.about_quote
 import schneaggchatv3mp.composeapp.generated.resources.call
@@ -177,12 +178,14 @@ private fun UserPopupOtherTags(
         .fillMaxWidth()
         .heightIn(max = 240.dp)
         .verticalScroll(rememberScrollState())
+    val onPartnerClick = { partner: LinkedPartner -> onAction(UserPopupAction.OnPartnerClick(partner)) }
     if (state.showAllTags) {
-        ProfileTagSections(tags = state.tags, modifier = scrolling, includeCommon = false)
+        ProfileTagSections(tags = state.tags, onPartnerClick = onPartnerClick, modifier = scrolling, includeCommon = false)
     } else {
         OtherTagBadges(
             tags = state.tags,
             onShowAllClick = { onAction(UserPopupAction.OnShowAllTagsClick) },
+            onPartnerClick = onPartnerClick,
             modifier = scrolling,
         )
     }

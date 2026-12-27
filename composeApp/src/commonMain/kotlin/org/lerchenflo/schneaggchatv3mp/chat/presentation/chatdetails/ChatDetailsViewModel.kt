@@ -262,13 +262,15 @@ class ChatDetailsViewModel(
 
     /** The partner's tags for the badge row, shared ones marked against the own user's tags. */
     private fun observeTags(partnerId: String) {
-        val ownTags = ownIdFlow.flatMapLatest { ownId ->
+        val ownUser = ownIdFlow.flatMapLatest { ownId ->
             if (ownId == null) flowOf(null) else userRepository.getUserByIdFlow(ownId)
-        }.map { it?.tags.orEmpty() }
+        }
         profileTagsFlow(
+            ownerId = partnerId,
             userTags = userRepository.getUserByIdFlow(partnerId).map { it?.tags.orEmpty() },
-            viewerTags = ownTags,
+            viewer = ownUser,
             catalog = tagRepository.getAllTagsFlow(),
+            userById = userRepository::getUserByIdFlow,
         )
             .flowOn(Dispatchers.Default)
             .onEach { tags -> _state.update { it.copy(tags = tags) } }
