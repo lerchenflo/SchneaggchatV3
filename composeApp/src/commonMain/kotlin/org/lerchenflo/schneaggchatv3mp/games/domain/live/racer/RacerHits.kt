@@ -11,11 +11,12 @@ import kotlin.math.roundToLong
 enum class HitKind { HEAD_ON, REAR, SCRAPE, RAIL }
 
 /**
- * How much a crash costs, chosen in the lobby: [share] of the speed, control, health and boost that a HARD one takes away.
- * With NONE everybody just drives on. [deadlyFrom]: the strength from which on a HEAD_ON is the end, null for never.
+ * How much a crash costs, chosen in the lobby: [share] of the speed, control and boost that a HARD one takes away, [damageShare] of the
+ * health and the top speed. NONE slows down like a NORMAL one, but the car stays whole. [deadlyFrom]: the strength from which on a
+ * HEAD_ON is the end, null for never.
  */
-enum class CrashImpact(val share: Double, val deadlyFrom: Double?) {
-    NONE(share = 0.0, deadlyFrom = null),
+enum class CrashImpact(val share: Double, val deadlyFrom: Double?, val damageShare: Double = share) {
+    NONE(share = 0.65, deadlyFrom = null, damageShare = 0.0),
     SOFT(share = 0.35, deadlyFrom = null),
     NORMAL(share = 0.65, deadlyFrom = 0.75),
     HARD(share = 1.0, deadlyFrom = 0.5),

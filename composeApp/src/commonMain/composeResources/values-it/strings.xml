@@ -4089,7 +4089,7 @@
     <string name="live_setting_lanes">Corsie per direzione</string>
     <string name="live_setting_lanes_description">Con una sola sorpassi sulla corsia opposta</string>
     <string name="live_setting_impact">Incidenti</string>
-    <string name="live_setting_impact_description">Quanto costa un incidente. Con «Nessuno» continui a guidare</string>
+    <string name="live_setting_impact_description">Quanto costa un incidente. Con «Nessuno» rallenti soltanto</string>
     <string name="live_option_impact_none">Nessuno</string>
     <string name="live_option_impact_soft">Leggeri</string>
     <string name="live_option_impact_hard">Duri</string>

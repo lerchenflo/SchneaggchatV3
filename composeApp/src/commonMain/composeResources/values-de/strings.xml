@@ -4095,7 +4095,7 @@
     <string name="live_setting_lanes">Spuren pro Richtung</string>
     <string name="live_setting_lanes_description">Bei nur einer überholst du auf der Gegenfahrbahn</string>
     <string name="live_setting_impact">Unfälle</string>
-    <string name="live_setting_impact_description">Wie viel ein Unfall kostet. Bei „Keine“ fährst du einfach weiter</string>
+    <string name="live_setting_impact_description">Wie viel ein Unfall kostet. Bei „Keine“ wirst du nur langsamer</string>
     <string name="live_option_impact_none">Keine</string>
     <string name="live_option_impact_soft">Leicht</string>
     <string name="live_option_impact_hard">Hart</string>

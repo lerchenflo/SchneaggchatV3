@@ -190,7 +190,6 @@ class RacerCar(start: CarState, private val values: CarValues, startAt: Long = 0
     }
 
     private fun loseControl(millis: Long) {
-        if (rules.impact == CrashImpact.NONE) return
         boostUntil = time
         spinUntil = time + millis
     }
@@ -199,7 +198,7 @@ class RacerCar(start: CarState, private val values: CarValues, startAt: Long = 0
     private fun keptOf(share: Double): Double = 1 - (1 - share) * rules.impact.share
 
     private fun losePower(share: Double) {
-        power = maxOf(LEAST_POWER, power - share * rules.impact.share)
+        power = maxOf(LEAST_POWER, power - share * rules.impact.damageShare)
     }
 
     private fun scrape(vehicle: Vehicle) {
