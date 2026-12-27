@@ -1,6 +1,5 @@
 package org.lerchenflo.schneaggchatv3mp.games.presentation.crossword
 
-import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -43,8 +42,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -64,6 +61,7 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.crossword.CrosswordPuzzle
 import org.lerchenflo.schneaggchatv3mp.games.domain.wordle.WordleLanguage
 import org.lerchenflo.schneaggchatv3mp.games.presentation.formatGameTime
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveBoardLayout
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.hud.keepGameKeys
 import org.lerchenflo.schneaggchatv3mp.games.presentation.wordle.WordleKeyboard
 import org.lerchenflo.schneaggchatv3mp.games.presentation.wordle.wordleKeyInput
 import org.lerchenflo.schneaggchatv3mp.sharedUi.buttons.NormalButton
@@ -265,11 +263,8 @@ private fun CrosswordContent(
 ) {
     val readableCellSize = with(LocalDensity.current) { READABLE_CELL_SIZE.toPx() }
     val viewport = remember(game.puzzle) { CrosswordViewport(game.puzzle, readableCellSize) }
-    val focusRequester = remember { FocusRequester() }
     val wasAlreadySolved = remember(game.puzzle) { game.isSolved }
 
-    // Hardware keyboards (desktop) type straight into the grid
-    LaunchedEffect(game.puzzle, game.isSolved) { focusRequester.requestFocus() }
     LaunchedEffect(viewport, viewport.viewSize, game.selectedCell, game.direction, game.isSolved) {
         if (game.isSolved) viewport.showWholeGrid() else viewport.showCurrentWord(game)
     }
@@ -300,8 +295,7 @@ private fun CrosswordContent(
                 onBackspace = { onAction(CrosswordAction.Backspace) },
                 onEnter = { onAction(CrosswordAction.NextClue) },
             )
-            .focusRequester(focusRequester)
-            .focusable(),
+            .keepGameKeys(isActive = !game.isSolved),
     ) {
         CrosswordGrid(
             game = game,

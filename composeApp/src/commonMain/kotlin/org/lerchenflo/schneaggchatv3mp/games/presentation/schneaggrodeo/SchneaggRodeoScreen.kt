@@ -1,7 +1,6 @@
 package org.lerchenflo.schneaggchatv3mp.games.presentation.schneaggrodeo
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -28,8 +27,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
@@ -45,6 +42,7 @@ import org.lerchenflo.schneaggchatv3mp.games.presentation.GameHud
 import org.lerchenflo.schneaggchatv3mp.games.presentation.GameOverOverlay
 import org.lerchenflo.schneaggchatv3mp.games.presentation.GamePauseOverlay
 import org.lerchenflo.schneaggchatv3mp.games.presentation.GameStartOverlay
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.hud.keepGameKeys
 import org.lerchenflo.schneaggchatv3mp.games.presentation.schneaggrodeo.render.RodeoTrack
 import org.lerchenflo.schneaggchatv3mp.games.presentation.schneaggrodeo.ui.RodeoAnnouncementBanner
 import org.lerchenflo.schneaggchatv3mp.games.presentation.schneaggrodeo.ui.RodeoControls
@@ -284,18 +282,12 @@ internal fun RodeoPlayArea(
     val downKey by rememberUpdatedState(state.downKey)
     val heldInput = remember { RodeoHeldInput() }
 
-    val focusRequester = remember { FocusRequester() }
-    // The overlays' buttons take the keyboard focus; hand it back to the play area whenever riding
-    // (re)starts so the keys keep working on desktop.
-    val riding = state.isPlaying && !state.isPaused
-    LaunchedEffect(riding) { focusRequester.requestFocus() }
-
     BoxWithConstraints(
         modifier = modifier
             .fillMaxWidth()
             .background(colors.background)
-            .focusRequester(focusRequester)
-            .focusable()
+            // While riding only: the overlays' buttons need the keys for themselves
+            .keepGameKeys(isActive = state.isPlaying && !state.isPaused, onLost = { heldInput.releaseKeys { currentOnAction(it) } })
             .rodeoInput(held = heldInput, steers = { steers }, downKey = { downKey }, onAction = { currentOnAction(it) }),
         contentAlignment = Alignment.Center
     ) {

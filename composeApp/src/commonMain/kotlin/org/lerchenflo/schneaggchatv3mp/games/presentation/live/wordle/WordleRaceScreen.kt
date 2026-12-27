@@ -1,6 +1,5 @@
 package org.lerchenflo.schneaggchatv3mp.games.presentation.live.wordle
 
-import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -16,13 +15,10 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -45,6 +41,7 @@ import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveMatchEnd
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveRoundCountdown
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveStatusBar
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveTimeCutAlarm
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.hud.keepGameKeys
 import org.lerchenflo.schneaggchatv3mp.games.presentation.wordle.WordleBoard
 import org.lerchenflo.schneaggchatv3mp.games.presentation.wordle.WordleKeyboard
 import org.lerchenflo.schneaggchatv3mp.games.presentation.wordle.rememberRevealedGuessCount
@@ -164,8 +161,6 @@ private fun OwnBoard(
     val guesses = state.match?.ownGuesses.orEmpty()
     val letters = (state.match?.letters ?: WordleSharedLetters()).let { if (revealedCount < guesses.size) it.without(state.ownUserId) else it }
     val keyStates = remember(guesses, revealedCount, letters) { letters.keyStates(own = guesses.take(revealedCount).keyStates()) }
-    val focusRequester = remember { FocusRequester() }
-    LaunchedEffect(Unit) { focusRequester.requestFocus() }
     LiveBoardLayout(
         header = header,
         controls = {
@@ -188,8 +183,7 @@ private fun OwnBoard(
                 onLetter = { onAction(WordleRaceAction.OnLetterClick(it)) },
                 onBackspace = { onAction(WordleRaceAction.OnBackspaceClick) },
             )
-            .focusRequester(focusRequester)
-            .focusable(),
+            .keepGameKeys(),
     ) {
         Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize().padding(vertical = 8.dp)) {
             WordleBoard(guesses = guesses, currentInput = state.typed, errorNonce = 0, revealedGuessCount = revealedCount)

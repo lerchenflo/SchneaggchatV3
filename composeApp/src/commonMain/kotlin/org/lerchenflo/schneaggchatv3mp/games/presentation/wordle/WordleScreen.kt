@@ -1,6 +1,5 @@
 package org.lerchenflo.schneaggchatv3mp.games.presentation.wordle
 
-import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -25,14 +24,11 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -49,6 +45,7 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.wordle.WordleLanguage
 import org.lerchenflo.schneaggchatv3mp.games.domain.wordle.WordlePuzzle
 import org.lerchenflo.schneaggchatv3mp.games.domain.wordle.keyStates
 import org.lerchenflo.schneaggchatv3mp.games.presentation.formatGameTime
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.hud.keepGameKeys
 import org.lerchenflo.schneaggchatv3mp.sharedUi.buttons.NormalButton
 import org.lerchenflo.schneaggchatv3mp.sharedUi.core.ActivityTitle
 import schneaggchatv3mp.composeapp.generated.resources.Res
@@ -200,7 +197,6 @@ private fun WordleContent(
     onAction: (WordleAction) -> Unit,
 ) {
     val puzzle = game.puzzle
-    val focusRequester = remember { FocusRequester() }
 
     val revealedGuessCount = rememberRevealedGuessCount(puzzle, game.guesses)
     val isRevealing = revealedGuessCount < game.guesses.size
@@ -208,11 +204,6 @@ private fun WordleContent(
     // Only revealed guesses color the keys, so the keyboard never spoils a row mid-flip
     val keyStates = remember(game.guesses, revealedGuessCount) {
         game.guesses.take(revealedGuessCount).keyStates()
-    }
-
-    // Hardware keyboards (desktop) type straight into the board
-    LaunchedEffect(game.isFinished) {
-        if (!game.isFinished) focusRequester.requestFocus()
     }
 
     Column(
@@ -224,8 +215,7 @@ private fun WordleContent(
                 onBackspace = { onAction(WordleAction.Backspace) },
                 onEnter = { onAction(WordleAction.SubmitGuess) },
             )
-            .focusRequester(focusRequester)
-            .focusable(),
+            .keepGameKeys(isActive = !game.isFinished),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Row(

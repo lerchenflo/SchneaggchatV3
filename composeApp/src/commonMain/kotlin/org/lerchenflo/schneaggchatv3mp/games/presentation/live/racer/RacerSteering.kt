@@ -158,9 +158,10 @@ private suspend fun AwaitPointerEventScope.followUntilUp(finger: PointerId, onMo
     } while (change.pressed)
 }
 
+private val LightHornKeys = setOf(Key.ShiftLeft, Key.ShiftRight, Key.L)
 private val BlinkerKeys = mapOf(Key.Q to BlinkerSide.LEFT, Key.E to BlinkerSide.RIGHT, Key.H to BlinkerSide.HAZARD)
 
-/** Arrow keys or WASD, L for the light horn, space for the boost, Q and E for the blinkers, H for the hazard lights, B to look back. */
+/** Arrow keys or WASD, Shift or L for the light horn, space for the boost, Q and E for the blinkers, H for the hazard lights, B to look back. */
 @Composable
 internal fun Modifier.driveWithKeys(steering: RacerSteering, onAction: (RacerLiveAction) -> Unit): Modifier = takeGameKeys(
     onLost = {
@@ -172,7 +173,7 @@ internal fun Modifier.driveWithKeys(steering: RacerSteering, onAction: (RacerLiv
     val blinker = BlinkerKeys[event.key]
     when {
         blinker != null -> if (steering.isNewlyPressed(event.key, isDown)) onAction(RacerLiveAction.OnBlinkerPress(blinker))
-        event.key == Key.L -> if (steering.isNewlyPressed(event.key, isDown) || !isDown) onAction(RacerLiveAction.OnLightHornHold(isDown))
+        event.key in LightHornKeys -> if (steering.isNewlyPressed(event.key, isDown) || !isDown) onAction(RacerLiveAction.OnLightHornHold(isDown))
         event.key == Key.B -> steering.looksBack = isDown
         event.key == Key.Spacebar -> if (isDown) onAction(RacerLiveAction.OnBoost)
         else -> return@takeGameKeys steering.onKey(event.key, isDown)
