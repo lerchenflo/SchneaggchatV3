@@ -1,7 +1,7 @@
 package org.lerchenflo.schneaggchatv3mp.games.presentation.live.racer.world
 
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.KMH
-import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.MIN_SPEED
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.START_SPEED
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.Follower
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.Point3
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.Spring
@@ -86,7 +86,7 @@ internal class RacerCamera {
         val before = x.value
         x.follow(car.x, seconds)
         sideSpeed.follow(if (seconds > 0f) (x.value - before) / seconds else 0f, seconds)
-        speedShare.follow(shareBetween(speed.toFloat(), MIN_SPEED.toFloat(), FULL_EFFECT_SPEED.toFloat()), seconds)
+        speedShare.follow(shareBetween(speed.toFloat(), START_SPEED.toFloat(), FULL_EFFECT_SPEED.toFloat()), seconds)
         boost.follow(if (isBoosting) 1f else 0f, seconds)
         punch.follow(0f, seconds)
         shakeStrength *= exp(-seconds / SHAKE_SECONDS)

@@ -9,7 +9,7 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.live.RacerMatch
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.RacerOverview
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.RacerStanding
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.CarState
-import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.MIN_SPEED
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.START_SPEED
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.RacerRace
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.previewLobbyState
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.previewUsers
@@ -18,7 +18,7 @@ import org.lerchenflo.schneaggchatv3mp.games.presentation.live.previewUsers
 
 internal const val PREVIEW_RACER_NOW = 30_000L
 
-private fun previewReport(place: Double) = CarReport(at = PREVIEW_RACER_NOW, state = CarState(x = 5.25, place = place, speed = 2 * MIN_SPEED, sideways = 0.0))
+private fun previewReport(place: Double) = CarReport(at = PREVIEW_RACER_NOW, state = CarState(x = 5.25, place = place, speed = 2 * START_SPEED, sideways = 0.0))
 
 internal fun previewRacerState(): RacerLiveState {
     val match = RacerMatch(
