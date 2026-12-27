@@ -13,8 +13,8 @@ import org.lerchenflo.schneaggchatv3mp.games.presentation.live.vehicles.cage.div
 import kotlin.math.abs
 
 private const val LAMP_FRAME = 0.008f
-private const val SEAM_WIDTH = 0.007f
-private const val SEAM_LIFT = 0.003f
+internal const val SEAM_WIDTH = 0.007f
+internal const val SEAM_LIFT = 0.003f
 
 /** As a share of the width at the wheels. */
 private const val TIRES_REACH = 0.97f
@@ -42,7 +42,7 @@ private fun shellOf(form: CarForm, detail: Detail): Cage = carBody(form).divided
 
 /** Clear and flush with the body, over the lamps. */
 private fun lampCover(form: CarForm, detail: Detail): Cage {
-    val closed = CarCage(form).cage.mirrored().apply { sink(CarAreas.Headlight, LAMP_FRAME, depth = 0.002f, rim = CarSkins.Trim, floor = CarSkins.LampCover, corners = 1) }
+    val closed = CarCage(form).cage.mirrored().apply { sink(CarAreas.Headlight, LAMP_FRAME, depth = 0.002f, rim = CarSkins.Trim, floor = CarSkins.LampCover, corners = form.lampCorners) }
     return closed.around(CarSkins.LampCover, rings = 3).divided(detail.divisions).fittedTo(form)
 }
 
@@ -64,16 +64,16 @@ internal fun carBody(form: CarForm): Cage = CarCage(form).cage.mirrored().apply 
     window(CarAreas.Windscreen, frame = 0.03f)
     window(CarAreas.RearWindow, frame = 0.03f)
     window(CarAreas.SideWindow, frame = 0.02f)
-    sink(CarAreas.Headlight, width = LAMP_FRAME, depth = 0.004f, rim = CarSkins.Trim, corners = 1)
-    sink(CarAreas.Headlight, width = 0.012f, depth = 0.075f, rim = CarSkins.LampWall, floor = form.lampFloor, corners = 1)
-    sink(CarAreas.RearLamp, width = 0.012f, depth = 0.014f, rim = CarSkins.Trim, corners = 1)
-    sink(CarAreas.RearLamp, width = 0.02f, depth = -0.008f, rim = CarSkins.RearLampBright, floor = CarSkins.RearLampDark, corners = 1)
+    sink(CarAreas.Headlight, width = LAMP_FRAME, depth = 0.004f, rim = CarSkins.Trim, corners = form.lampCorners)
+    sink(CarAreas.Headlight, width = 0.012f, depth = form.lampDepth, rim = form.lampWall, floor = form.lampFloor, corners = form.lampCorners)
+    sink(CarAreas.RearLamp, width = 0.012f, depth = 0.014f, rim = CarSkins.Trim, corners = form.lampCorners)
+    sink(CarAreas.RearLamp, width = 0.02f, depth = -0.008f, rim = if (form.hasRoundLamps) CarSkins.RearLampPanel else CarSkins.RearLampBright, floor = form.rearLampFloor, corners = form.lampCorners)
     sink(CarAreas.LampPanel, width = 0.012f, depth = 0.014f, rim = CarSkins.Trim, floor = CarSkins.Trim)
     opening(CarAreas.Grille, frame = 0.014f, depth = 0.05f)
     opening(CarAreas.Intake, frame = 0.02f, depth = 0.09f)
     opening(CarAreas.SideIntake, frame = 0.02f, depth = 0.06f)
     opening(CarAreas.SideVent, frame = 0.02f, depth = 0.05f)
-    sink(CarAreas.PlateBay, width = 0.03f, depth = 0.025f, rim = CarSkins.Lacquer, floor = CarSkins.Lacquer, corners = 1)
+    sink(CarAreas.PlateBay, width = 0.03f, depth = if (form.hasSoftEnds) 0.05f else 0.025f, rim = CarSkins.Lacquer, floor = CarSkins.Lacquer, corners = 1)
     sink(CarAreas.Diffuser, width = 0.03f, depth = 0.05f, rim = CarSkins.Plastic, floor = CarSkins.Plastic)
 }
 

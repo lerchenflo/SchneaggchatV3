@@ -32,10 +32,19 @@ internal class CarForm(
     /** Dark plastic around the lower edge, as on cars for bad roads. */
     val hasCladding: Boolean = false,
     val exhausts: Int = 2,
+    val exhaustRadius: Float = 0.047f,
     /** One big round light in front of a mirror, as cars had them before the light lines. */
     val hasOldLamps: Boolean = false,
-    /** Three round lights in front and at the rear, as the Japanese liked them in the nineties. */
+    /** Wide ones with three round lights in front, four of them in a black oval at the rear, and the indicators in the bumper. */
     val hasRoundLamps: Boolean = false,
+    /** Painted down to the lowest edge. */
+    val hasPaintedSkirts: Boolean = false,
+    /** A round one in front of the rear wheels. */
+    val hasBrakeDucts: Boolean = false,
+    /** Where air goes into the bonnet. */
+    val hasBonnetScoop: Boolean = false,
+    /** Round corners, nowhere an edge from the side to the front or the rear. */
+    val hasSoftEnds: Boolean = false,
     /** Black ones that are not painted, and a strip of the same along the doors. */
     val hasPlasticBumpers: Boolean = false,
     /** Folded sheet metal as in the eighties and nineties, not pressed into one round shape. */
@@ -93,10 +102,12 @@ internal class EndForm(
     val rise: Float = 0f,
     /** The number of the column where the lamps begin, counted from the middle. */
     val lampsFrom: Int = 3,
+    /** The one where they end, the last one is the corner of the car. */
+    val lampsUntil: Int = 6,
 )
 
-/** On the boot, both are black: LIP is a small one, GT_WING a big one that stands high above it. */
-internal enum class SpoilerForm { NONE, LIP, GT_WING }
+/** On the boot: LIP is a small black one, HOOP a big one in the color of the car that stands high above it. */
+internal enum class SpoilerForm { NONE, LIP, HOOP }
 
-/** SLIM lies between the lamps, TALL reaches down from there, WIDE_MOUTH is one large opening below them. */
-internal enum class GrilleForm { SLIM, TALL, WIDE_MOUTH }
+/** SLIM lies between the lamps, TALL reaches down from there, WIDE_MOUTH is one large opening below them, LOW_MOUTH a flat one far down. */
+internal enum class GrilleForm { SLIM, TALL, WIDE_MOUTH, LOW_MOUTH }

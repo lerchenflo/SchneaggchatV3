@@ -5,27 +5,28 @@ import androidx.compose.ui.graphics.Color
 /** From the nineties: round, with a long bonnet and a big wing. */
 internal val SportsCar = CarForm(
     length = 4.45f, width = 1.81f, sill = 0.17f,
-    wheel = WheelForm(radius = 0.33f, width = 0.25f, spokes = 5, rimShare = 0.7f, rim = Color(0xFFC3C8CD)),
-    frontAxle = -1.3f, rearAxle = 1.25f, archGap = 0.028f,
-    shoulder = Profile(-2.225f to 0.6f, -1.3f to 0.8f, -0.5f to 0.83f, 0.5f to 0.86f, 1.25f to 0.93f, 2.225f to 0.9f),
-    deck = Profile(-2.225f to 0.62f, -1.7f to 0.76f, -0.9f to 0.88f, 1.5f to 0.98f, 2.225f to 0.95f),
-    plan = Profile(-2.225f to 0.9f, -1.3f to 0.985f, -0.2f to 0.955f, 1.25f to 1f, 2.225f to 0.92f),
+    wheel = WheelForm(radius = 0.335f, width = 0.25f, spokes = 6, spokeWidth = 1.45f, rimShare = 0.76f, rim = Color(0xFFC3C8CD), caliper = Color(0xFFB0161C)),
+    frontAxle = -1.3f, rearAxle = 1.25f, archGap = 0.025f,
+    shoulder = Profile(-2.225f to 0.72f, -1.8f to 0.78f, -1.3f to 0.835f, -0.5f to 0.845f, 0.4f to 0.86f, 1.25f to 0.95f, 2.225f to 0.9f),
+    deck = Profile(-2.225f to 0.66f, -1.7f to 0.79f, -0.9f to 0.89f, 1.5f to 0.985f, 1.95f to 0.975f, 2.225f to 0.93f),
+    plan = Profile(-2.225f to 0.92f, -1.3f to 0.985f, -0.2f to 0.935f, 0.5f to 0.95f, 1.25f to 1f, 2.225f to 0.92f),
     doorGaps = -0.6f to 0.6f, hasRearDoors = false,
     cabin = CabinForm(
         frontBase = -0.9f, frontTop = -0.02f, rearTop = 0.72f, rearBase = 1.72f,
         roof = Profile(-0.02f to 1.225f, 0.33f to 1.262f, 0.75f to 1.235f),
-        baseShare = 0.88f, topShare = 0.64f, roofDrop = 0.05f,
-        stations = CabinStations(rearTop = 9, rearBase = 12, lastWindow = 10),
+        baseShare = 0.87f, topShare = 0.64f, roofDrop = 0.065f,
+        stations = CabinStations(rearTop = 9, rearBase = 12, lastWindow = 11),
     ),
     front = EndForm(
-        heights = listOf(0.16f, 0.24f, 0.4f, 0.49f, 0.61f, 0.65f), backs = listOf(0.04f, 0f, 0.01f, 0.07f, 0.17f, 0.25f),
-        cornerBack = 0.3f, cornerShare = 0.9f, rise = 0.05f,
+        heights = listOf(0.13f, 0.2f, 0.35f, 0.495f, 0.655f, 0.685f), backs = listOf(0f, 0.03f, 0.01f, 0.03f, 0.17f, 0.21f),
+        cornerBack = 0.22f, cornerShare = 0.94f, lampsFrom = 2, lampsUntil = 5,
     ),
     rear = EndForm(
-        heights = listOf(0.22f, 0.36f, 0.52f, 0.67f, 0.86f, 0.94f), backs = listOf(0.07f, 0.02f, 0f, 0.03f, 0.05f, 0.05f),
-        cornerBack = 0.16f, cornerShare = 0.92f,
+        heights = listOf(0.22f, 0.34f, 0.49f, 0.67f, 0.825f, 0.915f), backs = listOf(0.07f, 0.02f, 0f, 0.03f, 0.05f, 0.09f),
+        cornerBack = 0.26f, cornerShare = 0.95f, lampsFrom = 1, lampsUntil = 5,
     ),
-    grille = GrilleForm.WIDE_MOUTH, spoiler = SpoilerForm.GT_WING, exhausts = 1, hasRoundLamps = true,
+    grille = GrilleForm.LOW_MOUTH, spoiler = SpoilerForm.HOOP, exhausts = 1, exhaustRadius = 0.07f,
+    hasRoundLamps = true, hasPaintedSkirts = true, hasBrakeDucts = true, hasBonnetScoop = true, hasSoftEnds = true,
 )
 
 /** From the eighties, with an open roof and golden rims. */

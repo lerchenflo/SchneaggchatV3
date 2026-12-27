@@ -17,7 +17,9 @@ import org.lerchenflo.schneaggchatv3mp.games.presentation.live.vehicles.cage.rou
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
+import kotlin.math.sign
 import kotlin.math.sin
+import kotlin.math.sqrt
 
 private const val MIRROR_BEHIND_SCREEN = 0.4f
 private const val PLATE_WIDTH = 0.5f
@@ -36,10 +38,13 @@ internal fun MeshBuilder.carParts(form: CarForm, surface: CageSurface, detail: D
     when (form.spoiler) {
         SpoilerForm.NONE -> Unit
         SpoilerForm.LIP -> lipSpoiler(form, detail)
-        SpoilerForm.GT_WING -> gtWing(form, detail)
+        SpoilerForm.HOOP -> hoopWing(form, detail)
     }
     if (detail == Detail.SIMPLE) return
     if (form.cabin.isOpen) screenFrame(form)
+    if (form.hasBrakeDucts) brakeDucts(form, surface, detail)
+    if (form.hasBonnetScoop) bonnetScoop(surface, detail)
+    if (form.hasSoftEnds) fuelLid(form, surface)
     calipers(form)
     handles(form, surface)
     posts(form, surface)
@@ -56,7 +61,9 @@ private fun MeshBuilder.plates(form: CarForm, surface: CageSurface) {
         block(Point3(0f, y, (z + 0.012f) * side), PLATE_WIDTH + 0.02f, PLATE_HEIGHT + 0.02f, 0.016f, CarSkins.Plastic, divisions = 0)
         block(Point3(0f, y, (z + 0.016f) * side), PLATE_WIDTH, PLATE_HEIGHT, 0.016f, CarSkins.NumberPlate, divisions = 0)
     }
-    plate(form.front.heights[2], side = -1f) { x, y -> surface.fromFront(x, y)?.let { Spot(it.place - Point3(0f, 0f, BARS_LIFT), it.out) } }
+    // Under a low mouth, so that air gets in
+    val front = if (form.grille == GrilleForm.LOW_MOUTH) form.front.heights[1] - 0.01f else form.front.heights[2]
+    plate(front, side = -1f) { x, y -> surface.fromFront(x, y)?.let { Spot(it.place - Point3(0f, 0f, BARS_LIFT), it.out) } }
     plate((form.rear.heights[2] + form.rear.heights[3]) / 2, side = 1f, surface::fromBehind)
 }
 
@@ -67,8 +74,8 @@ private fun MeshBuilder.exhausts(form: CarForm, surface: CageSurface, detail: De
     val sides = detail.sides / 2
     for (side in Sides.take(form.exhausts)) {
         val end = spot.place.copy(x = side * x) + Point3(0f, 0f, 0.02f)
-        tube(end + Point3(0f, 0f, -0.12f), end, 0.047f, 0.05f, CarSkins.Chrome.color, sides = sides, glow = CarSkins.Chrome.finish.mark)
-        tube(end + Point3(0f, 0f, -0.02f), end + Point3(0f, 0f, 0.002f), 0.042f, 0.042f, CarSkins.Dark.color, sides = sides, glow = CarSkins.Dark.finish.mark)
+        tube(end + Point3(0f, 0f, -0.12f), end, form.exhaustRadius, form.exhaustRadius + 0.003f, CarSkins.Chrome.color, sides = sides, glow = CarSkins.Chrome.finish.mark)
+        tube(end + Point3(0f, 0f, -0.02f), end + Point3(0f, 0f, 0.002f), form.exhaustRadius - 0.005f, form.exhaustRadius - 0.005f, CarSkins.Dark.color, sides = sides, glow = CarSkins.Dark.finish.mark)
     }
 }
 
@@ -85,17 +92,17 @@ private fun MeshBuilder.mirror(form: CarForm, side: Float, detail: Detail) {
         if (index % 4 < 2) corner else Point3(middle.x + (corner.x - middle.x) * 0.72f, middle.y + (corner.y - middle.y) * 0.62f, corner.z)
     }
     cageSkin(roundedBlock(corners, skin, rear = CarSkins.Mirror).divided(detail.divisions))
-    mirrorFoot(from = Point3(side * form.width / 2 * form.plan.at(z) * form.cabin.baseShare, form.shoulder.at(z) + 0.02f, z), to = middle + Point3(-side * 0.03f, 0.015f - height / 2, 0f), detail.divisions)
+    mirrorFoot(from = Point3(side * form.width / 2 * form.plan.at(z) * form.cabin.baseShare, form.shoulder.at(z) + 0.02f, z), to = middle + Point3(-side * 0.03f, 0.015f - height / 2, 0f), if (form.hasSoftEnds) CarSkins.Lacquer else CarSkins.Trim, detail.divisions)
 }
 
 /** From the lower corner of the side window up to the mirror. */
-private fun MeshBuilder.mirrorFoot(from: Point3, to: Point3, divisions: Int) {
+private fun MeshBuilder.mirrorFoot(from: Point3, to: Point3, skin: Skin, divisions: Int) {
     val corners = boxCorners((from + to) * 0.5f, 0f, 0.05f, 0.08f).mapIndexed { index, corner ->
         val isLeft = index % 4 == 0 || index % 4 == 3
         val end = if (isLeft == (from.x < to.x)) from else to
         Point3(end.x, corner.y + end.y - (from.y + to.y) / 2, corner.z)
     }
-    cageSkin(roundedBlock(corners, CarSkins.Trim).divided(divisions))
+    cageSkin(roundedBlock(corners, skin).divided(divisions))
 }
 
 private fun MeshBuilder.handles(form: CarForm, surface: CageSurface) {
@@ -128,15 +135,54 @@ private const val STRIP_HEIGHT = 0.4f
 
 private fun MeshBuilder.grille(form: CarForm, surface: CageSurface) {
     val front = form.front.heights
-    fun bars(from: Float, to: Float, count: Int, halfWidth: Float) = repeat(count) { number ->
+    fun bars(from: Float, to: Float, count: Int, halfWidth: Float, skin: Skin = CarSkins.Trim) = repeat(count) { number ->
         val y = from + (to - from) * (number + 1) / (count + 1)
         val line = (-8..8).mapNotNull { surface.fromFront(it * halfWidth / 8, y, CarSkins.Dark) }
-        band(line, width = 0.012f, lift = BARS_LIFT, skin = CarSkins.Trim)
+        band(line, width = 0.012f, lift = BARS_LIFT, skin = skin)
     }
     when (form.grille) {
         GrilleForm.WIDE_MOUTH -> bars(front[1], front[3], count = 6, halfWidth = form.width * 0.24f)
         GrilleForm.SLIM -> bars(front[3], front[4], count = 3, halfWidth = form.width * 0.23f)
+        GrilleForm.LOW_MOUTH -> bars(front[1], front[2], count = 8, halfWidth = form.width * 0.185f, skin = CarSkins.Mirror)
         GrilleForm.TALL -> bars(front[2], front[4], count = 7, halfWidth = form.width * 0.23f)
+    }
+}
+
+/** On one side only, over the turbocharger. */
+private fun MeshBuilder.bonnetScoop(surface: CageSurface, detail: Detail) {
+    val spot = surface.fromAbove(-0.3f, -1.42f) ?: return
+    val behind = surface.fromAbove(-0.3f, -1.12f) ?: return
+    val low = 0.02f
+    fun corners(half: Float, front: Point3, rise: Float, rear: Point3) = listOf(
+        Point3(rear.x - half * 0.6f, rear.y - low, rear.z), Point3(rear.x + half * 0.6f, rear.y - low, rear.z), Point3(front.x + half, front.y - low, front.z), Point3(front.x - half, front.y - low, front.z),
+        Point3(rear.x - half * 0.6f, rear.y, rear.z), Point3(rear.x + half * 0.6f, rear.y, rear.z), Point3(front.x + half, front.y + rise, front.z), Point3(front.x - half, front.y + rise, front.z),
+    )
+    cageSkin(roundedBlock(corners(0.15f, spot.place, 0.055f, behind.place), CarSkins.Lacquer).divided(detail.divisions))
+    cageSkin(roundedBlock(corners(0.115f, spot.place - Point3(0f, 0f, 0.012f), 0.034f, behind.place - Point3(0f, 0.02f, 0f)), CarSkins.Dark).divided(1))
+}
+
+/** The gap around its lid, on the right side above the rear wheel. */
+private fun MeshBuilder.fuelLid(form: CarForm, surface: CageSurface) {
+    val z = form.rearAxle + 0.3f
+    val y = form.shoulder.at(z) - 0.14f
+    val outline = (0..LID_STEPS).mapNotNull { step ->
+        val angle = 2 * PI.toFloat() * step / LID_STEPS
+        // Between a circle and a square
+        fun reach(share: Float) = sign(share) * sqrt(abs(share))
+        surface.fromRight(z + 0.075f * reach(cos(angle)), y + 0.075f * reach(sin(angle)))
+    }
+    band(outline, width = SEAM_WIDTH, lift = SEAM_LIFT, skin = CarSkins.Dark)
+}
+
+private const val LID_STEPS = 32
+
+private fun MeshBuilder.brakeDucts(form: CarForm, surface: CageSurface, detail: Detail) {
+    val spot = surface.fromRight(form.rearAxle - form.wheel.radius - 0.13f, form.sill + 0.24f) ?: return
+    bothSides(listOf(spot)) { spots, _ ->
+        fun disc(radius: Float, lift: Float, skin: Skin) =
+            tube(spots.single().lifted(-0.02f), spots.single().lifted(lift), radius, radius, skin.color, sides = detail.sides / 2, glow = skin.finish.mark)
+        disc(0.062f, 0.016f, CarSkins.Lacquer)
+        disc(0.05f, 0.018f, CarSkins.Dark)
     }
 }
 
@@ -187,9 +233,19 @@ private fun MeshBuilder.onTheGlass(form: CarForm, surface: CageSurface) {
         band(line, width = 0.02f, lift = 0.012f, skin = CarSkins.Dark)
     }
     if (cabin.isClosedBehind || cabin.isOpen) return
-    val brake = (-4..4).mapNotNull { surface.fromAbove(it * 0.035f, cabin.rearTop + 0.05f) }
-    band(brake.asReversed(), width = 0.018f, lift = 0.004f, skin = CarSkins.RearLampBright)
+    val onBoot = form.rear.heights[4] + 0.03f
+    val brake = (-4..4).mapNotNull { if (form.hasRoundLamps) surface.fromBehind(it * 0.045f, onBoot) else surface.fromAbove(it * 0.035f, cabin.rearTop + 0.05f) }
+    if (form.hasRoundLamps) {
+        band(brake.asReversed(), width = 0.036f, lift = 0.003f, skin = CarSkins.Trim)
+        rearWiper(form, surface)
+    }
+    band(brake.asReversed(), width = 0.018f, lift = 0.005f, skin = CarSkins.RearLampBright)
     surface.fromAbove(0f, cabin.rearTop - 0.14f)?.let { aerial(it) }
+}
+
+private fun MeshBuilder.rearWiper(form: CarForm, surface: CageSurface) {
+    val line = (0..8).mapNotNull { step -> surface.fromAbove(0.02f + step * 0.05f, form.cabin.rearBase - 0.13f - step * 0.022f) }
+    band(line, width = 0.02f, lift = 0.012f, skin = CarSkins.Dark)
 }
 
 /** The windscreen of an open car, seen from behind it is only glass. */
@@ -229,45 +285,42 @@ private fun MeshBuilder.lipSpoiler(form: CarForm, detail: Detail) {
 private const val LIP_HEIGHT = 0.08f
 private const val LIP_BEFORE_REAR = 0.17f
 
-/** A blade on two stands, with a plate at each end. */
-private fun MeshBuilder.gtWing(form: CarForm, detail: Detail) {
-    val skin = CarSkins.Trim
+/** In the color of the car: it grows out of the fenders and runs over the boot in one curve. */
+private fun MeshBuilder.hoopWing(form: CarForm, detail: Detail) {
     val end = form.length / 2
-    val z = end - 0.1f
-    wingBlade(z, skin, detail)
-    fun boot(at: Float) = form.deck.at(at) - 0.02f
-    for (side in Sides) {
-        plate(
-            side * WING_WIDTH / 2, width = 0.018f, skin,
-            z + 0.2f to WING_HEIGHT - 0.1f, z - 0.2f to WING_HEIGHT - 0.1f, z - 0.2f to WING_HEIGHT + 0.06f, z + 0.2f to WING_HEIGHT + 0.12f,
-        )
-        plate(
-            side * WING_STAND, width = 0.022f, skin,
-            end - 0.14f to boot(end - 0.14f), end - 0.36f to boot(end - 0.36f), z - 0.1f to WING_HEIGHT, z + 0.06f to WING_HEIGHT,
-        )
-    }
-}
-
-/** Thickest in its front half, the rear edge is the highest. */
-private fun MeshBuilder.wingBlade(z: Float, skin: Skin, detail: Detail) {
+    val foot = form.shoulder.at(end - 0.45f) - 0.06f
+    // Across, up, along, how deep and how thick it is there
+    val right = listOf(
+        HoopPart(0f, HOOP_HEIGHT, end - 0.03f, 0.24f, 0.034f),
+        HoopPart(0.4f, HOOP_HEIGHT - 0.015f, end - 0.035f, 0.24f, 0.034f),
+        HoopPart(0.61f, HOOP_HEIGHT - 0.05f, end - 0.06f, 0.25f, 0.04f),
+        HoopPart(0.68f, HOOP_HEIGHT - 0.14f, end - 0.12f, 0.26f, 0.045f),
+        HoopPart(0.7f, foot + 0.12f, end - 0.29f, 0.33f, 0.055f),
+        HoopPart(0.715f, foot, end - 0.42f, 0.5f, 0.08f),
+    )
+    val parts = right.drop(1).asReversed().map { it.copy(across = -it.across) } + right
     val cage = Cage()
-    val outline = listOf(-0.16f to -0.014f, -0.16f to 0.014f, -0.07f to 0.03f, 0.16f to 0.066f, 0.16f to 0.054f, -0.07f to -0.015f)
-    val (left, right) = Sides.map { side -> outline.map { (back, up) -> cage.point(Point3(side * WING_WIDTH / 2, WING_HEIGHT + up, z + back)) } }
-    for (edge in outline.indices) {
-        val next = (edge + 1) % outline.size
-        cage.face(left[edge], right[edge], right[next], left[next], skin)
-        cage.crease(left[edge], right[edge], SOFT)
+    val rings = parts.mapIndexed { index, part ->
+        val before = parts[maxOf(index - 1, 0)]
+        val after = parts[minOf(index + 1, parts.lastIndex)]
+        val ahead = Point3(after.across - before.across, after.up - before.up, 0f).normalized()
+        val out = Point3(-ahead.y, ahead.x, 0f)
+        HoopOutline.map { (back, up) -> cage.point(Point3(part.across, part.up, part.along + back * part.depth) + out * (up * part.thickness)) }
+    }
+    for ((one, next) in rings.zipWithNext()) for (edge in HoopOutline.indices) {
+        val other = (edge + 1) % HoopOutline.size
+        cage.face(one[edge], next[edge], next[other], one[other], CarSkins.Lacquer)
     }
     cageSkin(cage.divided(detail.divisions))
 }
 
-private const val WING_WIDTH = 1.62f
+private data class HoopPart(val across: Float, val up: Float, val along: Float, val depth: Float, val thickness: Float)
+
+/** Shares of its depth and thickness, thickest in front. */
+private val HoopOutline = listOf(-0.5f to -0.35f, -0.5f to 0.35f, -0.2f to 0.6f, 0.5f to 0.4f, 0.5f to 0.1f, -0.2f to -0.6f)
 
 /** Above the road. */
-private const val WING_HEIGHT = 1.29f
-
-/** From the middle of the car. */
-private const val WING_STAND = 0.46f
+private const val HOOP_HEIGHT = 1.25f
 
 private fun MeshBuilder.rail(form: CarForm, side: Float) {
     val x = side * form.width / 2 * (form.cabin.topShare - 0.01f)

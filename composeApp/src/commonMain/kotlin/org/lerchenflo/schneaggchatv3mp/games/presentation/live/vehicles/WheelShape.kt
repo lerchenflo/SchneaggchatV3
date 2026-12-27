@@ -30,6 +30,8 @@ internal class WheelForm(
     val width: Float,
     val spokes: Int = 5,
     val isDoubleSpoke: Boolean = false,
+    /** 1 is a normal one. */
+    val spokeWidth: Float = 1f,
     /** Of the whole radius. */
     val rimShare: Float = 0.72f,
     val rim: Color = Color(0xFFB4B9BF),
@@ -72,7 +74,7 @@ private fun MeshBuilder.wheel(form: WheelForm, x: Float, side: Float, detail: De
     ring(Skin(Finish.GLASS, Color(0xFF0B0C0E)), half * 0.6f to rim * 0.1f, half * 0.68f to rim * 0.085f, half * 0.7f to 0.001f)
     if (form.isSteel) steel(form, x, side, metal, detail) else repeat(form.spokes) { number ->
         val angle = number * TURN / form.spokes
-        if (form.isDoubleSpoke) Sides.forEach { twin -> spoke(form, x, side, metal, angle, lean = twin * TURN / form.spokes * 0.17f, wide = 0.6f, detail.divisions - 1) } else spoke(form, x, side, metal, angle, lean = 0f, wide = 1f, detail.divisions - 1)
+        if (form.isDoubleSpoke) Sides.forEach { twin -> spoke(form, x, side, metal, angle, lean = twin * TURN / form.spokes * 0.17f, wide = 0.6f, detail.divisions - 1) } else spoke(form, x, side, metal, angle, lean = 0f, wide = form.spokeWidth, detail.divisions - 1)
     }
     if (detail == Detail.FULL) repeat(BOLTS) { number ->
         val angle = (number + 0.5f) * TURN / BOLTS

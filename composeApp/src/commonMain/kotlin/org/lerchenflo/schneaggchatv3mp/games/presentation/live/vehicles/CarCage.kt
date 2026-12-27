@@ -55,6 +55,10 @@ private val EndColumns = DeckWidths.asReversed().map { it.coerceAtMost(1f) }
 
 /** Under doors that stand upright, their lower edge is as wide as the roof. */
 private val DoorColumns = listOf(0f, 0.28f, 0.56f, 0.78f, 0.92f, 0.98f, 1f)
+
+/** With wide lamps that lie back, their outer end leans inwards. */
+private val WideLampColumns = listOf(0f, 0.18f, 0.35f, 0.52f, 0.74f, 0.965f, 1f)
+private val WideLampTops = listOf(0f, 0.18f, 0.37f, 0.53f, 0.73f, 0.92f, 1f)
 private const val INTAKE = 1
 private const val BUMPER = 2
 private const val LAMPS = 3
@@ -167,7 +171,12 @@ internal class CarCage(private val form: CarForm) {
 
     private fun endPoint(end: EndForm, side: Float, column: Int, line: Int): Point3 {
         val isUnderDoors = side == REAR_END && line == EDGE && form.hasUprightRear
-        val across = (if (isUnderDoors) DoorColumns else EndColumns)[column] * if (side == FRONT_END && column == MOUTH && form.grille == GrilleForm.WIDE_MOUTH) MouthWidths[line] else 1f
+        val columns = when {
+            isUnderDoors -> DoorColumns
+            side == FRONT_END && form.hasRoundLamps -> if (line > LAMPS) WideLampTops else WideLampColumns
+            else -> EndColumns
+        }
+        val across = columns[column] * if (side == FRONT_END && column == MOUTH && form.grille == GrilleForm.WIDE_MOUTH) MouthWidths[line] else 1f
         val rise = if (line >= LAMPS) end.rise * across * across else 0f
         val back = end.backs[line] + cornerBack(end, side, line) * across.pow(CORNER_CURVE)
         return Point3(across * half * end.cornerShare * flankWidths[line], end.heights[line] + rise, side * (form.length / 2 - back))
@@ -298,11 +307,13 @@ internal class CarCage(private val form: CarForm) {
 
     // ── Faces, counterclockwise seen from outside ──
 
+    private val skirt: Skin get() = if (form.hasPaintedSkirts) CarSkins.Lacquer else CarSkins.Plastic
+
     private fun coverFlank() {
         for (station in 0 until LAST_STATION) for (line in 0 until SHOULDER) {
             if (line < ARCH_LINE && isOverWheel(station)) continue
             val skin = when {
-                line == SILL -> CarSkins.Plastic
+                line == SILL -> skirt
                 station < FRONT_ARCH || station >= REAR_ARCH + ARCH_STATIONS -> skinAtEnd(line)
                 form.hasSideVents && station == DOOR_FRONT - 1 && line == ARCH_LINE - 1 -> CarAreas.SideVent
                 else -> CarSkins.Lacquer
@@ -351,11 +362,11 @@ internal class CarCage(private val form: CarForm) {
 
     private fun coverFront() = forEndFaces { column, line ->
         val skin = when {
-            line == SILL -> CarSkins.Plastic
-            line == LAMPS && column >= form.front.lampsFrom -> CarAreas.Headlight
+            line == SILL -> skirt
+            line == LAMPS && column in form.front.lampsFrom until form.front.lampsUntil -> CarAreas.Headlight
             column < MOUTH && isInMouth(line) -> CarAreas.Intake
             column < form.front.lampsFrom && isInGrille(line) -> CarAreas.Grille
-            line == INTAKE && column > MOUTH -> CarAreas.SideIntake
+            line == INTAKE && column in MOUTH + 1 until (if (form.hasSoftEnds) CORNER - 1 else CORNER) -> CarAreas.SideIntake
             else -> skinAtEnd(line)
         }
         cage.face(front[column][line], front[column][line + 1], front[column + 1][line + 1], front[column + 1][line], skin)
@@ -369,13 +380,13 @@ internal class CarCage(private val form: CarForm) {
     private fun isInGrille(line: Int) = when (form.grille) {
         GrilleForm.SLIM -> line == LAMPS
         GrilleForm.TALL -> line == LAMPS || line == BUMPER
-        GrilleForm.WIDE_MOUTH -> false
+        GrilleForm.WIDE_MOUTH, GrilleForm.LOW_MOUTH -> false
     }
 
     private fun coverRear() = forEndFaces { column, line ->
         val skin = when {
-            line == SILL -> if (column < 4) CarAreas.Diffuser else CarSkins.Plastic
-            line == LAMPS && column >= form.rear.lampsFrom -> CarAreas.RearLamp
+            line == SILL -> if (column < 4) CarAreas.Diffuser else skirt
+            line == LAMPS && column in form.rear.lampsFrom until form.rear.lampsUntil -> CarAreas.RearLamp
             line == LAMPS && form.hasLightBar -> CarAreas.LampPanel
             line == BUMPER && column < 2 && !form.hasPlasticBumpers -> CarAreas.PlateBay
             else -> skinAtEnd(line)
@@ -429,7 +440,7 @@ internal class CarCage(private val form: CarForm) {
         fun flankLine(line: Int, stations: IntRange) = stations.map { flank[it][line] }.toIntArray()
         fun topLine(line: Int, stations: IntRange) = stations.map { top[it][line] }.toIntArray()
         val whole = 0..LAST_STATION
-        cage.crease(flankLine(CREASE, whole), SOFT + 2)
+        cage.crease(flankLine(CREASE, whole), if (form.hasSoftEnds) SOFT else SOFT + 2)
         cage.crease(flankLine(SHOULDER, 0..stations.frontBase), SOFT)
         for (doors in listOf(0..FRONT_ARCH, FRONT_ARCH + ARCH_STATIONS..REAR_ARCH, REAR_ARCH + ARCH_STATIONS..LAST_STATION)) {
             cage.crease(flankLine(SILL, doors), SHARP)
@@ -448,7 +459,8 @@ internal class CarCage(private val form: CarForm) {
         for (end in listOf(front, rear)) {
             for (line in listOf(SILL, INTAKE)) cage.crease(end.map { it[line] }.toIntArray(), SHARP)
             cage.crease(end.map { it[BUMPER] }.toIntArray(), SOFT)
-            cage.crease(end.map { it[EDGE] }.toIntArray(), SOFT + 1)
+            if (!form.hasSoftEnds) cage.crease(end.map { it[EDGE] }.toIntArray(), SOFT + 1)
+            if (form.hasSoftEnds && end === rear) cage.crease(end.map { it[BUMPER] }.toIntArray(), SOFT + 1)
         }
     }
 
