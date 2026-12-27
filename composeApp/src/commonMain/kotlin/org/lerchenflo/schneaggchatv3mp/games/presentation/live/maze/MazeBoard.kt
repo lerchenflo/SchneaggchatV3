@@ -34,7 +34,7 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.live.MazeDirection
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.MazeMatch
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.MazePosition
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.rememberServerFrames
-import org.lerchenflo.schneaggchatv3mp.games.presentation.towerstack.drawSnail
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.drawSnail
 import org.lerchenflo.schneaggchatv3mp.sharedUi.text.text
 import schneaggchatv3mp.composeapp.generated.resources.Res
 import schneaggchatv3mp.composeapp.generated.resources.icon_schneagg_alternative
