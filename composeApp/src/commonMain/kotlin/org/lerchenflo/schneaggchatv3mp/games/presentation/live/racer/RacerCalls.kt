@@ -43,7 +43,7 @@ private fun wordFor(happening: RacerHappening, ownUserId: String): StringResourc
     is RacerHappening.CloseCall -> Res.string.live_runner_close
     is RacerHappening.Out -> Res.string.live_racer_crash.takeIf { happening.userId == ownUserId }
     is RacerHappening.Finished -> Res.string.live_racer_finished.takeIf { happening.userId == ownUserId }
-    is RacerHappening.Ram -> when (ownUserId) {
+    is RacerHappening.Ram -> if (!happening.isReal) null else when (ownUserId) {
         happening.toId -> Res.string.live_racer_rammed_you
         happening.fromId -> Res.string.live_racer_rammed
         else -> null
@@ -54,7 +54,7 @@ private fun wordFor(happening: RacerHappening, ownUserId: String): StringResourc
 
 private fun vibrationFor(happening: RacerHappening, ownUserId: String): Vibration? = when (happening) {
     is RacerHappening.Hit -> happening.vibration.takeIf { happening.userId == ownUserId }
-    is RacerHappening.Ram -> Vibration.PUSH.takeIf { ownUserId == happening.fromId || ownUserId == happening.toId }
+    is RacerHappening.Ram -> Vibration.PUSH.takeIf { happening.isReal && (ownUserId == happening.fromId || ownUserId == happening.toId) }
     is RacerHappening.CloseCall -> Vibration.TICK
     RacerHappening.BoostReady -> Vibration.CONFIRM
     is RacerHappening.Boost, is RacerHappening.Finished, is RacerHappening.LightHorn, is RacerHappening.Out -> null

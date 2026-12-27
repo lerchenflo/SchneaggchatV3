@@ -48,6 +48,12 @@ class OtherDrive(
         if (outAt == null) state = shownAt(now)
     }
 
+    /** In meters, only in the picture and only until the next [advance]. */
+    fun drawAside(sideways: Double, along: Double) {
+        val limit = railX(rules.lanes) - CAR_WIDTH / 2
+        state = state.copy(x = (state.x + sideways).coerceIn(-limit, limit), place = state.place + along)
+    }
+
     fun spin(at: Long, strength: Double) {
         spinUntil = at + spinMillis(strength, rules.impact)
     }

@@ -7,7 +7,8 @@ sealed interface RacerHappening {
 
     data class Out(val userId: String) : RacerHappening
 
-    data class Ram(val fromId: String, val toId: String, val sideways: Double, val forward: Double) : RacerHappening
+    /** [isReal]: it counts in the result, else they only touch. */
+    data class Ram(val fromId: String, val toId: String, val sideways: Double, val forward: Double, val isReal: Boolean) : RacerHappening
 
     /** The own car passed a vehicle with [gap] meters between them. */
     data class CloseCall(val vehicle: Vehicle, val gap: Double) : RacerHappening
