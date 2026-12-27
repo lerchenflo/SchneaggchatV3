@@ -25,10 +25,11 @@ private const val BIGGEST_BRAKE = 1.4f
 /** Of the lamps on the right side, the left ones are opposite. */
 internal class LampPlaces(body: MeshShape) {
     private val indicators = body.cornersWith(Finish.RIGHT_INDICATOR)
-    val frontIndicator: Point3 = indicators.minBy { it.z }
+
+    /** A trailer has none. */
+    val frontIndicator: Point3? = indicators.minBy { it.z }.takeIf { it.z < 0f }
     val rearIndicator: Point3 = indicators.maxBy { it.z }
 
-    /** Those at the very end: a car that pulls a trailer has its own ones in front of it. */
     val brakeLight: Point3 = body.cornersWith(Finish.REAR_LIGHT).filter { it.x > rearIndicator.x / 2 && it.z > rearIndicator.z - 1f }.middle()
 
     private fun List<Point3>.middle(): Point3 = fold(Point3.Zero, Point3::plus) * (1f / size)
@@ -45,13 +46,19 @@ private fun glowShape(color: Color): MeshShape = meshShape {
 /** The light around the lit indicators and brake lights of a vehicle, so that one sees them by day and from far away. */
 internal class LampGlows(private val stage: RunnerStage, private val model: VehicleModel, private val body: StageThing) {
     private inner class Pair(val left: StageThing, val right: StageThing) {
-        fun show(isLeftLit: Boolean, isRightLit: Boolean, lamp: Point3, radius: Float) {
+        fun show(isLeftLit: Boolean, isRightLit: Boolean, lamp: Point3?, radius: Float) {
+            if (lamp == null) return hide()
             val isLeftOn = isLeftLit && !dents.breakLampAt(lamp.copy(x = -lamp.x))
             val isRightOn = isRightLit && !dents.breakLampAt(lamp)
             left.isShown = isLeftOn
             right.isShown = isRightOn
             if (isLeftOn) left.moveTo(-lamp.x, lamp.y, lamp.z, scaleX = radius)
             if (isRightOn) right.moveTo(lamp.x, lamp.y, lamp.z, scaleX = radius)
+        }
+
+        private fun hide() {
+            left.isShown = false
+            right.isShown = false
         }
     }
 

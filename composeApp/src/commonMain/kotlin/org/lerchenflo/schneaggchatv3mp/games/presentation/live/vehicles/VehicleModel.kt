@@ -12,6 +12,7 @@ import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.switchLight
 import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.hypot
+import kotlin.math.sin
 
 /** Everything of one kind of vehicle that is uploaded once for all of them. */
 internal class VehicleModel(shape: VehicleShape, upload: (MeshShape) -> StageMesh) {
@@ -24,6 +25,8 @@ internal class VehicleModel(shape: VehicleShape, upload: (MeshShape) -> StageMes
     val axles: List<VehicleAxle<StageMesh>> = shape.axles.map { it.mesh }.distinct().associateWith(upload).let { meshes ->
         shape.axles.map { VehicleAxle(meshes.getValue(it.mesh), it.at, it.radius) }
     }
+
+    val trailer: Towed<VehicleModel>? = shape.trailer?.let { Towed(VehicleModel(it.vehicle, upload), it.hitch) }
 
     private val room = shape.body.bounds()
 
@@ -40,6 +43,7 @@ internal class VehicleFigure(stage: RunnerStage, private val model: VehicleModel
     private val shadow = stage.add(model.shadow, stage.plainLacquer, castsShadow = false)
     private val glass = model.glass?.let { mesh -> stage.add(mesh, stage.glass, castsShadow = false).also { it.attachTo(body) } }
     private val glows = LampGlows(stage, model, body)
+    private val trailer = model.trailer?.let { Towed(VehicleFigure(stage, it.vehicle, paint), it.hitch) }
     private var lights = VehicleLights.Off
     private var isGlassBroken = false
     private var shown = model
@@ -59,12 +63,14 @@ internal class VehicleFigure(stage: RunnerStage, private val model: VehicleModel
             axles.forEach { it.isShown = value }
             shadow.isShown = value
             glass?.isShown = value && !isGlassBroken
+            trailer?.vehicle?.isShown = value
             if (!value) glows.hide()
         }
 
     /** To somebody at [eye] who watches the car at [watchedZ]. */
     fun showTo(eye: Point3, watchedZ: Float) {
-        if (isInTheWay(eye, watchedZ)) isShown = false
+        if (isInTheWay(eye, watchedZ) || trailer?.vehicle?.isInTheWay(eye, watchedZ) == true) isShown = false
+        trailer?.vehicle?.showTo(eye, watchedZ)
         if (isShown) glows.show(lights, distance = hypot(eye.x - x, eye.z - z), isSeenFromBehind = (eye.z - z) * cos(turn) > 0f)
     }
 
@@ -72,7 +78,8 @@ internal class VehicleFigure(stage: RunnerStage, private val model: VehicleModel
     private fun isInTheWay(eye: Point3, watchedZ: Float): Boolean {
         val (halfWidth, _, halfLength) = model.body.bounds.halfExtent
         if (abs(x - eye.x) >= halfWidth + ROOM_ASIDE) return false
-        return if (eye.z > watchedZ) z > watchedZ && z - halfLength < eye.z else z < watchedZ && z + halfLength > eye.z
+        val middle = z + model.body.bounds.center[2] * cos(turn)
+        return if (eye.z > watchedZ) middle > watchedZ && middle - halfLength < eye.z else middle < watchedZ && middle + halfLength > eye.z
     }
 
     /** Then it has all details, as soon as they are there. */
@@ -90,8 +97,8 @@ internal class VehicleFigure(stage: RunnerStage, private val model: VehicleModel
         meshes.glass?.let { glass?.changeMesh(it) }
     }
 
-    /** [turn] 0 drives towards -z. [driven]: meters since the last picture. */
-    fun moveTo(x: Float, z: Float, y: Float = 0f, turn: Float = 0f, pitch: Float = 0f, roll: Float = 0f, driven: Float = 0f) {
+    /** [turn] 0 drives towards -z. [driven]: meters since the last picture. [trailerTurn]: only for those with a trailer. */
+    fun moveTo(x: Float, z: Float, y: Float = 0f, turn: Float = 0f, pitch: Float = 0f, roll: Float = 0f, driven: Float = 0f, trailerTurn: Float = turn) {
         this.x = x
         this.z = z
         this.turn = turn
@@ -99,6 +106,7 @@ internal class VehicleFigure(stage: RunnerStage, private val model: VehicleModel
         shadow.moveTo(x, CONTACT_SHADOW_LIFT, z, turn = turn, scaleX = (1f - y / SHADOW_UNTIL_HEIGHT).coerceAtLeast(0f))
         rolled = (rolled + driven) % ROLLED_AT_MOST
         model.axles.forEachIndexed { index, axle -> axles[index].moveTo(0f, axle.radius, axle.at, pitch = -(rolled / axle.radius) % FULL_TURN) }
+        trailer?.run { vehicle.moveTo(x + sin(turn) * hitch, z + cos(turn) * hitch, turn = trailerTurn, driven = driven) }
     }
 
     fun paint(color: LightColor) = lacquer.paint(color)
@@ -113,6 +121,7 @@ internal class VehicleFigure(stage: RunnerStage, private val model: VehicleModel
     }
 
     fun switch(lights: VehicleLights) {
+        trailer?.vehicle?.switch(lights)
         lacquer.switchLights(lights)
         this.lights = lights
     }
