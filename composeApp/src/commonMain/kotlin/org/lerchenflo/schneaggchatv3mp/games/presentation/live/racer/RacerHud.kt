@@ -84,6 +84,11 @@ private val PAD_HEIGHT = 120.dp
 private val BLINKER_SIZE = 48.dp
 private val BLINKER_GAP = 10.dp
 
+/** Upright the dial or the pad to steer needs its room beside the brake. */
+private val WIDE_BRAKE = 132.dp
+private val UPRIGHT_BRAKE = 108.dp
+private val BRAKE_BESIDE_PAD = 88.dp
+
 /** Upright there is room for this much beside the pedals. */
 private val PAD_WIDTH = 164.dp
 
@@ -113,7 +118,10 @@ internal fun RaceWarnings(numbers: RacerNumbers) {
     numbers.sharpBend?.let { RaceWarning(stringResource(Res.string.live_racer_sharp_bend_ahead), if (it.isRight) RightBlinkerIcon else LeftBlinkerIcon, metres = it.metres) }
 }
 
-/** Everything for the thumbs. Whoever steers with a finger has both pedals to the right. */
+/**
+ * Everything for the thumbs. Whoever steers with a finger has both pedals to the right.
+ * Keywords: controls, pedals, buttons, dial, brake, gas, horn
+ */
 @Composable
 internal fun BoxScope.DrivingControls(
     steering: RacerSteering,
@@ -124,7 +132,8 @@ internal fun BoxScope.DrivingControls(
     onAction: (RacerLiveAction) -> Unit,
 ) {
     val hasPad = steering.way == SteeringWay.TOUCH
-    val brake = @Composable { BrakePedal(isPressed = steering.hasBrake, onChange = { steering.hasBrake = it }) }
+    val brakeWidth = if (isWide) WIDE_BRAKE else if (hasPad) BRAKE_BESIDE_PAD else UPRIGHT_BRAKE
+    val brake = @Composable { BrakePedal(brakeWidth, isPressed = steering.hasBrake, onChange = { steering.hasBrake = it }) }
     Column(horizontalAlignment = Alignment.Start, verticalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.align(Alignment.BottomStart).padding(16.dp)) {
         SignalButtons(steering, onPictureClick, numbers, isWide, onAction)
         if (hasPad) SteeringPad(steering, modifier = Modifier.size(PAD_WIDTH, PAD_HEIGHT)) else brake()

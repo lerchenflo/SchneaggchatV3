@@ -35,7 +35,7 @@ const val GAS_FORCE = 8.0
 const val GAS_AT_TOP = 0.6
 const val ROLL_OUT = 1.6
 const val AIR_DRAG = 0.0006
-const val BRAKE_FORCE = 12.0
+const val BRAKE_FORCE = 20.0
 
 /** Who keeps the brake pressed after standing still rolls back, up to this fast. */
 const val REVERSE_SPEED = 30 * KMH
