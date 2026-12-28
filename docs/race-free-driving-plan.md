@@ -21,6 +21,8 @@ Not part of it: driving across the land beyond the rail (rails and the edges of 
 ## Decisions of the user
 
 - 2026-12-28: everything under "Goal".
+- 2026-12-28: **the lowest speed is 0**, everybody can stop completely, in both kinds of race.
+- 2026-12-28: **hit from behind so that it slides sideways, a car can be turned around completely and then really stays in the other direction. Only with the crash setting HARD** (`CrashImpact.HARD`). Its driver has to turn back alone.
 - 2026-12-27: normal players must be able to drive it, that decides every number, not how good the computer drivers are.
 - 2026-12-27: the car never follows a bend by itself, however gentle. A straight wheel goes straight on, into the rail if nobody steers. No steering help.
 - 2026-12-27: it stays a traffic racer (traffic, close passes, oncoming lanes). Tell the user if something is taken from Mario Kart.
@@ -28,7 +30,7 @@ Not part of it: driving across the land beyond the rail (rails and the edges of 
 
 ## Open points: ask the user before the step that needs them
 
-1. **"Last driver" race.** Today every car is forced to a lowest speed that rises, and that is how the race ends. With free driving anybody can stop. Suggested: a line starts behind the field and comes closer faster and faster, whoever it catches is out, with a warning before that. (Step 4)
+1. **"Last driver" race.** Today every car is forced to a lowest speed that rises, and that is how the race ends. That is gone now (lowest speed 0), so it needs another end. Suggested: a line starts behind the field and comes closer faster and faster, whoever it catches is out, with a warning before that. (Step 4)
 2. **Race to the finish.** Nobody has to arrive any more, so it could run for ever. Suggested: it ends after a fixed longest time, the ranking then counts the metres. (Step 4)
 3. **Reverse gear.** Suggested: keep the brake pressed after standing still and the car rolls back, up to about 30 km/h. Without it a car with its nose at the rail is stuck. (Step 1)
 
@@ -50,7 +52,7 @@ One step of a car:
 
 1. The wheel turns the nose. Turn rate = `sidewaysFor(steer, pace) / BEND_SECONDS / pace`: this is the sideways force of today, so the bends of the normal and strong roads stay about as hard as they are tuned. When slow it is limited by a smallest turning circle (about 6 m radius), so that a U-turn works on 3 lanes and with the reverse gear also on 1 lane. Keep a short delay (`STEER_DELAY`).
 2. Gas, brake and boost work along the nose, hills by the part of it that points along the road.
-3. Tires: velocity sideways to the nose fades quickly (about 0.1 to 0.25 s). When it is large the tires only hold a fixed force: that is a slide, one and the same rule for pushes, hits and slides. In a slide the nose swings back to where the car moves, not to the road.
+3. Tires: velocity sideways to the nose fades quickly (about 0.1 to 0.25 s). When it is large the tires only hold a fixed force: that is a slide, one and the same rule for pushes, hits and slides. In a slide the nose swings back to where the car moves, not to the road. With HARD only up to about 90 degrees, see "Turned around".
 4. The way along the road: `place += speed * seconds * gain`, with `gain = 1 / (1 - x * bend)` on the road, because the inside of a bend is shorter. Put it into `RacerShortcuts.gainAt`, the server already uses that everywhere. On a side road x counts from the middle of that way.
 5. The road turns away under the car: `turn -= bend * way along the road`. This line and the `gain` are what makes the car go straight in the world. Test: with a straight wheel the path in world coordinates (`StageCourse.carry`) is a straight line, in every bend, on hairpins and at every `x`.
 
@@ -61,6 +63,15 @@ Goes away: `Steered`, `steeredAfter`, `outwardsIn`, `pullOf`, `pressedOutwards`,
 **Rails.** The velocity into the rail is gone, the one along it stays, minus friction. How hard it hit counts from the velocity across. At a flat angle the contact turns the nose along the rail, that is the push of the rail and no steering help. Straight into it the car stops and needs the reverse gear.
 
 **Behind the start** the road goes straight back: put a barrier there (about 60 m) so that nobody drives away for ever.
+
+**Turned around** (`turningBy`, the slide in step 3):
+
+- HARD: a firm hit at a rear corner can turn the car by 180 degrees. Past about 90 degrees nothing brings it back: the nose goes on to the other direction and stays there, the car rolls out backwards and stops. No limit like `MOST_TURN`, and no "caught" that puts the car straight. The driver can still steer against it before that point.
+- NORMAL and SOFT: weaker as today, the car slides and always comes back to the direction it moves in. NONE: nobody is turned.
+- How hard the hit was decides how far it turns: a light touch must not turn anybody around, also with HARD.
+- Afterwards the car stands the wrong way in the traffic. The sign shows, and it needs a short protection (the usual one after a hit), or the next car is the end at once.
+- Computer drivers are turned around too and turn back by themselves.
+- Tests: HARD ends at about 180 degrees and stays there, NORMAL never passes 90 degrees, a light touch turns nobody.
 
 **Hits** (`RacerHits.kt`):
 
@@ -92,7 +103,7 @@ Same files in app and server (only the `package` line differs): `RacerPhysics.kt
 
 Own branch in both repos until it can be driven, both sides together. Compile before every push.
 
-1. **Driving rules**: shared files, with tests for: straight in the world, U-turn, reverse, side road in both directions, rail at every angle. Risk: high, everything depends on it.
+1. **Driving rules**: shared files, with tests for: straight in the world, stop completely, U-turn, reverse, turned around with HARD only, side road in both directions, rail at every angle. Risk: high, everything depends on it.
 2. **Server**: checks, computer drivers, silent phones, traffic, tests. The simulated normal player of `RacerBalanceTest` must still get through normal and strong roads.
 3. **App**: `OwnDrive`, `OtherDrive`, `PlayerContacts`, camera, picture in both directions, speed display.
 4. **Rules**: wrong direction sign, end of both kinds of race (open points 1 and 2).
@@ -102,6 +113,8 @@ Own branch in both repos until it can be driven, both sides together. Compile be
 
 - Without steering the car goes straight on in the picture, in every bend.
 - In a hairpin the picture turns only as far as one steers, and a normal player gets around it.
+- One can stop completely and drive on.
+- With HARD a firm hit at the rear can leave a car standing the other way round, with the other settings never.
 - One can turn around, drive back, see the sign, turn again and finish the race.
 - Other drivers and computer drivers look calm on a second phone, no jumping back (`BAD_DRIVE`, `corrected`).
 - Race tests on the server pass, app compiles for Android, iOS and desktop.
