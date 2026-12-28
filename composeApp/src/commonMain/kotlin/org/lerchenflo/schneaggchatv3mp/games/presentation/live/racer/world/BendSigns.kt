@@ -48,7 +48,8 @@ internal class BendSigns(stage: RunnerStage, private val road: RacerRoad, privat
     /** Those that begin somewhere there. A long one is still shown while somebody is in it. */
     private fun bendsAround(place: Double): List<TightBend> {
         val first = place - SHOWN_BEHIND - LONGEST_BEND
-        return generateSequence(road.nextTightBend(first, SHOWN_AHEAD)) { last -> road.nextTightBend(last.from + 1, SHOWN_AHEAD) }
+        val within = LONGEST_BEND + SHOWN_BEHIND + SHOWN_AHEAD
+        return generateSequence(road.nextTightBend(first, within)) { last -> road.nextTightBend(last.from + 1, within) }
             .takeWhile { it.from < place + SHOWN_AHEAD }.filter { it.to > place - SHOWN_BEHIND }.toList()
     }
 
