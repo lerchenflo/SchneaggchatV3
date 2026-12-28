@@ -54,7 +54,7 @@ internal class PassView(private val stage: RunnerStage, road: RacerRoad, lanes: 
         shown.forEach { (number, slope) ->
             val isNear = !stage.isPlain && number in here - SHOWN_BELOW..here + SHOWN_ABOVE
             slope.ground.isShown = isNear
-            slope.trees?.isShown = isNear
+            slope.trees?.isShown = isNear && stage.quality.surroundings == Surroundings.EVERYTHING
         }
     }
 
