@@ -334,4 +334,3 @@ private fun RaceWarningsPreview() {
     val numbers = RacerNumbers(isWrongWay = true, chaserMetres = 120, endsInSeconds = 42, isJamAhead = true, sharpBend = SharpBendAhead(isRight = true, metres = 120))
     SchneaggchatTheme { Column { RaceWarnings(numbers) } }
 }
-}
