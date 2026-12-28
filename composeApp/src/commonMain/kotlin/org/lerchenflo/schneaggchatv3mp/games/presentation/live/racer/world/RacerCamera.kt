@@ -81,6 +81,9 @@ private const val SLIDES_SOMEWHERE_FROM = 5.0
 private const val OVER_EDGE = 1.2f
 private const val CLOSEST = 3.6f
 
+/** Behind the end of the car in a narrow tunnel with tight bends, from further back it would look through the wall. */
+private const val BEHIND_IN_TUNNEL = 2.7f
+
 /** So far up and mostly back it begins before the start, and looks so much further ahead. The car is in the picture all the way down. */
 private val FromBehind = Point3(0f, 34f, 118f)
 private val LooksOverLand = Point3(0f, 5f, -110f)
@@ -114,6 +117,7 @@ internal class RacerCamera(private val course: StageCourse?) {
 
     private val speedShare = Follower(seconds = 0.35f)
     private val boost = Follower(seconds = 0.25f)
+    private val narrow = Follower(seconds = 0.2f)
     private val punch = Spring(swings = 2.4f, damping = 0.5f)
     private var shakeStrength = 0f
     private var passed = 0f
@@ -157,21 +161,23 @@ internal class RacerCamera(private val course: StageCourse?) {
     private fun wrapped(angle: Float): Float = wrapped(angle.toDouble()).toFloat()
 
     /**
-     * [around]: 0 behind the car, 1 once around it; in between it looks at the car from there. [state]: of the car. [room]: between the edges of its way.
+     * [around]: 0 behind the car, 1 once around it; in between it looks at the car from there. [state]: of the car. [room]: between the edges of its way, [isInTunnel]: in a narrow one.
      * [untilStart]: in seconds, before the start it comes down from high above the land.
      * Keywords: camera, chase, behind, eye, target, picture, follow
      */
-    fun follow(car: DriverFigure, state: CarState, room: RoomAcross, isBoosting: Boolean, around: Float, untilStart: Float, seconds: Float, camera: StageCamera) {
+    fun follow(car: DriverFigure, state: CarState, room: RoomAcross, isInTunnel: Boolean, isBoosting: Boolean, around: Float, untilStart: Float, seconds: Float, camera: StageCamera) {
         passed += seconds
         sideForce.follow(if (state.isSliding) 0f else (state.forward * state.turnSpeed).toFloat(), seconds)
         speedShare.follow(shareBetween(abs(state.pace).toFloat(), START_SPEED.toFloat(), FULL_EFFECT_SPEED.toFloat()), seconds)
         boost.follow(if (isBoosting) 1f else 0f, seconds)
+        narrow.follow(if (isInTunnel) 1f else 0f, seconds)
         punch.follow(0f, seconds)
         shakeStrength *= exp(-seconds / SHAKE_SECONDS)
 
         val fast = speedShare.value * speedShare.value
         val upright = 1f - shareBetween(camera.aspect, UPRIGHT_BELOW_ASPECT, SIDEWAYS_FROM_ASPECT)
-        val behind = mix(BEHIND, BEHIND_UPRIGHT, upright) - CLOSER_AT_TOP_SPEED * fast - punch.value + (car.length - NORMAL_LENGTH).coerceAtLeast(0f) / 2
+        val usual = mix(BEHIND, BEHIND_UPRIGHT, upright) - CLOSER_AT_TOP_SPEED * fast - punch.value + (car.length - NORMAL_LENGTH).coerceAtLeast(0f) / 2
+        val behind = mix(usual, minOf(usual, car.length / 2 + BEHIND_IN_TUNNEL), narrow.value)
         val overRoof = if (car.height > HIGH_ROOF) car.height + OVER_ROOF else 0f
         val above = maxOf(mix(ABOVE, ABOVE_UPRIGHT, upright) - LOWER_AT_TOP_SPEED * fast, overRoof)
         val away = behindWithin(room, car.x, behind)

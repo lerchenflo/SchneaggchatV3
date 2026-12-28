@@ -8,6 +8,7 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.HitKind
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.RAM_MOST
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.RacerHappening
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.RoadCurves
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.ShortcutKind
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.carsBehind
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.ConfettiRain
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.Point3
@@ -152,7 +153,7 @@ internal class RacerShow(private val stage: RunnerStage, private val input: Race
     private fun showFrom(followed: Drive, seconds: Float, camera: StageCamera) {
         val figure = figureOf(followed)
         val room = race.rules.shortcuts.roomAt(followed.shown.place, followed.shown.x)
-        this.camera.follow(figure, followed.state, room, followed.isBoosting(race.now), around(followed, seconds), untilStart = -race.now / 1000f, seconds, camera)
+        this.camera.follow(figure, followed.state, room, isInDarkTunnel(followed), followed.isBoosting(race.now), around(followed, seconds), untilStart = -race.now / 1000f, seconds, camera)
         if (film.isInside) film.showInside(figure, camera)
         stage.turnSky(camera.heading)
         val watched = Point3(figure.x, 0f, figure.z)
@@ -161,6 +162,13 @@ internal class RacerShow(private val stage: RunnerStage, private val input: Race
         streaks.show(windOf(followed), seconds, from = Point3(figure.x, 0f, camera.eye.z))
         showSigns(followed, camera.eye)
     }
+
+    /**
+     * Whether the car of [drive] is on the way through a dark tunnel, also right before and after it.
+     * Keywords: tunnel, dark, shortcut, inside, camera
+     */
+    private fun isInDarkTunnel(drive: Drive): Boolean =
+        race.rules.shortcuts.at(drive.shown.place)?.let { it.kind == ShortcutKind.DARK_TUNNEL && it.isOnWay(drive.shown.place, drive.shown.x) } == true
 
     /**
      * From 0 to 1, how much of the wind is seen around the [followed] car.
