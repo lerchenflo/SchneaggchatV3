@@ -30,8 +30,7 @@ internal fun interface StageShow {
  * @param prepare builds shapes before the show opens, away from the main thread: a slow phone would stand still for seconds.
  * @param onShown the picture is there, whatever covered it can go.
  * @param onFailed this device can't show it, nothing will ever be seen here.
- * @param wantsPlain asked for every picture: whether the player chose the simplest one, see [PictureEffort].
- * @param onMeasured how many pictures a second this device manages, see [PictureEffort].
+ * @param control what the player decides about the picture, the same one as long as the [key]. Null: they can't.
  * Keywords: 3d, stage, picture, frame rate, filament, show
  */
 @Composable
@@ -43,8 +42,7 @@ internal fun StageView(
     modifier: Modifier = Modifier,
     look: PostProcessing = StageLook,
     prepare: suspend () -> Unit = {},
-    wantsPlain: () -> Boolean = { false },
-    onMeasured: (picturesPerSecond: Float, seconds: Float) -> Unit = { _, _ -> },
+    control: PictureControl? = null,
     open: (RunnerStage) -> StageShow,
 ) {
     val engine = rememberStageEngine(files)
@@ -53,7 +51,7 @@ internal fun StageView(
         return
     }
     val isPrepared by rememberIsPrepared(engine, key, prepare)
-    if (isPrepared) StagePictures(engine, key, onShown, modifier, look, wantsPlain, onMeasured, open)
+    if (isPrepared) StagePictures(engine, key, onShown, modifier, look, control, open)
 }
 
 /** [LastingMeshes] go with their engine, so it has to be held already and every new one asks again. */
@@ -78,14 +76,11 @@ private fun StagePictures(
     onShown: () -> Unit,
     modifier: Modifier,
     look: PostProcessing,
-    wantsPlain: () -> Boolean,
-    onMeasured: (picturesPerSecond: Float, seconds: Float) -> Unit,
+    control: PictureControl?,
     open: (RunnerStage) -> StageShow,
 ) {
     val currentOpen = rememberUpdatedState(open)
-    val currentWantsPlain = rememberUpdatedState(wantsPlain)
     val currentOnShown = rememberUpdatedState(onShown)
-    val currentOnMeasured = rememberUpdatedState(onMeasured)
     val viewState = rememberFilamentViewState()
     val picturesUntilShown = remember { mutableIntStateOf(0) }
     val scene = rememberFilamentScene(engine.filament) {
@@ -102,11 +97,11 @@ private fun StagePictures(
                 val view = viewState.view ?: return@onFrame
                 val current = camera?.takeIf { it.view === view } ?: StageCamera(engine.filament, view).also {
                     camera = it
-                    effort = PictureEffort(view) { rate, seconds -> currentOnMeasured.value(rate, seconds) }
+                    effort = PictureEffort(view, control)
                 }
-                stage.isPlain = currentWantsPlain.value() || effort?.isPlain == true
+                stage.isPlain = effort?.isPlain == true
                 show.play(frame.frameTimeNanos, current)
-                lastNanos?.takeIf { isShown }?.let { effort?.onPicture((frame.frameTimeNanos - it) / 1e9f, currentWantsPlain.value()) }
+                lastNanos?.takeIf { isShown }?.let { effort?.onPicture((frame.frameTimeNanos - it) / 1e9f) }
                 lastNanos = frame.frameTimeNanos
                 if (isShown || view.viewport.width <= 0) return@onFrame
                 finished.check()

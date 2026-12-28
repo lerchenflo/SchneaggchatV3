@@ -1,32 +1,39 @@
 package org.lerchenflo.schneaggchatv3mp.games.presentation.live.racer
 
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.PictureQuality
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.PictureMeasurement
+
 /** In pictures a second. */
-private const val HARDLY_PLAYABLE_BELOW = 20f
 private const val SLOW_BELOW = 40f
 
-/** For a moment every device can be busy, and by then the picture has already got simpler in small steps. */
-private const val HARDLY_PLAYABLE_SECONDS = 2.5f
-private const val SLOW_SECONDS = 6f
+/** For a moment every device can be busy. */
+private const val SLOW_SECONDS = 5f
 
-/** What helps a device that is too slow: to propose the simple picture to the player, or to switch it on at once. */
-internal enum class SlowPictureHelp { PROPOSE, SWITCH }
+/** What helps a device that is too slow: another [quality]. [isSwitched]: it is already on, otherwise the player is asked. */
+internal data class SlowPictureHelp(val quality: PictureQuality, val isSwitched: Boolean)
 
-/** Decides from the measured pictures a second when the simple picture is needed. [RacerLiveViewModel] asks it and does what it says. */
+/** Decides from the measured pictures a second when the player hears about a slow picture. [RacerLiveViewModel] asks it for each race anew. */
 internal class SlowPictureWatch {
-    private var hardlyPlayableFor = 0f
-    private var slowFor = 0f
+    private var slowSeconds = 0f
+    private var hasProposed = false
+    private var hasToldSwitch = false
 
     /**
-     * Takes the next measurement over so many [seconds]. Null: fast enough, or not slow for long enough yet.
+     * Takes the next [measurement]. Null: nothing to say. [chosen] by the player, null for automatic: then the device
+     * first tries everything but the simple picture by itself. Each message comes once.
      * Keywords: fps, frame rate, slow, simple picture, propose, automatic
      */
-    fun follow(picturesPerSecond: Float, seconds: Float): SlowPictureHelp? {
-        hardlyPlayableFor = if (picturesPerSecond < HARDLY_PLAYABLE_BELOW) hardlyPlayableFor + seconds else 0f
-        slowFor = if (picturesPerSecond < SLOW_BELOW) slowFor + seconds else 0f
-        return when {
-            hardlyPlayableFor >= HARDLY_PLAYABLE_SECONDS -> SlowPictureHelp.SWITCH
-            slowFor >= SLOW_SECONDS -> SlowPictureHelp.PROPOSE
-            else -> null
-        }
+    fun follow(measurement: PictureMeasurement, chosen: PictureQuality?): SlowPictureHelp? {
+        val simplest = PictureQuality.SIMPLE
+        if (chosen == null && measurement.shown != simplest && measurement.recommended == simplest) return tellSwitch()
+        val proposed = if (chosen == null) simplest else measurement.recommended
+        val hasTriedAll = chosen != null || measurement.shown == PictureQuality.VERY_LOW
+        val isSlow = measurement.picturesPerSecond < SLOW_BELOW && hasTriedAll && proposed < measurement.shown
+        slowSeconds = if (isSlow) slowSeconds + measurement.seconds else 0f
+        if (hasProposed || slowSeconds < SLOW_SECONDS) return null
+        hasProposed = true
+        return SlowPictureHelp(proposed, isSwitched = false)
     }
+
+    private fun tellSwitch(): SlowPictureHelp? = SlowPictureHelp(PictureQuality.SIMPLE, isSwitched = true).takeUnless { hasToldSwitch }.also { hasToldSwitch = true }
 }

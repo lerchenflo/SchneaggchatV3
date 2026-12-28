@@ -6,6 +6,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
@@ -14,6 +15,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.lerchenflo.schneaggchatv3mp.chat.domain.UserIdentity
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.CarLook
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.PictureQuality
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.RacerPicture
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.NORMAL_LANES
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.RacerRace
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.FrameClock
@@ -27,6 +30,8 @@ import org.lerchenflo.schneaggchatv3mp.games.presentation.live.racer.world.Racer
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.racer.world.fillWithRacerSample
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.racer.world.lastingRoad
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.LobbyWarmUp
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.PictureControl
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.PictureMeasurement
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.StageView
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.rememberMaterialFiles
 
@@ -34,7 +39,7 @@ import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.rememberMat
  * The race in 3D from behind the car of [followedId].
  *
  * @param onFailed this device will never show it.
- * @param onMeasured how many pictures a second there are.
+ * @param picture how beautiful it is, and [onMeasured] how fast that was.
  * Keywords: race, 3d, scene, car, camera, picture
  */
 @Composable
@@ -43,12 +48,12 @@ internal fun RacerScene(
     steering: RacerSteering,
     followedId: String?,
     ownCar: CarLook,
-    hasPlainPicture: Boolean,
+    picture: RacerPicture,
     users: Map<String, UserIdentity>,
     serverNow: () -> Long,
     onShown: () -> Unit,
     onFailed: () -> Unit,
-    onMeasured: (picturesPerSecond: Float, seconds: Float) -> Unit,
+    onMeasured: (PictureMeasurement) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     if (LocalInspectionMode.current) {
@@ -59,14 +64,14 @@ internal fun RacerScene(
     val files by rememberMaterialFiles(onFailed)
     val pictures by rememberUpdatedState(rememberStagePictures(users))
     val currentFollowedId by rememberUpdatedState(followedId)
-    val wantsPlain by rememberUpdatedState(hasPlainPicture)
+    val control = rememberPictureControl(picture, onMeasured)
     val currentSteering by rememberUpdatedState(steering)
     // The other cars get their details during the race
     val prepare = suspend {
         RacerMeshes.prepare(race.rules.lanes)
         RacerMeshes.of(ownCar).detailed.prepare()
     }
-    StageView(files = files ?: return, key = race, onShown = onShown, onFailed = onFailed, modifier = modifier, look = Daytime.of(race.startsAt).look, prepare = prepare, wantsPlain = { wantsPlain }, onMeasured = onMeasured) { stage ->
+    StageView(files = files ?: return, key = race, onShown = onShown, onFailed = onFailed, modifier = modifier, look = Daytime.of(race.startsAt).look, prepare = prepare, control = control) { stage ->
         val clock = FrameClock(serverNow)
         RacerShow(
             stage = stage,
@@ -80,6 +85,23 @@ internal fun RacerScene(
             ),
             workshop = workshop,
         )
+    }
+}
+
+/**
+ * Always the same one, with the newest [picture] in it.
+ * Keywords: picture, quality, control, remember, stage
+ */
+@Composable
+private fun rememberPictureControl(picture: RacerPicture, onMeasured: (PictureMeasurement) -> Unit): PictureControl {
+    val currentPicture by rememberUpdatedState(picture)
+    val currentOnMeasured by rememberUpdatedState(onMeasured)
+    return remember {
+        object : PictureControl {
+            override val chosen get() = currentPicture.chosen
+            override val startsWith get() = currentPicture.recommended ?: PictureQuality.BEST
+            override fun onMeasured(measurement: PictureMeasurement) = currentOnMeasured(measurement)
+        }
     }
 }
 

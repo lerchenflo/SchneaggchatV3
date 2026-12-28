@@ -3,6 +3,7 @@ package org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage
 import io.github.erkko68.filament.AntiAliasing
 import io.github.erkko68.filament.QualityLevel
 import io.github.erkko68.filament.View
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.PictureQuality
 
 private const val WATCHED_PICTURES = 45
 
@@ -20,9 +21,11 @@ private const val HICCUP_SECONDS = 0.12f
 private const val HICCUPS_IN_A_ROW = 2
 private const val LONGEST_PICTURE_SECONDS = 1f
 
-/** So slow that single steps would take too long: two at once, or right to the simplest picture. */
+/** So slow that single steps would take too long: two at once. */
 private const val VERY_SLOW_PICTURE_SECONDS = 0.035f
-private const val HARDLY_MOVING_SECONDS = 0.08f
+
+/** 20 pictures a second. With fewer nobody can play, so it goes right to the simplest picture without asking. */
+private const val HARDLY_PLAYABLE_SECONDS = 0.05f
 
 /** So long everything has to be fast before a better picture is tried again. */
 private const val SECONDS_UNTIL_BETTER = 6f
@@ -30,7 +33,7 @@ private const val SECONDS_UNTIL_BETTER = 6f
 /** After each try that was too much, for a change is seen a bit. */
 private const val LONGER_AFTER_FAILURE = 4f
 
-/** From the most beautiful picture to the fastest one. [isPlain]: only what is needed to play, see [RunnerStage.isPlain]. */
+/** What the picture of each [PictureQuality] is made of. [isPlain]: only what is needed to play, see [RunnerStage.isPlain]. */
 private enum class PictureLevel(val hasManySamples: Boolean = false, val scale: Float = 1f, val hasShadows: Boolean = true, val isPlain: Boolean = false) {
     BEST(hasManySamples = true),
     FEWER_SAMPLES,
@@ -40,26 +43,76 @@ private enum class PictureLevel(val hasManySamples: Boolean = false, val scale: 
     PLAIN(scale = 0.5f, hasShadows = false, isPlain = true),
 }
 
+private val PictureQuality.level: PictureLevel
+    get() = when (this) {
+        PictureQuality.SIMPLE -> PictureLevel.PLAIN
+        PictureQuality.VERY_LOW -> PictureLevel.WITHOUT_SHADOWS
+        PictureQuality.LOW -> PictureLevel.SMALLEST
+        PictureQuality.MEDIUM -> PictureLevel.SMALLER
+        PictureQuality.HIGH -> PictureLevel.FEWER_SAMPLES
+        PictureQuality.BEST -> PictureLevel.BEST
+    }
+
+/** [picturesPerSecond] over so many [seconds] with the quality [shown], and which one is [recommended] for this device after it. */
+internal data class PictureMeasurement(val picturesPerSecond: Float, val seconds: Float, val shown: PictureQuality, val recommended: PictureQuality)
+
+/** What a player decides about the picture, asked by [PictureEffort] for every picture. */
+internal interface PictureControl {
+    /** Null: the device finds it out by itself. */
+    val chosen: PictureQuality?
+
+    /** What the device managed the last time. */
+    val startsWith: PictureQuality
+
+    /**
+     * Is told about once a second how fast the picture is.
+     * Keywords: measured, frame rate, fps, recommendation, quality
+     */
+    fun onMeasured(measurement: PictureMeasurement)
+}
+
 /**
- * Makes the picture simpler step by step on a device that is too slow for it, and better again when there is time. The player can also ask for the simplest one.
- * [onMeasured] is told about once a second how many pictures there were in each second, and how many seconds that was measured.
+ * Makes the picture simpler step by step on a device that is too slow for it, and better again when there is time. A quality chosen in the
+ * [control] stays as it is, then only the recommendation changes. Without a [control] nobody can be asked, so it goes down to the simplest one.
  */
-internal class PictureEffort(private val view: View, private val onMeasured: (picturesPerSecond: Float, seconds: Float) -> Unit) {
-    private var level = PictureLevel.BEST
+internal class PictureEffort(private val view: View, private val control: PictureControl?) {
+    private var recommended = control?.startsWith ?: PictureQuality.BEST
     private var seconds = 0f
     private var pictures = 0
     private var slowTimes = 0
     private var fastSeconds = 0f
     private var secondsUntilBetter = SECONDS_UNTIL_BETTER
-    private var isTrying = false
+
+    /** The quality before the last try of a better one. */
+    private var triedFrom: PictureQuality? = null
     private var hiccups = 0
-    private var shown = level
+    private var shown = PictureLevel.BEST
+    private var measured = wanted
 
-    val isPlain: Boolean get() = shown.isPlain
+    private val wanted: PictureQuality get() = control?.chosen ?: recommended
 
-    fun onPicture(passedSeconds: Float, wantsPlain: Boolean) {
+    val isPlain: Boolean get() = wanted.level.isPlain
+
+    /**
+     * Takes how long the last picture took and changes the next one if needed.
+     * Keywords: picture, frame, time, quality, adjust, slow
+     */
+    fun onPicture(passedSeconds: Float) {
+        if (wanted != measured) startMeasuring()
         watch(passedSeconds)
-        show(if (wantsPlain) PictureLevel.PLAIN else level)
+        show(wanted.level)
+    }
+
+    /**
+     * Forgets what was measured with another quality.
+     * Keywords: reset, measure, quality, changed
+     */
+    private fun startMeasuring() {
+        measured = wanted
+        seconds = 0f
+        pictures = 0
+        slowTimes = 0
+        fastSeconds = 0f
     }
 
     /**
@@ -72,40 +125,60 @@ internal class PictureEffort(private val view: View, private val onMeasured: (pi
         seconds += passedSeconds.coerceAtMost(LONGEST_PICTURE_SECONDS)
         if (++pictures < WATCHED_PICTURES && seconds < WATCHED_SECONDS) return
         val average = seconds / pictures
-        onMeasured(1 / average, seconds)
         if (average > SLOW_PICTURE_SECONDS) onSlow(average) else onFast()
+        control?.onMeasured(PictureMeasurement(1 / average, seconds, shown = measured, recommended = recommended))
         seconds = 0f
         pictures = 0
     }
 
+    /**
+     * Recommends a simpler picture once it was slow twice in a row. [average] in seconds for one picture.
+     * Keywords: slow, simpler, quality, downscale, recommend
+     */
     private fun onSlow(average: Float) {
         fastSeconds = 0f
         if (++slowTimes < SLOW_TIMES) return
         slowTimes = 0
-        if (isTrying) secondsUntilBetter *= LONGER_AFTER_FAILURE
-        isTrying = false
-        change(
-            by = when {
-                average > HARDLY_MOVING_SECONDS -> PictureLevel.entries.size
-                average > VERY_SLOW_PICTURE_SECONDS -> 2
-                else -> 1
-            },
-        )
+        val steps = when {
+            average > HARDLY_PLAYABLE_SECONDS -> PictureQuality.entries.size
+            average > VERY_SLOW_PICTURE_SECONDS -> 2
+            else -> 1
+        }
+        val simpler = maxOf(measured.after(-steps), lowestByItself(average))
+        recommended = minOf(recommended, simpler)
+        if (triedFrom != null) secondsUntilBetter *= LONGER_AFTER_FAILURE
+        triedFrom = null
     }
 
+    /**
+     * How far down it goes without asking: to the simplest picture only when nobody could play otherwise, or when it came from there.
+     * Keywords: lowest, limit, simplest, automatic, quality
+     */
+    private fun lowestByItself(average: Float): PictureQuality {
+        val isAsking = control != null && control.chosen == null
+        val canGoToSimplest = !isAsking || average > HARDLY_PLAYABLE_SECONDS || triedFrom == PictureQuality.SIMPLE
+        return if (canGoToSimplest) PictureQuality.SIMPLE else PictureQuality.VERY_LOW
+    }
+
+    /**
+     * Tries a better picture after some fast seconds. What the player chose and what runs well is recommended at least.
+     * Keywords: fast, better, quality, upscale, recommend
+     */
     private fun onFast() {
         slowTimes = 0
         fastSeconds += seconds
-        if (level == PictureLevel.BEST || fastSeconds < secondsUntilBetter) return
-        fastSeconds = 0f
-        isTrying = true
-        change(by = -1)
+        recommended = maxOf(recommended, measured)
+        if (control?.chosen != null || recommended == PictureQuality.BEST || fastSeconds < secondsUntilBetter) return
+        triedFrom = recommended
+        recommended = recommended.after(1)
     }
 
-    private fun change(by: Int) {
-        level = PictureLevel.entries[(level.ordinal + by).coerceIn(PictureLevel.entries.indices)]
-    }
+    private fun PictureQuality.after(steps: Int): PictureQuality = PictureQuality.entries[(ordinal + steps).coerceIn(PictureQuality.entries.indices)]
 
+    /**
+     * Sets the view up for this [level], nothing happens if it is already shown.
+     * Keywords: apply, level, shadows, resolution, samples, view
+     */
     private fun show(level: PictureLevel) {
         if (level == shown) return
         shown = level
