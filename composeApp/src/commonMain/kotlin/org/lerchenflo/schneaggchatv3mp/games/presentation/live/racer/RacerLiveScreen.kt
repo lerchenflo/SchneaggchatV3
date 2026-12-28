@@ -337,7 +337,7 @@ private fun RaceEndView(state: RacerLiveState, end: RacerEnd, onAction: (RacerLi
                 name = user?.name.text(),
                 isOwn = standing.userId == state.ownUserId,
                 score = standing.score(),
-                detail = standing.detail(isCaught = state.match?.statusOf(standing.userId)?.isCaught == true),
+                detail = standing.detail(isCaught = state.overview?.statusOf(standing.userId)?.isCaught == true),
             )
         },
         winnerNames = end.winnerNames(state),
