@@ -3384,6 +3384,12 @@
     <string name="live_tarock_worth">Wert %1$d</string>
     <string name="live_tarock_bid">%1$s ansagen</string>
     <string name="live_tarock_bids">%1$s steigert</string>
+    <string name="live_tarock_forehand">Vorhand</string>
+    <string name="live_tarock_forehand_waits">Du bist Vorhand: Wenn alle anderen passen, bestimmst du das Spiel</string>
+    <string name="live_tarock_first_bid">Noch kein Spiel: Du kannst das erste ansagen!</string>
+    <string name="live_tarock_everybody_passed_you">Alle haben gepasst: Du bestimmst das Spiel!</string>
+    <string name="live_tarock_everybody_passed">Alle haben gepasst: %1$s bestimmt das Spiel</string>
+    <string name="live_tarock_only_now">Nur du kannst diese ansagen, und nur jetzt: %1$s</string>
     <string name="live_tarock_call_king">Mit wem spielst du? Ruf eine Karte</string>
     <string name="live_tarock_call">Rufen</string>
     <string name="live_tarock_calls">%1$s ruft einen Partner</string>
@@ -3437,6 +3443,10 @@
     <string name="live_tarock_game_quapilrufer">Rufer, und der Quapil (IIII) muss den viertletzten Stich machen</string>
     <string name="live_tarock_game_farbensolo">Allein ohne Talon, Tarock sticht die Farben nicht</string>
     <string name="live_tarock_game_solodreier">Allein ohne Talon, Prämien zählen doppelt</string>
+    <string name="live_tarock_games">Spiele</string>
+    <string name="live_tarock_games_description">Tippe ein Spiel an, um es auszuschalten, dann kann es niemand ansagen. Rufer geht immer</string>
+    <string name="live_tarock_all_games">Alle</string>
+    <string name="live_tarock_games_without">Ohne %1$s</string>
     <string name="live_game_swipe_title">Swipe</string>
     <string name="live_game_swipe_description">Alle sehen denselben Pfeil: Wisch mit oder gegen ihn, wer falsch oder zu spät ist, fliegt raus</string>
     <string name="live_swipe_go">Wisch!</string>
@@ -3699,6 +3709,8 @@
     <string name="live_setting_schneagg_cards_description">Vier Extrakarten: Alle ziehen, Weitergeben, Sprung und Farbjagd</string>
     <string name="live_setting_messy_pile">Chaos-Stapel</string>
     <string name="live_setting_messy_pile_description">Karten bleiben liegen, wo man sie fallen lässt, bei allen</string>
+    <string name="live_setting_doubling">Verdoppeln</string>
+    <string name="live_setting_doubling_description">Kontra, Re und Subre: Spiel und Ansagen zählen ×2, ×4 oder ×8</string>
     <string name="live_setting_vents">Lüftungsschächte</string>
     <string name="live_setting_vents_description">Der Verräter kann sich darin verstecken und in einem anderen Raum rauskommen</string>
     <string name="live_setting_penalty_cards">Karten für vergessenes Schneaggo!</string>

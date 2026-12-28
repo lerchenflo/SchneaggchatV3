@@ -35,6 +35,7 @@ import org.lerchenflo.schneaggchatv3mp.games.presentation.live.cards.onCardTable
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.moveMillis
 import org.lerchenflo.schneaggchatv3mp.sharedUi.text.text
 import schneaggchatv3mp.composeapp.generated.resources.live_jass_passed
+import schneaggchatv3mp.composeapp.generated.resources.live_tarock_forehand
 import schneaggchatv3mp.composeapp.generated.resources.live_tarock_partner
 import schneaggchatv3mp.composeapp.generated.resources.live_tarock_player
 import schneaggchatv3mp.composeapp.generated.resources.live_tarock_tricks
@@ -70,6 +71,9 @@ internal fun TarockSeatView(state: TarockState, table: TarockTable, seat: Tarock
         badge = roleBadge(state, table, seat.seat),
     ) {
         BidBubble(table = table, seat = seat.seat)
+        if (table.phase == TarockPhase.BIDDING && seat.seat == table.forehandSeat) {
+            Text(text = stringResource(Res.string.live_tarock_forehand), style = MaterialTheme.typography.labelMedium, color = onCardTableColor)
+        }
         if (seat.tricks > 0) {
             Text(text = stringResource(Res.string.live_tarock_tricks, seat.tricks), style = MaterialTheme.typography.labelSmall, color = onCardTableColor)
         }
@@ -99,7 +103,7 @@ private fun BidBubble(table: TarockTable, seat: Int) {
     val text = when {
         isHighest -> table.highestBid?.title
         seat in table.passedSeats -> stringResource(Res.string.live_jass_passed)
-        else -> null
+        else -> table.lastBidOf(seat)?.title
     }
     if (text != null) CardBid(text = text, isHighest = isHighest)
 }

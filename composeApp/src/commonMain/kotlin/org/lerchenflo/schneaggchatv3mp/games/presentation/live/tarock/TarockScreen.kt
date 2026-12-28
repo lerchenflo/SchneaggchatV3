@@ -162,3 +162,9 @@ private fun TarockScreenPreview() {
 private fun TarockBiddingPreview() {
     SchneaggchatTheme { TarockScreen(state = previewTarockState(TarockPhase.BIDDING), serverNow = { 0L }, onAction = {}, onBackClick = {}) }
 }
+
+@Preview(widthDp = 1600, heightDp = 1000)
+@Composable
+private fun TarockDesktopPreview() {
+    SchneaggchatTheme { TarockScreen(state = previewTarockState(TarockPhase.BIDDING), serverNow = { 0L }, onAction = {}, onBackClick = {}) }
+}

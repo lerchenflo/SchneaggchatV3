@@ -15,6 +15,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -32,6 +33,7 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.live.TarockTable
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.TarockTarget
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.cards.CardPanel
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.cards.CardResultLine
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.cards.LocalIsCardTableWide
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveEndLine
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveMatchEnd
 import org.lerchenflo.schneaggchatv3mp.sharedUi.text.text
@@ -59,7 +61,8 @@ internal fun TarockScoreBar(state: TarockState, table: TarockTable, modifier: Mo
             text = table.contract?.let { gameText(table, it) }.orEmpty(),
             style = MaterialTheme.typography.labelLarge,
             color = MaterialTheme.colorScheme.primary,
-            maxLines = 1,
+            textAlign = TextAlign.Center,
+            maxLines = if (LocalIsCardTableWide.current) Int.MAX_VALUE else 1,
             overflow = TextOverflow.Ellipsis,
         )
     }

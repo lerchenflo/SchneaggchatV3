@@ -9,10 +9,14 @@ enum class TarockSuit { HERZ, KARO, PIK, TREFF, TAROCK }
 data class TarockCard(val suit: TarockSuit, val rank: Int)
 
 /** The games to bid for, in the order they beat each other; Piccolo and Zwiccolo rank the same. [value]: what the game costs, with the bird that belongs to it. */
-enum class TarockContract(val value: Int) {
-    RUFER(10),
-    TRISCHAKEN(10),
-    SECHSERDREIER(50),
+enum class TarockContract(
+    val value: Int,
+    /** Only for the forehand, when all others have passed. */
+    val isForehandOnly: Boolean = false,
+) {
+    RUFER(10, isForehandOnly = true),
+    TRISCHAKEN(10, isForehandOnly = true),
+    SECHSERDREIER(50, isForehandOnly = true),
     PICCOLO(20),
     ZWICCOLO(20),
     SOLORUFER(20),
@@ -57,6 +61,9 @@ data class TarockSeat(
     val isAway: Boolean,
 )
 
+/** Something said in the bidding; [contract] null: passed. */
+data class TarockBid(val seat: Int, val contract: TarockContract?)
+
 data class TarockPlayedCard(val seat: Int, val card: TarockCard, val spot: CardSpot? = null)
 
 data class TarockAnnouncement(val target: TarockTarget, val seat: Int)
@@ -88,9 +95,13 @@ data class TarockTable(
     val phaseEndsAt: Long,
     val seats: List<TarockSeat>,
     val currentSeat: Int?,
+    /** Bids last, and picks the game when all others pass. */
+    val forehandSeat: Int?,
     val highestBid: TarockContract?,
     val highestSeat: Int?,
     val passedSeats: Set<Int>,
+    /** Everything said in the bidding of this round, in this order. */
+    val bids: List<TarockBid>,
     val contract: TarockContract?,
     val declarerSeat: Int?,
     /** Null as long as not everybody knows. */
@@ -116,7 +127,13 @@ data class TarockTable(
     val result: TarockResult?,
     val totals: List<Int>,
 ) {
+    /** All others have passed: the forehand has to pick a game, also one of those only it can play. */
+    val isForehandPicking: Boolean get() = phase == TarockPhase.BIDDING && highestBid == null && passedSeats.size == seats.size - 1
+
     fun seatOf(userId: String): TarockSeat? = seats.find { it.userId == userId }
+
+    /** What [seat] has bid last, also when somebody has bid more since. */
+    fun lastBidOf(seat: Int): TarockContract? = bids.lastOrNull { it.seat == seat && it.contract != null }?.contract
 
     fun factorOf(target: TarockTarget): Int = doubles.filter { it.target == target }.maxOfOrNull { it.factor } ?: 1
 }

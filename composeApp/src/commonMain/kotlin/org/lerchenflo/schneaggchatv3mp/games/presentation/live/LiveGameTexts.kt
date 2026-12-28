@@ -35,6 +35,7 @@ import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 import org.lerchenflo.schneaggchatv3mp.games.domain.fourinarow.FourInARowConfig
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.BOT_COUNT_SETTING
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.DOUBLING_SETTING
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveGameId
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveNotice
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveVisibility
@@ -184,6 +185,7 @@ internal fun settingTitle(key: String): String = when (key) {
     "throwIn" -> stringResource(Res.string.live_setting_throw_in)
     "schneaggCards" -> stringResource(Res.string.live_setting_schneagg_cards)
     "messyPile" -> stringResource(Res.string.live_setting_messy_pile)
+    DOUBLING_SETTING -> stringResource(Res.string.live_setting_doubling)
     "penaltyCards" -> stringResource(Res.string.live_setting_penalty_cards)
     "towers" -> stringResource(Res.string.live_setting_towers)
     "runners" -> stringResource(Res.string.live_setting_runners)
@@ -251,6 +253,7 @@ internal fun settingDescription(key: String): String? = when (key) {
     "throwIn" -> stringResource(Res.string.live_setting_throw_in_description)
     "schneaggCards" -> stringResource(Res.string.live_setting_schneagg_cards_description)
     "messyPile" -> stringResource(Res.string.live_setting_messy_pile_description)
+    DOUBLING_SETTING -> stringResource(Res.string.live_setting_doubling_description)
     "penaltyCards" -> stringResource(Res.string.live_setting_penalty_cards_description)
     "vents" -> stringResource(Res.string.live_setting_vents_description)
     "stopEarly" -> stringResource(Res.string.live_setting_stop_early_description)

@@ -3378,6 +3378,12 @@
     <string name="live_tarock_worth">vale %1$d</string>
     <string name="live_tarock_bid">Offri %1$s</string>
     <string name="live_tarock_bids">%1$s fa la sua offerta</string>
+    <string name="live_tarock_forehand">Primo di mano</string>
+    <string name="live_tarock_forehand_waits">Sei il primo di mano: se passano tutti gli altri, scegli tu il gioco</string>
+    <string name="live_tarock_first_bid">Ancora nessun gioco: puoi dichiarare il primo!</string>
+    <string name="live_tarock_everybody_passed_you">Hanno passato tutti: scegli tu il gioco!</string>
+    <string name="live_tarock_everybody_passed">Hanno passato tutti: %1$s sceglie il gioco</string>
+    <string name="live_tarock_only_now">Solo tu, e solo adesso, puoi scegliere: %1$s</string>
     <string name="live_tarock_call_king">Chi gioca con te? Chiama una carta</string>
     <string name="live_tarock_call">Chiama</string>
     <string name="live_tarock_calls">%1$s chiama un compagno</string>
@@ -3431,6 +3437,10 @@
     <string name="live_tarock_game_quapilrufer">Rufer, e il tarocco IIII deve fare la quartultima presa</string>
     <string name="live_tarock_game_farbensolo">Da solo senza talon, i tarocchi non battono i semi</string>
     <string name="live_tarock_game_solodreier">Da solo senza talon, i premi valgono doppio</string>
+    <string name="live_tarock_games">Giochi</string>
+    <string name="live_tarock_games_description">Tocca un gioco per disattivarlo: nessuno potrà più dichiararlo. Il Rufer si può giocare sempre</string>
+    <string name="live_tarock_all_games">Tutti</string>
+    <string name="live_tarock_games_without">Senza %1$s</string>
     <string name="live_game_swipe_title">Swipe</string>
     <string name="live_game_swipe_description">Tutti vedono la stessa freccia: scorri nel suo verso o contro, chi sbaglia o è lento è fuori</string>
     <string name="live_swipe_go">Scorri!</string>
@@ -3693,6 +3703,8 @@
     <string name="live_setting_schneagg_cards_description">Quattro carte in più: pescano tutti, passa le carte, salto e caccia al colore</string>
     <string name="live_setting_messy_pile">Mazzo disordinato</string>
     <string name="live_setting_messy_pile_description">Le carte restano dove vengono lasciate, per tutti</string>
+    <string name="live_setting_doubling">Raddoppio</string>
+    <string name="live_setting_doubling_description">Kontra, Re e Subre: gioco e annunci valgono ×2, ×4 o ×8</string>
     <string name="live_setting_vents">Condotti di aerazione</string>
     <string name="live_setting_vents_description">L’impostore può nascondersi in un condotto e uscire in un’altra stanza</string>
     <string name="live_setting_penalty_cards">Carte per uno Schneaggo! dimenticato</string>

@@ -6,6 +6,7 @@ import kotlinx.serialization.json.JsonClassDiscriminator
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.SerialName
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.TarockAnnouncement
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.TarockBid
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.TarockCard
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.TarockContract
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.TarockDouble
@@ -37,9 +38,11 @@ sealed interface TarockFrame {
         val phaseEndsAt: Long,
         val seats: List<TarockSeatDto>,
         val currentSeat: Int? = null,
+        val forehandSeat: Int? = null,
         val highestBid: TarockContract? = null,
         val highestSeat: Int? = null,
         val passedSeats: Set<Int> = emptySet(),
+        val bids: List<TarockBidDto> = emptyList(),
         val contract: TarockContract? = null,
         val declarerSeat: Int? = null,
         val partnerSeat: Int? = null,
@@ -145,6 +148,9 @@ data class TarockSeatDto(
 )
 
 @Serializable
+data class TarockBidDto(val seat: Int, val contract: TarockContract? = null)
+
+@Serializable
 data class TarockPlayedCardDto(val seat: Int, val card: TarockCardDto, val dropX: Float? = null, val dropY: Float? = null)
 
 @Serializable
@@ -209,9 +215,11 @@ private fun TarockFrame.State.toTable() = TarockTable(
     phaseEndsAt = phaseEndsAt,
     seats = seats.map { it.toSeat() },
     currentSeat = currentSeat,
+    forehandSeat = forehandSeat,
     highestBid = highestBid,
     highestSeat = highestSeat,
     passedSeats = passedSeats,
+    bids = bids.map { TarockBid(it.seat, it.contract) },
     contract = contract,
     declarerSeat = declarerSeat,
     partnerSeat = partnerSeat,
