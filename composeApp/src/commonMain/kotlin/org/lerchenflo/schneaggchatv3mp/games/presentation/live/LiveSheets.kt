@@ -87,7 +87,7 @@ internal fun LiveSheets(state: LiveGamesState, serverNow: () -> Long, onAction: 
         LiveSheet.INVITE -> LiveSheetFrame(title = stringResource(Res.string.live_invite_title), onDismiss = dismiss) {
             InviteFriends(state = state, onAction = onAction)
         }
-        LiveSheet.CHAT -> LiveSheetFrame(title = null, onDismiss = dismiss, isHalfOpenFirst = false) {
+        LiveSheet.CHAT -> LiveSheetFrame(title = null, onDismiss = dismiss) {
             LobbyChat(state = state, serverNow = serverNow, onAction = onAction)
         }
         LiveSheet.SETTINGS -> state.lobby?.let { lobby ->
@@ -98,7 +98,7 @@ internal fun LiveSheets(state: LiveGamesState, serverNow: () -> Long, onAction: 
         // Gone when the host picks a game without rules in the meantime
         LiveSheet.RULES -> state.lobby?.let { lobby ->
             val rules = lobby.rules ?: return@let
-            LiveSheetFrame(title = stringResource(lobby.chosenGameId.title), onDismiss = dismiss, isHalfOpenFirst = false) {
+            LiveSheetFrame(title = stringResource(lobby.chosenGameId.title), onDismiss = dismiss) {
                 LiveGameRulesText(rules = rules, target = lobby.settings["target"].orEmpty(), modifier = Modifier.verticalScroll(rememberScrollState()))
             }
         }
@@ -113,15 +113,15 @@ internal fun LiveSheets(state: LiveGamesState, serverNow: () -> Long, onAction: 
     }
 }
 
-/** [isHalfOpenFirst]: a high sheet opens to the middle of the screen; false shows all of it at once, also what is at its bottom. */
+/** Never half open: after it is pulled up from there, nothing in it reacts to a tap any more (Compose Material 3). */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun LiveSheetFrame(title: String?, onDismiss: () -> Unit, isHalfOpenFirst: Boolean = true, content: @Composable () -> Unit) {
+private fun LiveSheetFrame(title: String?, onDismiss: () -> Unit, content: @Composable () -> Unit) {
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberBottomSheetState(
             initialValue = SheetValue.Hidden,
-            enabledValues = setOfNotNull(SheetValue.Hidden, SheetValue.PartiallyExpanded.takeIf { isHalfOpenFirst }, SheetValue.Expanded),
+            enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
         ),
         containerColor = MaterialTheme.colorScheme.background,
     ) {

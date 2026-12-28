@@ -23,7 +23,9 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Text
+import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -63,6 +65,10 @@ private fun AllCluesSheet(game: CrosswordGame, onAction: (CrosswordAction) -> Un
     val listState = rememberLazyListState(initialFirstVisibleItemIndex = game.puzzle.clues.indexOf(game.currentClue).coerceAtLeast(0))
     ModalBottomSheet(
         onDismissRequest = { onAction(CrosswordAction.CloseOverlay) },
+        sheetState = rememberBottomSheetState(
+            initialValue = SheetValue.Hidden,
+            enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded), // no half-open state
+        ),
         containerColor = MaterialTheme.colorScheme.background,
     ) {
         Text(

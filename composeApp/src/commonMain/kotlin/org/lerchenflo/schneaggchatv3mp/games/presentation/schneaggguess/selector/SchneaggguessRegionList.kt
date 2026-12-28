@@ -29,16 +29,13 @@ import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
-import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 import org.lerchenflo.schneaggchatv3mp.app.theme.SchneaggchatTheme
 import org.lerchenflo.schneaggchatv3mp.app.theme.readableOn
@@ -70,14 +67,15 @@ fun SchneaggguessRegionListSheet(
     onRegionClick: (String) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    val sheetState = rememberBottomSheetState(initialValue = SheetValue.Hidden)
-    val scope = rememberCoroutineScope()
     val regions = remember(regionsByLevel) { regionsByLevel.values.flatten() }
     var expandedIds by rememberExpandedRegionIds(regions)
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
-        sheetState = sheetState,
+        sheetState = rememberBottomSheetState(
+            initialValue = SheetValue.Hidden,
+            enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded), // no half-open state
+        ),
         containerColor = MaterialTheme.colorScheme.background,
     ) {
         SchneaggguessRegionList(
@@ -90,8 +88,6 @@ fun SchneaggguessRegionListSheet(
             onRegionClick = onRegionClick,
             // A sheet is its own window, the app's keyboard padding doesn't reach it
             modifier = Modifier.imePadding(),
-            // Half open, the keyboard would cover all results
-            searchModifier = Modifier.onFocusChanged { if (it.isFocused) scope.launch { sheetState.expand() } },
         )
     }
 }
@@ -113,7 +109,6 @@ fun SchneaggguessRegionList(
     onSearchQueryChange: (String) -> Unit,
     onRegionClick: (String) -> Unit,
     modifier: Modifier = Modifier,
-    searchModifier: Modifier = Modifier,
 ) {
     Column(modifier = modifier.fillMaxSize().padding(horizontal = 16.dp)) {
         OutlinedTextField(
@@ -122,7 +117,7 @@ fun SchneaggguessRegionList(
             placeholder = { Text(stringResource(Res.string.schneaggguess_region_search)) },
             leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
             singleLine = true,
-            modifier = searchModifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth(),
         )
         if (searchQuery.isBlank()) {
             RegionTree(regions, overviews, expandedIds, onExpandedIdsChange, onRegionClick)
