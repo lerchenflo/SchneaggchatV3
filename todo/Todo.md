@@ -20,6 +20,7 @@ When the user says "pick next todo", never start on your own: interview the user
 **In work here, not for the session on the other PC** (user, 2026-12-28): leave all files of Snail Rush alone.
 
 - `game-109` · L · Snail Rush: better look and feel, solo game with high score, setting for the lanes, app and server (games.md)
+- `game-112` · M · Snail Rush: seven improvements after a review (pushing, pop-up icons instead of big texts, barriers, profile picture, FPS counter), app and server, not started, waits for the user (games.md)
 
 **For the session on the other PC, start with this** (user, 2026-12-28): the local sessions leave all files of the race alone.
 
