@@ -27,7 +27,7 @@ internal fun RunnerObject.convoyStretch(): Double = (length ?: 0.0).let { it / (
 /** A ramp to the front of a [platform]. */
 internal fun RunnerObject.leadsTo(platform: RunnerObject): Boolean = lane == platform.lane && abs(at + (length ?: 0.0) - platform.at) < RAMP_TOUCHES_WITHIN
 
-/** Trucks, coaches and vans of the track. Those of one shape share it, whatever color they have. */
+/** Trucks, coaches, vans and ramp trucks of the track. Those of one shape share it, whatever color they have. */
 internal class TrackVehicles(private val stage: RunnerStage) {
     private val meshes = HashMap<Any, StageMesh>()
     private val pools = HashMap<Pair<Any, Color>, FigurePool>()
@@ -42,6 +42,8 @@ internal class TrackVehicles(private val stage: RunnerStage) {
     fun van(block: RunnerObject): FigurePool = Van(isOncoming = block.speed != null).let { van ->
         poolOf(van, colorOf(block)) { vanShape(van.isOncoming) }
     }
+
+    fun rampTruck(ramp: RunnerObject): FigurePool = poolOf(ObjectKind.RAMP, colorOf(ramp), ::rampTruckShape)
 
     fun convoy(platform: RunnerObject, hasRamp: Boolean): FigurePool {
         val convoy = Convoy(

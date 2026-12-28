@@ -28,7 +28,7 @@ private const val GRAVITY = 18f
 private const val TUMBLE_SPIN = 11f
 
 private const val BOARD_TURN_PER_ROLL = 0.8f
-private const val PITCH_PER_SPEED = 0.03f
+private const val PITCH_PER_SPEED = 0.022f
 
 private const val HARDEST_LANDING = 14f
 

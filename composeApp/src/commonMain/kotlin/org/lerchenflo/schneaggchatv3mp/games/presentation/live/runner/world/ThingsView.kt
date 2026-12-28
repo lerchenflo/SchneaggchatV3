@@ -17,7 +17,6 @@ private const val SHOWN_AHEAD = 170.0
 
 /** What comes into view is only looked for after this many meters. */
 private const val STRIDE = 4.0
-private const val RAMP_LENGTH = 8f
 
 /** Meters that the followed snail is past something. */
 private const val STARTS_TO_SINK_BEHIND = 0.05f
@@ -64,7 +63,6 @@ internal class ThingsView(private val stage: RunnerStage, private val pace: Runn
         ObjectKind.LOW to FigurePool(stage, stage.mesh(lowBarShape())),
         ObjectKind.HIGH to FigurePool(stage, stage.mesh(highBarShape())),
         ObjectKind.BLOCK to FigurePool(stage, stage.mesh(crateShape())),
-        ObjectKind.RAMP to FigurePool(stage, stage.mesh(rampShape(RAMP_LENGTH))),
         ObjectKind.SLIME to FigurePool(stage, stage.mesh(slimeShape())),
     )
     private val vehicles = TrackVehicles(stage)
@@ -175,6 +173,7 @@ internal class ThingsView(private val stage: RunnerStage, private val pace: Runn
     private fun poolOf(thing: RunnerObject): FigurePool? = when (thing.kind) {
         ObjectKind.ITEM -> items[thing.item]
         ObjectKind.PLATFORM -> vehicles.convoy(thing, hasRamp = objects.any { it.kind == ObjectKind.RAMP && it.leadsTo(thing) })
+        ObjectKind.RAMP -> vehicles.rampTruck(thing)
         ObjectKind.BLOCK if thing.isVan -> vehicles.van(thing)
         else -> pools[thing.kind]
     }

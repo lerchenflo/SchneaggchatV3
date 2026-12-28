@@ -29,6 +29,15 @@ private const val CAB_LENGTH = 2.3f
 private const val CARGO_FLOOR = 1.12f
 private const val DEFLECTOR = 0.55f
 internal val TruckAxles = listOf(-4.2f, 2.9f, 4.1f)
+
+private const val DECK_WIDTH = 2.36f
+private const val DECK_THICKNESS = 0.12f
+private const val DECK_RIM = 0.16f
+private const val DECK_RIBS = 14
+private const val ROOM_UNDER_DECK = 0.14f
+private val Deck = Color(0xFF6E757D)
+private val DeckRib = Color(0xFF4A5057)
+private val DeckArrow = Color(0xFFFFB020)
 internal val TrailerAxles = listOf(2.1f, 3.3f)
 internal val CoachAxles = listOf(-3.7f, 2.6f, 3.8f)
 
@@ -86,6 +95,74 @@ private fun MeshBuilder.cargo(from: Float, height: Float, detail: Detail) {
     rearOfHeavy(z = tail, height = 0.72f)
 }
 
+/** Where the wheels of a [rampTruck] are, under the high part of its ramp. */
+internal fun rampTruckAxles(length: Float) = listOf(1.35f - length / 2, length / 2 - 4.5f, length / 2 - 3.3f)
+
+/**
+ * Its whole back is a ramp to drive up: from the ground at the rear end to [height] over the cab. [length] and [height] are up to the game,
+ * as long as the cab fits below.
+ */
+internal fun MeshBuilder.rampTruck(length: Float, height: Float, detail: Detail) {
+    val nose = -length / 2
+    val tail = length / 2
+    fun onRamp(x: Float, share: Float, lift: Float = 0f) = Point3(x, height * share + lift, tail - length * share)
+    val cabEnd = 1f - (CAB_LENGTH + 0.1f) / length
+    cab(nose + 0.1f, height * cabEnd - DECK_THICKNESS - ROOM_UNDER_DECK, detail)
+    chassis(from = nose + 1.2f, rampTruckAxles(length), to = tail - 2.9f)
+    ramp(::onRamp)
+    rampFrame(cabEnd, ::onRamp)
+    rampLamps(::onRamp)
+}
+
+private fun MeshBuilder.ramp(onRamp: (x: Float, share: Float, lift: Float) -> Point3) {
+    val half = DECK_WIDTH / 2
+    quad(onRamp(-half, 0f, 0f), onRamp(half, 0f, 0f), onRamp(half, 1f, 0f), onRamp(-half, 1f, 0f), Deck)
+    quad(onRamp(half, 0.03f, -DECK_THICKNESS), onRamp(-half, 0.03f, -DECK_THICKNESS), onRamp(-half, 1f, -DECK_THICKNESS), onRamp(half, 1f, -DECK_THICKNESS), Gap)
+    repeat(DECK_RIBS) { number ->
+        val share = (number + 0.5f) / DECK_RIBS
+        quad(onRamp(-half, share, 0.008f), onRamp(half, share, 0.008f), onRamp(half, share + 0.012f, 0.008f), onRamp(-half, share + 0.012f, 0.008f), DeckRib)
+    }
+    for (share in listOf(0.14f, 0.38f, 0.62f)) for (side in listOf(-1f, 1f)) {
+        val outer = side * half * 0.72f
+        val (left, right) = if (side < 0) outer to 0f else 0f to outer
+        val (leftAt, rightAt) = if (side < 0) share to share + 0.1f else share + 0.1f to share
+        quad(onRamp(left, leftAt, 0.016f), onRamp(right, rightAt, 0.016f), onRamp(right, rightAt + 0.07f, 0.016f), onRamp(left, leftAt + 0.07f, 0.016f), DeckArrow, Finish.HEADLIGHT.mark)
+    }
+}
+
+/** What carries the ramp: a painted beam along each edge, and posts down to the frame. */
+private fun MeshBuilder.rampFrame(cabEnd: Float, onRamp: (x: Float, share: Float, lift: Float) -> Point3) {
+    for (side in listOf(-1f, 1f)) {
+        val out = side * (DECK_WIDTH / 2 + 0.05f)
+        val rim = listOf(onRamp(out, 0f, 0f), onRamp(out, 1f, -DECK_RIM), onRamp(out, 1f, DECK_RIM / 2), onRamp(out, 0f, DECK_RIM / 2))
+        val inner = rim.map { Point3(it.x - side * 0.05f, it.y, it.z) }
+        quadFacing(side, rim, Finish.PAINT)
+        quadFacing(-side, inner, Finish.PAINT)
+        quadFacing(side, listOf(rim[3], rim[2], inner[2], inner[3]), Finish.PAINT)
+        val base = 0.78f
+        val first = onRamp(out, 0.3f, 0f)
+        tube(Point3(out, base, first.z), Point3(out, base, onRamp(out, cabEnd, 0f).z), 0.07f, 0.07f, Steel, sides = 6)
+        val posts = listOf(0.32f, 0.44f, 0.56f, 0.68f, cabEnd)
+        posts.forEach { share -> onRamp(out, share, -0.1f).let { tube(Point3(out, base, it.z), it, 0.05f, 0.05f, Steel, sides = 6) } }
+        posts.zipWithNext { share, next -> tube(Point3(out, base, onRamp(out, share, 0f).z), onRamp(out, next, -0.1f), 0.035f, 0.035f, Steel, sides = 6) }
+    }
+}
+
+/** [corners] of a flat surface along a side of the vehicle, seen from the right with [side] 1 and from the left with -1. */
+private fun MeshBuilder.quadFacing(side: Float, corners: List<Point3>, finish: Finish) =
+    (if (side > 0) corners else corners.reversed()).let { (a, b, c, d) -> quad(a, b, c, d, Color.White, finish.mark) }
+
+private fun MeshBuilder.rampLamps(onRamp: (x: Float, share: Float, lift: Float) -> Point3) {
+    for (side in listOf(-1f, 1f)) {
+        val out = side * (DECK_WIDTH / 2 + 0.05f)
+        onRamp(out, 0.09f, 0f).let {
+            box(Point3(it.x, 0f, it.z), 0.08f, it.y, 0.08f, Steel)
+            box(it, 0.12f, 0.3f, 0.08f, LampRed, glow = Finish.REAR_LIGHT.mark)
+        }
+        box(onRamp(out, 0.99f, 0.02f), 0.12f, 0.3f, 0.12f, Orange, glow = (if (side < 0) Finish.LEFT_INDICATOR else Finish.RIGHT_INDICATOR).mark)
+    }
+}
+
 /** Large dark windows all around. */
 internal fun coachShape(detail: Detail = Detail.FULL): MeshShape = meshShape { coach(COACH_LENGTH, COACH_HEIGHT, CoachAxles, detail) }
 
@@ -137,8 +214,7 @@ private fun MeshBuilder.rearOfHeavy(z: Float, height: Float) {
     }
 }
 
-private fun MeshBuilder.chassis(from: Float, axles: List<Float>) {
-    val to = TRUCK_LENGTH / 2 - 0.1f
+private fun MeshBuilder.chassis(from: Float, axles: List<Float>, to: Float = TRUCK_LENGTH / 2 - 0.1f) {
     box(Point3(0f, 0.62f, (from + to) / 2), 1f, 0.5f, to - from, Steel)
     for (axle in axles) box(Point3(0f, 0.45f, axle), 1.6f, 0.12f, 0.12f, Steel)
 }
