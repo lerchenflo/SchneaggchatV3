@@ -17,6 +17,10 @@ Topic files: `chat.md` (Chat, messages, media), `notifications.md` (Notification
 
 When the user says "pick next todo", never start on your own: interview the user first (which item, commit first?), offering the open items of this section first, top to bottom. Items keep their effort tag; their priority section is where they came from (P2).
 
+**When the Tarock branches are there** (user, 2026-12-28; "Test game session" and server session, not the other PC):
+
+- `game-110` · M · Tarock: check the structure of another agent's changes, add tests, then merge, app and server (games.md)
+
 **Release 3.1.3** (user, 2026-12-19/20; 3.1.2 shipped 2026-12-20): all of it goes into this version.
 
 - `plat-11` · M · Arch Linux: the app in the AUR (platforms.md)
