@@ -65,6 +65,9 @@ private const val LOOKS_INTO_BEND = 38.0
 private const val INTO_BEND_SHARE = 0.4f
 private const val OVER_HILL_SHARE = 0.5f
 
+/** In a hairpin it would turn away from the car. */
+private const val MOST_INTO_BEND = 2.4f
+
 /** So far up and mostly back it begins before the start, and looks so much further ahead. The car is in the picture all the way down. */
 private val FromBehind = Point3(0f, 34f, 118f)
 private val LooksOverLand = Point3(0f, 5f, -110f)
@@ -179,7 +182,7 @@ internal class RacerCamera(private val course: StageCourse?) {
     private fun intoBend(car: DriverFigure, direction: Int): Point3 {
         val far = course?.leadsTo(along = -car.z.toDouble(), car.x, distance = LOOKS_INTO_BEND * direction) ?: return Point3.Zero
         val share = (BEHIND + LOOKS_AHEAD) / LOOKS_INTO_BEND.toFloat()
-        return Point3(far.x * share * INTO_BEND_SHARE, far.y * share * OVER_HILL_SHARE, 0f)
+        return Point3((far.x * share * INTO_BEND_SHARE).coerceIn(-MOST_INTO_BEND, MOST_INTO_BEND), far.y * share * OVER_HILL_SHARE, 0f)
     }
 
     /** Only from hits. A picture that trembles all the time looks like one that stutters. */
