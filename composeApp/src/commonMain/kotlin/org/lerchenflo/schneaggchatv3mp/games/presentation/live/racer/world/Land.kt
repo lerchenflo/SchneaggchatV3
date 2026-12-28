@@ -13,9 +13,9 @@ import kotlin.math.sin
 import kotlin.random.Random
 
 internal val Meadow = Color(0xFF667650)
-private val HighMeadow = Color(0xFF868A5E)
+internal val HighMeadow = Color(0xFF868A5E)
 internal val WoodFloor = Color(0xFF33432C)
-private val Rock = Color(0xFF8B8880)
+internal val Rock = Color(0xFF8B8880)
 
 /** Meters from the edge of the road. */
 internal val LandRows = listOf(1.5f, 5f, 12f, 22f, 36f, 54f, 70f, 86f, 102f, 118f, 134f, 150f, 164f, 178f)

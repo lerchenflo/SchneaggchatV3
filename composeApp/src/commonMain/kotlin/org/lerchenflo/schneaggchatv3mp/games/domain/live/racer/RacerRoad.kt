@@ -1,18 +1,22 @@
 package org.lerchenflo.schneaggchatv3mp.games.domain.live.racer
 
 import kotlin.math.abs
+import kotlin.math.ceil
 import kotlin.math.floor
 import kotlin.math.sign
+import kotlin.math.sqrt
 
 /**
  * How the road goes, chosen in the lobby. In percent: [straight] pieces and those with a [tight] bend, the others have a gentle one. NONE is flat too.
  * [tightest]: the smallest radius of those in meters. It must stay above 135, or a full wheel is not enough for every car at [HIGHEST_PACE].
  * [sharp]: how many of the tight ones are sharp instead, only in a race with a finish: nobody can brake enough for them at that pace.
+ * EXTREME is another road: up a mountain pass, see [RacerRoad.hairpins].
  */
 enum class RoadCurves(val straight: Int, val tight: Int, val tightest: Int, val sharp: Int) {
     NONE(straight = 100, tight = 0, tightest = 0, sharp = 0),
     NORMAL(straight = 20, tight = 25, tightest = 200, sharp = 0),
     STRONG(straight = 10, tight = 50, tightest = 150, sharp = 30),
+    EXTREME(straight = 0, tight = 0, tightest = 0, sharp = 0),
 }
 
 /** [side]: 1 to the right, -1 to the left. [isSharp]: only whoever brakes hard before it stays on the road. */
@@ -56,6 +60,31 @@ private const val STEEP_CHANCE = 80
 /** From the top of a steep hill: before this it is not steep yet, and at the other one it has been gentle again for 150 m. In between no tight bend starts. */
 private const val STEEP_FROM = 60
 private const val STEEP_TO = 570
+
+/** Between the rails of two legs of a pass that lie side by side there are twice so many meters, where they are closest. */
+private const val BESIDE_LEGS = 8
+
+/** In meters: smaller than this, and nobody would get around at the lowest speed. */
+private const val SMALLEST_HAIRPIN = 17
+
+/** 165 degrees, in thousandths of a radian. Seen by the driver it is all the way around, and the legs move apart so that the one above is not right over the one below. */
+private const val HAIRPIN_TURN = 2_880
+private const val HAIRPIN_STARTS = 16
+private const val FIRST_HAIRPIN = 320
+private const val SHORTEST_LEG = 150
+private const val LEG_STEP = 10
+private const val LEG_STEPS = 11
+private const val AFTER_LAST_HAIRPIN = 120
+
+/** The pass climbs this much in a meter, everywhere after the start. */
+private const val PASS_SLOPE = 0.13
+private const val PASS_STARTS_AT = 60.0
+private const val PASS_GETS_STEEP = 100.0
+
+/** Nobody has to be faster than this in a hairpin, also in a race without a line, and there is time to brake for it and to get going again. */
+private const val HAIRPIN_PACE = 28 * KMH
+private const val PACE_BRAKE = 6.0
+private const val PACE_GAS = 3.0
 
 /** Also flat. */
 val STRAIGHT_ROAD = RacerRoad(seed = 0, RoadCurves.NONE, finish = null)
@@ -106,29 +135,31 @@ private const val DETOUR_GRID = 120
 
 /**
  * The bends and hills of a race. A phone and the server get the same from the same [seed], so everything is chosen with whole numbers. All of it stays in the
- * numbers of a straight road, `place` along it and `x` across it. [finish] is null in a race without a line.
+ * numbers of a straight road, `place` along it and `x` across it. [finish] is null in a race without a line. [lanes] decide how wide the hairpins are.
  */
-class RacerRoad(val seed: Long, val curves: RoadCurves, val finish: Double?) {
+class RacerRoad(val seed: Long, val curves: RoadCurves, val finish: Double?, lanes: Int = NORMAL_LANES) {
 
     /** It is level where a detour is, that is on a mountain or in a valley. */
     private class Plateau(val hills: IntRange, val height: Int)
 
-    private class Bend(val from: Int, val to: Int, val radius: Int, val side: Int, val isTight: Boolean, val isSharp: Boolean = false)
+    private class Bend(val from: Int, val to: Int, val radius: Int, val side: Int, val isTight: Boolean, val isSharp: Boolean = false, val starts: Int = BEND_STARTS)
 
     val detours: List<Detour>
+
+    /**
+     * Only of an EXTREME road, in the order of the road: it climbs a mountain in straight legs, with a turn of the same angle after each, to the right and to
+     * the left in turn. So its direction swings between two values, and no leg ever crosses another one.
+     */
+    val hairpins: List<TightBend>
 
     /** Those that are in each piece, the ones of a detour lie across the pieces. */
     private val bends: List<List<Bend>>
 
     init {
         val detours = mutableListOf<Detour>()
-        var turned = 0
-        val found = (0 until LONGEST_ROAD / PIECE).flatMap { piece ->
-            if (detours.isNotEmpty() && piece * PIECE < detours.last().to) return@flatMap emptyList()
-            detourIn(piece, turned, detours.lastOrNull())?.let { return@flatMap bendsOf(it.also(detours::add)) }
-            listOfNotNull(bendIn(piece, turned)?.also { turned += it.side * turnOf(it.to - it.from, it.radius) })
-        }
+        val found = if (curves == RoadCurves.EXTREME) passBends(lanes) else bendsAndDetours(detours)
         this.detours = detours
+        hairpins = if (curves == RoadCurves.EXTREME) found.map(::tightBend) else emptyList()
         bends = List(LONGEST_ROAD / PIECE) { piece -> found.filter { it.to > piece * PIECE && it.from < (piece + 1) * PIECE } }
     }
 
@@ -138,11 +169,12 @@ class RacerRoad(val seed: Long, val curves: RoadCurves, val finish: Double?) {
     /** One by the radius in meters, positive to the right. 0 where the road is straight. */
     fun bendAt(place: Double): Double {
         val near = bends.getOrNull(floor(place / PIECE).toInt()) ?: return 0.0
-        return near.sumOf { it.side * smooth(minOf(place - it.from, it.to - place) / BEND_STARTS) / it.radius }
+        return near.sumOf { it.side * smooth(minOf(place - it.from, it.to - place) / it.starts) / it.radius }
     }
 
     /** In meters, 0 at the start. */
     fun heightAt(place: Double): Double {
+        if (curves == RoadCurves.EXTREME) return passHeightAt(place)
         val hill = floor(place / HILL).toInt()
         val before = heightOf(hill)
         return before + (heightOf(hill + 1) - before) * smooth(place / HILL - hill)
@@ -150,6 +182,7 @@ class RacerRoad(val seed: Long, val curves: RoadCurves, val finish: Double?) {
 
     /** How much [heightAt] rises in a meter, below 0 downhill. */
     fun slopeAt(place: Double): Double {
+        if (curves == RoadCurves.EXTREME) return PASS_SLOPE * smooth((place - PASS_STARTS_AT) / PASS_GETS_STEEP)
         val hill = floor(place / HILL).toInt()
         val share = place / HILL - hill
         return (heightOf(hill + 1) - heightOf(hill)) * 6 * share * (1 - share) / HILL
@@ -159,7 +192,47 @@ class RacerRoad(val seed: Long, val curves: RoadCurves, val finish: Double?) {
     fun nextTightBend(place: Double, within: Double): TightBend? =
         (floor(place / PIECE).toInt()..floor((place + within) / PIECE).toInt()).firstNotNullOfOrNull { piece ->
             bends.getOrNull(piece)?.firstOrNull { it.isTight && it.from >= place && it.from <= place + within }
-        }?.let { TightBend(it.from.toDouble(), it.to.toDouble(), it.side, it.radius, it.isSharp) }
+        }?.let(::tightBend)
+
+    /** The lowest speed of a race is never above this: before a hairpin everybody may brake. */
+    fun mostPaceAt(place: Double): Double {
+        if (hairpins.isEmpty()) return Double.MAX_VALUE
+        val next = hairpins.binarySearch { it.to.compareTo(place) }.let { if (it < 0) -it - 1 else it }
+        val before = hairpins.getOrNull(next)?.let { paceAway((it.from - place).coerceAtLeast(0.0), PACE_BRAKE) } ?: Double.MAX_VALUE
+        val after = hairpins.getOrNull(next - 1)?.let { paceAway(place - it.to, PACE_GAS) } ?: Double.MAX_VALUE
+        return minOf(before, after)
+    }
+
+    private fun paceAway(metres: Double, force: Double): Double = sqrt(HAIRPIN_PACE * HAIRPIN_PACE + 2 * force * metres)
+
+    private fun tightBend(bend: Bend) = TightBend(bend.from.toDouble(), bend.to.toDouble(), bend.side, bend.radius, bend.isSharp)
+
+    private fun passBends(lanes: Int): List<Bend> {
+        val radius = maxOf(SMALLEST_HAIRPIN, ceil(railX(lanes)).toInt() + BESIDE_LEGS)
+        val length = HAIRPIN_STARTS + HAIRPIN_TURN * radius / 1_000
+        val firstSide = if (draw(0, Choice.SIDE, 2) == 0) -1 else 1
+        fun leg(number: Int) = SHORTEST_LEG + draw(number, Choice.LENGTH, LEG_STEPS) * LEG_STEP
+        fun hairpin(number: Int, from: Int) = Bend(from, from + length, radius, if (number % 2 == 0) firstSide else -firstSide, isTight = true, isSharp = true, HAIRPIN_STARTS)
+        val last = (finish ?: LONGEST_ROAD.toDouble()) - AFTER_LAST_HAIRPIN
+        return generateSequence(0 to hairpin(0, FIRST_HAIRPIN)) { (number, before) -> number + 1 to hairpin(number + 1, before.to + leg(number + 1)) }
+            .map { (_, bend) -> bend }.takeWhile { it.to <= last }.toList()
+    }
+
+    /** The sum of all slopes up to [place]. */
+    private fun passHeightAt(place: Double): Double {
+        val share = ((place - PASS_STARTS_AT) / PASS_GETS_STEEP).coerceIn(0.0, 1.0)
+        val whileItGetsSteep = PASS_GETS_STEEP * share * share * share * (1 - share / 2)
+        return PASS_SLOPE * (whileItGetsSteep + (place - PASS_STARTS_AT - PASS_GETS_STEEP).coerceAtLeast(0.0))
+    }
+
+    private fun bendsAndDetours(detours: MutableList<Detour>): List<Bend> {
+        var turned = 0
+        return (0 until LONGEST_ROAD / PIECE).flatMap { piece ->
+            if (detours.isNotEmpty() && piece * PIECE < detours.last().to) return@flatMap emptyList()
+            detourIn(piece, turned, detours.lastOrNull())?.let { return@flatMap bendsOf(it.also(detours::add)) }
+            listOfNotNull(bendIn(piece, turned)?.also { turned += it.side * turnOf(it.to - it.from, it.radius) })
+        }
+    }
 
     private fun heightOf(hill: Int): Int = heights.getOrElse(hill) { 0 }
 

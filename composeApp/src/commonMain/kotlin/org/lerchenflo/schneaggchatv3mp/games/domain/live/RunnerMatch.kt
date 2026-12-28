@@ -1,5 +1,6 @@
 package org.lerchenflo.schneaggchatv3mp.games.domain.live
 
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.runner.LANES
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.runner.RunnerItem
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.runner.RunnerObject
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.runner.RunnerSection
@@ -78,6 +79,7 @@ data class RunnerMatch(
     val endsAt: Long? = null,
     val mode: RunnerMode = RunnerMode.LAST_RUNNER,
     val speed: RunnerSpeed = RunnerSpeed.NORMAL,
+    val lanes: Int = LANES,
     /** Empty only when the user came back into a lobby whose match is already over. */
     val runners: List<RunnerStatus> = emptyList(),
     val sections: List<RunnerSection> = emptyList(),

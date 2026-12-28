@@ -21,6 +21,10 @@ private const val PIECES = 5
 private const val PIECES_BEHIND = 1
 private const val PIECES_LOOKING_BACK = 3
 
+/** On a mountain pass one also sees the legs below and above. */
+private const val PASS_PIECES = 14
+private const val PASS_PIECES_BEHIND = 6
+
 /** What comes one after the other, places in [RoadMeshes.pieces]. After the last one it begins again. */
 private val Journey = listOf(0, 1, 2, 4, 3, 5, 5, 2, 0, 1, 0, 3, 2, 1)
 
@@ -32,6 +36,7 @@ internal class RoadShapes(lanes: Int) {
         .associateWith { detourPiece(it.piece, it.side.toFloat(), lanes, Random(it.piece.ordinal + 20)) }
     val plainPiece: MeshShape = plainRoadPiece(lanes)
     val plainDetours: Map<DetourLook, MeshShape> = detours.mapValues { (look, _) -> detourPiece(look.piece, look.side.toFloat(), lanes, Random(0), isPlain = true) }
+    val passPiece: MeshShape = passPiece(lanes)
     val finish: MeshShape = finishGate(lanes)
 }
 
@@ -43,6 +48,7 @@ internal class RoadMeshes(
     val detours: Map<DetourLook, StageMesh>,
     val plainPiece: StageMesh,
     val plainDetours: Map<DetourLook, StageMesh>,
+    val passPiece: StageMesh,
     val finish: StageMesh,
 )
 
@@ -53,6 +59,7 @@ private val LastingRoads = (1..MOST_LANES).map { lanes ->
             detours = shapes.detours.mapValues { uploadOne(it.value) },
             plainPiece = uploadOne(shapes.plainPiece),
             plainDetours = shapes.plainDetours.mapValues { uploadOne(it.value) },
+            passPiece = uploadOne(shapes.passPiece),
             finish = uploadOne(shapes.finish),
         )
     })
@@ -69,13 +76,15 @@ internal class RoadView(
     private val daytime: Daytime,
     lanes: Int = NORMAL_LANES,
     private val shortcuts: RacerShortcuts = RacerShortcuts(STRAIGHT_ROAD, lanes),
+    private val isPass: Boolean = false,
 ) {
     /** Every one has its own paint, that is what knows how it bends. */
     private class Piece(val thing: StageThing, val paint: MaterialInstance)
 
     private val meshes = stage.meshes(lastingRoad(lanes))
-    private val pieces = List(PIECES) { createPaint().let { Piece(stage.add(meshes.pieces[0], it, litAs = LitThings.ROAD), it) } }
-    private val numbers = arrayOfNulls<Int>(PIECES)
+    private val count = if (isPass) PASS_PIECES else PIECES
+    private val pieces = List(count) { createPaint().let { Piece(stage.add(meshes.pieces[0], it, litAs = LitThings.ROAD), it) } }
+    private val numbers = arrayOfNulls<Int>(count)
     private var wasPlain = false
     private val journeyFrom = seed.mod(Journey.size)
 
@@ -90,11 +99,12 @@ internal class RoadView(
     private fun createPaint() = stage.createLacquer(LightColor(1f, 1f, 1f)).apply { switchLights(VehicleLights.Off.copy(front = daytime.windows)) }
 
     fun show(place: Double, looksBack: Boolean = false) {
-        val first = (place / PIECE_LENGTH).toInt() - if (looksBack) PIECES_LOOKING_BACK else PIECES_BEHIND
+        val behind = if (isPass) PASS_PIECES_BEHIND else if (looksBack) PIECES_LOOKING_BACK else PIECES_BEHIND
+        val first = (place / PIECE_LENGTH).toInt() - behind
         if (wasPlain != stage.isPlain) numbers.fill(null)
         wasPlain = stage.isPlain
-        for (number in first until first + PIECES) {
-            val index = number.mod(PIECES)
+        for (number in first until first + count) {
+            val index = number.mod(count)
             if (numbers[index] == number) continue
             numbers[index] = number
             pieces[index].layDown(number)
@@ -112,6 +122,7 @@ internal class RoadView(
     private fun meshAt(number: Int): StageMesh {
         val detour = detourAt(number)
         return when {
+            isPass -> meshes.passPiece
             detour != null -> (if (stage.isPlain) meshes.plainDetours else meshes.detours).getValue(detour)
             stage.isPlain -> meshes.plainPiece
             else -> meshes.pieces[Journey[(journeyFrom + number).mod(Journey.size)]]

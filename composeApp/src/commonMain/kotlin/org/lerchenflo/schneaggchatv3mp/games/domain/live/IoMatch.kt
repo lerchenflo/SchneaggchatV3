@@ -114,6 +114,9 @@ data class IoScore(val points: Int, val kills: Int)
 enum class IoFeedType {
     TRAIL_CUT,
 
+    /** Somebody closed a loop around the snail. */
+    ENCLOSED,
+
     /** A cut that only cost the trail. */
     EXTRA_SAVED,
     SELF_CRASH,

@@ -31,6 +31,9 @@ class DriveEvents {
 /** The same for everybody in a race. [isPaceRising] in a race without a line, [lanes] for each direction. */
 data class RaceRules(val isPaceRising: Boolean = false, val lanes: Int = NORMAL_LANES, val impact: CrashImpact = CrashImpact.HARD, val road: RacerRoad = STRAIGHT_ROAD) {
     val shortcuts = RacerShortcuts(road, lanes)
+
+    /** Nobody drives slower than this at [millis] and [place], the same for everybody. */
+    fun lowestAt(millis: Long, place: Double): Double = minOf(lowestSpeed(millis, isPaceRising), road.mostPaceAt(place)).coerceAtLeast(MIN_SPEED)
 }
 
 /** One car: the own one on a phone, or one of a computer driver on the server. */
@@ -43,7 +46,7 @@ class RacerCar(start: CarState, private val values: CarValues, startAt: Long = 0
         private set
     var controls = Controls()
 
-    private val lowest: Double get() = lowestSpeed(time, rules.isPaceRising)
+    private val lowest: Double get() = rules.lowestAt(time, state.place)
 
     /** Of the top speed, less after hard hits. */
     var power = 1.0
@@ -179,7 +182,7 @@ class RacerCar(start: CarState, private val values: CarValues, startAt: Long = 0
                 railHitAgainAt = time + RAIL_PAUSE_MS
             }
             val isAgainstTip = strength > TIP_HOLDS && rules.shortcuts.isAtTip(state.place, state.x)
-            if (isAgainstTip || pressedBy(isRight = state.x > right) > RAIL_PRESS) {
+            if (isAgainstTip || pressedBy(isRight = state.x > right) > railPressIn(rules.shortcuts.bendAt(state.place, state.x))) {
                 loseControl(RAIL_PRESS_MS)
                 pressedUntil = time + RAIL_PRESS_MS
             }

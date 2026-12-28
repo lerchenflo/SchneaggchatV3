@@ -29,6 +29,7 @@ class OwnRun(
     status: RunnerStatus,
     startsAt: Long,
     private val pace: RunnerPace,
+    private val lanes: Int,
     now: Long,
     grounds: List<RunnerObject>,
     private var epoch: Int,
@@ -36,7 +37,7 @@ class OwnRun(
     private val tell: (RunnerHappening) -> Unit,
 ) : Run(status, startsAt) {
 
-    override val body = status.toBody(pace, startsAt, now, grounds)
+    override val body = status.toBody(pace, lanes, startsAt, now, grounds)
 
     private val ownCoins = OwnCoins(counted = status.coins)
     val coins: Int get() = ownCoins.count
@@ -69,7 +70,7 @@ class OwnRun(
 
     fun changeLane(side: Int, now: Long) {
         val lane = body.lane + side
-        if (lane !in 0 until LANES) return tell(RunnerHappening.EdgeTouched(side))
+        if (lane !in 0 until lanes) return tell(RunnerHappening.EdgeTouched(side))
         if (isTooHasty(now)) return
         rememberMove(now)
         body.changeLane(now, lane, isSlow = isSlow(now))
