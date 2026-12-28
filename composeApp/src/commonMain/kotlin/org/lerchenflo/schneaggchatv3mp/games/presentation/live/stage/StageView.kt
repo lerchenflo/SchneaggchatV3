@@ -1,5 +1,7 @@
 package org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
@@ -8,6 +10,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import io.github.erkko68.filament.compose.FilamentEffect
@@ -31,6 +34,7 @@ internal fun interface StageShow {
  * @param onShown the picture is there, whatever covered it can go.
  * @param onFailed this device can't show it, nothing will ever be seen here.
  * @param control what the player decides about the picture, the same one as long as the [key]. Null: they can't.
+ * @param showsFrameRate small over the picture, how many pictures a second there are.
  * Keywords: 3d, stage, picture, frame rate, filament, show
  */
 @Composable
@@ -43,6 +47,7 @@ internal fun StageView(
     look: PostProcessing = StageLook,
     prepare: suspend () -> Unit = {},
     control: PictureControl? = null,
+    showsFrameRate: Boolean = true,
     open: (RunnerStage) -> StageShow,
 ) {
     val engine = rememberStageEngine(files)
@@ -51,7 +56,11 @@ internal fun StageView(
         return
     }
     val isPrepared by rememberIsPrepared(engine, key, prepare)
-    if (isPrepared) StagePictures(engine, key, onShown, modifier, look, control, open)
+    val frameRate = remember { FrameRate() }
+    Box(modifier = modifier) {
+        if (isPrepared) StagePictures(engine, key, onShown, Modifier.fillMaxSize(), look, control, frameRate, open)
+        if (showsFrameRate) FrameRateText(frameRate, modifier = Modifier.align(Alignment.CenterStart))
+    }
 }
 
 /** [LastingMeshes] go with their engine, so it has to be held already and every new one asks again. */
@@ -77,6 +86,7 @@ private fun StagePictures(
     modifier: Modifier,
     look: PostProcessing,
     control: PictureControl?,
+    frameRate: FrameRate,
     open: (RunnerStage) -> StageShow,
 ) {
     val currentOpen = rememberUpdatedState(open)
@@ -99,10 +109,11 @@ private fun StagePictures(
                     camera = it
                     effort = PictureEffort(view, control)
                 }
-                stage.isPlain = effort?.isPlain == true
+                effort?.let { stage.quality = it.wanted }
                 show.play(frame.frameTimeNanos, current)
                 lastNanos?.takeIf { isShown }?.let { effort?.onPicture((frame.frameTimeNanos - it) / 1e9f) }
                 lastNanos = frame.frameTimeNanos
+                if (isShown) frameRate.onPicture(frame.frameTimeNanos)
                 if (isShown || view.viewport.width <= 0) return@onFrame
                 finished.check()
                 isShown = finished.hasAny

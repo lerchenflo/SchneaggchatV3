@@ -87,11 +87,11 @@ internal class PictureEffort(private val view: View, private val control: Pictur
     private var triedFrom: PictureQuality? = null
     private var hiccups = 0
     private var shown = PictureLevel.BEST
-    private var measured = wanted
+    private var measured = recommended
 
-    private val wanted: PictureQuality get() = control?.chosen ?: recommended
+    /** The quality of the next picture. */
+    val wanted: PictureQuality get() = control?.chosen ?: recommended
 
-    val isPlain: Boolean get() = wanted.level.isPlain
 
     /**
      * Takes how long the last picture took and changes the next one if needed.

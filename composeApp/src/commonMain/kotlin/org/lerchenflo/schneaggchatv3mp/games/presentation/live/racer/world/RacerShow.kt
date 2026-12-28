@@ -94,6 +94,7 @@ internal class RacerShow(private val stage: RunnerStage, private val input: Race
         val seconds = lastNanos?.let { ((nanos - it) / 1e9f).coerceIn(0f, LONGEST_PICTURE_SECONDS) } ?: 0f
         lastNanos = nanos
         camera.course = course
+        stage.showSky(!stage.isPlain)
 
         race.control(input.controls())
         race.advance(input.serverTimeAt(nanos))
@@ -119,7 +120,7 @@ internal class RacerShow(private val stage: RunnerStage, private val input: Race
         if (isAlone) traffic.clear() else traffic.show(race, place, pictureSeconds, reach)
         race.drives.forEach { drive ->
             val figure = figureOf(drive)
-            figure.detailFor(distance = if (stage.isPlain) Float.MAX_VALUE else abs(drive.shown.place - place).toFloat())
+            figure.detailFor(distance = abs(drive.shown.place - place).toFloat() + abs(drive.shown.x - followed.shown.x).toFloat(), stage.quality)
             figure.show(drive, race.now, seconds, pictureSeconds, chosen = drive.blinker.toSignal(), wreck = drive.status.wreckId?.let(race.traffic::find))
             if (isAlone && drive !== followed || film.isInside) figure.hide()
         }

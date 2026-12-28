@@ -9,6 +9,7 @@ import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.RunnerStage
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.StageCamera
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.StageShow
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.vehicles.VehicleFigure
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.vehicles.Detail
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
@@ -130,7 +131,7 @@ internal class GarageShow(stage: RunnerStage, workshop: CoroutineScope, private 
         val left = 1f - share
         coming?.run {
             moveTo((if (isReversing) AHEAD else BEHIND) * left * left)
-            figure.isNear = true
+            figure.detail = Detail.FULL
             figure.isShown = true
         }
         leaving?.run {

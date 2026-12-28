@@ -4125,6 +4125,7 @@
     <string name="live_racer_hazard_lights">Hazard lights</string>
     <string name="live_racer_light_horn">Flash the lights</string>
     <string name="live_racer_more_controls">More controls</string>
+    <string name="live_picture_fps">%1$d fps</string>
     <string name="live_racer_quality">Picture quality</string>
     <string name="live_racer_quality_automatic">Automatic</string>
     <string name="live_racer_quality_automatic_now">Automatic: %1$s</string>

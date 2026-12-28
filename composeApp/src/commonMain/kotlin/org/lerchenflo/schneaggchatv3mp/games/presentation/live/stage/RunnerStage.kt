@@ -9,10 +9,12 @@ import io.github.erkko68.filament.Material
 import io.github.erkko68.filament.MaterialInstance
 import io.github.erkko68.filament.RenderableManager
 import io.github.erkko68.filament.Scene
+import io.github.erkko68.filament.Skybox
 import io.github.erkko68.filament.Texture
 import io.github.erkko68.filament.TextureSampler
 import io.github.erkko68.filament.VertexBuffer
 import io.github.erkko68.filament.toBytes
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.PictureQuality
 
 /**
  * The 3D world on the graphics chip: light, sky and things standing in it. Everything is uploaded once; for a new
@@ -33,11 +35,15 @@ internal class RunnerStage(private val stageEngine: StageEngine, private val sce
     /** Where the track leads, null for a straight one. To be set before anything is moved. */
     var course: StageCourse? = null
 
-    /** Only what is needed to play should be shown now: the device is too slow, or the player wants it so. */
-    var isPlain = false
+    /** How the picture should be right now: as the player wants it, or as the device manages it. */
+    var quality = PictureQuality.BEST
+
+    /** Only what is needed to play should be shown. */
+    val isPlain: Boolean get() = quality == PictureQuality.SIMPLE
 
     val matte: MaterialInstance = createPaint(roughness = 0.85f)
     private val sky = createSky()
+    private var emptySky: Skybox? = null
     private val sun = createSun()
     private var ambient: IndirectLight? = null
 
@@ -135,6 +141,28 @@ internal class RunnerStage(private val stageEngine: StageEngine, private val sce
         sky.paint.setParameter("turned", heading)
     }
 
+    /**
+     * Without the mountains, clouds and the horizon there is only one color far away, that of the haze. It is also faster.
+     * Keywords: sky, horizon, mountains, clouds, empty, plain, background
+     */
+    fun showSky(isShown: Boolean) {
+        if (isShown == (emptySky == null)) return
+        if (isShown) {
+            closeEmptySky()
+            scene.addEntity(sky.entity)
+            return
+        }
+        val color = mood?.haze ?: return
+        scene.remove(sky.entity)
+        scene.skybox = Skybox.Builder().color(color.red, color.green, color.blue, 1f).build(engine).also { emptySky = it }
+    }
+
+    private fun closeEmptySky() {
+        scene.skybox = null
+        emptySky?.let(engine::destroy)
+        emptySky = null
+    }
+
     fun light(mood: StageMood) {
         this.mood = mood
         mirrors.forEach { it.mirror(mood) }
@@ -156,6 +184,7 @@ internal class RunnerStage(private val stageEngine: StageEngine, private val sce
     }
 
     fun close() {
+        closeEmptySky()
         scene.indirectLight = null
         ambient?.let(engine::destroy)
         scene.remove(sun)
@@ -252,7 +281,7 @@ internal class RunnerStage(private val stageEngine: StageEngine, private val sce
             .receiveShadows(false)
             .build(engine, entity)
         scene.addEntity(entity)
-        return StageSky(vertices, indices, paint)
+        return StageSky(entity, vertices, indices, paint)
     }
 
     private fun upload(picture: StagePicture): Texture {
@@ -274,7 +303,7 @@ internal class RunnerStage(private val stageEngine: StageEngine, private val sce
         return texture
     }
 
-    private class StageSky(val vertices: VertexBuffer, val indices: IndexBuffer, val paint: MaterialInstance)
+    private class StageSky(val entity: Entity, val vertices: VertexBuffer, val indices: IndexBuffer, val paint: MaterialInstance)
 }
 
 /** A beam that is right for the road far ahead would turn a car close ahead white, so both get their own ones. */

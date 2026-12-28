@@ -28,6 +28,9 @@ import kotlin.random.Random
 /** In meters before it begins. It takes a few seconds on a slow phone, and it should be there before anybody sees it. */
 private const val ORDERED_BEFORE = 1_300.0
 private const val SHOWN_BEFORE = 620.0
+
+/** Without the surroundings only as early as one has to see where it goes. */
+private const val SHOWN_BEFORE_PLAIN = 180.0
 private const val SHOWN_AFTER = 130.0
 private const val SIGN_BEFORE = 75.0
 private const val SIGN_ASIDE = 2.2
@@ -77,7 +80,7 @@ internal class ShortcutView(private val stage: RunnerStage, private val race: Ra
         fun show(place: Double, reach: ViewReach, seconds: Float) {
             if (place < shortcut.from - ORDERED_BEFORE) return
             if (!isOrdered) order()
-            val seen = reach.around(place, far = SHOWN_BEFORE, near = SHOWN_AFTER)
+            val seen = reach.around(place, far = if (stage.isPlain) SHOWN_BEFORE_PLAIN else SHOWN_BEFORE, near = SHOWN_AFTER)
             val isNear = shortcut.from < seen.endInclusive && shortcut.to > seen.start
             land?.let { uploadNext(it, isNear) }
             lands.forEach { it.isShown = isNear }

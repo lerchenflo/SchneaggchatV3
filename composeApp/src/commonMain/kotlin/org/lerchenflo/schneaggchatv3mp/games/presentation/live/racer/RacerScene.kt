@@ -112,7 +112,7 @@ internal fun GarageScene(car: CarLook, hand: HandTurn, onShown: () -> Unit, onFa
     val workshop = rememberCoroutineScope()
     val currentCar by rememberUpdatedState(car)
     val files by rememberMaterialFiles(onFailed)
-    StageView(files = files ?: return, key = Unit, onShown = onShown, onFailed = onFailed, modifier = modifier, look = Daytime.DAY.look, prepare = { RacerMeshes.prepare(NORMAL_LANES) }) { stage ->
+    StageView(files = files ?: return, key = Unit, onShown = onShown, onFailed = onFailed, modifier = modifier, look = Daytime.DAY.look, prepare = { RacerMeshes.prepare(NORMAL_LANES) }, showsFrameRate = false) { stage ->
         GarageShow(stage, workshop, hand, chosen = { currentCar })
     }
 }

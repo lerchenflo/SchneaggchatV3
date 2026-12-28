@@ -4120,6 +4120,7 @@
     <string name="live_racer_hazard_lights">Warnblinker</string>
     <string name="live_racer_light_horn">Lichthupe</string>
     <string name="live_racer_more_controls">Weitere Tasten</string>
+    <string name="live_picture_fps">%1$d fps</string>
     <string name="live_racer_quality">Bildqualität</string>
     <string name="live_racer_quality_automatic">Automatisch</string>
     <string name="live_racer_quality_automatic_now">Automatisch: %1$s</string>

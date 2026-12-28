@@ -35,8 +35,8 @@ internal class VehicleModel(shape: VehicleShape, upload: (MeshShape) -> StageMes
     val length: Float = room.let { (_, half) -> half.z * 2 }
 }
 
-/** One vehicle on the road. [detailed]: the same with more details, if there is one and it is finished. */
-internal class VehicleFigure(stage: RunnerStage, private val model: VehicleModel, paint: LightColor, private val detailed: () -> VehicleModel? = { null }) {
+/** One vehicle on the road. [finer] and [simpler]: the same with more and with less details, if there is one and it is finished. */
+internal class VehicleFigure(stage: RunnerStage, private val model: VehicleModel, paint: LightColor, private val finer: () -> VehicleModel? = { null }, private val simpler: () -> VehicleModel? = { null }) {
     private val lacquer = stage.createLacquer(paint)
     private val body = stage.add(model.body, lacquer)
     private val axles = model.axles.map { stage.add(it.mesh, stage.plainLacquer).also { axle -> axle.attachTo(body) } }
@@ -47,6 +47,7 @@ internal class VehicleFigure(stage: RunnerStage, private val model: VehicleModel
     private var lights = VehicleLights.Off
     private var isGlassBroken = false
     private var shown = model
+    private val hasGlass: Boolean get() = shown.glass != null && !isGlassBroken
     /** In meters. */
     private var rolled = 0f
     private var x = 0f
@@ -62,7 +63,7 @@ internal class VehicleFigure(stage: RunnerStage, private val model: VehicleModel
             body.isShown = value
             axles.forEach { it.isShown = value }
             shadow.isShown = value
-            glass?.isShown = value && !isGlassBroken
+            glass?.isShown = value && hasGlass
             trailer?.vehicle?.isShown = value
             if (!value) glows.hide()
         }
@@ -99,11 +100,17 @@ internal class VehicleFigure(stage: RunnerStage, private val model: VehicleModel
         return isBefore && middleX * lookX + middleZ * lookZ + halfLength * alongLook + halfWidth * acrossLook > 0f
     }
 
-    /** Then it has all details, as soon as they are there. */
-    var isNear = false
+    /** How finely it is drawn: FULL and SIMPLE as soon as they are there, until then as usual. */
+    var detail = Detail.MEDIUM
         set(value) {
             field = value
-            show(if (value) detailed() ?: model else model)
+            show(
+                when (value) {
+                    Detail.FULL -> finer()
+                    Detail.MEDIUM -> null
+                    Detail.SIMPLE -> simpler()
+                } ?: model,
+            )
         }
 
     private fun show(meshes: VehicleModel) {
@@ -112,6 +119,7 @@ internal class VehicleFigure(stage: RunnerStage, private val model: VehicleModel
         body.changeMesh(meshes.body)
         axles.forEachIndexed { index, axle -> axle.changeMesh(meshes.axles[index].mesh) }
         meshes.glass?.let { glass?.changeMesh(it) }
+        glass?.isShown = isShown && hasGlass
     }
 
     /** [turn] 0 drives towards -z. [driven]: meters since the last picture. [trailerTurn]: only for those with a trailer. */
